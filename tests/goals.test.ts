@@ -1,0 +1,59 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { defaultState } from '../src/state';
+import { saveDailyGoals } from '../src/goals';
+
+describe('Daily goals form logic', () => {
+  it('saves valid water (litres) and steps', () => {
+    const prefs = defaultState().prefs;
+    expect(saveDailyGoals(prefs, '3', '8,000')).toBeNull();
+    expect(prefs.waterGoal).toBe(3000);
+    expect(prefs.stepGoal).toBe(8000);
+    expect(saveDailyGoals(prefs, '2.25', '12000')).toBeNull();
+    expect(prefs.waterGoal).toBe(2250);
+  });
+  it('refuses out-of-range or unreadable values and changes nothing', () => {
+    const prefs = defaultState().prefs;
+    saveDailyGoals(prefs, '2', '9000');
+    for (const [w, s, msg] of [
+      ['0.2', '9000', 'Set a goal between 500 and 6,000 ml'],
+      ['7', '9000', 'Set a goal between 500 and 6,000 ml'],
+      ['abc', '9000', 'Set a goal between 500 and 6,000 ml'],
+      ['2', '500', 'Set a goal between 1,000 and 100,000 steps'],
+      ['2', '150000', 'Set a goal between 1,000 and 100,000 steps'],
+      ['2', '', 'Set a goal between 1,000 and 100,000 steps'],
+    ] as const) {
+      expect(saveDailyGoals(prefs, w, s)).toBe(msg);
+      expect(prefs.waterGoal).toBe(2000);
+      expect(prefs.stepGoal).toBe(9000);
+    }
+  });
+});
+
+describe('Settings Daily goals card', () => {
+  let vSettings: () => string;
+  let setState: (s: ReturnType<typeof defaultState>) => void;
+  beforeAll(async () => {
+    vi.stubGlobal('document', { addEventListener: () => {} });
+    vi.stubGlobal('window', { addEventListener: () => {} });
+    ({ setState } = await import('../src/app'));
+    ({ vSettings } = await import('../src/views/settings'));
+  });
+  it('sits between your own targets and meals, with both boxes filled with the current goals', () => {
+    const s = defaultState();
+    s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' };
+    s.prefs.waterGoal = 2500;
+    s.prefs.stepGoal = 7000;
+    setState(s);
+    const h = vSettings();
+    const a = h.indexOf('<h2>Your own targets</h2>'), b = h.indexOf('<h2>Daily goals</h2>'), c = h.indexOf('<h2>Meals and training</h2>');
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeGreaterThan(a);
+    expect(c).toBeGreaterThan(b);
+    const card = h.slice(b, c);
+    expect(card).toContain('data-form="goals"');
+    expect(card).toMatch(/name="water"[^>]*value="2\.5"/);
+    expect(card).toMatch(/name="steps"[^>]*value="7000"/);
+    expect(card).toContain('Save goals');
+    expect(card).toContain('Calories and protein are set above.');
+  });
+});

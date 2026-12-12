@@ -24,6 +24,13 @@ export function parseSteps(input: string): number | null {
   return n <= MAX_STEPS ? n : null;
 }
 
+/** A typed daily step goal, or null when it is outside 1,000 to 100,000. The steps sheet and Settings both use it. */
+export function parseStepGoal(input: string): number | null {
+  const n = parseSteps(input);
+  return n != null && n >= MIN_GOAL && n <= MAX_GOAL ? n : null;
+}
+export const STEP_GOAL_HELP = 'Set a goal between 1,000 and 100,000 steps';
+
 /** The step count for a day, or null when none was typed or read. */
 export const stepsOf = (L: DayLog | undefined): number | null => (typeof L?.st === 'number' ? L.st : null);
 

@@ -2,7 +2,7 @@ import { S, act, closeSheet, forms, openSheet, render, renderSheet, save, sheet,
 import { askSteps, canReadSteps, healthAvailable, openHealthSettings, readSteps } from '../health';
 import { dayLog, peekDay } from '../logic';
 import { haptic, isNative } from '../native';
-import { applySteps, clearSteps, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
+import { STEP_GOAL_HELP, applySteps, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
 import { DAYS, dayLabel, dowOf, esc, fmt, today } from '../util';
 
 // The steps sheet, opened from the Steps tile on Today: the count for the day, the last week and the daily goal.
@@ -107,8 +107,8 @@ forms({
     toast(raw ? 'Steps saved' : 'Steps cleared');
   },
   stepgoal(f) {
-    const n = parseSteps(String(new FormData(f).get('goal') || ''));
-    if (n == null || n < 1000 || n > 100000) return toast('Set a goal between 1,000 and 100,000 steps');
+    const n = parseStepGoal(String(new FormData(f).get('goal') || ''));
+    if (n == null) return toast(STEP_GOAL_HELP);
     S.prefs.stepGoal = n;
     save();
     render(true);

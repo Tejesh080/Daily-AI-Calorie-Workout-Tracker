@@ -5,6 +5,9 @@ import { backupSummary, defaultState, isValidBackup, migrate, type BackupSummary
 import { cmFromBoxes, cmToFtIn, heightUnit } from '../height';
 import { haptic, isNative, saveText, setHaptics } from '../native';
 import { setCrashReports } from '../crash';
+import { saveDailyGoals } from '../goals';
+import { stepGoal } from '../steps';
+import { waterGoal } from '../water';
 import { $, DAYS, esc, fmt, nice, num, setCurrency, today } from '../util';
 import { statBlock, statGrid } from './statblock';
 
@@ -167,6 +170,11 @@ export function vSettings() {
   <label>Fat (g)<input name="fat" type="number" inputmode="numeric" min="20" max="300" value="${T.fat}"></label>
   <label>Fibre (g)<input name="fibre" type="number" inputmode="numeric" min="10" max="80" value="${T.fibre}"></label>
   <button class="btn blue full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>
+  <div class="sec"><h2>Daily goals</h2></div><form data-form="goals" class="card form" novalidate>
+  <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${Number((waterGoal(S.prefs) / 1000).toFixed(2))}"></label>
+  <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
+  <button class="btn blue full">Save goals</button>
+  <p class="note full">Calories and protein are set above.</p></form>
   <div class="sec"><h2>Meals and training</h2></div><div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div>
   ${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}
   <label style="margin-top:10px">Shopping list currency<select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select></label>
@@ -475,5 +483,13 @@ forms({
     save();
     render(true);
     toast('Targets saved');
+  },
+  goals(f) {
+    const d = new FormData(f);
+    const problem = saveDailyGoals(S.prefs, String(d.get('water') || ''), String(d.get('steps') || ''));
+    if (problem) return toast(problem);
+    save();
+    render(true);
+    toast('Daily goals saved');
   },
 });
