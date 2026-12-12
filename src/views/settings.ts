@@ -2,6 +2,7 @@ import { remindCard, switchRow } from './remind';
 import { S, act, arm, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, reportError, save, setState, sheetClosers, sheetView, toast, view } from '../app';
 import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { backupSummary, defaultState, isValidBackup, migrate, type BackupSummary, type State } from '../state';
+import { cmFromBoxes, cmToFtIn, heightUnit } from '../height';
 import { haptic, isNative, saveText, setHaptics } from '../native';
 import { setCrashReports } from '../crash';
 import { $, DAYS, esc, fmt, nice, num, setCurrency, today } from '../util';
@@ -20,9 +21,18 @@ const sexSeg = (why = false) =>
     .join('')}</div>${why ? '<small class="note" style="display:block;margin-top:4px">Sets your calorie target</small>' : ''}</div>`;
 const dietSeg = (on: Diet | null | undefined) =>
   `<div class="full"><small id="dietl">Diet</small><div class="seg" role="group" aria-labelledby="dietl" style="margin-top:4px">${DIETS.map((d) => `<button type="button" data-act="pdiet" data-k="${d.v}" aria-pressed="${d.v === on}">${d.label}</button>`).join('')}</div></div>`;
+/** The height field: one cm box that holds the real value, and a cm / ft+in switch. In ft+in the cm box is hidden and follows the ft and in boxes. */
+function heightField(p: Partial<Profile>) {
+  const ftin = heightUnit(S?.prefs) === 'ftin';
+  const fi = p.heightCm ? cmToFtIn(p.heightCm) : null;
+  const unit = (k: string, label: string) => `<button type="button" data-act="hunit" data-k="${k}" aria-pressed="${(k === 'ftin') === ftin}">${label}</button>`;
+  return `<div class="full hgt" data-unit="${ftin ? 'ftin' : 'cm'}"><div class="row sb"><small id="hgtl">Height</small><div class="seg hseg" role="group" aria-labelledby="hgtl">${unit('cm', 'cm')}${unit('ftin', 'ft + in')}</div></div>
+  <div class="hcm" ${ftin ? 'hidden' : ''}><label><span class="sr">Height in cm</span><input name="height" type="number" inputmode="decimal" step="any" ${ftin ? '' : 'min="120" max="230" required'} value="${p.heightCm ?? ''}" placeholder="175"></label></div>
+  <div class="hfi wrapc" ${ftin ? '' : 'hidden'}><label>ft<input id="hft" type="number" inputmode="decimal" step="any" min="4" max="7" ${ftin ? 'required' : 'disabled'} value="${fi?.ft ?? ''}" placeholder="5"></label><label>in<input id="hin" type="number" inputmode="decimal" step="any" min="0" max="11.9" ${ftin ? '' : 'disabled'} value="${fi && fi.inch ? fi.inch : ''}" placeholder="9"></label></div></div>`;
+}
 const bodyFields = (p: Partial<Profile>) => `<label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100" required value="${p.age ?? ''}" placeholder="30"></label>
-  <label>Height (cm)<input name="height" type="number" inputmode="decimal" step="any" min="120" max="230" required value="${p.heightCm ?? ''}" placeholder="175"></label>
-  <label>Current weight (kg)<input name="start" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.startKg ?? ''}" placeholder="90"></label>`;
+  <label>Current weight (kg)<input name="start" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.startKg ?? ''}" placeholder="90"></label>
+  ${heightField(p)}`;
 const goalField = (p: Partial<Profile>) =>
   `<label>Goal weight (kg)<input name="goal" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.goalKg ?? ''}" placeholder="80"></label>`;
 /** Activity as one tappable row per level (the labels are long) and pace as a button group; hidden inputs carry the values. */
@@ -50,7 +60,7 @@ function readProfile(f: HTMLFormElement, preview = false): Profile | string {
     s = num(d.get('start')),
     g = num(d.get('goal'));
   if (age == null || age < 18) return 'Cals and Reps is built for adults 18 and over.';
-  if (h == null || h < 120 || h > 230) return 'Enter your height in cm';
+  if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm';
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
   if (preview && g == null && s != null && s >= 35) return 'Enter a goal weight to see your daily targets';
   if (s == null || g == null || s < 35 || g < 35) return 'Enter your current and goal weight in kg';
@@ -208,7 +218,10 @@ sheetView('restore', () => {
 
 // ---------- live target preview ----------
 document.addEventListener('input', (e) => {
-  const f = (e.target as HTMLElement).closest('form');
+  const t = e.target as HTMLElement;
+  const f = t.closest('form');
+  // The ft and in boxes keep the cm box up to date, so reading the profile and saving never change.
+  if (f && (t.id === 'hft' || t.id === 'hin')) f.querySelector<HTMLInputElement>('input[name=height]')!.value = cmFromBoxes($<HTMLInputElement>('#hft', f)!.value, $<HTMLInputElement>('#hin', f)!.value);
   if (f && (f.dataset.form === 'welcome' || f.dataset.form === 'profile')) {
     const el = $('#tprev');
     if (el) el.innerHTML = previewFor(f);
@@ -244,6 +257,32 @@ act({
   },
   ppace(k, el) {
     pickPlan(el, 'pace', k);
+  },
+  /** cm / ft and in. Only the boxes shown change; the cm box always holds the real height. */
+  hunit(k, el) {
+    const ftin = k === 'ftin';
+    const f = el.closest('form')!;
+    el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    S.prefs.heightUnit = ftin ? 'ftin' : 'cm';
+    save();
+    const cm = f.querySelector<HTMLInputElement>('input[name=height]')!;
+    const ft = f.querySelector<HTMLInputElement>('#hft')!;
+    const inch = f.querySelector<HTMLInputElement>('#hin')!;
+    if (ftin) {
+      const fi = cmToFtIn(num(cm.value) ?? 0);
+      ft.value = fi ? String(fi.ft) : '';
+      inch.value = fi && fi.inch ? String(fi.inch) : '';
+    }
+    f.querySelector<HTMLElement>('.hcm')!.hidden = ftin;
+    f.querySelector<HTMLElement>('.hfi')!.hidden = !ftin;
+    ft.disabled = inch.disabled = !ftin;
+    ft.required = ftin;
+    for (const [a, v] of [['required', ''], ['min', '120'], ['max', '230']] as const) {
+      if (ftin) cm.removeAttribute(a);
+      else cm.setAttribute(a, v);
+    }
+    const t = $('#tprev');
+    if (t) t.innerHTML = previewFor(f);
   },
   psex(k, el) {
     sexPick = k as Sex;

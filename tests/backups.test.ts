@@ -125,6 +125,7 @@ describe('a damaged or hand-edited backup', () => {
     b.prefs.gymDays = 'mon';
     b.prefs.stepGoal = 'lots';
     b.prefs.waterGoal = -5;
+    b.prefs.heightUnit = 'furlongs';
     b.used = [1, 2];
     b.active = 'missing';
     return b;
@@ -152,6 +153,7 @@ describe('a damaged or hand-edited backup', () => {
     expect(waterOf(s.days['2026-11-27'])).toBe(500);
     expect(stepGoal(s.prefs)).toBe(10000);
     expect(waterGoal(s.prefs)).toBe(2000);
+    expect(s.prefs.heightUnit).toBeUndefined();
   });
 
   it('works on the screens that read the data', () => {

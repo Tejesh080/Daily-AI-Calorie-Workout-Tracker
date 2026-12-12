@@ -36,7 +36,7 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin' }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   myFoods: Food[];
@@ -190,6 +190,7 @@ function cleanPrefs(p: State['prefs'], dflt: State['prefs']): State['prefs'] {
     if (n == null) delete out[k];
     else out[k] = n;
   }
+  if (out.heightUnit !== 'cm' && out.heightUnit !== 'ftin') delete out.heightUnit;
   return out;
 }
 
