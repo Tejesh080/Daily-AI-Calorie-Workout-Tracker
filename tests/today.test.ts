@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { setState, toastMs } from '../src/app';
+import { S, setState, toastMs } from '../src/app';
+import { addDays, today } from '../src/util';
 import { defaultState, type Entry, type Session } from '../src/state';
 import { weekLogged } from '../src/logic';
 import { greeting, nudgeMeals, pendingPlan, ringOff, weekStrip } from '../src/views/todaybits';
@@ -830,5 +831,35 @@ describe('Strength card rows', () => {
     const { liftRow } = await lift();
     expect(liftRow('Squat', [{ date: '2026-10-26', v: 100 }, { date: '2026-11-30', v: 106.3 }])).toContain('class="lend"');
     expect(liftRow('Squat', [{ date: '2026-10-26', v: 100 }])).toContain('class="lend"');
+  });
+});
+
+describe('Pick a day on the week strip', () => {
+  it('has a date input from the first day used (at most a year back) to today', async () => {
+    const { weekHtml } = await views();
+    const t = today();
+    S.days[addDays(t, -20)] = { e: [entry('b', 300, 10)] };
+    const html = weekHtml(t);
+    expect(html).toContain('type="date"');
+    expect(html).toContain(`min="${addDays(t, -20)}"`);
+    expect(html).toContain(`max="${t}"`);
+    expect(html).toContain('Pick a day');
+  });
+  it('never reaches back more than a year', async () => {
+    const { weekHtml } = await views();
+    const t = today();
+    S.days[addDays(t, -500)] = { e: [entry('b', 300, 10)] };
+    expect(weekHtml(t)).toContain(`min="${addDays(t, -366)}"`);
+  });
+  it('shows the picked day, and ignores an empty or out-of-range pick', async () => {
+    const { pickWeekDay, viewDay, showDay } = await views();
+    const t = today();
+    showDay(null);
+    expect(pickWeekDay(addDays(t, -21))).toBe(true);
+    expect(viewDay()).toBe(addDays(t, -21));
+    expect(pickWeekDay('')).toBe(false);
+    expect(pickWeekDay(addDays(t, 2))).toBe(false);
+    expect(viewDay()).toBe(addDays(t, -21));
+    showDay(null);
   });
 });
