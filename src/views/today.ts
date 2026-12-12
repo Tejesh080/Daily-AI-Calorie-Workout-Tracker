@@ -1,13 +1,14 @@
 import { emptyState } from '../illustrations';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
-import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
+import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { dietOf, hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
 import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, esc, fmt, nice, parseDate, plusSvg, tickSvg, today, weekStart } from '../util';
 import { prepFor } from '../data/plan';
 import { openLog, openSwap } from './food';
 import { entryRow, pcf } from './foodlog';
-import { nutrientChips, nutrientSeries } from '../foodlog';
+import { EDIT_DAYS_BACK } from '../entryedit';
+import { nutrientChips, nutrientSeries, pickedDay } from '../foodlog';
 import { openEntry } from './edit';
 import { microRows } from './micro';
 import { logged } from '../feedback';
@@ -66,7 +67,7 @@ export function onTabTap(k: string) {
   if (plan.scroll) window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }
 
-function weekHtml(d: string) {
+export function weekHtml(d: string) {
   const t = today(),
     days = weekStrip(t, stripEnd(d, t)),
     T = S.targets.kcal;
@@ -79,8 +80,28 @@ function weekHtml(d: string) {
       return `<button class="${cls}" data-act="wkday" data-k="${w.date}" aria-pressed="${w.date === d}" aria-label="${label}"><span class="r"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="tr${missed ? ' miss' : ''}" cx="18" cy="18" r="15"/><circle class="fg${w.kcal > T * 1.05 ? ' over' : ''}" cx="18" cy="18" r="15" ${twAttr(id)} style="${tw(id, 'stroke-dashoffset', ringOff(94.25, w.kcal, T), '94.25')}"/></svg>${w.day}</span><span class="wl" data-l="${w.letter}"></span></button>`;
     })
     .join('');
-  return `<div class="wk" role="group" aria-label="Pick a day">${btns}</div>`;
+  // One tap opens the phone's own date picker (an invisible date input over the chip, as the log sheet's Another day does).
+  const min = firstDay(t) > addDays(t, -EDIT_DAYS_BACK) ? firstDay(t) : addDays(t, -EDIT_DAYS_BACK);
+  const cal = `<svg class="wkcal" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>`;
+  return `<div class="wk" role="group" aria-label="Week">${btns}</div>
+  <div class="wkpickrow"><label class="chip datechip wkpick">${cal}<span>Pick a day</span><input type="date" name="wkpick" aria-label="Pick a day" min="${min}" max="${t}" value=""></label></div>`;
 }
+
+/** A date chosen with the picker: show that day on Today. A blank or out-of-range pick changes nothing. */
+export function pickWeekDay(value: string): boolean {
+  const k = pickedDay(value, today());
+  if (!k) return false;
+  showDay(k);
+  return true;
+}
+if (typeof document !== 'undefined')
+  document.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement | null;
+    if (t?.name === 'wkpick' && pickWeekDay(t.value)) {
+      haptic('tap');
+      render(true);
+    }
+  });
 
 export function heroHtml(k: number, p: number, isToday: boolean) {
   const T = S.targets,
