@@ -687,6 +687,7 @@ body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 .prog{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:8px 0 4px}
 .prog i{display:block;height:100%;background:var(--pro);border-radius:4px;transition:width 300ms var(--gentle)}
 .lift{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;grid-template-areas:"n v g" "c c c";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.lift{width:100%;border-left:0;border-right:0;border-top:0;background:none;font:inherit;color:inherit;text-align:left;min-height:44px;cursor:pointer}
 .lname{grid-area:n;font-size:var(--fs-body);font-weight:600;overflow-wrap:anywhere}
 .lnum{grid-area:v;font-size:var(--fs-screen);font-weight:700;text-align:right}.lnum small{font-size:var(--fs-note);font-weight:500;color:var(--mute)}
 .lift svg{grid-area:g;width:64px;height:24px;overflow:visible}
@@ -1016,3 +1017,10 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .prs li:nth-child(n+3){animation:landed 160ms var(--out) 120ms both}
 .dstats b .dcol,.dstats b .dsep{vertical-align:top}
 .dstats b{white-space:nowrap}
+
+.lh{gap:8px;flex-wrap:nowrap}
+.lhd{flex:1 1 auto;min-width:0;font-weight:600}
+.lh .schs{flex:0 1 auto}
+.lhe{display:inline-flex;align-items:center;gap:6px;flex:none}
+.lhe .best{font-size:var(--fs-label);font-weight:600;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
+@media (max-width:420px){.lh{flex-wrap:wrap}.lh .schs{order:3;flex-basis:100%}}
