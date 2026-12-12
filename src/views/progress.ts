@@ -1,9 +1,9 @@
 import { emptyState } from '../illustrations';
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, go, isArmed, openSheet, render, save, sheetView, toast, view } from '../app';
+import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, save, sheetView, toast, view } from '../app';
 import { avg7, dayTotals, deleteSession, isGymSession, reopenSession, sessionName, sessions, stalled, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
-import type { Session } from '../state';
+import { MAX_LIFTS, type Session } from '../state';
 import { exOf, planOf, sessionSummary, setText, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
@@ -15,6 +15,7 @@ import { EX, MAIN_LIFTS, e1rm } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { statBlock, statGrid } from './statblock';
 import { chipRow } from './train';
+import { switchRow } from './remind';
 import { openWeight } from './weight';
 import { openSteps } from './steps';
 
@@ -246,7 +247,7 @@ export function liftSheet(k: string) {
     .join('');
   const more = days.length > liftShown ? `<button class="ghost wide" data-act="lifthmore" style="margin-top:10px">Show older (${days.length - liftShown} more)</button>` : '';
   return {
-    title: esc(EX[k]?.n ?? 'Lift'),
+    title: esc(EX[k] || k.startsWith('u:') ? exOf(k).n : 'Lift'),
     sub: 'Estimated 1-rep max',
     body: days.length ? `<div class="card"><ul class="list">${rows}</ul>${more}</div>` : emptyState('rack', 'Finish a workout with this lift to see its history here.'),
   };
@@ -254,20 +255,73 @@ export function liftSheet(k: string) {
 
 sheetView('lifthist', () => liftSheet(liftK));
 
+/** Every exercise with a ticked weighted set in a finished gym workout, with how many workouts it is in, most used first. */
+export function liftChoices(): { k: string; n: number }[] {
+  const n = new Map<string, number>();
+  for (const s of sessions()) {
+    if (!s.done || !isGymSession(s)) continue;
+    for (const [k, sets] of Object.entries(s.ex ?? {})) if (Array.isArray(sets) && sets.some((x) => x && x.ok && +x.kg > 0 && +x.r > 0)) n.set(k, (n.get(k) ?? 0) + 1);
+  }
+  return [...n].map(([k, c]) => ({ k, n: c })).sort((a, b) => b.n - a.n || exOf(a.k).n.localeCompare(exOf(b.k).n));
+}
+
+/** The lifts chosen for the Strength card (the built-in ones when none were chosen), those with data, in the sheet's order. */
+export function chosenLifts(): string[] {
+  const have = new Set(liftChoices().map((c) => c.k));
+  return S.prefs.lifts ? S.prefs.lifts.filter((k) => have.has(k)) : MAIN_LIFTS.filter((k) => have.has(k));
+}
+
+export function shownLifts(): string[] {
+  const chosen = new Set(chosenLifts());
+  return liftChoices().filter((c) => chosen.has(c.k)).map((c) => c.k);
+}
+
+/** Turns a lift on or off for the Strength card. False when it was refused because 8 are already chosen. */
+export function toggleLift(k: string): boolean {
+  const cur = chosenLifts();
+  if (cur.includes(k)) S.prefs.lifts = cur.filter((x) => x !== k);
+  else if (cur.length >= MAX_LIFTS) return false;
+  else S.prefs.lifts = [...cur, k];
+  return true;
+}
+
+export function liftPickSheet() {
+  const on = new Set(chosenLifts());
+  const rows = liftChoices()
+    .map((c) => switchRow('liftsw', on.has(c.k), esc(exOf(c.k).n), `${c.n} ${c.n === 1 ? 'workout' : 'workouts'}`, ` data-k="${esc(c.k)}"`))
+    .join('');
+  return {
+    title: 'Choose lifts',
+    sub: `Up to ${MAX_LIFTS} show under Strength`,
+    body: `<div class="card">${rows}</div><button class="btn wide" data-act="closesheet" style="margin-top:12px">Done</button>`,
+  };
+}
+
+sheetView('liftpick', liftPickSheet);
+// Set when a lift was turned on or off: the Strength rows are drawn again when the sheet closes (the Choose lifts button stays, so focus returns to it).
+let liftsChanged = false;
+sheetClosers.push(() => {
+  if (!liftsChanged) return;
+  liftsChanged = false;
+  drawTab('progress', '#liftrows')();
+});
+
 export function vProgress() {
   const done = sessions().filter((s) => s.done);
-  const lifts = MAIN_LIFTS.map((k) => {
-    const pts = done
-      .slice()
-      .reverse()
-      .map((s) => {
-        const d = (s.ex[k] ?? []).filter((x) => x.ok && +x.kg > 0 && +x.r > 0);
-        return d.length ? { date: s.date, v: Math.max(...d.map((x) => e1rm(+x.kg, +x.r))) } : null;
-      })
-      .filter((p): p is LiftPt => p != null);
-    if (!pts.length) return '';
-    return liftRow(EX[k].n, pts, k);
-  }).join('');
+  const lifts = shownLifts()
+    .map((k) => {
+      const pts = done
+        .slice()
+        .reverse()
+        .map((s) => {
+          const d = (s.ex[k] ?? []).filter((x) => x.ok && +x.kg > 0 && +x.r > 0);
+          return d.length ? { date: s.date, v: Math.max(...d.map((x) => e1rm(+x.kg, +x.r))) } : null;
+        })
+        .filter((p): p is LiftPt => p != null);
+      return pts.length ? liftRow(exOf(k).n, pts, k) : '';
+    })
+    .join('');
+  const any = liftChoices().length > 0;
   const ck = checkIn();
   return `<section class="wrap">
   ${ck ? `<div class="sec"><h2>This week</h2></div>${checkinCard(ck)}` : ''}
@@ -276,7 +330,7 @@ export function vProgress() {
   <div class="sec"><h2>Weight</h2></div>
   ${weightCard(!ck)}
   <div class="sec"><h2>Strength</h2></div>
-  <div class="card" style="margin-top:12px"><p class="note" style="margin:0 0 6px">Estimated 1-rep max</p>${lifts || emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' })}</div>
+  <div class="card" style="margin-top:12px"><p class="note" style="margin:0 0 6px">Estimated 1-rep max</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' }))}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose lifts</button>` : ''}</div>
   <div class="sec"><h2>Workouts</h2></div>
   <div class="card" style="margin-top:12px">${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {
     const sets = Object.values(s.ex).flat().filter((x) => x.ok),
@@ -444,6 +498,15 @@ act({
     liftK = k;
     liftShown = LIFT_STEP;
     openSheet('lifthist');
+  },
+  liftpick() {
+    openSheet('liftpick');
+  },
+  liftsw(k) {
+    if (!toggleLift(k)) return toast(`Up to ${MAX_LIFTS} lifts`);
+    liftsChanged = true;
+    save();
+    drawSheet('liftpick', `[data-act="liftsw"][data-k="${CSS.escape(k)}"]`)();
   },
   lifthmore() {
     liftShown += LIFT_STEP;
