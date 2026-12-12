@@ -471,7 +471,7 @@ await step('log sheet day chips, date picker and calorie card', async () => {
   await hideKeyboard();
   await shot('light-log-sheet-days');
   // "Another day" is a label over an invisible date box: a real tap on it must open Android's own date picker.
-  await tap('.datechip');
+  await tap('#sheet .datechip'); // Today has its own Pick a day chip behind the sheet
   await sleep(1500);
   note(`window in front after tapping Another day: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
   await shot('light-log-date-picker', true);
@@ -484,6 +484,16 @@ await step('log sheet day chips, date picker and calorie card', async () => {
   note(`calorie card opened: ${await page.locator('#sheet-t').innerText()}`);
   await shot('light-calorie-card-food-log');
   await back();
+});
+await step('Pick a day on Today opens the date picker', async () => {
+  await go('today');
+  // The chip is a label over an invisible date box, like the log sheet's Another day: a real tap opens Android's picker.
+  await tap('.wkpick');
+  await sleep(1500);
+  note(`window in front after tapping Pick a day: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
+  await shot('light-pick-a-day-picker', true);
+  await back();
+  await sleep(600);
 });
 await step('steps sheet and the Health Connect permission screen', async () => {
   await go('today');
