@@ -38,6 +38,13 @@ export function parseMl(input: string): number | null {
   return n >= 1 && n <= MAX_DAY ? n : null;
 }
 
+/** A typed daily goal in millilitres, or null when it is outside 500 to 6,000 ml. The water sheet and Settings both use it. */
+export function parseWaterGoal(input: string): number | null {
+  const n = parseMl(input);
+  return n != null && n >= MIN_GOAL && n <= MAX_GOAL ? n : null;
+}
+export const WATER_GOAL_HELP = 'Set a goal between 500 and 6,000 ml';
+
 /** The seven days ending on a day, oldest first, each with its water and whether the goal was reached. */
 export function waterWeek(end: string, days: Record<string, DayLog>, goal: number): { date: string; ml: number; done: boolean }[] {
   return Array.from({ length: 7 }, (_, i) => {
