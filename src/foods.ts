@@ -343,7 +343,6 @@ function groupScore(h: string, alts: string[]): [number, string, boolean] {
   return best;
 }
 
-/** Ranked search across the database plus the user's own foods; foods already logged (`used`) rank higher. Every query word (or one of its alternatives) must match. */
 /** How the search results can be ordered: the search's own order, or by a nutrient per 100 g. */
 export type SortKey = 'best' | 'protein' | 'kcal' | 'fibre';
 export const SORTS: { k: SortKey; label: string }[] = [
@@ -372,6 +371,7 @@ export function sortFoods(list: readonly Food[], by: SortKey): Food[] {
   return rank.map((r) => r.f);
 }
 
+/** Ranked search across the database plus the user's own foods; foods already logged (`used`) rank higher. Every query word (or one of its alternatives) must match. */
 export function search(q: string, extra: Food[] = [], recentIds: (number | string)[] = [], limit = 40, used: Record<string, [number, number, number]> = {}): Food[] {
   const qt = tokens(q);
   if (!qt.length) return [];

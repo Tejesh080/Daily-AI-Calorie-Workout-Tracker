@@ -69,10 +69,12 @@ describe('sort chips in the log sheet', () => {
     tap('kcal');
     let body = mod.foodSheet().body;
     expect(body).toContain('data-k="kcal" aria-pressed="true"');
+    expect(body).toContain('Sorted per 100 g');
     expect(first(body)).toContain('Oat bar');
     mod.openLog('b');
     search('oat');
     body = mod.foodSheet().body;
     expect(body).toContain('data-k="best" aria-pressed="true"');
+    expect(body).not.toContain('Sorted per 100 g');
   });
 });

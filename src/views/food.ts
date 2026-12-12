@@ -149,7 +149,7 @@ function resultsHtml() {
   results = sortFoods(search(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
   if (!results.length) return `${note}${noMatchHtml(F.q, dbReady())}`;
-  const sort = `<div class="chips wrapc fsort" role="group" aria-label="Sort">${SORTS.map((o) => `<button class="chip" data-act="fsort" data-k="${o.k}" aria-pressed="${o.k === sortBy}">${o.label}</button>`).join('')}</div>`;
+  const sort = `<div class="chips wrapc fsort" role="group" aria-label="Sort">${SORTS.map((o) => `<button class="chip" data-act="fsort" data-k="${o.k}" aria-pressed="${o.k === sortBy}">${o.label}</button>`).join('')}</div>${sortBy === 'best' ? '' : '<p class="note" style="margin:0 0 6px">Sorted per 100 g</p>'}`;
   return `${note}${sort}<div class="res">${results.map(foodRow).join('')}</div>`;
 }
 /** Sets the search words and redraws the results. */
