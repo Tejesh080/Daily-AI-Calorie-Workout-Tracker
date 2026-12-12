@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setState } from '../src/app';
 import { defaultState } from '../src/state';
 import type { ShopItem } from '../src/data/shop';
+
+vi.mock('../src/app', async (orig) => {
+  const m = await orig<Record<string, unknown>>();
+  const none = () => {};
+  return new Proxy(m, { get: (t, k) => (k === 'render' || k === 'save' || k === 'toast' ? none : t[k as string]) });
+});
 
 const item = (id: string, over: Partial<ShopItem> = {}): ShopItem => ({ id, name: id, store: 'Local kirana', qty: '550 g', product: 'Malai paneer, 200 g packs', pack: 100, use: 1, ...over });
 
@@ -35,7 +41,8 @@ describe('Shop text', () => {
     const html = await render([], []);
     expect(html).toContain('Shopping list from your meal plan');
     expect(html).toContain('A week of groceries for your veg plan, with typical prices you can change.');
-    expect(html).toContain('Add your own item');
+    expect(html).toContain('Add an item');
+    expect(html).not.toContain('Add your own item');
     expect(html).not.toContain('Your weekly groceries');
     expect(html).not.toContain('Build this week');
   });
@@ -60,5 +67,42 @@ describe('Best protein per dollar table', () => {
       expect(cells[4]).toContain('data-l="Why"');
       expect(cells[0]).toContain('class="h"');
     }
+  });
+});
+
+describe('One-line add', () => {
+  it('shows a one-line form beside Add, and rows still open the editor', async () => {
+    const html = await render([item('plan-a')], []);
+    expect(html).toContain('data-form="shopquick"');
+    expect(html).toContain('placeholder="Add an item"');
+    expect(html).not.toContain('data-act="sadd"');
+    expect(html).toContain('data-act="sedit" data-k="plan-a"');
+  });
+  it('adds a named item with no price, and the totals stay as they were', async () => {
+    vi.stubGlobal('CSS', { escape: (x: string) => x });
+    vi.stubGlobal('window', { setTimeout: () => 0, addEventListener: () => {} });
+    vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => null, getElementById: () => null });
+    await render([item('plan-a')], []);
+    const { quickAdd, vShop } = await import('../src/views/shop');
+    const { S } = await import('../src/app');
+    const { weeklyCost } = await import('../src/data/shop');
+    const before = S.shop.items.reduce((n, i) => n + weeklyCost(i), 0);
+    expect(quickAdd('  Eggs, 12 ')).toBe(true);
+    const it = S.shop.items[S.shop.items.length - 1];
+    expect(it.name).toBe('Eggs, 12');
+    expect(it.pack).toBe(0);
+    expect(weeklyCost(it)).toBe(0);
+    expect(S.shop.items.reduce((n, i) => n + weeklyCost(i), 0)).toBe(before);
+    const html = vShop();
+    expect(html).toContain('Eggs, 12');
+    expect(html).toContain('Add price');
+  });
+  it('adds nothing for an empty or blank name', async () => {
+    await render([item('plan-a')], []);
+    const { quickAdd } = await import('../src/views/shop');
+    const { S } = await import('../src/app');
+    expect(quickAdd('')).toBe(false);
+    expect(quickAdd('   ')).toBe(false);
+    expect(S.shop.items.length).toBe(1);
   });
 });

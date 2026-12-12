@@ -6,20 +6,19 @@ import { mergePlanItems, planShopItems } from '../data/groceries';
 import { scaledPlanDay } from '../logic';
 import { dietOf } from '../nutrients';
 import { haptic } from '../native';
-import { tw, twAttr } from '../motion';
+import { flashLater, tw, twAttr } from '../motion';
 
 let editing: string | null = null;
-let adding = false;
 
 const aud = () => S.prefs.currency === 'AUD';
 /** Weekly amounts in whole rupees (pro-rated costs would otherwise show paise); dollars keep cents. */
 const wk = (n: number) => money(aud() ? n : Math.round(n));
 const total = () => sum(S.shop.items, weeklyCost) - (aud() && S.shop.trim ? sum(TRIM, (t) => t[1]) : 0);
 
-function editor(it: ShopItem | null) {
+function editor(it: ShopItem) {
   const STORES = storesFor(S.prefs.currency);
-  const v = it ?? { id: '', name: '', qty: '', store: STORES[0], product: '', pack: 0, use: 1 };
-  const mixed = it != null && it.pack == null;
+  const v = it;
+  const mixed = it.pack == null;
   const cs = currencySymbol();
   return `<form class="edit" data-form="shopitem" data-k="${esc(v.id)}">
   <label>Item<input name="name" required maxlength="60" value="${esc(v.name)}"></label>
@@ -28,7 +27,7 @@ function editor(it: ShopItem | null) {
   <label>Weekly amount<input name="qty" maxlength="40" value="${esc(v.qty)}" placeholder="e.g. 500 g"></label>
   ${mixed ? `<label>Weekly cost (${cs})<input name="weekly" type="number" inputmode="decimal" step="any" min="0" value="${(v.weekly ?? 0).toFixed(2)}"></label>` : `<label>Pack price (${cs})<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${(v.pack ?? 0).toFixed(2)}" required></label>
   <label>Packs per week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}
-  <div class="row" style="align-self:end"><button class="btn blue">Save</button>${it ? `<button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Delete</button>` : `<button type="button" class="ghost" data-act="sadd">Cancel</button>`}</div></form>`;
+  <div class="row" style="align-self:end"><button class="btn blue">Save</button><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Delete</button></div></form>`;
 }
 
 /** The product without the item's own name repeated in front of it ("Bananas, by the dozen" under "Bananas"). */
@@ -40,9 +39,10 @@ function productNote(it: ShopItem) {
 
 function row(it: ShopItem) {
   const h = !!S.shop.have[it.id];
-  return `<div class="si ${h ? 'have' : ''}"><button class="chk" data-act="have" data-k="${esc(it.id)}" aria-pressed="${h}" aria-label="Got ${esc(it.name)}">${tickSvg}</button>
-  <div class="st"><b>${esc(it.name)}</b><small>${esc(it.qty)}${it.product ? ' · ' + esc(productNote(it)) : ''}${it.checked ? ` · priced ${nice(it.checked)}` : ''}</small></div>
-  <button class="pr" data-act="sedit" data-k="${esc(it.id)}" ><span class="sr">Edit ${esc(it.name)}, </span><b>${wk(weeklyCost(it))}</b><small>${it.pack != null ? money(it.pack) + (it.unit || ' pack') : 'a week'}</small></button>
+  const unpriced = weeklyCost(it) === 0;
+  return `<div class="si ${h ? 'have' : ''}" data-si="${esc(it.id)}"><button class="chk" data-act="have" data-k="${esc(it.id)}" aria-pressed="${h}" aria-label="Got ${esc(it.name)}">${tickSvg}</button>
+  <div class="st"><b>${esc(it.name)}</b><small>${[esc(it.qty), it.product ? esc(productNote(it)) : '', it.checked ? `priced ${nice(it.checked)}` : ''].filter(Boolean).join(' · ')}</small></div>
+  <button class="pr" data-act="sedit" data-k="${esc(it.id)}" ><span class="sr">Edit ${esc(it.name)}, </span><b>${unpriced ? 'Add price' : wk(weeklyCost(it))}</b>${unpriced ? '' : `<small>${it.pack != null ? money(it.pack) + (it.unit || ' pack') : 'a week'}</small>`}</button>
   ${editing === it.id ? editor(it) : ''}</div>`;
 }
 
@@ -82,8 +82,8 @@ export function vShop() {
   ${aud() && S.shop.trim ? `<div class="card" style="margin-top:14px"><h2 class="ct">Trim swaps</h2><ul class="list">${TRIM.map((t) => `<li><b>${t[0]}</b> (save ${money(t[1])})<br><small>${t[2]}</small></li>`).join('')}</ul></div>` : ''}
   ${planCard()}
   ${groups}
-  ${adding ? editor(null) : ''}
-  <div class="row" style="margin-top:14px"><button class="btn blue" data-act="sadd">${adding ? 'Close' : S.shop.items.length ? 'Add item' : 'Add your own item'}</button>${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${aud() ? `<button class="ghost" data-act="sreset">${isArmed('sreset') ? 'Tap again to reset' : 'Reset to starter list'}</button>` : ''}</div>
+  <form class="wform shopq" data-form="shopquick" style="margin-top:14px"><label class="sr" for="shopq">Add an item</label><input id="shopq" name="name" maxlength="60" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="btn blue">Add</button></form>
+  <div class="row" style="margin-top:10px">${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${aud() ? `<button class="ghost" data-act="sreset">${isArmed('sreset') ? 'Tap again to reset' : 'Reset to starter list'}</button>` : ''}</div>
   ${aud() ? '<p class="note" style="margin-top:10px">The starter list is for Adelaide stores. Tap a price to change it.</p>' : ''}
   ${aud() ? `<div class="card" style="margin-top:16px"><h2 class="ct">Best protein per dollar</h2><div class="scroll"><table class="stack"><thead><tr><th>Protein source</th><th class="n">g per $1</th><th class="n">$ per 30 g</th><th class="n">% kcal protein</th><th>Why</th></tr></thead><tbody>
   ${PPD.map((r) => `<tr><td class="h"><b>${r[0]}</b></td><td class="n" data-l="g per $1">${r[1]}</td><td class="n" data-l="$ per 30 g">${r[2]}</td><td class="n" data-l="% kcal protein">${r[3]}</td><td data-l="Why">${r[4]}</td></tr>`).join('')}</tbody></table></div><p class="note">Based on the starter list prices in November 2026.</p></div>` : ''}</section>`;
@@ -109,12 +109,6 @@ act({
   },
   sedit(k) {
     editing = editing === k ? null : k;
-    adding = false;
-    render(true);
-  },
-  sadd() {
-    adding = !adding;
-    editing = null;
     render(true);
   },
   sdel(k) {
@@ -146,7 +140,24 @@ act({
   },
 });
 
+/** Puts a bare item (name only, no price) on the list in the first store. False when the name is blank. */
+export function quickAdd(raw: string) {
+  const name = raw.trim().slice(0, 60);
+  if (!name) return false;
+  const id = 'i-' + uid();
+  S.shop.items.push({ id, name, store: storesFor(S.prefs.currency)[0], product: '', qty: '', pack: 0, use: 1 });
+  editing = null;
+  save();
+  render(true);
+  flashLater(() => [document.querySelector(`[data-si="${CSS.escape(id)}"]`)]);
+  setTimeout(() => document.getElementById('shopq')?.focus(), 60);
+  return true;
+}
+
 forms({
+  shopquick(f) {
+    quickAdd(String(new FormData(f).get('name') || ''));
+  },
   shopitem(f) {
     const d = new FormData(f);
     const id = f.dataset.k || 'i-' + uid();
@@ -168,7 +179,6 @@ forms({
     if (old) Object.assign(old, it);
     else S.shop.items.push(it);
     editing = null;
-    adding = false;
     save();
     render(true);
     toast('Saved');

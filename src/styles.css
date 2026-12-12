@@ -434,6 +434,7 @@ button.tile:active{transform:scale(.98)}
 .fldh{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;border:0;background:none;padding:6px 28px 6px 2px;min-height:44px;text-align:left;color:var(--ink)}
 .wform{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:end}
 .wform label{flex:1 1 9.5em}.wform label+label{flex:1 1 5em}.wform .btn{flex:none}
+.shopq input{flex:1 1 10em;width:auto;min-width:0}.shopq .btn{min-height:48px}
 /* The day name is never squeezed under its own width: when the totals do not fit beside it they go to the next line.
    The arrow sits at the right edge whatever wraps, so it never takes a line of its own. */
 .fldh b{flex:1 0 auto;font-size:var(--fs-body);font-weight:600}
