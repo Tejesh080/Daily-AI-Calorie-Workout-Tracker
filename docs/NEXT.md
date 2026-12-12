@@ -1,6 +1,6 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 10 December 2026, after PR #155.
+Read this first in a new session, then `AGENTS.md`. Updated 12 December 2026, after PR #202. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. The sections below are the history up to 9 December.
 
