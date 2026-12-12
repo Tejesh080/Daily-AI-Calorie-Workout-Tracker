@@ -63,6 +63,15 @@ import { askRestAlerts, haptic, isNative } from '../native';
 import { videoSrc } from '../video';
 
 const openEx = new Set<string>();
+/** Finished exercises opened to full size again, as "workout id|exercise key". Kept in memory only. */
+const openFin = new Set<string>();
+/** Opens a finished exercise to full size, or folds it again. Returns whether it is open now. */
+export function toggleFold(s: Session, k: string): boolean {
+  const id = `${s.id}|${k}`;
+  if (openFin.delete(id)) return false;
+  openFin.add(id);
+  return true;
+}
 const videoOn = new Set<string>();
 const photoOn = new Set<string>();
 
@@ -316,13 +325,18 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
   }
   const open = openEx.has(k),
     fin = sets.length > 0 && sets.every((x) => x.ok);
+  // A finished exercise folds to its name and sets, in one button that opens it again. While its reps left question
+  // is waiting for an answer it stays open, so the question is not hidden; it folds once that is answered or left.
+  const opened = openFin.has(`${s.id}|${k}`);
+  if (fin && !opened && askRir?.ex !== k)
+    return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><button class="exb" data-act="exopen" data-k="${ek}" aria-label="${esc(e.n)}, done, ${sets.length} ${sets.length === 1 ? 'set' : 'sets'}: open to change"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span>${chipRow(sets, sec)}</button></div>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><div class="exh"><h3>${esc(e.n)}</h3>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : `<span class="tgt">${setsReps(n, range)}</span>`}</div>
   <small>${e.m} · rest ${rest >= 120 ? rest / 60 + ' min' : rest + ' s'}</small>${ssLine(s, k)}
   ${exVisual(k, e.n, e.m)}<div class="hint${last ? ' lastt' : ''}">${hint}</div>${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Each side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="number" inputmode="decimal" step="0.5" min="0" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} reps" type="number" inputmode="numeric" min="0" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${askRir?.ex === k && askRir.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">${open ? 'Hide how to' : 'How to'}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
-  ${open && e.c.length ? `${player(k)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}</div>`;
+  ${open && e.c.length ? `${player(k)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Fold</button>` : ''}</div>`;
 }
 
 view('train', vTrain, undefined, () => {
@@ -832,6 +846,13 @@ act({
     if (openEx.has(k)) openEx.delete(k);
     else openEx.add(k);
     render(true);
+  },
+  exopen(k) {
+    const s = cur();
+    if (!s) return;
+    toggleFold(s, k);
+    render(true);
+    reveal(document.getElementById(exDomId(k)));
   },
   vplay(k) {
     if (photoOn.has(k)) photoOn.delete(k);

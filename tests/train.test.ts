@@ -167,7 +167,7 @@ describe('after a set is ticked', () => {
 
   it('lets a done set with no reps left answered be answered later, and asks again with the answer given pressed', async () => {
     const two = [{ kg: 60, r: 8, ok: 1 as const }, { kg: 60, r: 8, ok: 1 as const, rir: 2 }];
-    const html = await show(session({ bench: two }, bench));
+    const html = await show(session({ bench: [...two, { kg: 60, r: '', ok: 0 as const }] }, bench));
     expect(html).toContain('<button class="setn" data-act="rirask" data-k="bench|0"><span class="sr">Set </span>1<span class="sr">. Add reps left</span></button>');
     // A timed hold asks nothing, so its number stays plain.
     const plank = await show(session({ plank: [{ kg: '', r: 40, ok: 1 }] }, [['plank', 1, '30-45s', 60]]));
@@ -505,5 +505,57 @@ describe('sets as chips in a past workout', () => {
     expect(html).not.toContain('105 kg × 5');
     expect(html).toContain('<span class="sch">40 s</span>');
     expect(html).toContain('<span class="sr">100 kg × 6, 105 kg × 6</span>');
+  });
+});
+
+describe('a finished exercise folds', () => {
+  const done = (n: number): SetRow[] => Array.from({ length: n }, () => ({ kg: 60, r: 8, ok: 1 }));
+  const plan: Session['plan'] = [
+    ['bench', 2, '5-8', 150],
+    ['squat', 2, '5-8', 150],
+  ];
+  const card = async (ex: Session['ex']) => {
+    const { vSession } = await import('../src/views/train');
+    const s = session(ex, plan);
+    S.lifts.s1 = s;
+    S.active = 's1';
+    return { html: vSession(s), s };
+  };
+  const cardOf = (html: string, id: string) => html.slice(html.indexOf(`id="${id}"`)).split(/<div class="ex( cur| fin|")[^h]/)[0];
+
+  it('shows a finished exercise as one button with its sets as chips and no inputs', async () => {
+    const { exDomId } = await import('../src/views/train');
+    const { html } = await card({ bench: done(2), squat: empty(2) });
+    const c = cardOf(html, exDomId('bench'));
+    expect(c).toContain('data-act="exopen" data-k="bench"');
+    expect(c).toContain('aria-label="Barbell bench press, done, 2 sets: open to change"');
+    expect(c).toContain('class="sch best"');
+    expect(c).not.toContain('<input');
+    expect(c).not.toContain('data-act="tickset"');
+    expect(c).not.toContain('class="exart"');
+    expect(c).not.toContain('>Add set<');
+    expect(c).not.toContain('<button class="ghost"');
+    expect(c).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/);
+  });
+
+  it('opens back to full size with a Fold link, and folds again', async () => {
+    const { exDomId } = await import('../src/views/train');
+    const { s } = await card({ bench: done(2), squat: empty(2) });
+    const { vSession, toggleFold } = await import('../src/views/train');
+    expect(toggleFold(s, 'bench')).toBe(true);
+    const c = cardOf(vSession(s), exDomId('bench'));
+    expect(c).toContain('<input');
+    expect(c).toContain('data-act="exopen" data-k="bench">Fold<');
+    expect(toggleFold(s, 'bench')).toBe(false);
+    expect(cardOf(vSession(s), exDomId('bench'))).not.toContain('<input');
+  });
+
+  it('leaves an unfinished exercise as it was, and waits for the reps left question', async () => {
+    const { exDomId } = await import('../src/views/train');
+    const { html } = await card({ bench: [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: '', ok: 0 }], squat: empty(2) });
+    const c = cardOf(html, exDomId('bench'));
+    expect(c).toContain('<input');
+    expect(c).not.toContain('exopen');
+    expect(c).not.toContain('>Fold<');
   });
 });
