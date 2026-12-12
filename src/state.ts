@@ -36,7 +36,7 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin' }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[] }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   myFoods: Food[];
@@ -181,6 +181,9 @@ function cleanLifts(raw: unknown): Record<string, Session> {
   return out;
 }
 
+/** Most lifts the Strength card can show. */
+export const MAX_LIFTS = 8;
+
 /** Settings a screen reads as numbers or lists, put back to their defaults when a backup holds something else. */
 function cleanPrefs(p: State['prefs'], dflt: State['prefs']): State['prefs'] {
   const out = { ...p };
@@ -190,6 +193,9 @@ function cleanPrefs(p: State['prefs'], dflt: State['prefs']): State['prefs'] {
     if (n == null) delete out[k];
     else out[k] = n;
   }
+  // The lifts shown under Strength: exercise keys, at most 8 (missing means the built-in lifts that have data).
+  if (Array.isArray(out.lifts)) out.lifts = [...new Set(out.lifts.filter((k): k is string => typeof k === 'string' && k !== ''))].slice(0, MAX_LIFTS);
+  else delete out.lifts;
   if (out.heightUnit !== 'cm' && out.heightUnit !== 'ftin') delete out.heightUnit;
   return out;
 }

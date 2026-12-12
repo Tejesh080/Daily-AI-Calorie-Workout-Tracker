@@ -147,6 +147,17 @@ describe('a damaged or hand-edited backup', () => {
     expect(s.active).toBeNull();
   });
 
+  it('keeps a good chosen lifts list and drops junk from it', () => {
+    const b = broken() as Record<string, any>;
+    b.prefs.lifts = ['bench', 'bench', 7, 'u:Curl', null, 'squat', 'a', 'b', 'c', 'd', 'e', 'f'];
+    expect(load(b).prefs.lifts).toEqual(['bench', 'u:Curl', 'squat', 'a', 'b', 'c', 'd', 'e']);
+    b.prefs.lifts = 'bench';
+    expect(load(b).prefs.lifts).toBeUndefined();
+    b.prefs.lifts = [];
+    expect(load(b).prefs.lifts).toEqual([]);
+    expect(load(nov25()).prefs.lifts).toBeUndefined();
+  });
+
   it('reads numbers saved as text, and ignores values that make no sense', () => {
     const s = load(broken());
     expect(stepsShown(s.days['2026-11-27'], stepGoal(s.prefs))).toBe(7000);

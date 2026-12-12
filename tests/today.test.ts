@@ -900,3 +900,103 @@ describe('Lift history sheet', () => {
     expect(body).toContain('Show older (5 more)');
   });
 });
+
+import { EX } from '../src/data/workouts';
+
+describe('Choosing the lifts on the Strength card', () => {
+  async function pick() {
+    vi.stubGlobal('document', { addEventListener: () => {} });
+    try {
+      return await import('../src/views/progress');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+  const sess = (id: string, date: string, ex: Record<string, [number, number][]>) => ({
+    id,
+    day: 'UB',
+    date,
+    done: true,
+    ex: Object.fromEntries(Object.entries(ex).map(([k, sets]) => [k, sets.map(([kg, r]) => ({ kg, r, ok: 1 }))])),
+  });
+  async function seed(list: unknown[], lifts?: string[]) {
+    const { S } = await import('../src/app');
+    S.lifts = Object.fromEntries((list as { id: string }[]).map((s) => [s.id, s])) as never;
+    S.active = null as never;
+    if (lifts) S.prefs.lifts = lifts;
+    else delete S.prefs.lifts;
+    return S;
+  }
+  const data = () => [
+    sess('a', '2026-11-01', { bench: [[60, 8]], 'u:Lat pulldown': [[40, 10]] }),
+    sess('b', '2026-11-08', { bench: [[62.5, 8]], 'u:Lat pulldown': [[42.5, 10]], squat: [[80, 5]] }),
+    sess('c', '2026-11-15', { 'u:Lat pulldown': [[45, 10]], bench: [[60, 8]] }),
+  ];
+  it('shows the built-in lifts that have data when nothing is chosen', async () => {
+    await seed(data());
+    const m = await pick();
+    expect(m.shownLifts()).toEqual(['bench', 'squat']);
+  });
+  it('lists every exercise with ticked sets, most used first, with its workout count', async () => {
+    await seed(data());
+    const m = await pick();
+    expect(m.liftChoices().map((c) => [c.k, c.n])).toEqual([['bench', 3], ['u:Lat pulldown', 3], ['squat', 1]]);
+    const body = m.liftPickSheet().body;
+    expect(body).toContain('Lat pulldown');
+    expect(body).toContain('3 workouts');
+    expect(body).toContain('1 workout<');
+  });
+  it('ignores unticked sets and activities', async () => {
+    const s = data();
+    (s[0].ex.bench as { ok: number }[])[0].ok = 0;
+    await seed([...s, { id: 'w', day: 'other', date: '2026-11-16', done: true, ex: {}, min: 30, name: 'Walk' }]);
+    const m = await pick();
+    expect(m.liftChoices().find((c) => c.k === 'bench')?.n).toBe(2);
+  });
+  it('shows a chosen list in the order of the sheet, and skips a lift with no data', async () => {
+    await seed(data(), ['squat', 'nothing', 'u:Lat pulldown']);
+    const m = await pick();
+    expect(m.shownLifts()).toEqual(['u:Lat pulldown', 'squat']);
+    const html = m.vProgress();
+    expect(html).toContain('Lat pulldown');
+    expect(html.indexOf('Lat pulldown')).toBeLessThan(html.indexOf(EX.squat.n));
+    expect(html).not.toContain('Barbell bench press');
+    expect(html).toContain('data-act="liftpick"');
+  });
+  it('opens the history of a chosen lift that is not built in', async () => {
+    await seed(data());
+    const m = await pick();
+    const sheet = m.liftSheet('u:Lat pulldown');
+    expect(sheet.title).toBe('Lat pulldown');
+    expect(sheet.body).toContain('45 kg × 10');
+  });
+  it('turns a lift on and off, starting from the default list', async () => {
+    const S = await seed(data());
+    const m = await pick();
+    expect(m.toggleLift('u:Lat pulldown')).toBe(true);
+    expect(S.prefs.lifts).toEqual(['bench', 'squat', 'u:Lat pulldown']);
+    expect(m.toggleLift('squat')).toBe(true);
+    expect(S.prefs.lifts).toEqual(['bench', 'u:Lat pulldown']);
+  });
+  it('refuses a ninth lift', async () => {
+    const ks = ['u:a', 'u:b', 'u:c', 'u:d', 'u:e', 'u:f', 'u:g', 'u:h'];
+    const S = await seed([...data(), sess('z', '2026-11-20', Object.fromEntries(ks.map((k) => [k, [[10, 5]] as [number, number][]])))], ks);
+    const m = await pick();
+    expect(m.toggleLift('bench')).toBe(false);
+    expect(S.prefs.lifts).toHaveLength(8);
+  });
+  it('does not count a chosen lift whose workouts were deleted', async () => {
+    const S = await seed(data(), ['bench', 'gone1', 'gone2', 'gone3', 'gone4', 'gone5', 'gone6', 'gone7']);
+    const m = await pick();
+    expect(m.chosenLifts()).toEqual(['bench']);
+    expect(m.toggleLift('squat')).toBe(true);
+    expect(S.prefs.lifts).toEqual(['bench', 'squat']);
+  });
+  it('escapes a strange exercise key', async () => {
+    await seed([sess('a', '2026-11-01', { 'u:<img src=x>': [[10, 5]] })]);
+    const m = await pick();
+    const body = m.liftPickSheet().body;
+    expect(body).not.toContain('<img');
+    expect(m.vProgress()).not.toContain('<img');
+  });
+});
