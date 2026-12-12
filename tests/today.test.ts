@@ -832,3 +832,71 @@ describe('Strength card rows', () => {
     expect(liftRow('Squat', [{ date: '2026-10-26', v: 100 }])).toContain('class="lend"');
   });
 });
+
+describe('Lift history sheet', () => {
+  async function lift() {
+    vi.stubGlobal('document', { addEventListener: () => {} });
+    try {
+      return await import('../src/views/progress');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+  const sess = (id: string, date: string, sets: [number, number][], ok = true) => ({
+    id,
+    day: 'push',
+    date,
+    done: true,
+    ex: { bench: sets.map(([kg, r]) => ({ kg, r, ok })) },
+  });
+  async function seed(list: unknown[]) {
+    const { S } = await import('../src/app');
+    S.lifts = Object.fromEntries((list as { id: string }[]).map((s) => [s.id, s])) as never;
+    S.active = null as never;
+    return S;
+  }
+  it('makes the row a button that opens the history, reading the lift name first', async () => {
+    const { liftRow } = await lift();
+    const html = liftRow('Barbell bench press', [{ date: '2026-10-26', v: 100 }, { date: '2026-11-30', v: 106.3 }], 'bench');
+    expect(html).toMatch(/^<button[^>]*class="lift"/);
+    expect(html).toContain('data-act="lifthist"');
+    expect(html).toContain('data-k="bench"');
+    expect(html).toContain('aria-label="Barbell bench press, 106 kg, up 6.3 kg in 5 weeks: see history"');
+  });
+  it('lists finished workouts newest first with the best set, its estimated max and the personal best', async () => {
+    await seed([
+      sess('a', '2026-11-01', [[60, 8], [60, 6]]),
+      sess('b', '2026-11-10', [[62.5, 8], [50, 10]]),
+      sess('c', '2026-11-20', [[60, 8]]),
+      sess('d', '2026-11-25', [[90, 5]], false),
+    ]);
+    const { liftHistory } = await lift();
+    const h = liftHistory('bench');
+    expect(h.map((x) => x.id)).toEqual(['c', 'b', 'a']);
+    expect(h[1].best).toEqual({ kg: 62.5, r: 8 });
+    expect(h[1].e1).toBeCloseTo(62.5 * (1 + 8 / 30), 5);
+    expect(h.map((x) => x.pb)).toEqual([false, true, false]);
+  });
+  it('shows the sheet with dates, chips, estimates and Best, and an empty state when there is no history', async () => {
+    await seed([sess('a', '2026-11-01', [[60, 8]]), sess('b', '2026-11-10', [[62.5, 8]])]);
+    const m = await lift();
+    const { act } = await import('../src/app');
+    expect(act).toBeTypeOf('function');
+    const sheet = m.liftSheet('bench');
+    expect(sheet.title).toBe('Barbell bench press');
+    expect(sheet.sub).toBe('Estimated 1-rep max');
+    expect(sheet.body).toContain('62.5 kg × 8');
+    expect(sheet.body).toContain('79 kg');
+    expect(sheet.body).toContain('data-act="pastw" data-k="b"');
+    expect(sheet.body.match(/class="best"/g)).toHaveLength(1);
+    await seed([]);
+    expect(m.liftSheet('bench').body).toContain('Finish a workout');
+  });
+  it('shows 20 at a time with Show older', async () => {
+    await seed(Array.from({ length: 25 }, (_, i) => sess('s' + i, `2026-10-${String(i + 1).padStart(2, '0')}`, [[60, 8]])));
+    const m = await lift();
+    const body = m.liftSheet('bench').body;
+    expect(body.match(/data-act="pastw"/g)).toHaveLength(20);
+    expect(body).toContain('Show older (5 more)');
+  });
+});

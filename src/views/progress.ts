@@ -191,7 +191,7 @@ function drawTrend(s: SVGSVGElement) {
 type LiftPt = { date: string; v: number };
 
 /** One row of the Strength card: the lift, its estimated one-rep max, how much it changed and a small trend line. */
-export function liftRow(name: string, pts: LiftPt[]): string {
+export function liftRow(name: string, pts: LiftPt[], k = ''): string {
   const a = pts[0].v,
     b = pts[pts.length - 1].v,
     diff = b - a,
@@ -205,8 +205,54 @@ export function liftRow(name: string, pts: LiftPt[]): string {
   const xy = vs.map((v, i) => [vs.length === 1 ? 32 : 3 + (i / (vs.length - 1)) * 58, rg ? 21 - ((v - mn) / rg) * 18 : 12]);
   const end = xy[xy.length - 1];
   const line = xy.length > 1 ? `<polyline points="${xy.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>` : '';
-  return `<div class="lift"><span class="lname">${esc(name)}</span><span class="lnum num">${b.toFixed(0)} <small>kg</small></span><svg viewBox="0 0 64 24" aria-hidden="true"><line class="lbase" x1="0" x2="64" y1="23" y2="23"/>${line}<circle class="lend" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3"/></svg><span class="lchg ${tone}">${change}</span></div>`;
+  const open = k ? ` data-act="lifthist" data-k="${esc(k)}" aria-label="${esc(name)}, ${b.toFixed(0)} kg, ${tone === 'flat' ? 'steady' : (tone === 'up' ? 'up ' : 'down ') + change.replace(/^[+\-\u2212]/, '')}: see history"` : '';
+  return `<${k ? 'button' : 'div'} class="lift"${open}><span class="lname">${esc(name)}</span><span class="lnum num">${b.toFixed(0)} <small>kg</small></span><svg viewBox="0 0 64 24" aria-hidden="true"><line class="lbase" x1="0" x2="64" y1="23" y2="23"/>${line}<circle class="lend" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3"/></svg><span class="lchg ${tone}">${change}</span></${k ? 'button' : 'div'}>`;
 }
+
+/** One finished workout of a lift: its best set (by estimated 1-rep max), that estimate, and whether it is the best ever. */
+export type LiftDay = { id: string; date: string; best: { kg: number; r: number }; e1: number; pb: boolean };
+
+/** Every finished workout with this lift, newest first. Reads only what is already saved. */
+export function liftHistory(k: string): LiftDay[] {
+  const days: LiftDay[] = [];
+  for (const s of sessions()) {
+    if (!s.done) continue;
+    let top: { kg: number; r: number } | null = null;
+    for (const x of s.ex[k] ?? []) {
+      if (!(x.ok && +x.kg > 0 && +x.r > 0)) continue;
+      if (!top || e1rm(+x.kg, +x.r) > e1rm(top.kg, top.r)) top = { kg: +x.kg, r: +x.r };
+    }
+    if (top) days.push({ id: s.id, date: s.date, best: top, e1: e1rm(top.kg, top.r), pb: false });
+  }
+  let pb = -1;
+  for (let i = days.length - 1; i >= 0; i--) if (pb < 0 || days[i].e1 > days[pb].e1) pb = i;
+  if (pb >= 0) days[pb].pb = true;
+  return days;
+}
+
+let liftK = '';
+const LIFT_STEP = 20;
+let liftShown = LIFT_STEP;
+
+/** The sheet behind a Strength row: each day the lift was done, newest first. */
+export function liftSheet(k: string) {
+  const days = liftHistory(k);
+  const rows = days
+    .slice(0, liftShown)
+    .map(
+      (d) =>
+        `<li><button class="row sb pastw lh" data-act="pastw" data-k="${esc(d.id)}"><span class="lhd">${nice(d.date, true)}</span><span class="schs"><span class="sch">${d.best.kg} kg × ${d.best.r}</span></span><span class="lhe"><b class="num">${d.e1.toFixed(0)} kg</b>${d.pb ? ' <small class="best">Best</small>' : ''}${wchev}<span class="sr">. Open workout${d.pb ? ', personal best' : ''}</span></span></button></li>`,
+    )
+    .join('');
+  const more = days.length > liftShown ? `<button class="ghost wide" data-act="lifthmore" style="margin-top:10px">Show older (${days.length - liftShown} more)</button>` : '';
+  return {
+    title: esc(EX[k]?.n ?? 'Lift'),
+    sub: 'Estimated 1-rep max',
+    body: days.length ? `<div class="card"><ul class="list">${rows}</ul>${more}</div>` : emptyState('rack', 'Finish a workout with this lift to see its history here.'),
+  };
+}
+
+sheetView('lifthist', () => liftSheet(liftK));
 
 export function vProgress() {
   const done = sessions().filter((s) => s.done);
@@ -220,7 +266,7 @@ export function vProgress() {
       })
       .filter((p): p is LiftPt => p != null);
     if (!pts.length) return '';
-    return liftRow(EX[k].n, pts);
+    return liftRow(EX[k].n, pts, k);
   }).join('');
   const ck = checkIn();
   return `<section class="wrap">
@@ -394,6 +440,15 @@ forms({
 });
 
 act({
+  lifthist(k) {
+    liftK = k;
+    liftShown = LIFT_STEP;
+    openSheet('lifthist');
+  },
+  lifthmore() {
+    liftShown += LIFT_STEP;
+    drawSheet('lifthist', '[data-act="lifthmore"]')();
+  },
   pastmore() {
     pastShown += PAST_STEP * 2;
     render(true);
