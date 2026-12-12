@@ -315,6 +315,7 @@ details.card>summary{margin:-4px 0}
 .chip[aria-pressed=true],.chip.on{background:var(--ink);border-color:var(--ink);color:var(--onink);font-weight:600}
 /* The day chips in the log sheet. "Another day" is a label over an invisible date field, so one tap opens the phone's own date picker. */
 .fday{margin-bottom:8px;flex-wrap:wrap;overflow:visible} /* three chips: wrap at large text instead of scrolling one out of sight */
+.fsort{margin-bottom:4px}
 .datechip{position:relative;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:0;color:var(--ink);cursor:pointer}
 .datechip input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 .datechip:focus-within{outline:2px solid var(--pro);outline-offset:2px}

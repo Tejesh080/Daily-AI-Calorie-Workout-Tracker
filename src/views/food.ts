@@ -2,7 +2,7 @@ import { emptyState } from '../illustrations';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheetClosers, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, amountSaid, rowTag, amountStep, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, type Food } from '../foods';
+import { SRC_LABEL, amountSaid, rowTag, amountStep, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planDayFor, removeEntry, scaledPlanDay, totals } from '../logic';
 import { lastGrams, frozenQuickList, usedBefore } from '../usage';
 import { addedSummary, dayChoice, forDayLabel, pickedDay, typedGrams, whereLabel } from '../foodlog';
@@ -18,12 +18,15 @@ type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan' | 'swap';
 const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const F = { mode: 'search' as Mode, slot: 'b' as Slot, date: '', q: '', sel: null as Food | null, grams: 100, msg: '', added: [] as string[], marks: {} as Record<string, number>, markOf: {} as Record<string, string> };
 let results: Food[] = [];
+/** How the search results are ordered. Kept only while the sheet is open. */
+let sortBy: SortKey = 'best';
 /** "Most used" and recents in the order they had when the sheet opened, so rows stay put while adding. */
 const quick = frozenQuickList();
 let dbError = false;
 
 export function openLog(slot: Slot, date = today()) {
   Object.assign(F, { mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {} });
+  sortBy = 'best';
   quick.reset();
   openSheet('food');
   focusSoon('#fq');
@@ -143,10 +146,16 @@ function resultsHtml() {
     const sec = (title: string, list: Food[], from: number, extra = '') => (list.length || extra ? `<p class="note" style="margin:10px 0 0">${title}</p><div class="res">${extra}${list.map((f, i) => foodRow(f, from + i)).join('')}</div>` : '');
     return `${sec('Your meals', q.meals, 0)}${sec(q.most.length ? 'Most used, at your last amount' : 'Copy', q.most, q.meals.length, copy)}${sec('Recent and your foods', q.rest, q.meals.length + q.most.length)}`;
   }
-  results = search(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used);
+  results = sortFoods(search(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
   if (!results.length) return `${note}${noMatchHtml(F.q, dbReady())}`;
-  return `${note}<div class="res">${results.map(foodRow).join('')}</div>`;
+  const sort = `<div class="chips wrapc fsort" role="group" aria-label="Sort">${SORTS.map((o) => `<button class="chip" data-act="fsort" data-k="${o.k}" aria-pressed="${o.k === sortBy}">${o.label}</button>`).join('')}</div>`;
+  return `${note}${sort}<div class="res">${results.map(foodRow).join('')}</div>`;
+}
+/** Sets the search words and redraws the results. */
+export function setQuery(q: string) {
+  F.q = q;
+  updateResults();
 }
 function updateResults() {
   const el = $('#fres');
@@ -348,6 +357,11 @@ const toTop = () => {
 
 act({
   fday: (k) => setDay(pickedDay(k, today())),
+  fsort(k) {
+    sortBy = SORTS.find((o) => o.k === k)?.k ?? 'best';
+    updateResults();
+    $<HTMLElement>(`#fres [data-act="fsort"][data-k="${sortBy}"]`)?.focus({ preventScroll: true });
+  },
   /** Opens the date picker where a tap on the field alone does not (desktop browsers). */
   fdateopen(_k, el) {
     try {
