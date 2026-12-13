@@ -1,4 +1,5 @@
 import { emptyState } from '../illustrations';
+import { wantsSearchFocus } from '../searchfocus';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheetClosers, sheetView, tab, toast } from '../app';
@@ -24,12 +25,12 @@ let sortBy: SortKey = 'best';
 const quick = frozenQuickList();
 let dbError = false;
 
-export function openLog(slot: Slot, date = today()) {
+export function openLog(slot: Slot, date = today(), search = false) {
   Object.assign(F, { mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {} });
   sortBy = 'best';
   quick.reset();
   openSheet('food');
-  focusSoon('#fq');
+  if (wantsSearchFocus(search ? 'search' : 'open')) focusSoon('#fq');
   if (!dbReady())
     loadDB()
       .then(() => F.mode === 'search' && updateResults())
@@ -347,7 +348,7 @@ export function backToSearch() {
   F.mode = 'search';
   openSheet('food');
   toTop();
-  focusSoon('#fq');
+  if (wantsSearchFocus('back', F.q)) focusSoon('#fq');
 }
 // Switching from another sheet keeps its scroll position; a different screen should start at the top.
 const toTop = () => {
@@ -412,7 +413,6 @@ act({
     save();
     toast(`Deleted ${f.name}. Meals you already logged keep it.`);
     setMode('search');
-    focusSoon('#fq');
   },
   fstep(k) {
     if (!F.sel) return;
@@ -441,10 +441,11 @@ act({
     logged(date, () => mark(logFood(date, slot, sel, grams).id, sel), `Added to ${where()}`);
     save();
     render(true);
+    const typed = wantsSearchFocus('more', F.q);
     F.q = '';
     setMode('search');
     toTop();
-    focusSoon('#fq');
+    if (typed) focusSoon('#fq');
   },
   /** The + on a search row: adds the usual portion without leaving the list. */
   fquick(k) {
@@ -469,7 +470,7 @@ act({
     if (searched) F.q = '';
     render(true);
     renderSheet();
-    if (searched) focusSoon('#fq');
+    if (wantsSearchFocus('quick', searched ? 'x' : '')) focusSoon('#fq');
     flashLater(() => [document.querySelector(`#fres [data-act="fquick"][data-f="${CSS.escape(String(f.id))}"]`)?.closest('.rq')]);
   },
   fundo() {
