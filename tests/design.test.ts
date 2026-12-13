@@ -413,7 +413,7 @@ describe('section labels', () => {
   }
   it('puts short sentence-case labels above the groups on all three screens', async () => {
     const { train, progress, meals } = await render();
-    expect(labels(train)).toEqual(['This week', 'Up next', 'Coming up', 'Your programme', 'Good to know']);
+    expect(labels(train)).toEqual(['Last 7 days', 'Up next', 'Coming up', 'Your programme', 'Good to know']);
     expect(labels(progress)).toEqual(['Trends', 'Weight', 'Strength', 'Workouts']);
     expect(labels(meals)).toEqual(['Meal ideas', 'Prep', 'Good to know']);
     for (const l of [...labels(train), ...labels(progress), ...labels(meals)]) {

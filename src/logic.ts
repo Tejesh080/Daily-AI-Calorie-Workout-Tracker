@@ -209,6 +209,12 @@ export function trainedDays(d: string): Set<number> {
   );
 }
 
+/** The dates in the last seven days (ending on the given day) with at least one finished session. Train's strip and its count line use it. */
+export function trainedDates(d: string): Set<string> {
+  const from = addDays(d, -6);
+  return new Set(sessions().filter((s) => s.done && s.date >= from && s.date <= d).map((s) => s.date));
+}
+
 export function lastSets(k: string, exclude?: string) {
   for (const s of sessions()) {
     if (s.id === exclude || !s.ex[k]) continue;

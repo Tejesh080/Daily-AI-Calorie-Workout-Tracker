@@ -23,7 +23,7 @@ import {
   sessions,
   firstDay,
   isGymSession,
-  trainedDays,
+  trainedDates,
 } from '../logic';
 import { forDayLabel, pickedDay } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
@@ -55,7 +55,7 @@ import {
 import { flash, reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
 import { exThumb, exVisual, finishArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
-import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, weekStart } from '../util';
+import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today } from '../util';
 import { EX, sameAsDefault, topOfRange, type Prescription } from '../data/workouts';
 import { weekMuscleSets } from '../muscles';
 import { isBarbell, plateText, warmupText } from '../plates';
@@ -88,31 +88,31 @@ export function setsReps(sets: number, reps: string) {
   return `<span class="nw">${sets} × ${m[1]}</span>${m[2] ?? ''}`;
 }
 
-/** The finished workout each day of this week opens: a gym workout if there is one, else the first by time. */
+/** The finished workout each of the last seven days opens (by date): a gym workout if there is one, else the first by time. */
 export function weekDoneIds(d: string) {
-  const ws = weekStart(d),
-    ids = new Map<number, Session>();
+  const from = addDays(d, -6),
+    ids = new Map<string, Session>();
   for (const s of sessions()) {
-    if (!s.done || s.date < ws || s.date > addDays(ws, 6)) continue;
-    const i = dowOf(s.date);
-    const cur = ids.get(i);
+    if (!s.done || s.date < from || s.date > d) continue;
+    const cur = ids.get(s.date);
     const better = !cur || (isGymSession(s) && !isGymSession(cur)) || (isGymSession(s) === isGymSession(cur) && (s.t0 ?? 0) < (cur.t0 ?? 0));
-    if (better) ids.set(i, s);
+    if (better) ids.set(s.date, s);
   }
-  return new Map([...ids].map(([i, s]) => [i, s.id]));
+  return new Map([...ids].map(([k, s]) => [k, s.id]));
 }
 
-export function trainWeek(d: string, gymDays: number[], did: Set<number>, since = '') {
-  const ws = weekStart(d);
-  return DAYS.map((n, i) => {
-    const day = addDays(ws, i),
+/** The last seven days ending on `d`, oldest first: done, missed or upcoming gym days, and today. */
+export function trainWeek(d: string, gymDays: number[], did: Set<string>, since = '') {
+  return Array.from({ length: 7 }, (_, k) => {
+    const day = addDays(d, k - 6),
+      i = dowOf(day),
       gym = gymDays.includes(i),
-      done = did.has(i),
+      done = did.has(day),
       missed = gym && !done && day < d && day >= since;
     return {
       i,
       date: day,
-      letter: n[0],
+      letter: DAYS[i][0],
       day: parseDate(day).getDate(),
       now: day === d,
       cls: done ? 'did' : missed ? 'gym miss' : gym ? 'gym' : '',
@@ -121,6 +121,9 @@ export function trainWeek(d: string, gymDays: number[], did: Set<number>, since 
   });
 }
 
+/** "2 workouts in the last 7 days", counting the same seven days the strip shows. */
+export const weekCount = (n: number) => `${n} workout${n === 1 ? '' : 's'} in the last 7 days`;
+
 export function vTrain() {
   const a = S.active ? S.lifts[S.active] : null;
   if (a) return vSession(a);
@@ -128,7 +131,7 @@ export function vTrain() {
     nd = nextDay(),
     d = today(),
     days = S.prefs.gymDays;
-  const did = trainedDays(d),
+  const did = trainedDates(d),
     open = weekDoneIds(d);
   const exl = (k: string) =>
     p.s[k].x.length
@@ -145,17 +148,17 @@ export function vTrain() {
     est = aboutMinutes(next.x);
   const doneN = did.size;
   return `<section class="wrap">
-  <div class="sec"><h2>This week</h2></div>
-  <div class="wk tw" role="list" aria-label="This week">${trainWeek(d, days, did, firstDay(d))
+  <div class="sec"><h2>Last 7 days</h2></div>
+  <div class="wk tw" role="list" aria-label="Last 7 days">${trainWeek(d, days, did, firstDay(d))
     .map((w) => {
-      const id = open.get(w.i),
+      const id = open.get(w.date),
         s = id ? S.lifts[id] : null,
         inner = `${w.letter}<span class="r ${w.cls}">${w.cls === 'did' ? tickSvg : w.day}</span>`;
       if (!id || !s) return `<div role="listitem" class="${w.now ? 'now' : ''}" aria-label="${w.label}">${inner}</div>`;
       return `<div role="listitem" class="${w.now ? 'now' : ''} go"><button class="twb" data-act="pastw" data-k="${esc(id)}" aria-label="${DAYN[w.i]} ${nice(w.date)}, ${esc(sessionName(s))} done: open it">${inner}</button></div>`;
     })
     .join('')}</div>
-  <p class="note">${doneN} of ${days.length} workouts this week</p>
+  <p class="note">${weekCount(doneN)}</p>
   <div class="sec"><h2>Up next</h2></div>
   <div class="card nextup"><h3>${esc(next.n)}</h3><p class="note" style="margin:0">${esc(next.t)} · ${next.x.length} exercises${est ? ` · ${est}` : ''}</p>
   ${exl(nd)}<div class="row" style="margin-top:10px">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
@@ -434,10 +437,10 @@ export function doneSheet(s: Session | null) {
     ['kg', fmt(out.volume), 'kg moved'],
   ];
   const days = S.prefs.gymDays,
-    did = trainedDays(s.date);
-  const week = `<div class="wk tw finwk" role="list" aria-label="This week">${trainWeek(s.date, days, did, firstDay(s.date))
+    did = trainedDates(s.date);
+  const week = `<div class="wk tw finwk" role="list" aria-label="Last 7 days">${trainWeek(s.date, days, did, firstDay(s.date))
     .map((w) => `<div role="listitem" class="${w.now ? 'now' : ''}" aria-label="${w.label}">${w.letter}<span class="r ${w.cls}">${w.cls === 'did' ? tickSvg : w.day}</span></div>`)
-    .join('')}</div><p class="note finnote">${did.size} of ${days.length} workouts this week</p>`;
+    .join('')}</div><p class="note finnote">${weekCount(did.size)}</p>`;
   const prs = out.prs.length
     ? `<div class="card prs"><h3>${trophy}New personal best${out.prs.length > 1 ? 's' : ''}</h3><ul>${out.prs.map((r) => `<li><span>${esc(exOf(r.k).n)}</span><b class="num">${kgText(r.kg)} kg × ${r.r}</b></li>`).join('')}</ul><p class="note">A best is more weight or more reps than before.</p></div>`
     : `<p class="note donenote">No new bests this time.</p>`;

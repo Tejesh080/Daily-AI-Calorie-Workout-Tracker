@@ -191,32 +191,46 @@ describe('after a set is ticked', () => {
 });
 
 describe('the Train week strip', () => {
-  it('makes only done days buttons that open that workout', async () => {
+  const done = (id: string, date: string, t0 = 1): Session => ({ ...session({}), id, date, t0, done: 1 });
+  it('counts the same seven days as the ticks', async () => {
+    const { trainedDates } = await import('../src/logic');
+    S.lifts = { a: done('a', '2026-11-19'), b: done('b', '2026-11-20'), c: done('c', '2026-11-20', 2), d: done('d', '2026-11-26') };
+    expect([...trainedDates('2026-11-26')].sort()).toEqual(['2026-11-20', '2026-11-26']);
+  });
+  it('makes only done days of the last seven days buttons that open that workout, and the line agrees', async () => {
     const { vTrain } = await import('../src/views/train');
-    const { today, weekStart } = await import('../src/util');
-    S.lifts = { w1: { ...session({}), id: 'w1', date: weekStart(today()), done: 1 } };
+    const { today, addDays } = await import('../src/util');
+    S.lifts = { old: done('old', addDays(today(), -7)), mid: done('mid', addDays(today(), -3)) };
     const html = vTrain();
-    const strip = html.slice(html.indexOf('role="list"'), html.indexOf('workouts this week'));
+    const strip = html.slice(html.indexOf('role="list"'), html.indexOf('workout in the last 7 days'));
     expect(strip.match(/<button/g)).toHaveLength(1);
-    expect(strip).toContain('data-act="pastw" data-k="w1"');
-    expect(strip).toContain('aria-label="Monday');
+    expect(strip).toContain('data-act="pastw" data-k="mid"');
+    expect(strip).not.toContain('data-k="old"');
     expect(strip).toContain('done: open it"');
     expect(strip.match(/role="listitem"/g)).toHaveLength(7);
+    expect(html).toContain('1 workout in the last 7 days');
+  });
+  it('ends the strip on today', async () => {
+    const { vTrain } = await import('../src/views/train');
+    const { today } = await import('../src/util');
+    S.lifts = { t: done('t', today()) };
+    const items = vTrain().match(/<div role="listitem"[^>]*>|<div role="listitem" class="[^"]*">/g)!;
+    expect(items[6]).toContain('now');
   });
   it('opens the gym workout when a day also has an activity, else the first by time', async () => {
     const { vTrain } = await import('../src/views/train');
-    const { today, weekStart } = await import('../src/util');
-    const mon = weekStart(today());
+    const { today, addDays } = await import('../src/util');
+    const day = addDays(today(), -2);
     S.lifts = {
-      walk: { id: 'walk', day: 'other', name: 'Walk', min: 30, date: mon, ex: {}, t0: 1, done: 1 },
-      gym: { ...session({}), id: 'gym', date: mon, t0: 2, done: 1 },
+      walk: { id: 'walk', day: 'other', name: 'Walk', min: 30, date: day, ex: {}, t0: 1, done: 1 },
+      gym: { ...session({}), id: 'gym', date: day, t0: 2, done: 1 },
     };
     const html = vTrain();
     expect(html).toContain('data-act="pastw" data-k="gym"');
     expect(html).not.toContain('data-k="walk"');
     S.lifts = {
-      b: { id: 'b', day: 'other', name: 'Run', min: 20, date: mon, ex: {}, t0: 5, done: 1 },
-      a: { id: 'a', day: 'other', name: 'Walk', min: 30, date: mon, ex: {}, t0: 1, done: 1 },
+      b: { id: 'b', day: 'other', name: 'Run', min: 20, date: day, ex: {}, t0: 5, done: 1 },
+      a: { id: 'a', day: 'other', name: 'Walk', min: 30, date: day, ex: {}, t0: 1, done: 1 },
     };
     expect(vTrain()).toContain('data-act="pastw" data-k="a"');
   });
@@ -226,7 +240,7 @@ describe('the Train screen between workouts', () => {
   it('uses the short copy and drops the explanations', async () => {
     const { vTrain } = await import('../src/views/train');
     const html = vTrain();
-    expect(html).toContain('0 of 4 workouts this week');
+    expect(html).toContain('0 workouts in the last 7 days');
     expect(html).not.toContain('Ringed days');
     expect(html).not.toContain('sessions done');
     expect(html).toContain('<h2>Coming up</h2>');
@@ -476,7 +490,7 @@ describe('the finish sheet', () => {
     expect(title).toContain('done');
     expect(body).toMatch(/<div class="finart"[^>]*aria-hidden="true">/);
     expect(body).toContain('class="wk tw finwk"');
-    expect(body).toMatch(/\d of \d workouts this week/);
+    expect(body).toMatch(/\d workouts? in the last 7 days/);
     expect(body).toContain('class="r did"');
     expect(body).toContain('kg moved');
     expect(body).toContain('New personal best');

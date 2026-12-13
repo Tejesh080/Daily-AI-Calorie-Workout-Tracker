@@ -119,15 +119,15 @@ section.wrap{padding-top:10px}
 .row.sb{justify-content:space-between}
 
 /* ---------- Today: week strip ---------- */
-/* Each day is its calorie ring with the date inside and the weekday under it; the day on screen sits on a white card. */
+/* Each day is its weekday letter over a 36 px circle with the date inside (the same anatomy as Train's strip); the day on screen sits on a white card. */
 .wk{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px -2px 14px}
 .wk button{border:1px solid transparent;background:transparent;border-radius:16px;padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);font-weight:500;transition:transform 160ms var(--out),background-color 160ms var(--out)}
 .wk button:active{transform:scale(.94)}
 /* The weekday letter is drawn by CSS so the button's text is only its date number, which its spoken name starts with */
 .wk .wl::before{content:attr(data-l)}
 .wk button.now{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:600}
-/* The date grows only a little with the phone's text size, so two digits stay inside the 30 px ring. */
-.wk .r{position:relative;width:30px;height:30px;display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:600}
+/* The date grows only a little with the phone's text size, so two digits stay inside the 36 px ring. */
+.wk .r{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:600}
 .wk button.tdy .r{color:color-mix(in srgb,var(--amber) 70%,var(--ink));font-weight:700}
 .wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .wk .tr{fill:none;stroke:var(--track);stroke-width:2.8}
@@ -582,15 +582,15 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(180px + var(--safe-
 .cues li{margin-bottom:4px}
 /* Training: this week's gym days, in the same shape as Today's strip */
 .tw{margin-top:10px}
-.tw>div{border:1px solid transparent;border-radius:16px;padding:5px 0 6px;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mute);font-size:var(--fs-label);font-weight:500}
+.tw>div{border:1px solid transparent;border-radius:16px;padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);font-weight:500}
 .tw>div.go{padding:0}
-.wk.tw .twb{width:100%;min-height:56px;padding:5px 0 6px;border:0;border-radius:16px;background:transparent;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px}
+.wk.tw .twb{width:100%;min-height:58px;padding:7px 0 6px;border:0;border-radius:16px;background:transparent;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:5px}
 .tw>div.now{background:var(--card);border-color:var(--line);color:var(--ink)}
 .tw .r{border-radius:50%;border:2.5px solid var(--track);color:var(--mute)}
 .tw .r.gym{border-color:var(--ink);color:var(--ink)}
 .tw .r.miss{border-style:dashed;border-color:light-dark(rgba(41,40,30,.35),rgba(255,255,255,.35))}
 .tw .r.did{border-color:var(--okc);background:var(--okc)}
-.tw .r svg{position:static;transform:none;width:16px;height:16px;fill:none;stroke:var(--onink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tw .r svg{position:static;transform:none;width:18px;height:18px;fill:none;stroke:var(--onink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .sess{display:grid;gap:12px;margin-top:12px}
 @media(min-width:700px){.sess{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sess .card ol{margin:8px 0 12px;padding-left:20px;font-size:var(--fs-body)}

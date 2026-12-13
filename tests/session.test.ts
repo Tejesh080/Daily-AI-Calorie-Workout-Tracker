@@ -106,14 +106,16 @@ describe('rest timer', () => {
 });
 
 describe('training week strip', () => {
-  it('marks done days, missed gym days, upcoming gym days and today', async () => {
+  it('is the last seven days ending today, oldest first, with done, missed and upcoming gym days', async () => {
     const { trainWeek } = await import('../src/views/train');
-    // Thursday 26 November 2026; gym Mon, Tue, Thu, Sat; trained Monday only
-    const w = trainWeek('2026-11-26', [0, 1, 3, 5], new Set([0]));
-    expect(w.map((d) => d.cls)).toEqual(['did', 'gym miss', '', 'gym', '', 'gym', '']);
-    expect(w.map((d) => d.now)).toEqual([false, false, false, true, false, false, false]);
-    expect(w[1].label).toBe('Tuesday, gym day, missed');
-    expect(w[0].day).toBe(23);
+    // Thursday 26 November 2026: the strip runs Fri 20 to Thu 26. Gym Mon, Tue, Thu, Sat; trained Mon 23.
+    const w = trainWeek('2026-11-26', [0, 1, 3, 5], new Set(['2026-11-23']));
+    expect(w.map((d) => d.date)).toEqual(['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26']);
+    expect(w.map((d) => d.letter)).toEqual(['F', 'S', 'S', 'M', 'T', 'W', 'T']);
+    expect(w.map((d) => d.cls)).toEqual(['', 'gym miss', '', 'did', 'gym miss', '', 'gym']);
+    expect(w.map((d) => d.now)).toEqual([false, false, false, false, false, false, true]);
+    expect(w[4].label).toBe('Tuesday, gym day, missed');
+    expect(w[3].day).toBe(23);
   });
 });
 
@@ -123,7 +125,7 @@ describe('training week before the person started', () => {
     const w = trainWeek('2026-12-11', [0, 1, 3, 4], new Set(), '2026-12-11');
     expect(w.some((d) => d.cls.includes('miss') || d.label.includes('missed'))).toBe(false);
     const later = trainWeek('2026-12-11', [0, 1, 3, 4], new Set(), '2026-12-01');
-    expect(later[0].cls).toBe('gym miss');
+    expect(later.some((d) => d.cls === 'gym miss')).toBe(true);
   });
 });
 
