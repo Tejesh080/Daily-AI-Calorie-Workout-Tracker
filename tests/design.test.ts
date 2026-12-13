@@ -156,12 +156,23 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
   it('colours data, not chrome: every data colour has a light and a dark value', () => {
     for (const k of ['pro', 'carb', 'fat', 'fib', 'eaten', 'amber', 'okc', 'over']) expect(tokens, k).toMatch(new RegExp(`--${k}:light-dark\\(#[0-9A-F]{6},#[0-9A-F]{6}\\)`));
   });
-  it('puts the tab bar along the bottom with the + above it', () => {
+  it('docks the + in the middle of the tab bar, between Meals and Train, six slots wide', async () => {
+    const html = readFileSync('index.html', 'utf8');
+    const nav = html.match(/<nav class="tabs[\s\S]*?<\/nav>/)![0];
+    const order = [...nav.matchAll(/<(?:a href="#(\w+)"|button class="(add)")/g)].map((m) => m[1] ?? m[2]);
+    expect(order).toEqual(['today', 'meals', 'add', 'train', 'progress', 'shop']);
+    expect(html).not.toMatch(/class="fab"/);
+    expect(css).not.toMatch(/\.fab\b/);
     expect(rule('.tabs')).toMatch(/left:0;right:0;bottom:0/);
-    expect(css.match(/\n\.fab\{[^}]*/)![0]).toMatch(/bottom:calc\(78px \+ var\(--safe-b\)\)/);
+    expect(rule('.tabs')).toContain('repeat(6,minmax(0,1fr))');
+    expect(rule('.tabs .add')).toMatch(/width:52px;height:52px/);
+    expect(rule('.tabs .add')).toMatch(/top:-\d+px/);
+    expect(rule('.tabs .ind')).toContain('/ 6 *');
+    const { TAB_INDEX } = await import('../src/app');
+    expect(Object.values(TAB_INDEX)).toEqual([0, 1, 3, 4, 5]);
   });
   it('hides the + while a workout is open, so it never covers a set\'s tick', () => {
-    expect(rule('body.lifting .fab')).toContain('display:none');
+    expect(css).toMatch(/body\.lifting \.tabs \.add[^{]*\{visibility:hidden\}/);
   });
 });
 
@@ -276,7 +287,7 @@ describe('the other screens in the warm paper system', () => {
     expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/thumb\(SLOTS\[i\]\)/);
   });
   it('keeps drop shadows only on what floats over the page, rings and the switch knob', () => {
-    const FLOATS = ['.fab', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);

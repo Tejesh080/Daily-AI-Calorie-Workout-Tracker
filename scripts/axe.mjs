@@ -24,7 +24,7 @@ const seed = {
 /** Each step opens one screen or sheet; `close` says how to leave it again. */
 const STEPS = [
   { name: 'today', go: '#today' },
-  { name: 'quick add sheet', go: '#today', open: '.fab', close: true },
+  { name: 'quick add sheet', go: '#today', open: '.tabs .add', close: true },
   { name: 'food sheet', go: '#today', open: '[data-act="logslot"][data-k="b"]', close: true },
   { name: 'food sheet with results', go: '#today', open: '[data-act="logslot"][data-k="b"]', then: async (p) => { await p.fill('#fq', 'dal'); await p.waitForTimeout(800); }, close: true },
   { name: 'today with food', go: '#today', prep: async (p) => { await p.click('[data-act="logslot"][data-k="l"]'); await p.waitForTimeout(400); await p.fill('#fq', 'egg'); await p.waitForTimeout(800); await p.click('.radd >> nth=0'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(400); } },

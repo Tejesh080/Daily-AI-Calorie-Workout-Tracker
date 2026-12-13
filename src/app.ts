@@ -80,7 +80,8 @@ export const view = (t: Tab, fn: () => string, afterRender?: () => void, head?: 
   if (afterRender) after[t] = afterRender;
   if (head) heads[t] = head;
 };
-const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 2, progress: 3, shop: 4 };
+// Slots of the tab bar: the round + sits in slot 2, so the pill skips it.
+export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, shop: 5 };
 
 function renderHead() {
   const h = heads[tab]?.() ?? { title: 'Cals and Reps' };
@@ -193,7 +194,7 @@ let outTimer: number | undefined;
 const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /** Everything on screen outside the sheet. While a sheet is open it is inert: no taps, no focus, and screen readers skip it. */
-export const BEHIND_SHEET = ['header', '#view', '.tabs', '.fab', '#restbar'];
+export const BEHIND_SHEET = ['header', '#view', '.tabs', '#restbar'];
 export function setBehindInert(on: boolean, doc: Document = document) {
   doc.querySelectorAll<HTMLElement>(BEHIND_SHEET.join(',')).forEach((el) => (el.inert = on));
 }
