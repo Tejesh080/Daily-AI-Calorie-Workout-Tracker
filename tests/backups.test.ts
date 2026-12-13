@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
 import { backupSummary, isValidBackup, migrate, type State } from '../src/state';
 import { NKEYS } from '../src/nutrients';
-import { dayTotals, sessionName, isGymSession, trainedDays, weekLogged } from '../src/logic';
+import { activePlan, scaledPlanDay, dayTotals, sessionName, isGymSession, trainedDays, weekLogged } from '../src/logic';
 import { planOf, programme, rirOf } from '../src/session';
 import { stepGoal, stepsShown, stepsDone } from '../src/steps';
 import { waterGoal, waterOf } from '../src/water';
@@ -13,6 +13,8 @@ import { draftOf } from '../src/entryedit';
 import { applyRecord, toRecords } from '../src/sync/records';
 import { logDays, weekSummary } from '../src/foodlog';
 import { lastGrams } from '../src/usage';
+import { INDIAN_PLANS } from '../src/data/plan';
+import { dietOf } from '../src/nutrients';
 
 // Backups, the app's own save and sync records written by older versions must keep loading, and every screen must
 // work on them. Each test below is a State field added since November: a save from before it, and odd values a
@@ -91,6 +93,17 @@ describe('a backup from 25 November', () => {
     expect(widgetData(s, '2026-11-25').water).toBe('0 ml / 2 L water');
     expect(foodLogCsv(s.days).split('\n').length).toBeGreaterThan(2);
     expect(lastGrams(s.used, { id: 12, name: 'Poha', src: 'i', v: v(160), portions: [['1 plate', 150]] })).toBeGreaterThan(0);
+  });
+
+  it('an Australian dollars save loads with the diet plan, scaled to its target, and keeps its logged food', () => {
+    const raw = nov25() as { prefs: { currency: string } };
+    raw.prefs.currency = 'AUD';
+    const s = load(raw);
+    expect(s.prefs.currency).toBe('AUD');
+    expect(activePlan(s)).toBe(INDIAN_PLANS[dietOf(s.profile ?? {})]);
+    const kcal = scaledPlanDay(0, s).reduce((a: number, m) => a + (m.v?.[NKEYS.indexOf('kcal')] ?? 0), 0);
+    expect(Math.abs(kcal - s.targets.kcal)).toBeLessThan(s.targets.kcal * 0.06);
+    expect(s.days['2026-11-25'].e[0].name).toBe('Plan lunch');
   });
 
   it('opens an old plan meal for editing, though it was saved before meals kept their items', () => {

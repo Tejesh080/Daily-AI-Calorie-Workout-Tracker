@@ -7,9 +7,11 @@ describe('meal plan subtitle', () => {
   it('says an Indian plan is scaled to the target', () => {
     expect(planSubtitle(2240, 'INR')).toBe('Scaled to 2,240 kcal a day');
   });
-  it('does not say the dollar plan is scaled, because it is not', () => {
-    expect(planFactorFor(PLAN[0], 2240, 'AUD')).toBe(1);
-    expect(planSubtitle(2240, 'AUD')).not.toMatch(/scaled/i);
-    expect(planSubtitle(2240, 'AUD')).toBe('A week of meal ideas');
+  it('says it for dollars too, because prices are all the currency changes', () => {
+    expect(planSubtitle(2240, 'AUD')).toBe('Scaled to 2,240 kcal a day');
+  });
+  it('does not say the Adelaide plan is scaled, because it is not', () => {
+    expect(planFactorFor(PLAN[0], 2240, 'AUD', true)).toBe(1);
+    expect(planSubtitle(2240, 'AUD', true)).toBe('A week of meal ideas');
   });
 });

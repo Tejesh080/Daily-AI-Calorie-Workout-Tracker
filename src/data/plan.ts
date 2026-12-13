@@ -19,7 +19,7 @@ export interface PlanFood {
   m?: number; // minimum serving grams (100 g for dal, khichdi and curry main dishes)
 }
 
-/** Legacy Adelaide starter plan (7 days, Monday first x 4 meals), kept for AUD saves. */
+/** Legacy Adelaide starter plan (7 days, Monday first x 4 meals), kept for the Australian launch (see AU_PLAN). */
 export const PLAN = raw.days as unknown as PlanMeal[][];
 
 /** Base daily calories for the Indian meal plans before scaling to a user's target. */
@@ -33,24 +33,33 @@ export const PLAN_FOODS = (raw as unknown as { foods?: Record<string, PlanFood> 
 
 const NUTRIENT_COUNT = raw.n.length;
 
-/** Pick the 7-day plan for the user's diet and currency. AUD saves keep the Adelaide plan. */
-export function planFor(diet: Diet, currency: Currency = 'INR'): PlanMeal[][] {
-  return currency === 'AUD' ? PLAN : INDIAN_PLANS[diet];
+/**
+ * The Adelaide plan and prep list are kept for the Australian launch. Until then the plan follows the diet
+ * whatever the currency: choosing Australian dollars changes prices only.
+ */
+export const AU_PLAN = false;
+
+/** Whether this currency gets the Adelaide plan (needs AU_PLAN on; `au` is a parameter so tests can switch it). */
+const adelaide = (currency: Currency, au: boolean): boolean => au && currency === 'AUD';
+
+/** Pick the 7-day plan for the user's diet (the Adelaide plan for AUD only once AU_PLAN is on). */
+export function planFor(diet: Diet, currency: Currency = 'INR', au: boolean = AU_PLAN): PlanMeal[][] {
+  return adelaide(currency, au) ? PLAN : INDIAN_PLANS[diet];
 }
 
 /** Whether a plan is scaled to the calorie target: the Indian plans are, the dollar plan is a fixed week. */
-export const scalesToTarget = (currency: Currency = 'INR'): boolean => currency !== 'AUD';
+export const scalesToTarget = (currency: Currency = 'INR', au: boolean = AU_PLAN): boolean => !adelaide(currency, au);
 
 /** Calorie scale factor for one day of a plan (always 1 for the dollar plan). */
-export function planFactorFor(dayMeals: PlanMeal[], targetKcal: number, currency: Currency = 'INR'): number {
-  if (!scalesToTarget(currency)) return 1;
+export function planFactorFor(dayMeals: PlanMeal[], targetKcal: number, currency: Currency = 'INR', au: boolean = AU_PLAN): number {
+  if (!scalesToTarget(currency, au)) return 1;
   const dayKcal = sum(dayMeals, (m) => val(m.v, 'kcal'));
   return dayKcal > 0 ? targetKcal / dayKcal : 1;
 }
 
 /** The meal plan screen's subtitle; it only says the plan is scaled when it is. */
-export function planSubtitle(targetKcal: number, currency: Currency = 'INR'): string {
-  return scalesToTarget(currency) ? `Scaled to ${fmt(targetKcal)} kcal a day` : 'A week of meal ideas';
+export function planSubtitle(targetKcal: number, currency: Currency = 'INR', au: boolean = AU_PLAN): string {
+  return scalesToTarget(currency, au) ? `Scaled to ${fmt(targetKcal)} kcal a day` : 'A week of meal ideas';
 }
 
 /** Round a scaled item gram amount to a practical serving (whole countable unit or nearest 10 g, keeping main dishes >= 100 g). */
@@ -149,11 +158,11 @@ export function scalePlanMeal(m: PlanMeal, factor: number): PlanMeal {
 /**
  * Scale a full day of meals to targetKcal with practical servings, recalculated nutrients,
  * main dishes kept at >= 100 g, and rice/roti trimmed first (then dal) to stay within 5% of targetKcal.
- * Legacy AUD saves are returned unchanged.
+ * The Adelaide plan (AUD with AU_PLAN on) is returned unchanged.
  */
-export function scalePlanDay(dayMeals: PlanMeal[], targetKcal: number, currency: Currency = 'INR'): PlanMeal[] {
-  if (currency === 'AUD' || !dayMeals.every(hasPlanFoods)) return dayMeals;
-  const factor = planFactorFor(dayMeals, targetKcal, currency);
+export function scalePlanDay(dayMeals: PlanMeal[], targetKcal: number, currency: Currency = 'INR', au: boolean = AU_PLAN): PlanMeal[] {
+  if (adelaide(currency, au) || !dayMeals.every(hasPlanFoods)) return dayMeals;
+  const factor = planFactorFor(dayMeals, targetKcal, currency, au);
   const work = dayMeals.map((m) =>
     m.items.map(([id, g]): [number | string, number] => [id, roundItemGrams(id, g * factor)]),
   );
@@ -289,6 +298,6 @@ export const INDIAN_PREP: Record<Diet, string[]> = {
   ],
 };
 
-export function prepFor(diet: Diet, currency: Currency = 'INR'): string[] {
-  return currency === 'AUD' ? PREP : INDIAN_PREP[diet];
+export function prepFor(diet: Diet, currency: Currency = 'INR', au: boolean = AU_PLAN): string[] {
+  return adelaide(currency, au) ? PREP : INDIAN_PREP[diet];
 }
