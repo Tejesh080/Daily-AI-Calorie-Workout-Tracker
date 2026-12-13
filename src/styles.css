@@ -504,6 +504,10 @@ button.tile:active{transform:scale(.98)}
 .ewhen input{font-size:var(--fs-body);padding:10px 12px}
 .esave{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:2;margin:6px -16px 0;padding:12px 16px calc(10px + var(--safe-b));background:linear-gradient(to bottom,transparent,var(--bg) 14px)}
 .eacts{justify-content:space-between;margin-top:-2px}
+/* The "Discard changes?" question at the top of the Edit food sheet. */
+.ediscard{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px;border:1px solid var(--over)}
+.ediscard .row{flex-wrap:wrap;gap:8px;margin-top:4px}
+.ediscard .ghost{flex:1 1 calc(140px * var(--ts,1));text-align:center}
 
 /* ---------- forms ---------- */
 label{display:flex;flex-direction:column;gap:5px;font-size:var(--fs-note);font-weight:500;color:var(--mute)}

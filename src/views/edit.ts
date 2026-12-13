@@ -1,7 +1,7 @@
 import { estNote } from '../estimate';
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheet, sheetView, toast } from '../app';
+import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetView, toast } from '../app';
 import { gramStep } from '../ai';
-import { EDIT_DAYS_BACK, againFrom, applyDraft, draftOf, scaleDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
+import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraft, snapshotDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
 import { chipLabel, getFood } from '../foods';
 import { findEntry, removeEntry } from '../logic';
 import { movedLabel } from '../foodlog';
@@ -19,17 +19,52 @@ let D: Draft | null = null;
 let timeTouched = false;
 /** The sheet this one was opened from (the food log), to go back to when done. */
 let back: string | null = null;
+/** The draft as it was when the sheet opened, to tell whether anything changed. */
+let start: Draft | null = null;
+/** The "Discard changes?" panel is showing. */
+let asking = false;
+/** What had focus when the panel opened, to go back to. */
+let wasFocus = '';
+
+/** Asked when the sheet is about to close: with changes, shows the question instead of closing. */
+function allowClose(): boolean {
+  if (!D || !start || !draftChanged(start, D)) return true;
+  if (asking) keepEditing();
+  else {
+    const el = document.activeElement as HTMLElement | null;
+    wasFocus = el?.id ? `#${el.id}` : el?.dataset?.nk ? `[data-nk="${el.dataset.nk}"]` : el?.getAttribute?.('name') ? `[name="${el.getAttribute('name')}"]` : '';
+    asking = true;
+    renderSheet();
+    const b = $('.sheet-b');
+    if (b) b.scrollTop = 0;
+    $<HTMLElement>('[data-act="ekeep"]')?.focus({ preventScroll: true });
+  }
+  return false;
+}
+function keepEditing() {
+  asking = false;
+  renderSheet();
+  if (wasFocus) $<HTMLElement>(wasFocus)?.focus({ preventScroll: true });
+}
+function leave() {
+  start = null; // nothing left to ask about
+  done();
+}
 
 export function openEntry(id: string) {
   const hit = findEntry(id);
   D = hit ? draftOf(hit.date, hit.e) : null;
   disarm('edel');
   timeTouched = false;
+  asking = false;
+  start = D && snapshotDraft(D);
   back = sheet && sheet !== 'edit' ? sheet : null;
   openSheet('edit');
+  setCloseGuard(allowClose);
 }
 /** Leaves the edit sheet after a change: back to the food log if it came from there, otherwise closed. */
 function done() {
+  setCloseGuard(null);
   if (back) openSheet(back);
   else closeSheet();
   render(true);
@@ -110,7 +145,10 @@ function body() {
   const hit = d && findEntry(d.id);
   if (!d || !hit) return '<p class="empty">This food no longer exists.</p>';
   const t = today();
-  return `<form data-form="esave" class="ef" novalidate>
+  const ask = asking
+    ? `<div class="card ediscard" role="group" aria-labelledby="edq"><b id="edq">Discard changes?</b><span class="note">Your changes to this food have not been saved.</span><div class="row"><button type="button" class="ghost" data-act="ekeep">Keep editing</button><button type="button" class="ghost danger" data-act="ediscard">Discard</button></div></div>`
+    : '';
+  return `${ask}<form data-form="esave" class="ef" novalidate>
   <div class="card aitot" id="esum">${sumHtml(d)}</div>
   <label>Name<input name="name" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>
   ${amountHtml(d, hit.e.fid)}
@@ -191,6 +229,8 @@ function change(fn: (d: Draft) => void) {
 }
 
 act({
+  ekeep: () => keepEditing(),
+  ediscard: () => leave(),
   estep: (k) => change((d) => setGrams(d, (d.g ?? 0) + +k)),
   epor: (k) => change((d) => setGrams(d, +k)),
   escale: (k) => change((d) => scaleDraft(d, +k)),
