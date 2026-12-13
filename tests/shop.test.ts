@@ -106,3 +106,34 @@ describe('One-line add', () => {
     expect(S.shop.items.length).toBe(1);
   });
 });
+
+describe('Send list', () => {
+  async function text(items: ShopItem[], have: string[]) {
+    await render(items, have);
+    const { shopText } = await import('../src/views/shop');
+    return shopText();
+  }
+  it('lists only what is still to buy, under the store headings', async () => {
+    const t = await text(
+      [item('a', { name: 'Paneer', qty: '550 g' }), item('b', { name: 'Dal', qty: '1 kg', store: 'Supermarket' }), item('c', { name: 'Rice', qty: '2 kg' })],
+      ['c'],
+    );
+    expect(t.split('\n')[0]).toBe('Shopping list');
+    expect(t).toContain('Local kirana\n- Paneer, 550 g');
+    expect(t).toContain('Supermarket\n- Dal, 1 kg');
+    expect(t).not.toContain('Rice');
+    expect(t).toMatch(/About .* a week$/);
+  });
+  it('lists everything when every item is ticked, as plain text', async () => {
+    const t = await text([item('a', { name: 'Tom & Jerry <b>', qty: '' }), item('b', { name: 'Dal' })], ['a', 'b']);
+    expect(t).toContain('- Tom & Jerry <b>');
+    expect(t).toContain('- Dal, 550 g');
+  });
+  it('shows the button only with a list, as an outline button', async () => {
+    const withList = await render([item('a')], []);
+    expect(withList).toMatch(/<button class="ghost" data-act="sshare"[^>]*>[\s\S]*Send list/);
+    expect(withList).not.toMatch(/class="btn[^"]*"[^>]*data-act="sshare"/);
+    const none = await render([], []);
+    expect(none).not.toContain('sshare');
+  });
+});

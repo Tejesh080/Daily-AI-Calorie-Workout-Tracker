@@ -159,3 +159,21 @@ export async function saveText(name: string, text: string, mime: string): Promis
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   return 'downloaded';
 }
+
+/** Sends plain text through the phone's share sheet; on the web, the browser's share, else the clipboard. */
+export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled'> {
+  try {
+    if (isNative()) {
+      await Share.share({ title, text, dialogTitle: 'Send list' });
+      return 'shared';
+    }
+    if (typeof navigator.share === 'function') {
+      await navigator.share({ title, text });
+      return 'shared';
+    }
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch {
+    return 'cancelled'; // the person closed the share sheet, or copying was not allowed
+  }
+}
