@@ -279,7 +279,7 @@ const SHOTS = [
     // The chart's plot, the Weigh-ins card and its goal date, with the goal date clear of the + button.
     await p.evaluate(() => {
       const goal = [...document.querySelectorAll('#view p, #view .note')].find((e) => /goal date/i.test(e.textContent));
-      const fab = document.querySelector('.fab')?.getBoundingClientRect();
+      const fab = document.querySelector('.tabs .add')?.getBoundingClientRect();
       const trend = document.querySelector('#view .trend')?.getBoundingClientRect();
       if (goal && fab) scrollTo(0, goal.getBoundingClientRect().bottom + scrollY - (fab.top - 40));
       else if (trend) scrollTo(0, trend.top + scrollY - 70);

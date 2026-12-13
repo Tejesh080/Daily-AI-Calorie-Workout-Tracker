@@ -27,12 +27,12 @@
 /* The hidden attribute always hides, even where a rule such as label{display:flex} gives the element a display. */
 [hidden]{display:none!important}
 html{scroll-padding-top:80px;-webkit-text-size-adjust:100%;background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-body)/1.5 "Inter",system-ui,sans-serif;font-feature-settings:"cv02","cv03","cv04","cv11";-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(150px + var(--safe-b));-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-body)/1.5 "Inter",system-ui,sans-serif;font-feature-settings:"cv02","cv03","cv04","cv11";-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(110px + var(--safe-b));-webkit-tap-highlight-color:transparent}
 body.resting{padding-bottom:calc(160px + var(--safe-b))}
 /* Large text gives the rest bar's label a row of its own (.bigtext .rest), so the bar is up to two lines taller: the end of the page clears it too. */
 .bigtext body.resting{padding-bottom:calc(204px + var(--safe-b))}
 body.locked{overflow:hidden}
-body[data-tab=welcome] .tabs,body[data-tab=welcome] .gear,body[data-tab=welcome] .fab,body[data-tab=settings] .fab{display:none}
+body[data-tab=welcome] .tabs,body[data-tab=welcome] .gear{display:none}
 body[data-tab=welcome]{padding-bottom:28px}
 h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.015em}
 h1{font-size:var(--fs-screen);font-weight:700;letter-spacing:-.03em}
@@ -72,19 +72,18 @@ button{cursor:pointer}
 .gear[aria-current=page]{background:var(--ink);color:var(--onink);border-color:var(--ink)}
 
 /* ---------- tab bar along the bottom, round + button above it ---------- */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:6px 6px calc(6px + var(--safe-b));border-width:1px 0 0;border-radius:0}
-.tabs .ind{position:absolute;top:10px;left:calc(6px + (100% - 12px) / 5 * (var(--ti,0) + .5) - 28px);width:56px;height:30px;border-radius:15px;background:var(--panel2);pointer-events:none;transition:left 200ms var(--out),opacity 160ms var(--out)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;padding:6px 6px calc(6px + var(--safe-b));border-width:1px 0 0;border-radius:0}
+.tabs .ind{position:absolute;top:10px;left:calc(6px + (100% - 12px) / 6 * (var(--ti,0) + .5) - 28px);width:56px;height:30px;border-radius:15px;background:var(--panel2);pointer-events:none;transition:left 200ms var(--out),opacity 160ms var(--out)}
 .tabs.noind .ind{opacity:0}
 .tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-height:52px;padding-top:8px;box-sizing:border-box;color:var(--mute);text-decoration:none;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:500;letter-spacing:.01em;white-space:nowrap;transition:color 160ms var(--out)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs a[aria-current=page]{color:var(--ink);font-weight:600}
 .tabs a[aria-current=page] svg{stroke-width:2.2}
-.fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:35;width:56px;height:56px;border-radius:50%;border:0;padding:0;background:var(--ink);color:var(--onink);display:grid;place-items:center;box-shadow:0 10px 24px -10px light-dark(rgba(41,40,30,.45),rgba(0,0,0,.8));transition:transform 160ms var(--out)}
-.fab:active{transform:scale(.94)}
-.fab svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
-@media(min-width:640px){.tabs{left:50%;right:auto;width:min(720px,100%);transform:translateX(-50%);border-width:1px 1px 0;border-radius:20px 20px 0 0}.fab{right:calc(50% - min(360px,50%) + 18px)}}
-body.resting .fab{display:none}
-body.lifting .fab{display:none}
+.tabs .add{position:relative;top:-14px;justify-self:center;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--ink);color:var(--onink);display:grid;place-items:center;box-shadow:0 10px 24px -10px light-dark(rgba(41,40,30,.45),rgba(0,0,0,.8));transition:transform 160ms var(--out)}
+.tabs .add:active{transform:scale(.94)}
+.tabs .add svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
+@media(min-width:640px){.tabs{left:50%;right:auto;width:min(720px,100%);transform:translateX(-50%);border-width:1px 1px 0;border-radius:20px 20px 0 0}}
+body.resting .tabs .add,body.lifting .tabs .add,body[data-tab=settings] .tabs .add{visibility:hidden}
 
 /* ---------- surfaces ---------- */
 .band{padding:8px 0 4px}

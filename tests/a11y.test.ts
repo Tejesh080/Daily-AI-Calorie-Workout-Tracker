@@ -149,10 +149,10 @@ describe('sheets and the screen behind them', () => {
   it('names every part of the screen behind a sheet', async () => {
     const { BEHIND_SHEET } = await import('../src/app');
     const html = readFileSync('index.html', 'utf8');
-    expect(BEHIND_SHEET).toEqual(['header', '#view', '.tabs', '.fab', '#restbar']);
+    expect(BEHIND_SHEET).toEqual(['header', '#view', '.tabs', '#restbar']);
     expect(html).toContain('<main id="view">');
     expect(html).toContain('<nav class="tabs');
-    expect(html).toContain('<button class="fab"');
+    expect(html).toContain('<button class="add"');
     expect(html).toContain('<div id="restbar">');
   });
 
@@ -162,7 +162,7 @@ describe('sheets and the screen behind them', () => {
     const doc = { querySelectorAll: (sel: string) => sel.split(',').map((s) => els.get(s.trim()) ?? els.set(s.trim(), { inert: false }).get(s.trim())!) };
     setBehindInert(true, doc as unknown as Document);
     expect([...els.values()].every((e) => e.inert)).toBe(true);
-    expect(els.size).toBe(5);
+    expect(els.size).toBe(4);
     setBehindInert(false, doc as unknown as Document);
     expect([...els.values()].some((e) => e.inert)).toBe(false);
   });
