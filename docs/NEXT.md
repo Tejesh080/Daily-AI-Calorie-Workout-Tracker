@@ -36,7 +36,7 @@ Do one item per pull request.
 6. **Backups from older versions.** Done (`tests/backups.test.ts`). Make sure backups and sync records from earlier app versions still load (`migrate()` in `src/state.ts`), with a test for each `State` field added since November.
 7. **Full design check.** Done (`tests/design.test.ts`). Go screen by screen at 360 and 393 px, in light and dark mode, and at 130% and 150% text. Fix anything that overflows, wraps badly or looks inconsistent.
 
-The app name is decided: Cals and Reps, "Daily AI calories and workouts tracker" (`src/brand.ts`). The app id is decided and changed: `com.calsandreps.app` (10 December). The name of the paid AI tier is not decided; the owner is still thinking about it, so don't name it anywhere new and don't redeploy the `ai-food` Edge Function for its message until they have. After all of that, the owner will decide the sign-in method. Then build sign-in and sync and prepare the Play release (`docs/RELEASE_CHECKLIST.md`).
+The app name is decided: Cals and Reps, "Daily AI calories and workouts tracker" (`src/brand.ts`). The app id is decided and changed: `com.calsandreps.app` (10 December). The name of the paid AI tier is not decided; the owner is still thinking about it, so don't name it anywhere new and don't redeploy the `ai-food` Edge Function for its message until they have. The owner chose Google sign-in on 13 December, to be built once the app works fully and the UI and UX are finished. Then build sign-in and sync and prepare the Play release (`docs/RELEASE_CHECKLIST.md`).
 
 ## Owner items (not for an agent)
 
