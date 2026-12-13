@@ -377,7 +377,7 @@ export function trainCard(t: string) {
       body = `<h3>Done today: ${esc(sessionName(tt.s))}</h3><p class="note">${esc(doneNote(tt.s, nds.n))}</p><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`;
     else if (tt.kind === 'gym') {
       const est = aboutMinutes(nds.x);
-      body = `<h3>Gym day: ${esc(nds.n)}</h3><p class="note">${esc(nds.t)} · ${nds.x.length} exercises${est ? ` · ${est}` : ''}</p><button class="btn" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
+      body = `<h3>Gym day: ${esc(nds.n)}</h3><p class="note">${esc(nds.t)} · ${nds.x.length} exercises${est ? ` · ${est}` : ''}</p><button class="${nextMealSlot(t) ? 'ghost' : 'btn'}" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
     } else body = `<h3>Rest day</h3><p class="note">Next: ${esc(nds.n)}</p><button class="ghost" data-act="start" data-k="${nd}">Train anyway</button>`;
   }
   return `<div class="sec"><h2>Training</h2><small>${days ? `${n} of ${days}` : n} workout${days || n !== 1 ? 's' : ''} this week</small></div>

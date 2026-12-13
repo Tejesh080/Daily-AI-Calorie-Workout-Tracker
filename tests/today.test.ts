@@ -668,6 +668,17 @@ describe('the next meal by the clock', () => {
     expect(solid).toHaveLength(1);
     expect(solid[0]).toContain('Log lunch');
   });
+  it('keeps Start workout an outline button while a meal is the main action, and solid once every meal is logged', async () => {
+    const { S } = await import('../src/app');
+    const { trainCard } = await views();
+    const { today } = await import('../src/util');
+    const { planDayFor } = await import('../src/logic');
+    const t = today();
+    S.prefs.gymDays = [planDayFor(t)];
+    expect(trainCard(t)).toMatch(/class="ghost" data-act="start"/);
+    S.days[t] = { e: (['b', 'l', 's', 'd'] as const).map((sl) => entry(sl, 400, 20)) };
+    expect(trainCard(t)).toMatch(/class="btn" data-act="start"/);
+  });
 });
 
 describe('Today copy', () => {

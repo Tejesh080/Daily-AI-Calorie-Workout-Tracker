@@ -315,6 +315,9 @@ details.card>summary{margin:-4px 0}
 .picks>button{width:100%;text-align:left;border-radius:16px;padding:8px 15px;line-height:1.25}
 .chip{flex:none;min-height:44px;min-width:52px;padding:0 15px;border-radius:21px;border:1px solid var(--line);background:var(--card);font-weight:500;font-size:var(--fs-body);scroll-snap-align:start;transition:background-color 200ms,color 200ms,transform 160ms var(--out)}
 .chip[aria-pressed=true],.chip.on{background:var(--panel2);border:1.5px solid var(--ink);color:var(--ink);font-weight:600;padding:0 14.5px}
+/* The Activity picks are taller rows: keep their own padding when chosen, less the extra half pixel of border. */
+.picks>.chip[aria-pressed=true]{padding:7.5px 14.5px}
+.aiex .chip[aria-pressed=true]{color:var(--ink)}
 /* A chosen chip is soft, so the one solid button on a screen is the main action. The tick keeps the choice clear without colour. */
 .chip[aria-pressed=true]::before,.chip.on::before{content:"";display:inline-block;flex:none;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);margin:0 9px 0 3px}
 /* The day chips in the log sheet. "Another day" is a label over an invisible date field, so one tap opens the phone's own date picker. */
