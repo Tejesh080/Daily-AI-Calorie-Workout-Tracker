@@ -185,7 +185,7 @@ section.wrap{padding-top:10px}
 .mc .num{font-size:var(--fs-label);color:var(--mute)}
 .mc .num b{color:var(--ink);font-weight:600}.mc .num b.ov{color:var(--over)}
 .mc .track{display:block}
-.mc .track{margin-top:3px}
+.mc .track{margin-top:auto} /* bars line up at the bottom when one number wraps at large text; the column gap keeps them apart */
 .nmic{display:block;padding:14px 10px;border-radius:var(--r)}
 
 /* ---------- macro card ---------- */
