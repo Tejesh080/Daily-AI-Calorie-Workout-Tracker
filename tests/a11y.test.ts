@@ -72,10 +72,14 @@ describe('prep checklist', () => {
         s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet };
         s.prefs.currency = currency;
         setState(s);
-        const labels = [...prepCard('2026-11-29').matchAll(/data-act="prep"[^>]*\saria-label="([^"]*)"/g)].map((m) => m[1]);
-        expect(labels, `${currency} ${diet}`).toHaveLength(4);
-        expect(new Set(labels).size, `${currency} ${diet}: ${labels.join(' | ')}`).toBe(labels.length);
-        for (const l of labels) expect(l).toMatch(/^Done: [A-Z]\S*( \S+){2,}$/);
+        // Four Sundays, so every week of the plan's prep list is checked.
+        for (const sunday of ['2026-11-29', '2026-12-06', '2026-12-13', '2026-12-20']) {
+          const labels = [...prepCard(sunday).matchAll(/data-act="prep"[^>]*\saria-label="([^"]*)"/g)].map((m) => m[1]);
+          expect(labels.length, `${currency} ${diet} ${sunday}`).toBeGreaterThanOrEqual(4);
+          expect(labels.length, `${currency} ${diet} ${sunday}`).toBeLessThanOrEqual(5);
+          expect(new Set(labels).size, `${currency} ${diet} ${sunday}: ${labels.join(' | ')}`).toBe(labels.length);
+          for (const l of labels) expect(l).toMatch(/^Done: [A-Z]\S*( \S+){2,}$/);
+        }
       }
   });
 });

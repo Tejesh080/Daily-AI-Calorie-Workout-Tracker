@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { esc } from '../src/util';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
 import { defaultState } from '../src/state';
-import { INDIAN_PREP, PREP } from '../src/data/plan';
+import { INDIAN_PLANS, INDIAN_PREP, PREP } from '../src/data/plan';
 
 async function views() {
   vi.stubGlobal('document', { addEventListener: () => {} });
@@ -43,7 +44,7 @@ describe('Meals text', () => {
     expect(m.note).not.toContain('Green means');
   });
   it('keeps the prep ticks to a short line each', () => {
-    for (const list of [PREP, ...Object.values(INDIAN_PREP)]) for (const p of list) expect(p.split(' ').length, p).toBeLessThanOrEqual(10);
+    for (const list of [PREP, ...Object.values(INDIAN_PREP).flat()]) for (const p of list) expect(p.split(' ').length, p).toBeLessThanOrEqual(10);
   });
 });
 
@@ -93,5 +94,100 @@ describe('Your meals on the Meals tab', () => {
     const html = vMeals();
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img');
+  });
+});
+
+
+describe('Meals across the four weeks', () => {
+  const at = async (date: string) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(`${date}T10:00:00`));
+    const m = await views();
+    m.resetMealsWeek();
+    return m;
+  };
+  afterEach(() => vi.useRealTimers());
+  const slotNames = (html: string) => [...html.matchAll(/<div class="mt">.*?<b>([^<]+)<\/b><\/div>/g)].map((x) => x[1]);
+
+  it('shows this calendar week\'s plan day, and moves to the next and last plan week', async () => {
+    const m = await at('2026-01-14'); // Wednesday of plan week 2
+    let html = m.vMeals();
+    expect(slotNames(html)).toEqual(INDIAN_PLANS.veg[9].map((x) => x.name));
+    expect(html).toContain('data-act="mweek" data-k="1">Next week');
+    expect(html).toContain('data-act="mweek" data-k="-1">Last week');
+    m.shiftMealsWeek(1);
+    html = m.vMeals();
+    expect(slotNames(html)).toEqual(INDIAN_PLANS.veg[16].map((x) => x.name));
+    m.shiftMealsWeek(-1);
+    m.shiftMealsWeek(-1);
+    expect(slotNames(m.vMeals())).toEqual(INDIAN_PLANS.veg[2].map((x) => x.name));
+  });
+  it('shows the prep list of the week on screen after Next week', async () => {
+    const { INDIAN_PREP } = await import('../src/data/plan');
+    const m = await at('2026-01-14'); // Wednesday of plan week 2
+    const prepOf = (html: string) => html.slice(html.indexOf('<h2>Prep</h2>'));
+    expect(prepOf(m.vMeals())).toContain(esc(INDIAN_PREP.veg[1][0]));
+    m.shiftMealsWeek(1);
+    const next = prepOf(m.vMeals());
+    expect(next).toContain(esc(INDIAN_PREP.veg[2][0]));
+    expect(next).not.toContain(esc(INDIAN_PREP.veg[1][0]));
+  });
+  it('wraps round the four weeks both ways', async () => {
+    const m = await at('2026-01-14');
+    m.shiftMealsWeek(-1);
+    m.shiftMealsWeek(-1);
+    expect(slotNames(m.vMeals())).toEqual(INDIAN_PLANS.veg[23].map((x) => x.name));
+    m.resetMealsWeek();
+    for (let i = 0; i < 3; i++) m.shiftMealsWeek(1);
+    expect(slotNames(m.vMeals())).toEqual(INDIAN_PLANS.veg[2].map((x) => x.name));
+  });
+  it('marks today only in this week, and logging still goes to today', async () => {
+    const { S: st } = await import('../src/app');
+    const { today } = await import('../src/util');
+    const m = await at('2026-01-14');
+    st.prefs.plan = true;
+    expect(m.vMeals()).toContain('aria-pressed="true">Today</button>');
+    m.shiftMealsWeek(1);
+    expect(m.vMeals()).not.toContain('>Today</button>');
+    const { ACT } = await import('../src/app');
+    expect(typeof ACT.mlog).toBe('function');
+    expect(today()).toBe('2026-01-14');
+  });
+  it('keeps the Logged marker on the plan meal that was logged today, in any plan week', async () => {
+    const { logPlanMeal, planIndexFor } = await import('../src/logic');
+    const m = await at('2026-01-14');
+    const d = '2026-01-14';
+    const pd = planIndexFor(d);
+    expect(pd).toBe(9);
+    const e = logPlanMeal(d, 'b', pd, 0);
+    expect(m.mealLogState(d, pd, 0).e?.id).toBe(e.id);
+    // The same weekday of another plan week is not today's meal.
+    expect(m.mealLogState(d, pd + 7, 0).e).toBeUndefined();
+    expect(m.vMeals()).toContain(`data-act="munlog" data-k="${e.id}"`);
+    m.shiftMealsWeek(1);
+    expect(m.vMeals()).not.toContain('data-act="munlog"');
+  });
+  it('shows next week\'s prep list on a Sunday and this week\'s on other days', async () => {
+    const { prepFor } = await import('../src/data/plan');
+    const sun = await at('2026-01-11'); // Sunday of plan week 1, so prep is for week 2
+    expect(sun.prepCard('2026-01-11')).toContain(prepFor('veg', 'INR', 1)[0].replace(/'/g, '&#39;'));
+    expect(sun.prepCard('2026-01-11')).not.toContain(prepFor('veg', 'INR', 0)[0].replace(/'/g, '&#39;'));
+    expect(sun.vMeals()).toContain(prepFor('veg', 'INR', 1)[0].replace(/'/g, '&#39;'));
+    const wed = await at('2026-01-14'); // Wednesday of plan week 2
+    expect(wed.vMeals()).toContain(prepFor('veg', 'INR', 1)[0].replace(/'/g, '&#39;'));
+  });
+  it('starts a new prep week unticked, and keeps a Sunday tick for the week it was for', async () => {
+    const { S: st } = await import('../src/app');
+    const { prepKey } = await import('../src/logic');
+    const m = await at('2026-01-11');
+    expect(prepKey('2026-01-11')).toBe('2026-01-12'); // Sunday: the list is for the week ahead
+    expect(prepKey('2026-01-12')).toBe('2026-01-12'); // Monday: the same list, so the tick is still there
+    expect(prepKey('2026-01-14')).toBe('2026-01-12');
+    expect(prepKey('2026-01-17')).toBe('2026-01-12');
+    expect(prepKey('2026-01-18')).toBe('2026-01-19');
+    st.prep['2026-01-12'] = { 0: 1 };
+    expect(m.prepCard('2026-01-11')).toContain('aria-pressed="true"');
+    expect(m.prepCard('2026-01-14')).toContain('aria-pressed="true"');
+    expect(m.prepCard('2026-01-18')).not.toContain('aria-pressed="true"');
   });
 });

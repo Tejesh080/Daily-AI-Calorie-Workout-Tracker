@@ -25,7 +25,7 @@ export const PLAN = raw.days as unknown as PlanMeal[][];
 /** Base daily calories for the Indian meal plans before scaling to a user's target. */
 export const INDIAN_BASE_KCAL = 2000;
 
-/** Four Indian 7-day x 4-meal plans (~2000 kcal/day base), one per diet. */
+/** Four Indian plans of 28 days (four weeks, Monday first) x 4 meals (~2000 kcal/day base), one per diet. */
 export const INDIAN_PLANS = raw.plans as unknown as Record<Diet, PlanMeal[][]>;
 
 /** Per-100 g nutrient vectors and serving metadata for every food used in the Indian plans. */
@@ -42,7 +42,7 @@ export const AU_PLAN = false;
 /** Whether this currency gets the Adelaide plan (needs AU_PLAN on; `au` is a parameter so tests can switch it). */
 const adelaide = (currency: Currency, au: boolean): boolean => au && currency === 'AUD';
 
-/** Pick the 7-day plan for the user's diet (the Adelaide plan for AUD only once AU_PLAN is on). */
+/** Pick the plan for the user's diet: 28 days, or the 7-day Adelaide plan for AUD once AU_PLAN is on. */
 export function planFor(diet: Diet, currency: Currency = 'INR', au: boolean = AU_PLAN): PlanMeal[][] {
   return adelaide(currency, au) ? PLAN : INDIAN_PLANS[diet];
 }
@@ -271,33 +271,135 @@ export const PREP = [
   'Cook basa and veg on the day, from frozen',
 ];
 
-export const INDIAN_PREP: Record<Diet, string[]> = {
+/**
+ * Sunday prep, one list for each week of the 28-day plan (week 1 first), written for that week's meals: what to
+ * soak, cook, marinate, set as curd or chop. Each line stays short enough to tick on a phone.
+ */
+export const INDIAN_PREP: Record<Diet, string[][]> = {
   veg: [
-    'Set curd and strain half overnight for hung curd',
-    'Pressure-cook a batch of rajma or chole',
-    'Stock soya chunks, tofu and paneer',
-    'Wash and chop palak, bhindi and cucumber',
+    [
+      'Set curd and strain half overnight for hung curd',
+      'Pressure-cook a batch of rajma or chole',
+      'Stock soya chunks, tofu and paneer',
+      'Wash and chop palak, bhindi and cucumber',
+    ],
+    [
+      'Soak moong dal, urad dal and lobia for the week',
+      'Pressure-cook black chana, rajma and lobia in one batch',
+      'Set curd and strain a tub of hung curd',
+      'Sprout whole moong for chaat and salads',
+      'Cube paneer and tofu, wash and cook palak',
+    ],
+    [
+      'Soak rice and urad dal, grind idli and dosa batter',
+      'Cook a pot of toor dal for sambar and rasam',
+      'Boil chana for sundal, chop beans and cabbage',
+      'Set curd and strain a tub of hung curd',
+      'Stock soya chunks, tofu and paneer',
+    ],
+    [
+      'Soak rajma and chole overnight, then pressure-cook',
+      'Cook chana dal and moong dal, one pot each',
+      'Make a masala base for kadhai paneer and palak paneer',
+      'Boil soybeans and stock dry soya chunks',
+      'Set curd and strain hung curd, chop salad veg',
+    ],
   ],
   egg: [
-    'Boil a dozen eggs for breakfasts and snacks',
-    'Set curd and strain a batch overnight',
-    'Pressure-cook rajma or chole, stock soya chunks',
-    'Wash and chop palak, cabbage and salad veg',
+    [
+      'Boil a dozen eggs for breakfasts and snacks',
+      'Set curd and strain a batch overnight',
+      'Pressure-cook rajma or chole, stock soya chunks',
+      'Wash and chop palak, cabbage and salad veg',
+    ],
+    [
+      'Boil a dozen eggs and keep them in the fridge',
+      'Make a tomato masala base for egg curry and bhurji',
+      'Soak moong dal, urad dal and lobia for the week',
+      'Set curd and strain a tub of hung curd',
+      'Cube tofu and paneer, wash and cook palak',
+    ],
+    [
+      'Boil a dozen eggs for breakfasts and snacks',
+      'Soak rice and urad dal, grind idli and dosa batter',
+      'Cook toor dal and moong dal, one pot each',
+      'Make sambar base, chop beans and cabbage',
+      'Set curd and strain a tub of hung curd',
+    ],
+    [
+      'Boil eggs and make a tub of bhurji masala',
+      'Soak rajma and chole overnight, then pressure-cook',
+      'Cook arhar dal, moong dal and chana dal',
+      'Set curd and strain hung curd, chop salad veg',
+      'Stock soya chunks, tofu and paneer',
+    ],
   ],
   nonveg: [
-    'Marinate chicken breast in curd, turmeric and lemon',
-    'Boil a dozen eggs for breakfasts and snacks',
-    'Set curd and strain a batch overnight',
-    'Wash and chop cucumber, tomato and greens',
+    [
+      'Marinate chicken breast in curd, turmeric and lemon',
+      'Boil a dozen eggs for breakfasts and snacks',
+      'Set curd and strain a batch overnight',
+      'Wash and chop cucumber, tomato and greens',
+    ],
+    [
+      'Marinate chicken in curd and spices for tandoori',
+      'Boil a dozen eggs for breakfasts and snacks',
+      'Cook moong dal and mixed dal, one pot each',
+      'Portion fish and freeze half for midweek',
+      'Set curd and strain a tub of hung curd',
+    ],
+    [
+      'Marinate chicken in lemon, turmeric and curd',
+      'Make a coconut base for the fish curries',
+      'Soak rice and urad dal, grind idli batter',
+      'Cook a pot of toor dal for sambar',
+      'Boil eggs and chop beans, cabbage and salad veg',
+    ],
+    [
+      'Marinate chicken in curd and lemon for the week',
+      'Portion fish and freeze half for midweek',
+      'Boil a dozen eggs for breakfasts and snacks',
+      'Pressure-cook chole and cook a pot of moong dal',
+      'Set curd and strain hung curd, chop salad veg',
+    ],
   ],
   jain: [
-    'Set curd and strain half overnight for hung curd',
-    'Sprout whole moong, pressure-cook a batch of chickpeas',
-    'Stock soya chunks, tofu and paneer',
-    'Wash and chop bhindi, lauki, spinach and cucumber',
+    [
+      'Set curd and strain half overnight for hung curd',
+      'Sprout whole moong, pressure-cook a batch of chickpeas',
+      'Stock soya chunks, tofu and paneer',
+      'Wash and chop bhindi, lauki, spinach and cucumber',
+    ],
+    [
+      'Soak dhuli moong and rajma overnight',
+      'Set curd and strain a tub of hung curd',
+      'Pressure-cook chickpeas and boil soybeans',
+      'Make khaman batter, wash bhindi and lauki',
+      'Stock soya chunks, tofu and paneer',
+    ],
+    [
+      'Soak rice and moong dal for dosa and idli batter',
+      'Cook moong dal and plain dal, one pot each',
+      'Boil chickpeas for sundal and sprout moong',
+      'Set curd and strain a tub of hung curd',
+      'Wash and chop lauki, cabbage and spinach',
+    ],
+    [
+      'Soak rajma overnight, then pressure-cook',
+      'Cook dalia and moong khichdi mix for two days',
+      'Knead methi thepla dough and freeze rounds',
+      'Set curd and strain a tub of hung curd',
+      'Cube tofu and paneer, stock soya chunks',
+    ],
   ],
 };
 
-export function prepFor(diet: Diet, currency: Currency = 'INR', au: boolean = AU_PLAN): string[] {
-  return adelaide(currency, au) ? PREP : INDIAN_PREP[diet];
+/**
+ * The prep list for a plan week (0 is week 1; a number past the last week wraps round). The Adelaide plan has
+ * one list.
+ */
+export function prepFor(diet: Diet, currency: Currency = 'INR', week: number = 0, au: boolean = AU_PLAN): string[] {
+  if (adelaide(currency, au)) return PREP;
+  const lists = INDIAN_PREP[diet];
+  return lists[((week % lists.length) + lists.length) % lists.length];
 }

@@ -3,8 +3,9 @@
 
 Produces:
 - days: legacy Adelaide 7-day starter plan (kept unchanged for AUD saves)
-- plans: four Indian 7-day plans (veg, egg, nonveg, jain), ~2000 kcal/day base,
-  >= 25% of calories from protein, built from INDB dishes (source "i") and USDA foods.
+- plans: four Indian plans (veg, egg, nonveg, jain), 28 days each (4 weeks of 7 days, Monday first),
+  ~2000 kcal/day base, >= 25% of calories from protein, built from INDB dishes (source "i") and USDA foods.
+  Week 1 is written below; weeks 2 to 4 are in plan_weeks.py.
 
 Usage: python3 scripts/build_plan.py public/foods.json src/data/plan.json
 """
@@ -485,6 +486,48 @@ EGG_RE = re.compile(r"\b(egg|eggs|omelet|omelette|anda|ande|mayonnaise)\b", re.I
 NOT_JAIN_RE = re.compile(r"\b(onion|garlic|potato|potatoes|carrot|carrots|radish|beetroot|ginger|yam|colocasia|turnip|shallot|mushroom|honey|brinjal|baingan|eggplant|vangi)\b", re.I)
 
 
+def add_weeks():
+    """Append weeks 2 to 4 from plan_weeks.py to every Indian plan, and register their serving rules."""
+    import plan_weeks as W
+
+    for k, (nm, _label) in W.K.items():
+        if k in W.NEW_UNITS:
+            UNITS.setdefault(nm, W.NEW_UNITS[k])
+        if k in W.NEW_ROLES:
+            ROLES.setdefault(nm, W.NEW_ROLES[k])
+        if k in W.NEW_MAIN_MIN:
+            MAIN_MIN_100.add(nm)
+        if k in W.NEW_SALT:
+            SALT_TO_TASTE.add(nm)
+    weeks = {"veg": W.VEG_WEEKS, "egg": W.EGG_WEEKS, "nonveg": W.NONVEG_WEEKS, "jain": W.JAIN_WEEKS}
+    for diet, wks in weeks.items():
+        if len(INDIAN_PLANS[diet]) != 7:
+            raise SystemExit(f"{diet}: week 1 should be 7 days")
+        for wk in wks:
+            if len(wk) != 7:
+                raise SystemExit(f"{diet}: every week needs 7 days")
+            for day in wk:
+                if len(day) != 4:
+                    raise SystemExit(f"{diet}: every day needs 4 meals")
+                built = []
+                for name, spec in day:
+                    parts = []
+                    for item in spec.split(","):
+                        key, grams = item.split()
+                        if key not in W.K:
+                            raise SystemExit(f"{diet} {name}: unknown food key {key}")
+                        food, label = W.K[key]
+                        parts.append((food, float(grams), label))
+                    built.append(meal(name, parts))
+                INDIAN_PLANS[diet].append(built)
+        names = [m[0] for day in INDIAN_PLANS[diet] for m in day]
+        dup = sorted({n for n in names if names.count(n) > 1})
+        if dup:
+            raise SystemExit(f"{diet}: repeated meal names {dup}")
+        if len(INDIAN_PLANS[diet]) != 28:
+            raise SystemExit(f"{diet}: expected 28 days, got {len(INDIAN_PLANS[diet])}")
+
+
 def sig(x):
     return float(f"{x:.4g}")
 
@@ -575,6 +618,7 @@ def main():
             by_name_in.setdefault(f[1], f)
 
     n = len(db["n"])
+    add_weeks()
     legacy = build_days(PLAN, by_name, n)
     food_meta = {}
     plans = {diet: build_days(p, by_name_in, n, diet=diet, food_meta=food_meta) for diet, p in INDIAN_PLANS.items()}

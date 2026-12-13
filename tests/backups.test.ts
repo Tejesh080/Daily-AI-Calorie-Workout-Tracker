@@ -106,6 +106,20 @@ describe('a backup from 25 November', () => {
     expect(s.days['2026-11-25'].e[0].name).toBe('Plan lunch');
   });
 
+  it('keeps an old plan meal and an old prep tick working now the plan runs four weeks', () => {
+    const raw = nov25() as { prep: Record<string, Record<string, number>> };
+    raw.prep = { '2026-11-23': { 0: 1 } };
+    const s = load(raw);
+    // Plan day 2 of the first week is still plan day 2: the old entry points at the same meal.
+    const e = s.days['2026-11-25'].e[0];
+    expect(e.plan).toBe('2-1');
+    expect(scaledPlanDay(2, s)[1].name).toBe(INDIAN_PLANS.veg[2][1].name);
+    expect(draftOf('2026-11-25', e).name).toBe('Plan lunch');
+    // Ticks kept under their week's Monday stay there; a new week's list starts clear.
+    expect(s.prep['2026-11-23']).toEqual({ 0: 1 });
+    expect(s.prep['2026-11-30']).toBeUndefined();
+  });
+
   it('opens an old plan meal for editing, though it was saved before meals kept their items', () => {
     const s = load(nov25());
     const d = draftOf('2026-11-25', s.days['2026-11-25'].e[0]);
