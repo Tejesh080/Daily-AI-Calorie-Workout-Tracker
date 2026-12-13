@@ -318,10 +318,13 @@ await step('onboarding', async () => {
   await shot('light-welcome-keyboard');
   await hideKeyboard();
   for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);
+  await hideKeyboard();
   await page.click('[data-act=wstep][data-k="2"]');
   await sleep(600);
   await shot('light-welcome-step2');
   await page.fill('input[name=goal]', '86');
+  await hideKeyboard();
+  note('keyboard hidden before step 3');
   await page.click('[data-act=wstep][data-k="3"]');
   await sleep(600);
   await shot('light-welcome-step3');
