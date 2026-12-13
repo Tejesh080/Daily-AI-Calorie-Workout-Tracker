@@ -2,22 +2,17 @@
 
 Written 10 December 2026, after pull request #155. It replaces the "batches" way of working: from here we build **one item at a time, in the order you choose**. Reply with the order you want, or just "go" to use the order in section 7.
 
-## Status on 12 December 2026
+## Status on 13 December 2026
 
-- **Part A (audit fixes): done**, A1 to A10 (#157 to #166). The Android check now gives large text its own emulator (#165); its last run passed all four jobs on Android 35 and 36.
+- **Part A (audit fixes): done**, A1 to A10 (#157 to #166).
 - **Part B (text cleanup): done**, B1 to B8 (#167 to #174).
-- **Part C (looks): done except the items waiting on your decisions.** Merged: C1, C3, C7, C9, C10, C11, C13, C15, C16, C17 and the Shop table fix (#175 to #185). Waiting: C2 (D8), C4 (D11), C5 (D7), C6 (D10), C8 (D14), C12 (D9), C14 (D13), C18 (D12).
-- **Part D (later): mostly done.** Merged:
-  - Everywhere: 44 px tap targets (#186), tap the current tab to scroll to the top (#187), empty states with an action (#189), headings for screen readers (#192).
-  - Logging: quick add from "No match" (#188), an Added mark on search rows (#190), copy a meal instead of moving it (#195), pick any older day from Today (#200).
-  - Progress: open a day from the chart (#191), a history sheet for each lift (#199).
-  - Training: open a done day from the Train week strip (#193), big numbers stay on screen at large text (#194), fold a finished exercise (#201).
-  - Settings and Shop: Activity and Pace as buttons (#196), height in feet and inches (#197), one-line Add item (#198), a Daily goals card (#202).
-  - In review: choose which lifts show under Strength (#203), sort search results by a nutrient (#204).
+- **Part C (looks): done.** C1, C3, C7, C9 to C11, C13, C15 to C17 and the Shop table fix (#175 to #185), then after your answers on 13 December: one solid button per screen (C2, #208), the Today hero card (C4, #209), the + docked in the tab bar (C12, #210), warm black and white exercise photos (C18, #211), meal rows with one More button (C5, #212), one week strip on Today and Train (C14, #213), the welcome drawing and target card (C8, #214) and a quiet morning (C6, #216).
+- **Part D (decisions and later items): mostly done.**
+  - Before 13 December: 44 px tap targets (#186), tap the current tab to scroll up (#187), quick add from "No match" (#188), empty states with an action (#189), an Added mark on search rows (#190), open a day from the chart (#191), headings for screen readers (#192), open a done day from the Train strip (#193), big numbers at large text (#194), copy a meal (#195), Activity and Pace as buttons (#196), height in feet and inches (#197), one-line Add item (#198), a history sheet for each lift (#199), pick any older day (#200), fold a finished exercise (#201), a Daily goals card (#202), choose lifts (#203), sort search results by a nutrient (#204).
+  - Your decisions, 13 December: Sex needs a tap and crash reports are asked on set-up (D1, D2, in #214), Undo after one-tap logging (D3, #222), "Discard changes?" in Edit food (D4, #217), dollars change prices only (D5, #223), Send list on Shop (D6, #215), Training under the meals (D16, #220), Most used ranked for the meal (D17, #218), averages leave out today (D18, #219), your own meals on the Meals tab (D19, #221), the weekly check-in on Today (D20, #224).
+  - Waiting on you: D21 (an empty workout off the programme: the app has no way to start one yet; add a "Start an empty workout" button?) and D22 (check on your phone whether the keyboard pops up when the log sheet opens). D23 kept, D24 waits for the tier's name.
   - Not started: list your own exercises, a simpler programme editor, regrouped Settings, pantry items grouped and a card per store on Shop, and the three dollar-only shopping bugs (after the India launch).
-- **Part E (launch work): not started.** Sign-in is Google, once the rest is done; the paid AI tier waits on its name.
-- **Your decisions:** answered on 13 December, "Yes to all" (section 8). Next: C2, C4, C5 (with D7), C6, C8 (with D1 and D2), C12, C14 and C18, then D3 to D6 and D16 to D22.
-- **Sign-in:** Google, after the app works fully and the UI and UX are finished.
+- **Part E (launch work): not started.** Sign-in is Google, once the app works fully and the UI and UX are finished; the paid AI tier waits on its name.
 
 ## 1. Where we are
 
