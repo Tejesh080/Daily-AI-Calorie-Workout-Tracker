@@ -268,7 +268,7 @@ const SHOTS = [
   }],
   ['07-food-log', 'Every day you logged, one tap from changing it', async (p) => {
     await go(p, '#today');
-    await sheet(p, '.hero[data-act="foodlog"]');
+    await sheet(p, '.hero .htop[data-act="foodlog"]');
   }],
   ['08-meals', P.captions['08-meals'], async (p) => go(p, '#meals')],
   ['09-train', 'A 4-day strength programme you can change, and sets per muscle this week', async (p) => go(p, '#train')],

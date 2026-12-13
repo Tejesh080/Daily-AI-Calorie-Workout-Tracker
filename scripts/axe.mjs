@@ -30,7 +30,7 @@ const STEPS = [
   { name: 'today with food', go: '#today', prep: async (p) => { await p.click('[data-act="logslot"][data-k="l"]'); await p.waitForTimeout(400); await p.fill('#fq', 'egg'); await p.waitForTimeout(800); await p.click('.radd >> nth=0'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(400); } },
   { name: 'macros sheet', go: '#today', open: '[data-act="nutri"][data-k="m"]', close: true },
   { name: 'nutrients sheet', go: '#today', open: '[data-act="nutri"][data-k="n"]', close: true },
-  { name: 'food log sheet', go: '#today', open: '.hero[data-act="foodlog"]', close: true },
+  { name: 'food log sheet', go: '#today', open: '.hero .htop[data-act="foodlog"]', close: true },
   { name: 'edit food sheet', go: '#today', open: '[data-act="entry"] >> nth=0', close: true },
   { name: 'water sheet', go: '#today', open: '[data-act="h2oopen"]', close: true },
   { name: 'weight sheet', go: '#today', open: '[data-act="wopen"]', close: true },

@@ -103,27 +103,39 @@ if (typeof document !== 'undefined')
     }
   });
 
-export function heroHtml(k: number, p: number, isToday: boolean) {
+/** Protein, carbs and fat across the foot of the calorie card, each with its thin bar. They open the Macros sheet. */
+function macroCols(d: string) {
   const T = S.targets,
+    tot = dayTotals(d);
+  const mac = (label: string, key: NKey, max: number, c: string) => {
+    const x = val(tot, key),
+      ov = macroOver(key, x, max),
+      id = `t-${key}`,
+      hit = key === 'protein' && max > 0 && x >= max;
+    return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> / ${max}&nbsp;g</span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
+  };
+  return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind your macros</span></button>`;
+}
+
+/** The calorie card: what is left, the ring of what was eaten, then protein, carbs and fat. It opens the food log. */
+export function heroHtml(d: string, isToday: boolean) {
+  const T = S.targets,
+    k = val(dayTotals(d), 'kcal'),
     left = T.kcal - k,
     over = left < 0,
-    hit = p >= T.protein,
     a = calArcs(k, T.kcal),
-    n = fmt(Math.abs(left)),
-    pct = T.kcal > 0 ? Math.round((k / T.kcal) * 100) : 0;
+    n = fmt(Math.abs(left));
   // Today counts down what is left; another day shows what was eaten.
   const head = isToday
     ? `<span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>
-   <small class="num">${fmt(k)} of ${fmt(T.kcal)} kcal eaten</small>`
+   <small class="num">${fmt(T.kcal)} kcal target</small>`
     : `<small>Calories eaten</small>
    <span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal</small></span>
    <small class="num">${k ? `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)} kcal target` : 'Nothing logged this day'}</small>`;
-  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/></svg><span class="c"><b class="num">${pct}%</b><small>eaten</small></span></span>`;
-  const pw = clamp(T.protein > 0 ? (p / T.protein) * 100 : 0, 0, 100).toFixed(1) + '%';
-  return `<button class="card hero" data-act="foodlog"><span class="sr">Open the food log. </span>
-  <span class="htop"><span class="hl">${head}</span>${ring}</span>
-  <span class="hpro"><span class="hpt" aria-hidden="true"><i ${twAttr('rp')} style="${tw('rp', 'width', pw, '0%')}"></i></span><span class="num"><b>Protein</b> ${Math.round(p)} / ${T.protein} g</span><span class="hgo">${chev}</span></span></button>
-  ${hit ? `<div class="hitnote" role="status">${tick()}Protein target reached</div>` : ''}`;
+  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
+  return `<section class="card hero" aria-label="Calories and macros">
+  <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
+  ${macroCols(d)}</section>`;
 }
 
 /**
@@ -229,31 +241,12 @@ const chev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9
 // Grey for the other nutrients and sage for vitamins at target, as on Today; red only past a limit.
 const RING_COLOR = { fibre: 'var(--fib)', satfat: 'var(--fib)', sodium: 'var(--fib)', vitamins: 'var(--pro)' };
 
-/** Macros, then fibre, saturated fat, sodium and vitamins, in one card; each half opens the food behind it. */
+/** Fibre, saturated fat, sodium and vitamins as four small rings in one button that opens the Nutrients sheet. */
 export function nutritionCard(d: string) {
-  const T = S.targets,
-    tot = dayTotals(d);
-  const mac = (label: string, key: NKey, max: number, c: string) => {
-    const x = val(tot, key),
-      ov = macroOver(key, x, max),
-      id = `t-${key}`;
-    return `<span class="mc"><em>${label}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> / ${max}&nbsp;g</span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
-  };
-  const rings = nutrientRings(tot, dayGaps(d));
+  const rings = nutrientRings(dayTotals(d), dayGaps(d));
+  if (!rings.length) return '';
   const vit = rings.find((r) => r.key === 'vitamins');
-  const rows = rings
-    .filter((r) => r.key !== 'vitamins')
-    .map((r) => {
-      const id = `tn-${r.key}`;
-      return `<span class="nr"><em>${r.name}</em><i class="track"><i ${twAttr(id)} style="--c:${r.over ? 'var(--over)' : 'var(--fib)'};${tw(id, 'width', (r.frac * 100).toFixed(1) + '%', '0%')}"></i></i><span class="num${r.over ? ' ov' : ''}">${r.gap ? 'at least ' : ''}${r.text} ${r.unit}</span></span>`;
-    })
-    .join('');
-  const micro = rings.length
-    ? `<button class="nmic" data-act="nutri" data-k="n">${rows}${vit ? `<span class="vr"><em>${vit.name}</em><span class="num">${vit.on} of ${vit.of} at target${chev}</span></span>` : ''}<span class="sr">. Open the food behind these nutrients</span></button>`
-    : '';
-  return `<section class="card nut" aria-label="Macros and nutrients">
-  <button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind your macros</span></button>
-  ${micro}</section>`;
+  return `<section class="card nut" aria-label="Nutrients"><button class="nmic" data-act="nutri" data-k="n"><span class="trings four">${ringsHtml(d, 'tn')}</span><span class="sr">. ${vit ? `${vit.on} of ${vit.of} vitamins and minerals at target. ` : ''}Open the food behind these nutrients</span></button></section>`;
 }
 
 /** Fibre, saturated fat, sodium and the vitamin count for a day as four small rings. */
@@ -382,12 +375,11 @@ export function vToday() {
     isToday = d === t,
     dow = planDayFor(d),
     tot = dayTotals(d);
-  const p = val(tot, 'protein'),
-    k = val(tot, 'kcal');
+  const p = val(tot, 'protein');
   return `<section class="wrap">${weekHtml(d)}
-  ${heroHtml(k, p, isToday)}
+  ${heroHtml(d, isToday)}
   ${nutritionCard(d)}
-  <div class="sec"><h2>Meals</h2><button class="link seclink" data-act="foodlog">Food log</button></div>
+  <div class="sec"><h2>Meals</h2></div>
   <ul class="card mlist" aria-label="Meals on ${isToday ? 'today' : esc(dayLabel(d, t))}">${SLOTS.map((s, i) => mealRow(d, s, i)).join('')}</ul>
   ${isToday ? nudgeHtml(d, p) : ''}
   <div class="sec"><h2>${isToday ? 'Weight, steps and water' : 'That day'}</h2>${isToday ? '' : `<small>${esc(dayLabel(d, t))}</small>`}</div>

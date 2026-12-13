@@ -479,7 +479,7 @@ await step('log sheet day chips, date picker and calorie card', async () => {
   await sleep(600);
   if (await page.locator('#sheet .datechip').count()) await page.click('#sheet [aria-label=Close]');
   await sleep(700);
-  await page.click('button.hero');
+  await page.click('.hero .htop');
   await sleep(900);
   note(`calorie card opened: ${await page.locator('#sheet-t').innerText()}`);
   await shot('light-calorie-card-food-log');

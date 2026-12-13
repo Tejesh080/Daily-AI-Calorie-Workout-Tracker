@@ -142,11 +142,10 @@ section.wrap{padding-top:10px}
 /* What is left today and a ring of eaten (amber) against left (sage), with protein on a strip underneath.
    The ring always sits beside the number: with large system text the words beside it wrap instead. */
 .hero{display:flex;flex-direction:column;padding:18px}
-/* The calorie card is a button: it opens the food log. */
-button.hero{position:relative;width:100%;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out)}
-button.hero:active{transform:scale(.985)}
-.htop{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:14px}
-.hero .hl{flex:1 1 150px;display:flex;flex-direction:column;gap:4px;min-width:0}
+/* The top of the calorie card is a button: it opens the food log. Protein, carbs and fat sit below the hairline. */
+.htop:active{transform:scale(.985)}
+.htop{position:relative;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"go go" "hl ring";column-gap:14px;align-items:center}
+.hero .hl{grid-area:hl;display:flex;flex-direction:column;gap:4px;min-width:0}
 .hero .hl>small{font-size:var(--fs-note);color:var(--mute)}
 .hnum{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
 .hnum>small{font-size:calc(var(--fs-body) / var(--ts,1));font-weight:500;color:var(--mute)}
@@ -159,7 +158,7 @@ button.hero:active{transform:scale(.985)}
 .dstack span{display:block;text-align:center}
 .dsep{display:inline-block}
 /* --ts is the phone's text scale (src/textscale.ts): the ring grows only a little, so it stays beside the number, which keeps its normal size. */
-.cring{position:relative;width:calc(108px * min(var(--ts,1), 1.15));aspect-ratio:1;flex:none;margin-left:auto}
+.cring{grid-area:ring;position:relative;width:calc(108px * min(var(--ts,1), 1.15));aspect-ratio:1;flex:none;margin-left:auto}
 .cring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
 .cring circle{fill:none;stroke-width:9}
 .cring .t{stroke:var(--panel2)}
@@ -170,39 +169,24 @@ button.hero:active{transform:scale(.985)}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
 .cring .c b{font-size:calc(var(--fs-title) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .cring .c small{font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));margin-top:2px}
-.hpro{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
-.hpt{width:96px;height:7px;border-radius:8px;background:var(--track);overflow:hidden;flex:none}
-.hpt i{display:block;height:100%;border-radius:8px;background:var(--pro);transition:width 300ms var(--gentle)}
-.hpro>.num{flex:1 1 auto;font-size:var(--fs-note);color:var(--mute)}
-.hpro>.num b{color:var(--ink);font-weight:500}
-.hgo{display:inline-flex;align-items:center;gap:2px;margin-left:auto;font-size:var(--fs-label);font-weight:500;color:var(--mute)}
-.hgo svg,.vr svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hgo{grid-area:go;justify-self:end;display:inline-flex;align-items:center;gap:2px;margin:-4px 0 -6px;font-size:var(--fs-label);font-weight:500;color:var(--mute)}
+.hgo svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pastw svg.go{width:14px;height:14px;margin-left:6px;vertical-align:-2px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.hitnote{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:18px;background:var(--ink);color:var(--onink);font-size:var(--fs-note);font-weight:500;margin-top:10px;animation:pop 300ms var(--bouncy) both}
-.hitnote svg{width:16px;height:16px;fill:none;stroke:light-dark(#A8CDBE,#568876);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- Today: macros and nutrients ---------- */
-/* One card: protein, carbs and fat across the top, then fibre, saturated fat and sodium as rows and the vitamin count.
-   Each half is a button that opens the food behind it. */
-.nut{padding:0;margin-top:12px;display:flex;flex-direction:column}
+/* The macro columns (protein, carbs, fat) inside the calorie card, and the vitamin count button; each opens the food behind it. */
+.nut{padding:0;margin-top:12px}
+.ptick{width:13px;height:13px;margin-left:5px;vertical-align:-1px;fill:none;stroke:color-mix(in srgb,var(--pro) 70%,var(--ink));stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .nmac,.nmic{width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .nmac:active,.nmic:active{transform:scale(.99)}
-.nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:18px 18px 16px;border-radius:var(--r) var(--r) 0 0}
+.nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule)}
 .mc{display:flex;flex-direction:column;gap:4px;min-width:0}
 .mc em{font-style:normal;font-size:var(--fs-note);font-weight:500}
 .mc .num{font-size:var(--fs-label);color:var(--mute)}
 .mc .num b{color:var(--ink);font-weight:600}.mc .num b.ov{color:var(--over)}
-.mc .track,.nr .track{display:block}
+.mc .track{display:block}
 .mc .track{margin-top:3px}
-.nmic{display:flex;flex-direction:column;gap:10px;margin:0 18px;width:auto;padding:14px 0 18px;border-top:1px solid var(--rule)}
-.nr{display:grid;grid-template-columns:minmax(0,92px) minmax(40px,1fr) auto;align-items:center;gap:10px;font-size:var(--fs-label)}
-.nr em{font-style:normal;color:var(--mute);font-weight:500}
-.nr .track{height:4px}
-.nr .num{text-align:right;font-weight:500;white-space:nowrap}
-.nr .num.ov{color:var(--over)}
-.vr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin-top:4px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note)}
-.vr em{font-style:normal;font-weight:500}
-.vr .num{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-label);font-weight:600;color:var(--okc)}
+.nmic{display:block;padding:14px 10px;border-radius:var(--r)}
 
 /* ---------- macro card ---------- */
 .macros{padding:14px 16px 4px;margin-top:12px}
