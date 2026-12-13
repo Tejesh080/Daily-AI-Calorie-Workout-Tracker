@@ -82,6 +82,17 @@ describe('a nutrient over time, for the chart on the detail pages', () => {
     expect(s.logged).toBe(2);
   });
 
+  it('leaves today out of the average while it is today, but still draws it', async () => {
+    const { nutrientSeries } = await import('../src/foodlog');
+    const days = { '2026-11-26': day(2000, 150, 20), '2026-11-24': day(1800, 110, 30) };
+    const s = nutrientSeries('protein', 7, T, days, T);
+    expect(s.pts[6].v).toBe(150);
+    expect(s.avg).toBe(110);
+    expect(s.logged).toBe(1);
+    expect(s.total).toBe(6);
+    expect(nutrientSeries('protein', 7, T, days, '2026-11-27').avg).toBe(130);
+  });
+
   it('gives thirty points for a month', async () => {
     const { nutrientSeries } = await import('../src/foodlog');
     const s = nutrientSeries('kcal', 30, T, { '2026-11-26': day(2000, 150, 20) });

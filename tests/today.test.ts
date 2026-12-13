@@ -241,7 +241,9 @@ describe('food log', () => {
     expect(days[1].entries.map((e) => e.slot)).toEqual(['b', 'd']);
     expect(logDays(2).map((d) => d.date)).toEqual(['2026-11-26', '2026-11-24']);
     // The week's average counts only days with something logged.
-    expect(weekSummary('2026-11-26')).toEqual({ days: 2, kcal: 1000, protein: 60 });
+    // ... over the seven days ending yesterday: today is still being eaten, so it is left out.
+    expect(weekSummary('2026-11-26')).toEqual({ days: 1, kcal: 1500, protein: 90 });
+    expect(weekSummary('2026-11-27')).toEqual({ days: 2, kcal: 1000, protein: 60 });
     expect(weekSummary('2026-10-01')).toEqual({ days: 0, kcal: 0, protein: 0 });
   });
 });
@@ -409,6 +411,23 @@ describe('macros past their target', () => {
     const rows = nutritionSheet('m').body;
     expect(rows).toMatch(/<b>Protein<\/b><small class="num">0 g left<\/small>/);
     expect(rows).toMatch(/<div class="mrow"><div class="mh"><span><b>Fat<\/b><small class="num">0 g left<\/small>/);
+  });
+});
+
+describe('the chart average on a day in progress', () => {
+  it('says "None yet" rather than 0 when only today has food, since today is left out of the average', async () => {
+    const { S } = await import('../src/app');
+    const { today } = await import('../src/util');
+    const { nutritionSheet } = await views();
+    const keep = S.days;
+    S.days = { [today()]: { e: [entry('b', 600, 40)] } };
+    try {
+      const body = nutritionSheet('m').body;
+      expect(body).toContain('<small>None yet</small>');
+      expect(body).not.toMatch(/class="num">0<small>/);
+    } finally {
+      S.days = keep;
+    }
   });
 });
 

@@ -231,7 +231,7 @@ function trendCard(mode: 'm' | 'n') {
     span = `${dayLabel(first, t)} to ${weekly ? 'today' : dayLabel(s.pts[s.pts.length - 1].d, t).toLowerCase()}`;
   return `<section class="card ntrend" aria-label="${label} over time">
   ${seg('nrange', [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(nRange), 'Period')}
-  <div class="nth"><small>Daily average, ${label.toLowerCase()}</small><b class="num">${s.avg != null ? fmt(s.avg) : '0'}<small> ${unit}</small></b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)} ${unit} · ` : ''}${s.logged} of ${s.total} days logged</small></div>
+  <div class="nth"><small>Daily average, ${label.toLowerCase()}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : '<small>None yet</small>'}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)} ${unit} · ` : ''}${s.logged} of ${s.total} days logged</small></div>
   <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
   <small class="ntspan">${esc(span)}</small>
   ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}</section>`;

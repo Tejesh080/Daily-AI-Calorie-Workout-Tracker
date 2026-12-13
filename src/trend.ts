@@ -1,4 +1,4 @@
-import { addDays, daysBetween, fmt, sum } from './util';
+import { addDays, daysBetween, fmt, sum, today } from './util';
 
 export type WEntry = [string, number];
 export const wEntries = (w: Record<string, number>): WEntry[] =>
@@ -94,14 +94,17 @@ export function trendSeries(m: Metric, n: number, end: string, weights: Record<s
   });
 }
 
-/** Headline for a series: weight gives the latest average and the change over the range; the rest give the average of logged days. */
-export function trendSummary(m: Metric, pts: TrendPt[]): { now: number | null; change: number | null; days: number; from?: string } {
+/**
+ * Headline for a series: weight gives the latest average and the change over the range; the rest give the average of
+ * logged days, leaving out `todayIso` because that day is still being lived.
+ */
+export function trendSummary(m: Metric, pts: TrendPt[], todayIso: string = today()): { now: number | null; change: number | null; days: number; from?: string } {
   if (m === 'w') {
     const withAvg = pts.filter((p) => p.a != null),
       av = withAvg.map((p) => p.a!);
     return { now: av.length ? av[av.length - 1] : null, change: av.length > 1 ? av[av.length - 1] - av[0] : null, days: pts.filter((p) => p.v != null).length, from: withAvg[0]?.d };
   }
-  const vals = pts.filter((p) => p.v != null).map((p) => p.v!);
+  const vals = pts.filter((p) => p.v != null && p.d !== todayIso).map((p) => p.v!);
   return { now: vals.length ? sum(vals, (x) => x) / vals.length : null, change: null, days: vals.length };
 }
 
