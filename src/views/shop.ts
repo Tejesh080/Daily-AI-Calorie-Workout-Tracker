@@ -5,7 +5,7 @@ import { PPD, SHOP_TEMPLATE, TRIM, storesFor, weeklyCost, type ShopItem } from '
 import { mergePlanItems, planShopItems } from '../data/groceries';
 import { scaledPlanDay } from '../logic';
 import { dietOf } from '../nutrients';
-import { haptic } from '../native';
+import { haptic, shareText } from '../native';
 import { flashLater, tw, twAttr } from '../motion';
 
 let editing: string | null = null;
@@ -57,6 +57,23 @@ function planCard() {
   <button class="btn" data-act="splan">Build my list</button></div>`;
 }
 
+/** The list as plain text for sharing: what is still to buy under each store (everything when all is ticked). */
+export function shopText() {
+  const items = S.shop.items;
+  const left = items.filter((i) => !S.shop.have[i.id]);
+  const use = left.length ? left : items;
+  const STORES = storesFor(S.prefs.currency);
+  const stores = [...STORES, ...new Set(items.map((i) => i.store).filter((s) => !STORES.includes(s)))];
+  const out = ['Shopping list'];
+  for (const s of stores) {
+    const its = use.filter((i) => i.store === s);
+    if (!its.length) continue;
+    out.push('', s, ...its.map((i) => `- ${[i.name, i.qty].filter(Boolean).join(', ')}`));
+  }
+  if (total() > 0) out.push('', `About ${wk(total())} a week`);
+  return out.join('\n');
+}
+
 export function vShop() {
   const items = S.shop.items,
     haveN = items.filter((i) => S.shop.have[i.id]).length;
@@ -83,7 +100,7 @@ export function vShop() {
   ${planCard()}
   ${groups}
   <form class="wform shopq" data-form="shopquick" style="margin-top:14px"><label class="sr" for="shopq">Add an item</label><input id="shopq" name="name" maxlength="60" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="btn blue">Add</button></form>
-  <div class="row" style="margin-top:10px">${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${aud() ? `<button class="ghost" data-act="sreset">${isArmed('sreset') ? 'Tap again to reset' : 'Reset to starter list'}</button>` : ''}</div>
+  <div class="row" style="margin-top:10px">${items.length ? '<button class="ghost" data-act="sshare">Send list</button>' : ''}${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${aud() ? `<button class="ghost" data-act="sreset">${isArmed('sreset') ? 'Tap again to reset' : 'Reset to starter list'}</button>` : ''}</div>
   ${aud() ? '<p class="note" style="margin-top:10px">The starter list is for Adelaide stores. Tap a price to change it.</p>' : ''}
   ${aud() ? `<div class="card" style="margin-top:16px"><h2 class="ct">Best protein per dollar</h2><div class="scroll"><table class="stack"><thead><tr><th>Protein source</th><th class="n">g per $1</th><th class="n">$ per 30 g</th><th class="n">% kcal protein</th><th>Why</th></tr></thead><tbody>
   ${PPD.map((r) => `<tr><td class="h"><b>${r[0]}</b></td><td class="n" data-l="g per $1">${r[1]}</td><td class="n" data-l="$ per 30 g">${r[2]}</td><td class="n" data-l="% kcal protein">${r[3]}</td><td data-l="Why">${r[4]}</td></tr>`).join('')}</tbody></table></div><p class="note">Based on the starter list prices in November 2026.</p></div>` : ''}</section>`;
@@ -123,6 +140,9 @@ act({
     S.shop.trim = !S.shop.trim;
     save();
     render(true);
+  },
+  async sshare() {
+    if ((await shareText('Shopping list', shopText())) === 'copied') toast('List copied');
   },
   sclear() {
     S.shop.have = {};
