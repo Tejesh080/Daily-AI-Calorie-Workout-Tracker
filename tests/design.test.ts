@@ -203,11 +203,44 @@ describe("Today's meals card (audit, December 2026)", () => {
     expect(rule('.meal .macts .mpro svg')).toMatch(/width:14px/);
   });
   it('leads an empty meal with your own logging: Log breakfast is the filled button, the plan meal a plain one', () => {
-    expect(src).toContain('class="btn sm" data-act="logslot"');
+    expect(src).toContain("'btn' : 'ghost'} sm\" data-act=\"logslot\"");
     expect(src).toContain('class="ghost sm" data-act="plate"');
     expect(src).not.toContain('class="btn sm" data-act="plate"');
     // A filled button in the meal header is sized like the plain ones beside it, not a 48 px call to action.
     expect(px(rule('.mlist .btn.sm'), 'min-height')).toBeLessThan(48);
+  });
+});
+
+describe('one solid button per screen (C2, D8)', () => {
+  const chosen = rule('.chip[aria-pressed=true],.chip.on');
+  it('shows a chosen chip as a soft panel with an ink border, not a solid ink pill', () => {
+    expect(chosen).not.toMatch(/background:var\(--ink\)/);
+    expect(chosen).toContain('background:var(--panel2)');
+    expect(chosen).toContain('border:1.5px solid var(--ink)');
+    expect(chosen).toContain('font-weight:600');
+    expect(chosen).not.toContain('var(--onink)');
+  });
+  it('puts a tick before the label of a chosen chip, so the state does not rely on colour', () => {
+    const tick = rule('.chip[aria-pressed=true]::before,.chip.on::before');
+    expect(tick).toContain('content:""');
+    expect(tick).toContain('currentColor');
+    expect(tick).not.toMatch(/#[0-9a-f]{3,6}/i);
+  });
+  it('leaves the segmented control as it was', () => {
+    expect(rule('.seg button[aria-pressed=true]')).toContain('background:var(--card)');
+  });
+  it('keeps the Settings save buttons outline until the form changes, then solid', () => {
+    const settings = readFileSync('src/views/settings.ts', 'utf8');
+    for (const t of ['Save profile', 'Save targets', 'Save goals']) expect(settings).toContain(`class="ghost savebtn full">${t}`);
+    expect(settings).not.toMatch(/class="btn blue full">Save/);
+    expect(rule('.savebtn.dirty')).toContain('background:var(--ink)');
+    expect(rule('.savebtn.dirty')).toContain('color:var(--onink)');
+    expect(rule('.savebtn')).not.toContain('background:var(--ink)');
+  });
+  it('gives only the next meal by the clock the solid Log button', () => {
+    const today = readFileSync('src/views/today.ts', 'utf8');
+    expect(today).toContain('nextMealSlot(d)');
+    expect(today).toContain("nextMealSlot(d) === slot ? 'btn' : 'ghost'");
   });
 });
 

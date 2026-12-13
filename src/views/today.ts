@@ -305,6 +305,14 @@ export function habitTiles(d: string, t: string) {
   return `<div class="tiles">${weight}${steps}${water}</div>`;
 }
 
+/** The meal to log next, by the clock: the first empty one from the time of day on (today), else the first empty one. None when later meals are all logged. */
+export function nextMealSlot(d: string, hour = new Date().getHours()): Slot | null {
+  const empty = SLOTS.filter((s) => !(peekDay(d)?.e ?? []).some((e) => e.slot === s));
+  if (d !== today()) return empty[0] ?? null;
+  const from = SLOTS.indexOf(hour < 11 ? 'b' : hour < 15 ? 'l' : hour < 18 ? 's' : 'd');
+  return empty.find((s) => SLOTS.indexOf(s) >= from) ?? null;
+}
+
 export function mealRow(d: string, slot: Slot, i: number) {
   const L = peekDay(d);
   const es = (L?.e ?? []).filter((e) => e.slot === slot);
@@ -327,7 +335,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
     <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food</button>${es.length > 1 ? `<button class="link q" data-act="mealmove" data-k="${slot}" aria-label="Move this ${low} or copy it: another meal, day or time">Move</button><button class="link q" data-act="mealsave" data-k="${slot}">Save as meal</button>` : ''}</div></li>`;
   }
   // Logging your own food leads. The plan meal is a suggestion that takes one tap to accept.
-  const head = `<div class="mhd"><span class="mtt"><b>${name}</b></span><button class="btn sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
+  const head = `<div class="mhd"><span class="mtt"><b>${name}</b></span><button class="${nextMealSlot(d) === slot ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
   if (S.prefs.plan && !L?.hide?.[slot]) {
     const m = planMeal(d, i);
     return `<li>${head}
@@ -369,7 +377,7 @@ export function trainCard(t: string) {
       body = `<h3>Done today: ${esc(sessionName(tt.s))}</h3><p class="note">${esc(doneNote(tt.s, nds.n))}</p><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`;
     else if (tt.kind === 'gym') {
       const est = aboutMinutes(nds.x);
-      body = `<h3>Gym day: ${esc(nds.n)}</h3><p class="note">${esc(nds.t)} · ${nds.x.length} exercises${est ? ` · ${est}` : ''}</p><button class="btn" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
+      body = `<h3>Gym day: ${esc(nds.n)}</h3><p class="note">${esc(nds.t)} · ${nds.x.length} exercises${est ? ` · ${est}` : ''}</p><button class="${nextMealSlot(t) ? 'ghost' : 'btn'}" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
     } else body = `<h3>Rest day</h3><p class="note">Next: ${esc(nds.n)}</p><button class="ghost" data-act="start" data-k="${nd}">Train anyway</button>`;
   }
   return `<div class="sec"><h2>Training</h2><small>${days ? `${n} of ${days}` : n} workout${days || n !== 1 ? 's' : ''} this week</small></div>

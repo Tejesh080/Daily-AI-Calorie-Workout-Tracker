@@ -647,6 +647,40 @@ describe('toast time', () => {
   });
 });
 
+describe('the next meal by the clock', () => {
+  it('is the first empty meal from the time of day on, today', async () => {
+    const { S } = await import('../src/app');
+    const { nextMealSlot } = await views();
+    const { today } = await import('../src/util');
+    const t = today();
+    expect(nextMealSlot(t, 20)).toBe('d');
+    expect(nextMealSlot(t, 8)).toBe('b');
+    S.days[t] = { e: [entry('d', 500, 30)] };
+    expect(nextMealSlot(t, 20)).toBeNull();
+    expect(nextMealSlot(t, 12)).toBe('l');
+  });
+  it('is the first empty meal on any other day, and only one meal row has the solid button', async () => {
+    const { S } = await import('../src/app');
+    const { nextMealSlot, mealRow } = await views();
+    S.days['2026-11-26'] = { e: [entry('b', 300, 10)] };
+    expect(nextMealSlot('2026-11-26')).toBe('l');
+    const solid = ['b', 'l', 's', 'd'].map((s, i) => mealRow('2026-11-26', s as Entry['slot'], i)).filter((h) => h.includes('class="btn sm" data-act="logslot"'));
+    expect(solid).toHaveLength(1);
+    expect(solid[0]).toContain('Log lunch');
+  });
+  it('keeps Start workout an outline button while a meal is the main action, and solid once every meal is logged', async () => {
+    const { S } = await import('../src/app');
+    const { trainCard } = await views();
+    const { today } = await import('../src/util');
+    const { planDayFor } = await import('../src/logic');
+    const t = today();
+    S.prefs.gymDays = [planDayFor(t)];
+    expect(trainCard(t)).toMatch(/class="ghost" data-act="start"/);
+    S.days[t] = { e: (['b', 'l', 's', 'd'] as const).map((sl) => entry(sl, 400, 20)) };
+    expect(trainCard(t)).toMatch(/class="btn" data-act="start"/);
+  });
+});
+
 describe('Today copy', () => {
   const D = '2026-11-26';
   it('has no "Not logged yet" beside Log breakfast, and calls a plan meal "Suggested"', async () => {
