@@ -312,6 +312,17 @@ const bottom = async () => {
 await launch('light-first');
 await shot('light-welcome');
 await metrics('welcome');
+// Diagnosis (audit branch): the WebView logs "tile memory limits exceeded" at start in every failing run.
+const sizes = async (label) =>
+  note(`${label} sizes: ${await page.evaluate(() => {
+    const big = [...document.querySelectorAll('*')]
+      .map((e) => ({ e, r: e.getBoundingClientRect(), cs: getComputedStyle(e) }))
+      .filter(({ r }) => r.height > 1500 || r.width > 1000)
+      .map(({ e, r, cs }) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : ''} ${Math.round(r.width)}x${Math.round(r.height)} pos=${cs.position} tf=${cs.transform !== 'none'} wc=${cs.willChange} flt=${cs.filter !== 'none'} op=${cs.opacity}`);
+    const layered = [...document.querySelectorAll('*')].filter((e) => { const cs = getComputedStyle(e); return cs.position === 'fixed' || cs.willChange !== 'auto' || cs.transform !== 'none' || cs.filter !== 'none' || cs.backdropFilter !== 'none'; }).map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName.toLowerCase()}.${typeof e.className === 'string' ? e.className.trim().split(/\s+/).join('.') : ''} ${Math.round(r.width)}x${Math.round(r.height)}`; });
+    return JSON.stringify({ scrollH: document.documentElement.scrollHeight, bodyH: document.body.scrollHeight, nodes: document.querySelectorAll('*').length, big, layered: layered.slice(0, 40) });
+  })}`);
+await sizes('welcome');
 await step('onboarding', async () => {
   await page.click('[data-act=psex][data-k=m]');
   await tap('input[name=age]');
