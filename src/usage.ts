@@ -1,4 +1,6 @@
 import { defaultGrams, type Food } from './foods';
+import type { DayLog, Slot } from './state';
+import { addDays } from './util';
 
 // How each food has been used: how often, how much last time and when. This is what lets the log sheet open
 // on the foods a person actually eats, at the amount they actually eat.
@@ -9,6 +11,18 @@ export type Used = Record<string, [number, number, number]>;
 const MOST = 6;
 const MEALS = 4;
 const KEEP = 400;
+const SPAN = 60;
+
+/** How often each food was logged in one meal over the last `span` days ending on `end`, from the log itself. */
+export function slotCounts(days: Record<string, DayLog>, slot: Slot, end: string, span = SPAN): Map<string, number> {
+  const out = new Map<string, number>();
+  for (let i = 0; i < span; i++) {
+    const es = days[addDays(end, -i)]?.e;
+    if (!es) continue;
+    for (const e of es) if (e.slot === slot && e.fid != null) out.set(String(e.fid), (out.get(String(e.fid)) ?? 0) + 1);
+  }
+  return out;
+}
 
 /** Records one more use of a food. Old, rarely used foods are dropped once the list grows long. */
 export function noteUse(used: Used, id: Food['id'], grams: number, now = Date.now()) {
@@ -35,7 +49,7 @@ export const usedBefore = (used: Used, f: Food) => !!used[String(f.id)];
  * recipes (up to four, the most recently used first) are lifted out into `meals` so they sit at the top.
  */
 export interface Quick { meals: Food[]; most: Food[]; rest: Food[] }
-export function quickList(recent: Food[], mine: Food[], used: Used): Quick {
+export function quickList(recent: Food[], mine: Food[], used: Used, inSlot?: Map<string, number>): Quick {
   const seen = new Set<string>();
   const all = [...recent, ...mine].filter((f) => {
     const k = String(f.id);
@@ -43,6 +57,7 @@ export function quickList(recent: Food[], mine: Food[], used: Used): Quick {
     seen.add(k);
     return true;
   });
+  const sc = (f: Food) => inSlot?.get(String(f.id)) ?? 0;
   const t = (f: Food) => used[String(f.id)]?.[2] ?? 0;
   // The newest saved meal or recipe (own foods are kept newest first) leads until it has been logged, so a meal
   // just saved is at the top as the save sheet promises.
@@ -51,14 +66,14 @@ export function quickList(recent: Food[], mine: Food[], used: Used): Quick {
   const meals = all
     .filter((f) => f.recipe)
     .map((f, i) => [f, i] as const)
-    .sort((a, b) => tm(b[0]) - tm(a[0]) || a[1] - b[1])
+    .sort((a, b) => (a[0] === fresh ? -1 : b[0] === fresh ? 1 : 0) || sc(b[0]) - sc(a[0]) || tm(b[0]) - tm(a[0]) || a[1] - b[1])
     .slice(0, MEALS)
     .map(([f]) => f);
   const isMeal = new Set(meals.map((f) => String(f.id)));
   const n = (f: Food) => used[String(f.id)]?.[0] ?? 0;
   const most = all
     .filter((f) => !isMeal.has(String(f.id)) && n(f) >= 2)
-    .sort((a, b) => n(b) - n(a) || t(b) - t(a))
+    .sort((a, b) => sc(b) - sc(a) || n(b) - n(a) || t(b) - t(a))
     .slice(0, MOST);
   const top = new Set(most.map((f) => String(f.id)));
   return { meals, most, rest: all.filter((f) => !top.has(String(f.id)) && !isMeal.has(String(f.id))) };
@@ -72,7 +87,7 @@ export function quickList(recent: Food[], mine: Food[], used: Used): Quick {
 export function frozenQuickList() {
   let kept: Quick | null = null;
   return {
-    get: (recent: Food[], mine: Food[], used: Used) => (kept ??= quickList(recent, mine, used)),
+    get: (recent: Food[], mine: Food[], used: Used, inSlot?: Map<string, number>) => (kept ??= quickList(recent, mine, used, inSlot)),
     reset: () => {
       kept = null;
     },
