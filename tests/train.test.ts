@@ -559,3 +559,45 @@ describe('a finished exercise folds', () => {
     expect(c).not.toContain('>Fold<');
   });
 });
+
+describe('exercise photos in warm black and white', () => {
+  it('tones the photo layers with one class and leaves the video iframe in colour', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles.css', 'utf8');
+    const rule = css.match(/\.player i,\.exthumb i\{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toMatch(/filter:grayscale\(1\)/);
+    expect(rule).toMatch(/contrast\(/);
+    expect(css).not.toMatch(/\.player iframe\{[^}]*filter/);
+    expect(css).toMatch(/\.player\{[^}]*border-radius:20px/);
+  });
+
+  it('puts a hidden 44 px thumbnail beside the name of an open exercise card', async () => {
+    const { vSession } = await import('../src/views/train');
+    const s = session({ bench: empty(1), 'u:Goblet squat': empty(1) }, [
+      ['bench', 1, '5-8', 150],
+      ['u:Goblet squat', 1, '8-12', 90],
+    ]);
+    S.lifts.s1 = s;
+    S.active = 's1';
+    const html = vSession(s);
+    const thumbs = html.match(/<span class="exthumb"[^>]*>/g) ?? [];
+    expect(thumbs).toHaveLength(2);
+    for (const t of thumbs) expect(t).toContain('aria-hidden="true"');
+    expect(html).toContain('<span class="exthumb" aria-hidden="true"><i style="background-image:url(demos/bench.jpg)"></i></span>');
+    expect(html).toMatch(/<span class="exthumb" aria-hidden="true"><svg[^>]*data-pose="squat"/);
+  });
+
+  it('keeps a folded finished card compact, without a thumbnail', async () => {
+    const { vSession } = await import('../src/views/train');
+    const s = session({ bench: [{ kg: 60, r: 8, ok: 1 }], squat: empty(1) }, [
+      ['bench', 1, '5-8', 150],
+      ['squat', 1, '5-8', 150],
+    ]);
+    S.lifts.s1 = s;
+    S.active = 's1';
+    const html = vSession(s);
+    const fold = html.match(/<div class="ex fin fold[\s\S]*?<\/button><\/div>/)?.[0] ?? '';
+    expect(fold).toContain('data-act="exopen"');
+    expect(fold).not.toContain('exthumb');
+  });
+});

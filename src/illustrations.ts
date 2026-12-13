@@ -479,6 +479,12 @@ export function exVisual(key: string, name: string, muscles: string) {
   return `<div class="exart">${poseArt(movementOf(name, muscles))}</div>`;
 }
 
+/** A 44 px face for an open workout card: the photo's first frame for a built-in exercise, the movement figure for any other. */
+export function exThumb(key: string, name: string, muscles: string) {
+  const inner = key in EX ? `<i style="background-image:url(demos/${esc(key)}.jpg)"></i>` : poseArt(movementOf(name, muscles));
+  return `<span class="exthumb" aria-hidden="true">${inner}</span>`;
+}
+
 // ---------- empty states ----------
 const EMPTY_DRAW = {
   // A plate with a spoon and fork beside it, nothing on it yet.
