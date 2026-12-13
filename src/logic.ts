@@ -45,12 +45,12 @@ export function logFood(date: string, slot: Slot, f: Food, grams: number, name?:
   return e;
 }
 
-/** The active 7-day meal plan for the user's diet and currency (AUD saves keep the legacy Adelaide plan). */
+/** The active 7-day meal plan for the user's diet (the currency changes prices only). */
 export function activePlan(s: Pick<State, 'profile' | 'prefs'> = S): PlanMeal[][] {
   return planFor(dietOf(s.profile ?? {}), s.prefs.currency);
 }
 
-/** Portion scaling factor for a plan day against the user's calorie target (always 1 for legacy AUD saves). */
+/** Portion scaling factor for a plan day against the user's calorie target (always 1 for the Adelaide plan, which is off for now). */
 export function planFactor(day: number, s: Pick<State, 'profile' | 'prefs' | 'targets'> = S): number {
   return planFactorFor(activePlan(s)[day], s.targets.kcal, s.prefs.currency);
 }

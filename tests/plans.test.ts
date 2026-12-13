@@ -8,6 +8,7 @@ import {
   PLAN_FOODS,
   mealNutrients,
   planFactorFor,
+  AU_PLAN,
   planFor,
   prepFor,
   roundItemGrams,
@@ -227,13 +228,22 @@ describe('Indian meal plans', () => {
     expect(dalMakhani[1]).toBeGreaterThanOrEqual(100);
   });
 
-  it('selects the matching diet plan for INR users and keeps the Adelaide plan unchanged for AUD saves', () => {
+  it('plan follows the diet whatever the currency, and the Adelaide plan is off until the Australian launch', () => {
+    expect(AU_PLAN).toBe(false);
     for (const diet of ALL_DIETS) {
       expect(planFor(diet, 'INR')).toBe(INDIAN_PLANS[diet]);
-      expect(planFor(diet, 'AUD')).toBe(PLAN);
+      expect(planFor(diet, 'AUD')).toBe(INDIAN_PLANS[diet]);
+      expect(prepFor(diet, 'AUD')).toEqual(prepFor(diet, 'INR'));
+      expect(planFor(diet, 'AUD', true)).toBe(PLAN);
     }
-    expect(planFactorFor(PLAN[0], 1600, 'AUD')).toBe(1);
-    expect(scalePlanDay(PLAN[0], 1500, 'AUD')).toBe(PLAN[0]);
+    const day = INDIAN_PLANS.nonveg[0];
+    expect(scalePlanDay(day, 1500, 'AUD')).toEqual(scalePlanDay(day, 1500, 'INR'));
+    expect(scalePlanDay(day, 1500, 'AUD')).not.toBe(day);
+    expect(planFactorFor(day, 1600, 'AUD')).toBe(planFactorFor(day, 1600, 'INR'));
+    // With the Adelaide plan switched on, AUD gets it unscaled.
+    expect(planFactorFor(PLAN[0], 1600, 'AUD', true)).toBe(1);
+    expect(scalePlanDay(PLAN[0], 1500, 'AUD', true)).toBe(PLAN[0]);
+    expect(prepFor('veg', 'AUD', true)).not.toEqual(prepFor('veg', 'AUD'));
     expect(prepFor('jain', 'INR').join(' ')).not.toMatch(NONVEG_RE);
     expect(prepFor('jain', 'INR').join(' ')).not.toMatch(EGG_RE);
     expect(prepFor('veg', 'INR').join(' ')).not.toMatch(NONVEG_RE);
@@ -241,15 +251,15 @@ describe('Indian meal plans', () => {
 
   it('loads an old save without a diet and still shows a plan', () => {
     const oldProfile: Profile = { sex: 'm', age: 30, heightCm: 178, startKg: 103.4, goalKg: 90, activity: 1.55, pace: 0.5 };
-    // Pre-v3 Adelaide save (no diet, no currency) keeps AUD and the Adelaide plan.
+    // Pre-v3 Adelaide save (no diet, no currency) keeps AUD prices, but the plan follows the diet.
     const oldAud = migrate({ profile: oldProfile, weights: { '2026-11-01': 100 } });
     expect(oldAud.profile!.diet).toBeUndefined();
     expect(dietOf(oldAud.profile!)).toBe('nonveg');
     expect(oldAud.prefs.currency).toBe('AUD');
-    expect(activePlan(oldAud)).toBe(PLAN);
-    expect(planFactor(0, oldAud)).toBe(1);
+    expect(activePlan(oldAud)).toBe(INDIAN_PLANS.nonveg);
+    expect(planFactor(0, oldAud)).not.toBe(1);
     const audMeal = planMeal('2026-11-24', 0, oldAud);
-    expect(audMeal.name).toBe(PLAN[planDayFor('2026-11-24')][0].name);
+    expect(audMeal.name).toBe(INDIAN_PLANS.nonveg[planDayFor('2026-11-24')][0].name);
     expect(audMeal.v[I.kcal]).toBeGreaterThan(0);
 
     // An INR save missing diet falls back to non-veg Indian plan and scales to targets.

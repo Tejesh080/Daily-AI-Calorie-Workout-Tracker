@@ -117,4 +117,4 @@ Phone behaviour
 
 ## Roadmap change (25 November 2026)
 
-Decided by the owner: **AI food logging and the ₹30 a month paid tier move to after the first launch.** The first release is free, works offline, and adds optional Google sign-in with backup and sync. Australia stays a future market; the app keeps its Australian prices, Adelaide shopping list and Adelaide meal plan for that.
+Decided by the owner: **AI food logging and the ₹30 a month paid tier move to after the first launch.** The first release is free, works offline, and adds optional Google sign-in with backup and sync. Australia stays a future market; the app keeps its Australian prices and Adelaide shopping list for that, and the Adelaide meal plan behind `AU_PLAN` in `src/data/plan.ts` (off: the plan follows the diet whatever the currency).

@@ -1,6 +1,6 @@
 import { S, act, render, save, toast, view } from '../app';
 import { activePlan, findEntry, logPlanMeal, peekDay, planDayFor, removeEntry, scaledPlanDay } from '../logic';
-import { planSubtitle } from '../data/plan';
+import { AU_PLAN, planSubtitle } from '../data/plan';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry } from '../state';
 import { DAYS, esc, fmt, today } from '../util';
@@ -71,7 +71,7 @@ export function vMeals() {
     dow = planDayFor(d);
   if (day < 0) day = dow;
   const diet = dietOf(S.profile ?? {});
-  const isAud = S.prefs.currency === 'AUD';
+  const isAud = AU_PLAN && S.prefs.currency === 'AUD';
   const week = activePlan().map((_meals, di) => scaledPlanDay(di));
   const plan = week[day];
   const tot = plan.reduce((a, m) => add(a, m.v), zero());
