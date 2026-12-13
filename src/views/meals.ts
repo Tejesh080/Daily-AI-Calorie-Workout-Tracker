@@ -128,7 +128,7 @@ act({
     if (!f) return;
     const date = today(),
       slot = slotNow();
-    logged(date, () => logFood(date, slot, f, lastGrams(S.used, f)), `${f.name} logged to ${whereLabel(slot, date, date)}`);
+    logged(date, () => logFood(date, slot, f, lastGrams(S.used, f)), `${f.name} logged to ${whereLabel(slot, date, date)}`, { undo: true });
     save();
     render(true);
     // The row is drawn again, so focus goes back to its Log button rather than falling to the page.
@@ -149,7 +149,7 @@ act({
       slot = SLOTS[i],
       m = scaledPlanDay(day)[i];
     if (!slot || !m) return;
-    logged(today(), () => logPlanMeal(today(), slot, day, i), `${m.name} logged to today's ${SLOT_NAME[slot].toLowerCase()}`);
+    logged(today(), () => logPlanMeal(today(), slot, day, i), `${m.name} logged to today's ${SLOT_NAME[slot].toLowerCase()}`, { undo: true });
     save();
     render(true);
     flashLater(() => [document.querySelector(`#view .meal[data-slot="${slot}"]`)]);

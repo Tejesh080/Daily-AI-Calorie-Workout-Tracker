@@ -701,6 +701,11 @@ body.resting .toast{bottom:calc(152px + var(--safe-b))}
 .bigtext body.resting:not(.locked) .toast{bottom:calc(196px + var(--safe-b))}
 /* With a sheet open the toast would sit over it (the search box, the buttons): show it at the top instead */
 body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
+.toast.hasundo{display:flex;align-items:center;gap:6px;text-align:start;padding-block:2px;padding-inline:18px 6px}
+.toast.hasundo>span:first-child{flex:1}
+/* The message lets taps through; only its Undo button takes them. */
+.toast-undo{pointer-events:auto;min-height:44px;min-width:44px;padding:0 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:22px}
+.toast.out .toast-undo{pointer-events:none}
 @keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
 .toast.out{animation:toastOut 180ms var(--out) both}
 @keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}

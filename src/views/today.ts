@@ -11,7 +11,7 @@ import { EDIT_DAYS_BACK } from '../entryedit';
 import { nutrientChips, nutrientSeries, pickedDay } from '../foodlog';
 import { openEntry } from './edit';
 import { microRows } from './micro';
-import { logged } from '../feedback';
+import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
 import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, greeting, latestWeight, macroOver, nudgeMeals, nutrientRings, ringOff, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
@@ -505,7 +505,7 @@ act({
   plate(k) {
     const slot = k as Slot,
       d = viewDay();
-    logged(d, () => logPlan(slot), `${SLOT_NAME[slot]} logged`);
+    logged(d, () => logPlan(slot), `${SLOT_NAME[slot]} logged`, { undo: true });
     save();
     render(true);
   },
@@ -513,7 +513,7 @@ act({
     const d = viewDay(),
       pend = nudgeMeals(d);
     if (!pend.length) return;
-    logged(d, () => pend.forEach(logPlan), 'Both logged');
+    logged(d, () => pend.forEach(logPlan), 'Both logged', { undo: true });
     save();
     render(true);
   },
@@ -581,13 +581,17 @@ act({
   mealsave: (k) => openSaveMeal(viewDay(), k as Slot),
   mealmove: (k) => openMealMove(viewDay(), k as Slot),
   sameyday(k) {
-    const d = viewDay(),
-      n = copyEntries(addDays(d, -1), d, k as Slot);
+    const d = viewDay();
+    let n = 0;
+    undoable(
+      d,
+      () => (n = copyEntries(addDays(d, -1), d, k as Slot)),
+      () => (n ? `Copied ${n} food${n === 1 ? '' : 's'} from ${d === today() ? 'yesterday' : 'the day before'}` : ''),
+    );
     if (!n) return;
     haptic('press');
     save();
     render(true);
-    toast(`Copied ${n} food${n === 1 ? '' : 's'} from ${d === today() ? 'yesterday' : 'the day before'}`);
   },
   stopen: () => openSteps(viewDay()),
   prep(k) {

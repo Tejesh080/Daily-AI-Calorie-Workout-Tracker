@@ -15,6 +15,7 @@ type Action = (k: string, el: HTMLElement, e: Event) => void;
 export const ACT: Record<string, Action> = {};
 export const FORMS: Record<string, (f: HTMLFormElement) => void> = {};
 export const act = (a: Record<string, Action>) => Object.assign(ACT, a);
+act({ undo: () => runUndo() });
 export const forms = (a: Record<string, (f: HTMLFormElement) => void>) => Object.assign(FORMS, a);
 
 // ---------- persistence ----------
@@ -171,17 +172,39 @@ export function toastMs(msg: string): number {
   return Math.min(8000, Math.max(3200, 1500 + words * 250));
 }
 
-export function toast(msg: string) {
+/** The Undo of the message on screen. A new message drops it; only one message shows at a time. */
+let undoNow: (() => void) | null = null;
+/** Runs the shown message's Undo once, then says so. */
+export function runUndo() {
+  const f = undoNow;
+  undoNow = null;
+  if (!f) return;
+  f();
+  toast('Undone');
+}
+/** `undo`: an Undo button on the message (the only part of it that takes taps); `what` names it for screen readers. */
+export function toast(msg: string, opts?: { undo: () => void; what?: string } | null) {
   const b = $('#toastbox')!;
-  b.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`;
+  undoNow = opts?.undo ?? null;
+  const btn = opts ? `<button type="button" class="toast-undo" data-act="undo">Undo<span class="sr">: ${esc(opts.what ?? msg)}</span></button>` : '';
+  b.innerHTML = `<div class="toast${opts ? ' hasundo' : ''}" role="status">${opts ? `<span>${esc(msg)}</span>` : esc(msg)}${btn}</div>`;
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     const t = b.firstElementChild;
-    if (!t || reduced()) return void (b.innerHTML = '');
+    if (!t || reduced()) {
+      b.innerHTML = '';
+      undoNow = null;
+      return;
+    }
     // Fade out, then clear, unless a new toast took its place meanwhile.
     t.classList.add('out');
-    toastTimer = window.setTimeout(() => b.firstElementChild === t && (b.innerHTML = ''), 180);
-  }, toastMs(msg));
+    toastTimer = window.setTimeout(() => {
+      if (b.firstElementChild === t) {
+        b.innerHTML = '';
+        undoNow = null;
+      }
+    }, 180);
+  }, opts ? Math.max(5000, toastMs(msg)) : toastMs(msg));
 }
 
 // ---------- bottom sheet ----------
