@@ -800,6 +800,23 @@ describe('Today copy', () => {
     expect(html.match(/data-act="foodlog"/g)).toHaveLength(1);
     expect(html).not.toContain('seclink" data-act="foodlog"');
   });
+  it('puts Training right after the meals and before Weight, steps and water, on today only', async () => {
+    const { vToday, showDay } = await views();
+    const { today, addDays } = await import('../src/util');
+    const html = vToday();
+    const meals = html.indexOf('class="card mlist"');
+    const train = html.indexOf('<h2>Training</h2>');
+    const habits = html.indexOf('<h2>Weight, steps and water</h2>');
+    expect(meals).toBeGreaterThan(-1);
+    expect(train).toBeGreaterThan(meals);
+    expect(habits).toBeGreaterThan(train);
+    try {
+      showDay(addDays(today(), -2));
+      expect(vToday()).not.toContain('<h2>Training</h2>');
+    } finally {
+      showDay(null);
+    }
+  });
   it('words the plan protein card as numbers first', async () => {
     const { S } = await import('../src/app');
     const { nudgeHtml } = await views();

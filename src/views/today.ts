@@ -453,9 +453,9 @@ export function vToday() {
   ${hello}
   <ul class="card mlist" aria-label="Meals on ${isToday ? 'today' : esc(dayLabel(d, t))}">${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i))).join('')}</ul>
   ${isToday ? nudgeHtml(d, p) : ''}
+  ${isToday ? trainCard(t) : ''}
   <div class="sec"><h2>${isToday ? 'Weight, steps and water' : 'That day'}</h2>${isToday ? '' : `<small>${esc(dayLabel(d, t))}</small>`}</div>
   ${habitTiles(d, t)}
-  ${isToday ? trainCard(t) : ''}
   ${isToday && dow === 6 && S.prefs.plan ? prepCard(d) : ''}</section>`;
 }
 
