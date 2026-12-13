@@ -17,6 +17,7 @@ import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
 import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, greeting, latestWeight, macroOver, nudgeMeals, nutrientRings, ringOff, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
+import { checkIn, checkinMini, todayCheckIn } from './checkin';
 import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
@@ -437,6 +438,12 @@ export function trainCard(t: string) {
   <div class="card">${body}</div>`;
 }
 
+/** The weekly check-in, short, only when it has advice to act on and was not put away for this week. */
+function checkinToday(d: string) {
+  const c = checkIn();
+  return c && todayCheckIn(c) ? checkinMini(c, nextMealSlot(d) === null) : '';
+}
+
 export function vToday() {
   const t = today(),
     d = viewDay(),
@@ -449,6 +456,7 @@ export function vToday() {
   return `<section class="wrap">${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${nutritionCard(d)}
+  ${isToday ? checkinToday(d) : ''}
   <div class="sec"><h2>Meals</h2></div>
   ${hello}
   <ul class="card mlist" aria-label="Meals on ${isToday ? 'today' : esc(dayLabel(d, t))}">${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i))).join('')}</ul>

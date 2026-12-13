@@ -1214,3 +1214,75 @@ describe('A quiet morning', () => {
     }
   });
 });
+
+describe('weekly check-in on Today', () => {
+  /** Flat weigh-ins for 5 weeks and food on every one of the last 7 days: the check-in advises lowering the target. */
+  async function seed(kcal: number, days = 7, drop = 0) {
+    const { S } = await import('../src/app');
+    const { today, addDays } = await import('../src/util');
+    S.targets = { kcal: 2200, protein: 160, carbs: 220, fat: 60, fibre: 30 };
+    for (let i = 1; i <= 35; i++) S.weights[addDays(today(), -i)] = 100 - (drop / 7) * (35 - i);
+    for (let i = 1; i <= days; i++) S.days[addDays(today(), -i)] = { e: [entry('b', kcal, 100)] };
+    return { S, today, addDays };
+  }
+  it('shows a compact card with the button when the advice is to lower the target', async () => {
+    await seed(2100);
+    const { vToday } = await views();
+    const html = vToday();
+    expect(html).toContain('class="card ckin ckmini"');
+    expect(html).toContain('data-act="ckset" data-k="2050"');
+    expect(html).toContain('data-act="ckseen"');
+    expect(html).toContain('aria-label="Not now: hide this week');
+    expect(html).not.toContain('class="sbg');
+    expect(html.indexOf('ckmini')).toBeLessThan(html.indexOf('<h2>Meals</h2>'));
+  });
+  it('shows for raise and over, with no button on over', async () => {
+    await seed(2100, 7, 1.6);
+    const { vToday } = await views();
+    expect(vToday()).toContain('data-act="ckset" data-k="2350"');
+    await seed(2600, 7, 0);
+    const html = vToday();
+    expect(html).toContain('over target a day');
+    expect(html).not.toContain('data-act="ckset"');
+  });
+  it('shows for floor', async () => {
+    const { S } = await seed(1400);
+    S.targets = { ...S.targets, kcal: 1500 };
+    const { vToday } = await views();
+    expect(vToday()).toContain('lowest Cals and Reps suggests');
+  });
+  it('stays away when the advice is ok, log or wait', async () => {
+    const { vToday } = await views();
+    await seed(2100, 7, 0.5);
+    expect(vToday()).not.toContain('ckmini');
+    const { S } = await seed(2100, 2);
+    S.days = {};
+    await seed(2100, 2);
+    expect(vToday()).not.toContain('ckmini');
+    S.days = {};
+    await seed(2100);
+    S.prefs.adjusted = (await import('../src/util')).today();
+    expect(vToday()).not.toContain('ckmini');
+  });
+  it('hides once dismissed for that week and returns for a later week', async () => {
+    const { S } = await seed(2100);
+    const { vToday } = await views();
+    const { checkIn } = await import('../src/views/checkin');
+    const to = checkIn()!.to;
+    S.prefs.ckSeen = to;
+    expect(vToday()).not.toContain('ckmini');
+    S.prefs.ckSeen = '2020-01-01';
+    expect(vToday()).toContain('ckmini');
+  });
+  it('is not shown on a past day', async () => {
+    await seed(2100);
+    const { vToday, showDay } = await views();
+    const { today, addDays } = await import('../src/util');
+    try {
+      showDay(addDays(today(), -2));
+      expect(vToday()).not.toContain('ckmini');
+    } finally {
+      showDay(today());
+    }
+  });
+});
