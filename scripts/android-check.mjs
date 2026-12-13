@@ -322,8 +322,26 @@ await step('onboarding', async () => {
   await sleep(600);
   await shot('light-welcome-step2');
   await page.fill('input[name=goal]', '86');
-  await page.click('[data-act=wstep][data-k="3"]');
+  await shot('light-welcome-step2-goal');
+  // Diagnosis (audit branch): does the page still answer, and what is under the step 3 button?
+  const probe = () =>
+    Promise.race([
+      page.evaluate(() =>
+        JSON.stringify([...document.querySelectorAll('[data-act=wstep][data-k="3"]')].map((e) => {
+          const r = e.getBoundingClientRect();
+          const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return { vis: e.checkVisibility?.(), r: [r.x, r.y, r.width, r.height].map(Math.round), under: h ? h.outerHTML.slice(0, 120) : null, inner: innerHeight, sy: Math.round(scrollY), anims: document.getAnimations().length };
+        })),
+      ),
+      sleep(5000).then(() => 'PAGE DID NOT ANSWER IN 5 S'),
+    ]);
+  note(`step 3 button before: ${await probe()}`);
+  await sleep(2000);
+  note(`step 3 button 2 s later: ${await probe()}`);
+  note(`frames in a second: ${await Promise.race([page.evaluate(() => new Promise((ok) => { let n = 0; const f = () => { n++; }; const id = setInterval(() => requestAnimationFrame(f), 16); setTimeout(() => { clearInterval(id); ok(n); }, 1000); })), sleep(5000).then(() => 'no answer')])}`);
+  await tap('[data-act=wstep][data-k="3"]');
   await sleep(600);
+  note(`after tap: ${await probe()}`);
   await shot('light-welcome-step3');
   await page.click('[data-act=pdiet][data-k=veg]');
   await page.click('form[data-form=welcome] .s3 button:not([type=button])');
