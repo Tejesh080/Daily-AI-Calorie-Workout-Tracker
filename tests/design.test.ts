@@ -45,7 +45,7 @@ describe('large text', () => {
   });
   it('keeps the calorie ring beside the number: the ring grows only a little, so the card never wraps it under', () => {
     expect(rule('.cring')).toMatch(/width:calc\(108px \* min\(var\(--ts,1\), ?1\.15\)\)/);
-    expect(rule('.htop')).toContain('flex-wrap:nowrap');
+    expect(rule('.htop')).toContain('grid-template-columns:minmax(0,1fr) auto');
     // and its label grows no more than the ring, so "112%" never reaches the ring itself at 1.8 or 2 times text
     expect(rule('.cring .c b')).toMatch(/font-size:calc\(17px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     expect(rule('.cring .c small')).toMatch(/font-size:calc\(11px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);

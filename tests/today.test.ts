@@ -377,16 +377,16 @@ describe('macros past their target', () => {
   it('keeps protein past its target in its own colour on Today and in the Macros sheet, and says how far past it is', async () => {
     const { S } = await import('../src/app');
     const { today } = await import('../src/util');
-    const { nutritionCard, nutritionSheet } = await views();
+    const { heroHtml, nutritionSheet } = await views();
     const T = S.targets,
       v = NV(1800, T.protein + 141);
     v[2] = T.carbs - 64;
     v[3] = T.fat + 9;
     S.days[today()] = { e: [{ ...entry('d', 0, 0), v }] };
     // Today: the protein number stays in ink and its bar sage; fat past its target is red.
-    const card = nutritionCard(today());
-    expect(card).toMatch(new RegExp(`<em>Protein</em><span class="num"><b>${T.protein + 141}</b>`));
-    expect(card).toMatch(/<em>Protein<\/em>.*?--c:var\(--pro\)/);
+    const card = heroHtml(today(), true);
+    expect(card).toMatch(new RegExp(`<em>Protein[^]*?</em><span class="num"><b>${T.protein + 141}</b>`));
+    expect(card).toMatch(/<em>Protein[^]*?<\/em>.*?--c:var\(--pro\)/);
     expect(card).toMatch(new RegExp(`<em>Fat</em><span class="num"><b class="ov">${T.fat + 9}</b>`));
     expect(card).toMatch(/<em>Fat<\/em>.*?--c:var\(--over\)/);
     // The Macros sheet: "past target" for protein, never "over"; fat is over, carbs have some left.
@@ -703,14 +703,57 @@ describe('Today copy', () => {
     expect(html).not.toContain('Time and day');
   });
   it('shows the calorie card without "Today\'s budget" and says "eaten" once', async () => {
+    const { S } = await import('../src/app');
     const { heroHtml } = await views();
-    const html = heroHtml(1430, 60, true);
+    S.days[D] = { e: [entry('b', 1430, 60)] };
+    const html = heroHtml(D, true);
     expect(html).not.toContain("Today's budget");
-    expect(html).toContain('1,430 of ');
-    expect(html).toMatch(/kcal eaten<\/small>/);
+    expect(html).toMatch(/kcal target<\/small>/);
     expect(html).not.toContain('Eaten ');
-    expect(html).not.toContain('Food log');
     expect(html).not.toContain('for today');
+    expect(html.match(/eaten/g)).toHaveLength(1);
+  });
+  it('puts what was eaten in the ring, not a percentage, and the macros in the same card', async () => {
+    const { S } = await import('../src/app');
+    const { heroHtml, nutritionCard } = await views();
+    S.days[D] = { e: [entry('b', 1430, 60)] };
+    const hero = heroHtml(D, true);
+    expect(hero).toContain('<b class="num">1,430</b><small>eaten</small>');
+    expect(hero).not.toMatch(/\d%<\/b>/);
+    // the protein strip is gone
+    expect(hero).not.toContain('hpro');
+    expect(hero).not.toContain('hpt');
+    // protein, carbs and fat sit in the calorie card and open the Macros sheet
+    expect(hero).toContain('data-act="nutri" data-k="m"');
+    for (const w of ['Protein', 'Carbs', 'Fat']) expect(hero).toContain(`<em>${w}`);
+    // the Food log link moved into the card, so it is the only one
+    expect(hero).toContain('data-act="foodlog"');
+    expect(hero).toContain('Food log');
+    // the second card is the four rings only
+    const card = nutritionCard(D);
+    expect(card).not.toContain('data-k="m"');
+    expect(card).not.toContain('nmac');
+    expect(card.match(/class="tring"/g)).toHaveLength(4);
+    expect(card).toContain('data-act="nutri" data-k="n"');
+    expect(card).toMatch(/Vitamins/);
+    expect(card).toMatch(/<b class="num">\d+\/\d+<\/b>/);
+  });
+  it('marks protein reached with a tick beside its label, not a black note', async () => {
+    const { S } = await import('../src/app');
+    const { heroHtml } = await views();
+    S.days[D] = { e: [entry('b', 600, S.targets.protein + 5)] };
+    const hit = heroHtml(D, true);
+    expect(hit).toMatch(/<em>Protein<svg class="ptick"/);
+    expect(hit).not.toContain('hitnote');
+    expect(hit).not.toContain('Protein target reached');
+    S.days[D] = { e: [entry('b', 600, 10)] };
+    expect(heroHtml(D, true)).not.toContain('ptick');
+  });
+  it('shows the Food log link in the card and not again above the meals', async () => {
+    const { vToday } = await views();
+    const html = vToday();
+    expect(html.match(/data-act="foodlog"/g)).toHaveLength(1);
+    expect(html).not.toContain('seclink" data-act="foodlog"');
   });
   it('words the plan protein card as numbers first', async () => {
     const { S } = await import('../src/app');
