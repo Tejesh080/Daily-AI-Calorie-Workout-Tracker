@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
 import { defaultState, migrate, type Entry } from '../src/state';
 import { copyEntries, logFood } from '../src/logic';
-import { lastGrams, noteUse, quickList, type Used } from '../src/usage';
+import { lastGrams, noteUse, quickList, slotCounts, type Used } from '../src/usage';
 import type { Food } from '../src/foods';
 import { NKEYS } from '../src/nutrients';
 
@@ -142,5 +142,59 @@ describe('the quick list while the log sheet is open', () => {
     expect(list.get(recent, [], used).most.map((x) => x.name)).toEqual(first);
     list.reset(); // the sheet is opened again
     expect(list.get(recent, [], used).most.map((x) => x.name)).toEqual(['Curd', 'Roti', 'Dal']);
+  });
+});
+
+describe('most used for the meal being logged', () => {
+  const e = (id: string, slot: Entry['slot'], fid: number | string | null, d: string) => entry(id, slot, at(d, 9), { fid });
+
+  it('counts one meal inside the window, by food, and skips foods without an id', () => {
+    const days = {
+      '2026-12-10': { e: [e('1', 'b', 'a', '2026-12-10'), e('2', 'd', 'x', '2026-12-10'), e('3', 'b', null, '2026-12-10')] },
+      '2026-12-01': { e: [e('4', 'b', 'a', '2026-12-01'), e('5', 'b', 7, '2026-12-01')] },
+      '2026-09-01': { e: [e('6', 'b', 'a', '2026-09-01')] },
+      '2026-12-20': { e: [e('7', 'b', 'a', '2026-12-20')] },
+    };
+    const m = slotCounts(days, 'b', '2026-12-13');
+    expect(m.get('a')).toBe(2);
+    expect(m.get('7')).toBe(1);
+    expect(m.has('x')).toBe(false);
+    expect(m.size).toBe(2);
+  });
+
+  it('ranks breakfast regulars first for breakfast, and still lists a dinner food lower', () => {
+    const oats = food('oats', 'Oats'), dal = food('dal', 'Dal'), egg = food('egg', 'Egg');
+    const u: Used = { oats: [3, 50, 5], dal: [9, 150, 9], egg: [2, 60, 1] };
+    const b = quickList([dal, oats, egg], [], u, new Map([['oats', 3], ['egg', 2]]));
+    expect(b.most.map((f) => f.id)).toEqual(['oats', 'egg', 'dal']);
+    const d = quickList([dal, oats, egg], [], u, new Map([['dal', 9]]));
+    expect(d.most.map((f) => f.id)).toEqual(['dal', 'oats', 'egg']);
+  });
+
+  it('keeps today\'s order with no slot counts, and needs two uses overall', () => {
+    const a = food('a', 'A'), b = food('b', 'B');
+    const u: Used = { a: [5, 1, 1], b: [2, 1, 2] };
+    expect(quickList([b, a], [], u, new Map()).most.map((f) => f.id)).toEqual(['a', 'b']);
+    expect(quickList([b, a], [], u).most.map((f) => f.id)).toEqual(['a', 'b']);
+    expect(quickList([a], [], { a: [1, 1, 1] }, new Map([['a', 4]])).most).toEqual([]);
+  });
+
+  it('prefers saved meals logged in this meal', () => {
+    const rec = (id: string): Food => ({ ...food(id, id), recipe: { items: [], servings: 1, cooked: null } });
+    const m1 = rec('m1'), m2 = rec('m2');
+    const u: Used = { m1: [3, 1, 50], m2: [2, 1, 10] };
+    expect(quickList([m1, m2], [], u).meals.map((f) => f.id)).toEqual(['m1', 'm2']);
+    expect(quickList([m1, m2], [], u, new Map([['m2', 2]])).meals.map((f) => f.id)).toEqual(['m2', 'm1']);
+  });
+
+  it('is recomputed only when the meal changes, not after a log', async () => {
+    const { frozenQuickList } = await import('../src/usage');
+    const a = food('a', 'A'), b = food('b', 'B');
+    const used: Used = { a: [4, 1, 1], b: [3, 1, 2] };
+    const list = frozenQuickList();
+    expect(list.get([a, b], [], used, new Map([['a', 4]])).most.map((f) => f.id)).toEqual(['a', 'b']);
+    expect(list.get([a, b], [], used, new Map([['b', 9]])).most.map((f) => f.id)).toEqual(['a', 'b']);
+    list.reset();
+    expect(list.get([a, b], [], used, new Map([['b', 9]])).most.map((f) => f.id)).toEqual(['b', 'a']);
   });
 });

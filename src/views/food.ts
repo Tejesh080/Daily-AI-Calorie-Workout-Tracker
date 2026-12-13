@@ -4,7 +4,7 @@ import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheetClosers, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, amountStep, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planDayFor, removeEntry, scaledPlanDay, totals } from '../logic';
-import { lastGrams, frozenQuickList, usedBefore } from '../usage';
+import { lastGrams, frozenQuickList, slotCounts, usedBefore } from '../usage';
 import { addedSummary, dayChoice, forDayLabel, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
@@ -139,7 +139,7 @@ export const noMatchHtml = (q: string, ready: boolean) =>
 
 function resultsHtml() {
   if (!F.q.trim()) {
-    const q = quick.get(S.recent, S.myFoods, S.used);
+    const q = quick.get(S.recent, S.myFoods, S.used, slotCounts(S.days, F.slot, F.date));
     results = [...q.meals, ...q.most, ...q.rest];
     const copy = copyRows();
     if (!results.length && !copy) return `<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log most will show up here.</p>`;
@@ -384,6 +384,7 @@ act({
   },
   fslot(k) {
     F.slot = k as Slot;
+    quick.reset();
     if (F.mode === 'search') {
       if (!F.q.trim()) updateResults();
       document.querySelectorAll('[data-act=fslot]').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.k === k)));
