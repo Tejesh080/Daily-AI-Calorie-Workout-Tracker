@@ -13,7 +13,7 @@ import { openEntry } from './edit';
 import { microRows } from './micro';
 import { logged } from '../feedback';
 import { haptic } from '../native';
-import { rollDigits, scrollBehavior, tw, twAttr } from '../motion';
+import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
 import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, greeting, latestWeight, macroOver, nudgeMeals, nutrientRings, ringOff, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
@@ -54,8 +54,26 @@ export const logDay = () => (tab === 'today' ? viewDay() : today());
 if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
     const h = location.hash.slice(1).split('?')[0];
-    if (h && h !== 'today') picked = null;
+    if (h && h !== 'today') {
+      picked = null;
+      unfolded.clear();
+    }
   });
+
+// ---------- a quiet morning ----------
+/** A day with no food logged: Today shows it quietly, with one open meal and the rest folded. */
+export const quietDay = (d: string) => !(peekDay(d)?.e.length ?? 0);
+/** Nothing logged on any day yet: the very first day. */
+const nothingLogged = () => !Object.values(S.days).some((x) => x?.e?.length);
+/** The meal that fits the clock on today, breakfast on any other day. */
+const openSlot = (d: string): Slot => (d === today() ? slotNow() : 'b');
+/** Folded meals the person has opened, kept only while Today is shown. */
+const unfolded = new Set<string>();
+/** Fold every meal again (used when Today is left, and by tests). */
+export const foldAll = () => unfolded.clear();
+/** Open a folded meal on the day being shown. */
+export const unfoldMeal = (s: Slot, d = viewDay()) => void unfolded.add(d + s);
+const isFolded = (d: string, s: Slot) => quietDay(d) && s !== openSlot(d) && !unfolded.has(d + s);
 
 /** A tap on a tab link or the Settings gear. On the tab you are already on it scrolls to the top (and Today goes back to today). */
 export function onTabTap(k: string) {
@@ -135,7 +153,13 @@ export function heroHtml(d: string, isToday: boolean) {
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
   return `<section class="card hero" aria-label="Calories and macros">
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
-  ${macroCols(d)}</section>`;
+  ${quietDay(d) ? targetsLine() : macroCols(d)}</section>`;
+}
+
+/** On a day with nothing logged the bars would all be empty, so the card says what the targets are. */
+function targetsLine() {
+  const T = S.targets;
+  return `<button class="nmac qtgt" data-act="nutri" data-k="m"><span class="num">${T.protein} g protein, ${T.carbs} g carbs, ${T.fat} g fat</span><span class="sr">. Open the food behind your macros</span></button>`;
 }
 
 /**
@@ -243,6 +267,7 @@ const RING_COLOR = { fibre: 'var(--fib)', satfat: 'var(--fib)', sodium: 'var(--f
 
 /** Fibre, saturated fat, sodium and vitamins as four small rings in one button that opens the Nutrients sheet. */
 export function nutritionCard(d: string) {
+  if (quietDay(d)) return '';
   const rings = nutrientRings(dayTotals(d), dayGaps(d));
   if (!rings.length) return '';
   const vit = rings.find((r) => r.key === 'vitamins');
@@ -365,6 +390,18 @@ export function mealRow(d: string, slot: Slot, i: number) {
 /** The tick beside \"Logged\" on a plan meal on the Meals tab. */
 export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>';
 
+/** A meal folded away on a quiet day: one 56 px row with the plan dish in grey, a Log button, and a tap to open it. */
+export function foldedRow(d: string, slot: Slot, i: number) {
+  const name = SLOT_NAME[slot],
+    L = peekDay(d);
+  let dish = '';
+  if (S.prefs.plan && !L?.hide?.[slot]) {
+    const m = planMeal(d, i);
+    dish = `<small class="num"><span class="fn">${esc(m.name)}</span><span class="fk"> · ${fmt(val(m.v, 'kcal'))} kcal</span></small>`;
+  }
+  return `<li class="mfold"><button class="mfrow" data-act="mealopen" data-k="${slot}"><b>${name}</b>${dish}<span class="sr">. Open this meal</span></button><button class="ghost sm" data-act="logslot" data-k="${slot}">Log ${name.toLowerCase()}</button></li>`;
+}
+
 export function nudgeHtml(d: string, p: number) {
   const pend = nudgeMeals(d);
   if (!pend.length) return '';
@@ -407,11 +444,14 @@ export function vToday() {
     dow = planDayFor(d),
     tot = dayTotals(d);
   const p = val(tot, 'protein');
+  const first = quietDay(d) && nothingLogged();
+  const hello = first ? `<div class="quiet">${plate(openSlot(d), true)}<p>Nothing logged yet. Start with ${SLOT_NAME[openSlot(d)].toLowerCase()}.</p></div>` : '';
   return `<section class="wrap">${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${nutritionCard(d)}
   <div class="sec"><h2>Meals</h2></div>
-  <ul class="card mlist" aria-label="Meals on ${isToday ? 'today' : esc(dayLabel(d, t))}">${SLOTS.map((s, i) => mealRow(d, s, i)).join('')}</ul>
+  ${hello}
+  <ul class="card mlist" aria-label="Meals on ${isToday ? 'today' : esc(dayLabel(d, t))}">${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i))).join('')}</ul>
   ${isToday ? nudgeHtml(d, p) : ''}
   <div class="sec"><h2>${isToday ? 'Weight, steps and water' : 'That day'}</h2>${isToday ? '' : `<small>${esc(dayLabel(d, t))}</small>`}</div>
   ${habitTiles(d, t)}
@@ -528,6 +568,15 @@ act({
   },
   logslot: (k) => openLog((k as Slot) || slotNow(), viewDay()),
   entry: (k) => openEntry(k),
+  mealopen(k) {
+    haptic('tap');
+    unfoldMeal(k as Slot);
+    render(true);
+    // The row tapped is gone, so focus goes to the opened meal's Log button rather than falling to the page.
+    const log = document.querySelector<HTMLElement>(`.mlist [data-act="logslot"][data-k="${k}"]`);
+    log?.focus({ preventScroll: true });
+    if (!reduced()) log?.closest('li')?.classList.add('opened');
+  },
   mealmore: (k) => openMealMore(viewDay(), k as Slot),
   mealsave: (k) => openSaveMeal(viewDay(), k as Slot),
   mealmove: (k) => openMealMove(viewDay(), k as Slot),

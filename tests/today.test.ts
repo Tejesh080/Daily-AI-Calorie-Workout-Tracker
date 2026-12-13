@@ -1108,3 +1108,73 @@ describe('Choosing the lifts on the Strength card', () => {
     expect(m.vProgress()).not.toContain('<img');
   });
 });
+
+describe('A quiet morning', () => {
+  beforeEach(async () => (await views()).foldAll());
+  const count = (h: string, re: RegExp) => (h.match(re) ?? []).length;
+  it('shows one open meal and three folded rows with Log buttons on an empty day', async () => {
+    const { S } = await import('../src/app');
+    const { vToday, slotNow } = await views();
+    S.prefs.plan = true;
+    const html = vToday();
+    expect(count(html, /class="mfold"/g)).toBe(3);
+    expect(count(html, /data-act="mealopen"/g)).toBe(3);
+    expect(count(html, /class="btn sm" data-act="logslot"/g)).toBe(1);
+    expect(html).toContain(`class="btn sm" data-act="logslot" data-k="${slotNow()}"`);
+    expect(count(html, /class="ghost sm" data-act="logslot"/g)).toBe(3);
+    // Swap and Hide wait inside the folded meals
+    expect(count(html, /data-act="plswap"/g)).toBe(1);
+  });
+  it('opens a folded meal when its row is tapped, and keeps it open', async () => {
+    const { S } = await import('../src/app');
+    const { vToday, slotNow, unfoldMeal } = await views();
+    S.prefs.plan = true;
+    const other = (['b', 'l', 's', 'd'] as const).find((s) => s !== slotNow())!;
+    unfoldMeal(other);
+    const html = vToday();
+    expect(count(html, /class="mfold"/g)).toBe(2);
+    expect(count(html, /data-act="plswap"/g)).toBe(2);
+  });
+  it('shows a line of targets instead of the macro bars and rings', async () => {
+    const { S } = await import('../src/app');
+    const { vToday } = await views();
+    const html = vToday();
+    expect(html).toContain(`${S.targets.protein} g protein, ${S.targets.carbs} g carbs, ${S.targets.fat} g fat`);
+    expect(html).not.toContain('class="track"');
+    expect(html).not.toContain('trings');
+  });
+  it('draws the plate with a first message only when nothing is logged on any day', async () => {
+    const { S } = await import('../src/app');
+    const { vToday } = await views();
+    const { today, addDays } = await import('../src/util');
+    expect(vToday()).toContain('Nothing logged yet. Start with');
+    S.days[addDays(today(), -3)] = { e: [entry('b', 300, 10)] };
+    const html = vToday();
+    expect(html).not.toContain('Nothing logged yet');
+    expect(count(html, /class="mfold"/g)).toBe(3);
+  });
+  it('shows the day as it is now as soon as one food is logged', async () => {
+    const { S } = await import('../src/app');
+    const { vToday } = await views();
+    const { today } = await import('../src/util');
+    S.days[today()] = { e: [entry('b', 300, 10)] };
+    const html = vToday();
+    expect(html).not.toContain('mfold');
+    expect(html).toContain('class="track"');
+    expect(html).not.toContain('Nothing logged yet');
+  });
+  it('opens breakfast on an empty past day', async () => {
+    const { S } = await import('../src/app');
+    const { vToday, showDay } = await views();
+    const { today, addDays } = await import('../src/util');
+    S.days[addDays(today(), -2)] = { e: [] };
+    showDay(addDays(today(), -2));
+    try {
+      const html = vToday();
+      expect(html).toContain('class="btn sm" data-act="logslot" data-k="b"');
+      expect(count(html, /class="mfold"/g)).toBe(3);
+    } finally {
+      showDay(null);
+    }
+  });
+});
