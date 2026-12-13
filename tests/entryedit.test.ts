@@ -4,7 +4,7 @@ import { defaultState, migrate, type Entry } from '../src/state';
 import { logPlanMeal, logQuick, logTime, scaledPlanDay } from '../src/logic';
 import { mealNutrients } from '../src/data/plan';
 import { val } from '../src/nutrients';
-import { againFrom, applyDraft, clockOf, draftOf, itemsOf, scaleDraft, setDate, setGrams, setItem, setSlot, setValue, slotClock, stampOf } from '../src/entryedit';
+import { againFrom, applyDraft, clockOf, draftChanged, draftOf, itemsOf, scaleDraft, setDate, setGrams, setItem, setSlot, setValue, slotClock, stampOf } from '../src/entryedit';
 
 const NV = (kcal: number, protein: number, carbs = 0, fat = 0) => [kcal, protein, carbs, fat, ...new Array<number>(25).fill(0)];
 const food = (over: Partial<Entry> = {}): Entry => ({ id: 'e1', slot: 'b', name: 'Dal', fid: 172421, g: 100, v: NV(200, 10, 30, 4), t: stampOf('2026-11-26', '09:49'), ...over });
@@ -474,5 +474,50 @@ describe('changing the meal of a logged food', () => {
     setSlot(d, 's', true);
     expect(applyDraft(d, T)).toBeNull();
     expect(S.days[Y].e[0]).toMatchObject({ slot: 's', g: 50, t });
+  });
+});
+
+describe('unsaved changes in the edit sheet', () => {
+  const start = () => draftOf('2026-11-26', food());
+  it('is unchanged for a fresh copy and after a value is typed back', () => {
+    const a = start();
+    expect(draftChanged(a, start())).toBe(false);
+    const b = start();
+    setGrams(b, 150);
+    expect(draftChanged(a, b)).toBe(true);
+    setGrams(b, 100);
+    expect(draftChanged(a, b)).toBe(false);
+    setValue(b, 'protein', 12);
+    setValue(b, 'protein', 10);
+    expect(draftChanged(a, b)).toBe(false);
+  });
+  it('tolerates floating point noise', () => {
+    const a = start();
+    const b = start();
+    b.v[0] = 200 + 1e-9;
+    expect(draftChanged(a, b)).toBe(false);
+  });
+  it('sees a change of name, amount, nutrient, meal, date or time', () => {
+    const a = start();
+    const edits: ((d: ReturnType<typeof start>) => void)[] = [
+      (d) => (d.name = 'Dal fry'),
+      (d) => setGrams(d, 120),
+      (d) => setValue(d, 'carbs', 31),
+      (d) => (d.slot = 'l'),
+      (d) => (d.date = '2026-11-25'),
+      (d) => (d.time = '10:30'),
+    ];
+    for (const f of edits) {
+      const b = start();
+      f(b);
+      expect(draftChanged(a, b)).toBe(true);
+    }
+  });
+  it('sees a change to a plan meal item', () => {
+    const base = start();
+    base.items = [[1, 100]];
+    const b = { ...base, items: [[1, 150]] as [number, number][] };
+    expect(draftChanged(base, b)).toBe(true);
+    expect(draftChanged(base, { ...base, items: [[1, 100]] })).toBe(false);
   });
 });

@@ -74,6 +74,22 @@ export function draftOf(date: string, e: Entry): Draft {
   return d;
 }
 
+/** A copy of the draft to compare against later. */
+export function snapshotDraft(d: Draft): Draft {
+  return { ...d, v: [...d.v], x: d.x ? [...d.x] : undefined, items: d.items?.map(([id, g]): PlanItem => [id, g]) };
+}
+
+const same = (a: number | null, b: number | null) => (a == null || b == null ? a === b : Math.abs(a - b) < 1e-6);
+
+/** Whether the person has changed anything since the sheet opened. A value typed and put back is not a change. */
+export function draftChanged(start: Draft, now: Draft): boolean {
+  if (start.name !== now.name || start.slot !== now.slot || start.date !== now.date || start.time !== now.time || start.serv !== now.serv) return true;
+  if (!same(start.g, now.g) || start.v.length !== now.v.length || start.v.some((x, i) => !same(x, now.v[i]))) return true;
+  const a = start.items ?? [],
+    b = now.items ?? [];
+  return a.length !== b.length || a.some(([id, g], i) => String(id) !== String(b[i][0]) || !same(g, b[i][1]));
+}
+
 function recount(d: Draft) {
   if (!d.items) return;
   d.v = mealNutrients(d.items);

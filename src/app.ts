@@ -199,7 +199,15 @@ export function setBehindInert(on: boolean, doc: Document = document) {
   doc.querySelectorAll<HTMLElement>(BEHIND_SHEET.join(',')).forEach((el) => (el.inert = on));
 }
 
+/** Asked before the open sheet closes, by any route (X, background, Escape, back button): false keeps it open. */
+let closeGuard: (() => boolean) | null = null;
+/** Lets a sheet question its own closing. Cleared whenever a sheet opens or closes, so it never reaches another sheet. */
+export function setCloseGuard(fn: (() => boolean) | null) {
+  closeGuard = fn;
+}
+
 export function openSheet(k: string) {
+  closeGuard = null;
   const fresh = !sheet;
   if (fresh) lastFocus = document.activeElement as HTMLElement;
   sheet = k;
@@ -238,6 +246,8 @@ export function renderSheet(fresh = false) {
 export const sheetClosers: (() => void)[] = [];
 export function closeSheet() {
   if (!sheet) return;
+  if (closeGuard && !closeGuard()) return;
+  closeGuard = null;
   sheet = null;
   sheetClosers.forEach((f) => f());
   document.body.classList.remove('locked');
