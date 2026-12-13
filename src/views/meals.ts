@@ -3,7 +3,7 @@ import { findEntry, logPlanMeal, peekDay, planDayFor, planIndexFor, planWeekFor,
 import { AU_PLAN, planSubtitle } from '../data/plan';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry } from '../state';
-import { DAYS, esc, fmt, today } from '../util';
+import { DAYS, addDays, esc, fmt, today, weekStart } from '../util';
 import { checkSvg, prepCard, thumb } from './today';
 import { microCard } from './micro';
 import { logged } from '../feedback';
@@ -140,7 +140,7 @@ export function vMeals() {
   ${S.prefs.plan ? ownSection() : ''}
   ${microCard(tot, false, 'Vitamins and minerals', nutrientGaps(plan))}
   <div class="sec"><h2>Prep</h2></div>
-  ${prepCard(d)}
+  ${prepCard(thisWeek ? d : addDays(weekStart(d), 7 * wkOff))}
   <div class="sec"><h2>Good to know</h2></div>
   <details class="card"><summary>About these numbers</summary>
   <p>${about}</p>

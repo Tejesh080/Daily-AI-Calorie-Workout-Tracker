@@ -1,3 +1,4 @@
+import { esc } from '../src/util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
 import { defaultState } from '../src/state';
@@ -120,6 +121,16 @@ describe('Meals across the four weeks', () => {
     m.shiftMealsWeek(-1);
     m.shiftMealsWeek(-1);
     expect(slotNames(m.vMeals())).toEqual(INDIAN_PLANS.veg[2].map((x) => x.name));
+  });
+  it('shows the prep list of the week on screen after Next week', async () => {
+    const { INDIAN_PREP } = await import('../src/data/plan');
+    const m = await at('2026-01-14'); // Wednesday of plan week 2
+    const prepOf = (html: string) => html.slice(html.indexOf('<h2>Prep</h2>'));
+    expect(prepOf(m.vMeals())).toContain(esc(INDIAN_PREP.veg[1][0]));
+    m.shiftMealsWeek(1);
+    const next = prepOf(m.vMeals());
+    expect(next).toContain(esc(INDIAN_PREP.veg[2][0]));
+    expect(next).not.toContain(esc(INDIAN_PREP.veg[1][0]));
   });
   it('wraps round the four weeks both ways', async () => {
     const m = await at('2026-01-14');
