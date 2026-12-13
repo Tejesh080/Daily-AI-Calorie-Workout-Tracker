@@ -161,7 +161,7 @@ export function vSettings() {
   return `<section class="wrap">
   <button class="card procard" data-act="pro"><span class="prospark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 13.6 8 18 9.5l-4.4 1.6L12 15.5l-1.6-4.4L6 9.5 10.4 8Z"/></svg></span><span><b>Cals and Reps Pro</b><small>Log meals by describing them or snapping a photo. Coming soon, ₹30 a month.</small></span><i aria-hidden="true"></i></button>
   <div class="sec"><h2>Profile and targets</h2></div><form data-form="profile" class="card form">${profileFields(p)}
-  <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="btn blue full">Save profile</button></form>
+  <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>
   <div class="sec"><h2>Your own targets</h2></div><form data-form="targets" class="card form">
   <p class="note full">Type your own numbers, for example from your dietitian.</p>
   <label>Calories (kcal)<input name="kcal" type="number" inputmode="numeric" min="${kcalFloor(S.profile?.sex ?? 'm')}" max="6000" value="${T.kcal}"></label>
@@ -169,11 +169,11 @@ export function vSettings() {
   <label>Carbs (g)<input name="carbs" type="number" inputmode="numeric" min="0" max="900" value="${T.carbs}"></label>
   <label>Fat (g)<input name="fat" type="number" inputmode="numeric" min="20" max="300" value="${T.fat}"></label>
   <label>Fibre (g)<input name="fibre" type="number" inputmode="numeric" min="10" max="80" value="${T.fibre}"></label>
-  <button class="btn blue full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>
+  <button class="ghost savebtn full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>
   <div class="sec"><h2>Daily goals</h2></div><form data-form="goals" class="card form" novalidate>
   <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${Number((waterGoal(S.prefs) / 1000).toFixed(2))}"></label>
   <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
-  <button class="btn blue full">Save goals</button>
+  <button class="ghost savebtn full">Save goals</button>
   <p class="note full">Calories and protein are set above.</p></form>
   <div class="sec"><h2>Meals and training</h2></div><div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div>
   ${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}
@@ -225,9 +225,14 @@ sheetView('restore', () => {
 });
 
 // ---------- live target preview ----------
+/** The save button of a Settings form turns solid once something in the form has changed. */
+function markDirty(f: HTMLFormElement | null) {
+  if (f && ['profile', 'targets', 'goals'].includes(f.dataset.form ?? '')) f.querySelector('.savebtn')?.classList.add('dirty');
+}
 document.addEventListener('input', (e) => {
   const t = e.target as HTMLElement;
   const f = t.closest('form');
+  markDirty(f);
   // The ft and in boxes keep the cm box up to date, so reading the profile and saving never change.
   if (f && (t.id === 'hft' || t.id === 'hin')) f.querySelector<HTMLInputElement>('input[name=height]')!.value = cmFromBoxes($<HTMLInputElement>('#hft', f)!.value, $<HTMLInputElement>('#hin', f)!.value);
   if (f && (f.dataset.form === 'welcome' || f.dataset.form === 'profile')) {
@@ -294,6 +299,7 @@ act({
   },
   psex(k, el) {
     sexPick = k as Sex;
+    markDirty(el.closest('form'));
     el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
     const f = el.closest('form');
     const t = $('#tprev');

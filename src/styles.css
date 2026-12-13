@@ -110,6 +110,8 @@ section.wrap{padding-top:10px}
 .btn.wide,.ghost.wide{width:100%}
 .btn:disabled{opacity:.45;cursor:default}
 .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--card);font-weight:600;font-size:var(--fs-body);text-decoration:none;color:var(--ink);box-shadow:none;transition:transform 160ms var(--out)}
+.savebtn{transition:background-color 200ms,color 200ms,border-color 200ms,transform 160ms var(--out)}
+.savebtn.dirty{background:var(--ink);color:var(--onink);border-color:var(--ink)}
 .ghost.sm{min-height:38px;padding:0 13px;font-size:var(--fs-note);border-radius:19px}
 .ghost svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .link{border:0;background:none;color:var(--ink);font-weight:600;font-size:var(--fs-body);padding:8px 0;min-height:40px;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:4px}
@@ -312,7 +314,9 @@ details.card>summary{margin:-4px 0}
 .picks{display:flex;flex-direction:column;gap:8px}
 .picks>button{width:100%;text-align:left;border-radius:16px;padding:8px 15px;line-height:1.25}
 .chip{flex:none;min-height:44px;min-width:52px;padding:0 15px;border-radius:21px;border:1px solid var(--line);background:var(--card);font-weight:500;font-size:var(--fs-body);scroll-snap-align:start;transition:background-color 200ms,color 200ms,transform 160ms var(--out)}
-.chip[aria-pressed=true],.chip.on{background:var(--ink);border-color:var(--ink);color:var(--onink);font-weight:600}
+.chip[aria-pressed=true],.chip.on{background:var(--panel2);border:1.5px solid var(--ink);color:var(--ink);font-weight:600;padding:0 14.5px}
+/* A chosen chip is soft, so the one solid button on a screen is the main action. The tick keeps the choice clear without colour. */
+.chip[aria-pressed=true]::before,.chip.on::before{content:"";display:inline-block;flex:none;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);margin:0 9px 0 3px}
 /* The day chips in the log sheet. "Another day" is a label over an invisible date field, so one tap opens the phone's own date picker. */
 .fday{margin-bottom:8px;flex-wrap:wrap;overflow:visible} /* three chips: wrap at large text instead of scrolling one out of sight */
 .fsort{margin-bottom:4px}

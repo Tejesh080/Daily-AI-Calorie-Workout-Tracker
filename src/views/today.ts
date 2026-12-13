@@ -305,6 +305,14 @@ export function habitTiles(d: string, t: string) {
   return `<div class="tiles">${weight}${steps}${water}</div>`;
 }
 
+/** The meal to log next, by the clock: the first empty one from the time of day on (today), else the first empty one. None when later meals are all logged. */
+export function nextMealSlot(d: string, hour = new Date().getHours()): Slot | null {
+  const empty = SLOTS.filter((s) => !(peekDay(d)?.e ?? []).some((e) => e.slot === s));
+  if (d !== today()) return empty[0] ?? null;
+  const from = SLOTS.indexOf(hour < 11 ? 'b' : hour < 15 ? 'l' : hour < 18 ? 's' : 'd');
+  return empty.find((s) => SLOTS.indexOf(s) >= from) ?? null;
+}
+
 export function mealRow(d: string, slot: Slot, i: number) {
   const L = peekDay(d);
   const es = (L?.e ?? []).filter((e) => e.slot === slot);
@@ -327,7 +335,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
     <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food</button>${es.length > 1 ? `<button class="link q" data-act="mealmove" data-k="${slot}" aria-label="Move this ${low} or copy it: another meal, day or time">Move</button><button class="link q" data-act="mealsave" data-k="${slot}">Save as meal</button>` : ''}</div></li>`;
   }
   // Logging your own food leads. The plan meal is a suggestion that takes one tap to accept.
-  const head = `<div class="mhd"><span class="mtt"><b>${name}</b></span><button class="btn sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
+  const head = `<div class="mhd"><span class="mtt"><b>${name}</b></span><button class="${nextMealSlot(d) === slot ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
   if (S.prefs.plan && !L?.hide?.[slot]) {
     const m = planMeal(d, i);
     return `<li>${head}
