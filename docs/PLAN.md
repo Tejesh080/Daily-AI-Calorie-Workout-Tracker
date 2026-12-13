@@ -15,8 +15,9 @@ Written 10 December 2026, after pull request #155. It replaces the "batches" way
   - Settings and Shop: Activity and Pace as buttons (#196), height in feet and inches (#197), one-line Add item (#198), a Daily goals card (#202).
   - In review: choose which lifts show under Strength (#203), sort search results by a nutrient (#204).
   - Not started: list your own exercises, a simpler programme editor, regrouped Settings, pantry items grouped and a card per store on Shop, and the three dollar-only shopping bugs (after the India launch).
-- **Part E (launch work): not started.** Sign-in waits on your choice of sign-in method; the paid AI tier waits on its name.
-- **Your decisions still open:** D1 to D24 in section 8. "Yes to all" accepts every pick and unblocks the rest of Part C.
+- **Part E (launch work): not started.** Sign-in is Google, once the rest is done; the paid AI tier waits on its name.
+- **Your decisions:** answered on 13 December, "Yes to all" (section 8). Next: C2, C4, C5 (with D7), C6, C8 (with D1 and D2), C12, C14 and C18, then D3 to D6 and D16 to D22.
+- **Sign-in:** Google, after the app works fully and the UI and UX are finished.
 
 ## 1. Where we are
 
@@ -188,6 +189,8 @@ Where two items touch the same lines I build them back to back: A2 then B1 then 
 ## 8. Your decisions
 
 My pick is in brackets. "Yes to all" accepts every pick. The first six I asked earlier today.
+
+**Answered 13 December 2026: "Yes to all".** Every pick below is accepted (D9 dock the + in the tab bar, D10 fold the other meals every morning, D11 calories eaten in the ring, D12 try warm black and white photos, D13 the last seven days on both strips, D14 the drawing on step 1; D23 keep, D24 wait). Sign-in will be Google, built once the app works fully and the UI and UX are finished.
 
 **Needed soon**
 
