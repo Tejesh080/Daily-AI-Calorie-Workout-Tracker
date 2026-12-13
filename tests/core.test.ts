@@ -385,7 +385,7 @@ describe('Settings wiring for targets and diet', () => {
     expect(body('profile')).not.toContain('calcTargets(');
   });
   it('promises the weekly loss the calorie floor really gives, not the pace asked for', () => {
-    const i = src.indexOf('function targetPreview(');
+    const i = src.indexOf('function targetNote(');
     const preview = src.slice(i, src.indexOf('\n}\n', i));
     expect(preview).toContain('slowAtFloor(p, t.kcal)');
     expect(preview).toContain('is the lowest Cals and Reps suggests, so expect about');

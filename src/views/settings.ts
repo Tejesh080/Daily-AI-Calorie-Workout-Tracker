@@ -1,22 +1,28 @@
 import { remindCard, switchRow } from './remind';
-import { S, act, arm, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, reportError, save, setState, sheetClosers, sheetView, toast, view } from '../app';
+import { S, act, arm, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, reportError, save, setState, sheetClosers, sheetView, toast, view } from '../app';
 import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { backupSummary, defaultState, isValidBackup, migrate, type BackupSummary, type State } from '../state';
 import { cmFromBoxes, cmToFtIn, heightUnit } from '../height';
 import { haptic, isNative, saveText, setHaptics } from '../native';
 import { setCrashReports } from '../crash';
+import { welcomeArt } from '../illustrations';
+import { rollDigits, settle, tw, twAttr } from '../motion';
+import { CAL_C } from './todaybits';
 import { saveDailyGoals } from '../goals';
 import { stepGoal } from '../steps';
 import { waterGoal } from '../water';
-import { $, DAYS, esc, fmt, nice, num, setCurrency, today } from '../util';
+import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today } from '../util';
 import { statBlock, statGrid } from './statblock';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 
-let sexPick: Sex = 'm';
+/** The sex picked. Null at welcome until a button is tapped: a default would quietly set the calorie target. */
+let sexPick: Sex | null = null;
 let dietPick: Diet | null = null;
 
+/** The reason the welcome form cannot go on without a sex, or null once one is chosen. */
+export const sexMissing = () => (sexPick ? null : 'Choose male or female');
 /** The sex choice. At welcome it says why it is asked, once, under the buttons. */
 const sexSeg = (why = false) =>
   `<div class="full"><small id="sexl">Sex</small><div class="seg" role="group" aria-labelledby="sexl" style="margin-top:4px">${(['m', 'f'] as Sex[])
@@ -54,6 +60,8 @@ function profileFields(p: Profile) {
   sexPick = p.sex ?? sexPick;
   return sexSeg() + bodyFields(p) + goalField(p) + planFields(p);
 }
+/** The profile fields, for tests. */
+export const profileFormHtml = profileFields;
 
 /** The profile in a form, or the reason it isn't complete. The diet is left to the caller (targets don't depend on it). */
 function readProfile(f: HTMLFormElement, preview = false): Profile | string {
@@ -62,6 +70,7 @@ function readProfile(f: HTMLFormElement, preview = false): Profile | string {
     h = num(d.get('height')),
     s = num(d.get('start')),
     g = num(d.get('goal'));
+  if (!sexPick) return sexMissing()!;
   if (age == null || age < 18) return 'Cals and Reps is built for adults 18 and over.';
   if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm';
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
@@ -90,6 +99,13 @@ function targetPreview(p: Profile | string, inUse?: Targets) {
       : inUse.kcal !== t.kcal || inUse.protein !== t.protein
         ? inUseLine(inUse, 'Saving your profile changes them to:')
         : '';
+  return `${lead}${statGrid([statBlock(fmt(t.kcal), 'kcal', 'calories'), statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')])}${targetNote(p)}${
+    kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">Use ${fmt(t.kcal)} kcal from my profile</button>` : ''
+  }`;
+}
+/** How the target comes about, and what pace it gives. */
+function targetNote(p: Profile) {
+  const t = calcTargets(p);
   // At the calorie floor the deficit can fall short of the pace asked for: say what it really gives.
   const slow = slowAtFloor(p, t.kcal);
   const pace =
@@ -98,10 +114,7 @@ function targetPreview(p: Profile | string, inUse?: Targets) {
       : slow
         ? `${fmt(t.kcal)} kcal is the lowest Cals and Reps suggests, so expect about ${slow} kg a week. More steps or a more active routine will speed that up.`
         : `At ${fmt(t.kcal)} kcal and this activity level, your weight may barely move. Walking more is the way to speed it up.`;
-  return `${lead}${statGrid([statBlock(fmt(t.kcal), 'kcal', 'calories'), statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')])}
-  <p class="note">Your body burns about ${fmt(t.tdee)} kcal a day (resting ${fmt(t.bmr)}). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.</p>${
-    kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">Use ${fmt(t.kcal)} kcal from my profile</button>` : ''
-  }`;
+  return `<p class="note">Your body burns about ${fmt(t.tdee)} kcal a day (resting ${fmt(t.bmr)}). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.</p>`;
 }
 /** The live preview for a form: Settings compares it with the targets in use, the welcome form has none yet. */
 const previewFor = (f: HTMLFormElement) => targetPreview(readProfile(f, true), f.dataset.form === 'profile' ? S.targets : undefined);
@@ -112,47 +125,87 @@ const dayChips = (days: number[]) =>
 // ---------- welcome / onboarding ----------
 const wDays = [0, 1, 3, 4];
 let wPlan = true;
+/** Off until the person turns it on: crash reports are asked once, on the last step. */
+let wCrash = false;
+let wStep = 1;
+const W_TITLES = ['About you', 'Your goal', 'How you eat and train'];
+/** The header for a welcome step: the step's name, with its place in the three steps as the small line. */
+export const welcomeHead = (n: number) => ({ title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 3` });
+
 export function vWelcome() {
+  sexPick = null;
+  wStep = 1;
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
+  const point = (s: string) => `<li>${tickSvg}${s}</li>`;
   return `<section class="wrap"><form data-form="welcome" class="wz" data-step="1" novalidate>
   <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
   <p class="sr" id="wzc" aria-live="polite">Step 1 of 3</p>
   <div class="ws s1">
-   <h2 class="wzt big">Cut to your goal weight, one plate at a time.</h2>
+   <div class="wartbox">${welcomeArt()}</div>
+   <h2 class="wzt big">Eat well, train well, see it add up.</h2>
    <p class="kc">Log food, follow a 4-day strength programme and watch your weight trend.</p>
-   <div class="card form"><h3 class="full">About you</h3>${sexSeg(true)}${bodyFields({})}</div>
+   <ul class="wpts">${point('Free')}${point('Stays on your phone')}${point('Works offline')}</ul>
+   <div class="card form">${sexSeg(true)}${bodyFields({})}</div>
    <div class="row wzn">${next(2)}</div>
   </div>
   <div class="ws s2">
-   <h2 class="wzt">Your goal</h2>
    <div class="card form">${goalField({})}${planFields({})}</div>
    <div class="card" id="tprev" style="margin-top:12px"><p class="note">Enter a goal weight to see your daily targets</p></div>
    <div class="row wzn">${back(1)}${next(3)}</div>
   </div>
   <div class="ws s3">
-   <h2 class="wzt">How you eat and train</h2>
    <div class="card form">${dietSeg(dietPick)}
     <div class="full"><button type="button" class="switch" data-act="wplan" aria-pressed="${wPlan}"><i></i><span><b>Show meal plan on Today</b><br><small>Log, swap or ignore each meal. You can turn this off later.</small></span></button></div></div>
-   <div class="card" style="margin-top:12px"><h3>Gym days</h3><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
+   <div class="card" style="margin-top:12px"><h2 class="wgym">Gym days</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
+   <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send crash reports', 'Only the error, never your log or weight', ' type="button"')}</div>
    <p class="note" style="margin-top:12px">Your data stays on this phone. General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
   </div></form></section>`;
 }
 
+/**
+ * The target on welcome step 2, as a small version of Today's calorie card: the ring draws in and the number
+ * rolls up, then protein, carbs and fat.
+ */
+export function welcomeReveal(p: Profile) {
+  const t = calcTargets(p);
+  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('wr')} style="${tw('wr', 'stroke-dashoffset', '0', String(CAL_C))}"/></svg></span>`;
+  return `<div class="wrh"><span class="hl"><small>Your daily target</small><span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small> kcal a day</small></span></span>${ring}</div>
+  <div class="wmac">${statGrid([statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')], 3)}</div>`;
+}
+
 /** Moves the welcome form between its three steps without re-rendering, so typed values stay. */
 function wizardStep(f: HTMLFormElement, n: number) {
   f.dataset.step = String(n);
+  wStep = n;
+  renderHead();
   f.querySelectorAll('.steps i').forEach((d, i) => d.classList.toggle('on', i < n));
   const c = $('#wzc');
   if (c) c.textContent = `Step ${n} of 3`;
   const t = $('#tprev');
-  if (n === 2 && t) t.innerHTML = previewFor(f);
+  if (n === 2 && t) showPreview(t, f);
   window.scrollTo(0, 0);
   f.querySelector<HTMLElement>(`.s${n} input, .s${n} button`)?.focus({ preventScroll: true });
 }
 
-view('welcome', vWelcome, undefined, () => ({ sub: 'Free, private, works offline', title: 'Welcome to Cals and Reps' }));
+view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
+
+/** Puts the target preview into its box; on welcome the target shows as a calorie card that settles into place. */
+function showPreview(el: HTMLElement, f: HTMLFormElement) {
+  const p = readProfile(f, true);
+  const welcome = f.dataset.form === 'welcome';
+  el.innerHTML = welcome && typeof p !== 'string' ? welcomeReveal(p) + targetNote(p) : previewFor(f);
+  settle(el);
+}
+
+/** What goes into the saved state when the welcome form is done. */
+export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
+  S.profile = { ...p, diet };
+  S.targets = calculatedTargets(p);
+  S.prefs = { ...S.prefs, plan: wPlan, gymDays: wDays.slice(), crash };
+  S.weights[today()] ??= p.startKg;
+}
 
 // ---------- settings ----------
 export function vSettings() {
@@ -237,7 +290,7 @@ document.addEventListener('input', (e) => {
   if (f && (t.id === 'hft' || t.id === 'hin')) f.querySelector<HTMLInputElement>('input[name=height]')!.value = cmFromBoxes($<HTMLInputElement>('#hft', f)!.value, $<HTMLInputElement>('#hin', f)!.value);
   if (f && (f.dataset.form === 'welcome' || f.dataset.form === 'profile')) {
     const el = $('#tprev');
-    if (el) el.innerHTML = previewFor(f);
+    if (el) showPreview(el, f);
   }
 });
 
@@ -295,7 +348,7 @@ act({
       else cm.setAttribute(a, v);
     }
     const t = $('#tprev');
-    if (t) t.innerHTML = previewFor(f);
+    if (t) showPreview(t, f);
   },
   psex(k, el) {
     sexPick = k as Sex;
@@ -303,7 +356,7 @@ act({
     el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
     const f = el.closest('form');
     const t = $('#tprev');
-    if (f && t) t.innerHTML = previewFor(f);
+    if (f && t) showPreview(t, f);
   },
   /** Swaps your own targets for the ones the profile works out to, on purpose, and saves the profile with them. */
   userecalc(_k, el) {
@@ -322,6 +375,11 @@ act({
       to = +k,
       from = +(f.dataset.step ?? 1);
     if (to > from) {
+      const noSex = from === 1 ? sexMissing() : null;
+      if (noSex) {
+        haptic('warning');
+        return toast(noSex);
+      }
       // Check this step's fields before moving on; the browser explains what is wrong.
       const fields = [...f.querySelectorAll<HTMLInputElement>(`.s${from} input:not([type=hidden]), .s${from} select`)];
       if (!fields.every((i) => i.reportValidity())) return haptic('warning');
@@ -332,6 +390,10 @@ act({
     }
     haptic('tap');
     wizardStep(f, to);
+  },
+  wcrash(_k, el) {
+    wCrash = !wCrash;
+    el.setAttribute('aria-pressed', String(wCrash));
   },
   wplan(_k, el) {
     wPlan = !wPlan;
@@ -457,10 +519,8 @@ forms({
     const p = readProfile(f);
     if (typeof p === 'string') return toast(p);
     if (!dietPick) return toast('Choose what you eat: veg, veg + egg, non-veg or Jain');
-    S.profile = { ...p, diet: dietPick };
-    S.targets = calculatedTargets(p);
-    S.prefs = { ...S.prefs, plan: wPlan, gymDays: wDays.slice() };
-    S.weights[today()] ??= p.startKg;
+    applyWelcome(p, dietPick, wCrash);
+    setCrashReports(wCrash, VERSION, isNative() ? 'android' : 'web');
     save();
     toast('You are set. Log your first meal.');
     go('today');

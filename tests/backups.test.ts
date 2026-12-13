@@ -274,3 +274,15 @@ describe('restoring a backup asks first', () => {
     expect(from('async restoreok()', '\n  },')).toMatch(/const next = restoring;[\s\S]*setState\(next\)/);
   });
 });
+
+describe('crash reports choice (welcome step 3)', () => {
+  it('a save from before the choice existed still reports, and an off choice is kept', async () => {
+    const { crashWanted } = await import('../src/crash');
+    const old = migrate(nov25());
+    expect(old.prefs.crash).toBeUndefined();
+    expect(crashWanted(old)).toBe(true);
+    const off = migrate({ ...(nov25() as object), prefs: { plan: true, gymDays: [0], haptics: true, currency: 'INR', crash: false } });
+    expect(off.prefs.crash).toBe(false);
+    expect(crashWanted(off)).toBe(false);
+  });
+});
