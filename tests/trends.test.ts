@@ -27,7 +27,10 @@ describe('Trends series', () => {
     expect(w.now).toBeCloseTo(99.533, 2);
     expect(w.change).toBeCloseTo(-0.467, 2);
     expect(w.days).toBe(3);
-    expect(trendSummary('k', trendSeries('k', 7, '2026-11-26', W, eaten))).toEqual({ now: 2000, change: null, days: 2 });
+    expect(trendSummary('k', trendSeries('k', 7, '2026-11-26', W, eaten), '2026-11-27')).toEqual({ now: 2000, change: null, days: 2 });
+    // today's day is still in progress: a range ending today leaves it out of the average
+    expect(trendSummary('k', trendSeries('k', 7, '2026-11-26', W, eaten), '2026-11-26')).toEqual({ now: 2100, change: null, days: 1 });
+    expect(trendSummary('w', trendSeries('w', 7, '2026-11-26', W, eaten), '2026-11-26').days).toBe(3);
     expect(trendSummary('k', trendSeries('k', 7, '2026-11-26', {}, () => ({ kcal: 0, protein: 0 })))).toEqual({ now: null, change: null, days: 0 });
   });
 });

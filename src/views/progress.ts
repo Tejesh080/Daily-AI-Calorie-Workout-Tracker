@@ -84,8 +84,12 @@ function trendCard() {
   if (sum0.now == null) head = `<small>${metric === 'w' ? 'No weigh-ins in this range yet' : 'Nothing logged in this range yet'}</small><b class="tbig num">-</b>`;
   else if (metric === 'w')
     head = `<small>7-day average</small><b class="tbig num">${sum0.now.toFixed(1)}<span>kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from && sum0.from > pts[0].d ? `since ${esc(nice(sum0.from))}` : `in ${range} days`}`}</small>`;
-  else
-    head = `<small>Average on logged days</small><b class="tbig num">${fmt(sum0.now)}<span>${unit()}</span></b><small class="num">${metric === 's' || metric === 'h' ? 'Goal' : 'Target'} ${fmt(T!)} ${unit()} · ${sum0.days} of ${range} days logged</small>`;
+  else {
+    const t = today(),
+      open = pts.some((p) => p.d === t),
+      mid = open && pts.some((p) => p.d === t && p.v != null);
+    head = `<small>Average on logged days</small><b class="tbig num">${fmt(sum0.now)}<span>${unit()}</span></b><small class="num">${metric === 's' || metric === 'h' ? 'Goal' : 'Target'} ${fmt(T!)} ${unit()} · ${sum0.days} of ${open ? range - 1 : range} days logged</small>${mid ? '<small>Today is left out until it is over.</small>' : ''}`;
+  }
   const firstOnly = metric === 'w' && sum0.days === 1;
   const segs = (['w', 'k', 'p', 's', 'h'] as Metric[]).map((m) => `<button data-act="tmetric" data-k="${m}" aria-pressed="${m === metric}">${METRIC[m]}</button>`).join('');
   const chips = [7, 30, 90].map((r) => `<button class="chip" data-act="trange" data-k="${r}" aria-pressed="${r === range}">${r} days</button>`).join('');

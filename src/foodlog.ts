@@ -3,7 +3,7 @@ import { findEntry, totals } from './logic';
 import { EDIT_DAYS_BACK } from './entryedit';
 import { I, val, type NKey, type NVec } from './nutrients';
 import { SLOT_NAME, type DayLog, type Entry, type Slot } from './state';
-import { addDays, dayLabel, fmt, num } from './util';
+import { addDays, dayLabel, fmt, num, today } from './util';
 
 // The food log: every day with food on it, for looking back and fixing what was logged.
 
@@ -28,10 +28,11 @@ export function logDays(limit = Infinity, days: Record<string, DayLog> = S.days)
     });
 }
 
-/** Average calories and protein over the days with food logged in the seven days ending today. */
+/** Average calories and protein over the days with food logged in the seven days ending yesterday. Today is still being eaten, so it is left out. */
 export function weekSummary(todayIso: string, days: Record<string, DayLog> = S.days) {
-  const from = addDays(todayIso, -6);
-  const week = logDays(Infinity, days).filter((d) => d.date >= from && d.date <= todayIso);
+  const to = addDays(todayIso, -1),
+    from = addDays(to, -6);
+  const week = logDays(Infinity, days).filter((d) => d.date >= from && d.date <= to);
   const n = week.length;
   const avg = (f: (d: LogDay) => number) => (n ? Math.round(week.reduce((a, d) => a + f(d), 0) / n) : 0);
   return { days: n, kcal: avg((d) => d.kcal), protein: avg((d) => d.protein) };
@@ -108,9 +109,10 @@ export interface SeriesPt {
 /**
  * One nutrient over the last week (7 points), month (30 points) or three months (13 weeks, each the average of
  * its days with food), ending on `end`. A day with no food, or whose foods have no data for the nutrient, is a
- * gap, never a zero. `avg` is the daily average over the days that have a value.
+ * gap, never a zero. `avg` is the daily average over the days that have a value. Today is still being eaten, so
+ * while `end` is `todayIso` it is drawn but left out of `avg`, `logged` and `total`.
  */
-export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days: Record<string, DayLog> = S.days): { pts: SeriesPt[]; avg: number | null; logged: number; total: number } {
+export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days: Record<string, DayLog> = S.days, todayIso: string = today()): { pts: SeriesPt[]; avg: number | null; logged: number; total: number } {
   const value = (d: string): number | null => {
     const es = days[d]?.e ?? [];
     if (!es.length) return null;
@@ -130,7 +132,8 @@ export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days:
     const d = addDays(end, i - n + 1);
     return { d, v: value(d) };
   });
-  const have = daily.filter((p) => p.v != null);
+  const done = daily.filter((p) => p.d !== todayIso);
+  const have = done.filter((p) => p.v != null);
   const mean = (ps: SeriesPt[]) => (ps.length ? Math.round(ps.reduce((a, p) => a + p.v!, 0) / ps.length) : null);
   const pts =
     range === 90
@@ -139,5 +142,5 @@ export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days:
           return { d: week[0].d, v: mean(week.filter((p) => p.v != null)) };
         })
       : daily;
-  return { pts, avg: mean(have), logged: have.length, total: n };
+  return { pts, avg: mean(have), logged: have.length, total: done.length };
 }
