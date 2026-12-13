@@ -92,6 +92,16 @@ if (typeof document !== 'undefined') {
   });
 }
 
+/** Opens one of the person's own recipes or saved meals in the recipe editor. */
+export function openRecipe(id: Food['id']) {
+  const f = S.myFoods.find((m) => m.id === id);
+  if (!f?.recipe) return;
+  Object.assign(R, { name: f.name, items: f.recipe.items.map((i) => ({ ...i })), servings: f.recipe.servings, cooked: f.recipe.cooked, q: '', editId: f.id });
+  openSheet('recipe');
+  const b = $('.sheet-b');
+  if (b) b.scrollTop = 0;
+}
+
 act({
   recipe() {
     if (R.editId != null) fresh(); // a new recipe never continues an abandoned edit
@@ -116,12 +126,7 @@ act({
   },
   redit() {
     const sel = selectedFood();
-    const f = sel ? S.myFoods.find((m) => m.id === sel.id) : null;
-    if (!f?.recipe) return;
-    Object.assign(R, { name: f.name, items: f.recipe.items.map((i) => ({ ...i })), servings: f.recipe.servings, cooked: f.recipe.cooked, q: '', editId: f.id });
-    openSheet('recipe');
-    const b = $('.sheet-b');
-    if (b) b.scrollTop = 0;
+    if (sel) openRecipe(sel.id);
   },
   rsave() {
     const issue = recipeIssue(R.name, R.items, R.servings, R.cooked);

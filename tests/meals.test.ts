@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { setState } from '../src/app';
+import { S, setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { INDIAN_PREP, PREP } from '../src/data/plan';
 
@@ -44,5 +44,54 @@ describe('Meals text', () => {
   });
   it('keeps the prep ticks to a short line each', () => {
     for (const list of [PREP, ...Object.values(INDIAN_PREP)]) for (const p of list) expect(p.split(' ').length, p).toBeLessThanOrEqual(10);
+  });
+});
+
+describe('Your meals on the Meals tab', () => {
+  const own = (id: string, name: string) => ({ id, name, src: 'u', v: Array(40).fill(null).map((_, i) => (i === 0 ? 400 : i === 1 ? 20 : null)), portions: [['1 serving', 100]], recipe: { items: [], servings: 1, cooked: null } }) as never;
+  const setup = (plan: boolean, names: string[]) => {
+    S.prefs.plan = plan;
+    S.myFoods = names.map((n, i) => own('u-' + i, n));
+  };
+  it('puts Your meals before Meal ideas when the plan is off', async () => {
+    const { vMeals } = await views();
+    setup(false, ['Usual lunch', 'Oats bowl']);
+    const html = vMeals();
+    expect(html).toContain('Your meals');
+    expect(html.indexOf('Your meals')).toBeLessThan(html.indexOf('Meal ideas'));
+    expect(html).toContain('Usual lunch');
+    expect(html).toContain('Oats bowl');
+    expect(html).toContain('data-act="ownlog"');
+    expect(html).toContain('Log<span class="sr">: Usual lunch</span>');
+  });
+  it('puts Your meals after the plan meals when the plan is on', async () => {
+    const { vMeals } = await views();
+    setup(true, ['Usual lunch']);
+    const html = vMeals();
+    expect(html.indexOf('Your meals')).toBeGreaterThan(html.indexOf('class="slots"'));
+    expect(html.indexOf('Your meals')).toBeLessThan(html.indexOf('Vitamins and minerals'));
+  });
+  it('shows an empty state with the plan off and leaves the section out with it on', async () => {
+    const { vMeals } = await views();
+    setup(false, []);
+    expect(vMeals()).toContain('Meals you save from Today show here.');
+    setup(true, []);
+    expect(vMeals()).not.toContain('Your meals');
+  });
+  it('lists ten and offers the rest, and skips single custom foods', async () => {
+    const { vMeals } = await views();
+    setup(false, Array.from({ length: 13 }, (_, i) => 'Meal ' + i));
+    S.myFoods.push({ id: 'u-single', name: 'Plain thing', src: 'u', v: [], portions: [] } as never);
+    const html = vMeals();
+    expect(html).toContain('Show all (3 more)');
+    expect(html).not.toContain('Plain thing');
+    expect(html).not.toContain('Meal 12');
+  });
+  it('escapes names', async () => {
+    const { vMeals } = await views();
+    setup(false, ['<img src=x onerror=alert(1)>']);
+    const html = vMeals();
+    expect(html).not.toContain('<img src=x');
+    expect(html).toContain('&lt;img');
   });
 });
