@@ -9,9 +9,48 @@ import { microCard } from './micro';
 import { logged } from '../feedback';
 import { haptic } from '../native';
 import { flashLater } from '../motion';
+import { emptyState } from '../illustrations';
+import { forGrams } from '../foods';
+import { lastGrams } from '../usage';
+import { logFood } from '../logic';
+import { slotNow } from './today';
+import { whereLabel } from '../foodlog';
+import { openRecipe } from './recipe';
 import { statBlock, statGrid } from './statblock';
 
 let day = -1;
+const OWN_PAGE = 10;
+let ownAll = false;
+// Leaving the Meals tab shows a page of saved meals again next time.
+if (typeof window !== 'undefined')
+  window.addEventListener('hashchange', () => {
+    if (location.hash.slice(1).split('?')[0] !== 'meals') ownAll = false;
+  });
+
+/** The person's saved meals and home recipes (not single custom foods): the most used first, then the newest. */
+export function ownMeals() {
+  return S.myFoods
+    .map((f, i) => [f, i] as const)
+    .filter(([f]) => f.recipe)
+    .sort((a, b) => (S.used[String(b[0].id)]?.[0] ?? 0) - (S.used[String(a[0].id)]?.[0] ?? 0) || a[1] - b[1])
+    .map(([f]) => f);
+}
+
+function ownSection() {
+  const all = ownMeals();
+  if (!all.length) {
+    return S.prefs.plan ? '' : `<div class="sec"><h2>Your meals</h2></div><div class="card">${emptyState('food', 'Meals you save from Today show here.')}</div>`;
+  }
+  const shown = ownAll ? all : all.slice(0, OWN_PAGE);
+  const rows = shown
+    .map((f) => {
+      const v = forGrams(f, lastGrams(S.used, f));
+      return `<li class="row sb ownm"><button class="ownn" data-act="ownopen" data-k="${esc(String(f.id))}"><b>${esc(f.name)}</b><small class="num">${fmt(val(v, 'kcal'))} kcal · ${Math.round(val(v, 'protein'))} g protein</small></button><button class="ghost sm" data-act="ownlog" data-k="${esc(String(f.id))}">Log<span class="sr">: ${esc(f.name)}</span></button></li>`;
+    })
+    .join('');
+  const more = !ownAll && all.length > OWN_PAGE ? `<button class="ghost wide" data-act="ownall">Show all (${all.length - OWN_PAGE} more)</button>` : '';
+  return `<div class="sec"><h2>Your meals</h2></div><div class="card"><ul class="list">${rows}</ul>${more}</div>`;
+}
 
 /**
  * What the card for meal `i` of plan day `pd` offers on day `d`. On that day's own plan day, the food logged from it
@@ -46,6 +85,7 @@ export function vMeals() {
   return `<section class="wrap"><div class="card row sb" style="padding:10px 16px">
   <span style="flex:1;min-width:0"><b>Show meal plan on Today</b></span><button class="switch" aria-label="Show meal plan on Today" data-act="plantoggle" aria-pressed="${S.prefs.plan}"><i></i></button></div>
   <p class="note" style="margin-top:6px">${intro}</p>
+  ${S.prefs.plan ? '' : ownSection()}
   <div class="sec"><h2>Meal ideas</h2></div>
   <div class="chips" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${i === dow ? 'Today' : n}</button>`).join('')}</div>
   <div class="card">${statGrid([statBlock(fmt(val(tot, 'kcal')), 'kcal', 'calories'), statBlock(String(Math.round(val(tot, 'protein'))), 'g', 'protein'), statBlock(String(Math.round(val(tot, 'fibre'))), 'g', 'fibre'), statBlock(fmt(val(tot, 'sodium')), 'mg', 'sodium')])}</div>
@@ -63,6 +103,7 @@ export function vMeals() {
     ${foot}</div>`;
     })
     .join('')}</div>
+  ${S.prefs.plan ? ownSection() : ''}
   ${microCard(tot, false, 'Vitamins and minerals', nutrientGaps(plan))}
   <div class="sec"><h2>Prep</h2></div>
   ${prepCard(d)}
@@ -74,6 +115,25 @@ export function vMeals() {
 view('meals', vMeals, undefined, () => ({ sub: planSubtitle(S.targets.kcal, S.prefs.currency), title: 'Meal plan' }));
 
 act({
+  ownall() {
+    ownAll = true;
+    render(true);
+  },
+  ownopen(k) {
+    const f = S.myFoods.find((m) => String(m.id) === k);
+    if (f) openRecipe(f.id);
+  },
+  ownlog(k) {
+    const f = S.myFoods.find((m) => String(m.id) === k);
+    if (!f) return;
+    const date = today(),
+      slot = slotNow();
+    logged(date, () => logFood(date, slot, f, lastGrams(S.used, f)), `${f.name} logged to ${whereLabel(slot, date, date)}`);
+    save();
+    render(true);
+    // The row is drawn again, so focus goes back to its Log button rather than falling to the page.
+    document.querySelector<HTMLElement>(`[data-act="ownlog"][data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+  },
   mday(k) {
     day = +k;
     render(true);
