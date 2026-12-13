@@ -56,7 +56,7 @@ act({
     haptic('tap');
     openSheet('quick');
   },
-  qsearch: () => openLog(slotNow(), logDay()),
+  qsearch: () => openLog(slotNow(), logDay(), true),
   qscan: () => openScan(slotNow(), logDay()),
   qsnap: () => aiOr(() => openAi('photo', slotNow(), logDay())),
   qdescribe: () => aiOr(() => openAi('describe', slotNow(), logDay())),
