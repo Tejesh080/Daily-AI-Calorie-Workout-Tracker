@@ -1,5 +1,5 @@
 import { S, act, render, save, toast, view } from '../app';
-import { activePlan, findEntry, logPlanMeal, peekDay, planDayFor, removeEntry, scaledPlanDay } from '../logic';
+import { findEntry, logPlanMeal, peekDay, planDayFor, planIndexFor, planWeekFor, planWeeks, removeEntry, scaledPlanDay } from '../logic';
 import { AU_PLAN, planSubtitle } from '../data/plan';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry } from '../state';
@@ -19,13 +19,36 @@ import { openRecipe } from './recipe';
 import { statBlock, statGrid } from './statblock';
 
 let day = -1;
+/** Plan weeks away from this calendar week's plan: 0 is this week, 1 next week, -1 last week (wrapping round the plan). */
+let wkOff = 0;
 const OWN_PAGE = 10;
 let ownAll = false;
-// Leaving the Meals tab shows a page of saved meals again next time.
+// Leaving the Meals tab shows a page of saved meals and this week's plan again next time.
 if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
-    if (location.hash.slice(1).split('?')[0] !== 'meals') ownAll = false;
+    if (location.hash.slice(1).split('?')[0] !== 'meals') {
+      ownAll = false;
+      wkOff = 0;
+    }
   });
+
+/** Back to this week and today's day, as when the tab is opened afresh. */
+export function resetMealsWeek() {
+  day = -1;
+  wkOff = 0;
+}
+/** Look at the next (1) or last (-1) week of the plan, wrapping round the four weeks. */
+export function shiftMealsWeek(n: number) {
+  const weeks = planWeeks();
+  wkOff = (((wkOff + n) % weeks) + weeks) % weeks;
+}
+/** The plan week on show: this calendar week's, moved by the Next week and Last week buttons. */
+const shownWeek = (d: string) => {
+  const weeks = planWeeks();
+  return (planWeekFor(d) + wkOff) % weeks;
+};
+/** The plan day (0 to 27) on show, for the day chip chosen. */
+const shownPlanDay = (d: string) => shownWeek(d) * 7 + Math.max(0, day);
 
 /** The person's saved meals and home recipes (not single custom foods): the most used first, then the newest. */
 export function ownMeals() {
@@ -59,11 +82,17 @@ function ownSection() {
  */
 export function mealLogState(d: string, pd: number, i: number): { e?: Entry; again: boolean } {
   const es = (peekDay(d)?.e ?? []).filter((x) => x.plan === `${pd}-${i}`);
-  if (pd === planDayFor(d)) {
+  if (pd === planIndexFor(d)) {
     const e = es[es.length - 1];
     return e ? { e, again: false } : { again: false };
   }
   return { again: es.some((x) => x.slot === SLOTS[i]) };
+}
+
+/** The row above the day chips: the plan has four weeks, and these look at the last or the next. */
+function weekNav(weeks: number, wk: number, thisWeek: boolean) {
+  if (weeks < 2) return '';
+  return `<div class="row sb wknav"><button class="link" data-act="mweek" data-k="-1">Last week</button><small class="num">${thisWeek ? 'This week' : `Plan week ${wk + 1} of ${weeks}`}</small><button class="link" data-act="mweek" data-k="1">Next week</button></div>`;
 }
 
 export function vMeals() {
@@ -72,7 +101,11 @@ export function vMeals() {
   if (day < 0) day = dow;
   const diet = dietOf(S.profile ?? {});
   const isAud = AU_PLAN && S.prefs.currency === 'AUD';
-  const week = activePlan().map((_meals, di) => scaledPlanDay(di));
+  const weeks = planWeeks(),
+    wk = shownWeek(d),
+    thisWeek = wk === planWeekFor(d);
+  const week = [0, 1, 2, 3, 4, 5, 6].map((di) => scaledPlanDay(wk * 7 + di));
+  const pd = wk * 7 + day;
   const plan = week[day];
   const tot = plan.reduce((a, m) => add(a, m.v), zero());
   const kcals = week.map((p) => p.reduce((a, m) => a + val(m.v, 'kcal'), 0));
@@ -81,19 +114,20 @@ export function vMeals() {
   const intro = `${isAud ? 'A high-protein, budget week of meals.' : `${esc(dietLabel)} plan.`} Ideas, not rules.`;
   const about = isAud
     ? `Every meal is calculated from USDA FoodData Central using cooked or drained weights for meat, fish, rice and dal, and dry weights for oats and flour. Across the week that's ${fmt(Math.min(...kcals))} to ${fmt(Math.max(...kcals))} kcal and ${Math.round(Math.min(...prots))} to ${Math.round(Math.max(...prots))} g protein a day, against your target of ${fmt(S.targets.kcal)} kcal.`
-    : `This week: ${fmt(Math.min(...kcals))} to ${fmt(Math.max(...kcals))} kcal and ${Math.round(Math.min(...prots))} to ${Math.round(Math.max(...prots))} g protein a day, sized for your ${fmt(S.targets.kcal)} kcal target.`;
+    : `${thisWeek ? 'This week' : 'That week'}: ${fmt(Math.min(...kcals))} to ${fmt(Math.max(...kcals))} kcal and ${Math.round(Math.min(...prots))} to ${Math.round(Math.max(...prots))} g protein a day, sized for your ${fmt(S.targets.kcal)} kcal target.`;
   return `<section class="wrap"><div class="card row sb" style="padding:10px 16px">
   <span style="flex:1;min-width:0"><b>Show meal plan on Today</b></span><button class="switch" aria-label="Show meal plan on Today" data-act="plantoggle" aria-pressed="${S.prefs.plan}"><i></i></button></div>
   <p class="note" style="margin-top:6px">${intro}</p>
   ${S.prefs.plan ? '' : ownSection()}
   <div class="sec"><h2>Meal ideas</h2></div>
-  <div class="chips" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${i === dow ? 'Today' : n}</button>`).join('')}</div>
+  ${weekNav(weeks, wk, thisWeek)}
+  <div class="chips" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${thisWeek && i === dow ? 'Today' : n}</button>`).join('')}</div>
   <div class="card">${statGrid([statBlock(fmt(val(tot, 'kcal')), 'kcal', 'calories'), statBlock(String(Math.round(val(tot, 'protein'))), 'g', 'protein'), statBlock(String(Math.round(val(tot, 'fibre'))), 'g', 'fibre'), statBlock(fmt(val(tot, 'sodium')), 'mg', 'sodium')])}</div>
   <div class="slots">${plan
     .map((m, i) => {
       const slot = SLOTS[i],
         low = SLOT_NAME[slot].toLowerCase(),
-        st = mealLogState(d, day, i);
+        st = mealLogState(d, pd, i);
       // Logged today already: say so, with the food one tap from being changed or taken off again.
       const foot = st.e
         ? `<div class="macts"><span class="mpro">${checkSvg}Logged</span><button class="link" data-act="entry" data-k="${esc(st.e.id)}">Change<span class="sr"> today's ${low}</span></button><button class="link" data-act="munlog" data-k="${esc(st.e.id)}">Remove<span class="sr"> it from today's ${low}</span></button></div>`
@@ -138,6 +172,10 @@ act({
     day = +k;
     render(true);
   },
+  mweek(k) {
+    shiftMealsWeek(+k);
+    render(true);
+  },
   plantoggle() {
     S.prefs.plan = !S.prefs.plan;
     save();
@@ -147,9 +185,10 @@ act({
   mlog(k) {
     const i = +k,
       slot = SLOTS[i],
-      m = scaledPlanDay(day)[i];
+      pd = shownPlanDay(today()),
+      m = scaledPlanDay(pd)[i];
     if (!slot || !m) return;
-    logged(today(), () => logPlanMeal(today(), slot, day, i), `${m.name} logged to today's ${SLOT_NAME[slot].toLowerCase()}`, { undo: true });
+    logged(today(), () => logPlanMeal(today(), slot, pd, i), `${m.name} logged to today's ${SLOT_NAME[slot].toLowerCase()}`, { undo: true });
     save();
     render(true);
     flashLater(() => [document.querySelector(`#view .meal[data-slot="${slot}"]`)]);

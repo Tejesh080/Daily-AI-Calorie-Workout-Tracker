@@ -3,7 +3,7 @@ import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheetClosers, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, amountStep, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
-import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planDayFor, removeEntry, scaledPlanDay, totals } from '../logic';
+import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
 import { lastGrams, frozenQuickList, slotCounts, usedBefore } from '../usage';
 import { addedSummary, dayChoice, forDayLabel, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
@@ -249,10 +249,13 @@ export function scanBody() {
 }
 function swapBody() {
   const i = SLOTS.indexOf(F.slot),
-    dow = planDayFor(F.date);
+    dow = planIndexFor(F.date),
+    first = planWeekFor(F.date) * 7;
   const seen = new Set<string>();
+  // The plan week the day belongs to, Monday first: seven dishes to swap to, not all twenty-eight.
   const rows = activePlan()
-    .map((_day, d) => ({ m: scaledPlanDay(d)[i], d }))
+    .slice(first, first + 7)
+    .map((_day, k) => ({ m: scaledPlanDay(first + k)[i], d: first + k }))
     .filter(({ m }) => (seen.has(m.name) ? false : (seen.add(m.name), true)))
     .map(
       ({ m, d }) =>

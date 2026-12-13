@@ -3,7 +3,7 @@ import { S, act, arm, drawTab, forms, isArmed, render, save, toast, view } from 
 import { currencySymbol, esc, money, nice, num, sum, tickSvg, today, uid } from '../util';
 import { PPD, SHOP_TEMPLATE, TRIM, storesFor, weeklyCost, type ShopItem } from '../data/shop';
 import { mergePlanItems, planShopItems } from '../data/groceries';
-import { scaledPlanDay } from '../logic';
+import { planWeekFor, scaledPlanDay } from '../logic';
 import { dietOf } from '../nutrients';
 import { haptic, shareText } from '../native';
 import { flashLater, tw, twAttr } from '../motion';
@@ -111,7 +111,9 @@ act({
   splan() {
     const had = S.shop.items.some((i) => i.id.startsWith('plan-'));
     // Typical prices, not checked by the user, so no date.
-    const fresh = planShopItems([0, 1, 2, 3, 4, 5, 6].map((d) => scaledPlanDay(d)), '', dietOf(S.profile ?? {}));
+    // This calendar week's seven plan days, so the list changes as the plan moves through its four weeks.
+    const first = planWeekFor(today()) * 7;
+    const fresh = planShopItems([0, 1, 2, 3, 4, 5, 6].map((d) => scaledPlanDay(first + d)), '', dietOf(S.profile ?? {}));
     S.shop.items = mergePlanItems(S.shop.items, fresh);
     haptic('press');
     save();

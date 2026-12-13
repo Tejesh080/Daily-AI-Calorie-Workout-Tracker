@@ -1,9 +1,9 @@
 import { emptyState } from '../illustrations';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
-import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
+import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, prepKey, prepWeekFor, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { dietOf, hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
-import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, esc, fmt, nice, parseDate, plusSvg, tickSvg, today, weekStart } from '../util';
+import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, esc, fmt, nice, parseDate, plusSvg, tickSvg, today } from '../util';
 import { prepFor } from '../data/plan';
 import { openLog, openSwap } from './food';
 import { entryRow, pcf } from './foodlog';
@@ -468,9 +468,9 @@ export function vToday() {
 }
 
 export function prepCard(d: string) {
-  const ws = weekStart(d),
-    t = S.prep[ws] ?? {};
-  const items = prepFor(dietOf(S.profile ?? {}), S.prefs.currency);
+  const t = S.prep[prepKey(d)] ?? {};
+  // The plan's prep follows its weeks, and on a Sunday it is the coming week's, because prep is for the week ahead.
+  const items = prepFor(dietOf(S.profile ?? {}), S.prefs.currency, prepWeekFor(d));
   return `<div class="card" style="margin-top:12px"><h3>Sunday prep (45 min)</h3><ul class="list" style="margin-top:8px">${items.map((p, i) => `<li class="check ${t[i] ? 'done' : ''}"><button class="chk" data-act="prep" data-k="${i}" aria-pressed="${!!t[i]}" aria-label="Done: ${esc(firstWords(p))}">${tickSvg}</button><span>${esc(p)}</span></li>`).join('')}</ul></div>`;
 }
 
@@ -505,7 +505,7 @@ view('today', vToday, undefined, headToday);
 
 function logPlan(slot: Slot) {
   const d = viewDay(),
-    day = planDayFor(d);
+    day = planIndexFor(d);
   logPlanMeal(d, slot, day, SLOTS.indexOf(slot), planFactor(day));
 }
 
@@ -603,7 +603,7 @@ act({
   },
   stopen: () => openSteps(viewDay()),
   prep(k) {
-    const ws = weekStart(today());
+    const ws = prepKey(today());
     const t = (S.prep[ws] ??= {});
     if (t[+k]) delete t[+k];
     else t[+k] = 1;

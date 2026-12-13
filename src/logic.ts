@@ -45,7 +45,7 @@ export function logFood(date: string, slot: Slot, f: Food, grams: number, name?:
   return e;
 }
 
-/** The active 7-day meal plan for the user's diet (the currency changes prices only). */
+/** The active meal plan for the user's diet: 28 days, four weeks of 7 (the currency changes prices only). */
 export function activePlan(s: Pick<State, 'profile' | 'prefs'> = S): PlanMeal[][] {
   return planFor(dietOf(s.profile ?? {}), s.prefs.currency);
 }
@@ -156,9 +156,36 @@ export function forgetFood(id: Food['id']) {
   return S.myFoods.length < n;
 }
 
+/** The weekday of a date, Monday = 0. It is not the plan day: use planIndexFor for which meals a date gets. */
 export const planDayFor = (date: string) => (parseDate(date).getDay() + 6) % 7;
+
+/** A fixed Monday. Plan day 0 falls on it, and every Monday after it starts the next week of the plan. */
+export const PLAN_EPOCH = '2026-01-05';
+/** Whole days since 1970 for a date written as YYYY-MM-DD, counted on the date and not the clock, so no time zone changes it. */
+const dayNumber = (date: string): number => {
+  const [y, m, d] = date.split('-').map(Number);
+  return Math.round(Date.UTC(y, m - 1, d) / 864e5);
+};
+/** Which plan day a date gets, 0 to the plan's length less one (28 for the Indian plans, so each calendar week shows the next week of the plan). */
+export function planIndexFor(date: string, len: number = activePlan().length): number {
+  const n = dayNumber(date) - dayNumber(PLAN_EPOCH);
+  return ((n % len) + len) % len;
+}
+/** The plan week (0 is week 1) that a date falls in. */
+export const planWeekFor = (date: string, len: number = activePlan().length): number => Math.floor(planIndexFor(date, len) / 7);
+/** How many plan weeks there are. */
+export const planWeeks = (len: number = activePlan().length): number => Math.max(1, Math.floor(len / 7));
+/** The plan week whose prep list to show on a date: the coming week on a Sunday, because prep is for the week ahead. */
+export function prepWeekFor(date: string, len: number = activePlan().length): number {
+  const w = planWeekFor(date, len);
+  return planDayFor(date) === 6 ? (w + 1) % planWeeks(len) : w;
+}
+// Note: before the plan weeks, a Sunday tick was kept under that same week's Monday; it now goes under the following Monday, so a tick made on a Sunday before updating shows once as cleared.
+/** Where a date's prep ticks are kept: the Monday of the week the list is for, so a Sunday tick is still there on Monday and a new week starts clear. */
+export const prepKey = (date: string): string => addDays(weekStart(date), planDayFor(date) === 6 ? 7 : 0);
+
 export const planMeal = (date: string, slotIdx: number, s: Pick<State, 'profile' | 'prefs' | 'targets'> = S): PlanMeal => {
-  return scaledPlanDay(planDayFor(date), s)[slotIdx];
+  return scaledPlanDay(planIndexFor(date, activePlan(s).length), s)[slotIdx];
 };
 
 /**

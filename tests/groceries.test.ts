@@ -5,7 +5,7 @@ import { weeklyCost, type ShopItem } from '../src/data/shop';
 import type { Diet } from '../src/nutrients';
 
 const DIETS: Diet[] = ['veg', 'egg', 'nonveg', 'jain'];
-const week = (diet: Diet, kcal = 2000) => INDIAN_PLANS[diet].map((d) => scalePlanDay(d, kcal, 'INR'));
+const week = (diet: Diet, kcal = 2000, w = 0) => INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7).map((d) => scalePlanDay(d, kcal, 'INR'));
 
 describe('plan to groceries', () => {
   it('turns every food in every Indian plan into something you can buy, not a guess', () => {
