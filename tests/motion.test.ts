@@ -47,6 +47,9 @@ describe('motion never blocks a tap', () => {
   it('lets taps through a toast', () => {
     const rule = css.match(/\.toast\{[^}]*\}/)![0];
     expect(rule).toContain('pointer-events:none');
+    // only the Undo button takes a tap, and not while the message fades out
+    expect(css).toMatch(/\.toast-undo\{[^}]*pointer-events:auto/);
+    expect(css).toMatch(/\.toast\.out \.toast-undo\{pointer-events:none\}/);
   });
   it('lets taps through a closing sheet', () => {
     expect(css).toMatch(/\.sheet-bg\.out\{[^}]*pointer-events:none/);

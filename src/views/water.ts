@@ -1,6 +1,7 @@
 import { S, act, closeSheet, forms, openSheet, render, renderSheet, save, sheet, sheetView, toast } from '../app';
 import { dayLog, peekDay } from '../logic';
 import { haptic } from '../native';
+import { undoable } from '../feedback';
 import { GLASS, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterGoal, waterOf, waterWeek } from '../water';
 import { DAYS, dayLabel, dowOf, esc, today } from '../util';
 
@@ -21,13 +22,19 @@ export function openWater(d = today()) {
 export function logWater(d: string, ml: number) {
   const before = waterOf(peekDay(d));
   if (ml < 0 && !before) return;
-  const n = addWater(dayLog(d), ml);
+  const where = d === today() ? 'today' : `on ${dayLabel(d)}`;
+  let n = 0;
+  const msg = () => (ml > 0 ? `Added ${mlText(ml)}. ${mlText(n)} ${where}` : `Took away ${mlText(before - n)}. ${mlText(n)} ${where}`);
+  // Adding offers Undo; taking water away is itself the fix, so it stays a plain message.
+  if (ml > 0) undoable(d, () => (n = addWater(dayLog(d), ml)), msg);
+  else {
+    n = addWater(dayLog(d), ml);
+    toast(msg());
+  }
   save();
   render(true);
   if (sheet === 'water') renderSheet();
   haptic(ml > 0 ? 'press' : 'tap');
-  const where = d === today() ? 'today' : `on ${dayLabel(d)}`;
-  toast(ml > 0 ? `Added ${mlText(ml)}. ${mlText(n)} ${where}` : `Took away ${mlText(before - n)}. ${mlText(n)} ${where}`);
 }
 
 /** Seven bars for the week ending on the day, each as tall as its share of the goal. */

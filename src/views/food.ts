@@ -10,7 +10,7 @@ import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, dayLabel, esc, fmt, num, plusSvg, sig, today, uid } from '../util';
-import { logged } from '../feedback';
+import { logged, undoable } from '../feedback';
 import { flashLater } from '../motion';
 import { showDay, viewDay } from './today';
 
@@ -372,15 +372,21 @@ act({
   },
   /** Copies yesterday's meal, or all of yesterday, into the day the sheet is on. */
   fcopy(k) {
-    const n = copyEntries(addDays(F.date, -1), F.date, k === 'slot' ? F.slot : undefined);
-    if (!n) return;
-    const dl = dayLabel(F.date);
+    const date = F.date,
+      slot = k === 'slot' ? F.slot : undefined;
+    const dl = dayLabel(date);
     const to = k === 'slot' ? where() : dl === 'Today' || dl === 'Yesterday' ? dl.toLowerCase() : dl;
     closeSheet();
     landOnDay();
+    let n = 0;
+    undoable(
+      date,
+      () => (n = copyEntries(addDays(date, -1), date, slot)),
+      () => (n ? `Copied ${n} food${n === 1 ? '' : 's'} to ${to}` : ''),
+    );
+    if (!n) return;
     save();
     render(true);
-    toast(`Copied ${n} food${n === 1 ? '' : 's'} to ${to}`);
   },
   fslot(k) {
     F.slot = k as Slot;
@@ -448,7 +454,15 @@ act({
     const g = lastGrams(S.used, f);
     const por = usedBefore(S.used, f) ? `${fmt(g)} g` : (f.portions[0]?.[0] ?? '100 g');
     landOnDay();
-    logged(date, () => mark(logFood(date, slot, f, g).id, f), `Added ${por} to ${where()}`);
+    logged(date, () => mark(logFood(date, slot, f, g).id, f), `Added ${por} to ${where()}`, {
+      undo: true,
+      onUndo: (ids) =>
+        ids.forEach((id) => {
+          const i = F.added.indexOf(id);
+          if (i >= 0) F.added.splice(i, 1);
+          unmark(id);
+        }),
+    });
     save();
     // After a search, the next food is another search: empty the box and put the cursor back in it.
     const searched = !!F.q.trim();
