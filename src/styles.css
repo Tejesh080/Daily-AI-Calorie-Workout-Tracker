@@ -666,6 +666,10 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(180px + var(--safe-
 .ckadv{border-top:1px solid var(--line);padding-top:12px}
 .ckadv p{margin:0 0 12px;font-size:var(--fs-body);line-height:1.45}
 .ckadv p:last-child{margin-bottom:0}
+.ckmini{margin-top:12px}
+.ckmini .ckw{margin:6px 0 12px}
+.ckfoot{display:flex;justify-content:space-between;gap:12px;margin-top:6px}
+.ckfoot .link{min-height:44px;display:inline-flex;align-items:center;font-weight:500;color:var(--mute);text-decoration:none}
 /* active session: progress card, current and finished exercises, finish summary */
 .sprog{margin-top:12px;padding:16px 18px}
 .sp1{display:flex;align-items:baseline;gap:8px}

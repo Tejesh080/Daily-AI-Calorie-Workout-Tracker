@@ -160,6 +160,9 @@ describe('a damaged or hand-edited backup', () => {
     expect(s.active).toBeNull();
   });
 
+  it('has no check-in dismissed (prefs.ckSeen, added 13 December)', () => {
+    expect(load(broken()).prefs.ckSeen).toBeUndefined();
+  });
   it('keeps a good chosen lifts list and drops junk from it', () => {
     const b = broken() as Record<string, any>;
     b.prefs.lifts = ['bench', 'bench', 7, 'u:Curl', null, 'squat', 'a', 'b', 'c', 'd', 'e', 'f'];
@@ -297,5 +300,26 @@ describe('crash reports choice (welcome step 3)', () => {
     const off = migrate({ ...(nov25() as object), prefs: { plan: true, gymDays: [0], haptics: true, currency: 'INR', crash: false } });
     expect(off.prefs.crash).toBe(false);
     expect(crashWanted(off)).toBe(false);
+  });
+});
+
+describe('check-in dismissed for a week (prefs.ckSeen, added 13 December)', () => {
+  it('is undefined in old and damaged backups, kept when it is a date, dropped when it is not', () => {
+    expect(load(nov25()).prefs.ckSeen).toBeUndefined();
+    const withSeen = (x: unknown) => {
+      const b = nov25() as Record<string, any>;
+      b.prefs.ckSeen = x;
+      return load(b).prefs.ckSeen;
+    };
+    expect(withSeen('2026-12-06')).toBe('2026-12-06');
+    expect(withSeen('rubbish')).toBeUndefined();
+    expect(withSeen(5)).toBeUndefined();
+  });
+  it('syncs with the other settings', () => {
+    const s = load(nov25());
+    s.prefs.ckSeen = '2026-12-06';
+    const back = migrate(JSON.parse(JSON.stringify(s)));
+    for (const r of toRecords(s).values()) applyRecord(back, r.kind, r.id, r.data);
+    expect(back.prefs.ckSeen).toBe('2026-12-06');
   });
 });

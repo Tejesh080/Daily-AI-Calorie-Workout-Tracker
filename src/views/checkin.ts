@@ -1,4 +1,4 @@
-import { S, act, render, save, toast } from '../app';
+import { S, act, go, render, save, toast } from '../app';
 import { retarget, weekCheckIn, type Advice, type CheckIn } from '../checkin';
 import { dayTotals, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
@@ -37,7 +37,7 @@ export function checkIn(): CheckIn | null {
   return history ? c : null;
 }
 
-function adviceHtml(a: Advice, c: CheckIn) {
+function adviceHtml(a: Advice, c: CheckIn, solid = true) {
   const T = S.targets.kcal;
   switch (a.k) {
     case 'log':
@@ -47,9 +47,9 @@ function adviceHtml(a: Advice, c: CheckIn) {
     case 'wait':
       return `<p>Target changed recently. Give it until ${short(a.until)}.</p>`;
     case 'raise':
-      return `<p>You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 kcal more a day.</p><button class="btn wide" data-act="ckset" data-k="${a.to}">Raise target to ${fmt(a.to)} kcal</button>`;
+      return `<p>You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 kcal more a day.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Raise target to ${fmt(a.to)} kcal</button>`;
     case 'lower':
-      return `<p>No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 kcal less.</p><button class="btn wide" data-act="ckset" data-k="${a.to}">Lower target to ${fmt(a.to)} kcal</button>`;
+      return `<p>No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 kcal less.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Lower target to ${fmt(a.to)} kcal</button>`;
     case 'floor':
       return `<p>No real change in 3 weeks, and your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.</p>`;
     default:
@@ -77,7 +77,32 @@ export function checkinCard(c: CheckIn) {
   <div class="ckadv">${adviceHtml(c.advice, c)}</div></div>`;
 }
 
+/** Today shows the check-in only when it asks for something, and not again once it was put away for that week. */
+export function todayCheckIn(c: CheckIn | null): boolean {
+  if (!c || S.prefs.ckSeen === c.to) return false;
+  const k = c.advice.k;
+  return k === 'raise' || k === 'lower' || k === 'floor' || k === 'over';
+}
+
+/** The short version for Today: the week's weight and the advice. `solid` is false when a meal's Log button is the main action. */
+export function checkinMini(c: CheckIn, solid: boolean) {
+  const w = c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? 'Weight the same as last week.' : `Weight ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg on last week.`;
+  return `<div class="card ckin ckmini">
+  <div class="ckh"><h3>Weekly check-in</h3><small class="num">${range(c.from, c.to)}</small></div>
+  ${w ? `<p class="ckw">${w}</p>` : ''}
+  <div class="ckadv">${adviceHtml(c.advice, c, solid)}</div>
+  <div class="ckfoot"><button class="link" data-act="ckweek">See the week</button><button class="link" data-act="ckseen" aria-label="Not now: hide this week's check-in">Not now</button></div></div>`;
+}
+
 act({
+  ckweek: () => go('progress'),
+  ckseen() {
+    const c = checkIn();
+    if (!c) return;
+    S.prefs.ckSeen = c.to;
+    save();
+    render(true);
+  },
   ckset(k) {
     const p = S.profile;
     const kcal = +k;
