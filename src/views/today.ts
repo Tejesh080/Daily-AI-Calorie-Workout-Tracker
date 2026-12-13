@@ -306,6 +306,29 @@ export function nextMealSlot(d: string, hour = new Date().getHours()): Slot | nu
   return empty.find((s) => SLOTS.indexOf(s) >= from) ?? null;
 }
 
+const dots = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+
+let more = { date: '', slot: 'b' as Slot };
+/** The small sheet behind a meal's More button. */
+export function openMealMore(date: string, slot: Slot) {
+  more = { date, slot };
+  openSheet('mealmore');
+}
+/** Which meal the More sheet is for (split out so it can be drawn without opening a sheet). */
+export function pickMealMore(date: string, slot: Slot) {
+  more = { date, slot };
+}
+export function mealMoreSheet() {
+  const n = (peekDay(more.date)?.e ?? []).filter((e) => e.slot === more.slot).length;
+  const k = more.slot;
+  return {
+    title: SLOT_NAME[k],
+    sub: `${n} food${n === 1 ? '' : 's'} in this meal`,
+    body: `<div class="card mmore"><button class="mmrow" data-act="mealmove" data-k="${k}"><b>Move or copy</b><small>To another meal, day or time</small></button>${n > 1 ? `<button class="mmrow" data-act="mealsave" data-k="${k}"><b>Save as meal</b><small>Log it again in one tap</small></button>` : ''}</div>`,
+  };
+}
+sheetView('mealmore', mealMoreSheet);
+
 export function mealRow(d: string, slot: Slot, i: number) {
   const L = peekDay(d);
   const es = (L?.e ?? []).filter((e) => e.slot === slot);
@@ -315,17 +338,17 @@ export function mealRow(d: string, slot: Slot, i: number) {
   const copy = !es.length && y.length ? `<button class="link" data-act="sameyday" data-k="${slot}">Same as ${d === today() ? 'yesterday' : 'the day before'} (${fmt(val(totals(y), 'kcal'))} kcal)</button>` : '';
   if (es.length) {
     const tot = totals(es);
-    // Every food is its own button, one tap from being changed, with the amount logged under its name; with
-    // several, each shows its calories.
+    // Every food is its own button, one tap from being changed, with the amount logged under its name and
+    // its calories on the right.
     const foods = es
       .map((e) => {
         const g = amountText(e);
-        return `<button class="mfood" data-act="entry" data-k="${e.id}"><span class="sr">Change </span><span class="mn">${esc(e.name)}${g ? `<small class="num">${g}</small>` : ''}</span>${es.length > 1 ? `<span class="num">${fmt(val(e.v, 'kcal'))}</span>` : ''}</button>`;
+        return `<button class="mfood" data-act="entry" data-k="${e.id}"><span class="sr">Change </span><span class="mn">${esc(e.name)}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}</span></button>`;
       })
       .join('');
-    return `<li><div class="mhd"><span class="mtt"><b>${name}</b><small class="num">${clock12(es[0].t)}</small></span><b class="num">${fmt(val(tot, 'kcal'))} kcal</b></div>
-    <div class="mbody">${thumb(slot)}<div class="mfoods">${foods}<span class="mpro num">${Math.round(val(tot, 'protein'))} g protein</span></div></div>
-    <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food</button>${es.length > 1 ? `<button class="link q" data-act="mealmove" data-k="${slot}" aria-label="Move this ${low} or copy it: another meal, day or time">Move</button><button class="link q" data-act="mealsave" data-k="${slot}">Save as meal</button>` : ''}</div></li>`;
+    return `<li><div class="mhd">${thumb(slot)}<span class="mtt"><b>${name}</b><small class="num">${clock12(es[0].t)}</small></span><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))} kcal</b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
+    <div class="mfoods">${foods}</div>
+    <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food</button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
   }
   // Logging your own food leads. The plan meal is a suggestion that takes one tap to accept.
   const head = `<div class="mhd"><span class="mtt"><b>${name}</b></span><button class="${nextMealSlot(d) === slot ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
@@ -505,6 +528,7 @@ act({
   },
   logslot: (k) => openLog((k as Slot) || slotNow(), viewDay()),
   entry: (k) => openEntry(k),
+  mealmore: (k) => openMealMore(viewDay(), k as Slot),
   mealsave: (k) => openSaveMeal(viewDay(), k as Slot),
   mealmove: (k) => openMealMove(viewDay(), k as Slot),
   sameyday(k) {

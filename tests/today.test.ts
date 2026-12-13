@@ -694,13 +694,39 @@ describe('Today copy', () => {
     expect(html).toContain('>Suggested</small>');
     expect(html).not.toContain('From your meal plan');
   });
-  it('calls a meal move "Move", with a spoken name that holds the word', async () => {
+  it('puts the drawing, total and protein in the meal header, and each food is still an entry button', async () => {
     const { S } = await import('../src/app');
     const { mealRow } = await views();
     S.days[D] = { e: [entry('b', 300, 10), entry('b', 100, 5)] };
     const html = mealRow(D, 'b', 0);
-    expect(html).toContain('aria-label="Move this breakfast or copy it: another meal, day or time">Move</button>');
-    expect(html).not.toContain('Time and day');
+    const head = html.match(/<div class="mhd">.*?<\/div>/s)?.[0] ?? '';
+    expect(head).toContain('class="mthumb"');
+    expect(head).toContain('400 kcal');
+    expect(head).toContain('15 g protein');
+    expect(html.match(/<button class="mfood" data-act="entry" data-k="[^"]+">/g)).toHaveLength(2);
+  });
+  it('has one More button per meal and no Move or Save as meal under it', async () => {
+    const { S } = await import('../src/app');
+    const { mealRow } = await views();
+    S.days[D] = { e: [entry('b', 300, 10), entry('b', 100, 5)] };
+    const html = mealRow(D, 'b', 0);
+    expect(html).toContain('data-act="mealmore" data-k="b" aria-label="More for breakfast: move, copy or save as a meal"');
+    expect(html).toContain('data-act="logslot" data-k="b"');
+    expect(html).not.toContain('data-act="mealmove"');
+    expect(html).not.toContain('data-act="mealsave"');
+    expect(mealRow(D, 'l', 1)).not.toContain('mealmore');
+  });
+  it('opens a More sheet titled with the meal, with Move or copy and Save as meal rows', async () => {
+    const { S } = await import('../src/app');
+    const { pickMealMore, mealMoreSheet } = await views();
+    S.days[D] = { e: [entry('l', 300, 10), entry('l', 100, 5)] };
+    pickMealMore(D, 'l');
+    const sh = mealMoreSheet();
+    expect(sh.title).toBe('Lunch');
+    expect(sh.body).toContain('data-act="mealmove" data-k="l"');
+    expect(sh.body).toContain('data-act="mealsave" data-k="l"');
+    expect(sh.body).toContain('Move or copy');
+    expect(sh.body).toContain('Save as meal');
   });
   it('shows the calorie card without "Today\'s budget" and says "eaten" once', async () => {
     const { S } = await import('../src/app');
@@ -808,6 +834,11 @@ describe('Today copy', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).toMatch(/\.tile \.tbig\{font-size:calc\(var\(--fs-tile\)/);
     expect(css).toMatch(/\.tile \.prog\{margin:auto 0 0;height:4px\}/);
+  });
+  it('flashes the whole meal row when a single food lands in it', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).not.toContain('.mbody');
+    expect(css).toMatch(/li\.just\{?,|li\.just,|,li\.just[,{]/);
   });
   it('says the 6 of 7 note in one line', () => {
     const src = readFileSync('src/views/today.ts', 'utf8');
