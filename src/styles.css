@@ -874,7 +874,23 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .wzh .steps i{transition:background-color 300ms var(--out)}
 .wzt{margin:10px 0 8px}
 /* The first welcome line: an h2 under the header h1, sized like the old h1. */
+.wartbox{display:flex;justify-content:center;padding:4px 0 0}
+.wart{height:140px;width:auto;max-width:100%;flex:none}
 h2.wzt.big{font-size:var(--fs-tile);letter-spacing:-.03em}
+.wpts{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--fs-note);font-weight:500}
+.wpts li{display:flex;align-items:center;gap:4px}
+.wpts svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--okc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.wgym{font-size:var(--fs-title);font-weight:600;margin-bottom:6px}
+/* Step 2: the target as a small calorie card (the ring and number as on Today), then protein, carbs and fat in their data colours. */
+.wrh{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
+.wrh .hl{grid-area:auto;display:flex;flex-direction:column;gap:4px;min-width:0}
+.wrh .hl>small{font-size:var(--fs-note);color:var(--mute)}
+.wrh .big{font-size:calc(var(--fs-hero) / var(--ts,1))}
+.wrh .cring{grid-area:auto;width:calc(88px * min(var(--ts,1), 1.15))}
+.wmac .sbg{margin:8px 0 4px}
+.wmac .stb:nth-child(1) b{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
+.wmac .stb:nth-child(2) b{color:color-mix(in srgb,var(--carb) 70%,var(--ink))}
+.wmac .stb:nth-child(3) b{color:color-mix(in srgb,var(--fat) 70%,var(--ink))}
 .ws>.kc{margin:0 0 14px}
 .wzn{margin-top:16px;flex-wrap:nowrap}
 
@@ -922,12 +938,13 @@ h2.wzt.big{font-size:var(--fs-tile);letter-spacing:-.03em}
 .sbg{display:grid;gap:0;margin:12px 0}
 .card>.sbg:only-child{margin:0}
 .sbg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sbg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sbg.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .stb{min-width:0;padding:10px 0 10px 14px;border-left:1px solid var(--line)}
 .sbg.c2>.stb:nth-child(odd){padding-left:0;border-left:0;padding-right:14px}
 .sbg.c2>.stb:nth-child(n+3){border-top:1px solid var(--line)}
 .sbg.c2>.stb:nth-child(n+3):nth-child(odd){border-left:0}
-.sbg.c4>.stb:first-child{padding-left:0;border-left:0}
+.sbg.c3>.stb:first-child,.sbg.c4>.stb:first-child{padding-left:0;border-left:0}
 .stb b{font-size:calc(var(--fs-tile) / var(--ts,1));font-weight:700;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sbu{font-size:calc(var(--fs-note) / var(--ts,1));font-weight:500;color:var(--mute);letter-spacing:0;white-space:nowrap}
 .sbl{display:flex;align-items:flex-start;gap:4px;margin-top:2px;font-size:var(--fs-note);color:var(--mute)}

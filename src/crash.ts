@@ -43,6 +43,12 @@ export function reportsAllowed(hostname: string, platform: 'android' | 'web') {
   return !/^(localhost|127\.0\.0\.1)$|claude|anthropic/i.test(hostname);
 }
 
+/**
+ * Whether this phone should send reports. A save from before the switch existed has no choice stored and keeps
+ * reporting on; a new install is asked at the end of set-up, so until then (no profile yet) nothing is sent.
+ */
+export const crashWanted = (s: { profile: unknown; prefs: { crash?: boolean } }) => s.prefs.crash === undefined ? !!s.profile : s.prefs.crash;
+
 /** Starts crash reporting in the background after the app has loaded. Safe to call more than once. */
 export function startCrashReports(enabled: boolean, release: string, platform: 'android' | 'web') {
   wanted = enabled;

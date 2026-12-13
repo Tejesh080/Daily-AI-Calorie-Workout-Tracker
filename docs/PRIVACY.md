@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 9 December 2026
+Last updated: 13 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information stays on your device.
 
@@ -14,7 +14,7 @@ The hosted app counts page views with Vercel Web Analytics so the developer can 
 
 ## Crash reports
 
-If the app crashes, it sends a crash report to Sentry (sentry.io, servers in the United States) so the developer can find and fix the bug. A report contains the error message with long numbers removed, the code location, the app version, the screen you were on (for example "#today"), and your browser or Android WebView version. It never contains your food log, weights, profile, typed text, name or email, and the app does not set a user identifier. You can switch crash reports off in Settings, Send crash reports. Reports are kept by Sentry for up to 90 days.
+If you allow crash reports (you are asked once when you set up the app, and they are off unless you turn them on), the app sends a crash report when it crashes to Sentry (sentry.io, servers in the United States) so the developer can find and fix the bug. A report contains the error message with long numbers removed, the code location, the app version, the screen you were on (for example "#today"), and your browser or Android WebView version. It never contains your food log, weights, profile, typed text, name or email, and the app does not set a user identifier. You can switch them on or off at any time in Settings, Send crash reports. Reports are kept by Sentry for up to 90 days.
 
 ## AI food logging
 

@@ -58,7 +58,7 @@ Current screens for the store, taken on 10 December 2026 with a sample veg accou
 | Question | Answer |
 |---|---|
 | Does the app collect or share user data? | Yes, collects (crash logs only). Nothing is shared. |
-| App info and performance: Crash logs | Collected, not shared, processed ephemerally: no. Optional: yes (Settings switch). Purpose: app functionality, analytics. |
+| App info and performance: Crash logs | Collected, not shared, processed ephemerally: no. Optional: yes (asked at set-up, off unless turned on; Settings switch). Purpose: app functionality, analytics. |
 | App info and performance: Diagnostics | Collected (browser and WebView version with crash reports), same answers as crash logs. |
 | Health and fitness, personal info, location, photos | Not collected. Food logs and weights stay on the device. |
 | Encrypted in transit | Yes |

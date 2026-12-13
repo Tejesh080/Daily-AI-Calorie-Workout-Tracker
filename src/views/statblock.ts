@@ -19,5 +19,5 @@ export function statBlock(num: string, unit: string, label: string, o: StatOpts 
   return `<div class="stb${o.hit ? ' hit' : ''}"><b class="num">${num}</b>${unit ? `<span class="sbu"> ${unit}</span>` : ''}<small class="sbl">${o.hit ? tickSvg : ''}${label}</small></div>`;
 }
 
-/** Stat blocks in 2 or 4 columns, split by hairlines. Four across only where each number is short. */
-export const statGrid = (blocks: string[], cols: 2 | 4 = 2): string => `<div class="sbg c${cols}">${blocks.join('')}</div>`;
+/** Stat blocks in 2, 3 or 4 columns, split by hairlines. Four across only where each number is short. */
+export const statGrid = (blocks: string[], cols: 2 | 3 | 4 = 2): string => `<div class="sbg c${cols}">${blocks.join('')}</div>`;

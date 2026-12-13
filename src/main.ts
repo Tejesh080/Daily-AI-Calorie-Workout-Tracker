@@ -7,7 +7,7 @@ import { ACT, FORMS, S, closeSheet, flushSave, go, markScrolled, render, reportE
 import { pushWidget } from './widget';
 import { cancelRestAlert, initNative, isNative, scheduleRestAlert, setHaptics } from './native';
 import { restAlert } from './session';
-import { startCrashReports } from './crash';
+import { crashWanted, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
 
 declare const __APP_VERSION__: string;
@@ -139,7 +139,7 @@ applyTextScale();
   // kept and sent once it starts) and the food database, so search is instant later. The database is read in
   // slices (buildDB), so a tap is never held up for long on a cheap phone.
   const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
-  idle(() => startCrashReports(S.prefs.crash !== false, typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev', isNative() ? 'android' : 'web'));
+  idle(() => startCrashReports(crashWanted(S), typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev', isNative() ? 'android' : 'web'));
   idle(() => loadDB().catch(() => {}));
   // Code loaded on first use (the AI sheet, importing, the food log export): fetch it now, in idle time, so it is
   // there offline and opens without a wait.

@@ -83,7 +83,7 @@ export const view = (t: Tab, fn: () => string, afterRender?: () => void, head?: 
 // Slots of the tab bar: the round + sits in slot 2, so the pill skips it.
 export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, shop: 5 };
 
-function renderHead() {
+export function renderHead() {
   const h = heads[tab]?.() ?? { title: 'Cals and Reps' };
   const set = (sel: string, html: string) => {
     const el = $(sel);
