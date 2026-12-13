@@ -101,9 +101,9 @@ export function weekHtml(d: string) {
     .join('');
   // One tap opens the phone's own date picker. The date box is made only when the chip is tapped (openWeekPicker()):
   // one always on the page froze the Android WebView on every device check from #200 on.
-  const cal = `<svg class="wkcal" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>`;
+  const _cal = `<svg class="wkcal" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>`;
   return `<div class="wk" role="group" aria-label="Week">${btns}</div>
-  <div class="wkpickrow"><button type="button" class="chip wkpick" data-act="wkpick">${cal}<span>Pick a day</span></button></div>`;
+  <div class="wkpickrow"><button type="button" class="chip wkpick" data-act="wkpick"><span>Pick a day</span></button></div>`;
 }
 
 /** The days Pick a day offers: from the first day used, at most a year back, to today. */
