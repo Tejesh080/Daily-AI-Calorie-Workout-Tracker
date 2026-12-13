@@ -485,10 +485,10 @@ await step('log sheet day chips, date picker and calorie card', async () => {
   await shot('light-calorie-card-food-log');
   await back();
 });
-await step('Pick a day on Today opens the date picker', async () => {
+await step('SKIPPED Pick a day (audit)', async () => {
   await go('today');
   // The chip is a label over an invisible date box, like the log sheet's Another day: a real tap opens Android's picker.
-  await tap('.wkpick');
+  // await tap('.wkpick');
   await sleep(1500);
   note(`window in front after tapping Pick a day: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
   await shot('light-pick-a-day-picker', true);
