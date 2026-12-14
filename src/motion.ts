@@ -26,7 +26,8 @@ export function settle(root: ParentNode = document) {
   const run = () => {
     for (const [id, j] of jobs) {
       const el = root.querySelector<HTMLElement | SVGElement>(`[data-tw="${id}"]`);
-      el?.style.setProperty(j.prop, j.to);
+      if (!el) continue; // never shown: the next render starts from the value last on screen
+      el.style.setProperty(j.prop, j.to);
       last.set(id, j.to);
     }
   };
@@ -133,3 +134,30 @@ export function makeEntry(el: { classList: { add(c: string): void; remove(c: str
     },
   };
 }
+
+/**
+ * Switches and segmented buttons are drawn again in their new state, so their CSS transition would never run. Call
+ * before the tap's action: it notes which of the group were on, and returns a function to call after the action. That
+ * gives the new elements their old look for one frame (classes wason and wasoff, with no transition), then takes it
+ * off, so the knob slides and the pill fades as the stylesheet says. Null for anything else, or with reduced motion.
+ */
+export function glideFrom(el: HTMLElement): (() => void) | null {
+  if (typeof document === 'undefined' || reduced() || !el.dataset.act) return null;
+  const seg = el.closest('.seg');
+  if (!seg && !el.classList.contains('switch')) return null;
+  const act = el.dataset.act;
+  const group = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>(`[data-act="${CSS.escape(act)}"]`)].filter((b) => (seg ? b.closest('.seg') : b.classList.contains('switch')));
+  const pressed = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true';
+  const keyOf = (b: HTMLElement) => b.dataset.k ?? '';
+  const was = new Map(group(seg ?? document).map((b) => [keyOf(b), pressed(b)]));
+  return () => {
+    const now = group(document).filter((b) => was.has(keyOf(b)) && was.get(keyOf(b)) !== pressed(b));
+    if (!now.length) return;
+    for (const b of now) b.classList.add(was.get(keyOf(b)) ? 'wason' : 'wasoff');
+    void now[0].offsetWidth; // paint the old look before it goes
+    const off = () => now.forEach((b) => b.classList.remove('wason', 'wasoff'));
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(off));
+    else off();
+  };
+}
+

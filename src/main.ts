@@ -11,6 +11,7 @@ import { restAlert } from './session';
 import { crashWanted, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
 import { initKeyboard } from './keyboard';
+import { glideFrom } from './motion';
 
 declare const __APP_VERSION__: string;
 import { prune } from './logic';
@@ -41,7 +42,9 @@ document.addEventListener('click', (e) => {
   const fn = ACT[el.dataset.act!];
   if (!fn) return;
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
+  const glide = glideFrom(el);
   fn(el.dataset.k ?? '', el, e);
+  glide?.();
 });
 warnOnInvalid(document);
 document.addEventListener('submit', (e) => {
