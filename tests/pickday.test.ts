@@ -23,21 +23,24 @@ beforeEach(() => {
 });
 
 describe('Pick a day on the week strip', () => {
-  it('has a date input from the first day used (at most a year back) to today', async () => {
+  it('keeps no date box on the page: the chip is a button, and the picker is made only when it is tapped', async () => {
+    // A date box always on Today froze the Android emulators on every run from #200 (13 December device checks).
     const { weekHtml } = await views();
+    const html = weekHtml(today());
+    expect(html).not.toContain('type="date"');
+    expect(html).toMatch(/<button[^>]*data-act="wkpick"[^>]*>[\s\S]*Pick a day/);
+  });
+  it('offers days from the first day used (at most a year back) to today', async () => {
+    const { pickRange } = await views();
     const t = today();
     S.days[addDays(t, -20)] = { e: [entry('b', 300, 10)] };
-    const html = weekHtml(t);
-    expect(html).toContain('type="date"');
-    expect(html).toContain(`min="${addDays(t, -20)}"`);
-    expect(html).toContain(`max="${t}"`);
-    expect(html).toContain('Pick a day');
+    expect(pickRange(t)).toEqual({ min: addDays(t, -20), max: t });
   });
   it('never reaches back more than a year', async () => {
-    const { weekHtml } = await views();
+    const { pickRange } = await views();
     const t = today();
     S.days[addDays(t, -500)] = { e: [entry('b', 300, 10)] };
-    expect(weekHtml(t)).toContain(`min="${addDays(t, -366)}"`);
+    expect(pickRange(t).min).toBe(addDays(t, -366));
   });
   it('shows the picked day, and ignores an empty or out-of-range pick', async () => {
     const { pickWeekDay, viewDay, showDay } = await views();

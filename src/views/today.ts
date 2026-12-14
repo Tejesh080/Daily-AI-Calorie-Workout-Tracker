@@ -99,11 +99,47 @@ export function weekHtml(d: string) {
       return `<button class="${cls}" data-act="wkday" data-k="${w.date}" aria-pressed="${w.date === d}" aria-label="${label}"><span class="wl" data-l="${w.letter}"></span><span class="r"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="tr${missed ? ' miss' : ''}" cx="18" cy="18" r="15"/><circle class="fg${w.kcal > T * 1.05 ? ' over' : ''}" cx="18" cy="18" r="15" ${twAttr(id)} style="${tw(id, 'stroke-dashoffset', ringOff(94.25, w.kcal, T), '94.25')}"/></svg>${w.day}</span></button>`;
     })
     .join('');
-  // One tap opens the phone's own date picker (an invisible date input over the chip, as the log sheet's Another day does).
-  const min = firstDay(t) > addDays(t, -EDIT_DAYS_BACK) ? firstDay(t) : addDays(t, -EDIT_DAYS_BACK);
+  // One tap opens the phone's own date picker. The date box is made only when the chip is tapped (openWeekPicker()):
+  // one always on the page froze the Android WebView on every device check from #200 on.
   const cal = `<svg class="wkcal" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>`;
   return `<div class="wk" role="group" aria-label="Week">${btns}</div>
-  <div class="wkpickrow"><label class="chip datechip wkpick">${cal}<span>Pick a day</span><input type="date" name="wkpick" aria-label="Pick a day" min="${min}" max="${t}" value=""></label></div>`;
+  <div class="wkpickrow"><button type="button" class="chip wkpick" data-act="wkpick">${cal}<span>Pick a day</span></button></div>`;
+}
+
+/** The days Pick a day offers: from the first day used, at most a year back, to today. */
+export function pickRange(t: string) {
+  const year = addDays(t, -EDIT_DAYS_BACK);
+  return { min: firstDay(t) > year ? firstDay(t) : year, max: t };
+}
+
+/**
+ * Opens the phone's date picker for Pick a day: a date box made for this one tap, laid over the chip so the picker
+ * opens beside it, and removed once a day is picked or the picker closes.
+ */
+function openWeekPicker(chip: HTMLElement) {
+  document.querySelector('#wkpickbox')?.remove();
+  const { min, max } = pickRange(today());
+  const box = document.createElement('input');
+  Object.assign(box, { type: 'date', id: 'wkpickbox', min, max, value: '' });
+  box.setAttribute('aria-label', 'Pick a day');
+  const r = chip.getBoundingClientRect();
+  box.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;opacity:0;border:0;padding:0;margin:0`;
+  const done = () => setTimeout(() => box.remove(), 0);
+  box.addEventListener('change', () => {
+    if (pickWeekDay(box.value)) {
+      haptic('tap');
+      render(true);
+    }
+    done();
+  });
+  box.addEventListener('blur', done);
+  document.body.append(box);
+  try {
+    if (typeof box.showPicker === 'function') box.showPicker();
+    else box.click();
+  } catch {
+    box.focus();
+  }
 }
 
 /** A date chosen with the picker: show that day on Today. A blank or out-of-range pick changes nothing. */
@@ -113,14 +149,6 @@ export function pickWeekDay(value: string): boolean {
   showDay(k);
   return true;
 }
-if (typeof document !== 'undefined')
-  document.addEventListener('change', (e) => {
-    const t = e.target as HTMLInputElement | null;
-    if (t?.name === 'wkpick' && pickWeekDay(t.value)) {
-      haptic('tap');
-      render(true);
-    }
-  });
 
 /** Protein, carbs and fat across the foot of the calorie card, each with its thin bar. They open the Macros sheet. */
 function macroCols(d: string) {
@@ -510,6 +538,7 @@ function logPlan(slot: Slot) {
 }
 
 act({
+  wkpick: (_k, el) => openWeekPicker(el),
   plate(k) {
     const slot = k as Slot,
       d = viewDay();
