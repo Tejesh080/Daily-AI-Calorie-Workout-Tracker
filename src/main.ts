@@ -10,6 +10,7 @@ import { cancelRestAlert, initNative, isNative, scheduleRestAlert, setHaptics } 
 import { restAlert } from './session';
 import { crashWanted, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
+import { initKeyboard } from './keyboard';
 
 declare const __APP_VERSION__: string;
 import { prune } from './logic';
@@ -74,6 +75,8 @@ document.addEventListener('focusin', (e) => {
   if (back || !(el instanceof HTMLInputElement) || !selectOnFocus(el)) return;
   setTimeout(() => document.activeElement === el && el.select(), 0);
 });
+
+initKeyboard();
 
 // Benign browser noise that is not our bug: cross-origin "Script error." and ResizeObserver loop notices.
 const NOISE = /^(Script error\.?|ResizeObserver loop)/;
