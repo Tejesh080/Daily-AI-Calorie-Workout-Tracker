@@ -6,7 +6,7 @@ import { SLOTS, SLOT_NAME, type Entry } from '../state';
 import { DAYS, addDays, esc, fmt, today, weekStart } from '../util';
 import { checkSvg, prepCard, thumb } from './today';
 import { microCard } from './micro';
-import { logged } from '../feedback';
+import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { flashLater } from '../motion';
 import { emptyState } from '../illustrations';
@@ -196,10 +196,10 @@ act({
   munlog(k) {
     const hit = findEntry(k);
     if (!hit) return;
-    removeEntry(k);
     haptic('tap');
+    // One tap, so the message offers Undo: the meal may have been changed since it was logged.
+    undoable(hit.date, () => removeEntry(k), `Removed from today's ${SLOT_NAME[hit.e.slot].toLowerCase()}`);
     save();
     render(true);
-    toast(`Removed from today's ${SLOT_NAME[hit.e.slot].toLowerCase()}`);
   },
 });
