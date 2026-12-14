@@ -22,6 +22,12 @@ describe('tap targets', () => {
     expect(after![2]).toMatch(/height:max\(100%,44px\)/);
     for (const s of ['.ghost.sm', '.btn.sm', '.link', '.seclink', '.wkpill', '.tplus', '.pill.back', '.twb']) expect(hit![1], s).toContain(s);
   });
+  it('gives the privacy policy link in Settings a 44 px tap area', () => {
+    const hit = css.match(/\/\* tap44 \*\/\s*([^{]+)\{position:relative\}/)!;
+    expect(hit[1]).toContain('.about-link');
+    expect(css).toContain('.about-link::after');
+    expect(readFileSync('src/views/settings.ts', 'utf8')).toMatch(/<a class="about-link" href="privacy.html">Privacy policy<\/a>/);
+  });
   it('makes chips, segment buttons and the water buttons 44 px tall', () => {
     expect(minH('.chip')).toBeGreaterThanOrEqual(44);
     expect(minH('.seg button')).toBeGreaterThanOrEqual(44);

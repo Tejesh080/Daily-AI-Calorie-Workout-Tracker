@@ -144,9 +144,7 @@ act({
     save();
     render(true);
   },
-  async sshare() {
-    if ((await shareText('Shopping list', shopText())) === 'copied') toast('List copied');
-  },
+  sshare: sendList,
   sclear() {
     S.shop.have = {};
     save();
@@ -162,6 +160,13 @@ act({
     toast('Starter list restored');
   },
 });
+
+/** Sends the list through the share sheet or the clipboard, and says so when it could not. */
+export async function sendList(): Promise<void> {
+  const r = await shareText('Shopping list', shopText());
+  if (r === 'copied') toast('List copied');
+  else if (r === 'failed') toast('Could not copy the list');
+}
 
 /** Puts a bare item (name only, no price) on the list in the first store. False when the name is blank. */
 export function quickAdd(raw: string) {

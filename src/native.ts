@@ -164,7 +164,7 @@ export async function saveText(name: string, text: string, mime: string): Promis
 }
 
 /** Sends plain text through the phone's share sheet; on the web, the browser's share, else the clipboard. */
-export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled'> {
+export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   try {
     if (isNative()) {
       await Share.share({ title, text, dialogTitle: 'Send list' });
@@ -176,7 +176,10 @@ export async function shareText(title: string, text: string): Promise<'shared' |
     }
     await navigator.clipboard.writeText(text);
     return 'copied';
-  } catch {
-    return 'cancelled'; // the person closed the share sheet, or copying was not allowed
+  } catch (e) {
+    // Closing the share sheet is not a failure; a blocked clipboard or a broken share is.
+    const name = (e as { name?: string } | null)?.name;
+    const msg = String((e as { message?: string } | null)?.message ?? e);
+    return name === 'AbortError' || /cancel/i.test(msg) ? 'cancelled' : 'failed';
   }
 }
