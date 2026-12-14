@@ -192,7 +192,10 @@ export function buildMessages(text: string, image?: string) {
  * exactly what the app gets. JSON mode is only offered for text; a photo answer is read with extractJson().
  */
 export function providerBody(text: string, image?: string) {
-  return { model: MODEL, messages: buildMessages(text, image), temperature: 0.2, max_tokens: MAX_TOKENS, ...(image ? {} : { response_format: { type: 'json_object' as const } }) };
+  // deepseek-flash thinks at high effort before every answer unless told not to, which made a typed meal take about
+  // 40 s (14 December 2026, Supabase logs). Reading a meal or a label needs no long reasoning, so thinking is off;
+  // temperature only works with it off.
+  return { model: MODEL, messages: buildMessages(text, image), thinking: { type: 'disabled' as const }, temperature: 0.2, max_tokens: MAX_TOKENS, ...(image ? {} : { response_format: { type: 'json_object' as const } }) };
 }
 
 // ---------- looking a packaged food up online ----------
@@ -222,6 +225,8 @@ export function lookupBody(name: string, amount: string, meal: string) {
       { role: 'user', content: `Product: ${name}. Amount eaten: ${amount}. The whole meal, for context only: ${meal}` },
     ],
     tools: [{ type: 'deepseek_web_search' }, { type: 'deepseek_read_url' }],
+    // Searching and reading pages works in thinking mode; low effort keeps the lookup short.
+    reasoning_effort: 'low',
     temperature: 0.1,
     max_tokens: MAX_TOKENS,
   };

@@ -16,6 +16,7 @@ describe('looking a packaged food up online', () => {
     const b = lookupBody('Tiramisu', '200 g', 'Aldi Food Envy tiramisu, 200 g');
     expect(b.tools).toEqual([{ type: 'deepseek_web_search' }, { type: 'deepseek_read_url' }]);
     expect(b).not.toHaveProperty('response_format'); // not offered with web tools
+    expect(b).toMatchObject({ reasoning_effort: 'low' }); // thinking stays on for the tools, kept short
     expect(b.messages[1].content).toBe('Product: Tiramisu. Amount eaten: 200 g. The whole meal, for context only: Aldi Food Envy tiramisu, 200 g');
     expect(LOOKUP_PROMPT).toMatch(/per 100 g/);
     expect(LOOKUP_PROMPT).toMatch(/"found":false/);
