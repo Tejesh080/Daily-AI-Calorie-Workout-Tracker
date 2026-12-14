@@ -148,14 +148,15 @@ describe('a hidden plan meal', () => {
 describe('the Meals tab', () => {
   it('shows a plan meal logged today as logged, one tap from changing or undoing it', async () => {
     const { S } = await import('../src/app');
-    const { logPlanMeal, planDayFor } = await import('../src/logic');
+    const { logPlanMeal, planIndexFor } = await import('../src/logic');
     const { today } = await import('../src/util');
     const { vMeals } = await views();
     const d = today();
     S.prefs.plan = true;
     expect(vMeals().match(/data-act="mlog"/g)).toHaveLength(4);
     expect(vMeals()).not.toContain('data-act="munlog"');
-    const e = logPlanMeal(d, 'b', planDayFor(d), 0);
+    // The plan day is the rotation day (0 to 27), not the weekday: they only agree in the first plan week.
+    const e = logPlanMeal(d, 'b', planIndexFor(d), 0);
     const html = vMeals();
     expect(html).toContain('Logged');
     expect(html).toContain(`data-act="munlog" data-k="${e.id}"`);
@@ -163,11 +164,11 @@ describe('the Meals tab', () => {
     expect(html.match(/data-act="mlog"/g)).toHaveLength(3);
   });
   it('says "Log again" for another day\'s meal that is already in today\'s slot', async () => {
-    const { logPlanMeal, planDayFor } = await import('../src/logic');
+    const { logPlanMeal, planIndexFor } = await import('../src/logic');
     const { today } = await import('../src/util');
     const { mealLogState } = await views();
     const d = today(),
-      other = (planDayFor(d) + 3) % 7;
+      other = (planIndexFor(d) + 3) % 28;
     expect(mealLogState(d, other, 1)).toEqual({ again: false });
     logPlanMeal(d, 'l', other, 1);
     expect(mealLogState(d, other, 1)).toEqual({ again: true });
