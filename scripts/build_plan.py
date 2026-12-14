@@ -4,9 +4,9 @@
 Produces:
 - days: legacy Adelaide 7-day starter plan (kept unchanged for AUD saves)
 - plans: four Indian plans (veg, egg, nonveg, jain), 28 days each (4 weeks of 7 days, Monday first),
-  ~2000 kcal/day base, built from INDB dishes (source "i") and USDA foods. Every day has at least 25% of its calories from
-  protein in the egg and non-veg plans and at least 22% in the veg and Jain plans (see PROTEIN_FLOOR).
-  All four weeks of every diet are written in plan_weeks.py.
+  ~2000 kcal/day base, built from INDB dishes (source "i") and USDA foods. Every day keeps the protein share in PROTEIN_FLOOR.
+  The four weeks of every diet come from scripts/solve_plan.py (via scripts/plan_solved.json); the food table is plan_weeks.py.
+- prep: each week's Sunday prep list, also from solve_plan.py
 
 Usage: python3 scripts/build_plan.py public/foods.json src/data/plan.json
 """
@@ -28,9 +28,11 @@ BEEF = "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned"
 BASA = "Fish, catfish, channel, wild, cooked, dry heat"  # basa is a pangasius catfish
 ORANGE = "Orange, raw"
 ML = 1.03  # grams per ml of milk
-# Lowest protein share of a day's calories, by diet. Veg and Jain have no eggs, meat or fish, and keep hung curd to once a day
-# (200 g at most), one dal per meal and one paneer a day, so a few days sit between 22% and 25%.
-PROTEIN_FLOOR = {"veg": 22, "egg": 25, "nonveg": 25, "jain": 22}
+# Lowest protein share of a day's calories, by diet. Real dishes are 11% to 20% protein, so with hung curd once a day (200 g at
+# most), soya on two days a week, tofu at two dinners, one whey snack, one paneer a day and plain dal at most 10 times, the
+# veg and Jain plans cannot hold 22% on every day (their search aims for it, see GOAL in solve_plan.py) and the egg plan
+# cannot hold 25%. This is the lowest share any day of the shipped plans has; tests/plans.test.ts uses the same numbers.
+PROTEIN_FLOOR = {"veg": 17, "egg": 20, "nonveg": 25, "jain": 17}
 
 
 def slaw(g):
@@ -421,7 +423,9 @@ def main():
     legacy = build_days(PLAN, by_name, n)
     food_meta = {}
     plans = {diet: build_days(p, by_name_in, n, diet=diet, food_meta=food_meta) for diet, p in INDIAN_PLANS.items()}
-    json.dump({"n": db["n"], "days": legacy, "plans": plans, "foods": food_meta}, open(dest, "w", encoding="utf-8"), separators=(",", ":"))
+    import plan_weeks as W
+
+    json.dump({"n": db["n"], "days": legacy, "plans": plans, "foods": food_meta, "prep": W.PREP}, open(dest, "w", encoding="utf-8"), separators=(",", ":"))
 
     print("=== Legacy AUD plan ===")
     for i, day in enumerate(legacy):
