@@ -86,3 +86,50 @@ export function flashLater(find: () => (Element | null | undefined)[]) {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
   else run();
 }
+
+/**
+ * A repeating job that exists only while it has something to do: it runs one interval while `has()` is true, the app
+ * is in front and motion is not reduced, and clears it otherwise. Call sync() after anything that may have changed that.
+ */
+export function makeLoop(
+  ms: number,
+  o: { has: () => boolean; tick: () => void; hidden?: () => boolean; reduced?: () => boolean },
+) {
+  let id: ReturnType<typeof setInterval> | undefined;
+  const stop = () => {
+    if (id !== undefined) clearInterval(id);
+    id = undefined;
+  };
+  const want = () => !(o.reduced ?? reduced)() && !(o.hidden?.() ?? false) && o.has();
+  const sync = () => {
+    if (!want()) return stop();
+    id ??= setInterval(() => {
+      if (!want()) return stop();
+      o.tick();
+    }, ms);
+  };
+  return { sync, stop };
+}
+
+/**
+ * The class that plays a screen's entry animation. It belongs to the one render that follows a tab change: a later
+ * render inside the animation window takes it off first, so the rise never replays. It also comes off by itself
+ * within MAX_MS.
+ */
+export function makeEntry(el: { classList: { add(c: string): void; remove(c: string): void } }, cls = 'enter') {
+  let fresh = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return {
+    start() {
+      el.classList.add(cls);
+      fresh = true;
+      clearTimeout(timer);
+      timer = setTimeout(() => el.classList.remove(cls), MAX_MS);
+    },
+    /** Call just before a screen is drawn. */
+    rendered() {
+      if (fresh) fresh = false;
+      else el.classList.remove(cls);
+    },
+  };
+}

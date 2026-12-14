@@ -463,7 +463,7 @@ button.tile:active{transform:scale(.98)}
 .flbars button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;font-size:var(--fs-label);font-weight:500;color:var(--mute);min-width:0}
 .flbars button b{color:var(--ink);font-weight:700}
 .flbars span{flex:1;width:12px;border-radius:6px;background:var(--track);display:flex;align-items:flex-end;overflow:hidden}
-.flbars i{display:block;width:100%;min-height:0;border-radius:6px;background:var(--eaten);transition:height 300ms var(--gentle)}
+.flbars i{display:block;width:100%;min-height:0;border-radius:6px;background:var(--eaten)}
 .flbars i.over{background:var(--over)}
 
 /* ---------- food search: quick add and the "added so far" card ---------- */
@@ -680,7 +680,7 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(180px + var(--safe-
 .sprog small{display:block}
 .sprog .spfin{margin-top:12px}
 .exn{display:block;font-size:var(--fs-note);font-weight:600;color:var(--mute);margin-bottom:4px;font-variant-numeric:tabular-nums}
-.ex{transition:box-shadow 300ms var(--gentle)}
+
 .ex.cur{box-shadow:0 0 0 1.5px var(--ink)}
 .ex.cur .exn{color:var(--ink)}
 .tgt.ok{display:inline-flex;align-items:center;gap:4px;color:color-mix(in srgb,var(--okc) 75%,var(--ink));background:color-mix(in srgb,var(--okc) 13%,transparent)}
@@ -896,7 +896,6 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .wz[data-step="1"] .s1,.wz[data-step="2"] .s2,.wz[data-step="3"] .s3{display:block;animation:rise 240ms var(--out) both}
 .wzh{padding:6px 0 4px}
 .wzh .steps{margin:0}
-.wzh .steps i{transition:background-color 300ms var(--out)}
 .wzt{margin:10px 0 8px}
 /* The first welcome line: an h2 under the header h1, sized like the old h1. */
 .wartbox{display:flex;justify-content:center;padding:4px 0 0}
@@ -923,7 +922,7 @@ h2.wzt.big{font-size:var(--fs-tile);letter-spacing:-.03em}
 .trend{padding:14px 14px 10px}
 .thead{display:flex;flex-direction:column;gap:2px;margin:14px 2px 2px}
 .tbig{font-size:clamp(40px,12vw,52px);font-weight:700;letter-spacing:-.035em;line-height:1.05}
-.tbig span{font-size:var(--fs-body);font-weight:500;letter-spacing:0;color:var(--mute);margin-left:6px}
+.tbig>span:not([aria-hidden]):not(.sr){font-size:var(--fs-body);font-weight:500;letter-spacing:0;color:var(--mute);margin-left:6px}
 .tfig{min-height:200px;margin:4px -4px 0}
 .tfig svg{touch-action:pan-y;cursor:crosshair;outline:none;-webkit-user-select:none;user-select:none}
 .tfig svg:focus-visible{outline:2px solid var(--pro);outline-offset:2px;border-radius:12px}
@@ -1040,7 +1039,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .ntbars::after{content:'';display:var(--tl,block);position:absolute;left:0;right:0;bottom:var(--t);border-top:1.5px dashed var(--mute);opacity:.55;pointer-events:none}
 .ntb{display:flex;align-items:stretch;justify-content:center;border:0;background:none;padding:0;min-width:0;height:100%}
 .ntb>span{display:flex;align-items:flex-end;width:100%;max-width:22px;border-radius:6px;background:var(--track);overflow:hidden}
-.ntb i{display:block;width:100%;border-radius:6px;background:var(--c,var(--pro));transition:height 260ms var(--gentle)}
+.ntb i{display:block;width:100%;border-radius:6px;background:var(--c,var(--pro))}
 .ntb i.over{background:var(--over)}
 .ntspan{color:var(--mute);font-size:var(--fs-note);margin-top:-6px}
 /* Four words in one row: a little less padding and a smaller cap on large text keeps "Calories" inside its button. */
