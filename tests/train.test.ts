@@ -183,8 +183,8 @@ describe('after a set is ticked', () => {
   it('keeps the next set, the question and Finish clear of the tab bar and the rest bar when they scroll into view', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toContain('.set,.rirq,.sfin{scroll-margin-bottom:calc(84px + var(--safe-b))}');
-    expect(css).toContain('body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(180px + var(--safe-b))}');
+    expect(css).toContain('.set,.rirq,.sfin{scroll-margin-bottom:calc(var(--tab-h) + 18px + var(--safe-b))}');
+    expect(css).toContain('body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 16px + var(--safe-b))}');
     const html = await show(session({ bench: [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }] }, bench));
     expect(html).toContain('<div class="row sfin"');
   });
