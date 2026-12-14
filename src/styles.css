@@ -10,7 +10,7 @@
 --bg:light-dark(#F7F6F1,#141412);--card:light-dark(#FFFFFF,#1E1E1B);--card2:light-dark(#FFFFFF,#1E1E1B);--panel:light-dark(#FAF9F5,#252520);--panel2:light-dark(#F0EFE9,#2D2D28);--line:light-dark(#E2E1DA,rgba(255,255,255,.11));--rule:light-dark(#EEEEEA,rgba(255,255,255,.07));--ink:light-dark(#29281E,#EDECE5);--mute:light-dark(#6B6A62,#A9A89F);--onink:light-dark(#FFFFFF,#1A1A15);--pro:light-dark(#568876,#7DB39E);--carb:light-dark(#D49C6C,#E3AE80);--fat:light-dark(#E5B878,#EDC891);--fib:light-dark(#9C9B95,#A3A29A);--water:light-dark(#598777,#7DB39E);--over:light-dark(#B44A35,#F07A63);--amber:light-dark(#C17E58,#DB9A72);--okc:light-dark(#4A7766,#8CC4AE);--eaten:light-dark(#E0A575,#E9B285);--warnbg:light-dark(#FBF1E8,#33281C);--track:light-dark(#EAE9E4,#2F2F2A);--protrack:light-dark(#E4EDE8,#23302B);--glass:light-dark(#FFFFFF,#1E1E1B);--glass-hi:light-dark(transparent,transparent);
 --blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#E5B878;
 --shadow:none;
---r:28px;--ri:14px;--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+--r:28px;--ri:14px;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
 --snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
 --bouncy:linear(0,.059,.205,.387,.575,.749,.899,1.008,1.081,1.122,1.138,1.133,1.115,1.091,1.064,1.04,1.019,1.002,.991,.984,.981,.981,.983,.987,.99,.994,.997,.999,1.001,1.002,1.003,1.003,1.002,1.002,1.001,1.001,1);
 --gentle:linear(0,.022,.074,.148,.227,.31,.39,.467,.541,.606,.663,.714,.758,.798,.831,.86,.883,.904,.921,.936,.947,.957,.965,.972,.978,.982,.986,.988,.991,.993,.994,.996,.997,.997,.998,.998,1);
@@ -27,10 +27,10 @@
 /* The hidden attribute always hides, even where a rule such as label{display:flex} gives the element a display. */
 [hidden]{display:none!important}
 html{scroll-padding-top:80px;-webkit-text-size-adjust:100%;background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-body)/1.5 "Inter",system-ui,sans-serif;font-feature-settings:"cv02","cv03","cv04","cv11";-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(110px + var(--safe-b));-webkit-tap-highlight-color:transparent}
-body.resting{padding-bottom:calc(160px + var(--safe-b))}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-body)/1.5 "Inter",system-ui,sans-serif;font-feature-settings:"cv02","cv03","cv04","cv11";-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(var(--tab-h) + 44px + var(--safe-b));-webkit-tap-highlight-color:transparent}
+body.resting{padding-bottom:calc(var(--rest-top) + var(--safe-b))}
 /* Large text gives the rest bar's label a row of its own (.bigtext .rest), so the bar is up to two lines taller: the end of the page clears it too. */
-.bigtext body.resting{padding-bottom:calc(204px + var(--safe-b))}
+.bigtext body.resting{padding-bottom:calc(var(--rest-top-big) + var(--safe-b))}
 body.locked{overflow:hidden}
 body[data-tab=welcome] .tabs,body[data-tab=welcome] .gear{display:none}
 body[data-tab=welcome]{padding-bottom:28px}
@@ -587,8 +587,9 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .set>.setn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:0;border:0;background:none;font-size:var(--fs-body);font-weight:600;line-height:1;color:var(--mute)}
 .setn small{font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:500;white-space:nowrap}
 /* After a tick the next set, the reps left question or Finish scrolls just into view, clear of the tab bar, and of the rest bar while it shows. */
-.set,.rirq,.sfin{scroll-margin-bottom:calc(84px + var(--safe-b))}
-body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(180px + var(--safe-b))}
+.set,.rirq,.sfin{scroll-margin-bottom:calc(var(--tab-h) + 18px + var(--safe-b))}
+body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 16px + var(--safe-b))}
+.bigtext body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top-big) + 16px + var(--safe-b))}
 .seth{font-size:var(--fs-note);color:var(--mute);font-weight:500}
 .player{position:relative;aspect-ratio:16/9;margin-top:12px;border-radius:20px;overflow:hidden;background:#0b0d10;cursor:pointer;border:0;padding:0;width:100%;display:block}
 .player i{position:absolute;inset:0;background-size:200% 100%;background-repeat:no-repeat;background-position:0 50%}
@@ -619,7 +620,7 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(180px + var(--safe-
 .sess{display:grid;gap:12px;margin-top:12px}
 @media(min-width:700px){.sess{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sess .card ol{margin:8px 0 12px;padding-left:20px;font-size:var(--fs-body)}
-.rest{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--safe-b));z-index:40;border-radius:24px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;background:var(--ink);color:var(--onink);box-shadow:0 14px 32px -12px rgba(0,0,0,.5)}
+.rest{position:fixed;left:12px;right:12px;bottom:calc(var(--tab-h) + var(--bar-gap) + var(--safe-b));z-index:40;border-radius:24px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;background:var(--ink);color:var(--onink);box-shadow:0 14px 32px -12px rgba(0,0,0,.5)}
 .rest b{flex:none;font-size:calc(var(--fs-tile) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:700;letter-spacing:-.035em;min-width:68px;font-variant-numeric:tabular-nums}
 .rest .rl{flex:1;min-width:0;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.2) / var(--ts,1));line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rest button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:color-mix(in srgb,var(--onink) 16%,transparent);color:inherit;font-weight:600}

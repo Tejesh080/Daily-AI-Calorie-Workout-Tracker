@@ -72,7 +72,8 @@ describe('large text', () => {
       return Number(m![1]);
     };
     const lineHeight = px(cssPx, /\nbody\{[^}]*font:\d+px\/([\d.]+)/);
-    const bottom = px(rule('.rest'), /bottom:calc\((\d+)px/);
+    const v = (n: string) => px(css, new RegExp(`--${n}:(\\d+)px`));
+    const bottom = v('tab-h') + v('bar-gap'); // .rest sits on the tab bar (tests/barclear.test.ts checks the rule uses these)
     const pad = 2 * px(rule('.rest'), /padding:(\d+)px/);
     const clock = px(rule('.rest b'), /font-size:calc\((\d+)px \* min\(var\(--ts,1\), ?1\.15\)/) * 1.15 * lineHeight;
     const row = Math.max(clock, px(rule('.rest button'), /min-height:(\d+)px/));
@@ -83,9 +84,11 @@ describe('large text', () => {
     expect(bigTop).toBeGreaterThan(top + 40);
     // a toast shown while resting sits above the bar, and the last button on the page can be scrolled above it
     expect(px(rule('body.resting .toast'), /bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(top + 6);
-    expect(px(rule('body.resting'), /padding-bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(top + 12);
+    expect(v('rest-h') + bottom).toBeGreaterThanOrEqual(top - 1);
+    expect(v('rest-h-big') + bottom).toBeGreaterThanOrEqual(bigTop - 1);
+    expect(v('tab-h') + v('rest-h') + v('bar-gap') + v('end-gap')).toBeGreaterThanOrEqual(top + 12);
     expect(px(rule('.bigtext body.resting:not(.locked) .toast'), /bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(bigTop + 6);
-    expect(px(rule('.bigtext body.resting'), /padding-bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(bigTop + 12);
+    expect(v('tab-h') + v('rest-h-big') + v('bar-gap') + v('end-gap')).toBeGreaterThanOrEqual(bigTop + 12);
   });
   it('wraps small chip groups onto a second row instead of scrolling a chip out of sight', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
