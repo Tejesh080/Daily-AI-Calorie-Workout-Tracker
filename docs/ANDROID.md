@@ -14,7 +14,7 @@ The test app is signed with a debug key, so you can't install the Play Store ver
 
 ## Let the test app update itself (Obtainium)
 
-Every build of `main` is also published as a release named after its version, for example `v3.0.0-test.245`, holding `cals-and-reps-test.apk`. Only the last five are kept. The app's version name matches the tag (`3.0.0-test.245`), so Obtainium, a free open-source app updater, can tell when a newer build is out and install it over the old one. Every build is signed with the same debug key, so your data stays.
+Every build of `main` is also published as a release named after its version, for example `v3.0.0-test.245`, holding `cals-and-reps-test.apk`. Only the last five are kept. The app's version name matches the tag (`3.0.0-test.245`), so Obtainium, a free open-source app updater, can tell when a newer build is out and install it over the old one. Every build is signed with the same debug key (see "The test app's signing key" below), so your data stays.
 
 Set it up once:
 
@@ -24,6 +24,18 @@ Set it up once:
 4. Tap the app in Obtainium, then **Install**. Android asks to allow installs from Obtainium: allow it. It installs over the test app you already have and keeps your data. If Android says the package conflicts, the old APK was signed with an older key: back up from Settings in Cals and Reps, uninstall it, install from Obtainium, then restore the backup.
 
 **The app id changed on 10 December 2026** (from `com.cutto90.app` to `com.calsandreps.app`). To Android that is a new app, installed next to the old one, and it starts empty. To move over: in the old app, **Settings**, back up; in Obtainium, remove the app and add the repo again (step 2); install; in the new app, **Settings**, restore the backup; then uninstall the old app.
+
+## The test app's signing key (once)
+
+Android installs an update only when it is signed with the same key as the app on the phone. Every test build is signed with one debug key kept in the GitHub secret `ANDROID_DEBUG_KEYSTORE_BASE64`; without it, `main` publishes no test build (the Android workflow stops with an error saying so). Until 14 December 2026 the key was kept in the build cache, which never restored it, so every build had a new key and Obtainium showed "signed with a different certificate". Make the key once, on your own computer (keytool comes with Java or Android Studio):
+
+```bash
+keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+```
+
+Then copy it as text: `base64 -w0 debug.keystore` on Linux, `base64 -i debug.keystore | pbcopy` on a Mac, or in Windows PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes("debug.keystore")) | Set-Clipboard`. In GitHub open the repo's **Settings**, **Secrets and variables**, **Actions**, **New repository secret**, name it `ANDROID_DEBUG_KEYSTORE_BASE64` and paste. Keep `debug.keystore` with your backups and never commit it. The passwords are Android's standard debug ones; the key only signs test builds, never the Play Store app.
+
+Then run the workflow again (**Actions**, **Android**, **Run workflow** on `main`). A phone that has an app signed with an older key needs one last reinstall: in Cals and Reps, **Settings**, back up; uninstall it; install from Obtainium; restore the backup. Every later update installs over it.
 
 After that, Obtainium checks for a new build in the background (every few hours; change it under **Settings**, **Background update checking**) and shows a notification. Tap **Update**. On Android 12 and later you can switch on background updates in Obtainium's settings so it installs them without asking.
 

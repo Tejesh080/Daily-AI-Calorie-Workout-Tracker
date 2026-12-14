@@ -24,6 +24,15 @@ describe('test builds that update themselves', () => {
     expect(step).toMatch(/gh release delete/);
     expect(step).toContain('--cleanup-tag');
   });
+  it('signs every test build with the one key from the secret, and publishes none signed with another', () => {
+    // The build cache never kept the key: builds 508 to 523 each had a new one, so no update would install.
+    expect(wf).not.toContain('debug.keystore\n          key: android-debug-keystore');
+    expect(wf).toContain('DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}');
+    expect(wf).toContain('> ~/.android/debug.keystore');
+    const guard = wf.slice(wf.indexOf('- name: Stop before publishing'), wf.indexOf('- name: Publish the test build'));
+    expect(guard).toContain("steps.debugkey.outputs.shared != '1'");
+    expect(guard).toContain('exit 1');
+  });
   it('never touches the Play release signing', () => {
     expect(step).not.toMatch(/KEYSTORE|bundleRelease/);
   });
