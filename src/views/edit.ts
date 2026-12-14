@@ -244,7 +244,6 @@ act({
   edel() {
     if (!D || !arm('edel', drawSheet('edit', '[data-act="edel"]'))) return;
     removeEntry(D.id);
-    haptic('warning');
     save();
     done();
     toast('Deleted');

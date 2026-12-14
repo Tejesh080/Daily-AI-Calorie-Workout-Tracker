@@ -2,13 +2,15 @@ import { writeState, type State } from './state';
 import { $, esc } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { noteEarlyError } from './crash';
-import { haptic } from './native';
+import { haptic, setHaptics } from './native';
 import { trackView } from './analytics';
 
 /** The single app state object. Views read it, actions mutate it and call save() + render(). */
 export let S: State;
 export const setState = (s: State) => {
   S = s;
+  // A restored backup or a fresh start brings its own vibration setting: apply it now, not at the next start.
+  setHaptics(S.prefs?.haptics !== false);
 };
 
 type Action = (k: string, el: HTMLElement, e: Event) => void;
@@ -324,7 +326,7 @@ export function keepFocus(redraw: () => void) {
 /**
  * A button that deletes or resets something takes two taps. The first arms `key`, draws the button again with
  * `redraw` (it says "Tap again to ..." while isArmed(key)), gives a warning buzz and returns false. A second tap
- * within 4 s returns true, and the caller goes ahead. After 4 s the button goes back and is drawn again, so it never
+ * within 4 s buzzes once and returns true, and the caller goes ahead. After 4 s the button goes back and is drawn again, so it never
  * says "Tap again" when a tap would only arm it again. One button waits at a time: arming another puts the first
  * back. `redraw` is drawTab() or drawSheet(), which draw only the button, never a box that is being typed in.
  */
@@ -332,6 +334,8 @@ export function arm(key: string, redraw: () => void): boolean {
   if (armed?.key === key) {
     if (performance.now() - armed.at < ARM_MIN_MS) return false;
     disarm();
+    // The tap that really deletes or resets: one firm buzz, the same on every screen. Callers never buzz again.
+    haptic('press');
     return true;
   }
   const before = armed?.redraw;

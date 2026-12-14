@@ -438,7 +438,7 @@ if (typeof document !== 'undefined') {
       A.ms.photo = performance.now() - t0;
       haptic('tap');
     } catch {
-      toast("Couldn't open that photo. Try another one.");
+      refuse("Couldn't open that photo. Try another one.");
     }
     renderSheet();
   });

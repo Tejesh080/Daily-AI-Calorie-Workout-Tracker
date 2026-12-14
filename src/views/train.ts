@@ -666,7 +666,6 @@ act({
     resetProgramme();
     save();
     render(true);
-    haptic('press');
     toast('Back to the default programme');
   },
   keepplan() {
@@ -760,7 +759,7 @@ if (typeof document !== 'undefined') {
     const sets = Math.round(Number(valOf('sets'))),
       rest = Math.round(Number(valOf('rest')));
     if (!progSetPrescription(progEdit, key, sets, valOf('reps'), rest)) {
-      toast('Sets 1 to 20, rest 0 to 600 seconds, and a rep range like 8-12');
+      refuse('Sets 1 to 20, rest 0 to 600 seconds, and a rep range like 8-12');
       renderSheet();
       return;
     }
@@ -791,6 +790,7 @@ function startSession(day: string) {
   // The workout is given the name and the exercises it starts with, so later programme edits never change it.
   if (!S.lifts[id]) S.lifts[id] = { id, day, date: d, ex, name: ses.n, plan: ses.x.map((x): Prescription => [...x]), t0: Date.now(), done: 0 };
   S.active = id;
+  haptic('press');
   save();
   go('train');
   window.scrollTo({ top: 0 });
