@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { S, setState } from '../src/app';
+import { ARM_MIN_MS, S, arm, disarm, setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { NKEYS } from '../src/nutrients';
 import { logFood } from '../src/logic';
@@ -8,7 +8,8 @@ import { logged, refuse, warnOnInvalid } from '../src/feedback';
 import type { Food } from '../src/foods';
 
 const buzz = vi.hoisted(() => vi.fn());
-vi.mock('../src/native', async (orig) => ({ ...(await orig<Record<string, unknown>>()), haptic: buzz }));
+const hapticsSet = vi.hoisted(() => vi.fn());
+vi.mock('../src/native', async (orig) => ({ ...(await orig<Record<string, unknown>>()), haptic: buzz, setHaptics: hapticsSet }));
 vi.mock('../src/app', async (orig) => {
   const m = await orig<Record<string, unknown>>();
   const none = () => {};
@@ -65,5 +66,49 @@ describe('one way to vibrate', () => {
   });
   it('gives the end of a rest the long alert buzz, felt with the phone in a pocket', () => {
     expect(readFileSync('src/views/train.ts', 'utf8')).toMatch(/rest\.done = true;\s*haptic\('alert'\)/);
+  });
+});
+
+// The rest of the audit in #237 (findings 6 to 8): two failures that were silent, confirming taps that were silent or
+// buzzed differently on each screen, a silent workout start, and a vibration setting that a restore did not apply.
+describe('haptics, the rest', () => {
+  it('the confirming tap of every two-tap button buzzes once, the same way everywhere', () => {
+    vi.useFakeTimers();
+    try {
+      arm('x', () => {});
+      expect(buzz.mock.calls).toEqual([['warning']]);
+      buzz.mockClear();
+      vi.advanceTimersByTime(ARM_MIN_MS + 1);
+      expect(arm('x', () => {})).toBe(true);
+      expect(buzz.mock.calls).toEqual([['press']]);
+    } finally {
+      disarm();
+      vi.useRealTimers();
+    }
+  });
+  it('callers of arm() do not buzz again after it confirms', () => {
+    for (const f of ['src/views/edit.ts', 'src/views/train.ts']) {
+      const src = readFileSync(f, 'utf8');
+      const hits = [...src.matchAll(/!arm\('(edel|progreset)', [\s\S]*?\n {2}\},/g)];
+      expect(hits.length, f).toBe(1);
+      for (const m of hits) expect(m[0], m[1]).not.toMatch(/haptic\(/);
+    }
+  });
+  it('the last two silent failures warn', () => {
+    expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/refuse\("Couldn't open that photo/);
+    expect(readFileSync('src/views/train.ts', 'utf8')).toMatch(/refuse\('Sets 1 to 20/);
+  });
+  it('starting a workout buzzes', () => {
+    const src = readFileSync('src/views/train.ts', 'utf8');
+    const start = src.slice(src.indexOf('function startSession('), src.indexOf('const cur = () =>'));
+    expect(start).toMatch(/haptic\('press'\)/);
+  });
+  it('a new state (a restore, Delete all data) applies its own vibration setting at once', () => {
+    const s = defaultState();
+    s.prefs.haptics = false;
+    setState(s);
+    expect(hapticsSet).toHaveBeenLastCalledWith(false);
+    setState(defaultState());
+    expect(hapticsSet).toHaveBeenLastCalledWith(true);
   });
 });
