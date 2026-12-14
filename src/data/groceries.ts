@@ -93,19 +93,19 @@ const RULES: [RegExp, Part[]][] = [
   [/rice|pulao/, [['rice', 0.35], ['oil', 0.02]]],
   [/roti|thepla|khakhra/, [['atta', 0.75], ['oil', 0.02]]],
   [/idli|dosa|uttapam/, [['poha', 0.9], ['oil', 0.02]]],
-  [/poha|upma/, [['poha', 0.35], ['veg', 0.25], ['oil', 0.05]]],
+  [/poha|upma|seviyan/, [['poha', 0.35], ['veg', 0.25], ['oil', 0.05]]],
   [/dahi vada/, [['toor', 0.15], ['curd', 0.5], ['oil', 0.05]]],
   [/handvo/, [['chana', 0.3], ['rice', 0.15], ['veg', 0.2], ['oil', 0.05]]],
   [/besan|chilla|dhokla|pesarattu/, [['chana', 0.45], ['veg', 0.15], ['oil', 0.06]]],
   [/sprout/, [['whole', 0.5], ['veg', 0.3]]],
-  [/rajma|chole|chickpea|lobia|black chana|kabuli/, [['whole', 0.35], ['veg', 0.2], ['oil', 0.03]]],
+  [/rajma|chole|chickpea|lobia|black chana|kabuli|matki|boiled whole moong/, [['whole', 0.35], ['veg', 0.2], ['oil', 0.03]]],
   [/chana dal/, [['chana', 0.3], ['oil', 0.02]]],
   [/rasam/, [['toor', 0.1], ['veg', 0.2]]],
   [/dal|sambar|dalma|dhansak/, [['toor', 0.3], ['veg', 0.15], ['oil', 0.02]]],
   [/almonds|peanuts|walnuts|pumpkin seeds|sesame/, [['nuts', 1]]],
   [/^banana$/, [['banana', 1]]],
   [/apple|orange|guava|papaya|pomegranate|^pear$|watermelon|mango|muskmelon|grapes|kiwi|strawberr/, [['fruit', 1.1]]],
-  [/spinach|bhindi|tomato|cucumber|bharta|sabzi|bhujia|matar|stew|saag|avial|foogath|coconut|cauliflower|vadi|cabbage|lauki|gratin|mushroom|salad/, [['veg', 1.1], ['oil', 0.03]]],
+  [/spinach|bhindi|tomato|cucumber|bharta|sabzi|bhujia|matar|stew|saag|avial|foogath|coconut|cauliflower|vadi|cabbage|lauki|gratin|mushroom|salad|broccoli|french beans|pumpkin/, [['veg', 1.1], ['oil', 0.03]]],
 ];
 
 /** What one gram of a plan food turns into at the shop. Unknown foods fall back to vegetables. */

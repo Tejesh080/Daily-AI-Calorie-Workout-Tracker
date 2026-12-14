@@ -325,6 +325,78 @@ describe('Four weeks of meals per diet', () => {
   });
 });
 
+describe('Variety limits in the Indian meal plans', () => {
+  const SOYA_RE = /soy|textured vegetable|nutrinugget/i;
+  const weeks = (diet: Diet) => [0, 1, 2, 3].map((w) => INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7));
+  const names = (meals: { items: [number | string, number][] }[]) => meals.flatMap((m) => m.items.map(([id]) => getFood(id)!.name));
+
+  it('has soya (chunks, roasted soya, soybeans, soya dishes) on at most 2 days a week, in every diet', () => {
+    for (const diet of ALL_DIETS) {
+      weeks(diet).forEach((week, w) => {
+        const days = week.filter((day) => names(day).some((n) => SOYA_RE.test(n))).length;
+        expect(days, `${diet} week ${w + 1} soya days`).toBeLessThanOrEqual(2);
+      });
+    }
+  });
+
+  it('has tofu at dinner only, and at most 2 dinners a week', () => {
+    for (const diet of ALL_DIETS) {
+      weeks(diet).forEach((week, w) => {
+        let dinners = 0;
+        for (const day of week) {
+          day.forEach((meal, slot) => {
+            const hasTofu = names([meal]).some((n) => /^tofu/i.test(n));
+            if (hasTofu) expect(slot, `${diet} week ${w + 1}: ${meal.name} is not a dinner`).toBe(3);
+            if (hasTofu && slot === 3) dinners++;
+          });
+        }
+        expect(dinners, `${diet} week ${w + 1} tofu dinners`).toBeLessThanOrEqual(2);
+      });
+    }
+  });
+
+  it('has whey on at most 2 days a week, and never as the only protein in a meal', () => {
+    for (const diet of ALL_DIETS) {
+      weeks(diet).forEach((week, w) => {
+        expect(week.filter((day) => names(day).some((n) => /whey/i.test(n))).length, `${diet} week ${w + 1} whey days`).toBeLessThanOrEqual(2);
+        for (const day of week) {
+          for (const meal of day) {
+            if (!names([meal]).some((n) => /whey/i.test(n))) continue;
+            const others = meal.items.filter(([id]) => !/whey/i.test(getFood(id)!.name));
+            const otherProtein = others.reduce((a, [id, g]) => a + (forGrams(getFood(id)!, g)[I.protein] ?? 0), 0);
+            expect(otherProtein, `${meal.name} needs a second protein`).toBeGreaterThanOrEqual(10);
+          }
+        }
+      });
+    }
+  });
+
+  it('serves one main chicken or fish dish per meal, never a second one bolted on', () => {
+    for (const diet of ALL_DIETS) {
+      for (const day of INDIAN_PLANS[diet]) {
+        for (const meal of day) {
+          expect(names([meal]).filter((n) => /chicken|mutton|keema/i.test(n)).length, `${diet}: ${meal.name}`).toBeLessThanOrEqual(1);
+          expect(names([meal]).filter((n) => /\bfish\b|tilapia|catfish|prawn|tuna/i.test(n)).length, `${diet}: ${meal.name}`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it('gives the Jain plan more variety than before', () => {
+    const jain = new Set(INDIAN_PLANS.jain.flat().flatMap((m) => m.items.map(([id]) => String(id))));
+    expect(jain.size).toBeGreaterThanOrEqual(85);
+  });
+
+  it('writes every prep line with a quantity: a number and a unit', () => {
+    const QUANTITY = /\b\d+(?:\.\d+)?\s?(?:kg|g|L|ml|dozen)\b/;
+    for (const diet of ALL_DIETS) {
+      for (const w of [0, 1, 2, 3]) {
+        for (const line of prepFor(diet, 'INR', w)) expect(line, `${diet} week ${w + 1}: ${line}`).toMatch(QUANTITY);
+      }
+    }
+  });
+});
+
 describe('the 28 day rotation', () => {
   it('starts a plan week every Monday, from a fixed Monday', () => {
     expect(PLAN_EPOCH).toBe('2026-01-05');
