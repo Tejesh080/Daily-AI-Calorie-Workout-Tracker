@@ -190,8 +190,17 @@ describe('the Meals tab', () => {
 describe('tweened values', () => {
   it('starts a value at its first-time value, then from the last shown one', () => {
     expect(tw('a', 'width', '40%', '0%')).toBe('width:0%');
-    settle({ querySelector: () => null } as unknown as ParentNode);
+    const el = { style: { setProperty: () => {} } };
+    settle({ querySelector: () => el } as unknown as ParentNode);
     expect(tw('a', 'width', '60%', '0%')).toBe('width:40%');
+  });
+  it('remembers a value as shown only when its element was there to show it', () => {
+    // Audit finding 11 in #237: a value whose element was not on screen counted as shown, so it never animated.
+    expect(tw('b', 'width', '40%', '0%')).toBe('width:0%');
+    settle({ querySelector: () => ({ style: { setProperty: () => {} } }) } as unknown as ParentNode);
+    expect(tw('b', 'width', '70%', '0%')).toBe('width:40%');
+    settle({ querySelector: () => null } as unknown as ParentNode);
+    expect(tw('b', 'width', '90%', '0%')).toBe('width:40%');
   });
   it('rolls digits per place and keeps separators', () => {
     const h = rollDigits('k', '1,385');

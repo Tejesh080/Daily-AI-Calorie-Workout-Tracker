@@ -253,7 +253,7 @@ describe('one solid button per screen (C2, D8)', () => {
     expect(tick).not.toMatch(/#[0-9a-f]{3,6}/i);
   });
   it('leaves the segmented control as it was', () => {
-    expect(rule('.seg button[aria-pressed=true]')).toContain('background:var(--card)');
+    expect(rule('.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason')).toContain('background:var(--card)');
   });
   it('keeps the Settings save buttons outline until the form changes, then solid', () => {
     const settings = readFileSync('src/views/settings.ts', 'utf8');
@@ -323,7 +323,7 @@ describe('contrast and colour as data (audit, December 2026)', () => {
   });
   it('sets a segmented switch into its surface, so the chosen one reads raised in dark mode too', () => {
     expect(at('.seg')).toContain('background:light-dark(var(--panel2),var(--bg))');
-    expect(at('.seg button[aria-pressed=true]')).toContain('background:var(--card)');
+    expect(at('.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason')).toContain('background:var(--card)');
   });
   it('draws the search box clear button in the theme, big enough to tap', () => {
     const x = at('input[type=search]::-webkit-search-cancel-button');

@@ -162,3 +162,24 @@ describe('the screen entry animation', () => {
     expect(el.cls.has('enter')).toBe(false);
   });
 });
+
+// Audit findings 9 and 10 in #237: switches and segmented buttons are drawn again in their new state, so their
+// transition never ran, and the rest bar appeared with no motion.
+describe('controls that glide', () => {
+  it('lets a switch show its old state for a frame, with no transition, so it can slide to the new one', () => {
+    expect(css).toMatch(/\.switch\.wason i::after/);
+    expect(css).toMatch(/\.switch\[aria-pressed=true\]:not\(\.wasoff\) i::after/);
+    expect(css).toMatch(/\.switch\.wason i,\.switch\.wason i::after,\.switch\.wasoff i,\.switch\.wasoff i::after\{transition:none\}/);
+  });
+  it('does the same for the pressed button of a segmented control', () => {
+    expect(css).toMatch(/\.seg button\[aria-pressed=true\]:not\(\.wasoff\),\.seg button\.wason\{/);
+  });
+  it('plays it from the click, for every switch and segmented button', () => {
+    const main = readFileSync('src/main.ts', 'utf8');
+    expect(main).toMatch(/glideFrom\(el\)/);
+  });
+  it('raises the rest bar when it appears', () => {
+    expect(css).toMatch(/\.rest\{[^}]*animation:rise 200ms/);
+  });
+});
+
