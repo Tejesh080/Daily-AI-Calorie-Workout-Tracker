@@ -91,12 +91,11 @@ act({
     const d = date || today();
     const ml = waterOf(peekDay(d));
     if (!ml) return;
-    addWater(dayLog(d), -ml);
+    haptic('tap');
+    closeSheet();
+    undoable(d, () => addWater(dayLog(d), -ml), `Water cleared for ${d === today() ? 'today' : dayLabel(d)}`);
     save();
     render(true);
-    closeSheet();
-    haptic('tap');
-    toast(`Water cleared for ${d === today() ? 'today' : dayLabel(d)}`);
   },
 });
 

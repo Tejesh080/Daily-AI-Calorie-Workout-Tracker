@@ -108,6 +108,21 @@ export function vShop() {
 }
 view('shop', vShop, undefined, () => ({ sub: 'Weekly groceries', title: 'Shopping' }));
 
+/** Undo for a one-tap change to the list: puts the items and the ticks back as they were before it. */
+function shopUndo(what: string) {
+  const was = { items: structuredClone(S.shop.items), have: structuredClone(S.shop.have) };
+  return {
+    what,
+    undo() {
+      S.shop.items = was.items;
+      S.shop.have = was.have;
+      haptic('tap');
+      save();
+      render(true);
+    },
+  };
+}
+
 act({
   splan() {
     const had = S.shop.items.some((i) => i.id.startsWith('plan-'));
@@ -132,12 +147,13 @@ act({
     render(true);
   },
   sdel(k) {
+    const back = shopUndo('Item deleted');
     S.shop.items = S.shop.items.filter((i) => i.id !== k);
     delete S.shop.have[k];
     editing = null;
     save();
     render(true);
-    toast('Item deleted');
+    toast('Item deleted', back);
   },
   trim() {
     S.shop.trim = !S.shop.trim;
@@ -146,10 +162,11 @@ act({
   },
   sshare: sendList,
   sclear() {
+    const back = shopUndo('All unticked');
     S.shop.have = {};
     save();
     render(true);
-    toast('All unticked');
+    toast('All unticked', back);
   },
   sreset() {
     if (!arm('sreset', drawTab('shop', '[data-act="sreset"]'))) return;
