@@ -706,6 +706,8 @@ body.resting .toast{bottom:calc(152px + var(--safe-b))}
 .bigtext body.resting:not(.locked) .toast{bottom:calc(196px + var(--safe-b))}
 /* With a sheet open the toast would sit over it (the search box, the buttons): show it at the top instead */
 body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
+/* With the keyboard up the bottom of the screen is the keyboard: show it at the top too, so a message with Undo stays visible */
+body.kbd .toast,.bigtext body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 .toast.hasundo{display:flex;align-items:center;gap:6px;text-align:start;padding-block:2px;padding-inline:18px 6px}
 .toast.hasundo>span:first-child{flex:1}
 /* The message lets taps through; only its Undo button takes them. */
@@ -1085,3 +1087,9 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .ownn b{overflow-wrap:anywhere}
 .ownn small{color:var(--mute)}
 .ownm .ghost.sm{flex:none}
+
+/* On-screen keyboard (src/keyboard.ts): the tab bar steps aside, the rest bar and sheets lift by what the keyboard covers (--kb). */
+body.kbd .tabs{display:none}
+body.kbd .rest{bottom:calc(var(--kb,0px) + 12px)}
+.sheet-bg{padding-bottom:var(--kb,0px)}
+body.kbd .sheet-p{max-height:calc(100dvh - var(--kb,0px) - 16px - var(--safe-t))}
