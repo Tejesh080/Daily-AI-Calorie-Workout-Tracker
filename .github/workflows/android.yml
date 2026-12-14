@@ -42,21 +42,33 @@ jobs:
         run: npx cap sync android
       - name: Use the one debug signing key
         # Android installs an update only when it is signed with the same key as the app on the phone. The key lives
-        # in the secret ANDROID_DEBUG_KEYSTORE_BASE64 (docs/ANDROID.md, "The test app's signing key"). Until 14 December
-        # 2026 it was kept in the build cache, which never restored it: every build made a new key and Obtainium could
-        # not install any of them. Without the secret (pull requests from forks) the build makes a key of its own.
+        # in the secret ANDROID_DEBUG_KEYSTORE_BASE64 (docs/ANDROID.md, "The test app's signing key") and Gradle is
+        # given its path (DEBUG_KEYSTORE_FILE, read in android/app/build.gradle). Until 14 December 2026 the key was
+        # put where Gradle never looked (the build cache, then ~/.android), so every build made a key of its own and
+        # Obtainium could not install any of them. Without the secret (pull requests from forks) Gradle makes its own.
         id: debugkey
         env:
           DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$DEBUG_KEYSTORE" ]; then
-            mkdir -p ~/.android
-            echo "$DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+            echo "$DEBUG_KEYSTORE" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/debug.keystore"
+            echo "DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
             echo "shared=1" >> "$GITHUB_OUTPUT"
           fi
       - name: Build the debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon -PtestBuild=${{ github.run_number }}
+      - name: Check the APK is signed with the one key
+        # Compares the finished APK's certificate with the key from the secret, so a build signed with any other key
+        # stops here instead of reaching a phone.
+        if: steps.debugkey.outputs.shared == '1'
+        run: |
+          want=$(keytool -list -v -keystore "$DEBUG_KEYSTORE_FILE" -storepass android -alias androiddebugkey | grep -m1 'SHA256:' | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          got=$("$tools/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          echo "Key in the secret: $want"
+          echo "APK signed with:   $got"
+          if [ -z "$want" ] || [ "$want" != "$got" ]; then echo "::error::The APK is not signed with the key in ANDROID_DEBUG_KEYSTORE_BASE64"; exit 1; fi
       - name: Check the app asks for no health permission but reading steps
         run: node scripts/check-permissions.mjs
       - name: Upload the APK

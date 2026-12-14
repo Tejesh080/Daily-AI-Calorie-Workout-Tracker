@@ -29,7 +29,13 @@ describe('test builds that update themselves', () => {
     // The build cache never kept the key: builds 508 to 523 each had a new one, so no update would install.
     expect(wf).not.toContain('debug.keystore\n          key: android-debug-keystore');
     expect(wf).toContain('DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}');
-    expect(wf).toContain('> ~/.android/debug.keystore');
+    expect(wf).toContain('DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/debug.keystore');
+    // Gradle signs with that file, and the finished APK is checked against it before anything is published
+    expect(gradle).toMatch(/def sharedDebugKey = System\.getenv\('DEBUG_KEYSTORE_FILE'\)/);
+    expect(gradle).toMatch(/signingConfigs \{\s*debug \{\s*if \(sharedDebugKey\) \{\s*storeFile file\(sharedDebugKey\)/);
+    const check = wf.slice(wf.indexOf('- name: Check the APK is signed with the one key'));
+    expect(check).toContain('apksigner" verify --print-certs');
+    expect(check.indexOf('exit 1')).toBeLessThan(check.indexOf('- name: Publish the test build'));
     const guard = wf.slice(wf.indexOf('- name: Stop before publishing'), wf.indexOf('- name: Publish the test build'));
     expect(guard).toContain("steps.debugkey.outputs.shared != '1'");
     expect(guard).toContain('exit 1');

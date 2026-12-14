@@ -3,6 +3,9 @@ apply plugin: 'com.android.application'
 // Test builds from CI carry their build number in the version name (3.0.0-test.245), so Obtainium can tell a
 // newer one on the phone (docs/ANDROID.md). Local and Play builds are unchanged.
 def testBuild = project.findProperty('testBuild')
+// CI signs every test build with the one key from the secret ANDROID_DEBUG_KEYSTORE_BASE64 (docs/ANDROID.md), handed
+// over as a file path, so a phone can install each build over the last. Local builds keep Android Studio's own key.
+def sharedDebugKey = System.getenv('DEBUG_KEYSTORE_FILE')
 
 android {
     namespace = "com.calsandreps.app"
@@ -18,6 +21,16 @@ android {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        debug {
+            if (sharedDebugKey) {
+                storeFile file(sharedDebugKey)
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
         }
     }
     buildTypes {
