@@ -709,19 +709,16 @@ describe('Variety: base vegetables, Jain and Indian dishes only', () => {
   });
 
   it('tells you to grind batter on Sunday and Wednesday, or buy it ready, in a week with idli or dosa in more than 4 meals', () => {
-    let weeksWithBatter = 0;
     for (const diet of ALL_DIETS) {
       for (const w of [0, 1, 2, 3]) {
         const meals = INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7).flat().filter((m) => m.items.some(([id]) => /idli|dosa|uttapam/i.test(getFood(id)!.name)));
         const line = prepFor(diet, 'INR', w).find((l) => /batter/i.test(l));
         if (meals.length > 4) {
-          weeksWithBatter++;
           expect(line, `${diet} week ${w + 1}: ${meals.length} idli or dosa meals`).toMatch(/Sunday and Wednesday.*ready batter/);
         } else expect(line, `${diet} week ${w + 1}`).toBeUndefined();
       }
     }
-    // The rule only bites in a week that has more than 4 idli or dosa meals; none of the shipped weeks may, and the ones that do must say so.
-    expect(weeksWithBatter).toBeGreaterThanOrEqual(0);
+    // No shipped week has more than 4 idli or dosa meals today, so this checks the line is left out; a later plan that has one must say so.
   });
 });
 
