@@ -287,9 +287,13 @@ describe('the other screens in the warm paper system', () => {
     expect(at('.tline')).toMatch(/stroke:var\(--pro\)/);
     expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
     expect(at('.musc .msbar i.ok')).toMatch(/background:var\(--pro\)/);
-    const today = readFileSync('src/views/today.ts', 'utf8');
-    const rings = today.match(/const RING_COLOR = \{[^}]*\}/)![0];
-    expect(rings).not.toMatch(/--amber|--mute|--okc/);
+    // Nutrient cells and the vitamins list: lime at target, orange near a limit, red past it, ink otherwise.
+    expect(at('.ncb i')).toMatch(/background:color-mix\(in srgb,var\(--ink\)/);
+    expect(css).toContain('.nc.met .ncb i{background:var(--pro)}');
+    expect(css).toContain('.nc.near .ncb i{background:var(--eaten)}');
+    expect(css).toContain('.nc.over .ncb i{background:var(--over)}');
+    expect(at('.mi i b')).toMatch(/background:color-mix\(in srgb,var\(--ink\)/);
+    expect(css).not.toMatch(/\.mi\.low i b\{background/);
     expect(readFileSync('src/views/progress.ts', 'utf8')).not.toMatch(/class="lift"[^\n]*color:var\(--ink\)/);
   });
   it('puts a gap between cards that follow each other, and keeps the muscle bars apart from Today strips', () => {

@@ -467,14 +467,22 @@ describe('the Nutrients sheet', () => {
     S.days[today()] = { e: [entry('b', 600, 40)] };
     const n = nutritionSheet('n');
     expect(n.title).toBe('Nutrients');
-    const rings = n.body.indexOf('class="card nsum"'),
-      vit = n.body.indexOf('Vitamins and minerals'),
+    // It opens on the lists: the four cells it was opened from are on Today behind it, not repeated.
+    const vit = n.body.indexOf('class="card mgrp"'),
       chart = n.body.indexOf('class="card ntrend"'),
       food = n.body.indexOf('Food today');
-    expect(rings).toBeGreaterThan(-1);
-    expect(rings).toBeLessThan(vit);
+    expect(n.body).not.toContain('class="nc ');
+    expect(vit).toBeGreaterThan(-1);
     expect(vit).toBeLessThan(chart);
     expect(chart).toBeLessThan(food);
+    // The vitamins and minerals come in groups: keep low, then below target (the furthest first); the notes fold away.
+    const low = n.body.indexOf('<h2>Keep low</h2>'),
+      below = n.body.indexOf('<h2>Below target</h2>');
+    expect(low).toBeGreaterThan(-1);
+    expect(low).toBeLessThan(below);
+    expect(n.body).toContain('<summary>About these numbers</summary>');
+    // In the chart, what to show comes before over what period.
+    expect(n.body.indexOf('aria-label="Nutrient"')).toBeLessThan(n.body.indexOf('aria-label="Period"'));
     // The Macros sheet has no vitamins list and keeps its order: the rows, the chart, the food.
     const m = nutritionSheet('m');
     expect(m.title).toBe('Macros');
@@ -784,14 +792,15 @@ describe('Today copy', () => {
     // the Food log link moved into the card, so it is the only one
     expect(hero).toContain('data-act="foodlog"');
     expect(hero).toContain('Food log');
-    // the second card is the four rings only
+    // the second card is the four nutrient cells only, each with what it is measured against in words
     const card = nutritionCard(D);
     expect(card).not.toContain('data-k="m"');
     expect(card).not.toContain('nmac');
-    expect(card.match(/class="tring"/g)).toHaveLength(4);
+    expect(card.match(/class="nc[ "]/g)).toHaveLength(4);
     expect(card).toContain('data-act="nutri" data-k="n"');
     expect(card).toMatch(/Vitamins/);
-    expect(card).toMatch(/<b class="num">\d+\/\d+<\/b>/);
+    expect(card).toMatch(/<b class="num">\d+<small> of \d+<\/small><\/b>/);
+    expect(card).toMatch(/Limit \d+ g|(At|Near) the \d+ g limit|Past the limit/);
   });
   it('marks protein reached with a tick beside its label, not a black note', async () => {
     const { S } = await import('../src/app');

@@ -21,6 +21,7 @@ Status: asked for by the owner on 14 December 2026, from two reference screensho
 ## Rollout
 
 1. Tokens, fonts, header, tab bar and Today (done 14 December 2026).
+1b. Today and the Nutrients and Macros sheets organised (15 December 2026): one spacing scale, nutrient cells instead of grey rings (lime met, orange at or near a limit, red past it, always with words), the Nutrients sheet in three groups (Keep low, Below target, At target), every amount "26 of 30 g", weight, steps and water as one card of rows, carbs amber.
 2. Then, one at a time once the owner approves: the log and edit sheets, Meals, Train and the workout, Progress, Shop, Settings and welcome, the Android widget, and the store screenshots.
 
 The rules of the app stay: motion within 300 ms, WCAG AA contrast (`scripts/axe.mjs` 0 rule failures in light and dark), large-text rules, the docked +.

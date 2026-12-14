@@ -14,7 +14,7 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, greeting, latestWeight, macroOver, nudgeMeals, nutrientRings, ringOff, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, greeting, latestWeight, macroOver, nudgeMeals, nutrientRings, ringOff, ringState, type Ring, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
@@ -102,8 +102,7 @@ export function weekHtml(d: string) {
   // One tap opens the phone's own date picker (an invisible date input over the chip, as the log sheet's Another day does).
   const min = firstDay(t) > addDays(t, -EDIT_DAYS_BACK) ? firstDay(t) : addDays(t, -EDIT_DAYS_BACK);
   const cal = `<svg class="wkcal" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>`;
-  return `<div class="wk" role="group" aria-label="Week">${btns}</div>
-  <div class="wkpickrow"><label class="chip datechip wkpick">${cal}<span>Pick a day</span><input type="date" name="wkpick" aria-label="Pick a day" min="${min}" max="${t}" value=""></label></div>`;
+  return `<div class="wk" role="group" aria-label="Week">${btns}<label class="wkpick">${cal}<span class="sr">Pick a day</span><input type="date" name="wkpick" aria-label="Pick a day" min="${min}" max="${t}" value=""></label></div>`;
 }
 
 /** A date chosen with the picker: show that day on Today. A blank or out-of-range pick changes nothing. */
@@ -152,8 +151,8 @@ export function heroHtml(d: string, isToday: boolean) {
    <span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal</small></span>
    <small class="num">${k ? `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)} kcal target` : 'Nothing logged this day'}</small>`;
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/><circle class="tk" cx="56" cy="56" r="46"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
-  return `<section class="card hero" aria-label="Calories and macros"><span class="lab">Calories</span>
-  <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
+  return `<section class="card hero" aria-label="Calories and macros">
+  <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="lab">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${quietDay(d) ? targetsLine() : macroCols(d)}</section>`;
 }
 
@@ -231,16 +230,16 @@ function trendCard(mode: 'm' | 'n') {
   const first = s.pts[0].d,
     span = `${dayLabel(first, t)} to ${weekly ? 'today' : dayLabel(s.pts[s.pts.length - 1].d, t).toLowerCase()}`;
   return `<section class="card ntrend" aria-label="${label} over time">
+  ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
   ${seg('nrange', [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(nRange), 'Period')}
   <div class="nth"><small>Daily average, ${label.toLowerCase()}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : '<small>None yet</small>'}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)} ${unit} · ` : ''}${s.logged} of ${s.total} days logged</small></div>
   <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
-  <small class="ntspan">${esc(span)}</small>
-  ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}</section>`;
+  <small class="ntspan">${esc(span)}</small></section>`;
 }
 const nchips = (e: Pick<Entry, 'v'>) => `<span class="pcf num">${nutrientChips(e.v).map((c) => `<i class="${c.k}">${c.text}</i>`).join('')}</span>`;
 /**
- * The Macros or the Nutrients sheet for the day on screen. Nutrients leads with what its button on Today promised:
- * the rings, then the vitamins and minerals list, and only then the chart and the day's food.
+ * The Macros or the Nutrients sheet for the day on screen. Nutrients leads with the vitamins and minerals in their
+ * groups, then the chart and the day's food; Macros with its three rows.
  */
 export function nutritionSheet(mode: 'm' | 'n') {
   const d = viewDay(),
@@ -248,40 +247,49 @@ export function nutritionSheet(mode: 'm' | 'n') {
     n = mode === 'n',
     m = microRows(dayTotals(d), dayGaps(d), dayEst(d));
   const es = [...(peekDay(d)?.e ?? [])].sort((a, b) => a.t - b.t);
-  const top = n
-    ? `<section class="card nsum" aria-label="Fibre, saturated fat, sodium and vitamins" style="margin-top:4px"><span class="trings four">${ringsHtml(d, 'nr')}</span></section>`
-    : `<section class="card macros" aria-label="Macros" style="margin-top:4px;padding-bottom:6px">${macroRows(d)}</section>`;
+  // The Nutrients sheet opens on its lists: the four cells it was opened from are on Today right behind it.
+  const top = n ? '' : `<section class="card macros nsum" aria-label="Macros">${macroRows(d)}</section>`;
   const food = `<div class="sec"><h2>${isToday ? 'Food today' : 'Food that day'}</h2><button class="link seclink" data-act="nutriadd">Add food</button></div>${
     es.length
       ? `<div class="res nfood">${es.map((e) => entryRow(e, n ? nchips(e) : pcf(e))).join('')}</div>`
       : emptyState('food', `Nothing logged ${isToday ? 'yet today' : 'on this day'}.`)
   }`;
-  const micros = n && m ? `<div class="sec"><h2>Vitamins and minerals</h2><small>${m.onTarget} of ${m.counted} at target</small></div><div class="card"><div class="micros">${m.rows}</div></div><p class="note" style="margin:10px 2px 0">${m.note}</p>` : '';
+  // Vitamins and minerals in three groups, each only when it has rows: what to keep low, what is below target (the
+  // furthest first), and what is at target. The notes on the numbers fold away under them.
+  const group = (title: string, count: string, rows: string) => (rows ? `<div class="sec"><h2>${title}</h2>${count ? `<small>${count}</small>` : ''}</div><div class="card mgrp"><div class="micros">${rows}</div></div>` : '');
+  const micros =
+    n && m
+      ? `${group('Keep low', '', m.low)}${group('Below target', `${m.belowCount} of ${m.counted}`, m.below)}${group('At target', `${m.onTarget} of ${m.counted}`, m.met)}<details class="mnote"><summary>About these numbers</summary><p class="note">${m.note}</p></details>`
+      : '';
   return { title: n ? 'Nutrients' : 'Macros', sub: isToday ? '' : esc(dayLabel(d)), body: `${top}${micros}${trendCard(mode)}${food}` };
 }
 sheetView('nutrition', () => nutritionSheet(nutriMode));
 
 // ---------- dashboard tiles ----------
 const chev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-// Grey for the other nutrients and sage for vitamins at target, as on Today; red only past a limit.
-const RING_COLOR = { fibre: 'var(--fib)', satfat: 'var(--fib)', sodium: 'var(--fib)', vitamins: 'var(--pro)' };
-
-/** Fibre, saturated fat, sodium and vitamins as four small rings in one button that opens the Nutrients sheet. */
+/** Fibre, saturated fat, sodium and vitamins as four cells in one button that opens the Nutrients sheet. */
 export function nutritionCard(d: string) {
   if (quietDay(d)) return '';
   const rings = nutrientRings(dayTotals(d), dayGaps(d));
   if (!rings.length) return '';
   const vit = rings.find((r) => r.key === 'vitamins');
-  return `<section class="card nut" aria-label="Nutrients"><span class="lab">Nutrients</span><button class="nmic" data-act="nutri" data-k="n"><span class="trings four">${ringsHtml(d, 'tn')}</span><span class="sr">. ${vit ? `${vit.on} of ${vit.of} vitamins and minerals at target. ` : ''}Open the food behind these nutrients</span></button></section>`;
+  return `<section class="card nut" aria-label="Nutrients"><button class="nmic" data-act="nutri" data-k="n"><span class="lab">Nutrients</span><span class="ncells">${cellsHtml(d, 'tn')}</span><span class="sr">. ${vit ? `${vit.on} of ${vit.of} vitamins and minerals at target. ` : ''}Open the food behind these nutrients</span></button></section>`;
 }
 
-/** Fibre, saturated fat, sodium and the vitamin count for a day as four small rings. */
-function ringsHtml(d: string, pre: string) {
+/** The words under a nutrient cell's number: the target or limit, or that it is met, near or past. */
+function cellNote(r: Ring) {
+  const st = ringState(r);
+  if (r.key === 'vitamins') return 'at target';
+  if (r.limit) return st === 'over' ? 'Past the limit' : st === 'near' ? `${r.frac >= 1 ? 'At' : 'Near'} the ${fmt(r.target)} ${r.unit} limit` : `Limit ${fmt(r.target)} ${r.unit}`;
+  return st === 'met' ? 'Target met' : `of ${fmt(r.target)} ${r.unit}`;
+}
+/** Fibre, saturated fat, sodium and the vitamin count for a day as four cells: a label, the number, a note and a bar. */
+function cellsHtml(d: string, pre: string) {
   return nutrientRings(dayTotals(d), dayGaps(d))
     .map((r) => {
       const id = `${pre}-${r.key}`;
-      const label = `${r.label}${r.unit ? ' ' + r.unit : ''}`;
-      return `<span class="tring"><span class="r"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="tr" cx="18" cy="18" r="15"/><circle class="fg" cx="18" cy="18" r="15" ${twAttr(id)} style="--c:${r.over ? 'var(--over)' : RING_COLOR[r.key]};${tw(id, 'stroke-dashoffset', (94.25 * (1 - r.frac)).toFixed(2), '94.25')}"/></svg><b class="num">${r.text}</b></span>${label}</span>`;
+      const num = r.key === 'vitamins' ? `${r.on}<small> of ${r.of}</small>` : `${r.text}<small> ${r.unit}</small>`;
+      return `<span class="nc ${ringState(r)}"><span class="ncl">${r.label}</span><b class="num">${num}</b><small class="ncx">${cellNote(r)}</small><span class="ncb" aria-hidden="true"><i ${twAttr(id)} style="${tw(id, 'width', (r.frac * 100).toFixed(1) + '%', '0%')}"></i></span></span>`;
     })
     .join('');
 }

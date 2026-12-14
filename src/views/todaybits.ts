@@ -155,6 +155,18 @@ export interface Ring {
   /** Vitamins only: how many are at target, out of how many with one. */
   on?: number;
   of?: number;
+  /** The target to reach, or the limit to stay under (a count for vitamins). */
+  target: number;
+  /** A limit to stay under (saturated fat, sodium), not a target to reach. */
+  limit: boolean;
+}
+/**
+ * How a nutrient cell is coloured: met (a target reached), near (within 10% of a limit), over (past a limit), or
+ * plain. The words beside the number say the same, so the colour never carries the meaning alone.
+ */
+export function ringState(r: Ring): 'met' | 'near' | 'over' | '' {
+  if (r.limit) return r.over ? 'over' : r.frac >= 0.9 ? 'near' : '';
+  return r.frac >= 1 ? 'met' : '';
 }
 /** The Nutrients tile: fibre against its target, saturated fat and sodium against their limits, and how many vitamins and minerals are at target. */
 export function nutrientRings(tot: NVec, gaps: ReadonlySet<NKey> = new Set()): Ring[] {
@@ -164,7 +176,9 @@ export function nutrientRings(tot: NVec, gaps: ReadonlySet<NKey> = new Set()): R
   const ring = (key: 'fibre' | 'satfat' | 'sodium', label: string, name: string, unit: string, limit: boolean): Ring => {
     const x = val(tot, key),
       t = list.find((m) => m.key === key)?.v ?? 0;
-    return { key, label, name, text: fmt(x), unit, frac: clamp(t ? x / t : 0, 0, 1), over: limit && shownAmount(x, unit) > shownAmount(t, unit), gap: hasGap(gaps, key) };
+    // Met and past a limit go by the rounded numbers on screen, as the list does.
+    const shown = t ? shownAmount(x, unit) / shownAmount(t, unit) : 0;
+    return { key, label, name, text: fmt(x), unit, frac: clamp(shown, 0, 1), over: limit && shownAmount(x, unit) > shownAmount(t, unit), gap: hasGap(gaps, key), target: t, limit };
   };
   const mins = list.filter((m) => m.kind === 'min');
   // At target by the rounded numbers the list shows, so this count and the list's (microRows()) are the same.
@@ -173,7 +187,7 @@ export function nutrientRings(tot: NVec, gaps: ReadonlySet<NKey> = new Set()): R
     ring('fibre', 'Fibre', 'Fibre', 'g', false),
     ring('satfat', 'Sat fat', 'Saturated fat', 'g', true),
     ring('sodium', 'Sodium', 'Sodium', 'mg', true),
-    { key: 'vitamins', label: 'Vitamins', name: 'Vitamins and minerals', text: `${on}/${mins.length}`, unit: '', frac: mins.length ? on / mins.length : 0, over: false, gap: false, on, of: mins.length },
+    { key: 'vitamins', label: 'Vitamins', name: 'Vitamins and minerals', text: `${on}/${mins.length}`, unit: '', frac: mins.length ? on / mins.length : 0, over: false, gap: false, on, of: mins.length, target: mins.length, limit: false },
   ];
 }
 

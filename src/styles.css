@@ -10,7 +10,7 @@
    centre the column. */
 :root{color-scheme:light dark;
 --fs-label:11px;--fs-note:13px;--fs-body:15px;--fs-title:17px;--fs-screen:21px;--fs-tile:28px;--fs-hero:40px;
---bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--card2:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#E2601B,#FF8A3D);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--protrack:light-dark(#E7F0CC,#262D12);--glass:light-dark(#FBFAF6,#18191A);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);
+--bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--card2:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--protrack:light-dark(#E7F0CC,#262D12);--glass:light-dark(#FBFAF6,#18191A);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);
 --blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#FFB23F;--disp:"Archivo Variable","Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
 --shadow:none;
 --r:28px;--ri:14px;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
@@ -20,9 +20,9 @@
 --roll:linear(0,.025,.085,.165,.256,.349,.44,.525,.603,.673,.734,.786,.83,.867,.898,.923,.943,.959,.971,.981,.988,.993,.997,1,1.002,1.003,1.003,1.004,1.004,1.004,1.003,1.003,1.003,1.002,1.002,1.002,1);
 --out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1)}
 @supports not (color:light-dark(#000,#fff)){
- :root{--bg:#E8E6DE;--card:#FBFAF6;--card2:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#E2601B;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--protrack:#E7F0CC;--glass:#FBFAF6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent;--shadow:none}
- @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FF8A3D;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
- :root[data-theme=dark]{--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FF8A3D;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
+ :root{--bg:#E8E6DE;--card:#FBFAF6;--card2:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--protrack:#E7F0CC;--glass:#FBFAF6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent;--shadow:none}
+ @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
+ :root[data-theme=dark]{--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Before light-dark() (Chrome 123), a rule that uses it with var() is dropped once values are filled in, so keep the old look there. */
 @supports not (color:light-dark(#000,#fff)){:root .seg{background:var(--panel2)}:root .sheet-p{box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35)}}
@@ -102,10 +102,11 @@ section.wrap{padding-top:10px}
 .grid2{display:grid;gap:12px;margin-top:12px}
 @media(min-width:700px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stack12{display:flex;flex-direction:column;gap:12px}
-.sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:22px 4px 10px}
+/* Spacing: 4, 8, 12, 16, 24 and 28 px. A section label sits 28 px under the card before it and 12 px over its own. */
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:28px 4px 12px}
 .sec h2{margin:0;font-family:var(--mono);font-size:var(--fs-label);font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
 /* Every section label and card label on a screen is numbered in order (01, 02...), drawn by CSS so a screen reader hears only the words. */
-section.wrap{counter-reset:lab}
+section.wrap,.sheet-b{counter-reset:lab}
 .sec h2::before,.lab::before{counter-increment:lab;content:counter(lab,decimal-leading-zero) " / " / "";color:color-mix(in srgb,var(--eaten) 70%,var(--ink))}
 .lab{display:block;font-family:var(--mono);font-size:var(--fs-label);font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
 .sec small{font-size:var(--fs-note)}
@@ -128,7 +129,7 @@ section.wrap{counter-reset:lab}
 
 /* ---------- Today: week strip ---------- */
 /* Each day is its weekday letter over a 36 px circle with the date inside (the same anatomy as Train's strip); the day on screen sits on a white card. */
-.wk{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px -2px 14px}
+.wk{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 40px;gap:2px;margin:4px -2px 16px}
 .wk button{font-family:var(--mono);text-transform:uppercase;border:1px solid transparent;background:transparent;border-radius:16px;padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);font-weight:500;transition:transform 160ms var(--out),background-color 160ms var(--out)}
 .wk button:active{transform:scale(.94)}
 /* The weekday letter is drawn by CSS so the button's text is only its date number, which its spoken name starts with */
@@ -144,8 +145,11 @@ section.wrap{counter-reset:lab}
 .wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .wk .tr{fill:none;stroke:var(--track);stroke-width:2.8}
 .wk .tr.miss{stroke:light-dark(rgba(41,40,30,.28),rgba(255,255,255,.28));stroke-dasharray:3 3.3}
-.wkpickrow{display:flex;justify-content:flex-end;margin:-8px 0 10px}
-.datechip.wkpick{gap:6px;font-size:var(--fs-label)}
+/* The calendar at the end of the week strip opens the phone's own date picker (an invisible date field over it, 44 px to tap). */
+.wkpick{position:relative;align-self:end;justify-self:center;width:36px;height:36px;margin-bottom:6px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);cursor:pointer}
+.wkpick input{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+.wkpick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.wkpick .wkcal{width:18px;height:18px}
 .wkcal{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wk .fg{fill:none;stroke:var(--pro);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:94.25;transition:stroke-dashoffset 300ms var(--gentle)}
 .wk .fg.over{stroke:var(--over)}
@@ -155,12 +159,11 @@ section.wrap{counter-reset:lab}
 /* What is left today and a ring of eaten (amber) against left (sage), with protein on a strip underneath.
    The ring always sits beside the number: with large system text the words beside it wrap instead. */
 .hero{display:flex;flex-direction:column;padding:20px 18px 18px}
-/* The card label shares its row with "Food log" on the right, which leaves it room. */
-.hero>.lab{margin:0 84px -18px 0;min-height:18px}
-.nut>.lab{padding:16px 18px 0}
+
 /* The top of the calorie card is a button: it opens the food log. Protein, carbs and fat sit below the hairline. */
 .htop:active{transform:scale(.985)}
-.htop{position:relative;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"go go" "hl ring";column-gap:14px;align-items:center}
+.htop{position:relative;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab go" "hl ring";column-gap:14px;row-gap:12px;align-items:center}
+.htop .lab{grid-area:lab}
 .hero .hl{grid-area:hl;display:flex;flex-direction:column;gap:4px;min-width:0}
 .hero .hl>small{font-size:var(--fs-note);color:var(--mute)}
 .hnum{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
@@ -187,14 +190,14 @@ section.wrap{counter-reset:lab}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
 .cring .c b{font-family:var(--disp);font-stretch:112%;font-size:calc(var(--fs-title) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:800;letter-spacing:-.01em;line-height:1.1}
 .cring .c small{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));margin-top:2px}
-.hgo{grid-area:go;justify-self:end;display:inline-flex;align-items:center;gap:2px;margin:-4px 0 -6px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:var(--fs-label);font-weight:500;color:var(--mute)}
+.hgo{grid-area:go;justify-self:end;display:inline-flex;align-items:center;gap:2px;margin:0;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:var(--fs-label);font-weight:500;color:var(--mute)}
 .hgo svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pastw svg.go{width:14px;height:14px;margin-left:6px;vertical-align:-2px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
 /* The calorie card is the one card in the other colour: black on the light page, cream on the dark one. Its tokens are
    swapped here, so everything in it (ring, bars, text) follows. Only where light-dark() works; before that it keeps the page's colours. */
 @supports (color:light-dark(#000,#fff)){
- .hero{--card:light-dark(#141513,#F1EEE5);--ink:light-dark(#F2F1EA,#141513);--mute:light-dark(#A4A49C,#5D5C55);--track:light-dark(#2A2B2D,#DCD8CC);--panel:light-dark(#202123,#E6E2D7);--panel2:light-dark(#2A2B2D,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FF8A3D,#D9561A);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0E0F0C,#D4FF3A);background:var(--card);color:var(--ink)}
+ .hero{--card:light-dark(#141513,#F1EEE5);--ink:light-dark(#F2F1EA,#141513);--mute:light-dark(#A4A49C,#5D5C55);--track:light-dark(#2A2B2D,#DCD8CC);--panel:light-dark(#202123,#E6E2D7);--panel2:light-dark(#2A2B2D,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FFB23F,#B87A10);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0E0F0C,#D4FF3A);background:var(--card);color:var(--ink)}
 }
 
 /* ---------- Today: macros and nutrients ---------- */
@@ -210,7 +213,23 @@ section.wrap{counter-reset:lab}
 .mc .num b{color:var(--ink);font-weight:800;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-body)}.mc .num b.ov{color:var(--over)}
 .mc .track{display:block}
 .mc .track{margin-top:auto} /* bars line up at the bottom when one number wraps at large text; the column gap keeps them apart */
-.nmic{display:block;padding:14px 10px;border-radius:var(--r)}
+.nmic{display:block;padding:18px;border-radius:var(--r)}
+.nmic .lab{margin-bottom:14px}
+/* Fibre, saturated fat, sodium and vitamins: a label, the number, what it is against, and a thin bar. Lime when a
+   target is met, orange near a limit, red past it, ink otherwise; the words say the same as the colour. */
+.ncells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+@media(min-width:560px){.ncells{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.nc{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.ncl{font-family:var(--mono);font-size:var(--fs-label);font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:var(--mute)}
+.nc b{font-family:var(--disp);font-stretch:112%;font-weight:800;font-size:calc(var(--fs-screen) / var(--ts,1));letter-spacing:-.01em;line-height:1.15;color:var(--ink)}
+.nc b small{font-family:"Inter",system-ui,sans-serif;font-stretch:100%;font-size:var(--fs-note);font-weight:500;letter-spacing:0;color:var(--mute)}
+.ncx{font-size:var(--fs-label);line-height:1.35;color:var(--mute)}
+.nc.met .ncx{color:color-mix(in srgb,var(--pro) 60%,var(--ink));font-weight:600}
+.nc.near .ncx{color:color-mix(in srgb,var(--eaten) 65%,var(--ink));font-weight:600}
+.nc.over .ncx{color:color-mix(in srgb,var(--over) 70%,var(--ink));font-weight:600}
+.ncb{display:block;height:4px;margin-top:6px;border-radius:2px;background:var(--track);overflow:hidden}
+.ncb i{display:block;height:100%;border-radius:2px;background:color-mix(in srgb,var(--ink) 40%,transparent);transition:width 300ms var(--gentle)}
+.nc.met .ncb i{background:var(--pro)}.nc.near .ncb i{background:var(--eaten)}.nc.over .ncb i{background:var(--over)}
 
 /* ---------- macro card ---------- */
 .macros{padding:14px 16px 4px;margin-top:12px}
@@ -245,8 +264,9 @@ details.card>summary{margin:-4px 0}
 .mi small{white-space:nowrap;font-size:var(--fs-note);margin-left:auto}
 .mi.unk small{color:var(--mute)}
 .mi i{flex:0 0 100%;display:block;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
-.mi i b{display:block;height:100%;border-radius:2px;background:var(--fib)}
-.mi.ok i b{background:var(--pro)}.mi.low i b{background:var(--amber)}.mi.over i b{background:var(--over)}.mi.part i b{opacity:.5}
+.mi i b{display:block;height:100%;border-radius:2px;background:color-mix(in srgb,var(--ink) 70%,transparent)}
+/* Lime at target, red past a limit, ink otherwise (the group heading says below target): one meaning per colour. */
+.mi.ok i b{background:var(--pro)}.mi.near i b{background:var(--eaten)}.mi.over i b{background:var(--over)}.mi.part i b{opacity:.5}
 
 /* ---------- meal list ---------- */
 /* Every meal in one card: its name and time, the calories on the right, then its foods beside a small plate picture. */
@@ -282,7 +302,7 @@ details.card>summary{margin:-4px 0}
 .mmrow:first-child{border-top:0}
 .mmrow b{font-size:var(--fs-body);font-weight:600}
 .mmrow small{font-size:var(--fs-note);color:var(--mute)}
-.mlist .ghost.sm{min-height:34px;padding:0 12px;font-size:var(--fs-note);font-weight:500;white-space:nowrap;box-shadow:none}
+.mlist .ghost.sm{min-height:34px;padding:0 12px;font-size:var(--fs-note);font-weight:500;white-space:nowrap;box-shadow:none;background:var(--panel);border-color:transparent}
 .mlist .ghost.sm svg{width:14px!important;height:14px!important}
 /* Log breakfast on an empty meal: your own logging leads, so it is the filled button, sized like the plain ones. */
 .mlist .btn.sm{min-height:34px;padding:0 14px;font-size:var(--fs-note);font-weight:600;white-space:nowrap}
@@ -387,9 +407,20 @@ details.card>summary{margin:-4px 0}
 .edit{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--panel);border-radius:16px;padding:12px;margin:4px 0 8px}
 
 /* ---------- Today: body and habits ---------- */
-/* Two across; one across when large text would squeeze them. */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(142px * var(--ts,1))),1fr));gap:10px}
-.tile{display:flex;flex-direction:column;justify-content:flex-start;gap:10px;padding:16px;text-align:left;color:var(--ink);min-width:0}
+/* One card of three rows (weight, steps, water), each its label and + on top, the number on the left and its line or
+   bar on the right. Large text puts the line or bar under the number. */
+.tiles{display:flex;flex-direction:column;gap:3px}
+.tiles>.tile{border-radius:10px}
+.tiles>.tile:first-child{border-radius:var(--r) var(--r) 10px 10px}
+.tiles>.tile:last-child{border-radius:10px 10px var(--r) var(--r)}
+.tile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);column-gap:16px;row-gap:6px;align-items:end;padding:16px 18px;text-align:left;color:var(--ink);min-width:0}
+.tile>*{grid-column:1}
+.tile>.th{grid-column:1/-1}
+.tiles .tile>.tspark,.tiles .tile>.prog{grid-column:2;grid-row:2;align-self:center;margin:0}
+.tiles .wtile>.wrow{grid-column:1/-1}
+.tiles .wtile>.prog{grid-column:1/-1;grid-row:auto;margin-top:8px}
+.bigtext .tile{grid-template-columns:minmax(0,1fr)}
+.bigtext .tiles .tile>.tspark,.bigtext .tiles .tile>.prog{grid-column:1;grid-row:auto;margin-top:6px}
 button.tile{font:inherit;cursor:pointer;transition:transform 160ms var(--out)}
 button.tile:active{transform:scale(.98)}
 /* Older Android WebViews do not stretch a button's children, so the tile's rows are given their width. */
@@ -411,7 +442,7 @@ button.tile:active{transform:scale(.98)}
 .tile .prog{margin:auto 0 0;height:8px}
 .tsee{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
 .tile small.stdone,.tile small.tgoal{color:color-mix(in srgb,var(--pro) 75%,var(--ink));font-weight:500}
-.tspark{display:block;width:100%;height:16px;flex:none;overflow:visible;margin-top:auto}
+.tspark{display:block;width:100%;height:36px;flex:none;overflow:visible;margin-top:auto}
 .tspark path{fill:none;stroke:var(--pro);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .trings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 6px;margin:auto 0}
 .tring{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:var(--fs-label);line-height:1.2;color:var(--mute);text-align:center}
@@ -449,7 +480,7 @@ button.tile:active{transform:scale(.98)}
 .wbtns small{font-size:var(--fs-label);font-weight:500;color:inherit;opacity:.75}
 .wtile .wbtns>button{flex:1 1 auto;min-width:0;flex-direction:row;gap:4px;min-height:44px;padding:0 8px;font-size:var(--fs-note);font-weight:500;white-space:nowrap;box-shadow:none}
 .wtile .wbtns>button:first-child{flex:0 0 auto;min-width:44px;padding:0;font-size:var(--fs-title)}
-.wtile .wbtns .ghost{background:var(--card);border:1px solid var(--line)}
+.wtile .wbtns .ghost{background:var(--panel);border:1px solid transparent}
 .wtile .wbtns small{font-size:var(--fs-note);opacity:.7}
 .stbars.wt i{background:var(--water);opacity:.45}.stbars.wt i.on{opacity:1}
 
@@ -1067,10 +1098,19 @@ form.protester{flex-direction:column;align-items:stretch}
 button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;min-height:48px;cursor:pointer}
 
 /* The chart on the Macros and Nutrients sheets: period switch, average, bars with a line at the target, nutrient switch. */
-.ntrend{display:flex;flex-direction:column;gap:12px;padding:14px;margin-top:12px}
+.ntrend{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:12px}
+.nsum{padding:18px;margin-top:4px}
+.mgrp{padding:16px 18px}
+.mnote{margin:12px 4px 0}
+.mnote>summary{min-height:44px;font-size:var(--fs-note);font-weight:500;color:var(--mute)}
+.mnote .note{margin:0 0 4px}
+/* The food in the Nutrients and Macros sheets: what each food gave, as plain words after a dot, not coloured tags. */
+.nfood .pcf{gap:0;line-height:1.5}
+.nfood .pcf i{padding:0;border-radius:0;background:none;font-weight:500;font-size:var(--fs-note);line-height:1.5;color:var(--mute)}
+.nfood .pcf i:not(:last-child)::after{content:"·";margin:0 7px}
 .nth{display:flex;flex-direction:column;gap:2px}
 .nth small{color:var(--mute);font-size:var(--fs-note)}
-.nth b{font-size:calc(var(--fs-tile) / var(--ts,1));font-weight:700;letter-spacing:-.035em;line-height:1.05}
+.nth b{font-family:var(--disp);font-stretch:125%;font-size:calc(var(--fs-tile) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .nth b small{font-size:calc(var(--fs-body) / var(--ts,1));font-weight:500;letter-spacing:0}
 .ntbars{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:110px}
 .ntbars.d30{grid-template-columns:repeat(30,minmax(0,1fr));gap:2px}

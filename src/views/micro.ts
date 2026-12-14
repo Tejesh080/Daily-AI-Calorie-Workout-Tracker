@@ -21,6 +21,10 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
     partial = 0,
     estimated = 0,
     unknown = 0;
+  // Each row also goes into one group for the Nutrients sheet: limits and amounts with no target (keep low), targets
+  // not reached yet (below, least reached first), and targets reached (met).
+  const groups: Record<MicroGroup, { html: string; pct: number }[]> = { low: [], below: [], met: [] };
+  const put = (g: MicroGroup, html: string, pct = 0) => (groups[g].push({ html, pct }), html);
   const rows = list
     .map((m) => {
       const x = microAmount(tot, m.key);
@@ -32,10 +36,10 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
       else if (gap) partial++;
       if (guess) estimated++;
       const pre = gap ? atLeast(true) : guess ? 'about ' : '';
-      if (m.kind === 'info') return `<div class="mi"><span>${meta.label}</span><small>${none ? 'not known' : `${pre}${fmtAmount(x, meta.unit)} ${meta.unit}`}</small></div>`;
+      if (m.kind === 'info') return put('low', `<div class="mi"><span>${meta.label}</span><small>${none ? 'not known' : `${pre}${fmtAmount(x, meta.unit)} ${meta.unit}`}</small></div>`);
       if (none) {
         if (m.kind === 'min') counted++;
-        return `<div class="mi unk"><span>${meta.label}</span><small>not known</small><i></i></div>`;
+        return put(m.kind === 'max' ? 'low' : 'below', `<div class="mi unk"><span>${meta.label}</span><small>not known</small><i></i></div>`, -1);
       }
       // Green, amber and red go by the rounded numbers in the row: "2.5 / 2.5 mg" is at target.
       const pct = (shownAmount(x, meta.unit) / shownAmount(m.v, meta.unit)) * 100;
@@ -49,9 +53,12 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
         else if (pct < 50) cls = 'low';
       } else if (pct > 100) cls = 'over';
       else if (gap) cls = 'part';
+      // Within a tenth of a limit, as Today's nutrient cells say "At" or "Near the 25 g limit".
+      else if (pct >= 90) cls = 'near';
       const amount = `${pre}${fmtAmount(x, meta.unit)}`;
-      const label = m.kind === 'max' ? `${amount} of max ${fmtAmount(m.v, meta.unit)} ${meta.unit}` : `${amount} / ${fmtAmount(m.v, meta.unit)} ${meta.unit}`;
-      return `<div class="mi ${cls}"><span>${meta.label}</span><small>${label}</small><i><b style="width:${clamp(pct, 0, 100).toFixed(0)}%"></b></i></div>`;
+      const label = m.kind === 'max' ? `${amount} of max ${fmtAmount(m.v, meta.unit)} ${meta.unit}` : `${amount} of ${fmtAmount(m.v, meta.unit)} ${meta.unit}`;
+      const html = `<div class="mi ${cls}"><span>${meta.label}</span><small>${label}</small><i><b style="width:${clamp(pct, 0, 100).toFixed(0)}%"></b></i></div>`;
+      return put(m.kind === 'max' ? 'low' : cls === 'ok' ? 'met' : 'below', html, pct);
     })
     .join('');
   const lines = [
@@ -62,8 +69,13 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
     ...(partial ? ['Indian recipes have no B12, sugar or omega-3 data.'] : []),
   ];
   const note = lines.join('<br>');
-  return { rows, onTarget, counted, note };
+  const html = (g: MicroGroup) => groups[g].map((r) => r.html).join('');
+  // Below target: the furthest from it first, and the ones no food has data for last.
+  groups.below.sort((a, b) => (a.pct < 0 ? 1 : b.pct < 0 ? -1 : a.pct - b.pct));
+  return { rows, onTarget, counted, note, low: html('low'), below: html('below'), met: html('met'), belowCount: groups.below.length };
 }
+/** The groups of the Nutrients sheet: keep low (limits, and amounts with no target), below target, at target. */
+export type MicroGroup = 'low' | 'below' | 'met';
 
 export function microCard(tot: NVec, open = false, title = 'Vitamins and minerals', gaps: ReadonlySet<NKey> = new Set()) {
   const m = microRows(tot, gaps);
