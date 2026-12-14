@@ -525,6 +525,12 @@ input[type=date]{padding:10px 6px;font-size:var(--fs-body)}
 .hgt .hseg{flex:0 0 auto}
 .hgt .hseg button{padding:2px 14px;white-space:nowrap}
 .hgt .row.sb{flex-wrap:wrap;margin-bottom:4px}
+/* Meals: Last week and Next week stay a pair on one line at any text size; the label between them wraps instead. */
+.wknav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.wknav small{text-align:center}
+.wknav .link:last-child{text-align:right}
+/* At large text the buttons read Last and Next; "week" is still spoken, so the label between them keeps its room. */
+.bigtext .wknav .wkw{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hgt .hcm,.hgt .hfi{margin-top:4px}
 .hgt .hfi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:10px}
 .hgt [hidden]{display:none}

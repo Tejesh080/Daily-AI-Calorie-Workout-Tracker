@@ -113,8 +113,8 @@ describe('Meals across the four weeks', () => {
     const m = await at('2026-01-14'); // Wednesday of plan week 2
     let html = m.vMeals();
     expect(slotNames(html)).toEqual(INDIAN_PLANS.veg[9].map((x) => x.name));
-    expect(html).toContain('data-act="mweek" data-k="1">Next week');
-    expect(html).toContain('data-act="mweek" data-k="-1">Last week');
+    expect(html).toContain('data-act="mweek" data-k="1">Next<span class="wkw"> week</span>');
+    expect(html).toContain('data-act="mweek" data-k="-1">Last<span class="wkw"> week</span>');
     m.shiftMealsWeek(1);
     html = m.vMeals();
     expect(slotNames(html)).toEqual(INDIAN_PLANS.veg[16].map((x) => x.name));
@@ -189,5 +189,18 @@ describe('Meals across the four weeks', () => {
     expect(m.prepCard('2026-01-11')).toContain('aria-pressed="true"');
     expect(m.prepCard('2026-01-14')).toContain('aria-pressed="true"');
     expect(m.prepCard('2026-01-18')).not.toContain('aria-pressed="true"');
+  });
+});
+
+// At large text the week row wrapped and Next week dropped under Last week (audit finding 3 in #237).
+describe('the week row', () => {
+  it('keeps Last week and Next week on one line, with the label between them free to wrap', async () => {
+    const css = (await import('node:fs')).readFileSync('src/styles.css', 'utf8');
+    const rule = css.match(/\.wknav\{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toContain('display:grid');
+    expect(rule).toMatch(/grid-template-columns:auto minmax\(0,\s?1fr\) auto/);
+    expect(css).toMatch(/\.wknav small\{[^}]*text-align:center/);
+    // At large text the visible words shorten to Last and Next, and "week" stays in the spoken name.
+    expect(css).toMatch(/\.bigtext \.wknav \.wkw\{position:absolute/);
   });
 });
