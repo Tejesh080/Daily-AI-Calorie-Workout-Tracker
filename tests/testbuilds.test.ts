@@ -14,7 +14,8 @@ describe('test builds that update themselves', () => {
     expect(wf).toMatch(/assembleDebug --no-daemon -PtestBuild=\$\{\{ github\.run_number \}\}/);
   });
   it('publishes only from main, as the latest full release, tagged with the same version name', () => {
-    expect(step).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/main'");
+    // a push to main and Run workflow on main both publish; pull requests never do
+    expect(step).toContain("if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'");
     expect(step).toMatch(/tag="v\$\{base\}-test\.\$\{\{ github\.run_number \}\}"/);
     expect(step).toContain('--latest');
     expect(step).not.toContain('--prerelease'); // Obtainium skips pre-releases unless a switch is on

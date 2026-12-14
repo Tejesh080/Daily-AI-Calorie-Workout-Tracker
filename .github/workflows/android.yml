@@ -67,7 +67,7 @@ jobs:
           retention-days: 14
       - name: Stop before publishing a test build signed with a key of its own
         # A phone cannot install it over the app it has, so publishing it only shows an error in Obtainium.
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.debugkey.outputs.shared != '1'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.debugkey.outputs.shared != '1'
         run: |
           echo "::error::No test build published: add the secret ANDROID_DEBUG_KEYSTORE_BASE64 (docs/ANDROID.md, The test app's signing key), then run this workflow again."
           exit 1
@@ -76,7 +76,8 @@ jobs:
         # pre-release, so Obtainium finds it without its "Include prereleases" switch. Obtainium on the
         # owner's phone watches these and installs each new one over the last (same debug key, so data stays).
         # Only the last 5 are kept. See docs/ANDROID.md.
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # A push to main or Run workflow on main (until 14 December 2026 Run workflow built the app and published nothing).
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
