@@ -6,6 +6,7 @@ import { $, esc, fmt, num, uid } from '../util';
 import { haptic } from '../native';
 import { backToSearch, nutriBoxes, selectedFood, showFood } from './food';
 import { updateOwnFood } from '../logic';
+import { refuse } from '../feedback';
 
 // The home recipe builder: ingredients by raw weight, servings, and an optional cooked weight.
 // The draft stays in memory until it's saved, so closing the sheet by mistake loses nothing.
@@ -130,7 +131,7 @@ act({
   },
   rsave() {
     const issue = recipeIssue(R.name, R.items, R.servings, R.cooked);
-    if (issue) return toast(issue);
+    if (issue) return refuse(issue);
     const editing = R.editId;
     const food = buildRecipe(editing != null ? String(editing) : 'u-' + uid(), R.name, R.items, R.servings, R.cooked);
     if (editing != null) {

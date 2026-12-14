@@ -10,6 +10,7 @@ import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS } from '../data/plan';
 import { $, addDays, dayLabel, esc, fmt, num, timeLabel, today } from '../util';
 import { haptic } from '../native';
+import { refuse } from '../feedback';
 
 // The sheet for changing a food after it was logged: its name, how much, what was in a plan meal,
 // calories and macros, which meal, and the day and time. Nothing is saved until "Save changes".
@@ -264,8 +265,8 @@ forms({
     if (!D) return closeSheet();
     const moved = D.date !== D.from || D.slot !== findEntry(D.id)?.e.slot;
     const err = applyDraft(D, today());
-    if (err) return toast(err);
-    haptic('press');
+    if (err) return refuse(err);
+    haptic('success');
     save();
     const { date, slot, from } = D;
     done();

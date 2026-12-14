@@ -5,7 +5,7 @@ import { logFood } from '../logic';
 import { I, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, esc, fmt, num, today, uid } from '../util';
-import { logged } from '../feedback';
+import { logged, refuse } from '../feedback';
 import { forDayLabel, nutrientChips, typedGrams, whereLabel } from '../foodlog';
 import { testerOn } from '../tester';
 import { haptic } from '../native';
@@ -250,7 +250,7 @@ async function readLabel(i: number, file: Blob) {
   try {
     image = await photoToDataUrl(file);
   } catch {
-    return toast("Couldn't open that photo. Try another one.");
+    return refuse("Couldn't open that photo. Try another one.");
   }
   A.reading = i;
   haptic('tap');
@@ -274,8 +274,8 @@ async function readLabel(i: number, file: Blob) {
 
 async function ask() {
   const text = A.text.trim();
-  if (A.from === 'describe' && text.length < 3) return toast('Describe what you ate first');
-  if (A.from === 'photo' && !A.image) return toast('Take or choose a photo first');
+  if (A.from === 'describe' && text.length < 3) return refuse('Describe what you ate first');
+  if (A.from === 'photo' && !A.image) return refuse('Take or choose a photo first');
   const mine = ++run;
   A.reading = -1; // a label being read for the last answer no longer matters
   // What the person says is wrong goes with the photo or description on another try.
@@ -351,7 +351,7 @@ act({
   aiagain() {
     if (!A.fix.trim()) {
       $<HTMLInputElement>('#aifix')?.focus();
-      return toast("Say what's wrong first, like the real amount or the food's name");
+      return refuse("Say what's wrong first, like the real amount or the food's name");
     }
     void ask();
   },

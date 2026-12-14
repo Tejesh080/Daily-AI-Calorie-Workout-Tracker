@@ -2,6 +2,7 @@ import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, 
 import type { State } from '../state';
 import { haptic } from '../native';
 import { dayLabel, esc, num, today } from '../util';
+import { refuse } from '../feedback';
 
 // The weigh-in sheet, opened from the + button, the Weight tile on Today and reminders.
 
@@ -63,12 +64,12 @@ act({
 forms({
   wsheet(f) {
     const v = num(new FormData(f).get('kg'));
-    if (v == null || v < 30 || v > 300) return toast('Enter a weight between 30 and 300 kg');
+    if (v == null || v < 30 || v > 300) return refuse('Enter a weight between 30 and 300 kg');
     S.weights[date || today()] = Math.round(v * 10) / 10;
     save();
     closeSheet();
     render(true);
-    haptic('press');
+    haptic('success');
     toast('Weigh-in saved');
   },
 });

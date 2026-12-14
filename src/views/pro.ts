@@ -3,6 +3,7 @@ import { checkTester, setTester, testerOn } from '../tester';
 import { aiReady } from '../ai';
 import { haptic } from '../native';
 import { logDay, slotNow } from './today';
+import { refuse } from '../feedback';
 
 /** The AI sheet loads the first time it is opened, not with the app (it is fetched in idle time after start). */
 const openAi = (...a: Parameters<typeof import('./ai').openAi>) => import('./ai').then((m) => m.openAi(...a));
@@ -52,7 +53,7 @@ export const openPro = () => {
 forms({
   async tester(f) {
     const code = String(new FormData(f).get('code') || '').trim();
-    if (code.length < 12) return toast('That code is too short. Check it and try again.');
+    if (code.length < 12) return refuse('That code is too short. Check it and try again.');
     testerBusy = true;
     renderSheet();
     const r = await checkTester(code);

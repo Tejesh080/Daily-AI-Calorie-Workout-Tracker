@@ -1,4 +1,5 @@
 import { S, act, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, renderSheet, save, sheet, sheetView, toast, view } from '../app';
+import { refuse } from '../feedback';
 import {
   deleteSession,
   finishSession,
@@ -382,12 +383,7 @@ function drawRest() {
   if (left <= 0) {
     if (!rest.done) {
       rest.done = true;
-      haptic('success');
-      try {
-        navigator.vibrate?.([200, 100, 200]);
-      } catch {
-        /* not supported */
-      }
+      haptic('alert'); // a long buzz you feel with the phone in a pocket, as before; it follows the haptics setting
       el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
     }
     if (left < -20) {
@@ -491,10 +487,10 @@ forms({
   actsave(f) {
     const d = new FormData(f);
     const date = pickedDay(String(d.get('date') || ''), today());
-    if (!date) return toast('Pick a day in the last year, up to today');
+    if (!date) return refuse('Pick a day in the last year, up to today');
     const min = Number(String(d.get('min') || '').trim());
     const a = logActivity(date, String(d.get('name') || ''), min);
-    if (!a) return toast('Give it a name and the minutes, from 1 to 600');
+    if (!a) return refuse('Give it a name and the minutes, from 1 to 600');
     save();
     closeSheet();
     render(true);
@@ -562,7 +558,7 @@ function useExercise(k: string) {
   if (!s) return;
   const was = chg;
   const ok = was ? swapExercise(s, was, k) : addExercise(s, k);
-  if (!ok) return toast('That exercise is already in this workout');
+  if (!ok) return refuse('That exercise is already in this workout');
   const last = lastSets(k, s.id);
   if (last) s.ex[k].forEach((row, i) => (row.kg = last[Math.min(i, last.length - 1)].kg ?? ''));
   save();
@@ -576,7 +572,7 @@ function useExercise(k: string) {
 forms({
   exown(f) {
     const k = customKey(String(new FormData(f).get('name') || ''));
-    if (!k) return toast('Type the name of the exercise');
+    if (!k) return refuse('Type the name of the exercise');
     useExercise(k);
   },
 });
@@ -642,7 +638,7 @@ sheetView('pexchange', progExchangeSheet);
 function useProgExercise(k: string) {
   const was = pchg;
   const ok = was ? progSwapExercise(progEdit, was, k) : progAddExercise(progEdit, k);
-  if (!ok) return toast('That exercise is already in this workout');
+  if (!ok) return refuse('That exercise is already in this workout');
   save();
   openSheet('prog'); // replaces the picker, so the edited list is straight away in front of the finger
   render(true); // and the Train screen behind it stays true, so closing the sheet shows the change
@@ -675,7 +671,7 @@ act({
   },
   keepplan() {
     const s = cur();
-    if (!s || !keepSessionPlan(s)) return toast('That session is no longer in your programme');
+    if (!s || !keepSessionPlan(s)) return refuse('That session is no longer in your programme');
     save();
     render(true);
     haptic('success');
@@ -705,7 +701,7 @@ act({
   progsdel() {
     if (!arm('progsdel', drawSheet('prog', '[data-act="progsdel"]'))) return;
     const name = programme().s[progEdit]?.n ?? 'The workout';
-    if (!progRemoveSession(progEdit)) return toast('This workout is in progress. Finish it first.');
+    if (!progRemoveSession(progEdit)) return refuse('This workout is in progress. Finish it first.');
     save();
     closeSheet();
     render(true);
@@ -724,7 +720,7 @@ act({
   pexdrop() {
     if (!pchg) return;
     const name = exOf(pchg).n;
-    if (!progRemoveExercise(progEdit, pchg)) return toast('A workout keeps at least one exercise');
+    if (!progRemoveExercise(progEdit, pchg)) return refuse('A workout keeps at least one exercise');
     pchg = null;
     save();
     openSheet('prog');
@@ -736,7 +732,7 @@ act({
 forms({
   prename(f) {
     const n = String(new FormData(f).get('name') || '');
-    if (!progRename(progEdit, n)) return toast('Type a name for this workout');
+    if (!progRename(progEdit, n)) return refuse('Type a name for this workout');
     save();
     renderSheet(); // the sheet's title shows the new name
     render(true); // and so does the card behind it
@@ -744,7 +740,7 @@ forms({
   },
   pexown(f) {
     const k = customKey(String(new FormData(f).get('name') || ''));
-    if (!k) return toast('Type the name of the exercise');
+    if (!k) return refuse('Type the name of the exercise');
     useProgExercise(k);
   },
 });
@@ -968,7 +964,8 @@ act({
     haptic('success');
     if (again) {
       go('progress');
-      return toast('Workout updated');
+      toast('Workout updated');
+      return;
     }
     lastDone = s.id;
     render(true);
@@ -984,7 +981,8 @@ act({
     save();
     if (again) {
       go('progress');
-      return toast('Workout deleted');
+      toast('Workout deleted');
+      return;
     }
     render(true);
   },

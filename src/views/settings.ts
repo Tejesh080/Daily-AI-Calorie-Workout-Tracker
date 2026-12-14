@@ -13,6 +13,7 @@ import { stepGoal } from '../steps';
 import { waterGoal } from '../water';
 import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today } from '../util';
 import { statBlock, statGrid } from './statblock';
+import { refuse } from '../feedback';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -363,7 +364,7 @@ act({
     const f = el.closest('form');
     if (!f) return;
     const p = readProfile(f);
-    if (typeof p === 'string') return toast(p);
+    if (typeof p === 'string') return refuse(p);
     S.profile = { ...p, diet: S.profile?.diet };
     S.targets = calculatedTargets(p);
     save();
@@ -376,16 +377,13 @@ act({
       from = +(f.dataset.step ?? 1);
     if (to > from) {
       const noSex = from === 1 ? sexMissing() : null;
-      if (noSex) {
-        haptic('warning');
-        return toast(noSex);
-      }
+      if (noSex) return refuse(noSex);
       // Check this step's fields before moving on; the browser explains what is wrong.
       const fields = [...f.querySelectorAll<HTMLInputElement>(`.s${from} input:not([type=hidden]), .s${from} select`)];
-      if (!fields.every((i) => i.reportValidity())) return haptic('warning');
+      if (!fields.every((i) => i.reportValidity())) return; // the browser's invalid events buzz once (warnOnInvalid)
       if (from === 2) {
         const p = readProfile(f, true);
-        if (typeof p === 'string') return toast(p);
+        if (typeof p === 'string') return refuse(p);
       }
     }
     haptic('tap');
@@ -437,7 +435,7 @@ act({
   },
   async exportcsv() {
     const n = Object.values(S.days).reduce((a, d) => a + d.e.length, 0);
-    if (!n) return toast('Nothing logged yet');
+    if (!n) return refuse('Nothing logged yet');
     try {
       // The byte-order mark makes Excel read the file as UTF-8.
       const r = await saveText(`cals-and-reps-food-log-${today()}.csv`, '\ufeff' + (await import('../export')).foodLogCsv(S.days), 'text/csv');
@@ -489,7 +487,7 @@ document.addEventListener('change', async (e) => {
       // Loaded on first use: most people never import.
       const { applyImport, readImport } = await import('../importcsv');
       const r = file.size < 20_000_000 ? readImport(await file.text()) : null;
-      if (!r) return toast('That file is not a Strong, Hevy or MyFitnessPal export');
+      if (!r) return refuse('That file is not a Strong, Hevy or MyFitnessPal export');
       const { added, skipped } = applyImport(S, r);
       await flushSave();
       render(true);
@@ -508,7 +506,7 @@ document.addEventListener('change', async (e) => {
     if (!isValidBackup(d)) throw new Error('bad');
     restoring = migrate(d);
   } catch {
-    return toast('That file is not a Cals and Reps backup');
+    return refuse('That file is not a Cals and Reps backup');
   }
   // Nothing changes until the person has seen what the file holds and said yes (restoreok).
   openSheet('restore');
@@ -517,8 +515,8 @@ document.addEventListener('change', async (e) => {
 forms({
   welcome(f) {
     const p = readProfile(f);
-    if (typeof p === 'string') return toast(p);
-    if (!dietPick) return toast('Choose what you eat: veg, veg + egg, non-veg or Jain');
+    if (typeof p === 'string') return refuse(p);
+    if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain');
     applyWelcome(p, dietPick, wCrash);
     setCrashReports(wCrash, VERSION, isNative() ? 'android' : 'web');
     save();
@@ -527,7 +525,7 @@ forms({
   },
   profile(f) {
     const p = readProfile(f);
-    if (typeof p === 'string') return toast(p);
+    if (typeof p === 'string') return refuse(p);
     // The diet is saved on its own tap; your own targets (typed in or from a check-in) stay.
     S.profile = { ...p, diet: S.profile?.diet };
     const before = S.targets;
@@ -544,7 +542,7 @@ forms({
     };
     const t = { kcal: g('kcal'), protein: g('protein'), carbs: g('carbs'), fat: g('fat'), fibre: g('fibre') };
     const problem = checkCustomTargets(t, S.profile?.sex ?? 'm');
-    if (problem) return toast(problem);
+    if (problem) return refuse(problem);
     S.targets = { kcal: t.kcal!, protein: t.protein!, carbs: t.carbs!, fat: t.fat!, fibre: t.fibre!, custom: true };
     save();
     render(true);
@@ -553,7 +551,7 @@ forms({
   goals(f) {
     const d = new FormData(f);
     const problem = saveDailyGoals(S.prefs, String(d.get('water') || ''), String(d.get('steps') || ''));
-    if (problem) return toast(problem);
+    if (problem) return refuse(problem);
     save();
     render(true);
     toast('Daily goals saved');

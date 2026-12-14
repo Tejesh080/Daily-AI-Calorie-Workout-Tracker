@@ -28,13 +28,34 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
   ]);
   const after = val(dayTotals(date), 'protein');
   const t = S.targets.protein;
-  if (before < t && after >= t) {
-    haptic('success');
-    toast(HIT, snap && undoOf(date, snap, added, opts, msg));
-  } else {
-    haptic('press');
-    toast(msg, snap && undoOf(date, snap, added, opts, msg));
-  }
+  // One success buzz per log, whatever the message. Callers of logged() never buzz themselves.
+  haptic('success');
+  toast(before < t && after >= t ? HIT : msg, snap && undoOf(date, snap, added, opts, msg));
+}
+
+/**
+ * The browser stops a form with a field that is out of range or missing before any of our code runs, and says so with
+ * an "invalid" event on each field (they do not bubble, so this listens while they travel down). One warning buzz per
+ * attempt, however many fields are wrong.
+ */
+export function warnOnInvalid(doc: Pick<Document, 'addEventListener'>) {
+  let at = -Infinity;
+  doc.addEventListener(
+    'invalid',
+    () => {
+      const now = performance.now();
+      if (now - at < 300) return;
+      at = now;
+      haptic('warning');
+    },
+    true,
+  );
+}
+
+/** A form or tap that cannot go ahead: one warning buzz and the reason. Use it for every "Enter ..." message. */
+export function refuse(msg: string) {
+  haptic('warning');
+  toast(msg);
 }
 
 export type UndoOpts = {
