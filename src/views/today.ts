@@ -299,7 +299,7 @@ export function habitTiles(d: string, t: string) {
   // The same anatomy for all three: a label and a round + on top, the number with its unit, one line of context,
   // and a thin bar (or the weight sparkline) along the bottom.
   const weight = `<div class="card tile"><span class="th"><b>Weight</b><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></span>
-   <span class="tv"><b class="tbig num">${last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)}<small> kg</small></b>
+   <span class="tv"><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
    <small class="tctx">${last ? `${dayLabel(last.date, t)} · ${toGo ? `${+toGo.toFixed(1)} kg to goal` : 'At your goal'}` : `Start weight · ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)} kg to goal`}</small>${gd.kind === 'date' ? `<small class="tgoal">On pace for ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
    ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
   const goal = stepGoal(S.prefs),
@@ -309,7 +309,7 @@ export function habitTiles(d: string, t: string) {
   const big = fmt(stepsShown(L, goal));
   const frac = count != null ? clamp(count / goal, 0, 1) : done ? 1 : 0;
   const steps = `<div class="card tile"><span class="th"><b>Steps</b><button class="tplus" data-act="stopen" aria-label="Add steps">${plusSvg}</button></span>
-   <button class="tv tsee" data-act="stopen"><span class="sr">Add or change steps. </span><b class="tbig num">${big}</b><small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small></button>
+   <button class="tv tsee" data-act="stopen"><span class="sr">Add or change steps. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('stn', big)}</span><span class="sr">${big}</span></b><small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small></button>
    <span class="prog" aria-hidden="true"><i ${twAttr('stp')} style="${tw('stp', 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
   // Water: a glass in one tap, without opening anything; the sheet has any amount, the week and the goal.
   setWaterDay(d);
@@ -318,7 +318,7 @@ export function habitTiles(d: string, t: string) {
     wdone = wml >= wg;
   const [wnum, wunit] = wml < 1000 ? [String(wml), 'ml'] : [String(Number((wml / 1000).toFixed(2))), 'L'];
   const water = `<div class="card tile wtile"><span class="th"><b>Water</b><button class="tplus" data-act="h2oopen" aria-label="Water: open for another amount, the week and your goal">${plusSvg}</button></span>
-   <span class="wrow"><button class="tv tsee wth" data-act="h2oopen"><span class="sr">Water, open for another amount, the week and your goal. </span><b class="tbig num">${wnum}<small> ${wunit}</small></b><small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small></button>
+   <span class="wrow"><button class="tv tsee wth" data-act="h2oopen"><span class="sr">Water, open for another amount, the week and your goal. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wtn', wnum)}</span><span class="sr">${wnum}</span><small> ${wunit}</small></b><small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small></button>
    <span class="wbtns"><button class="ghost" data-act="h2osub"${wml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="ghost" data-act="h2oadd" data-k="${GLASS}">+ Glass <small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500">+ Bottle <small>500 ml</small></button></span></span>
    <span class="prog" aria-hidden="true"><i ${twAttr('wtr')} style="${tw('wtr', 'width', (clamp(wml / wg, 0, 1) * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
   return `<div class="tiles">${weight}${steps}${water}</div>`;

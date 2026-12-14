@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { MAX_MS, flash, reduced, scrollBehavior } from '../src/motion';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAX_MS, flash, makeEntry, makeLoop, reduced, scrollBehavior } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off.
@@ -94,5 +94,71 @@ describe('reduced motion in code', () => {
     } finally {
       delete g.matchMedia;
     }
+  });
+});
+
+describe('the exercise photo slideshow', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const make = (over: Partial<{ has: boolean; hidden: boolean; reduced: boolean }> = {}) => {
+    const st = { has: true, hidden: false, reduced: false, ...over };
+    let ticks = 0;
+    const loop = makeLoop(1300, { has: () => st.has, hidden: () => st.hidden, reduced: () => st.reduced, tick: () => ticks++ });
+    return { st, loop, ticks: () => ticks };
+  };
+  it('runs one interval while a photo is on screen', () => {
+    const { loop, ticks } = make();
+    loop.sync();
+    loop.sync();
+    vi.advanceTimersByTime(2600);
+    expect(ticks()).toBe(2);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+  it('leaves no interval once the photo is gone after a re-render', () => {
+    const { st, loop } = make();
+    loop.sync();
+    st.has = false;
+    loop.sync();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('stops itself on a tick that finds no photo', () => {
+    const { st, loop } = make();
+    loop.sync();
+    st.has = false;
+    vi.advanceTimersByTime(1300);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('never starts with reduced motion, and stops in the background', () => {
+    const a = make({ reduced: true });
+    a.loop.sync();
+    expect(vi.getTimerCount()).toBe(0);
+    const b = make();
+    b.loop.sync();
+    b.st.hidden = true;
+    b.loop.sync();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('the screen entry animation', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  it('plays for the render that follows a tab change and is gone before any re-render', () => {
+    const el = fakeEl();
+    const e = makeEntry(el as unknown as HTMLElement);
+    e.start();
+    expect(el.cls.has('enter')).toBe(true);
+    e.rendered(); // the tab's own render keeps it
+    expect(el.cls.has('enter')).toBe(true);
+    e.rendered(); // a re-render inside the window would replay the rise
+    expect(el.cls.has('enter')).toBe(false);
+  });
+  it('comes off by itself within the motion limit', () => {
+    const el = fakeEl();
+    const e = makeEntry(el as unknown as HTMLElement);
+    e.start();
+    e.rendered();
+    vi.advanceTimersByTime(MAX_MS);
+    expect(el.cls.has('enter')).toBe(false);
   });
 });

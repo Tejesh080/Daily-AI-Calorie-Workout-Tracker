@@ -52,7 +52,7 @@ import {
   sessionSummary,
   swapExercise,
 } from '../session';
-import { flash, reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
+import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
 import { exThumb, exVisual, finishArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today } from '../util';
@@ -412,13 +412,23 @@ if (typeof document !== 'undefined') {
     const s = S?.active ? S.lifts[S.active] : null;
     if (m && s) m.textContent = `${elapsed(s.t0)} min`;
   }, 20000);
-  setInterval(() => {
-    document.querySelectorAll('.player.photo').forEach((d) => {
-      d.classList.toggle('alt');
-      const p = d.querySelector('.ph');
-      if (p) p.textContent = d.classList.contains('alt') ? 'End position' : 'Start position';
-    });
-  }, 1300);
+  // The start and end photos swap while one is on screen. The interval exists only then: it is cleared when the
+  // photo leaves the page, in the background and with reduced motion.
+  const slides = makeLoop(1300, {
+    has: () => !!document.querySelector('.player.photo'),
+    hidden: () => document.hidden,
+    tick: () =>
+      document.querySelectorAll('.player.photo').forEach((d) => {
+        d.classList.toggle('alt');
+        const p = d.querySelector('.ph');
+        if (p) p.textContent = d.classList.contains('alt') ? 'End position' : 'Start position';
+      }),
+  });
+  if (typeof MutationObserver === 'function' && document.body) {
+    new MutationObserver(slides.sync).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('visibilitychange', slides.sync);
+    slides.sync();
+  }
 }
 
 // ---------- finish summary ----------

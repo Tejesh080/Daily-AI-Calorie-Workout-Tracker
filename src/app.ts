@@ -1,6 +1,6 @@
 import { writeState, type State } from './state';
 import { $, esc } from './util';
-import { MAX_MS, reduced, settle } from './motion';
+import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { noteEarlyError } from './crash';
 import { haptic } from './native';
 import { trackView } from './analytics';
@@ -126,6 +126,7 @@ export function render(force = false) {
     return;
   }
   pending = false;
+  entry?.rendered();
   document.body.dataset.tab = tab;
   document.body.classList.toggle('lifting', fabHidden(tab, S?.active && S.lifts[S.active] ? S.active : null));
   const v = $('#view')!;
@@ -152,12 +153,10 @@ export function route() {
   if (changed) window.scrollTo(0, 0);
   trackView(tab);
 }
-let enterTimer: number | undefined;
+const entry = typeof document !== 'undefined' ? makeEntry(document.body) : null;
 /** Plays the screen's entry animation once, on arrival, not on every re-render. */
 function enter() {
-  document.body.classList.add('enter');
-  clearTimeout(enterTimer);
-  enterTimer = window.setTimeout(() => document.body.classList.remove('enter'), MAX_MS + 50);
+  entry?.start();
 }
 export function go(t: Tab) {
   if (location.hash === '#' + t) route();
