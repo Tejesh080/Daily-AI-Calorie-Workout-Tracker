@@ -100,6 +100,7 @@ const RULES: [RegExp, Part[]][] = [
   [/handvo/, [['chana', 0.3], ['rice', 0.15], ['veg', 0.2], ['oil', 0.05]]],
   [/besan|chilla|dhokla|pesarattu/, [['chana', 0.45], ['veg', 0.15], ['oil', 0.06]]],
   [/sprout/, [['whole', 0.5], ['veg', 0.3]]],
+  [/lobia phali|chaulai|petha|drumstick|\btori\b|sarson leaves|boiled karela|cooked capsicum/, [['veg', 1.1], ['oil', 0.03]]],
   [/rajma|chole|chickpea|lobia|black chana|kabuli|matki|boiled whole moong|boiled urad|boiled val|boiled white beans|boiled butter beans|tuvar lilva/, [['whole', 0.35], ['veg', 0.2], ['oil', 0.03]]],
   [/chana dal/, [['chana', 0.3], ['oil', 0.02]]],
   [/rasam/, [['toor', 0.1], ['veg', 0.2]]],

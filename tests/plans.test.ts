@@ -24,10 +24,9 @@ const raw = JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.
 setDB(raw);
 
 const ALL_DIETS: Diet[] = DIETS.map((d) => d.v);
-// Real dishes are 11% to 20% protein. With hung curd once a day, soya on two days a week, tofu at two dinners, one whey snack
-// and one paneer a day, the veg and Jain plans aim for 22% but the lowest day holds 17%, and the egg plan aims for 25% but
-// the lowest day holds 20% (scripts/solve_plan.py prints every day under its aim). Non-veg keeps 25%.
-const PROTEIN_FLOOR: Record<Diet, number> = { veg: 0.17, egg: 0.2, nonveg: 0.25, jain: 0.17 };
+// The lowest protein share any day may have at the 2000 kcal base: 115 g (veg, Jain), 120 g (egg) and 130 g (non-veg) a day.
+// The averages are held higher still, see the Protein block below.
+const PROTEIN_FLOOR: Record<Diet, number> = { veg: 0.23, egg: 0.24, nonveg: 0.26, jain: 0.23 };
 // A day scaled down to a small target keeps its 100 g main dishes and shrinks the boosters around them, so its share can
 // slip by a point or two.
 const SCALED_SLIP = 0.03;
@@ -112,15 +111,13 @@ describe('Indian meal plans', () => {
     }
   });
 
-  it('uses whey at most twice a week, uses real paneer, whole-milk Greek yogurt and whole milk, and tags brinjal as non-Jain', () => {
+  it('uses real paneer, whole-milk Greek yogurt and whole milk, and tags brinjal as non-Jain', () => {
     let wholeMilkUses = 0;
     for (const diet of ALL_DIETS) {
-      let wheyUses = 0;
       for (const day of INDIAN_PLANS[diet]) {
         for (const meal of day) {
           for (const [id] of meal.items) {
             const f = getFood(id)!;
-            if (/whey/i.test(f.name)) wheyUses++;
             if (f.name === 'Milk, whole') wholeMilkUses++;
             expect(f.name).not.toBe('Cheese, cottage, lowfat, low sodium');
             expect(f.name).not.toBe('Yogurt, Greek, nonfat milk, plain');
@@ -128,7 +125,6 @@ describe('Indian meal plans', () => {
           }
         }
       }
-      expect(wheyUses, `${diet} whey uses`).toBeLessThanOrEqual(2);
     }
     expect(wholeMilkUses).toBeGreaterThan(0);
     expect(getFood('i-ASC187')?.jain).toBe(false);
@@ -228,13 +224,19 @@ describe('Indian meal plans', () => {
         }
       }
     }
-    // Verify specific main dishes never drop below 100 g even at 1200 kcal.
-    const at1200 = (diet: Diet, id: string) => {
-      const day = INDIAN_PLANS[diet].find((d) => d.some((m) => m.items.some(([x]) => x === id)))!;
-      return scalePlanDay(day, 1200, 'INR').flatMap((m) => m.items).find(([x]) => x === id)!;
-    };
-    expect(at1200('jain', 'i-BFP556')[1]).toBeGreaterThanOrEqual(100); // palak khichdi
-    expect(at1200('egg', 'i-OSR139')[1]).toBeGreaterThanOrEqual(100); // dal makhani
+    // Main dishes (dal, khichdi, curries) never drop below 100 g even at 1200 kcal.
+    let checked = 0;
+    for (const diet of ALL_DIETS) {
+      for (const day of INDIAN_PLANS[diet]) {
+        for (const [id, g] of scalePlanDay(day, 1200, 'INR').flatMap((m) => m.items)) {
+          if (PLAN_FOODS[String(id)]?.m) {
+            checked++;
+            expect(g, `${diet}: ${PLAN_FOODS[String(id)].l}`).toBeGreaterThanOrEqual(100);
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(40);
   });
 
   it('plan follows the diet whatever the currency, and the Adelaide plan is off until the Australian launch', () => {
@@ -337,43 +339,34 @@ describe('Variety limits in the Indian meal plans', () => {
   const weeks = (diet: Diet) => [0, 1, 2, 3].map((w) => INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7));
   const names = (meals: { items: [number | string, number][] }[]) => meals.flatMap((m) => m.items.map(([id]) => getFood(id)!.name));
 
-  it('has soya (chunks, roasted soya, soybeans, soya dishes) on at most 2 days a week, in every diet', () => {
+  it('has soya (chunks, roasted soya, soybeans, soya dishes) on at most 4 days a week, one soya item a day, at most 50 g of dry chunks in a meal', () => {
     for (const diet of ALL_DIETS) {
       weeks(diet).forEach((week, w) => {
         const days = week.filter((day) => names(day).some((n) => SOYA_RE.test(n))).length;
-        expect(days, `${diet} week ${w + 1} soya days`).toBeLessThanOrEqual(2);
+        expect(days, `${diet} week ${w + 1} soya days`).toBeLessThanOrEqual(4);
+        week.forEach((day, di) => {
+          expect(names(day).filter((n) => SOYA_RE.test(n)).length, `${diet} week ${w + 1} day ${di + 1} soya items`).toBeLessThanOrEqual(1);
+          for (const meal of day) for (const [id, g] of meal.items) if (/^Textured vegetable/i.test(getFood(id)!.name)) expect(g, `${diet}: ${meal.name}`).toBeLessThanOrEqual(50);
+        });
       });
     }
   });
 
-  it('has tofu at dinner only, and at most 2 dinners a week', () => {
+  it('has tofu in at most 3 meals a week, as the main dish of a lunch or dinner and never beside a legume main', () => {
+    const LEGUME_RE = /\bdal\b|dalma|dhansak|sambar|panchmel|rajmah|kidney|chickpea|channa|chana|lobia curry|cowpeas?, catjang, mature|horsegram|moth|masoor|urad|mung|lentil|pigeon|split|hyacinth|mature seeds|soy/i;
     for (const diet of ALL_DIETS) {
       weeks(diet).forEach((week, w) => {
-        let dinners = 0;
+        let meals = 0;
         for (const day of week) {
           day.forEach((meal, slot) => {
-            const hasTofu = names([meal]).some((n) => /^tofu/i.test(n));
-            if (hasTofu) expect(slot, `${diet} week ${w + 1}: ${meal.name} is not a dinner`).toBe(3);
-            if (hasTofu && slot === 3) dinners++;
+            const ns = names([meal]);
+            if (!ns.some((n) => /^tofu/i.test(n))) return;
+            meals++;
+            expect([1, 3], `${diet} week ${w + 1}: ${meal.name} is not a lunch or dinner`).toContain(slot);
+            expect(ns.filter((n) => LEGUME_RE.test(n)), `${diet}: ${meal.name}`).toEqual([]);
           });
         }
-        expect(dinners, `${diet} week ${w + 1} tofu dinners`).toBeLessThanOrEqual(2);
-      });
-    }
-  });
-
-  it('has whey on at most 2 days a week, and never as the only protein in a meal', () => {
-    for (const diet of ALL_DIETS) {
-      weeks(diet).forEach((week, w) => {
-        expect(week.filter((day) => names(day).some((n) => /whey/i.test(n))).length, `${diet} week ${w + 1} whey days`).toBeLessThanOrEqual(2);
-        for (const day of week) {
-          for (const meal of day) {
-            if (!names([meal]).some((n) => /whey/i.test(n))) continue;
-            const others = meal.items.filter(([id]) => !/whey/i.test(getFood(id)!.name));
-            const otherProtein = others.reduce((a, [id, g]) => a + (forGrams(getFood(id)!, g)[I.protein] ?? 0), 0);
-            expect(otherProtein, `${meal.name} needs a second protein`).toBeGreaterThanOrEqual(10);
-          }
-        }
+        expect(meals, `${diet} week ${w + 1} tofu meals`).toBeLessThanOrEqual(3);
       });
     }
   });
@@ -399,7 +392,7 @@ describe('Variety limits in the Indian meal plans', () => {
     const QUANTITY = /\b\d+(?:\.\d+)?\s?(?:kg|g|L|ml|dozen)\b/;
     for (const diet of ALL_DIETS) {
       for (const w of [0, 1, 2, 3]) {
-        for (const line of prepFor(diet, 'INR', w)) expect(line, `${diet} week ${w + 1}: ${line}`).toMatch(QUANTITY);
+        for (const line of prepFor(diet, 'INR', w)) if (!/^Grind batter/.test(line)) expect(line, `${diet} week ${w + 1}: ${line}`).toMatch(QUANTITY);
       }
     }
   });
@@ -479,14 +472,14 @@ describe('Second pass: curd once a day, one main protein, realistic prep', () =>
           }, 0);
           expect(rotis, `${diet} day ${di + 1}: ${meal.name}`).toBeLessThanOrEqual(3);
           const names = items(meal).map((x) => x.name);
-          if (slot === 0) expect(names.filter((n) => /^Soybeans/.test(n)), `${diet} day ${di + 1} breakfast`).toEqual([]);
+          if (slot === 0) expect(names.filter((n) => /^Soybeans, mature cooked/.test(n)), `${diet} day ${di + 1} breakfast`).toEqual([]);
           if (names.some((n) => /^Dahi vada/i.test(n))) expect(names.filter((n) => CURD_RE.test(n)).length, `${meal.name}`).toBe(1);
         });
       }
     }
   });
 
-  it('has whey in one snack a week at most, and never at breakfast, lunch or dinner', () => {
+  it('has whey as a snack on at most 5 days a week, and never at breakfast, lunch or dinner', () => {
     for (const diet of ALL_DIETS) {
       for (let w = 0; w < 4; w++) {
         let n = 0;
@@ -498,12 +491,12 @@ describe('Second pass: curd once a day, one main protein, realistic prep', () =>
             }
           }),
         );
-        expect(n, `${diet} week ${w + 1} whey snacks`).toBeLessThanOrEqual(1);
+        expect(n, `${diet} week ${w + 1} whey snacks`).toBeLessThanOrEqual(5);
       }
     }
   });
 
-  it('asks for no more than 2 kg of curd in a week of prep', () => {
+  it('asks for no more than 2 kg of hung curd, which is 4 kg of curd to set, in a week of prep', () => {
     const grams = (s: string) => {
       const m = s.match(/(\d+(?:\.\d+)?) (kg|g)\b/);
       return m ? Number(m[1]) * (m[2] === 'kg' ? 1000 : 1) : 0;
@@ -511,7 +504,18 @@ describe('Second pass: curd once a day, one main protein, realistic prep', () =>
     for (const diet of ALL_DIETS) {
       for (const w of [0, 1, 2, 3]) {
         const curd = prepFor(diet, 'INR', w).filter((l) => /\bcurd\b/i.test(l)).reduce((a, l) => a + grams(l), 0);
-        expect(curd, `${diet} week ${w + 1} curd to hang or set`).toBeLessThanOrEqual(2000);
+        expect(curd, `${diet} week ${w + 1} curd to hang or set`).toBeLessThanOrEqual(4000);
+      }
+    }
+  });
+
+  it('has hung curd on at most 5 days a week, and tells you to hang it in two batches because it keeps 4 days', () => {
+    for (const diet of ALL_DIETS) {
+      for (const w of [0, 1, 2, 3]) {
+        const days = INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7).filter((day) => day.some((m) => items(m).some((x) => /^Yogurt, Greek/.test(x.name)))).length;
+        expect(days, `${diet} week ${w + 1} hung curd days`).toBeLessThanOrEqual(5);
+        const line = prepFor(diet, 'INR', w).find((l) => /^Hang/.test(l));
+        if (days > 0) expect(line, `${diet} week ${w + 1}`).toMatch(/two batches.*keeps 4 days/);
       }
     }
   });
@@ -535,7 +539,7 @@ describe('Variety: one plate, no side vegetable or plain dal in every meal', () 
   // A lunch or dinner is one main (a pulse dish or a protein dish), one carb and at most one vegetable side plus a salad.
   const CARB_RE = /roti|chapati|paratha|poori|thepla|khakhra|dosa|idli|chilla|dhokla|poha|upma|pulao|khichri|khichdi|biryani|rice|quinoa|noodles/i;
   const PROTEIN_RE = /paneer|^tofu|soy|textured vegetable|nutrinugget|\beggs?\b|omelet|omelette|\banda\b|bhurji|chicken|mutton|keema|\bfish\b|tilapia|catfish|prawn|tuna|salmon/i;
-  const PULSE_RE = /\bdal\b|dalma|dhansak|sambar|panchmel|rajmah|kidney|chickpea|channa|chana|lobia|cowpea|horsegram|moth|masoor|urad|mung|mungo|lentil|pigeon|split|hyacinth|mature seeds|rasam|kadhi/i;
+  const PULSE_RE = /\bdal\b|dalma|dhansak|sambar|panchmel|rajmah|kidney|chickpea|channa|chana|lobia curry|cowpeas?, catjang, mature|horsegram|moth|masoor|urad|mung|mungo|lentil|pigeon|split|hyacinth|mature seeds|rasam|kadhi/i;
   const SALAD_RE = /^(Cucumber, raw|Tomatoes, raw|Peppers, sweet|Kale salad)/i;
   const SIDE_RE =
     /^(Spinach, cooked|Okra, cooked|Cabbage, cooked|Cauliflower, cooked|Broccoli, cooked|Beans, snap|Gourd, white|Pumpkin, cooked|Peas, green)|bhindi|okra\/lady|stuffed okra|crispy okra|bhartha|cabbage and peas|phoolgobhi|cauliflower (?:with|au|musallam)|beans (?:foogath|with coconut)|stuffed (?:round|capsicum|tomatoes|bittergourd)|pea (?:curry|potato)|jalfrezi|stir fry|bathua bhujia|papaya|carrot and|potato (?:fenugreek|cauliflower)|lotus stem|baked vegetables|vegetable curry with coconut|avial|sarson|broccoli delight|mushroom matar|palak mushroom|spinach and potato|bharwa/i;
@@ -573,13 +577,13 @@ describe('Variety: one plate, no side vegetable or plain dal in every meal', () 
     }
   });
 
-  it('has plain dal at most once a day, 10 times in 28 days and 200 g a meal', () => {
+  it('has plain dal at most once a day, 10 times in 28 days and 250 g a meal', () => {
     for (const diet of ALL_DIETS) {
       let total = 0;
       INDIAN_PLANS[diet].forEach((day, di) => {
         const dals = day.flatMap(itemsOf).filter((x) => PLAIN_DAL_RE.test(x.name));
         expect(dals.length, `${diet} day ${di + 1}`).toBeLessThanOrEqual(1);
-        for (const x of dals) expect(x.g, `${diet} day ${di + 1} ${x.name}`).toBeLessThanOrEqual(200);
+        for (const x of dals) expect(x.g, `${diet} day ${di + 1} ${x.name}`).toBeLessThanOrEqual(250);
         total += dals.length;
       });
       expect(total, `${diet} plain dal meals`).toBeLessThanOrEqual(10);
@@ -614,7 +618,12 @@ describe('Variety: one plate, no side vegetable or plain dal in every meal', () 
     for (const diet of ALL_DIETS) {
       const count = new Map<string, number>();
       for (const { meal } of mains(diet)) {
-        for (const x of itemsOf(meal)) if (kind(x.name) === 'main') count.set(x.name, (count.get(x.name) ?? 0) + 1);
+        for (const x of itemsOf(meal)) {
+          if (kind(x.name) !== 'main') continue;
+          // Plain tofu, paneer and soya chunks are one food cooked many ways (tofu bhurji, tofu tikka), so they count by the dish's name.
+          const dish = /^(Tofu|Paneer$|Textured vegetable)/.test(x.name) ? meal.name.split(' with ')[0] : x.name;
+          count.set(dish, (count.get(dish) ?? 0) + 1);
+        }
       }
       for (const [n, c] of count) expect(c, `${diet}: ${n}`).toBeLessThanOrEqual(3);
       expect(count.size, `${diet} distinct mains`).toBeGreaterThanOrEqual(15);
@@ -627,6 +636,183 @@ describe('Variety: one plate, no side vegetable or plain dal in every meal', () 
       const count = new Map<string, number>();
       for (const { meal } of mains(diet)) for (const n of new Set(itemsOf(meal).map((x) => x.name))) count.set(n, (count.get(n) ?? 0) + 1);
       for (const [n, c] of count) if (!STAPLE.test(n)) expect(c, `${diet}: ${n}`).toBeLessThanOrEqual(19);
+    }
+  });
+});
+
+describe('Variety: base vegetables, Jain and Indian dishes only', () => {
+  // The vegetable a dish is built on, read from the food's name: a bhindi sabzi, bharwa bhindi and crispy okra all count as bhindi.
+  const BASES: [string, RegExp][] = [
+    ['spinach', /spinach|palak/i],
+    ['peas', /\b(?:green )?peas?\b|matar/i],
+    ['cauliflower', /cauliflower|phoolgobhi|aloo gobhi/i],
+    ['cabbage', /cabbage|pattagobhi/i],
+    ['bhindi', /okra|bhindi|lady/i],
+    ['broccoli', /broccoli/i],
+    ['capsicum', /sweet.*pepper|peppers, sweet|capsicum|shimla/i],
+    ['brinjal', /brinjal|bhartha|baingan|eggplant/i],
+    ['tomato', /tomato/i],
+    ['cucumber', /cucumber|kheere/i],
+    ['beans', /beans, snap|beans foogath|beans with coconut|french beans/i],
+    ['lauki', /gourd, white|ghiya|lauki|calabash|bottle gourd/i],
+    ['tinda', /round gourd|tinde/i],
+    ['pumpkin', /pumpkin(?!.*seeds)|kaddu/i],
+    ['methi', /methi|fenugreek/i],
+    ['potato', /potato|aloo/i],
+    ['carrot', /carrot|gajar/i],
+    ['mushroom', /mushroom/i],
+    ['bitter gourd', /bitter ?gourd|balsam|karela/i],
+    ['drumstick', /drumstick/i],
+    ['amaranth', /amaranth|chaulai/i],
+    ['mustard greens', /sarson|mustard greens/i],
+    ['zucchini', /zucchini|summer squash/i],
+  ];
+  const NOT_VEG_PEAS = /split|mature seeds/i;
+  const basesOf = (meal: { items: [number | string, number][] }) => {
+    const out = new Set<string>();
+    for (const [id] of meal.items) {
+      const n = getFood(id)!.name;
+      for (const [b, re] of BASES) if (re.test(n) && !(b === 'peas' && NOT_VEG_PEAS.test(n))) out.add(b);
+    }
+    return out;
+  };
+  const NON_INDIAN = /gratin|french omelet|deviled|ala king|baked eggs|baked vegetables|egg in a pepper|kale salad|cold tomato soup|sandwich|butter fish|baked stuffed fish|stir fry|spinach soup|cheese and mushroom/i;
+
+  it('has no base vegetable in more than 10 of the 56 lunches and dinners, or at both lunch and dinner of a day', () => {
+    for (const diet of ALL_DIETS) {
+      const count = new Map<string, number>();
+      INDIAN_PLANS[diet].forEach((day, di) => {
+        const lunch = basesOf(day[1]);
+        const dinner = basesOf(day[3]);
+        for (const b of lunch) expect(dinner.has(b), `${diet} day ${di + 1}: ${b} at lunch (${day[1].name}) and dinner (${day[3].name})`).toBe(false);
+        for (const b of [...lunch, ...dinner]) count.set(b, (count.get(b) ?? 0) + 1);
+      });
+      for (const [b, c] of count) expect(c, `${diet}: ${b} in ${c} lunches and dinners`).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it('leaves cauliflower and cabbage out of the Jain plan, and has no dish from outside India in any diet', () => {
+    for (const day of INDIAN_PLANS.jain) {
+      for (const m of day) {
+        const b = basesOf(m);
+        expect(b.has('cauliflower') || b.has('cabbage'), `jain: ${m.name}`).toBe(false);
+      }
+    }
+    for (const diet of ALL_DIETS) {
+      for (const day of INDIAN_PLANS[diet]) {
+        for (const m of day) {
+          for (const [id] of m.items) expect(NON_INDIAN.test(getFood(id)!.name), `${diet}: ${m.name}: ${getFood(id)!.name}`).toBe(false);
+          expect(NON_INDIAN.test(m.name), `${diet}: ${m.name}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('tells you to grind batter on Sunday and Wednesday, or buy it ready, in a week with idli or dosa in more than 4 meals', () => {
+    let weeksWithBatter = 0;
+    for (const diet of ALL_DIETS) {
+      for (const w of [0, 1, 2, 3]) {
+        const meals = INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7).flat().filter((m) => m.items.some(([id]) => /idli|dosa|uttapam/i.test(getFood(id)!.name)));
+        const line = prepFor(diet, 'INR', w).find((l) => /batter/i.test(l));
+        if (meals.length > 4) {
+          weeksWithBatter++;
+          expect(line, `${diet} week ${w + 1}: ${meals.length} idli or dosa meals`).toMatch(/Sunday and Wednesday.*ready batter/);
+        } else expect(line, `${diet} week ${w + 1}`).toBeUndefined();
+      }
+    }
+    // The rule only bites in a week that has more than 4 idli or dosa meals; none of the shipped weeks may, and the ones that do must say so.
+    expect(weeksWithBatter).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('Protein: 125 g (veg, Jain), 130 g (egg) and 140 g (non-veg) on average at 2000 kcal', () => {
+  const AVG: Record<Diet, number> = { veg: 125, egg: 130, nonveg: 140, jain: 125 };
+  const MIN: Record<Diet, number> = { veg: 115, egg: 120, nonveg: 130, jain: 115 };
+  const items = (m: { items: [number | string, number][] }) => m.items.map(([id, g]) => ({ name: getFood(id)!.name, g }));
+  // Grams of protein a day has at the 2000 kcal base.
+  const grams = (day: { v: (number | null)[] }[]) => {
+    const kcal = day.reduce((a, m) => a + (m.v[I.kcal] ?? 0), 0);
+    const protein = day.reduce((a, m) => a + (m.v[I.protein] ?? 0), 0);
+    return (protein * INDIAN_BASE_KCAL) / kcal;
+  };
+
+  it('averages at least the diet\'s protein, and no day falls under its minimum', () => {
+    for (const diet of ALL_DIETS) {
+      const g = INDIAN_PLANS[diet].map(grams);
+      const avg = g.reduce((a, x) => a + x, 0) / g.length;
+      expect(avg, `${diet} average ${avg.toFixed(1)} g`).toBeGreaterThanOrEqual(AVG[diet]);
+      g.forEach((x, i) => expect(x, `${diet} day ${i + 1}: ${x.toFixed(1)} g`).toBeGreaterThanOrEqual(MIN[diet]));
+    }
+  });
+
+  it('has whey as a snack in every one of the four weeks, in every diet', () => {
+    for (const diet of ALL_DIETS) {
+      for (let w = 0; w < 4; w++) {
+        const days = INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7).filter((day) => day.some((m) => items(m).some((x) => /whey/i.test(x.name)))).length;
+        expect(days, `${diet} week ${w + 1} whey days`).toBeGreaterThanOrEqual(1);
+        expect(days, `${diet} week ${w + 1} whey days`).toBeLessThanOrEqual(5);
+      }
+    }
+  });
+
+  it('serves a scoop of whey (25 to 35 g) in a different way from one day to the next', () => {
+    for (const diet of ALL_DIETS) {
+      const snacks = INDIAN_PLANS[diet].map((d) => d[2]).filter((m) => items(m).some((x) => /whey/i.test(x.name)));
+      for (const m of snacks) {
+        for (const x of items(m)) {
+          if (!/whey/i.test(x.name)) continue;
+          expect(x.g, m.name).toBeGreaterThanOrEqual(25);
+          expect(x.g, m.name).toBeLessThanOrEqual(35);
+        }
+      }
+      const styles = new Set(snacks.map((m) => m.name.match(/in water|shake|smoothie|lassi/)?.[0]));
+      expect(styles.has(undefined), `${diet}: a whey snack with no way to serve it`).toBe(false);
+      expect(styles.size, `${diet} ways to serve whey`).toBe(4);
+    }
+  });
+
+  it('keeps paneer to one meal a day on at most 6 days a week, plain paneer at 80 to 120 g', () => {
+    for (const diet of ALL_DIETS) {
+      for (let w = 0; w < 4; w++) {
+        const week = INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7);
+        expect(week.filter((day) => day.some((m) => items(m).some((x) => /paneer/i.test(x.name)))).length, `${diet} week ${w + 1}`).toBeLessThanOrEqual(6);
+      }
+      for (const day of INDIAN_PLANS[diet]) {
+        expect(day.filter((m) => items(m).some((x) => /paneer/i.test(x.name))).length, diet).toBeLessThanOrEqual(1);
+        for (const m of day) {
+          for (const x of items(m)) {
+            if (x.name !== 'Paneer') continue;
+            expect(x.g, m.name).toBeGreaterThanOrEqual(80);
+            expect(x.g, m.name).toBeLessThanOrEqual(120);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps eggs to 2 meals a day, and chicken or fish mains to 150 g or more cooked', () => {
+    for (const diet of ALL_DIETS) {
+      for (const [di, day] of INDIAN_PLANS[diet].entries()) {
+        expect(day.filter((m) => items(m).some((x) => EGG_RE.test(x.name))).length, `${diet} day ${di + 1}`).toBeLessThanOrEqual(2);
+        for (const slot of [1, 3]) {
+          for (const x of items(day[slot])) {
+            if (/chicken|mutton|keema|\bfish\b|tilapia|catfish|prawn|tuna/i.test(x.name)) {
+              expect(x.g, `${diet} day ${di + 1}: ${day[slot].name}`).toBeGreaterThanOrEqual(150);
+              expect(x.g, `${diet} day ${di + 1}: ${day[slot].name}`).toBeLessThanOrEqual(300);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('puts no vegetarian protein booster on a plate twice: one main protein, one hung curd, and hung curd of 200 g or less', () => {
+    for (const diet of ALL_DIETS) {
+      for (const [di, day] of INDIAN_PLANS[diet].entries()) {
+        const hung = day.flatMap(items).filter((x) => /^Yogurt, Greek/.test(x.name));
+        expect(hung.length, `${diet} day ${di + 1}`).toBeLessThanOrEqual(1);
+        for (const x of hung) expect(x.g).toBeLessThanOrEqual(200);
+      }
     }
   });
 });

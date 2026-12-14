@@ -28,11 +28,12 @@ BEEF = "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned"
 BASA = "Fish, catfish, channel, wild, cooked, dry heat"  # basa is a pangasius catfish
 ORANGE = "Orange, raw"
 ML = 1.03  # grams per ml of milk
-# Lowest protein share of a day's calories, by diet. Real dishes are 11% to 20% protein, so with hung curd once a day (200 g at
-# most), soya on two days a week, tofu at two dinners, one whey snack, one paneer a day and plain dal at most 10 times, the
-# veg and Jain plans cannot hold 22% on every day (their search aims for it, see GOAL in solve_plan.py) and the egg plan
-# cannot hold 25%. This is the lowest share any day of the shipped plans has; tests/plans.test.ts uses the same numbers.
-PROTEIN_FLOOR = {"veg": 17, "egg": 20, "nonveg": 25, "jain": 17}
+# Lowest protein share of a day's calories, by diet: 115 g (veg, Jain), 120 g (egg) and 130 g (non-veg) at the 2000 kcal base.
+# The plans also have to average 125, 130, 140 and 125 g (AVG_PROTEIN_G below; scripts/solve_plan.py aims for more).
+# Whey in a snack on up to 5 days a week, hung curd 200 g on up to 5 days, soya on up to 4, tofu in up to 3 meals and paneer in
+# one meal a day on up to 6 days carry the protein; tests/plans.test.ts holds the same numbers.
+PROTEIN_FLOOR = {"veg": 23, "egg": 24, "nonveg": 26, "jain": 23}
+AVG_PROTEIN_G = {"veg": 125, "egg": 130, "nonveg": 140, "jain": 125}
 
 
 def slaw(g):
@@ -335,7 +336,7 @@ def sig(x):
 
 def build_days(plan, lookup, n, diet=None, food_meta=None):
     out = []
-    whey_uses = 0
+    day_protein = []
     for di, day in enumerate(plan):
         meals = []
         for name, text, parts in day:
@@ -352,8 +353,6 @@ def build_days(plan, lookup, n, diet=None, food_meta=None):
                     tag = f[5] if len(f) > 5 else ""
                     if src not in ("i", "n", "s", "f"):
                         raise SystemExit(f"Disallowed source {src!r} for {ing} in {diet}")
-                    if ing == WHEY:
-                        whey_uses += 1
                     if diet in ("veg", "jain"):
                         if src == "i" and tag[:1] in ("n", "e"):
                             raise SystemExit(f"Non-veg/egg INDB dish {ing} ({tag}) in {diet}")
@@ -398,8 +397,11 @@ def build_days(plan, lookup, n, diet=None, food_meta=None):
                 raise SystemExit(f"{diet} Day {di + 1}: protein={ppct:.1f}% < {PROTEIN_FLOOR[diet]}%")
             if na > 2000:
                 raise SystemExit(f"{diet} Day {di + 1}: sodium={na:.0f} mg > 2000")
-    if diet is not None and whey_uses > 2:
-        raise SystemExit(f"{diet}: whey used {whey_uses} times (> 2)")
+            day_protein.append(prot * 2000 / kcal)
+    if diet is not None and day_protein:
+        avg = sum(day_protein) / len(day_protein)
+        if avg < AVG_PROTEIN_G[diet]:
+            raise SystemExit(f"{diet}: protein averages {avg:.1f} g at 2000 kcal, under {AVG_PROTEIN_G[diet]} g")
     return out
 
 

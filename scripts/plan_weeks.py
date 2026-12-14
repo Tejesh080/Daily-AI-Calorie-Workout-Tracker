@@ -292,6 +292,16 @@ K = {
     "lilva": ("Pigeonpeas, immature seeds, cooked, boiled, drained, without salt", "tuvar lilva"),
     "lima": ("Lima beans, large, mature seeds, cooked, boiled, without salt", "boiled butter beans"),
     "whitebean": ("Beans, white, mature seeds, cooked, boiled, without salt", "boiled white beans"),
+    # fourth pass: more Jain-safe vegetables (no roots, no cauliflower or cabbage) so Jain days do not repeat a base vegetable
+    "amaranth": ("Amaranth leaves, cooked, boiled, drained, without salt", "cooked chaulai"),
+    "drumstick": ("Drumstick pods, cooked, boiled, drained, without salt", "cooked drumstick"),
+    "karelapod": ("Balsam-pear (bitter gourd), pods, cooked, boiled, drained, without salt", "boiled karela"),
+    "towelgourd": ("Gourd, dishcloth (towelgourd), cooked, boiled, drained, without salt", "cooked tori"),
+    "waxgourd": ("Waxgourd, (chinese preserving melon), cooked, boiled, drained, without salt", "cooked petha"),
+    "zucchini": ("Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt", "cooked tori squash"),
+    "cowpod": ("Cowpeas, young pods with seeds, cooked, boiled, drained, without salt", "cooked lobia phali"),
+    "mustardg": ("Mustard greens, cooked, boiled, drained, without salt", "cooked sarson leaves"),
+    "capcook": ("Peppers, sweet, green, cooked, boiled, drained, without salt", "cooked capsicum"),
 }
 
 # Countable servings: key -> (grams per piece, singular, plural)
