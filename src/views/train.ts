@@ -468,7 +468,7 @@ export function activitySheet(date: string, t = today()) {
   return {
     title: 'Log an activity',
     sub: day ? `${day} · It counts for your week` : 'It counts for your week',
-    body: `<form data-form="actsave" class="form"><div class="chips full" role="group" aria-label="Activity">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}">${a}</button>`).join('')}</div>
+    body: `<form data-form="actsave" class="form"><div class="chips wrapc full" role="group" aria-label="Activity">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}">${a}</button>`).join('')}</div>
     <label class="full">What did you do?<input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own"></label>
     <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" placeholder="45"></label>
     <label>Day<input name="date" type="date" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(date)}" required></label>

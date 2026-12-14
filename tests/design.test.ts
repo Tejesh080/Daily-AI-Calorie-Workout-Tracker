@@ -98,6 +98,18 @@ describe('large text', () => {
     // "90 days" was cut to "90 da" on Progress
     expect(src('progress')).toContain('class="chips wrapc" role="group" aria-label="Range"');
   });
+  it('wraps every fixed chip row that used to scroll choices out of sight (audit WRAP)', () => {
+    const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
+    expect(src('meals')).toContain('class="chips wrapc" role="group" aria-label="Day"');
+    expect(src('train')).toContain('class="chips wrapc full" role="group" aria-label="Activity"');
+    expect(src('food')).toContain('class="chips wrapc tools" role="group" aria-label="Other ways to add"');
+    expect(src('food')).toContain('class="chips wrapc" style="margin-top:8px" aria-label="Portions"');
+    expect(src('edit')).toContain('class="chips wrapc" aria-label="Portions"');
+    // no other row of plain scrolling chips, except the long example sentences in the AI sheet
+    for (const f of ['meals', 'train', 'food', 'edit', 'mealmove', 'progress', 'settings']) {
+      for (const m of src(f).matchAll(/class="chips(?![^"]*wrapc)[^"]*"/g)) expect(m[0], f).toMatch(/fday/);
+    }
+  });
   it('keeps the Pace choices short enough for their box, with the advice in a note under it', () => {
     const settings = readFileSync('src/views/settings.ts', 'utf8');
     expect(settings).not.toContain("' (recommended)'");

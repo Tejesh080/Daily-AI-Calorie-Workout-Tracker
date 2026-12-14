@@ -27,9 +27,9 @@ beforeEach(() => setState(defaultState()));
 const entry = (id: string, slot: Entry['slot'], t: number): Entry => ({ id, slot, name: id, fid: null, g: 100, v: NKEYS.map(() => 2), t });
 
 describe('the log sheet', () => {
-  it('puts the other ways to add on one scrolling line of chips', () => {
+  it('puts the other ways to add on one wrapping row of chips', () => {
     const { body } = mod.foodSheet();
-    expect(body).toContain('class="chips tools"');
+    expect(body).toContain('class="chips wrapc tools"');
     expect(body).toContain('aria-label="Other ways to add"');
     expect(body).not.toContain('class="ghost sm"');
   });

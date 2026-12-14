@@ -201,7 +201,7 @@ function detailBody() {
   <label for="fg">Amount (g)</label>
   <div class="estep"><button type="button" data-act="fstep" data-k="${-step}" aria-label="${fmt(step)} g less"${F.grams - step <= 0 ? ' disabled' : ''}>−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="${step}" aria-label="${fmt(step)} g more">+</button></div>
   <small id="fpieces" class="fpieces" aria-live="polite">${piecesText(f, F.grams)}</small>
-  <div class="chips" style="margin-top:8px" aria-label="Portions">${chips}</div>
+  <div class="chips wrapc" style="margin-top:8px" aria-label="Portions">${chips}</div>
   <div id="fprev">${nutriBoxes(forGrams(f, F.grams))}</div>
   ${slotChips()}
   <button class="btn wide" data-act="fadd">Add to ${where()}</button>
@@ -289,7 +289,7 @@ export function foodSheet(): { title: string; body: string } {
       return {
         title: `Add to ${where}`,
         body: `${addedHtml()}${dayChips()}${slotChips()}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search 13,000+ foods" aria-label="Search foods" value="${esc(F.q)}">
-        <div class="chips tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">Scan barcode</button><button class="chip" data-act="fmode" data-k="custom">From label</button><button class="chip" data-act="fmode" data-k="quick">Quick add</button><button class="chip" data-act="recipe">Home recipe</button></div>
+        <div class="chips wrapc tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">Scan barcode</button><button class="chip" data-act="fmode" data-k="custom">From label</button><button class="chip" data-act="fmode" data-k="quick">Quick add</button><button class="chip" data-act="recipe">Home recipe</button></div>
         <div id="fres">${resultsHtml()}</div>`,
       };
   }
