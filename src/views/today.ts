@@ -151,8 +151,8 @@ export function heroHtml(d: string, isToday: boolean) {
     : `<small>Calories eaten</small>
    <span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal</small></span>
    <small class="num">${k ? `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)} kcal target` : 'Nothing logged this day'}</small>`;
-  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
-  return `<section class="card hero" aria-label="Calories and macros">
+  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/><circle class="tk" cx="56" cy="56" r="46"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
+  return `<section class="card hero" aria-label="Calories and macros"><span class="lab">Calories</span>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${quietDay(d) ? targetsLine() : macroCols(d)}</section>`;
 }
@@ -272,7 +272,7 @@ export function nutritionCard(d: string) {
   const rings = nutrientRings(dayTotals(d), dayGaps(d));
   if (!rings.length) return '';
   const vit = rings.find((r) => r.key === 'vitamins');
-  return `<section class="card nut" aria-label="Nutrients"><button class="nmic" data-act="nutri" data-k="n"><span class="trings four">${ringsHtml(d, 'tn')}</span><span class="sr">. ${vit ? `${vit.on} of ${vit.of} vitamins and minerals at target. ` : ''}Open the food behind these nutrients</span></button></section>`;
+  return `<section class="card nut" aria-label="Nutrients"><span class="lab">Nutrients</span><button class="nmic" data-act="nutri" data-k="n"><span class="trings four">${ringsHtml(d, 'tn')}</span><span class="sr">. ${vit ? `${vit.on} of ${vit.of} vitamins and minerals at target. ` : ''}Open the food behind these nutrients</span></button></section>`;
 }
 
 /** Fibre, saturated fat, sodium and the vitamin count for a day as four small rings. */

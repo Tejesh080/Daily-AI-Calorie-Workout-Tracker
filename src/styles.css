@@ -1,14 +1,17 @@
-/* WARM PAPER (Juice direction, 9 December 2026): a warm off-white page, flat white cards with no glass or shadow,
-   warm near-black ink. Colour is for data: sage for protein and progress, amber for calories eaten, terracotta for
-   today, soft gold and tan for fat and carbs, grey for the other nutrients.
-   TYPE: Inter; bold, tightly tracked numbers; small uppercase section labels.
+/* REACTOR (14 December 2026, replacing Warm Paper): an instrument panel. Dark: a charcoal page with near-black cards and
+   one cream card for the calories. Light: a stone page with cream cards and one black card for the calories.
+   Colour is for data: lime for protein and progress, orange-red for calories eaten and today, orange for carbs,
+   periwinkle for fat, cyan for water, grey for the other nutrients, a pink-red only past a limit. The accent (--acc) is
+   lime with black text in dark mode and black with lime text in light mode: the main button, the + and the chosen day.
+   TYPE: Archivo at its widest and heaviest for big numbers and titles (--disp), JetBrains Mono for the small numbered
+   labels (--mono), Inter for everything else.
    MOTION: springs written as linear() curves, all within 300 ms; everything off under prefers-reduced-motion.
    LAYOUT: phone first, one column, a solid tab bar along the bottom with the round + button above it; wider screens
    centre the column. */
 :root{color-scheme:light dark;
 --fs-label:11px;--fs-note:13px;--fs-body:15px;--fs-title:17px;--fs-screen:21px;--fs-tile:28px;--fs-hero:40px;
---bg:light-dark(#F7F6F1,#141412);--card:light-dark(#FFFFFF,#1E1E1B);--card2:light-dark(#FFFFFF,#1E1E1B);--panel:light-dark(#FAF9F5,#252520);--panel2:light-dark(#F0EFE9,#2D2D28);--line:light-dark(#E2E1DA,rgba(255,255,255,.11));--rule:light-dark(#EEEEEA,rgba(255,255,255,.07));--ink:light-dark(#29281E,#EDECE5);--mute:light-dark(#6B6A62,#A9A89F);--onink:light-dark(#FFFFFF,#1A1A15);--pro:light-dark(#568876,#7DB39E);--carb:light-dark(#D49C6C,#E3AE80);--fat:light-dark(#E5B878,#EDC891);--fib:light-dark(#9C9B95,#A3A29A);--water:light-dark(#598777,#7DB39E);--over:light-dark(#B44A35,#F07A63);--amber:light-dark(#C17E58,#DB9A72);--okc:light-dark(#4A7766,#8CC4AE);--eaten:light-dark(#E0A575,#E9B285);--warnbg:light-dark(#FBF1E8,#33281C);--track:light-dark(#EAE9E4,#2F2F2A);--protrack:light-dark(#E4EDE8,#23302B);--glass:light-dark(#FFFFFF,#1E1E1B);--glass-hi:light-dark(transparent,transparent);
---blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#E5B878;
+--bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--card2:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#E2601B,#FF8A3D);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--protrack:light-dark(#E7F0CC,#262D12);--glass:light-dark(#FBFAF6,#18191A);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);
+--blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#FFB23F;--disp:"Archivo Variable","Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
 --shadow:none;
 --r:28px;--ri:14px;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
 --snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
@@ -17,9 +20,9 @@
 --roll:linear(0,.025,.085,.165,.256,.349,.44,.525,.603,.673,.734,.786,.83,.867,.898,.923,.943,.959,.971,.981,.988,.993,.997,1,1.002,1.003,1.003,1.004,1.004,1.004,1.003,1.003,1.003,1.002,1.002,1.002,1);
 --out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1)}
 @supports not (color:light-dark(#000,#fff)){
- :root{--bg:#F7F6F1;--card:#FFFFFF;--card2:#FFFFFF;--panel:#FAF9F5;--panel2:#F0EFE9;--line:#E2E1DA;--rule:#EEEEEA;--ink:#29281E;--mute:#6B6A62;--onink:#FFFFFF;--pro:#568876;--carb:#D49C6C;--fat:#E5B878;--fib:#9C9B95;--water:#598777;--over:#B44A35;--amber:#C17E58;--okc:#4A7766;--eaten:#E0A575;--warnbg:#FBF1E8;--track:#EAE9E4;--protrack:#E4EDE8;--glass:#FFFFFF;--glass-hi:transparent;--shadow:none}
- @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141412;--card:#1E1E1B;--card2:#1E1E1B;--panel:#252520;--panel2:#2D2D28;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.07);--ink:#EDECE5;--mute:#A9A89F;--onink:#1A1A15;--pro:#7DB39E;--carb:#E3AE80;--fat:#EDC891;--fib:#A3A29A;--water:#7DB39E;--over:#F07A63;--amber:#DB9A72;--okc:#8CC4AE;--eaten:#E9B285;--warnbg:#33281C;--track:#2F2F2A;--protrack:#23302B;--glass:#1E1E1B;--glass-hi:transparent;--shadow:none}}
- :root[data-theme=dark]{--bg:#141412;--card:#1E1E1B;--card2:#1E1E1B;--panel:#252520;--panel2:#2D2D28;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.07);--ink:#EDECE5;--mute:#A9A89F;--onink:#1A1A15;--pro:#7DB39E;--carb:#E3AE80;--fat:#EDC891;--fib:#A3A29A;--water:#7DB39E;--over:#F07A63;--amber:#DB9A72;--okc:#8CC4AE;--eaten:#E9B285;--warnbg:#33281C;--track:#2F2F2A;--protrack:#23302B;--glass:#1E1E1B;--glass-hi:transparent;--shadow:none}}
+ :root{--bg:#E8E6DE;--card:#FBFAF6;--card2:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#E2601B;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--protrack:#E7F0CC;--glass:#FBFAF6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent;--shadow:none}
+ @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FF8A3D;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
+ :root[data-theme=dark]{--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FF8A3D;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Before light-dark() (Chrome 123), a rule that uses it with var() is dropped once values are filled in, so keep the old look there. */
 @supports not (color:light-dark(#000,#fff)){:root .seg{background:var(--panel2)}:root .sheet-p{box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35)}}
@@ -60,28 +63,29 @@ button{cursor:pointer}
 .top.scrolled::after{opacity:1}
 .top .wrap{display:flex;align-items:center;gap:10px;min-height:60px;padding-top:6px;padding-bottom:6px}
 .ttl{display:flex;flex-direction:column;flex:1;min-width:0;gap:1px}
-.ttl small{font-size:var(--fs-note);font-weight:500}
+.ttl small{font-family:var(--mono);font-size:var(--fs-label);font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
 /* The title grows only a little with the phone's text size, so "Good evening" stays on one line and the header stays short. */
-.ttl h1{margin:0;font-size:calc(var(--fs-screen) * min(var(--ts,1), 1.2) / var(--ts,1));font-weight:700;letter-spacing:-.03em;line-height:1.2;text-wrap:balance}
+.ttl h1{margin:0;font-family:var(--disp);font-stretch:112%;font-size:calc(var(--fs-screen) * min(var(--ts,1), 1.2) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.2;text-wrap:balance}
 .pill{min-height:34px;padding:0 12px;border-radius:17px;display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-note);font-weight:600;flex:none;color:var(--ink)}
-.pill svg{width:14px;height:14px;fill:none;stroke:var(--carb);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pill svg{width:14px;height:14px;fill:none;stroke:var(--eaten);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .wkpill svg{stroke:var(--pro)}
 .gear{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);background:var(--card);border:1px solid var(--line);flex:none;transition:transform 160ms var(--out)}
 .gear:active{transform:scale(.94)}
 .gear svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
-.gear[aria-current=page]{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+.gear[aria-current=page]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 
 /* ---------- tab bar along the bottom, round + button above it ---------- */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;padding:6px 6px calc(6px + var(--safe-b));border-width:1px 0 0;border-radius:0}
-.tabs .ind{position:absolute;top:10px;left:calc(6px + (100% - 12px) / 6 * (var(--ti,0) + .5) - 28px);width:56px;height:30px;border-radius:15px;background:var(--panel2);pointer-events:none;transition:left 200ms var(--out),opacity 160ms var(--out)}
+.tabs .ind{position:absolute;top:10px;left:calc(6px + (100% - 12px) / 6 * (var(--ti,0) + .5) - 28px);width:56px;height:30px;border-radius:15px;background:var(--acc);pointer-events:none;transition:left 200ms var(--out),opacity 160ms var(--out)}
 .tabs.noind .ind{opacity:0}
 .tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-height:52px;padding-top:8px;box-sizing:border-box;color:var(--mute);text-decoration:none;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:500;letter-spacing:.01em;white-space:nowrap;transition:color 160ms var(--out)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs a[aria-current=page]{color:var(--ink);font-weight:600}
-.tabs a[aria-current=page] svg{stroke-width:2.2}
-.tabs .add{position:relative;top:-14px;justify-self:center;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--ink);color:var(--onink);display:grid;place-items:center;box-shadow:0 10px 24px -10px light-dark(rgba(41,40,30,.45),rgba(0,0,0,.8));transition:transform 160ms var(--out)}
+.tabs a[aria-current=page] svg{stroke-width:2.2;color:var(--acc-ink)}
+.tabs.noind a[aria-current=page] svg{color:inherit}
+.tabs .add{position:relative;top:-14px;justify-self:center;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;box-shadow:0 0 0 5px var(--bg),0 10px 26px -8px light-dark(rgba(20,21,19,.5),rgba(212,255,58,.45));transition:transform 160ms var(--out)}
 .tabs .add:active{transform:scale(.94)}
-.tabs .add svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
+.tabs .add svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
 @media(min-width:640px){.tabs{left:50%;right:auto;width:min(720px,100%);transform:translateX(-50%);border-width:1px 1px 0;border-radius:20px 20px 0 0}}
 body.resting .tabs .add,body.lifting .tabs .add,body[data-tab=settings] .tabs .add{visibility:hidden}
 
@@ -94,23 +98,27 @@ section.wrap{padding-top:10px}
 /* Cards that follow each other get a gap; a card with its own margin keeps it (zero specificity). */
 :where(section.wrap>.card+.card){margin-top:12px}
 .card{background:var(--card);border:0;border-radius:var(--r);padding:18px}
-.card h3{margin-bottom:6px}
+.card h3{margin-bottom:6px;font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.01em}
 .grid2{display:grid;gap:12px;margin-top:12px}
 @media(min-width:700px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stack12{display:flex;flex-direction:column;gap:12px}
 .sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:22px 4px 10px}
-.sec h2{margin:0;font-size:var(--fs-note);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.sec h2{margin:0;font-family:var(--mono);font-size:var(--fs-label);font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
+/* Every section label and card label on a screen is numbered in order (01, 02...), drawn by CSS so a screen reader hears only the words. */
+section.wrap{counter-reset:lab}
+.sec h2::before,.lab::before{counter-increment:lab;content:counter(lab,decimal-leading-zero) " / " / "";color:color-mix(in srgb,var(--eaten) 70%,var(--ink))}
+.lab{display:block;font-family:var(--mono);font-size:var(--fs-label);font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
 .sec small{font-size:var(--fs-note)}
 
 /* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--ink);color:var(--onink);font-weight:600;font-size:var(--fs-body);text-decoration:none;transition:transform 160ms var(--out),opacity 200ms}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:var(--fs-body);text-decoration:none;transition:transform 160ms var(--out),opacity 200ms}
 .btn:active,.ghost:active,.chip:active,.chk:active{transform:scale(.96)}
-.btn.blue{background:var(--ink)}
+.btn.blue{background:var(--acc)}
 .btn.wide,.ghost.wide{width:100%}
 .btn:disabled{opacity:.45;cursor:default}
 .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--card);font-weight:600;font-size:var(--fs-body);text-decoration:none;color:var(--ink);box-shadow:none;transition:transform 160ms var(--out)}
 .savebtn{transition:background-color 200ms,color 200ms,border-color 200ms,transform 160ms var(--out)}
-.savebtn.dirty{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+.savebtn.dirty{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .ghost.sm{min-height:38px;padding:0 13px;font-size:var(--fs-note);border-radius:19px}
 .ghost svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .link{border:0;background:none;color:var(--ink);font-weight:600;font-size:var(--fs-body);padding:8px 0;min-height:40px;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:4px}
@@ -121,14 +129,18 @@ section.wrap{padding-top:10px}
 /* ---------- Today: week strip ---------- */
 /* Each day is its weekday letter over a 36 px circle with the date inside (the same anatomy as Train's strip); the day on screen sits on a white card. */
 .wk{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:4px -2px 14px}
-.wk button{border:1px solid transparent;background:transparent;border-radius:16px;padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);font-weight:500;transition:transform 160ms var(--out),background-color 160ms var(--out)}
+.wk button{font-family:var(--mono);text-transform:uppercase;border:1px solid transparent;background:transparent;border-radius:16px;padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);font-weight:500;transition:transform 160ms var(--out),background-color 160ms var(--out)}
 .wk button:active{transform:scale(.94)}
 /* The weekday letter is drawn by CSS so the button's text is only its date number, which its spoken name starts with */
 .wk .wl::before{content:attr(data-l)}
-.wk button.now{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:600}
+.wk button.now{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+.wk button.now .r{color:var(--acc-ink)}
+.wk button.now .tr{stroke:color-mix(in srgb,var(--acc-ink) 22%,transparent)}
+.wk button.now .fg,.wk button.now.tdy .fg:not(.over){stroke:var(--acc-ink)}
 /* The date grows only a little with the phone's text size, so two digits stay inside the 36 px ring. */
 .wk .r{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:600}
-.wk button.tdy .r{color:color-mix(in srgb,var(--amber) 70%,var(--ink));font-weight:700}
+.wk button.tdy .r{color:color-mix(in srgb,var(--eaten) 75%,var(--ink));font-weight:700}
+.wk button.now.tdy .r{color:var(--acc-ink)}
 .wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .wk .tr{fill:none;stroke:var(--track);stroke-width:2.8}
 .wk .tr.miss{stroke:light-dark(rgba(41,40,30,.28),rgba(255,255,255,.28));stroke-dasharray:3 3.3}
@@ -142,7 +154,10 @@ section.wrap{padding-top:10px}
 /* ---------- Today: calorie card ---------- */
 /* What is left today and a ring of eaten (amber) against left (sage), with protein on a strip underneath.
    The ring always sits beside the number: with large system text the words beside it wrap instead. */
-.hero{display:flex;flex-direction:column;padding:18px}
+.hero{display:flex;flex-direction:column;padding:20px 18px 18px}
+/* The card label shares its row with "Food log" on the right, which leaves it room. */
+.hero>.lab{margin:0 84px -18px 0;min-height:18px}
+.nut>.lab{padding:16px 18px 0}
 /* The top of the calorie card is a button: it opens the food log. Protein, carbs and fat sit below the hairline. */
 .htop:active{transform:scale(.985)}
 .htop{position:relative;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"go go" "hl ring";column-gap:14px;align-items:center}
@@ -150,7 +165,7 @@ section.wrap{padding-top:10px}
 .hero .hl>small{font-size:var(--fs-note);color:var(--mute)}
 .hnum{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
 .hnum>small{font-size:calc(var(--fs-body) / var(--ts,1));font-weight:500;color:var(--mute)}
-.big{display:flex;font-size:calc(var(--fs-tile) / var(--ts,1));font-weight:700;letter-spacing:-.035em;line-height:1.15}
+.big{display:flex;font-family:var(--disp);font-stretch:125%;font-size:calc(var(--fs-hero) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
 /* Each digit shows one row of a 0 to 9 column. The window takes its size from an invisible copy of the digit, never from
    em lengths: Android's text size setting scales glyphs but not em, which made digits spill out of em-sized windows. */
 .dcol{position:relative;display:inline-block;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%)}
@@ -161,18 +176,26 @@ section.wrap{padding-top:10px}
 /* --ts is the phone's text scale (src/textscale.ts): the ring grows only a little, so it stays beside the number, which keeps its normal size. */
 .cring{grid-area:ring;position:relative;width:calc(108px * min(var(--ts,1), 1.15));aspect-ratio:1;flex:none;margin-left:auto}
 .cring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
-.cring circle{fill:none;stroke-width:9}
-.cring .t{stroke:var(--panel2)}
-.cring .l,.cring .e{stroke-linecap:round;stroke-dasharray:289.03;transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms}
+.cring circle{fill:none;stroke-width:12}
+.cring .t{stroke:var(--track)}
+/* Thin cuts in the card colour turn the ring into a gauge of 48 ticks. */
+.cring .tk{stroke:var(--card);stroke-width:14;stroke-dasharray:1.9 4.12}
+.cring .l,.cring .e{stroke-linecap:butt;stroke-dasharray:289.03;transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms}
 .cring .l{stroke:var(--pro)}
 .cring .e{stroke:var(--eaten)}.cring .e.over{stroke:var(--over)}
 .cring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
-.cring .c b{font-size:calc(var(--fs-title) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:700;letter-spacing:-.02em;line-height:1.1}
-.cring .c small{font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));margin-top:2px}
-.hgo{grid-area:go;justify-self:end;display:inline-flex;align-items:center;gap:2px;margin:-4px 0 -6px;font-size:var(--fs-label);font-weight:500;color:var(--mute)}
+.cring .c b{font-family:var(--disp);font-stretch:112%;font-size:calc(var(--fs-title) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.cring .c small{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));margin-top:2px}
+.hgo{grid-area:go;justify-self:end;display:inline-flex;align-items:center;gap:2px;margin:-4px 0 -6px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:var(--fs-label);font-weight:500;color:var(--mute)}
 .hgo svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pastw svg.go{width:14px;height:14px;margin-left:6px;vertical-align:-2px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* The calorie card is the one card in the other colour: black on the light page, cream on the dark one. Its tokens are
+   swapped here, so everything in it (ring, bars, text) follows. Only where light-dark() works; before that it keeps the page's colours. */
+@supports (color:light-dark(#000,#fff)){
+ .hero{--card:light-dark(#141513,#F1EEE5);--ink:light-dark(#F2F1EA,#141513);--mute:light-dark(#A4A49C,#5D5C55);--track:light-dark(#2A2B2D,#DCD8CC);--panel:light-dark(#202123,#E6E2D7);--panel2:light-dark(#2A2B2D,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FF8A3D,#D9561A);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0E0F0C,#D4FF3A);background:var(--card);color:var(--ink)}
+}
 
 /* ---------- Today: macros and nutrients ---------- */
 /* The macro columns (protein, carbs, fat) inside the calorie card, and the vitamin count button; each opens the food behind it. */
@@ -182,9 +205,9 @@ section.wrap{padding-top:10px}
 .nmac:active,.nmic:active{transform:scale(.99)}
 .nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule)}
 .mc{display:flex;flex-direction:column;gap:4px;min-width:0}
-.mc em{font-style:normal;font-size:var(--fs-note);font-weight:500}
+.mc em{font-style:normal;font-size:var(--fs-note);font-weight:600}
 .mc .num{font-size:var(--fs-label);color:var(--mute)}
-.mc .num b{color:var(--ink);font-weight:600}.mc .num b.ov{color:var(--over)}
+.mc .num b{color:var(--ink);font-weight:800;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-body)}.mc .num b.ov{color:var(--over)}
 .mc .track{display:block}
 .mc .track{margin-top:auto} /* bars line up at the bottom when one number wraps at large text; the column gap keeps them apart */
 .nmic{display:block;padding:14px 10px;border-radius:var(--r)}
@@ -201,8 +224,8 @@ section.wrap{padding-top:10px}
 .mrow.over small:first-of-type{color:var(--over)}
 /* Protein past its target is good news: in ink, never the warning colour, and the bar keeps its sage. */
 .mrow.past small:first-of-type{color:var(--ink)}
-.track{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
-.track i{display:block;height:100%;border-radius:3px;background:var(--c);transition:width 300ms var(--gentle)}
+.track{height:10px;border-radius:5px;background:repeating-linear-gradient(135deg,var(--track) 0 3px,color-mix(in srgb,var(--track) 45%,transparent) 3px 6px);overflow:hidden}
+.track i{display:block;height:100%;border-radius:5px;background:var(--c);transition:width 300ms var(--gentle)}
 .mrow.over .track i{background:var(--over)}
 
 /* details used as an expanding section */
@@ -234,10 +257,10 @@ details.card>summary{margin:-4px 0}
 .mhd .mthumb{width:36px;height:36px}
 .mhd .mthumb .plate{width:36px;height:36px}
 .mtt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
-.mtt b{font-size:var(--fs-title);font-weight:600}
+.mtt b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em}
 .mtt small{font-size:var(--fs-note);color:var(--mute)}
 .mtot{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
-.mtot b{font-size:var(--fs-title);font-weight:700;white-space:nowrap}
+.mtot b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;white-space:nowrap}
 .mtot .mpro{margin-top:0}
 .plate{width:44px;height:44px;flex:none;transition:filter 260ms var(--out),opacity 260ms var(--out),transform 300ms var(--bouncy)}
 .plate .pb{fill:var(--card);stroke:var(--line);stroke-width:1.5}.plate .rim{fill:none;stroke:var(--panel2);stroke-width:1}
@@ -266,7 +289,7 @@ details.card>summary{margin:-4px 0}
 .mlist>li.mfold{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 0}
 .mfrow{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:opacity 160ms var(--out)}
 .mfrow:active{opacity:.6}
-.mfrow b{font-size:var(--fs-title);font-weight:600}
+.mfrow b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em}
 .mfrow small{display:block;max-width:100%;font-size:var(--fs-note);line-height:1.35;color:var(--mute)}
 /* The dish wraps rather than being cut off at large text; its calories stay together. */
 .mfrow .fk{white-space:nowrap}
@@ -281,7 +304,7 @@ details.card>summary{margin:-4px 0}
 .macts .link.q{padding:0 6px;font-weight:500;color:var(--mute);text-decoration:none}
 /* The plan meal as a suggestion under an empty meal: one tap to accept, swap or hide. */
 .sug{margin-top:12px;padding:12px;border-radius:var(--ri);background:var(--panel)}
-.sugtag{display:block;margin-bottom:6px;font-size:var(--fs-label);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
+.sugtag{display:block;margin-bottom:6px;font-family:var(--mono);font-size:var(--fs-label);font-weight:500;text-transform:uppercase;letter-spacing:.1em;color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
 .sugd{display:flex;align-items:center;gap:10px}
 .sugt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .sugt b{font-size:var(--fs-note);font-weight:500;line-height:1.3}
@@ -372,7 +395,7 @@ button.tile:active{transform:scale(.98)}
 /* Older Android WebViews do not stretch a button's children, so the tile's rows are given their width. */
 .tile>*{align-self:stretch;max-width:100%}
 .th{display:flex;align-items:center;gap:6px;min-height:24px;width:100%}
-.th b{flex:1;font-size:var(--fs-note);font-weight:500;color:var(--mute)}
+.th b{flex:1;font-family:var(--mono);font-size:var(--fs-label);font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
 .tpc{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-label);font-weight:500;color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
 .tpc svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tplus{position:relative;width:32px;height:32px;margin:-4px -4px -4px 0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none;transition:transform 160ms var(--out)}
@@ -384,8 +407,8 @@ button.tile:active{transform:scale(.98)}
 .tplus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .tv{display:flex;flex-direction:column;gap:2px}
 .tile small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.tile .tbig{font-size:calc(var(--fs-tile) / var(--ts,1))}
-.tile .prog{margin:auto 0 0;height:4px}
+.tile .tbig{font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;font-size:calc(var(--fs-tile) / var(--ts,1))}
+.tile .prog{margin:auto 0 0;height:8px}
 .tsee{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
 .tile small.stdone,.tile small.tgoal{color:color-mix(in srgb,var(--pro) 75%,var(--ink));font-weight:500}
 .tspark{display:block;width:100%;height:16px;flex:none;overflow:visible;margin-top:auto}
@@ -415,6 +438,7 @@ button.tile:active{transform:scale(.98)}
 .stgoal label{flex:1}
 /* Water: a full-width card on Today with one-tap glass and bottle buttons; the sheet reuses the steps layout. */
 .wtile{grid-column:1/-1}
+.wtile .prog i{background:var(--water)}
 .wrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .wth{flex:none;width:auto}
 .prog.wt{display:block}.prog.wt i{background:var(--water)}
@@ -732,7 +756,7 @@ body.kbd .toast,.bigtext body.kbd.resting:not(.locked) .toast{bottom:auto;top:ca
 /* ---------- charts ---------- */
 .fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .axis{font-size:var(--fs-label);fill:var(--mute)}.grid{stroke:var(--line)}
-.prog{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:8px 0 4px}
+.prog{height:8px;border-radius:4px;background:repeating-linear-gradient(135deg,var(--track) 0 3px,color-mix(in srgb,var(--track) 45%,transparent) 3px 6px);overflow:hidden;margin:8px 0 4px}
 .prog i{display:block;height:100%;background:var(--pro);border-radius:4px;transition:width 300ms var(--gentle)}
 .lift{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;grid-template-areas:"n v g" "c c c";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .lift{width:100%;border-left:0;border-right:0;border-top:0;background:none;font:inherit;color:inherit;text-align:left;min-height:44px;cursor:pointer}
@@ -863,7 +887,7 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .aisrc{margin:2px 0 0;font-size:var(--fs-note);color:var(--mute);line-height:1.5}
 .aisrc .link{font-size:inherit;min-height:32px;padding:0 2px;text-align:left}
 .tag.lbl{background:color-mix(in srgb,var(--okc) 14%,transparent);color:color-mix(in srgb,var(--okc) 75%,var(--ink))}
-.tag.own{background:color-mix(in srgb,var(--pro) 14%,transparent);color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
+.tag.own{background:color-mix(in srgb,var(--pro) 14%,transparent);color:color-mix(in srgb,var(--pro) 60%,var(--ink))}
 .aichips{margin-top:8px}
 .aiq .estep{flex:1;max-width:220px;gap:6px}
 .aiq .estep input{min-height:44px;font-size:var(--fs-title);padding:6px 8px}

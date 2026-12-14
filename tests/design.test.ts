@@ -259,8 +259,8 @@ describe('one solid button per screen (C2, D8)', () => {
     const settings = readFileSync('src/views/settings.ts', 'utf8');
     for (const t of ['Save profile', 'Save targets', 'Save goals']) expect(settings).toContain(`class="ghost savebtn full">${t}`);
     expect(settings).not.toMatch(/class="btn blue full">Save/);
-    expect(rule('.savebtn.dirty')).toContain('background:var(--ink)');
-    expect(rule('.savebtn.dirty')).toContain('color:var(--onink)');
+    expect(rule('.savebtn.dirty')).toContain('background:var(--acc)');
+    expect(rule('.savebtn.dirty')).toContain('color:var(--acc-ink)');
     expect(rule('.savebtn')).not.toContain('background:var(--ink)');
   });
   it('gives only the next meal by the clock the solid Log button', () => {
@@ -375,9 +375,11 @@ describe('type scale', () => {
   it('uses only the tokens for font-size', () => {
     expect(sizes.filter((v) => !allowed(v))).toEqual([]);
   });
-  it('uses only the weights 500, 600 and 700', () => {
+  // 800 is for the display face only (Archivo, --disp): the big numbers and titles of the Reactor theme.
+  it('uses only the weights 500, 600 and 700, and 800 for the display face', () => {
     const w = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map((m) => m[1].trim());
-    expect(w.filter((v) => !['500', '600', '700', 'inherit', 'normal'].includes(v))).toEqual([]);
+    expect(w.filter((v) => !['500', '600', '700', '800', 'inherit', 'normal'].includes(v))).toEqual([]);
+    for (const m of css.matchAll(/\{([^}]*font-weight:800[^}]*)\}/g)) expect(m[1]).toContain('font-family:var(--disp)');
   });
 });
 
@@ -387,7 +389,7 @@ describe('tab bar and header show where you are', () => {
     expect(ind).not.toContain('display:none');
     expect(ind).toMatch(/width:56px/);
     expect(ind).toMatch(/height:30px/);
-    expect(ind).toContain('var(--panel2)');
+    expect(ind).toContain('var(--acc)');
     expect(ind).toContain('var(--ti,0)');
     expect(ind).toMatch(/transition:[^;]*200ms/);
     expect(ind).toContain('pointer-events:none');

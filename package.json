@@ -42,7 +42,9 @@
     "@capacitor/share": "^8.0.3",
     "@capacitor/splash-screen": "^8.0.2",
     "@capgo/capacitor-health": "^8.13.0",
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@sentry/browser": "^11.18.0",
     "@vercel/analytics": "^2.0.1"
   }

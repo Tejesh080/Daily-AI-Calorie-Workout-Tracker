@@ -878,8 +878,8 @@ describe('Today copy', () => {
     expect(tiles[2]).toContain('+ Glass');
     expect(tiles[2]).toContain('+ Bottle');
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/\.tile \.tbig\{font-size:calc\(var\(--fs-tile\)/);
-    expect(css).toMatch(/\.tile \.prog\{margin:auto 0 0;height:4px\}/);
+    expect(css).toMatch(/\.tile \.tbig\{[^}]*font-size:calc\(var\(--fs-tile\)/);
+    expect(css).toMatch(/\.tile \.prog\{margin:auto 0 0;height:8px\}/);
   });
   it('flashes the whole meal row when a single food lands in it', () => {
     const css = readFileSync('src/styles.css', 'utf8');
