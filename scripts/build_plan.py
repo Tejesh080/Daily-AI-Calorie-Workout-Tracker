@@ -4,7 +4,8 @@
 Produces:
 - days: legacy Adelaide 7-day starter plan (kept unchanged for AUD saves)
 - plans: four Indian plans (veg, egg, nonveg, jain), 28 days each (4 weeks of 7 days, Monday first),
-  ~2000 kcal/day base, >= 25% of calories from protein, built from INDB dishes (source "i") and USDA foods.
+  ~2000 kcal/day base, built from INDB dishes (source "i") and USDA foods. Every day has at least 25% of its calories from
+  protein in the egg and non-veg plans and at least 22% in the veg and Jain plans (see PROTEIN_FLOOR).
   All four weeks of every diet are written in plan_weeks.py.
 
 Usage: python3 scripts/build_plan.py public/foods.json src/data/plan.json
@@ -27,6 +28,9 @@ BEEF = "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned"
 BASA = "Fish, catfish, channel, wild, cooked, dry heat"  # basa is a pangasius catfish
 ORANGE = "Orange, raw"
 ML = 1.03  # grams per ml of milk
+# Lowest protein share of a day's calories, by diet. Veg and Jain have no eggs, meat or fish, and keep hung curd to once a day
+# (200 g at most), one dal per meal and one paneer a day, so a few days sit between 22% and 25%.
+PROTEIN_FLOOR = {"veg": 22, "egg": 25, "nonveg": 25, "jain": 22}
 
 
 def slaw(g):
@@ -388,8 +392,8 @@ def build_days(plan, lookup, n, diet=None, food_meta=None):
             ppct = prot * 4 / kcal * 100 if kcal else 0
             if not (1800 <= kcal <= 2200):
                 raise SystemExit(f"{diet} Day {di + 1}: kcal={kcal:.0f} outside 1800..2200")
-            if ppct < 25:
-                raise SystemExit(f"{diet} Day {di + 1}: protein={ppct:.1f}% < 25%")
+            if ppct < PROTEIN_FLOOR[diet]:
+                raise SystemExit(f"{diet} Day {di + 1}: protein={ppct:.1f}% < {PROTEIN_FLOOR[diet]}%")
             if na > 2000:
                 raise SystemExit(f"{diet} Day {di + 1}: sodium={na:.0f} mg > 2000")
     if diet is not None and whey_uses > 2:
