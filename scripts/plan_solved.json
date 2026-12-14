@@ -1,0 +1,2150 @@
+{
+"plans": {
+"veg": [
+[
+[
+"Paneer chilla with stir-fried moong sprouts",
+"pchilla 200, msp 150"
+],
+[
+"Tofu tikka with roti and cooked pumpkin",
+"tofu 200, roti 108, pumpkin 130"
+],
+[
+"Whey papaya lassi with buttermilk and pumpkin seeds",
+"whey 35, buttermilk 230, papaya 250, pumpseed 30"
+],
+[
+"Soya chunk masala with boiled rice and palak mushroom",
+"sd 50, rice 210, palakm 110"
+]
+],
+[
+[
+"Paneer chilla with low-fat hung curd and stir-fried moong sprouts",
+"pchilla 200, lhc 200, msp 120"
+],
+[
+"Plain dal with boiled rice and capsicum",
+"dal 250, rice 90, capsicum 90"
+],
+[
+"Stir-fried sprouted lentils, pineapple and roasted peanuts",
+"sprl 150, pineapple 120, peanut 40"
+],
+[
+"Tofu curry with boiled rice, vegetable jalfrezi and cucumber",
+"tofu 200, rice 100, jalfrezi 120, cuc 110"
+]
+],
+[
+[
+"Besan chilla with low-fat hung curd and pear",
+"bchilla 280, lhc 200, pear 200"
+],
+[
+"Boiled chickpeas with boiled rice and sarson ka saag",
+"chk 170, rice 90, sarson 100"
+],
+[
+"Whey shake in toned milk with almonds and pomegranate",
+"whey 35, milk 270, almond 25, pom 80"
+],
+[
+"Soya chunk tikka with paushtik roti and mushroom matar",
+"sd 45, paushtik 100, mmatar 90"
+]
+],
+[
+[
+"Paneer chilla with pomegranate",
+"pchilla 200, pom 120"
+],
+[
+"Soya keema with roti, cooked lauki and tomato",
+"sd 50, roti 108, lauki 80, tom 90"
+],
+[
+"Whey shake in toned milk with roasted peanuts",
+"whey 35, milk 300, peanut 40"
+],
+[
+"Boiled urad with roti and cooked bhindi",
+"urad 250, roti 108, okra 150"
+]
+],
+[
+[
+"Khakhra with low-fat hung curd and apple",
+"khakhra 75, lhc 200, apple 140"
+],
+[
+"Boiled val with roti and cooked chaulai",
+"val 230, roti 108, amaranth 150"
+],
+[
+"Whey apple smoothie with toned milk and pumpkin seeds",
+"whey 35, milk 240, apple 140, pumpseed 30"
+],
+[
+"Paneer bhurji with paushtik roti",
+"paneer 120, paushtik 150"
+]
+],
+[
+[
+"Paneer masala dosa with low-fat hung curd and guava",
+"mdosa 210, lhc 200, guava 200"
+],
+[
+"Boiled white beans with roti",
+"whitebean 190, roti 72"
+],
+[
+"Whey banana smoothie with toned milk and almonds",
+"whey 35, milk 300, banana 100, almond 10"
+],
+[
+"Sprouted dry peas with roti and cooked cauliflower",
+"sprpea 170, roti 72, gobhi 100"
+]
+],
+[
+[
+"Moong dal chilla with low-fat hung curd and walnuts",
+"mchilla 100, lhc 200, walnut 10"
+],
+[
+"Tofu masala with roti and cooked petha",
+"tofu 200, roti 108, waxgourd 110"
+],
+[
+"Boiled soybeans, toned milk and banana",
+"bs 140, milk 160, banana 100"
+],
+[
+"Paneer masala with roti and aloo gobhi",
+"paneer 120, roti 108, aloogobhi 80"
+]
+],
+[
+[
+"Besan chilla with low-fat hung curd and roasted peanuts",
+"bchilla 280, lhc 200, peanut 15"
+],
+[
+"Boiled butter beans with boiled rice and vegetable coconut curry",
+"lima 250, rice 90, vcc 130"
+],
+[
+"Whey shake in toned milk with pumpkin seeds and mango",
+"whey 35, milk 300, pumpseed 20, mango 130"
+],
+[
+"Kadhai paneer with roti and cooked bhindi",
+"kadhaip 190, roti 72, okra 150"
+]
+],
+[
+[
+"Besan suji dhokla with roasted soya and almonds",
+"sdhokla 130, rs 35, almond 25"
+],
+[
+"Matar paneer with jeera pulao",
+"matarp 250, jeerapulao 150"
+],
+[
+"Whey in water with guava and walnuts",
+"whey 35, guava 200, walnut 10"
+],
+[
+"Tofu bhurji with roti and cooked drumstick",
+"tofu 200, roti 108, drumstick 150"
+]
+],
+[
+[
+"Khaman dhokla with roasted soya, low-fat hung curd and boiled chickpeas",
+"khaman 240, rs 35, lhc 200, chk 160"
+],
+[
+"Quinoa khichdi with bathua bhujia",
+"quinoakh 400, bathuab 150"
+],
+[
+"Whey shake in toned milk with walnuts and grapes",
+"whey 35, milk 300, walnut 15, grapes 130"
+],
+[
+"Moong dal with boiled rice",
+"dalmoong 350, rice 200"
+]
+],
+[
+[
+"Paneer chilla with low-fat hung curd and orange",
+"pchilla 190, lhc 200, orange 130"
+],
+[
+"Plain dal with roti, vegetable coconut curry and cucumber",
+"dal 250, roti 36, vcc 130, cuc 110"
+],
+[
+"Whey in water with mango and roasted peanuts",
+"whey 35, mango 100, peanut 35"
+],
+[
+"Boiled matki with roti and gajar methi",
+"moth 250, roti 72, gajarmethi 130"
+]
+],
+[
+[
+"Khaman dhokla with low-fat hung curd and pear",
+"khaman 240, lhc 200, pear 110"
+],
+[
+"Paneer tikka with paushtik roti, cooked cabbage and tomato",
+"ptikka 250, paushtik 150, cabbage 150, tom 120"
+],
+[
+"Boiled soybeans, toned milk and watermelon",
+"bs 150, milk 300, wmelon 190"
+],
+[
+"Plain toor dal with paushtik roti and green peas",
+"toor 250, paushtik 150, peas 150"
+]
+],
+[
+[
+"Paneer masala dosa with low-fat hung curd and almonds",
+"mdosa 240, lhc 200, almond 10"
+],
+[
+"Veg dhansak dal with boiled rice and bhindi sabzi",
+"dhansak 220, rice 90, bhindi 80"
+],
+[
+"Boiled soybeans, toned milk and muskmelon",
+"bs 150, milk 200, melon 150"
+],
+[
+"Tofu palak with roti and cooked spinach",
+"tofu 200, roti 36, spin 150"
+]
+],
+[
+[
+"Paneer chilla with boiled chickpeas",
+"pchilla 190, chk 120"
+],
+[
+"Tofu tikka with roti and cooked french beans",
+"tofu 200, roti 108, fbeans 150"
+],
+[
+"Whey shake in toned milk with pumpkin seeds",
+"whey 35, milk 300, pumpseed 25"
+],
+[
+"Khatti dal with roti and bharwa tinde",
+"khatti 350, roti 108, tinda 90"
+]
+],
+[
+[
+"Besan suji dhokla with low-fat hung curd and guava",
+"sdhokla 120, lhc 200, guava 200"
+],
+[
+"Plain rajma with boiled rice and kamal kakdi sabzi",
+"rajma 250, rice 90, lotus 80"
+],
+[
+"Whey shake in toned milk with roasted peanuts and grapes",
+"whey 35, milk 290, peanut 40, grapes 100"
+],
+[
+"Veg paneer stew with roti and cooked broccoli",
+"pstew 150, roti 36, broc 150"
+]
+],
+[
+[
+"Sprouted moong poha with low-fat hung curd and papaya",
+"spoha 210, lhc 200, papaya 100"
+],
+[
+"Dal makhani with roti and cooked spinach",
+"dalmakhani 250, roti 108, spin 150"
+],
+[
+"Whey shake in toned milk with walnuts",
+"whey 35, milk 200, walnut 15"
+],
+[
+"Tofu masala with roti and raw papaya thoran",
+"tofu 200, roti 108, papayath 80"
+]
+],
+[
+[
+"Moong dal chilla with low-fat hung curd and papaya",
+"mchilla 120, lhc 200, papaya 100"
+],
+[
+"Boiled white beans with jeera pulao and cooked drumstick",
+"whitebean 250, jeerapulao 120, drumstick 150"
+],
+[
+"Boiled soybeans, toned milk and orange",
+"bs 150, milk 250, orange 260"
+],
+[
+"Methi malai paneer with roti, cooked broccoli and capsicum",
+"mmpaneer 120, roti 108, broc 150, capsicum 70"
+]
+],
+[
+[
+"Paneer masala dosa with pomegranate",
+"mdosa 220, pom 130"
+],
+[
+"Soyabean curry with boiled rice and cooked chaulai",
+"soyacurry 160, rice 130, amaranth 150"
+],
+[
+"Whey pineapple lassi with buttermilk and pumpkin seeds",
+"whey 35, buttermilk 300, pineapple 170, pumpseed 30"
+],
+[
+"Boiled whole moong with roti and baingan bharta",
+"mungc 250, roti 36, bharta 80"
+]
+],
+[
+[
+"Paneer masala dosa with stir-fried moong sprouts",
+"mdosa 210, msp 150"
+],
+[
+"Soya chunk curry with boiled rice",
+"sd 50, rice 160"
+],
+[
+"Whey papaya smoothie with toned milk and walnuts",
+"whey 35, milk 220, papaya 190, walnut 10"
+],
+[
+"Tofu bhurji with roti and beans foogath",
+"tofu 200, roti 108, foogath 120"
+]
+],
+[
+[
+"Besan chilla with low-fat hung curd and pomegranate",
+"bchilla 280, lhc 200, pom 80"
+],
+[
+"Stir-fried sprouted lentils with roti and vegetable coconut curry",
+"sprl 200, roti 108, vcc 80"
+],
+[
+"Boiled soybeans, toned milk and pineapple",
+"bs 150, milk 270, pineapple 100"
+],
+[
+"Palak paneer with makki ki roti and aloo methi",
+"palakp 220, makki 60, alomethi 80"
+]
+],
+[
+[
+"Uttapam with low-fat hung curd and stir-fried moong sprouts",
+"uttapam 120, lhc 200, msp 140"
+],
+[
+"Paneer curry with roti and cooked lauki",
+"pcurry 130, roti 108, lauki 120"
+],
+[
+"Whey in water with grapes and almonds",
+"whey 35, grapes 100, almond 25"
+],
+[
+"Tofu masala with makki ki roti and gobhi musallam",
+"tofu 200, makki 120, musallam 80"
+]
+],
+[
+[
+"Rava idli with roasted soya and toned milk",
+"ridli 180, rs 35, milk 300"
+],
+[
+"Moti mahal dal with roti and cooked capsicum",
+"motimahal 270, roti 36, capcook 80"
+],
+[
+"Whey apple lassi with buttermilk and almonds",
+"whey 35, buttermilk 280, apple 140, almond 10"
+],
+[
+"Paneer sabzi with boiled rice and beans foogath",
+"paneer 110, rice 90, foogath 80"
+]
+],
+[
+[
+"Besan suji dhokla with low-fat hung curd and papaya",
+"sdhokla 90, lhc 200, papaya 100"
+],
+[
+"Tofu curry with makki ki roti and matar sabzi",
+"tofu 200, makki 60, peacurry 150"
+],
+[
+"Whey banana smoothie with toned milk and roasted peanuts",
+"whey 35, milk 290, banana 100, peanut 40"
+],
+[
+"Paneer lababdar with roti and avial",
+"lababdar 210, roti 36, avial 80"
+]
+],
+[
+[
+"Rava idli with low-fat hung curd and boiled chickpeas",
+"ridli 135, lhc 200, chk 150"
+],
+[
+"Soya chunk curry with boiled rice and palak aloo",
+"sd 50, rice 90, alopalak 80"
+],
+[
+"Whey shake in toned milk with pumpkin seeds and watermelon",
+"whey 35, milk 300, pumpseed 30, wmelon 260"
+],
+[
+"Chana dal with boiled rice",
+"chana 300, rice 120"
+]
+],
+[
+[
+"Methi thepla with roasted soya and guava",
+"thepla 108, rs 35, guava 200"
+],
+[
+"Tofu bhurji with roti",
+"tofu 200, roti 72"
+],
+[
+"Whey banana smoothie with toned milk and walnuts",
+"whey 35, milk 300, banana 100, walnut 10"
+],
+[
+"Paneer tikka with roti and cooked tori",
+"ptikka 250, roti 72, towelgourd 80"
+]
+],
+[
+[
+"Vegetable upma with low-fat hung curd and stir-fried moong sprouts",
+"vupma 150, lhc 200, msp 150"
+],
+[
+"Sprouted dry peas with boiled rice and cooked petha",
+"sprpea 220, rice 200, waxgourd 100"
+],
+[
+"Whey shake in toned milk with almonds",
+"whey 35, milk 300, almond 30"
+],
+[
+"Matar paneer with roti and baingan bharta",
+"matarp 250, roti 108, bharta 80"
+]
+],
+[
+[
+"Sprouted moong poha with low-fat hung curd and pear",
+"spoha 180, lhc 200, pear 100"
+],
+[
+"Tawa paneer with roti and cooked pumpkin",
+"paneer 100, roti 36, pumpkin 100"
+],
+[
+"Boiled soybeans, toned milk and guava",
+"bs 150, milk 300, guava 100"
+],
+[
+"Boiled lobia with boiled rice, cooked tori and capsicum",
+"cow 250, rice 140, towelgourd 110, capsicum 100"
+]
+],
+[
+[
+"Paneer masala dosa with low-fat hung curd and pomegranate",
+"mdosa 240, lhc 200, pom 80"
+],
+[
+"Chana dal pulao",
+"chanapulao 280"
+],
+[
+"Sprouted moong salad, roasted peanuts and toned milk",
+"sproutsalad 160, peanut 40, milk 300"
+],
+[
+"Tofu tikka with boiled rice",
+"tofu 200, rice 90"
+]
+]
+],
+"egg": [
+[
+[
+"Paneer chilla with toned milk",
+"pchilla 120, milk 220"
+],
+[
+"Tofu masala with paushtik roti and avial",
+"tofu 200, paushtik 150, avial 150"
+],
+[
+"Whey in water with watermelon and pumpkin seeds",
+"whey 35, wmelon 230, pumpseed 30"
+],
+[
+"Boiled eggs with paushtik roti and cooked cabbage",
+"egg 200, paushtik 150, cabbage 100"
+]
+],
+[
+[
+"Jowar dosa with egg white and stir-fried moong sprouts",
+"jowar 135, ew 132, msp 120"
+],
+[
+"Soya keema with makki ki roti and bharwa capsicum",
+"sd 50, makki 60, bcap 80"
+],
+[
+"Whey mango lassi with buttermilk and roasted peanuts",
+"whey 35, buttermilk 260, mango 100, peanut 35"
+],
+[
+"Paneer kebab with roti and green peas",
+"paneer 120, roti 36, peas 150"
+]
+],
+[
+[
+"Oatmeal porridge with low-fat hung curd and boiled egg",
+"oatpor 260, lhc 190, egg 100"
+],
+[
+"Soya chunk masala with roti and cooked drumstick",
+"sd 45, roti 72, drumstick 110"
+],
+[
+"Whey apple smoothie with toned milk and pumpkin seeds",
+"whey 35, milk 230, apple 140, pumpseed 25"
+],
+[
+"Palak mushroom egg bhurji with boiled rice and cooked french beans",
+"palakegg 250, rice 210, fbeans 90"
+]
+],
+[
+[
+"Rava idli with low-fat hung curd and egg white",
+"ridli 180, lhc 200, ew 99"
+],
+[
+"Corn omelette with roti, coconut gobhi sabzi and capsicum",
+"cornom 180, roti 36, cauli 80, capsicum 90"
+],
+[
+"Whey shake in toned milk with roasted peanuts",
+"whey 35, milk 300, peanut 15"
+],
+[
+"Boiled val with boiled rice and tomato",
+"val 250, rice 190, tom 100"
+]
+],
+[
+[
+"Corn omelette with idli, low-fat hung curd and papaya",
+"cornom 150, jidli 160, lhc 200, papaya 100"
+],
+[
+"Anda bhujia with roti and cooked bhindi",
+"bhujia 150, roti 108, okra 150"
+],
+[
+"Whey mango smoothie with toned milk and roasted peanuts",
+"whey 35, milk 160, mango 100, peanut 40"
+],
+[
+"Soya chunk bhurji with roti and cooked lauki",
+"sd 50, roti 108, lauki 80"
+]
+],
+[
+[
+"Besan chilla with low-fat hung curd and boiled egg",
+"bchilla 280, lhc 200, egg 150"
+],
+[
+"Veg paneer stew with roti and cooked pumpkin",
+"pstew 250, roti 72, pumpkin 80"
+],
+[
+"Stir-fried moong sprouts, toned milk and papaya",
+"msp 150, milk 280, papaya 100"
+],
+[
+"Boiled eggs with boiled rice and cucumber",
+"egg 200, rice 90, cuc 60"
+]
+],
+[
+[
+"Palak mushroom egg bhurji with idli, low-fat hung curd and toned milk",
+"palakegg 200, jidli 120, lhc 200, milk 180"
+],
+[
+"Paneer bhurji with paushtik roti, beans thoran and capsicum",
+"paneer 120, paushtik 50, beanstho 80, capsicum 100"
+],
+[
+"Stir-fried sprouted lentils, almonds and watermelon",
+"sprl 150, almond 10, wmelon 200"
+],
+[
+"Tofu tikka with roti and bharwa tinde",
+"tofu 200, roti 36, tinda 80"
+]
+],
+[
+[
+"Besan chilla with roasted soya and papaya",
+"bchilla 280, rs 35, papaya 100"
+],
+[
+"Plain rajma with paushtik roti and cooked broccoli",
+"rajma 170, paushtik 150, broc 150"
+],
+[
+"Whey pineapple lassi with buttermilk and almonds",
+"whey 35, buttermilk 300, pineapple 100, almond 10"
+],
+[
+"Paneer sabzi with roti and gajar methi",
+"paneer 90, roti 108, gajarmethi 100"
+]
+],
+[
+[
+"Paneer chilla with boiled chickpeas",
+"pchilla 160, chk 150"
+],
+[
+"Tofu palak with boiled rice and cooked spinach",
+"tofu 200, rice 100, spin 150"
+],
+[
+"Whey in water with guava and almonds",
+"whey 35, guava 200, almond 30"
+],
+[
+"Egg bhurji with roti and vegetable jalfrezi",
+"scrambled 170, roti 108, jalfrezi 90"
+]
+],
+[
+[
+"Corn omelette with khakhra, low-fat hung curd and grapes",
+"cornom 180, khakhra 50, lhc 200, grapes 100"
+],
+[
+"Yellow split pea dal with boiled rice and cooked bhindi",
+"splitpea 250, rice 90, okra 150"
+],
+[
+"Whey mango smoothie with toned milk and pumpkin seeds",
+"whey 35, milk 300, mango 100, pumpseed 30"
+],
+[
+"Soyabean curry with boiled rice and baingan bharta",
+"soyacurry 150, rice 90, bharta 90"
+]
+],
+[
+[
+"Sprouted moong poha with low-fat hung curd and egg white",
+"spoha 120, lhc 200, ew 99"
+],
+[
+"Paneer tikka with paushtik roti and matar sabzi",
+"paneer 120, paushtik 100, peacurry 110"
+],
+[
+"Egg white, grapes and almonds",
+"ew 132, grapes 150, almond 30"
+],
+[
+"Boiled lobia with roti and cooked french beans",
+"cow 250, roti 108, fbeans 150"
+]
+],
+[
+[
+"Egg bhurji with roti, low-fat hung curd and toned milk",
+"scrambled 130, roti 108, lhc 200, milk 160"
+],
+[
+"Sprouted dry peas with boiled rice and green peas",
+"sprpea 220, rice 130, peas 120"
+],
+[
+"Whey in water with pineapple and walnuts",
+"whey 35, pineapple 100, walnut 10"
+],
+[
+"Palak mushroom egg bhurji with roti, vegetable jalfrezi and tomato",
+"palakegg 250, roti 72, jalfrezi 80, tom 100"
+]
+],
+[
+[
+"Sprouted moong daliya with low-fat hung curd and boiled egg",
+"sdaliya 200, lhc 200, egg 150"
+],
+[
+"Tofu masala with roti and bathua bhujia",
+"tofu 200, roti 72, bathuab 80"
+],
+[
+"Boiled chickpeas, toned milk and guava",
+"chk 100, milk 270, guava 200"
+],
+[
+"Paneer tikka with roti and vegetable coconut curry",
+"ptikka 230, roti 72, vcc 80"
+]
+],
+[
+[
+"Corn omelette with idli, low-fat hung curd and banana",
+"cornom 140, jidli 160, lhc 200, banana 100"
+],
+[
+"Boiled white beans with jeera pulao",
+"whitebean 150, jeerapulao 120"
+],
+[
+"Whey shake in toned milk with roasted peanuts and pear",
+"whey 35, milk 260, peanut 20, pear 100"
+],
+[
+"Soya keema with roti and sarson ka saag",
+"sd 50, roti 108, sarson 80"
+]
+],
+[
+[
+"Egg bhurji with roti, low-fat hung curd and orange",
+"scrambled 120, roti 108, lhc 200, orange 260"
+],
+[
+"Egg bhurji with boiled rice",
+"scrambled 190, rice 180"
+],
+[
+"Whey shake in toned milk with pumpkin seeds",
+"whey 35, milk 180, pumpseed 25"
+],
+[
+"Soya chunk bhurji with roti and cooked drumstick",
+"sd 50, roti 108, drumstick 90"
+]
+],
+[
+[
+"Paneer masala dosa with low-fat hung curd and boiled chickpeas",
+"mdosa 170, lhc 200, chk 100"
+],
+[
+"Boiled lobia with roti and cooked cauliflower",
+"cow 160, roti 36, gobhi 150"
+],
+[
+"Boiled soybeans, toned milk and watermelon",
+"bs 150, milk 210, wmelon 240"
+],
+[
+"Corn omelette with roti, beans thoran and cucumber",
+"cornom 200, roti 36, beanstho 80, cuc 70"
+]
+],
+[
+[
+"Handvo with low-fat hung curd and boiled egg",
+"handvo 80, lhc 200, egg 150"
+],
+[
+"Soya chunks korma with roti and cooked broccoli",
+"sdkorma 150, roti 108, broc 150"
+],
+[
+"Whey guava smoothie with toned milk and walnuts",
+"whey 35, milk 300, guava 200, walnut 15"
+],
+[
+"Egg curry with makki ki roti and cooked chaulai",
+"eggcurry 200, makki 60, amaranth 150"
+]
+],
+[
+[
+"Paneer chilla with pear",
+"pchilla 170, pear 140"
+],
+[
+"Boiled val with roti and cooked cauliflower",
+"val 250, roti 108, gobhi 150"
+],
+[
+"Whey in water with guava and walnuts",
+"whey 35, guava 200, walnut 10"
+],
+[
+"Palak mushroom egg bhurji with roti and stuffed tomatoes",
+"palakegg 250, roti 108, stomato 80"
+]
+],
+[
+[
+"Egg bhurji with khakhra, low-fat hung curd and toned milk",
+"scrambled 130, khakhra 100, lhc 200, milk 300"
+],
+[
+"Anda bhujia with roti",
+"bhujia 200, roti 108"
+],
+[
+"Whey in water with pomegranate and walnuts",
+"whey 35, pom 90, walnut 15"
+],
+[
+"Tofu tikka with boiled rice and cooked chaulai",
+"tofu 200, rice 210, amaranth 120"
+]
+],
+[
+[
+"Rava idli with boiled egg and papaya",
+"ridli 135, egg 150, papaya 100"
+],
+[
+"Plain dal with boiled rice, gajar methi and tomato",
+"dal 250, rice 90, gajarmethi 110, tom 120"
+],
+[
+"Whey papaya smoothie with toned milk and roasted peanuts",
+"whey 35, milk 300, papaya 140, peanut 40"
+],
+[
+"Matar paneer with roti and palak aloo",
+"matarp 170, roti 36, alopalak 90"
+]
+],
+[
+[
+"Paneer chilla with low-fat hung curd and pomegranate",
+"pchilla 180, lhc 200, pom 80"
+],
+[
+"Boiled butter beans with boiled rice and matar mushroom",
+"lima 250, rice 90, mushmatar 150"
+],
+[
+"Boiled matki, roasted peanuts and orange",
+"moth 160, peanut 40, orange 130"
+],
+[
+"Tofu curry with roti and cooked chaulai",
+"tofu 200, roti 36, amaranth 150"
+]
+],
+[
+[
+"Moong dal chilla with egg white and stir-fried moong sprouts",
+"mchilla 110, ew 132, msp 150"
+],
+[
+"Paneer masala with roti and vegetable jalfrezi",
+"paneer 120, roti 108, jalfrezi 80"
+],
+[
+"Whey shake in toned milk with almonds",
+"whey 35, milk 290, almond 30"
+],
+[
+"Boiled lobia with roti and baingan bharta",
+"cow 250, roti 108, bharta 80"
+]
+],
+[
+[
+"Paneer chilla with stir-fried moong sprouts",
+"pchilla 200, msp 150"
+],
+[
+"Tofu bhurji with roti and cooked tori",
+"tofu 200, roti 108, towelgourd 80"
+],
+[
+"Whey in water with muskmelon and pumpkin seeds",
+"whey 35, melon 240, pumpseed 30"
+],
+[
+"Veg dhansak dal with makki ki roti and gobhi musallam",
+"dhansak 250, makki 120, musallam 90"
+]
+],
+[
+[
+"Palak mushroom egg bhurji with roti, low-fat hung curd and pineapple",
+"palakegg 150, roti 72, lhc 200, pineapple 100"
+],
+[
+"Tofu tikka with roti and cooked lauki",
+"tofu 200, roti 72, lauki 150"
+],
+[
+"Boiled egg, toned milk and grapes",
+"egg 150, milk 270, grapes 100"
+],
+[
+"Tawa paneer with boiled rice",
+"paneer 120, rice 90"
+]
+],
+[
+[
+"Rava idli with low-fat hung curd and stir-fried moong sprouts",
+"ridli 180, lhc 200, msp 150"
+],
+[
+"Chana dal with boiled rice",
+"chana 300, rice 210"
+],
+[
+"Whey shake in toned milk with walnuts",
+"whey 35, milk 200, walnut 15"
+],
+[
+"Soyabean curry with boiled rice and cooked lauki",
+"soyacurry 200, rice 140, lauki 120"
+]
+],
+[
+[
+"Besan chilla with low-fat hung curd and egg white",
+"bchilla 210, lhc 200, ew 99"
+],
+[
+"Egg curry with roti and vegetable jalfrezi",
+"eggcurry 290, roti 108, jalfrezi 80"
+],
+[
+"Whey in water with muskmelon and almonds",
+"whey 35, melon 180, almond 30"
+],
+[
+"Soya chunk masala with boiled rice and aloo methi",
+"sd 50, rice 200, alomethi 80"
+]
+],
+[
+[
+"Paneer chilla with low-fat hung curd and stir-fried moong sprouts",
+"pchilla 200, lhc 200, msp 150"
+],
+[
+"Dal makhani with boiled rice and vegetable coconut curry",
+"dalmakhani 220, rice 210, vcc 80"
+],
+[
+"Egg white, roasted peanuts and guava",
+"ew 132, peanut 40, guava 200"
+],
+[
+"Boiled eggs with boiled rice",
+"egg 200, rice 120"
+]
+],
+[
+[
+"Anda bhujia with khakhra, low-fat hung curd and pineapple",
+"bhujia 200, khakhra 100, lhc 200, pineapple 100"
+],
+[
+"Soya chunk bhurji with roti",
+"sd 50, roti 108"
+],
+[
+"Whey shake in toned milk with walnuts and pomegranate",
+"whey 35, milk 300, walnut 15, pom 90"
+],
+[
+"Boiled butter beans with jeera pulao and cooked drumstick",
+"lima 250, jeerapulao 130, drumstick 150"
+]
+]
+],
+"nonveg": [
+[
+[
+"Sprouted moong daliya with low-fat hung curd and egg white",
+"sdaliya 290, lhc 200, ew 132"
+],
+[
+"Butter chicken with roti and cooked french beans",
+"butterchicken 230, roti 72, fbeans 90"
+],
+[
+"Roasted chicken breast, orange and roasted peanuts",
+"rch 60, orange 260, peanut 40"
+],
+[
+"Grilled fish with boiled rice and vegetable coconut curry",
+"tilapia 190, rice 120, vcc 140"
+]
+],
+[
+[
+"Egg bhurji with plain dosa, toned milk and pomegranate",
+"scrambled 120, pdosa 80, milk 300, pom 160"
+],
+[
+"Basa fish with vegetable pulao and capsicum",
+"basa 200, vegpulao 120, capsicum 100"
+],
+[
+"Low-fat hung curd, pumpkin seeds and watermelon",
+"lhc 140, pumpseed 30, wmelon 210"
+],
+[
+"Roasted chicken breast with boiled rice and gobhi musallam",
+"rch 200, rice 210, musallam 80"
+]
+],
+[
+[
+"Paneer masala dosa with apple",
+"mdosa 190, apple 140"
+],
+[
+"Tuna with roti and green peas",
+"tuna 200, roti 108, peas 140"
+],
+[
+"Whey guava smoothie with toned milk and almonds",
+"whey 35, milk 190, guava 200, almond 15"
+],
+[
+"Afghani chicken with boiled rice and gajar methi",
+"afghani 220, rice 90, gajarmethi 80"
+]
+],
+[
+[
+"Paneer chilla with boiled chickpeas",
+"pchilla 140, chk 160"
+],
+[
+"Tandoori fish with boiled rice and bharwa tinde",
+"tandoorifish 220, rice 170, tinda 80"
+],
+[
+"Whey banana smoothie with toned milk and walnuts",
+"whey 35, milk 300, banana 100, walnut 10"
+],
+[
+"Lemon chicken with roti, bathua bhujia and tomato",
+"lemonchicken 200, roti 36, bathuab 80, tom 100"
+]
+],
+[
+[
+"Namkeen daliya with low-fat hung curd and orange",
+"ndaliya 80, lhc 130, orange 260"
+],
+[
+"Grilled fish with boiled rice and palak mushroom",
+"tilapia 200, rice 120, palakm 120"
+],
+[
+"Whey papaya smoothie with toned milk and pumpkin seeds",
+"whey 30, milk 230, papaya 150, pumpseed 20"
+],
+[
+"Roast chicken with vegetable pulao and cooked cauliflower",
+"roastchicken 200, vegpulao 210, gobhi 100"
+]
+],
+[
+[
+"Palak mushroom egg bhurji with idli, papaya and pineapple",
+"palakegg 150, jidli 120, papaya 250, pineapple 200"
+],
+[
+"Fish curry with roti and cooked drumstick",
+"fishcurry 200, roti 108, drumstick 110"
+],
+[
+"Whey shake in toned milk with walnuts",
+"whey 35, milk 260, walnut 10"
+],
+[
+"Roasted chicken breast with roti and aloo matar",
+"rch 200, roti 36, alomatar 130"
+]
+],
+[
+[
+"Besan suji dhokla with low-fat hung curd and boiled egg",
+"sdhokla 150, lhc 140, egg 150"
+],
+[
+"Basa fish with roti",
+"basa 160, roti 72"
+],
+[
+"Whey shake in toned milk with pumpkin seeds",
+"whey 35, milk 300, pumpseed 30"
+],
+[
+"Handi chicken with roti and cooked bhindi",
+"handi 200, roti 108, okra 110"
+]
+],
+[
+[
+"Paneer chilla with low-fat hung curd and almonds",
+"pchilla 180, lhc 170, almond 10"
+],
+[
+"Chicken yakhni with roti and baingan bharta",
+"chickyakhni 240, roti 108, bharta 90"
+],
+[
+"Roasted chicken breast, apple and roasted peanuts",
+"rch 120, apple 140, peanut 40"
+],
+[
+"Tandoori fish with roti, vegetable coconut curry and capsicum",
+"tandoorifish 220, roti 36, vcc 120, capsicum 110"
+]
+],
+[
+[
+"Vegetable upma with banana and guava",
+"vupma 150, banana 200, guava 200"
+],
+[
+"Grilled fish with boiled rice and cooked tori",
+"tilapia 200, rice 90, towelgourd 110"
+],
+[
+"Whey mango lassi with buttermilk and roasted peanuts",
+"whey 35, buttermilk 230, mango 170, peanut 30"
+],
+[
+"Tandoori chicken with boiled rice and tomato",
+"tandoorichicken 200, rice 190, tom 60"
+]
+],
+[
+[
+"Oatmeal porridge with boiled egg, guava and papaya",
+"oatpor 270, egg 150, guava 200, papaya 150"
+],
+[
+"Tuna with boiled rice and cooked broccoli",
+"tuna 200, rice 120, broc 140"
+],
+[
+"Whey in water with mango and pumpkin seeds",
+"whey 35, mango 190, pumpseed 20"
+],
+[
+"Creamy chicken with boiled rice, cooked chaulai and cucumber",
+"creamychicken 260, rice 190, amaranth 100, cuc 110"
+]
+],
+[
+[
+"Rava dosa with low-fat hung curd and boiled egg",
+"rdosa 90, lhc 200, egg 150"
+],
+[
+"Roast chicken with vegetable pulao",
+"roastchicken 200, vegpulao 120"
+],
+[
+"Whey apple smoothie with toned milk and walnuts",
+"whey 35, milk 240, apple 140, walnut 10"
+],
+[
+"Keema matar with boiled rice",
+"mattermutton 260, rice 90"
+]
+],
+[
+[
+"Paneer chilla with pomegranate",
+"pchilla 110, pom 100"
+],
+[
+"Lemon chicken with jeera pulao and bharwa capsicum",
+"lemonchicken 200, jeerapulao 120, bcap 80"
+],
+[
+"Whey guava lassi with buttermilk and almonds",
+"whey 35, buttermilk 290, guava 200, almond 25"
+],
+[
+"Afghani chicken with roti, cooked pumpkin and cucumber",
+"afghani 220, roti 108, pumpkin 90, cuc 60"
+]
+],
+[
+[
+"Palak mushroom egg bhurji with roti, pear and muskmelon",
+"palakegg 200, roti 72, pear 100, melon 150"
+],
+[
+"Tandoori chicken with boiled rice and baingan bharta",
+"tandoorichicken 210, rice 170, bharta 80"
+],
+[
+"Low-fat hung curd, roasted peanuts and grapes",
+"lhc 200, peanut 25, grapes 100"
+],
+[
+"Basa fish with boiled rice and cooked chaulai",
+"basa 200, rice 210, amaranth 150"
+]
+],
+[
+[
+"Besan chilla with low-fat hung curd and banana",
+"bchilla 280, lhc 200, banana 100"
+],
+[
+"Tomato chicken with boiled rice and cooked cabbage",
+"tomchicken 280, rice 90, cabbage 80"
+],
+[
+"Whey shake in toned milk with almonds",
+"whey 35, milk 190, almond 30"
+],
+[
+"Fish in coconut milk with roti and bharwa tinde",
+"fishcoconut 280, roti 108, tinda 80"
+]
+],
+[
+[
+"Paneer masala dosa with stir-fried moong sprouts",
+"mdosa 160, msp 150"
+],
+[
+"Tuna with roti, raw papaya thoran and capsicum",
+"tuna 200, roti 108, papayath 100, capsicum 80"
+],
+[
+"Whey shake in toned milk with roasted peanuts",
+"whey 35, milk 230, peanut 40"
+],
+[
+"Hariyali fish tikka with boiled rice and cooked broccoli",
+"hariyali 220, rice 100, broc 130"
+]
+],
+[
+[
+"Corn omelette with khakhra, low-fat hung curd and grapes",
+"cornom 170, khakhra 75, lhc 200, grapes 100"
+],
+[
+"Chicken curry with boiled rice and palak aloo",
+"chickcurry 280, rice 90, alopalak 80"
+],
+[
+"Whey pineapple smoothie with toned milk and walnuts",
+"whey 35, milk 230, pineapple 100, walnut 10"
+],
+[
+"Mutton yakhni with boiled rice and gobhi musallam",
+"yakhnimutton 280, rice 90, musallam 80"
+]
+],
+[
+[
+"Rava upma with low-fat hung curd and egg white",
+"rupma 150, lhc 200, ew 66"
+],
+[
+"Afghani chicken with boiled rice",
+"afghani 220, rice 100"
+],
+[
+"Boiled chickpeas, toned milk and guava",
+"chk 160, milk 300, guava 200"
+],
+[
+"Tandoori chicken with jeera pulao and bhindi sabzi",
+"tandoorichicken 210, jeerapulao 120, bhindi 80"
+]
+],
+[
+[
+"Khaman dhokla with egg white and papaya",
+"khaman 140, ew 132, papaya 170"
+],
+[
+"Roasted chicken breast with roti, gajar methi and cucumber",
+"rch 200, roti 108, gajarmethi 90, cuc 110"
+],
+[
+"Whey shake in toned milk with pumpkin seeds and pineapple",
+"whey 35, milk 160, pumpseed 30, pineapple 200"
+],
+[
+"Fish in coconut milk with roti and avial",
+"fishcoconut 280, roti 108, avial 150"
+]
+],
+[
+[
+"Egg bhurji with khakhra, watermelon and roasted peanuts",
+"scrambled 190, khakhra 50, wmelon 160, peanut 25"
+],
+[
+"Palak paneer with roti and cooked tori",
+"palakp 190, roti 108, towelgourd 80"
+],
+[
+"Whey in water with mango and roasted peanuts",
+"whey 35, mango 100, peanut 40"
+],
+[
+"Lemon chicken with boiled rice and cooked chaulai",
+"lemonchicken 200, rice 180, amaranth 150"
+]
+],
+[
+[
+"Plain omelette with idli, low-fat hung curd and toned milk",
+"plainom 80, jidli 80, lhc 200, milk 260"
+],
+[
+"Roast chicken with roti",
+"roastchicken 200, roti 72"
+],
+[
+"Stir-fried sprouted lentils, almonds and pineapple",
+"sprl 150, almond 10, pineapple 100"
+],
+[
+"Chicken yakhni with roti and aloo methi",
+"chickyakhni 300, roti 72, alomethi 80"
+]
+],
+[
+[
+"Egg bhurji with khakhra, low-fat hung curd and pomegranate",
+"scrambled 120, khakhra 50, lhc 200, pom 80"
+],
+[
+"Shahi chicken masala with boiled rice and cooked french beans",
+"shahichicken 260, rice 90, fbeans 150"
+],
+[
+"Whey mango smoothie with toned milk and pumpkin seeds",
+"whey 35, milk 280, mango 100, pumpseed 30"
+],
+[
+"Mutton yakhni with boiled rice",
+"yakhnimutton 280, rice 90"
+]
+],
+[
+[
+"Handvo with low-fat hung curd and boiled egg",
+"handvo 110, lhc 200, egg 150"
+],
+[
+"Creamy chicken with boiled rice, palak mushroom and tomato",
+"creamychicken 230, rice 160, palakm 140, tom 110"
+],
+[
+"Whey in water with pomegranate and walnuts",
+"whey 35, pom 100, walnut 10"
+],
+[
+"Hariyali fish tikka with roti and cooked petha",
+"hariyali 220, roti 72, waxgourd 80"
+]
+],
+[
+[
+"Paneer chilla with banana",
+"pchilla 120, banana 100"
+],
+[
+"Chicken curry with roti, cooked bhindi and capsicum",
+"chickcurry 280, roti 108, okra 150, capsicum 100"
+],
+[
+"Whey shake in toned milk with roasted peanuts and mango",
+"whey 35, milk 300, peanut 35, mango 100"
+],
+[
+"Fish curry with roti and bathua bhujia",
+"fishcurry 270, roti 36, bathuab 80"
+]
+],
+[
+[
+"Rava idli with low-fat hung curd and pomegranate",
+"ridli 180, lhc 200, pom 80"
+],
+[
+"Tandoori fish with boiled rice and bhindi sabzi",
+"tandoorifish 220, rice 90, bhindi 80"
+],
+[
+"Roasted chicken breast, mango and roasted peanuts",
+"rch 120, mango 100, peanut 40"
+],
+[
+"Tomato chicken with roti and cooked broccoli",
+"tomchicken 240, roti 108, broc 80"
+]
+],
+[
+[
+"Palak mushroom egg bhurji with khakhra, roasted peanuts and almonds",
+"palakegg 200, khakhra 50, peanut 35, almond 10"
+],
+[
+"Chicken yakhni with boiled rice and mushroom matar",
+"chickyakhni 300, rice 100, mmatar 90"
+],
+[
+"Whey papaya lassi with buttermilk and walnuts",
+"whey 35, buttermilk 240, papaya 110, walnut 10"
+],
+[
+"Bengal fish curry with boiled rice and cooked french beans",
+"bengalfish 280, rice 120, fbeans 150"
+]
+],
+[
+[
+"Palak mushroom egg bhurji with roti, low-fat hung curd and almonds",
+"palakegg 200, roti 108, lhc 200, almond 15"
+],
+[
+"Keema matar with boiled rice and cooked pumpkin",
+"mattermutton 200, rice 90, pumpkin 150"
+],
+[
+"Roasted chicken breast, watermelon and roasted peanuts",
+"rch 120, wmelon 150, peanut 40"
+],
+[
+"Kadhai paneer with roti and cooked spinach",
+"kadhaip 150, roti 72, spin 150"
+]
+],
+[
+[
+"Rava idli with low-fat hung curd and egg white",
+"ridli 180, lhc 200, ew 132"
+],
+[
+"Arhar dal with palak, boiled rice and vegetable coconut curry",
+"arhar 270, rice 90, vcc 90"
+],
+[
+"Whey in water with orange and almonds",
+"whey 35, orange 260, almond 30"
+],
+[
+"Butter chicken with roti and matar sabzi",
+"butterchicken 260, roti 108, peacurry 80"
+]
+],
+[
+[
+"Khaman dhokla with egg white, pomegranate and boiled chickpeas",
+"khaman 170, ew 66, pom 80, chk 150"
+],
+[
+"Palak mutton with roti and aloo gobhi",
+"palakmutton 280, roti 36, aloogobhi 80"
+],
+[
+"Whey shake in toned milk with roasted peanuts and banana",
+"whey 35, milk 300, peanut 35, banana 100"
+],
+[
+"Creamy chicken with boiled rice and cooked capsicum",
+"creamychicken 260, rice 110, capcook 140"
+]
+]
+],
+"jain": [
+[
+[
+"Dalia moong dal with low-fat hung curd and stir-fried sprouted lentils",
+"daliapremix 50, lhc 170, sprl 120"
+],
+[
+"Tofu palak with roti, cooked spinach and cucumber",
+"tofu 200, roti 36, spin 150, cuc 70"
+],
+[
+"Whey shake in toned milk with roasted peanuts",
+"whey 35, milk 280, peanut 40"
+],
+[
+"Paneer masala with boiled rice and cooked french beans",
+"paneer 120, rice 190, fbeans 130"
+]
+],
+[
+[
+"Rava daliya with paneer, low-fat hung curd and roasted peanuts",
+"semporridge 200, paneer 110, lhc 200, peanut 15"
+],
+[
+"Boiled matki with roti and tomato",
+"moth 220, roti 36, tom 70"
+],
+[
+"Boiled soybeans, toned milk and muskmelon",
+"bs 150, milk 220, melon 190"
+],
+[
+"Boiled lobia with roti, cooked sarson leaves and capsicum",
+"cow 250, roti 36, mustardg 150, capsicum 60"
+]
+],
+[
+[
+"Idli with paneer and stir-fried moong sprouts",
+"jidli 200, paneer 120, msp 150"
+],
+[
+"Yellow split pea dal with boiled rice and cooked broccoli",
+"splitpea 240, rice 90, broc 120"
+],
+[
+"Whey in water with pomegranate and almonds",
+"whey 35, pom 100, almond 30"
+],
+[
+"Tofu tikka with lemon rice and cooked pumpkin",
+"tofu 200, lemonrice 90, pumpkin 90"
+]
+],
+[
+[
+"Dalia moong dal with low-fat hung curd and stir-fried moong sprouts",
+"daliapremix 70, lhc 200, msp 120"
+],
+[
+"Boiled urad with roti and cooked petha",
+"urad 250, roti 108, waxgourd 130"
+],
+[
+"Whey mango smoothie with toned milk and pumpkin seeds",
+"whey 35, milk 300, mango 170, pumpseed 30"
+],
+[
+"Soya chunk curry with boiled rice and cooked drumstick",
+"sd 50, rice 210, drumstick 90"
+]
+],
+[
+[
+"Rava idli with paneer and pear",
+"ridli 135, paneer 120, pear 100"
+],
+[
+"Plain dal with boiled rice",
+"dal 250, rice 90"
+],
+[
+"Whey apple lassi with buttermilk and pumpkin seeds",
+"whey 35, buttermilk 290, apple 140, pumpseed 20"
+],
+[
+"Soya chunk bhurji with lemon rice and boiled karela",
+"sd 50, lemonrice 140, karelapod 130"
+]
+],
+[
+[
+"Seviyan porridge with paneer, low-fat hung curd and stir-fried sprouted lentils",
+"vermporridge 200, paneer 80, lhc 200, sprl 150"
+],
+[
+"Sprouted dry peas with jowar dosa and cooked capsicum",
+"sprpea 210, jowar 45, capcook 80"
+],
+[
+"Boiled soybeans, toned milk and pomegranate",
+"bs 150, milk 270, pom 80"
+],
+[
+"Boiled whole moong with roti and broccoli sabzi",
+"mungc 180, roti 108, broccoli 110"
+]
+],
+[
+[
+"Poha and roasted chana with low-fat hung curd and orange",
+"poharice 70, lhc 200, orange 130"
+],
+[
+"Paneer sabzi with khakhra and cooked lauki",
+"paneer 120, khakhra 100, lauki 80"
+],
+[
+"Whey banana smoothie with toned milk and almonds",
+"whey 35, milk 180, banana 100, almond 15"
+],
+[
+"Tofu masala with jowar dosa and cooked bhindi",
+"tofu 200, jowar 90, okra 120"
+]
+],
+[
+[
+"Sweet dalia with paneer, low-fat hung curd and guava",
+"sweetdalia 150, paneer 120, lhc 200, guava 200"
+],
+[
+"Stir-fried sprouted lentils with khakhra and bharwa bhindi",
+"sprl 200, khakhra 75, bharwa 80"
+],
+[
+"Whey in water with papaya and pumpkin seeds",
+"whey 35, papaya 160, pumpseed 30"
+],
+[
+"Boiled white beans with boiled rice and cooked spinach",
+"whitebean 160, rice 90, spin 150"
+]
+],
+[
+[
+"Meetha daliya with paneer, low-fat hung curd and pear",
+"wheatporridge 240, paneer 90, lhc 200, pear 100"
+],
+[
+"Plain rajma with roti",
+"rajma 150, roti 108"
+],
+[
+"Whey in water with pear and roasted peanuts",
+"whey 35, pear 150, peanut 40"
+],
+[
+"Tofu palak with boiled rice and cooked chaulai",
+"tofu 170, rice 170, amaranth 100"
+]
+],
+[
+[
+"Khaman dhokla with paneer and pomegranate",
+"khaman 130, paneer 120, pom 80"
+],
+[
+"Boiled val with boiled rice",
+"val 250, rice 100"
+],
+[
+"Whey banana lassi with buttermilk and almonds",
+"whey 35, buttermilk 300, banana 100, almond 25"
+],
+[
+"Tofu bhurji with lemon rice and cooked lobia phali",
+"tofu 200, lemonrice 140, cowpod 150"
+]
+],
+[
+[
+"Khaman dhokla with roasted soya, low-fat hung curd and apple",
+"khaman 230, rs 35, lhc 170, apple 280"
+],
+[
+"Poshtik khichdi",
+"pkhichdi 410"
+],
+[
+"Whey shake in toned milk with pumpkin seeds",
+"whey 35, milk 210, pumpseed 30"
+],
+[
+"Tofu tikka with boiled rice and green peas",
+"tofu 200, rice 200, peas 120"
+]
+],
+[
+[
+"Channa murmura with roasted soya and pineapple",
+"murmpremix 70, rs 35, pineapple 120"
+],
+[
+"Boiled butter beans with boiled rice and cooked drumstick",
+"lima 250, rice 160, drumstick 150"
+],
+[
+"Whey in water with guava and roasted peanuts",
+"whey 35, guava 200, peanut 40"
+],
+[
+"Paneer bhurji with boiled rice and cooked tori squash",
+"paneer 120, rice 100, zucchini 150"
+]
+],
+[
+[
+"Idli with paneer, low-fat hung curd and stir-fried sprouted lentils",
+"jidli 160, paneer 90, lhc 200, sprl 150"
+],
+[
+"Plain dal with roti and cooked capsicum",
+"dal 240, roti 108, capcook 90"
+],
+[
+"Boiled chickpeas, toned milk and grapes",
+"chk 120, milk 180, grapes 100"
+],
+[
+"Soya chunk curry with roti and cooked sarson leaves",
+"sd 50, roti 36, mustardg 150"
+]
+],
+[
+[
+"Meetha daliya with paneer, low-fat hung curd and orange",
+"wheatporridge 200, paneer 110, lhc 200, orange 130"
+],
+[
+"Boiled matki with boiled rice and cooked bhindi",
+"moth 240, rice 90, okra 150"
+],
+[
+"Boiled soybeans, toned milk and orange",
+"bs 150, milk 200, orange 130"
+],
+[
+"Boiled white beans with roti, bharwa karela and cucumber",
+"whitebean 100, roti 72, karela 60, cuc 70"
+]
+],
+[
+[
+"Poha and roasted chana with paneer and muskmelon",
+"poharice 60, paneer 120, melon 150"
+],
+[
+"Tofu bhurji with boiled rice and cooked french beans",
+"tofu 200, rice 160, fbeans 110"
+],
+[
+"Low-fat hung curd, pumpkin seeds and grapes",
+"lhc 200, pumpseed 30, grapes 110"
+],
+[
+"Soya keema with boiled rice and green peas",
+"sd 50, rice 130, peas 150"
+]
+],
+[
+[
+"Dal suji daliya with low-fat hung curd and almonds",
+"lentsuji 200, lhc 200, almond 15"
+],
+[
+"Plain rajma with roti and cooked lobia phali",
+"rajma 200, roti 108, cowpod 150"
+],
+[
+"Whey shake in toned milk with almonds and papaya",
+"whey 35, milk 270, almond 15, papaya 100"
+],
+[
+"Paneer tikka with roti",
+"paneer 120, roti 108"
+]
+],
+[
+[
+"Meetha daliya with roasted soya, low-fat hung curd and stir-fried sprouted lentils",
+"wheatporridge 240, rs 35, lhc 200, sprl 150"
+],
+[
+"Dal dhokli",
+"dhokli 380"
+],
+[
+"Whey banana smoothie with toned milk and pumpkin seeds",
+"whey 35, milk 300, banana 200, pumpseed 30"
+],
+[
+"Dalia khichdi",
+"daliakh 250"
+]
+],
+[
+[
+"Rava daliya with paneer and papaya",
+"semporridge 270, paneer 120, papaya 100"
+],
+[
+"Soya chunk masala with boiled rice",
+"sd 50, rice 90"
+],
+[
+"Whey shake in toned milk with almonds and pear",
+"whey 35, milk 210, almond 30, pear 100"
+],
+[
+"Boiled butter beans with roti and cooked chaulai",
+"lima 250, roti 108, amaranth 150"
+]
+],
+[
+[
+"Oatmeal porridge with paneer, low-fat hung curd and banana",
+"oatpor 250, paneer 120, lhc 200, banana 100"
+],
+[
+"Boiled urad with roti and bharwa karela",
+"urad 210, roti 36, karela 60"
+],
+[
+"Stir-fried moong sprouts, toned milk and banana",
+"msp 150, milk 240, banana 100"
+],
+[
+"Tofu curry with jowar dosa and cooked tori",
+"tofu 200, jowar 45, towelgourd 80"
+]
+],
+[
+[
+"Sprouts upma with low-fat hung curd and pomegranate",
+"sprupma 110, lhc 200, pom 80"
+],
+[
+"Tofu masala with roti and tomato",
+"tofu 200, roti 108, tom 70"
+],
+[
+"Whey pineapple smoothie with toned milk and roasted peanuts",
+"whey 35, milk 200, pineapple 100, peanut 20"
+],
+[
+"Tawa paneer with boiled rice",
+"paneer 120, rice 110"
+]
+],
+[
+[
+"Poha with curd, roasted soya and guava",
+"poha 210, rs 35, guava 100"
+],
+[
+"Paneer masala with boiled rice and cooked sarson leaves",
+"paneer 100, rice 90, mustardg 150"
+],
+[
+"Whey in water with mango and roasted peanuts",
+"whey 35, mango 110, peanut 15"
+],
+[
+"Boiled val with methi thepla and cooked pumpkin",
+"val 250, thepla 108, pumpkin 80"
+]
+],
+[
+[
+"Dalia moong dal with roasted soya, low-fat hung curd and stir-fried sprouted lentils",
+"daliapremix 70, rs 35, lhc 200, sprl 130"
+],
+[
+"Boiled lobia with roti and broccoli sabzi",
+"cow 250, roti 108, broccoli 150"
+],
+[
+"Whey in water with pineapple and roasted peanuts",
+"whey 35, pineapple 100, peanut 35"
+],
+[
+"Dhuli moong dal with boiled rice and cooked tori",
+"dhuli 350, rice 90, towelgourd 120"
+]
+],
+[
+[
+"Methi thepla with low-fat hung curd and toned milk",
+"thepla 108, lhc 180, milk 230"
+],
+[
+"Tofu palak with boiled rice and cooked spinach",
+"tofu 200, rice 100, spin 90"
+],
+[
+"Whey in water with watermelon and almonds",
+"whey 35, wmelon 300, almond 25"
+],
+[
+"Paneer kebab with boiled rice and cooked lobia phali",
+"paneer 120, rice 140, cowpod 100"
+]
+],
+[
+[
+"Oatmeal porridge with low-fat hung curd and orange",
+"oatpor 330, lhc 200, orange 260"
+],
+[
+"Yellow split pea dal with roti and cooked petha",
+"splitpea 250, roti 108, waxgourd 80"
+],
+[
+"Whey in water with muskmelon and almonds",
+"whey 35, melon 220, almond 30"
+],
+[
+"Tawa paneer with boiled rice and bharwa bhindi",
+"paneer 120, rice 110, bharwa 80"
+]
+],
+[
+[
+"Sweet dalia with paneer and apple",
+"sweetdalia 150, paneer 120, apple 140"
+],
+[
+"Soya keema with roti",
+"sd 50, roti 108"
+],
+[
+"Whey papaya smoothie with toned milk and pumpkin seeds",
+"whey 35, milk 240, papaya 100, pumpseed 25"
+],
+[
+"Boiled whole moong with roti and cooked french beans",
+"mungc 200, roti 108, fbeans 150"
+]
+],
+[
+[
+"Meetha daliya with paneer, low-fat hung curd and stir-fried moong sprouts",
+"wheatporridge 200, paneer 80, lhc 200, msp 130"
+],
+[
+"Plain toor dal with boiled rice and cooked lobia phali",
+"toor 210, rice 90, cowpod 140"
+],
+[
+"Boiled soybeans, toned milk and mango",
+"bs 150, milk 150, mango 100"
+],
+[
+"Boiled chickpeas with methi thepla and cooked drumstick",
+"chk 100, thepla 108, drumstick 80"
+]
+],
+[
+[
+"Sprouts upma with low-fat hung curd and guava",
+"sprupma 140, lhc 200, guava 100"
+],
+[
+"Paneer masala with roti and cooked tori squash",
+"paneer 120, roti 36, zucchini 120"
+],
+[
+"Boiled soybeans, toned milk and pear",
+"bs 150, milk 200, pear 100"
+],
+[
+"Tofu bhurji with jowar dosa and cooked broccoli",
+"tofu 200, jowar 45, broc 80"
+]
+],
+[
+[
+"Sweet dalia with paneer and watermelon",
+"sweetdalia 150, paneer 120, wmelon 280"
+],
+[
+"Boiled butter beans with boiled rice and green peas",
+"lima 250, rice 90, peas 90"
+],
+[
+"Whey in water with watermelon and pumpkin seeds",
+"whey 35, wmelon 200, pumpseed 25"
+],
+[
+"Tofu curry with roti and cooked capsicum",
+"tofu 200, roti 108, capcook 150"
+]
+]
+]
+},
+"prep": {
+"veg": [
+[
+"Cook 250 g dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 100 g urad, 90 g val, 70 g chana",
+"Cube 450 g paneer and 600 g tofu",
+"Stock 140 g soya chunks"
+],
+[
+"Cook 1.4 kg dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 120 g soybeans, 110 g chana, 100 g matki",
+"Cube 350 g paneer and 600 g tofu",
+"Stock 70 g roasted soya"
+],
+[
+"Cook 250 g dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 120 g soybeans, 100 g moong, 100 g rajma",
+"Cube 300 g paneer and 600 g tofu",
+"Stock 50 g soya chunks"
+],
+[
+"Cook 550 g dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 100 g lobia, 60 g chana, 60 g soybeans",
+"Cube 500 g paneer and 600 g tofu",
+"Stock 50 g soya chunks, 70 g roasted soya"
+]
+],
+"egg": [
+[
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 100 g val",
+"Cube 350 g paneer and 400 g tofu",
+"Stock 140 g soya chunks",
+"Boil 2 dozen eggs for breakfasts and snacks"
+],
+[
+"Cook 250 g dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 100 g chana, 100 g lobia, 60 g rajma",
+"Cube 300 g paneer and 400 g tofu",
+"Stock 50 g soya chunks, 40 g roasted soya"
+],
+[
+"Cook 250 g dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 100 g val, 60 g lobia, 60 g matki",
+"Cube 200 g paneer and 400 g tofu",
+"Stock 50 g soya chunks"
+],
+[
+"Cook 750 g dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 100 g lobia",
+"Cube 350 g paneer and 400 g tofu",
+"Stock 100 g soya chunks"
+]
+],
+"nonveg": [
+[
+"Hang 1.2 kg curd in two batches, keeps 4 days",
+"Soak 60 g chana",
+"Cube 100 g paneer",
+"Marinate 1.1 kg chicken in lemon and spices",
+"Portion 1.4 kg fish and freeze half"
+],
+[
+"Hang 1.5 kg curd in two batches, keeps 4 days",
+"Cube 50 g paneer",
+"Marinate 950 g chicken in lemon and spices",
+"Portion 950 g fish and freeze half",
+"Boil 0.5 dozen eggs for breakfasts and snacks"
+],
+[
+"Hang 1.6 kg curd in two batches, keeps 4 days",
+"Soak 60 g chana",
+"Cube 100 g paneer",
+"Marinate 1 kg chicken in lemon and spices",
+"Portion 450 g fish and freeze half"
+],
+[
+"Cook 250 g dal for the week",
+"Hang 1.6 kg curd in two batches, keeps 4 days",
+"Soak 60 g chana",
+"Cube 100 g paneer",
+"Marinate 1.1 kg chicken in lemon and spices"
+]
+],
+"jain": [
+[
+"Cook 500 g dal for the week",
+"Hang 1.9 kg curd in two batches, keeps 4 days",
+"Soak 120 g soybeans, 100 g lobia, 100 g urad",
+"Cube 650 g paneer and 600 g tofu",
+"Stock 100 g soya chunks"
+],
+[
+"Cook 250 g dal for the week",
+"Hang 1.9 kg curd in two batches, keeps 4 days",
+"Soak 100 g val, 100 g matki, 60 g soybeans",
+"Cube 650 g paneer and 550 g tofu",
+"Stock 50 g soya chunks, 70 g roasted soya"
+],
+[
+"Cook 400 g dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 100 g val, 80 g urad, 80 g rajma",
+"Cube 700 g paneer and 600 g tofu",
+"Stock 100 g soya chunks, 70 g roasted soya"
+],
+[
+"Cook 800 g dal for the week",
+"Hang 2 kg curd in two batches, keeps 4 days",
+"Soak 120 g soybeans, 100 g lobia, 80 g moong",
+"Cube 700 g paneer and 600 g tofu",
+"Stock 50 g soya chunks, 40 g roasted soya"
+]
+]
+}
+}

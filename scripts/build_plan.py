@@ -4,8 +4,9 @@
 Produces:
 - days: legacy Adelaide 7-day starter plan (kept unchanged for AUD saves)
 - plans: four Indian plans (veg, egg, nonveg, jain), 28 days each (4 weeks of 7 days, Monday first),
-  ~2000 kcal/day base, >= 25% of calories from protein, built from INDB dishes (source "i") and USDA foods.
-  Week 1 is written below; weeks 2 to 4 are in plan_weeks.py.
+  ~2000 kcal/day base, built from INDB dishes (source "i") and USDA foods. Every day keeps the protein share in PROTEIN_FLOOR.
+  The four weeks of every diet come from scripts/solve_plan.py (via scripts/plan_solved.json); the food table is plan_weeks.py.
+- prep: each week's Sunday prep list, also from solve_plan.py
 
 Usage: python3 scripts/build_plan.py public/foods.json src/data/plan.json
 """
@@ -27,6 +28,12 @@ BEEF = "Beef, ground, 95% lean meat / 5% fat, crumbles, cooked, pan-browned"
 BASA = "Fish, catfish, channel, wild, cooked, dry heat"  # basa is a pangasius catfish
 ORANGE = "Orange, raw"
 ML = 1.03  # grams per ml of milk
+# Lowest protein share of a day's calories, by diet: 115 g (veg, Jain), 120 g (egg) and 130 g (non-veg) at the 2000 kcal base.
+# The plans also have to average 125, 130, 140 and 125 g (AVG_PROTEIN_G below; scripts/solve_plan.py aims for more).
+# Whey in a snack on up to 5 days a week, hung curd 200 g on up to 5 days, soya on up to 4, tofu in up to 3 meals and paneer in
+# one meal a day on up to 6 days carry the protein; tests/plans.test.ts holds the same numbers.
+PROTEIN_FLOOR = {"veg": 23, "egg": 24, "nonveg": 26, "jain": 23}
+AVG_PROTEIN_G = {"veg": 125, "egg": 130, "nonveg": 140, "jain": 125}
 
 
 def slaw(g):
@@ -274,212 +281,7 @@ def meal(name, parts):
     return (name, ", ".join(pieces), norm_parts)
 
 
-INDIAN_PLANS = {
-    "veg": [
-        # Mon (~2000 kcal, no whey)
-        [
-            meal("Besan chilla and hung curd", [(BESAN_CHILLA, 140, "besan chilla"), (HUNG_CURD, 180, "hung curd"), (APPLE, 140, "apple"), (ALMOND, 10, "almonds")]),
-            meal("Palak paneer, dal and roti", [(PALAK_PANEER, 160, "palak paneer"), (PANEER, 40, "paneer"), (LENTIL_NS, 150, "plain dal"), (ROTI, 72, "roti"), (CUCUMBER, 100, "cucumber")]),
-            meal("Spiced soya chaat and fruit", [(SOYA_DRY, 50, "dry soya chunks"), (CUCUMBER_CURD, 130, "cucumber curd salad"), (GUAVA, 100, "guava")]),
-            meal("Rajma, rice and tofu bhurji", [(RAJMA, 130, "rajma"), (I_RICE, 120, "boiled rice"), (TOFU, 170, "firm tofu"), (CUCUMBER_RAITA, 100, "cucumber raita")]),
-        ],
-        # Tue (~2000 kcal, whey #1)
-        [
-            meal("Paneer chilla and toned milk", [(PANEER_CHILLA, 100, "paneer chilla"), (HUNG_CURD, 140, "hung curd"), (TONED_MILK, 200, "toned milk"), (BANANA, 100, "banana")]),
-            meal("Chole, roti and hung curd", [(CHOLE, 110, "chole"), (ROTI, 72, "roti"), (HUNG_CURD, 160, "hung curd"), (TOFU, 120, "firm tofu"), (CABBAGE_MATAR, 100, "cabbage matar")]),
-            meal("Whey lassi and papaya", [(WHEY, 30, "whey protein"), (TONED_MILK, 200, "toned milk"), (PAPAYA, 140, "papaya")]),
-            meal("Soya matar, masoor dal and rice", [(SOYA_MATAR, 110, "soya matar"), (SOYA_DRY, 50, "dry soya chunks"), (MASOOR_DAL, 150, "masoor dal"), (I_RICE, 100, "boiled rice")]),
-        ],
-        # Wed (~2000 kcal, no whey)
-        [
-            meal("Sprouted moong poha and hung curd", [(SPROUT_POHA, 90, "sprouted moong poha"), (HUNG_CURD, 180, "hung curd"), (BOILED_SOYA, 90, "boiled soybeans"), (POMEGRANATE, 80, "pomegranate")]),
-            meal("Matar paneer, arhar dal and roti", [(MATAR_PANEER, 120, "matar paneer"), (PANEER, 40, "paneer"), (ARHAR_PALAK, 150, "arhar dal with palak"), (LENTIL_NS, 100, "plain dal"), (ROTI, 72, "roti"), (TOMATO, 100, "tomato")]),
-            meal("Roasted soya and salted lassi", [(ROASTED_SOYA, 40, "roasted soya"), (APPLE, 140, "apple"), (SALTED_LASSI, 250, "salted lassi")]),
-            meal("Veg khichdi, soya bhurji and raita", [(VEG_KHICHDI, 140, "vegetable khichdi"), (SOYA_DRY, 60, "dry soya chunks"), (PANEER_TIKKA, 90, "paneer tikka"), (PALAK_RAITA, 100, "palak raita")]),
-        ],
-        # Thu (~2000 kcal, no whey)
-        [
-            meal("Pesarattu and hung curd", [(PESARATTU, 90, "pesarattu"), (HUNG_CURD, 170, "hung curd"), (BOILED_SOYA, 80, "boiled soybeans"), (BANANA, 100, "banana")]),
-            meal("Soyabean curry, rice and bhindi", [(SOYABEAN_CURRY, 100, "soyabean curry"), (SOYA_DRY, 50, "dry soya chunks"), (I_RICE, 100, "boiled rice"), (BHINDI_SABZI, 70, "bhindi sabzi"), (CUCUMBER_RAITA, 90, "cucumber raita")]),
-            meal("Dhokla, boiled soya and orange", [(DHOKLA, 40, "dhokla piece"), (BOILED_SOYA, 90, "boiled soybeans"), (ORANGE, 130, "orange")]),
-            meal("Chana dal, tofu sabzi and roti", [(CHANA_DAL, 120, "chana dal"), (TOFU, 160, "firm tofu"), (ROTI, 72, "roti"), (TOMATO_ONION_RAITA, 90, "tomato onion raita")]),
-        ],
-        # Fri (~2000 kcal, whey #2; boosted protein so >=25% at all targets)
-        [
-            meal("Moong dal chilla and hung curd", [(MOONG_CHILLA, 100, "moong dal chilla"), (HUNG_CURD, 180, "hung curd"), (GUAVA, 100, "guava")]),
-            meal("Kadhai paneer, mixed dal and roti", [(KADHAI_PANEER, 110, "kadhai paneer"), (PANEER, 40, "paneer"), (MIXED_DAL, 140, "mixed dal"), (LENTIL_NS, 110, "plain dal"), (ROTI, 72, "roti"), (CUCUMBER, 100, "cucumber")]),
-            meal("Whey milk shake and banana", [(WHEY, 30, "whey protein"), (TONED_MILK, 200, "toned milk"), (BANANA, 100, "banana")]),
-            meal("Soya seekh kebab, sambar and rice", [(SOYA_KEBAB, 114, "soya seekh kebab"), (SOYA_DRY, 60, "dry soya chunks"), (SAMBAR, 140, "sambar"), (I_RICE, 100, "boiled rice")]),
-        ],
-        # Sat (~2000 kcal, no whey)
-        [
-            meal("Idli, sambar and hung curd", [(IDLI, 120, "idli"), (SAMBAR, 140, "sambar"), (HUNG_CURD, 190, "hung curd"), (BOILED_SOYA, 90, "boiled soybeans")]),
-            meal("Panchmel dal, tofu and roti", [(PANCHMEL_DAL, 130, "panchmel dal"), (TOFU, 170, "firm tofu"), (BAINGAN_BHARTA, 110, "baingan bharta"), (ROTI, 72, "roti")]),
-            meal("Sprouted moong salad and roasted soya", [(SPROUT_SALAD, 130, "sprouted moong salad"), (ROASTED_SOYA, 40, "roasted soya"), (PAPAYA, 120, "papaya")]),
-            meal("Peas pulao, soya bhurji and paneer", [(PEAS_PULAO, 140, "matar pulao"), (SOYA_DRY, 50, "dry soya chunks"), (PANEER, 40, "paneer"), (LAUKI_RAITA, 100, "lauki raita")]),
-        ],
-        # Sun (~2000 kcal, no whey; lower sodium & higher protein so >=25% at 1200 kcal)
-        [
-            meal("Rava upma, hung curd and milk", [(RAVA_UPMA, 90, "rava upma"), (HUNG_CURD, 180, "hung curd"), (TONED_MILK, 180, "toned milk"), (APPLE, 140, "apple")]),
-            meal("Dal makhani, soya roti and tofu", [(DAL_MAKHANI, 160, "dal makhani"), (SOYA_ROTI, 50, "soya roti"), (TOFU, 180, "firm tofu"), (GOBHI_MATAR, 100, "gobhi matar bhujia")]),
-            meal("Roasted soya, banana and salted lassi", [(ROASTED_SOYA, 40, "roasted soya"), (BANANA, 100, "banana"), (SALTED_LASSI, 250, "salted lassi")]),
-            meal("Palak paneer, soya chunks and rice", [(PALAK_PANEER, 140, "palak paneer"), (PANEER, 40, "paneer"), (SOYA_DRY, 60, "dry soya chunks"), (I_RICE, 110, "boiled rice"), (CUCUMBER, 100, "cucumber")]),
-        ],
-    ],
-    "egg": [
-        # Mon (~2000 kcal, no whey; low sodium & >=28% protein)
-        [
-            meal("Boiled eggs, egg whites and roti", [(EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 132, "egg white"), (ROTI, 72, "roti"), (BANANA, 100, "banana")]),
-            meal("Veg paneer stew, tofu and rice", [(VEG_PANEER_STEW, 140, "veg paneer stew"), (TOFU, 140, "firm tofu"), (I_RICE, 140, "boiled rice"), (CUCUMBER, 100, "cucumber")]),
-            meal("Boiled eggs, roasted soya and apple", [(EGG_BOILED, 100, "boiled egg"), (ROASTED_SOYA, 30, "roasted soya"), (APPLE, 140, "apple")]),
-            meal("Soya bhurji, chana dal and roti", [(SOYA_DRY, 60, "dry soya chunks"), (CHANA_DAL, 150, "chana dal"), (ROTI, 72, "roti"), (HUNG_CURD, 140, "hung curd"), (TOMATO, 100, "tomato")]),
-        ],
-        # Tue (~2000 kcal, no whey)
-        [
-            meal("Corn omelette, oats and milk", [(CORN_OMELETTE, 100, "corn omelette"), (EGG_WHITE, 99, "egg white"), (OATS, 40, "dry oats"), (TONED_MILK, 180, "toned milk")]),
-            meal("Rajma chawal and boiled eggs", [(RAJMA_NS, 140, "plain rajma"), (LENTIL_NS, 120, "plain dal"), (I_RICE, 130, "boiled rice"), (EGG_BOILED, 100, "boiled egg"), (CUCUMBER, 100, "cucumber")]),
-            meal("Hung curd and roasted soya", [(HUNG_CURD, 170, "hung curd"), (ROASTED_SOYA, 50, "roasted soya"), (GUAVA, 100, "guava")]),
-            meal("Egg curry, roti and tofu", [(EGG_CURRY, 150, "egg curry"), (TOFU, 170, "firm tofu"), (ROTI, 72, "roti"), (SPINACH_CK, 100, "cooked spinach")]),
-        ],
-        # Wed (~2000 kcal, whey #1)
-        [
-            meal("Besan chilla, eggs and hung curd", [(BESAN_CHILLA, 140, "besan chilla"), (EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 99, "egg white"), (HUNG_CURD, 150, "hung curd")]),
-            meal("Boiled chickpeas, soya chunks and roti", [(CHICKPEA_NS, 130, "boiled chickpeas"), (SOYA_DRY, 50, "dry soya chunks"), (ROTI, 72, "roti"), (PALAK_RAITA, 100, "palak raita"), (CUCUMBER, 100, "cucumber")]),
-            meal("Whey milk shake and banana", [(WHEY, 30, "whey protein"), (TONED_MILK, 200, "toned milk"), (BANANA, 100, "banana"), (ALMOND, 10, "almonds")]),
-            meal("Quinoa khichdi, paneer tikka and boiled eggs", [(QUINOA_KHICHDI, 170, "quinoa khichdi"), (PANEER_TIKKA, 120, "paneer tikka"), (EGG_BOILED, 100, "boiled egg"), (TOFU, 110, "firm tofu"), (TOMATO, 100, "tomato")]),
-        ],
-        # Thu (~2000 kcal, no whey)
-        [
-            meal("Anda bhujia, idli and dalma", [(ANDA_BHUJIA, 100, "anda bhujia"), (EGG_WHITE, 99, "egg white"), (IDLI, 120, "idli"), (DALMA, 130, "dalma")]),
-            meal("Arhar dal, rice and boiled eggs", [(ARHAR_PALAK, 150, "arhar dal with palak"), (LENTIL_NS, 120, "plain dal"), (I_RICE, 120, "boiled rice"), (EGG_BOILED, 100, "boiled egg"), (PANEER, 40, "paneer"), (CUCUMBER, 100, "cucumber")]),
-            meal("Hung curd, roasted soya and orange", [(HUNG_CURD, 160, "hung curd"), (ROASTED_SOYA, 40, "roasted soya"), (ORANGE, 130, "orange")]),
-            meal("Egg curry, soya roti and tofu", [(EGG_CURRY, 150, "egg curry"), (TOFU, 170, "firm tofu"), (SOYA_ROTI, 50, "soya roti"), (BHINDI_SABZI, 80, "bhindi sabzi")]),
-        ],
-        # Fri (~2000 kcal, no whey)
-        [
-            meal("Baked eggs, roti and papaya", [(BAKED_EGGS, 140, "baked eggs in tomato sauce"), (EGG_WHITE, 99, "egg white"), (ROTI, 72, "roti"), (PAPAYA, 140, "papaya")]),
-            meal("Matar paneer, dhansak and rice", [(MATAR_PANEER, 120, "matar paneer"), (PANEER, 40, "paneer"), (DHANSAK, 150, "veg dhansak dal"), (LENTIL_NS, 110, "plain dal"), (I_RICE, 120, "boiled rice"), (CUCUMBER, 100, "cucumber")]),
-            meal("Boiled eggs and sprouted moong salad", [(EGG_BOILED, 100, "boiled egg"), (SPROUT_SALAD, 130, "sprouted moong salad"), (ROASTED_SOYA, 40, "roasted soya")]),
-            meal("Tofu bhurji, chana dal and roti", [(TOFU, 170, "firm tofu"), (CHANA_DAL, 150, "chana dal"), (ROTI, 72, "roti"), (HUNG_CURD, 140, "hung curd")]),
-        ],
-        # Sat (~2000 kcal, whey #2)
-        [
-            meal("Palak egg bhurji, rava upma and milk", [(PALAK_EGG_BHURJI, 100, "palak mushroom egg bhurji"), (EGG_WHITE, 99, "egg white"), (RAVA_UPMA, 80, "rava upma"), (TONED_MILK, 180, "toned milk")]),
-            meal("Egg curry, matar pulao and tofu", [(EGG_CURRY, 140, "egg curry"), (PEAS_PULAO, 140, "matar pulao"), (TOFU, 160, "firm tofu"), (HUNG_CURD, 110, "hung curd")]),
-            meal("Hung curd whey bowl", [(HUNG_CURD, 150, "hung curd"), (WHEY, 20, "whey protein"), (BANANA, 100, "banana"), (ALMOND, 10, "almonds")]),
-            meal("Soya matar, dalma and plain dosa", [(SOYA_MATAR, 130, "soya matar"), (SOYA_DRY, 50, "dry soya chunks"), (DALMA, 150, "dalma"), (PLAIN_DOSA, 80, "plain dosa")]),
-        ],
-        # Sun (~2000 kcal, no whey)
-        [
-            meal("Boiled eggs and poshtik chilla", [(EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 132, "egg white"), (POSHTIK_CHILLA, 72, "poshtik chilla"), (APPLE, 140, "apple")]),
-            meal("Dal makhani, roti and boiled eggs", [(DAL_MAKHANI, 150, "dal makhani"), (ROTI, 72, "roti"), (EGG_BOILED, 100, "boiled egg"), (BAINGAN_BHARTA, 100, "baingan bharta"), (HUNG_CURD, 150, "hung curd")]),
-            meal("Toned milk, roasted soya and guava", [(TONED_MILK, 160, "toned milk"), (ROASTED_SOYA, 40, "roasted soya"), (GUAVA, 100, "guava")]),
-            meal("Veg paneer stew, soya chunks and rice", [(VEG_PANEER_STEW, 120, "veg paneer stew"), (SOYA_DRY, 60, "dry soya chunks"), (I_RICE, 110, "boiled rice"), (EGG_BOILED, 100, "boiled egg"), (CUCUMBER, 100, "cucumber")]),
-        ],
-    ],
-    "nonveg": [
-        # Mon (~2000 kcal, no whey; every day <=1500 mg base Na so <=2000 mg even at 2600 kcal)
-        [
-            meal("Boiled eggs, rava upma and banana", [(EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 99, "egg white"), (RAVA_UPMA, 90, "rava upma"), (BANANA, 100, "banana")]),
-            meal("Chicken curry and rice", [(CHICKEN_CURRY, 180, "chicken curry"), (ROAST_CHICK, 100, "roasted chicken breast"), (I_RICE, 160, "boiled rice"), (HUNG_CURD, 120, "hung curd"), (CUCUMBER, 100, "cucumber")]),
-            meal("Hung curd, apple and almonds", [(HUNG_CURD, 180, "hung curd"), (APPLE, 140, "apple"), (ALMOND, 10, "almonds")]),
-            meal("Roast chicken, chana dal and roti", [(ROAST_CHICKEN_IN, 150, "roast chicken"), (CHANA_DAL, 160, "chana dal"), (ROTI, 72, "roti"), (GOBHI_MATAR, 110, "gobhi matar bhujia")]),
-        ],
-        # Tue (~2000 kcal, no whey)
-        [
-            meal("Besan chilla, boiled eggs and milk", [(BESAN_CHILLA, 140, "besan chilla"), (EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 99, "egg white"), (TONED_MILK, 200, "toned milk")]),
-            meal("Coconut fish curry, grilled fish and rice", [(FISH_COCONUT, 180, "fish in coconut milk"), (TILAPIA, 110, "grilled fish"), (I_RICE, 170, "boiled rice"), (HUNG_CURD, 120, "hung curd")]),
-            meal("Boiled eggs, cucumber and guava", [(EGG_BOILED, 100, "boiled egg"), (CUCUMBER, 120, "cucumber"), (GUAVA, 100, "guava"), (ALMOND, 10, "almonds")]),
-            meal("Tomato chicken, dal makhani and roti", [(TOMATO_CHICKEN, 180, "tomato chicken"), (ROAST_CHICK, 90, "roasted chicken breast"), (DAL_MAKHANI, 170, "dal makhani"), (ROTI, 72, "roti"), (CUCUMBER, 100, "cucumber")]),
-        ],
-        # Wed (~2000 kcal, no whey)
-        [
-            meal("Corn omelette, idli and dalma", [(CORN_OMELETTE, 100, "corn omelette"), (EGG_WHITE, 99, "egg white"), (IDLI, 120, "idli"), (DALMA, 150, "dalma")]),
-            meal("Afghani chicken, arhar dal and rice", [(AFGHANI_CHICKEN, 160, "afghani chicken"), (ARHAR_PALAK, 160, "arhar dal with palak"), (I_RICE, 160, "boiled rice"), (HUNG_CURD, 110, "hung curd"), (CUCUMBER, 100, "cucumber")]),
-            meal("Hung curd, banana and peanuts", [(HUNG_CURD, 180, "hung curd"), (BANANA, 100, "banana"), (PEANUTS, 10, "roasted peanuts")]),
-            meal("Grilled fish, panchmel dal and roti", [(TILAPIA, 170, "grilled fish"), (PANCHMEL_DAL, 160, "panchmel dal"), (ROTI, 72, "roti"), (BHINDI_SABZI, 90, "bhindi sabzi")]),
-        ],
-        # Thu (~2000 kcal, no whey)
-        [
-            meal("Boiled eggs, rava upma and toned milk", [(EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 99, "egg white"), (RAVA_UPMA, 100, "rava upma"), (TONED_MILK, 200, "toned milk")]),
-            meal("Lemon chicken, rice and veg paneer stew", [(LEMON_CHICKEN, 160, "lemon chicken"), (I_RICE, 150, "boiled rice"), (VEG_PANEER_STEW, 130, "veg paneer stew"), (CUCUMBER, 100, "cucumber")]),
-            meal("Boiled eggs, roasted soya and orange", [(EGG_BOILED, 100, "boiled egg"), (ROASTED_SOYA, 30, "roasted soya"), (ORANGE, 130, "orange")]),
-            meal("Chicken curry, chana dal and roti", [(CHICKEN_CURRY, 170, "chicken curry"), (ROAST_CHICK, 70, "roasted chicken breast"), (CHANA_DAL, 150, "chana dal"), (ROTI, 72, "roti"), (BATHUA_RAITA, 100, "bathua raita")]),
-        ],
-        # Fri (~2000 kcal, no whey)
-        [
-            meal("Boiled eggs, poshtik chilla and papaya", [(EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 99, "egg white"), (POSHTIK_CHILLA, 72, "poshtik chilla"), (PAPAYA, 140, "papaya")]),
-            meal("Tandoori fish, rajma and rice", [(TANDOORI_FISH, 190, "tandoori fish"), (RAJMA_NS, 130, "plain rajma"), (LENTIL_NS, 120, "plain dal"), (I_RICE, 140, "boiled rice"), (CUCUMBER, 100, "cucumber")]),
-            meal("Hung curd, pomegranate and almonds", [(HUNG_CURD, 170, "hung curd"), (POMEGRANATE, 90, "pomegranate"), (ALMOND, 10, "almonds")]),
-            meal("Roasted chicken, dhansak dal and dosa", [(ROAST_CHICK, 160, "roasted chicken breast"), (DHANSAK, 160, "veg dhansak dal"), (PLAIN_DOSA, 160, "plain dosa"), (TOMATO, 100, "tomato")]),
-        ],
-        # Sat (~2000 kcal, whey #1)
-        [
-            meal("Boiled eggs, pesarattu and apple", [(EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 99, "egg white"), (PESARATTU, 90, "pesarattu"), (APPLE, 140, "apple")]),
-            meal("Tomato chicken and matar pulao", [(TOMATO_CHICKEN, 180, "tomato chicken"), (ROAST_CHICK, 90, "roasted chicken breast"), (PEAS_PULAO, 150, "matar pulao"), (HUNG_CURD, 110, "hung curd")]),
-            meal("Toned milk, banana and whey", [(TONED_MILK, 180, "toned milk"), (WHEY, 20, "whey protein"), (BANANA, 100, "banana")]),
-            meal("Hariyali fish tikka, dalma and roti", [(HARIYALI_FISH, 160, "hariyali fish tikka"), (DALMA, 150, "dalma"), (BAINGAN_BHARTA, 110, "baingan bharta"), (ROTI, 72, "roti")]),
-        ],
-        # Sun (~2000 kcal, no whey)
-        [
-            meal("Boiled eggs, oats and toned milk", [(EGG_BOILED, 100, "boiled egg"), (EGG_WHITE, 99, "egg white"), (OATS, 50, "dry oats"), (TONED_MILK, 200, "toned milk"), (BANANA, 100, "banana")]),
-            meal("Chicken curry, roasted chicken and rice", [(CHICKEN_CURRY, 180, "chicken curry"), (ROAST_CHICK, 90, "roasted chicken breast"), (I_RICE, 150, "boiled rice"), (PALAK_RAITA, 110, "palak raita")]),
-            meal("Boiled eggs, guava and salted lassi", [(EGG_BOILED, 100, "boiled egg"), (GUAVA, 100, "guava"), (ALMOND, 10, "almonds"), (SALTED_LASSI, 250, "salted lassi")]),
-            meal("Handi chicken, dal makhani and roti", [(HANDI_CHICKEN, 170, "handi chicken"), (DAL_MAKHANI, 160, "dal makhani"), (ROTI, 72, "roti"), (CUCUMBER, 100, "cucumber")]),
-        ],
-    ],
-    "jain": [
-        # Mon (~2000 kcal, whey #1; all INDB dishes tagged vj; zero brinjal/onion/garlic/roots)
-        [
-            meal("Poha with curd and boiled soya", [(POHA_CURD, 120, "poha with curd"), (BOILED_SOYA, 110, "boiled soybeans"), (BANANA, 100, "banana")]),
-            meal("Moong dal, bharwa bhindi, roti and paneer", [(DHULI_MOONG, 170, "dhuli moong dal"), (LENTIL_NS, 140, "plain dal"), (BHARWA_BHINDI, 80, "bharwa bhindi"), (ROTI, 72, "roti"), (PANEER, 40, "paneer"), (CUCUMBER_RAITA, 100, "cucumber raita")]),
-            meal("Protein hung curd and apple", [(HUNG_CURD, 150, "hung curd"), (WHEY, 30, "whey protein"), (APPLE, 140, "apple"), (ALMOND, 10, "almonds")]),
-            meal("Poshtik khichdi and soya bhurji", [(POSHTIK_KHICHDI, 190, "poshtik khichdi"), (SOYA_DRY, 50, "dry soya chunks"), (PALAK_RAITA, 120, "palak raita"), (CUCUMBER, 100, "cucumber")]),
-        ],
-        # Tue (~2000 kcal, no whey)
-        [
-            meal("Plain dosa, hung curd and milk", [(PLAIN_DOSA, 160, "plain dosa"), (HUNG_CURD, 150, "hung curd"), (TONED_MILK, 160, "toned milk"), (GUAVA, 100, "guava")]),
-            meal("Soya roti, moong dal and tofu", [(SOYA_ROTI, 50, "soya roti"), (DHULI_MOONG, 160, "dhuli moong dal"), (TOFU, 170, "firm tofu"), (LAUKI_RAITA, 100, "lauki raita"), (TOMATO, 100, "tomato")]),
-            meal("Khakhra, roasted soya and lassi", [(KHAKHRA, 30, "khakhra"), (ROASTED_SOYA, 40, "roasted soya"), (SALTED_LASSI, 250, "salted lassi"), (PAPAYA, 100, "papaya")]),
-            meal("Dal chawal, soya chunks and paneer", [(I_RICE, 100, "boiled rice"), (LENTIL_NS, 130, "plain dal"), (SOYA_DRY, 50, "dry soya chunks"), (PANEER, 40, "paneer"), (CUCUMBER_CURD, 100, "cucumber curd salad")]),
-        ],
-        # Wed (~2000 kcal, no whey)
-        [
-            meal("Idli, sprouted moong raita and boiled soya", [(IDLI, 120, "idli"), (MOONG_RAITA, 130, "sprouted moong raita"), (BOILED_SOYA, 110, "boiled soybeans"), (TONED_MILK, 180, "toned milk")]),
-            meal("Dal dhokli, soya chunks and cucumber raita", [(DAL_DHOKLI, 200, "dal dhokli"), (SOYA_DRY, 50, "dry soya chunks"), (PANEER, 40, "paneer"), (CUCUMBER_RAITA, 110, "cucumber raita")]),
-            meal("Poha chana and hung curd", [(POHA_CHANA, 30, "poha and roasted chana"), (HUNG_CURD, 160, "hung curd"), (ORANGE, 130, "orange")]),
-            meal("Roti, bharwa bhindi, chana and tofu", [(ROTI, 72, "roti"), (BHARWA_BHINDI, 80, "bharwa bhindi"), (CHICKPEA_NS, 90, "boiled chickpeas"), (TOFU, 170, "firm tofu"), (MINT_RAITA, 100, "mint raita")]),
-        ],
-        # Thu (~2000 kcal, whey #2)
-        [
-            meal("Besan bathua chilla and hung curd", [(BESAN_BATHUA, 120, "besan bathua chilla"), (HUNG_CURD, 170, "hung curd"), (APPLE, 140, "apple")]),
-            meal("Palak khichdi, soya chunks and raita", [(PALAK_KHICHDI, 150, "palak khichdi"), (SOYA_DRY, 60, "dry soya chunks"), (PANEER, 40, "paneer"), (BATHUA_RAITA, 120, "bathua raita")]),
-            meal("Whey banana milk and roasted soya", [(WHEY, 20, "whey protein"), (TONED_MILK, 170, "toned milk"), (BANANA, 100, "banana"), (ROASTED_SOYA, 30, "roasted soya")]),
-            meal("Soya roti, moong dal, broccoli and tofu", [(SOYA_ROTI, 50, "soya roti"), (DHULI_MOONG, 150, "dhuli moong dal"), (BROCCOLI_DELIGHT, 110, "broccoli sabzi"), (TOFU, 150, "firm tofu")]),
-        ],
-        # Fri (~2000 kcal, no whey)
-        [
-            meal("Rava idli, hung curd and boiled soya", [(RAVA_IDLI, 90, "rava idli"), (HUNG_CURD, 180, "hung curd"), (BOILED_SOYA, 100, "boiled soybeans"), (POMEGRANATE, 80, "pomegranate")]),
-            meal("Lemon rice, soya dal and cucumber raita", [(LEMON_RICE, 110, "lemon rice"), (SOYA_DRY, 50, "dry soya chunks"), (LENTIL_NS, 130, "plain dal"), (CUCUMBER_RAITA, 110, "cucumber raita")]),
-            meal("Khaman dhokla, roasted soya and guava", [(KHAMAN, 110, "khaman dhokla"), (ROASTED_SOYA, 40, "roasted soya"), (GUAVA, 100, "guava")]),
-            meal("Dalia khichdi, tofu and pumpkin raita", [(DALIA_KHICHDI, 120, "dalia khichdi"), (TOFU, 160, "firm tofu"), (PUMPKIN_RAITA, 110, "pumpkin raita"), (SPINACH_CK, 100, "cooked spinach")]),
-        ],
-        # Sat (~2000 kcal, no whey; boosted protein so >=25% at every target)
-        [
-            meal("Jowar dosa, hung curd and milk", [(JOWAR_DOSA, 90, "jowar dosa"), (HUNG_CURD, 160, "hung curd"), (TONED_MILK, 150, "toned milk"), (BANANA, 100, "banana")]),
-            meal("Tamarind rice, moong dal, tofu and raita", [(TAMARIND_RICE, 40, "tamarind rice"), (DHULI_MOONG, 160, "dhuli moong dal"), (TOFU, 180, "firm tofu"), (MOONG_RAITA, 120, "sprouted moong raita")]),
-            meal("Sprouts upma and roasted soya", [(SPROUTS_UPMA, 40, "sprouts upma"), (ROASTED_SOYA, 40, "roasted soya"), (PAPAYA, 100, "papaya")]),
-            meal("Roti, soya chunks, chana and palak raita", [(ROTI, 72, "roti"), (SOYA_DRY, 60, "dry soya chunks"), (CHICKPEA_NS, 90, "boiled chickpeas"), (PALAK_RAITA, 110, "palak raita"), (OKRA_CK, 100, "cooked bhindi")]),
-        ],
-        # Sun (~2000 kcal, no whey)
-        [
-            meal("Methi thepla, hung curd and boiled soya", [(METHI_THEPLA, 72, "methi thepla"), (HUNG_CURD, 140, "hung curd"), (BOILED_SOYA, 70, "boiled soybeans"), (APPLE, 140, "apple")]),
-            meal("Dal chawal, bharwa bhindi and tofu", [(I_RICE, 100, "boiled rice"), (LENTIL_NS, 130, "plain dal"), (BHARWA_BHINDI, 70, "bharwa bhindi"), (TOFU, 150, "firm tofu"), (POMEGRANATE_RAITA, 100, "pomegranate raita")]),
-            meal("Oatmeal porridge, roasted soya and milk", [(OAT_PORRIDGE, 80, "oatmeal porridge"), (ROASTED_SOYA, 30, "roasted soya"), (TONED_MILK, 150, "toned milk")]),
-            meal("Soya roti, moong dal, soya chunks and paneer", [(SOYA_ROTI, 50, "soya roti"), (DHULI_MOONG, 160, "dhuli moong dal"), (SOYA_DRY, 50, "dry soya chunks"), (PANEER, 40, "paneer"), (CUCUMBER_CURD, 110, "cucumber curd salad")]),
-        ],
-    ],
-}
+INDIAN_PLANS = {"veg": [], "egg": [], "nonveg": [], "jain": []}  # filled by add_weeks() from plan_weeks.py
 
 NONVEG_RE = re.compile(r"\b(chicken|mutton|lamb|beef|pork|ham|bacon|fish|tuna|salmon|tilapia|catfish|basa|prawn|shrimp|turkey|meat|seafood)\b", re.I)
 EGG_RE = re.compile(r"\b(egg|eggs|omelet|omelette|anda|ande|mayonnaise)\b", re.I)
@@ -487,7 +289,7 @@ NOT_JAIN_RE = re.compile(r"\b(onion|garlic|potato|potatoes|carrot|carrots|radish
 
 
 def add_weeks():
-    """Append weeks 2 to 4 from plan_weeks.py to every Indian plan, and register their serving rules."""
+    """Fill every Indian plan with its four weeks from plan_weeks.py, and register their serving rules."""
     import plan_weeks as W
 
     for k, (nm, _label) in W.K.items():
@@ -501,8 +303,8 @@ def add_weeks():
             SALT_TO_TASTE.add(nm)
     weeks = {"veg": W.VEG_WEEKS, "egg": W.EGG_WEEKS, "nonveg": W.NONVEG_WEEKS, "jain": W.JAIN_WEEKS}
     for diet, wks in weeks.items():
-        if len(INDIAN_PLANS[diet]) != 7:
-            raise SystemExit(f"{diet}: week 1 should be 7 days")
+        if len(wks) != 4:
+            raise SystemExit(f"{diet}: expected 4 weeks, got {len(wks)}")
         for wk in wks:
             if len(wk) != 7:
                 raise SystemExit(f"{diet}: every week needs 7 days")
@@ -534,7 +336,7 @@ def sig(x):
 
 def build_days(plan, lookup, n, diet=None, food_meta=None):
     out = []
-    whey_uses = 0
+    day_protein = []
     for di, day in enumerate(plan):
         meals = []
         for name, text, parts in day:
@@ -551,8 +353,6 @@ def build_days(plan, lookup, n, diet=None, food_meta=None):
                     tag = f[5] if len(f) > 5 else ""
                     if src not in ("i", "n", "s", "f"):
                         raise SystemExit(f"Disallowed source {src!r} for {ing} in {diet}")
-                    if ing == WHEY:
-                        whey_uses += 1
                     if diet in ("veg", "jain"):
                         if src == "i" and tag[:1] in ("n", "e"):
                             raise SystemExit(f"Non-veg/egg INDB dish {ing} ({tag}) in {diet}")
@@ -593,12 +393,15 @@ def build_days(plan, lookup, n, diet=None, food_meta=None):
             ppct = prot * 4 / kcal * 100 if kcal else 0
             if not (1800 <= kcal <= 2200):
                 raise SystemExit(f"{diet} Day {di + 1}: kcal={kcal:.0f} outside 1800..2200")
-            if ppct < 25:
-                raise SystemExit(f"{diet} Day {di + 1}: protein={ppct:.1f}% < 25%")
+            if ppct < PROTEIN_FLOOR[diet]:
+                raise SystemExit(f"{diet} Day {di + 1}: protein={ppct:.1f}% < {PROTEIN_FLOOR[diet]}%")
             if na > 2000:
                 raise SystemExit(f"{diet} Day {di + 1}: sodium={na:.0f} mg > 2000")
-    if diet is not None and whey_uses > 2:
-        raise SystemExit(f"{diet}: whey used {whey_uses} times (> 2)")
+            day_protein.append(prot * 2000 / kcal)
+    if diet is not None and day_protein:
+        avg = sum(day_protein) / len(day_protein)
+        if avg < AVG_PROTEIN_G[diet]:
+            raise SystemExit(f"{diet}: protein averages {avg:.1f} g at 2000 kcal, under {AVG_PROTEIN_G[diet]} g")
     return out
 
 
@@ -622,7 +425,9 @@ def main():
     legacy = build_days(PLAN, by_name, n)
     food_meta = {}
     plans = {diet: build_days(p, by_name_in, n, diet=diet, food_meta=food_meta) for diet, p in INDIAN_PLANS.items()}
-    json.dump({"n": db["n"], "days": legacy, "plans": plans, "foods": food_meta}, open(dest, "w", encoding="utf-8"), separators=(",", ":"))
+    import plan_weeks as W
+
+    json.dump({"n": db["n"], "days": legacy, "plans": plans, "foods": food_meta, "prep": W.PREP}, open(dest, "w", encoding="utf-8"), separators=(",", ":"))
 
     print("=== Legacy AUD plan ===")
     for i, day in enumerate(legacy):
