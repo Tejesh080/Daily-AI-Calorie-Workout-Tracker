@@ -22,3 +22,6 @@ supabase/.temp/
 evals/report.md
 __pycache__/
 *.pyc
+
+# unslop-anything working record (rebuilt before each restyle)
+.unslop-anything/wiring.json
