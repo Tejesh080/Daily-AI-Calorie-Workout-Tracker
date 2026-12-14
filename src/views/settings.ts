@@ -248,7 +248,7 @@ export function vSettings() {
   ${isArmed('wipe') ? '<p class="warn">This cannot be undone. Save a backup first if you might want it back.</p>' : ''}</div></div>
   <div class="sec"><h2>About</h2></div><div class="card">
   <p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
-  <p class="note">General fitness information. Not medical advice or a medical device. <a href="privacy.html">Privacy policy</a></p>
+  <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p>
   <div class="note about"><b>Food data and credits</b><br>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain<br>Indian dishes: Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)<br>Plain Indian foods: Indian Food Composition Tables 2017 (ICMR-NIN)<br>Barcodes: Open Food Facts (Open Database Licence)<br>Exercise photos: Free Exercise DB, public domain<br>Technique videos: played from YouTube, they belong to their creators<br>Nutrient targets: ICMR-NIN Nutrient Requirements for Indians, 2020</div></div></section>`;
 }
 view('settings', vSettings, undefined, () => ({ sub: 'Your targets, plan and data', title: 'Settings' }));

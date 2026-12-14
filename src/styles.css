@@ -375,8 +375,8 @@ button.tile:active{transform:scale(.98)}
 .tplus{position:relative;width:32px;height:32px;margin:-4px -4px -4px 0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none;transition:transform 160ms var(--out)}
 /* Small controls keep their look; a transparent box centred on them reaches 44 px to tap. */
 /* tap44 */
-.ghost.sm,.btn.sm,.link,.seclink,.wkpill,.tplus,.pill.back,.radd,.twb,.set>.setn{position:relative}
-.ghost.sm::after,.btn.sm::after,.link::after,.seclink::after,.wkpill::after,.tplus::after,.pill.back::after,.radd::after,.twb::after,.set>.setn::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.ghost.sm,.btn.sm,.link,.seclink,.wkpill,.tplus,.pill.back,.radd,.twb,.set>.setn,.about-link{position:relative}
+.ghost.sm::after,.btn.sm::after,.link::after,.seclink::after,.wkpill::after,.tplus::after,.pill.back::after,.radd::after,.twb::after,.set>.setn::after,.about-link::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .tplus:active{transform:scale(.9)}
 .tplus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .tv{display:flex;flex-direction:column;gap:2px}

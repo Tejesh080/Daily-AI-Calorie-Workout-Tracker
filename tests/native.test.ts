@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { backAction, haptic, isNative } from '../src/native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { backAction, haptic, isNative, shareText } from '../src/native';
 import { videoSrc } from '../src/video';
 
 describe('Android back button', () => {
@@ -39,5 +39,22 @@ describe('technique videos', () => {
     expect(videoSrc('abc"><script>', false, relay)).toBe('');
     expect(videoSrc('abc def', true, relay)).toBe('');
     expect(videoSrc('', true, relay)).toBe('');
+  });
+});
+
+describe('shareText', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('copies when there is no share sheet', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    expect(await shareText('t', 'x')).toBe('copied');
+  });
+  it('reports a cancelled share sheet as cancelled', async () => {
+    vi.stubGlobal('navigator', { share: () => Promise.reject(new DOMException('closed', 'AbortError')) });
+    expect(await shareText('t', 'x')).toBe('cancelled');
+  });
+  it('reports a blocked clipboard as failed', async () => {
+    vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.reject(new DOMException('blocked', 'NotAllowedError')) } });
+    expect(await shareText('t', 'x')).toBe('failed');
   });
 });

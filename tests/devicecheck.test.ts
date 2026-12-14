@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
+
+// Windows has no sh of its own; Git for Windows brings one.
+const SH = process.platform === 'win32' ? ['C:\\Program Files\\Git\\bin\\sh.exe', 'C:\\Program Files (x86)\\Git\\bin\\sh.exe'].find((p) => existsSync(p)) ?? 'sh' : 'sh';
 
 function runReport(adb = 'case "$*" in *crash*) echo "FATAL EXCEPTION: main";; *) echo "12-09 21:21:01 W chromium: slow frame"; echo "12-09 21:21:02 I unrelated: noise";; esac', live?: string) {
   const dir = mkdtempSync(join(tmpdir(), 'devcheck-'));
@@ -21,7 +24,7 @@ function runReport(adb = 'case "$*" in *crash*) echo "FATAL EXCEPTION: main";; *
   mkdirSync(out);
   // The device log the check records on the test machine while it runs, so it outlives the emulator.
   if (live) writeFileSync(join(out, 'logcat-live.txt'), live);
-  const r = spawnSync('sh', ['scripts/device-check-failed.sh'], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, OUT: out }, encoding: 'utf8' });
+  const r = spawnSync(SH, ['scripts/device-check-failed.sh'], { env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, OUT: out }, encoding: 'utf8' });
   return { ...r, out };
 }
 
