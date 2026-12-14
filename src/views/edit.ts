@@ -131,7 +131,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
     const step = gramStep(d.g);
     const por = portionsOf(fid);
     const chips = por.length
-      ? `<div class="chips" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(chipLabel(l, g))} <small>${fmt(g)} g</small></button>`).join('')}</div>`
+      ? `<div class="chips wrapc" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(chipLabel(l, g))} <small>${fmt(g)} g</small></button>`).join('')}</div>`
       : '';
     return `<label class="eamt" for="eg">Amount (g)</label>
     <div class="estep"><button type="button" data-act="estep" data-k="${-step}" aria-label="${step} g less" ${d.g - step <= 0 ? 'disabled' : ''}>−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${d.g}"><button type="button" data-act="estep" data-k="${step}" aria-label="${step} g more">+</button></div>

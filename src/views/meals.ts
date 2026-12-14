@@ -121,7 +121,7 @@ export function vMeals() {
   ${S.prefs.plan ? '' : ownSection()}
   <div class="sec"><h2>Meal ideas</h2></div>
   ${weekNav(weeks, wk, thisWeek)}
-  <div class="chips" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${thisWeek && i === dow ? 'Today' : n}</button>`).join('')}</div>
+  <div class="chips wrapc" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${thisWeek && i === dow ? 'Today' : n}</button>`).join('')}</div>
   <div class="card">${statGrid([statBlock(fmt(val(tot, 'kcal')), 'kcal', 'calories'), statBlock(String(Math.round(val(tot, 'protein'))), 'g', 'protein'), statBlock(String(Math.round(val(tot, 'fibre'))), 'g', 'fibre'), statBlock(fmt(val(tot, 'sodium')), 'mg', 'sodium')])}</div>
   <div class="slots">${plan
     .map((m, i) => {
