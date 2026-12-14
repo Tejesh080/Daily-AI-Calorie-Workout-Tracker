@@ -15,6 +15,9 @@ export function textScaleFrom(bodyFontPx: number): number {
 /** From this text scale up, the root gets the bigtext class: a fixed bar (the rest timer) gives its label a row of its own. */
 export const BIG_TEXT = 1.3;
 
+/** The root has the bigtext class: Android's text size is at BIG_TEXT or more. */
+export const isBigText = () => typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('bigtext');
+
 /** Measures the text scale and stores it in --ts on the root element. Cheap enough to call on every resume. */
 export function applyTextScale() {
   if (typeof document === 'undefined' || !document.body) return;
