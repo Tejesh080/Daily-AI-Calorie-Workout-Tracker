@@ -11,6 +11,7 @@ import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, dayLabel, esc, fmt, num, plusSvg, sig, today, uid } from '../util';
+import { haptic } from '../native';
 import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
 import { showDay, viewDay } from './today';
@@ -596,7 +597,7 @@ async function startScan() {
         if (codes.length) {
           const code = codes[0].rawValue as string;
           stopScan();
-          if ('vibrate' in navigator) navigator.vibrate(80);
+          haptic('press'); // through haptic(), so the haptics setting applies
           return void findBarcode(code);
         }
       } catch {

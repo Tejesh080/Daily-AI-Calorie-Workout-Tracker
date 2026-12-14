@@ -383,7 +383,7 @@ function drawRest() {
   if (left <= 0) {
     if (!rest.done) {
       rest.done = true;
-      haptic('success'); // the one buzz for a finished rest (haptic() already uses the web vibrator)
+      haptic('alert'); // a long buzz you feel with the phone in a pocket, as before; it follows the haptics setting
       el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
     }
     if (left < -20) {

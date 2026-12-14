@@ -11,7 +11,8 @@ import { isReminderId, type Planned, type RemindKind } from './reminders';
 export const isNative = () => Capacitor.isNativePlatform();
 
 // ---------- haptics ----------
-export type HapticKind = 'tap' | 'press' | 'success' | 'warning';
+/** tap and press: small changes; success and warning: an outcome; alert: a long buzz felt in a pocket (rest over). */
+export type HapticKind = 'tap' | 'press' | 'success' | 'warning' | 'alert';
 let hapticsOn = true;
 export const setHaptics = (on: boolean) => {
   hapticsOn = on;
@@ -23,7 +24,9 @@ export function haptic(kind: HapticKind) {
   try {
     if (isNative()) {
       const p =
-        kind === 'success'
+        kind === 'alert'
+          ? Haptics.vibrate({ duration: 500 })
+          : kind === 'success'
           ? Haptics.notification({ type: NotificationType.Success })
           : kind === 'warning'
             ? Haptics.notification({ type: NotificationType.Warning })
@@ -32,7 +35,7 @@ export function haptic(kind: HapticKind) {
       return;
     }
     const nav = typeof navigator !== 'undefined' ? navigator : undefined;
-    nav?.vibrate?.(kind === 'success' ? [12, 60, 18] : kind === 'warning' ? [30, 40, 30] : kind === 'press' ? 16 : 8);
+    nav?.vibrate?.(kind === 'alert' ? [200, 100, 200] : kind === 'success' ? [12, 60, 18] : kind === 'warning' ? [30, 40, 30] : kind === 'press' ? 16 : 8);
   } catch {
     /* never let feedback break an action */
   }

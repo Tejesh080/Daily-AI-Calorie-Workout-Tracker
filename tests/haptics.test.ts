@@ -57,3 +57,13 @@ describe('haptics', () => {
     }
   });
 });
+
+describe('one way to vibrate', () => {
+  it('never calls the vibrator directly outside haptic(), so the haptics setting always applies', () => {
+    const files = readdirSync('src/views').map((f) => `src/views/${f}`).concat(['src/main.ts', 'src/app.ts', 'src/feedback.ts', 'src/session.ts']);
+    for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toMatch(/navigator\.vibrate/);
+  });
+  it('gives the end of a rest the long alert buzz, felt with the phone in a pocket', () => {
+    expect(readFileSync('src/views/train.ts', 'utf8')).toMatch(/rest\.done = true;\s*haptic\('alert'\)/);
+  });
+});
