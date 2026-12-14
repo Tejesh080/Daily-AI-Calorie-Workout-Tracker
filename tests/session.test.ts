@@ -324,7 +324,8 @@ describe('what comes after a ticked set', () => {
   });
   it('after the very last set, the rest leads to the walk and the page to the Finish button', () => {
     const s = sess('a', '2026-12-10', { bench: rows(4, 4), row: rows(3, 3) }, 0);
-    expect(afterTick(s, plan, 'row', true)).toEqual({ to: null, name: 'the walk', jump: false, show: null, wait: true });
+    // Even with the question open: waiting on it would leave Finish under the rest bar, and the question is optional.
+    expect(afterTick(s, plan, 'row', true)).toEqual({ to: null, name: 'the walk', jump: false, show: null, wait: false });
     expect(afterTick(s, plan, 'row', false).wait).toBe(false);
   });
 });

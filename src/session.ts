@@ -167,7 +167,8 @@ export interface AfterTick {
   /**
    * The reps-left question is open under the set just ticked and the next set is in another exercise, so moving
    * there now would scroll the question away unanswered: the page keeps the question in view and moves on once it is
-   * answered. Within one exercise the question sits just above the next set, so both stay in view.
+   * answered. Within one exercise the question sits just above the next set, so both stay in view. After the last set
+   * it never waits: the page goes to Finish, which would otherwise sit under the rest bar.
    */
   wait: boolean;
 }
@@ -177,7 +178,7 @@ export function afterTick(s: Session, plan: Prescription[], ex: string, asking: 
   const to = restNext(s, plan, ex),
     g = superset(plan, ex),
     show = nextOpenSet(s, plan, to);
-  return { to, name: to ? exOf(to).n : 'the walk', jump: !!to && g.indexOf(to) > g.indexOf(ex), show, wait: asking && show?.[0] !== ex };
+  return { to, name: to ? exOf(to).n : 'the walk', jump: !!to && g.indexOf(to) > g.indexOf(ex), show, wait: asking && !!show && show[0] !== ex };
 }
 
 /** Every one of the `n` planned sets reached `top`, the top of the rep range (seconds for a timed exercise). */
