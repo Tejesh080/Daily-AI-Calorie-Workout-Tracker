@@ -18,6 +18,7 @@ import { chipRow } from './train';
 import { switchRow } from './remind';
 import { openWeight } from './weight';
 import { openSteps } from './steps';
+import { refuse } from '../feedback';
 
 /** `warnings` is off when the weekly check-in is showing, which gives the same advice. */
 export function weightCard(warnings = true) {
@@ -426,11 +427,12 @@ forms({
     const d = new FormData(f);
     const date = String(d.get('date') || today());
     const v = num(d.get('kg'));
-    if (date > today()) return toast('That date is in the future');
-    if (v == null || v < 30 || v > 300) return toast('Enter a weight between 30 and 300 kg');
+    if (date > today()) return refuse('That date is in the future');
+    if (v == null || v < 30 || v > 300) return refuse('Enter a weight between 30 and 300 kg');
     S.weights[date] = Math.round(v * 10) / 10;
     save();
     render(true);
+    haptic('success');
     toast('Logged ' + nice(date));
   },
 });
@@ -487,8 +489,8 @@ forms({
     if (!past) return closeSheet();
     const d = new FormData(f);
     const date = pickedDay(String(d.get('date') || ''), today());
-    if (!date) return toast('Pick a day in the last year, up to today');
-    if (!updateActivity(past, String(d.get('name') || ''), Number(String(d.get('min') || '').trim()), date)) return toast('Give it a name and the minutes, from 1 to 600');
+    if (!date) return refuse('Pick a day in the last year, up to today');
+    if (!updateActivity(past, String(d.get('name') || ''), Number(String(d.get('min') || '').trim()), date)) return refuse('Give it a name and the minutes, from 1 to 600');
     save();
     closeSheet();
     render(true);
@@ -507,7 +509,7 @@ act({
     openSheet('liftpick');
   },
   liftsw(k) {
-    if (!toggleLift(k)) return toast(`Up to ${MAX_LIFTS} lifts`);
+    if (!toggleLift(k)) return refuse(`Up to ${MAX_LIFTS} lifts`);
     liftsChanged = true;
     save();
     drawSheet('liftpick', `[data-act="liftsw"][data-k="${CSS.escape(k)}"]`)();
@@ -526,7 +528,7 @@ act({
     openSheet('pastw');
   },
   pastfix() {
-    if (!past || !reopenSession(past)) return toast('Finish the workout in progress first');
+    if (!past || !reopenSession(past)) return refuse('Finish the workout in progress first');
     save();
     closeSheet();
     go('train');

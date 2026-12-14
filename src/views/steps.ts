@@ -4,6 +4,7 @@ import { dayLog, peekDay } from '../logic';
 import { haptic, isNative } from '../native';
 import { STEP_GOAL_HELP, applySteps, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
 import { DAYS, dayLabel, dowOf, esc, fmt, today } from '../util';
+import { refuse } from '../feedback';
 
 // The steps sheet, opened from the Steps tile on Today: the count for the day, the last week and the daily goal.
 
@@ -95,7 +96,7 @@ forms({
       clearSteps(peekDay(d));
     } else {
       const n = parseSteps(raw);
-      if (n == null) return toast('Enter a whole number of steps, like 7500');
+      if (n == null) return refuse('Enter a whole number of steps, like 7500');
       const L = dayLog(d);
       L.st = n;
       delete L.steps; // a real count replaces an old tick
@@ -103,23 +104,24 @@ forms({
     save();
     closeSheet();
     render(true);
-    haptic('press');
+    haptic('success');
     toast(raw ? 'Steps saved' : 'Steps cleared');
   },
   stepgoal(f) {
     const n = parseStepGoal(String(new FormData(f).get('goal') || ''));
-    if (n == null) return toast(STEP_GOAL_HELP);
+    if (n == null) return refuse(STEP_GOAL_HELP);
     S.prefs.stepGoal = n;
     save();
     render(true);
     openSheet('steps');
+    haptic('success');
     toast(`Goal set to ${fmt(n)} steps a day`);
   },
 });
 
 act({
   async sthcon() {
-    if (!(await askSteps())) return toast('Steps were not allowed. You can still type them.');
+    if (!(await askSteps())) return refuse('Steps were not allowed. You can still type them.');
     S.prefs.health = true;
     save();
     haptic('success');

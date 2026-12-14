@@ -5,6 +5,7 @@ import { mealFromEntries } from '../recipe';
 import { SLOT_NAME, type Slot } from '../state';
 import { esc, fmt, uid } from '../util';
 import { haptic } from '../native';
+import { refuse } from '../feedback';
 
 // Save the foods logged in one meal as a single meal of your own, to log again in one tap.
 
@@ -35,7 +36,7 @@ forms({
   savemeal(f) {
     const name = String(new FormData(f).get('name') || '');
     const meal = mealFromEntries('u-' + uid(), name, entries());
-    if (!meal) return toast('Give the meal a name');
+    if (!meal) return refuse('Give the meal a name');
     S.myFoods.unshift(meal);
     save();
     closeSheet();

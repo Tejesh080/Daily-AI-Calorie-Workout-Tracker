@@ -7,6 +7,7 @@ import { planWeekFor, scaledPlanDay } from '../logic';
 import { dietOf } from '../nutrients';
 import { haptic, shareText } from '../native';
 import { flashLater, tw, twAttr } from '../motion';
+import { refuse } from '../feedback';
 
 let editing: string | null = null;
 
@@ -185,7 +186,7 @@ forms({
     const id = f.dataset.k || 'i-' + uid();
     const old = S.shop.items.find((i) => i.id === id);
     const name = String(d.get('name') || '').trim();
-    if (!name) return toast('Name the item');
+    if (!name) return refuse('Name the item');
     const it: ShopItem = {
       id,
       name,

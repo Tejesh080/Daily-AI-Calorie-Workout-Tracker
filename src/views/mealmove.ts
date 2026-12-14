@@ -6,6 +6,7 @@ import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { addDays, esc, fmt, timeLabel, today } from '../util';
 import { haptic } from '../native';
 import { showDay, viewDay } from './today';
+import { refuse } from '../feedback';
 
 // One sheet to move or copy a whole meal: every food in it goes to another meal, day or time together, instead of
 // opening each food in turn. Copy leaves the meal where it is and adds the same foods at the chosen place.
@@ -93,11 +94,11 @@ forms({
     const d = new FormData(f);
     const t = today();
     const date = pickedDay(String(d.get('date') || ''), t);
-    if (!date) return toast('Pick a day in the last year, up to today');
+    if (!date) return refuse('Pick a day in the last year, up to today');
     const time = String(d.get('time') || '');
     if (M.copy) {
       const n = copyMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t);
-      if (typeof n === 'string') return toast(n);
+      if (typeof n === 'string') return refuse(n);
       const doubled = date === M.date && M.toSlot === M.slot && time === M.from;
       closeSheet();
       if (tab === 'today' && viewDay() !== date) showDay(date);
@@ -109,7 +110,7 @@ forms({
       return;
     }
     const moved = moveMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t);
-    if (typeof moved === 'string') return toast(moved);
+    if (typeof moved === 'string') return refuse(moved);
     const same = date === M.date && M.toSlot === M.slot;
     save();
     closeSheet();

@@ -1,7 +1,7 @@
 import { S, act, closeSheet, forms, openSheet, render, renderSheet, save, sheet, sheetView, toast } from '../app';
 import { dayLog, peekDay } from '../logic';
 import { haptic } from '../native';
-import { undoable } from '../feedback';
+import { undoable, refuse } from '../feedback';
 import { GLASS, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterGoal, waterOf, waterWeek } from '../water';
 import { DAYS, dayLabel, dowOf, esc, today } from '../util';
 
@@ -68,16 +68,17 @@ sheetView('water', waterSheet);
 forms({
   h2oamt(f) {
     const ml = parseMl(String(new FormData(f).get('ml') || ''));
-    if (ml == null) return toast('Type an amount like 200 ml or 1.5 L');
+    if (ml == null) return refuse('Type an amount like 200 ml or 1.5 L');
     logWater(date || today(), ml);
   },
   h2ogoal(f) {
     const n = parseWaterGoal(String(new FormData(f).get('goal') || ''));
-    if (n == null) return toast(WATER_GOAL_HELP);
+    if (n == null) return refuse(WATER_GOAL_HELP);
     S.prefs.waterGoal = n;
     save();
     render(true);
     renderSheet();
+    haptic('success');
     toast(`Goal set to ${mlText(n)} a day`);
   },
 });

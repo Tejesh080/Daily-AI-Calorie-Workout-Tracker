@@ -11,7 +11,7 @@ import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, dayLabel, esc, fmt, num, plusSvg, sig, today, uid } from '../util';
-import { logged, undoable } from '../feedback';
+import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
 import { showDay, viewDay } from './today';
 
@@ -63,7 +63,7 @@ const dayChips = () => {
   return `<div class="chips fday" role="group" aria-label="Day"><button class="chip" data-act="fday" data-k="${t}" aria-pressed="${c === 'today'}">Today</button><button class="chip" data-act="fday" data-k="${addDays(t, -1)}" aria-pressed="${c === 'yesterday'}">Yesterday</button><label class="chip datechip${c === 'other' ? ' on' : ''}"><span>${c === 'other' ? esc(dayLabel(F.date, t)) : 'Another day'}</span><input type="date" name="fdate" data-act="fdateopen" aria-label="Pick another day" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${c === 'other' ? F.date : ''}"></label></div>`;
 };
 function setDay(d: string | null) {
-  if (!d) return toast('Pick a day in the last year, up to today');
+  if (!d) return refuse('Pick a day in the last year, up to today');
   if (d === F.date) return;
   F.date = d;
   renderSheet();
@@ -428,7 +428,7 @@ act({
     renderSheet();
   },
   fadd() {
-    if (!F.sel || !(F.grams > 0)) return toast('Enter an amount');
+    if (!F.sel || !(F.grams > 0)) return refuse('Enter an amount');
     const { sel, grams, date, slot } = F;
     closeSheet();
     landOnDay();
@@ -438,7 +438,7 @@ act({
   },
   /** Adds the food and goes back to search with the sheet still open, for meals made of several foods. */
   faddmore() {
-    if (!F.sel || !(F.grams > 0)) return toast('Enter an amount');
+    if (!F.sel || !(F.grams > 0)) return refuse('Enter an amount');
     const { sel, grams, date, slot } = F;
     landOnDay();
     logged(date, () => mark(logFood(date, slot, sel, grams).id, sel), `Added to ${where()}`);
@@ -520,14 +520,14 @@ forms({
     const d = new FormData(f);
     const per100 = $('#servwrap')!.hidden;
     const serv = num(d.get('serv'));
-    if (!per100 && !(serv && serv > 0)) return toast('Enter the serving size in grams');
+    if (!per100 && !(serv && serv > 0)) return refuse('Enter the serving size in grams');
     const mul = per100 ? 1 : 100 / serv!;
     const v: NVec = NKEYS.map((k) => {
       const x = num(d.get(k));
       return x == null ? null : sig(x * mul);
     });
     const name = String(d.get('name') || '').trim();
-    if (!name || v[0] == null || v[1] == null) return toast('Name, energy and protein are needed');
+    if (!name || v[0] == null || v[1] == null) return refuse('Name, energy and protein are needed');
     const food: Food = { id: 'u-' + uid(), name, src: 'u', v, portions: serv ? [['1 serving', serv]] : [] };
     S.myFoods.unshift(food);
     save();
@@ -537,7 +537,7 @@ forms({
   quick(f) {
     const d = new FormData(f);
     const kcal = num(d.get('kcal'));
-    if (kcal == null || kcal < 0) return toast('Enter the calories');
+    if (kcal == null || kcal < 0) return refuse('Enter the calories');
     const { date, slot } = F;
     closeSheet();
     landOnDay();

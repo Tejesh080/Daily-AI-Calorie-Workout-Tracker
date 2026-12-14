@@ -4,6 +4,7 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './styles.css';
 import { ACT, FORMS, S, closeSheet, flushSave, go, markScrolled, render, reportError, route, setAfterSave, setState, sheet, tab } from './app';
+import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
 import { cancelRestAlert, initNative, isNative, scheduleRestAlert, setHaptics } from './native';
 import { restAlert } from './session';
@@ -41,6 +42,7 @@ document.addEventListener('click', (e) => {
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
   fn(el.dataset.k ?? '', el, e);
 });
+warnOnInvalid(document);
 document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;
   const fn = FORMS[f.dataset.form ?? ''];
