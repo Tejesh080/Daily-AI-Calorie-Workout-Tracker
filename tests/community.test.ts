@@ -2,7 +2,8 @@
 // and every link in them leads somewhere.
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, normalize } from 'node:path';
+// posix: the links are written with / and so are the paths checked against them, on Windows too.
+import { posix } from 'node:path';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const FORMS = readdirSync('.github/ISSUE_TEMPLATE').map((f) => `.github/ISSUE_TEMPLATE/${f}`);
@@ -14,7 +15,7 @@ function localLinks(path: string): string[] {
   const targets = [...text.matchAll(/\]\(([^)\s]+)\)/g), ...text.matchAll(/(?:href|src|srcset)="([^"]+)"/g)].map((m) => m[1]);
   return targets
     .filter((t) => !/^[a-z]+:/i.test(t) && !t.startsWith('#'))
-    .map((t) => normalize(join(dirname(path), t.split('#')[0])));
+    .map((t) => posix.normalize(posix.join(posix.dirname(path), t.split('#')[0])));
 }
 
 describe('the repo front door', () => {
@@ -26,7 +27,8 @@ describe('the repo front door', () => {
 
   it('is open source under the MIT licence, which the README and package.json say', () => {
     const licence = read('LICENSE');
-    expect(licence.split('\n')[0]).toBe('MIT License');
+    // A Windows checkout made before .gitattributes can still have CRLF on disk.
+    expect(licence.split(/\r?\n/)[0]).toBe('MIT License');
     expect(licence).toMatch(/^Copyright \(c\) 2026 /m);
     expect(licence).toContain('Permission is hereby granted, free of charge');
     expect(licence).toContain('THE SOFTWARE IS PROVIDED "AS IS"');

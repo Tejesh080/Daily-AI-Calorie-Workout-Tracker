@@ -15,6 +15,8 @@ npm run dev
 
 The app opens at the address Vite prints. Everything is stored in your browser, so you can play with it freely.
 
+On Windows, files are checked out with Unix line endings (`.gitattributes`). A clone made before 14 December 2026 may still have Windows line endings, which fail a few tests: clone again, or, with nothing uncommitted, run `git rm --cached -r . -q` and then `git reset --hard` once.
+
 ## Before you open a pull request
 
 ```bash
