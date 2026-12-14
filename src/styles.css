@@ -10,7 +10,7 @@
    centre the column. */
 :root{color-scheme:light dark;
 --fs-label:11px;--fs-note:13px;--fs-body:15px;--fs-title:17px;--fs-screen:21px;--fs-tile:28px;--fs-hero:40px;
---bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--card2:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--protrack:light-dark(#E7F0CC,#262D12);--glass:light-dark(#FBFAF6,#18191A);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);
+--bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--card2:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--protrack:light-dark(#E7F0CC,#262D12);--glass:light-dark(#FBFAF6,#18191A);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
 --blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#FFB23F;--disp:"Archivo Variable","Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
 --shadow:none;
 --r:28px;--ri:14px;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
@@ -20,9 +20,9 @@
 --roll:linear(0,.025,.085,.165,.256,.349,.44,.525,.603,.673,.734,.786,.83,.867,.898,.923,.943,.959,.971,.981,.988,.993,.997,1,1.002,1.003,1.003,1.004,1.004,1.004,1.003,1.003,1.003,1.002,1.002,1.002,1);
 --out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1)}
 @supports not (color:light-dark(#000,#fff)){
- :root{--bg:#E8E6DE;--card:#FBFAF6;--card2:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--protrack:#E7F0CC;--glass:#FBFAF6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent;--shadow:none}
- @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
- :root[data-theme=dark]{--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
+ :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--card2:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--protrack:#E7F0CC;--glass:#FBFAF6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent;--shadow:none}
+ @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
+ :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Before light-dark() (Chrome 123), a rule that uses it with var() is dropped once values are filled in, so keep the old look there. */
 @supports not (color:light-dark(#000,#fff)){:root .seg{background:var(--panel2)}:root .sheet-p{box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35)}}
@@ -97,7 +97,8 @@ body.resting .tabs .add,body.lifting .tabs .add,body[data-tab=settings] .tabs .a
 section.wrap{padding-top:10px}
 /* Cards that follow each other get a gap; a card with its own margin keeps it (zero specificity). */
 :where(section.wrap>.card+.card){margin-top:12px}
-.card{background:var(--card);border:0;border-radius:var(--r);padding:18px}
+/* Flat cards with a hairline edge (--edge), so they stand off the page in dark mode without a shadow. */
+.card{background:var(--card);border:1px solid var(--edge);border-radius:var(--r);padding:18px}
 .card h3{margin-bottom:6px;font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.01em}
 .grid2{display:grid;gap:12px;margin-top:12px}
 @media(min-width:700px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -143,7 +144,7 @@ section.wrap,.sheet-b{counter-reset:lab}
 .wk button.tdy .r{color:color-mix(in srgb,var(--eaten) 75%,var(--ink));font-weight:700}
 .wk button.now.tdy .r{color:var(--acc-ink)}
 .wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
-.wk .tr{fill:none;stroke:var(--track);stroke-width:2.8}
+.wk .tr{fill:none;stroke:var(--track);stroke-width:2.2}
 .wk .tr.miss{stroke:light-dark(rgba(41,40,30,.28),rgba(255,255,255,.28));stroke-dasharray:3 3.3}
 /* The calendar at the end of the week strip opens the phone's own date picker (an invisible date field over it, 44 px to tap). */
 .wkpick{position:relative;align-self:end;justify-self:center;width:36px;height:36px;margin-bottom:6px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);cursor:pointer}
@@ -151,7 +152,7 @@ section.wrap,.sheet-b{counter-reset:lab}
 .wkpick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .wkpick .wkcal{width:18px;height:18px}
 .wkcal{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.wk .fg{fill:none;stroke:var(--pro);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:94.25;transition:stroke-dashoffset 300ms var(--gentle)}
+.wk .fg{fill:none;stroke:color-mix(in srgb,var(--ink) 70%,transparent);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:94.25;transition:stroke-dashoffset 300ms var(--gentle)}
 .wk .fg.over{stroke:var(--over)}
 .wk button.tdy .fg:not(.over){stroke:var(--amber)}
 
@@ -184,7 +185,8 @@ section.wrap,.sheet-b{counter-reset:lab}
 /* Thin cuts in the card colour turn the ring into a gauge of 48 ticks. */
 .cring .tk{stroke:var(--card);stroke-width:14;stroke-dasharray:1.9 4.12}
 .cring .l,.cring .e{stroke-linecap:butt;stroke-dasharray:289.03;transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms}
-.cring .l{stroke:var(--pro)}
+/* Only what was eaten is coloured; what is left is the dim ticks of a dial. */
+.cring .l{stroke:color-mix(in srgb,var(--ink) 16%,transparent)}
 .cring .e{stroke:var(--eaten)}.cring .e.over{stroke:var(--over)}
 .cring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */

@@ -14,7 +14,7 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, greeting, latestWeight, macroOver, nudgeMeals, nutrientRings, ringOff, ringState, type Ring, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, latestWeight, macroOver, nudgeMeals, nutrientRings, ringOff, ringState, type Ring, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
@@ -505,7 +505,8 @@ function headToday() {
     n >= 2
       ? `<button class="pill glass wkpill" data-act="wkinfo" data-k="${n}" aria-label="${n} of the last 7 days logged"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="num" aria-hidden="true">${n}/7</span></button>`
       : '';
-  return { sub, title: greeting(), extra: pill };
+  // The screen's name, as on every other tab; the date sits above it.
+  return { sub, title: 'Today', extra: pill };
 }
 const MON_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
