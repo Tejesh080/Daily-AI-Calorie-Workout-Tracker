@@ -387,6 +387,17 @@ details.card>summary{margin:-4px 0}
 .chip[aria-pressed=true]::before,.chip.on::before{content:"";display:inline-block;flex:none;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);margin:0 9px 0 3px}
 /* The day chips in the log sheet. "Another day" is a label over an invisible date field, so one tap opens the phone's own date picker. */
 .fday{margin-bottom:8px;flex-wrap:wrap;overflow:visible} /* three chips: wrap at large text instead of scrolling one out of sight */
+/* Day and meal choices in the log, edit, move and AI sheets: one row of equal cells, like a segmented switch, so
+   "Dinner" never sits on a line of its own. Large text lets them wrap onto two rows instead of squeezing. */
+.chips.fday,.chips.wrapc[aria-label="Meal"],.chips.wrapc[aria-label="Day"],.chips.fsort{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;margin-bottom:10px;border-radius:16px;background:light-dark(var(--panel2),var(--bg));overflow:visible}
+.chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip{min-width:0;min-height:44px;padding:0 4px;border:0;border-radius:13px;background:transparent;color:var(--mute);font-size:var(--fs-note);font-weight:500;line-height:1.15;text-align:center;white-space:normal}
+.chips.fday>.chip[aria-pressed=true],.chips.wrapc[aria-label="Meal"]>.chip[aria-pressed=true],.chips.wrapc[aria-label="Day"]>.chip[aria-pressed=true],.chips.fsort>.chip[aria-pressed=true]{padding:0 4px;border:0;background:light-dark(var(--card),var(--panel2));color:var(--ink);font-weight:600}
+.chips.fday>.chip::before,.chips.wrapc[aria-label="Meal"]>.chip::before,.chips.wrapc[aria-label="Day"]>.chip::before,.chips.fsort>.chip::before{display:none}
+.bigtext .chips.fday,.bigtext .chips.wrapc[aria-label="Meal"],.bigtext .chips.wrapc[aria-label="Day"],.bigtext .chips.fsort{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* The other ways to add: one row of four equal buttons. The sort order is a row of equal cells like day and meal. */
+.chips.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}
+.chips.tools>.chip{min-width:0;min-height:48px;padding:4px;font-size:var(--fs-note);line-height:1.15;text-align:center;white-space:normal}
+
 .fsort{margin-bottom:4px}
 .datechip{position:relative;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:0;color:var(--ink);cursor:pointer}
 .datechip input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
