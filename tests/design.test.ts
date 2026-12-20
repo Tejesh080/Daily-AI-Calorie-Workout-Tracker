@@ -171,7 +171,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
   it('colours data, not chrome: every data colour has a light and a dark value', () => {
     for (const k of ['pro', 'carb', 'fat', 'fib', 'eaten', 'amber', 'okc', 'over']) expect(tokens, k).toMatch(new RegExp(`--${k}:light-dark\\(#[0-9A-F]{6},#[0-9A-F]{6}\\)`));
   });
-  it('docks the + in the middle of the tab bar, between Meals and Train, six slots wide', async () => {
+  it('docks the + in the exact middle of the tab bar, between Meals and Train, seated in the bar', async () => {
     const html = readFileSync('index.html', 'utf8');
     const nav = html.match(/<nav class="tabs[\s\S]*?<\/nav>/)![0];
     const order = [...nav.matchAll(/<(?:a href="#(\w+)"|button class="(add)")/g)].map((m) => m[1] ?? m[2]);
@@ -179,12 +179,18 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(html).not.toMatch(/class="fab"/);
     expect(css).not.toMatch(/\.fab\b/);
     expect(rule('.tabs')).toMatch(/left:0;right:0;bottom:0/);
-    expect(rule('.tabs')).toContain('repeat(6,minmax(0,1fr))');
+    // Six equal slots put the + 32 px left of the middle (15 December 2026): the two tabs on its left share one half,
+    // the three on its right the other, and the + has a fixed slot between them.
+    expect(rule('.tabs')).toContain('grid-template-columns:minmax(0,3fr) minmax(0,3fr) 64px minmax(0,2fr) minmax(0,2fr) minmax(0,2fr)');
     expect(rule('.tabs .add')).toMatch(/width:52px;height:52px/);
-    expect(rule('.tabs .add')).toMatch(/top:-\d+px/);
-    expect(rule('.tabs .ind')).toContain('/ 6 *');
-    const { TAB_INDEX } = await import('../src/app');
+    // seated in the bar, not raised over it
+    expect(rule('.tabs .add')).toMatch(/top:0;/);
+    expect(rule('.tabs .ind')).toContain('(100% - 76px) / 2 * var(--tx,0) + var(--tg,0px)');
+    const { TAB_INDEX, TAB_X } = await import('../src/app');
     expect(Object.values(TAB_INDEX)).toEqual([0, 1, 3, 4, 5]);
+    // the middle of each tab, in halves of the bar: a quarter and three quarters of the left half, a sixth, a half
+    // and five sixths of the right one
+    expect(Object.values(TAB_X)).toEqual([1 / 4, 3 / 4, 1 + 1 / 6, 1 + 3 / 6, 1 + 5 / 6]);
   });
   it('hides the + while a workout is open, so it never covers a set\'s tick', () => {
     expect(css).toMatch(/body\.lifting \.tabs \.add[^{]*\{visibility:hidden\}/);
@@ -394,7 +400,7 @@ describe('tab bar and header show where you are', () => {
     expect(ind).toMatch(/width:56px/);
     expect(ind).toMatch(/height:30px/);
     expect(ind).toContain('var(--acc)');
-    expect(ind).toContain('var(--ti,0)');
+    expect(ind).toContain('var(--tx,0)');
     expect(ind).toMatch(/transition:[^;]*200ms/);
     expect(ind).toContain('pointer-events:none');
     expect(rule('.tabs.noind .ind')).toContain('opacity:0');

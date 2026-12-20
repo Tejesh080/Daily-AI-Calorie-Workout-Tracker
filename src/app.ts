@@ -85,6 +85,11 @@ export const view = (t: Tab, fn: () => string, afterRender?: () => void, head?: 
 };
 // Slots of the tab bar: the round + sits in slot 2, so the pill skips it.
 export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, shop: 5 };
+/**
+ * Where each tab's middle is, in halves of the bar either side of the +: Today and Meals share the left half, Train,
+ * Progress and Shop the right one, so the + sits in the exact middle of the screen (`.tabs` in src/styles.css).
+ */
+export const TAB_X: Partial<Record<Tab, number>> = { today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 6, progress: 1 + 3 / 6, shop: 1 + 5 / 6 };
 
 export function renderHead() {
   const h = heads[tab]?.() ?? { title: 'Cals and Reps' };
@@ -99,6 +104,9 @@ export function renderHead() {
   const i = TAB_INDEX[tab];
   if (tabs) {
     tabs.style.setProperty('--ti', String(i ?? 0));
+    const x = TAB_X[tab] ?? 0;
+    tabs.style.setProperty('--tx', String(x));
+    tabs.style.setProperty('--tg', x > 1 ? '64px' : '0px');
     tabs.classList.toggle('noind', i == null);
   }
 }
