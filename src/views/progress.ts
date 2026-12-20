@@ -367,7 +367,6 @@ function hookChart() {
   s.addEventListener('pointerdown', (e) => {
     down = true;
     s.setPointerCapture?.(e.pointerId);
-    haptic('tap');
     pick(e.clientX);
   });
   s.addEventListener('pointermove', (e) => down && pick(e.clientX));

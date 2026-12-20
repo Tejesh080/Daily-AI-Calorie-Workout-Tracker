@@ -5,7 +5,6 @@ import { peekDay } from '../logic';
 import { val } from '../nutrients';
 import { SLOT_NAME, type Entry } from '../state';
 import { DAYS, addDays, clock12, dayLabel, dowOf, esc, fmt, today } from '../util';
-import { haptic } from '../native';
 import { showDay, slotNow } from './today';
 import { openLog } from './food';
 import { amountText } from './todaybits';
@@ -69,7 +68,6 @@ act({
     renderSheet();
   },
   flday(k) {
-    haptic('tap');
     shown = STEP;
     showDay(k);
     closeSheet();

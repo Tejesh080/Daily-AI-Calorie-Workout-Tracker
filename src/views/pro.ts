@@ -1,7 +1,6 @@
 import { act, forms, openSheet, renderSheet, sheetView, toast } from '../app';
 import { checkTester, setTester, testerOn } from '../tester';
 import { aiReady } from '../ai';
-import { haptic } from '../native';
 import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
 
@@ -46,7 +45,6 @@ function testerHtml() {
 }
 
 export const openPro = () => {
-  haptic('tap');
   openSheet('pro');
 };
 

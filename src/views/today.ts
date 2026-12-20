@@ -116,7 +116,6 @@ if (typeof document !== 'undefined')
   document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement | null;
     if (t?.name === 'wkpick' && pickWeekDay(t.value)) {
-      haptic('tap');
       render(true);
     }
   });
@@ -535,26 +534,21 @@ act({
     render(true);
   },
   wkday(k) {
-    haptic('tap');
     showDay(k);
     render(true);
   },
   wkinfo(k) {
-    haptic('tap');
     toast(+k === 7 ? 'All of the last 7 days logged' : `${k} of the last 7 days logged. A missed day never resets it.`);
   },
   daytoday() {
-    haptic('tap');
     showDay(null);
     render(true);
     window.scrollTo(0, 0);
   },
   foodlog() {
-    haptic('tap');
     openSheet('foodlog');
   },
   nutri(k) {
-    haptic('tap');
     nutriMode = k === 'n' ? 'n' : 'm';
     openSheet('nutrition');
   },
@@ -586,7 +580,6 @@ act({
   logslot: (k) => openLog((k as Slot) || slotNow(), viewDay()),
   entry: (k) => openEntry(k),
   mealopen(k) {
-    haptic('tap');
     unfoldMeal(k as Slot);
     render(true);
     // The row tapped is gone, so focus goes to the opened meal's Log button rather than falling to the page.

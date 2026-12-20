@@ -1,6 +1,5 @@
 import { act, closeSheet, go, openSheet, sheetView } from '../app';
 import { openActivity } from './train';
-import { haptic } from '../native';
 import { openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
 import { aiReady } from '../ai';
@@ -53,7 +52,6 @@ sheetView('quick', quickSheet);
 
 act({
   quickadd() {
-    haptic('tap');
     openSheet('quick');
   },
   qsearch: () => openLog(slotNow(), logDay(), true),

@@ -432,7 +432,6 @@ if (typeof document !== 'undefined') {
     d.p.style.transition = `transform ${MAX_MS}ms var(--drawer)`;
     if (d.dy > 80 || (d.dy > 24 && speed > 0.5)) {
       d.p.style.transform = 'translateY(105%)';
-      haptic('tap');
       closeSheet();
     } else d.p.style.transform = '';
   };
