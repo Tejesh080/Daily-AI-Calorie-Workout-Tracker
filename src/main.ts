@@ -136,6 +136,7 @@ applyTextScale();
     state: () => ({ sheetOpen: !!sheet, tab }),
     closeSheet,
     goToday: () => go('today'),
+    goMeals: () => go('meals'),
     onPause: () => {
       void scheduleRestAlert(restAlert(restNow(), Date.now()));
       void flushSave();

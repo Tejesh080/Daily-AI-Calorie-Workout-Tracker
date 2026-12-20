@@ -106,7 +106,16 @@ export function vShop() {
   ${aud() ? `<div class="card" style="margin-top:16px"><h2 class="ct">Best protein per dollar</h2><div class="scroll"><table class="stack"><thead><tr><th>Protein source</th><th class="n">g per $1</th><th class="n">$ per 30 g</th><th class="n">% kcal protein</th><th>Why</th></tr></thead><tbody>
   ${PPD.map((r) => `<tr><td class="h"><b>${r[0]}</b></td><td class="n" data-l="g per $1">${r[1]}</td><td class="n" data-l="$ per 30 g">${r[2]}</td><td class="n" data-l="% kcal protein">${r[3]}</td><td data-l="Why">${r[4]}</td></tr>`).join('')}</tbody></table></div><p class="note">Based on the starter list prices in November 2026.</p></div>` : ''}</section>`;
 }
-view('shop', vShop, undefined, () => ({ sub: 'Weekly groceries', title: 'Shopping' }));
+/** The shopping list in one line for its card on Meals: the week's cost and how much is bought. */
+export function shopLine(): string {
+  const items = S.shop.items,
+    haveN = items.filter((i) => S.shop.have[i.id]).length;
+  if (!items.length) return 'Build it from your meal plan';
+  return `${wk(total())} a week · ${haveN === items.length ? 'everything bought' : `${haveN} of ${items.length} bought`}`;
+}
+const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
+// The shopping list belongs to Meals: its header leads back there.
+view('shop', vShop, undefined, () => ({ sub: 'Weekly groceries', title: 'Shopping', extra: `<a class="pill glass back" href="#meals">${backSvg}Meals</a>` }));
 
 /** Undo for a one-tap change to the list: puts the items and the ticks back as they were before it. */
 function shopUndo(what: string) {

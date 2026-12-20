@@ -175,22 +175,23 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     const html = readFileSync('index.html', 'utf8');
     const nav = html.match(/<nav class="tabs[\s\S]*?<\/nav>/)![0];
     const order = [...nav.matchAll(/<(?:a href="#(\w+)"|button class="(add)")/g)].map((m) => m[1] ?? m[2]);
-    expect(order).toEqual(['today', 'meals', 'add', 'train', 'progress', 'shop']);
+    // Two tabs either side of the +: the shopping list lives in Meals (15 December 2026).
+    expect(order).toEqual(['today', 'meals', 'add', 'train', 'progress']);
     expect(html).not.toMatch(/class="fab"/);
     expect(css).not.toMatch(/\.fab\b/);
     expect(rule('.tabs')).toMatch(/left:0;right:0;bottom:0/);
-    // Six equal slots put the + 32 px left of the middle (15 December 2026): the two tabs on its left share one half,
-    // the three on its right the other, and the + has a fixed slot between them.
-    expect(rule('.tabs')).toContain('grid-template-columns:minmax(0,3fr) minmax(0,3fr) 64px minmax(0,2fr) minmax(0,2fr) minmax(0,2fr)');
+    // Six equal slots put the + 32 px left of the middle (15 December 2026): now two equal tabs either side of a fixed
+    // slot for the +, in the exact middle.
+    expect(rule('.tabs')).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px minmax(0,1fr) minmax(0,1fr)');
     expect(rule('.tabs .add')).toMatch(/width:52px;height:52px/);
     // seated in the bar, not raised over it
     expect(rule('.tabs .add')).toMatch(/top:0;/);
     expect(rule('.tabs .ind')).toContain('(100% - 76px) / 2 * var(--tx,0) + var(--tg,0px)');
     const { TAB_INDEX, TAB_X } = await import('../src/app');
-    expect(Object.values(TAB_INDEX)).toEqual([0, 1, 3, 4, 5]);
-    // the middle of each tab, in halves of the bar: a quarter and three quarters of the left half, a sixth, a half
-    // and five sixths of the right one
-    expect(Object.values(TAB_X)).toEqual([1 / 4, 3 / 4, 1 + 1 / 6, 1 + 3 / 6, 1 + 5 / 6]);
+    // the shopping list lights the Meals tab, which it belongs to
+    expect(TAB_INDEX).toEqual({ today: 0, meals: 1, train: 3, progress: 4, shop: 1 });
+    // the middle of each tab, in halves of the bar: a quarter and three quarters of each half
+    expect(TAB_X).toEqual({ today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4 });
   });
   it('hides the + while a workout is open, so it never covers a set\'s tick', () => {
     expect(css).toMatch(/body\.lifting \.tabs \.add[^{]*\{visibility:hidden\}/);

@@ -75,17 +75,17 @@ button{cursor:pointer}
 .gear[aria-current=page]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 
 /* ---------- tab bar along the bottom, round + button above it ---------- */
-/* Today and Meals share the left half, Train, Progress and Shop the right half, and the + has a fixed 64 px slot
-   between them, so it sits in the exact middle of the screen (six equal slots put it 32 px left of the middle). */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) 64px minmax(0,2fr) minmax(0,2fr) minmax(0,2fr);align-items:center;padding:6px 6px calc(6px + var(--safe-b));border-width:1px 0 0;border-radius:0}
+/* Two tabs either side of the +, which has a fixed 64 px slot in the exact middle of the screen. The shopping list
+   lives in Meals (six equal slots with Shop as a tab put the + 32 px left of the middle). */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px minmax(0,1fr) minmax(0,1fr);align-items:center;padding:6px 6px calc(6px + var(--safe-b));border-width:1px 0 0;border-radius:0}
 /* The pill under the active tab: --tx is where that tab's middle is, in halves of the bar (TAB_X in src/app.ts), and
    --tg the + slot it is past (64px on the right, 0 on the left). --ti is the slot number. */
 .tabs .ind{position:absolute;top:10px;left:calc(6px + (100% - 76px) / 2 * var(--tx,0) + var(--tg,0px) - 28px);width:56px;height:30px;border-radius:15px;background:var(--acc);pointer-events:none;transition:left 200ms var(--out),opacity 160ms var(--out)}
 .tabs.noind .ind{opacity:0}
 .tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-height:52px;padding-top:8px;box-sizing:border-box;color:var(--mute);text-decoration:none;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:500;letter-spacing:.01em;white-space:nowrap;transition:color 160ms var(--out)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tabs a[aria-current=page]{color:var(--ink);font-weight:600}
-.tabs a[aria-current=page] svg{stroke-width:2.2;color:var(--acc-ink)}
+.tabs a[aria-current=page],.tabs a[aria-current=true]{color:var(--ink);font-weight:600}
+.tabs a[aria-current=page] svg,.tabs a[aria-current=true] svg{stroke-width:2.2;color:var(--acc-ink)}
 .tabs.noind a[aria-current=page] svg{color:inherit}
 /* The + is seated in the bar, in its middle slot: not raised over the bar, no ring cut out around it. */
 .tabs .add{position:relative;top:0;justify-self:center;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;transition:transform 160ms var(--out)}
@@ -1108,6 +1108,13 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* The chart on the Macros and Nutrients sheets: period switch, average, bars with a line at the target, nutrient switch. */
 .ntrend{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:12px}
 .nsum{padding:18px;margin-top:4px}
+/* The shopping list's card on Meals: one line, the week's cost and how much is bought, and an arrow. */
+.shopln{display:flex;align-items:center;gap:12px;min-height:64px;margin-top:12px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
+.shopln:active{transform:scale(.985)}
+.shopt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.shopt b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em}
+.shopt small{font-size:var(--fs-note);color:var(--mute)}
+.shopln svg.go{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mgrp{padding:16px 18px}
 .mnote{margin:12px 4px 0}
 .mnote>summary{min-height:44px;font-size:var(--fs-note);font-weight:500;color:var(--mute)}

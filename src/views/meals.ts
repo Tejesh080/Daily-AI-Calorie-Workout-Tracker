@@ -17,6 +17,7 @@ import { slotNow } from './today';
 import { whereLabel } from '../foodlog';
 import { openRecipe } from './recipe';
 import { statBlock, statGrid } from './statblock';
+import { shopLine } from './shop';
 
 let day = -1;
 /** Plan weeks away from this calendar week's plan: 0 is this week, 1 next week, -1 last week (wrapping round the plan). */
@@ -118,6 +119,7 @@ export function vMeals() {
   return `<section class="wrap"><div class="card row sb" style="padding:10px 16px">
   <span style="flex:1;min-width:0"><b>Show meal plan on Today</b></span><button class="switch" aria-label="Show meal plan on Today" data-act="plantoggle" aria-pressed="${S.prefs.plan}"><i></i></button></div>
   <p class="note" style="margin-top:6px">${intro}</p>
+  <a class="card shopln" href="#shop"><span class="shopt"><b>Shopping list</b><small class="num">${esc(shopLine())}</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
   ${S.prefs.plan ? '' : ownSection()}
   <div class="sec"><h2>Meal ideas</h2></div>
   ${weekNav(weeks, wk, thisWeek)}

@@ -42,10 +42,12 @@ export function haptic(kind: HapticKind) {
 }
 
 // ---------- Android back button ----------
-export type BackResult = 'closed-sheet' | 'today' | 'exit';
+export type BackResult = 'closed-sheet' | 'meals' | 'today' | 'exit';
 /** What the back button should do: close the sheet, else go to Today, else leave the app. */
 export function backAction(s: { sheetOpen: boolean; tab: string }): BackResult {
   if (s.sheetOpen) return 'closed-sheet';
+  // The shopping list is opened from Meals, so back goes there.
+  if (s.tab === 'shop') return 'meals';
   if (s.tab !== 'today' && s.tab !== 'welcome') return 'today';
   return 'exit';
 }
@@ -54,6 +56,7 @@ interface NativeHooks {
   state: () => { sheetOpen: boolean; tab: string };
   closeSheet: () => void;
   goToday: () => void;
+  goMeals: () => void;
   onPause: () => void;
   onResume?: () => void;
   /** A reminder notification was tapped. */
@@ -67,6 +70,7 @@ export async function initNative(h: NativeHooks) {
     const r = backAction(h.state());
     if (r === 'closed-sheet') h.closeSheet();
     else if (r === 'today') h.goToday();
+    else if (r === 'meals') h.goMeals();
     else void App.exitApp();
   });
   await App.addListener('pause', () => h.onPause());

@@ -83,13 +83,14 @@ export const view = (t: Tab, fn: () => string, afterRender?: () => void, head?: 
   if (afterRender) after[t] = afterRender;
   if (head) heads[t] = head;
 };
-// Slots of the tab bar: the round + sits in slot 2, so the pill skips it.
-export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, shop: 5 };
+// Slots of the tab bar: the round + sits in slot 2, so the pill skips it. The shopping list is part of Meals, so
+// while it is open the Meals tab is the one lit.
+export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, shop: 1 };
 /**
- * Where each tab's middle is, in halves of the bar either side of the +: Today and Meals share the left half, Train,
- * Progress and Shop the right one, so the + sits in the exact middle of the screen (`.tabs` in src/styles.css).
+ * Where each tab's middle is, in halves of the bar either side of the +: Today and Meals share the left half, Train
+ * and Progress the right one, so the + sits in the exact middle of the screen (`.tabs` in src/styles.css).
  */
-export const TAB_X: Partial<Record<Tab, number>> = { today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 6, progress: 1 + 3 / 6, shop: 1 + 5 / 6 };
+export const TAB_X: Partial<Record<Tab, number>> = { today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4 };
 
 export function renderHead() {
   const h = heads[tab]?.() ?? { title: 'Cals and Reps' };
@@ -142,9 +143,11 @@ export function render(force = false) {
   const v = $('#view')!;
   v.innerHTML = (views[tab] ?? views.today!)();
   renderHead();
+  // The shopping list is part of Meals: there, the Meals tab is the current section ("true"), not the page.
+  const section = tab === 'shop' ? 'meals' : tab;
   document.querySelectorAll<HTMLAnchorElement>('.tabs a, .gear').forEach((a) => {
     const k = a.dataset.k ?? (a.classList.contains('gear') ? 'settings' : '');
-    a.setAttribute('aria-current', k === tab ? 'page' : 'false');
+    a.setAttribute('aria-current', k === tab ? 'page' : k === section ? 'true' : 'false');
   });
   after[tab]?.();
   settle(v);

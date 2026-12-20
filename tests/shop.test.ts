@@ -137,3 +137,20 @@ describe('Send list', () => {
     expect(none).not.toContain('sshare');
   });
 });
+
+describe('the shopping list lives in Meals', () => {
+  it('has a card on Meals with the week\'s cost and how much is bought, and Shop leads back to Meals', async () => {
+    await render([item('plan-a'), item('plan-b')], ['plan-a']);
+    const { shopLine } = await import('../src/views/shop');
+    expect(shopLine()).toMatch(/^₹[\d,]+ a week · 1 of 2 bought$/);
+    await render([item('plan-a')], ['plan-a']);
+    expect(shopLine()).toMatch(/everything bought$/);
+    await render([], []);
+    expect(shopLine()).toBe('Build it from your meal plan');
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/<a class="card shopln" href="#shop">[^`]*Shopping list[^`]*shopLine\(\)/);
+    expect(readFileSync('src/views/shop.ts', 'utf8')).toMatch(/extra: `<a class="pill glass back" href="#meals">\$\{backSvg\}Meals<\/a>`/);
+    // and Shop is no longer a tab of its own
+    expect(readFileSync('index.html', 'utf8')).not.toContain('href="#shop"');
+  });
+});
