@@ -385,11 +385,11 @@ export function mealRow(d: string, slot: Slot, i: number) {
     <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food</button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
   }
   // Logging your own food leads. The plan meal is a suggestion that takes one tap to accept.
-  const head = `<div class="mhd"><span class="mtt"><b>${name}</b></span><button class="${nextMealSlot(d) === slot ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
+  const head = `<div class="mhd">${thumb(slot)}<span class="mtt"><b>${name}</b></span><button class="${nextMealSlot(d) === slot ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
   if (S.prefs.plan && !L?.hide?.[slot]) {
     const m = planMeal(d, i);
     return `<li>${head}
-    <div class="sug"><small class="sugtag">Suggested</small><span class="sugd">${thumb(slot)}<span class="sugt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))} kcal · ${Math.round(val(m.v, 'protein'))} g protein</small></span></span>
+    <div class="sug"><small class="sugtag">Suggested</small><span class="sugd"><span class="sugt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))} kcal · ${Math.round(val(m.v, 'protein'))} g protein</small></span></span>
     <span class="suga"><button class="ghost sm" data-act="plate" data-k="${slot}" aria-label="Log it: the plan ${low}, ${esc(m.name)}">Log it</button><button class="ghost sm" data-act="plswap" data-k="${slot}">Swap</button><button class="link sm" data-act="plhide" data-k="${slot}" aria-label="Hide the plan ${low} for this day">Hide</button></span></div>${copy ? `<div class="macts">${copy}</div>` : ''}</li>`;
   }
   // A plan meal hidden for this day can come back.
