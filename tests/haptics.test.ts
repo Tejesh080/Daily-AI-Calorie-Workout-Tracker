@@ -122,7 +122,7 @@ const handler = (text: string, name: string) => {
   const i = text.search(new RegExp(`\\n  ${name}\\([^)]*\\) \\{`));
   expect(i, name).toBeGreaterThan(-1);
   const rest = text.slice(i + 1);
-  const end = rest.slice(1).search(/\n  [a-zA-Z]+(\([^)]*\) \{|: )/);
+  const end = rest.slice(1).search(/\n {2}[a-zA-Z]+(\([^)]*\) \{|: )/);
   return end < 0 ? rest : rest.slice(0, end + 1);
 };
 
