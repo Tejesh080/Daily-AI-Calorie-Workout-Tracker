@@ -1,10 +1,11 @@
-import type { RemindPrefs } from './reminders';
+import { validTime, type RemindPrefs } from './reminders';
 import type { Food } from './foods';
-import type { NKey, NVec, Profile, Targets } from './nutrients';
+import { ACTIVITY, DIETS, NKEYS, kcalFloor, type Diet, type NKey, type NVec, type Profile, type Targets } from './nutrients';
 import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
 import { PROG, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
+import { iso, parseDate } from './util';
 
 export type Slot = 'b' | 'l' | 's' | 'd';
 /** How the person likes to move, asked on the welcome's last step (product plan, 21 December 2026). Missing means gym: everyone had the gym programme before. */
@@ -70,6 +71,19 @@ export const defaultState = (): State => ({
   used: {},
 });
 
+/** Exercise rows of [key, sets, reps, rest seconds, superset flag] made safe; a row without an exercise is left out. */
+function cleanRows(rows: unknown, maxSets: number): Prescription[] {
+  const out: Prescription[] = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!Array.isArray(row) || typeof row[0] !== 'string' || !row[0]) continue;
+    const reps = typeof row[2] === 'string' || typeof row[2] === 'number' ? String(row[2]).slice(0, 20) : '';
+    const rx: Prescription = [row[0], clampInt(row[1], 1, maxSets, 3), reps || '8-12', clampInt(row[3], 0, 600, 90)];
+    if (row[4] === 1) rx.push(1);
+    out.push(rx);
+  }
+  return out;
+}
+
 /**
  * A saved programme made safe to use: a rotation of sessions that exist, each with a name, a focus line and
  * exercise rows of [key, sets, reps, rest seconds]. Odd rows are fixed where possible and dropped otherwise.
@@ -82,15 +96,7 @@ export function cleanProgramme(p: unknown): Programme | undefined {
   const s: Record<string, ProgSession> = {};
   for (const [k, v] of Object.entries(r.s)) {
     if (!k || !v || typeof v !== 'object') continue;
-    const rows = Array.isArray(v.x) ? v.x : [];
-    const x: Prescription[] = [];
-    for (const row of rows) {
-      if (!Array.isArray(row) || typeof row[0] !== 'string' || !row[0]) continue;
-      const rx: Prescription = [row[0], clampInt(row[1], 1, 20, 3), String(row[2] ?? '8-12').slice(0, 20) || '8-12', clampInt(row[3], 0, 600, 90)];
-      if (row[4] === 1) rx.push(1);
-      x.push(rx);
-    }
-    s[k] = { n: String(v.n ?? '').slice(0, 40) || 'Session', t: String(v.t ?? '').slice(0, 40), x };
+    s[k] = { n: text(v.n)?.slice(0, 40) || 'Session', t: text(v.t)?.slice(0, 40) ?? '', x: cleanRows(v.x, 20) };
   }
   const order = r.order.filter((k): k is string => typeof k === 'string' && !!s[k]);
   if (!order.length) return undefined;
@@ -112,44 +118,152 @@ const num = (x: unknown, min = 0): number | undefined => {
   const n = typeof x === 'string' && x.trim() ? Number(x) : x;
   return typeof n === 'number' && Number.isFinite(n) && n >= min ? n : undefined;
 };
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isDate = (x: unknown): x is string => typeof x === 'string' && DATE.test(x);
+/** A row of nutrient numbers: a value that is not a number becomes null (no data); a short row reads as 0 for what it lacks (val()). */
+const cleanVec = (v: unknown): NVec => {
+  const a = Array.isArray(v) ? v : [];
+  return a.every((n) => n === null || typeof n === 'number') ? a : a.map((n) => num(n, -Infinity) ?? null);
+};
+/** Nutrient names a list may hold; undefined when there is none, so the key can be left out. */
+const cleanKeys = (x: unknown): NKey[] | undefined => {
+  const k = (Array.isArray(x) ? x : []).filter((n): n is NKey => NKEYS.includes(n as NKey));
+  return k.length ? k : undefined;
+};
+/** Sets `key` on `o` when `v` is a usable value, and removes it otherwise. */
+const put = <T extends object, K extends keyof T>(o: T, key: K, v: T[K] | undefined) => {
+  if (v === undefined) delete o[key];
+  else o[key] = v;
+};
+const text = (x: unknown): string | undefined => (typeof x === 'string' ? x : undefined);
+const foodId = (x: unknown): number | string | undefined => (typeof x === 'number' || (typeof x === 'string' && x) ? x : undefined);
 let fixId = 0;
 
 /** A logged food made safe for every screen, or null when it is not one: a name, a meal, a time and a row of numbers (null where unknown). */
 export function cleanEntry(x: unknown, date: string): Entry | null {
   if (!isObj(x)) return null;
-  const v = Array.isArray(x.v) ? x.v : [];
   const e = {
     ...x,
     id: typeof x.id === 'string' && x.id ? x.id : `fix${date}${fixId++}`,
     slot: SLOTS.includes(x.slot) ? x.slot : 's',
     name: typeof x.name === 'string' ? x.name : 'Food',
-    fid: x.fid ?? null,
+    fid: foodId(x.fid) ?? null,
     g: num(x.g) ?? null,
-    // A value that is not a number becomes null (no data); a short row reads as 0 for what it lacks (val()).
-    v: v.every((n) => n === null || typeof n === 'number') ? v : v.map((n) => num(n, -Infinity) ?? null),
+    v: cleanVec(x.v),
     t: num(x.t) ?? 0,
   } as Entry;
-  const est = cleanEst(x.est);
-  if (est) e.est = est;
-  else delete e.est;
+  put(e, 'est', cleanEst(x.est));
+  put(e, 'x', cleanKeys(x.x));
+  put(e, 'plan', text(x.plan));
+  // What a plan meal was made of: usable only when every item is, because the meal's numbers are their sum.
+  const items = Array.isArray(x.items) ? x.items : [];
+  const whole = items.length > 0 && items.every((i) => Array.isArray(i) && foodId(i[0]) !== undefined && num(i[1]) !== undefined);
+  put(e, 'items', whole ? items.map((i): [number | string, number] => [i[0], num(i[1])!]) : undefined);
   return e;
 }
 
+/** A food of the person's own, or a recent one, made safe for the lists and the amount screen; null when it has no id or no numbers. */
+export function cleanFood(x: unknown): Food | null {
+  if (!isObj(x) || foodId(x.id) === undefined || !Array.isArray(x.v)) return null;
+  const f = {
+    ...x,
+    id: x.id,
+    name: typeof x.name === 'string' && x.name ? x.name : 'Food',
+    src: ['s', 'f', 'r', 'i', 'n', 'u', 'o'].includes(x.src) ? x.src : 'u',
+    v: cleanVec(x.v),
+    portions: (Array.isArray(x.portions) ? x.portions : []).flatMap((p): [string, number][] => (Array.isArray(p) && typeof p[0] === 'string' && num(p[1], 0.001) !== undefined ? [[p[0], num(p[1])!]] : [])),
+  } as Food;
+  put(f, 'brand', text(x.brand) || undefined);
+  put(f, 'diet', x.diet === 'v' || x.diet === 'e' || x.diet === 'n' ? x.diet : undefined);
+  put(f, 'jain', x.jain === true ? true : undefined);
+  put(f, 'x', cleanKeys(x.x));
+  put(f, 'est', cleanEst(x.est));
+  const r = isObj(x.recipe) && Array.isArray(x.recipe.items) ? x.recipe : null;
+  const items = (r?.items ?? []).flatMap((i: unknown) => {
+    const of = isObj(i) ? cleanFood(i.f) : null;
+    const g = isObj(i) ? num(i.g) : undefined;
+    return of && g !== undefined ? [{ f: of, g }] : [];
+  });
+  put(f, 'recipe', r && items.length ? { items, servings: num(r.servings, 0.01) ?? 1, cooked: num(r.cooked, 0.01) ?? null } : undefined);
+  return f;
+}
+export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? x : []).map(cleanFood).filter((f): f is Food => !!f);
+
 /**
- * A workout made safe, or null when it is not one. A finished gym workout from before a workout carried its own
- * list is frozen with the built-in programme it could only have come from, so editing the programme later never
- * changes what a past workout shows.
+ * The person's details, or null when what the targets are worked out from cannot be read: then the app asks again and
+ * keeps everything that was logged.
+ */
+export function cleanProfile(x: unknown): Profile | null {
+  if (!isObj(x) || (x.sex !== 'm' && x.sex !== 'f')) return null;
+  const within = (v: unknown, lo: number, hi: number) => {
+    const n = num(v, lo);
+    return n !== undefined && n <= hi ? n : undefined;
+  };
+  const age = within(x.age, 5, 130),
+    heightCm = within(x.heightCm, 60, 280),
+    startKg = within(x.startKg, 15, 700),
+    goalKg = within(x.goalKg, 15, 700);
+  if (age === undefined || heightCm === undefined || startKg === undefined || goalKg === undefined) return null;
+  const p = { ...x, sex: x.sex, age, heightCm, startKg, goalKg, activity: within(x.activity, 1, 3) ?? ACTIVITY[1].v, pace: within(x.pace, 0, 3) ?? 0.5 } as Profile;
+  // A diet this version does not know, from a newer one, is read as veg: never meat for someone who does not eat it.
+  put(p, 'diet', x.diet == null ? undefined : DIETS.some((d) => d.v === x.diet) ? (x.diet as Diet) : 'veg');
+  return p;
+}
+
+/** Daily targets as numbers, never under the lowest calories the app accepts. */
+export function cleanTargets(x: unknown, sex: Profile['sex'] = 'f'): Targets {
+  const d = defaultState().targets,
+    r = isObj(x) ? x : {};
+  const n = (k: 'kcal' | 'protein' | 'carbs' | 'fat' | 'fibre') => num(r[k]) ?? d[k];
+  const t: Targets = { kcal: Math.min(20000, Math.max(kcalFloor(sex), n('kcal'))), protein: n('protein'), carbs: n('carbs'), fat: n('fat'), fibre: n('fibre') };
+  if (r.custom === true) t.custom = true;
+  return t;
+}
+
+/** The shopping list: items with an id and a name, ticks, and prices as numbers. */
+export function cleanShop(x: unknown, dflt: State['shop'] = defaultState().shop): State['shop'] {
+  const r = isObj(x) ? x : {};
+  const items = (Array.isArray(r.items) ? r.items : dflt.items).flatMap((i: unknown): ShopItem[] => {
+    if (!isObj(i) || typeof i.id !== 'string' || !i.id) return [];
+    const it = { ...i, id: i.id, name: text(i.name) ?? 'Item', qty: text(i.qty) ?? '', store: text(i.store) ?? '', product: text(i.product) ?? '', pack: num(i.pack) ?? null, use: num(i.use) ?? 1 } as ShopItem;
+    put(it, 'weekly', num(i.weekly));
+    put(it, 'unit', text(i.unit));
+    put(it, 'checked', text(i.checked));
+    return [it];
+  });
+  const have = Object.fromEntries(Object.entries(isObj(r.have) ? r.have : {}).filter(([, on]) => on)) as Record<string, 1>;
+  return { ...dflt, ...r, items, have, trim: r.trim === true, checked: isDate(r.checked) ? r.checked : dflt.checked };
+}
+
+/**
+ * A workout made safe, or null when it is not one, or its day cannot be told. A finished gym workout from before a
+ * workout carried its own list is frozen with the built-in programme it could only have come from, so editing the
+ * programme later never changes what a past workout shows.
  */
 export function cleanSession(id: string, x: unknown): Session | null {
   if (!isObj(x) || typeof x.day !== 'string') return null;
-  const ex = isObj(x.ex) ? Object.fromEntries(Object.entries(x.ex).filter(([, sets]) => Array.isArray(sets))) : {};
-  const s = { ...x, id: typeof x.id === 'string' ? x.id : id, ex } as Session;
+  const t0 = num(x.t0);
+  // A start time from this century says which day it was when the date itself cannot be read.
+  const date = isDate(x.date) ? x.date : t0 && t0 > 946684800000 ? iso(new Date(t0)) : null;
+  if (!date) return null;
+  const ex: Record<string, SetRow[]> = {};
+  for (const [k, sets] of Object.entries(isObj(x.ex) ? x.ex : {}))
+    if (Array.isArray(sets)) ex[k] = sets.filter(isObj).map((r) => ({ ...r, kg: num(r.kg) ?? '', r: num(r.r) ?? '', ok: r.ok ? 1 : 0 }) as SetRow);
+  const s = { ...x, id, date, ex, t0: t0 ?? parseDate(date).getTime(), done: x.done ? 1 : 0 } as Session;
+  put(s, 'plan', Array.isArray(x.plan) ? cleanRows(x.plan, 99) : undefined);
+  put(s, 'name', text(x.name));
+  put(s, 'min', num(x.min));
+  put(s, 't1', num(x.t1));
   if (s.done && !s.plan && s.day !== 'other' && PROG[s.day]) {
     s.plan = PROG[s.day].x.map((p): Prescription => [...p]);
     s.name ??= PROG[s.day].n;
   }
   return s;
 }
+
+/** How often each food was logged: [times, grams last time, when], numbers only. */
+const cleanUsed = (x: unknown): Used =>
+  Object.fromEntries(Object.entries(isObj(x) ? x : {}).filter(([, u]) => Array.isArray(u) && u.length >= 3 && u.slice(0, 3).every((n) => typeof n === 'number' && Number.isFinite(n)))) as Used;
 
 /**
  * Days made safe for every screen: each day an object with a list of foods, each food with a name, a meal, a time
@@ -159,7 +273,7 @@ function cleanDays(raw: unknown): Record<string, DayLog> {
   const out: Record<string, DayLog> = {};
   if (!isObj(raw)) return out;
   for (const [date, L] of Object.entries(raw)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isObj(L)) continue;
+    if (!isDate(date) || !isObj(L)) continue;
     const e = (Array.isArray(L.e) ? L.e : []).map((x) => cleanEntry(x, date)).filter((x): x is Entry => !!x);
     const day: DayLog = { ...L, e } as DayLog;
     const st = num(L.st);
@@ -189,21 +303,25 @@ function cleanLifts(raw: unknown): Record<string, Session> {
 /** Most lifts the Strength card can show. */
 export const MAX_LIFTS = 8;
 
-/** Settings a screen reads as numbers or lists, put back to their defaults when a backup holds something else. */
-function cleanPrefs(p: State['prefs'], dflt: State['prefs']): State['prefs'] {
-  const out = { ...p };
+/** Settings, put back to their defaults where a backup holds something a screen cannot read. */
+export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultState().prefs): State['prefs'] {
+  const out = { ...dflt, ...p };
   if (!Array.isArray(out.gymDays) || !out.gymDays.every((n) => Number.isInteger(n) && n >= 0 && n <= 6)) out.gymDays = [...dflt.gymDays];
-  for (const k of ['stepGoal', 'waterGoal'] as const) {
-    const n = num(out[k], 1);
-    if (n == null) delete out[k];
-    else out[k] = n;
-  }
+  if (typeof out.plan !== 'boolean') out.plan = dflt.plan;
+  if (typeof out.haptics !== 'boolean') out.haptics = dflt.haptics;
+  if (out.currency !== 'INR' && out.currency !== 'AUD') out.currency = dflt.currency;
+  if (typeof out.crash !== 'boolean') delete out.crash;
+  if (out.health !== true) delete out.health;
+  for (const k of ['stepGoal', 'waterGoal'] as const) put(out, k, num(out[k], 1));
   // The lifts shown under Strength: exercise keys, at most 8 (missing means the built-in lifts that have data).
   if (Array.isArray(out.lifts)) out.lifts = [...new Set(out.lifts.filter((k): k is string => typeof k === 'string' && k !== ''))].slice(0, MAX_LIFTS);
   else delete out.lifts;
-  if (typeof out.ckSeen !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(out.ckSeen)) delete out.ckSeen;
+  for (const k of ['ckSeen', 'adjusted'] as const) if (!isDate(out[k])) delete out[k];
   if (out.heightUnit !== 'cm' && out.heightUnit !== 'ftin') delete out.heightUnit;
   if (!MOVES.includes(out.move as Move)) delete out.move;
+  // Reminder times: "HH:MM" each; anything else is off.
+  if (isObj(out.remind)) out.remind = Object.fromEntries(Object.entries(out.remind).filter(([, t]) => typeof t === 'string' && validTime(t))) as RemindPrefs;
+  else delete out.remind;
   return out;
 }
 
@@ -214,22 +332,24 @@ export function migrate(raw: unknown): State {
   const r = raw as Partial<State>;
   // Saves from before version 3 came from the Adelaide app: keep them in dollars with the Adelaide starter list.
   const legacy = r.prefs?.currency == null;
-  const items = Array.isArray(r.shop?.items) ? r.shop!.items : legacy ? SHOP_TEMPLATE.map((i) => ({ ...i })) : d.shop.items;
+  const shop = { ...d.shop, items: legacy ? SHOP_TEMPLATE.map((i) => ({ ...i })) : d.shop.items };
   const lifts = cleanLifts(r.lifts);
+  const profile = cleanProfile(r.profile);
   return {
     ...d,
     ...r,
     v: 2,
-    targets: { ...d.targets, ...(r.targets ?? {}) },
+    profile,
+    targets: cleanTargets(r.targets, profile?.sex),
     prefs: cleanPrefs({ ...d.prefs, ...(isObj(r.prefs) ? r.prefs : {}), currency: r.prefs?.currency ?? (legacy ? 'AUD' : 'INR') }, d.prefs),
-    shop: { ...d.shop, ...(r.shop ?? {}), items },
+    shop: cleanShop(r.shop, shop),
     days: cleanDays(r.days),
-    weights: Object.fromEntries(Object.entries(isObj(r.weights) ? r.weights : {}).flatMap(([k, kg]) => (num(kg, 1) != null ? [[k, num(kg, 1)!]] : []))),
-    myFoods: Array.isArray(r.myFoods) ? r.myFoods : [],
-    recent: Array.isArray(r.recent) ? r.recent : [],
+    weights: Object.fromEntries(Object.entries(isObj(r.weights) ? r.weights : {}).flatMap(([k, kg]) => (isDate(k) && num(kg, 1) != null ? [[k, num(kg, 1)!]] : []))),
+    myFoods: cleanFoods(r.myFoods),
+    recent: cleanFoods(r.recent),
     lifts,
-    prep: r.prep && typeof r.prep === 'object' ? r.prep : {},
-    used: isObj(r.used) ? r.used : {},
+    prep: Object.fromEntries(Object.entries(isObj(r.prep) ? r.prep : {}).filter(([, ticks]) => isObj(ticks))) as State['prep'],
+    used: cleanUsed(r.used),
     // The workout in progress must exist and not be finished, or Train would show a workout that is not there.
     active: typeof r.active === 'string' && lifts[r.active] && !lifts[r.active].done ? r.active : null,
     prog: ownProgramme(r.prog),
@@ -405,7 +525,6 @@ export function isValidBackup(d: unknown): d is State {
 }
 
 export interface BackupSummary { foodDays: number; lastDay: string | null; workouts: number; weighIns: number }
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * What a backup holds, said before it replaces this phone's data: days with food, finished workouts and activities,
  * weigh-ins, and the last day any of them was logged (null when there is none). Read from the backup after

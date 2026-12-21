@@ -278,7 +278,14 @@ describe('what a backup holds, shown before it is restored', () => {
     b.lifts.junk = 'x';
     b.lifts.odd = { id: 'odd', day: 'UB', date: 'soon', ex: {}, t0: 1, t1: 2, done: 1 };
     expect(() => backupSummary(migrate(b))).not.toThrow();
-    expect(backupSummary(migrate(b))).toEqual({ foodDays: 2, lastDay: '2026-11-25', workouts: 2, weighIns: 2 });
+    // the workout dated "soon" cannot be shown on any day, so it is left out, and not counted either
+    expect(backupSummary(migrate(b))).toEqual({ foodDays: 2, lastDay: '2026-11-25', workouts: 1, weighIns: 2 });
+  });
+
+  it('takes the day of a workout from when it started when the date itself cannot be read', () => {
+    const b = nov25() as Record<string, any>;
+    b.lifts.odd = { id: 'odd', day: 'UB', date: 'soon', ex: {}, t0: new Date(2026, 10, 27, 18).getTime(), t1: 2, done: 1 };
+    expect(migrate(b).lifts.odd.date).toBe('2026-11-27');
   });
 
   it('is all zeros, without throwing, for a backup with nothing that can be read', () => {

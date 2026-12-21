@@ -651,6 +651,8 @@ th{font-size:var(--fs-note);color:var(--mute);font-weight:400}
 td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .note{font-size:var(--fs-note);color:var(--mute);line-height:1.5}
 /* The one quiet line at the end of a screen, and the button under the Train list. */
+/* A screen, or the whole save, that could not be read: what happened, and the way on (storeFailed(), render()). */
+.stuck{display:grid;gap:10px;margin-top:12px}.stuck h2{font-size:var(--fs-title);line-height:1.25}.stuck .btn{margin-top:4px}
 .endnote{margin:24px 4px 0}
 .addwk{margin-top:12px}
 .note .inuse{color:var(--ink)}

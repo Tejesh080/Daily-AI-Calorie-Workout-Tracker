@@ -170,8 +170,14 @@ export function render(force = false) {
   document.body.dataset.tab = tab;
   document.body.classList.toggle('lifting', fabHidden(tab, S?.active && S.lifts[S.active] ? S.active : null));
   const v = $('#view')!;
-  v.innerHTML = (views[tab] ?? views.today!)();
-  renderHead();
+  try {
+    v.innerHTML = (views[tab] ?? views.today!)();
+    renderHead();
+  } catch (e) {
+    // Never a blank page, or the last screen under another tab's name.
+    reportError(e);
+    v.innerHTML = `<section class="wrap"><div class="card stuck" role="alert"><h2>This screen could not be shown</h2><p>Your data is safe on this phone. Save a backup, then try again or open another screen.</p><button class="btn wide" data-act="export">Save a backup</button><button class="ghost wide" data-act="redraw">Try again</button></div></section>`;
+  }
   // The shopping list is part of Meals: there, the Meals tab is the current section ("true"), not the page.
   const section = tab === 'shop' ? 'meals' : tab;
   document.querySelectorAll<HTMLAnchorElement>('.tabs a, .gear').forEach((a) => {
@@ -181,6 +187,7 @@ export function render(force = false) {
   after[tab]?.();
   settle(v);
 }
+act({ redraw: () => render(true) });
 if (typeof document !== 'undefined') {
   document.addEventListener('focusout', () => setTimeout(() => pending && render(), 0));
 }
@@ -298,7 +305,13 @@ export function renderSheet(fresh = false) {
     setBehindInert(false);
     return;
   }
-  const s = sheets[sheet]();
+  let s: ReturnType<SheetFn>;
+  try {
+    s = sheets[sheet]();
+  } catch (e) {
+    if (fresh) sheet = null; // nothing opened: the next tap starts afresh
+    throw e;
+  }
   const sub = s.sub ? `<p>${s.sub}</p>` : '';
   const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0;
   el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
