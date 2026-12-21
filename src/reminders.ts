@@ -19,11 +19,11 @@ const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.
 const COPY: Record<RemindKind, (session: string) => { title: string; body: string }> = {
   weigh: () => ({ title: 'Morning weigh-in', body: 'Same scale, before breakfast.' }),
   log: () => ({ title: "Log today's food", body: 'A minute now keeps your calories and protein right.' }),
-  gym: (s) => ({ title: 'Gym day', body: `${s} is next.` }),
+  gym: (s) => ({ title: 'Workout day', body: `${s} is next.` }),
 };
 
 /**
- * @param gymDays planned gym days, Monday = 0
+ * @param gymDays planned workout days, Monday = 0
  * @param session the name of the next session in the rotation
  */
 export function planReminders(now: Date, prefs: RemindPrefs, gymDays: number[], session: string, facts: (iso: string) => DayFacts, days = 7): Planned[] {

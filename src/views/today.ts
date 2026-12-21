@@ -2,7 +2,7 @@ import { emptyState } from '../illustrations';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
 import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
-import { SLOTS, SLOT_NAME, moveOf, type Entry, type Slot } from '../state';
+import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Entry, type Slot } from '../state';
 import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, esc, fmt, nice, parseDate, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
 import { entryRow, pcf } from './foodlog';
@@ -436,16 +436,20 @@ export function nudgeHtml(d: string, p: number) {
  */
 export function trainCard(t: string) {
   const tt = trainToday(t),
-    days = S.prefs.gymDays.length,
+    days = workoutDays(S.prefs).length,
     n = trainedDays(t).size;
   let body: string;
-  // Walkers get no workout plan they did not choose: their steps and a way to log what they did.
+  // Walkers get no workout plan they did not choose: what they did, their steps and a way to log more.
   const move = moveOf(S.prefs);
-  if (move === 'walk' && tt.kind !== 'active' && tt.kind !== 'done') {
+  if (move === 'walk' && tt.kind !== 'active') {
     const goal = stepGoal(S.prefs),
-      steps = stepsShown(peekDay(t), goal);
+      steps = `${fmt(stepsShown(peekDay(t), goal))} of ${fmt(goal)} steps`;
+    const did =
+      tt.kind === 'done'
+        ? `<h3>Done today: ${esc(sessionName(tt.s))}</h3><p class="note num">${[doneNote(tt.s), steps].filter(Boolean).join(' · ')}</p><div class="row"><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`
+        : `<h3>Move today</h3><p class="note num">${steps}</p><div class="row"><button class="ghost" data-act="qactivity">Log an activity</button>`;
     return `<div class="sec"><h2>Moving</h2><small>${n} active day${n === 1 ? '' : 's'} this week</small></div>
-  <div class="card"><h3>Move today</h3><p class="note num">${fmt(steps)} of ${fmt(goal)} steps</p><div class="row"><button class="ghost" data-act="qactivity">Log an activity</button><button class="ghost" data-act="stopen">Add steps</button></div></div>`;
+  <div class="card">${did}<button class="ghost" data-act="stopen">Add steps</button></div></div>`;
   }
   if (tt.kind === 'active')
     body = `<h3>${esc(sessionName(tt.s))} in progress</h3><p class="note">Started ${tt.s.date === t ? '' : `${nice(tt.s.date)}, `}${new Date(tt.s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}</p><a class="btn" href="#train">Continue workout</a>`;

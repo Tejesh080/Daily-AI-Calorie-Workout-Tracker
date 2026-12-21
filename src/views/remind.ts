@@ -1,24 +1,29 @@
 import { S, act, render, reportError, save, toast } from '../app';
 import { nextDay, programme, sessions } from '../logic';
 import { haptic, isNative, notificationsAllowed, scheduleReminders } from '../native';
+import { moveOf, workoutDays } from '../state';
 import { DEFAULT_TIMES, planReminders, validTime, type RemindKind } from '../reminders';
 
 // Reminders in Settings, and keeping the scheduled notifications in step with the log.
 
-const ROWS: { k: RemindKind; label: string; hint: string }[] = [
-  { k: 'weigh', label: 'Morning weigh-in', hint: '' },
-  { k: 'log', label: "Log today's food", hint: '' },
-  { k: 'gym', label: 'Gym days', hint: 'Only on your gym days' },
-];
+/** The reminders there are. Someone who walks picked no workout days, so there is none for them. */
+function rows(): { k: RemindKind; label: string; hint: string }[] {
+  const move = moveOf(S.prefs);
+  return [
+    { k: 'weigh', label: 'Morning weigh-in', hint: '' },
+    { k: 'log', label: "Log today's food", hint: '' },
+    ...(move === 'walk' ? [] : [move === 'home' ? { k: 'gym' as const, label: 'Workout days', hint: 'Only on your workout days' } : { k: 'gym' as const, label: 'Gym days', hint: 'Only on your gym days' }]),
+  ];
+}
 
 /** Re-plans the next 7 days of reminders. Safe to call often; does nothing on the website. */
 export async function syncReminders() {
   if (!isNative()) return;
   try {
     const prefs = S.prefs.remind ?? {};
-    const any = ROWS.some((r) => prefs[r.k]);
+    const any = rows().some((r) => prefs[r.k]);
     if (any && !(await notificationsAllowed(false))) return;
-    const plan = planReminders(new Date(), prefs, S.prefs.gymDays, programme().s[nextDay()].n, (d) => ({
+    const plan = planReminders(new Date(), prefs, workoutDays(S.prefs), programme().s[nextDay()].n, (d) => ({
       weighed: S.weights[d] != null,
       logged: S.days[d]?.e.length ?? 0,
       trained: sessions().some((s) => s.done && s.date === d),
@@ -39,7 +44,7 @@ export function remindCard() {
   const native = isNative();
   return `<div class="sec"><h2>Reminders</h2></div><div class="card">
   <p class="note">${native ? "Off unless you turn them on. Each one is skipped once you have done it that day." : 'Reminders work in the Android app.'}</p>
-  <div class="rmd">${ROWS.map(
+  <div class="rmd">${rows().map(
     (r) => `<div class="rmrow">${switchRow('remind', !!on[r.k], r.label, r.hint, ` data-k="${r.k}"${native ? '' : ' disabled'}`)}${
       on[r.k] ? `<label class="rmat">At<input type="time" aria-label="${r.label} time" data-remind="${r.k}" value="${on[r.k]}"></label>` : ''
     }</div>`,

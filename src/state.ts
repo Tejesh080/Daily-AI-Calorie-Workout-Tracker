@@ -13,6 +13,8 @@ export type Move = 'walk' | 'home' | 'gym';
 export const MOVES: Move[] = ['walk', 'home', 'gym'];
 /** How this person likes to move: gym for saves from before the question existed. */
 export const moveOf = (p: { move?: Move } | undefined): Move => (p?.move && MOVES.includes(p.move) ? p.move : 'gym');
+/** The days picked for workouts (Monday 0). None for someone who walks: they were never asked for any. */
+export const workoutDays = (p: { move?: Move; gymDays: number[] }): number[] => (moveOf(p) === 'walk' ? [] : p.gymDays);
 export const SLOTS: Slot[] = ['b', 'l', 's', 'd'];
 export const SLOT_NAME: Record<Slot, string> = { b: 'Breakfast', l: 'Lunch', s: 'Snacks', d: 'Dinner' };
 

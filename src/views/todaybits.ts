@@ -2,7 +2,7 @@ import { S } from '../app';
 import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions } from '../logic';
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
 import { tookMinutes } from '../session';
-import { SLOTS, type Entry, type Session, type Slot } from '../state';
+import { SLOTS, workoutDays, type Entry, type Session, type Slot } from '../state';
 import { DAYS, addDays, clamp, fmt, nice, parseDate } from '../util';
 
 // Today's building blocks that need no page, kept apart from the view so tests can run them.
@@ -117,17 +117,19 @@ export function trainToday(t: string): TrainToday {
   const s = done.find(isGymSession) ?? done[0];
   const next = nextDay();
   if (s) return { kind: 'done', s, next };
-  return { kind: S.prefs.gymDays.includes(planDayFor(t)) ? 'gym' : 'rest', next };
+  return { kind: workoutDays(S.prefs).includes(planDayFor(t)) ? 'gym' : 'rest', next };
 }
 
 /**
  * The line under "Done today": "52 min, 18 sets. Next time: Upper B" for a gym workout, "30 min. Next: Upper A" for a walk or a sport. Minutes that are not known, or of a workout left open for hours, are left out.
+ * With no `next` (someone who walks has no plan) only what was done: "30 min".
  */
-export function doneNote(s: Session, next: string): string {
-  if (!isGymSession(s)) return `${typeof s.min === 'number' && s.min > 0 ? `${fmt(s.min)} min. ` : ''}Next: ${next}`;
-  const sets = Object.values(s.ex).flat().filter((x) => x?.ok).length,
-    min = tookMinutes(s);
-  return `${min != null ? `${min} min, ` : ''}${sets} set${sets === 1 ? '' : 's'}. Next time: ${next}`;
+export function doneNote(s: Session, next?: string): string {
+  const gym = isGymSession(s),
+    sets = Object.values(s.ex).flat().filter((x) => x?.ok).length,
+    min = gym ? tookMinutes(s) : typeof s.min === 'number' && s.min > 0 ? s.min : null,
+    did = [min != null ? `${fmt(min)} min` : '', gym ? `${sets} set${sets === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
+  return [did, next == null ? '' : `${gym ? 'Next time' : 'Next'}: ${next}`].filter(Boolean).join('. ');
 }
 
 // ---------- dashboard tiles ----------

@@ -126,6 +126,8 @@ export const PLANS: Record<PlanId, { name: string; about: string }> = {
   gym3: { name: 'Gym, 3 days', about: 'Full body, two workouts in turn, for beginners' },
   home: { name: 'Home, no equipment', about: 'Full body with your own weight, about 25 minutes' },
 };
+/** The days a plan is meant for (Monday 0). The home plan fits any number of them. */
+export const PLAN_DAYS: Partial<Record<PlanId, number[]>> = { gym4: [0, 1, 3, 4], gym3: [0, 2, 4] };
 const GYM3: Programme = {
   order: ['FA', 'FB'],
   s: {

@@ -3,6 +3,7 @@ import { retarget, weekCheckIn, type Advice, type CheckIn } from '../checkin';
 import { dayTotals, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
+import { moveOf, workoutDays } from '../state';
 import { MON, fmt, parseDate, today } from '../util';
 import { statBlock, statGrid } from './statblock';
 
@@ -30,7 +31,7 @@ export function checkIn(): CheckIn | null {
     workouts: sessions()
       .filter((s) => s.done)
       .map((s) => s.date),
-    planned: S.prefs.gymDays.length,
+    planned: workoutDays(S.prefs).length,
     adjusted: S.prefs.adjusted,
   });
   const history = Object.keys(S.days).some((d) => d <= c.from && S.days[d].e.length) || Object.keys(S.weights).some((d) => d <= c.from);
@@ -71,7 +72,9 @@ export function checkinCard(c: CheckIn) {
     tile(String(c.logged), 'of 7', 'days logged', c.logged >= 5),
     tile(c.avgKcal == null ? '\u2013' : fmt(c.avgKcal), c.avgKcal == null ? '' : 'kcal', `a day (target ${fmt(T.kcal)})`, c.avgKcal != null && Math.abs(c.avgKcal - T.kcal) <= T.kcal * 0.1),
     tile(String(c.proteinDays), 'of 7', 'days at protein target', c.proteinDays >= 5),
-    c.planned ? tile(String(c.workouts), `of ${c.planned}`, 'workouts', c.workouts >= c.planned) : tile(String(c.workouts), '', 'workouts', false),
+    c.planned
+      ? tile(String(c.workouts), `of ${c.planned}`, 'workouts', c.workouts >= c.planned)
+      : tile(String(c.workouts), '', `${moveOf(S.prefs) === 'walk' ? 'active day' : 'workout'}${c.workouts === 1 ? '' : 's'}`, false),
   ])}
   <p class="ckw">${w}</p>
   <div class="ckadv">${adviceHtml(c.advice, c)}</div></div>`;

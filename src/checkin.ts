@@ -16,7 +16,7 @@ export interface CheckInInput {
   /** What was logged on a day: energy, protein and the number of entries. */
   eaten: (d: string) => { kcal: number; protein: number; n: number };
   es: WEntry[];
-  /** Dates of finished workouts. */
+  /** Dates of finished workouts and activities. A day with several counts once, as everywhere else. */
   workouts: string[];
   planned: number;
   /** When the check-in last changed the target. */
@@ -52,7 +52,7 @@ export function weekCheckIn(o: CheckInInput): CheckIn {
   const logged = days.length;
   const avgKcal = logged ? Math.round(days.reduce((a, d) => a + d.kcal, 0) / logged) : null;
   const proteinDays = days.filter((d) => d.protein >= o.T.protein * 0.9 - 1e-9).length;
-  const workouts = o.workouts.filter((d) => d >= from && d <= to).length;
+  const workouts = new Set(o.workouts.filter((d) => d >= from && d <= to)).size;
 
   const es = o.es.filter((e) => e[0] <= to);
   const wNow = avg7(es, to),

@@ -63,8 +63,8 @@ import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from
 import { exThumb, exVisual, finishArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today } from '../util';
-import { EX, PLANS, isTimed, planIdOf, topOfRange, type PlanId, type Prescription } from '../data/workouts';
-import { moveOf } from '../state';
+import { EX, PLANS, PLAN_DAYS, isTimed, planIdOf, topOfRange, type PlanId, type Prescription } from '../data/workouts';
+import { moveOf, workoutDays } from '../state';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
 import { isBarbell, plateText, warmupText } from '../plates';
@@ -90,7 +90,6 @@ const photoOn = new Set<string>();
  */
 export const exDomId = (k: string) => `ex-${k.replace(/[^A-Za-z0-9-]/g, (c) => `_${c.codePointAt(0)!.toString(16)}_`)}`;
 
-/** This week, Monday first: done, missed or upcoming gym days, and today. */
 /** "3 × 8-12 each leg" as HTML: the sets and reps never split across lines, so large text can only wrap "each leg". */
 export function setsReps(sets: number, reps: string) {
   const m = /^(.*?)( each leg)?$/.exec(reps) ?? [reps, reps];
@@ -110,7 +109,7 @@ export function weekDoneIds(d: string) {
   return new Map([...ids].map(([k, s]) => [k, s.id]));
 }
 
-/** The last seven days ending on `d`, oldest first: done, missed or upcoming gym days, and today. */
+/** The last seven days ending on `d`, oldest first: done, missed or upcoming workout days, and today. */
 export function trainWeek(d: string, gymDays: number[], did: Set<string>, since = '') {
   return Array.from({ length: 7 }, (_, k) => {
     const day = addDays(d, k - 6),
@@ -125,13 +124,13 @@ export function trainWeek(d: string, gymDays: number[], did: Set<string>, since 
       day: parseDate(day).getDate(),
       now: day === d,
       cls: done ? 'did' : missed ? 'gym miss' : gym ? 'gym' : '',
-      label: `${DAYN[i]}${gym ? ', gym day' : ''}${done ? ', done' : missed ? ', missed' : ''}`,
+      label: `${DAYN[i]}${gym ? ', workout day' : ''}${done ? ', done' : missed ? ', missed' : ''}`,
     };
   });
 }
 
-/** "2 workouts in the last 7 days", counting the same seven days the strip shows. */
-export const weekCount = (n: number) => `${n} workout${n === 1 ? '' : 's'} in the last 7 days`;
+/** "2 workouts in the last 7 days", counting the same seven days the strip shows; active days for someone who walks. */
+const weekCount = (n: number) => (moveOf(S.prefs) === 'walk' ? `${n} active day${n === 1 ? '' : 's'} in the last 7` : `${n} workout${n === 1 ? '' : 's'} in the last 7 days`);
 
 /** A gym plan (the treadmill finisher belongs to it); home workouts and walking have none. */
 const gymPlan = () => moveOf(S.prefs) === 'gym';
@@ -182,7 +181,7 @@ export function vTrain() {
   const p = programme(),
     nd = nextDay(),
     d = today(),
-    days = S.prefs.gymDays;
+    days = workoutDays(S.prefs);
   const did = trainedDates(d),
     open = weekDoneIds(d);
   const exl = (k: string) =>
@@ -404,7 +403,7 @@ view('train', vTrain, undefined, () => {
   const s = S.active ? S.lifts[S.active] : null;
   if (!s) {
     const n = programme().order.length;
-    return { sub: n === 1 ? 'One workout' : `Your ${n} workouts take turns`, title: 'Training' };
+    return { sub: moveOf(S.prefs) === 'walk' ? 'Walks, runs and sport' : n === 1 ? 'One workout' : `Your ${n} workouts take turns`, title: 'Training' };
   }
   const t = programme().s[s.day]?.t;
   return {
@@ -514,7 +513,7 @@ export function doneSheet(s: Session | null) {
     // Weight times reps, for workouts with weights. A home workout of bodyweight sets has none to show.
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg lifted']] : []),
   ];
-  const days = S.prefs.gymDays,
+  const days = workoutDays(S.prefs),
     did = trainedDates(s.date);
   const week = `<div class="wk tw finwk" role="list" aria-label="Last 7 days">${trainWeek(s.date, days, did, firstDay(s.date))
     .map((w) => `<div role="listitem" class="${w.now ? 'now' : ''}" aria-label="${w.label}">${w.letter}<span class="r ${w.cls}">${w.cls === 'did' ? tickSvg : w.day}</span></div>`)
@@ -894,13 +893,18 @@ act({
       now = planIdOf(S.prog);
     if (now === null && !arm(`plan-${id}`, drawSheet('plans', `[data-act="planuse"][data-k="${id}"]`))) return;
     choosePlan(id);
+    // As many workout days as the plan is meant for, or a 3-day plan would read "0 of 4 workouts". Days the person
+    // picked stay when there are as many; someone who walked until now never picked any.
+    const days = PLAN_DAYS[id] ?? (moveOf(S.prefs) === 'walk' ? [0, 2, 4] : null),
+      moved = !!days && days.length !== S.prefs.gymDays.length;
+    if (moved) S.prefs.gymDays = [...days];
     // Choosing a plan is choosing how to move: walkers who pick one start training.
     S.prefs.move = id === 'home' ? 'home' : 'gym';
     haptic('tap');
     save();
     closeSheet();
     render(true);
-    toast(`Your plan is now ${PLANS[id].name}`);
+    toast(`Your plan is now ${PLANS[id].name}${moved ? `. Workout days: ${days.map((i) => DAYS[i]).join(', ')}` : ''}`);
   },
   stepup(k) {
     const n = Number(k);

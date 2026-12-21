@@ -1,4 +1,4 @@
-import { act, closeSheet, go, openSheet, sheetView } from '../app';
+import { S, act, closeSheet, go, openSheet, sheetView } from '../app';
 import { openActivity } from './train';
 import { openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
@@ -9,6 +9,7 @@ import { openWater } from './water';
 import { openSteps } from './steps';
 import { esc, today } from '../util';
 import { forDayLabel } from '../foodlog';
+import { moveOf } from '../state';
 
 /** The AI sheet loads the first time it is opened, not with the app (it is fetched in idle time after start). */
 const openAi = (...a: Parameters<typeof import('./ai').openAi>) => import('./ai').then((m) => m.openAi(...a));
@@ -54,7 +55,8 @@ export const quickSheet = () => ({
   title: 'Add',
   // On a day other than today, say so before anything is logged.
   sub: esc(forDayLabel(logDay(), today())) || undefined,
-  body: `${aiReady() ? aiFirst() : ''}<div class="qgrid">${QUICK.map(
+  // Someone who walks has no workout to start, only activities to log.
+  body: `${aiReady() ? aiFirst() : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
     (t) => `<button class="qt" data-act="${t.act}"><span class="qi" style="--qb:${t.bg};--qc:${t.fg}">${t.icon}</span><span><b>${t.name}</b>${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
   ).join('')}</div>`,
 });

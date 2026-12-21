@@ -114,7 +114,7 @@ describe('training week strip', () => {
     expect(w.map((d) => d.letter)).toEqual(['F', 'S', 'S', 'M', 'T', 'W', 'T']);
     expect(w.map((d) => d.cls)).toEqual(['', 'gym miss', '', 'did', 'gym miss', '', 'gym']);
     expect(w.map((d) => d.now)).toEqual([false, false, false, false, false, false, true]);
-    expect(w[4].label).toBe('Tuesday, gym day, missed');
+    expect(w[4].label).toBe('Tuesday, workout day, missed');
     expect(w[3].day).toBe(23);
   });
 });
