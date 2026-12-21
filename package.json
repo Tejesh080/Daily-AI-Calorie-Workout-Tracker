@@ -33,10 +33,10 @@
     "vitest": "^5.1.1"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.2",
+    "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.2",
-    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/filesystem": "^8.1.6",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/share": "^8.0.3",
@@ -44,9 +44,9 @@
     "@capgo/capacitor-health": "^8.13.0",
     "@capgo/capacitor-social-login": "^8.7.13",
     "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource/inter": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@sentry/browser": "^11.18.0",
+    "@sentry/browser": "^11.28.0",
     "@supabase/supabase-js": "^2.120.1",
     "@vercel/analytics": "^2.0.1"
   }
