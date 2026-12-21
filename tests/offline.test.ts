@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 // The website's offline copy (public/sw.js), run here against a stand-in for the browser's cache. Found on 21 December
@@ -34,7 +35,7 @@ beforeEach(() => {
   // Chromium: a copy the worker fetched does not match the page's own request for it when the server says Vary: Origin.
   const varies = (r: string | Request, o?: { ignoreVary?: boolean }) => !o?.ignoreVary && typeof r !== 'string' && store.get(abs(r))?.headers.has('vary');
   const caches = { open: async () => cache, match: async (r: string | Request, o?: { ignoreVary?: boolean }) => (varies(r, o) ? undefined : cache.match(r)), keys: async () => ['c90-3.0.0'], delete: async () => true };
-  new Function('self', 'caches', 'fetch', readFileSync('public/sw.js', 'utf8'))(self, caches, fetchStub);
+  runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, caches, fetch: fetchStub, URL });
 });
 
 const run = async (name: string, e: Record<string, unknown> = {}) => {

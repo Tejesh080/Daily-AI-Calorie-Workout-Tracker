@@ -102,7 +102,8 @@ for (const dark of [false, true]) {
       let tabOut = false;
       for (let i = 0; i < 25 && !tabOut; i++) {
         await p.keyboard.press('Tab');
-        tabOut = await p.evaluate(() => { const a = document.activeElement; return !!a && a !== document.body && !a.closest('#sheet'); });
+        // The Undo on a message stays within reach on purpose, above the sheet; anything else out there is a leak.
+        tabOut = await p.evaluate(() => { const a = document.activeElement; return !!a && a !== document.body && !a.closest('#sheet, #toastbox'); });
       }
       if (!inside) focusProblems.push(`${dark ? 'dark' : 'light'} / ${s.name}: focus did not move into the sheet`);
       if (tabOut) focusProblems.push(`${dark ? 'dark' : 'light'} / ${s.name}: Tab left the sheet for the screen behind`);
