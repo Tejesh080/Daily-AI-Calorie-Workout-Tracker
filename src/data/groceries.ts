@@ -178,3 +178,23 @@ export function mergePlanItems(current: ShopItem[], fresh: ShopItem[]): ShopItem
   });
   return [...merged, ...current.filter((i) => !i.id.startsWith('plan-'))];
 }
+
+/**
+ * The kitchen groups the grocery list is shown in (product plan, 21 December 2026): what kind of food it is, not
+ * which store sells it. The person's own items come last.
+ */
+export const KITCHEN_GROUPS: [string, string[]][] = [
+  ['Grains and flour', ['atta', 'rice', 'oats', 'poha']],
+  ['Dal, beans and soya', ['toor', 'chana', 'whole', 'soya', 'soybean']],
+  ['Dairy, eggs and tofu', ['paneer', 'curd', 'milk', 'eggs', 'tofu']],
+  ['Meat and fish', ['chicken', 'fish', 'mutton']],
+  ['Vegetables', ['veg']],
+  ['Fruit', ['fruit', 'banana']],
+  ['Nuts, oil and other', ['nuts', 'oil', 'whey']],
+];
+export const OWN_GROUP = 'Your items';
+/** The kitchen group of a list line: plan lines by their grocery, anything else is the person's own. */
+export function kitchenGroup(itemId: string): string {
+  const gid = itemId.startsWith('plan-') ? itemId.slice('plan-'.length) : '';
+  return KITCHEN_GROUPS.find(([, ids]) => ids.includes(gid))?.[0] ?? OWN_GROUP;
+}

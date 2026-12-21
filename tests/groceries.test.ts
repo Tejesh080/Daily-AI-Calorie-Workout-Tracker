@@ -105,9 +105,9 @@ describe('shop screen', () => {
     expect(html).not.toContain('Weekly shop, pro-rated');
     expect(html).not.toContain('data-act="sclear"');
   });
-  it('shows how much is bought once there is a list', async () => {
+  it('shows how much is got once there is a list', async () => {
     const html = await setup([item('a'), item('b')], ['a']);
-    expect(html).toContain('1 of 2 bought');
+    expect(html).toContain('1 of 2 got');
     expect(html).toContain('aria-valuenow="1"');
     expect(html).toContain('data-act="sclear"');
   });

@@ -1,8 +1,8 @@
 import { emptyState } from '../illustrations';
-import { S, act, arm, drawTab, forms, isArmed, render, save, toast, view } from '../app';
-import { currencySymbol, esc, money, nice, num, sum, tickSvg, today, uid } from '../util';
-import { PPD, SHOP_TEMPLATE, TRIM, storesFor, weeklyCost, type ShopItem } from '../data/shop';
-import { mergePlanItems, planShopItems } from '../data/groceries';
+import { S, act, forms, render, save, toast, view } from '../app';
+import { currencySymbol, esc, money, num, sum, tickSvg, today, uid } from '../util';
+import { storesFor, weeklyCost, type ShopItem } from '../data/shop';
+import { KITCHEN_GROUPS, OWN_GROUP, kitchenGroup, mergePlanItems, planShopItems } from '../data/groceries';
 import { planWeekFor, scaledPlanDay } from '../logic';
 import { dietOf } from '../nutrients';
 import { haptic, shareText } from '../native';
@@ -14,20 +14,32 @@ let editing: string | null = null;
 const aud = () => S.prefs.currency === 'AUD';
 /** Weekly amounts in whole rupees (pro-rated costs would otherwise show paise); dollars keep cents. */
 const wk = (n: number) => money(aud() ? n : Math.round(n));
-const total = () => sum(S.shop.items, weeklyCost) - (aud() && S.shop.trim ? sum(TRIM, (t) => t[1]) : 0);
+/**
+ * A price the person typed in (saving an item records the date, `checked`). The list never shows or adds up a price
+ * the app guessed: there are no live prices, and a wrong price is worse than none (product plan, 21 December 2026).
+ */
+export const ownPrice = (i: ShopItem) => !!i.checked && weeklyCost(i) > 0;
+/** The week's cost from the person's own prices only. */
+const total = () => sum(S.shop.items.filter(ownPrice), weeklyCost);
+/** Plan lines work out their weekly amount from the plan; only a line the person added asks how much a week. */
+const planLine = (i: ShopItem) => i.id.startsWith('plan-');
 
 function editor(it: ShopItem) {
-  const STORES = storesFor(S.prefs.currency);
   const v = it;
   const mixed = it.pack == null;
   const cs = currencySymbol();
+  const per = (it.unit || '').replace('/', '') || 'pack';
   return `<form class="edit" data-form="shopitem" data-k="${esc(v.id)}">
   <label>Item<input name="name" required maxlength="60" value="${esc(v.name)}"></label>
-  <label>Store<select name="store">${STORES.map((s) => `<option ${s === v.store ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+  <input type="hidden" name="store" value="${esc(v.store)}">
   <label>Product or pack<input name="product" maxlength="80" value="${esc(v.product)}"></label>
   <label>Weekly amount<input name="qty" maxlength="40" value="${esc(v.qty)}" placeholder="e.g. 500 g"></label>
-  ${mixed ? `<label>Weekly cost (${cs})<input name="weekly" type="number" inputmode="decimal" step="any" min="0" value="${(v.weekly ?? 0).toFixed(2)}"></label>` : `<label>Pack price (${cs})<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${(v.pack ?? 0).toFixed(2)}" required></label>
-  <label>Packs per week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}
+  ${
+    mixed
+      ? `<label>What you pay a week (${cs})<input name="weekly" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) ? (v.weekly ?? 0).toFixed(2) : ''}"></label>`
+      : `<label>Price you pay (${cs} per ${esc(per)})<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) && v.pack ? v.pack : ''}" placeholder="e.g. ${per === 'kg' ? '450' : '60'}"></label>
+  ${planLine(v) ? `<input type="hidden" name="use" value="${v.use}">` : `<label>How many a week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}`
+  }
   <div class="row" style="align-self:end"><button class="btn blue">Save</button><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Delete</button></div></form>`;
 }
 
@@ -40,10 +52,10 @@ function productNote(it: ShopItem) {
 
 function row(it: ShopItem) {
   const h = !!S.shop.have[it.id];
-  const unpriced = weeklyCost(it) === 0;
+  const mine = ownPrice(it);
   return `<div class="si ${h ? 'have' : ''}" data-si="${esc(it.id)}"><button class="chk" data-act="have" data-k="${esc(it.id)}" aria-pressed="${h}" aria-label="Got ${esc(it.name)}">${tickSvg}</button>
-  <div class="st"><b>${esc(it.name)}</b><small>${[esc(it.qty), it.product ? esc(productNote(it)) : '', it.checked ? `priced ${nice(it.checked)}` : ''].filter(Boolean).join(' · ')}</small></div>
-  <button class="pr" data-act="sedit" data-k="${esc(it.id)}" ><span class="sr">Edit ${esc(it.name)}, </span><b>${unpriced ? 'Add price' : wk(weeklyCost(it))}</b>${unpriced ? '' : `<small>${it.pack != null ? money(it.pack) + (it.unit || ' pack') : 'a week'}</small>`}</button>
+  <div class="st"><b>${esc(it.name)}</b><small>${[esc(it.qty), it.product ? esc(productNote(it)) : ''].filter(Boolean).join(' · ')}</small></div>
+  <button class="pr${mine ? '' : ' add'}" data-act="sedit" data-k="${esc(it.id)}"><span class="sr">Edit ${esc(it.name)}, </span><b>${mine ? wk(weeklyCost(it)) : 'Add price'}</b>${mine && it.pack != null ? `<small>${money(it.pack)}${esc(it.unit || ' a pack')}</small>` : ''}</button>
   ${editing === it.id ? editor(it) : ''}</div>`;
 }
 
@@ -52,70 +64,58 @@ function planCard() {
   if (aud() || !S.profile) return '';
   const has = S.shop.items.some((i) => i.id.startsWith('plan-'));
   if (has)
-    return `<div class="row sb" style="margin-top:12px"><small>Typical Nov 2026 prices. Tap a price to change it.</small><button class="ghost sm" data-act="splan">Update from plan</button></div>`;
-  return `<div class="card" style="margin-top:12px"><h2 class="ct">Shopping list from your meal plan</h2>
-  ${emptyState('bag', `A week of groceries for your ${DIET_WORD[dietOf(S.profile)]} plan, with typical prices you can change.`)}
+    return `<div class="row sb" style="margin-top:12px"><small>Amounts for this week's meal plan.</small><button class="ghost sm" data-act="splan">Update from plan</button></div>`;
+  return `<div class="card" style="margin-top:12px"><h2 class="ct">Groceries for your meal plan</h2>
+  ${emptyState('bag', `A week of groceries for your ${DIET_WORD[dietOf(S.profile)]} plan, in amounts you can buy.`)}
   <button class="btn" data-act="splan">Build my list</button></div>`;
 }
 
-/** The list as plain text for sharing: what is still to buy under each store (everything when all is ticked). */
+/** The list's lines in kitchen groups: each group with its lines, in the order of KITCHEN_GROUPS, the person's own last. */
+function grouped(items: ShopItem[]): [string, ShopItem[]][] {
+  return [...KITCHEN_GROUPS.map(([g]) => g), OWN_GROUP].map((g): [string, ShopItem[]] => [g, items.filter((i) => kitchenGroup(i.id) === g)]).filter(([, its]) => its.length);
+}
+
+/** The list as plain text for sharing (WhatsApp and the like): what is still to get, by kitchen group (everything when all is got). */
 export function shopText() {
   const items = S.shop.items;
   const left = items.filter((i) => !S.shop.have[i.id]);
-  const use = left.length ? left : items;
-  const STORES = storesFor(S.prefs.currency);
-  const stores = [...STORES, ...new Set(items.map((i) => i.store).filter((s) => !STORES.includes(s)))];
-  const out = ['Shopping list'];
-  for (const s of stores) {
-    const its = use.filter((i) => i.store === s);
-    if (!its.length) continue;
-    out.push('', s, ...its.map((i) => `- ${[i.name, i.qty].filter(Boolean).join(', ')}`));
-  }
-  if (total() > 0) out.push('', `About ${wk(total())} a week`);
+  const out = ['Groceries'];
+  for (const [g, its] of grouped(left.length ? left : items)) out.push('', g, ...its.map((i) => `- ${[i.name, i.qty].filter(Boolean).join(', ')}`));
+  if (items.some(ownPrice)) out.push('', `About ${wk(total())} a week`);
   return out.join('\n');
 }
 
 export function vShop() {
   const items = S.shop.items,
     haveN = items.filter((i) => S.shop.have[i.id]).length;
-  const STORES = storesFor(S.prefs.currency);
-  const stores = [...STORES, ...new Set(items.map((i) => i.store).filter((s) => !STORES.includes(s)))];
-  const groups = stores
-    .map((s) => {
-      const its = items.filter((i) => i.store === s);
-      if (!its.length) return '';
-      return `<div class="store"><h2>${esc(s)}<small>${its.length} item${its.length > 1 ? 's' : ''}, ${wk(sum(its, weeklyCost))} a week</small></h2>${its.map(row).join('')}</div>`;
-    })
+  const groups = grouped(items)
+    .map(([g, its]) => `<div class="store"><h2>${esc(g)}<small>${its.length} item${its.length > 1 ? 's' : ''}</small></h2>${its.map(row).join('')}</div>`)
     .join('');
-  // With nothing on the list yet, a ₹0 total says nothing: lead with the plan card instead.
-  const summary =
-    items.length || aud()
-      ? `<div class="card row sb" style="align-items:flex-end">
-  <div style="flex:1;min-width:0"><small>Weekly food cost</small><div class="money">${wk(total())}</div>
-  ${items.length ? `<div class="prog" role="progressbar" aria-label="Items bought" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${haveN}"><i ${twAttr('shopbag')} style="${tw('shopbag', 'width', ((haveN / items.length) * 100).toFixed(1) + '%', '0%')}"></i></div>` : ''}
-  <small>${haveN === items.length && items.length ? 'Everything is bought.' : `${haveN} of ${items.length} bought.`}${aud() ? ` Template prices checked ${nice(S.shop.checked, true)}.` : ''}</small></div>
-  ${aud() ? `<button class="switch" data-act="trim" aria-pressed="${S.shop.trim}"><i></i><span><b>Hardcore trim</b><br><small>Save ${money(sum(TRIM, (t) => t[1]))} a week</small></span></button>` : ''}</div>`
-      : '';
+  // How far through the list, and money only from the prices the person added (none guessed).
+  const priced = items.filter(ownPrice).length;
+  const summary = items.length
+    ? `<div class="card gsum">
+  <small>This week</small><div class="money">${haveN === items.length ? 'All got' : `${haveN} of ${items.length} got`}</div>
+  <div class="prog" role="progressbar" aria-label="Items got" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${haveN}"><i ${twAttr('shopbag')} style="${tw('shopbag', 'width', ((haveN / items.length) * 100).toFixed(1) + '%', '0%')}"></i></div>
+  <small>${priced ? `About ${wk(total())} a week from the ${priced === 1 ? 'price' : `${priced} prices`} you added.` : 'Tap Add price on an item to see what your week costs.'}</small></div>`
+    : '';
   return `<section class="wrap">${summary}
-  ${aud() && S.shop.trim ? `<div class="card" style="margin-top:14px"><h2 class="ct">Trim swaps</h2><ul class="list">${TRIM.map((t) => `<li><b>${t[0]}</b> (save ${money(t[1])})<br><small>${t[2]}</small></li>`).join('')}</ul></div>` : ''}
   ${planCard()}
   ${groups}
   <form class="wform shopq" data-form="shopquick" style="margin-top:14px"><label class="sr" for="shopq">Add an item</label><input id="shopq" name="name" maxlength="60" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="btn blue">Add</button></form>
-  <div class="row" style="margin-top:10px">${items.length ? '<button class="ghost" data-act="sshare">Send list</button>' : ''}${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${aud() ? `<button class="ghost" data-act="sreset">${isArmed('sreset') ? 'Tap again to reset' : 'Reset to starter list'}</button>` : ''}</div>
-  ${aud() ? '<p class="note" style="margin-top:10px">The starter list is for Adelaide stores. Tap a price to change it.</p>' : ''}
-  ${aud() ? `<div class="card" style="margin-top:16px"><h2 class="ct">Best protein per dollar</h2><div class="scroll"><table class="stack"><thead><tr><th>Protein source</th><th class="n">g per $1</th><th class="n">$ per 30 g</th><th class="n">% kcal protein</th><th>Why</th></tr></thead><tbody>
-  ${PPD.map((r) => `<tr><td class="h"><b>${r[0]}</b></td><td class="n" data-l="g per $1">${r[1]}</td><td class="n" data-l="$ per 30 g">${r[2]}</td><td class="n" data-l="% kcal protein">${r[3]}</td><td data-l="Why">${r[4]}</td></tr>`).join('')}</tbody></table></div><p class="note">Based on the starter list prices in November 2026.</p></div>` : ''}</section>`;
+  <div class="row" style="margin-top:10px">${items.length ? '<button class="ghost" data-act="sshare">Send list</button>' : ''}${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}</div></section>`;
 }
 /** The shopping list in one line for its card on Meals: the week's cost and how much is bought. */
 export function shopLine(): string {
   const items = S.shop.items,
     haveN = items.filter((i) => S.shop.have[i.id]).length;
   if (!items.length) return 'Build it from your meal plan';
-  return `${wk(total())} a week · ${haveN === items.length ? 'everything bought' : `${haveN} of ${items.length} bought`}`;
+  const got = haveN === items.length ? 'everything got' : `${haveN} of ${items.length} got`;
+  return items.some(ownPrice) ? `About ${wk(total())} a week · ${got}` : `${items.length} items · ${got}`;
 }
 const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 // The shopping list belongs to Meals: its header leads back there.
-view('shop', vShop, undefined, () => ({ sub: 'Weekly groceries', title: 'Shopping', extra: `<a class="pill glass back" href="#meals">${backSvg}Meals</a>` }));
+view('shop', vShop, undefined, () => ({ sub: "For this week's plan", title: 'Groceries', extra: `<a class="pill glass back" href="#meals">${backSvg}Meals</a>` }));
 
 /** Undo for a one-tap change to the list: puts the items and the ticks back as they were before it. */
 function shopUndo(what: string) {
@@ -164,11 +164,6 @@ act({
     render(true);
     toast('Item deleted', back);
   },
-  trim() {
-    S.shop.trim = !S.shop.trim;
-    save();
-    render(true);
-  },
   sshare: sendList,
   sclear() {
     const back = shopUndo('All unticked');
@@ -177,19 +172,11 @@ act({
     render(true);
     toast('All unticked', back);
   },
-  sreset() {
-    if (!arm('sreset', drawTab('shop', '[data-act="sreset"]'))) return;
-    S.shop.items = SHOP_TEMPLATE.map((i) => ({ ...i }));
-    S.shop.have = {};
-    save();
-    render(true);
-    toast('Starter list restored');
-  },
 });
 
 /** Sends the list through the share sheet or the clipboard, and says so when it could not. */
 export async function sendList(): Promise<void> {
-  const r = await shareText('Shopping list', shopText());
+  const r = await shareText('Groceries', shopText());
   if (r === 'copied') toast('List copied');
   else if (r === 'failed') toast('Could not copy the list');
 }

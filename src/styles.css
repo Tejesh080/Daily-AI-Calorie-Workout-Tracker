@@ -437,6 +437,11 @@ details.card>summary{margin:-4px 0}
 .have .st b{text-decoration:line-through;color:var(--mute)}
 .pr{display:flex;flex-direction:column;align-items:flex-end;border:0;background:none;padding:4px 0 4px 8px;min-height:44px;white-space:nowrap}
 .pr b{font-size:var(--fs-title);font-weight:600;border-bottom:1.5px dashed var(--mute)}
+/* Groceries: a line with no price of the person's own asks quietly; one with a price shows it strong. */
+.pr.add b{font-size:var(--fs-note);font-weight:500;color:var(--mute);border-bottom-color:var(--line)}
+.gsum{display:flex;flex-direction:column;gap:6px}
+.gsum .money{font-family:var(--disp);font-stretch:112%;font-size:calc(var(--fs-tile) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.gsum .prog{margin:4px 0}
 .edit{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--panel);border-radius:16px;padding:12px;margin:4px 0 8px}
 
 /* ---------- Today: body and habits ---------- */

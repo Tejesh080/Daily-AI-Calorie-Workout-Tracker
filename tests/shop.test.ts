@@ -28,19 +28,23 @@ describe('Shop text', () => {
     expect(html).toContain('550 g · Malai paneer, 200 g packs');
     expect(html).not.toContain(' from Malai');
   });
-  it('says bought, offers Untick all, and gives the price tip once', async () => {
+  it('says how many are got, offers Untick all, and shows no guessed prices', async () => {
     const html = await render([item('plan-a'), item('plan-b')], ['plan-a']);
-    expect(html).toContain('1 of 2 bought');
+    expect(html).toContain('1 of 2 got');
     expect(html).toContain('Untick all');
-    expect(html).toContain('Typical Nov 2026 prices. Tap a price to change it.');
+    expect(html).toContain("Amounts for this week's meal plan.");
+    expect(html).not.toContain('Typical Nov 2026 prices');
+    // the template price of each line is never shown: every row asks for the person's own
+    expect(html.match(/<b>Add price<\/b>/g)).toHaveLength(2);
+    expect(html).toContain('Tap Add price on an item to see what your week costs.');
     expect(html).not.toContain('Prices change weekly');
     expect(html).not.toContain('in the bag');
     expect(html).not.toContain('New week: clear ticks');
   });
   it('has one short card when the list is empty', async () => {
     const html = await render([], []);
-    expect(html).toContain('Shopping list from your meal plan');
-    expect(html).toContain('A week of groceries for your veg plan, with typical prices you can change.');
+    expect(html).toContain('Groceries for your meal plan');
+    expect(html).toContain('A week of groceries for your veg plan, in amounts you can buy.');
     expect(html).toContain('Add an item');
     expect(html).not.toContain('Add your own item');
     expect(html).not.toContain('Your weekly groceries');
@@ -48,25 +52,23 @@ describe('Shop text', () => {
   });
 });
 
-describe('Best protein per dollar table', () => {
-  it('labels every number in every row so it reads at phone width', async () => {
+describe('only the person\'s own prices', () => {
+  it('adds up and shows only prices the person typed, never the template ones', async () => {
+    const html = await render([item('plan-a', { checked: '2026-12-21' }), item('plan-b')], []);
+    // plan-a: 100 a pack, 1 a week, priced by the person; plan-b: the template's guess, left out
+    expect(html).toContain('About ₹100 a week from the price you added.');
+    expect(html.match(/<b>Add price<\/b>/g)).toHaveLength(1);
+    const { shopLine, shopText } = await import('../src/views/shop');
+    expect(shopLine()).toBe('About ₹100 a week · 0 of 2 got');
+    expect(shopText()).toMatch(/About ₹100 a week$/);
+  });
+  it('drops the Adelaide-only tables and the starter list reset', async () => {
     const s = defaultState();
     s.prefs.currency = 'AUD';
     setState(s);
     const { vShop } = await import('../src/views/shop');
     const html = vShop();
-    const body = html.slice(html.indexOf('<table class="stack">'), html.indexOf('</table>'));
-    const rows = body.split('<tbody>')[1].split('</tr>').filter((r) => r.includes('<td'));
-    expect(rows.length).toBeGreaterThan(3);
-    for (const r of rows) {
-      const cells = r.split('<td').slice(1);
-      expect(cells).toHaveLength(5);
-      expect(cells[1]).toContain('data-l="g per $1"');
-      expect(cells[2]).toContain('data-l="$ per 30 g"');
-      expect(cells[3]).toContain('data-l="% kcal protein"');
-      expect(cells[4]).toContain('data-l="Why"');
-      expect(cells[0]).toContain('class="h"');
-    }
+    for (const gone of ['Best protein per dollar', 'Hardcore trim', 'Trim swaps', 'sreset', 'starter list']) expect(html, gone).not.toContain(gone);
   });
 });
 
@@ -113,16 +115,19 @@ describe('Send list', () => {
     const { shopText } = await import('../src/views/shop');
     return shopText();
   }
-  it('lists only what is still to buy, under the store headings', async () => {
+  it('lists only what is still to get, under kitchen headings, with no store and no guessed total', async () => {
     const t = await text(
-      [item('a', { name: 'Paneer', qty: '550 g' }), item('b', { name: 'Dal', qty: '1 kg', store: 'Supermarket' }), item('c', { name: 'Rice', qty: '2 kg' })],
-      ['c'],
+      [item('plan-paneer', { name: 'Paneer', qty: '550 g' }), item('plan-toor', { name: 'Dal', qty: '1 kg', store: 'Supermarket' }), item('plan-rice', { name: 'Rice', qty: '2 kg' }), item('i-x', { name: 'Soap', qty: '' })],
+      ['plan-rice'],
     );
-    expect(t.split('\n')[0]).toBe('Shopping list');
-    expect(t).toContain('Local kirana\n- Paneer, 550 g');
-    expect(t).toContain('Supermarket\n- Dal, 1 kg');
+    expect(t.split('\n')[0]).toBe('Groceries');
+    expect(t).toContain('Dal, beans and soya\n- Dal, 1 kg');
+    expect(t).toContain('Dairy, eggs and tofu\n- Paneer, 550 g');
+    expect(t).toContain('Your items\n- Soap');
+    expect(t.indexOf('Dal, beans and soya')).toBeLessThan(t.indexOf('Dairy, eggs and tofu'));
     expect(t).not.toContain('Rice');
-    expect(t).toMatch(/About .* a week$/);
+    expect(t).not.toContain('Supermarket');
+    expect(t).not.toMatch(/a week/);
   });
   it('lists everything when every item is ticked, as plain text', async () => {
     const t = await text([item('a', { name: 'Tom & Jerry <b>', qty: '' }), item('b', { name: 'Dal' })], ['a', 'b']);
@@ -139,16 +144,16 @@ describe('Send list', () => {
 });
 
 describe('the shopping list lives in Meals', () => {
-  it('has a card on Meals with the week\'s cost and how much is bought, and Shop leads back to Meals', async () => {
+  it('has a Groceries card on Meals with how much is got, and Groceries leads back to Meals', async () => {
     await render([item('plan-a'), item('plan-b')], ['plan-a']);
     const { shopLine } = await import('../src/views/shop');
-    expect(shopLine()).toMatch(/^₹[\d,]+ a week · 1 of 2 bought$/);
+    expect(shopLine()).toBe('2 items · 1 of 2 got');
     await render([item('plan-a')], ['plan-a']);
-    expect(shopLine()).toMatch(/everything bought$/);
+    expect(shopLine()).toMatch(/everything got$/);
     await render([], []);
     expect(shopLine()).toBe('Build it from your meal plan');
     const { readFileSync } = await import('node:fs');
-    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/<a class="card shopln" href="#shop">[^`]*Shopping list[^`]*shopLine\(\)/);
+    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/<a class="card shopln" href="#shop">[^`]*Groceries[^`]*shopLine\(\)/);
     expect(readFileSync('src/views/shop.ts', 'utf8')).toMatch(/extra: `<a class="pill glass back" href="#meals">\$\{backSvg\}Meals<\/a>`/);
     // and Shop is no longer a tab of its own
     expect(readFileSync('index.html', 'utf8')).not.toContain('href="#shop"');
