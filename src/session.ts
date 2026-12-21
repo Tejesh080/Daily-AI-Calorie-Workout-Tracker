@@ -1,6 +1,6 @@
 // Pure helpers for the active workout screen and its finish summary.
 import { S } from './app';
-import { defaultProgramme, EX, HOME_EX, e1rm, isTimed, newRow, swapRow, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { blocks, defaultProgramme, dropRow, EX, HOME_EX, e1rm, isTimed, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
 import type { Session, SetRow } from './state';
 import { iso } from './util';
 
@@ -371,7 +371,7 @@ export function swapExercise(s: Session, from: string, to: string): boolean {
 export function removeExercise(s: Session, k: string): boolean {
   const plan = planOf(s);
   if (plan.length <= 1 || !plan.some((x) => x[0] === k)) return false;
-  s.plan = own(s).filter((x) => x[0] !== k);
+  s.plan = dropRow(own(s), k);
   delete s.ex[k];
   return true;
 }
@@ -380,7 +380,7 @@ export function removeExercise(s: Session, k: string): boolean {
 export function addExercise(s: Session, k: string): boolean {
   if (!k || planOf(s).some((x) => x[0] === k)) return false;
   const row = newRow(k, exOf(k).n);
-  own(s).push(row);
+  s.plan = unblock([...blocks(own(s)), [row]]);
   s.ex[k] = blank(row[1]);
   return true;
 }

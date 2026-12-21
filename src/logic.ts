@@ -4,7 +4,7 @@ import { add, dietOf, nutrientGaps, zero, type NKey, type NVec } from './nutrien
 import type { DayLog, Entry, Move, Session, Slot, State } from './state';
 import { addDays, dowOf, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
-import { PROG, defaultProgramme, newRow, planIdOf, planProgramme, swapRow, type PlanId, type Prescription, type Programme } from './data/workouts';
+import { PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
@@ -399,9 +399,9 @@ export function progSwapExercise(k: string, from: string, to: string): boolean {
 /** Adds an exercise at the end of a session with a row to start from (newRow()), to change there. */
 export function progAddExercise(k: string, key: string): boolean {
   return editProgramme((p) => {
-    const x = p.s[k]?.x;
-    if (!x || !key || x.some((r) => r[0] === key)) return false;
-    x.push(newRow(key, exOf(key).n));
+    const s = p.s[k];
+    if (!s || !key || s.x.some((r) => r[0] === key)) return false;
+    s.x = unblock([...blocks(s.x), [newRow(key, exOf(key).n)]]);
     return true;
   });
 }
@@ -409,22 +409,20 @@ export function progAddExercise(k: string, key: string): boolean {
 /** Takes an exercise out of a session. The last one stays, so a session always has something to do. */
 export function progRemoveExercise(k: string, key: string): boolean {
   return editProgramme((p) => {
-    const x = p.s[k]?.x;
-    const i = x?.findIndex((r) => r[0] === key) ?? -1;
-    if (!x || i < 0 || x.length <= 1) return false;
-    x.splice(i, 1);
+    const s = p.s[k];
+    if (!s || s.x.length <= 1 || !s.x.some((r) => r[0] === key)) return false;
+    s.x = dropRow(s.x, key);
     return true;
   });
 }
 
-/** Moves an exercise earlier (-1) or later (1) in a session. False at the ends and for an unknown exercise. */
+/** Moves an exercise, with its superset, earlier (-1) or later (1) in a session. False at the ends and for an unknown exercise. */
 export function progMoveExercise(k: string, key: string, dir: -1 | 1): boolean {
   return editProgramme((p) => {
-    const x = p.s[k]?.x;
-    const i = x?.findIndex((r) => r[0] === key) ?? -1;
-    const j = i + dir;
-    if (!x || i < 0 || j < 0 || j >= x.length) return false;
-    [x[i], x[j]] = [x[j], x[i]];
+    const s = p.s[k],
+      x = s && moveRow(s.x, key, dir);
+    if (!x) return false;
+    s.x = x;
     return true;
   });
 }

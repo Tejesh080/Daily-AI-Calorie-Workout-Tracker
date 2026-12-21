@@ -333,7 +333,9 @@ const lineRow = (cls: string, text: string, prefix: string, label: string, live 
  * The set just ticked, whose "reps left" question shows under it until answered or the next set is ticked. `wait`:
  * the page stayed on the question instead of moving to the next set in another exercise, so it moves on once answered.
  */
-let askRir: { ex: string; i: number; wait?: boolean } | null = null;
+let askRir: { s: string; ex: string; i: number; wait?: boolean } | null = null;
+/** The question open in this workout: it belongs to the workout it was asked in, and to a set that is still done. */
+const asked = (s: Session) => (askRir?.s === s.id && s.ex[askRir.ex]?.[askRir.i]?.ok ? askRir : null);
 const RIR_OPTS: [number, string][] = [
   [0, '0'],
   [1, '1'],
@@ -382,17 +384,18 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
       hint += `<button class="chip" data-act="usekg" data-k="${ek}|${kg}">Use ${kg} kg for ${sets.some((x) => x.ok) ? 'the sets left' : 'all sets'}</button>`;
   }
   const open = openEx.has(k),
+    q = asked(s),
     fin = sets.length > 0 && sets.every((x) => x.ok);
   // A finished exercise folds to its name and sets, in one button that opens it again. While its reps left question
   // is waiting for an answer it stays open, so the question is not hidden; it folds once that is answered or left.
   const opened = openFin.has(`${s.id}|${k}`);
-  if (fin && !opened && askRir?.ex !== k)
+  if (fin && !opened && q?.ex !== k)
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><button class="exb" data-act="exopen" data-k="${ek}" aria-label="${esc(e.n)}, done, ${sets.length} ${sets.length === 1 ? 'set' : 'sets'}: open to change"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span>${chipRow(sets, sec)}</button></div>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><div class="exh">${exThumb(k, e.n, e.m)}<h3>${esc(e.n)}</h3>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : `<span class="tgt">${setsReps(n, range)}</span>`}</div>
   <small>${e.m}${rest > 0 ? ` · rest ${restText(rest)}` : ''}</small>${ssLine(s, k)}
   ${exVisual(k, e.n, e.m)}<div class="hint${last ? ' lastt' : ''}">${hint}</div>${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
-  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${askRir?.ex === k && askRir.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
+  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">${open ? 'Hide how to' : 'How to'}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
   ${open && e.c.length ? `${k in EX ? player(k) : ''}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${!(k in EX) ? '' : videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Fold</button>` : ''}</div>`;
 }
@@ -413,41 +416,55 @@ view('train', vTrain, undefined, () => {
 // ---------- rest timer ----------
 // Drawn once, then only the clock and the draining bar change, so a tap on +30 s or Skip is never lost to a
 // redraw mid-press.
-let rest: { end: number; total: number; name: string; done?: boolean } | null = null;
+let rest: { end: number; total: number; name: string; done?: boolean; s: string; set: string } | null = null;
 let restT: number | undefined;
-function startRest(sec: number, name: string) {
-  rest = { end: Date.now() + sec * 1000, total: sec, name };
+/** What the bar says now ("run|Squat"). It is only drawn again when that changes. */
+let restSays = '';
+/** Starts the rest after a set (`set`: "bench|0") of workout `s`, leading to `name`. */
+function startRest(sec: number, name: string, s: string, set: string) {
+  rest = { end: Date.now() + sec * 1000, total: sec, name, s, set };
   askRestAlerts();
   clearInterval(restT);
   restT = window.setInterval(drawRest, 250);
-  $('#restbar')!.innerHTML = '';
+  restSays = '';
+  drawRest();
+}
+function stopRest() {
+  rest = null;
+  drawRest();
+}
+/** After an exercise was swapped, removed or added, or a set added: the rest leads to what really comes next. */
+function renameRest(s: Session) {
+  if (rest?.s !== s.id) return;
+  const t = afterTick(s, planOf(s), cut(rest.set, 1)[0], false);
+  if (!t.to && !gymPlan()) return stopRest();
+  rest.name = t.name;
   drawRest();
 }
 /** The rest that is still running, for the alert shown while the app is in the background. */
 export const restNow = () => rest;
 function drawRest() {
   const el = $('#restbar')!;
+  // Gone with its workout (deleted here or on another phone, or a backup restored), and 20 seconds after it ended.
+  if (rest && (S?.active !== rest.s || restLeft(rest, Date.now()).left < -20)) rest = null;
   document.body.classList.toggle('resting', !!rest);
   if (!rest) {
-    el.innerHTML = '';
+    el.innerHTML = restSays = '';
     clearInterval(restT);
     return;
   }
-  const { left, frac } = restLeft(rest, Date.now());
+  const { left, frac } = restLeft(rest, Date.now()),
+    says = `${left <= 0 ? 'go' : 'run'}|${rest.name}`,
+    same = says === restSays;
+  restSays = says;
   if (left <= 0) {
-    if (!rest.done) {
-      rest.done = true;
-      haptic('alert'); // a long buzz you feel with the phone in a pocket, as before; it follows the haptics setting
-      el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
-    }
-    if (left < -20) {
-      rest = null;
-      drawRest();
-    }
+    if (!same) el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
+    if (!rest.done) haptic('alert'); // a long buzz you feel with the phone in a pocket, as before; it follows the haptics setting
+    rest.done = true;
     return;
   }
   const clock = `${Math.floor(left / 60)}:${pad(left % 60)}`;
-  const live = el.querySelector<HTMLElement>('.rest:not(.go)');
+  const live = same ? el.querySelector<HTMLElement>('.rest:not(.go)') : null;
   if (live) {
     live.querySelector('b')!.textContent = clock;
     live.style.setProperty('--f', frac.toFixed(3));
@@ -616,6 +633,7 @@ function useExercise(k: string) {
   if (!ok) return refuse('That exercise is already in this workout');
   const last = lastSets(k, s);
   if (last) s.ex[k].forEach((row, i) => (row.kg = last[Math.min(i, last.length - 1)].kg ?? ''));
+  renameRest(s);
   save();
   closeSheet();
   render(true);
@@ -804,8 +822,9 @@ if (typeof document !== 'undefined') {
     if (!row) return;
     const inputs = [...row.querySelectorAll<HTMLInputElement>('[data-prog]')];
     const valOf = (f: string) => inputs.find((el) => el.dataset.prog!.endsWith(`|${f}`))?.value ?? '';
-    const sets = Math.round(Number(valOf('sets'))),
-      rest = Math.round(Number(valOf('rest')));
+    // An empty box is not a rest of 0 seconds.
+    const sets = Math.round(num(valOf('sets')) ?? NaN),
+      rest = Math.round(num(valOf('rest')) ?? NaN);
     if (!progSetPrescription(progEdit, key, sets, valOf('reps'), rest)) {
       refuse('Sets 1 to 20, rest 0 to 600 seconds, and a rep range like 8-12');
       renderSheet();
@@ -919,6 +938,7 @@ act({
     if (!s || !chg || !sureToLose(s, chg, 'exdrop')) return;
     const name = exOf(chg).n;
     if (!removeExercise(s, chg)) return;
+    renameRest(s);
     save();
     closeSheet();
     render(true);
@@ -936,7 +956,11 @@ act({
   exopen(k) {
     const s = cur();
     if (!s) return;
-    toggleFold(s, k);
+    // The question kept the exercise open: folding it leaves the question.
+    if (asked(s)?.ex === k) {
+      askRir = null;
+      openFin.delete(`${s.id}|${k}`);
+    } else toggleFold(s, k);
     render(true);
     reveal(document.getElementById(exDomId(k)));
   },
@@ -964,8 +988,11 @@ act({
     restartIfStale(s);
     x.ok = x.ok ? 0 : 1;
     const rx = planOf(s).find((e) => e[0] === ex)!;
-    askRir = x.ok && !isTimed(rx[2]) ? { ex, i: +i } : null;
-    if (!x.ok) delete x.rir;
+    askRir = x.ok && !isTimed(rx[2]) ? { s: s.id, ex, i: +i } : null;
+    if (!x.ok) {
+      delete x.rir;
+      if (rest?.set === k) stopRest(); // the rest this set started
+    }
     if (x.ok) {
       haptic('tap');
       if (x.r === '' || x.r == null) {
@@ -974,8 +1001,10 @@ act({
       }
       const t = afterTick(s, planOf(s), ex, !!askRir);
       // A superset goes straight on to the next exercise in it with no rest. Otherwise the rest, and the alert on a
-      // locked phone, name what comes next: this exercise, its superset partner, the next one or the walk.
-      if (!t.jump) startRest(rx[3], t.name);
+      // locked phone, name what comes next: this exercise, its superset partner, the next one or the walk. There is
+      // none in a past workout opened to fix it, and none once nothing is left to rest for.
+      if (t.jump || !(rx[3] > 0) || s.done || (!t.to && !gymPlan())) stopRest();
+      else startRest(rx[3], t.name, s.id, k);
       if (askRir) askRir.wait = t.wait;
       save();
       render(true);
@@ -988,8 +1017,10 @@ act({
   },
   rirask(k) {
     // Asks for the reps left on a done set, again or for the first time. Answering it stays put.
-    const j = k.lastIndexOf('|');
-    askRir = { ex: k.slice(0, j), i: +k.slice(j + 1) };
+    const s = cur(),
+      [ex, i] = cut(k, 1);
+    if (!s) return;
+    askRir = { s: s.id, ex, i: +i };
     render(true);
   },
   usekg(k) {
@@ -1028,6 +1059,7 @@ act({
     const a = (s.ex[k] ??= []),
       l = a[a.length - 1];
     a.push({ kg: l ? l.kg : '', r: '', ok: 0 });
+    renameRest(s);
     save();
     render(true);
   },
@@ -1036,8 +1068,7 @@ act({
     if (!s) return;
     const again = !!s.done; // a past workout that was opened to fix it
     finishSession(s);
-    rest = null;
-    drawRest();
+    stopRest();
     save();
     haptic('success');
     if (again) {
@@ -1054,8 +1085,7 @@ act({
     const again = !!cur()?.done; // a past workout that was opened to fix it
     if (S.active) deleteSession(S.active);
     S.active = null;
-    rest = null;
-    drawRest();
+    stopRest();
     save();
     if (again) {
       go('progress');
@@ -1072,10 +1102,7 @@ act({
       drawRest();
     }
   },
-  restskip() {
-    rest = null;
-    drawRest();
-  },
+  restskip: stopRest,
 });
 
 /** The last `n` parts of a button's or box's key, with the exercise first. An exercise key from a backup can hold a "|" itself. */

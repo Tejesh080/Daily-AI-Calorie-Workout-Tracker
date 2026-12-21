@@ -29,6 +29,31 @@ export const EX: Record<string, Exercise> = {
 /** [exercise, sets, rep range, rest seconds] */
 /** An exercise in a session: key, sets, rep range, rest seconds, and 1 when it is a superset with the next one. */
 export type Prescription = [key: string, sets: number, range: string, rest: number, superset?: 1];
+/** The rows of a workout in groups: exercises done back to back (a superset) together, any other one alone. */
+export function blocks(x: Prescription[]): Prescription[][] {
+  const out: Prescription[][] = [];
+  x.forEach((r, i) => (i && x[i - 1][4] === 1 ? out[out.length - 1].push(r) : out.push([r])));
+  return out;
+}
+/** The groups as one list again. Every row goes straight on to the next one of its own group, and to no other. */
+export const unblock = (g: Prescription[][]): Prescription[] =>
+  g.flatMap((rows) => rows.map(([k, sets, range, rest], i): Prescription => (i < rows.length - 1 ? [k, sets, range, rest, 1] : [k, sets, range, rest])));
+/** The rows without an exercise. A superset it was in goes on with the others, if two or more are left. */
+export const dropRow = (x: Prescription[], k: string): Prescription[] => unblock(blocks(x).map((g) => g.filter((r) => r[0] !== k)).filter((g) => g.length));
+/**
+ * The rows with an exercise moved earlier (-1) or later (1): one place within its superset, and otherwise its whole
+ * group past the whole next one, so a superset stays together and nothing gets in between. Null at the ends.
+ */
+export function moveRow(x: Prescription[], k: string, dir: -1 | 1): Prescription[] | null {
+  const g = blocks(x),
+    a = g.findIndex((rows) => rows.some((r) => r[0] === k)),
+    rows = g[a],
+    i = rows?.findIndex((r) => r[0] === k);
+  if (rows?.[i + dir]) [rows[i], rows[i + dir]] = [rows[i + dir], rows[i]];
+  else if (rows && g[a + dir]) [g[a], g[a + dir]] = [g[a + dir], rows];
+  else return null;
+  return unblock(g);
+}
 export const PROG: Record<string, { n: string; t: string; x: Prescription[] }> = {
   UA: { n: 'Upper A', t: 'Strength', x: [['bench', 4, '5-8', 150], ['row', 4, '6-10', 120], ['ohp', 3, '8-12', 90], ['pulldown', 3, '10-12', 90], ['lateral', 3, '12-20', 60], ['pushdown', 2, '10-15', 60], ['curl', 2, '10-15', 60]] },
   LA: { n: 'Lower A', t: 'Squat focus', x: [['squat', 4, '5-8', 180], ['rdl', 3, '8-10', 120], ['legpress', 3, '10-15', 90], ['legcurl', 3, '10-15', 60], ['calf', 3, '10-15', 60], ['plank', 3, '30-45 s', 45]] },
