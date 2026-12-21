@@ -12,14 +12,16 @@ export const isBarbell = (key: string, name: string) => BARBELL_KEYS.has(key) ||
 /** Plates for each side, biggest first, and any weight per side they can't make. Null below the bar. */
 export function plates(total: number, bar = BAR): { side: number[]; left: number } | null {
   if (!(total >= bar)) return null;
-  let rest = Math.round(((total - bar) / 2) * 100) / 100;
+  // Half of a quarter kilo has three decimals.
+  const exact = (n: number) => Math.round(n * 1000) / 1000;
+  let rest = exact((total - bar) / 2);
   const side: number[] = [];
   for (const p of PLATES)
     while (rest >= p - 1e-9) {
       side.push(p);
-      rest = Math.round((rest - p) * 100) / 100;
+      rest = exact(rest - p);
     }
-  return { side, left: Math.round(rest * 2 * 100) / 100 };
+  return { side, left: exact(rest * 2) };
 }
 
 const kg = (n: number) => String(n);

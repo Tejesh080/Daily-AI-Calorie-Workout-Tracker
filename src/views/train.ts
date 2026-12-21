@@ -1,4 +1,4 @@
-import { S, act, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, renderSheet, save, sheet, sheetView, toast, view } from '../app';
+import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, renderSheet, save, sheet, sheetView, toast, view } from '../app';
 import { refuse } from '../feedback';
 import {
   deleteSession,
@@ -38,6 +38,7 @@ import {
   type AfterTick,
   alternatives,
   carryWeight,
+  exCount,
   exOf,
   isBodyweight,
   ownWeight,
@@ -218,14 +219,14 @@ export function vTrain() {
   <div class="card actcard"><span><b>Other activity</b></span><button class="ghost" data-act="actopen">Log a walk or sport</button></div></section>`;
   return `<section class="wrap">${strip}${planCard(false)}
   <div class="sec"><h2>Up next</h2></div>
-  <div class="card nextup"><h3>${esc(next.n)}</h3><p class="note" style="margin:0">${esc(next.t)} · ${next.x.length} exercises${est ? ` · ${est}` : ''}</p>
+  <div class="card nextup"><h3>${esc(next.n)}</h3><p class="note" style="margin:0">${esc(next.t)} · ${exCount(next.x.length)}${est ? ` · ${est}` : ''}</p>
   ${exl(nd)}<div class="row" style="margin-top:10px">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
   <div class="card actcard"><span><b>Other activity</b></span><button class="ghost" data-act="actopen">Log a walk or sport</button></div>
   ${muscleCard(d)}
   <div class="sec"><h2>Coming up</h2></div>
   <div class="stack12">${p.order
     .filter((k) => k !== nd)
-    .map((k) => `<details class="card sesd"><summary><span><b>${esc(p.s[k].n)}</b><small>${esc(p.s[k].t)} · ${p.s[k].x.length} exercises</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
+    .map((k) => `<details class="card sesd"><summary><span><b>${esc(p.s[k].n)}</b><small>${esc(p.s[k].t)} · ${exCount(p.s[k].x.length)}</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
     .join('')}</div>
   <button class="ghost wide addwk" data-act="progadd">${plusSvg}Add a workout</button>
   <p class="note endnote">New to lifting, injured or have a health condition? Ask a trainer or physio to check your form first.</p></section>`;
@@ -600,7 +601,7 @@ function exchangeBody(plan: Prescription[], changing: string | null, acts: { to:
   const own = `<form data-form="${acts.own}" class="form exownf"><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Cable fly"></label><button class="ghost wide full">Use this exercise</button></form>`;
   // The only exercise of a workout cannot be removed, only swapped.
   const canDrop = !!changing && plan.length > 1;
-  const drop = canDrop ? `<button class="ghost wide danger" data-act="${acts.drop}" style="margin-top:10px">${isArmed(acts.drop) ? `Tap again to remove it and ${lost}` : dropLabel}</button>` : '';
+  const drop = canDrop ? `<button class="ghost wide danger" data-act="${acts.drop}" style="margin-top:10px">${isArmed(acts.drop) ? `Tap again to remove it${done ? ` and ${lost}` : ''}` : dropLabel}</button>` : '';
   const how = canDrop ? 'Removing or swapping it' : 'Swapping it';
   const warn = done ? `<p class="warn" style="margin-top:0">${done === 1 ? `1 set done. ${how} deletes that set.` : `${done} sets done. ${how} deletes them.`}</p>` : '';
   return `${warn}${list('Works the same muscles', alts)}${own}${drop}${list(alts.length ? 'Everything else' : 'Or pick one', rest)}`;
@@ -780,6 +781,7 @@ act({
   },
   pexchg(k) {
     pchg = k;
+    disarm('pexdrop');
     openSheet('pexchange');
   },
   pexadd() {
@@ -788,7 +790,7 @@ act({
   },
   pexto: (k) => useProgExercise(k),
   pexdrop() {
-    if (!pchg) return;
+    if (!pchg || !arm('pexdrop', drawSheet('pexchange', '[data-act="pexdrop"]'))) return;
     const name = exOf(pchg).n;
     if (!progRemoveExercise(progEdit, pchg)) return refuse('A workout keeps at least one exercise');
     pchg = null;
@@ -815,12 +817,25 @@ forms({
   },
 });
 
-// Sets, reps and rest in the programme sheet are saved when the input is left. On values a workout cannot use,
-// the sheet is drawn again, which puts back what was there.
+// The name, sets, reps and rest in the programme sheet are saved when the box is left. On values a workout cannot
+// use, the sheet is drawn again, which puts back what was there.
 if (typeof document !== 'undefined') {
   document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
-    if (!t.dataset?.prog || sheet !== 'prog') return;
+    if (sheet !== 'prog') return;
+    if (t.name === 'name' && t.form?.dataset.form === 'prename') {
+      // Changed where it is: drawing the sheet again would swallow the tap that left the box.
+      const changed = progRename(progEdit, t.value),
+        n = programme().s[progEdit]?.n ?? '';
+      t.value = n;
+      if (!changed) return;
+      const h = $('#sheet-t');
+      if (h) h.textContent = n;
+      save();
+      render(true);
+      return;
+    }
+    if (!t.dataset?.prog) return;
     const i = t.dataset.prog.lastIndexOf('|');
     const key = t.dataset.prog.slice(0, i);
     const row = t.closest('.pex');
@@ -868,6 +883,10 @@ function startSession(day: string) {
   window.scrollTo({ top: 0 });
 }
 const cur = () => (S.active ? S.lifts[S.active] : null);
+/** Sets whose tick was taken off again, as "workout id|exercise|set": reps left in one do not count at the finish. */
+const unticked = new Set<string>();
+/** Sets whose reps came from the tick and were not typed, so taking the tick off empties them again. */
+const filled = new Set<string>();
 // Leaving Train closes a past workout that was opened to fix it: it was finished all along, and its changes are saved.
 if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
@@ -999,15 +1018,21 @@ act({
     x.ok = x.ok ? 0 : 1;
     const rx = planOf(s).find((e) => e[0] === ex)!;
     askRir = x.ok && !isTimed(rx[2]) ? { s: s.id, ex, i: +i } : null;
+    const id = `${s.id}|${k}`,
+      top = topOfRange(rx[2]);
     if (!x.ok) {
       delete x.rir;
+      if (filled.delete(id) && x.r === top) x.r = '';
+      unticked.add(id);
       if (rest?.set === k) stopRest(); // the rest this set started
     }
     if (x.ok) {
       haptic('tap');
-      if (x.r === '' || x.r == null) {
-        const t = topOfRange(rx[2]);
-        if (t) x.r = t;
+      unticked.delete(id);
+      if (!canKeepPlaying()) videoOn.clear(); // it would start again from the beginning, with its sound
+      if ((x.r === '' || x.r == null) && top) {
+        x.r = top;
+        filled.add(id);
       }
       const t = afterTick(s, planOf(s), ex, !!askRir);
       // A superset goes straight on to the next exercise in it with no rest. Otherwise the rest, and the alert on a
@@ -1077,6 +1102,12 @@ act({
     const s = cur();
     if (!s) return;
     const again = !!s.done; // a past workout that was opened to fix it
+    // Reps typed into a set are a set that was done: the tick is easy to forget, and the reps would be lost.
+    restartIfStale(s);
+    for (const [ex, rows] of Object.entries(s.ex)) rows.forEach((x, i) => !x.ok && +x.r > 0 && !unticked.has(`${s.id}|${ex}|${i}`) && (x.ok = 1));
+    // With nothing done it is no workout: it would count for the week and move the plan on.
+    if (!Object.values(s.ex).some((rows) => rows.some((x) => x.ok)))
+      return refuse(again ? 'Tick the sets you did. To remove this workout, tap Delete workout.' : 'Tick the sets you did first. To drop this workout, tap Discard.');
     finishSession(s);
     stopRest();
     save();
@@ -1137,6 +1168,7 @@ if (typeof document !== 'undefined') {
     const t = e.target as HTMLInputElement;
     if (!t.dataset?.set) return;
     const s = setField(t);
+    if (s) unticked.delete(`${s.id}|${t.dataset.set.slice(0, t.dataset.set.lastIndexOf('|'))}`); // a number typed again counts again
     // Keep the plates line in step with the weight being typed.
     const [k] = cut(t.dataset.set, 2);
     const pl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .plates`) : null;

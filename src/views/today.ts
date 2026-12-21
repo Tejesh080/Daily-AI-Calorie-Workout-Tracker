@@ -14,7 +14,7 @@ import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
 import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
-import { aboutMinutes } from '../session';
+import { aboutMinutes, exCount } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
 import { openMealMove } from './mealmove';
@@ -460,7 +460,7 @@ export function trainCard(t: string) {
       body = `<h3>Done today: ${esc(sessionName(tt.s))}</h3><p class="note">${esc(doneNote(tt.s, nds.n))}</p><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`;
     else if (tt.kind === 'gym') {
       const est = aboutMinutes(nds.x);
-      body = `<h3>${move === 'home' ? 'Workout' : 'Gym'} day: ${esc(nds.n)}</h3><p class="note">${esc(nds.t)} · ${nds.x.length} exercises${est ? ` · ${est}` : ''}</p><button class="${nextMealSlot(t) ? 'ghost' : 'btn'}" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
+      body = `<h3>${move === 'home' ? 'Workout' : 'Gym'} day: ${esc(nds.n)}</h3><p class="note">${esc(nds.t)} · ${exCount(nds.x.length)}${est ? ` · ${est}` : ''}</p><button class="${nextMealSlot(t) ? 'ghost' : 'btn'}" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
     } else body = `<h3>Rest day</h3><p class="note">Next: ${esc(nds.n)}</p><button class="ghost" data-act="start" data-k="${nd}">Train anyway</button>`;
   }
   return `<div class="sec"><h2>Training</h2><small>${days ? `${n} of ${days}` : n} workout${days || n !== 1 ? 's' : ''} this week</small></div>

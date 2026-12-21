@@ -1,6 +1,6 @@
 import { emptyState } from '../illustrations';
 import { rollDigits } from '../motion';
-import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, save, sheetView, toast, view } from '../app';
+import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, keepFocus, openSheet, render, renderSheet, save, sheetView, toast, view } from '../app';
 import { avg7, dayTotals, deleteSession, inProgress, isGymSession, reopenSession, sessionName, sessions, stalled, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
@@ -536,7 +536,7 @@ act({
   },
   lifthmore() {
     liftShown += LIFT_STEP;
-    drawSheet('lifthist', '[data-act="lifthmore"]')();
+    keepFocus(renderSheet);
   },
   pastmore() {
     pastShown += PAST_STEP * 2;

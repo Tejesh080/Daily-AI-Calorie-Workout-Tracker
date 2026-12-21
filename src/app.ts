@@ -156,6 +156,26 @@ export function markScrolled() {
  * opened Quick add instead. */
 export const fabHidden = (t: Tab, active: string | null | undefined) => t === 'train' && !!active;
 
+/** Whether this browser can move a playing video to its new place without starting it again (Chrome 133 and later). */
+export const canKeepPlaying = () => typeof Element !== 'undefined' && 'moveBefore' in Element.prototype;
+type Mover = { moveBefore(node: Node, before: Node | null): void };
+/**
+ * Draws `root` again and keeps the video playing in it: the player is put aside, then moved into the place of the new
+ * one with the same address. Where the browser cannot do that, the new player starts from the beginning.
+ */
+export function keepPlaying(root: HTMLElement, draw: () => void) {
+  const old = canKeepPlaying() ? [...root.querySelectorAll('iframe')] : [];
+  for (const f of old) (document.body as unknown as Mover).moveBefore(f, null);
+  draw();
+  for (const f of old) {
+    const now = [...root.querySelectorAll('iframe')].find((x) => x.src === f.src);
+    if (now) {
+      (now.parentElement as unknown as Mover).moveBefore(f, now);
+      now.remove();
+    } else f.remove();
+  }
+}
+
 let pending = false;
 /** Re-render the current tab. Skipped while the user is typing in the view, unless forced. */
 export function render(force = false) {
@@ -171,7 +191,8 @@ export function render(force = false) {
   document.body.classList.toggle('lifting', fabHidden(tab, S?.active && S.lifts[S.active] ? S.active : null));
   const v = $('#view')!;
   try {
-    v.innerHTML = (views[tab] ?? views.today!)();
+    const html = (views[tab] ?? views.today!)();
+    keepFocus(() => keepPlaying(v, () => (v.innerHTML = html)));
     renderHead();
   } catch (e) {
     // Never a blank page, or the last screen under another tab's name.
@@ -334,6 +355,10 @@ export function renderSheet(fresh = false) {
 export const sheetClosers: (() => void)[] = [];
 export function closeSheet() {
   if (!sheet) return;
+  // A box being typed in is left first, as a tap anywhere else would do. Android's back button does not do it, and a
+  // box that goes with its sheet never says that it changed.
+  const box = document.activeElement as HTMLElement | null;
+  if (typing() && box?.closest('#sheet')) box.blur();
   if (closeGuard && !closeGuard()) return;
   closeGuard = null;
   sheet = null;
@@ -486,6 +511,7 @@ if (typeof document !== 'undefined') {
     if (d.dy > 80 || (d.dy > 24 && speed > 0.5)) {
       d.p.style.transform = 'translateY(105%)';
       closeSheet();
+      if (sheet) d.p.style.transform = ''; // it asked to stay open
     } else d.p.style.transform = '';
   };
   document.addEventListener('pointerup', end);

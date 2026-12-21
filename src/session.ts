@@ -110,6 +110,9 @@ export const aboutMinutes = (x: Prescription[]): string => {
   return m ? `about ${m} min` : '';
 };
 
+/** "1 exercise", "6 exercises". */
+export const exCount = (n: number) => `${n} exercise${n === 1 ? '' : 's'}`;
+
 /** A rest in words: "90 s", "2.5 min", "3 min 20 s". */
 export const restText = (sec: number) => (sec < 120 ? `${sec} s` : sec % 30 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : `${sec / 60} min`);
 
@@ -356,15 +359,15 @@ export function exOf(k: string): Exercise {
 }
 
 /**
- * A typed name made safe to show and to use in keys: letters, digits and a few plain marks only, first letter
- * capital, at most 40 characters. Empty when nothing usable was typed.
+ * A typed name made safe to show and to use in keys: letters (with the vowel signs and joiners Indian scripts are
+ * written with), digits and a few plain marks only, first letter capital, at most 40 characters. Empty when nothing usable was typed.
  */
 export function cleanName(name: string): string {
-  const n = name
-    .replace(/[^\p{L}\p{N} \-/()+.,]/gu, '')
+  const plain = name
+    .replace(/[^\p{L}\p{M}\p{N} \-/()+.,\u200c\u200d]/gu, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 40);
+    .trim();
+  const n = [...plain].slice(0, 40).join('').trim();
   return n ? n[0].toUpperCase() + n.slice(1) : '';
 }
 
