@@ -1,6 +1,7 @@
 import { writeState, type State } from './state';
 import { $, esc } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
+import { dropMove, lensUp } from './glass';
 import { noteEarlyError } from './crash';
 import { haptic, setHaptics } from './native';
 import { trackView } from './analytics';
@@ -106,10 +107,13 @@ export function renderHead() {
   if (tabs) {
     tabs.style.setProperty('--ti', String(i ?? 0));
     const x = TAB_X[tab] ?? 0;
+    const was = tabs.style.getPropertyValue('--tx');
+    if (was !== '' && i != null && !tabs.classList.contains('noind')) dropMove(tabs, x - +was);
     tabs.style.setProperty('--tx', String(x));
     tabs.style.setProperty('--tg', x > 1 ? '64px' : '0px');
     tabs.classList.toggle('noind', i == null);
   }
+  lensUp();
 }
 
 /** The header gets a hairline once the page has scrolled more than this many px. */

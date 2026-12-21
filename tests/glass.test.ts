@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aura, canRefract } from '../src/glass';
+import { aura, canDisperse, canRefract, dropStretch, lensData, lensFilter, lensFor } from '../src/glass';
 
 // Liquid glass, second pass (owner, 21 December 2026: "more liquid glass in a different way, like Apple premium",
 // with Framer's GrainOverlay, Auraframe and ThinkingPill as references): the lens on the floating glass, the glow
@@ -28,6 +28,74 @@ describe('the lens on the floating glass', () => {
   it('keeps the plain blur on a phone with 2 GB of memory or less, and with Reduce transparency', () => {
     expect(canRefract({ userAgent: WEBVIEW, deviceMemory: 2 }, no, can)).toBe(false);
     expect(canRefract({ userAgent: WEBVIEW, deviceMemory: 8 }, yes, can)).toBe(false);
+  });
+});
+
+describe('the lens, built for the size of each piece of glass (after Framer\'s LiquidGlassNavbar)', () => {
+  // a capsule like the tab bar: 200 × 60, fully round ends, a 20 px rim
+  const W = 200, H = 60;
+  const d = lensData(W, H, 30, 20);
+  const at = (x: number, y: number) => [d[(y * W + x) * 4], d[(y * W + x) * 4 + 1]];
+  it('leaves the middle still, so the words on the glass sit over a calm patch', () => {
+    expect(at(100, 30)).toEqual([128, 128]);
+    expect(at(60, 30)).toEqual([128, 128]);
+  });
+  it('pulls what is further in out to the rim, harder the nearer the rim', () => {
+    const [, top] = at(100, 0); // at the top edge, what is below is pulled up
+    const [, near] = at(100, 10);
+    expect(top).toBeGreaterThan(near);
+    expect(near).toBeGreaterThan(128);
+    expect(at(100, 59)[1]).toBeLessThan(128); // at the bottom edge, what is above is pulled down
+  });
+  it('bends the round ends round their curve, not straight across', () => {
+    // at the far right of the capsule the pull is sideways only; up its curve it pulls sideways and down together
+    const [rx, ry] = at(199, 30);
+    expect(rx).toBeLessThan(128);
+    expect(Math.abs(ry - 128)).toBeLessThanOrEqual(3); // half a pixel off the middle
+    const [cx, cy] = at(185, 8);
+    expect(cx).toBeLessThan(128);
+    expect(cy).toBeGreaterThan(128);
+  });
+  it('bends a bar more than a small pill', () => {
+    expect(lensFor(64).scale).toBeGreaterThan(lensFor(34).scale);
+    expect(lensFor(200).scale).toBeLessThanOrEqual(100);
+    expect(lensFor(34).bezel).toBeLessThan(34 / 2);
+  });
+  it('draws the lens in the size of the glass itself', () => {
+    const f = lensFilter('lens1', 370, 64, 'data:image/png;base64,AA', 96);
+    expect(f).toContain('<filter id="lens1" x="0" y="0" width="370" height="64" filterUnits="userSpaceOnUse"');
+    expect(f).toContain('<feImage href="data:image/png;base64,AA" x="0" y="0" width="370" height="64" preserveAspectRatio="none" result="m"/>');
+    expect(f.match(/feDisplacementMap/g)).toHaveLength(1);
+  });
+  it('splits the colours a little at the rim only where the phone has room for three passes', () => {
+    const f = lensFilter('lens2', 370, 64, 'x', 96, 3);
+    expect(f.match(/feDisplacementMap/g)).toHaveLength(3);
+    expect(f).toContain('scale="99"');
+    expect(f).toContain('scale="93"');
+    expect(canDisperse({ userAgent: WEBVIEW, deviceMemory: 8 })).toBe(true);
+    expect(canDisperse({ userAgent: WEBVIEW, deviceMemory: 4 })).toBe(false);
+    expect(canDisperse({ userAgent: WEBVIEW })).toBe(false);
+  });
+  it('reads the engine from the brands where the browser gives them', () => {
+    expect(canRefract({ userAgent: SAFARI, userAgentData: { brands: [{ brand: 'Chromium' }, { brand: 'Google Chrome' }] } }, no, can)).toBe(true);
+    expect(canRefract({ userAgent: WEBVIEW, userAgentData: { brands: [{ brand: 'Not A Brand' }] } }, no, can)).toBe(false);
+  });
+});
+
+describe('the drop over the chosen tab', () => {
+  it('stretches more the further it goes, and never past a third', () => {
+    expect(dropStretch(0.5)).toBeCloseTo(1.12);
+    expect(dropStretch(-1)).toBeCloseTo(1.24);
+    expect(dropStretch(1.5)).toBeCloseTo(1.34);
+    expect(dropStretch(3)).toBeCloseTo(1.34);
+  });
+  it('springs a little past the tab and back, inside the time limit, and plays the stretch on each move', () => {
+    expect(css).toMatch(/\.tabs \.ind\{transition:left 280ms linear\(0,[^)]*1\.04 42%[^)]*\),opacity 160ms var\(--out\)\}/);
+    expect(css).toMatch(/\.tabs \.ind\.go\{animation:drop 280ms var\(--out\)\}/);
+    expect(css).toMatch(/@keyframes drop\{35%\{scale:var\(--sx,1\.2\) \.86\}\}/);
+    const app = readFileSync('src/app.ts', 'utf8');
+    expect(app).toContain("if (was !== '' && i != null && !tabs.classList.contains('noind')) dropMove(tabs, x - +was);");
+    expect(app).toMatch(/tabs\.classList\.toggle\('noind', i == null\);\n {2}\}\n {2}lensUp\(\);/);
   });
 });
 

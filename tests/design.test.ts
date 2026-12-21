@@ -191,8 +191,9 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
   it('bends what is behind the floating glass at its edges, only where the lens is switched on', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const html = readFileSync('index.html', 'utf8');
-    expect(html).toMatch(/<filter id="lg"[^>]*>[\s\S]*<feDisplacementMap in="SourceGraphic"[\s\S]*<\/filter>/);
-    expect(bare).toMatch(/\.refract \.tabs,\.refract \.glass,\.refract \.gear\{[^}]*backdrop-filter:blur\(\d+px\) url\(#lg\)/);
+    // each piece of glass gets a lens of its own size, built by code into this empty <defs> (lensUp() in src/glass.ts)
+    expect(html).toContain('<defs id="lenses"></defs>');
+    expect(bare).toMatch(/\.refract \.tabs,\.refract \.glass,\.refract \.gear\{[^}]*backdrop-filter:blur\(\d+px\) var\(--lens,\) saturate/);
     // Reduce transparency turns the lens off too
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*\.refract \.tabs,\.refract \.glass,\.refract \.gear\{-webkit-backdrop-filter:none;backdrop-filter:none\}/);
   });

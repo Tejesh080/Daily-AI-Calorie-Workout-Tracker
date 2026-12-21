@@ -1338,15 +1338,21 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 /* The glass material, for everything that floats. */
 .glass,.tabs,.top.scrolled,.toast,.rest,.gear{-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
 .glass,.gear{position:relative;background:var(--gl-fill);border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 6px 18px -10px var(--gl-lift)}
-/* In the Android app the floating glass bends the edge of what is behind it, as a lens does (#lg in index.html). */
-.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:blur(7px) url(#lg) saturate(190%) brightness(1.05);backdrop-filter:blur(7px) url(#lg) saturate(190%) brightness(1.05)}
+/* In the Android app the floating glass bends the edge of what is behind it, as a lens does: each piece has a lens of
+   its own size (--lens, built by lensUp() in src/glass.ts). */
+.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:blur(4px) var(--lens,) saturate(190%) brightness(1.05);backdrop-filter:blur(4px) var(--lens,) saturate(190%) brightness(1.05)}
 /* Clearer glass there, as Apple's is: the lens and what moves behind it show, and the words stay readable. */
-.refract .tabs{background:light-dark(rgba(251,250,246,.6),rgba(38,39,41,.58))}
+.refract .tabs{background:light-dark(rgba(251,250,246,.6),rgba(38,39,41,.64))}
 /* The tab bar floats as a capsule of glass, off the screen's edges, with the + seated in its middle. */
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--safe-b));max-width:520px;margin-inline:auto;padding:6px;border-radius:34px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
 body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
 /* The chosen tab sits under a drop of clearer glass, glossy along its top; its icon and word go to full ink. */
 .tabs .ind{background:linear-gradient(180deg,var(--gl-sheen),transparent 70%),light-dark(rgba(20,21,19,.07),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-edge)}
+/* It moves like a drop of water: springs over to the tab, a little past and back, stretched by how far it goes
+   (dropMove() in src/glass.ts). */
+.tabs .ind{transition:left 280ms linear(0,.38 10%,.76 24%,1.04 42%,1.03 56%,1 76%),opacity 160ms var(--out)}
+.tabs .ind.go{animation:drop 280ms var(--out)}
+@keyframes drop{35%{scale:var(--sx,1.2) .86}}
 .tabs a[aria-current=page] svg,.tabs a[aria-current=true] svg{color:var(--ink)}
 /* The +, the chosen day and the main buttons: a drop of the accent, lit along the top, glowing a little below. */
 .tabs .add,.wk button.now,.btn{background-image:linear-gradient(180deg,light-dark(rgba(255,255,255,.22),rgba(255,255,255,.5)),rgba(255,255,255,0) 55%)}
