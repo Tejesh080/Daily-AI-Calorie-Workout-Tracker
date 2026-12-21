@@ -59,7 +59,8 @@ async function step(name, fn) {
     await fn();
   } catch (e) {
     failedSteps.push(name);
-    note(`STEP FAILED ${name}: ${String(e?.message ?? e).split('\n')[0]}`);
+    // The first line says what, the next ones why: what covers the button, or that it never appeared.
+    note(`STEP FAILED ${name}: ${String(e?.message ?? e).split('\n').slice(0, 14).join('\n    ')}`);
     stopIfGone(e);
     await whyFailed();
   }
@@ -88,7 +89,8 @@ async function whyFailed() {
       setTimeout(() => {
         const a = document.activeElement;
         const box = el ? el.getBoundingClientRect() : null;
-        res(`frames drawn in 1 s: ${frames}; page heights seen: ${[...heights].join(', ')}; ` +
+        const sheet = document.querySelector('#sheet .sheet-h, #sheet h2');
+        res(`${location.hash || 'no tab'}, ${sheet ? `sheet open: ${sheet.textContent.trim().slice(0, 60)}` : 'no sheet open'}; frames drawn in 1 s: ${frames}; page heights seen: ${[...heights].join(', ')}; ` +
           (sel ? (el ? `${sel} at top ${[...tops].join(', ')}, ${Math.round(box.width)}x${Math.round(box.height)}, ${getComputedStyle(el).visibility}` : `${sel} not in the page`) : 'nothing tapped yet') +
           `; focus on ${a ? a.tagName.toLowerCase() + (a.id ? '#' + a.id : '') : 'nothing'}`);
       }, 1000);
@@ -381,8 +383,9 @@ await seen('light onboarding, search, quick add');
 
 // ---------- 4. Seed a realistic 6 weeks of history ----------
 await step('seed', async () => {
+  // Today offers the plan's meals from the next one on, so late in the day the earlier ones have no button.
   for (const k of ['b', 'l', 's', 'd']) {
-    await page.click(`[data-act=plate][data-k=${k}]`).catch(() => {});
+    await page.click(`[data-act=plate][data-k=${k}]`, { timeout: 2500 }).catch(() => {});
     await sleep(200);
   }
   await sleep(800);
@@ -397,7 +400,13 @@ await step('seed', async () => {
     });
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const t = new Date();
-    const base = s.days[iso(t)]?.e ?? [];
+    const logged = s.days[iso(t)]?.e ?? [];
+    if (!logged.length) throw new Error('No meal of the plan could be logged from Today');
+    // All four meals, whatever the time is: a meal that had no button is a copy of one that did.
+    const base = ['b', 'l', 's', 'd'].flatMap((slot) => {
+      const own = logged.filter((e) => e.slot === slot);
+      return own.length ? own : [{ ...logged[0], id: `seed-${slot}`, slot }];
+    });
     for (let i = 1; i <= 45; i++) {
       const d = new Date(t);
       d.setDate(d.getDate() - i);
@@ -405,7 +414,7 @@ await step('seed', async () => {
       if (i % 9 !== 4) s.days[k] = { e: base.map((e, j) => ({ ...e, id: k + j, v: e.v.map((x) => (x == null ? x : x * (0.86 + ((i * 17) % 9) / 60))) })), steps: i % 3 ? 1 : 0 };
       if (i % 4 !== 2) s.weights[k] = Math.round((98 - (45 - i) * 0.075 + Math.sin(i * 1.3) * 0.35) * 10) / 10;
     }
-    if (s.days[iso(t)]) s.days[iso(t)].e = base.filter((e) => e.slot === 'b' || e.slot === 'l');
+    s.days[iso(t)].e = base.filter((e) => e.slot === 'b' || e.slot === 'l');
     await new Promise((res) => {
       const tx = db.transaction('kv', 'readwrite');
       tx.objectStore('kv').put(s, 'state');
