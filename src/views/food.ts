@@ -3,7 +3,7 @@ import { emptyState } from '../illustrations';
 import { wantsSearchFocus } from '../searchfocus';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheetClosers, sheetView, tab, toast } from '../app';
+import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, amountStep, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
 import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
@@ -59,8 +59,11 @@ const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.fo
 function setMode(m: Mode) {
   stopScan();
   F.mode = m;
-  F.msg = '';
+  F.msg = camOff = '';
+  look++; // a lookup still under way belongs to the screen being left
+  looking = false;
   renderSheet();
+  if (m === 'scan') void startScan();
 }
 
 /** The day the food goes to, changed without leaving the sheet: today, yesterday or any day in the last year. */
@@ -255,9 +258,9 @@ export function quickBody() {
 }
 const canScan = () => 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
 export function scanBody() {
-  return `${canScan() ? '<video id="scanv" class="scan" playsinline muted></video><p class="note">Point the camera at the barcode.</p>' : '<p class="note">The camera can\'t scan here. Type the number under the barcode.</p>'}
-  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn blue">Look up</button></form>
-  ${F.msg ? `<p class="warn" role="status">${esc(F.msg)}</p>` : ''}
+  return `<div id="scanbox" role="status">${camHtml()}</div>
+  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn blue">Look up</button></form>
+  <div id="fmsg" role="status">${msgHtml()}</div>
   <p class="note">Product data: Open Food Facts.</p>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Add from label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
@@ -294,7 +297,6 @@ export function foodSheet(): { title: string; body: string } {
     case 'quick':
       return { title: 'Calories only', body: quickBody() };
     case 'scan':
-      setTimeout(startScan, 50);
       return { title: 'Scan a barcode', body: scanBody() };
     case 'swap':
       return { title: `Swap ${where}`, body: swapBody() };
@@ -345,7 +347,7 @@ document.addEventListener('input', (e) => {
   }
 });
 
-function pick(f: Food) {
+export function pick(f: Food) {
   disarm('fforget');
   F.sel = f;
   F.grams = lastGrams(S.used, f);
@@ -525,15 +527,9 @@ act({
     save();
     render(true);
   },
-  closesheet() {
-    stopScan();
-    closeSheet();
-  },
+  closesheet: () => closeSheet(),
   sheetbg(_k, el, e) {
-    if (e.target === el) {
-      stopScan();
-      closeSheet();
-    }
+    if (e.target === el) closeSheet();
   },
 });
 
@@ -575,69 +571,104 @@ forms({
   },
 });
 
+// ---------- barcodes ----------
 export const noProductText = (code: string) => `No product found for ${code}.`;
-async function findBarcode(code: string) {
-  stopScan();
-  const clean = code.replace(/\D/g, '');
-  const known = S.myFoods.find((x) => x.id === 'o-' + clean);
+/** Which lookup, and which start of the camera, is the latest. The answer of an older one is dropped. */
+let look = 0,
+  cam = 0;
+let looking = false;
+const msgHtml = () => (F.msg ? `<p class="warn">${esc(F.msg)}</p>` : '');
+/** Says something under the barcode box without drawing the screen again: the camera and the number typed stay. */
+function say(msg: string) {
+  F.msg = msg;
+  const p = $('#fmsg');
+  if (p) p.innerHTML = msgHtml();
+}
+/** Looks a barcode up, the person's own foods first. Its answer counts only while they still wait for it on this screen. */
+export async function findBarcode(code: string) {
+  const clean = code.replace(/\D/g, ''),
+    known = S.myFoods.find((x) => x.id === 'o-' + clean);
   if (known) return pick(known);
-  F.msg = 'Looking up…';
-  renderSheet();
+  const mine = ++look,
+    waiting = () => mine === look && sheet === 'food' && F.mode === 'scan';
+  looking = true;
+  say('Looking up…');
   try {
     const food = await lookupBarcode(clean);
-    if (!food) {
-      F.msg = noProductText(clean);
-      return renderSheet();
-    }
+    if (!waiting()) return;
+    if (!food) return say(noProductText(clean));
     S.myFoods.unshift(food);
     save();
     pick(food);
   } catch {
-    F.msg = 'Could not reach Open Food Facts. Check your connection and try again.';
-    renderSheet();
+    if (waiting()) say('Could not reach Open Food Facts. Check your connection and try again.');
+  } finally {
+    if (mine === look) looking = false;
   }
 }
 
-// ---------- camera scanning (Chrome on Android supports BarcodeDetector) ----------
+// Camera scanning (Chrome on Android and the app's WebView have BarcodeDetector). It starts when the scan screen opens
+// or the app comes back to it, never because the screen is drawn.
 let stream: MediaStream | null = null;
 let scanTimer: number | undefined;
+/** Why the camera is off, or '' while it may run. */
+let camOff = '';
+const camHtml = () =>
+  canScan() && !camOff ? '<video id="scanv" class="scan" playsinline muted></video><p class="note">Point the camera at the barcode.</p>' : `<p class="note">${camOff || "The camera can't scan here. Type the number under the barcode."}</p>`;
+/** How long a pack must be out of view before the same one is looked up again. */
+const AWAY_MS = 2000;
 async function startScan() {
-  if (F.mode !== 'scan' || !canScan() || stream) return;
-  const video = $<HTMLVideoElement>('#scanv');
-  if (!video) return;
+  if (F.mode !== 'scan' || sheet !== 'food' || !canScan() || stream) return;
+  const mine = ++cam,
+    box = $('#scanbox');
+  if (camOff && box) {
+    camOff = '';
+    box.innerHTML = camHtml();
+  }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    video.srcObject = stream;
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const video = $<HTMLVideoElement>('#scanv');
+    // The sheet was closed, or left for another screen, while the camera was starting.
+    if (mine !== cam || !video) return s.getTracks().forEach((t) => t.stop());
+    stream = s;
+    video.srcObject = s;
     await video.play();
+    if (mine !== cam) return;
     // @ts-expect-error BarcodeDetector is not in the TS DOM lib yet
     const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+    let last = '',
+      at = 0;
     const tick = async () => {
-      if (!stream) return;
       try {
-        const codes = await det.detect(video);
-        if (codes.length) {
-          const code = codes[0].rawValue as string;
-          stopScan();
+        const code = (await det.detect(video))[0]?.rawValue as string | undefined;
+        if (mine !== cam) return;
+        const now = performance.now();
+        if (now - at > AWAY_MS) last = '';
+        if (code && !looking && code !== last) {
+          last = code;
           haptic('press'); // through haptic(), so the haptics setting applies
-          return void findBarcode(code);
+          void findBarcode(code);
         }
+        if (code && code === last) at = now;
       } catch {
         /* keep trying */
       }
-      scanTimer = window.setTimeout(tick, 250);
+      if (mine === cam) scanTimer = window.setTimeout(tick, 250);
     };
-    tick();
-  } catch {
-    F.msg = 'Camera permission was not granted. You can type the barcode instead.';
+    void tick();
+  } catch (e) {
+    if (mine !== cam) return;
     stopScan();
-    renderSheet();
+    camOff = `${(e as Error)?.name === 'NotAllowedError' ? 'Camera permission was not granted.' : 'The camera could not start.'} You can type the barcode instead.`;
+    const now = $('#scanbox');
+    if (now) now.innerHTML = camHtml();
   }
 }
 function stopScan() {
+  cam++;
   clearTimeout(scanTimer);
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
 }
 sheetClosers.push(stopScan);
-document.addEventListener('keydown', (e) => e.key === 'Escape' && stopScan());
-document.addEventListener('visibilitychange', () => document.hidden && stopScan());
+document.addEventListener('visibilitychange', () => (document.hidden ? stopScan() : void startScan()));

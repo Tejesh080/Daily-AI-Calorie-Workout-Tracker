@@ -1,0 +1,73 @@
+// A small stand-in for the page, for tests that press the app's own buttons. It keeps what is drawn into the sheet and
+// the message, finds a drawn element by its id, and passes on what is typed, so a test can follow a sheet from tap to tap.
+import { vi } from 'vitest';
+
+export type El = HTMLInputElement & { calls: string[] };
+type Doc = Record<string, ((e: unknown) => void)[]>;
+
+function fake(o: Record<string, unknown> = {}): El {
+  const calls: string[] = [];
+  const e: Record<string, unknown> = {
+    calls, innerHTML: '', textContent: '', value: '', dataset: {}, hidden: false, firstElementChild: null, scrollTop: 0, tabIndex: 0, inert: false, isConnected: true, style: { setProperty() {}, removeProperty() {} },
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, querySelector: () => fake(), querySelectorAll: () => [], contains: () => true, closest: () => null, getAttribute: () => null, setAttribute() {}, addEventListener() {}, remove() {},
+    play: async () => {}, focus: () => calls.push('focus'), blur: () => calls.push('blur'), ...o,
+  }; // prettier-ignore
+  return e as unknown as El;
+}
+
+/** Puts the stand-in page in place. Call it before the app's own files are imported. */
+export function standIn() {
+  let html = '',
+    drawn = new Map<string, El>(),
+    draws = 0;
+  const heard: Doc = {};
+  const sheet = fake();
+  Object.defineProperty(sheet, 'innerHTML', { get: () => html, set: (v: string) => ((html = v), (drawn = new Map()), draws++) });
+  const fixed: Record<string, El> = { '#sheet': sheet, '#toastbox': fake(), '#view': fake(), header: fake(), '#restbar': fake() };
+  /** An element of the open sheet by its id: one object for as long as the sheet is not drawn again. */
+  const byId = (id: string): El | null => {
+    const tag = html.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`))?.[0];
+    if (!tag) return null;
+    if (!drawn.has(id)) drawn.set(id, fake({ id, value: tag.match(/\bvalue="([^"]*)"/)?.[1] ?? '', hidden: /\shidden[\s>]/.test(tag) }));
+    return drawn.get(id)!;
+  };
+  const doc = {
+    hidden: false,
+    activeElement: null as unknown,
+    body: fake(),
+    documentElement: fake(),
+    addEventListener: (k: string, f: (e: unknown) => void) => void (heard[k] ??= []).push(f),
+    querySelector(q: string) {
+      if (fixed[q]) return fixed[q];
+      if (/^#[\w-]+$/.test(q)) return byId(q.slice(1));
+      if (q === '.sheet-b') return html ? fixed['.sheet-b'] ?? (fixed['.sheet-b'] = fake()) : null;
+      const attr = q.match(/^#sheet \[([\w-]+)\]$/);
+      return attr && new RegExp(`<[^>]*\\s${attr[1]}[\\s>=]`).test(html) ? fake() : null;
+    },
+    querySelectorAll: () => [] as unknown[],
+    getElementById: (id: string) => byId(id),
+  };
+  vi.stubGlobal('document', doc);
+  vi.stubGlobal('window', { addEventListener() {}, scrollTo() {}, setTimeout: (f: () => void, ms?: number) => setTimeout(f, ms), clearTimeout: (t: number) => clearTimeout(t), setInterval: () => 0, matchMedia: () => ({ matches: true, addEventListener() {} }) });
+  vi.stubGlobal('CSS', { escape: (x: string) => x });
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.stubGlobal('location', { hash: '#today' });
+  return {
+    doc,
+    /** What the open sheet shows. */
+    html: () => html,
+    /** How often the sheet has been drawn. */
+    draws: () => draws,
+    message: () => fixed['#toastbox'].innerHTML,
+    clear: () => void (fixed['#toastbox'].innerHTML = ''),
+    byId,
+    /** Something heard on the whole page: typing, a change, the app coming back to the front. */
+    fire: (k: string, e: Record<string, unknown> = {}) => heard[k]?.forEach((f) => f(e)),
+    /** Types in a box, found by its id or given with its data attributes. */
+    type(box: string | { data: Record<string, string> }, value: string) {
+      const t = typeof box === 'string' ? (byId(box) ?? fake({ id: box })) : fake({ dataset: box.data });
+      t.value = value;
+      heard.input?.forEach((f) => f({ target: t }));
+    },
+  };
+}

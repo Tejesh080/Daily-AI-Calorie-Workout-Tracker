@@ -506,6 +506,7 @@ export async function lookupBarcode(code: string): Promise<Food | null> {
   if (clean.length < 6) return null;
   const r = await fetch(
     `https://world.openfoodfacts.org/api/v2/product/${clean}.json?fields=product_name,generic_name,brands,serving_size,serving_quantity,nutriments`,
+    { signal: AbortSignal.timeout?.(15_000) }, // no answer on a bad connection: say so, rather than "Looking up…" for minutes
   );
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('HTTP ' + r.status);
