@@ -106,29 +106,44 @@ function totals() {
     }
   return { k, p, c, f };
 }
-/** What is left of the day's calories once this meal is in, on the day it goes to. */
-function afterLine(kcal: number) {
+/**
+ * The day once this meal is in, on the day it goes to: what was eaten before and this meal as shares of the target,
+ * and what that leaves.
+ */
+function dayAfter(kcal: number) {
   const d = A.date || today(),
     when = d === today() ? 'today' : 'that day',
-    left = Math.round(S.targets.kcal - val(dayTotals(d), 'kcal') - kcal);
-  return { over: left < 0, text: left < 0 ? `Puts ${when} ${fmt(-left)} kcal over target` : `Leaves ${fmt(left)} kcal for ${when}` };
+    T = S.targets.kcal || 1,
+    before = val(dayTotals(d), 'kcal'),
+    left = Math.round(T - before - kcal),
+    b = clamp(before / T, 0, 1),
+    m = clamp((before + kcal) / T, 0, 1) - b;
+  return { over: left < 0, b: b * 100, m: m * 100, text: left < 0 ? `Puts ${when} ${fmt(-left)} kcal over target` : `Leaves ${fmt(left)} kcal for ${when}` };
 }
 /**
- * The meal's total, like the total of a bill, in the calorie card's colours: calories, what that leaves of the day,
- * and protein, carbs and fat against the day's targets. The photo, when there is one, sits beside the number.
+ * The meal's total, like the total of a bill, in the calorie card's colours: the calories, a bar of the day with this
+ * meal in it (what was eaten before, then this meal) and what that leaves, then protein, carbs and fat, each bar its
+ * share of the day's target. The photo, when there is one, sits beside the number.
  */
 function sumHtml() {
   const t = totals(),
     T = S.targets,
     kept = A.rows.filter((r) => r.keep).length,
-    after = afterLine(t.k);
-  // Each bar is this meal's share of the day's target, and says so under the number.
+    day = dayAfter(t.k);
   const mac = (label: string, x: number, max: number, c: string) =>
-    `<span class="mc"><em>${label}</em><span class="num"><b>${Math.round(x)}</b>&nbsp;g</span><small class="num">of ${max}&nbsp;g a day</small><i class="track"><i style="--c:${c};width:${clamp((x / (max || 1)) * 100, 0, 100).toFixed(1)}%"></i></i></span>`;
+    `<span class="mc"><em>${label}</em><span class="num"><b>${Math.round(x)}</b>&nbsp;g</span><i class="track"><i style="--c:${c};width:${clamp((x / (max || 1)) * 100, 0, 100).toFixed(1)}%"></i></i><span class="sr">, ${Math.round((x / (max || 1)) * 100)}% of your ${max} g a day</span></span>`;
   return `<div class="akt"><span class="lab">This meal</span><small class="num">${kept} item${kept === 1 ? '' : 's'}</small></div>
-  <div class="akmain"><div><p class="hnum num"><span class="big">${fmt(Math.round(t.k))}</span><small> kcal</small></p><small class="num akafter${after.over ? ' over' : ''}">${after.text}</small></div>${A.image ? `<img class="akimg" src="${A.image}" alt="Your meal photo">` : ''}</div>
+  <div class="akmain"><p class="hnum num"><span class="big">${fmt(Math.round(t.k))}</span><small> kcal</small></p>${A.image ? `<img class="akimg" src="${A.image}" alt="Your meal photo">` : ''}</div>
+  <div class="akday${day.over ? ' over' : ''}" aria-hidden="true">${day.b >= 0.5 ? `<i class="b" style="width:${day.b.toFixed(1)}%"></i>` : ''}<i class="m" style="width:${day.m.toFixed(1)}%"></i></div>
+  <small class="num akafter${day.over ? ' over' : ''}">${day.text}</small>
   <div class="akmac">${mac('Protein', t.p, T.protein, 'var(--pro)')}${mac('Carbs', t.c, T.carbs, 'var(--carb)')}${mac('Fat', t.f, T.fat, 'var(--fat)')}</div>`;
 }
+
+/** The main button: where the meal goes and how much it adds. */
+const addHtml = () => {
+  const kept = A.rows.some((r) => r.keep);
+  return `<span>Add to ${SLOT_NAME[A.slot].toLowerCase()}</span>${kept ? `<span class="num">${fmt(Math.round(totals().k))} kcal</span>` : ''}`;
+};
 
 // The numbers a person can set for an item, as on a nutrition label.
 const FIELDS: [NKey, string][] = [
@@ -206,13 +221,13 @@ function rowHtml(r: AiRow, i: number) {
     return `<li class="akrow off open" id="air${i}">${head}<div class="akpanel"><button class="ghost" data-act="aidrop" data-k="${i}">Put back<span class="sr"> ${esc(r.name)}</span></button></div></li>`;
   return `<li class="akrow open" id="air${i}">${head}
   <div class="akpanel">
-  <label class="akname">Name<textarea class="ainame" data-ai="name" data-i="${i}" rows="1" maxlength="80" autocomplete="off">${esc(r.name)}</textarea></label>
   <div class="akq"><div class="estep"><button data-act="aiminus" data-k="${i}" aria-label="Less"${on}>−</button><span class="akg"><input data-ai="g" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" value="${Math.round(r.g * 10) / 10}" aria-label="Grams of ${esc(r.name)}"${on}></span><button data-act="aiplus" data-k="${i}" aria-label="More"${on}>+</button></div>
   <button class="link akx" data-act="aidrop" data-k="${i}">Remove<span class="sr"> ${esc(r.name)}</span></button></div>
   <p class="akmeta num" id="aim${i}">${macrosHtml(v)}</p>
   <div class="aksrc" id="ais${i}">${srcHtml(r, i)}</div>
   ${labelHtml(r, i)}
-  <details class="emore aimore akmore" data-i="${i}"${A.open.has(i) ? ' open' : ''}><summary>Edit numbers</summary>
+  <details class="emore aimore akmore" data-i="${i}"${A.open.has(i) ? ' open' : ''}><summary>Name and numbers</summary>
+  <label class="akname">Name<textarea class="ainame" data-ai="name" data-i="${i}" rows="1" maxlength="80" autocomplete="off">${esc(r.name)}</textarea></label>
   <div class="evals">${FIELDS.map(([k, l]) => `<label>${l}<input data-ai="nk" data-i="${i}" data-nk="${k}" type="number" inputmode="decimal" step="any" min="0" value="${boxVal(v, k)}"${v[I[k]] == null ? ' placeholder="Not known"' : ''}${on}></label>`).join('')}</div></details></div></li>`;
 }
 
@@ -231,12 +246,14 @@ function reviewBody() {
   ${fixHtml()}
   <div class="aklinks"><button class="link" data-act="aisearch">Search foods instead</button></div>
   <p class="note akdis">AI can be off on oil and portions. Change the grams if you know them.</p>${timing}
-  <div class="akfoot"><button class="btn wide" data-act="aisave" ${kept ? '' : 'disabled'}>Add to ${SLOT_NAME[A.slot].toLowerCase()}</button></div>`;
+  <div class="akfoot"><button class="btn wide akadd" id="aiadd" data-act="aisave" ${kept ? '' : 'disabled'}>${addHtml()}</button></div>`;
 }
 
 /** "Not accurate?": words for the AI to try again with, using one more AI log. */
+const sendSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+/** "Not right?": one field, like a message, with its send button inside it. */
 const fixHtml = () =>
-  `<div class="akfix"><label>Not right? Tell the AI what to change<input id="aifix" maxlength="200" autocomplete="off" placeholder="e.g. It was 2 rotis, not 3" value="${esc(A.fix)}"></label><button class="ghost" data-act="aiagain">Ask again</button></div>`;
+  `<div class="akfix"><label for="aifix">Not right? Tell the AI what to change</label><div class="akask"><input id="aifix" maxlength="200" autocomplete="off" placeholder="e.g. It was 2 rotis, not 3" value="${esc(A.fix)}"><button class="akgo" data-act="aiagain" aria-label="Ask again">${sendSvg}</button></div></div>`;
 
 /** After typing: bring one item's numbers and the totals up to date without redrawing the box being typed in. */
 function patch(i: number, skip?: Element | null) {
@@ -248,6 +265,7 @@ function patch(i: number, skip?: Element | null) {
     if (el) el.innerHTML = html;
   };
   set('aisum', sumHtml());
+  set('aiadd', addHtml());
   set(`ais${i}`, srcHtml(r, i));
   set(`aic${i}`, amountHtml(r));
   set(`aim${i}`, macrosHtml(v));

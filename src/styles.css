@@ -978,13 +978,19 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .akt{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .akbill .lab::before{content:none}
 .akt small{font-size:var(--fs-note);color:var(--mute)}
-.akmain{display:flex;align-items:center;gap:14px;margin-top:10px}
-.akmain>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.akafter{font-size:var(--fs-note);color:var(--mute)}
+.akmain{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:8px}
+.akmain .hnum{margin:0}
+/* The day with this meal in it: what was eaten before in dim ink, this meal in the eaten colour, a hairline between. */
+.akday{display:flex;height:8px;margin-top:14px;border-radius:4px;overflow:hidden;background:var(--track)}
+.akday i{display:block;height:100%;flex:none}
+.akday .b{background:color-mix(in srgb,var(--ink) 30%,transparent)}
+.akday .m{background:var(--eaten)}
+.akday .b+.m{border-left:2px solid var(--card)}
+.akday.over .m{background:var(--over)}
+.akafter{display:block;margin-top:8px;font-size:var(--fs-note);color:var(--mute)}
 .akafter.over{color:var(--over)}
 .akimg{width:64px;height:64px;flex:none;border-radius:18px;object-fit:cover}
 .akmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
-.akmac .mc>small{font-size:var(--fs-label);color:var(--mute);margin-top:-2px}
 .aknote{margin:12px 4px 0;line-height:1.5}
 .akslot{margin-top:14px}
 .aklist{list-style:none;margin:12px 0 0;padding:0 16px;background:var(--card);border-radius:var(--r)}
@@ -1007,8 +1013,8 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .akflag{font-weight:600;color:color-mix(in srgb,var(--amber) 70%,var(--ink))}
 /* An item opened: what can be changed, in the order people change it. */
 .akpanel{padding:2px 0 14px;display:flex;flex-direction:column;gap:12px}
-.akname{font-size:var(--fs-note);color:var(--mute)}
-.akname .ainame{margin:4px 0 0;min-height:48px;padding:12px;border-color:var(--line);background:var(--card)}
+.akname{display:block;margin-top:4px;font-size:var(--fs-note);color:var(--mute)}
+.akname .ainame{margin:4px 0 12px;min-height:48px;padding:12px;border-color:var(--line);background:var(--card)}
 .akq{display:flex;align-items:center;gap:12px}
 .akq .estep{flex:none;gap:6px}
 .akq .estep button{width:44px;height:44px}
@@ -1024,14 +1030,21 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .akpanel .ailbl{margin-top:0}
 .akmore summary{min-height:44px;font-size:var(--fs-note)}
 .akmore .evals{padding-top:4px}
-/* Telling the AI what to change: one field with its button beside it. */
-.akfix{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:20px}
-.akfix label{flex:1 1 12em;min-width:0}
-.akfix .ghost{flex:none}
+/* Telling the AI what to change: one rounded field, like a message, with its send button inside. */
+.akfix{margin-top:22px}
+.akfix>label{display:block;margin:0 4px 6px;font-size:var(--fs-note);color:var(--mute)}
+.akask{position:relative}
+.akask input{min-height:56px;padding:8px 62px 8px 18px;border-radius:28px}
+.akgo{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--acc);color:var(--acc-ink);cursor:pointer;transition:transform 160ms var(--out)}
+.akgo:active{transform:translateY(-50%) scale(.92)}
+.akgo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .aklinks{display:flex;justify-content:center;gap:24px;margin-top:8px}
 .aklinks .link{min-height:44px;font-weight:500;color:var(--mute);text-decoration:none}
 .akdis{margin:4px 4px 0;text-align:center}
 /* The sheet's padding is taken back so Add sits on the sheet's edge, over the list as it scrolls past. */
+.akadd{justify-content:space-between;padding:0 24px}
+.akadd .num{font-weight:600;opacity:.78}
+.akadd:disabled{justify-content:center}
 .akfoot{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:1;margin:16px -16px calc(-20px - var(--safe-b));padding:14px 16px calc(14px + var(--safe-b));background:linear-gradient(to bottom,transparent,var(--bg) 14px)}
 
 /* ---------- Pro ---------- */
