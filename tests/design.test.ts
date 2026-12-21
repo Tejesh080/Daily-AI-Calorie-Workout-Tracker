@@ -174,7 +174,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
   it('puts live glass only on what floats, frosts the cards without a blur, and turns solid with Reduce transparency', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const blurred = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*backdrop-filter:(?!none)[^;}]+/g)].map((m) => m[1].trim());
-    expect(blurred.sort()).toEqual(['.glass,.tabs,.top.scrolled,.toast,.rest', '.ph', '.sheet-p']);
+    expect(blurred.sort()).toEqual(['.glass,.tabs,.top.scrolled,.toast,.rest,.gear', '.ph', '.refract .tabs,.refract .glass,.refract .gear', '.sheet-p']);
     const card = [...bare.matchAll(/\n\.card\{([^}]*)\}/g)].pop()![1];
     expect(card).toContain('background:var(--gl-card)');
     expect(card).toMatch(/box-shadow:inset 0 1px 0 var\(--gl-rim\)/);
@@ -184,6 +184,25 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(bare).toMatch(/body::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
+  });
+  // The second pass the same day ("more liquid glass in a different way, like Apple premium"): the floating glass
+  // bends what is behind its edges, every surface has a rim of light, the page has a fine grain, and the calorie
+  // card is a glossy slab.
+  it('bends what is behind the floating glass at its edges, only where the lens is switched on', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toMatch(/<filter id="lg"[^>]*>[\s\S]*<feDisplacementMap in="SourceGraphic"[\s\S]*<\/filter>/);
+    expect(bare).toMatch(/\.refract \.tabs,\.refract \.glass,\.refract \.gear\{[^}]*backdrop-filter:blur\(\d+px\) url\(#lg\)/);
+    // Reduce transparency turns the lens off too
+    expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*\.refract \.tabs,\.refract \.glass,\.refract \.gear\{-webkit-backdrop-filter:none;backdrop-filter:none\}/);
+  });
+  it('lights the edge of every card and every piece of glass, and puts a fine grain under the page', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(bare).toMatch(/\.card::after,\.glass::before,\.gear::before,\.sheet-p::before\{[^}]*pointer-events:none;background:linear-gradient\(135deg,var\(--gl-spec\)[^}]*mask-composite:exclude\}/);
+    expect(bare).toMatch(/--grain:url\("data:image\/svg\+xml,[^"]*feTurbulence/);
+    expect(bare).toMatch(/body::before\{[^}]*background:var\(--grain\),[^}]*background-blend-mode:soft-light,normal,normal,normal\}/);
+    // the pills keep their ::after for the larger tap area, so glass draws its rim on ::before
+    expect(bare).toMatch(/\.wkpill::after/);
   });
   it('floats the tab bar as a capsule of glass off the screen edges, with the page padded for it', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -335,7 +354,7 @@ describe('the other screens in the warm paper system', () => {
     expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/thumb\(SLOTS\[i\]\)/);
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.card', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.card', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn', '.glass,.gear', '.wk button.now', '.tpill'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);

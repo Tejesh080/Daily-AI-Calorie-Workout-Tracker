@@ -10,6 +10,7 @@ import { cancelRestAlert, initNative, isNative, scheduleRestAlert, setHaptics } 
 import { restAlert } from './session';
 import { crashWanted, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
+import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
 import { glideFrom } from './motion';
 
@@ -117,6 +118,7 @@ if (LIVE && /claude|anthropic/i.test(location.hostname)) {
 }
 
 applyTextScale();
+setGlass();
 (async () => {
   setState(await loadState());
   await loadTester();

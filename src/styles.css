@@ -906,7 +906,7 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 /* ---------- AI logging ---------- */
 .aitext{min-height:112px;border-radius:18px;line-height:1.4;resize:none;margin-top:4px}
 .aiex{margin-top:8px}.aiex .chip{font-size:var(--fs-note);min-height:44px;font-weight:400;color:var(--mute)}
-.aigo{margin-top:10px}.aigo svg,.aispark svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.aigo{margin-top:10px}.aigo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .aishot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:200px;border-radius:22px;border:1.5px dashed light-dark(rgba(41,40,30,.18),rgba(255,255,255,.2));background:var(--card);color:var(--ink);text-align:center;cursor:pointer;margin-top:4px;position:relative;overflow:hidden}
 .aishot .qi{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:light-dark(#F6ECE4,#33261D);color:light-dark(#A2603C,#DB9A72);margin-bottom:4px}
 .aishot .qi svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -919,14 +919,11 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .aithumb img{width:100%;height:100%;object-fit:cover;filter:saturate(.9)}
 .aithumb i{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:250% 100%;animation:sweep 1.6s linear infinite}
 .aiquote{font-size:var(--fs-body);line-height:1.4;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0}
-.aistat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:var(--fs-body);margin:4px 0 0}
-.aispark{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:light-dark(#F6ECE4,#33261D);color:light-dark(#A2603C,#DB9A72);animation:breathe 1.4s var(--out) infinite alternate}
 .skel{display:flex;gap:12px;align-items:center;background:var(--card);border:0;border-radius:var(--r);padding:14px 16px}
 .skel>i{height:44px;border-radius:12px;flex:none}
 .skel span{flex:1;display:flex;flex-direction:column;gap:8px}
 .skel i{display:block;height:11px;border-radius:6px;background:linear-gradient(90deg,var(--track) 25%,var(--panel) 50%,var(--track) 75%);background-size:300% 100%;animation:sweep 1.3s linear infinite}
 @keyframes sweep{from{background-position:120% 0}to{background-position:-120% 0}}
-@keyframes breathe{from{transform:scale(.92)}to{transform:scale(1.06)}}
 .aitot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 16px;margin-top:2px}
 .aitot>div:first-child{display:flex;flex-direction:column}
 .aitot b{font-size:var(--fs-hero);font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1}
@@ -1313,39 +1310,56 @@ body.kbd .rest{bottom:calc(var(--kb,0px) + 12px)}
 .sheet-bg{padding-bottom:var(--kb,0px)}
 body.kbd .sheet-p{max-height:calc(100dvh - var(--kb,0px) - 16px - var(--safe-t))}
 
-/* ---------- Liquid glass (owner, 21 December 2026: "Apple's latest liquid glass, ultra premium") ----------
+/* ---------- Liquid glass (owner, 21 December 2026: "Apple's latest liquid glass, ultra premium"; then, the same day:
+   "make it more liquid glass in a different way, like Apple premium", with Framer's GrainOverlay, Auraframe and
+   ThinkingPill as references) ----------
    As in Apple's own rule: real glass, with a live blur, only on what floats over the content (the tab bar, the
-   header once content runs under it, sheets, the rest bar, messages and the small pills), so the blur shows
-   something moving and stays cheap on a slow phone. Cards in the content are frosted instead: a translucent fill
-   over a soft wash of the data colours, a bright rim along the top edge and a soft shadow. No live blur on cards,
-   which would make every scroll repaint them. Text keeps its contrast: the fills are light enough in light mode and
-   dark enough in dark mode, and with Reduce transparency (or no backdrop-filter) everything turns solid. */
-:root{--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.95),rgba(20,21,22,.93));--gl-card:light-dark(rgba(255,255,255,.62),rgba(30,31,33,.66));--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(240,238,231,.9),rgba(14,15,12,.88))}
-/* The wash the glass shows through: the data colours, faint and still, behind everything. */
+   header once content runs under it, sheets, the rest bar, messages and the small pills and buttons in the header),
+   so the blur shows something moving and stays cheap on a slow phone. In the Android app (Chromium) the floating
+   controls also bend what is behind them at their edges, as a lens does: the SVG filter #lg in index.html, switched
+   on by the refract class (canRefract() in src/glass.ts). Every surface has a rim of light, brightest at the corner
+   facing the light (top left) with a fainter catch at the far corner, and the page has a fine film grain under
+   everything, so the glass reads as a material and the wash never bands. Cards are frosted, never blurred: a
+   translucent fill over the still wash, the rim and a soft shadow. The calorie card is a thick, glossy slab. Text
+   keeps its contrast: the fills are light enough in light mode and dark enough in dark mode, and with Reduce
+   transparency (or no backdrop-filter) everything turns solid. */
+:root{--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.95),rgba(20,21,22,.93));--gl-card:light-dark(rgba(255,255,255,.62),rgba(30,31,33,.66));--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(240,238,231,.9),rgba(14,15,12,.88));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.34));--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.5 0 0 0 -.25 1.5 0 0 0 -.25 1.5 0 0 0 -.25 0 0 0 0 .55'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E")}
+/* The wash the glass shows through: the data colours, faint and still, behind everything, under a fine grain. */
 body{background:transparent}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 40% at 0% 0%,color-mix(in srgb,var(--eaten) 14%,transparent),transparent 70%),radial-gradient(55% 45% at 100% 10%,color-mix(in srgb,var(--fat) 14%,transparent),transparent 70%),radial-gradient(70% 45% at 50% 100%,color-mix(in srgb,var(--pro) 12%,transparent),transparent 70%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--grain),radial-gradient(60% 40% at 0% 0%,color-mix(in srgb,var(--eaten) 14%,transparent),transparent 70%),radial-gradient(55% 45% at 100% 10%,color-mix(in srgb,var(--fat) 14%,transparent),transparent 70%),radial-gradient(70% 45% at 50% 100%,color-mix(in srgb,var(--pro) 12%,transparent),transparent 70%),var(--bg);background-blend-mode:soft-light,normal,normal,normal}
 /* Frosted cards: the content layer. */
-.card{background:var(--gl-card);border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 10px 28px -18px var(--gl-lift)}
-/* The calorie card stays the one dark (light in dark mode) card, now as tinted glass with a rim of light. */
-@supports (color:light-dark(#000,#fff)){.hero{background:light-dark(rgba(20,21,19,.9),rgba(241,238,229,.94));border-color:light-dark(rgba(255,255,255,.08),rgba(0,0,0,.06));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.16),rgba(255,255,255,.9)),0 14px 34px -16px var(--gl-lift)}}
+.card{position:relative;background:var(--gl-card);border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 10px 28px -18px var(--gl-lift)}
+/* The rim of light, drawn on the edge itself: bright where it faces the light, a fainter catch at the far corner. */
+.card::after,.glass::before,.gear::before,.sheet-p::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,var(--gl-spec),transparent 32%,transparent 64%,var(--gl-spec2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.sheet-p::before{inset:0;background:linear-gradient(180deg,var(--gl-spec),transparent 64px)}
+/* The calorie card: a thick slab of tinted glass, glossy along the top, with grain in it and weight at the bottom. */
+@supports (color:light-dark(#000,#fff)){.hero{background:linear-gradient(180deg,light-dark(rgba(255,255,255,.12),rgba(255,255,255,.72)),transparent 46%),linear-gradient(light-dark(rgba(20,21,19,.6),rgba(241,238,229,.3)),light-dark(rgba(20,21,19,.6),rgba(241,238,229,.3))),var(--grain),light-dark(rgba(20,21,19,.9),rgba(241,238,229,.94));background-blend-mode:normal,normal,soft-light;border-color:light-dark(rgba(255,255,255,.08),rgba(0,0,0,.06));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.16),rgba(255,255,255,.9)),inset 0 -16px 30px -22px light-dark(rgba(0,0,0,.6),rgba(60,50,30,.28)),0 18px 40px -18px var(--gl-lift),0 3px 10px -4px var(--gl-lift)}
+.hero::after{background:linear-gradient(135deg,light-dark(rgba(255,255,255,.5),#FFFFFF),transparent 32%,transparent 64%,light-dark(rgba(255,255,255,.14),rgba(255,255,255,.75)))}}
 /* The glass material, for everything that floats. */
-.glass,.tabs,.top.scrolled,.toast,.rest{-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
-.glass{background:var(--gl-fill);border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 6px 18px -10px var(--gl-lift)}
+.glass,.tabs,.top.scrolled,.toast,.rest,.gear{-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+.glass,.gear{position:relative;background:var(--gl-fill);border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 6px 18px -10px var(--gl-lift)}
+/* In the Android app the floating glass bends the edge of what is behind it, as a lens does (#lg in index.html). */
+.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:blur(7px) url(#lg) saturate(190%) brightness(1.05);backdrop-filter:blur(7px) url(#lg) saturate(190%) brightness(1.05)}
+/* Clearer glass there, as Apple's is: the lens and what moves behind it show, and the words stay readable. */
+.refract .tabs{background:light-dark(rgba(251,250,246,.6),rgba(38,39,41,.58))}
 /* The tab bar floats as a capsule of glass, off the screen's edges, with the + seated in its middle. */
-.tabs{left:12px;right:12px;bottom:calc(10px + var(--safe-b));max-width:520px;margin-inline:auto;padding:6px;border-radius:34px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
+.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--safe-b));max-width:520px;margin-inline:auto;padding:6px;border-radius:34px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
 body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
-/* The chosen tab sits under a lens of clearer glass instead of a solid block; its icon and word go to full ink. */
-.tabs .ind{background:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 var(--gl-rim)}
+/* The chosen tab sits under a drop of clearer glass, glossy along its top; its icon and word go to full ink. */
+.tabs .ind{background:linear-gradient(180deg,var(--gl-sheen),transparent 70%),light-dark(rgba(20,21,19,.07),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-edge)}
 .tabs a[aria-current=page] svg,.tabs a[aria-current=true] svg{color:var(--ink)}
-.tabs .add{box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.22),rgba(255,255,255,.6)),0 8px 18px -8px var(--gl-lift)}
+/* The +, the chosen day and the main buttons: a drop of the accent, lit along the top, glowing a little below. */
+.tabs .add,.wk button.now,.btn{background-image:linear-gradient(180deg,light-dark(rgba(255,255,255,.22),rgba(255,255,255,.5)),rgba(255,255,255,0) 55%)}
+.tabs .add{box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.3),rgba(255,255,255,.75)),inset 0 -2px 4px light-dark(rgba(0,0,0,.4),rgba(60,80,0,.25)),0 8px 20px -8px light-dark(rgba(20,21,19,.6),color-mix(in srgb,var(--acc) 70%,transparent))}
+.wk button.now{box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.26),rgba(255,255,255,.7)),0 8px 18px -10px light-dark(rgba(20,21,19,.55),color-mix(in srgb,var(--acc) 60%,transparent))}
 /* The header is clear at the top and turns to glass once the content runs under it. */
 .top{background:transparent;transition:background-color 200ms var(--out)}
 .top.scrolled{background:var(--gl-head)}
 .top.scrolled::after{background:var(--gl-edge)}
-/* Sheets: thick glass over the dimmed page. */
+/* Sheets: thick glass over the dimmed page, lit along the top edge. */
 .sheet-p{background:var(--gl-sheet);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 var(--gl-rim),0 -18px 40px -16px light-dark(rgba(41,40,30,.35),rgba(0,0,0,.7))}
 /* The rest bar and messages: dark glass, light text, in both modes. */
-.rest,.toast{background:var(--gl-dark);color:#F2F1EA;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -12px rgba(0,0,0,.45)}
+.rest,.toast{background:var(--gl-dark);color:#F2F1EA;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.05),0 14px 30px -12px rgba(0,0,0,.45)}
 .rest{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--safe-b))}
 .rest button{background:rgba(255,255,255,.12)}
 body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
@@ -1353,8 +1367,28 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 /* Controls on glass: chips, quiet buttons and switches get a clear fill and a rim; the chosen segment is a raised lens. */
 .chip,.ghost{background:light-dark(rgba(255,255,255,.58),rgba(255,255,255,.06));border-color:var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim)}
 .seg{background:light-dark(rgba(20,21,19,.06),rgba(255,255,255,.07))}
-.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{background:light-dark(rgba(255,255,255,.92),rgba(255,255,255,.14));box-shadow:inset 0 1px 0 var(--gl-rim),0 3px 10px -4px var(--gl-lift)}
+.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{background:linear-gradient(180deg,var(--gl-sheen),transparent 70%),light-dark(rgba(255,255,255,.92),rgba(255,255,255,.14));box-shadow:inset 0 1px 0 var(--gl-rim),0 3px 10px -4px var(--gl-lift)}
 .btn{box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.2),rgba(255,255,255,.55)),0 8px 18px -10px var(--gl-lift)}
+
+/* ---------- While the AI reads a meal (after Framer's Auraframe and ThinkingPill) ----------
+   The screen's edges glow in the data colours, turning slowly, and the sheet says what is happening in a pill of
+   dark glass with the same colours flowing through its floor. Both are loading indicators, so they are the only
+   loops besides the shimmers, they stop the moment the answer is in (aura() in src/glass.ts) and Reduce motion
+   holds them still. The pill is dark glass in both modes, like the rest bar, so its words keep their contrast. */
+@property --aura{syntax:'<angle>';inherits:false;initial-value:0deg}
+.aura{position:fixed;inset:0;z-index:70;pointer-events:none;color-scheme:dark;background:conic-gradient(from var(--aura),var(--eaten),var(--carb),var(--pro),var(--water),var(--fat),var(--over),var(--eaten));animation:aura 5s linear infinite;animation-play-state:paused;opacity:0;visibility:hidden;transition:opacity 260ms var(--out),visibility 0s 260ms;-webkit-mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000);mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000)}
+.thinking .aura{opacity:1;visibility:visible;transition:opacity 260ms var(--out);animation-play-state:running}
+@keyframes aura{to{--aura:1turn}}
+.tpill{position:relative;isolation:isolate;overflow:hidden;color-scheme:dark;display:flex;align-items:center;justify-content:center;width:fit-content;min-width:min(250px,100%);max-width:100%;min-height:52px;margin:6px auto 14px;padding:8px 28px 10px;border-radius:999px;background:#0E0F0C;color:#F2F1EA;font-weight:600;font-size:var(--fs-body);line-height:1.25;text-align:center;text-shadow:0 0 .5em rgba(14,15,12,.9),0 1px 2px rgba(14,15,12,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -8px 14px -8px rgba(255,255,255,.45),0 14px 30px -14px rgba(0,0,0,.55)}
+.tpill::before{content:"";position:absolute;z-index:-1;top:-20%;bottom:-20%;left:-100%;width:300%;background:linear-gradient(90deg,var(--eaten),var(--carb),var(--pro),var(--water),var(--fat),var(--over),var(--eaten)) 0 0/33.3333% 100%;filter:blur(9px);-webkit-mask:linear-gradient(180deg,transparent 52%,#000 92%);mask:linear-gradient(180deg,transparent 52%,#000 92%);animation:flow 7s linear infinite}
+.tpill::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 34%,transparent 70%,rgba(236,234,226,.3))}
+.tpill i{flex:none;width:4px;height:4px;margin:0 0 0 3px;align-self:flex-end;margin-bottom:.4em;border-radius:50%;background:currentColor;animation:dots 1.2s var(--gentle) infinite}
+.tpill i:first-of-type{margin-left:5px}
+.tpill i:nth-of-type(2){animation-delay:-1000ms}.tpill i:nth-of-type(3){animation-delay:-800ms}
+.tpill.sm{min-height:44px;min-width:0;margin:0;padding:6px 22px 8px;font-size:var(--fs-note)}
+@keyframes flow{to{transform:translateX(33.3333%)}}
+@keyframes dots{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+
 /* Reduce transparency, or no glass at all: solid surfaces, the same layout. */
-@media (prefers-reduced-transparency:reduce){body::before{background:var(--bg)}.card{background:var(--card)}.glass,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p{-webkit-backdrop-filter:none;backdrop-filter:none}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}}
+@media (prefers-reduced-transparency:reduce){body::before{background:var(--bg)}.card{background:var(--card)}.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p,.gear,.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}}

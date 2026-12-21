@@ -1,4 +1,5 @@
 import { S, act, closeSheet, openSheet, render, renderSheet, save, sheetClosers, sheetView, toast } from '../app';
+import { aura } from '../glass';
 import { AiError, aiRow, askAi, gramStep, fitSaid, labelFor, photoToDataUrl, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
 import { dbReady, loadDB } from '../foods';
 import { dayTotals, logFood } from '../logic';
@@ -83,10 +84,13 @@ function photoBody() {
   <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check every item before it's saved.</p>`;
 }
 
+/** What the AI is doing, in a pill of dark glass with the data colours flowing through it (styles.css). */
+const pill = (words: string, size = '') => `<p class="tpill${size ? ' ' + size : ''}">${words}<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></p>`;
+
 function thinkingBody() {
   return `<div class="aithink" role="status" aria-live="polite">
   ${A.image ? `<div class="aithumb"><img src="${A.image}" alt=""><i></i></div>` : `<p class="aiquote">"${esc(A.text)}"</p>`}
-  <p class="aistat"><span class="aispark">${spark}</span>Reading your meal</p>
+  ${pill('Reading your meal')}
   ${[72, 54, 64].map((w) => `<div class="skel"><i style="width:44px"></i><span><i style="width:${w}%"></i><i style="width:${w - 22}%"></i></span></div>`).join('')}</div>`;
 }
 
@@ -194,7 +198,7 @@ const showLabel = (r: AiRow) => r.keep && r.it.from !== 'label' && r.it.from !==
 /** Take a photo of the label, or choose one, for one row. The label's numbers then replace the estimate. */
 function labelHtml(r: AiRow, i: number) {
   if (!showLabel(r)) return '';
-  if (A.reading === i) return `<p class="ailbl busy" role="status"><span class="aispark">${spark}</span>Reading the label</p>`;
+  if (A.reading === i) return `<div class="ailbl busy" role="status">${pill('Reading the label', 'sm')}</div>`;
   const off = A.reading >= 0 ? ' aria-disabled="true"' : '';
   return `<div class="ailbl"><label class="ghost"${off}>${cam}Photo of the label<input type="file" accept="image/*" capture="environment" hidden data-ailbl="${i}"${A.reading >= 0 ? ' disabled' : ''}></label><label class="link"${off}>or choose one<input type="file" accept="image/*" hidden data-ailbl="${i}"${A.reading >= 0 ? ' disabled' : ''}></label><small>For the exact numbers off the pack</small></div>`;
 }
@@ -283,6 +287,7 @@ export function showReview(rows: AiRow[], o: { note?: string; left?: number; slo
 
 /** The AI sheet as it stands: what to describe or snap, the wait, the check screen or what went wrong. */
 export function aiSheet() {
+  aura(A.mode === 'thinking' || A.reading >= 0);
   const sub = leftLine();
   switch (A.mode) {
     case 'photo':
@@ -507,5 +512,8 @@ if (typeof document !== 'undefined') {
     }
     renderSheet();
   });
-  sheetClosers.push(() => run++);
+  sheetClosers.push(() => {
+    run++;
+    aura(false); // a closed sheet is not reading anything any more
+  });
 }
