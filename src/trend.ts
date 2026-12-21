@@ -95,6 +95,67 @@ export function trendSeries(m: Metric, n: number, end: string, weights: Record<s
 }
 
 /**
+ * The one day worth ringing on the chart, as its index, or -1 (after Framer's PeakChart, with "peak" meaning the day
+ * that is a win). Weight: the lowest 7-day average, once it is below where the range began, so a ring never marks a
+ * start that was never beaten. Protein, steps and water: the best day, the latest if two tie. Calories: none, since
+ * the day with the most eaten is no win.
+ */
+export function peakOf(m: Metric, pts: TrendPt[]): number {
+  if (m === 'k') return -1;
+  const key = (p: TrendPt) => (m === 'w' ? p.a : p.v);
+  const idx = pts.map((p, i) => (key(p) != null ? i : -1)).filter((i) => i >= 0);
+  if (idx.length < (m === 'w' ? 3 : 2)) return -1;
+  let best = idx[0];
+  for (const i of idx) {
+    const v = key(pts[i])!,
+      b = key(pts[best])!;
+    if (m === 'w' ? v <= b : v >= b) best = i;
+  }
+  if (m === 'w' && (best === idx[0] || key(pts[best])! > key(pts[idx[0]])! - 0.05)) return -1;
+  return best;
+}
+
+/**
+ * A smooth line through the points, as an SVG path, that never bends past them: between two days it rises or falls
+ * only as the days do (monotone cubic, Fritsch and Carlson), so the curve never shows a weight nobody weighed.
+ */
+export function smoothPath(p: number[][]): string {
+  const f = (v: number) => v.toFixed(1);
+  const n = p.length;
+  if (!n) return '';
+  if (n < 3) return `M${f(p[0][0])},${f(p[0][1])}` + p.slice(1).map((q) => `L${f(q[0])},${f(q[1])}`).join('');
+  const dx: number[] = [],
+    sl: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = p[i + 1][0] - p[i][0] || 1e-6;
+    sl[i] = (p[i + 1][1] - p[i][1]) / dx[i];
+  }
+  const t: number[] = [sl[0]];
+  for (let i = 1; i < n - 1; i++) t[i] = sl[i - 1] * sl[i] <= 0 ? 0 : (sl[i - 1] + sl[i]) / 2;
+  t[n - 1] = sl[n - 2];
+  for (let i = 0; i < n - 1; i++) {
+    if (sl[i] === 0) {
+      t[i] = t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / sl[i],
+      b = t[i + 1] / sl[i],
+      h = a * a + b * b;
+    if (h > 9) {
+      const k = 3 / Math.sqrt(h);
+      t[i] = k * a * sl[i];
+      t[i + 1] = k * b * sl[i];
+    }
+  }
+  let d = `M${f(p[0][0])},${f(p[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += `C${f(p[i][0] + h)},${f(p[i][1] + t[i] * h)} ${f(p[i + 1][0] - h)},${f(p[i + 1][1] - t[i + 1] * h)} ${f(p[i + 1][0])},${f(p[i + 1][1])}`;
+  }
+  return d;
+}
+
+/**
  * Headline for a series: weight gives the latest average and the change over the range; the rest give the average of
  * logged days, leaving out `todayIso` because that day is still being lived.
  */

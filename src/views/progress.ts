@@ -8,7 +8,7 @@ import { MAX_LIFTS, type Session } from '../state';
 import { exOf, planOf, sessionSummary, setText, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
-import { axisLeft, axisNum, goalDate, niceStep, trendSeries, trendSummary, type Metric, type TrendPt } from '../trend';
+import { axisLeft, axisNum, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, esc, fmt, nice, num, parseDate, signedKg, today } from '../util';
@@ -112,7 +112,13 @@ export function dayButton(m: Metric, p: TrendPt) {
 }
 
 export function dayLine(pts: TrendPt[]) {
-  if (sel < 0 || sel >= pts.length) return metric === 'w' ? 'Dots: your weigh-ins. Line: the average of 7 days. Drag to see a day.' : `Dashed line: ${goalWord()}. Drag to see a day.`;
+  if (sel < 0 || sel >= pts.length) {
+    const pk = peakOf(metric, pts),
+      p = pts[pk],
+      on = pk < 0 ? '' : p.d === today() ? ' today' : ` on ${nice(p.d)}`;
+    const ring = pk < 0 ? '' : metric === 'w' ? ` The ring marks your lowest: <span class="num">${p.a!.toFixed(1)}</span> kg${on}.` : ` The ring marks your best day: <span class="num">${fmt(p.v!)}</span> ${unit()}${on}.`;
+    return metric === 'w' ? `Dots: your weigh-ins. Line: the average of 7 days.${ring} Drag to see a day.` : `Dashed line: ${goalWord()}.${ring} Drag to see a day.`;
+  }
   const p = pts[sel],
     T = target();
   const day = `${DAYS[(parseDate(p.d).getDay() + 6) % 7]} ${nice(p.d)}`;
@@ -168,8 +174,11 @@ function drawTrend(s: SVGSVGElement) {
   if (metric === 'w') {
     const av = pts.map((p, i) => (p.a != null ? [x(i), y(p.a)] : null)).filter((q): q is number[] => q != null);
     if (av.length > 1) {
-      const line = av.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
-      body += `<polygon class="tarea" points="${av[0][0].toFixed(1)},${Tp + ch} ${line} ${av[av.length - 1][0].toFixed(1)},${Tp + ch}"/><polyline class="tline" points="${line}"/>`;
+      // a smooth line with a soft glow under it, fading to nothing at the bottom
+      const d = smoothPath(av),
+        base = (Tp + ch).toFixed(1);
+      body += `<defs><linearGradient id="tglowfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="tg0"/><stop offset="1" class="tg1"/></linearGradient></defs>`;
+      body += `<path class="tarea" d="${d}L${av[av.length - 1][0].toFixed(1)},${base}L${av[0][0].toFixed(1)},${base}Z" fill="url(#tglowfill)"/><path class="tglow" d="${d}"/><path class="tline" d="${d}" pathLength="1"/>`;
     }
     body += pts.map((p, i) => (p.v != null ? `<circle class="tdot" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${n > 40 ? 2.4 : 3.4}"/>` : '')).join('');
   } else {
@@ -184,6 +193,14 @@ function drawTrend(s: SVGSVGElement) {
       .join('');
     body += `<line class="ttarget" x1="${L}" x2="${W - R}" y1="${y(T!).toFixed(1)}" y2="${y(T!).toFixed(1)}"/>`;
   }
+  const pk = peakOf(metric, pts);
+  if (pk >= 0) {
+    const v = metric === 'w' ? pts[pk].a! : pts[pk].v!,
+      cx = x(pk).toFixed(1),
+      cy = y(v).toFixed(1),
+      tone = metric === 'h' ? ' wt' : '';
+    body += `<g class="tpkg${tone}"><circle class="tpkr" cx="${cx}" cy="${cy}" r="6"/><circle class="tpkh" cx="${cx}" cy="${cy}" r="9"/><circle class="tpk" cx="${cx}" cy="${cy}" r="4.5"/></g>`;
+  }
   let cur = '';
   if (sel >= 0 && sel < n) {
     const p = pts[sel],
@@ -192,6 +209,11 @@ function drawTrend(s: SVGSVGElement) {
     const v = metric === 'w' ? (p.a ?? p.v) : p.v;
     if (v != null) cur += `<circle class="tsel" cx="${cx}" cy="${y(v).toFixed(1)}" r="5.5"/>`;
   }
+  // Drawn once for each new chart, with the line drawing in and the bars growing; a drag or a resize redraws it still.
+  const key = `${W}x${H}${metric}${range}${sel}`;
+  if (s.dataset.k === key) return;
+  s.classList.toggle('draw', !s.dataset.k);
+  s.dataset.k = key;
   s.innerHTML = g + body + xl + cur;
 }
 

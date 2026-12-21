@@ -1095,7 +1095,22 @@ h2.wzt.big{font-size:var(--fs-tile);letter-spacing:-.02em}
 .tfig svg{touch-action:pan-y;cursor:crosshair;outline:none;-webkit-user-select:none;user-select:none}
 .tfig svg:focus-visible{outline:2px solid var(--pro);outline-offset:2px;border-radius:12px}
 .tline{fill:none;stroke:var(--pro);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
-.tarea{fill:var(--ink);opacity:.06}
+/* After Framer's PeakChart: a soft glow under the weight line, fading to nothing, and the one day worth a ring
+   (peakOf() in src/trend.ts). A new chart draws in once: the line runs out, the bars grow, the ring lands with a
+   ripple, all within the time limit; a drag redraws it still. */
+.tg0{stop-color:var(--pro);stop-opacity:.24}.tg1{stop-color:var(--pro);stop-opacity:0}
+.tglow{fill:none;stroke:var(--pro);stroke-width:8;opacity:.14;stroke-linejoin:round;stroke-linecap:round}
+.tpk,.tpkh,.tpkr{transform-box:fill-box;transform-origin:center}
+.tpk{fill:var(--card);stroke:var(--pro);stroke-width:2.5}.tpkh{fill:var(--pro);opacity:.16}.tpkr{fill:none;stroke:var(--pro);stroke-width:2;opacity:0}
+.tpkg.wt .tpk,.tpkg.wt .tpkr{stroke:var(--water)}.tpkg.wt .tpkh{fill:var(--water)}
+#tchart.draw .tline{stroke-dasharray:1 1;animation:tdraw 280ms var(--out) backwards}
+#tchart.draw .tarea,#tchart.draw .tglow{animation:fadeIn 280ms var(--out) backwards}
+#tchart.draw .tbar{transform-box:fill-box;transform-origin:50% 100%;animation:tgrow 280ms var(--out) backwards}
+#tchart.draw .tpk,#tchart.draw .tpkh{animation:pop 260ms var(--out) backwards}
+#tchart.draw .tpkr{animation:tripple 300ms var(--out)}
+@keyframes tdraw{from{stroke-dashoffset:1}}
+@keyframes tgrow{from{transform:scaleY(0)}}
+@keyframes tripple{from{opacity:.7;transform:scale(.6)}to{opacity:0;transform:scale(2.4)}}
 .tdot{fill:var(--mute);opacity:.55}
 .tbar{fill:var(--eaten)}.tbar.over{fill:var(--over)}.tbar.pro{fill:var(--pro)}.tbar.st{fill:var(--pro)}.tbar.wt{fill:var(--water)}
 /* Five measures on Trends: two rows of buttons when the text is large, so no name is cut. */
