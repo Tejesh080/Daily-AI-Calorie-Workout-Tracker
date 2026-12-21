@@ -38,13 +38,14 @@ import {
   type AfterTick,
   alternatives,
   carryWeight,
-  customKey,
   exOf,
   isBodyweight,
+  ownWeight,
   fillWeight,
   nextStep,
   lastText,
   setChips,
+  setText,
   nextWeight,
   planOf,
   pairedNext,
@@ -63,8 +64,9 @@ import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from
 import { exThumb, exVisual, finishArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today } from '../util';
-import { EX, PLANS, PLAN_DAYS, isTimed, planIdOf, topOfRange, type PlanId, type Prescription } from '../data/workouts';
+import { EX, HOME_EX, LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
+import { typedExercise } from '../exercises';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
 import { isBarbell, plateText, warmupText } from '../plates';
@@ -372,11 +374,11 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
     tp = topOfRange(range),
     sec = isTimed(range),
     bw = isBodyweight(k);
-  let hint = bw ? 'First time: stop each set with 2 reps left.' : 'First time: go light enough to have 2 reps left.';
+  let hint = sec ? 'First time: hold until your form starts to slip.' : bw ? 'First time: stop each set with 2 reps left.' : 'First time: go light enough to have 2 reps left.';
   if (last) {
     // A hold reads in seconds, with the weight only when some was added: "40 s" or "10 kg × 40 s".
     const ls = lastText(last, sec);
-    hint = `<span class="lastl" aria-hidden="true">Last time</span>${chipRow(last, sec)}<span class="sr">Last: ${esc(ls)}.</span><span class="aim">${nextStep(last, n, tp, sec, bw)}</span>`;
+    hint = `<span class="lastl" aria-hidden="true">Last time</span>${chipRow(last, sec)}<span class="sr">Last: ${esc(ls)}.</span><span class="aim">${nextStep(last, n, tp, sec, ownWeight(k, last))}</span>`;
     // When the advice is to add weight, one tap puts it in every set still to do.
     const kg = nextWeight(last, n, tp, sec);
     if (kg != null && sets.some((x) => !x.ok && (+x.kg || 0) < kg))
@@ -499,7 +501,6 @@ if (typeof document !== 'undefined') {
 
 // ---------- finish summary ----------
 let lastDone: string | null = null;
-const kgText = (kg: number) => (Number.isInteger(kg) ? String(kg) : kg.toFixed(1));
 const trophy =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>';
 /** The sheet after Finish workout: a drawing, the numbers, this week's circles and any personal bests. */
@@ -519,8 +520,11 @@ export function doneSheet(s: Session | null) {
     .map((w) => `<div role="listitem" class="${w.now ? 'now' : ''}" aria-label="${w.label}">${w.letter}<span class="r ${w.cls}">${w.cls === 'did' ? tickSvg : w.day}</span></div>`)
     .join('')}</div><p class="note finnote">${weekCount(did.size)}</p>`;
   const prs = out.prs.length
-    ? `<div class="card prs"><h3>${trophy}New personal best${out.prs.length > 1 ? 's' : ''}</h3><ul>${out.prs.map((r) => `<li><span>${esc(exOf(r.k).n)}</span><b class="num">${kgText(r.kg)} kg × ${r.r}</b></li>`).join('')}</ul><p class="note">A best is more weight or more reps than before.</p></div>`
-    : `<p class="note donenote">No new bests this time.</p>`;
+    ? `<div class="card prs"><h3>${trophy}New personal best${out.prs.length > 1 ? 's' : ''}</h3><ul>${out.prs.map((r) => `<li><span>${esc(exOf(r.k).n)}</span><b class="num">${setText({ kg: r.kg, r: r.r, ok: 1 }, !!r.timed)}</b></li>`).join('')}</ul><p class="note">A best is more weight, more reps or a longer hold than before.</p></div>`
+    : // Nothing to beat yet after the first workout ever.
+      sessions().some((x) => x.id !== s.id && x.done && isGymSession(x))
+      ? `<p class="note donenote">No new bests this time.</p>`
+      : '';
   return {
     title: `${esc(sessionName(s))} done`,
     sub: `${t ? `${esc(t)} · ` : ''}${nice(s.date)}`,
@@ -584,12 +588,14 @@ const doneSets = (s: Session, k: string | null) => (k ? (s.ex[k] ?? []).filter((
  */
 function exchangeBody(plan: Prescription[], changing: string | null, acts: { to: string; drop: string; own: string }, dropLabel: string, done = 0) {
   const have = new Set(plan.map((x) => x[0]));
-  const alts = changing ? alternatives(changing).filter((k) => !have.has(k)) : [];
-  const rest = Object.keys(EX).filter((k) => !have.has(k) && !alts.includes(k));
+  const home = moveOf(S.prefs) === 'home';
+  const alts = changing ? alternatives(changing, home).filter((k) => !have.has(k)) : [];
+  // The ones that need no equipment come first for people who train at home.
+  const rest = Object.keys(home ? { ...HOME_EX, ...EX } : LIB).filter((k) => !have.has(k) && !alts.includes(k));
   const lost = done === 1 ? '1 done set' : `${done} done sets`;
   // A row waiting for its second tap says so in place of the muscles it works, in the colour of a delete button.
   const row = (k: string) =>
-    `<button class="ri" data-act="${acts.to}" data-k="${k}"><b>${EX[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${EX[k].m}</small>`}</button>`;
+    `<button class="ri" data-act="${acts.to}" data-k="${k}"><b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}</button>`;
   const list = (title: string, ks: string[]) => (ks.length ? `<p class="note" style="margin:12px 0 0">${title}</p><div class="res">${ks.map(row).join('')}</div>` : '');
   const own = `<form data-form="${acts.own}" class="form exownf"><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Cable fly"></label><button class="ghost wide full">Use this exercise</button></form>`;
   // The only exercise of a workout cannot be removed, only swapped.
@@ -643,7 +649,7 @@ function useExercise(k: string) {
 
 forms({
   exown(f) {
-    const k = customKey(String(new FormData(f).get('name') || ''));
+    const k = typedExercise(String(new FormData(f).get('name') || ''));
     if (!k) return refuse('Type the name of the exercise');
     useExercise(k);
   },
@@ -803,7 +809,7 @@ forms({
     toast('Workout renamed');
   },
   pexown(f) {
-    const k = customKey(String(new FormData(f).get('name') || ''));
+    const k = typedExercise(String(new FormData(f).get('name') || ''));
     if (!k) return refuse('Type the name of the exercise');
     useProgExercise(k);
   },

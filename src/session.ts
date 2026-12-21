@@ -1,6 +1,6 @@
 // Pure helpers for the active workout screen and its finish summary.
 import { S } from './app';
-import { blocks, defaultProgramme, dropRow, EX, HOME_EX, e1rm, isTimed, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { blocks, defaultProgramme, dropRow, HOME_EX, LIB, OWN_WEIGHT, e1rm, isTimed, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
 import type { Session, SetRow } from './state';
 import { iso } from './util';
 
@@ -27,7 +27,8 @@ export function sessionProgress(s: Session, plan: Prescription[]): SessionProgre
   return { done, total, volume, current };
 }
 
-export interface PR { k: string; kg: number; r: number }
+/** A personal best: the set, with a weight of 0 for reps with your own weight, and `timed` for a hold in seconds. */
+export interface PR { k: string; kg: number; r: number; timed?: true }
 
 const best = (sets: SetRow[] | undefined) => {
   let top: SetRow | null = null;
@@ -35,20 +36,32 @@ const best = (sets: SetRow[] | undefined) => {
   return top;
 };
 
-/** Lifts whose best estimated one-rep max this session beats every earlier finished session. A first-ever log is not a PR. */
+/** Whether an exercise was done for time in a workout: the numbers in its reps are seconds then. */
+export const timedIn = (s: Session, k: string) => isTimed(planOf(s).find((x) => x[0] === k)?.[2] ?? '');
+
+/** The done set with the most reps, or the longest hold. */
+const most = (sets: SetRow[] | undefined) => (sets ?? []).reduce<SetRow | null>((a, x) => (x.ok && +x.r > (+(a?.r ?? 0) || 0) ? x : a), null);
+
+/**
+ * What this session did better than every other finished one: the heaviest lift by its estimated best single; the
+ * longest hold; or the most reps with your own weight. A first-ever log is not a best, and neither are reps of a lift
+ * whose weight was left out.
+ */
 export function sessionPrs(s: Session, history: Session[], plan: Prescription[]): PR[] {
-  const out: PR[] = [];
+  const out: PR[] = [],
+    others = history.filter((h) => h.id !== s.id && h.done);
   for (const [k, , range] of plan) {
-    if (isTimed(range)) continue;
-    const top = best(s.ex[k]);
-    if (!top) continue;
-    let prev = 0;
-    for (const h of history) {
-      if (h.id === s.id || !h.done) continue;
-      const b = best(h.ex[k]);
-      if (b) prev = Math.max(prev, e1rm(+b.kg, +b.r));
+    const timed = isTimed(range),
+      same = others.filter((h) => h.ex[k] && timedIn(h, k) === timed),
+      top = timed ? null : best(s.ex[k]);
+    if (top) {
+      const prev = Math.max(0, ...same.map((h) => best(h.ex[k])).map((b) => (b ? e1rm(+b.kg, +b.r) : 0)));
+      if (prev > 0 && e1rm(+top.kg, +top.r) > prev + 1e-9) out.push({ k, kg: +top.kg, r: +top.r });
+      continue;
     }
-    if (prev > 0 && e1rm(+top.kg, +top.r) > prev + 1e-9) out.push({ k, kg: +top.kg, r: +top.r });
+    const m = timed || ownWeight(k, s.ex[k] ?? []) ? most(s.ex[k]) : null,
+      prev = Math.max(0, ...same.map((h) => +(most(h.ex[k])?.r ?? 0)));
+    if (m && prev > 0 && +m.r > prev) out.push({ k, kg: Math.max(0, +m.kg || 0), r: +m.r, ...(timed ? { timed: true as const } : {}) });
   }
   return out;
 }
@@ -201,17 +214,18 @@ const toSpare = (last: SetRow[]) => last.every((x) => (rirOf(x) ?? 0) >= 2);
 
 /**
  * The advice for next time from last time's sets: `n` sets were planned and `top` is the top of the rep range
- * (seconds for a timed exercise). Reps left in the tank, when given, push the jump up or explain a stall.
+ * (seconds for a timed exercise). Reps left in the tank, when given, push the jump up or explain a stall. `own` is
+ * for sets done with your own weight (ownWeight()).
  */
-export function nextStep(last: SetRow[], n: number, top: number | null, timed: boolean, bodyweight = false): string {
+export function nextStep(last: SetRow[], n: number, top: number | null, timed: boolean, own = false): string {
   const hit = hitTop(last, n, top);
   // Your own weight: more reps, then a harder version (hands lower for push-ups, a pause in the squat), never kilos.
-  if (bodyweight && !timed) {
+  if (own && !timed) {
     if (hit) return 'Today, try a harder version or 2 more reps on each set';
     return rirOf(last[last.length - 1] ?? {}) === 0 ? 'Today, try one more rep. Rest longer if reps drop.' : 'Today, try one more rep on any set';
   }
-  if (hit && timed) return 'Today, try 10 s longer or a plate on your back';
-  if (hit) return toSpare(last) ? 'Today, try 5 kg more (two dumbbell steps)' : 'Today, try 2.5 kg more (the next dumbbell)';
+  if (hit && timed) return 'Today, try 10 s longer';
+  if (hit) return `Today, try ${toSpare(last) ? 5 : 2.5} kg more`;
   if (timed) return 'Today, try holding 5 s longer on one set';
   const end = last[last.length - 1];
   if (end && rirOf(end) === 0) return 'Today, try the same weight and one more rep. Rest longer if reps drop.';
@@ -277,8 +291,13 @@ export function setText(x: SetRow, timed: boolean): string {
   return [kg, n].filter(Boolean).join(' × ') || 'Done';
 }
 
-/** An exercise done with your own weight (the home plan's): its weight is optional and its advice is in reps. */
-export const isBodyweight = (k: string) => k in HOME_EX;
+/** An exercise done with your own weight (the home plan's, a pull-up, a calf raise): its weight is only what is added. */
+export const isBodyweight = (k: string) => k in HOME_EX || OWN_WEIGHT.includes(k);
+/**
+ * Whether these sets of an exercise were done with your own weight, so more reps are the next step and a best. An
+ * exercise of the person's own counts while no weight was typed; a lift from the gym list never does.
+ */
+export const ownWeight = (k: string, sets: SetRow[]) => (isBodyweight(k) || k.startsWith('u:')) && !sets.some((x) => +x.kg > 0);
 
 /**
  * Carries a weight just typed into set `i` on to the later sets still to do. A later set takes it when it is empty
@@ -333,7 +352,7 @@ function own(s: Session): Prescription[] {
 
 /** An exercise from the library, or one of the person's own (keys starting "u:" carry their name). */
 export function exOf(k: string): Exercise {
-  return EX[k] ?? HOME_EX[k] ?? { n: k.startsWith('u:') ? k.slice(2) : k, m: 'Your exercise', v: '', c: [] };
+  return LIB[k] ?? { n: k.startsWith('u:') ? k.slice(2) : k, m: 'Your exercise', v: '', c: [] };
 }
 
 /**
@@ -399,26 +418,29 @@ const GROUP: [RegExp, string][] = [
 ];
 const groups = (k: string): string[] => {
   const out: string[] = [];
-  for (const part of (EX[k]?.m ?? '').toLowerCase().split(',')) {
+  for (const part of (LIB[k]?.m ?? '').toLowerCase().split(',')) {
     const g = GROUP.find(([re]) => re.test(part))?.[1];
     if (g && !out.includes(g)) out.push(g);
   }
   return out;
 };
 
-/** Library exercises that work this one's main muscle, best match first: same main muscle, then most muscles shared. */
-export function alternatives(k: string): string[] {
+/**
+ * Library exercises that work this one's main muscle, best match first: same main muscle, then most muscles shared.
+ * For someone who trains at `home`, the ones that need no equipment come before the rest.
+ */
+export function alternatives(k: string, home = false): string[] {
   const mine = groups(k);
   if (!mine.length) return [];
-  return Object.keys(EX)
+  return Object.keys(LIB)
     .filter((o) => o !== k)
     .map((o) => {
       const g = groups(o);
       const shared = g.filter((x) => mine.includes(x)).length;
-      return { o, main: g[0] === mine[0] ? 1 : 0, works: g.includes(mine[0]), shared };
+      return { o, free: home && o in HOME_EX ? 1 : 0, main: g[0] === mine[0] ? 1 : 0, works: g.includes(mine[0]), shared };
     })
     // It has to work this exercise's main muscle, not just share a helper muscle.
     .filter((x) => x.works)
-    .sort((a, b) => b.main - a.main || b.shared - a.shared)
+    .sort((a, b) => b.free - a.free || b.main - a.main || b.shared - a.shared)
     .map((x) => x.o);
 }

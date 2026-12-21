@@ -4,9 +4,8 @@
 // adds nothing the second time.
 import type { Entry, Session, SetRow, Slot, State } from './state';
 import type { Prescription } from './data/workouts';
-import { EX } from './data/workouts';
+import { exerciseKey } from './exercises';
 import { I, NKEYS, type NVec } from './nutrients';
-import { customKey } from './session';
 import { logTime } from './logic';
 import { shortId } from './util';
 
@@ -41,41 +40,6 @@ export function parseCsv(text: string): string[][] {
   row.push(cell);
   if (row.some((x) => x !== '')) rows.push(row);
   return rows;
-}
-
-// ---------- exercise names ----------
-/** Common names in Strong and Hevy for the exercises this app knows. */
-const ALIAS: Record<string, string> = {
-  'bench press (barbell)': 'bench',
-  'bench press': 'bench',
-  'incline bench press (barbell)': 'incline',
-  'squat (barbell)': 'squat',
-  'back squat (barbell)': 'squat',
-  'full squat': 'squat',
-  'deadlift (barbell)': 'deadlift',
-  deadlift: 'deadlift',
-  'romanian deadlift (barbell)': 'rdl',
-  'bent over row (barbell)': 'row',
-  'lat pulldown (cable)': 'pulldown',
-  'lat pulldown': 'pulldown',
-  'lateral raise (dumbbell)': 'lateral',
-  'bicep curl (dumbbell)': 'curl',
-  'triceps pushdown (cable - rope)': 'pushdown',
-  'triceps rope pushdown': 'pushdown',
-  'leg press': 'legpress',
-  'leg press (machine)': 'legpress',
-  'lying leg curl (machine)': 'legcurl',
-  'standing calf raise (machine)': 'calf',
-  'hip thrust (barbell)': 'hipthrust',
-  'shoulder press (dumbbell)': 'ohp',
-  'seated shoulder press (dumbbell)': 'ohp',
-};
-const BY_NAME = Object.fromEntries(Object.entries(EX).map(([k, e]) => [e.n.toLowerCase(), k]));
-
-/** This app's key for an exercise name from another app: a known exercise, or one of the person's own. */
-export function exerciseKey(name: string): string | null {
-  const n = name.trim().toLowerCase();
-  return ALIAS[n] ?? BY_NAME[n] ?? customKey(name);
 }
 
 // ---------- dates and numbers ----------

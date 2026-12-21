@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import type { Session, SetRow } from '../src/state';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { setState } from '../src/app';
+import { defaultState, type Session, type SetRow } from '../src/state';
 import type { Prescription } from '../src/data/workouts';
 import { afterTick, carryWeight, fillWeight, setText, restLeft, sessionMinutes, sessionProgress, sessionPrs, nextOpenSet, nextStep, nextWeight, restAlert, restNext, rirOf, sessionSummary, tookMinutes } from '../src/session';
 import { PROG } from '../src/data/workouts';
 
+beforeEach(() => setState(defaultState())); // a workout without its own list of exercises reads the programme's
 const PLAN: Prescription[] = [
   ['bench', 2, '5-8', 150],
   ['row', 2, '6-10', 120],
@@ -342,10 +344,10 @@ describe('reps left in the tank', () => {
 describe('what to do next time', () => {
   const set = (r: number, rir?: number) => ({ kg: 60, r, ok: 1 as const, ...(rir != null ? { rir } : {}) });
   it('adds weight once every set reached the top of the range', () => {
-    expect(nextStep([set(12), set(12), set(12)], 3, 12, false)).toBe('Today, try 2.5 kg more (the next dumbbell)');
+    expect(nextStep([set(12), set(12), set(12)], 3, 12, false)).toBe('Today, try 2.5 kg more');
   });
   it('adds more when every set had 2 or more reps left', () => {
-    expect(nextStep([set(12, 2), set(12, 3), set(12, 2)], 3, 12, false)).toBe('Today, try 5 kg more (two dumbbell steps)');
+    expect(nextStep([set(12, 2), set(12, 3), set(12, 2)], 3, 12, false)).toBe('Today, try 5 kg more');
   });
   it('keeps the weight when the top was not reached', () => {
     expect(nextStep([set(12), set(10), set(9)], 3, 12, false)).toBe('Today, try one more rep on any set');
@@ -354,7 +356,7 @@ describe('what to do next time', () => {
     expect(nextStep([set(9, 1), set(8, 0), set(6, 0)], 3, 12, false)).toBe('Today, try the same weight and one more rep. Rest longer if reps drop.');
   });
   it('adds time for timed exercises', () => {
-    expect(nextStep([set(45), set(45), set(45)], 3, 45, true)).toBe('Today, try 10 s longer or a plate on your back');
+    expect(nextStep([set(45), set(45), set(45)], 3, 45, true)).toBe('Today, try 10 s longer');
     // your own weight: reps, then a harder version, never kilos
     expect(nextStep([set(15), set(15), set(15)], 3, 15, false, true)).toBe('Today, try a harder version or 2 more reps on each set');
     expect(nextStep([set(12), set(10), set(9)], 3, 15, false, true)).toBe('Today, try one more rep on any set');

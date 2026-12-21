@@ -4,15 +4,15 @@ import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, form
 import { avg7, dayTotals, deleteSession, inProgress, isGymSession, reopenSession, sessionName, sessions, stalled, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
-import { MAX_LIFTS, type Session } from '../state';
-import { exOf, planOf, sessionSummary, setText, tookMinutes } from '../session';
+import { MAX_LIFTS, moveOf, type Session } from '../state';
+import { exOf, planOf, sessionSummary, setText, timedIn, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
 import { axisLeft, axisNum, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, esc, fmt, nice, num, parseDate, signedKg, today } from '../util';
-import { EX, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
+import { LIB, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { statBlock, statGrid } from './statblock';
 import { chipRow } from './train';
@@ -241,16 +241,15 @@ export function liftRow(name: string, pts: LiftPt[], k = ''): string {
 /** One finished workout of a lift: its best set (by estimated 1-rep max), that estimate, and whether it is the best ever. */
 export type LiftDay = { id: string; date: string; best: { kg: number; r: number }; e1: number; pb: boolean };
 
+/** The done sets of an exercise with a weight and reps, in a finished workout. None for a hold: its reps are seconds. */
+const liftSets = (s: Session, k: string) => (s.done && !timedIn(s, k) ? (s.ex[k] ?? []).filter((x) => x.ok && +x.kg > 0 && +x.r > 0) : []);
+
 /** Every finished workout with this lift, newest first. Reads only what is already saved. */
 export function liftHistory(k: string): LiftDay[] {
   const days: LiftDay[] = [];
   for (const s of sessions()) {
-    if (!s.done) continue;
     let top: { kg: number; r: number } | null = null;
-    for (const x of s.ex[k] ?? []) {
-      if (!(x.ok && +x.kg > 0 && +x.r > 0)) continue;
-      if (!top || e1rm(+x.kg, +x.r) > e1rm(top.kg, top.r)) top = { kg: +x.kg, r: +x.r };
-    }
+    for (const x of liftSets(s, k)) if (!top || e1rm(+x.kg, +x.r) > e1rm(top.kg, top.r)) top = { kg: +x.kg, r: +x.r };
     if (top) days.push({ id: s.id, date: s.date, best: top, e1: e1rm(top.kg, top.r), pb: false });
   }
   let pb = -1;
@@ -275,7 +274,7 @@ export function liftSheet(k: string) {
     .join('');
   const more = days.length > liftShown ? `<button class="ghost wide" data-act="lifthmore" style="margin-top:10px">Show older (${days.length - liftShown} more)</button>` : '';
   return {
-    title: esc(EX[k] || k.startsWith('u:') ? exOf(k).n : 'Lift'),
+    title: esc(LIB[k] || k.startsWith('u:') ? exOf(k).n : 'Lift'),
     sub: 'Heaviest you could lift once',
     body: days.length ? `<div class="card"><ul class="list">${rows}</ul>${more}</div>` : emptyState('rack', 'Finish a workout with this lift to see its history here.'),
   };
@@ -287,8 +286,8 @@ sheetView('lifthist', () => liftSheet(liftK));
 export function liftChoices(): { k: string; n: number }[] {
   const n = new Map<string, number>();
   for (const s of sessions()) {
-    if (!s.done || !isGymSession(s)) continue;
-    for (const [k, sets] of Object.entries(s.ex ?? {})) if (Array.isArray(sets) && sets.some((x) => x && x.ok && +x.kg > 0 && +x.r > 0)) n.set(k, (n.get(k) ?? 0) + 1);
+    if (!isGymSession(s)) continue;
+    for (const k of Object.keys(s.ex)) if (liftSets(s, k).length) n.set(k, (n.get(k) ?? 0) + 1);
   }
   return [...n].map(([k, c]) => ({ k, n: c })).sort((a, b) => b.n - a.n || exOf(a.k).n.localeCompare(exOf(b.k).n));
 }
@@ -338,18 +337,17 @@ export function vProgress() {
   const done = sessions().filter((s) => s.done);
   const lifts = shownLifts()
     .map((k) => {
-      const pts = done
-        .slice()
-        .reverse()
-        .map((s) => {
-          const d = (s.ex[k] ?? []).filter((x) => x.ok && +x.kg > 0 && +x.r > 0);
-          return d.length ? { date: s.date, v: Math.max(...d.map((x) => e1rm(+x.kg, +x.r))) } : null;
-        })
-        .filter((p): p is LiftPt => p != null);
+      const pts = liftHistory(k).map((d): LiftPt => ({ date: d.date, v: d.e1 })).reverse();
       return pts.length ? liftRow(exOf(k).n, pts, k) : '';
     })
     .join('');
   const any = liftChoices().length > 0;
+  // This card is about weights lifted: people who train at home or walk see it once there is one.
+  const none = done.some(isGymSession) ? emptyState('rack', 'Type the kilos you lift in a workout to see them here.') : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' });
+  const strength = any || moveOf(S.prefs) === 'gym'
+    ? `<div class="sec"><h2>Strength</h2></div>
+  <div class="card" style="margin-top:12px"><p class="note" style="margin:0 0 6px">Heaviest you could lift once</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : none)}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>`
+    : '';
   const ck = checkIn();
   return `<section class="wrap">
   ${ck ? `<div class="sec"><h2>This week</h2></div>${checkinCard(ck)}` : ''}
@@ -357,8 +355,7 @@ export function vProgress() {
   ${trendCard()}
   <div class="sec"><h2>Weight</h2></div>
   ${weightCard(!ck)}
-  <div class="sec"><h2>Strength</h2></div>
-  <div class="card" style="margin-top:12px"><p class="note" style="margin:0 0 6px">Heaviest you could lift once</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' }))}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>
+  ${strength}
   <div class="sec"><h2>Workouts</h2></div>
   <div class="card" style="margin-top:12px">${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {
     const sets = Object.values(s.ex).flat().filter((x) => x.ok).length,

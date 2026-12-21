@@ -81,6 +81,25 @@ const POSE_DRAW = {
         ],
       ],
     }),
+  bwsquat: () =>
+    floor() +
+    fig({
+      head: [66, 28],
+      neck: [57, 37],
+      hip: [42, 60],
+      arms: [
+        [
+          [70, 43],
+          [84, 40],
+        ],
+      ],
+      legs: [
+        [
+          [64, 62],
+          [60, 84],
+        ],
+      ],
+    }),
   hinge: () =>
     floor() +
     fig({
@@ -166,6 +185,107 @@ const POSE_DRAW = {
       ),
     }) +
     bell([58, 53]),
+  bwlunge: () =>
+    floor() +
+    fig({
+      head: [58, 14],
+      neck: [58, 23],
+      hip: [57, 47],
+      arms: [
+        [
+          [68, 36],
+          [59, 46],
+        ],
+      ],
+      legs: two(
+        [
+          [74, 60],
+          [74, 84],
+        ],
+        [
+          [46, 70],
+          [30, 82],
+        ],
+      ),
+    }),
+  bridge: () =>
+    floor() +
+    fig({
+      head: [21, 76],
+      neck: [31, 78],
+      hip: [60, 60],
+      arms: [
+        [
+          [43, 81],
+          [56, 81],
+        ],
+      ],
+      legs: [
+        [
+          [82, 56],
+          [84, 83],
+        ],
+      ],
+    }),
+  superman: () =>
+    floor() +
+    fig({
+      head: [85, 60],
+      neck: [76, 69],
+      hip: [52, 78],
+      arms: [
+        [
+          [92, 73],
+          [108, 66],
+        ],
+      ],
+      legs: [
+        [
+          [32, 75],
+          [12, 67],
+        ],
+      ],
+    }),
+  dip: () =>
+    floor() +
+    `<path class="q" d="M20 26V84M20 56H46M43 56V84"/>` +
+    fig({
+      head: [60, 27],
+      neck: [57, 37],
+      hip: [58, 66],
+      arms: [
+        [
+          [41, 40],
+          [45, 55],
+        ],
+      ],
+      legs: [
+        [
+          [82, 62],
+          [84, 84],
+        ],
+      ],
+    }),
+  wallsit: () =>
+    floor() +
+    `<path class="q" d="M34 6V84"/>` +
+    fig({
+      head: [46, 21],
+      neck: [43, 32],
+      hip: [43, 58],
+      arms: [
+        [
+          [50, 45],
+          [62, 52],
+        ],
+      ],
+      legs: [
+        [
+          [70, 58],
+          [70, 84],
+        ],
+      ],
+    }),
   bench: () =>
     floor() +
     bench(14, 78, 62) +
@@ -417,12 +537,19 @@ const BY_NAME: [RegExp, Pose][] = [
     "core",
   ],
   [/calf|calves/, "calf"],
+  [/superman/, "superman"],
+  [/wall sit/, "wallsit"],
+  [/\bdips?\b/, "dip"],
+  [/(reverse|body ?weight) lunge/, "bwlunge"],
+  [/(body ?weight|air|jump) squat/, "bwsquat"],
   [/lunge|split squat|step[\s-]?ups?|bulgarian/, "lunge"],
+  [/carry|farmer|suitcase/, "stand"],
   [
     /treadmill|\brun|jog|walk|bike|cycl|spin|elliptical|stair|rowing machine|\berg\b|skip|jump rope|swim|hiit|cardio|sprint/,
     "cardio",
   ],
-  [/hip thrust|glute bridge|\bbridge/, "thrust"],
+  [/hip thrust/, "thrust"],
+  [/\bbridge/, "bridge"],
   [
     /deadlift|\brdl\b|good ?morning|swing|hinge|hyperextension|back extension|leg curl|hamstring curl|nordic/,
     "hinge",
@@ -432,6 +559,7 @@ const BY_NAME: [RegExp, Pose][] = [
     /tricep|pushdown|push-down|skull|kickback|extension|close grip bench/,
     "triceps",
   ],
+  [/upright row/, "raise"],
   [/pull[\s-]?ups?|chin[\s-]?ups?|pull[\s-]?down|\blat\b|lats\b/, "vpull"],
   [/\brow|face pull|rear delt|reverse fl(y|ye)|pull[\s-]?apart/, "row"],
   [
@@ -439,12 +567,11 @@ const BY_NAME: [RegExp, Pose][] = [
     "ohp",
   ],
   [
-    /bench|chest|fl(y|ye)s?\b|\bdips?\b|pec|incline|decline|cross ?over/,
+    /bench|chest|fl(y|ye)s?\b|pec|incline|decline|cross ?over/,
     "bench",
   ],
-  [/raise|shrug|upright row/, "raise"],
+  [/raise|shrug/, "raise"],
   [/curl|bicep/, "curl"],
-  [/carry|farmer|suitcase/, "stand"],
 ];
 const BY_MUSCLE: [RegExp, Pose][] = [
   [/chest|pec/, "bench"],

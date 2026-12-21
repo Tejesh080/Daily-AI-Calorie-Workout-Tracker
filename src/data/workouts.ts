@@ -100,7 +100,8 @@ export function swapRow(row: Prescription, k: string, name: string): Prescriptio
   if (isTimed(out[2]) !== isTimed(start)) out[2] = start;
   return out;
 }
-export const e1rm = (kg: number, reps: number) => kg * (1 + reps / 30);
+/** The heaviest you could lift once, estimated from a set. One rep is that weight itself. */
+export const e1rm = (kg: number, reps: number) => (reps === 1 ? kg : kg * (1 + reps / 30));
 
 // ---------- built-in plans for everyone (product plan, Phase 4) ----------
 
@@ -118,6 +119,11 @@ export const HOME_EX: Record<string, Exercise> = {
   superman: { n: 'Superman', m: 'Lower back, glutes', v: '', c: ['Lie face down, arms reaching forward', 'Lift arms, chest and legs a little off the floor', 'Hold 2 seconds, lower slowly'] },
   wallsit: { n: 'Wall sit', m: 'Quads, glutes', v: '', c: ['Back flat against a wall', 'Slide down until your knees are about 90 degrees', 'Keep breathing; stand up when your form slips'] },
 };
+
+/** Every exercise the app knows, for picking one, matching a name and finding others for the same muscles. */
+export const LIB: Record<string, Exercise> = { ...EX, ...HOME_EX };
+/** Exercises of the gym list done with your own weight, unless some is added. */
+export const OWN_WEIGHT = ['pullup', 'knee', 'calf', 'bss', 'plank'];
 
 export type PlanId = 'gym4' | 'gym3' | 'home';
 /** The built-in plans a person can choose on the Train tab: what each is called and who it suits. */
