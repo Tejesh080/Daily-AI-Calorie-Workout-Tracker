@@ -35,7 +35,8 @@ describe('the check screen', () => {
     v.showReview([aiRow(item({}), []), aiRow(item({ name: 'Dal tadka', search: 'dal tadka', portion: '1 bowl', grams: 180, kcal: 230, protein: 11, carbs: 28, fat: 8 }), [])]);
     const { title, body } = v.aiSheet();
     expect(title).toBe('Check your meal');
-    expect(body.trim().startsWith('<section class="card hero akbill" id="aisum"')).toBe(true);
+    // a plain card: the black calorie card belongs to Today, and here it made the sheet heavy
+    expect(body.trim().startsWith('<section class="card akbill" id="aisum"')).toBe(true);
     expect(body).toContain('<span class="lab">This meal</span>');
     expect(body).toContain('2 items');
     expect(body).toMatch(/[\d,]+ calories left for today/);

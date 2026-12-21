@@ -121,7 +121,8 @@ function dayAfter(kcal: number) {
   return { over: left < 0, b: b * 100, m: m * 100, text: left < 0 ? `Puts ${when} ${fmt(-left)} calories over target` : `${fmt(left)} calories left for ${when}` };
 }
 /**
- * The meal's total, like the total of a bill, in the calorie card's colours: the calories, a bar of the day with this
+ * The meal's total, like the total of a bill, on a plain card (the black calorie card is Today's alone; here it
+ * was the heaviest block on a sheet that should read light): the calories, a bar of the day with this
  * meal in it (what was eaten before, then this meal) and what that leaves, then protein, carbs and fat in one line.
  * The photo, when there is one, sits beside the number.
  */
@@ -232,7 +233,7 @@ function reviewBody() {
   const ms = A.ms;
   const timing = testerOn() ? `<p class="note aitime num">Tester timing: photo ready in ${(ms.photo / 1000).toFixed(1)} s · AI answered in ${(ms.ai / 1000).toFixed(1)} s · matched in ${(ms.match / 1000).toFixed(1)} s</p>` : '';
   // The total first, where it goes, then the items. Adding stays at the bottom of the sheet, in reach, while the list scrolls.
-  return `<section class="card hero akbill" id="aisum" aria-label="This meal">${sumHtml()}</section>
+  return `<section class="card akbill" id="aisum" aria-label="This meal">${sumHtml()}</section>
   ${A.sample ? '<p class="warn">Sample answer: AI logging switches on with Pro. Nothing here came from a real AI.</p>' : ''}
   ${A.note ? `<p class="note aknote">${esc(A.note)}</p>` : ''}
   <ul class="aklist" aria-label="Items, tap one to change it">${A.rows.map(rowHtml).join('')}</ul>

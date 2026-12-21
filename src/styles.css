@@ -983,7 +983,7 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .akmain{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:8px}
 .akmain .hnum{margin:0}
 /* The day with this meal in it: what was eaten before in dim ink, this meal in the eaten colour, a hairline between. */
-.akday{display:flex;height:8px;margin-top:14px;border-radius:4px;overflow:hidden;background:var(--track)}
+.akday{display:flex;height:6px;margin-top:14px;border-radius:3px;overflow:hidden;background:var(--track)}
 .akday i{display:block;height:100%;flex:none}
 .akday .b{background:color-mix(in srgb,var(--ink) 30%,transparent)}
 .akday .m{background:var(--eaten)}
