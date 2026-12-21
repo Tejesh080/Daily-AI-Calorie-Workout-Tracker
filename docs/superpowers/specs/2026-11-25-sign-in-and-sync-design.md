@@ -170,8 +170,8 @@ Manual, on two real phones (one low-end), before the closed test
 
 1. Done (#10): tables, RLS, `sync_push`, `sync_pull`, `delete_my_account`, tests. Migrations in `supabase/migrations/`. Applied on 25 November 2026 to the live project `Cut-to-90` (free organization, Mumbai); details in `supabase/README.md`.
 2. Done (#11): the sync engine and its tests, not yet wired into the app.
-3. Google sign-in (Android and web) and the first-sign-in flow.
-4. Sign-out, account deletion (Edge Function and web page), Settings status line.
+3. Built 21 December 2026, waiting on the owner's Google Cloud setup (`GOOGLE_WEB_CLIENT_ID` in `src/config.ts`): Google sign-in (Android with `@capgo/capacitor-social-login` 8, web with Supabase's PKCE redirect), the backup before the first sync, and combining the phone's data with the account's (the engine pulls first). Replace on first sign-in is left out: combine never loses anything. `src/sync/account.ts` (loaded with `import()` only when signing in or signed in) and `src/sync/hook.ts`.
+4. Sign-out (keep or remove this phone's data; removing waits until everything is uploaded), account deletion in the app (`delete_my_account()`), and the Settings status line: built 21 December 2026. The account deletion web page is still to do.
 5. Privacy policy and Data safety updates, then the two-phone test run above.
 
 ## 14. Left to the builder

@@ -1,0 +1,58 @@
+import type { SyncStatus } from './runner';
+
+// The small part of sign-in and sync that loads with the app: whether this phone is signed in (from the saved
+// session, without loading the Supabase library), and a hand-off the sync code fills in once it is running, so a
+// save can tell it something changed. Everything else is in ./account, loaded only when needed.
+
+/** Where Supabase keeps this phone's session (localStorage). */
+export const AUTH_KEY = 'calsandreps-auth';
+
+/** Whether a session is saved on this phone, so sync starts after the app has opened. */
+export function signedInHere(): boolean {
+  try {
+    return !!localStorage.getItem(AUTH_KEY);
+  } catch {
+    return false;
+  }
+}
+
+interface SyncApi {
+  changed(): void;
+  now(): Promise<void>;
+}
+let api: SyncApi | null = null;
+let status: SyncStatus | null = null;
+let email = '';
+let onStatus: (() => void) | null = null;
+
+/** Set by ./account while sync runs, cleared on sign-out. */
+export function setSync(a: SyncApi | null, who = '') {
+  api = a;
+  email = a ? who : '';
+  if (!a) status = null;
+}
+/** Called after every save: sync picks the change up 2 seconds later. */
+export const syncChanged = () => api?.changed();
+/** Runs a sync round now, when signed in. */
+export const syncNow = () => api?.now() ?? Promise.resolve();
+export const syncRunning = () => !!api;
+export const syncEmail = () => email;
+export const syncStatus = () => status;
+/** The screen to redraw when the status changes (Settings shows it). */
+export const onSyncStatus = (f: (() => void) | null) => {
+  onStatus = f;
+};
+export function setSyncStatus(s: SyncStatus) {
+  status = s;
+  onStatus?.();
+}
+
+/** The sync status in a few words for Settings: "Synced 2 min ago", "Syncing", "Offline: will sync when online". */
+export function statusLine(s: SyncStatus | null, now = Date.now()): string {
+  if (!s) return 'Starting';
+  if (s.state === 'syncing') return 'Syncing';
+  if (s.state === 'offline') return 'Offline: will sync when online';
+  if (s.state === 'error') return 'Could not sync: will try again';
+  const min = Math.floor((now - s.at) / 60000);
+  return min < 1 ? 'Synced just now' : min < 60 ? `Synced ${min} min ago` : `Synced ${Math.floor(min / 60)} h ago`;
+}

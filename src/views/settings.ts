@@ -15,6 +15,8 @@ import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today } from '../ut
 import { statBlock, statGrid } from './statblock';
 import { refuse } from '../feedback';
 import { planForMove } from '../logic';
+import { GOOGLE_WEB_CLIENT_ID } from '../config';
+import { onSyncStatus, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -219,12 +221,53 @@ export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
   S.weights[today()] ??= p.startKg;
 }
 
+// ---------- back up and sync ----------
+/** Sign-in and sync load on first use, not with the app. */
+const account = () => import('../sync/account');
+
+/**
+ * The Back up and sync card: signed out, what signing in uploads and the Google button (signing in is agreeing to
+ * that); signed in, the account, how sync is going, and sign-out and account deletion. Hidden until the owner has set
+ * Google sign-in up (GOOGLE_WEB_CLIENT_ID).
+ */
+export function syncCard() {
+  if (!GOOGLE_WEB_CLIENT_ID) return '';
+  const head = '<div class="sec"><h2>Back up and sync</h2></div>';
+  if (!syncRunning())
+    return `${head}<div class="card synccard"><p class="note">Sign in with Google to keep a copy of your food, weight, workouts and settings in your account, and use them on another phone. Your name and email are stored with them, in Mumbai. Everything stays on this phone too.</p><button class="btn" data-act="signin">Sign in with Google</button></div>`;
+  return `${head}<div class="card synccard"><p class="syncwho"><b>${esc(syncEmail()) || 'Signed in'}</b><small id="syncst">${statusLine(syncStatus())}</small></p>
+  <div class="row"><button class="ghost" data-act="syncnow">Sync now</button><button class="ghost" data-act="signout">Sign out</button></div>
+  <div class="row" style="margin-top:8px"><button class="ghost danger" data-act="delacct">${isArmed('delacct') ? 'Tap again to delete your account' : 'Delete account'}</button></div>
+  <p class="note" style="margin-top:8px">Deleting your account removes everything in it within 7 days, backups included. This phone keeps its own copy.</p></div>`;
+}
+// The status line changes after every sync: only its own text is updated, so a form being typed in is left alone.
+onSyncStatus(() => {
+  const el = typeof document !== 'undefined' ? document.getElementById('syncst') : null;
+  if (el) el.textContent = statusLine(syncStatus());
+});
+
+/** Signing out asks what to do with this phone's data, keeping it by default (shared family phones are common). */
+sheetView('signout', () => ({
+  title: 'Sign out',
+  body: `<p class="note">Your account keeps everything. What about this phone?</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signoutkeep">Sign out, keep my data here</button><button class="ghost wide danger" data-act="signoutclear">Sign out and remove it from this phone</button></div>`,
+}));
+
+async function doSignOut(removeLocal: boolean) {
+  const r = await (await account()).signOut(removeLocal);
+  if (r !== 'ok') return refuse(r);
+  closeSheet();
+  if (removeLocal) go('welcome');
+  else render(true);
+  toast(removeLocal ? 'Signed out and removed from this phone' : 'Signed out. Your data is still here.');
+}
+
 // ---------- settings ----------
 export function vSettings() {
   const p = S.profile!,
     T = S.targets;
   return `<section class="wrap">
   <button class="card procard" data-act="pro"><span class="prospark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 13.6 8 18 9.5l-4.4 1.6L12 15.5l-1.6-4.4L6 9.5 10.4 8Z"/></svg></span><span><b>Cals and Reps Pro</b><small>Log meals by describing them or snapping a photo. Coming soon, ₹30 a month.</small></span><i aria-hidden="true"></i></button>
+  ${syncCard()}
   <div class="sec"><h2>Profile and targets</h2></div><form data-form="profile" class="card form">${profileFields(p)}
   <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>
   <div class="sec"><h2>Your own targets</h2></div><form data-form="targets" class="card form">
@@ -329,6 +372,30 @@ act({
     S.profile.diet = d.v;
     save();
     toast(`Meal suggestions now ${d.v === 'jain' ? d.label : d.label.toLowerCase()}`);
+  },
+  async signin() {
+    toast('Opening Google');
+    const r = await (await account()).signIn();
+    if (r === 'redirect') return;
+    if (r !== 'ok') return refuse(r);
+    haptic('success');
+    render(true);
+    toast('Signed in. Your data is syncing.');
+  },
+  syncnow() {
+    void syncNow();
+  },
+  signout() {
+    openSheet('signout');
+  },
+  signoutkeep: () => void doSignOut(false),
+  signoutclear: () => void doSignOut(true),
+  async delacct() {
+    if (!arm('delacct', drawTab('settings', '[data-act="delacct"]'))) return;
+    const r = await (await account()).deleteAccount();
+    if (r !== 'ok') return refuse(r);
+    render(true);
+    toast('Account deleted. This phone keeps its copy.');
   },
   pmove(k, el) {
     if (!MOVES.includes(k as Move)) return;

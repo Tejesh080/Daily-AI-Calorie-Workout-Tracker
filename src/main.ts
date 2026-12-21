@@ -9,6 +9,7 @@ import './styles.css';
 import { ACT, FORMS, S, closeSheet, flushSave, go, markScrolled, render, reportError, route, setAfterSave, setState, sheet, tab } from './app';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
+import { signedInHere, syncChanged } from './sync/hook';
 import { cancelRestAlert, initNative, isNative, scheduleRestAlert, setHaptics } from './native';
 import { restAlert } from './session';
 import { crashWanted, startCrashReports } from './crash';
@@ -130,7 +131,11 @@ applyTextScale();
   void syncSteps();
   requestPersist();
   // The home screen widget shows today's numbers: refresh it on start and after every save.
-  setAfterSave((st) => pushWidget(st, today()));
+  // and tell sync, when signed in, that something changed (it uploads 2 seconds later).
+  setAfterSave((st) => {
+    pushWidget(st, today());
+    syncChanged();
+  });
   pushWidget(S, today());
   void initNative({
     state: () => ({ sheetOpen: !!sheet, tab }),
@@ -153,6 +158,9 @@ applyTextScale();
   const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
   idle(() => startCrashReports(crashWanted(S), typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev', isNative() ? 'android' : 'web'));
   idle(() => loadDB().catch(() => {}));
+  // Sign-in and sync load only for someone signed in on this phone, or coming back from Google on the website.
+  if (/[?&]code=/.test(location.search)) void import('./sync/account').then((m) => m.resumeSync()).catch(() => {});
+  else if (signedInHere()) idle(() => void import('./sync/account').then((m) => m.resumeSync()).catch(() => {}));
   // Code loaded on first use (the AI sheet, importing, the food log export): fetch it now, in idle time, so it is
   // there offline and opens without a wait.
   idle(() => Promise.all([import('./views/ai'), import('./importcsv'), import('./export')]).catch(() => {}));

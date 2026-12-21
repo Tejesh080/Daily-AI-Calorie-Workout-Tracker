@@ -1138,6 +1138,11 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* The chart on the Macros and Nutrients sheets: period switch, average, bars with a line at the target, nutrient switch. */
 .ntrend{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:12px}
 .nsum{padding:18px;margin-top:4px}
+/* Settings: Back up and sync. Who is signed in and how sync is going, then its buttons. */
+.synccard .btn{margin-top:12px}
+.syncwho{display:flex;flex-direction:column;gap:2px;margin:0 0 12px}
+.syncwho b{font-weight:600;overflow-wrap:anywhere}
+.syncwho small{font-size:var(--fs-note);color:var(--mute)}
 /* Train: the plan the person is on (one tap to choose another), the chooser, and walking as a plan. */
 .planc{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:16px 18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .planc:active,.planopt:active{transform:scale(.985)}
