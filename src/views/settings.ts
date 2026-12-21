@@ -332,6 +332,22 @@ sheetView('restore', () => {
   };
 });
 
+/** A file whose weights have no unit, waiting for the person to say which it is. */
+let asking: { text: string; weight: number; name: string } | null = null;
+sheetClosers.push(() => (asking = null));
+sheetView('importunit', () => ({
+  title: 'Kilograms or pounds?',
+  body: `<p>Your file does not say which unit its weights are in. The heaviest is <b>${esc(String(asking?.weight ?? ''))}</b>, for ${esc(asking?.name ?? '')}.</p>
+    <div class="row" style="margin-top:16px"><button class="btn" data-act="importas" data-k="kg">Kilograms</button><button class="btn" data-act="importas" data-k="lb">Pounds</button></div>`,
+}));
+act({
+  importas(k) {
+    const text = asking?.text;
+    closeSheet();
+    if (text) void importFile(text, k === 'lb' ? 'lb' : 'kg').catch(() => refuse('Could not read that file'));
+  },
+});
+
 // ---------- live target preview ----------
 /** The save button of a Settings form turns solid once something in the form has changed. */
 function markDirty(f: HTMLFormElement | null) {
@@ -571,6 +587,32 @@ act({
   },
 });
 
+/** Adds the workouts or meals in another app's file, once the unit of its weights is known. */
+async function importFile(text: string, unit?: 'kg' | 'lb') {
+  // Loaded on first use: most people never import.
+  const { applyImport, dropImport, newIn, readImport } = await import('../importcsv');
+  const r = readImport(text, unit);
+  if (!r) return refuse('That file is not a Strong, Hevy or MyFitnessPal export');
+  if (r.ask) {
+    asking = { text, ...r.ask };
+    return openSheet('importunit');
+  }
+  const what = r.kind === 'MyFitnessPal' ? 'meal' : 'workout';
+  const fresh = newIn(S, r);
+  const { added, skipped } = applyImport(S, r);
+  if (!added && !skipped) return refuse(`No ${what}s could be read from that file`);
+  await flushSave();
+  render(true);
+  if (!added) return toast(`Nothing new: ${skipped} ${what}${skipped === 1 ? ' was' : 's were'} already here`);
+  toast(`Imported ${added} ${what}${added === 1 ? '' : 's'} from ${r.kind}${skipped ? `, ${skipped} already here` : ''}`, {
+    undo() {
+      dropImport(S, fresh);
+      save();
+      render(true);
+    },
+  });
+}
+
 document.addEventListener('change', async (e) => {
   const t = e.target as HTMLInputElement;
   if (t.id === 'currency') {
@@ -583,18 +625,11 @@ document.addEventListener('change', async (e) => {
   if (t.id === 'importcsv' && t.files?.[0]) {
     const file = t.files[0];
     t.value = '';
+    if (file.size >= 20_000_000) return refuse('That file is too large to be an export from one of these apps');
     try {
-      // Loaded on first use: most people never import.
-      const { applyImport, readImport } = await import('../importcsv');
-      const r = file.size < 20_000_000 ? readImport(await file.text()) : null;
-      if (!r) return refuse('That file is not a Strong, Hevy or MyFitnessPal export');
-      const { added, skipped } = applyImport(S, r);
-      await flushSave();
-      render(true);
-      const what = r.kind === 'MyFitnessPal' ? 'meal' : 'workout';
-      toast(added ? `Imported ${added} ${what}${added === 1 ? '' : 's'} from ${r.kind}${skipped ? `, ${skipped} already here` : ''}` : `Nothing new: ${skipped} ${what}${skipped === 1 ? ' was' : 's were'} already here`);
+      await importFile(await file.text());
     } catch {
-      toast('Could not read that file');
+      refuse('Could not read that file');
     }
     return;
   }
