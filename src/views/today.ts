@@ -14,7 +14,7 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, latestWeight, macroOver, nudgeMeals, nutrientRings, ringOff, ringState, type Ring, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
@@ -266,31 +266,37 @@ sheetView('nutrition', () => nutritionSheet(nutriMode));
 
 // ---------- dashboard tiles ----------
 const chev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-/** Fibre, saturated fat, sodium and vitamins as four cells in one button that opens the Nutrients sheet. */
+/**
+ * The nutrients in one line that opens the Nutrients sheet: what is at or past a limit ("1 to watch: Sat fat"), or that
+ * all is within limits, with fibre and the vitamins at target under it. The sheet has the full lists.
+ */
 export function nutritionCard(d: string) {
   if (quietDay(d)) return '';
   const rings = nutrientRings(dayTotals(d), dayGaps(d));
   if (!rings.length) return '';
-  const vit = rings.find((r) => r.key === 'vitamins');
-  return `<section class="card nut" aria-label="Nutrients"><button class="nmic" data-act="nutri" data-k="n"><span class="lab">Nutrients</span><span class="ncells">${cellsHtml(d, 'tn')}</span><span class="sr">. ${vit ? `${vit.on} of ${vit.of} vitamins and minerals at target. ` : ''}Open the food behind these nutrients</span></button></section>`;
+  const watch = rings.filter((r) => r.limit && ringState(r));
+  const fib = rings.find((r) => r.key === 'fibre'),
+    vit = rings.find((r) => r.key === 'vitamins');
+  const head = watch.length ? `${watch.length} to watch: ${watch.map((r) => r.label).join(' and ')}` : 'Within your limits';
+  const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
+  const sub = [fib ? `Fibre ${fib.text} of ${fmt(fib.target)} g` : '', vit ? `${vit.on} of ${vit.of} vitamins at target` : ''].filter(Boolean).join(' · ');
+  return `<section class="card nut" aria-label="Nutrients"><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="lab">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
-/** The words under a nutrient cell's number: the target or limit, or that it is met, near or past. */
-function cellNote(r: Ring) {
-  const st = ringState(r);
-  if (r.key === 'vitamins') return 'at target';
-  if (r.limit) return st === 'over' ? 'Past the limit' : st === 'near' ? `${r.frac >= 1 ? 'At' : 'Near'} the ${fmt(r.target)} ${r.unit} limit` : `Limit ${fmt(r.target)} ${r.unit}`;
-  return st === 'met' ? 'Target met' : `of ${fmt(r.target)} ${r.unit}`;
-}
-/** Fibre, saturated fat, sodium and the vitamin count for a day as four cells: a label, the number, a note and a bar. */
-function cellsHtml(d: string, pre: string) {
-  return nutrientRings(dayTotals(d), dayGaps(d))
-    .map((r) => {
-      const id = `${pre}-${r.key}`;
-      const num = r.key === 'vitamins' ? `${r.on}<small> of ${r.of}</small>` : `${r.text}<small> ${r.unit}</small>`;
-      return `<span class="nc ${ringState(r)}"><span class="ncl">${r.label}</span><b class="num">${num}</b><small class="ncx">${cellNote(r)}</small><span class="ncb" aria-hidden="true"><i ${twAttr(id)} style="${tw(id, 'width', (r.frac * 100).toFixed(1) + '%', '0%')}"></i></span></span>`;
-    })
+/**
+ * The next meal on Today: what it has to work with (its share of what is left), and up to two meals the person
+ * really ate in that slot before that fit, each logged in one tap. Nothing when no past meal fits.
+ */
+export function nextMealCard(d: string, slot: Slot | null) {
+  if (!slot) return '';
+  const b = nextMealBudget(d, slot);
+  const ideas = mealIdeas(d, slot, b);
+  if (!ideas.length) return '';
+  const t = today();
+  const rows = ideas
+    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.names.join(', '))}</b><small class="num">${fmt(m.kcal)} kcal · ${m.protein} g protein · ${esc(dayLabel(m.date, t))}</small></span><span class="nmadd">Log</span></button>`)
     .join('');
+  return `<section class="card nextm" aria-label="Next meal"><span class="lab">Next meal</span><p class="nmh"><b>${SLOT_NAME[slot]}</b><span class="num">about ${fmt(b.kcal)} kcal and ${b.protein} g protein left</span></p><div class="nmis">${rows}</div></section>`;
 }
 
 /** Weight, steps and water for the day being looked at. */
@@ -463,6 +469,7 @@ export function vToday() {
   return `<section class="wrap">${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${nutritionCard(d)}
+  ${isToday ? nextMealCard(d, nextMealSlot(d)) : ''}
   ${isToday ? checkinToday(d) : ''}
   <div class="sec"><h2>Meals</h2></div>
   ${hello}
@@ -590,6 +597,22 @@ act({
   mealmore: (k) => openMealMore(viewDay(), k as Slot),
   mealsave: (k) => openSaveMeal(viewDay(), k as Slot),
   mealmove: (k) => openMealMove(viewDay(), k as Slot),
+  // A meal from the next meal card: the foods of that past meal, logged to the same meal on the day on screen.
+  idea(k) {
+    const [from, slot] = k.split('|');
+    if (!SLOTS.includes(slot as Slot) || !/^\d{4}-\d{2}-\d{2}$/.test(from ?? '')) return;
+    const d = viewDay();
+    let n = 0;
+    undoable(
+      d,
+      () => (n = copyEntries(from, d, slot as Slot)),
+      () => (n ? `Logged ${n} food${n === 1 ? '' : 's'} for ${SLOT_NAME[slot as Slot].toLowerCase()}` : ''),
+    );
+    if (!n) return;
+    haptic('success');
+    save();
+    render(true);
+  },
   sameyday(k) {
     const d = viewDay();
     let n = 0;

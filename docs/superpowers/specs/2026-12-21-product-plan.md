@@ -121,7 +121,7 @@ launch (as decided on 25 November), and make the app for everyone losing weight.
 
 **Before the free launch (about 6 weeks)**
 
-1. **Finish Today (a few days).** Push the current Today work. Today's simple view: nutrients as one line, and the
+1. **Finish Today (a few days). Done 21 December 2026.** Push the current Today work. Today's simple view: nutrients as one line, and the
    next meal card with rule-based ideas from the foods the person usually eats.
 2. **The + menu and first run (1 week).** The log sheet opens on recent foods and search as today; testers with a code
    see "What did you eat?" first. First run asks "How do you like to move?".

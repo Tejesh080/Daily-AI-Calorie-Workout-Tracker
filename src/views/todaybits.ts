@@ -224,3 +224,61 @@ export function tabTapPlan(k: string, current: string, pickedDay: string, todayD
   if (k !== current) return { scroll: false, resetDay: false };
   return { scroll: true, resetDay: k === 'today' && pickedDay !== todayDate };
 }
+
+// ---------- the next meal card ----------
+
+/** The share of a day's calories each meal usually takes, to split what is left over the meals still to eat. */
+export const SLOT_SHARE: Record<Slot, number> = { b: 0.25, l: 0.35, s: 0.1, d: 0.3 };
+
+/**
+ * What the next meal has to work with: its usual share of the calories and protein left today, among the meals
+ * still to eat from it on (dinner alone gets all of it). Calories rounded to 10, never below zero.
+ */
+export function nextMealBudget(d: string, slot: Slot): { kcal: number; protein: number } {
+  const T = S.targets,
+    tot = dayTotals(d),
+    logged = new Set((peekDay(d)?.e ?? []).map((e) => e.slot));
+  const ahead = SLOTS.filter((s) => SLOTS.indexOf(s) >= SLOTS.indexOf(slot) && (s === slot || !logged.has(s)));
+  const share = SLOT_SHARE[slot] / ahead.reduce((a, s) => a + SLOT_SHARE[s], 0);
+  const kcal = Math.max(0, T.kcal - val(tot, 'kcal')),
+    protein = Math.max(0, T.protein - val(tot, 'protein'));
+  return { kcal: Math.round((kcal * share) / 10) * 10, protein: Math.round(protein * share) };
+}
+
+export interface MealIdea {
+  /** The day it was eaten, and the meal: one tap copies it to the day on screen (copyEntries() in src/logic.ts). */
+  date: string;
+  slot: Slot;
+  names: string[];
+  kcal: number;
+  protein: number;
+}
+
+/**
+ * Meals the person really ate in this slot in the last `days` days that fit the budget (calories at most a tenth
+ * over), the most protein for their calories first, each meal once (the same foods on two days count as one), at
+ * most `max`. Never the day on screen itself.
+ */
+export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein?: number }, days = 28, max = 2): MealIdea[] {
+  const seen = new Set<string>();
+  const out: MealIdea[] = [];
+  for (let i = 1; i <= days; i++) {
+    const date = addDays(d, -i);
+    const es = (peekDay(date)?.e ?? []).filter((e) => e.slot === slot);
+    if (!es.length) continue;
+    const names = es.map((e) => e.name);
+    const key = [...names].sort().join('|').toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const kcal = Math.round(es.reduce((a, e) => a + val(e.v, 'kcal'), 0)),
+      protein = Math.round(es.reduce((a, e) => a + val(e.v, 'protein'), 0));
+    if (kcal <= 0 || kcal > budget.kcal * 1.1) continue;
+    out.push({ date, slot, names, kcal, protein });
+  }
+  // Most protein for the calories first; between equals, the most recent (the order they were found in).
+  return out
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => b.m.protein / b.m.kcal - a.m.protein / a.m.kcal || a.i - b.i)
+    .slice(0, max)
+    .map(({ m }) => m);
+}

@@ -792,15 +792,13 @@ describe('Today copy', () => {
     // the Food log link moved into the card, so it is the only one
     expect(hero).toContain('data-act="foodlog"');
     expect(hero).toContain('Food log');
-    // the second card is the four nutrient cells only, each with what it is measured against in words
+    // the second card is the nutrients in one line: what to watch, then fibre and the vitamins at target
     const card = nutritionCard(D);
     expect(card).not.toContain('data-k="m"');
     expect(card).not.toContain('nmac');
-    expect(card.match(/class="nc[ "]/g)).toHaveLength(4);
     expect(card).toContain('data-act="nutri" data-k="n"');
-    expect(card).toMatch(/Vitamins/);
-    expect(card).toMatch(/<b class="num">\d+<small> of \d+<\/small><\/b>/);
-    expect(card).toMatch(/Limit \d+ g|(At|Near) the \d+ g limit|Past the limit/);
+    expect(card).toMatch(/<b>(\d to watch: [A-Za-z ]+|Within your limits)<\/b>/);
+    expect(card).toMatch(/\d+ of \d+ vitamins at target/);
   });
   it('marks protein reached with a tick beside its label, not a black note', async () => {
     const { S } = await import('../src/app');
