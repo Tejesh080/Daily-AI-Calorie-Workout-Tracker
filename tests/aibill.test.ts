@@ -41,8 +41,9 @@ describe('the check screen', () => {
     expect(body).toMatch(/Leaves [\d,]+ kcal for today/);
     // the day with this meal in it: what was eaten before, then this meal
     expect(body).toMatch(/<div class="akday" aria-hidden="true">(<i class="b" style="width:[\d.]+%"><\/i>)?<i class="m" style="width:[\d.]+%"><\/i><\/div>/);
-    // each macro bar is this meal's share of the day's target, and says so to a screen reader
-    expect(body).toMatch(/<em>Protein<\/em><span class="num"><b>\d+<\/b>&nbsp;g<\/span><i class="track">.*?<span class="sr">, \d+% of your \d+ g a day<\/span>/);
+    // protein, carbs and fat as one plain line, no bars
+    expect(body).toMatch(/<p class="akmacl num"><b>\d+ g<\/b> protein · <b>\d+ g<\/b> carbs · <b>\d+ g<\/b> fat<\/p>/);
+    expect(body).not.toContain('class="track"');
     // two items: both folded to one line each, nothing to change on screen until one is opened
     expect(body.match(/aria-expanded="false"/g)).toHaveLength(2);
     expect(body).not.toContain('data-act="aiminus"');
@@ -63,21 +64,30 @@ describe('the check screen', () => {
     const v = await view();
     const r = aiRow(item({ confidence: 'medium' }), []);
     v.showReview([r]);
-    // one item opens by itself
+    // one item opens by itself; an amount the AI guessed reads "about"
     const body = v.aiSheet().body;
-    expect(body).toMatch(/<button class="akhd" data-act="aiopen" data-k="0" aria-expanded="true"><span class="akn"><b id="akb0">Roti<\/b><small class="num" id="aic0">2 rotis · 80 g · <span class="akflag">Check the amount<\/span><\/small><\/span><span class="akk num"><b id="aik0">\d+<\/b><small>kcal<\/small><\/span>/);
-    for (const part of ['data-act="aiminus"', '>Remove<span class="sr"> Roti</span></button>', 'id="aim0"', '<summary>Name and numbers</summary>'])
+    expect(body).toMatch(/<button class="akhd" data-act="aiopen" data-k="0" aria-expanded="true"><span class="akn"><b id="akb0">Roti<\/b><small class="num" id="aic0">2 rotis · about 80 g<\/small><\/span><span class="akk num"><b id="aik0">\d+<\/b><small>kcal<\/small><\/span>/);
+    for (const part of ['data-act="aiminus"', '>Remove<span class="sr"> Roti</span></button>', 'id="aim0"', '<summary>Change name or numbers</summary>'])
       expect(body, part).toContain(part);
     // the amount comes first in the open item; renaming waits with the numbers, since it is rarely needed
     expect(body.indexOf('data-act="aiminus"')).toBeLessThan(body.indexOf('<label class="akname">Name<textarea'));
-    expect(body.indexOf('<summary>Name and numbers</summary>')).toBeLessThan(body.indexOf('<label class="akname">Name<textarea'));
-    // no wall of coloured chips: fibre, sugar and the rest wait under Name and numbers
+    expect(body.indexOf('<summary>Change name or numbers</summary>')).toBeLessThan(body.indexOf('<label class="akname">Name<textarea'));
+    // no wall of coloured chips: fibre, sugar and the rest wait under "Change name or numbers"
     expect(body).not.toContain('class="pcf');
-    // the AI's words for the portion go once the amount is changed, since they no longer describe it
+    // once the person sets the amount it is theirs: no "about", and the AI's words for the portion go
     setRowGrams(r, 120);
     const after = v.aiSheet().body;
     expect(after).not.toContain('2 rotis · ');
-    expect(after).toContain('>120 g · <span class="akflag">');
+    expect(after).toContain('id="aic0">120 g</small>');
+  });
+
+  it('says plainly when the AI was not sure of the food, and says nothing when it was sure', async () => {
+    const v = await view();
+    v.showReview([aiRow(item({ confidence: 'low' }), []), aiRow(item({ name: 'Dal', search: 'dal', confidence: 'high' }), [])]);
+    const body = v.aiSheet().body;
+    expect(body).toContain('2 rotis · about 80 g · <span class="akflag">Not sure this is right</span>');
+    expect(body).toContain('id="aic1">2 rotis · 80 g</small>');
+    for (const old of ['Check the amount', 'Check this food']) expect(body).not.toContain(old);
   });
 
   it('only counts the AI logs left once few are left', async () => {
@@ -88,20 +98,16 @@ describe('the check screen', () => {
     expect(v.aiSheet().sub).toBe('3 AI logs left today');
   });
 
-  it('names where the numbers come from in the same plain line on every item, never a database name', async () => {
+  it('shows one number per item: no source to choose, no database names, no "this number or that"', async () => {
     const v = await view();
     const est: AiRow = aiRow(item({ name: 'Cheese burger with extra patty', search: 'cheeseburger', portion: '1 burger', grams: 320, kcal: 780, protein: 42, carbs: 48, fat: 46, confidence: 'medium' }), []);
     v.showReview([est]);
     const body = v.aiSheet().body;
-    for (const jargon of ['USDA', 'Indian recipe', 'Recipe estimate', 'IFCT', 'class="tag', 'Match to']) expect(body, jargon).not.toContain(jargon);
-    expect(body).toMatch(/<span>Numbers from <b>[^<]+<\/b><\/span>/);
-    if (est.food) {
-      // one button, whose spoken name starts with its visible word and says where it switches to
-      expect(body).toMatch(/<button class="ghost sm" data-act="aisrc" data-k="0" aria-label="Switch to [^"]+">Switch<\/button>/);
-    }
-    const plain: AiRow = { ...est, food: null, use: 'ai' };
-    v.showReview([plain]);
-    expect(v.aiSheet().body).toContain('<span>Numbers from <b>the AI</b></span></div>');
+    for (const gone of ['USDA', 'Indian recipe', 'Recipe estimate', 'IFCT', 'class="tag', 'Match to', 'Numbers from', 'Switch', 'data-act="aisrc"', "AI's estimate", 'AI estimate'])
+      expect(body, gone).not.toContain(gone);
+    // an exact source is said, since it tells the person they need not check
+    v.showReview([aiRow(item({ from: 'label', confidence: 'high' }), [])]);
+    expect(v.aiSheet().body).toContain(`<p class="aksrc">From the pack's label</p>`);
   });
 
   it('keeps Add at the end, in the sticky footer, named by the meal it goes to', async () => {

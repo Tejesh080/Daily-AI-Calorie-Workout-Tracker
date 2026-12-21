@@ -1,5 +1,5 @@
 import { S, act, closeSheet, openSheet, render, renderSheet, save, sheetClosers, sheetView, toast } from '../app';
-import { AiError, aiRow, askAi, gramStep, fitSaid, labelFor, photoToDataUrl, siteOf, rowFood, rowVec, setRowGrams, setRowValue, useSource, wantsLabel, type AiRow } from '../ai';
+import { AiError, aiRow, askAi, gramStep, fitSaid, labelFor, photoToDataUrl, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
 import { dbReady, loadDB } from '../foods';
 import { dayTotals, logFood } from '../logic';
 import { I, val, type NKey, type NVec } from '../nutrients';
@@ -122,21 +122,18 @@ function dayAfter(kcal: number) {
 }
 /**
  * The meal's total, like the total of a bill, in the calorie card's colours: the calories, a bar of the day with this
- * meal in it (what was eaten before, then this meal) and what that leaves, then protein, carbs and fat, each bar its
- * share of the day's target. The photo, when there is one, sits beside the number.
+ * meal in it (what was eaten before, then this meal) and what that leaves, then protein, carbs and fat in one line.
+ * The photo, when there is one, sits beside the number.
  */
 function sumHtml() {
   const t = totals(),
-    T = S.targets,
     kept = A.rows.filter((r) => r.keep).length,
     day = dayAfter(t.k);
-  const mac = (label: string, x: number, max: number, c: string) =>
-    `<span class="mc"><em>${label}</em><span class="num"><b>${Math.round(x)}</b>&nbsp;g</span><i class="track"><i style="--c:${c};width:${clamp((x / (max || 1)) * 100, 0, 100).toFixed(1)}%"></i></i><span class="sr">, ${Math.round((x / (max || 1)) * 100)}% of your ${max} g a day</span></span>`;
   return `<div class="akt"><span class="lab">This meal</span><small class="num">${kept} item${kept === 1 ? '' : 's'}</small></div>
   <div class="akmain"><p class="hnum num"><span class="big">${fmt(Math.round(t.k))}</span><small> kcal</small></p>${A.image ? `<img class="akimg" src="${A.image}" alt="Your meal photo">` : ''}</div>
   <div class="akday${day.over ? ' over' : ''}" aria-hidden="true">${day.b >= 0.5 ? `<i class="b" style="width:${day.b.toFixed(1)}%"></i>` : ''}<i class="m" style="width:${day.m.toFixed(1)}%"></i></div>
   <small class="num akafter${day.over ? ' over' : ''}">${day.text}</small>
-  <div class="akmac">${mac('Protein', t.p, T.protein, 'var(--pro)')}${mac('Carbs', t.c, T.carbs, 'var(--carb)')}${mac('Fat', t.f, T.fat, 'var(--fat)')}</div>`;
+  <p class="akmacl num">${macrosHtml(t)}</p>`;
 }
 
 /** The main button: where the meal goes and how much it adds. */
@@ -163,32 +160,29 @@ const boxVal = (v: NVec, k: NKey) => {
   return k === 'kcal' || k === 'sodium' ? String(Math.round(x)) : String(Math.round(x * 10) / 10);
 };
 /**
- * The line under an item's name: the AI's portion in words ("2 rotis") while the amount is still its own, then the
- * grams, and what the AI was unsure of.
+ * The line under an item's name: the AI's portion in words ("2 rotis") and the grams, "about" while they are still the
+ * AI's guess, and a word in amber when the AI was not sure of the food at all. One number per item: the app has
+ * already picked the database food or the AI's numbers (aiRow), so there is no source to choose.
  */
 const amountHtml = (r: AiRow) => {
-  const said = r.it.portion && r.it.grams && Math.round(r.g) === Math.round(r.it.grams) ? `${esc(r.it.portion)} · ` : '';
-  return `${said}${fmt(Math.round(r.g * 10) / 10)} g${r.keep ? flagHtml(r) : ' · Removed'}`;
+  if (!r.keep) return 'Removed';
+  const asSaid = !!r.it.grams && Math.round(r.g) === Math.round(r.it.grams),
+    exact = r.it.from === 'label' || r.it.from === 'web' || !!r.own,
+    about = asSaid && !exact && r.it.confidence !== 'high' ? 'about ' : '',
+    unsure = !exact && r.it.confidence === 'low' ? ' · <span class="akflag">Not sure this is right</span>' : '';
+  return `${asSaid && r.it.portion ? `${esc(r.it.portion)} · ` : ''}${about}${fmt(Math.round(r.g * 10) / 10)} g${unsure}`;
 };
-/** Protein, carbs and fat of an open item. Fibre, sugar and the rest are under Edit numbers. */
-const macrosHtml = (v: NVec) =>
-  `<b>${Math.round(val(v, 'protein'))} g</b> protein · <b>${Math.round(val(v, 'carbs'))} g</b> carbs · <b>${Math.round(val(v, 'fat'))} g</b> fat`;
+/** Protein, carbs and fat, in one line. Fibre, sugar and the rest are under "Change name or numbers". */
+const macrosHtml = (m: { p: number; c: number; f: number }) => `<b>${Math.round(m.p)} g</b> protein · <b>${Math.round(m.c)} g</b> carbs · <b>${Math.round(m.f)} g</b> fat`;
+const macrosOf = (v: NVec) => ({ p: val(v, 'protein'), c: val(v, 'carbs'), f: val(v, 'fat') });
 
-/** Where an item's numbers come from, the same line on every item, with one button to the other source when there is one. */
-function srcHtml(r: AiRow, i: number) {
-  const from = (what: string) => `<span>Numbers from <b>${what}</b></span>`;
-  if (r.own) return from('you');
-  if (r.it.from === 'label') return from('the nutrition label');
-  // A page found online: its site is named so the person can judge it. Not a link, so the app never leaves itself.
-  if (r.it.from === 'web') return from(`the product's page on ${esc(siteOf(r.it.url))}`);
-  if (!r.food) return from('the AI');
-  const to = r.use === 'food' ? "the AI's estimate" : esc(r.food.name);
-  return `${from(r.use === 'food' ? esc(r.food.name) : 'the AI')}<button class="ghost sm" data-act="aisrc" data-k="${i}" aria-label="Switch to ${to}">Switch</button>`;
+/** Said only when the numbers are exact: read off the pack, or found on the product's own page. */
+function exactHtml(r: AiRow) {
+  if (r.it.from === 'label') return "From the pack's label";
+  // The site is named so the person can judge it. Not a link, so the app never leaves itself.
+  if (r.it.from === 'web') return `From the product's page on ${esc(siteOf(r.it.url))}`;
+  return '';
 }
-
-/** What the AI was unsure of, after the amount: the food itself, or only how much. */
-const flagHtml = (r: AiRow) =>
-  r.it.confidence !== 'high' && r.it.from !== 'label' ? ` · <span class="akflag">${r.it.confidence === 'low' ? 'Check this food' : 'Check the amount'}</span>` : '';
 
 /**
  * Whether to offer a photo of the label for a row: a packaged food the AI estimated, or the only item when the
@@ -223,10 +217,10 @@ function rowHtml(r: AiRow, i: number) {
   <div class="akpanel">
   <div class="akq"><div class="estep"><button data-act="aiminus" data-k="${i}" aria-label="Less"${on}>−</button><span class="akg"><input data-ai="g" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" value="${Math.round(r.g * 10) / 10}" aria-label="Grams of ${esc(r.name)}"${on}></span><button data-act="aiplus" data-k="${i}" aria-label="More"${on}>+</button></div>
   <button class="link akx" data-act="aidrop" data-k="${i}">Remove<span class="sr"> ${esc(r.name)}</span></button></div>
-  <p class="akmeta num" id="aim${i}">${macrosHtml(v)}</p>
-  <div class="aksrc" id="ais${i}">${srcHtml(r, i)}</div>
+  <p class="akmeta num" id="aim${i}">${macrosHtml(macrosOf(v))}</p>
+  ${exactHtml(r) ? `<p class="aksrc">${exactHtml(r)}</p>` : ''}
   ${labelHtml(r, i)}
-  <details class="emore aimore akmore" data-i="${i}"${A.open.has(i) ? ' open' : ''}><summary>Name and numbers</summary>
+  <details class="emore aimore akmore" data-i="${i}"${A.open.has(i) ? ' open' : ''}><summary>Change name or numbers</summary>
   <label class="akname">Name<textarea class="ainame" data-ai="name" data-i="${i}" rows="1" maxlength="80" autocomplete="off">${esc(r.name)}</textarea></label>
   <div class="evals">${FIELDS.map(([k, l]) => `<label>${l}<input data-ai="nk" data-i="${i}" data-nk="${k}" type="number" inputmode="decimal" step="any" min="0" value="${boxVal(v, k)}"${v[I[k]] == null ? ' placeholder="Not known"' : ''}${on}></label>`).join('')}</div></details></div></li>`;
 }
@@ -241,11 +235,10 @@ function reviewBody() {
   return `<section class="card hero akbill" id="aisum" aria-label="This meal">${sumHtml()}</section>
   ${A.sample ? '<p class="warn">Sample answer: AI logging switches on with Pro. Nothing here came from a real AI.</p>' : ''}
   ${A.note ? `<p class="note aknote">${esc(A.note)}</p>` : ''}
-  <div class="akslot">${slotChips()}</div>
   <ul class="aklist" aria-label="Items, tap one to change it">${A.rows.map(rowHtml).join('')}</ul>
   ${fixHtml()}
-  <div class="aklinks"><button class="link" data-act="aisearch">Search foods instead</button></div>
-  <p class="note akdis">AI can be off on oil and portions. Change the grams if you know them.</p>${timing}
+  <div class="aklinks"><button class="link" data-act="aisearch">Search foods instead</button></div>${timing}
+  <div class="akslot">${slotChips()}</div>
   <div class="akfoot"><button class="btn wide akadd" id="aiadd" data-act="aisave" ${kept ? '' : 'disabled'}>${addHtml()}</button></div>`;
 }
 
@@ -266,9 +259,8 @@ function patch(i: number, skip?: Element | null) {
   };
   set('aisum', sumHtml());
   set('aiadd', addHtml());
-  set(`ais${i}`, srcHtml(r, i));
   set(`aic${i}`, amountHtml(r));
-  set(`aim${i}`, macrosHtml(v));
+  set(`aim${i}`, macrosHtml(macrosOf(v)));
   set(`aik${i}`, fmt(Math.round(val(v, 'kcal'))));
   document.querySelectorAll<HTMLInputElement>(`#air${i} [data-ai]`).forEach((el) => {
     if (el === skip) return;
@@ -417,13 +409,6 @@ act({
     renderSheet();
     // The row was drawn again: focus goes back to it, not to the top of the sheet.
     document.querySelector<HTMLElement>(`[data-act="aiopen"][data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
-  },
-  aisrc(k) {
-    const r = A.rows[+k];
-    if (!r) return;
-    useSource(r, r.use === 'food' ? 'ai' : 'food');
-    haptic('tap');
-    renderSheet();
   },
   aiagain() {
     if (!A.fix.trim()) {

@@ -990,9 +990,10 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .akafter{display:block;margin-top:8px;font-size:var(--fs-note);color:var(--mute)}
 .akafter.over{color:var(--over)}
 .akimg{width:64px;height:64px;flex:none;border-radius:18px;object-fit:cover}
-.akmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+.akmacl{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:var(--fs-note);color:var(--mute)}
+.akmacl b{color:var(--ink);font-weight:600}
 .aknote{margin:12px 4px 0;line-height:1.5}
-.akslot{margin-top:14px}
+.akslot{margin-top:18px}
 .aklist{list-style:none;margin:12px 0 0;padding:0 16px;background:var(--card);border-radius:var(--r)}
 .akrow{border-top:1px solid var(--rule)}
 .akrow:first-child{border-top:0}
@@ -1024,9 +1025,7 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .akx{margin-left:auto;min-height:44px;font-size:var(--fs-note);font-weight:500;color:var(--mute);text-decoration:none}
 .akmeta{margin:0;font-size:var(--fs-note);color:var(--mute);line-height:1.5}
 .akmeta b{color:var(--ink);font-weight:600}
-.aksrc{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--fs-note);color:var(--mute);line-height:1.4}
-.aksrc b{color:var(--ink);font-weight:600}
-.aksrc .ghost{flex:none;min-height:44px}
+.aksrc{margin:0;font-size:var(--fs-note);color:var(--mute)}
 .akpanel .ailbl{margin-top:0}
 .akmore summary{min-height:44px;font-size:var(--fs-note)}
 .akmore .evals{padding-top:4px}
@@ -1040,7 +1039,6 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .akgo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .aklinks{display:flex;justify-content:center;gap:24px;margin-top:8px}
 .aklinks .link{min-height:44px;font-weight:500;color:var(--mute);text-decoration:none}
-.akdis{margin:4px 4px 0;text-align:center}
 /* The sheet's padding is taken back so Add sits on the sheet's edge, over the list as it scrolls past. */
 .akadd{justify-content:space-between;padding:0 24px}
 .akadd .num{font-weight:600;opacity:.78}

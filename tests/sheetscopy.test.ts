@@ -101,6 +101,8 @@ describe('the small sheets', () => {
     expect(s).not.toContain('Only what you type is sent');
     expect(s).toContain('e.g. It was 2 rotis, not 3');
     expect(s).not.toContain('415 g');
-    expect(s).toContain('AI can be off on oil and portions. Change the grams if you know them.');
+    // the check screen says "about 180 g" for a guessed amount instead of a warning line under everything
+    expect(s).not.toContain('AI can be off on oil and portions');
+    expect(s).toContain("about ' : ''");
   });
 });
