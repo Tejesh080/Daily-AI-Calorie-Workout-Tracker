@@ -108,35 +108,37 @@ function portionsOf(fid: number | string | null) {
   return f?.portions ?? [];
 }
 
+/** What + and − change a plan meal's item by: one piece, or 10 g. */
+const itemStep = (id: number | string) => PLAN_FOODS[String(id)].u?.[0] ?? 10;
+
 function amountHtml(d: Draft, fid: number | string | null) {
   const fractions = `<div class="chips wrapc" aria-label="Change the amount">${FRACTIONS.map(([f, l]) => `<button type="button" class="chip" data-act="escale" data-k="${f}">${l}</button>`).join('')}</div>`;
   if (d.items) {
     const rows = d.items
       .map(([id, g], i) => {
         const f = PLAN_FOODS[String(id)];
-        const step = f.u ? f.u[0] : 10;
+        const step = itemStep(id);
         const count = f.u ? Math.max(1, Math.round(g / f.u[0])) : 0;
         const name = f.l[0].toUpperCase() + f.l.slice(1);
         const amount = f.u ? `<b>${count} ${count === 1 ? f.u[1] : f.u[2]}</b><small>${fmt(g)} g</small>` : `<b>${fmt(g)} g</b>`;
         const kcal = ((f.v[0] ?? 0) * g) / 100,
           protein = ((f.v[1] ?? 0) * g) / 100;
         return `<li class="airow"><div class="aih"><span><b>${esc(name)}</b></span>${
-          d.items!.length > 1 ? `<button type="button" class="x sm" data-act="eirm" data-k="${i}" aria-label="Remove ${esc(f.l)}">${xSvg}</button>` : ''
+          d.items!.length > 1 ? `<button type="button" class="x sm" data-act="eirm" data-k="${i}" data-f="${esc(String(id))}" aria-label="Remove ${esc(f.l)}">${xSvg}</button>` : ''
         }</div>
-        <div class="aiq"><div class="stepper" role="group" aria-label="Amount of ${esc(f.l)}"><button type="button" data-act="eistep" data-k="${i}|${-step}" aria-label="Less" ${g - step <= 0 ? 'disabled' : ''}>−</button><span class="num">${amount}</span><button type="button" data-act="eistep" data-k="${i}|${step}" aria-label="More">+</button></div>
+        <div class="aiq"><div class="stepper" role="group" aria-label="Amount of ${esc(f.l)}"><button type="button" data-act="eistep" data-k="${i}|-1" aria-label="Less" ${g - step <= 0 ? 'disabled' : ''}>−</button><span class="num">${amount}</span><button type="button" data-act="eistep" data-k="${i}|1" aria-label="More">+</button></div>
         <span class="num aik"><b>${fmt(kcal)}</b><small>kcal · ${Math.round(protein)} g protein</small></span></div></li>`;
       })
       .join('');
     return `<h3 class="eh">What was in it</h3><ul class="ailist">${rows}</ul><p class="note" style="margin:0 2px 4px">Whole meal</p>${fractions}`;
   }
   if (d.g) {
-    const step = gramStep(d.g);
     const por = portionsOf(fid);
     const chips = por.length
       ? `<div class="chips wrapc" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(chipLabel(l, g))} <small>${fmt(g)} g</small></button>`).join('')}</div>`
       : '';
     return `<label class="eamt" for="eg">Amount (g)</label>
-    <div class="estep"><button type="button" data-act="estep" data-k="${-step}" aria-label="${step} g less" ${d.g - step <= 0 ? 'disabled' : ''}>−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${d.g}"><button type="button" data-act="estep" data-k="${step}" aria-label="${step} g more">+</button></div>
+    <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
     ${chips}${fractions}`;
   }
   return `<p class="note" style="margin:12px 2px 4px">No weight logged${d.serv !== 1 ? ` (now ${d.serv} times)` : ''}. Scale it or type the numbers.</p>${fractions}`;
@@ -233,12 +235,13 @@ function change(fn: (d: Draft) => void) {
 act({
   ekeep: () => keepEditing(),
   ediscard: () => leave(),
-  estep: (k) => change((d) => setGrams(d, (d.g ?? 0) + +k)),
+  // The step is worked out from the amount at the tap: one typed in since the sheet was drawn has a step of its own.
+  estep: (k) => change((d) => setGrams(d, Math.max(1, (d.g ?? 0) + +k * gramStep(d.g ?? 0)))),
   epor: (k) => change((d) => setGrams(d, +k)),
   escale: (k) => change((d) => scaleDraft(d, +k)),
   eistep(k) {
-    const [i, step] = k.split('|').map(Number);
-    change((d) => setItem(d, i, (d.items?.[i]?.[1] ?? 0) + step));
+    const [i, way] = k.split('|').map(Number);
+    change((d) => d.items?.[i] && setItem(d, i, d.items[i][1] + way * itemStep(d.items[i][0])));
   },
   eirm: (k) => change((d) => setItem(d, +k, 0)),
   emeal: (k) => change((d) => setSlot(d, k as Slot, timeTouched)),

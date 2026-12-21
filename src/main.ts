@@ -3,6 +3,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/700.css';
 import './styles.css';
 import { ACT, FORMS, S, closeSheet, flushSave, go, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
+import { bounced } from './bounce';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
 import { signedInHere, syncChanged } from './sync/hook';
@@ -35,6 +36,16 @@ import './views/quick';
 import './views/recipe';
 import './views/pro';
 
+// The second half of a double tap, landing on something nobody aimed at (src/bounce.ts): nothing on the page hears it.
+document.addEventListener(
+  'click',
+  (e) => {
+    if (!bounced(e)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  true,
+);
 document.addEventListener('click', (e) => {
   const link = (e.target as HTMLElement).closest<HTMLElement>('.tabs a, .gear');
   if (link) onTabTap(link.dataset.k ?? (link.classList.contains('gear') ? 'settings' : ''));

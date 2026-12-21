@@ -212,10 +212,9 @@ function detailBody() {
   const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions]
     .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? chipLabel(l, g) : l)}${i || recipe ? ` <small>${fmt(g)} g</small>` : ''}</button>`)
     .join('');
-  const step = amountStep(f, F.grams);
   return `<p style="margin-top:4px"><span class="tag">${SRC_LABEL[f.src]}</span>${dietMark(f)}<b>${esc(f.name)}</b>${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</p>
   <label for="fg">Amount (g)</label>
-  <div class="estep"><button type="button" data-act="fstep" data-k="${-step}" aria-label="${fmt(step)} g less"${F.grams - step <= 0 ? ' disabled' : ''}>−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="${step}" aria-label="${fmt(step)} g more">+</button></div>
+  <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
   <small id="fpieces" class="fpieces" aria-live="polite">${piecesText(f, F.grams)}</small>
   <div class="chips wrapc" style="margin-top:8px" aria-label="Portions">${chips}</div>
   <div id="fprev">${nutriBoxes(forGrams(f, F.grams))}</div>
@@ -440,7 +439,7 @@ act({
   fstep(k) {
     if (!F.sel) return;
     // Re-worked from the amount now in the box, so a typed amount steps by its own size.
-    F.grams = Math.max(1, Math.round((F.grams + Math.sign(+k) * amountStep(F.sel, F.grams)) * 10) / 10);
+    F.grams = Math.max(1, Math.round((F.grams + +k * amountStep(F.sel, F.grams)) * 10) / 10);
     renderSheet();
   },
   fpor(k) {

@@ -53,7 +53,7 @@ function itemsHtml() {
     .map(
       (it, i) => `<div class="ritem"><span><b>${esc(it.f.name)}</b><small id="rl-${i}">${line(it.f, it.g)}</small></span>
     <label class="rg"><input type="number" inputmode="decimal" min="0" step="any" data-ri="${i}" value="${it.g}" aria-label="Grams of ${esc(it.f.name)}"><small>g</small></label>
-    <button class="x" data-act="rdel" data-k="${i}" aria-label="Remove ${esc(it.f.name)}">${xSvg}</button></div>`,
+    <button class="x" data-act="rdel" data-k="${i}" data-f="${esc(String(it.f.id))}" aria-label="Remove ${esc(it.f.name)}">${xSvg}</button></div>`,
     )
     .join('')}</div>`;
 }
