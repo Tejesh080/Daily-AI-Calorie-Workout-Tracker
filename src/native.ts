@@ -106,6 +106,13 @@ export async function notificationsAllowed(ask: boolean): Promise<boolean> {
   }
 }
 
+/**
+ * What every notification of ours has in common. Never exact: the plugin asks for exact alarms unless told not to, and
+ * this app does not have that permission (AndroidManifest.xml), so on Android 12 and later it would open the phone's
+ * "Alarms & reminders" page and schedule nothing. The phone may show these a little late.
+ */
+const PLAIN = { isExactNotification: false, smallIcon: 'ic_stat_cut90', iconColor: '#29281E' };
+
 /** Replaces our pending reminders with this plan. Other notifications are left alone. */
 export async function scheduleReminders(plan: Planned[]) {
   if (!isNative()) return;
@@ -114,7 +121,7 @@ export async function scheduleReminders(plan: Planned[]) {
   if (ours.length) await LocalNotifications.cancel({ notifications: ours.map((n) => ({ id: n.id })) });
   if (!plan.length) return;
   await LocalNotifications.schedule({
-    notifications: plan.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: r.at, allowWhileIdle: true }, smallIcon: 'ic_stat_cut90', iconColor: '#29281E', extra: { kind: r.kind } })),
+    notifications: plan.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: r.at, allowWhileIdle: true }, ...PLAIN, extra: { kind: r.kind } })),
   });
 }
 
@@ -129,7 +136,7 @@ const REST_ID = 9500;
 export async function scheduleRestAlert(a: { at: number; title: string; body: string } | null) {
   if (!a || !(await notificationsAllowed(false))) return;
   try {
-    await LocalNotifications.schedule({ notifications: [{ id: REST_ID, title: a.title, body: a.body, schedule: { at: new Date(a.at), allowWhileIdle: true }, smallIcon: 'ic_stat_cut90', iconColor: '#29281E' }] });
+    await LocalNotifications.schedule({ notifications: [{ id: REST_ID, title: a.title, body: a.body, schedule: { at: new Date(a.at), allowWhileIdle: true }, ...PLAIN }] });
   } catch {
     /* the rest still ends on screen */
   }
