@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { S, setState } from '../src/app';
+import { defaultState, type Session, type SetRow } from '../src/state';
+import { isTimed, topOfRange, type Prescription } from '../src/data/workouts';
+import { progAddExercise, progSetPrescription, progSwapExercise, programme } from '../src/logic';
+import { addExercise, customKey, lastText, planOf, restText, sessionProgress, setText, swapExercise } from '../src/session';
+import { pastSets } from '../src/views/progress';
+import { vSession, vTrain } from '../src/views/train';
+
+// What a person can type as a rep range. Found on 22 December 2026: anything ending in "s" was taken for seconds, so
+// "8-12 reps" lost its kilos and bests, "30-45 sec" was counted in reps, and five sets of "5" saved as 60 kg × 0.
+
+beforeEach(() => setState(defaultState()));
+const row = (kg: number | '', r: number | '', ok: 0 | 1 = 1): SetRow => ({ kg, r, ok });
+const open = (plan: Prescription[], ex: Session['ex'] = Object.fromEntries(plan.map(([k, n]) => [k, Array.from({ length: n }, () => row('', '', 0))]))): Session => {
+  S.lifts.w = { id: 'w', day: 'UA', date: '2026-12-21', name: 'Upper A', plan, ex, t0: Date.now(), done: 0 };
+  S.active = 'w';
+  return S.lifts.w;
+};
+
+describe('a rep range as typed', () => {
+  it('is in time only when it says so', () => {
+    const timed = ['30-45 s', '45s', '30-45 sec', '30 secs', '30 seconds', '30 s each side', '1 min', '1-2 minutes'];
+    const reps = ['8-12', '8-12 reps', '12 each leg', '10 reps each side', '5 sets', '20 m', 'max', '3 x 8'];
+    expect(timed.filter((r) => !isTimed(r))).toEqual([]);
+    expect(reps.filter(isTimed)).toEqual([]);
+  });
+  it('has a top, which a ticked set counts as when nothing was typed', () => {
+    const tops: [string, number | null][] = [['5-8', 8], ['5', 5], ['8 to 12', 12], ['8–12', 12], ['12 each leg', 12], ['30-45 s', 45], ['1-2 min', 120], ['1 min', 60], ['max', null]];
+    expect(tops.map(([r]) => topOfRange(r))).toEqual(tops.map(([, n]) => n));
+  });
+  it('shows reps and kilos for "8-12 reps", seconds for "30-45 sec"', () => {
+    const head = (range: string) => /<div class="set seth">.*?<\/div>/.exec(vSession(open([['bench', 1, range, 150]])))![0];
+    expect(head('8-12 reps')).toContain('<span>Reps</span>');
+    expect(head('30-45 sec')).toContain('<span>Seconds</span>');
+    const s = open([['bench', 1, '8-12 reps', 150]], { bench: [row(60, 10)] });
+    expect(sessionProgress(s, planOf(s)).volume).toBe(600);
+    expect(pastSets(s)).toContain('60 kg × 10');
+  });
+  it('never reaches the page as code', () => {
+    progSetPrescription('UA', 'bench', 4, '<img src=x>', 90);
+    expect(vTrain()).not.toContain('<img');
+    expect(vTrain()).toContain('&lt;img');
+  });
+});
+
+describe('a hold', () => {
+  it('is added in seconds, and reps are added in reps', () => {
+    const s = open([['bench', 1, '5-8', 150]]);
+    addExercise(s, 'plank');
+    addExercise(s, 'wallsit');
+    addExercise(s, customKey('dead hang')!);
+    addExercise(s, customKey('hang clean')!);
+    addExercise(s, 'knee');
+    expect(planOf(s).slice(1).map((x) => isTimed(x[2]))).toEqual([true, true, true, false, false]);
+    progAddExercise('UA', 'plank');
+    expect(isTimed(programme().s.UA.x.at(-1)![2])).toBe(true);
+  });
+  it('swapped for a lift is counted in reps, and the other way round; two of a kind keep the range', () => {
+    const s = open([['plank', 3, '30-45 s', 45], ['knee', 3, '10-15', 60], ['curl', 2, '10-15', 60]]);
+    swapExercise(s, 'plank', 'legpress');
+    swapExercise(s, 'knee', 'plank');
+    swapExercise(s, 'curl', 'hammer');
+    expect(planOf(s)).toEqual([['legpress', 3, '8-12', 45], ['plank', 3, '30-45 s', 60], ['hammer', 2, '10-15', 60]]);
+    progSwapExercise('LA', 'plank', 'knee');
+    expect(isTimed(programme().s.LA.x.at(-1)![2])).toBe(false);
+  });
+});
+
+describe('a done set in words', () => {
+  it('never says "× 0" when the reps were not given', () => {
+    expect([setText(row(60, 8), false), setText(row('', 12), false), setText(row(60, ''), false), setText(row('', ''), false)]).toEqual(['60 kg × 8', '12 reps', '60 kg', 'Done']);
+    expect([setText(row('', 40), true), setText(row(10, 40), true), setText(row('', ''), true)]).toEqual(['40 s', '10 kg × 40 s', 'Done']);
+    expect(lastText([row(60, 8), row(60, '')], false)).toBe('60 kg × 8, 60 kg');
+  });
+  it('gives a rest in minutes and seconds', () => {
+    expect([45, 90, 120, 150, 200, 600].map(restText)).toEqual(['45 s', '90 s', '2 min', '2.5 min', '3 min 20 s', '10 min']);
+  });
+});

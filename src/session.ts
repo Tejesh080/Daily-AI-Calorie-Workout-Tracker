@@ -1,10 +1,9 @@
 // Pure helpers for the active workout screen and its finish summary.
 import { S } from './app';
-import { defaultProgramme, EX, HOME_EX, e1rm, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { defaultProgramme, EX, HOME_EX, e1rm, isTimed, newRow, swapRow, type Exercise, type Prescription, type Programme } from './data/workouts';
 import type { Session, SetRow } from './state';
 import { iso } from './util';
 
-const timed = (range: string) => /s$/.test(range);
 const lifted = (x: SetRow) => !!x.ok && +x.kg > 0 && +x.r > 0;
 
 export interface SessionProgress { done: number; total: number; volume: number; current: string | null }
@@ -21,7 +20,7 @@ export function sessionProgress(s: Session, plan: Prescription[]): SessionProgre
     for (const x of sets) {
       if (!x.ok) continue;
       done++;
-      if (!timed(range)) volume += (+x.kg || 0) * (+x.r || 0);
+      if (!isTimed(range)) volume += Math.max(0, +x.kg || 0) * (+x.r || 0);
     }
     if (current == null && sets.some((x) => !x.ok)) current = k;
   }
@@ -40,7 +39,7 @@ const best = (sets: SetRow[] | undefined) => {
 export function sessionPrs(s: Session, history: Session[], plan: Prescription[]): PR[] {
   const out: PR[] = [];
   for (const [k, , range] of plan) {
-    if (timed(range)) continue;
+    if (isTimed(range)) continue;
     const top = best(s.ex[k]);
     if (!top) continue;
     let prev = 0;
@@ -97,6 +96,9 @@ export const aboutMinutes = (x: Prescription[]): string => {
   const m = sessionMinutes(x);
   return m ? `about ${m} min` : '';
 };
+
+/** A rest in words: "90 s", "2.5 min", "3 min 20 s". */
+export const restText = (sec: number) => (sec < 120 ? `${sec} s` : sec % 30 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : `${sec / 60} min`);
 
 /** Seconds left on a rest (negative once over) and the share still to go, for the draining bar. */
 export function restLeft(r: { end: number; total: number }, now: number) {
@@ -235,11 +237,12 @@ export function lastText(last: SetRow[], timed: boolean): string {
   const same = last.length > 0 && last.every((x) => rirOf(x) != null && rirOf(x) === rirOf(last[0]));
   const parts = last.map((x, i) => {
     const mark = !same && rirOf(x) != null ? ` (${left(x)} left)` : '';
-    const rep = timed ? `${x.r || 0} s` : String(x.r || 0);
-    const w = timed ? (+x.kg > 0 ? +x.kg : 0) : +x.kg || 0;
+    const kg = (y: SetRow) => (+y.kg > 0 ? +y.kg : 0);
     const p = last[i - 1];
-    const shares = p && (timed ? (+p.kg > 0 ? +p.kg : 0) : +p.kg || 0) === w;
-    return (shares ? rep : !w ? rep : `${w} kg × ${rep}`) + mark;
+    // A set with no reps given has only its weight to say.
+    if (!(+x.r > 0)) return setText(x, timed) + mark;
+    const rep = timed ? `${x.r} s` : String(x.r);
+    return ((p && kg(p) === kg(x)) || !kg(x) ? rep : `${kg(x)} kg × ${rep}`) + mark;
   });
   const n = same ? rirOf(last[0]) : null;
   return parts.join(', ') + (n != null ? ` (${left(last[0])} ${n === 1 ? 'rep' : 'reps'} left)` : '');
@@ -264,10 +267,14 @@ export function setChips(sets: SetRow[], timed: boolean): SetChip[] {
   });
 }
 
-/** A done set as words: "62.5 kg × 8", or for a hold "40 s", with the weight only when some was added ("10 kg × 40 s"). */
+/**
+ * A done set as words: "62.5 kg × 8", or for a hold "40 s", with the weight only when some was added ("10 kg × 40 s").
+ * A set with no weight (your own weight, or none typed) reads as its reps alone, and one with no reps as its weight.
+ */
 export function setText(x: SetRow, timed: boolean): string {
-  // A set with no weight (your own weight, or none typed) reads as its reps alone, never "0 kg × 12".
-  return timed ? `${+x.kg > 0 ? `${x.kg} kg × ` : ''}${x.r || 0} s` : +x.kg > 0 ? `${x.kg} kg × ${x.r || 0}` : `${x.r || 0} reps`;
+  const kg = +x.kg > 0 ? `${x.kg} kg` : '',
+    n = +x.r > 0 ? `${x.r}${timed ? ' s' : kg ? '' : ' reps'}` : '';
+  return [kg, n].filter(Boolean).join(' × ') || 'Done';
 }
 
 /** An exercise done with your own weight (the home plan's): its weight is optional and its advice is in reps. */
@@ -354,7 +361,7 @@ export function swapExercise(s: Session, from: string, to: string): boolean {
   const i = plan.findIndex((x) => x[0] === from);
   if (i < 0 || from === to || plan.some((x) => x[0] === to)) return false;
   const mine = own(s);
-  mine[i] = [to, ...mine[i].slice(1)] as Prescription;
+  mine[i] = swapRow(mine[i], to, exOf(to).n);
   delete s.ex[from];
   s.ex[to] = blank(mine[i][1]);
   return true;
@@ -369,11 +376,12 @@ export function removeExercise(s: Session, k: string): boolean {
   return true;
 }
 
-/** Adds an exercise at the end of this workout: three sets of 8 to 12, to fill in. */
-export function addExercise(s: Session, k: string, sets = 3, range = '8-12', rest = 90): boolean {
+/** Adds an exercise at the end of this workout: three sets, to fill in. */
+export function addExercise(s: Session, k: string): boolean {
   if (!k || planOf(s).some((x) => x[0] === k)) return false;
-  own(s).push([k, sets, range, rest]);
-  s.ex[k] = blank(sets);
+  const row = newRow(k, exOf(k).n);
+  own(s).push(row);
+  s.ex[k] = blank(row[1]);
   return true;
 }
 

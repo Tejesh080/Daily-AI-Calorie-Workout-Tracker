@@ -4,8 +4,8 @@ import { add, dietOf, nutrientGaps, zero, type NKey, type NVec } from './nutrien
 import type { DayLog, Entry, Move, Session, Slot, State } from './state';
 import { addDays, dowOf, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
-import { PROG, defaultProgramme, planIdOf, planProgramme, type PlanId, type Prescription, type Programme } from './data/workouts';
-import { cleanName, planOf, programme } from './session';
+import { PROG, defaultProgramme, newRow, planIdOf, planProgramme, swapRow, type PlanId, type Prescription, type Programme } from './data/workouts';
+import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
 
@@ -391,17 +391,17 @@ export function progSwapExercise(k: string, from: string, to: string): boolean {
     const x = p.s[k]?.x;
     const i = x?.findIndex((r) => r[0] === from) ?? -1;
     if (!x || i < 0 || from === to || !to || x.some((r) => r[0] === to)) return false;
-    x[i] = [to, ...x[i].slice(1)] as Prescription;
+    x[i] = swapRow(x[i], to, exOf(to).n);
     return true;
   });
 }
 
-/** Adds an exercise at the end of a session: three sets of 8 to 12, 90 seconds of rest, to change there. */
+/** Adds an exercise at the end of a session with a row to start from (newRow()), to change there. */
 export function progAddExercise(k: string, key: string): boolean {
   return editProgramme((p) => {
     const x = p.s[k]?.x;
     if (!x || !key || x.some((r) => r[0] === key)) return false;
-    x.push([key, 3, '8-12', 90]);
+    x.push(newRow(key, exOf(key).n));
     return true;
   });
 }

@@ -53,10 +53,28 @@ export const defaultProgramme = (): Programme => ({
 /** Whether a programme is still exactly the built-in one (undefined counts as the default). */
 export const sameAsDefault = (p: Programme | undefined): boolean => !p || JSON.stringify(p) === JSON.stringify(defaultProgramme());
 
-export const topOfRange = (r: string) => {
-  const m = String(r).match(/(\d+)\s*-\s*(\d+)/);
-  return m ? +m[2] : null;
+/** Whether a range as typed is in time ("30-45 s", "45 sec", "1 min"): the exercise is held, not repeated. */
+export const isTimed = (range: string) => /\d\s*(s|secs?|seconds?|mins?|minutes?)\b/i.test(String(range));
+/**
+ * The top of a range as typed, which a ticked set counts as when nothing else was: 8 for "5-8", 5 for "5", in seconds
+ * for a hold. Null when it has no number ("as many as you can").
+ */
+export const topOfRange = (range: string): number | null => {
+  const r = String(range),
+    m = /\d+\s*(?:-|–|to)\s*(\d+)/i.exec(r) ?? /(\d+)/.exec(r);
+  return m ? +m[1] * (/\d\s*min/i.test(r) ? 60 : 1) : null;
 };
+/** Exercises held for time, by their name: the plank and the wall sit, and the person's own "Side plank" or "Dead hang" (not "Hang clean"). */
+const HOLD = /\b(planks?|holds?|hangs?|wall sits?|l-?sits?)\s*(\(.*\))?$/i;
+/** The row an exercise starts with when it is added, to change there: three sets of 8 to 12, or of a hold. */
+export const newRow = (k: string, name: string): Prescription => (HOLD.test(name) ? [k, 3, '30-45 s', 60] : [k, 3, '8-12', 90]);
+/** A row with another exercise in it. Sets, reps, rest and its superset stay, but a hold is never counted in reps, nor reps in seconds. */
+export function swapRow(row: Prescription, k: string, name: string): Prescription {
+  const out = [k, ...row.slice(1)] as Prescription,
+    start = newRow(k, name)[2];
+  if (isTimed(out[2]) !== isTimed(start)) out[2] = start;
+  return out;
+}
 export const e1rm = (kg: number, reps: number) => kg * (1 + reps / 30);
 
 // ---------- built-in plans for everyone (product plan, Phase 4) ----------

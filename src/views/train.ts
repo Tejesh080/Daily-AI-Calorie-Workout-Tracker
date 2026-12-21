@@ -52,6 +52,7 @@ import {
   removeExercise,
   restartIfStale,
   restLeft,
+  restText,
   rirOf,
   sessionProgress,
   sessionSummary,
@@ -62,7 +63,7 @@ import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from
 import { exThumb, exVisual, finishArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today } from '../util';
-import { EX, PLANS, planIdOf, topOfRange, type PlanId, type Prescription } from '../data/workouts';
+import { EX, PLANS, isTimed, planIdOf, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf } from '../state';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
@@ -92,8 +93,8 @@ export const exDomId = (k: string) => `ex-${k.replace(/[^A-Za-z0-9-]/g, (c) => `
 /** This week, Monday first: done, missed or upcoming gym days, and today. */
 /** "3 × 8-12 each leg" as HTML: the sets and reps never split across lines, so large text can only wrap "each leg". */
 export function setsReps(sets: number, reps: string) {
-  const m = /^(.*?)( each leg)?$/.exec(reps)!;
-  return `<span class="nw">${sets} × ${m[1]}</span>${m[2] ?? ''}`;
+  const m = /^(.*?)( each leg)?$/.exec(reps) ?? [reps, reps];
+  return `<span class="nw">${sets} × ${esc(m[1])}</span>${m[2] ?? ''}`;
 }
 
 /** The finished workout each of the last seven days opens (by date): a gym workout if there is one, else the first by time. */
@@ -368,7 +369,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
     sets = s.ex[k] ?? [],
     last = lastSets(k, s),
     tp = topOfRange(range),
-    sec = /s$/.test(range),
+    sec = isTimed(range),
     bw = isBodyweight(k);
   let hint = bw ? 'First time: stop each set with 2 reps left.' : 'First time: go light enough to have 2 reps left.';
   if (last) {
@@ -388,10 +389,10 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
   if (fin && !opened && askRir?.ex !== k)
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><button class="exb" data-act="exopen" data-k="${ek}" aria-label="${esc(e.n)}, done, ${sets.length} ${sets.length === 1 ? 'set' : 'sets'}: open to change"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span>${chipRow(sets, sec)}</button></div>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><div class="exh">${exThumb(k, e.n, e.m)}<h3>${esc(e.n)}</h3>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : `<span class="tgt">${setsReps(n, range)}</span>`}</div>
-  <small>${e.m} · rest ${rest >= 120 ? rest / 60 + ' min' : rest + ' s'}</small>${ssLine(s, k)}
+  <small>${e.m}${rest > 0 ? ` · rest ${restText(rest)}` : ''}</small>${ssLine(s, k)}
   ${exVisual(k, e.n, e.m)}<div class="hint${last ? ' lastt' : ''}">${hint}</div>${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
-  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} reps" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${askRir?.ex === k && askRir.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
+  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${askRir?.ex === k && askRir.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">${open ? 'Hide how to' : 'How to'}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
   ${open && e.c.length ? `${k in EX ? player(k) : ''}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${!(k in EX) ? '' : videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Fold</button>` : ''}</div>`;
 }
@@ -963,7 +964,7 @@ act({
     restartIfStale(s);
     x.ok = x.ok ? 0 : 1;
     const rx = planOf(s).find((e) => e[0] === ex)!;
-    askRir = x.ok && !/s$/.test(rx[2]) ? { ex, i: +i } : null;
+    askRir = x.ok && !isTimed(rx[2]) ? { ex, i: +i } : null;
     if (!x.ok) delete x.rir;
     if (x.ok) {
       haptic('tap');

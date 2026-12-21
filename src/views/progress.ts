@@ -12,7 +12,7 @@ import { axisLeft, axisNum, goalDate, niceStep, peakOf, smoothPath, trendSeries,
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, esc, fmt, nice, num, parseDate, signedKg, today } from '../util';
-import { EX, MAIN_LIFTS, e1rm } from '../data/workouts';
+import { EX, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { statBlock, statGrid } from './statblock';
 import { chipRow } from './train';
@@ -486,7 +486,7 @@ export function pastSets(s: Session) {
   const rows = planOf(s)
     .map(([k, , range]) => {
       const done = (s.ex[k] ?? []).filter((x) => x.ok);
-      const timed = /s$/.test(String(range));
+      const timed = isTimed(range);
       return done.length ? `<li class="pwx"><b>${esc(exOf(k).n)}</b>${chipRow(done, timed)}<span class="sr">${esc(done.map((x) => setText(x, timed)).join(', '))}</span></li>` : '';
     })
     .join('');
