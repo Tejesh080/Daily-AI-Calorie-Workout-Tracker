@@ -20,6 +20,7 @@ import {
   progSwapExercise,
   programme,
   resetProgramme,
+  choosePlan,
   sessionName,
   sessions,
   firstDay,
@@ -38,6 +39,7 @@ import {
   carryWeight,
   customKey,
   exOf,
+  isBodyweight,
   fillWeight,
   nextStep,
   lastText,
@@ -57,7 +59,9 @@ import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from
 import { exThumb, exVisual, finishArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today } from '../util';
-import { EX, sameAsDefault, topOfRange, type Prescription } from '../data/workouts';
+import { EX, PLANS, planIdOf, sameAsDefault, topOfRange, type PlanId, type Prescription } from '../data/workouts';
+import { moveOf } from '../state';
+import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
 import { isBarbell, plateText, warmupText } from '../plates';
 import { askRestAlerts, haptic, isNative } from '../native';
@@ -125,6 +129,49 @@ export function trainWeek(d: string, gymDays: number[], did: Set<string>, since 
 /** "2 workouts in the last 7 days", counting the same seven days the strip shows. */
 export const weekCount = (n: number) => `${n} workout${n === 1 ? '' : 's'} in the last 7 days`;
 
+/** A gym plan (the treadmill finisher belongs to it); home workouts and walking have none. */
+const gymPlan = () => moveOf(S.prefs) === 'gym';
+const chevSvg = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+
+/** The plan the person is on, one tap from choosing another. Walkers see it as adding strength work. */
+function planCard(walker: boolean) {
+  const id = planIdOf(S.prog);
+  const [name, about] = walker ? ['Add strength work', 'Choose a home or gym plan'] : id ? [PLANS[id].name, PLANS[id].about] : ['Your own plan', 'Changed from a built-in plan'];
+  return `<button class="card planc" data-act="planopen"><span><small>${walker ? 'Strength' : 'Your plan'}</small><b>${name}</b><small>${about}</small></span>${chevSvg}</button>`;
+}
+
+/**
+ * Walking as a plan: steps today against the goal, the week's daily average, and once the person beats the goal on
+ * average over at least 4 days, one tap to raise it by 1,000 (never above 20,000).
+ */
+export function walkCard(d: string) {
+  const goal = stepGoal(S.prefs),
+    past = stepWeek(d, S.days, goal).filter((w) => w.date !== d && w.n != null),
+    avg = past.length ? Math.round(past.reduce((a, w) => a + (w.n ?? 0), 0) / past.length) : null,
+    up = avg != null && past.length >= 4 && avg >= goal && goal < 20000 ? Math.min(20000, goal + 1000) : null;
+  return `<div class="sec"><h2>Walking</h2></div><div class="card walkc">
+  <div class="wkn"><b class="num">${fmt(stepsShown(S.days[d], goal))}</b><span>steps today</span></div>
+  <small class="num">Goal ${fmt(goal)}${avg != null ? ` · about ${fmt(avg)} a day this week` : ''}</small>
+  ${up ? `<p class="note">You beat your goal on average this week. Try ${fmt(up)} a day.</p><button class="btn" data-act="stepup" data-k="${up}">Make ${fmt(up)} my goal</button>` : ''}
+  <div class="row"><button class="ghost" data-act="stopen">Add steps</button><button class="ghost" data-act="actopen">Log a walk or sport</button></div></div>`;
+}
+
+const PLAN_IDS: PlanId[] = ['gym4', 'gym3', 'home'];
+/** The plan chooser: the three built-in plans; replacing a plan the person changed takes two taps. */
+export function plansSheet() {
+  const id = planIdOf(S.prog),
+    walker = moveOf(S.prefs) === 'walk';
+  return {
+    title: 'Choose a plan',
+    body: `<div class="plans">${PLAN_IDS.map((k) => {
+      const now = k === id && !walker;
+      const armed = isArmed(`plan-${k}`);
+      return `<button class="card planopt${now ? ' on' : ''}" data-act="planuse" data-k="${k}" aria-pressed="${now}"><b>${PLANS[k].name}</b><small>${armed ? 'Tap again to replace your changes' : PLANS[k].about}</small>${now ? '<span class="plnow">Current</span>' : ''}</button>`;
+    }).join('')}</div>${id === null ? '<p class="note">You changed your plan. Choosing a built-in one replaces your changes, so it takes two taps.</p>' : ''}`,
+  };
+}
+sheetView('plans', plansSheet);
+
 export function vTrain() {
   const a = S.active ? S.lifts[S.active] : null;
   if (a) return vSession(a);
@@ -148,8 +195,8 @@ export function vTrain() {
   const next = p.s[nd],
     est = aboutMinutes(next.x);
   const doneN = did.size;
-  return `<section class="wrap">
-  <div class="sec"><h2>Last 7 days</h2></div>
+  const walker = moveOf(S.prefs) === 'walk';
+  const strip = `<div class="sec"><h2>Last 7 days</h2></div>
   <div class="wk tw" role="list" aria-label="Last 7 days">${trainWeek(d, days, did, firstDay(d))
     .map((w) => {
       const id = open.get(w.date),
@@ -159,7 +206,12 @@ export function vTrain() {
       return `<div role="listitem" class="${w.now ? 'now' : ''} go"><button class="twb" data-act="pastw" data-k="${esc(id)}" aria-label="${DAYN[w.i]} ${nice(w.date)}, ${esc(sessionName(s))} done: open it">${inner}</button></div>`;
     })
     .join('')}</div>
-  <p class="note">${weekCount(doneN)}</p>
+  <p class="note">${weekCount(doneN)}</p>`;
+  // Walkers: their steps first, and a strength plan only if they choose one.
+  if (walker)
+    return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}
+  <div class="card actcard"><span><b>Other activity</b></span><button class="ghost" data-act="actopen">Log a walk or sport</button></div></section>`;
+  return `<section class="wrap">${strip}${planCard(false)}
   <div class="sec"><h2>Up next</h2></div>
   <div class="card nextup"><h3>${esc(next.n)}</h3><p class="note" style="margin:0">${esc(next.t)} · ${next.x.length} exercises${est ? ` · ${est}` : ''}</p>
   ${exl(nd)}<div class="row" style="margin-top:10px">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
@@ -185,12 +237,12 @@ export function progressCard(s: Session) {
   const g = sessionProgress(s, planOf(s)),
     pct = g.total ? (g.done / g.total) * 100 : 0,
     mins = elapsed(s.t0),
-    next = g.current ? exOf(g.current).n : 'the incline walk',
+    next = g.current ? exOf(g.current).n : gymPlan() ? 'the incline walk' : 'finishing',
     all = g.total > 0 && g.done === g.total;
   return `<div class="card sprog">
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} sets</span>${mins <= MAX_MIN ? `<span class="spt num" id="spmin">${mins} min</span>` : ''}</div>
   <div class="prog" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}"><i ${twAttr('sprog')} style="${tw('sprog', 'width', pct.toFixed(1) + '%', '0%')}"></i></div>
-  <small>${g.volume ? `${fmt(g.volume)} kg moved · ` : ''}${all ? 'All sets done. Finish with the walk.' : `Up next: ${esc(next)}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.t1 ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
+  <small>${g.volume ? `${fmt(g.volume)} kg moved · ` : ''}${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${esc(next)}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.t1 ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
@@ -205,7 +257,7 @@ export function vSession(s: Session) {
   ${plan.map((x, i) => exCard(s, x, i, plan.length, x[0] === cur)).join('')}
   <button class="ghost wide exadd" data-act="exadd">${plusSvg}Add an exercise</button>
   ${keep}
-  <div class="ex"><div class="exh"><h3>Finisher: incline walk</h3><span class="tgt">10 to 15 min</span></div><p class="note">Treadmill at 10 to 12% incline, about 5 km/h. Easy enough to talk.</p></div>
+  ${gymPlan() ? '<div class="ex"><div class="exh"><h3>Finisher: incline walk</h3><span class="tgt">10 to 15 min</span></div><p class="note">Treadmill at 10 to 12% incline, about 5 km/h. Easy enough to talk.</p></div>' : ''}
   <div class="row sfin" style="margin:18px 0"><button class="btn" data-act="finish">${s.t1 ? 'Save changes' : 'Finish workout'}</button><button class="ghost${s.t1 ? ' danger' : ''}" data-act="discard">${isArmed('discard') ? `Tap again to ${s.t1 ? 'delete' : 'discard'}` : s.t1 ? 'Delete workout' : 'Discard'}</button></div></section>`;
 }
 
@@ -316,12 +368,13 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
     sets = s.ex[k] ?? [],
     last = lastSets(k, s.id),
     tp = topOfRange(range),
-    sec = /s$/.test(range);
-  let hint = 'First time: go light enough to have 2 reps left.';
+    sec = /s$/.test(range),
+    bw = isBodyweight(k);
+  let hint = bw ? 'First time: stop each set with 2 reps left.' : 'First time: go light enough to have 2 reps left.';
   if (last) {
     // A hold reads in seconds, with the weight only when some was added: "40 s" or "10 kg × 40 s".
     const ls = lastText(last, sec);
-    hint = `<span class="lastl" aria-hidden="true">Last time</span>${chipRow(last, sec)}<span class="sr">Last: ${esc(ls)}.</span><span class="aim">${nextStep(last, n, tp, sec)}</span>`;
+    hint = `<span class="lastl" aria-hidden="true">Last time</span>${chipRow(last, sec)}<span class="sr">Last: ${esc(ls)}.</span><span class="aim">${nextStep(last, n, tp, sec, bw)}</span>`;
     // When the advice is to add weight, one tap puts it in every set still to do.
     const kg = nextWeight(last, n, tp, sec);
     if (kg != null && sets.some((x) => !x.ok && (+x.kg || 0) < kg))
@@ -337,10 +390,10 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><div class="exh">${exThumb(k, e.n, e.m)}<h3>${esc(e.n)}</h3>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : `<span class="tgt">${setsReps(n, range)}</span>`}</div>
   <small>${e.m} · rest ${rest >= 120 ? rest / 60 + ' min' : rest + ' s'}</small>${ssLine(s, k)}
   ${exVisual(k, e.n, e.m)}<div class="hint${last ? ' lastt' : ''}">${hint}</div>${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Each side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
-  <div class="sets"><div class="set seth"><span></span><span>${sec ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
+  <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="number" inputmode="decimal" step="0.5" min="0" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} reps" type="number" inputmode="numeric" min="0" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${askRir?.ex === k && askRir.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">${open ? 'Hide how to' : 'How to'}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
-  ${open && e.c.length ? `${player(k)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Fold</button>` : ''}</div>`;
+  ${open && e.c.length ? `${k in EX ? player(k) : ''}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${!(k in EX) ? '' : videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Fold</button>` : ''}</div>`;
 }
 
 view('train', vTrain, undefined, () => {
@@ -815,6 +868,30 @@ const moveOn = (t: AfterTick) => {
 
 act({
   actopen: () => openActivity(),
+  planopen: () => openSheet('plans'),
+  planuse(k) {
+    if (!(k in PLANS)) return;
+    const id = k as PlanId,
+      now = planIdOf(S.prog);
+    if (now === null && !arm(`plan-${id}`, drawSheet('plans', `[data-act="planuse"][data-k="${id}"]`))) return;
+    choosePlan(id);
+    // Choosing a plan is choosing how to move: walkers who pick one start training.
+    S.prefs.move = id === 'home' ? 'home' : 'gym';
+    haptic('tap');
+    save();
+    closeSheet();
+    render(true);
+    toast(`Your plan is now ${PLANS[id].name}`);
+  },
+  stepup(k) {
+    const n = Number(k);
+    if (!Number.isInteger(n) || n < 1000 || n > 20000) return;
+    S.prefs.stepGoal = n;
+    haptic('tap');
+    save();
+    render(true);
+    toast(`Your step goal is now ${fmt(n)} a day`);
+  },
   actpick(k, el) {
     const f = el.closest('form');
     const name = f?.querySelector<HTMLInputElement>('input[name=name]');

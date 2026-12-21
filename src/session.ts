@@ -1,6 +1,6 @@
 // Pure helpers for the active workout screen and its finish summary.
 import { S } from './app';
-import { defaultProgramme, EX, e1rm, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { defaultProgramme, EX, HOME_EX, e1rm, type Exercise, type Prescription, type Programme } from './data/workouts';
 import type { Session, SetRow } from './state';
 
 const timed = (range: string) => /s$/.test(range);
@@ -190,8 +190,13 @@ const toSpare = (last: SetRow[]) => last.every((x) => (rirOf(x) ?? 0) >= 2);
  * The advice for next time from last time's sets: `n` sets were planned and `top` is the top of the rep range
  * (seconds for a timed exercise). Reps left in the tank, when given, push the jump up or explain a stall.
  */
-export function nextStep(last: SetRow[], n: number, top: number | null, timed: boolean): string {
+export function nextStep(last: SetRow[], n: number, top: number | null, timed: boolean, bodyweight = false): string {
   const hit = hitTop(last, n, top);
+  // Your own weight: more reps, then a harder version (hands lower for push-ups, a pause in the squat), never kilos.
+  if (bodyweight && !timed) {
+    if (hit) return 'Aim: a harder version, or 2 more reps on each set';
+    return rirOf(last[last.length - 1] ?? {}) === 0 ? 'Aim: one more rep. Rest longer if reps drop.' : 'Aim: one more rep on any set';
+  }
   if (hit && timed) return 'Aim: add 10 s or a plate on your back';
   if (hit) return toSpare(last) ? 'Aim: add 5 kg (two dumbbell steps)' : 'Aim: add 2.5 kg (next dumbbell)';
   if (timed) return 'Aim: hold 5 s longer on one set';
@@ -223,7 +228,7 @@ export function lastText(last: SetRow[], timed: boolean): string {
     const w = timed ? (+x.kg > 0 ? +x.kg : 0) : +x.kg || 0;
     const p = last[i - 1];
     const shares = p && (timed ? (+p.kg > 0 ? +p.kg : 0) : +p.kg || 0) === w;
-    return (shares ? rep : timed && !w ? rep : `${w} kg × ${rep}`) + mark;
+    return (shares ? rep : !w ? rep : `${w} kg × ${rep}`) + mark;
   });
   const n = same ? rirOf(last[0]) : null;
   return parts.join(', ') + (n != null ? ` (${left(last[0])} ${n === 1 ? 'rep' : 'reps'} left)` : '');
@@ -250,8 +255,12 @@ export function setChips(sets: SetRow[], timed: boolean): SetChip[] {
 
 /** A done set as words: "62.5 kg × 8", or for a hold "40 s", with the weight only when some was added ("10 kg × 40 s"). */
 export function setText(x: SetRow, timed: boolean): string {
-  return timed ? `${+x.kg > 0 ? `${x.kg} kg × ` : ''}${x.r || 0} s` : `${x.kg || 0} kg × ${x.r || 0}`;
+  // A set with no weight (your own weight, or none typed) reads as its reps alone, never "0 kg × 12".
+  return timed ? `${+x.kg > 0 ? `${x.kg} kg × ` : ''}${x.r || 0} s` : +x.kg > 0 ? `${x.kg} kg × ${x.r || 0}` : `${x.r || 0} reps`;
 }
+
+/** An exercise done with your own weight (the home plan's): its weight is optional and its advice is in reps. */
+export const isBodyweight = (k: string) => k in HOME_EX;
 
 /**
  * Carries a weight just typed into set `i` on to the later sets still to do. A later set takes it when it is empty
@@ -306,7 +315,7 @@ function own(s: Session): Prescription[] {
 
 /** An exercise from the library, or one of the person's own (keys starting "u:" carry their name). */
 export function exOf(k: string): Exercise {
-  return EX[k] ?? { n: k.startsWith('u:') ? k.slice(2) : k, m: 'Your exercise', v: '', c: [] };
+  return EX[k] ?? HOME_EX[k] ?? { n: k.startsWith('u:') ? k.slice(2) : k, m: 'Your exercise', v: '', c: [] };
 }
 
 /**

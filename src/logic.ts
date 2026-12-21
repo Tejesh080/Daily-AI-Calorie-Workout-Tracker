@@ -1,10 +1,10 @@
 import { S } from './app';
 import { forGrams, type Food } from './foods';
 import { add, dietOf, nutrientGaps, zero, type NKey, type NVec } from './nutrients';
-import type { DayLog, Entry, Session, Slot, State } from './state';
+import type { DayLog, Entry, Move, Session, Slot, State } from './state';
 import { addDays, dowOf, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
-import { PROG, defaultProgramme, type Prescription, type Programme } from './data/workouts';
+import { PROG, defaultProgramme, planIdOf, planProgramme, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
@@ -455,6 +455,25 @@ export function progMoveSession(k: string, dir: -1 | 1): boolean {
 /** Goes back to the built-in programme, dropping every change. */
 export function resetProgramme() {
   S.prog = undefined;
+}
+
+/**
+ * Switches to a built-in plan. The 4-day gym plan is the default (no saved copy); any other is kept as the person's
+ * programme, as if they had edited the default, so the rotation, editing and sync work as before.
+ */
+export function choosePlan(id: PlanId) {
+  S.prog = id === 'gym4' ? undefined : planProgramme(id);
+}
+
+/**
+ * When the person says how they like to move, a built-in plan follows: home workouts get the home plan, the gym the
+ * 4-day plan. A programme they have changed themselves is never replaced, and walking leaves the plan as it is.
+ */
+export function planForMove(m: Move) {
+  const now = planIdOf(S.prog);
+  if (now === null || m === 'walk') return;
+  if (m === 'home' && now !== 'home') choosePlan('home');
+  if (m === 'gym' && now === 'home') choosePlan('gym4');
 }
 
 /** Whether a workout in progress has exercises that differ from its session in the programme. */

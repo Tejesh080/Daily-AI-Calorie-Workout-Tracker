@@ -355,6 +355,10 @@ describe('what to do next time', () => {
   });
   it('adds time for timed exercises', () => {
     expect(nextStep([set(45), set(45), set(45)], 3, 45, true)).toBe('Aim: add 10 s or a plate on your back');
+    // your own weight: reps, then a harder version, never kilos
+    expect(nextStep([set(15), set(15), set(15)], 3, 15, false, true)).toBe('Aim: a harder version, or 2 more reps on each set');
+    expect(nextStep([set(12), set(10), set(9)], 3, 15, false, true)).toBe('Aim: one more rep on any set');
+    expect(nextStep([set(12), set(10), set(9)], 3, 15, false, true)).not.toMatch(/kg/);
   });
   it('talks in seconds, not reps, for a hold short of the top of the range', () => {
     const hold = { kg: '' as const, r: 40, ok: 1 as const };
@@ -429,6 +433,8 @@ describe('a done set in words', () => {
     expect(setText(set(62.5, 8), false)).toBe('62.5 kg × 8');
     expect(setText(set('', 40), true)).toBe('40 s');
     expect(setText(set(10, 40), true)).toBe('10 kg × 40 s');
-    expect(setText(set('', 12), false)).toBe('0 kg × 12');
+    // no weight typed, or your own weight (home plan, 21 December 2026): the reps alone, never "0 kg × 12"
+    expect(setText(set('', 12), false)).toBe('12 reps');
+    expect(setText(set(0, 12), false)).toBe('12 reps');
   });
 });

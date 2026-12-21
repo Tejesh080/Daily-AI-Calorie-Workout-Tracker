@@ -126,7 +126,7 @@ launch (as decided on 25 November), and make the app for everyone losing weight.
 2. **The + menu and first run (1 week). Done 21 December 2026.** The log sheet opens on recent foods and search as today; testers with a code
    see "What did you eat?" first. First run asks "How do you like to move?".
 3. **Groceries for this plan (1 week). Done 21 December 2026.** Replace Shop as described, with the person's own prices and no AI swaps yet.
-4. **Training for everyone (1 to 2 weeks).** Walking and home plans, and a gym beginner 3-day option.
+4. **Training for everyone (1 to 2 weeks). Done 21 December 2026.** Walking and home plans, and a gym beginner 3-day option.
 5. **Sign-in and sync (2 weeks, already designed).** Backups people trust, and the base for the paid tier later.
 6. **Release (2 weeks).** The release checklist and the 14-day closed test with 12 testers.
 

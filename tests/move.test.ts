@@ -67,8 +67,9 @@ describe('how do you like to move', () => {
     expect(h).toMatch(/[\d,]+ of [\d,]+ steps/);
     expect(h).toContain('data-act="qactivity"');
     expect(h).not.toContain('Gym day');
+    // home exercisers have a home plan now (Phase 4): their workout, called a workout day, not a gym day
     app.S.prefs.move = 'home';
-    expect(today.trainCard(t)).toContain('<h3>Move today</h3>');
+    expect(today.trainCard(t)).not.toContain('Move today');
   });
 });
 

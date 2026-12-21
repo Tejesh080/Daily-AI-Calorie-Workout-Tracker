@@ -14,6 +14,7 @@ import { waterGoal } from '../water';
 import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today } from '../util';
 import { statBlock, statGrid } from './statblock';
 import { refuse } from '../feedback';
+import { planForMove } from '../logic';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -214,6 +215,7 @@ export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
   S.profile = { ...p, diet };
   S.targets = calculatedTargets(p);
   S.prefs = { ...S.prefs, plan: wPlan, gymDays: wDays.slice(), crash, ...(movePick ? { move: movePick } : {}) };
+  if (movePick) planForMove(movePick);
   S.weights[today()] ??= p.startKg;
 }
 
@@ -343,6 +345,7 @@ act({
       return;
     }
     S.prefs.move = m;
+    planForMove(m);
     save();
     render(true);
     toast(`Today now plans for ${MOVE_LABEL[m].toLowerCase()}`);

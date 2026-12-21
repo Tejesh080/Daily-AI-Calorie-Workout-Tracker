@@ -58,3 +58,51 @@ export const topOfRange = (r: string) => {
   return m ? +m[2] : null;
 };
 export const e1rm = (kg: number, reps: number) => kg * (1 + reps / 30);
+
+// ---------- built-in plans for everyone (product plan, Phase 4) ----------
+
+/**
+ * Exercises for the home plan: no equipment, your own weight. They have no demo photo or video (no video link is
+ * made up), so the workout card shows their drawing from the kind of movement (exVisual() in src/illustrations.ts)
+ * with these cues. Muscles use the words src/muscles.ts knows, so they count in sets per muscle.
+ */
+export const HOME_EX: Record<string, Exercise> = {
+  pushup: { n: 'Push-up', m: 'Chest, triceps, front delts', v: '', c: ['Hands a little wider than your shoulders', 'Body in one straight line: squeeze your glutes', 'Chest down to a fist from the floor, then press up', 'Too hard? Put your hands on a bed or table'] },
+  bwsquat: { n: 'Bodyweight squat', m: 'Quads, glutes', v: '', c: ['Feet shoulder width, toes slightly out', 'Sit back and down, knees over your toes', 'Go as low as you can with a flat back, then stand tall'] },
+  revlunge: { n: 'Reverse lunge', m: 'Quads, glutes', v: '', c: ['Step one foot back and drop the back knee towards the floor', 'Front shin stays upright', 'Push through the front heel to stand; hold a wall for balance if you need'] },
+  bridge: { n: 'Glute bridge', m: 'Glutes, hamstrings', v: '', c: ['Lie on your back, knees bent, feet flat', 'Push through your heels and lift your hips to a straight line', 'Squeeze your glutes for a second at the top'] },
+  chairdip: { n: 'Chair dip', m: 'Triceps, chest', v: '', c: ['Hands on the edge of a steady chair, fingers forward', 'Lower until your elbows reach about 90 degrees', 'Press back up; bend your knees to make it easier'] },
+  superman: { n: 'Superman', m: 'Lower back, glutes', v: '', c: ['Lie face down, arms reaching forward', 'Lift arms, chest and legs a little off the floor', 'Hold 2 seconds, lower slowly'] },
+  wallsit: { n: 'Wall sit', m: 'Quads, glutes', v: '', c: ['Back flat against a wall', 'Slide down until your knees are about 90 degrees', 'Keep breathing; stand up when your form slips'] },
+};
+
+export type PlanId = 'gym4' | 'gym3' | 'home';
+/** The built-in plans a person can choose on the Train tab: what each is called and who it suits. */
+export const PLANS: Record<PlanId, { name: string; about: string }> = {
+  gym4: { name: 'Gym, 4 days', about: 'Upper and lower body, for lifters with some experience' },
+  gym3: { name: 'Gym, 3 days', about: 'Full body, two workouts in turn, for beginners' },
+  home: { name: 'Home, no equipment', about: 'Full body with your own weight, about 25 minutes' },
+};
+const GYM3: Programme = {
+  order: ['FA', 'FB'],
+  s: {
+    FA: { n: 'Full body A', t: 'Squat and press', x: [['squat', 3, '6-10', 150], ['bench', 3, '6-10', 120], ['row', 3, '8-12', 90], ['ohp', 2, '10-12', 90], ['plank', 3, '30-45 s', 45]] },
+    FB: { n: 'Full body B', t: 'Hinge and pull', x: [['rdl', 3, '8-10', 120], ['incline', 3, '8-12', 90], ['pulldown', 3, '10-12', 90], ['legpress', 3, '10-15', 90], ['curl', 2, '10-15', 60]] },
+  },
+};
+const HOME: Programme = {
+  order: ['HA', 'HB'],
+  s: {
+    HA: { n: 'Home A', t: 'Squat and push', x: [['bwsquat', 3, '10-20', 60], ['pushup', 3, '5-15', 60], ['bridge', 3, '12-20', 45], ['superman', 3, '10-15', 45], ['plank', 3, '20-40 s', 45]] },
+    HB: { n: 'Home B', t: 'Lunge and dip', x: [['revlunge', 3, '8-12 each leg', 60], ['chairdip', 3, '8-15', 60], ['wallsit', 3, '30-45 s', 45], ['calf', 3, '15-20', 45], ['pushup', 2, '5-15', 60]] },
+  },
+};
+const copyProgramme = (p: Programme): Programme => ({ order: [...p.order], s: Object.fromEntries(Object.entries(p.s).map(([k, v]) => [k, { n: v.n, t: v.t, x: v.x.map((x): Prescription => [...x]) }])) });
+/** A fresh copy of a built-in plan, so choosing one never shares its lists with the template. */
+export const planProgramme = (id: PlanId): Programme => (id === 'gym4' ? defaultProgramme() : copyProgramme(id === 'gym3' ? GYM3 : HOME));
+/** Which built-in plan a programme still is exactly, or null when the person has changed it. Undefined is the 4-day gym. */
+export function planIdOf(p: Programme | undefined): PlanId | null {
+  if (!p) return 'gym4';
+  const j = JSON.stringify(p);
+  return (['gym4', 'gym3', 'home'] as PlanId[]).find((id) => JSON.stringify(planProgramme(id)) === j) ?? null;
+}

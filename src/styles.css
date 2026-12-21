@@ -1138,6 +1138,26 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* The chart on the Macros and Nutrients sheets: period switch, average, bars with a line at the target, nutrient switch. */
 .ntrend{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:12px}
 .nsum{padding:18px;margin-top:4px}
+/* Train: the plan the person is on (one tap to choose another), the chooser, and walking as a plan. */
+.planc{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:16px 18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.planc:active,.planopt:active{transform:scale(.985)}
+.planc>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.planc b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em}
+.planc small{font-size:var(--fs-note);color:var(--mute)}
+.planc>span>small:first-child{font-family:var(--mono);font-size:var(--fs-label);text-transform:uppercase;letter-spacing:.1em}
+.planc svg.go{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.plans{display:flex;flex-direction:column;gap:10px}
+.planopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px 18px;border:1.5px solid transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.planopt b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;padding-right:76px}
+.planopt small{font-size:var(--fs-note);color:var(--mute)}
+.planopt.on{border-color:var(--ink)}
+.plnow{position:absolute;top:16px;right:16px;padding:2px 10px;border-radius:10px;background:var(--acc);color:var(--acc-ink);font-size:var(--fs-label);font-weight:700}
+.walkc{display:flex;flex-direction:column;gap:8px}
+.wkn{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.wkn b{font-family:var(--disp);font-stretch:125%;font-size:calc(var(--fs-tile) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.wkn span{font-size:var(--fs-body);color:var(--mute)}
+.walkc small{font-size:var(--fs-note);color:var(--mute)}
+.walkc .note{margin:4px 0 0}
 /* The + menu with AI logging on: "What did you eat?" leads, with a camera button beside it. */
 .qai{display:flex;gap:8px;margin:4px 0 12px}
 .qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--acc);color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
