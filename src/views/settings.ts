@@ -62,9 +62,9 @@ export const planFields = (p: Partial<Profile>) => {
     pc = p.pace ?? 0.5;
   return `<div class="full"><small id="actl">Activity</small><input type="hidden" name="activity" value="${a}">
   <div class="picks" role="group" aria-labelledby="actl" style="margin-top:4px">${ACTIVITY.map((x) => `<button type="button" class="chip" data-act="pactivity" data-k="${x.v}" aria-pressed="${x.v === a}">${x.label}</button>`).join('')}</div></div>
-  <div class="full"><small id="pacel">Pace: lose per week</small><input type="hidden" name="pace" value="${pc}">
+  <div class="full"><small id="pacel">How fast to lose</small><input type="hidden" name="pace" value="${pc}">
   <div class="seg" id="pacegrp" role="group" aria-labelledby="pacel" aria-describedby="pacenote" style="margin-top:4px">${PACES.map((x) => `<button type="button" data-act="ppace" data-k="${x}" aria-pressed="${x === pc}">${x} kg</button>`).join('')}</div></div>
-  <p class="note full" id="pacenote">0.5 kg a week is recommended. 1 kg a week is aggressive.</p>`;
+  <p class="note full" id="pacenote">0.5 kg a week is a good pace. 1 kg a week is hard to keep up.</p>`;
 };
 
 /** The profile form in Settings. Diet is not in it: it is saved on tap, apart from the targets (`pdiet`). */
@@ -94,7 +94,7 @@ function readProfile(f: HTMLFormElement, preview = false): Profile | string {
 }
 
 const inUseLine = (T: Targets, more = '') =>
-  `<p class="note"><b class="inuse">In use: ${fmt(T.kcal)} kcal, ${fmt(Math.round(+T.protein || 0))} g protein${T.custom ? ' (your own)' : ''}</b>${more ? `<br>${more}` : ''}</p>`;
+  `<p class="note"><b class="inuse">Your target now: ${fmt(T.kcal)} calories, ${fmt(Math.round(+T.protein || 0))} g protein${T.custom ? ' (your own)' : ''}</b>${more ? `<br>${more}` : ''}</p>`;
 
 /**
  * The targets a profile works out to. In Settings `inUse` is the targets in use, so the preview says which
@@ -112,7 +112,7 @@ function targetPreview(p: Profile | string, inUse?: Targets) {
         ? inUseLine(inUse, 'Saving your profile changes them to:')
         : '';
   return `${lead}${statGrid([statBlock(fmt(t.kcal), 'kcal', 'calories'), statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')])}${targetNote(p)}${
-    kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">Use ${fmt(t.kcal)} kcal from my profile</button>` : ''
+    kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">Use ${fmt(t.kcal)} calories from my profile</button>` : ''
   }`;
 }
 /** How the target comes about, and what pace it gives. */
@@ -122,11 +122,11 @@ function targetNote(p: Profile) {
   const slow = slowAtFloor(p, t.kcal);
   const pace =
     slow == null
-      ? `Eating ${fmt(t.kcal)} gives a steady ${p.pace} kg a week.`
+      ? `Eating ${fmt(t.kcal)} calories a day loses about ${p.pace} kg a week.`
       : slow
-        ? `${fmt(t.kcal)} kcal is the lowest Cals and Reps suggests, so expect about ${slow} kg a week. More steps or a more active routine will speed that up.`
-        : `At ${fmt(t.kcal)} kcal and this activity level, your weight may barely move. Walking more is the way to speed it up.`;
-  return `<p class="note">Your body burns about ${fmt(t.tdee)} kcal a day (resting ${fmt(t.bmr)}). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.</p>`;
+        ? `${fmt(t.kcal)} calories is the lowest Cals and Reps suggests, so expect about ${slow} kg a week. More steps or a more active routine will speed that up.`
+        : `At ${fmt(t.kcal)} calories and this activity level, your weight may barely move. Walking more is the way to speed it up.`;
+  return `<p class="note">Your body uses about ${fmt(t.tdee)} calories a day (${fmt(t.bmr)} at rest). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.</p>`;
 }
 /** The live preview for a form: Settings compares it with the targets in use, the welcome form has none yet. */
 const previewFor = (f: HTMLFormElement) => targetPreview(readProfile(f, true), f.dataset.form === 'profile' ? S.targets : undefined);
@@ -467,7 +467,7 @@ act({
     S.targets = calculatedTargets(p);
     save();
     render(true);
-    toast(`Profile saved. Targets now ${fmt(S.targets.kcal)} kcal.`);
+    toast(`Profile saved. Your target is now ${fmt(S.targets.kcal)} calories.`);
   },
   wstep(k, el) {
     const f = el.closest('form') as HTMLFormElement,

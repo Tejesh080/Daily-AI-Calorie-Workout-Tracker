@@ -34,15 +34,15 @@ export function weightCard(warnings = true) {
       rate = weeklyRate(es);
     const gd = goalDate(es, p.goalKg);
     const proj = gd.kind === 'date' ? nice(gd.date, true) : gd.kind === 'reached' ? 'Goal reached' : gd.kind === 'flat' ? 'not trending down yet' : 'after about 2 weeks of weigh-ins';
-    stats = `${statGrid([statBlock(signedKg(-lost), 'kg', `since start (${p.startKg} kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg} kg)`), statBlock(rate == null ? '\u2013' : signedKg(rate, 2), rate == null ? '' : 'kg', 'a week')])}<p class="note">${gd.kind === 'reached' ? '' : gd.kind === 'date' ? 'On pace for ' : 'Goal date: '}<b>${proj}</b></p>`;
-    if (warnings && rate != null && rate < -1.2) warn = `<div class="warn">You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 kcal more a day.</div>`;
+    stats = `${statGrid([statBlock(signedKg(-lost), 'kg', `since start (${p.startKg} kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg} kg)`), statBlock(rate == null ? '\u2013' : signedKg(rate, 2), rate == null ? '' : 'kg', 'a week')])}<p class="note">${gd.kind === 'reached' ? '' : gd.kind === 'date' ? 'Goal weight around ' : 'Goal date: '}<b>${proj}</b></p>`;
+    if (warnings && rate != null && rate < -1.2) warn = `<div class="warn">You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.</div>`;
     const st = stalled(es);
-    if (warnings && st) warn = `<div class="warn">No real change in 3 weeks (${st.from.toFixed(1)} to ${st.to.toFixed(1)} kg). Weigh your rice and oil for a few days, or eat 150 kcal less.</div>`;
+    if (warnings && st) warn = `<div class="warn">No real change in 3 weeks (${st.from.toFixed(1)} to ${st.to.toFixed(1)} kg). Weigh your rice and oil for a few days, or eat 150 calories less.</div>`;
   }
   return `<div class="card" style="margin-top:12px"><h3>Weigh-ins</h3>
   <form data-form="weigh" class="wform"><label>Date<input name="date" type="date" value="${today()}" max="${today()}"></label><label>Weight (kg)<input name="kg" type="number" inputmode="decimal" step="any" min="30" max="300" placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn blue">Log</button></form>
   ${es.length ? '' : emptyState('weight', 'No weigh-ins yet. Log one above to start your trend.')}${stats}${warn}
-  <p class="note">Weigh in each morning. Judge by the 7-day average.</p>
+  <p class="note">Weigh in each morning. Weight jumps around day to day, so go by the average.</p>
   ${weighList()}</div>`;
 }
 
@@ -85,7 +85,7 @@ function trendCard() {
   let head: string;
   if (sum0.now == null) head = `<small>${metric === 'w' ? 'No weigh-ins in this range yet' : 'Nothing logged in this range yet'}</small><b class="tbig num">-</b>`;
   else if (metric === 'w')
-    head = `<small>7-day average</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span>kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from && sum0.from > pts[0].d ? `since ${esc(nice(sum0.from))}` : `in ${range} days`}`}</small>`;
+    head = `<small>Average of the last 7 days</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span>kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from && sum0.from > pts[0].d ? `since ${esc(nice(sum0.from))}` : `in ${range} days`}`}</small>`;
   else {
     const t = today(),
       open = pts.some((p) => p.d === t),
@@ -112,7 +112,7 @@ export function dayButton(m: Metric, p: TrendPt) {
 }
 
 export function dayLine(pts: TrendPt[]) {
-  if (sel < 0 || sel >= pts.length) return metric === 'w' ? 'Dots: weigh-ins. Line: 7-day average. Drag to see a day.' : `Dashed line: ${goalWord()}. Drag to see a day.`;
+  if (sel < 0 || sel >= pts.length) return metric === 'w' ? 'Dots: your weigh-ins. Line: the average of 7 days. Drag to see a day.' : `Dashed line: ${goalWord()}. Drag to see a day.`;
   const p = pts[sel],
     T = target();
   const day = `${DAYS[(parseDate(p.d).getDay() + 6) % 7]} ${nice(p.d)}`;
@@ -254,7 +254,7 @@ export function liftSheet(k: string) {
   const more = days.length > liftShown ? `<button class="ghost wide" data-act="lifthmore" style="margin-top:10px">Show older (${days.length - liftShown} more)</button>` : '';
   return {
     title: esc(EX[k] || k.startsWith('u:') ? exOf(k).n : 'Lift'),
-    sub: 'Estimated 1-rep max',
+    sub: 'Heaviest you could lift once',
     body: days.length ? `<div class="card"><ul class="list">${rows}</ul>${more}</div>` : emptyState('rack', 'Finish a workout with this lift to see its history here.'),
   };
 }
@@ -297,14 +297,14 @@ export function liftPickSheet() {
     .map((c) => switchRow('liftsw', on.has(c.k), esc(exOf(c.k).n), `${c.n} ${c.n === 1 ? 'workout' : 'workouts'}`, ` data-k="${esc(c.k)}"`))
     .join('');
   return {
-    title: 'Choose lifts',
+    title: 'Choose exercises',
     sub: `Up to ${MAX_LIFTS} show under Strength`,
     body: `<div class="card">${rows}</div><button class="btn wide" data-act="closesheet" style="margin-top:12px">Done</button>`,
   };
 }
 
 sheetView('liftpick', liftPickSheet);
-// Set when a lift was turned on or off: the Strength rows are drawn again when the sheet closes (the Choose lifts button stays, so focus returns to it).
+// Set when a lift was turned on or off: the Strength rows are drawn again when the sheet closes (the Choose exercises button stays, so focus returns to it).
 let liftsChanged = false;
 sheetClosers.push(() => {
   if (!liftsChanged) return;
@@ -336,7 +336,7 @@ export function vProgress() {
   <div class="sec"><h2>Weight</h2></div>
   ${weightCard(!ck)}
   <div class="sec"><h2>Strength</h2></div>
-  <div class="card" style="margin-top:12px"><p class="note" style="margin:0 0 6px">Estimated 1-rep max</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' }))}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose lifts</button>` : ''}</div>
+  <div class="card" style="margin-top:12px"><p class="note" style="margin:0 0 6px">Heaviest you could lift once</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' }))}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>
   <div class="sec"><h2>Workouts</h2></div>
   <div class="card" style="margin-top:12px">${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {
     const sets = Object.values(s.ex).flat().filter((x) => x.ok).length,

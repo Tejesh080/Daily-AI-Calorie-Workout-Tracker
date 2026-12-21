@@ -475,9 +475,9 @@ describe('the Nutrients sheet', () => {
     expect(vit).toBeGreaterThan(-1);
     expect(vit).toBeLessThan(chart);
     expect(chart).toBeLessThan(food);
-    // The vitamins and minerals come in groups: keep low, then below target (the furthest first); the notes fold away.
+    // The vitamins and minerals come in groups: keep low, then not enough yet (the furthest first); the notes fold away.
     const low = n.body.indexOf('<h2>Keep low</h2>'),
-      below = n.body.indexOf('<h2>Below target</h2>');
+      below = n.body.indexOf('<h2>Not enough yet</h2>');
     expect(low).toBeGreaterThan(-1);
     expect(low).toBeLessThan(below);
     expect(n.body).toContain('<summary>About these numbers</summary>');
@@ -485,7 +485,7 @@ describe('the Nutrients sheet', () => {
     expect(n.body.indexOf('aria-label="Nutrient"')).toBeLessThan(n.body.indexOf('aria-label="Period"'));
     // The Macros sheet has no vitamins list and keeps its order: the rows, the chart, the food.
     const m = nutritionSheet('m');
-    expect(m.title).toBe('Macros');
+    expect(m.title).toBe('Protein, carbs and fat');
     expect(m.body).not.toContain('Vitamins and minerals');
     expect(m.body.indexOf('class="card ntrend"')).toBeLessThan(m.body.indexOf('Food today'));
   });
@@ -797,8 +797,8 @@ describe('Today copy', () => {
     expect(card).not.toContain('data-k="m"');
     expect(card).not.toContain('nmac');
     expect(card).toContain('data-act="nutri" data-k="n"');
-    expect(card).toMatch(/<b>(\d to watch: [A-Za-z ]+|Within your limits)<\/b>/);
-    expect(card).toMatch(/\d+ of \d+ vitamins at target/);
+    expect(card).toMatch(/<b>(Too much [a-z ]+|Close to the limit: [a-z ]+|All within limits)<\/b>/);
+    expect(card).toMatch(/\d+ of \d+ vitamins reached/);
   });
   it('marks protein reached with a tick beside its label, not a black note', async () => {
     const { S } = await import('../src/app');
@@ -917,12 +917,12 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(h).not.toContain('/7');
     expect(h).toContain('days at protein target');
     expect(h).toContain('Weight 84.7 kg, down 1.1 kg on last week');
-    expect(h).toContain("You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 kcal more a day.");
+    expect(h).toContain("You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.");
     expect(h).not.toContain('protein target days');
     expect(checkinCard(ck({ k: 'log' }))).toContain('Log food on 4 or more days to get advice next week.');
-    expect(checkinCard(ck({ k: 'over', by: 250 }))).toContain('About 250 kcal over target a day. Stay near 2,240 for a week first.');
+    expect(checkinCard(ck({ k: 'over', by: 250 }))).toContain('About 250 calories a day over your target. Stay near 2,240 for a week first.');
     expect(checkinCard(ck({ k: 'wait', until: '2026-12-24' }))).toContain('Target changed recently. Give it until 24 Dec.');
-    expect(checkinCard(ck({ k: 'lower', to: 2090 }))).toContain('No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 kcal less.');
+    expect(checkinCard(ck({ k: 'lower', to: 2090 }))).toContain('No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 calories less.');
     expect(checkinCard(ck({ k: 'floor' }))).toContain('your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.');
   });
   it('shows the weigh-ins card with plain labels and one piece of advice', async () => {
@@ -936,14 +936,14 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(h).toContain('since start (88 kg)');
     expect(h).toContain('to goal (78 kg)');
     expect(h).toContain('a week');
-    expect(h).toContain('Weigh in each morning. Judge by the 7-day average.');
+    expect(h).toContain('Weigh in each morning. Weight jumps around day to day, so go by the average.');
     for (const old of ['7-day avg kg', 'kg since 88', 'kg per week', 'Projected goal date', 'judge progress by']) expect(h).not.toContain(old);
     S.weights = { '2026-11-24': 88 };
     expect(weightCard()).toContain('Goal date: <b>after about 2 weeks of weigh-ins</b>');
   });
   it('keeps the chart key short and the weigh-in sheet free of the repeated note', async () => {
     const { dayLine } = await import('../src/views/progress');
-    expect(dayLine([])).toBe('Dots: weigh-ins. Line: 7-day average. Drag to see a day.');
+    expect(dayLine([])).toBe('Dots: your weigh-ins. Line: the average of 7 days. Drag to see a day.');
     const { weightBody } = await import('../src/views/weight');
     expect(weightBody('2026-11-24')).not.toContain('Your trend uses');
   });
@@ -1045,7 +1045,7 @@ describe('Lift history sheet', () => {
     expect(act).toBeTypeOf('function');
     const sheet = m.liftSheet('bench');
     expect(sheet.title).toBe('Barbell bench press');
-    expect(sheet.sub).toBe('Estimated 1-rep max');
+    expect(sheet.sub).toBe('Heaviest you could lift once');
     expect(sheet.body).toContain('62.5 kg × 8');
     expect(sheet.body).toContain('79 kg');
     expect(sheet.body).toContain('data-act="pastw" data-k="b"');
@@ -1259,7 +1259,7 @@ describe('weekly check-in on Today', () => {
     expect(vToday()).toContain('data-act="ckset" data-k="2350"');
     await seed(2600, 7, 0);
     const html = vToday();
-    expect(html).toContain('over target a day');
+    expect(html).toContain('a day over your target');
     expect(html).not.toContain('data-act="ckset"');
   });
   it('shows for floor', async () => {

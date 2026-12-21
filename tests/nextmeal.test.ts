@@ -87,21 +87,23 @@ describe('Today with the next meal card and one nutrients line', () => {
     expect(html).not.toContain('Dal rice');
     expect(html).toContain('<span class="lab">Next meal</span>');
     expect(html).toMatch(/<b>Dinner<\/b>/);
-    expect(html).toMatch(/about [\d,]+ kcal and \d+ g protein left/);
+    expect(html).toMatch(/about [\d,]+ calories and \d+ g protein left/);
     expect(html).toContain(`data-act="idea" data-k="${addDays(d, -2)}|d"`);
     expect(html).toContain('Paneer bhurji');
     // the button's spoken name holds its visible words
     expect(html).toMatch(/<button class="nmi"[^>]*>(?:(?!aria-label).)*Log<\/span><\/button>/);
   });
-  it('sums the nutrients up in one line: what to watch, then fibre and vitamins', async () => {
+  it('sums the nutrients up in one line: what is too much, then fibre and vitamins', async () => {
     const { nutritionCard } = await views();
     const d = today();
     food(d, 'b', 'Ghee paratha', 600, 10);
     S.days[d].e[0].v[4] = 40; // far past the saturated fat limit
     const card = nutritionCard(d);
     expect(card).toContain('data-act="nutri" data-k="n"');
-    expect(card).toMatch(/1 to watch: Sat fat/);
-    expect(card).toMatch(/Fibre \d+ of \d+ g · \d+ of \d+ vitamins at target/);
+    // past a limit says "too much", with the full name, never "Sat fat"
+    expect(card).toMatch(/<b>Too much saturated fat<\/b>/);
+    expect(card).not.toContain('to watch');
+    expect(card).toMatch(/Fibre \d+ of \d+ g · \d+ of \d+ vitamins reached/);
     expect(card).not.toContain('class="nc ');
   });
 });

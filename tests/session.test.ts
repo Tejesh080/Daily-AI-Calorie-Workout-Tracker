@@ -342,28 +342,28 @@ describe('reps left in the tank', () => {
 describe('what to do next time', () => {
   const set = (r: number, rir?: number) => ({ kg: 60, r, ok: 1 as const, ...(rir != null ? { rir } : {}) });
   it('adds weight once every set reached the top of the range', () => {
-    expect(nextStep([set(12), set(12), set(12)], 3, 12, false)).toBe('Aim: add 2.5 kg (next dumbbell)');
+    expect(nextStep([set(12), set(12), set(12)], 3, 12, false)).toBe('Today, try 2.5 kg more (the next dumbbell)');
   });
   it('adds more when every set had 2 or more reps left', () => {
-    expect(nextStep([set(12, 2), set(12, 3), set(12, 2)], 3, 12, false)).toBe('Aim: add 5 kg (two dumbbell steps)');
+    expect(nextStep([set(12, 2), set(12, 3), set(12, 2)], 3, 12, false)).toBe('Today, try 5 kg more (two dumbbell steps)');
   });
   it('keeps the weight when the top was not reached', () => {
-    expect(nextStep([set(12), set(10), set(9)], 3, 12, false)).toBe('Aim: one more rep on any set');
+    expect(nextStep([set(12), set(10), set(9)], 3, 12, false)).toBe('Today, try one more rep on any set');
   });
   it('suggests the same weight again when the last set went to failure short of the range', () => {
-    expect(nextStep([set(9, 1), set(8, 0), set(6, 0)], 3, 12, false)).toBe('Aim: same weight, one more rep. Rest longer if reps drop.');
+    expect(nextStep([set(9, 1), set(8, 0), set(6, 0)], 3, 12, false)).toBe('Today, try the same weight and one more rep. Rest longer if reps drop.');
   });
   it('adds time for timed exercises', () => {
-    expect(nextStep([set(45), set(45), set(45)], 3, 45, true)).toBe('Aim: add 10 s or a plate on your back');
+    expect(nextStep([set(45), set(45), set(45)], 3, 45, true)).toBe('Today, try 10 s longer or a plate on your back');
     // your own weight: reps, then a harder version, never kilos
-    expect(nextStep([set(15), set(15), set(15)], 3, 15, false, true)).toBe('Aim: a harder version, or 2 more reps on each set');
-    expect(nextStep([set(12), set(10), set(9)], 3, 15, false, true)).toBe('Aim: one more rep on any set');
+    expect(nextStep([set(15), set(15), set(15)], 3, 15, false, true)).toBe('Today, try a harder version or 2 more reps on each set');
+    expect(nextStep([set(12), set(10), set(9)], 3, 15, false, true)).toBe('Today, try one more rep on any set');
     expect(nextStep([set(12), set(10), set(9)], 3, 15, false, true)).not.toMatch(/kg/);
   });
   it('talks in seconds, not reps, for a hold short of the top of the range', () => {
     const hold = { kg: '' as const, r: 40, ok: 1 as const };
     const tip = nextStep([hold, hold, hold], 3, 45, true);
-    expect(tip).toBe('Aim: hold 5 s longer on one set');
+    expect(tip).toBe('Today, try holding 5 s longer on one set');
     expect(tip).not.toMatch(/rep/);
     // Even when the last hold had nothing left, there is no rep to add.
     expect(nextStep([hold, hold, { ...hold, rir: 0 }], 3, 45, true)).not.toMatch(/rep/);

@@ -277,9 +277,9 @@ function muscleCard(d: string) {
   const w = weekMuscleSets(sessions(), d);
   if (!w.length) return '';
   const n = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
-  return `<div class="sec"><h2>Sets per muscle</h2></div><div class="card musc"><ul>${w
+  return `<div class="sec"><h2>Muscles this week</h2></div><div class="card musc"><ul>${w
     .map((x) => `<li><span>${x.m}</span><i class="msbar" aria-hidden="true"><i style="width:${Math.min(100, (x.sets / 20) * 100).toFixed(0)}%" class="${x.sets >= 10 ? 'ok' : ''}"></i></i><b class="num">${n(x.sets)}</b></li>`)
-    .join('')}</ul><p class="note" style="margin:8px 0 0">Aim for 10 to 20 sets a week. The line marks 10. A muscle listed second counts half.</p></div>`;
+    .join('')}</ul><p class="note" style="margin:8px 0 0">Sets for each muscle. 10 to 20 a week is a good amount; the line marks 10. An exercise counts half for the second muscle it works.</p></div>`;
 }
 
 /** "Superset: go straight to Rope pushdown" or "Superset: rest after this one" for an exercise in a pair. */
@@ -316,7 +316,7 @@ function paintLine(el: Element, text: string, prefix: string, label: string) {
   (el as HTMLElement).dataset.l = l;
   el.textContent = v;
 }
-const paintPlates = (el: Element, text: string) => paintLine(el, text, 'Plates each side: ', 'Each side');
+const paintPlates = (el: Element, text: string) => paintLine(el, text, 'Plates each side: ', 'Plates per side');
 const paintWarm = (el: Element, text: string) => paintLine(el, text, 'Warm up: ', 'Warm up');
 const lineRow = (cls: string, text: string, prefix: string, label: string, live = false) => {
   const [l, v] = lineParts(text, prefix, label);
@@ -337,7 +337,7 @@ const RIR_OPTS: [number, string][] = [
 /** The question under set `i` (`x`), with the answer it already has pressed when it is asked again. */
 export function rirAsk(ek: string, i: number, x: SetRow) {
   const r = rirOf(x);
-  return `<div class="rirq" role="group" aria-label="Set ${i + 1}: how many more reps could you have done?"><span>Reps left?</span>${RIR_OPTS.map(([n, t]) => `<button class="chip" data-act="setrir" data-k="${ek}|${i}|${n}" aria-pressed="${r === n}">${t}</button>`).join('')}</div>`;
+  return `<div class="rirq" role="group" aria-label="Set ${i + 1}: how many more reps could you have done?"><span>How many more could you do?</span>${RIR_OPTS.map(([n, t]) => `<button class="chip" data-act="setrir" data-k="${ek}|${i}|${n}" aria-pressed="${r === n}">${t}</button>`).join('')}</div>`;
 }
 
 /**
@@ -384,7 +384,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><button class="exb" data-act="exopen" data-k="${ek}" aria-label="${esc(e.n)}, done, ${sets.length} ${sets.length === 1 ? 'set' : 'sets'}: open to change"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span>${chipRow(sets, sec)}</button></div>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><div class="exh">${exThumb(k, e.n, e.m)}<h3>${esc(e.n)}</h3>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : `<span class="tgt">${setsReps(n, range)}</span>`}</div>
   <small>${e.m} · rest ${rest >= 120 ? rest / 60 + ' min' : rest + ' s'}</small>${ssLine(s, k)}
-  ${exVisual(k, e.n, e.m)}<div class="hint${last ? ' lastt' : ''}">${hint}</div>${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Each side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
+  ${exVisual(k, e.n, e.m)}<div class="hint${last ? ' lastt' : ''}">${hint}</div>${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="number" inputmode="decimal" step="0.5" min="0" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} reps" type="number" inputmode="numeric" min="0" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${askRir?.ex === k && askRir.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">${open ? 'Hide how to' : 'How to'}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
@@ -395,7 +395,7 @@ view('train', vTrain, undefined, () => {
   const s = S.active ? S.lifts[S.active] : null;
   if (!s) {
     const n = programme().order.length;
-    return { sub: `${n} ${n === 1 ? 'workout' : 'workouts'}, done in order`, title: 'Training' };
+    return { sub: n === 1 ? 'One workout' : `Your ${n} workouts take turns`, title: 'Training' };
   }
   const t = programme().s[s.day]?.t;
   return {

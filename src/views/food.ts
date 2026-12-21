@@ -138,7 +138,7 @@ export const closesKeyboardOn = (key: string, id: string, composing = false) => 
 
 export const loadingNote = (failed: boolean) => (failed ? 'Foods could not load. Check your connection. Your foods still work.' : 'Loading foods...');
 export const noMatchHtml = (q: string, ready: boolean) =>
-  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Quick add "${esc(q.slice(0, 30))}"</button><button class="ghost" data-act="fmode" data-k="custom">Add "${esc(q.slice(0, 30))}" from label</button></div>`;
+  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add "${esc(q.slice(0, 30))}" by calories</button><button class="ghost" data-act="fmode" data-k="custom">Add "${esc(q.slice(0, 30))}" from a food label</button></div>`;
 
 function resultsHtml() {
   if (!F.q.trim()) {
@@ -281,14 +281,14 @@ export function foodSheet(): { title: string; body: string } {
     case 'custom':
       return { title: 'Add from label', body: customBody() };
     case 'quick':
-      return { title: 'Quick add', body: quickBody() };
+      return { title: 'Calories only', body: quickBody() };
     case 'scan':
       setTimeout(startScan, 50);
       return { title: 'Scan a barcode', body: scanBody() };
     case 'swap':
       return { title: `Swap ${where}`, body: swapBody() };
     default: {
-      const tools = `<div class="chips wrapc tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">Scan barcode</button><button class="chip" data-act="fmode" data-k="custom">From label</button><button class="chip" data-act="fmode" data-k="quick">Quick add</button><button class="chip" data-act="recipe">Home recipe</button></div>`;
+      const tools = `<div class="chips wrapc tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">Scan barcode</button><button class="chip" data-act="fmode" data-k="custom">Food label</button><button class="chip" data-act="fmode" data-k="quick">Calories only</button><button class="chip" data-act="recipe">Home recipe</button></div>`;
       // At large text the day and meal chips take several rows, so the other ways to add fold into one chip and the most
       // used foods start right under the search box.
       const more = isBigText() ? `<details class="tmore"><summary class="chip">More ways to add</summary>${tools}</details>` : tools;

@@ -46,6 +46,6 @@ describe('the log sheet at large text', () => {
     const [q, tools, res] = order(body);
     expect(q).toBeLessThan(tools);
     expect(tools).toBeLessThan(res);
-    expect(body).toContain('data-k="quick">Quick add');
+    expect(body).toContain('data-k="quick">Calories only');
   });
 });

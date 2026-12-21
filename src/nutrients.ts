@@ -104,7 +104,7 @@ export function checkCustomTargets(t: MaybeTargets, sex: Sex): string | null {
     if (v == null || !Number.isFinite(v)) return `Enter a number for ${label.toLowerCase()}`;
     if (v < lo || v > hi) {
       return k === 'kcal' && v < lo
-        ? `For safety, calories can't go below ${lo} kcal a day`
+        ? `For safety, your target can't go below ${lo} calories a day`
         : `${label} must be between ${lo} and ${hi}`;
     }
   }

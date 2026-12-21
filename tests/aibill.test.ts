@@ -38,7 +38,7 @@ describe('the check screen', () => {
     expect(body.trim().startsWith('<section class="card hero akbill" id="aisum"')).toBe(true);
     expect(body).toContain('<span class="lab">This meal</span>');
     expect(body).toContain('2 items');
-    expect(body).toMatch(/Leaves [\d,]+ kcal for today/);
+    expect(body).toMatch(/[\d,]+ calories left for today/);
     // the day with this meal in it: what was eaten before, then this meal
     expect(body).toMatch(/<div class="akday" aria-hidden="true">(<i class="b" style="width:[\d.]+%"><\/i>)?<i class="m" style="width:[\d.]+%"><\/i><\/div>/);
     // protein, carbs and fat as one plain line, no bars
@@ -53,7 +53,7 @@ describe('the check screen', () => {
     const v = await view();
     v.showReview([aiRow(item({ name: 'Thali', search: 'thali', portion: '1 thali', grams: 900, kcal: 2400, protein: 60, carbs: 300, fat: 100 }), [])]);
     const body = v.aiSheet().body;
-    expect(body).toMatch(/<small class="num akafter over">Puts today [\d,]+ kcal over target<\/small>/);
+    expect(body).toMatch(/<small class="num akafter over">Puts today [\d,]+ calories over target<\/small>/);
     expect(body).toContain('<div class="akday over" aria-hidden="true">');
     // the bar never runs past its end
     const parts = [...body.matchAll(/<i class="[bm]" style="width:([\d.]+)%">/g)].map((x) => +x[1]);
@@ -138,7 +138,7 @@ describe('the check screen', () => {
     const d = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
     expect(d).not.toBe(today());
     v.showReview([aiRow(item({}), [])], { date: d });
-    expect(v.aiSheet().body).toMatch(/Leaves [\d,]+ kcal for that day/);
+    expect(v.aiSheet().body).toMatch(/[\d,]+ calories left for that day/);
     expect(S.targets.kcal).toBe(2000);
   });
 });

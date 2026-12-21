@@ -246,7 +246,7 @@ export function nutritionSheet(mode: 'm' | 'n') {
     m = microRows(dayTotals(d), dayGaps(d), dayEst(d));
   const es = [...(peekDay(d)?.e ?? [])].sort((a, b) => a.t - b.t);
   // The Nutrients sheet opens on its lists: the four cells it was opened from are on Today right behind it.
-  const top = n ? '' : `<section class="card macros nsum" aria-label="Macros">${macroRows(d)}</section>`;
+  const top = n ? '' : `<section class="card macros nsum" aria-label="Protein, carbs and fat">${macroRows(d)}</section>`;
   const food = `<div class="sec"><h2>${isToday ? 'Food today' : 'Food that day'}</h2><button class="link seclink" data-act="nutriadd">Add food</button></div>${
     es.length
       ? `<div class="res nfood">${es.map((e) => entryRow(e, n ? nchips(e) : pcf(e))).join('')}</div>`
@@ -257,9 +257,9 @@ export function nutritionSheet(mode: 'm' | 'n') {
   const group = (title: string, count: string, rows: string) => (rows ? `<div class="sec"><h2>${title}</h2>${count ? `<small>${count}</small>` : ''}</div><div class="card mgrp"><div class="micros">${rows}</div></div>` : '');
   const micros =
     n && m
-      ? `${group('Keep low', '', m.low)}${group('Below target', `${m.belowCount} of ${m.counted}`, m.below)}${group('At target', `${m.onTarget} of ${m.counted}`, m.met)}<details class="mnote"><summary>About these numbers</summary><p class="note">${m.note}</p></details>`
+      ? `${group('Keep low', '', m.low)}${group('Not enough yet', `${m.belowCount} of ${m.counted}`, m.below)}${group('Reached', `${m.onTarget} of ${m.counted}`, m.met)}<details class="mnote"><summary>About these numbers</summary><p class="note">${m.note}</p></details>`
       : '';
-  return { title: n ? 'Nutrients' : 'Macros', sub: isToday ? '' : esc(dayLabel(d)), body: `${top}${micros}${trendCard(mode)}${food}` };
+  return { title: n ? 'Nutrients' : 'Protein, carbs and fat', sub: isToday ? '' : esc(dayLabel(d)), body: `${top}${micros}${trendCard(mode)}${food}` };
 }
 sheetView('nutrition', () => nutritionSheet(nutriMode));
 
@@ -276,9 +276,13 @@ export function nutritionCard(d: string) {
   const watch = rings.filter((r) => r.limit && ringState(r));
   const fib = rings.find((r) => r.key === 'fibre'),
     vit = rings.find((r) => r.key === 'vitamins');
-  const head = watch.length ? `${watch.length} to watch: ${watch.map((r) => r.label).join(' and ')}` : 'Within your limits';
+  // Past a limit says too much; near one says so; the full names, never "Sat fat".
+  const over = watch.filter((r) => r.over),
+    near = watch.filter((r) => !r.over),
+    names = (rs: typeof watch) => rs.map((r) => r.name.toLowerCase()).join(' and ');
+  const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : 'All within limits';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  const sub = [fib ? `Fibre ${fib.text} of ${fmt(fib.target)} g` : '', vit ? `${vit.on} of ${vit.of} vitamins at target` : ''].filter(Boolean).join(' · ');
+  const sub = [fib ? `Fibre ${fib.text} of ${fmt(fib.target)} g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(' · ');
   return `<section class="card nut" aria-label="Nutrients"><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="lab">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
@@ -296,7 +300,7 @@ export function nextMealCard(d: string, slot: Slot | null) {
   const rows = ideas
     .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.names.join(', '))}</b><small class="num">${fmt(m.kcal)} kcal · ${m.protein} g protein · ${esc(dayLabel(m.date, t))}</small></span><span class="nmadd">Log</span></button>`)
     .join('');
-  return `<section class="card nextm" aria-label="Next meal"><span class="lab">Next meal</span><p class="nmh"><b>${SLOT_NAME[slot]}</b><span class="num">about ${fmt(b.kcal)} kcal and ${b.protein} g protein left</span></p><div class="nmis">${rows}</div></section>`;
+  return `<section class="card nextm" aria-label="Next meal"><span class="lab">Next meal</span><p class="nmh"><b>${SLOT_NAME[slot]}</b><span class="num">about ${fmt(b.kcal)} calories and ${b.protein} g protein left</span></p><div class="nmis">${rows}</div></section>`;
 }
 
 /** Weight, steps and water for the day being looked at. */
@@ -313,7 +317,7 @@ export function habitTiles(d: string, t: string) {
   // and a thin bar (or the weight sparkline) along the bottom.
   const weight = `<div class="card tile"><span class="th"><b>Weight</b><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></span>
    <span class="tv"><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
-   <small class="tctx">${last ? `${dayLabel(last.date, t)} · ${toGo ? `${+toGo.toFixed(1)} kg to goal` : 'At your goal'}` : `Start weight · ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)} kg to goal`}</small>${gd.kind === 'date' ? `<small class="tgoal">On pace for ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
+   <small class="tctx">${last ? `${dayLabel(last.date, t)} · ${toGo ? `${+toGo.toFixed(1)} kg to goal` : 'At your goal'}` : `Start weight · ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)} kg to goal`}</small>${gd.kind === 'date' ? `<small class="tgoal">Goal around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
    ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
   const goal = stepGoal(S.prefs),
     count = stepsOf(L),
@@ -508,7 +512,7 @@ function headToday() {
   const n = S.profile ? weekLogged(d) : 0;
   const pill =
     n >= 2
-      ? `<button class="pill glass wkpill" data-act="wkinfo" data-k="${n}" aria-label="${n} of the last 7 days logged"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="num" aria-hidden="true">${n}/7</span></button>`
+      ? `<button class="pill glass wkpill" data-act="wkinfo" data-k="${n}" aria-label="${n} of 7 days logged, in the last week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="num" aria-hidden="true">${n} of 7 days</span></button>`
       : '';
   // The screen's name, as on every other tab; the date sits above it.
   return { sub, title: 'Today', extra: pill };

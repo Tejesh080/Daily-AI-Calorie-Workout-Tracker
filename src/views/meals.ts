@@ -93,7 +93,7 @@ export function mealLogState(d: string, pd: number, i: number): { e?: Entry; aga
 /** The row above the day chips: the plan has four weeks, and these look at the last or the next. */
 function weekNav(weeks: number, wk: number, thisWeek: boolean) {
   if (weeks < 2) return '';
-  return `<div class="wknav"><button class="link" data-act="mweek" data-k="-1">Last<span class="wkw"> week</span></button><small class="num">${thisWeek ? 'This week' : `Plan week ${wk + 1} of ${weeks}`}</small><button class="link" data-act="mweek" data-k="1">Next<span class="wkw"> week</span></button></div>`;
+  return `<div class="wknav"><button class="link" data-act="mweek" data-k="-1">Last<span class="wkw"> week</span></button><small class="num">${thisWeek ? 'This week' : `Week ${wk + 1} of the plan`}</small><button class="link" data-act="mweek" data-k="1">Next<span class="wkw"> week</span></button></div>`;
 }
 
 export function vMeals() {

@@ -77,14 +77,14 @@ describe('last time and next time on an exercise card', () => {
     expect(html).toContain('Last: 40 s, 40 s, 40 s.');
     expect(html.match(/class="sch( best)?"/g)).toHaveLength(3);
     expect(html).not.toContain('0 × 40');
-    expect(html).toContain('Aim: hold 5 s longer on one set');
+    expect(html).toContain('Today, try holding 5 s longer on one set');
   });
 
   it('shares the weight across sets and says reps left once', async () => {
     S.lifts.p1 = past({ bench: [{ kg: 62.5, r: 8, ok: 1, rir: 2 }, { kg: 62.5, r: 8, ok: 1, rir: 2 }, { kg: 62.5, r: 7, ok: 1, rir: 2 }, { kg: 62.5, r: 7, ok: 1, rir: 2 }] });
     const html = await show(session({ bench: todo(4, 62.5) }, bench));
     expect(html).toContain('Last: 62.5 kg × 8, 8, 7, 7 (2 reps left).');
-    expect(html).toContain('<span class="aim">Aim: one more rep on any set</span>');
+    expect(html).toContain('<span class="aim">Today, try one more rep on any set</span>');
     expect(html).toContain('>Last time<');
     expect(html).toContain('<span class="sch best">62.5 kg × 8 <small>2 left</small></span>');
     expect(html).toContain('<span class="sch">62.5 kg × 7 <small>2 left</small></span>');
@@ -263,10 +263,10 @@ describe('the Train screen between workouts', () => {
     const ok = (): SetRow[] => [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }];
     S.lifts = { s1: { ...session({ bench: ok() }), date: today(), done: 1 } };
     const html = vTrain();
-    expect(html).toContain('Aim for 10 to 20 sets a week. The line marks 10. A muscle listed second counts half.');
+    expect(html).toContain('Sets for each muscle. 10 to 20 a week is a good amount; the line marks 10. An exercise counts half for the second muscle it works.');
     expect(html).not.toContain('Most people grow well');
     // The next workout and its Start button come before the muscle card.
-    expect(html.indexOf('<h2>Up next</h2>')).toBeLessThan(html.indexOf('<h2>Sets per muscle</h2>'));
+    expect(html.indexOf('<h2>Up next</h2>')).toBeLessThan(html.indexOf('<h2>Muscles this week</h2>'));
     expect(html).not.toContain('Sets per muscle this week');
   });
   it('says how long the next session takes from its own sets and rests, not a fixed hour', async () => {

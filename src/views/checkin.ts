@@ -43,13 +43,13 @@ function adviceHtml(a: Advice, c: CheckIn, solid = true) {
     case 'log':
       return `<p>Log food on 4 or more days to get advice next week.</p>`;
     case 'over':
-      return `<p>About ${fmt(a.by)} kcal over target a day. Stay near ${fmt(T)} for a week first.</p>`;
+      return `<p>About ${fmt(a.by)} calories a day over your target. Stay near ${fmt(T)} for a week first.</p>`;
     case 'wait':
       return `<p>Target changed recently. Give it until ${short(a.until)}.</p>`;
     case 'raise':
-      return `<p>You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 kcal more a day.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Raise target to ${fmt(a.to)} kcal</button>`;
+      return `<p>You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Raise target to ${fmt(a.to)} calories</button>`;
     case 'lower':
-      return `<p>No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 kcal less.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Lower target to ${fmt(a.to)} kcal</button>`;
+      return `<p>No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 calories less.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Lower target to ${fmt(a.to)} calories</button>`;
     case 'floor':
       return `<p>No real change in 3 weeks, and your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.</p>`;
     default:
@@ -112,6 +112,6 @@ act({
     save();
     haptic('success');
     render(true);
-    toast(`Target set to ${fmt(kcal)} kcal`);
+    toast(`Target set to ${fmt(kcal)} calories`);
   },
 });

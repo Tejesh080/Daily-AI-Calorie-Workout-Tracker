@@ -84,7 +84,7 @@ export function logQuick(date: string, slot: Slot, name: string, kcal: number, p
   typed[2] = carbs;
   typed[3] = fat;
   const { v, est } = fillFrom(typed, like);
-  const e: Entry = { id: uid(), slot, name: name || 'Quick add', fid: null, g: null, v, t: logTime(date, slot) };
+  const e: Entry = { id: uid(), slot, name: name || 'Calories only', fid: null, g: null, v, t: logTime(date, slot) };
   if (est) e.est = est;
   dayLog(date).e.push(e);
   return e;

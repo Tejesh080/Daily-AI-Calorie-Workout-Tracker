@@ -110,16 +110,16 @@ describe('the words on the log sheet', () => {
 
   it('uses plain words for the empty and loading states', () => {
     expect(mod.noMatchHtml('paneer tikka', true)).toContain('No match. Try fewer words.');
-    expect(mod.noMatchHtml('paneer tikka', true)).toContain('Add "paneer tikka" from label');
+    expect(mod.noMatchHtml('paneer tikka', true)).toContain('Add "paneer tikka" from a food label');
     expect(mod.noMatchHtml('x', true)).not.toContain('nutrition label');
     expect(mod.loadingNote(false)).toBe('Loading foods...');
     expect(mod.loadingNote(true)).toBe('Foods could not load. Check your connection. Your foods still work.');
   });
 
-  it('offers Quick add beside From label when nothing matches, and the form opens with the query as its name', () => {
+  it('offers adding by calories beside a food label when nothing matches, and the form opens with the query as its name', () => {
     const nm = mod.noMatchHtml('nani ka <kadhi>', true);
-    expect(nm).toContain('data-act="fmode" data-k="quick">Quick add "nani ka &lt;kadhi&gt;"</button>');
-    expect(nm).toContain('data-k="custom">Add "nani ka &lt;kadhi&gt;" from label');
+    expect(nm).toContain('data-act="fmode" data-k="quick">Add "nani ka &lt;kadhi&gt;" by calories</button>');
+    expect(nm).toContain('data-k="custom">Add "nani ka &lt;kadhi&gt;" from a food label');
     expect(nm).toContain('class="chips wrapc nomatch"');
     // The query is carried in the sheet's state: open the log sheet, search, then open Quick add.
     mod.openLog('b');

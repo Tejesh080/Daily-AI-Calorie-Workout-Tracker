@@ -194,15 +194,15 @@ export function nextStep(last: SetRow[], n: number, top: number | null, timed: b
   const hit = hitTop(last, n, top);
   // Your own weight: more reps, then a harder version (hands lower for push-ups, a pause in the squat), never kilos.
   if (bodyweight && !timed) {
-    if (hit) return 'Aim: a harder version, or 2 more reps on each set';
-    return rirOf(last[last.length - 1] ?? {}) === 0 ? 'Aim: one more rep. Rest longer if reps drop.' : 'Aim: one more rep on any set';
+    if (hit) return 'Today, try a harder version or 2 more reps on each set';
+    return rirOf(last[last.length - 1] ?? {}) === 0 ? 'Today, try one more rep. Rest longer if reps drop.' : 'Today, try one more rep on any set';
   }
-  if (hit && timed) return 'Aim: add 10 s or a plate on your back';
-  if (hit) return toSpare(last) ? 'Aim: add 5 kg (two dumbbell steps)' : 'Aim: add 2.5 kg (next dumbbell)';
-  if (timed) return 'Aim: hold 5 s longer on one set';
+  if (hit && timed) return 'Today, try 10 s longer or a plate on your back';
+  if (hit) return toSpare(last) ? 'Today, try 5 kg more (two dumbbell steps)' : 'Today, try 2.5 kg more (the next dumbbell)';
+  if (timed) return 'Today, try holding 5 s longer on one set';
   const end = last[last.length - 1];
-  if (end && rirOf(end) === 0) return 'Aim: same weight, one more rep. Rest longer if reps drop.';
-  return 'Aim: one more rep on any set';
+  if (end && rirOf(end) === 0) return 'Today, try the same weight and one more rep. Rest longer if reps drop.';
+  return 'Today, try one more rep on any set';
 }
 
 /**

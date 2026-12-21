@@ -118,7 +118,7 @@ function dayAfter(kcal: number) {
     left = Math.round(T - before - kcal),
     b = clamp(before / T, 0, 1),
     m = clamp((before + kcal) / T, 0, 1) - b;
-  return { over: left < 0, b: b * 100, m: m * 100, text: left < 0 ? `Puts ${when} ${fmt(-left)} kcal over target` : `Leaves ${fmt(left)} kcal for ${when}` };
+  return { over: left < 0, b: b * 100, m: m * 100, text: left < 0 ? `Puts ${when} ${fmt(-left)} calories over target` : `${fmt(left)} calories left for ${when}` };
 }
 /**
  * The meal's total, like the total of a bill, in the calorie card's colours: the calories, a bar of the day with this

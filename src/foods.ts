@@ -25,7 +25,8 @@ export interface Food {
   recipe?: { items: { f: Food; g: number }[]; servings: number; cooked: number | null };
 }
 
-export const SRC_LABEL: Record<Food['src'], string> = { s: 'USDA', f: 'USDA', r: 'Recipe estimate', i: 'Indian recipe', n: 'IFCT 2017', u: 'Yours', o: 'Barcode' };
+/** Where a food's numbers come from, in words anyone can read (the food's sheet; the credits in Settings name the sources in full). */
+export const SRC_LABEL: Record<Food['src'], string> = { s: 'US food data', f: 'US food data', r: 'Recipe estimate', i: 'Indian recipe', n: 'Indian food tables', u: 'Yours', o: 'Barcode' };
 
 /** The tag on a search row: USDA and IFCT foods carry none (the source is in the note on the amount screen). */
 /**
