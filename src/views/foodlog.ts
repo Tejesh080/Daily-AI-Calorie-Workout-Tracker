@@ -17,9 +17,9 @@ let shown = STEP;
 
 const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
-/** Protein, carbs and fat of one food as three small coloured chips. */
+/** Protein, carbs and fat of one food as three small coloured chips, in words: never "24 P". */
 export const pcf = (e: Pick<Entry, 'v'>) =>
-  `<span class="pcf num"><i class="p">${Math.round(val(e.v, 'protein'))} P</i><i class="c">${Math.round(val(e.v, 'carbs'))} C</i><i class="f">${Math.round(val(e.v, 'fat'))} F</i></span>`;
+  `<span class="pcf num"><i class="p">${Math.round(val(e.v, 'protein'))} g protein</i><i class="c">${Math.round(val(e.v, 'carbs'))} g carbs</i><i class="f">${Math.round(val(e.v, 'fat'))} g fat</i></span>`;
 
 /** One logged food as a row that opens it for editing: name, time, meal and amount, calories, and a line of chips. */
 export const entryRow = (e: Entry, chips = pcf(e)) => {

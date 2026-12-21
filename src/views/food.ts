@@ -136,7 +136,7 @@ function copyRows() {
  * An Enter that only confirms a word being composed (some Indian language keyboards) leaves it open. */
 export const closesKeyboardOn = (key: string, id: string, composing = false) => !composing && key === 'Enter' && (id === 'fq' || id === 'rq');
 
-export const loadingNote = (failed: boolean) => (failed ? 'Foods could not load. Check your connection. Your foods still work.' : 'Loading foods...');
+export const loadingNote = (failed: boolean) => (failed ? 'Foods could not load. Check your connection. Your foods still work.' : 'Loading foods…');
 export const noMatchHtml = (q: string, ready: boolean) =>
   `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add "${esc(q.slice(0, 30))}" by calories</button><button class="ghost" data-act="fmode" data-k="custom">Add "${esc(q.slice(0, 30))}" from a food label</button></div>`;
 
@@ -565,7 +565,7 @@ async function findBarcode(code: string) {
   const clean = code.replace(/\D/g, '');
   const known = S.myFoods.find((x) => x.id === 'o-' + clean);
   if (known) return pick(known);
-  F.msg = 'Looking up...';
+  F.msg = 'Looking up…';
   renderSheet();
   try {
     const food = await lookupBarcode(clean);

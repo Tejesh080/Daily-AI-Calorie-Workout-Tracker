@@ -40,7 +40,7 @@ let testerBusy = false;
 function testerHtml() {
   if (testerOn()) return `<div class="card protester"><span><b>AI logging is on for this phone</b><small>Turned on with a tester code.</small></span><button class="link" data-act="protesteroff">Remove</button></div>`;
   if (!testerOpen) return `<div class="row" style="justify-content:center"><button class="link" data-act="protester">Have a tester code?</button></div>`;
-  return `<form data-form="tester" class="form card protester"><label class="full">Tester code<input name="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" required></label><button class="btn wide"${testerBusy ? ' disabled' : ''}>${testerBusy ? 'Checking...' : 'Turn on AI logging'}</button></form>`;
+  return `<form data-form="tester" class="form card protester"><label class="full">Tester code<input name="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" required></label><button class="btn wide"${testerBusy ? ' disabled' : ''}>${testerBusy ? 'Checking…' : 'Turn on AI logging'}</button></form>`;
 }
 
 export const openPro = () => {

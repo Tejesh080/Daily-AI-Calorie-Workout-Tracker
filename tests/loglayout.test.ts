@@ -112,7 +112,7 @@ describe('the words on the log sheet', () => {
     expect(mod.noMatchHtml('paneer tikka', true)).toContain('No match. Try fewer words.');
     expect(mod.noMatchHtml('paneer tikka', true)).toContain('Add "paneer tikka" from a food label');
     expect(mod.noMatchHtml('x', true)).not.toContain('nutrition label');
-    expect(mod.loadingNote(false)).toBe('Loading foods...');
+    expect(mod.loadingNote(false)).toBe('Loading foods…');
     expect(mod.loadingNote(true)).toBe('Foods could not load. Check your connection. Your foods still work.');
   });
 

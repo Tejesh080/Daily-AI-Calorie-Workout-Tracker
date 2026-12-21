@@ -48,7 +48,7 @@ describe('large text', () => {
     expect(rule('.htop')).toContain('grid-template-columns:minmax(0,1fr) auto');
     // and its label grows no more than the ring, so "112%" never reaches the ring itself at 1.8 or 2 times text
     expect(rule('.cring .c b')).toMatch(/font-size:calc\(17px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
-    expect(rule('.cring .c small')).toMatch(/font-size:calc\(11px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule('.cring .c small')).toMatch(/font-size:calc\(12px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
   });
   it('keeps protein, carbs and fat on one row', () => {
     expect(rule('.nmac')).toContain('grid-template-columns:repeat(3,minmax(0,1fr))');
@@ -56,7 +56,7 @@ describe('large text', () => {
     expect(readFileSync('src/views/today.ts', 'utf8')).toContain('</b> / ${max}&nbsp;g</span>');
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
-    expect(rule('.wk .r')).toMatch(/font-size:calc\(11px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule('.wk .r')).toMatch(/font-size:calc\(12px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     expect(rule('.ttl h1')).toMatch(/font-size:calc\(21px \* min\(var\(--ts,1\), ?1\.2\) \/ var\(--ts,1\)\)/);
   });
   it('gives the rest bar label a row of its own at large text, so the exercise is never cut to "Rest, then..."', () => {
@@ -158,8 +158,13 @@ describe('toasts', () => {
 describe('the warm paper design system (Juice direction, December 2026)', () => {
   const main = readFileSync('src/main.ts', 'utf8');
   const tokens = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
-  it('bundles Inter, so the app looks the same offline and needs no font service', () => {
-    expect(main).toMatch(/@fontsource\/inter\/700\.css/);
+  // One family in two widths (Archivo) and a mono for the small labels, bundled so the app looks the same offline.
+  it('bundles Archivo and JetBrains Mono only, so the app looks the same offline and needs no font service', () => {
+    expect(main).toMatch(/@fontsource-variable\/archivo\/wdth\.css/);
+    expect(main).toMatch(/@fontsource\/jetbrains-mono\/500\.css/);
+    expect(main).not.toMatch(/@fontsource\/inter/);
+    expect(css).not.toMatch(/"Inter"/);
+    expect(css).toMatch(/body\{[^}]*font:var\(--fs-body\)\/1\.5 var\(--ui\)/);
     expect(main).not.toMatch(/host-grotesk/);
     expect(readFileSync('index.html', 'utf8')).not.toMatch(/fonts\.googleapis/);
   });
@@ -364,7 +369,7 @@ describe('contrast and colour as data (audit, December 2026)', () => {
 
 // One type scale for the whole app: seven named sizes and nothing else.
 describe('type scale', () => {
-  const TOKENS = ['label', 'note', 'body', 'title', 'screen', 'tile', 'hero'];
+  const TOKENS = ['label', 'input', 'note', 'body', 'title', 'screen', 'tile', 'hero'];
   const HEROES = ['clamp(44px,12vw,56px)', 'clamp(40px,12vw,52px)'];
   const sizes = [...css.matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
   const allowed = (v: string): boolean => {
@@ -375,20 +380,34 @@ describe('type scale', () => {
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };
-  it('defines exactly the seven size tokens on :root', () => {
+  // input is 16px: an iPhone browser zooms the whole page into any box set smaller.
+  it('defines exactly the eight size tokens on :root', () => {
     const root = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
     const names = [...root.matchAll(/--fs-([a-z]+):\s*(\d+)px/g)].map((m) => m[1]);
     expect(names).toEqual(TOKENS);
-    expect([...css.matchAll(/--fs-[a-z0-9-]+:/g)].length).toBe(7);
+    expect([...css.matchAll(/--fs-[a-z0-9-]+:/g)].length).toBe(8);
+    expect(root).toContain('--fs-label:12px');
+    expect(root).toContain('--fs-input:16px');
   });
   it('uses only the tokens for font-size', () => {
     expect(sizes.filter((v) => !allowed(v))).toEqual([]);
   });
-  // 800 is for the display face only (Archivo, --disp): the big numbers and titles of the Reactor theme.
-  it('uses only the weights 500, 600 and 700, and 800 for the display face', () => {
+  // Three weights: 400 for text, 600 for emphasis, 800 for the display face only (Archivo wide, --disp). The mono labels
+  // keep the 500 they are loaded at. Each extra weight would dilute the hierarchy.
+  it('uses only 400 and 600 for text, 800 for the display face, and 500 for the mono labels', () => {
     const w = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map((m) => m[1].trim());
-    expect(w.filter((v) => !['500', '600', '700', '800', 'inherit', 'normal'].includes(v))).toEqual([]);
+    expect(w.filter((v) => !['400', '500', '600', '800', 'inherit', 'normal'].includes(v))).toEqual([]);
     for (const m of css.matchAll(/\{([^}]*font-weight:800[^}]*)\}/g)) expect(m[1]).toContain('font-family:var(--disp)');
+    for (const m of css.matchAll(/\{([^}]*font-weight:500[^}]*)\}/g)) expect(m[1]).toContain('font-family:var(--mono)');
+  });
+  it('keeps to four line heights and three kinds of tracking', () => {
+    const lh = new Set([...css.matchAll(/line-height:\s*([^;}]+)/g)].map((m) => m[1].trim()));
+    expect([...lh].sort()).toEqual(['1', '1.1', '1.25', '1.4', '1.5']);
+    const ls = new Set([...css.matchAll(/letter-spacing:\s*([^;}]+)/g)].map((m) => m[1].trim()));
+    expect([...ls].sort()).toEqual(['-.01em', '-.02em', '.06em', '0']);
+    // headings balance their lines; paragraphs and small print never end on one lone word
+    expect(css).toMatch(/h1,h2,h3\{[^}]*text-wrap:balance/);
+    expect(css).toContain('p,.note,small{text-wrap:pretty}');
   });
 });
 

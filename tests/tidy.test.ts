@@ -91,3 +91,18 @@ describe('Train', () => {
     expect(html.indexOf('data-act="progadd"')).toBeGreaterThan(html.indexOf('<h2>Coming up</h2>'));
   });
 });
+
+describe('the food log', () => {
+  it('names protein, carbs and fat in words, never "24 P"', async () => {
+    const { pcf } = await load(() => import('../src/views/foodlog'));
+    const v = new Array(40).fill(0);
+    v[1] = 24;
+    v[2] = 41;
+    v[3] = 19;
+    const html = pcf({ v } as never);
+    expect(html).toContain('>24 g protein</i>');
+    expect(html).toContain('>41 g carbs</i>');
+    expect(html).toContain('>19 g fat</i>');
+    expect(html).not.toMatch(/\d P</);
+  });
+});
