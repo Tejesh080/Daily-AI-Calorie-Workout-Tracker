@@ -2,7 +2,7 @@ import { emptyState } from '../illustrations';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
 import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, prepKey, prepWeekFor, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { dietOf, hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
-import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
+import { SLOTS, SLOT_NAME, moveOf, type Entry, type Slot } from '../state';
 import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, esc, fmt, nice, parseDate, plusSvg, tickSvg, today } from '../util';
 import { prepFor } from '../data/plan';
 import { openLog, openSwap } from './food';
@@ -435,6 +435,14 @@ export function trainCard(t: string) {
     days = S.prefs.gymDays.length,
     n = trainedDays(t).size;
   let body: string;
+  // Walkers and home exercisers get no gym plan they did not choose: their steps and a way to log what they did.
+  const move = moveOf(S.prefs);
+  if (move !== 'gym' && tt.kind !== 'active' && tt.kind !== 'done') {
+    const goal = stepGoal(S.prefs),
+      steps = stepsShown(peekDay(t), goal);
+    return `<div class="sec"><h2>Moving</h2><small>${n} active day${n === 1 ? '' : 's'} this week</small></div>
+  <div class="card"><h3>Move today</h3><p class="note num">${fmt(steps)} of ${fmt(goal)} steps</p><div class="row"><button class="ghost" data-act="qactivity">Log an activity</button><button class="ghost" data-act="stopen">Add steps</button></div></div>`;
+  }
   if (tt.kind === 'active')
     body = `<h3>${esc(sessionName(tt.s))} in progress</h3><p class="note">Started ${new Date(tt.s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}</p><a class="btn" href="#train">Continue workout</a>`;
   else {

@@ -7,6 +7,11 @@ import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
 
 export type Slot = 'b' | 'l' | 's' | 'd';
+/** How the person likes to move, asked on the welcome's last step (product plan, 21 December 2026). Missing means gym: everyone had the gym programme before. */
+export type Move = 'walk' | 'home' | 'gym';
+export const MOVES: Move[] = ['walk', 'home', 'gym'];
+/** How this person likes to move: gym for saves from before the question existed. */
+export const moveOf = (p: { move?: Move } | undefined): Move => (p?.move && MOVES.includes(p.move) ? p.move : 'gym');
 export const SLOTS: Slot[] = ['b', 'l', 's', 'd'];
 export const SLOT_NAME: Record<Slot, string> = { b: 'Breakfast', l: 'Lunch', s: 'Snacks', d: 'Dinner' };
 
@@ -36,7 +41,7 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[] }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   myFoods: Food[];
@@ -198,6 +203,7 @@ function cleanPrefs(p: State['prefs'], dflt: State['prefs']): State['prefs'] {
   else delete out.lifts;
   if (typeof out.ckSeen !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(out.ckSeen)) delete out.ckSeen;
   if (out.heightUnit !== 'cm' && out.heightUnit !== 'ftin') delete out.heightUnit;
+  if (!MOVES.includes(out.move as Move)) delete out.move;
   return out;
 }
 

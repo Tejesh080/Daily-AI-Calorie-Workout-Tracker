@@ -1133,6 +1133,16 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* The chart on the Macros and Nutrients sheets: period switch, average, bars with a line at the target, nutrient switch. */
 .ntrend{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:12px}
 .nsum{padding:18px;margin-top:4px}
+/* The + menu with AI logging on: "What did you eat?" leads, with a camera button beside it. */
+.qai{display:flex;gap:8px;margin:4px 0 12px}
+.qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--acc);color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.qask:active,.qcam:active{transform:scale(.97)}
+.qask .qi{display:grid;place-items:center;flex:none}
+.qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.qask b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800}
+.qask small{font-size:var(--fs-note);color:inherit;opacity:.85}
+.qcam{flex:none;width:64px;min-height:64px;border:0;border-radius:var(--r);background:var(--panel2);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform 160ms var(--out)}
 /* The shopping list's card on Meals: one line, the week's cost and how much is bought, and an arrow. */
 .shopln{display:flex;align-items:center;gap:12px;min-height:64px;margin-top:12px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
 .shopln:active{transform:scale(.985)}

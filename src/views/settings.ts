@@ -1,7 +1,7 @@
 import { remindCard, switchRow } from './remind';
 import { S, act, arm, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, reportError, save, setState, sheetClosers, sheetView, toast, view } from '../app';
 import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
-import { backupSummary, defaultState, isValidBackup, migrate, type BackupSummary, type State } from '../state';
+import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, type BackupSummary, type Move, type State } from '../state';
 import { cmFromBoxes, cmToFtIn, heightUnit } from '../height';
 import { haptic, isNative, saveText, setHaptics } from '../native';
 import { setCrashReports } from '../crash';
@@ -21,6 +21,13 @@ const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 /** The sex picked. Null at welcome until a button is tapped: a default would quietly set the calorie target. */
 let sexPick: Sex | null = null;
 let dietPick: Diet | null = null;
+let movePick: Move | null = null;
+/** How the person likes to move: walking, home workouts or the gym (product plan, 21 December 2026). */
+export const MOVE_LABEL: Record<Move, string> = { walk: 'Walking', home: 'Home workouts', gym: 'Gym' };
+const moveSeg = (on: Move | null | undefined) =>
+  `<div class="full"><small id="movel">How do you like to move?</small><div class="seg" role="group" aria-labelledby="movel" style="margin-top:4px">${MOVES.map((m) => `<button type="button" data-act="pmove" data-k="${m}" aria-pressed="${m === on}">${MOVE_LABEL[m]}</button>`).join('')}</div></div>`;
+/** The days card's title for home and gym; walking needs no days. */
+const daysTitle = (m: Move | null) => (m === 'home' ? 'Workout days' : 'Gym days');
 
 /** The reason the welcome form cannot go on without a sex, or null once one is chosen. */
 export const sexMissing = () => (sexPick ? null : 'Choose male or female');
@@ -135,6 +142,7 @@ export const welcomeHead = (n: number) => ({ title: W_TITLES[n - 1] ?? W_TITLES[
 
 export function vWelcome() {
   sexPick = null;
+  movePick = null;
   wStep = 1;
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
@@ -158,7 +166,8 @@ export function vWelcome() {
   <div class="ws s3">
    <div class="card form">${dietSeg(dietPick)}
     <div class="full"><button type="button" class="switch" data-act="wplan" aria-pressed="${wPlan}"><i></i><span><b>Show meal plan on Today</b><br><small>Log, swap or ignore each meal. You can turn this off later.</small></span></button></div></div>
-   <div class="card" style="margin-top:12px"><h2 class="wgym">Gym days</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
+   <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
+   <div class="card" id="wdays" style="margin-top:12px"${movePick === 'walk' ? ' hidden' : ''}><h2 class="wgym">${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
    <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send crash reports', 'Only the error, never your log or weight', ' type="button"')}</div>
    <p class="note" style="margin-top:12px">Your data stays on this phone. General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
@@ -204,7 +213,7 @@ function showPreview(el: HTMLElement, f: HTMLFormElement) {
 export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
   S.profile = { ...p, diet };
   S.targets = calculatedTargets(p);
-  S.prefs = { ...S.prefs, plan: wPlan, gymDays: wDays.slice(), crash };
+  S.prefs = { ...S.prefs, plan: wPlan, gymDays: wDays.slice(), crash, ...(movePick ? { move: movePick } : {}) };
   S.weights[today()] ??= p.startKg;
 }
 
@@ -229,7 +238,7 @@ export function vSettings() {
   <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
   <button class="ghost savebtn full">Save goals</button>
   <p class="note full">Calories and protein are set above.</p></form>
-  <div class="sec"><h2>Meals and training</h2></div><div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div>
+  <div class="sec"><h2>Meals and training</h2></div><div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
   ${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}
   <label style="margin-top:10px">Shopping list currency<select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select></label>
   <p class="note" style="margin:12px 0 4px">Gym days</p>${dayChips(S.prefs.gymDays)}</div>
@@ -318,6 +327,25 @@ act({
     S.profile.diet = d.v;
     save();
     toast(`Meal suggestions now ${d.v === 'jain' ? d.label : d.label.toLowerCase()}`);
+  },
+  pmove(k, el) {
+    if (!MOVES.includes(k as Move)) return;
+    const m = k as Move;
+    el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    if (!S.profile) {
+      // On the welcome: walking needs no days; home and gym pick theirs.
+      movePick = m;
+      const days = document.getElementById('wdays');
+      if (days) {
+        days.hidden = m === 'walk';
+        days.querySelector('.wgym')!.textContent = daysTitle(m);
+      }
+      return;
+    }
+    S.prefs.move = m;
+    save();
+    render(true);
+    toast(`Today now plans for ${MOVE_LABEL[m].toLowerCase()}`);
   },
   pactivity(k, el) {
     pickPlan(el, 'activity', k);
@@ -517,6 +545,7 @@ forms({
     const p = readProfile(f);
     if (typeof p === 'string') return refuse(p);
     if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain');
+    if (!movePick) return refuse('Choose how you like to move: walking, home workouts or gym');
     applyWelcome(p, dietPick, wCrash);
     setCrashReports(wCrash, VERSION, isNative() ? 'android' : 'web');
     save();

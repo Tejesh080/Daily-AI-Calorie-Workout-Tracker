@@ -39,11 +39,19 @@ export const QUICK: Tile[] = [
   { act: 'qactivity', name: 'Log an activity', sub: 'Walk, run or sport', icon: I('<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>'), bg: 'var(--panel2)', fg: 'var(--ink)' },
 ];
 
+/**
+ * With AI logging on (a tester code until the paid tier), the + menu leads with "What did you eat?": the person types
+ * or says the meal (the keyboard's own mic), or snaps it, and the AI fills it in. The separate Snap and Describe tiles
+ * go, so nothing is offered twice. Without it the menu is as before.
+ */
+const aiFirst = () =>
+  `<div class="qai"><button class="qask" data-act="qdescribe"><span class="qi">${I('<path d="M12 3.5 13.6 8 18 9.5l-4.4 1.6L12 15.5l-1.6-4.4L6 9.5 10.4 8Z"/>')}</span><span><b>What did you eat?</b><small>Type it, or say it with your keyboard's mic</small></span></button><button class="qcam" data-act="qsnap" aria-label="Snap a meal: log it from a photo">${QUICK.find((t) => t.act === 'qsnap')!.icon}</button></div>`;
+
 export const quickSheet = () => ({
   title: 'Add',
   // On a day other than today, say so before anything is logged.
   sub: esc(forDayLabel(logDay(), today())) || undefined,
-  body: `<div class="qgrid">${QUICK.map(
+  body: `${aiReady() ? aiFirst() : ''}<div class="qgrid">${QUICK.filter((t) => !(aiReady() && t.pro)).map(
     (t) =>
       `<button class="qt" data-act="${t.act}"><span class="qi" style="--qb:${t.bg};--qc:${t.fg}">${t.icon}</span>${t.pro ? '<span class="pro" data-t="PRO" aria-hidden="true"></span>' : ''}<span><b>${t.name}</b>${t.pro ? '<span class="sr">, Pro feature.</span>' : ''}${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
   ).join('')}</div>`,

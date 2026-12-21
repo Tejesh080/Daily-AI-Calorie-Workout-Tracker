@@ -326,6 +326,7 @@ await step('onboarding', async () => {
   await sleep(600);
   await shot('light-welcome-step3');
   await page.click('[data-act=pdiet][data-k=veg]');
+  await page.click('[data-act=pmove][data-k=gym]');
   await page.click('form[data-form=welcome] .s3 button:not([type=button])');
   await sleep(1500);
 });

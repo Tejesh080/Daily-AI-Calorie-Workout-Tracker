@@ -123,7 +123,7 @@ launch (as decided on 25 November), and make the app for everyone losing weight.
 
 1. **Finish Today (a few days). Done 21 December 2026.** Push the current Today work. Today's simple view: nutrients as one line, and the
    next meal card with rule-based ideas from the foods the person usually eats.
-2. **The + menu and first run (1 week).** The log sheet opens on recent foods and search as today; testers with a code
+2. **The + menu and first run (1 week). Done 21 December 2026.** The log sheet opens on recent foods and search as today; testers with a code
    see "What did you eat?" first. First run asks "How do you like to move?".
 3. **Groceries for this plan (1 week).** Replace Shop as described, with the person's own prices and no AI swaps yet.
 4. **Training for everyone (1 to 2 weeks).** Walking and home plans, and a gym beginner 3-day option.

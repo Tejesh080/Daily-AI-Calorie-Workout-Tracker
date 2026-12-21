@@ -153,6 +153,7 @@ describe('a damaged or hand-edited backup', () => {
     b.prefs.stepGoal = 'lots';
     b.prefs.waterGoal = -5;
     b.prefs.heightUnit = 'furlongs';
+    b.prefs.move = 'swim';
     b.used = [1, 2];
     b.active = 'missing';
     return b;
@@ -174,6 +175,15 @@ describe('a damaged or hand-edited backup', () => {
     expect(s.active).toBeNull();
   });
 
+  it('reads how the person likes to move as gym when it is missing or makes no sense (prefs.move, added 21 December)', async () => {
+    const { moveOf } = await import('../src/state');
+    expect(load(broken()).prefs.move).toBeUndefined();
+    expect(moveOf(load(broken()).prefs)).toBe('gym');
+    expect(moveOf(load(nov25()).prefs)).toBe('gym');
+    const b = broken() as Record<string, any>;
+    b.prefs.move = 'walk';
+    expect(load(b).prefs.move).toBe('walk');
+  });
   it('has no check-in dismissed (prefs.ckSeen, added 13 December)', () => {
     expect(load(broken()).prefs.ckSeen).toBeUndefined();
   });
