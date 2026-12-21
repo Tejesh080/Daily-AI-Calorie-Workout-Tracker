@@ -115,27 +115,29 @@ the Edge Function, its sanitiser and the AI test set; every new AI feature gets 
 
 ## Order of work
 
-Each phase ends with the app on `main` and on the owner's phone.
+Decided by the owner on 21 December 2026: rebuild Shop as Groceries, launch free and offline first with AI after the
+launch (as decided on 25 November), and make the app for everyone losing weight. Each phase ends with the app on
+`main` and on the owner's phone.
 
-1. **Finish Today (now, a few days).** Push the current Today work. Today's simple view: nutrients as one line, the next
-   meal card (rule based).
-2. **The + menu and onboarding (1 week).** "What did you eat?" first in the + menu (AI for testers, search for
-   everyone else). First run asks "How do you like to move?".
-3. **Groceries for this plan (1 week).** Replace Shop as described, with the person's own prices.
-4. **Training for everyone (1 to 2 weeks).** Walking and home plans, gym beginner 3-day option.
-5. **Sign-in and sync (2 weeks, already designed).** Needed before anything paid, and for backups people trust.
-6. **The AI pack (2 to 3 weeks).** Next meal ideas, the week's plan and its swaps, the weekly check-in in words, menu
-   photos. Each with test cases in the AI test set.
-7. **Billing and launch (2 to 3 weeks).** ₹30 a month through Google Play, then the release checklist and the 14-day
-   closed test with 12 testers.
+**Before the free launch (about 6 weeks)**
 
-Roughly 10 to 13 weeks to a public launch with AI, or about 6 weeks to a free launch without it (phases 1 to 5 and
-the release checklist).
+1. **Finish Today (a few days).** Push the current Today work. Today's simple view: nutrients as one line, and the
+   next meal card with rule-based ideas from the foods the person usually eats.
+2. **The + menu and first run (1 week).** The log sheet opens on recent foods and search as today; testers with a code
+   see "What did you eat?" first. First run asks "How do you like to move?".
+3. **Groceries for this plan (1 week).** Replace Shop as described, with the person's own prices and no AI swaps yet.
+4. **Training for everyone (1 to 2 weeks).** Walking and home plans, and a gym beginner 3-day option.
+5. **Sign-in and sync (2 weeks, already designed).** Backups people trust, and the base for the paid tier later.
+6. **Release (2 weeks).** The release checklist and the 14-day closed test with 12 testers.
 
-## Owner decisions
+**After the launch**
 
-1. **Shop:** rebuild as "Groceries for this plan" with the person's own prices (recommended), or remove it.
-2. **AI at launch:** launch with the AI pack and the ₹30 tier, with a small free daily taste such as 3 AI logs a day
-   after sign-in (recommended, because AI is what sets the app apart), or launch free and offline first and add AI after
-   (the 25 November decision, about 6 weeks sooner).
-3. **Who it's for:** everyone losing weight, with walking, home and gym plans (recommended), or gym-goers only.
+7. **The AI pack and the ₹30 tier.** "What did you eat?" first in the + menu for everyone with the tier, next meal
+   ideas written by the AI, the week's plan and its swaps, cheaper grocery swaps, the weekly check-in in words, and menu
+   photos, with Google Play Billing and a small free daily taste. Each AI feature gets AI test set cases first.
+
+## Owner decisions (answered 21 December 2026)
+
+1. **Shop:** rebuild as "Groceries for this plan" with the person's own prices.
+2. **AI at launch:** launch free and offline first; the AI pack and the ₹30 tier come after the launch.
+3. **Who it's for:** everyone losing weight, with walking, home and gym plans.
