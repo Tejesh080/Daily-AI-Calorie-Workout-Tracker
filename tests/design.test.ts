@@ -168,10 +168,29 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(main).not.toMatch(/host-grotesk/);
     expect(readFileSync('index.html', 'utf8')).not.toMatch(/fonts\.googleapis/);
   });
-  it('keeps cards flat: no shadow, no glass blur behind the bars, no colour blooms', () => {
-    expect(rule('.card')).not.toMatch(/box-shadow/);
-    expect(rule('.glass')).not.toMatch(/backdrop-filter/);
-    expect(css).not.toMatch(/body::before\{[^}]*radial-gradient/);
+  // Liquid glass (owner, 21 December 2026). As in Apple's rule, a live blur only on what floats over the content,
+  // so a scroll never repaints a blurred card on a slow phone; cards are frosted (a translucent fill over the still
+  // wash behind the page, a rim of light, a soft shadow). Reduce transparency turns it all solid.
+  it('puts live glass only on what floats, frosts the cards without a blur, and turns solid with Reduce transparency', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const blurred = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*backdrop-filter:(?!none)[^;}]+/g)].map((m) => m[1].trim());
+    expect(blurred.sort()).toEqual(['.glass,.tabs,.top.scrolled,.toast,.rest', '.ph', '.sheet-p']);
+    const card = [...bare.matchAll(/\n\.card\{([^}]*)\}/g)].pop()![1];
+    expect(card).toContain('background:var(--gl-card)');
+    expect(card).toMatch(/box-shadow:inset 0 1px 0 var\(--gl-rim\)/);
+    expect(card).not.toMatch(/backdrop-filter/);
+    // the wash of data colours lives only behind everything, fixed and untouchable
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['body::before']);
+    expect(bare).toMatch(/body::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none/);
+    expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
+    expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
+  });
+  it('floats the tab bar as a capsule of glass off the screen edges, with the page padded for it', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const tabs = [...bare.matchAll(/\n\.tabs\{([^}]*)\}/g)].pop()![1];
+    expect(tabs).toContain('left:12px;right:12px;bottom:calc(10px + var(--safe-b))');
+    expect(tabs).toContain('border-radius:34px');
+    expect(bare).toContain('body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}');
   });
   it('colours data, not chrome: every data colour has a light and a dark value', () => {
     for (const k of ['pro', 'carb', 'fat', 'fib', 'eaten', 'amber', 'okc', 'over']) expect(tokens, k).toMatch(new RegExp(`--${k}:light-dark\\(#[0-9A-F]{6},#[0-9A-F]{6}\\)`));
@@ -315,8 +334,8 @@ describe('the other screens in the warm paper system', () => {
   it('shows meal plan meals with the same square plate picture as Today', () => {
     expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/thumb\(SLOTS\[i\]\)/);
   });
-  it('keeps drop shadows only on what floats over the page, rings and the switch knob', () => {
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur'];
+  it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.card', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
