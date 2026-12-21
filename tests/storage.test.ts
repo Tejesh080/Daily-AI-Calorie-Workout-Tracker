@@ -1,0 +1,184 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { State } from '../src/state';
+
+// The person's data must outlive a database that fails to open, a phone that is full, and a second tab (bug hunt,
+// 21 December 2026). Each case below lost everything, or the newest part of it, before.
+
+const ls = new Map<string, string>();
+const profile = { sex: 'm' as const, age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' as const };
+
+/** A fresh copy of the modules, as after closing and opening the app. The stores stay. */
+async function start() {
+  vi.resetModules();
+  const state = await import('../src/state');
+  const app = await import('../src/app');
+  return { ...state, app };
+}
+const broken = (name: string, message: string) =>
+  ({
+    open: () => {
+      const q: { onerror?: () => void; error: Error } = { error: Object.assign(new Error(message), { name }) };
+      setTimeout(() => q.onerror?.(), 0);
+      return q;
+    },
+  }) as never;
+
+beforeEach(() => {
+  ls.clear();
+  globalThis.indexedDB = new IDBFactory();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) });
+});
+
+describe('a database that will not open', () => {
+  it('never shows an empty app, and never saves over the data that is still there', async () => {
+    const a = await start();
+    const real: State = { ...a.defaultState(), profile, weights: { '2026-12-01': 91.4 } };
+    await a.writeState(real);
+
+    const good = globalThis.indexedDB;
+    globalThis.indexedDB = broken('UnknownError', 'Internal error opening backing store for indexedDB.open.');
+    const b = await start();
+    await expect(b.loadState([0, 0])).rejects.toThrow(b.StoreError);
+    // the app is put in the background: nothing was loaded, so nothing may be written
+    globalThis.indexedDB = good;
+    expect(await b.app.flushSave()).toBe(true);
+
+    const c = await start();
+    expect((await c.loadState()).weights).toEqual({ '2026-12-01': 91.4 });
+  });
+
+  it('tries again first: a database that opens the second time is just read', async () => {
+    const a = await start();
+    await a.writeState({ ...a.defaultState(), profile, weights: { '2026-12-01': 91.4 } });
+    const good = globalThis.indexedDB;
+    let n = 0;
+    const bad = broken('UnknownError', 'Internal error') as unknown as IDBFactory;
+    globalThis.indexedDB = { open: (...x: [string, number]) => (n++ ? good.open(...x) : bad.open(...x)) } as never;
+    const b = await start();
+    expect((await b.loadState([0, 0])).weights).toEqual({ '2026-12-01': 91.4 });
+  });
+
+  it('does not wait for ever on a database that never answers', async () => {
+    globalThis.indexedDB = { open: () => ({}) } as never;
+    const a = await start();
+    await expect(a.loadState([], 20)).rejects.toThrow(a.StoreError);
+  });
+
+  it('still works in a browser that has no database at all, on localStorage', async () => {
+    for (const idb of [undefined, broken('SecurityError', 'The operation is insecure.')]) {
+      ls.clear();
+      globalThis.indexedDB = idb as never;
+      const a = await start();
+      expect((await a.loadState([0])).profile).toBeNull();
+      expect(await a.writeState({ ...a.defaultState(), profile })).toBe(true);
+      const b = await start();
+      expect((await b.loadState([0])).profile).toEqual(profile);
+    }
+  });
+});
+
+describe('a phone that is full', () => {
+  it('brings back what was logged while only the fallback could be written', async () => {
+    const a = await start();
+    const s: State = { ...a.defaultState(), profile, weights: { '2026-12-01': 91.4 } };
+    await a.writeState(s);
+    const good = globalThis.indexedDB;
+    globalThis.indexedDB = broken('QuotaExceededError', 'Encountered full disk while opening backing store.');
+    s.weights['2026-12-02'] = 91;
+    expect(await a.writeState(s)).toBe(true);
+
+    // the app starts again: the fallback is newer than the database, whether the database opens or not
+    const b = await start();
+    expect((await b.loadState([0])).weights).toEqual({ '2026-12-01': 91.4, '2026-12-02': 91 });
+    globalThis.indexedDB = good;
+    const c = await start();
+    const t = await c.loadState();
+    expect(t.weights).toEqual({ '2026-12-01': 91.4, '2026-12-02': 91 });
+
+    // space again: the next save goes to the database and the old fallback copy no longer counts
+    t.weights['2026-12-03'] = 90.8;
+    await c.writeState(t);
+    expect([...ls.keys()]).toEqual([]);
+    const d = await start();
+    expect(Object.keys((await d.loadState()).weights)).toHaveLength(3);
+  });
+
+  it('ignores a fallback copy left behind by an older version, which says nothing about its age', async () => {
+    const a = await start();
+    ls.set('cutto90.state', JSON.stringify({ ...a.defaultState(), profile, weights: { '2026-11-20': 99 } }));
+    // nothing in the database yet: the old copy is all there is
+    expect((await a.loadState()).weights).toEqual({ '2026-11-20': 99 });
+    const real: State = { ...a.defaultState(), profile, weights: { '2026-12-01': 91.4 } };
+    await a.kvPut('state', real);
+    ls.set('cutto90.state', JSON.stringify({ ...a.defaultState(), profile, weights: { '2026-11-20': 99 } }));
+    const b = await start();
+    expect((await b.loadState()).weights).toEqual({ '2026-12-01': 91.4 });
+  });
+});
+
+describe('a second tab of the website', () => {
+  it('writes nothing when it is hidden without a change, so it never puts back older data', async () => {
+    const one = await start();
+    await one.writeState({ ...one.defaultState(), profile });
+    one.app.setState(await one.loadState());
+    one.app.markSaved();
+    const two = await start();
+    two.app.setState(await two.loadState());
+    two.app.markSaved();
+
+    one.app.S.weights['2026-12-21'] = 84.6;
+    await one.app.flushSave();
+    await two.app.flushSave(); // tab two was only looked at
+    const later = await start();
+    expect((await later.loadState()).weights).toEqual({ '2026-12-21': 84.6 });
+  });
+
+  it('knows when the other tab has saved, and reads that before going on', async () => {
+    const one = await start();
+    await one.writeState({ ...one.defaultState(), profile });
+    one.app.setState(await one.loadState());
+    one.app.markSaved();
+    const two = await start();
+    two.app.setState(await two.loadState());
+    two.app.markSaved();
+    expect(await two.app.takeNewer()).toBe(false);
+
+    one.app.S.weights['2026-12-21'] = 84.6;
+    await one.app.flushSave();
+    expect(await two.app.takeNewer()).toBe(true);
+    expect(two.app.S.weights).toEqual({ '2026-12-21': 84.6 });
+    expect(await two.app.takeNewer()).toBe(false);
+    // its own change now builds on the newer data
+    two.app.S.weights['2026-12-22'] = 84.4;
+    await two.app.flushSave();
+    const later = await start();
+    expect(Object.keys((await later.loadState()).weights)).toHaveLength(2);
+  });
+
+  it('keeps a change of its own that is not saved yet instead of taking the newer data over it', async () => {
+    const one = await start();
+    await one.writeState({ ...one.defaultState(), profile });
+    one.app.setState(await one.loadState());
+    one.app.markSaved();
+    const two = await start();
+    two.app.setState(await two.loadState());
+    two.app.markSaved();
+    one.app.S.weights['2026-12-21'] = 84.6;
+    await one.app.flushSave();
+    two.app.S.weights['2026-12-22'] = 84.4;
+    expect(await two.app.takeNewer()).toBe(false);
+    expect(two.app.S.weights).toEqual({ '2026-12-22': 84.4 });
+  });
+});
+
+describe('start-up', () => {
+  const main = readFileSync('src/main.ts', 'utf8');
+  it('stops with a plain message and a way to try again when the data cannot be read, before anything can save', () => {
+    const at = main.indexOf('await loadState()');
+    expect(main.slice(at, at + 400)).toMatch(/catch \{\s*storeFailed\(\);\s*void hideSplash\(\);\s*return;/);
+    expect(main.indexOf('markSaved()')).toBeGreaterThan(main.indexOf('prune('));
+  });
+});

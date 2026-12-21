@@ -1,4 +1,4 @@
-import { writeState, type State } from './state';
+import { loadState, savedElsewhere, writeState, type State } from './state';
 import { $, esc } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { dropMove, lensUp } from './glass';
@@ -29,17 +29,41 @@ export const setAfterSave = (f: (s: State) => void) => {
   afterSave = f;
 };
 let saveWarned = false;
+/** The data as this page last read or wrote it, so a page that changed nothing never writes. */
+let saved = '';
+/** Notes that what is in memory is what is stored: called once the data has been read at start-up. */
+export const markSaved = () => {
+  saved = JSON.stringify(S);
+};
 async function persist() {
   // The phone can hide the app before the saved data has been read. There is nothing to save yet, and writing
   // then would fail on an empty state.
   if (!S) return true;
-  const ok = await writeState(S);
-  if (ok) afterSave?.(S);
+  const json = JSON.stringify(S);
+  // Hiding the app saves too. A tab of the website that was only looked at must not write its older data back.
+  if (json === saved) return true;
+  const ok = await writeState(S, json);
+  if (ok) {
+    saved = json;
+    afterSave?.(S);
+  }
   if (!ok && !saveWarned) {
     saveWarned = true;
     toast('Could not save on this device. Download a backup from Settings.');
   }
   return ok;
+}
+/**
+ * Takes the data another tab of the website saved since this page last read it, unless this page has a change of its
+ * own waiting. True when it did, and the screen should be drawn again.
+ */
+export async function takeNewer(): Promise<boolean> {
+  if (!S || !(await savedElsewhere())) return false;
+  const next = JSON.stringify(S) === saved ? await loadState([]).catch(() => null) : null;
+  if (!next || JSON.stringify(S) !== saved) return false;
+  setState(next);
+  markSaved();
+  return true;
 }
 export function save() {
   clearTimeout(saveTimer);
@@ -135,6 +159,7 @@ export const fabHidden = (t: Tab, active: string | null | undefined) => t === 't
 let pending = false;
 /** Re-render the current tab. Skipped while the user is typing in the view, unless forced. */
 export function render(force = false) {
+  if (!S) return; // the data is still being read
   const ae = document.activeElement as HTMLElement | null;
   if (!force && ae?.closest?.('#view') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
     pending = true;
@@ -161,6 +186,7 @@ if (typeof document !== 'undefined') {
 }
 
 export function route() {
+  if (!S) return;
   const h = location.hash.slice(1).split('?')[0] as Tab;
   const next: Tab = !S.profile ? 'welcome' : (TABS as readonly string[]).includes(h) && h !== 'welcome' ? h : 'today';
   const changed = next !== tab;
@@ -179,6 +205,16 @@ export function go(t: Tab) {
   if (location.hash === '#' + t) route();
   else location.hash = t;
 }
+
+/**
+ * What start-up shows when this phone's data could not be read (StoreError). Nothing was loaded, so nothing can be
+ * saved over the data, which is most likely still there.
+ */
+export function storeFailed() {
+  document.body.dataset.tab = 'welcome'; // no tabs and no settings button
+  $('#view')!.innerHTML = `<section class="wrap"><div class="card stuck" role="alert"><h2>Your data did not open</h2><p>It should still be on this phone, and nothing has been changed. Close the app and open it again, or try now.</p><p class="note">If it keeps happening, restart the phone and check that it has free space.</p><button class="btn wide" data-act="reload">Try again</button></div></section>`;
+}
+act({ reload: () => location.reload() });
 
 // ---------- toast ----------
 let toastTimer: number | undefined;

@@ -63,7 +63,12 @@ interface NativeHooks {
   onReminder?: (kind: RemindKind) => void;
 }
 
-/** Wires up the Android app: back button, saving when the app goes to the background, and the splash screen. */
+/** Takes the splash screen away. It never hides by itself, so start-up must always get here. */
+export const hideSplash = async () => {
+  if (isNative()) await SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {});
+};
+
+/** Wires up the Android app: back button, and saving when the app goes to the background. */
 export async function initNative(h: NativeHooks) {
   if (!isNative()) return;
   await App.addListener('backButton', () => {
@@ -85,7 +90,6 @@ export async function initNative(h: NativeHooks) {
       if (k) go(k);
     }).catch(() => {});
   }
-  await SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {});
 }
 
 // ---------- reminders ----------

@@ -239,7 +239,23 @@ export function migrate(raw: unknown): State {
 // ---------- storage: IndexedDB with a localStorage fallback ----------
 const DB_NAME = 'cutto90';
 const KEY = 'state';
+/** Where versions before 21 December 2026 put a save the database refused. It says nothing about its age. */
 const LS_KEY = 'cutto90.state';
+/**
+ * Every save is numbered, beside the data. A save goes to localStorage only when the database refuses it (a full
+ * phone), so when both hold a copy the one with the higher number is the newest.
+ */
+const REV = 'stateRev';
+const LS_FALLBACK = 'cutto90.fallback';
+let rev = 0;
+
+/**
+ * The phone's database would not open or could not be read. The data is most likely still in it, so the app must not
+ * go on with an empty state: the next save would write that over it.
+ */
+export class StoreError extends Error {
+  override name = 'StoreError';
+}
 
 function idb(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {
@@ -250,56 +266,126 @@ function idb(): Promise<IDBDatabase> {
   });
 }
 
-/** Read one value from the app's IndexedDB store (undefined when absent). */
-export async function kvGet(key: string): Promise<unknown> {
+/** Runs one transaction on the app's store and closes the connection after it. `run` gives back how to read the result. */
+async function withStore<T>(mode: IDBTransactionMode, run: (kv: IDBObjectStore) => () => T): Promise<T> {
   const db = await idb();
-  return new Promise<unknown>((res, rej) => {
-    const q = db.transaction('kv').objectStore('kv').get(key);
-    q.onsuccess = () => res(q.result);
-    q.onerror = () => rej(q.error);
-  });
+  try {
+    return await new Promise<T>((res, rej) => {
+      const tx = db.transaction('kv', mode);
+      const out = run(tx.objectStore('kv'));
+      tx.oncomplete = () => res(out());
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    });
+  } finally {
+    db.close();
+  }
 }
+
+/** Read one value from the app's IndexedDB store (undefined when absent). */
+export const kvGet = (key: string): Promise<unknown> =>
+  withStore('readonly', (kv) => {
+    const q = kv.get(key);
+    return () => q.result as unknown;
+  });
 
 /** Write one value to the app's IndexedDB store; resolves once it is stored. */
-export async function kvPut(key: string, value: unknown): Promise<void> {
-  const db = await idb();
-  await new Promise<void>((res, rej) => {
-    const tx = db.transaction('kv', 'readwrite');
-    tx.objectStore('kv').put(value, key);
-    tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
-    tx.onabort = () => rej(tx.error);
+export const kvPut = (key: string, value: unknown): Promise<void> =>
+  withStore('readwrite', (kv) => {
+    kv.put(value, key);
+    return () => undefined;
   });
+
+type Copy = { v: unknown; rev: number };
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** What the database holds; `none` in a browser that has no database to use, `failed` or `stuck` when it has one that would not answer. */
+async function readDb(timeout: number): Promise<Copy | 'none' | 'failed' | 'stuck'> {
+  try {
+    const read = withStore('readonly', (kv): (() => Copy) => {
+      const v = kv.get(KEY),
+        n = kv.get(REV);
+      return () => ({ v: v.result as unknown, rev: Number(n.result) || 0 });
+    });
+    return await Promise.race([read, wait(timeout).then(() => 'stuck' as const)]);
+  } catch (e) {
+    // No database here, or the browser's settings block it: localStorage is the only store there is.
+    return typeof indexedDB === 'undefined' || !indexedDB || /^(SecurityError|NotSupportedError)$/.test((e as Error | null)?.name ?? '') ? 'none' : 'failed';
+  }
 }
 
-export async function loadState(): Promise<State> {
-  try {
-    const v = await kvGet(KEY);
-    if (v) return migrate(v);
-  } catch {
-    /* fall through to localStorage */
+function readLocal(): { fallback: Copy | null; old: unknown } {
+  const read = (k: string): unknown => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const f = read(LS_FALLBACK);
+  return { fallback: isObj(f) && isObj(f.v) && typeof f.rev === 'number' ? { v: f.v, rev: f.rev } : null, old: read(LS_KEY) };
+}
+
+/**
+ * The person's data: the newest copy there is. A database that fails is tried again after each wait in `retries`,
+ * because one that will not open at this moment usually opens the next. Throws StoreError when it still cannot be
+ * read and no newer copy is at hand: then nothing may be shown as empty, and nothing saved.
+ */
+export async function loadState(retries = [150, 500, 1500], timeout = 8000): Promise<State> {
+  let db = await readDb(timeout);
+  for (const ms of retries) {
+    if (db !== 'failed') break;
+    await wait(ms);
+    db = await readDb(timeout);
   }
-  try {
-    return migrate(JSON.parse(localStorage.getItem(LS_KEY) || 'null'));
-  } catch {
-    return defaultState();
+  const { fallback, old } = readLocal();
+  const inDb = typeof db === 'object' && db.v ? db : null;
+  if (fallback && fallback.rev > (inDb?.rev ?? 0)) {
+    rev = fallback.rev;
+    return migrate(fallback.v);
   }
+  if (inDb) {
+    rev = inDb.rev;
+    return migrate(inDb.v);
+  }
+  if (db === 'failed' || db === 'stuck') throw new StoreError(`The database ${db === 'stuck' ? 'did not answer' : 'could not be read'}`);
+  return migrate(old);
 }
 
 /** Saves the state. Resolves false only when neither IndexedDB nor localStorage could store it. */
-export async function writeState(s: State): Promise<boolean> {
-  const data = JSON.parse(JSON.stringify(s));
+export async function writeState(s: State, json = JSON.stringify(s)): Promise<boolean> {
+  const n = ++rev;
   try {
-    await kvPut(KEY, data);
+    await withStore('readwrite', (kv) => {
+      kv.put(JSON.parse(json), KEY);
+      kv.put(n, REV);
+      return () => undefined;
+    });
+    // The database holds the newest data again, so no other copy is needed.
+    try {
+      localStorage.removeItem(LS_FALLBACK);
+      localStorage.removeItem(LS_KEY);
+    } catch {
+      /* no localStorage */
+    }
     return true;
   } catch {
     /* fall back */
   }
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify(data));
+    localStorage.setItem(LS_FALLBACK, `{"rev":${n},"v":${json}}`);
     return true;
   } catch {
     return false; // storage unavailable: data lives for this session only
+  }
+}
+
+/** Whether something else, another tab of the website, has saved since this page last read or wrote the data. */
+export async function savedElsewhere(): Promise<boolean> {
+  try {
+    return (Number(await kvGet(REV)) || 0) > rev;
+  } catch {
+    return false;
   }
 }
 

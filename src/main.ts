@@ -2,11 +2,11 @@ import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/700.css';
 import './styles.css';
-import { ACT, FORMS, S, closeSheet, flushSave, go, markScrolled, render, reportError, route, setAfterSave, setState, sheet, tab } from './app';
+import { ACT, FORMS, S, closeSheet, flushSave, go, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
 import { signedInHere, syncChanged } from './sync/hook';
-import { cancelRestAlert, initNative, isNative, scheduleRestAlert, setHaptics } from './native';
+import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, setHaptics } from './native';
 import { restAlert } from './session';
 import { crashWanted, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
@@ -18,7 +18,7 @@ declare const __APP_VERSION__: string;
 import { prune } from './logic';
 import { loadDB } from './foods';
 import { syncReminders } from './views/remind';
-import { loadState, requestPersist } from './state';
+import { loadState, requestPersist, type State } from './state';
 import { loadTester } from './tester';
 import { selectOnFocus, setCurrency, today } from './util';
 import { onTabTap } from './views/today';
@@ -99,6 +99,13 @@ document.addEventListener('visibilitychange', () => {
   }
   applyTextScale(); // the phone's text size may have changed while the app was in the background
   void syncSteps(); // pick up the steps walked since the app was last open
+  // On the website another tab may have logged something meanwhile: show that, and never save older data over it.
+  if (!isNative())
+    void takeNewer().then((got) => {
+      if (!got) return;
+      setCurrency(S.prefs.currency);
+      render(true);
+    });
   if (today() !== lastDay) {
     lastDay = today();
     render();
@@ -120,12 +127,26 @@ if (LIVE && /claude|anthropic/i.test(location.hostname)) {
 applyTextScale();
 setGlass();
 (async () => {
-  setState(await loadState());
+  let data: State;
+  try {
+    data = await loadState();
+  } catch {
+    storeFailed();
+    void hideSplash();
+    return;
+  }
+  setState(data);
   await loadTester();
   prune(today());
+  markSaved();
   setHaptics(S.prefs.haptics !== false);
   setCurrency(S.prefs.currency);
-  route();
+  // The splash screen never hides by itself (capacitor.config.ts), so it goes even if the first screen fails to draw.
+  try {
+    route();
+  } finally {
+    void hideSplash();
+  }
   void syncSteps();
   requestPersist();
   // The home screen widget shows today's numbers: refresh it on start and after every save.
