@@ -15,6 +15,7 @@ import { lastGrams } from '../usage';
 import { logFood } from '../logic';
 import { slotNow } from './today';
 import { whereLabel } from '../foodlog';
+import { startLog } from './food';
 import { openRecipe } from './recipe';
 import { statBlock, statGrid } from './statblock';
 import { shopLine } from './shop';
@@ -148,7 +149,9 @@ act({
   },
   ownopen(k) {
     const f = S.myFoods.find((m) => String(m.id) === k);
-    if (f) openRecipe(f.id);
+    if (!f) return;
+    startLog(slotNow()); // it is logged from the food sheet afterwards, to the meal it is now
+    openRecipe(f.id);
   },
   ownlog(k) {
     const f = S.myFoods.find((m) => String(m.id) === k);

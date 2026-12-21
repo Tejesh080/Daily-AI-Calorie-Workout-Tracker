@@ -71,19 +71,40 @@ function snapshot(date: string) {
   return { day: d ? structuredClone(d) : undefined, used: structuredClone(S.used) };
 }
 
-/** The Undo button for a message: puts the snapshot back, saves, and draws the screen and any open sheet again. */
-function undoOf(date: string, snap: ReturnType<typeof snapshot>, added: string[], opts: UndoOpts, msg: string) {
+/** Puts back in `now` what differs between `was` and `did`, and leaves alone what has changed again since. */
+function takeBack<T extends object>(now: T, was: T | undefined, did: T, skip?: string) {
+  for (const k of new Set([...Object.keys(was ?? {}), ...Object.keys(did)]) as Set<string & keyof T>) {
+    const a = JSON.stringify(was?.[k]);
+    if (k === skip || a === JSON.stringify(did[k]) || JSON.stringify(now[k]) !== JSON.stringify(did[k])) continue;
+    if (a === undefined) delete now[k];
+    else now[k] = was![k];
+  }
+}
+
+/**
+ * The Undo button for a message: takes back what the action did, saves, and draws the screen and any open sheet again.
+ * Only that: steps from Health Connect, or food from another phone, may have come in for the same day meanwhile.
+ */
+function undoOf(date: string, was: ReturnType<typeof snapshot>, added: string[], opts: UndoOpts, msg: string) {
+  const did = snapshot(date);
+  const left = new Set((did.day?.e ?? []).map((e) => e.id));
+  const taken = (was.day?.e ?? []).filter((e) => !left.has(e.id));
   return {
     what: msg,
     undo() {
-      if (snap.day) S.days[date] = snap.day;
-      else delete S.days[date];
-      S.used = snap.used;
+      const now = (S.days[date] ??= { e: [] });
+      const back = taken.filter((e) => !now.e.some((x) => x.id === e.id));
+      now.e = [...now.e.filter((e) => !added.includes(e.id)), ...back];
+      if (back.length) now.e.sort((a, b) => a.t - b.t);
+      takeBack(now, was.day, did.day ?? { e: [] }, 'e');
+      if (!was.day && !now.e.length && Object.keys(now).length === 1) delete S.days[date];
+      takeBack(S.used, was.used, did.used);
       opts.onUndo?.(added);
       haptic('tap');
       save();
       render(true);
-      if (sheet) renderSheet();
+      // A form that keeps what is typed only in its boxes (data-keep) is left as it is: drawn again, it would be empty.
+      if (sheet && !document.querySelector('#sheet [data-keep]')) renderSheet();
     },
   };
 }

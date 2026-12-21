@@ -603,14 +603,13 @@ async function importFile(text: string, unit?: 'kg' | 'lb') {
   if (!added && !skipped) return refuse(`No ${what}s could be read from that file`);
   await flushSave();
   render(true);
-  if (!added) return toast(`Nothing new: ${skipped} ${what}${skipped === 1 ? ' was' : 's were'} already here`);
-  toast(`Imported ${added} ${what}${added === 1 ? '' : 's'} from ${r.kind}${skipped ? `, ${skipped} already here` : ''}`, {
-    undo() {
-      dropImport(S, fresh);
-      save();
-      render(true);
-    },
-  });
+  const undo = () => {
+    dropImport(S, fresh);
+    save();
+    render(true);
+  };
+  if (added) toast(`Imported ${added} ${what}${added === 1 ? '' : 's'} from ${r.kind}${skipped ? `, ${skipped} already here` : ''}`, { undo });
+  else toast(`Nothing new: ${skipped} ${what}${skipped === 1 ? ' was' : 's were'} already here`);
 }
 
 document.addEventListener('change', async (e) => {

@@ -309,13 +309,21 @@ export function setCloseGuard(fn: (() => boolean) | null) {
   closeGuard = fn;
 }
 
-export function openSheet(k: string) {
+/** Where a sheet was scrolled to when another took its place, for going back to it. */
+const scrolled: Record<string, number> = {};
+/** Opens a sheet at its top, or with `back` where it was when the sheet on screen took its place. */
+export function openSheet(k: string, back = false) {
   closeGuard = null;
-  const fresh = !sheet;
+  const fresh = !sheet,
+    other = sheet !== k;
   if (fresh) lastFocus = document.activeElement as HTMLElement;
+  else if (other) scrolled[sheet!] = $('.sheet-b')?.scrollTop ?? 0;
   sheet = k;
   clearTimeout(outTimer);
   renderSheet(fresh);
+  // Drawn over another sheet it would keep the scroll of that one, with its own main box off the screen.
+  const b = other && !fresh ? $('.sheet-b') : null;
+  if (b) b.scrollTop = back ? (scrolled[k] ?? 0) : 0;
 }
 /** Draws the open sheet. `fresh` plays the slide-up; a re-render of an open sheet must not replay it. */
 export function renderSheet(fresh = false) {

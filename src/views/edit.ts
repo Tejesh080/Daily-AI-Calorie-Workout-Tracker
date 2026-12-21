@@ -29,7 +29,8 @@ let wasFocus = '';
 
 /** Asked when the sheet is about to close: with changes, shows the question instead of closing. */
 function allowClose(): boolean {
-  if (!D || !start || !draftChanged(start, D)) return true;
+  // A food that is gone (an Undo, or sync) leaves nothing to ask about, and the question's buttons are not drawn.
+  if (!D || !start || !findEntry(D.id) || !draftChanged(start, D)) return true;
   if (asking) keepEditing();
   else {
     const el = document.activeElement as HTMLElement | null;
@@ -66,7 +67,7 @@ export function openEntry(id: string) {
 /** Leaves the edit sheet after a change: back to the food log if it came from there, otherwise closed. */
 function done() {
   setCloseGuard(null);
-  if (back) openSheet(back);
+  if (back) openSheet(back, true);
   else closeSheet();
   render(true);
 }

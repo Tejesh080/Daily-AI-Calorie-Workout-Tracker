@@ -9,10 +9,37 @@ import { updateOwnFood } from '../logic';
 import { refuse } from '../feedback';
 
 // The home recipe builder: ingredients by raw weight, servings, and an optional cooked weight.
-// The draft stays in memory until it's saved, so closing the sheet by mistake loses nothing.
+// What is being written stays in memory until it's saved, so closing the sheet by mistake loses nothing: the new
+// recipe, and the changes to each saved one, are kept apart, and the sheet says when it shows something not saved.
 
-const R = { name: '', items: [] as RecipeItem[], servings: 4, cooked: null as number | null, q: '', editId: null as Food['id'] | null };
-const fresh = () => Object.assign(R, { name: '', items: [], servings: 4, cooked: null, q: '', editId: null });
+interface Writing {
+  name: string;
+  items: RecipeItem[];
+  servings: number;
+  cooked: number | null;
+  q: string;
+  /** The saved recipe being changed, or null for a new one. */
+  editId: Food['id'] | null;
+  /** Opened again with something in it that was never saved. */
+  kept?: boolean;
+}
+const blank = (): Writing => ({ name: '', items: [], servings: 4, cooked: null, q: '', editId: null });
+let R = blank();
+const writing = new Map<Food['id'] | null, Writing>();
+/** A recipe as it was saved, ready to be changed; a blank one for a new recipe, or when the saved one is gone. */
+function asSaved(id: Food['id'] | null): Writing {
+  const f = id == null ? undefined : S.myFoods.find((m) => m.id === id);
+  return f?.recipe ? { name: f.name, items: f.recipe.items.map((i) => ({ ...i })), servings: f.recipe.servings, cooked: f.recipe.cooked, q: '', editId: f.id } : blank();
+}
+const text = (w: Writing) => JSON.stringify([w.name.trim(), w.items.map((i) => [i.f.id, i.g]), w.servings, w.cooked]);
+/** Puts a recipe in the sheet: what was being written the last time, or the saved one. */
+function write(id: Food['id'] | null) {
+  const was = writing.get(id),
+    kept = !!was && text(was) !== text(asSaved(id));
+  R = kept ? { ...was, q: '', kept } : asSaved(id);
+  writing.set(id, R);
+  openSheet('recipe');
+}
 let found: Food[] = [];
 const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
@@ -50,7 +77,7 @@ const refreshTotals = () => {
 sheetView('recipe', () => ({
   title: R.editId != null ? 'Edit recipe' : 'Home recipe',
   sub: R.editId != null ? 'Meals you already logged keep their values' : 'Add what goes in the pot, then log a serving',
-  body: `<label>Recipe name<input id="rname" maxlength="60" autocomplete="off" placeholder="e.g. Mum's dal tadka" value="${esc(R.name)}"></label>
+  body: `${R.kept ? `<div class="card rkept"><span>Not saved yet. This is where you left it.</span><button class="link" data-act="rreset">${R.editId != null ? 'Go back to the saved one' : 'Start again'}</button></div>` : ''}<label>Recipe name<input id="rname" maxlength="60" autocomplete="off" placeholder="e.g. Mum's dal tadka" value="${esc(R.name)}"></label>
   <div class="sec2"><b>Ingredients</b><small>raw weights</small></div>
   <div id="ritems">${itemsHtml()}</div>
   <input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ingredients" aria-label="Search ingredients" value="${esc(R.q)}">
@@ -95,20 +122,14 @@ if (typeof document !== 'undefined') {
 
 /** Opens one of the person's own recipes or saved meals in the recipe editor. */
 export function openRecipe(id: Food['id']) {
-  const f = S.myFoods.find((m) => m.id === id);
-  if (!f?.recipe) return;
-  Object.assign(R, { name: f.name, items: f.recipe.items.map((i) => ({ ...i })), servings: f.recipe.servings, cooked: f.recipe.cooked, q: '', editId: f.id });
-  openSheet('recipe');
-  const b = $('.sheet-b');
-  if (b) b.scrollTop = 0;
+  if (S.myFoods.find((m) => m.id === id)?.recipe) write(id);
 }
 
 act({
-  recipe() {
-    if (R.editId != null) fresh(); // a new recipe never continues an abandoned edit
-    openSheet('recipe');
-    const b = $('.sheet-b');
-    if (b) b.scrollTop = 0;
+  recipe: () => write(null),
+  rreset() {
+    writing.delete(R.editId);
+    write(R.editId);
   },
   rback() {
     backToSearch();
@@ -139,7 +160,8 @@ act({
       updateOwnFood(food);
     } else S.myFoods.unshift(food);
     save();
-    fresh();
+    writing.delete(editing);
+    R = blank();
     haptic('success');
     toast(editing != null ? 'Recipe updated' : 'Recipe saved to your foods');
     showFood(food);

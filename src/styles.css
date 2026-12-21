@@ -750,6 +750,7 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 /* home recipe builder */
 .sec2{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 6px}
 .sec2 b{font-size:var(--fs-body);font-weight:600}
+.rkept{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;padding:12px 16px;margin-bottom:12px;font-size:var(--fs-note)}
 .rlist{display:flex;flex-direction:column;background:var(--card);border:0;border-radius:var(--r);padding:0 16px;margin-bottom:10px}
 .ritem{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .ritem:last-child{border-bottom:0}

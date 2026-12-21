@@ -6,7 +6,7 @@ import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheetClosers, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, amountStep, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
-import { lastGrams, frozenQuickList, slotCounts, usedBefore } from '../usage';
+import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
 import { addedSummary, dayChoice, forDayLabel, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
@@ -19,7 +19,7 @@ import { showDay, viewDay } from './today';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan' | 'swap';
 const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const F = { mode: 'search' as Mode, slot: 'b' as Slot, date: '', q: '', sel: null as Food | null, grams: 100, msg: '', added: [] as string[], marks: {} as Record<string, number>, markOf: {} as Record<string, string> };
+const F = { mode: 'search' as Mode, slot: 'b' as Slot, date: '', q: '', sel: null as Food | null, grams: 100, msg: '', added: [] as string[], marks: {} as Record<string, number>, markOf: {} as Record<string, string>, wasUsed: {} as Record<string, Used[string] | undefined> };
 let results: Food[] = [];
 /** How the search results are ordered. Kept only while the sheet is open. */
 let sortBy: SortKey = 'best';
@@ -27,10 +27,14 @@ let sortBy: SortKey = 'best';
 const quick = frozenQuickList();
 let dbError = false;
 
-export function openLog(slot: Slot, date = today(), search = false) {
-  Object.assign(F, { mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {} });
+/** Points the food sheet at a meal and a day, with nothing left over from the last time it was open. */
+export function startLog(slot: Slot, date = today()) {
+  Object.assign(F, { mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {}, wasUsed: {} });
   sortBy = 'best';
   quick.reset();
+}
+export function openLog(slot: Slot, date = today(), search = false) {
+  startLog(slot, date);
   openSheet('food');
   if (wantsSearchFocus(search ? 'search' : 'open')) focusSoon('#fq');
   if (!dbReady())
@@ -47,7 +51,8 @@ export function openScan(slot: Slot, date = today()) {
   setMode('scan');
 }
 export function openSwap(slot: Slot, date = today()) {
-  Object.assign(F, { mode: 'swap', slot, date, msg: '' });
+  startLog(slot, date);
+  F.mode = 'swap';
   openSheet('food');
 }
 const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.focus(), 60);
@@ -80,11 +85,17 @@ function landOnDay() {
 const slotChips = (act = 'fslot') =>
   `<div class="chips wrapc" role="group" aria-label="Meal">${SLOTS.map((s) => `<button class="chip" data-act="${act}" data-k="${s}" aria-pressed="${s === F.slot}">${SLOT_NAME[s]}</button>`).join('')}</div>`;
 
-/** Remembers which food an added entry was, so its row can say Added (or Added 2) while the sheet stays open. */
-function mark(entryId: string, f: Food) {
-  F.added.push(entryId);
-  const k = String(f.id);
-  F.markOf[entryId] = k;
+/**
+ * Logs a food while the sheet stays open. It remembers which food the entry was, so its row can say Added (or Added 2),
+ * and how that food was used before, so "Undo last" can put that back.
+ */
+function addHere(f: Food, grams: number) {
+  const k = String(f.id),
+    was = S.used[k];
+  const { id } = logFood(F.date, F.slot, f, grams);
+  F.added.push(id);
+  F.wasUsed[id] = was;
+  F.markOf[id] = k;
   F.marks[k] = (F.marks[k] ?? 0) + 1;
 }
 const unmark = (entryId: string) => {
@@ -224,7 +235,7 @@ function detailBody() {
 
 const field = (name: string, label: string, opt = '') => `<label>${label}<input name="${name}" type="number" inputmode="decimal" step="any" min="0" ${opt}></label>`;
 export function customBody() {
-  return `<form data-form="customfood" class="form">
+  return `<form data-form="customfood" class="form" data-keep>
   <label class="full">Food name<input name="name" required maxlength="80" value="${esc(F.q)}" placeholder="e.g. Amul paneer"></label>
   <div class="full"><small>Numbers on the pack are</small><div class="seg" role="group" style="margin-top:4px"><button type="button" data-act="cbasis" data-k="100" aria-pressed="true">Per 100 g</button><button type="button" data-act="cbasis" data-k="serv" aria-pressed="false">Per serving</button></div></div>
   <label id="servwrap" hidden>Serving size (g)<input name="serv" type="number" inputmode="decimal" step="any" min="1" disabled></label>
@@ -236,7 +247,7 @@ export function customBody() {
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
 export function quickBody() {
-  return `<form data-form="quick" class="form"><label class="full">Name (optional)<input name="name" maxlength="60" value="${esc(F.q.trim().slice(0, 60))}" placeholder="e.g. Samosa"></label>
+  return `<form data-form="quick" class="form" data-keep><label class="full">Name (optional)<input name="name" maxlength="60" value="${esc(F.q.trim().slice(0, 60))}" placeholder="e.g. Samosa"></label>
   <p class="note full" style="margin:-6px 0 0">Name a food to estimate its vitamins</p>
   ${field('kcal', 'Calories (kcal)', 'required')}${field('protein', 'Protein (g)')}${field('carbs', 'Carbs (g)')}${field('fat', 'Fat (g)')}
   <div class="full">${slotChips()}</div><button class="btn wide full">Add</button></form>
@@ -245,7 +256,7 @@ export function quickBody() {
 const canScan = () => 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
 export function scanBody() {
   return `${canScan() ? '<video id="scanv" class="scan" playsinline muted></video><p class="note">Point the camera at the barcode.</p>' : '<p class="note">The camera can\'t scan here. Type the number under the barcode.</p>'}
-  <form data-form="barcode" class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn blue">Look up</button></form>
+  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn blue">Look up</button></form>
   ${F.msg ? `<p class="warn" role="status">${esc(F.msg)}</p>` : ''}
   <p class="note">Product data: Open Food Facts.</p>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Add from label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
@@ -401,11 +412,12 @@ act({
   fslot(k) {
     F.slot = k as Slot;
     quick.reset();
-    if (F.mode === 'search') {
-      if (!F.q.trim()) updateResults();
-      document.querySelectorAll('[data-act=fslot]').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.k === k)));
-      $('#sheet-t')!.textContent = `Add to ${SLOT_NAME[F.slot].toLowerCase()}`;
-    } else renderSheet();
+    // What is typed in Calories only is kept nowhere but in its boxes, so there too only the chips change.
+    if (F.mode !== 'search' && F.mode !== 'quick') return renderSheet();
+    if (F.mode === 'search' && !F.q.trim()) updateResults();
+    document.querySelectorAll('[data-act=fslot]').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.k === k)));
+    const h = F.mode === 'search' && $('#sheet-t');
+    if (h) h.textContent = `Add to ${SLOT_NAME[F.slot].toLowerCase()}`;
   },
   fmode(k) {
     setMode(k as Mode);
@@ -445,9 +457,9 @@ act({
   /** Adds the food and goes back to search with the sheet still open, for meals made of several foods. */
   faddmore() {
     if (!F.sel || !(F.grams > 0)) return refuse('Enter an amount');
-    const { sel, grams, date, slot } = F;
+    const { sel, grams, date } = F;
     landOnDay();
-    logged(date, () => mark(logFood(date, slot, sel, grams).id, sel), `Added to ${where()}`);
+    logged(date, () => addHere(sel, grams), `Added to ${where()}`);
     save();
     render(true);
     const typed = wantsSearchFocus('more', F.q);
@@ -460,11 +472,11 @@ act({
   fquick(k) {
     const f = results[+k];
     if (!f) return;
-    const { date, slot } = F;
+    const { date } = F;
     const g = lastGrams(S.used, f);
     const por = usedBefore(S.used, f) ? `${fmt(g)} g` : (f.portions[0]?.[0] ?? '100 g');
     landOnDay();
-    logged(date, () => mark(logFood(date, slot, f, g).id, f), `Added ${por} to ${where()}`, {
+    logged(date, () => addHere(f, g), `Added ${por} to ${where()}`, {
       undo: true,
       onUndo: (ids) =>
         ids.forEach((id) => {
@@ -485,6 +497,10 @@ act({
   fundo() {
     const id = F.added.pop();
     if (!id) return;
+    const k = F.markOf[id],
+      was = F.wasUsed[id];
+    if (was) S.used[k] = was;
+    else if (k !== undefined) delete S.used[k];
     unmark(id);
     removeEntry(id);
     save();
