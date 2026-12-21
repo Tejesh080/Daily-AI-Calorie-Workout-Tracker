@@ -9,11 +9,17 @@ name: Android device check
 # now gets a freshly booted emulator of its own, with the text size set while the app is stopped.
 on:
   workflow_dispatch:
+    inputs:
+      gpu:
+        description: 'How the emulator draws (the test machine has no graphics card)'
+        type: choice
+        options: [swiftshader_indirect, lavapipe, swangle_indirect, auto-no-window]
+        default: swiftshader_indirect
   push:
     branches: ['audit/**']
 
 concurrency:
-  group: android-check-${{ github.ref }}
+  group: android-check-${{ github.ref }}-${{ inputs.gpu }}
   cancel-in-progress: true
 
 jobs:
@@ -79,7 +85,7 @@ jobs:
           heap-size: 512M
           cores: 3
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
           # Android 14 and later freeze background processes. On 10 December the Android 35 emulator logged
           # "freezing ... webview:sandboxed_process" and then "Sending oneway calls to frozen process" before it
           # stopped answering, in several runs. The large-text part switches the freezer off (it needs a
