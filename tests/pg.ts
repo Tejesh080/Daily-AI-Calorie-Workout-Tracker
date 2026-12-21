@@ -6,6 +6,7 @@ import { PGlite } from '@electric-sql/pglite';
 export const MIGRATION = readFileSync(new URL('../supabase/migrations/20261125000000_sync.sql', import.meta.url), 'utf8');
 export const AI_MIGRATION = readFileSync(new URL('../supabase/migrations/20261126000000_ai.sql', import.meta.url), 'utf8');
 export const AI_TESTER_MIGRATION = readFileSync(new URL('../supabase/migrations/20261127000000_ai_tester.sql', import.meta.url), 'utf8');
+export const SYNC_READD_MIGRATION = readFileSync(new URL('../supabase/migrations/20261222000000_sync_readd.sql', import.meta.url), 'utf8');
 export const SUPABASE_STUBS = `
   create role anon nologin;
   create role authenticated nologin;
@@ -25,6 +26,7 @@ export async function freshDb(users: string[]): Promise<PGlite> {
   await db.exec(MIGRATION);
   await db.exec(AI_MIGRATION);
   await db.exec(AI_TESTER_MIGRATION);
+  await db.exec(SYNC_READD_MIGRATION);
   if (users.length) await db.exec(`insert into auth.users (id) values ${users.map((u) => `('${u}')`).join(', ')}`);
   return db;
 }

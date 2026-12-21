@@ -119,7 +119,9 @@ Existing record ids (time plus 5 random characters) are kept; the key includes `
 **Conflicts.**
 - Two phones edit the same record: the edit the server receives last wins. Records are small (one food entry, one day's weight), so this rarely loses anything meaningful.
 - A pulled change for a record that still has a pending local operation is skipped; the local operation is pushed next and wins.
-- Delete versus edit: the delete wins, and the edit is dropped. A deleted entry never comes back by surprise.
+- Delete versus edit: the delete wins, and the edit is dropped. A deleted entry never comes back by surprise. Making something again is not an edit: a record the phone did not have from the account is sent as `fresh` and may take the place of a deleted one (22 December 2026, `20261222000000_sync_readd.sql`). Without it a weigh-in typed again for the same day, water added after an undo, a food put back with Undo and a restored backup never reached the account.
+- A change made on the phone while an answer is on its way is captured before the answer is applied, so it is never overwritten.
+- The first sign-in on a phone with data of its own: a deletion on the account never removes a weigh-in or a day this phone logged for itself; water, steps and the shopping list are combined; for the rest the account's version stands.
 - Profile, targets and prefs are separate records, so they merge separately; last received wins for each.
 - A new phone downloads the account's records before uploading anything, so its empty defaults never overwrite real data.
 
@@ -134,7 +136,7 @@ Existing record ids (time plus 5 random characters) are kept; the key includes `
 
 ## 10. Sign-out, reinstall and deletion
 
-- **Sign-out:** push any pending changes first (warn if offline), then ask whether to keep the data on this phone (default) or remove it.
+- **Sign-out:** push any pending changes first (warn if offline), then ask whether to keep the data on this phone (default) or remove it. Only this phone is signed out. Removing is refused while `SyncEngine.unsent()` says the account may not hold everything, and takes the `backup-before-sync` copy too. Keeping it keeps the sync progress, so signing in to the same account again sends what changed meanwhile; another account starts afresh.
 - **Reinstall or new phone:** sign in, and the account's data comes back through a normal pull.
 - **Delete account in the app:** confirm twice, then call `delete_my_account()`, which deletes the signed-in user; `on delete cascade` removes every row. Then ask whether to also clear this phone.
 - **Delete account on the web:** a page on the website where the user signs in with Google and deletes their account the same way. Google Play needs this link in the listing.

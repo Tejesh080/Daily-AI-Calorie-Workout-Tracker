@@ -1,5 +1,4 @@
-import type { Food } from '../foods';
-import { cleanEntry, cleanProgramme, cleanSession, type DayLog, type State } from '../state';
+import { cleanEntry, cleanFood, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
 
 // The app's save, split into small records for sync. Each record matches one row in
@@ -19,6 +18,8 @@ export interface Op {
   id: string;
   data?: RecData;
   deleted?: true;
+  /** Made on this phone, not an edit of a record the account had: it may take the place of a deleted one. */
+  fresh?: true;
 }
 export type RecMap = Map<string, Rec>;
 
@@ -49,14 +50,19 @@ export function toRecords(s: State): RecMap {
 
 const dayLog = (s: State, day: string): DayLog => (s.days[day] ??= { e: [] });
 
-/** Apply one record from the server to the save. data null means the record was deleted. */
+/**
+ * Apply one record from the server to the save. data null means the record was deleted. A record is made safe the way
+ * a backup is (it may come from an older or newer version); one that cannot be read changes nothing.
+ */
 export function applyRecord(s: State, kind: Kind, id: string, data: RecData | null): void {
   switch (kind) {
     case 'profile':
-      if (id === 'profile') s.profile = data ? (data.value as State['profile']) : null;
-      else if (data && id === 'targets') s.targets = data.value as State['targets'];
+      if (id === 'profile') {
+        const p = data && cleanProfile(data.value);
+        if (p || !data) s.profile = p;
+      } else if (data && id === 'targets') s.targets = cleanTargets(data.value, s.profile?.sex);
       else if (data && id === 'prefs') {
-        const { health: _otherPhone, ...prefs } = data.value as State['prefs'];
+        const { health: _otherPhone, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
         s.prefs = { ...prefs, ...(s.prefs.health ? { health: true } : {}) };
       } else if (id === 'programme') {
         // Deleted on the other phone (or reset to the built-in programme there): go back to the default here too.
@@ -96,8 +102,8 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       return;
     }
     case 'weight':
-      if (data) s.weights[id] = data.kg as number;
-      else delete s.weights[id];
+      if (!data) delete s.weights[id];
+      else if (typeof data.kg === 'number' && data.kg > 0) s.weights[id] = data.kg;
       return;
     case 'session':
       if (data) {
@@ -108,14 +114,15 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       return;
     case 'food': {
       const i = s.myFoods.findIndex((f) => String(f.id) === id);
+      const f = data && cleanFood(data);
       if (!data) {
         if (i >= 0) s.myFoods.splice(i, 1);
-      } else if (i >= 0) s.myFoods[i] = data as unknown as Food;
-      else s.myFoods.push(data as unknown as Food);
+      } else if (f && i >= 0) s.myFoods[i] = f;
+      else if (f) s.myFoods.push(f);
       return;
     }
     case 'shop':
-      if (data) s.shop = data as unknown as State['shop'];
+      if (data) s.shop = cleanShop(data);
       return;
     case 'prep':
       if (data) s.prep[id] = data.done as State['prep'][string];
@@ -133,4 +140,22 @@ export function diffRecords(prev: RecMap, next: RecMap): Op[] {
   }
   for (const [key, rec] of prev) if (!next.has(key)) ops.push({ kind: rec.kind, id: rec.id, deleted: true });
   return ops;
+}
+
+/**
+ * What a phone that had data of its own before it first signed in keeps beside the account's: water, steps and hidden
+ * meals the account has none of for that day, and its own shopping items and ticks. The account wins where both have one.
+ */
+export function mergeFirst(s: State, kind: Kind, id: string, data: RecData): RecData {
+  if (kind === 'day') {
+    const here = s.days[id];
+    const own: RecData = { steps: here?.steps ?? null, st: here?.st ?? null, w: here?.w ?? null, hide: here?.hide ?? null };
+    return Object.fromEntries(Object.entries({ ...own, ...data }).map(([k, v]) => [k, v ?? own[k] ?? null]));
+  }
+  if (kind === 'shop') {
+    const theirs = cleanShop(data);
+    const got = new Set(theirs.items.map((i) => i.id));
+    return { ...theirs, items: [...theirs.items, ...s.shop.items.filter((i) => !got.has(i.id))], have: { ...s.shop.have, ...theirs.have } };
+  }
+  return data;
 }

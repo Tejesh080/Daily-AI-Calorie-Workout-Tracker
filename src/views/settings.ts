@@ -298,7 +298,7 @@ export function vSettings() {
   <div class="row" style="margin-top:10px"><button class="ghost" data-act="pickfile" data-k="importcsv">Import from another app</button><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
   <p class="note" style="margin-top:6px">Strong, Hevy or MyFitnessPal exports.</p>
   <div id="wipe"><div class="row" style="margin-top:10px"><button class="ghost danger" data-act="wipe">${isArmed('wipe') ? 'Tap again to delete everything' : 'Delete all my data'}</button></div>
-  ${isArmed('wipe') ? '<p class="warn">This cannot be undone. Save a backup first if you might want it back.</p>' : ''}</div></div>
+  ${isArmed('wipe') ? `<p class="warn">This cannot be undone.${syncRunning() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div></div>
   <div class="sec"><h2>About</h2></div><div class="card">
   <p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
   <p class="note">AI logging is being tested. <button class="link" data-act="pro">${testerOn() ? 'It is on for this phone' : 'Have a tester code?'}</button></p>
@@ -566,6 +566,8 @@ act({
       toast('All data deleted');
       go('welcome');
     });
+    // The copy kept from before the first sign-in is the person's data too.
+    void import('../sync/store').then((m) => m.dropBackup()).catch(() => {});
   },
 });
 

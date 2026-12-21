@@ -82,6 +82,23 @@ describe('sync database', () => {
     expect(row.data).toBeNull();
   });
 
+  it('lets something made again on purpose come back after it was deleted, with a new revision', async () => {
+    const weight = (kg: number, fresh?: true) => ({ kind: 'weight', id: '2026-12-21', data: { kg }, ...(fresh ? { fresh } : {}) });
+    await as(A, () => push([weight(85, true)]));
+    const [gone] = await as(A, () => push([{ kind: 'weight', id: '2026-12-21', deleted: true, fresh: true }]));
+    expect(gone.deleted).toBe(true); // the mark never turns a deletion into anything else
+    const [back] = await as(A, () => push([weight(84.6, true)]));
+    expect(back.deleted).toBe(false);
+    expect(back.rev).toBeGreaterThan(gone.rev);
+    const rows = await as(A, () => pull());
+    expect(rows).toHaveLength(1);
+    expect(rows[0].data).toEqual({ kg: 84.6 });
+  });
+
+  it('still lets signed-in users only, and nobody else, call the replaced sync_push', async () => {
+    await expect(as(null, () => push([entry('e9', 1)]))).rejects.toThrow(/permission denied/);
+  });
+
   it('rejects batches over 500 changes, unknown kinds and oversized records', async () => {
     const many = Array.from({ length: 501 }, (_, i) => entry(`e${i}`, i));
     await expect(as(A, () => push(many))).rejects.toThrow(/at most 500/);

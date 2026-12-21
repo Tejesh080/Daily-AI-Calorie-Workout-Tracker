@@ -5,7 +5,7 @@ import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
 import { PROG, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
-import { iso, parseDate } from './util';
+import { iso, parseDate, shortId } from './util';
 
 export type Slot = 'b' | 'l' | 's' | 'd';
 /** How the person likes to move, asked on the welcome's last step (product plan, 21 December 2026). Missing means gym: everyone had the gym programme before. */
@@ -144,7 +144,7 @@ export function cleanEntry(x: unknown, date: string): Entry | null {
   if (!isObj(x)) return null;
   const e = {
     ...x,
-    id: typeof x.id === 'string' && x.id ? x.id : `fix${date}${fixId++}`,
+    id: typeof x.id === 'string' && x.id ? shortId(x.id) : `fix${date}${fixId++}`,
     slot: SLOTS.includes(x.slot) ? x.slot : 's',
     name: typeof x.name === 'string' ? x.name : 'Food',
     fid: foodId(x.fid) ?? null,
@@ -293,7 +293,8 @@ function cleanDays(raw: unknown): Record<string, DayLog> {
 function cleanLifts(raw: unknown): Record<string, Session> {
   const out: Record<string, Session> = {};
   if (!isObj(raw)) return out;
-  for (const [id, x] of Object.entries(raw)) {
+  for (const [key, x] of Object.entries(raw)) {
+    const id = shortId(key); // workouts imported before 22 December 2026 could have an id the account refuses
     const c = cleanSession(id, x);
     if (c) out[id] = c;
   }
@@ -413,6 +414,13 @@ export const kvGet = (key: string): Promise<unknown> =>
 export const kvPut = (key: string, value: unknown): Promise<void> =>
   withStore('readwrite', (kv) => {
     kv.put(value, key);
+    return () => undefined;
+  });
+
+/** Remove one value from the app's IndexedDB store. */
+export const kvDel = (key: string): Promise<void> =>
+  withStore('readwrite', (kv) => {
+    kv.delete(key);
     return () => undefined;
   });
 

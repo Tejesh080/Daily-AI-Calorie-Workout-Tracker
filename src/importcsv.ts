@@ -8,6 +8,7 @@ import { EX } from './data/workouts';
 import { I, NKEYS, type NVec } from './nutrients';
 import { customKey } from './session';
 import { logTime } from './logic';
+import { shortId } from './util';
 
 /** Rows of a CSV file. Quotes, doubled quotes and commas inside quotes are handled; ";" files work too. */
 export function parseCsv(text: string): string[][] {
@@ -147,7 +148,7 @@ function workouts(body: string[][], c: WCols, toKg: number): Session[] {
     const key = exerciseKey(r[c.ex] ?? '');
     if (!key) continue;
     const name = (r[c.name] ?? '').trim().slice(0, 40) || 'Imported workout';
-    const id = `imp-${date}-${slug(name)}-${slug(r[c.date] ?? '')}`;
+    const id = shortId(`imp-${date}-${slug(name)}-${slug(r[c.date] ?? '')}`);
     let s = out.get(id);
     if (!s) {
       s = { id, day: 'import', date, ex: {}, name, plan: [], t0: new Date(`${date}T12:00:00`).getTime(), t1: new Date(`${date}T13:00:00`).getTime(), done: 1 };

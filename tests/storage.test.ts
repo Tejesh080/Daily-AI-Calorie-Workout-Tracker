@@ -182,3 +182,23 @@ describe('start-up', () => {
     expect(main.indexOf('markSaved()')).toBeGreaterThan(main.indexOf('prune('));
   });
 });
+
+describe('old food logs', () => {
+  it('go after 13 months, but the latest 400 days with a log stay even when the phone\'s clock is years ahead', async () => {
+    const a = await start();
+    const { prune } = await import('../src/logic');
+    const day = (n: number) => new Date(Date.UTC(2026, 11, 21) - n * 864e5).toISOString().slice(0, 10);
+    const s = a.defaultState();
+    for (let i = 0; i < 450; i++) s.days[day(i)] = { e: [{ id: `e${i}`, slot: 'b', name: 'Dal', fid: null, g: null, v: [300], t: 1 }] };
+    a.app.setState(s);
+    expect(prune('2031-01-01')).toHaveLength(50);
+    expect(Object.keys(a.app.S.days)).toHaveLength(400);
+    expect(a.app.S.days[day(0)]).toBeTruthy();
+    // someone who logs now and then keeps what is within the 13 months, and no more than that needs
+    const t = a.defaultState();
+    for (const n of [10, 300, 399, 500]) t.days[day(n)] = { e: [] };
+    a.app.setState(t);
+    prune('2026-12-21');
+    expect(Object.keys(a.app.S.days)).toHaveLength(4);
+  });
+});

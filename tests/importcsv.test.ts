@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultState } from '../src/state';
+import { defaultState, migrate } from '../src/state';
 import { applyImport, parseCsv, readImport } from '../src/importcsv';
 
 const STRONG = `Date,Workout Name,Duration,Exercise Name,Set Order,Weight (kg),Reps,Distance,Seconds,Notes,Workout Notes,RPE
@@ -72,5 +72,26 @@ describe('importing from other apps', () => {
     expect(applyImport(s, m)).toEqual({ added: 2, skipped: 0 });
     expect(applyImport(s, m)).toEqual({ added: 0, skipped: 2 });
     expect(s.days['2026-11-20'].e.length).toBe(2);
+  });
+});
+
+describe('a workout with a long name', () => {
+  const LONG = STRONG.replaceAll('"Push day"', '"Push day: chest, shoulders and triceps"');
+  it('gets an id the account can take, the same one each time', () => {
+    const [push] = readImport(LONG)!.sessions;
+    expect(push.id.length).toBeLessThanOrEqual(64);
+    expect(readImport(LONG)!.sessions[0].id).toBe(push.id);
+    const other = readImport(LONG.replaceAll('triceps', 'tricepses'))!.sessions[0];
+    expect(other.id).not.toBe(push.id);
+  });
+  it('imported before ids were kept short is still found, so importing it again adds nothing', () => {
+    const r = readImport(LONG)!;
+    const old = 'imp-2026-11-20-push-day-chest-shoulders-and-triceps-2026-11-20-18-30-00';
+    expect(old.length).toBeGreaterThan(64);
+    const raw = JSON.parse(JSON.stringify({ ...defaultState(), lifts: { [old]: { ...r.sessions[0], id: old } } }));
+    const s = migrate(raw);
+    expect(Object.keys(s.lifts)).toEqual([r.sessions[0].id]);
+    expect(s.lifts[r.sessions[0].id].id).toBe(r.sessions[0].id);
+    expect(applyImport(s, r)).toEqual({ added: 1, skipped: 1 }); // only the legs workout is new
   });
 });

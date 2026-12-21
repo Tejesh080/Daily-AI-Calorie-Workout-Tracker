@@ -137,7 +137,8 @@ setGlass();
   }
   setState(data);
   await loadTester();
-  prune(today());
+  // Signed in, the sync code does this, so old logs leave the phone but stay in the account (startSync()).
+  if (!signedInHere()) prune(today());
   markSaved();
   setHaptics(S.prefs.haptics !== false);
   setCurrency(S.prefs.currency);

@@ -2,13 +2,16 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
-import { S, flushSave, render, setState } from '../app';
+import { S, flushSave, render, route, save, setState } from '../app';
 import { defaultState } from '../state';
+import { prune } from '../logic';
+import { setHaptics } from '../native';
+import { setCurrency, today } from '../util';
 import { SyncEngine, emptyMeta, type SyncMeta } from './engine';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
-import { loadBackup, loadMeta, saveBackup, saveMeta } from './store';
-import { AUTH_KEY, setSync, setSyncStatus } from './hook';
+import { dropBackup, loadBackup, loadMeta, saveBackup, saveMeta } from './store';
+import { AUTH_KEY, savedUser, setSync, setSyncStatus, signedInHere } from './hook';
 
 // Google sign-in, backup and sync (design: docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md). Loaded
 // with import() only when the person signs in or is already signed in, so the free offline app never loads the
@@ -57,37 +60,61 @@ export async function signIn(): Promise<string> {
 }
 
 let runner: SyncRunner | null = null;
+let engine: SyncEngine | null = null;
 let meta: SyncMeta | null = null;
 const wake = () => void runner?.syncNow();
 const onVisible = () => {
   if (document.visibilityState === 'visible') wake();
 };
 
+/** Something came down from the account: settings apply now, not at the next start, and the screen shows it. */
+function showPulled() {
+  setHaptics(S.prefs.haptics !== false);
+  setCurrency(S.prefs.currency);
+  // Without the person's details only the welcome screen can show. Otherwise never under someone typing in a box.
+  if (S.profile) render();
+  else route();
+}
+
 /**
  * Starts syncing. The first time on this phone, a full copy of its data is kept first (`backup-before-sync`), and the
  * engine downloads the account's data before uploading the phone's, so the two are combined and nothing is lost.
+ * Signed in but with no way to renew the session (no network), it starts all the same and tries until it can.
  */
 async function startSync(first: boolean) {
   const { data } = await sb().auth.getSession();
-  const user = data.session?.user;
+  const user = data.session?.user ?? (signedInHere() ? savedUser() : null);
   if (!user) return;
   if (first && !(await loadBackup())) await saveBackup(S, Date.now());
-  runner?.stop();
-  meta = await loadMeta();
-  const engine = new SyncEngine({ server: rpcServer(sb()), meta, getState: () => S });
-  const m = meta;
-  runner = new SyncRunner({
-    sync: () => engine.sync(),
-    // The app's data first, then the sync progress: if the app closes in between, the next sync repeats the step.
+  stopSync();
+  let m = await loadMeta();
+  // The same account as last time carries on where it stopped, so what changed while signed out goes up as a change,
+  // and what was deleted elsewhere stays deleted. Another account starts afresh.
+  if (m.user && user.id && m.user !== user.id) m = emptyMeta();
+  if (user.id) m.user = user.id;
+  // Old food logs leave the phone once the account has them, and are forgotten here first, so that going from this
+  // phone is never taken for a deletion.
+  const gone = prune(today(), (record) => record in m.base);
+  if (gone.length) {
+    for (const k of gone) delete m.base[k];
+    await saveMeta(m);
+    save();
+  }
+  meta = m;
+  const e = new SyncEngine({ server: rpcServer(sb()), meta: m, getState: () => S });
+  engine = e;
+  const r = new SyncRunner({
+    sync: () => e.sync(),
+    // The app's data first, then the sync progress: if the app closes in between, or the data cannot be saved, the
+    // next sync repeats the step. Signed out meanwhile, this progress is no longer the phone's.
     persist: async () => {
-      await flushSave();
-      await saveMeta(m);
+      if ((await flushSave()) && meta === m) await saveMeta(m);
     },
-    onPulled: () => render(true),
+    onPulled: showPulled,
     onStatus: setSyncStatus,
     isOnline: () => navigator.onLine,
   });
-  const r = runner;
+  runner = r;
   setSync({ changed: () => r.changed(), now: () => r.syncNow() }, user.email ?? '');
   addEventListener('online', wake);
   document.addEventListener('visibilitychange', onVisible);
@@ -99,25 +126,26 @@ export async function resumeSync(): Promise<void> {
   const { data } = await sb().auth.getSession();
   // Back from Google on the website: the one-time code has been used, so take it out of the address.
   if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
-  if (data.session) await startSync(!(await loadBackup()));
+  // No session can also mean it ran out and there is no network to renew it: the person is still signed in.
+  if (data.session || signedInHere()) await startSync(!(await loadBackup()));
 }
 
-/** What is still waiting to be uploaded (0 once the account holds everything from this phone). */
-export const pendingChanges = () => meta?.outbox.length ?? 0;
-
 /**
- * Signs out after a last sync. With `removeLocal`, this phone's data goes too, but only once the account holds all
- * of it; otherwise the answer says why nothing was removed. The sync progress starts again at the next sign-in.
+ * Signs this phone out after a last sync; other phones stay signed in. With `removeLocal`, this phone's data goes
+ * too, but only once the account holds all of it; otherwise the answer says why nothing was removed.
  */
 export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
   await runner?.syncNow();
-  if (removeLocal && pendingChanges() > 0) return 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
-  await sb().auth.signOut();
+  if (removeLocal && (!engine || engine.unsent())) return 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
+  const m = meta;
+  await sb().auth.signOut({ scope: 'local' });
   stopSync();
-  await saveMeta(emptyMeta());
+  // Kept on this phone, the data also keeps its place in the account for the next time this person signs in.
+  await saveMeta(removeLocal || !m ? emptyMeta() : m);
   if (removeLocal) {
     setState(defaultState());
     await flushSave();
+    await dropBackup();
   }
   return 'ok';
 }
@@ -126,7 +154,7 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
 export async function deleteAccount(): Promise<'ok' | string> {
   const { error } = await sb().rpc('delete_my_account', {});
   if (error) return 'Could not delete the account. Check the connection and try again.';
-  await sb().auth.signOut();
+  await sb().auth.signOut({ scope: 'local' });
   stopSync();
   await saveMeta(emptyMeta());
   return 'ok';
@@ -135,6 +163,7 @@ export async function deleteAccount(): Promise<'ok' | string> {
 function stopSync() {
   runner?.stop();
   runner = null;
+  engine = null;
   meta = null;
   removeEventListener('online', wake);
   document.removeEventListener('visibilitychange', onVisible);

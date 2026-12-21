@@ -1,0 +1,196 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Op } from '../src/sync/records';
+
+// Signing in and out on real phones: two of them, bad networks, sessions that run out (bug hunt, 21 December 2026).
+// Supabase and Google are stood in for; the account's records are kept here with the rules of the SQL migrations.
+
+const net = vi.hoisted(() => ({
+  online: true,
+  /** The access token runs out after an hour; only the network can renew it. */
+  expired: false,
+  rows: new Map<string, { kind: string; id: string; data: unknown; rev: number; deleted: boolean }>(),
+  rev: 0,
+  signedOut: [] as unknown[],
+}));
+const user = { id: 'u1', email: 'person@example.com' };
+vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client' }));
+vi.mock('@capacitor/core', async (orig) => {
+  const m = await orig<Record<string, any>>();
+  return { ...m, Capacitor: { ...m.Capacitor, isNativePlatform: () => true } };
+});
+vi.mock('@capgo/capacitor-social-login', () => ({ SocialLogin: { initialize: async () => {}, login: async () => ({ result: { idToken: 't' } }) } }));
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => ({
+    auth: {
+      signInWithIdToken: async () => (localStorage.setItem('calsandreps-auth', JSON.stringify({ user })), { error: null }),
+      getSession: async () => (!localStorage.getItem('calsandreps-auth') || (net.expired && !net.online) ? { data: { session: null }, error: net.expired ? new Error('fetch failed') : null } : { data: { session: { user } }, error: null }),
+      // As the real library does: only "local" is sure to sign this phone out with no network.
+      signOut: async (o?: { scope?: string }) => {
+        net.signedOut.push(o);
+        if (net.online || o?.scope === 'local') localStorage.removeItem('calsandreps-auth');
+        return { error: net.online ? null : new Error('fetch failed') };
+      },
+    },
+    rpc: async (fn: string, a: { ops?: Op[]; after_rev?: number }) => {
+      if (!net.online) return { data: null, error: { message: 'fetch failed' } };
+      if (fn === 'delete_my_account') return (net.rows.clear(), { data: null, error: null });
+      if (fn === 'sync_push')
+        return {
+          error: null,
+          data: a.ops!.map((op) => {
+            const k = `${op.kind}/${op.id}`;
+            const old = net.rows.get(k);
+            if (!old?.deleted || op.fresh) net.rows.set(k, { kind: op.kind, id: op.id, data: op.deleted ? null : structuredClone(op.data), rev: ++net.rev, deleted: !!op.deleted });
+            const { data: _d, ...r } = net.rows.get(k)!;
+            return r;
+          }),
+        };
+      return { error: null, data: [...net.rows.values()].filter((r) => r.rev > a.after_rev!).sort((x, y) => x.rev - y.rev).map((r) => structuredClone(r)) };
+    },
+  }),
+}));
+
+const ls = new Map<string, string>();
+const listeners: Record<string, Set<() => void>> = {};
+const on = (e: string, f: () => void) => void (listeners[e] ??= new Set()).add(f);
+const fire = (e: string) => [...(listeners[e] ?? [])].forEach((f) => f());
+const today = () => new Date().toLocaleDateString('en-CA');
+
+/** The app as after opening it on this phone: fresh modules, the same stores. */
+async function open(s?: (d: ReturnType<typeof import('../src/state').defaultState>) => void) {
+  vi.resetModules();
+  Object.keys(listeners).forEach((k) => delete listeners[k]);
+  const app = await import('../src/app');
+  const state = await import('../src/state');
+  const account = await import('../src/sync/account');
+  const hook = await import('../src/sync/hook');
+  const d = await state.loadState();
+  s?.(d);
+  app.setState(d);
+  return { app, state, account, hook };
+}
+/** Another phone of the same person logs something and syncs. */
+const other = (kind: string, id: string, data: unknown) => net.rows.set(`${kind}/${id}`, { kind, id, data, rev: ++net.rev, deleted: data === null });
+const inAccount = (k: string) => (net.rows.get(k)?.deleted === false ? net.rows.get(k)!.data : undefined);
+const profile = { sex: 'm' as const, age: 30, heightCm: 178, startKg: 90, goalKg: 80, activity: 1.55, pace: 0.5, diet: 'veg' as const };
+
+beforeEach(() => {
+  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [] });
+  ls.clear();
+  globalThis.indexedDB = new IDBFactory();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) });
+  const el = { classList: { toggle: () => {}, contains: () => false, add: () => {}, remove: () => {} }, dataset: {}, style: { setProperty: () => {} }, innerHTML: '', querySelector: () => null };
+  vi.stubGlobal('document', { addEventListener: on, removeEventListener: (e: string, f: () => void) => listeners[e]?.delete(f), getElementById: () => null, querySelector: () => el, querySelectorAll: () => [], activeElement: null, body: el, documentElement: el, visibilityState: 'visible' });
+  vi.stubGlobal('window', { setTimeout, scrollTo: () => {}, scrollY: 0 });
+  vi.stubGlobal('location', { hash: '#today', search: '', hostname: 'localhost' });
+  vi.stubGlobal('addEventListener', on);
+  vi.stubGlobal('removeEventListener', (e: string, f: () => void) => listeners[e]?.delete(f));
+  vi.stubGlobal('navigator', { get onLine() { return net.online; } });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('signing out', () => {
+  it('and removing the data is refused while something was not uploaded, network or not', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.online = false;
+    p.app.S.weights[today()] = 84.6;
+    expect(await p.account.signOut(true)).toMatch(/not uploaded yet/);
+    expect(p.app.S.weights[today()]).toBe(84.6);
+    net.online = true;
+    expect(await p.account.signOut(true)).toBe('ok');
+    expect(p.app.S.profile).toBeNull();
+    expect(inAccount(`weight/${today()}`)).toEqual({ kg: 84.6 });
+  });
+
+  it('signs out this phone only, also with no network', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.online = false;
+    expect(await p.account.signOut(false)).toBe('ok');
+    expect(net.signedOut).toEqual([{ scope: 'local' }]);
+    expect(p.hook.signedInHere()).toBe(false);
+  });
+
+  it('and removing the data leaves no copy of it on the phone', async () => {
+    const p = await open((d) => ((d.profile = profile), (d.weights['2026-12-01'] = 91.4)));
+    await p.account.signIn();
+    const { loadBackup } = await import('../src/sync/store');
+    expect((await loadBackup())?.state.weights).toEqual({ '2026-12-01': 91.4 });
+    await p.account.signOut(true);
+    expect(await loadBackup()).toBeNull();
+    expect((await p.state.loadState()).weights).toEqual({});
+  });
+
+  it('then signing in to the same account again sends what was changed meanwhile, and brings no deleted food back', async () => {
+    const p = await open((d) => {
+      d.profile = profile;
+      d.weights['2026-12-20'] = 85;
+      d.days['2026-12-20'] = { e: [{ id: 'x1', slot: 'b', name: 'Dal', fid: null, g: null, v: [300], t: 1 }] };
+    });
+    await p.account.signIn();
+    await p.account.signOut(false);
+    p.app.S.weights['2026-12-20'] = 84; // corrected on this phone while signed out
+    other('entry', 'x1', null); // deleted on the other phone
+    await p.account.signIn();
+    expect(p.app.S.weights['2026-12-20']).toBe(84);
+    expect(inAccount('weight/2026-12-20')).toEqual({ kg: 84 });
+    expect(p.app.S.days['2026-12-20'].e).toEqual([]);
+    expect(inAccount('entry/x1')).toBeUndefined();
+  });
+});
+
+describe('opening the app signed in', () => {
+  it('with no network and a session that has run out still syncs once the network is back', async () => {
+    const first = await open((d) => (d.profile = profile));
+    await first.account.signIn();
+    await first.app.flushSave();
+
+    net.online = false;
+    net.expired = true;
+    const p = await open();
+    await p.account.resumeSync();
+    expect(p.hook.syncRunning()).toBe(true);
+    expect(p.hook.syncEmail()).toBe('person@example.com');
+    expect(p.hook.syncStatus()).toEqual({ state: 'offline' });
+    p.app.S.weights[today()] = 84.6;
+    net.online = true;
+    fire('online');
+    await p.hook.syncNow();
+    expect(inAccount(`weight/${today()}`)).toEqual({ kg: 84.6 });
+  });
+
+  it('applies the currency and vibration chosen on another phone at once', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    const util = await import('../src/util');
+    const native = await import('../src/native');
+    const vibrate = vi.fn();
+    Object.assign(navigator, { vibrate });
+    expect(util.currencySymbol()).toBe('₹');
+    other('profile', 'prefs', { value: { ...p.app.S.prefs, currency: 'AUD', haptics: false } });
+    await p.hook.syncNow();
+    expect(util.currencySymbol()).toBe('$');
+    native.haptic('tap');
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('keeps food logs older than 13 months in the account when they leave the phone', async () => {
+    const old = new Date(Date.now() - 500 * 864e5).toLocaleDateString('en-CA');
+    const p = await open((d) => {
+      d.profile = profile;
+      d.days[old] = { e: [{ id: 'old1', slot: 'b', name: 'Dal', fid: null, g: null, v: [300], t: 1 }], w: 500 };
+      for (let i = 0; i < 400; i++) d.days[new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA')] = { e: [], w: 250 };
+    });
+    await p.account.signIn();
+    await p.app.flushSave();
+    const again = await open();
+    await again.account.resumeSync();
+    expect(again.app.S.days[old]).toBeUndefined();
+    await again.hook.syncNow();
+    expect(inAccount('entry/old1')).toBeTruthy();
+    expect(inAccount(`day/${old}`)).toBeTruthy();
+  });
+});

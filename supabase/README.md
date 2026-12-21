@@ -11,7 +11,7 @@ Database for optional Google sign-in, backup and sync. Design: `docs/superpowers
 | `public.sync_records` | Every synced record for every user, as JSON, keyed by `(user_id, kind, id)`. Kinds: `profile`, `entry`, `day`, `weight`, `session`, `food`, `shop`, `prep`. |
 | `rev` (from `public.sync_rev_seq`) | Set by a trigger on every write. The server orders all changes; phone clocks are never used. |
 | `deleted_at` | Tombstone. A deleted record keeps its key with `data = null` so other phones learn about the deletion. |
-| `sync_push(ops jsonb)` | The only way to write. Saves a batch of up to 500 changes for the signed-in user, one batch at a time per user, and returns each record's final state. Repeating a batch is harmless; a deleted record stays deleted. |
+| `sync_push(ops jsonb)` | The only way to write. Saves a batch of up to 500 changes for the signed-in user, one batch at a time per user, and returns each record's final state. Repeating a batch is harmless; a deleted record stays deleted, unless the phone made it again (`fresh`, `20261222000000_sync_readd.sql`). |
 | `sync_pull(after_rev, max_rows)` | The signed-in user's records changed after a revision, oldest first, including deletions. |
 | `delete_my_account()` | Deletes the signed-in user; all their records go with them. |
 
@@ -39,3 +39,4 @@ Apply migrations in filename order, either with the Supabase CLI (`supabase db p
 - 25 November 2026: `20261125000000_sync.sql` applied (recorded in Supabase as migration `sync`). A rolled-back smoke test on the live database confirmed: a signed-in user can push and pull their own records, cannot insert into the table directly, cannot see another user's records, and signed-out requests are refused.
 - Security advisor: two warnings that signed-in users can run `SECURITY DEFINER` functions (`sync_push`, `delete_my_account`). Both are intended: each acts only on the caller's own `auth.uid()`, and direct writes to the table are revoked. Performance advisor: the `sync_records_user_rev` index is unused only because there is no data yet.
 - 26 November 2026: `20261126000000_ai.sql` applied (recorded as migration `ai`) and Edge Function `ai-food` deployed (JWT required). A rolled-back smoke test confirmed: no Pro returns -1, uses count up to the cap then return -2, and signed-in users cannot call `ai_take`. A request without sign-in is refused with 401. The security advisor shows only the two intended warnings above.
+- 22 December 2026: `20261222000000_sync_readd.sql` written and tested (`tests/db.test.ts`), **not applied yet**. It must be applied before Google sign-in is switched on (`GOOGLE_WEB_CLIENT_ID` in `src/config.ts`); it replaces `sync_push` only and changes no data.

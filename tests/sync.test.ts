@@ -3,11 +3,16 @@ import { defaultState, type State } from '../src/state';
 import { applyRecord, diffRecords, toRecords, type Op } from '../src/sync/records';
 import { SyncEngine, emptyMeta, type PulledRow, type PushedRow, type SyncServer } from '../src/sync/engine';
 
-/** In-memory stand-in for sync_push / sync_pull with the same rules as the SQL migration. */
+/** What Postgres gives back for a jsonb value: the same content as a copy, with shorter keys first. */
+const jsonb = <T>(x: T): T =>
+  JSON.parse(JSON.stringify(x), (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map((k) => [k, v[k]])) : v));
+
+/** In-memory stand-in for sync_push / sync_pull with the same rules as the SQL migrations. */
 class FakeServer implements SyncServer {
   rows = new Map<string, PulledRow>();
   rev = 0;
   failNext = 0;
+  failPull = false;
   pushCalls = 0;
   async push(ops: Op[]): Promise<PushedRow[]> {
     this.pushCalls++;
@@ -19,13 +24,14 @@ class FakeServer implements SyncServer {
     return ops.map((op) => {
       const key = `${op.kind}/${op.id}`;
       const old = this.rows.get(key);
-      if (!old?.deleted) this.rows.set(key, { kind: op.kind, id: op.id, data: op.deleted ? null : op.data!, rev: ++this.rev, deleted: !!op.deleted });
+      if (!old?.deleted || (op.fresh && !op.deleted)) this.rows.set(key, { kind: op.kind, id: op.id, data: op.deleted ? null : jsonb(op.data!), rev: ++this.rev, deleted: !!op.deleted });
       const row = this.rows.get(key)!;
       return { kind: row.kind, id: row.id, rev: row.rev, deleted: row.deleted };
     });
   }
   async pull(afterRev: number, limit: number): Promise<PulledRow[]> {
-    return [...this.rows.values()].filter((r) => r.rev > afterRev).sort((a, b) => a.rev - b.rev).slice(0, limit);
+    if (this.failPull) throw new Error('network down');
+    return [...this.rows.values()].filter((r) => r.rev > afterRev).sort((a, b) => a.rev - b.rev).slice(0, limit).map((r) => ({ ...r, data: r.data && jsonb(r.data) }));
   }
   live() {
     return [...this.rows.values()].filter((r) => !r.deleted);
@@ -47,7 +53,7 @@ function sampleState(): State {
   };
   s.active = 'w2';
   s.myFoods = [{ id: 'u-1', name: 'Mum\'s poha', src: 'u', v: [180, 4], portions: [] }];
-  s.shop = { items: [{ id: 'atta', name: 'Atta 5 kg', pack: 250, per: 0.25 } as never], have: { atta: 1 }, trim: false, checked: '2026-11-24' };
+  s.shop = { items: [{ id: 'atta', name: 'Atta', qty: '5 kg', store: 'DMart', product: 'Whole wheat atta', pack: 250, use: 0.25 }], have: { atta: 1 }, trim: false, checked: '2026-11-24' };
   s.prep = { '2026-11-23': { 0: 1, 2: 1 } };
   return s;
 }
@@ -203,5 +209,168 @@ describe('sync engine', () => {
     await phone(server, s).engine.sync();
     expect(server.pushCalls).toBe(3);
     expect(server.live()).toHaveLength(1200 + 3); // plus targets, prefs and the shopping list
+  });
+});
+
+// Found on 21 December 2026, before anyone could sign in: each of these lost data in silence.
+describe('nothing is lost on the way to the account', () => {
+  it('a weigh-in, water or a food made again after it was deleted reaches the account and a new phone', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    const day = '2026-12-21';
+    a.s.weights[day] = 85;
+    a.s.days[day] = { e: [entry('x1', 300)], w: 250 };
+    await a.engine.sync();
+    delete a.s.weights[day];
+    a.s.days[day] = { e: [] };
+    await a.engine.sync(); // two seconds pass, then Undo is tapped and the weight typed again
+    a.s.weights[day] = 84.6;
+    a.s.days[day] = { e: [entry('x1', 300)], w: 500 };
+    await a.engine.sync();
+    const b = phone(server);
+    await b.engine.sync();
+    expect(b.s.weights).toEqual({ [day]: 84.6 });
+    expect(b.s.days[day].w).toBe(500);
+    expect(b.s.days[day].e.map((e) => e.id)).toEqual(['x1']);
+  });
+
+  it('still counts as made again when it is changed once more before it could be sent', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    a.s.weights['2026-12-21'] = 85;
+    await a.engine.sync();
+    delete a.s.weights['2026-12-21'];
+    await a.engine.sync();
+    a.s.weights['2026-12-21'] = 84.6;
+    server.failNext = 1;
+    await a.engine.sync().catch(() => {});
+    a.s.weights['2026-12-21'] = 84.5;
+    await a.engine.sync();
+    const b = phone(server);
+    await b.engine.sync();
+    expect(b.s.weights).toEqual({ '2026-12-21': 84.5 });
+  });
+
+  it('a second glass of water tapped while the first is on its way is kept, and goes up next', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    const b = phone(server);
+    await a.engine.sync();
+    await b.engine.sync();
+    b.s.weights['2026-12-20'] = 85; // something from another phone, so there is an answer to apply
+    await b.engine.sync();
+    a.s.days['2026-12-21'] = { e: [], w: 250 };
+    const real = server.pull.bind(server);
+    server.pull = async (after, limit) => {
+      const rows = await real(after, limit);
+      a.s.days['2026-12-21'].w = 500;
+      return rows;
+    };
+    await a.engine.sync();
+    server.pull = real;
+    expect(a.s.days['2026-12-21'].w).toBe(500);
+    expect(a.s.weights['2026-12-20']).toBe(85);
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(b.s.days['2026-12-21'].w).toBe(500);
+  });
+
+  it('does not take the phone\'s own upload for news, so the screen is not drawn again under someone typing', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    await a.engine.sync();
+    const entries = a.s.days;
+    a.s.weights['2026-12-21'] = 84.6;
+    a.s.days['2026-12-21'] = { e: [entry('x1', 300)] };
+    const mine = a.s.days['2026-12-21'].e[0];
+    expect((await a.engine.sync()).pulled).toBe(0);
+    expect(a.s.days).toBe(entries);
+    expect(a.s.days['2026-12-21'].e[0]).toBe(mine);
+    const b = phone(server);
+    await b.engine.sync();
+    b.s.weights['2026-12-21'] = 84;
+    await b.engine.sync();
+    expect((await a.engine.sync()).pulled).toBe(1);
+    expect(a.s.weights['2026-12-21']).toBe(84);
+  });
+
+  it('knows whether the account holds everything, also with no network and before the first download', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    a.s.weights['2026-12-20'] = 85;
+    server.failPull = true;
+    await a.engine.sync().catch(() => {});
+    expect(a.engine.unsent()).toBe(true);
+    server.failPull = false;
+    await a.engine.sync();
+    expect(a.engine.unsent()).toBe(false);
+    a.s.weights['2026-12-21'] = 84.6; // logged with no network, no sync since
+    expect(a.engine.unsent()).toBe(true);
+  });
+
+  it('sends everything else when one record is one the account cannot take', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    a.s.weights['2026-12-20'] = 85;
+    a.s.days['2026-12-20'] = { e: [entry('i'.repeat(65), 300), { ...entry('big', 1), name: 'x'.repeat(70_000) }, entry('ok', 200)] };
+    await a.engine.sync();
+    const b = phone(server);
+    await b.engine.sync();
+    expect(b.s.weights).toEqual({ '2026-12-20': 85 });
+    expect(b.s.days['2026-12-20'].e.map((e) => e.id)).toEqual(['ok']);
+    expect(a.engine.unsent()).toBe(true); // so sign-out never removes the only copy of them
+  });
+});
+
+describe('the first sign-in on a phone that already has data', () => {
+  it('keeps this phone\'s weigh-in, water and shopping list beside the account\'s, whatever the account once deleted', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    a.s.weights['2026-12-19'] = 85;
+    a.s.days['2026-12-19'] = { e: [], w: 1000 };
+    a.s.days['2026-12-20'] = { e: [], st: 8000 };
+    a.s.shop.items = [{ id: 'i-a', name: 'Atta' } as never];
+    a.s.shop.have = { 'i-a': 1 };
+    await a.engine.sync();
+    delete a.s.weights['2026-12-19'];
+    await a.engine.sync();
+
+    const s = defaultState();
+    s.weights['2026-12-19'] = 90;
+    s.days['2026-12-19'] = { e: [], st: 4000 };
+    s.days['2026-12-20'] = { e: [], w: 500 };
+    s.shop.items = [{ id: 'i-b', name: 'Besan' } as never];
+    const b = phone(server, s);
+    await b.engine.sync();
+    expect(b.s.weights).toEqual({ '2026-12-19': 90 });
+    expect(b.s.days['2026-12-19']).toMatchObject({ w: 1000, st: 4000 });
+    expect(b.s.days['2026-12-20']).toMatchObject({ w: 500, st: 8000 });
+    expect(b.s.shop.items.map((i) => i.id)).toEqual(['i-a', 'i-b']);
+    expect(b.s.shop.have).toEqual({ 'i-a': 1 });
+    // and the combined data reaches the other phone
+    await a.engine.sync();
+    expect(a.s.weights).toEqual({ '2026-12-19': 90 });
+    expect(a.s.days['2026-12-19']).toMatchObject({ w: 1000, st: 4000 });
+    expect(a.s.shop.items.map((i) => i.id)).toEqual(['i-a', 'i-b']);
+  });
+});
+
+describe('records from another phone are made safe like a backup', () => {
+  it('ignores details that cannot be read, and never lets targets go under the lowest calories', () => {
+    const s = sampleState();
+    applyRecord(s, 'profile', 'profile', { value: { sex: 'x' } });
+    expect(s.profile).toEqual(sampleState().profile);
+    applyRecord(s, 'profile', 'targets', { value: { kcal: 700, protein: 'x' } });
+    expect(s.targets.kcal).toBe(1200);
+    expect(s.targets.protein).toBe(160);
+    applyRecord(s, 'profile', 'prefs', { value: { currency: 'USD', gymDays: 'x' } });
+    expect(s.prefs.currency).toBe('INR');
+    expect(s.prefs.gymDays).toEqual([0, 1, 3, 4]);
+    applyRecord(s, 'food', 'u-9', { id: 'u-9' });
+    expect(s.myFoods.map((f) => f.id)).toEqual(['u-1']);
+    applyRecord(s, 'shop', 'shop', { items: [null, { id: 'a', name: 'Atta' }] });
+    expect(s.shop.items.map((i) => i.id)).toEqual(['a']);
+    applyRecord(s, 'weight', '2026-12-21', { kg: 'heavy' });
+    expect(s.weights['2026-12-21']).toBeUndefined();
   });
 });

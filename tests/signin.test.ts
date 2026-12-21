@@ -114,10 +114,7 @@ describe('signing out and deleting the account', () => {
     expect(calls.signOut).toBe(before + 1);
     expect(S.weights['2026-12-02']).toBe(79);
   });
-  it('refuses to remove the phone\'s data while changes are still waiting to upload', () => {
-    const src = readFileSync('src/sync/account.ts', 'utf8');
-    expect(src).toMatch(/if \(removeLocal && pendingChanges\(\) > 0\) return 'Some changes are not uploaded yet/);
-  });
+  // That nothing is removed while changes wait to upload is tested with real records in tests/account.test.ts.
 });
 
 describe('the Back up and sync card', () => {

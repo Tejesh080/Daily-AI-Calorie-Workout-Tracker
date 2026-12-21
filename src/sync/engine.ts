@@ -1,5 +1,6 @@
 import type { State } from '../state';
-import { applyRecord, recKey, toRecords, type Kind, type Op, type RecData } from './records';
+import { MAX_ID, hash } from '../util';
+import { applyRecord, mergeFirst, recKey, toRecords, type Kind, type Op, type RecData } from './records';
 
 // Phone-side sync. Local changes are found by comparing the save with what was last synced
 // (a small hash per record), queued in an outbox, pushed in batches, and only removed from the
@@ -30,31 +31,30 @@ export interface SyncMeta {
   base: Record<string, string>;
   /** True once the first download has finished, so a new phone never overwrites the account. */
   started: boolean;
+  /** Whose account this progress belongs to: another account starts afresh. */
+  user?: string;
 }
 export const emptyMeta = (): SyncMeta => ({ cursor: 0, outbox: [], base: {}, started: false });
 
 export const PUSH_BATCH = 500;
+/** The largest record the database takes, with room to spare: one over it would have the whole batch refused, every time. */
+const MAX_JSON = 60_000;
+/** Records named after a day or a setting, which every phone can have made for itself, rather than by an id of their own. */
+const SHARED_ID = new Set<Kind>(['profile', 'day', 'weight', 'prep', 'shop']);
 
-/** 53-bit string hash (cyrb53); enough to notice that a record changed. */
-function hash(str: string): string {
-  let h1 = 0xdeadbeef,
-    h2 = 0x41c6ce57;
-  for (let i = 0; i < str.length; i++) {
-    const c = str.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-}
 const hashData = (data: RecData) => hash(JSON.stringify(data));
+/** The record a change came from: its key and where it stands in the server's order. */
+const stamp = (r: PushedRow) => `${recKey(r.kind, r.id)}@${r.rev}`;
 
 export class SyncEngine {
   private readonly server: SyncServer;
   private readonly meta: SyncMeta;
   private readonly getState: () => State;
   private readonly pageSize: number;
+  /** What this phone uploaded, as the server numbered it, so its own changes are known when they come back down. */
+  private mine = new Set<string>();
+  /** Records the account cannot take (see MAX_ID, MAX_JSON): they live on this phone only. */
+  private held = 0;
 
   constructor(o: { server: SyncServer; meta: SyncMeta; getState: () => State; pageSize?: number }) {
     this.server = o.server;
@@ -68,7 +68,7 @@ export class SyncEngine {
     let pulled = 0;
     if (!this.meta.started) {
       // A new phone takes the account's copy first, so its empty defaults never overwrite real data.
-      pulled += await this.pullAll();
+      pulled += await this.pullAll(true);
       this.meta.started = true;
     }
     this.capture();
@@ -77,14 +77,30 @@ export class SyncEngine {
     return { pushed, pulled };
   }
 
+  /**
+   * Whether this phone may still hold something the account does not: before the first download has finished, and
+   * whenever something changed since it was last sent, network or not. Nothing here may be removed while it is true.
+   */
+  unsent(): boolean {
+    if (!this.meta.started) return true;
+    this.capture();
+    return this.meta.outbox.length > 0 || this.held > 0;
+  }
+
   /** Queue every record that changed since it was last synced or captured. */
   capture(): void {
     const recs = toRecords(this.getState());
     const base = this.meta.base;
+    this.held = 0;
     for (const [key, rec] of recs) {
-      const h = hashData(rec.data);
+      const json = JSON.stringify(rec.data);
+      if (rec.id.length < 1 || rec.id.length > MAX_ID || json.length > MAX_JSON) {
+        this.held++;
+        continue;
+      }
+      const h = hash(json);
       if (base[key] !== h) {
-        this.queue({ kind: rec.kind, id: rec.id, data: rec.data });
+        this.queue({ kind: rec.kind, id: rec.id, data: rec.data, ...(key in base ? {} : { fresh: true }) });
         base[key] = h;
       }
     }
@@ -100,7 +116,8 @@ export class SyncEngine {
   private queue(op: Op) {
     const key = recKey(op.kind, op.id);
     const i = this.meta.outbox.findIndex((o) => recKey(o.kind, o.id) === key);
-    if (i >= 0) this.meta.outbox[i] = op;
+    // Changed again before it was sent: it is still one the account has not had.
+    if (i >= 0) this.meta.outbox[i] = this.meta.outbox[i].fresh && !op.deleted ? { ...op, fresh: true } : op;
     else this.meta.outbox.push(op);
   }
 
@@ -109,6 +126,8 @@ export class SyncEngine {
     while (this.meta.outbox.length) {
       const batch = this.meta.outbox.slice(0, PUSH_BATCH);
       const res = await this.server.push(batch);
+      const sent = new Map(batch.map((op) => [recKey(op.kind, op.id), op]));
+      for (const r of res) if (!!sent.get(recKey(r.kind, r.id))?.deleted === r.deleted) this.mine.add(stamp(r));
       // Remove only the ops that were sent; a newer change queued meanwhile stays. If the server
       // kept a record deleted, the pull that always follows applies that deletion here.
       this.meta.outbox = this.meta.outbox.filter((op) => !batch.includes(op));
@@ -117,31 +136,49 @@ export class SyncEngine {
     return pushed;
   }
 
-  private async pullAll(): Promise<number> {
-    let total = 0;
+  /** Downloads what is new, page by page; returns how many records changed here. `first`: the first download on this phone. */
+  private async pullAll(first = false): Promise<number> {
+    let changed = 0;
     for (;;) {
       const rows = await this.server.pull(this.meta.cursor, this.pageSize);
       if (!rows.length) break;
-      const pending = new Set(this.meta.outbox.map((o) => recKey(o.kind, o.id)));
-      this.applyRows(rows.filter((r) => !pending.has(recKey(r.kind, r.id))));
+      const theirs = rows.filter((r) => !this.mine.has(stamp(r)));
+      if (theirs.length) {
+        // What was changed on this phone while the answer was on its way goes up next, and is never overwritten by it.
+        if (!first) this.capture();
+        const pending = new Set(this.meta.outbox.map((o) => recKey(o.kind, o.id)));
+        changed += this.applyRows(theirs.filter((r) => !pending.has(recKey(r.kind, r.id))), first);
+      }
       this.meta.cursor = Math.max(this.meta.cursor, ...rows.map((r) => r.rev));
-      total += rows.length;
       if (rows.length < this.pageSize) break;
     }
-    return total;
+    // Everything uploaded so far has come back, or is behind the cursor.
+    this.mine.clear();
+    return changed;
   }
 
   /** Apply server rows to the save and remember them as synced. */
-  private applyRows(rows: PulledRow[]) {
-    if (!rows.length) return;
+  private applyRows(rows: PulledRow[], first: boolean): number {
+    // A deletion on the account says nothing about a day this phone logged for itself before it ever signed in.
+    const news = first ? rows.filter((r) => !(r.deleted && SHARED_ID.has(r.kind))) : rows;
+    if (!news.length) return 0;
     const s = this.getState();
-    for (const r of rows) applyRecord(s, r.kind, r.id, r.deleted ? null : r.data);
+    for (const r of news) applyRecord(s, r.kind, r.id, r.deleted ? null : first ? mergeFirst(s, r.kind, r.id, r.data!) : r.data);
     const recs = toRecords(s);
-    for (const r of rows) {
+    for (const r of news) {
       const key = recKey(r.kind, r.id);
       const rec = recs.get(key);
-      if (rec) this.meta.base[key] = hashData(rec.data);
+      // Combined with this phone's own on the first download: the account's version is the one it has, so the rest goes up.
+      if (rec) this.meta.base[key] = first && (r.kind === 'day' || r.kind === 'shop') ? hashData(this.asApplied(r)) : hashData(rec.data);
       else delete this.meta.base[key];
     }
+    return news.length;
+  }
+
+  /** The account's own version of a record, the way it would stand on a phone with nothing else. */
+  private asApplied(r: PulledRow): RecData {
+    const blank = { ...this.getState(), days: {}, weights: {}, lifts: {}, myFoods: [], prep: {}, prog: undefined } as State;
+    applyRecord(blank, r.kind, r.id, r.data);
+    return toRecords(blank).get(recKey(r.kind, r.id))?.data ?? r.data!;
   }
 }

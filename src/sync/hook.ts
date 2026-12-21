@@ -16,6 +16,16 @@ export function signedInHere(): boolean {
   }
 }
 
+/** The account whose session is saved on this phone, read without the Supabase library or the network. */
+export function savedUser(): { id?: string; email?: string } {
+  try {
+    const u = (JSON.parse(localStorage.getItem(AUTH_KEY) ?? 'null') as { user?: { id?: string; email?: string } } | null)?.user;
+    return { id: u?.id, email: u?.email };
+  } catch {
+    return {};
+  }
+}
+
 interface SyncApi {
   changed(): void;
   now(): Promise<void>;

@@ -211,10 +211,25 @@ export function firstDay(todayIso: string = iso(new Date()), st: Pick<State, 'da
   return first;
 }
 
-/** Drop food logs older than ~13 months to keep storage small (weights and workouts are kept). */
-export function prune(todayIso: string) {
+/**
+ * Drops food logs older than about 13 months to keep storage small (weights and workouts are kept). The latest 400
+ * days with a log always stay, so a phone whose clock is set years ahead cannot lose them. For someone signed in,
+ * `uploaded` says whether the account holds a record (src/sync/records.ts): a day goes only once it holds all of it.
+ * Returns the records that went.
+ */
+export function prune(todayIso: string, uploaded?: (record: string) => boolean): string[] {
   const cut = addDays(todayIso, -400);
-  for (const k of Object.keys(S.days)) if (k < cut) delete S.days[k];
+  const gone: string[] = [];
+  for (const k of Object.keys(S.days).sort().slice(0, -400)) {
+    if (k >= cut) break;
+    const L = S.days[k];
+    const recs = L.e.map((e) => `entry/${e.id}`);
+    if (L.steps != null || L.st != null || L.w != null || L.hide) recs.push(`day/${k}`);
+    if (uploaded && !recs.every(uploaded)) continue;
+    gone.push(...recs);
+    delete S.days[k];
+  }
+  return gone;
 }
 
 export { wEntries, avg7, weeklyRate, stalled, type WEntry } from './trend';
