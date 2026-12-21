@@ -101,6 +101,6 @@ describe('the small sheets', () => {
     expect(s).not.toContain('Only what you type is sent');
     expect(s).toContain('e.g. It was 2 rotis, not 3');
     expect(s).not.toContain('415 g');
-    expect(s).toContain('AI estimates can be off, most of all on oil and portions. Correct the grams if you know them.');
+    expect(s).toContain('AI can be off on oil and portions. Change the grams if you know them.');
   });
 });

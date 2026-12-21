@@ -111,12 +111,12 @@ describe('contrast', () => {
   });
 
   it('mixes small coloured labels with ink so they reach 4.5:1 on their card in light and dark', () => {
-    for (const sel of ['.tag.est', '.aiflag', '.tag.own', '.tag.lbl', '.tgt.ok', '.ssl']) {
+    for (const sel of ['.akflag', '.tgt.ok', '.ssl']) {
       const r = rule(sel),
         color = prop(r, 'color') ?? '';
       expect(r, sel).not.toMatch(/#[0-9A-F]{3,6}\b/i);
       expect(color, sel).toMatch(/^color-mix\(in srgb,var\(--[a-z]+\) \d+%,var\(--ink\)\)$/);
-      // The tags sit on the AI check list's card; the superset line sits on a workout card or a sheet.
+      // The AI check's flag sits on the list's card; the superset line sits on a workout card or a sheet.
       for (const t of MODES)
         for (const surface of sel === '.ssl' ? ['card', 'bg'] : ['card']) {
           const bg = prop(r, 'background') ? paint(prop(r, 'background')!, t, hex(t[surface])) : hex(t[surface]);

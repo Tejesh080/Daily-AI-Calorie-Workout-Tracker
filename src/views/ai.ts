@@ -1,12 +1,12 @@
 import { S, act, closeSheet, openSheet, render, renderSheet, save, sheetClosers, sheetView, toast } from '../app';
 import { AiError, aiRow, askAi, gramStep, fitSaid, labelFor, photoToDataUrl, siteOf, rowFood, rowVec, setRowGrams, setRowValue, useSource, wantsLabel, type AiRow } from '../ai';
-import { SRC_LABEL, dbReady, loadDB } from '../foods';
-import { logFood } from '../logic';
+import { dbReady, loadDB } from '../foods';
+import { dayTotals, logFood } from '../logic';
 import { I, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { $, esc, fmt, num, today, uid } from '../util';
+import { $, clamp, esc, fmt, num, today, uid } from '../util';
 import { logged, refuse } from '../feedback';
-import { forDayLabel, nutrientChips, typedGrams, whereLabel } from '../foodlog';
+import { forDayLabel, typedGrams, whereLabel } from '../foodlog';
 import { testerOn } from '../tester';
 import { haptic } from '../native';
 import { openLog } from './food';
@@ -26,6 +26,8 @@ const A = {
   fix: '',
   /** Rows whose nutrient boxes are open. */
   open: new Set<number>(),
+  /** The item open on the check screen, with its amount and the rest, or -1: one at a time. */
+  row: -1,
   /** How long each step took, in ms, shown to testers: the photo, the AI, and matching to our foods. */
   ms: { photo: 0, ai: 0, match: 0 },
   note: '',
@@ -44,7 +46,7 @@ const cam = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6
 const EXAMPLES = ['2 rotis, dal tadka and cucumber raita', '3 idli with sambar and coconut chutney', '1 plate chicken biryani and a glass of chaas', 'Poha with peanuts and a cup of chai'];
 
 export function openAi(from: 'describe' | 'photo', slot: Slot, date = today()) {
-  Object.assign(A, { mode: from, from, slot, date, text: '', image: '', rows: [], fix: '', open: new Set(), note: '', msg: '', code: '', sample: false, reading: -1 });
+  Object.assign(A, { mode: from, from, slot, date, text: '', image: '', rows: [], fix: '', open: new Set(), row: -1, note: '', msg: '', code: '', sample: false, reading: -1 });
   openSheet('ai');
   if (from === 'describe') setTimeout(() => $<HTMLTextAreaElement>('#ait')?.focus(), 120);
   if (!dbReady()) loadDB().catch(() => {});
@@ -55,9 +57,11 @@ const slotChips = () =>
 /** "For yesterday" and the like when the meal is going to a day other than today, with what follows it. */
 const withDay = (text: string) => {
   const day = A.date ? forDayLabel(A.date, today()) : '';
-  return day ? `${esc(day)} · ${text}` : text;
+  return [day && esc(day), text].filter(Boolean).join(' · ');
 };
-const leftLine = () => withDay(A.left != null ? `${A.left} AI log${A.left === 1 ? '' : 's'} left today` : 'Cals and Reps Pro');
+/** The AI logs left today, only once few are left: a count of 27 is a meter, not news. */
+const LOW_LEFT = 5;
+const leftLine = () => withDay(A.left != null && A.left <= LOW_LEFT ? `${A.left} AI log${A.left === 1 ? '' : 's'} left today` : '') || undefined;
 
 function describeBody() {
   return `${slotChips()}
@@ -102,11 +106,28 @@ function totals() {
     }
   return { k, p, c, f };
 }
+/** What is left of the day's calories once this meal is in, on the day it goes to. */
+function afterLine(kcal: number) {
+  const d = A.date || today(),
+    when = d === today() ? 'today' : 'that day',
+    left = Math.round(S.targets.kcal - val(dayTotals(d), 'kcal') - kcal);
+  return { over: left < 0, text: left < 0 ? `Puts ${when} ${fmt(-left)} kcal over target` : `Leaves ${fmt(left)} kcal for ${when}` };
+}
+/**
+ * The meal's total, like the total of a bill, in the calorie card's colours: calories, what that leaves of the day,
+ * and protein, carbs and fat against the day's targets. The photo, when there is one, sits beside the number.
+ */
 function sumHtml() {
   const t = totals(),
-    kept = A.rows.filter((r) => r.keep).length;
-  return `<div><small>${kept} item${kept === 1 ? '' : 's'}</small><b class="num">${fmt(Math.round(t.k))}</b><small>kcal</small></div>
-  <div class="aimac num"><span><i style="--c:var(--pro)"></i>${Math.round(t.p)} g protein</span><span><i style="--c:var(--carb)"></i>${Math.round(t.c)} g carbs</span><span><i style="--c:var(--fat)"></i>${Math.round(t.f)} g fat</span></div>`;
+    T = S.targets,
+    kept = A.rows.filter((r) => r.keep).length,
+    after = afterLine(t.k);
+  // Each bar is this meal's share of the day's target, and says so under the number.
+  const mac = (label: string, x: number, max: number, c: string) =>
+    `<span class="mc"><em>${label}</em><span class="num"><b>${Math.round(x)}</b>&nbsp;g</span><small class="num">of ${max}&nbsp;g a day</small><i class="track"><i style="--c:${c};width:${clamp((x / (max || 1)) * 100, 0, 100).toFixed(1)}%"></i></i></span>`;
+  return `<div class="akt"><span class="lab">This meal</span><small class="num">${kept} item${kept === 1 ? '' : 's'}</small></div>
+  <div class="akmain"><div><p class="hnum num"><span class="big">${fmt(Math.round(t.k))}</span><small> kcal</small></p><small class="num akafter${after.over ? ' over' : ''}">${after.text}</small></div>${A.image ? `<img class="akimg" src="${A.image}" alt="Your meal photo">` : ''}</div>
+  <div class="akmac">${mac('Protein', t.p, T.protein, 'var(--pro)')}${mac('Carbs', t.c, T.carbs, 'var(--carb)')}${mac('Fat', t.f, T.fat, 'var(--fat)')}</div>`;
 }
 
 // The numbers a person can set for an item, as on a nutrition label.
@@ -126,25 +147,33 @@ const boxVal = (v: NVec, k: NKey) => {
   if (x == null) return '';
   return k === 'kcal' || k === 'sodium' ? String(Math.round(x)) : String(Math.round(x * 10) / 10);
 };
-/** Protein, carbs and fat, then fibre, sugar, saturated fat and sodium where known, as small chips. */
-const chipsHtml = (v: NVec) =>
-  `<span class="pcf num"><i class="p">${Math.round(val(v, 'protein'))} g protein</i><i class="c">${Math.round(val(v, 'carbs'))} g carbs</i><i class="f">${Math.round(val(v, 'fat'))} g fat</i>${nutrientChips(v)
-    .map((c) => `<i class="${c.k}">${esc(c.text)}</i>`)
-    .join('')}</span>`;
+/**
+ * The line under an item's name: the AI's portion in words ("2 rotis") while the amount is still its own, then the
+ * grams, and what the AI was unsure of.
+ */
+const amountHtml = (r: AiRow) => {
+  const said = r.it.portion && r.it.grams && Math.round(r.g) === Math.round(r.it.grams) ? `${esc(r.it.portion)} · ` : '';
+  return `${said}${fmt(Math.round(r.g * 10) / 10)} g${r.keep ? flagHtml(r) : ' · Removed'}`;
+};
+/** Protein, carbs and fat of an open item. Fibre, sugar and the rest are under Edit numbers. */
+const macrosHtml = (v: NVec) =>
+  `<b>${Math.round(val(v, 'protein'))} g</b> protein · <b>${Math.round(val(v, 'carbs'))} g</b> carbs · <b>${Math.round(val(v, 'fat'))} g</b> fat`;
 
-/** Where an item's numbers come from, with the switch to the other source when there is one. */
+/** Where an item's numbers come from, the same line on every item, with one button to the other source when there is one. */
 function srcHtml(r: AiRow, i: number) {
-  const flag = r.it.confidence !== 'high' && r.it.from !== 'label' ? ` · <span class="aiflag">${r.it.confidence === 'low' ? 'Check this food' : 'Check the amount'}</span>` : '';
-  if (r.own) return `<span class="tag own">Your numbers</span>Changed by you${flag}`;
-  if (r.it.from === 'label') return `<span class="tag lbl">Label</span>Read from the nutrition label`;
+  const from = (what: string) => `<span>Numbers from <b>${what}</b></span>`;
+  if (r.own) return from('you');
+  if (r.it.from === 'label') return from('the nutrition label');
   // A page found online: its site is named so the person can judge it. Not a link, so the app never leaves itself.
-  if (r.it.from === 'web') return `<span class="tag lbl">Online</span>From the product's page on ${esc(siteOf(r.it.url))}${flag}`;
-  if (r.use === 'food' && r.food)
-    return `<span class="tag">${SRC_LABEL[r.food.src]}</span>${esc(r.food.name)} · <button class="link" data-act="aisrc" data-k="${i}">Use the AI's numbers</button>${flag}`;
-  if (r.food)
-    return `<span class="tag est">AI estimate</span><button class="link" data-act="aisrc" data-k="${i}">Use ${esc(SRC_LABEL[r.food.src])}: ${esc(r.food.name)}</button>${flag}`;
-  return `<span class="tag est">AI estimate</span>No close match in the food database${flag}`;
+  if (r.it.from === 'web') return from(`the product's page on ${esc(siteOf(r.it.url))}`);
+  if (!r.food) return from('the AI');
+  const to = r.use === 'food' ? "the AI's estimate" : esc(r.food.name);
+  return `${from(r.use === 'food' ? esc(r.food.name) : 'the AI')}<button class="ghost sm" data-act="aisrc" data-k="${i}" aria-label="Switch to ${to}">Switch</button>`;
 }
+
+/** What the AI was unsure of, after the amount: the food itself, or only how much. */
+const flagHtml = (r: AiRow) =>
+  r.it.confidence !== 'high' && r.it.from !== 'label' ? ` · <span class="akflag">${r.it.confidence === 'low' ? 'Check this food' : 'Check the amount'}</span>` : '';
 
 /**
  * Whether to offer a photo of the label for a row: a packaged food the AI estimated, or the only item when the
@@ -160,19 +189,31 @@ function labelHtml(r: AiRow, i: number) {
   return `<div class="ailbl"><label class="ghost"${off}>${cam}Photo of the label<input type="file" accept="image/*" capture="environment" hidden data-ailbl="${i}"${A.reading >= 0 ? ' disabled' : ''}></label><label class="link"${off}>or choose one<input type="file" accept="image/*" hidden data-ailbl="${i}"${A.reading >= 0 ? ' disabled' : ''}></label><small>For the exact numbers off the pack</small></div>`;
 }
 
+
+const chevSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+/**
+ * One item as one line of the bill: its name, the amount and its calories. Tapped, it opens what can be changed: the
+ * name, the amount, where the numbers come from and every number, or taking it off the bill. One is open at a time.
+ */
 function rowHtml(r: AiRow, i: number) {
   const v = rowVec(r),
+    open = A.row === i,
     on = r.keep ? '' : ' disabled';
-  return `<li class="airow${r.keep ? '' : ' off'}" id="air${i}">
-  <div class="aih"><textarea class="ainame" data-ai="name" data-i="${i}" rows="1" maxlength="80" autocomplete="off" aria-label="Name"${on}>${esc(r.name)}</textarea>
-  <button class="x sm" data-act="aidrop" data-k="${i}" aria-label="${r.keep ? 'Remove' : 'Put back'} ${esc(r.name)}">${r.keep ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>'}</button></div>
-  <p class="aisrc" id="ais${i}">${srcHtml(r, i)}</p>
-  <div class="aichips" id="aic${i}">${chipsHtml(v)}</div>
-  <div class="aiq"><div class="estep"><button data-act="aiminus" data-k="${i}" aria-label="Less"${on}>−</button><input data-ai="g" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" value="${Math.round(r.g * 10) / 10}" aria-label="Grams of ${esc(r.name)}"${on}><button data-act="aiplus" data-k="${i}" aria-label="More"${on}>+</button></div>
-  <span class="num aik"><b id="aik${i}">${fmt(Math.round(val(v, 'kcal')))}</b><small id="aiu${i}">${gramsLine(r)}</small></span></div>
+  const head = `<button class="akhd" data-act="aiopen" data-k="${i}" aria-expanded="${open}"><span class="akn"><b id="akb${i}">${esc(r.name)}</b><small class="num" id="aic${i}">${amountHtml(r)}</small></span><span class="akk num"><b id="aik${i}">${fmt(Math.round(val(v, 'kcal')))}</b><small>kcal</small></span><i class="akch">${chevSvg}</i></button>`;
+  if (!open) return `<li class="akrow${r.keep ? '' : ' off'}" id="air${i}">${head}</li>`;
+  if (!r.keep)
+    return `<li class="akrow off open" id="air${i}">${head}<div class="akpanel"><button class="ghost" data-act="aidrop" data-k="${i}">Put back<span class="sr"> ${esc(r.name)}</span></button></div></li>`;
+  return `<li class="akrow open" id="air${i}">${head}
+  <div class="akpanel">
+  <label class="akname">Name<textarea class="ainame" data-ai="name" data-i="${i}" rows="1" maxlength="80" autocomplete="off">${esc(r.name)}</textarea></label>
+  <div class="akq"><div class="estep"><button data-act="aiminus" data-k="${i}" aria-label="Less"${on}>−</button><span class="akg"><input data-ai="g" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" value="${Math.round(r.g * 10) / 10}" aria-label="Grams of ${esc(r.name)}"${on}></span><button data-act="aiplus" data-k="${i}" aria-label="More"${on}>+</button></div>
+  <button class="link akx" data-act="aidrop" data-k="${i}">Remove<span class="sr"> ${esc(r.name)}</span></button></div>
+  <p class="akmeta num" id="aim${i}">${macrosHtml(v)}</p>
+  <div class="aksrc" id="ais${i}">${srcHtml(r, i)}</div>
   ${labelHtml(r, i)}
-  <details class="emore aimore" data-i="${i}"${A.open.has(i) ? ' open' : ''}><summary>Calories and nutrients</summary>
-  <div class="evals">${FIELDS.map(([k, l]) => `<label>${l}<input data-ai="nk" data-i="${i}" data-nk="${k}" type="number" inputmode="decimal" step="any" min="0" value="${boxVal(v, k)}"${v[I[k]] == null ? ' placeholder="Not known"' : ''}${on}></label>`).join('')}</div></details></li>`;
+  <details class="emore aimore akmore" data-i="${i}"${A.open.has(i) ? ' open' : ''}><summary>Edit numbers</summary>
+  <div class="evals">${FIELDS.map(([k, l]) => `<label>${l}<input data-ai="nk" data-i="${i}" data-nk="${k}" type="number" inputmode="decimal" step="any" min="0" value="${boxVal(v, k)}"${v[I[k]] == null ? ' placeholder="Not known"' : ''}${on}></label>`).join('')}</div></details></div></li>`;
 }
 
 function reviewBody() {
@@ -181,22 +222,21 @@ function reviewBody() {
     return `<p class="warn">${esc(A.note || "I couldn't find any food in that.")}</p>${fixHtml()}<div class="row" style="margin-top:12px"><button class="btn" data-act="airestart">Try again</button><button class="ghost" data-act="aisearch">Search instead</button></div>`;
   const ms = A.ms;
   const timing = testerOn() ? `<p class="note aitime num">Tester timing: photo ready in ${(ms.photo / 1000).toFixed(1)} s · AI answered in ${(ms.ai / 1000).toFixed(1)} s · matched in ${(ms.match / 1000).toFixed(1)} s</p>` : '';
-  return `<div class="card aitot" id="aisum">${sumHtml()}</div>
+  // The total first, where it goes, then the items. Adding stays at the bottom of the sheet, in reach, while the list scrolls.
+  return `<section class="card hero akbill" id="aisum" aria-label="This meal">${sumHtml()}</section>
   ${A.sample ? '<p class="warn">Sample answer: AI logging switches on with Pro. Nothing here came from a real AI.</p>' : ''}
-  ${A.note ? `<p class="note ainote">${spark}${esc(A.note)}</p>` : ''}
-  <ul class="ailist">${A.rows.map(rowHtml).join('')}</ul>
+  ${A.note ? `<p class="note aknote">${esc(A.note)}</p>` : ''}
+  <div class="akslot">${slotChips()}</div>
+  <ul class="aklist" aria-label="Items, tap one to change it">${A.rows.map(rowHtml).join('')}</ul>
   ${fixHtml()}
-  ${slotChips()}
-  <button class="btn wide" data-act="aisave" ${kept ? '' : 'disabled'}>Add ${kept} to ${SLOT_NAME[A.slot].toLowerCase()}</button>
-  <div class="row" style="justify-content:center;gap:16px;margin-top:4px"><button class="link" data-act="airestart">Start again</button><button class="link" data-act="aisearch">Search instead</button></div>
-  <p class="note">AI estimates can be off, most of all on oil and portions. Correct the grams if you know them.</p>${timing}`;
+  <div class="aklinks"><button class="link" data-act="aisearch">Search foods instead</button></div>
+  <p class="note akdis">AI can be off on oil and portions. Change the grams if you know them.</p>${timing}
+  <div class="akfoot"><button class="btn wide" data-act="aisave" ${kept ? '' : 'disabled'}>Add to ${SLOT_NAME[A.slot].toLowerCase()}</button></div>`;
 }
 
 /** "Not accurate?": words for the AI to try again with, using one more AI log. */
 const fixHtml = () =>
-  `<div class="aifix"><label>Not accurate? Tell the AI what's wrong<input id="aifix" maxlength="200" autocomplete="off" placeholder="e.g. It was 2 rotis, not 3" value="${esc(A.fix)}"></label><button class="ghost" data-act="aiagain">Check again</button></div>`;
-
-const gramsLine = (r: AiRow) => `kcal for ${fmt(Math.round(r.g * 10) / 10)} g`;
+  `<div class="akfix"><label>Not right? Tell the AI what to change<input id="aifix" maxlength="200" autocomplete="off" placeholder="e.g. It was 2 rotis, not 3" value="${esc(A.fix)}"></label><button class="ghost" data-act="aiagain">Ask again</button></div>`;
 
 /** After typing: bring one item's numbers and the totals up to date without redrawing the box being typed in. */
 function patch(i: number, skip?: Element | null) {
@@ -209,9 +249,9 @@ function patch(i: number, skip?: Element | null) {
   };
   set('aisum', sumHtml());
   set(`ais${i}`, srcHtml(r, i));
-  set(`aic${i}`, chipsHtml(v));
+  set(`aic${i}`, amountHtml(r));
+  set(`aim${i}`, macrosHtml(v));
   set(`aik${i}`, fmt(Math.round(val(v, 'kcal'))));
-  set(`aiu${i}`, gramsLine(r));
   document.querySelectorAll<HTMLInputElement>(`#air${i} [data-ai]`).forEach((el) => {
     if (el === skip) return;
     if (el.dataset.ai === 'g') el.value = String(Math.round(r.g * 10) / 10);
@@ -225,7 +265,13 @@ function errorBody() {
   <div class="row" style="margin-top:12px">${A.code === 'limit' || A.code === 'pro' || A.code === 'off' ? '' : '<button class="btn" data-act="aiask">Try again</button>'}<button class="ghost" data-act="aisearch">${offline ? 'Search foods' : 'Search instead'}</button></div></div>`;
 }
 
-sheetView('ai', () => {
+/** Puts an answer on the check screen without asking the AI: for tests and the screenshot script. */
+export function showReview(rows: AiRow[], o: { note?: string; left?: number; slot?: Slot; date?: string; image?: string; row?: number } = {}) {
+  Object.assign(A, { mode: 'review', from: o.image ? 'photo' : 'describe', rows, note: '', left: undefined, image: '', open: new Set(), row: rows.length === 1 ? 0 : -1, sample: false, date: today(), slot: 'l', ...o });
+}
+
+/** The AI sheet as it stands: what to describe or snap, the wait, the check screen or what went wrong. */
+export function aiSheet() {
   const sub = leftLine();
   switch (A.mode) {
     case 'photo':
@@ -233,13 +279,14 @@ sheetView('ai', () => {
     case 'thinking':
       return { title: A.from === 'photo' ? 'Snap a meal' : 'Describe your meal', sub, body: thinkingBody() };
     case 'review':
-      return { title: 'Check and save', sub: A.left != null ? sub : withDay('Tap the amounts to adjust'), body: reviewBody() };
+      return { title: 'Check your meal', sub, body: reviewBody() };
     case 'error':
       return { title: "That didn't work", sub, body: errorBody() };
     default:
       return { title: 'Describe your meal', sub, body: describeBody() };
   }
-});
+}
+sheetView('ai', aiSheet);
 
 /** Reads a photo of one row's label and puts the label's numbers in place of the estimate. */
 async function readLabel(i: number, file: Blob) {
@@ -266,6 +313,7 @@ async function readLabel(i: number, file: Blob) {
     if (out.left != null) A.left = out.left;
     if (/\blabel\b/i.test(A.note)) A.note = '';
     A.open.add(i);
+    A.row = i;
     haptic('success');
     toast('Numbers from the label');
   }
@@ -292,7 +340,7 @@ async function ask() {
     A.rows = r.items.map((it) => aiRow(it, S.myFoods));
     A.ms.ai = t1 - t0;
     A.ms.match = performance.now() - t1;
-    Object.assign(A, { note: r.note, left: r.left ?? A.left, sample: !!r.sample, mode: 'review', fix: '', open: new Set(r.items.length === 1 ? [0] : []) });
+    Object.assign(A, { note: r.note, left: r.left ?? A.left, sample: !!r.sample, mode: 'review', fix: '', open: new Set(), row: r.items.length === 1 ? 0 : -1 });
     haptic('success');
   } catch (e) {
     if (mine !== run) return;
@@ -337,9 +385,20 @@ act({
     patch(+k);
   },
   aidrop(k) {
-    A.rows[+k].keep = !A.rows[+k].keep;
+    const r = A.rows[+k];
+    if (!r) return;
+    r.keep = !r.keep;
+    // Taken off, the item folds away; put back, it stays open to be checked.
+    A.row = r.keep ? +k : -1;
     haptic('tap');
     renderSheet();
+    document.querySelector<HTMLElement>(`[data-act="aiopen"][data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+  },
+  aiopen(k) {
+    A.row = A.row === +k ? -1 : +k;
+    renderSheet();
+    // The row was drawn again: focus goes back to it, not to the top of the sheet.
+    document.querySelector<HTMLElement>(`[data-act="aiopen"][data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
   },
   aisrc(k) {
     const r = A.rows[+k];
@@ -395,6 +454,8 @@ if (typeof document !== 'undefined') {
         // A name is one line: a new line from the keyboard's Enter key is taken out.
         if (t.value.includes('\n')) t.value = t.value.replace(/\n+/g, ' ');
         r.name = t.value;
+        const b = document.getElementById(`akb${i}`);
+        if (b) b.textContent = r.name;
       }
       else if (t.dataset.ai === 'g') {
         const g = typedGrams(t.value);
