@@ -1,7 +1,7 @@
 import { emptyState } from '../illustrations';
 import { rollDigits } from '../motion';
 import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, save, sheetView, toast, view } from '../app';
-import { avg7, dayTotals, deleteSession, isGymSession, reopenSession, sessionName, sessions, stalled, updateActivity, wEntries, weeklyRate } from '../logic';
+import { avg7, dayTotals, deleteSession, inProgress, isGymSession, reopenSession, sessionName, sessions, stalled, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
 import { MAX_LIFTS, type Session } from '../state';
@@ -503,7 +503,7 @@ sheetView('pastw', () => {
     sub: `${nice(s.date, true)}${gym ? '' : ` · ${s.min ?? 0} min`}`,
     body: `${gym ? pastSets(s) : activityForm(s)}
     <div class="row" style="margin-top:14px">${gym ? `<button class="btn" data-act="pastfix">Edit workout</button>` : ''}<button class="ghost danger" data-act="pastdel">${isArmed('pastdel') ? 'Tap again to delete' : 'Delete'}</button></div>
-    ${gym && S.active && S.active !== s.id ? '<p class="note" style="margin-top:10px">Finish the workout in progress before opening this one.</p>' : ''}`,
+    ${gym && inProgress() ? '<p class="note" style="margin-top:10px">Finish the workout in progress before opening this one.</p>' : ''}`,
   };
 });
 

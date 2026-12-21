@@ -2,6 +2,7 @@
 import { S } from './app';
 import { defaultProgramme, EX, HOME_EX, e1rm, type Exercise, type Prescription, type Programme } from './data/workouts';
 import type { Session, SetRow } from './state';
+import { iso } from './util';
 
 const timed = (range: string) => /s$/.test(range);
 const lifted = (x: SetRow) => !!x.ok && +x.kg > 0 && +x.r > 0;
@@ -68,6 +69,16 @@ export const MAX_MIN = 240;
 export function tookMinutes(s: Session): number | null {
   const ms = (s.t1 ?? NaN) - s.t0;
   return ms >= 0 && ms <= MAX_MIN * 60000 ? Math.max(1, Math.floor(ms / 60000)) : null;
+}
+
+/**
+ * A workout opened by mistake, or hours before it was done, starts when its first set is ticked: its day and its
+ * clock move to now. Called before a set is ticked; does nothing once one was, or within MAX_MIN of the start.
+ */
+export function restartIfStale(s: Session, now = Date.now()) {
+  if (s.done || now - s.t0 <= MAX_MIN * 60000 || Object.values(s.ex).some((sets) => sets.some((x) => x.ok))) return;
+  s.date = iso(new Date(now));
+  s.t0 = now;
 }
 
 /** Seconds a set itself takes, on top of its rest. */

@@ -154,7 +154,7 @@ describe('after a set is ticked', () => {
     const half = session({ bench: [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: '', ok: 0 }] }, bench);
     expect(progressCard(half)).not.toContain('data-act="finish"');
     // A past workout opened to fix it saves its changes, as the button at the bottom does.
-    expect(progressCard({ ...all, t1: Date.now() })).toContain('data-act="finish">Save changes</button>');
+    expect(progressCard({ ...all, t1: Date.now(), done: 1 })).toContain('data-act="finish">Save changes</button>');
   });
 
   it('shows an answered reps left under the set number, as a button that asks again', async () => {

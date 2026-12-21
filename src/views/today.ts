@@ -448,7 +448,7 @@ export function trainCard(t: string) {
   <div class="card"><h3>Move today</h3><p class="note num">${fmt(steps)} of ${fmt(goal)} steps</p><div class="row"><button class="ghost" data-act="qactivity">Log an activity</button><button class="ghost" data-act="stopen">Add steps</button></div></div>`;
   }
   if (tt.kind === 'active')
-    body = `<h3>${esc(sessionName(tt.s))} in progress</h3><p class="note">Started ${new Date(tt.s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}</p><a class="btn" href="#train">Continue workout</a>`;
+    body = `<h3>${esc(sessionName(tt.s))} in progress</h3><p class="note">Started ${tt.s.date === t ? '' : `${nice(tt.s.date)}, `}${new Date(tt.s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}</p><a class="btn" href="#train">Continue workout</a>`;
   else {
     const nd = esc(tt.next),
       nds = programme().s[tt.next];

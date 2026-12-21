@@ -2,7 +2,7 @@ import { validTime, type RemindPrefs } from './reminders';
 import type { Food } from './foods';
 import { ACTIVITY, DIETS, NKEYS, kcalFloor, type Diet, type NKey, type NVec, type Profile, type Targets } from './nutrients';
 import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
-import { PROG, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
+import { PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
 import { iso, parseDate, shortId } from './util';
@@ -249,7 +249,8 @@ export function cleanSession(id: string, x: unknown): Session | null {
   const ex: Record<string, SetRow[]> = {};
   for (const [k, sets] of Object.entries(isObj(x.ex) ? x.ex : {}))
     if (Array.isArray(sets)) ex[k] = sets.filter(isObj).map((r) => ({ ...r, kg: num(r.kg) ?? '', r: num(r.r) ?? '', ok: r.ok ? 1 : 0 }) as SetRow);
-  const s = { ...x, id, date, ex, t0: t0 ?? parseDate(date).getTime(), done: x.done ? 1 : 0 } as Session;
+  // One with an end was finished. Until 22 December 2026 opening it to fix it took that away until it was saved again.
+  const s = { ...x, id, date, ex, t0: t0 ?? parseDate(date).getTime(), done: x.done || num(x.t1) != null ? 1 : 0 } as Session;
   put(s, 'plan', Array.isArray(x.plan) ? cleanRows(x.plan, 99) : undefined);
   put(s, 'name', text(x.name));
   put(s, 'min', num(x.min));
@@ -336,6 +337,11 @@ export function migrate(raw: unknown): State {
   const shop = { ...d.shop, items: legacy ? SHOP_TEMPLATE.map((i) => ({ ...i })) : d.shop.items };
   const lifts = cleanLifts(r.lifts);
   const profile = cleanProfile(r.profile);
+  const prog = ownProgramme(r.prog);
+  // The workout in progress must exist and not be finished, or Train would show a workout that is not there. One from
+  // before a workout carried its own list gets it now, so choosing another plan never empties it.
+  const active = typeof r.active === 'string' && lifts[r.active] && !lifts[r.active].done ? r.active : null;
+  if (active) put(lifts[active], 'plan', lifts[active].plan ?? (prog ?? defaultProgramme()).s[lifts[active].day]?.x.map((x): Prescription => [...x]));
   return {
     ...d,
     ...r,
@@ -351,9 +357,8 @@ export function migrate(raw: unknown): State {
     lifts,
     prep: Object.fromEntries(Object.entries(isObj(r.prep) ? r.prep : {}).filter(([, ticks]) => isObj(ticks))) as State['prep'],
     used: cleanUsed(r.used),
-    // The workout in progress must exist and not be finished, or Train would show a workout that is not there.
-    active: typeof r.active === 'string' && lifts[r.active] && !lifts[r.active].done ? r.active : null,
-    prog: ownProgramme(r.prog),
+    active,
+    prog,
   };
 }
 

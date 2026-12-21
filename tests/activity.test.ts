@@ -55,7 +55,7 @@ describe('fixing or deleting a past workout', () => {
     S.lifts.g = gym('g', 'UA', '2026-11-24', 1000);
     expect(reopenSession('g')).toBe(true);
     expect(S.active).toBe('g');
-    expect(S.lifts.g.done).toBe(0);
+    expect(S.lifts.g.done).toBe(1); // finished all along, so Progress and the account keep it
     finishSession(S.lifts.g, 9e12);
     expect(S.lifts.g.done).toBe(1);
     expect(S.lifts.g.t1).toBe(1000 + 3600000);

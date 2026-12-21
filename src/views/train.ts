@@ -3,8 +3,10 @@ import { refuse } from '../feedback';
 import {
   deleteSession,
   finishSession,
+  inProgress,
   keepSessionPlan,
   lastSets,
+  leavePast,
   logActivity,
   nextDay,
   planChanged,
@@ -48,11 +50,13 @@ import {
   pairedNext,
   pairedPrev,
   removeExercise,
+  restartIfStale,
   restLeft,
   rirOf,
   sessionProgress,
   sessionSummary,
   swapExercise,
+  tookMinutes,
 } from '../session';
 import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
 import { exThumb, exVisual, finishArt } from '../illustrations';
@@ -231,20 +235,21 @@ const elapsed = (t0: number, now = Date.now()) => Math.max(1, Math.floor((now - 
 export function progressCard(s: Session) {
   const g = sessionProgress(s, planOf(s)),
     pct = g.total ? (g.done / g.total) * 100 : 0,
-    mins = elapsed(s.t0),
+    mins = s.done ? tookMinutes(s) : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
     next = g.current ? exOf(g.current).n : gymPlan() ? 'the incline walk' : 'finishing',
     all = g.total > 0 && g.done === g.total;
   return `<div class="card sprog">
-  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} sets</span>${mins <= MAX_MIN ? `<span class="spt num" id="spmin">${mins} min</span>` : ''}</div>
+  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} sets</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
   <div class="prog" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}"><i ${twAttr('sprog')} style="${tw('sprog', 'width', pct.toFixed(1) + '%', '0%')}"></i></div>
-  <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${esc(next)}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.t1 ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
+  <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${esc(next)}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
   const plan = planOf(s),
     cur = sessionProgress(s, plan).current;
-  // A workout changed from the programme can hand its list back, so the next one starts from it.
-  const keep = planChanged(s)
+  // A workout changed from the programme can hand its list back, so the next one starts from it. Never a past one
+  // opened to fix it: there it is most likely the programme that changed since.
+  const keep = !s.done && planChanged(s)
     ? `<div class="card actcard" style="margin-top:12px"><span><b>This workout differs from your programme</b></span><button class="ghost" data-act="keepplan">Keep for next time</button></div>`
     : '';
   return `<section class="wrap">
@@ -253,7 +258,7 @@ export function vSession(s: Session) {
   <button class="ghost wide exadd" data-act="exadd">${plusSvg}Add an exercise</button>
   ${keep}
   ${gymPlan() ? '<div class="ex"><div class="exh"><h3>Finisher: incline walk</h3><span class="tgt">10 to 15 min</span></div><p class="note">Treadmill at 10 to 12% incline, about 5 km/h. Easy enough to talk.</p></div>' : ''}
-  <div class="row sfin" style="margin:18px 0"><button class="btn" data-act="finish">${s.t1 ? 'Save changes' : 'Finish workout'}</button><button class="ghost${s.t1 ? ' danger' : ''}" data-act="discard">${isArmed('discard') ? `Tap again to ${s.t1 ? 'delete' : 'discard'}` : s.t1 ? 'Delete workout' : 'Discard'}</button></div></section>`;
+  <div class="row sfin" style="margin:18px 0"><button class="btn" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button><button class="ghost${s.done ? ' danger' : ''}" data-act="discard">${isArmed('discard') ? `Tap again to ${s.done ? 'delete' : 'discard'}` : s.done ? 'Delete workout' : 'Discard'}</button></div></section>`;
 }
 
 /** The words on the demo button, and what a screen reader hears after them, so its spoken name starts with what is shown. */
@@ -361,7 +366,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
   const e = exOf(k),
     ek = esc(k), // a key from a restored backup can hold anything, so it is escaped wherever it goes into the page
     sets = s.ex[k] ?? [],
-    last = lastSets(k, s.id),
+    last = lastSets(k, s),
     tp = topOfRange(range),
     sec = /s$/.test(range),
     bw = isBodyweight(k);
@@ -608,7 +613,7 @@ function useExercise(k: string) {
   const was = chg;
   const ok = was ? swapExercise(s, was, k) : addExercise(s, k);
   if (!ok) return refuse('That exercise is already in this workout');
-  const last = lastSets(k, s.id);
+  const last = lastSets(k, s);
   if (last) s.ex[k].forEach((row, i) => (row.kg = last[Math.min(i, last.length - 1)].kg ?? ''));
   save();
   closeSheet();
@@ -838,6 +843,11 @@ function startSession(day: string) {
   window.scrollTo({ top: 0 });
 }
 const cur = () => (S.active ? S.lifts[S.active] : null);
+// Leaving Train closes a past workout that was opened to fix it: it was finished all along, and its changes are saved.
+if (typeof window !== 'undefined')
+  window.addEventListener('hashchange', () => {
+    if (!/^#train\b/.test(location.hash) && S && leavePast()) save();
+  });
 /** A small pop on the set just ticked; the row is new after render, so it is found again by its key. */
 const popTick = (k: string) => {
   if (!reduced()) flash(document.querySelector(`#view .chk[data-act="tickset"][data-k="${CSS.escape(k)}"]`));
@@ -914,7 +924,7 @@ act({
     toast(`${name} removed from this workout`);
   },
   start(k) {
-    if (S.active) return go('train');
+    if (inProgress()) return go('train');
     startSession(k);
   },
   form(k) {
@@ -950,6 +960,7 @@ act({
     const s = cur();
     if (!s) return;
     const x = s.ex[ex][+i];
+    restartIfStale(s);
     x.ok = x.ok ? 0 : 1;
     const rx = planOf(s).find((e) => e[0] === ex)!;
     askRir = x.ok && !/s$/.test(rx[2]) ? { ex, i: +i } : null;
@@ -1022,7 +1033,7 @@ act({
   finish() {
     const s = cur();
     if (!s) return;
-    const again = !!s.t1; // a past workout that was opened to fix it
+    const again = !!s.done; // a past workout that was opened to fix it
     finishSession(s);
     rest = null;
     drawRest();
@@ -1039,7 +1050,7 @@ act({
   },
   discard() {
     if (!arm('discard', drawTab('train', '[data-act="discard"]'))) return;
-    const again = !!cur()?.t1; // a past workout that was opened to fix it
+    const again = !!cur()?.done; // a past workout that was opened to fix it
     if (S.active) deleteSession(S.active);
     S.active = null;
     rest = null;

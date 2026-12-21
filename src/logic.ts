@@ -257,9 +257,18 @@ export function trainedDates(d: string): Set<string> {
   return new Set(sessions().filter((s) => s.done && s.date >= from && s.date <= d).map((s) => s.date));
 }
 
-export function lastSets(k: string, exclude?: string) {
+/**
+ * The ticked sets of an exercise in the last workout that had any. `of` is the workout they are for and never counts
+ * itself; for a finished one, opened again to fix it, only the workouts before it do.
+ */
+export function lastSets(k: string, of?: Session) {
+  let before = !of?.done;
   for (const s of sessions()) {
-    if (s.id === exclude || !s.ex[k]) continue;
+    if (s.id === of?.id) {
+      before = true;
+      continue;
+    }
+    if (!before || !s.ex[k]) continue;
     const d = s.ex[k].filter((x) => x.ok);
     if (d.length) return d;
   }
@@ -313,19 +322,37 @@ export function deleteSession(id: string): boolean {
   return true;
 }
 
-/** Opens a finished gym workout again to fix its sets. Not while another workout is in progress. */
+/**
+ * The workout in progress, or null. A finished one opened again to fix it is on the Train screen too (`S.active`),
+ * but it is not in progress.
+ */
+export function inProgress(): Session | null {
+  const s = S.active ? S.lifts[S.active] : null;
+  return s && !s.done ? s : null;
+}
+
+/**
+ * Opens a finished gym workout again to fix its sets. It stays finished meanwhile, so it never leaves Progress or the
+ * account, and every change is saved as it is made. Not while another workout is in progress.
+ */
 export function reopenSession(id: string): boolean {
   const s = S.lifts[id];
-  if (!s || !isGymSession(s) || (S.active && S.active !== id)) return false;
-  s.done = 0;
+  if (!s?.done || !isGymSession(s) || inProgress()) return false;
   S.active = id;
+  return true;
+}
+
+/** Closes a finished workout that was opened to fix it (Train was left, or another workout starts). True when one was. */
+export function leavePast(): boolean {
+  if (!S.active || inProgress()) return false;
+  S.active = null;
   return true;
 }
 
 /** Marks a workout finished, keeping the name and exercises it was done with so later edits never change it. */
 export function finishSession(s: Session, now = Date.now()) {
+  if (!s.done) s.t1 ??= now; // one opened to fix it ended when it ended, or nobody knows when
   s.done = 1;
-  s.t1 ??= now;
   if (s.day !== 'other') {
     s.name ??= sessionName(s);
     s.plan ??= planOf(s).map((x): Prescription => [...x]);
@@ -447,7 +474,7 @@ export function progAddSession(name?: string): string {
 
 /** Removes a session from the programme. The last one stays, and not while one of its workouts is in progress. */
 export function progRemoveSession(k: string): boolean {
-  if (S.active && S.lifts[S.active]?.day === k) return false;
+  if (inProgress()?.day === k) return false;
   return editProgramme((p) => {
     if (p.order.length <= 1 || !p.order.includes(k)) return false;
     p.order.splice(p.order.indexOf(k), 1);

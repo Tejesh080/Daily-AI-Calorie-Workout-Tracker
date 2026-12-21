@@ -1,5 +1,5 @@
 import { S } from '../app';
-import { dayTotals, firstDay, isGymSession, nextDay, peekDay, planDayFor, sessions } from '../logic';
+import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions } from '../logic';
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
 import { tookMinutes } from '../session';
 import { SLOTS, type Entry, type Session, type Slot } from '../state';
@@ -111,7 +111,7 @@ export type TrainToday = { kind: 'active'; s: Session } | { kind: 'done'; s: Ses
  * before a walk or a sport, and the latest before an earlier one.
  */
 export function trainToday(t: string): TrainToday {
-  const a = S.active ? S.lifts[S.active] : null;
+  const a = inProgress();
   if (a) return { kind: 'active', s: a };
   const done = sessions().filter((s) => s.done && s.date === t);
   const s = done.find(isGymSession) ?? done[0];
