@@ -1,0 +1,92 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+// The website's offline copy (public/sw.js), run here against a stand-in for the browser's cache. Found on 21 December
+// 2026: the app did not open offline after a first visit, and after reading the privacy policy the offline app opened
+// as the privacy policy.
+
+const BASE = 'https://app.example/cut-to-90/';
+type Handler = (e: any) => void;
+let handlers: Record<string, Handler>;
+let store: Map<string, Response>;
+let net: { online: boolean; pages: Record<string, () => Response>; asked: string[] };
+
+const abs = (u: string | Request) => new URL(typeof u === 'string' ? u : u.url, BASE).href;
+const page = (body: string, status = 200) => () => new Response(body, { status, headers: { 'content-type': 'text/html', vary: 'Origin' } });
+
+beforeEach(() => {
+  handlers = {};
+  store = new Map();
+  net = { online: true, asked: [], pages: { [BASE]: page('APP'), [`${BASE}index.html`]: page('APP'), [`${BASE}privacy.html`]: page('PRIVACY'), [`${BASE}yt.html?v=abc`]: page('VIDEO'), [`${BASE}foods.json`]: page('[]'), [`${BASE}manifest.webmanifest`]: page('{}'), [`${BASE}icons/icon-192.png`]: page('png'), [`${BASE}assets/index-1.js`]: page('js'), [`${BASE}assets/index-1.css`]: page('css') } };
+  const cache = {
+    put: async (r: string | Request, res: Response) => void store.set(abs(r), res),
+    match: async (r: string | Request) => store.get(abs(r))?.clone(),
+    addAll: async (us: string[]) => void (await Promise.all(us.map(async (u) => store.set(abs(u), await fetchStub(u))))),
+    keys: async () => [...store.keys()].map((u) => new Request(u)),
+    delete: async (r: string | Request) => store.delete(abs(r)),
+  };
+  const fetchStub = async (r: string | Request) => {
+    net.asked.push(abs(r));
+    if (!net.online) throw new TypeError('Failed to fetch');
+    return net.pages[abs(r)]?.() ?? new Response('not found', { status: 404 });
+  };
+  const self = { addEventListener: (k: string, f: Handler) => (handlers[k] = f), skipWaiting: () => {}, clients: { claim: async () => {} }, location: new URL(`${BASE}sw.js`), registration: { scope: BASE } };
+  // Chromium: a copy the worker fetched does not match the page's own request for it when the server says Vary: Origin.
+  const varies = (r: string | Request, o?: { ignoreVary?: boolean }) => !o?.ignoreVary && typeof r !== 'string' && store.get(abs(r))?.headers.has('vary');
+  const caches = { open: async () => cache, match: async (r: string | Request, o?: { ignoreVary?: boolean }) => (varies(r, o) ? undefined : cache.match(r)), keys: async () => ['c90-3.0.0'], delete: async () => true };
+  new Function('self', 'caches', 'fetch', readFileSync('public/sw.js', 'utf8'))(self, caches, fetchStub);
+});
+
+const run = async (name: string, e: Record<string, unknown> = {}) => {
+  const waits: Promise<unknown>[] = [];
+  let answer: Promise<Response | undefined> | undefined;
+  handlers[name]({ ...e, waitUntil: (p: Promise<unknown>) => waits.push(p), respondWith: (p: Promise<Response>) => (answer = p) });
+  const res = await answer?.catch(() => undefined);
+  await Promise.all(waits);
+  await new Promise((r) => setTimeout(r, 0));
+  return res;
+};
+/** A page opened in the tab, or in a frame inside it. */
+const visit = async (path: string) => {
+  const req = Object.assign(new Request(abs(path)), {});
+  Object.defineProperty(req, 'mode', { value: 'navigate' });
+  return (await run('fetch', { request: req }))?.text();
+};
+const get = async (path: string) => (await run('fetch', { request: new Request(abs(path)) }))?.text();
+
+describe('the website offline', () => {
+  it('opens as the app after the privacy policy, a technique video or an error page was opened', async () => {
+    await run('install');
+    expect(await visit('./')).toBe('APP');
+    expect(await visit('privacy.html')).toBe('PRIVACY');
+    expect(await visit('yt.html?v=abc')).toBe('VIDEO');
+    net.pages[BASE] = page('SERVER ERROR', 500);
+    expect(await visit('./')).toBe('SERVER ERROR');
+    net.online = false;
+    expect(await visit('./')).toBe('APP');
+    expect(await visit('index.html')).toBe('APP');
+  });
+
+  it('has the code and styles the page loaded before the worker was there, after one visit', async () => {
+    await run('install');
+    // what src/main.ts sends once the worker is ready; another site's file is none of our business
+    await run('message', { data: { cache: [`${BASE}assets/index-1.js`, `${BASE}assets/index-1.css`, 'https://elsewhere.example/x.js', `${BASE}assets/gone.js`] } });
+    net.online = false;
+    expect(await get('assets/index-1.js')).toBe('js');
+    expect(await get('assets/index-1.css')).toBe('css');
+    expect([...store.keys()].filter((u) => /elsewhere|gone/.test(u))).toEqual([]);
+  });
+
+  it('takes a new version of the page as soon as there is one', async () => {
+    await run('install');
+    net.pages[BASE] = page('APP 2');
+    expect(await visit('./')).toBe('APP 2');
+    net.online = false;
+    expect(await visit('./')).toBe('APP 2');
+  });
+
+  it('is told by the page which files it loaded', () => {
+    const main = readFileSync('src/main.ts', 'utf8');
+    expect(main).toMatch(/serviceWorker\.ready[\s\S]{0,300}postMessage\(\{ cache:/);
+  });
+});

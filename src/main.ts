@@ -187,6 +187,8 @@ setGlass();
   // The Android app ships its files inside the app, so it needs no service worker.
   if (import.meta.env.PROD && !isNative() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
+    // What this page loaded before the worker was there, so the app opens offline from the first visit on.
+    void navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ cache: performance.getEntriesByType('resource').map((x) => x.name) })).catch(() => {});
   }
   void S;
 })();
