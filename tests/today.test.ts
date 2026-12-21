@@ -183,7 +183,7 @@ describe('the Meals tab', () => {
     expect(html.match(/>Log to today<span class="sr">: (breakfast|lunch|snacks|dinner), [^<]+<\/span><\/button>/g)).toHaveLength(4);
     expect(html).toContain('Show meal plan on Today');
     expect(html).not.toContain('Tick off');
-    expect(html).toContain('Ideas, not rules.');
+    expect(html).not.toContain('Ideas, not rules.');
   });
 });
 

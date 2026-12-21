@@ -79,12 +79,16 @@ describe('Today with the next meal card and one nutrients line', () => {
     const { nextMealCard } = await views();
     const d = today();
     expect(nextMealCard(d, 'd')).toBe('');
-    food(addDays(d, -1), 'd', 'Paneer bhurji', 400, 30);
+    // Yesterday's dinner is left out: the Dinner row offers it already, as "Same as yesterday".
+    food(addDays(d, -1), 'd', 'Dal rice', 450, 15);
+    expect(nextMealCard(d, 'd')).toBe('');
+    food(addDays(d, -2), 'd', 'Paneer bhurji', 400, 30);
     const html = nextMealCard(d, 'd');
+    expect(html).not.toContain('Dal rice');
     expect(html).toContain('<span class="lab">Next meal</span>');
     expect(html).toMatch(/<b>Dinner<\/b>/);
     expect(html).toMatch(/about [\d,]+ kcal and \d+ g protein left/);
-    expect(html).toContain(`data-act="idea" data-k="${addDays(d, -1)}|d"`);
+    expect(html).toContain(`data-act="idea" data-k="${addDays(d, -2)}|d"`);
     expect(html).toContain('Paneer bhurji');
     // the button's spoken name holds its visible words
     expect(html).toMatch(/<button class="nmi"[^>]*>(?:(?!aria-label).)*Log<\/span><\/button>/);

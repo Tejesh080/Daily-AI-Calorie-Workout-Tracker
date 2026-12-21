@@ -9,8 +9,13 @@ describe('Pro promises match the server', () => {
     const app = /PRO_DAILY_AI = (\d+)/.exec(read('src/views/pro.ts'))![1];
     expect(app).toBe(server);
   });
-  it('shows the same price in Settings and the Pro sheet', () => {
-    const price = /PRO_PRICE = '(₹\d+)'/.exec(read('src/views/pro.ts'))![1];
-    expect(read('src/views/settings.ts')).toContain(`${price} a month`);
+  it('does not advertise Pro before Play Billing exists: no price, no "coming soon" card in Settings', () => {
+    const settings = read('src/views/settings.ts');
+    expect(settings).not.toContain('Coming soon');
+    expect(settings).not.toContain('a month');
+    expect(settings).not.toContain('procard');
+    // testers still reach the code from About
+    expect(settings).toContain('data-act="pro"');
+    expect(settings).toContain('Have a tester code?');
   });
 });

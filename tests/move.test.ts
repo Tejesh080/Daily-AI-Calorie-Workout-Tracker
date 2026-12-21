@@ -74,11 +74,13 @@ describe('how do you like to move', () => {
 });
 
 describe('the + menu', () => {
-  it('is as before without AI logging', () => {
+  it('offers nothing about AI without AI logging: no locked tiles, no Pro badges', () => {
     const h = quick.quickSheet().body;
     expect(h).not.toContain('What did you eat?');
-    expect(h).toContain('data-act="qsnap"');
-    expect(h).toContain('data-act="qdescribe"');
+    expect(h).not.toContain('data-act="qsnap"');
+    expect(h).not.toContain('data-act="qdescribe"');
+    expect(h).not.toContain('PRO');
+    for (const a of ['qsearch', 'qscan', 'qweight', 'qwater', 'qsteps', 'qtrain', 'qactivity']) expect(h).toContain(`data-act="${a}"`);
   });
   it('leads with "What did you eat?" when AI logging is on, and offers snap and describe only there', () => {
     ai.setAiTransport(async () => ({ items: [], note: '' }) as never);

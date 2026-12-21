@@ -251,11 +251,9 @@ describe('the Train screen between workouts', () => {
     expect(html).not.toContain('Did something else');
     expect(html).not.toContain('counts for your week too');
     expect(html).not.toContain('Change any session or add your own');
-    expect(html).toContain('<summary>How a workout runs</summary>');
-    expect(html).toContain('Warm up: 5 min bike, then 2 light sets');
-    expect(html).toContain('Stop each set with 1 to 2 reps left');
-    expect(html).toContain('All sets at the top of the range: add 2.5 kg next time');
-    expect(html).toContain('Finish: 10 to 15 min incline walk');
+    // Gym tips that were wrong for home plans are gone; the workout screen gives warm-ups and next-time advice.
+    expect(html).not.toContain('How a workout runs');
+    expect(html).not.toContain('5 min bike');
     expect(html).not.toContain('steps on rest days');
     expect(html).toContain('New to lifting, injured or have a health condition? Ask a trainer or physio to check your form first.');
   });
@@ -492,7 +490,7 @@ describe('the finish sheet', () => {
     expect(body).toContain('class="wk tw finwk"');
     expect(body).toMatch(/\d workouts? in the last 7 days/);
     expect(body).toContain('class="r did"');
-    expect(body).toContain('kg moved');
+    expect(body).toContain('kg lifted');
     expect(body).toContain('New personal best');
     expect(body).toContain('60 kg × 8');
     expect(body).toContain('data-act="closesheet">Done</button>');
@@ -514,7 +512,7 @@ describe('sets as chips in a past workout', () => {
     };
     const html = pastSets(s);
     expect(html).toContain('dstats');
-    expect(html).toContain('>kg moved<');
+    expect(html).toContain('>kg lifted<');
     expect(html).toContain('<span class="sch">100 kg × 6</span><span class="sch best">105 kg × 6</span>');
     expect(html).not.toContain('105 kg × 5');
     expect(html).toContain('<span class="sch">40 s</span>');

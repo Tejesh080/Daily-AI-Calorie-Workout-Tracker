@@ -89,7 +89,7 @@ describe('haptics, the rest', () => {
   it('callers of arm() do not buzz again after it confirms', () => {
     for (const f of ['src/views/edit.ts', 'src/views/train.ts']) {
       const src = readFileSync(f, 'utf8');
-      const hits = [...src.matchAll(/!arm\('(edel|progreset)', [\s\S]*?\n {2}\},/g)];
+      const hits = [...src.matchAll(/!arm\('(edel|discard)', [\s\S]*?\n {2}\},/g)];
       expect(hits.length, f).toBe(1);
       for (const m of hits) expect(m[0], m[1]).not.toMatch(/haptic\(/);
     }
@@ -135,7 +135,7 @@ describe('vibration', () => {
   });
   it('ticks on a choice, and buzzes when food is logged and before a delete', () => {
     const today = srcOf('views/today.ts');
-    for (const h of ['plhide', 'plshow', 'prep']) expect(handler(today, h), h).toContain("haptic('tap')");
+    for (const h of ['plhide', 'plshow']) expect(handler(today, h), h).toContain("haptic('tap')");
     expect(srcOf('feedback.ts')).toContain("haptic('success')");
     expect(srcOf('app.ts')).toContain("haptic('warning')");
   });

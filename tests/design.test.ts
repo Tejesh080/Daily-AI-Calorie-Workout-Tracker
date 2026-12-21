@@ -439,21 +439,25 @@ describe('section labels', () => {
   }
   it('puts short sentence-case labels above the groups on all three screens', async () => {
     const { train, progress, meals } = await render();
-    expect(labels(train)).toEqual(['Last 7 days', 'Up next', 'Coming up', 'Your programme', 'Good to know']);
+    expect(labels(train)).toEqual(['Last 7 days', 'Up next', 'Coming up']);
     expect(labels(progress)).toEqual(['Trends', 'Weight', 'Strength', 'Workouts']);
-    expect(labels(meals)).toEqual(['Meal ideas', 'Prep', 'Good to know']);
+    expect(labels(meals)).toEqual(['Meal ideas']);
     for (const l of [...labels(train), ...labels(progress), ...labels(meals)]) {
       expect(l.split(' ').length).toBeLessThanOrEqual(3);
       expect(l).toBe(l[0] + l.slice(1).toLowerCase());
     }
   });
-  it('drops a card title that only repeats its label, and folds the reading cards under Good to know', async () => {
+  it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {
     const { train, progress, meals } = await render();
     expect(progress).not.toContain('<h3>Recent workouts</h3>');
     expect(progress).not.toContain('<h3>Strength');
     expect(train).not.toContain('<h3>Your programme</h3>');
     expect(train).not.toContain('class="upill"');
-    expect(train).toMatch(/<details class="card"><summary>[^<]*How a workout runs/);
-    expect(meals).toMatch(/<details class="card"><summary>[^<]*About these numbers/);
+    // The gym tips (a bike warm-up, 2.5 kg jumps, an incline walk) were wrong for home plans, and the workout screen
+    // already gives warm-ups and what to do next time. The safety line stays, as the screen's last line.
+    expect(train).not.toContain('How a workout runs');
+    expect(train).toContain('<p class="note endnote">New to lifting');
+    expect(meals).not.toContain('About these numbers');
+    expect(meals).toContain('<p class="note endnote">General meal ideas, not medical advice.');
   });
 });

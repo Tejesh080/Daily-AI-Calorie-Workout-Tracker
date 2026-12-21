@@ -1,4 +1,3 @@
-import { esc } from '../src/util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
 import { defaultState } from '../src/state';
@@ -24,12 +23,15 @@ describe('Meals text', () => {
     const { vMeals } = await views();
     const html = vMeals();
     expect(html).toContain('Show meal plan on Today');
-    expect(html).toContain('Veg plan. Ideas, not rules.');
+    expect(html).not.toContain('Ideas, not rules.');
     expect(html).toMatch(/<div class="mn"><b>[\d,]+<span class="sbu"> kcal<\/span><\/b><small class="mp">\d+ g protein<\/small><\/div>/);
     expect(html).toContain('class="sbg c2"');
-    expect(html).toMatch(/This week: [\d,]+ to [\d,]+ kcal and \d+ to \d+ g protein a day, sized for your [\d,]+ kcal target\./);
     expect(html).toContain('General meal ideas, not medical advice. Talk to a doctor or dietitian if you have a medical condition, or if hunger or tiredness gets severe.');
-    expect(html).toContain('Sunday prep (45 min)');
+    const { fmt } = await import('../src/util');
+    expect((await views()).mealsSub()).toBe(`Veg plan, ${fmt(S.targets.kcal)} kcal a day`);
+    // The Sunday prep chores (hang 2 kg curd, cube 600 g tofu) are gone: the groceries list does the planning.
+    expect(html).not.toContain('Sunday prep');
+    expect(html).not.toContain('data-act="prep"');
     for (const old of ['Suggest on Today', 'Log it, swap it or hide it on Today', 'Suggestions, not rules. Log what you actually eat.', 'Vitamins and minerals for this day', 'Indian Nutrient Databank', 'meal template']) expect(html).not.toContain(old);
   });
   it('says which nutrients a food list can only estimate, in short lines', async () => {
@@ -122,16 +124,6 @@ describe('Meals across the four weeks', () => {
     m.shiftMealsWeek(-1);
     expect(slotNames(m.vMeals())).toEqual(INDIAN_PLANS.veg[2].map((x) => x.name));
   });
-  it('shows the prep list of the week on screen after Next week', async () => {
-    const { INDIAN_PREP } = await import('../src/data/plan');
-    const m = await at('2026-01-14'); // Wednesday of plan week 2
-    const prepOf = (html: string) => html.slice(html.indexOf('<h2>Prep</h2>'));
-    expect(prepOf(m.vMeals())).toContain(esc(INDIAN_PREP.veg[1][0]));
-    m.shiftMealsWeek(1);
-    const next = prepOf(m.vMeals());
-    expect(next).toContain(esc(INDIAN_PREP.veg[2][0]));
-    expect(next).not.toContain(esc(INDIAN_PREP.veg[1][0]));
-  });
   it('wraps round the four weeks both ways', async () => {
     const m = await at('2026-01-14');
     m.shiftMealsWeek(-1);
@@ -166,29 +158,6 @@ describe('Meals across the four weeks', () => {
     expect(m.vMeals()).toContain(`data-act="munlog" data-k="${e.id}"`);
     m.shiftMealsWeek(1);
     expect(m.vMeals()).not.toContain('data-act="munlog"');
-  });
-  it('shows next week\'s prep list on a Sunday and this week\'s on other days', async () => {
-    const { prepFor } = await import('../src/data/plan');
-    const sun = await at('2026-01-11'); // Sunday of plan week 1, so prep is for week 2
-    expect(sun.prepCard('2026-01-11')).toContain(prepFor('veg', 'INR', 1)[0].replace(/'/g, '&#39;'));
-    expect(sun.prepCard('2026-01-11')).not.toContain(prepFor('veg', 'INR', 0)[0].replace(/'/g, '&#39;'));
-    expect(sun.vMeals()).toContain(prepFor('veg', 'INR', 1)[0].replace(/'/g, '&#39;'));
-    const wed = await at('2026-01-14'); // Wednesday of plan week 2
-    expect(wed.vMeals()).toContain(prepFor('veg', 'INR', 1)[0].replace(/'/g, '&#39;'));
-  });
-  it('starts a new prep week unticked, and keeps a Sunday tick for the week it was for', async () => {
-    const { S: st } = await import('../src/app');
-    const { prepKey } = await import('../src/logic');
-    const m = await at('2026-01-11');
-    expect(prepKey('2026-01-11')).toBe('2026-01-12'); // Sunday: the list is for the week ahead
-    expect(prepKey('2026-01-12')).toBe('2026-01-12'); // Monday: the same list, so the tick is still there
-    expect(prepKey('2026-01-14')).toBe('2026-01-12');
-    expect(prepKey('2026-01-17')).toBe('2026-01-12');
-    expect(prepKey('2026-01-18')).toBe('2026-01-19');
-    st.prep['2026-01-12'] = { 0: 1 };
-    expect(m.prepCard('2026-01-11')).toContain('aria-pressed="true"');
-    expect(m.prepCard('2026-01-14')).toContain('aria-pressed="true"');
-    expect(m.prepCard('2026-01-18')).not.toContain('aria-pressed="true"');
   });
 });
 

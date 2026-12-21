@@ -2,6 +2,7 @@ import { remindCard, switchRow } from './remind';
 import { S, act, arm, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, reportError, save, setState, sheetClosers, sheetView, toast, view } from '../app';
 import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, type BackupSummary, type Move, type State } from '../state';
+import { testerOn } from '../tester';
 import { cmFromBoxes, cmToFtIn, heightUnit } from '../height';
 import { haptic, isNative, saveText, setHaptics } from '../native';
 import { setCrashReports } from '../crash';
@@ -155,8 +156,8 @@ export function vWelcome() {
   <p class="sr" id="wzc" aria-live="polite">Step 1 of 3</p>
   <div class="ws s1">
    <div class="wartbox">${welcomeArt()}</div>
-   <h2 class="wzt big">Eat well, train well, see it add up.</h2>
-   <p class="kc">Log food, follow a 4-day strength programme and watch your weight trend.</p>
+   <h2 class="wzt big">Food, training and weight in one place.</h2>
+   <p class="kc">Log what you eat, walk or train at home or in the gym, and watch your weight trend.</p>
    <ul class="wpts">${point('Free')}${point('Stays on your phone')}${point('Works offline')}</ul>
    <div class="card form">${sexSeg(true)}${bodyFields({})}</div>
    <div class="row wzn">${next(2)}</div>
@@ -266,7 +267,6 @@ export function vSettings() {
   const p = S.profile!,
     T = S.targets;
   return `<section class="wrap">
-  <button class="card procard" data-act="pro"><span class="prospark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 13.6 8 18 9.5l-4.4 1.6L12 15.5l-1.6-4.4L6 9.5 10.4 8Z"/></svg></span><span><b>Cals and Reps Pro</b><small>Log meals by describing them or snapping a photo. Coming soon, ₹30 a month.</small></span><i aria-hidden="true"></i></button>
   ${syncCard()}
   <div class="sec"><h2>Profile and targets</h2></div><form data-form="profile" class="card form">${profileFields(p)}
   <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>
@@ -281,12 +281,11 @@ export function vSettings() {
   <div class="sec"><h2>Daily goals</h2></div><form data-form="goals" class="card form" novalidate>
   <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${Number((waterGoal(S.prefs) / 1000).toFixed(2))}"></label>
   <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
-  <button class="ghost savebtn full">Save goals</button>
-  <p class="note full">Calories and protein are set above.</p></form>
+  <button class="ghost savebtn full">Save goals</button></form>
   <div class="sec"><h2>Meals and training</h2></div><div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
   ${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}
-  <label style="margin-top:10px">Shopping list currency<select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select></label>
-  <p class="note" style="margin:12px 0 4px">Gym days</p>${dayChips(S.prefs.gymDays)}</div>
+  <label style="margin-top:10px">Currency for grocery prices<select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select></label>
+  ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>
   <div class="sec"><h2>App</h2></div><div class="card">
   ${switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set')}
   ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send crash reports', 'Only the error, never your log or weight')}</div>
@@ -302,10 +301,11 @@ export function vSettings() {
   ${isArmed('wipe') ? '<p class="warn">This cannot be undone. Save a backup first if you might want it back.</p>' : ''}</div></div>
   <div class="sec"><h2>About</h2></div><div class="card">
   <p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
+  <p class="note">AI logging is being tested. <button class="link" data-act="pro">${testerOn() ? 'It is on for this phone' : 'Have a tester code?'}</button></p>
   <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p>
   <div class="note about"><b>Food data and credits</b><br>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain<br>Indian dishes: Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)<br>Plain Indian foods: Indian Food Composition Tables 2017 (ICMR-NIN)<br>Barcodes: Open Food Facts (Open Database Licence)<br>Exercise photos: Free Exercise DB, public domain<br>Technique videos: played from YouTube, they belong to their creators<br>Nutrient targets: ICMR-NIN Nutrient Requirements for Indians, 2020</div></div></section>`;
 }
-view('settings', vSettings, undefined, () => ({ sub: 'Your targets, plan and data', title: 'Settings' }));
+view('settings', vSettings, undefined, () => ({ title: 'Settings' }));
 
 // ---------- restore a backup ----------
 /** The backup just picked, already through migrate(), kept until the person says yes or closes the sheet. */

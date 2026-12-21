@@ -25,7 +25,10 @@ describe('Settings text', () => {
     expect(settings).toContain('The website counts anonymous page views, nothing from your log.');
   });
   it('welcome is shorter and keeps the safety note', () => {
-    expect(settings).toContain('Log food, follow a 4-day strength programme and watch your weight trend.');
+    // For everyone, not only lifters: the app has plans for walking, home and the gym.
+    expect(settings).toContain('Log what you eat, walk or train at home or in the gym, and watch your weight trend.');
+    expect(settings).not.toContain('4-day strength programme');
+    expect(settings).not.toContain('Eat well, train well');
     expect(settings).not.toContain('Free, private and offline.');
     expect(settings).toContain('Show meal plan on Today');
     expect(settings).toContain('Log, swap or ignore each meal. You can turn this off later.');
@@ -64,7 +67,10 @@ describe('Pro sheet text', () => {
     const pro = read('src/views/pro.ts');
     expect(pro).not.toContain('the way you\'d tell a friend');
     expect(pro).toContain('You check every item before it is saved');
-    expect(pro).toContain('Billed through Google Play. Cancel any time. Everything else stays free.');
+    // No price, "coming soon" or billing line before Play Billing exists: the sheet is for testers until then.
+    expect(pro).not.toContain('Coming soon');
+    expect(pro).not.toContain('Billed through Google Play');
+    expect(pro).toContain('Being tested now. Everything else in the app is free.');
     expect(pro).not.toContain('Every item shown for you to edit');
   });
 });

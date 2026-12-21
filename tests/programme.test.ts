@@ -281,7 +281,7 @@ describe('the programme in sync', () => {
 });
 
 describe('the Train screen', () => {
-  it('shows an Edit button on every session, plus Add a session, and Reset only once edited', async () => {
+  it('shows an Edit button on every session, plus Add a workout, and no Reset (the plan chooser does that)', async () => {
     const { vTrain } = await import('../src/views/train');
     setState(defaultState());
     let html = vTrain();
@@ -291,7 +291,7 @@ describe('the Train screen', () => {
     progRename('UA', 'Push day');
     html = vTrain();
     expect(html).toContain('Push day');
-    expect(html).toContain('data-act="progreset"');
+    expect(html).not.toContain('data-act="progreset"');
   });
 
   it('escapes a session name from a restored backup everywhere it is drawn', async () => {

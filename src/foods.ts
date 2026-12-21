@@ -28,7 +28,12 @@ export interface Food {
 export const SRC_LABEL: Record<Food['src'], string> = { s: 'USDA', f: 'USDA', r: 'Recipe estimate', i: 'Indian recipe', n: 'IFCT 2017', u: 'Yours', o: 'Barcode' };
 
 /** The tag on a search row: USDA and IFCT foods carry none (the source is in the note on the amount screen). */
-export const rowTag = (f: Pick<Food, 'src'>) => (f.src === 's' || f.src === 'f' || f.src === 'n' ? '' : `<span class="tag">${SRC_LABEL[f.src]}</span>`);
+/**
+ * The tag on a search row: only the person's own foods and barcode products. Database foods, Indian recipes included,
+ * carry none in the list, where a tag on most rows says nothing; the food's own sheet names its source and the
+ * recipe estimate note.
+ */
+export const rowTag = (f: Pick<Food, 'src'>) => (f.src === 'u' || f.src === 'o' ? `<span class="tag">${SRC_LABEL[f.src]}</span>` : '');
 
 type RawRow = [number | string, string, Food['src'], NVec, [string, number][], string?];
 interface Raw { v: number; n: string[]; f: RawRow[] }

@@ -11,7 +11,7 @@ import { waterGoal, waterOf } from '../water';
 import { axisLeft, axisNum, goalDate, niceStep, trendSeries, trendSummary, type Metric, type TrendPt } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
-import { $, DAYS, addDays, esc, fmt, nice, num, parseDate, signedKg, sum, today } from '../util';
+import { $, DAYS, addDays, esc, fmt, nice, num, parseDate, signedKg, today } from '../util';
 import { EX, MAIN_LIFTS, e1rm } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { statBlock, statGrid } from './statblock';
@@ -339,9 +339,10 @@ export function vProgress() {
   <div class="card" style="margin-top:12px"><p class="note" style="margin:0 0 6px">Estimated 1-rep max</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' }))}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose lifts</button>` : ''}</div>
   <div class="sec"><h2>Workouts</h2></div>
   <div class="card" style="margin-top:12px">${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {
-    const sets = Object.values(s.ex).flat().filter((x) => x.ok),
-      vol = sum(sets, (x) => (+x.kg || 0) * (+x.r || 0));
-    const right = isGymSession(s) ? `${sets.length} set${sets.length === 1 ? '' : 's'}<br><small>${fmt(vol)} kg moved</small>` : `${s.min ?? 0} min<br><small>Activity</small>`;
+    const sets = Object.values(s.ex).flat().filter((x) => x.ok).length,
+      mins = tookMinutes(s);
+    // How long it took says more than a total of kilos, and a bodyweight workout has none.
+    const right = isGymSession(s) ? `${sets} set${sets === 1 ? '' : 's'}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>Activity</small>`;
     return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}" aria-label="Open ${esc(sessionName(s))}, ${nice(s.date, true)}"><span><b>${esc(sessionName(s))}</b><br><small>${nice(s.date, true)}</small></span><span style="text-align:right">${right}</span></button></li>`;
   }).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts and activities you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div></section>`;
 }
@@ -409,7 +410,7 @@ act({
   },
 });
 
-view('progress', vProgress, hookChart, () => ({ sub: 'Weight, eating and strength', title: 'Progress' }));
+view('progress', vProgress, hookChart, () => ({ title: 'Progress' }));
 
 act({
   wedit(k) {
@@ -458,7 +459,7 @@ export function pastSets(s: Session) {
   const stats = [
     ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
     ...(mins != null ? [['min', String(mins), mins === 1 ? 'minute' : 'minutes']] : []),
-    ['kg', fmt(out.volume), 'kg moved'],
+    ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg lifted']] : []),
   ];
   const rows = planOf(s)
     .map(([k, , range]) => {

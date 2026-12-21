@@ -54,6 +54,6 @@ describe('Settings Daily goals card', () => {
     expect(card).toMatch(/name="water"[^>]*value="2\.5"/);
     expect(card).toMatch(/name="steps"[^>]*value="7000"/);
     expect(card).toContain('Save goals');
-    expect(card).toContain('Calories and protein are set above.');
+    expect(card).not.toContain('Calories and protein are set above.');
   });
 });

@@ -3,8 +3,8 @@ import { findEntry, logPlanMeal, peekDay, planDayFor, planIndexFor, planWeekFor,
 import { AU_PLAN, planSubtitle } from '../data/plan';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry } from '../state';
-import { DAYS, addDays, esc, fmt, today, weekStart } from '../util';
-import { checkSvg, prepCard, thumb } from './today';
+import { DAYS, esc, fmt, today } from '../util';
+import { checkSvg, thumb } from './today';
 import { microCard } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
@@ -100,8 +100,6 @@ export function vMeals() {
   const d = today(),
     dow = planDayFor(d);
   if (day < 0) day = dow;
-  const diet = dietOf(S.profile ?? {});
-  const isAud = AU_PLAN && S.prefs.currency === 'AUD';
   const weeks = planWeeks(),
     wk = shownWeek(d),
     thisWeek = wk === planWeekFor(d);
@@ -109,16 +107,8 @@ export function vMeals() {
   const pd = wk * 7 + day;
   const plan = week[day];
   const tot = plan.reduce((a, m) => add(a, m.v), zero());
-  const kcals = week.map((p) => p.reduce((a, m) => a + val(m.v, 'kcal'), 0));
-  const prots = week.map((p) => p.reduce((a, m) => a + val(m.v, 'protein'), 0));
-  const dietLabel = DIETS.find((x) => x.v === diet)?.label ?? 'Non-veg';
-  const intro = `${isAud ? 'A high-protein, budget week of meals.' : `${esc(dietLabel)} plan.`} Ideas, not rules.`;
-  const about = isAud
-    ? `Every meal is calculated from USDA FoodData Central using cooked or drained weights for meat, fish, rice and dal, and dry weights for oats and flour. Across the week that's ${fmt(Math.min(...kcals))} to ${fmt(Math.max(...kcals))} kcal and ${Math.round(Math.min(...prots))} to ${Math.round(Math.max(...prots))} g protein a day, against your target of ${fmt(S.targets.kcal)} kcal.`
-    : `${thisWeek ? 'This week' : 'That week'}: ${fmt(Math.min(...kcals))} to ${fmt(Math.max(...kcals))} kcal and ${Math.round(Math.min(...prots))} to ${Math.round(Math.max(...prots))} g protein a day, sized for your ${fmt(S.targets.kcal)} kcal target.`;
   return `<section class="wrap"><div class="card row sb" style="padding:10px 16px">
   <span style="flex:1;min-width:0"><b>Show meal plan on Today</b></span><button class="switch" aria-label="Show meal plan on Today" data-act="plantoggle" aria-pressed="${S.prefs.plan}"><i></i></button></div>
-  <p class="note" style="margin-top:6px">${intro}</p>
   <a class="card shopln" href="#shop"><span class="shopt"><b>Groceries</b><small class="num">${esc(shopLine())}</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
   ${S.prefs.plan ? '' : ownSection()}
   <div class="sec"><h2>Meal ideas</h2></div>
@@ -141,14 +131,15 @@ export function vMeals() {
     .join('')}</div>
   ${S.prefs.plan ? ownSection() : ''}
   ${microCard(tot, false, 'Vitamins and minerals', nutrientGaps(plan))}
-  <div class="sec"><h2>Prep</h2></div>
-  ${prepCard(thisWeek ? d : addDays(weekStart(d), 7 * wkOff))}
-  <div class="sec"><h2>Good to know</h2></div>
-  <details class="card"><summary>About these numbers</summary>
-  <p>${about}</p>
-  <p class="note">General meal ideas, not medical advice. Talk to a doctor or dietitian if you have a medical condition, or if hunger or tiredness gets severe.</p></details></section>`;
+  <p class="note endnote">General meal ideas, not medical advice. Talk to a doctor or dietitian if you have a medical condition, or if hunger or tiredness gets severe.</p></section>`;
 }
-view('meals', vMeals, undefined, () => ({ sub: planSubtitle(S.targets.kcal, S.prefs.currency), title: 'Meal plan' }));
+/** The header says whose plan it is: "Veg plan, 2,240 kcal a day". */
+export function mealsSub() {
+  const diet = DIETS.find((x) => x.v === dietOf(S.profile ?? {}))?.label ?? 'Non-veg';
+  const sub = planSubtitle(S.targets.kcal, S.prefs.currency);
+  return AU_PLAN && S.prefs.currency === 'AUD' ? sub : `${diet} plan, ${sub.replace(/^Scaled to /, '')}`;
+}
+view('meals', vMeals, undefined, () => ({ sub: mealsSub(), title: 'Meal plan' }));
 
 act({
   ownall() {

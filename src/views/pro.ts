@@ -7,8 +7,9 @@ import { refuse } from '../feedback';
 /** The AI sheet loads the first time it is opened, not with the app (it is fetched in idle time after start). */
 const openAi = (...a: Parameters<typeof import('./ai').openAi>) => import('./ai').then((m) => m.openAi(...a));
 
-// Cals and Reps Pro: what it adds and what it costs. Billing is not live yet, so the button says so; once Play
-// Billing exists it starts the purchase, and demo builds let you try AI logging from here.
+// AI logging, the part of Cals and Reps Pro that is built. Until Play Billing exists it is only for testers: the
+// sheet shows what it does and takes a tester code, and says nothing about a price or "coming soon". Once billing is
+// live, PRO_PRICE goes on this sheet with the button that starts the purchase.
 
 export const PRO_PRICE = '₹30';
 export const PRO_DAILY_AI = 30;
@@ -20,7 +21,7 @@ const spark =
 export const PRO_PERKS = ['Describe a meal in your own words', 'Snap a photo of your plate', 'You check every item before it is saved', `Up to ${PRO_DAILY_AI} AI logs a day`];
 
 sheetView('pro', () => ({
-  title: 'Cals and Reps Pro',
+  title: 'AI logging',
   sub: 'Log a meal in one sentence',
   body: `<div class="card prodemo" aria-hidden="true">
     <p class="proq">"2 rotis and a bowl of paneer curry"</p>
@@ -29,9 +30,7 @@ sheetView('pro', () => ({
     <div class="prosum"><span class="prospark">${spark}</span>Check it, then save<b class="num">503 kcal · 20 g protein</b></div>
   </div>
   <ul class="properks" style="margin-top:14px">${PRO_PERKS.map((p) => `<li>${tick}${p}</li>`).join('')}</ul>
-  <div class="proprice"><b class="num">${PRO_PRICE}</b><small>a month</small></div>
-  ${aiReady() ? `<button class="btn wide aigo" data-act="protry">${spark}Try AI logging</button>` : '<button class="btn wide" disabled>Coming soon</button>'}
-  <p class="note" style="text-align:center;margin-top:10px">Billed through Google Play. Cancel any time. Everything else stays free.</p>
+  ${aiReady() ? `<button class="btn wide aigo" data-act="protry">${spark}Try AI logging</button>` : '<p class="note">Being tested now. Everything else in the app is free.</p>'}
   ${testerHtml()}`,
 }));
 

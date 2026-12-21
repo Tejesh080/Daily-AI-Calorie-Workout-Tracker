@@ -23,7 +23,7 @@ describe('welcome step 1', () => {
     expect(s1).toContain('class="art wart"');
     expect(s1).toMatch(/<svg class="art wart"[^>]*aria-hidden="true"/);
     for (const t of ['Free', 'Stays on your phone', 'Works offline']) expect(s1).toContain(t);
-    expect(s1).toContain('Eat well, train well, see it add up.');
+    expect(s1).toContain('Food, training and weight in one place.');
   });
   it('has nothing chosen for sex', () => {
     expect(pressedSex(m.vWelcome())).toEqual([]);

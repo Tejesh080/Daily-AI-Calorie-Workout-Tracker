@@ -67,10 +67,13 @@ describe('the words on the log sheet', () => {
     expect(subs['Search food']).toBe('');
     expect(subs['Scan barcode']).toBe('');
     expect(subs['Log weight']).toBe('');
+    expect(subs['Add water']).toBe('');
+    expect(subs['Add steps']).toBe('');
     expect(subs['Start workout']).toBe('');
-    expect(subs['Snap a meal']).toBe('From a photo');
-    expect(subs['Describe meal']).toBe('In your own words');
     expect(subs['Log an activity']).toBe('Walk, run or sport');
+    // AI logging is not a tile: without it nothing about it shows, with it the menu leads with "What did you eat?".
+    expect(subs['Snap a meal']).toBeUndefined();
+    expect(subs['Describe meal']).toBeUndefined();
     expect(s.body).not.toContain('Indian foods, recents');
     expect(s.body).not.toContain('training plan');
   });
@@ -83,7 +86,7 @@ describe('the words on the log sheet', () => {
     showDay(today());
   });
 
-  it('tags rows with a short source name only where it helps, and says "last amount" once', () => {
+  it('tags only your own foods in the list, and says "last amount" once', () => {
     const rec = food('i1', 'Dal tadka', 'i');
     const mine = food('u1', 'My bar', 'u');
     const home = food('r1', 'Home curry', 'r');
@@ -100,8 +103,8 @@ describe('the words on the log sheet', () => {
     expect(body).not.toContain('INDB');
     expect(body).not.toContain('Home recipe</span>');
     expect(body).toContain('<span class="tag">Yours</span>');
-    expect(body).toContain('<span class="tag">Recipe estimate</span>');
-    expect(body).toContain('<span class="tag">Indian recipe</span>');
+    expect(body).not.toContain('<span class="tag">Recipe estimate</span>');
+    expect(body).not.toContain('<span class="tag">Indian recipe</span>');
     expect(body).toContain('300 g · ');
   });
 

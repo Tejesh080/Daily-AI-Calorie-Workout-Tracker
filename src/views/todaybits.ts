@@ -257,12 +257,12 @@ export interface MealIdea {
 /**
  * Meals the person really ate in this slot in the last `days` days that fit the budget (calories at most a tenth
  * over), the most protein for their calories first, each meal once (the same foods on two days count as one), at
- * most `max`. Never the day on screen itself.
+ * most `max`. Never the day on screen itself; `from` 2 leaves out the day before too.
  */
-export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein?: number }, days = 28, max = 2): MealIdea[] {
+export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein?: number }, days = 28, max = 2, from = 1): MealIdea[] {
   const seen = new Set<string>();
   const out: MealIdea[] = [];
-  for (let i = 1; i <= days; i++) {
+  for (let i = from; i <= days; i++) {
     const date = addDays(d, -i);
     const es = (peekDay(date)?.e ?? []).filter((e) => e.slot === slot);
     if (!es.length) continue;

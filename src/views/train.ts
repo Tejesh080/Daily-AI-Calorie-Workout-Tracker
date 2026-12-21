@@ -19,7 +19,6 @@ import {
   progSuperset,
   progSwapExercise,
   programme,
-  resetProgramme,
   choosePlan,
   sessionName,
   sessions,
@@ -59,7 +58,7 @@ import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from
 import { exThumb, exVisual, finishArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today } from '../util';
-import { EX, PLANS, planIdOf, sameAsDefault, topOfRange, type PlanId, type Prescription } from '../data/workouts';
+import { EX, PLANS, planIdOf, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf } from '../state';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
@@ -222,12 +221,8 @@ export function vTrain() {
     .filter((k) => k !== nd)
     .map((k) => `<details class="card sesd"><summary><span><b>${esc(p.s[k].n)}</b><small>${esc(p.s[k].t)} · ${p.s[k].x.length} exercises</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
     .join('')}</div>
-  <div class="sec"><h2>Your programme</h2></div>
-  <div class="card" style="margin-top:12px">
-  <div class="row"><button class="ghost" data-act="progadd">${plusSvg}Add a workout</button>${sameAsDefault(S.prog) ? '' : `<button class="ghost danger" data-act="progreset">${isArmed('progreset') ? 'Tap again to reset' : 'Reset to default'}</button>`}</div></div>
-  <div class="sec"><h2>Good to know</h2></div>
-  <details class="card"><summary>How a workout runs</summary><ul class="cues"><li>Warm up: 5 min bike, then 2 light sets</li><li>Stop each set with 1 to 2 reps left</li><li>All sets at the top of the range: add 2.5 kg next time</li><li>Finish: 10 to 15 min incline walk</li></ul>
-  <p class="note">New to lifting, injured or have a health condition? Ask a trainer or physio to check your form first.</p></details></section>`;
+  <button class="ghost wide addwk" data-act="progadd">${plusSvg}Add a workout</button>
+  <p class="note endnote">New to lifting, injured or have a health condition? Ask a trainer or physio to check your form first.</p></section>`;
 }
 
 const elapsed = (t0: number, now = Date.now()) => Math.max(1, Math.floor((now - t0) / 60000));
@@ -242,7 +237,7 @@ export function progressCard(s: Session) {
   return `<div class="card sprog">
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} sets</span>${mins <= MAX_MIN ? `<span class="spt num" id="spmin">${mins} min</span>` : ''}</div>
   <div class="prog" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}"><i ${twAttr('sprog')} style="${tw('sprog', 'width', pct.toFixed(1) + '%', '0%')}"></i></div>
-  <small>${g.volume ? `${fmt(g.volume)} kg moved · ` : ''}${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${esc(next)}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.t1 ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
+  <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${esc(next)}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.t1 ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
@@ -493,7 +488,8 @@ export function doneSheet(s: Session | null) {
   const stats = [
     ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
     ...(out.minutes <= MAX_MIN ? [['min', String(out.minutes), out.minutes === 1 ? 'minute' : 'minutes']] : []),
-    ['kg', fmt(out.volume), 'kg moved'],
+    // Weight times reps, for workouts with weights. A home workout of bodyweight sets has none to show.
+    ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg lifted']] : []),
   ];
   const days = S.prefs.gymDays,
     did = trainedDates(s.date);
@@ -713,13 +709,6 @@ act({
     openSheet('prog');
     render(true); // the new session's card appears on the Train screen behind the sheet
     toast('Workout added. Give it a name and exercises.');
-  },
-  progreset() {
-    if (!arm('progreset', drawTab('train', '[data-act="progreset"]'))) return;
-    resetProgramme();
-    save();
-    render(true);
-    toast('Back to the default programme');
   },
   keepplan() {
     const s = cur();

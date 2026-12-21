@@ -1,10 +1,9 @@
 import { emptyState } from '../illustrations';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
-import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, prepKey, prepWeekFor, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
-import { dietOf, hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
+import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
+import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, moveOf, type Entry, type Slot } from '../state';
-import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, esc, fmt, nice, parseDate, plusSvg, tickSvg, today } from '../util';
-import { prepFor } from '../data/plan';
+import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, esc, fmt, nice, parseDate, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
 import { entryRow, pcf } from './foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
@@ -14,7 +13,7 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, firstWords, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
@@ -290,7 +289,8 @@ export function nutritionCard(d: string) {
 export function nextMealCard(d: string, slot: Slot | null) {
   if (!slot) return '';
   const b = nextMealBudget(d, slot);
-  const ideas = mealIdeas(d, slot, b);
+  // From the day before yesterday: yesterday's meal is already one tap away in the meal's own row ("Same as yesterday").
+  const ideas = mealIdeas(d, slot, b, 28, 2, 2);
   if (!ideas.length) return '';
   const t = today();
   const rows = ideas
@@ -469,7 +469,6 @@ export function vToday() {
   const t = today(),
     d = viewDay(),
     isToday = d === t,
-    dow = planDayFor(d),
     tot = dayTotals(d);
   const p = val(tot, 'protein');
   const first = quietDay(d) && nothingLogged();
@@ -485,15 +484,7 @@ export function vToday() {
   ${isToday ? nudgeHtml(d, p) : ''}
   ${isToday ? trainCard(t) : ''}
   <div class="sec"><h2>${isToday ? 'Weight, steps and water' : 'That day'}</h2>${isToday ? '' : `<small>${esc(dayLabel(d, t))}</small>`}</div>
-  ${habitTiles(d, t)}
-  ${isToday && dow === 6 && S.prefs.plan ? prepCard(d) : ''}</section>`;
-}
-
-export function prepCard(d: string) {
-  const t = S.prep[prepKey(d)] ?? {};
-  // The plan's prep follows its weeks, and on a Sunday it is the coming week's, because prep is for the week ahead.
-  const items = prepFor(dietOf(S.profile ?? {}), S.prefs.currency, prepWeekFor(d));
-  return `<div class="card" style="margin-top:12px"><h3>Sunday prep (45 min)</h3><ul class="list" style="margin-top:8px">${items.map((p, i) => `<li class="check ${t[i] ? 'done' : ''}"><button class="chk" data-act="prep" data-k="${i}" aria-pressed="${!!t[i]}" aria-label="Done: ${esc(firstWords(p))}">${tickSvg}</button><span>${esc(p)}</span></li>`).join('')}</ul></div>`;
+  ${habitTiles(d, t)}</section>`;
 }
 
 /** Slot to suggest when "Add food" is tapped without one: by time of day. */
@@ -635,15 +626,5 @@ act({
     render(true);
   },
   stopen: () => openSteps(viewDay()),
-  prep(k) {
-    const ws = prepKey(today());
-    const t = (S.prep[ws] ??= {});
-    if (t[+k]) delete t[+k];
-    else t[+k] = 1;
-    for (const w of Object.keys(S.prep)) if (w < addDays(ws, -28)) delete S.prep[w];
-    haptic('tap');
-    save();
-    render(true);
-  },
   goTrain: () => go('train'),
 });
