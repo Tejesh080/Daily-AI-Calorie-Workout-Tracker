@@ -391,7 +391,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
   <small>${e.m} · rest ${rest >= 120 ? rest / 60 + ' min' : rest + ' s'}</small>${ssLine(s, k)}
   ${exVisual(k, e.n, e.m)}<div class="hint${last ? ' lastt' : ''}">${hint}</div>${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
-  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="number" inputmode="decimal" step="0.5" min="0" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} reps" type="number" inputmode="numeric" min="0" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${askRir?.ex === k && askRir.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
+  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg" placeholder="kg"><input aria-label="Set ${i + 1} reps" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${askRir?.ex === k && askRir.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">${open ? 'Hide how to' : 'How to'}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
   ${open && e.c.length ? `${k in EX ? player(k) : ''}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${!(k in EX) ? '' : videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Fold</button>` : ''}</div>`;
 }
@@ -956,10 +956,10 @@ act({
     render(true);
   },
   tickset(k) {
-    const [ex, i] = k.split('|');
+    const [ex, i] = cut(k, 1);
     const s = cur();
-    if (!s) return;
-    const x = s.ex[ex][+i];
+    const x = s?.ex[ex]?.[+i];
+    if (!s || !x) return;
     restartIfStale(s);
     x.ok = x.ok ? 0 : 1;
     const rx = planOf(s).find((e) => e[0] === ex)!;
@@ -1077,14 +1077,21 @@ act({
   },
 });
 
+/** The last `n` parts of a button's or box's key, with the exercise first. An exercise key from a backup can hold a "|" itself. */
+const cut = (k: string, n: number): string[] => {
+  const p = k.split('|');
+  return [p.slice(0, -n).join('|'), ...p.slice(-n)];
+};
+/** Puts what a set's box holds in the workout: kilos to the nearest 10 g, whole reps, and nothing below zero. */
 function setField(t: HTMLInputElement) {
-  const [ex, i, f] = t.dataset.set!.split('|');
+  const [ex, i, f] = cut(t.dataset.set!, 2);
   const s = cur();
   const row = s?.ex[ex]?.[+i];
   if (!row) return null;
-  const v = num(t.value);
-  if (f === 'kg') row.kg = v == null ? '' : v;
-  else row.r = v == null ? '' : v;
+  const v = num(t.value),
+    n = v == null || v < 0 ? '' : v;
+  if (f === 'kg') row.kg = n === '' ? '' : Math.round(n * 100) / 100;
+  else row.r = n === '' ? '' : Math.round(n);
   return s;
 }
 if (typeof document !== 'undefined') {
@@ -1093,7 +1100,7 @@ if (typeof document !== 'undefined') {
     if (!t.dataset?.set) return;
     const s = setField(t);
     // Keep the plates line in step with the weight being typed.
-    const k = t.dataset.set.slice(0, t.dataset.set.lastIndexOf('|', t.dataset.set.lastIndexOf('|') - 1));
+    const [k] = cut(t.dataset.set, 2);
     const pl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .plates`) : null;
     if (pl && s) paintPlates(pl, plateLine(k, s.ex[k] ?? []));
     const wl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .warm`) : null;
@@ -1105,7 +1112,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('focusin', (e) => {
     const t = e.target as HTMLInputElement;
     if (!t.dataset?.set?.endsWith('|kg')) return;
-    const [ex, i] = t.dataset.set.split('|');
+    const [ex, i] = cut(t.dataset.set, 2);
     const row = cur()?.ex[ex]?.[+i];
     kgWas = row ? { key: t.dataset.set, kg: row.kg } : null;
   });
@@ -1114,7 +1121,10 @@ if (typeof document !== 'undefined') {
     if (!t.dataset?.set) return;
     const s = setField(t);
     if (!s) return;
-    const [ex, i, f] = t.dataset.set.split('|');
+    const [ex, i, f] = cut(t.dataset.set, 2);
+    // What the workout took from the box: "62,5" reads 62.5, and a weight below zero is not one.
+    const now = String(s.ex[ex][+i][f as 'kg' | 'r'] ?? '');
+    if (t.value !== now) t.value = now;
     if (f === 'kg') {
       // Carry the new weight on to the later sets. Update the inputs in place: re-rendering here would
       // swallow the tap on the tick button that caused this blur.

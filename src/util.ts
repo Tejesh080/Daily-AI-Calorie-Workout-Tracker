@@ -68,9 +68,19 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 /** 3 significant figures, keeps stored numbers small */
 export const sig = (x: number) => (x === 0 ? 0 : Number(x.toPrecision(3)));
+/**
+ * A number as typed: "62.5", "62,5", "1,250" or "1,23,456.5". With both marks the last one is the decimal point. A
+ * comma alone is one before one or two digits, or after a lone 0; before three digits it stands between thousands.
+ * Null for anything that is not a number.
+ */
 export const num = (v: unknown): number | null => {
-  const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.'));
-  return Number.isFinite(n) ? n : null;
+  let n = v;
+  if (typeof v !== 'number') {
+    const t = String(v ?? '').trim();
+    const comma = t.lastIndexOf(',') > t.lastIndexOf('.') && (t.includes('.') || /^-?\d*,\d{1,2}(?![\d,])|^-?0,\d/.test(t));
+    n = parseFloat(comma ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, ''));
+  }
+  return Number.isFinite(n) ? (n as number) : null;
 };
 
 export const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
