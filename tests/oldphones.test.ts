@@ -75,6 +75,14 @@ describe('what Chrome 80 draws differently without a word', () => {
     expect(value('.card .mtt h3', 'margin-top')).toEqual(['0']);
     expect(value('.card .mtt h3', 'margin-bottom')).toEqual(['0']);
   });
+  it('more room above a label or a heading in Edit food is added to the space of its column, not put in place of it', () => {
+    // its own margin above took the space away before Chrome 84: "Amount (g)" stood 4 px under the name's box, not 14
+    for (const [s, room] of [['.eamt', '4px'], ['.eh', '10px']]) {
+      expect(value(s, 'margin'), s).toEqual([]);
+      expect(value(s, 'margin-top'), s).toEqual([]);
+      expect(value(s, 'padding-top'), s).toEqual([room]);
+    }
+  });
   it('the calories left fit beside the ring before Chrome 105, which brought cqi: the last digit was cut at 320 px with large text', () => {
     const size = value('.hero .big', 'font-size').at(-1)!;
     /** The size in px for a page this wide, at this text size, for a number of this many characters. */

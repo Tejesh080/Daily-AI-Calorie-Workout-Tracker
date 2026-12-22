@@ -671,9 +671,9 @@ button.tile:active{transform:scale(var(--press-l))}
 .chips.amt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
 .chips.amt>.chip{min-width:0;padding:0 4px}
 .ef .ailist{margin:0}
-.eh{margin:10px 0 -2px}
+.eh{padding-top:10px;margin-bottom:-2px}
 #fmic{margin-top:10px}
-.eamt{margin:4px 0 -5px}
+.eamt{padding-top:4px;margin-bottom:-5px}
 .estep{display:flex;align-items:center;gap:8px}
 .estep input{flex:1;text-align:center;font-size:var(--fs-head);font-weight:600;font-variant-numeric:tabular-nums}
 .estep button{width:48px;height:48px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:400;transition:transform 160ms var(--out)}
