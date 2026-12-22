@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The website's offline copy (public/sw.js), run here against a stand-in for the browser's cache. Found on 21 December
 // 2026: the app did not open offline after a first visit, and after reading the privacy policy the offline app opened
@@ -35,7 +35,7 @@ beforeEach(() => {
   // Chromium: a copy the worker fetched does not match the page's own request for it when the server says Vary: Origin.
   const varies = (r: string | Request, o?: { ignoreVary?: boolean }) => !o?.ignoreVary && typeof r !== 'string' && store.get(abs(r))?.headers.has('vary');
   const caches = { open: async () => cache, match: async (r: string | Request, o?: { ignoreVary?: boolean }) => (varies(r, o) ? undefined : cache.match(r)), keys: async () => ['c90-3.0.0'], delete: async () => true };
-  runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, caches, fetch: fetchStub, URL });
+  runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, caches, fetch: fetchStub, URL, setTimeout: (f: () => void, ms: number) => setTimeout(f, ms) });
 });
 
 const run = async (name: string, e: Record<string, unknown> = {}) => {
@@ -62,7 +62,7 @@ describe('the website offline', () => {
     expect(await visit('privacy.html')).toBe('PRIVACY');
     expect(await visit('yt.html?v=abc')).toBe('VIDEO');
     net.pages[BASE] = page('SERVER ERROR', 500);
-    expect(await visit('./')).toBe('SERVER ERROR');
+    await visit('./');
     net.online = false;
     expect(await visit('./')).toBe('APP');
     expect(await visit('index.html')).toBe('APP');
@@ -84,6 +84,58 @@ describe('the website offline', () => {
     expect(await visit('./')).toBe('APP 2');
     net.online = false;
     expect(await visit('./')).toBe('APP 2');
+  });
+
+  // Found on 22 December 2026: the signal was lost after a new version's page had arrived and before its code had. The page
+  // was stored all the same, so from then on the app opened offline as "Loading…", for good.
+  const app = (n: number) => page(`<html>APP ${n}<script type="module" crossorigin src="./assets/app-${n}.js"></script><link rel="stylesheet" crossorigin href="./assets/app-${n}.css"></html>`);
+  const version = (n: number, files = true) => {
+    net.pages[BASE] = net.pages[`${BASE}index.html`] = app(n);
+    if (files) for (const x of ['js', 'css']) net.pages[`${BASE}assets/app-${n}.${x}`] = page(`${x} ${n}`);
+  };
+  const shown = async () => /APP \d/.exec((await visit('./')) ?? '')?.[0];
+
+  it('keeps the version it has until every file of the new one is there', async () => {
+    version(1);
+    await run('install');
+    version(2, false); // the page is there, its files do not arrive
+    expect(await shown()).toBe('APP 2');
+    net.online = false;
+    expect(await shown()).toBe('APP 1');
+    expect(await get('assets/app-1.js')).toBe('js 1');
+    net.online = true;
+    version(2);
+    expect(await shown()).toBe('APP 2');
+    net.online = false;
+    expect(await shown()).toBe('APP 2');
+    expect(await get('assets/app-2.js')).toBe('js 2');
+    expect(await get('assets/app-2.css')).toBe('css 2');
+  });
+
+  it('a new worker is not taken in without the files its page names, so the one before stays', async () => {
+    version(1);
+    await run('install');
+    expect(store.has(`${BASE}assets/app-1.js`)).toBe(true);
+    version(2, false);
+    await expect(run('install')).rejects.toThrow();
+  });
+
+  it('shows its own copy when the server has trouble, or does not answer', async () => {
+    version(1);
+    await run('install');
+    net.pages[BASE] = page('SERVER ERROR', 503);
+    expect(await shown()).toBe('APP 1');
+    expect(await visit('privacy.html')).toBe('PRIVACY');
+    // A signal too weak to carry anything: the browser would wait for minutes.
+    let arrive = () => {};
+    net.pages[BASE] = (() => new Promise<Response>((r) => (arrive = () => r(app(2)())))) as never;
+    vi.useFakeTimers();
+    const answer = shown();
+    await vi.advanceTimersByTimeAsync(5000);
+    arrive();
+    await vi.advanceTimersByTimeAsync(5000);
+    vi.useRealTimers();
+    expect(await answer).toBe('APP 1');
   });
 
   it('is told by the page which files it loaded', () => {
