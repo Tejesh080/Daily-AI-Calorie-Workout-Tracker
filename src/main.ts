@@ -98,9 +98,9 @@ const NOISE = /^(Script error\.?|ResizeObserver loop)/;
 window.addEventListener('scroll', markScrolled, { passive: true });
 window.addEventListener('error', (e) => {
   if (!e.error && NOISE.test(e.message ?? '')) return;
-  reportError(e.error ?? e.message);
+  reportError(e.error ?? e.message, true);
 });
-window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
+window.addEventListener('unhandledrejection', (e) => reportError(e.reason, true));
 
 // A new day shows at once: at midnight with the app open, or on coming back to it.
 let day = today(),

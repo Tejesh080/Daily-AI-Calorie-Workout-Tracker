@@ -74,8 +74,13 @@ export function letCrashReports(on: boolean) {
   if (on && ready) startCrashReports(true, ...ready);
 }
 
-/** Errors that happen before reporting has loaded are kept (at most five) and sent once it starts. */
-export function noteEarlyError(e: unknown) {
-  if (lib || !wanted || early.length >= 5) return;
-  early.push(e);
+/**
+ * Reports an error: kept until reporting has loaded (at most five), sent straight away after that. One that nothing
+ * caught (`uncaught`) the loaded reporter sees by itself, so it is not sent a second time.
+ */
+export function noteError(e: unknown, uncaught = false) {
+  if (!wanted) return;
+  if (lib) {
+    if (!uncaught) lib.captureException(e);
+  } else if (early.length < 5) early.push(e);
 }

@@ -2,7 +2,7 @@ import { loadState, savedElsewhere, writeState, type State } from './state';
 import { $, esc, setCurrency, today } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { dropMove, lensUp } from './glass';
-import { crashWanted, letCrashReports, noteEarlyError } from './crash';
+import { crashWanted, letCrashReports, noteError } from './crash';
 import { haptic, setHaptics } from './native';
 import { trackView } from './analytics';
 
@@ -91,8 +91,9 @@ export const flushSave = () => {
 const errors: { t: number; msg: string }[] = [];
 let errorShown = false;
 export const recentErrors = () => errors.slice();
-export function reportError(e: unknown) {
-  noteEarlyError(e);
+/** Something went wrong. `uncaught`: it was heard on the window, where the crash reporter hears it too. */
+export function reportError(e: unknown, uncaught = false) {
+  noteError(e, uncaught);
   const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
   errors.push({ t: Date.now(), msg: msg.slice(0, 300) });
   if (errors.length > 20) errors.shift();

@@ -1,6 +1,6 @@
 import { resetAiTransport, setAiTransport, testerTransport } from './ai';
 import { AI_FN, SUPABASE_ANON } from './config';
-import { kvGet, kvPut } from './state';
+import { kvGet, kvPut, within } from './state';
 import { TESTER_REFUSED } from '../supabase/functions/ai-food/sanitize';
 
 // A tester code turns on AI logging on this phone before sign-in and billing exist. The code is checked by the
@@ -17,10 +17,10 @@ function apply(code: string) {
   else resetAiTransport();
 }
 
-/** At start-up: turn AI logging on if a tester code was saved earlier. */
-export async function loadTester() {
+/** At start-up: turn AI logging on if a tester code was saved earlier. The first screen waits for this, but never longer than `ms`. */
+export async function loadTester(ms = 2000) {
   try {
-    const c = await kvGet(KEY);
+    const c = await within(kvGet(KEY), ms);
     if (typeof c === 'string' && c) apply(c);
   } catch {
     /* no storage: stay off */

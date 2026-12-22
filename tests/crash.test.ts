@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ErrorEvent } from '@sentry/browser';
 import { maskNumbers, pageOnly, reportsAllowed, scrub } from '../src/crash';
 import { migrate } from '../src/state';
@@ -56,5 +56,42 @@ describe('where crash reports run', () => {
     expect(reportsAllowed('localhost', 'web')).toBe(false);
     expect(reportsAllowed('127.0.0.1', 'web')).toBe(false);
     expect(reportsAllowed('abc.claudeusercontent.com', 'web')).toBe(false);
+  });
+});
+
+// A screen that cannot be drawn is caught by the app, which then says so. Once the reporter had loaded, such an error
+// was kept for later and never sent, so the worst fault there is stayed unseen (bug hunt, 22 December 2026).
+describe('errors the app catches itself', () => {
+  afterEach(() => {
+    vi.doUnmock('../src/crash-sdk');
+    vi.unstubAllEnvs();
+  });
+  async function running() {
+    vi.resetModules();
+    vi.stubEnv('PROD', true);
+    const sent: unknown[] = [];
+    vi.doMock('../src/crash-sdk', () => ({ initSentry: () => {}, captureException: (e: unknown) => sent.push(e) }));
+    const crash = await import('../src/crash');
+    crash.noteError('before it loaded');
+    crash.startCrashReports(true, '1.0.0', 'android');
+    await vi.waitFor(() => expect(sent).toEqual(['before it loaded']));
+    return { ...crash, sent };
+  }
+  it('are sent once reporting runs, as the ones before it are', async () => {
+    const { noteError, sent } = await running();
+    const e = new TypeError('something this version cannot read');
+    noteError(e);
+    expect(sent).toEqual(['before it loaded', e]);
+  });
+  it('are not sent twice: one nothing caught is seen by the reporter itself', async () => {
+    const { noteError, sent } = await running();
+    noteError('nobody caught this', true);
+    expect(sent).toHaveLength(1);
+  });
+  it('are not sent once the person has switched reports off', async () => {
+    const { noteError, letCrashReports, sent } = await running();
+    letCrashReports(false);
+    noteError(new Error('off'));
+    expect(sent).toHaveLength(1);
   });
 });

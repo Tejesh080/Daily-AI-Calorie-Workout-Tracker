@@ -443,6 +443,14 @@ export const kvClear = (keep: string[] = []): Promise<void> =>
 
 type Copy = { v: unknown; rev: number };
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** What `p` comes to, or a StoreError when that takes longer than `ms`: a database that never answers must not hold up the app. */
+export const within = <T>(p: Promise<T>, ms: number): Promise<T> =>
+  Promise.race([
+    p,
+    wait(ms).then((): never => {
+      throw new StoreError('The database did not answer');
+    }),
+  ]);
 
 /** What the database holds; `none` in a browser that has no database to use, `failed` or `stuck` when it has one that would not answer. */
 async function readDb(timeout: number): Promise<Copy | 'none' | 'failed' | 'stuck'> {
@@ -497,15 +505,19 @@ export async function loadState(retries = [150, 500, 1500], timeout = 8000): Pro
   return migrate(old);
 }
 
-/** Saves the state. Resolves false only when neither IndexedDB nor localStorage could store it. */
-export async function writeState(s: State, json = JSON.stringify(s)): Promise<boolean> {
+/**
+ * Saves the state. Resolves false only when neither IndexedDB nor localStorage could store it. A database that has not
+ * answered within `timeout` counts as one that could not; should it still finish later, both copies are the same.
+ */
+export async function writeState(s: State, json = JSON.stringify(s), timeout = 8000): Promise<boolean> {
   const n = ++rev;
   try {
-    await withStore('readwrite', (kv) => {
+    const write = withStore('readwrite', (kv) => {
       kv.put(JSON.parse(json), KEY);
       kv.put(n, REV);
       return () => undefined;
     });
+    await within(write, timeout);
     // The database holds the newest data again, so no other copy is needed.
     try {
       localStorage.removeItem(LS_FALLBACK);
