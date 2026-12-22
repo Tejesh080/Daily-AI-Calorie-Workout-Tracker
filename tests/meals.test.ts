@@ -42,7 +42,7 @@ describe('Meals text', () => {
     const m = microRows(v, new Set(['vitB12' as const]))!;
     expect(m.note).toContain('Targets: the official ones for India (ICMR-NIN, 2020), for your age and sex.');
     expect(m.note).toContain('Maybe more: for some foods this is not known.');
-    expect(m.note).toContain('Not known for Indian dishes: vitamin B12, sugar and omega-3.');
+    expect(m.note).toContain('Not known for Indian dishes: omega-3, sugar and vitamin B12.');
     expect(m.note).not.toContain('Green means');
   });
   it('keeps the prep ticks to a short line each', () => {

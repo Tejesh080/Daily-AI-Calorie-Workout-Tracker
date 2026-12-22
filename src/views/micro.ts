@@ -67,7 +67,7 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
     ...(partial ? ['Maybe more: for some foods this is not known.'] : []),
     ...(estimated ? ['About: partly estimated from a similar food.'] : []),
     ...(unknown ? ['Not known: no food here has a number for it.'] : []),
-    ...(partial ? ['Not known for Indian dishes: vitamin B12, sugar and omega-3.'] : []),
+    ...(partial ? ['Not known for Indian dishes: omega-3, sugar and vitamin B12.'] : []),
   ];
   const note = lines.join('<br>');
   const html = (g: MicroGroup) => groups[g].map((r) => r.html).join('');
