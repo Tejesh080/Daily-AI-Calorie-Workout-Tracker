@@ -4,7 +4,7 @@ import { gramStep } from '../ai';
 import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraft, snapshotDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
 import { chipLabel, getFood } from '../foods';
 import { findEntry, removeEntry } from '../logic';
-import { movedLabel } from '../foodlog';
+import { gramsIssue, kcalIssue, movedLabel, typedGrams } from '../foodlog';
 import { I, META, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS } from '../data/plan';
@@ -18,6 +18,8 @@ import { refuse } from '../feedback';
 let D: Draft | null = null;
 /** The Time box was typed in, so changing the meal keeps that time. */
 let timeTouched = false;
+/** The Amount box was emptied: there is no amount to save until one is typed or a button sets it. */
+let noAmount = false;
 /** The sheet this one was opened from (the food log), to go back to when done. */
 let back: string | null = null;
 /** The draft as it was when the sheet opened, to tell whether anything changed. */
@@ -57,8 +59,7 @@ export function openEntry(id: string) {
   const hit = findEntry(id);
   D = hit ? draftOf(hit.date, hit.e) : null;
   disarm('edel');
-  timeTouched = false;
-  asking = false;
+  timeTouched = noAmount = asking = false;
   start = D && snapshotDraft(D);
   back = sheet && sheet !== 'edit' ? sheet : null;
   openSheet('edit');
@@ -90,7 +91,7 @@ function shown(d: Draft, k: NKey): string {
 }
 
 function sumHtml(d: Draft) {
-  const when = `${SLOT_NAME[d.slot]} · ${dayLabel(d.date)}`;
+  const when = `${SLOT_NAME[d.slot]}${d.date ? ` · ${dayLabel(d.date)}` : ''}`;
   return `<div><small>${esc(when)}</small><b class="num">${fmt(val(d.v, 'kcal'))}</b><small>kcal</small></div>
   <div class="aimac num"><span><i style="--c:var(--pro)"></i>${Math.round(val(d.v, 'protein'))} g protein</span><span><i style="--c:var(--carb)"></i>${Math.round(val(d.v, 'carbs'))} g carbs</span><span><i style="--c:var(--fat)"></i>${Math.round(val(d.v, 'fat'))} g fat</span></div>`;
 }
@@ -138,7 +139,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
       ? `<div class="chips wrapc" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(chipLabel(l, g))} <small>${fmt(g)} g</small></button>`).join('')}</div>`
       : '';
     return `<label class="eamt" for="eg">Amount (g)</label>
-    <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
+    <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
     ${chips}${fractions}`;
   }
   return `<p class="note" style="margin:12px 2px 4px">No weight logged${d.serv !== 1 ? ` (now ${d.serv} times)` : ''}. Scale it or type the numbers.</p>${fractions}`;
@@ -205,27 +206,33 @@ if (typeof document !== 'undefined') {
       timeTouched = true;
       showTime();
     } else if (t.id === 'eg') {
-      const g = num(t.value);
-      if (g && g > 0) {
+      const g = typedGrams(t.value);
+      noAmount = !g;
+      if (g) {
         setGrams(D, g);
         refresh();
         document.querySelectorAll('[data-act=epor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.05)));
       }
     } else if (t.dataset.nk) {
-      const n = num(t.value);
-      if (n != null) {
-        setValue(D, t.dataset.nk as NKey, n);
-        refresh(t);
-      }
+      // An emptied box is a number that is not known; the calories have to be there to save.
+      setValue(D, t.dataset.nk as NKey, num(t.value));
+      refresh(t);
     }
   };
   document.addEventListener('input', onInput);
   document.addEventListener('change', onInput);
 }
 
-/** Runs a change on the draft, then redraws the sheet. */
-function change(fn: (d: Draft) => void) {
+/** What is wrong with the numbers on screen, or ''. A food that never had calories does not need them now. */
+function issue(d: Draft): string {
+  const kcal = d.v[I.kcal];
+  return (d.g && !d.items && gramsIssue(noAmount ? null : d.g)) || (start?.v[I.kcal] != null || kcal != null ? kcalIssue(kcal) : '');
+}
+
+/** Runs a change on the draft, then redraws the sheet. An emptied amount stays empty unless the change is the amount. */
+function change(fn: (d: Draft) => void, amount = true) {
   if (!D) return;
+  if (amount) noAmount = false;
   fn(D);
   disarm('edel');
   haptic('tap');
@@ -244,7 +251,7 @@ act({
     change((d) => d.items?.[i] && setItem(d, i, d.items[i][1] + way * itemStep(d.items[i][0])));
   },
   eirm: (k) => change((d) => setItem(d, +k, 0)),
-  emeal: (k) => change((d) => setSlot(d, k as Slot, timeTouched)),
+  emeal: (k) => change((d) => setSlot(d, k as Slot, timeTouched), false),
   edel() {
     if (!D || !arm('edel', drawSheet('edit', '[data-act="edel"]'))) return;
     removeEntry(D.id);
@@ -253,6 +260,8 @@ act({
     toast('Deleted');
   },
   eagain() {
+    const wrong = D && issue(D);
+    if (wrong) return refuse(wrong);
     // What is on screen is logged, changes included; the food it came from stays as it was saved.
     const copy = D && againFrom(D, today());
     if (!copy) return;
@@ -267,7 +276,7 @@ forms({
   esave() {
     if (!D) return closeSheet();
     const moved = D.date !== D.from || D.slot !== findEntry(D.id)?.e.slot;
-    const err = applyDraft(D, today());
+    const err = issue(D) || applyDraft(D, today());
     if (err) return refuse(err);
     haptic('success');
     save();

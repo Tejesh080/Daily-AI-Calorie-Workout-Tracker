@@ -64,11 +64,19 @@ export function forDayLabel(date: string, todayIso: string): string {
   return c === 'today' ? '' : `For ${dayWord(date, todayIso)}`;
 }
 
-/** The amount typed for a food, in grams. Nothing (0) while the box is empty, zero or not a number. */
+/** The amount typed for a food, in grams. Nothing (0) while the box is empty, not a number, or so little it reads as 0. */
 export function typedGrams(text: string): number {
   const g = num(text);
-  return g != null && g > 0 ? g : 0;
+  return g != null && g >= 0.05 ? g : 0;
 }
+/** The most of one food that is taken as meant: 5 kg. A bigger number is a slip of the finger. */
+export const MOST_GRAMS = 5000;
+/** The same for the calories of one food typed by hand. */
+export const MOST_KCAL = 10000;
+/** What is wrong with an amount, or '' when it can be logged. */
+export const gramsIssue = (g: number | null): string => (!(g && g > 0) ? 'Enter an amount' : g > MOST_GRAMS ? 'That is more than 5 kg. Check the amount.' : '');
+/** What is wrong with calories typed by hand, or ''. */
+export const kcalIssue = (x: number | null): string => (x == null || x < 0 ? 'Enter the calories' : x > MOST_KCAL ? 'That is more than 10,000 calories. Check the number.' : '');
 
 /** Where a food went, for the message after logging: "lunch", "yesterday's lunch" or "lunch on Mon 23 Nov". */
 export function whereLabel(slot: Slot, date: string, todayIso: string): string {

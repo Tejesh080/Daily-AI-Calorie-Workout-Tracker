@@ -1,5 +1,5 @@
 import { act, closeSheet, forms, openSheet, render, renderSheet, save, sheetView, tab, toast } from '../app';
-import { EDIT_DAYS_BACK, clockOf, copyMeal, moveMeal, slotClock } from '../entryedit';
+import { EDIT_DAYS_BACK, clockOf, copyMeal, moveMeal, sameClock, slotClock } from '../entryedit';
 import { dayChoice, movedLabel, pickedDay, whereLabel } from '../foodlog';
 import { peekDay } from '../logic';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
@@ -23,28 +23,31 @@ export function openMealMove(date: string, slot: Slot) {
   openSheet('mealmove');
 }
 
-/** The meal's time where it is going: that meal's time on that day, or its own back in its own meal and day. */
-const mealTime = () => (M.toSlot === M.slot && M.toDate === M.date ? M.from : slotClock(M.toDate, M.toSlot, entries().map((e) => e.id)));
+/** The meal's time where it is going: the time of the meal it joins on that day, or its own when it stays the same meal. */
+const mealTime = () => (M.toSlot !== M.slot ? slotClock(M.toDate, M.toSlot, entries().map((e) => e.id)) : M.toDate === M.date ? M.from : sameClock(M.toDate, M.from));
 
-/** Change the day. A meal going to another meal takes that meal's time on the new day, until a time is typed. */
+/** Change the day. The time shown follows, until one is typed. */
 function toDay(date: string) {
   M.toDate = date;
-  if (!M.typed && (M.toSlot !== M.slot || M.toDate === M.date)) M.time = mealTime();
+  if (!M.typed) M.time = mealTime();
 }
+/** A day the meal can go to: any in the last year, or the one it is on, however long ago. */
+const goodDay = (v: string) => (v === M.date ? v : pickedDay(v, today()));
 
 /** What is typed in the sheet (the time and the date), kept when a chip redraws it. */
 function keepTyped(el: HTMLElement) {
   const f = el.closest('form');
   const time = f?.querySelector<HTMLInputElement>('input[name=time]')?.value;
   if (time && time !== M.time) Object.assign(M, { time, typed: true });
-  const date = pickedDay(f?.querySelector<HTMLInputElement>('input[name=date]')?.value ?? '', today());
+  const date = goodDay(f?.querySelector<HTMLInputElement>('input[name=date]')?.value ?? '');
   if (date && date !== M.toDate) toDay(date);
 }
 
 sheetView('mealmove', () => {
   const t = today(),
     n = entries().length,
-    c = dayChoice(M.toDate, t);
+    c = dayChoice(M.toDate, t),
+    back = addDays(t, -EDIT_DAYS_BACK);
   const meal = SLOT_NAME[M.slot].toLowerCase();
   const foods = `${fmt(n)} food${n === 1 ? '' : 's'}`;
   return {
@@ -54,7 +57,7 @@ sheetView('mealmove', () => {
     <div class="seg full" role="group" aria-label="Move or copy"><button type="button" data-act="mmcopy" data-k="0" aria-pressed="${!M.copy}">Move</button><button type="button" data-act="mmcopy" data-k="1" aria-pressed="${M.copy}">Copy</button></div>
     <div class="chips wrapc full" role="group" aria-label="Meal">${SLOTS.map((s) => `<button type="button" class="chip" data-act="mmslot" data-k="${s}" aria-pressed="${s === M.toSlot}">${SLOT_NAME[s]}</button>`).join('')}</div>
     <div class="chips wrapc full" role="group" aria-label="Day"><button type="button" class="chip" data-act="mmday" data-k="${t}" aria-pressed="${c === 'today'}">Today</button><button type="button" class="chip" data-act="mmday" data-k="${addDays(t, -1)}" aria-pressed="${c === 'yesterday'}">Yesterday</button></div>
-    <div class="ewhen full"><label>Date<input name="date" type="date" value="${esc(M.toDate)}" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" required></label><label>Time<input name="time" type="time" value="${esc(M.time)}" required></label></div>
+    <div class="ewhen full"><label>Date<input name="date" type="date" value="${esc(M.toDate)}" min="${M.date < back ? M.date : back}" max="${t}" required></label><label>Time<input name="time" type="time" value="${esc(M.time)}" required></label></div>
     <button class="btn wide full">${M.copy ? 'Copy' : 'Save'}</button></form>`,
   };
 });
@@ -93,13 +96,17 @@ forms({
   mealmove(f) {
     const d = new FormData(f);
     const t = today();
-    const date = pickedDay(String(d.get('date') || ''), t);
+    const date = goodDay(String(d.get('date') || ''));
     if (!date) return refuse('Pick a day in the last year, up to today');
-    const time = String(d.get('time') || '');
+    // Every food takes the time in the box only when it was typed or the meal is another one now. Otherwise the box shows
+    // when the meal started, and each food keeps its own time.
+    const shown = String(d.get('time') || ''),
+      time = M.typed || shown !== M.time || M.toSlot !== M.slot ? shown : undefined,
+      same = date === M.date && M.toSlot === M.slot;
     if (M.copy) {
       const n = copyMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t);
       if (typeof n === 'string') return refuse(n);
-      const doubled = date === M.date && M.toSlot === M.slot && time === M.from;
+      const doubled = same && (!time || time === M.from);
       closeSheet();
       if (tab === 'today' && viewDay() !== date) showDay(date);
       save();
@@ -109,13 +116,16 @@ forms({
       toast(doubled ? `Copied ${foods} into the same ${SLOT_NAME[M.slot].toLowerCase()}, so it is in twice` : `Copied ${foods} to ${whereLabel(M.toSlot, date, t)}`);
       return;
     }
+    if (same && !time) {
+      closeSheet();
+      return toast('Nothing changed');
+    }
     const moved = moveMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t);
     if (typeof moved === 'string') return refuse(moved);
-    const same = date === M.date && M.toSlot === M.slot;
     save();
     closeSheet();
     render(true);
     haptic('press');
-    toast(same ? `${SLOT_NAME[M.slot]} is now at ${timeLabel(time)}` : `Moved ${fmt(moved)} food${moved === 1 ? '' : 's'} to ${movedLabel(M.toSlot, date, M.date, t)}`);
+    toast(same ? `${SLOT_NAME[M.slot]} ${M.slot === 's' ? 'are' : 'is'} now at ${timeLabel(shown)}` : `Moved ${fmt(moved)} food${moved === 1 ? '' : 's'} to ${movedLabel(M.toSlot, date, M.date, t)}`);
   },
 });

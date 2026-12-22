@@ -24,11 +24,16 @@ export function standIn() {
   const sheet = fake();
   Object.defineProperty(sheet, 'innerHTML', { get: () => html, set: (v: string) => ((html = v), (drawn = new Map()), draws++) });
   const fixed: Record<string, El> = { '#sheet': sheet, '#toastbox': fake(), '#view': fake(), header: fake(), '#restbar': fake() };
+  /** What a box says it is inside of: a class or a form of the open sheet. */
+  const closest = (q: string) => {
+    const at = q.match(/^\.([\w-]+)$/)?.[1] ? `class="[^"]*\\b${q.slice(1)}\\b` : q.match(/^form\[data-form=([\w-]+)\]$/)?.[1] ? `data-form="${q.slice(15, -1)}"` : '';
+    return at && new RegExp(at).test(html) ? fake() : null;
+  };
   /** An element of the open sheet by its id: one object for as long as the sheet is not drawn again. */
   const byId = (id: string): El | null => {
     const tag = html.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`))?.[0];
     if (!tag) return null;
-    if (!drawn.has(id)) drawn.set(id, fake({ id, value: tag.match(/\bvalue="([^"]*)"/)?.[1] ?? '', hidden: /\shidden[\s>]/.test(tag) }));
+    if (!drawn.has(id)) drawn.set(id, fake({ id, value: tag.match(/\bvalue="([^"]*)"/)?.[1] ?? '', hidden: /\shidden[\s>]/.test(tag), closest }));
     return drawn.get(id)!;
   };
   const doc = {
@@ -65,7 +70,7 @@ export function standIn() {
     fire: (k: string, e: Record<string, unknown> = {}) => heard[k]?.forEach((f) => f(e)),
     /** Types in a box, found by its id or given with its data attributes. */
     type(box: string | { data: Record<string, string> }, value: string) {
-      const t = typeof box === 'string' ? (byId(box) ?? fake({ id: box })) : fake({ dataset: box.data });
+      const t = typeof box === 'string' ? (byId(box) ?? fake({ id: box })) : fake({ dataset: box.data, closest });
       t.value = value;
       heard.input?.forEach((f) => f({ target: t }));
     },
