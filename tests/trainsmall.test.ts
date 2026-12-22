@@ -143,3 +143,45 @@ describe('plates', () => {
     }
   });
 });
+
+describe('swapping an exercise for one typed in', () => {
+  const form = (name: string) => {
+    vi.stubGlobal('FormData', class { get = () => name; });
+    app.FORMS.exown({} as HTMLFormElement);
+  };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    app.disarm();
+    return () => {
+      app.disarm();
+      vi.useRealTimers();
+    };
+  });
+  it('takes a second tap when sets are done, as the rows of the list do', () => {
+    const s = open({ bench: [set(60, 8, 1), set(60, 7, 1)], row: [set(50, '')] });
+    tap('exchg', 'bench');
+    form('Cable fly');
+    expect(Object.keys(s.ex).sort()).toEqual(['bench', 'row']);
+    expect(train.exchangeSheet(s, 'bench').body).toContain('>Tap again to swap and delete 2 done sets</button>');
+    vi.advanceTimersByTime(app.ARM_MIN_MS);
+    form('Cable fly');
+    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable fly']);
+  });
+  it('goes ahead at once with no set done, and when it is added', () => {
+    const s = open({ bench: [set('', '')], row: [set('', '')] });
+    tap('exchg', 'bench');
+    form('Cable fly');
+    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable fly']);
+    s.ex.row[0].ok = 1;
+    tap('exadd');
+    form('Face pull');
+    expect(Object.keys(s.ex).sort()).toEqual(['facepull', 'row', 'u:Cable fly']);
+  });
+  it('says at once that an exercise is already in the workout', () => {
+    const s = open({ bench: [set(60, 8, 1)], row: [set(50, '')] });
+    tap('exchg', 'bench');
+    form('Bent over row');
+    expect(said).toEqual(['That exercise is already in this workout']);
+    expect(train.exchangeSheet(s, 'bench').body).not.toContain('Tap again');
+  });
+});

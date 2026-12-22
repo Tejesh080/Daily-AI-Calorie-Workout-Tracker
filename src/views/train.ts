@@ -599,7 +599,8 @@ function exchangeBody(plan: Prescription[], changing: string | null, acts: { to:
   const row = (k: string) =>
     `<button class="ri" data-act="${acts.to}" data-k="${k}"><b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}</button>`;
   const list = (title: string, ks: string[]) => (ks.length ? `<p class="note" style="margin:12px 0 0">${title}</p><div class="res">${ks.map(row).join('')}</div>` : '');
-  const own = `<form data-form="${acts.own}" class="form exownf"><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Cable fly"></label><button class="ghost wide full">Use this exercise</button></form>`;
+  const ownArmed = isArmed(acts.own);
+  const own = `<form data-form="${acts.own}" class="form exownf"><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Cable fly"></label><button class="ghost wide full${ownArmed ? ' danger' : ''}">${ownArmed ? `Tap again to swap and delete ${lost}` : 'Use this exercise'}</button></form>`;
   // The only exercise of a workout cannot be removed, only swapped.
   const canDrop = !!changing && plan.length > 1;
   const drop = canDrop ? `<button class="ghost wide danger" data-act="${acts.drop}" style="margin-top:10px">${isArmed(acts.drop) ? `Tap again to remove it${done ? ` and ${lost}` : ''}` : dropLabel}</button>` : '';
@@ -623,7 +624,7 @@ export function exchangeSheet(s: Session, changing: string | null) {
  * Whether removing or swapping exercise `k` may go ahead. With sets done it takes a second tap on the same button
  * (`key`): the first arms it, and the button says what will go.
  */
-export const sureToLose = (s: Session, k: string | null, key: string) => !doneSets(s, k) || arm(key, drawSheet('exchange', '[data-act="exto"],[data-act="exdrop"]'));
+export const sureToLose = (s: Session, k: string | null, key: string) => !doneSets(s, k) || arm(key, drawSheet('exchange', '[data-act="exto"],[data-act="exdrop"],.exownf button'));
 
 sheetView('exchange', () => {
   const s = cur();
@@ -653,7 +654,10 @@ forms({
   exown(f) {
     const k = typedExercise(String(new FormData(f).get('name') || ''));
     if (!k) return refuse('Type the name of the exercise');
-    useExercise(k);
+    const s = cur();
+    if (!s) return;
+    if (planOf(s).some((x) => x[0] === k)) return refuse('That exercise is already in this workout');
+    if (sureToLose(s, chg, 'exown')) useExercise(k);
   },
 });
 
@@ -949,13 +953,12 @@ act({
   },
   exchg(k) {
     chg = k;
-    disarm('exto|');
-    disarm('exdrop');
+    disarm('ex'); // a swap or a removal waiting for its second tap was about another exercise
     openSheet('exchange');
   },
   exadd() {
     chg = null;
-    disarm('exto|');
+    disarm('ex');
     openSheet('exchange');
   },
   exto(k) {
