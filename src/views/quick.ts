@@ -3,16 +3,13 @@ import { openActivity } from './train';
 import { openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
 import { aiReady } from '../ai';
-import { openPro } from './pro';
+import { openAi, openPro } from './pro';
 import { openWeight } from './weight';
 import { openWater } from './water';
 import { openSteps } from './steps';
 import { esc, today } from '../util';
 import { forDayLabel } from '../foodlog';
 import { moveOf } from '../state';
-
-/** The AI sheet loads the first time it is opened, not with the app (it is fetched in idle time after start). */
-const openAi = (...a: Parameters<typeof import('./ai').openAi>) => import('./ai').then((m) => m.openAi(...a));
 
 /** Opens AI logging when it is available (a tester code for now); otherwise the sheet that explains it. */
 function aiOr(open: () => void) {

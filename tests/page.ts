@@ -6,10 +6,12 @@ export type El = HTMLInputElement & { calls: string[] };
 type Doc = Record<string, ((e: unknown) => void)[]>;
 
 function fake(o: Record<string, unknown> = {}): El {
-  const calls: string[] = [];
+  const calls: string[] = [],
+    cls = new Set<string>();
+  const classList = { add: (c: string) => void cls.add(c), remove: (c: string) => void cls.delete(c), toggle: (c: string, on = !cls.has(c)) => void (on ? cls.add(c) : cls.delete(c)), contains: (c: string) => cls.has(c) };
   const e: Record<string, unknown> = {
-    calls, innerHTML: '', textContent: '', value: '', dataset: {}, hidden: false, firstElementChild: null, scrollTop: 0, tabIndex: 0, inert: false, isConnected: true, style: { setProperty() {}, removeProperty() {} },
-    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, querySelector: () => fake(), querySelectorAll: () => [], contains: () => true, closest: () => null, getAttribute: () => null, setAttribute() {}, addEventListener() {}, remove() {},
+    calls, classList, innerHTML: '', textContent: '', value: '', dataset: {}, hidden: false, firstElementChild: null, scrollTop: 0, tabIndex: 0, inert: false, isConnected: true, style: { setProperty() {}, removeProperty() {} },
+    querySelector: () => fake(), querySelectorAll: () => [], contains: () => true, closest: () => null, getAttribute: () => null, setAttribute() {}, addEventListener() {}, remove() {},
     play: async () => {}, focus: () => calls.push('focus'), blur: () => calls.push('blur'), ...o,
   }; // prettier-ignore
   return e as unknown as El;
@@ -33,7 +35,7 @@ export function standIn() {
   const byId = (id: string): El | null => {
     const tag = html.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`))?.[0];
     if (!tag) return null;
-    if (!drawn.has(id)) drawn.set(id, fake({ id, value: tag.match(/\bvalue="([^"]*)"/)?.[1] ?? '', hidden: /\shidden[\s>]/.test(tag), closest }));
+    if (!drawn.has(id)) drawn.set(id, fake({ id, tagName: tag.match(/^<(\w+)/)![1].toUpperCase(), value: tag.match(/\bvalue="([^"]*)"/)?.[1] ?? '', hidden: /\shidden[\s>]/.test(tag), closest }));
     return drawn.get(id)!;
   };
   const doc = {
@@ -45,12 +47,16 @@ export function standIn() {
     querySelector(q: string) {
       if (fixed[q]) return fixed[q];
       if (/^#[\w-]+$/.test(q)) return byId(q.slice(1));
-      if (q === '.sheet-b') return html ? fixed['.sheet-b'] ?? (fixed['.sheet-b'] = fake()) : null;
+      if (q === '.sheet-b' || q === '#sheet .sheet-b') return html ? fixed['.sheet-b'] ?? (fixed['.sheet-b'] = fake()) : null;
+      if (/^\.[\w-]+$/.test(q)) return new RegExp(`class="([^"]* )?${q.slice(1)}[ "]`).test(html) ? fake() : null;
       const attr = q.match(/^#sheet \[([\w-]+)\]$/);
       return attr && new RegExp(`<[^>]*\\s${attr[1]}[\\s>=]`).test(html) ? fake() : null;
     },
     querySelectorAll: () => [] as unknown[],
     getElementById: (id: string) => byId(id),
+    // Parts of a sheet cannot be drawn on their own here: a template never matches, so the whole sheet is drawn, or
+    // nothing while a box is being typed in. A photo is drawn on a canvas and comes back as a made-up address.
+    createElement: () => ({ content: { querySelectorAll: () => [0] }, getContext: () => ({ drawImage() {} }), toDataURL: () => 'data:image/jpeg;base64,AAAA' }),
   };
   vi.stubGlobal('document', doc);
   vi.stubGlobal('window', { addEventListener() {}, scrollTo() {}, setTimeout: (f: () => void, ms?: number) => setTimeout(f, ms), clearTimeout: (t: number) => clearTimeout(t), setInterval: () => 0, matchMedia: () => ({ matches: true, addEventListener() {} }) });

@@ -919,9 +919,19 @@ video.scan{width:100%;border-radius:18px;background:#000;aspect-ratio:4/3;object
 .aishot .qi{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:light-dark(#F6ECE4,#33261D);color:light-dark(#A2603C,#DB9A72);margin-bottom:4px}
 .aishot .qi svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .aishot b{font-size:var(--fs-body);font-weight:600}
+.aishot small{padding:0 20px;max-width:34ch;text-wrap:balance}
 .aishot.has{border:0;min-height:0;aspect-ratio:4/3;background:#000}
 .aishot.has img{width:100%;height:100%;object-fit:cover}
-.aire{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.9);color:#111214;border:0}
+/* "Retake" lies on the photo itself, the same in light and dark. Written with both classes, or the rules every small
+   button shares (.ghost.sm, .ghost) win: it then hung half under the photo, and dark on dark in dark mode. */
+.aishot .ghost.aire{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);color:#111214;border:0;cursor:pointer}
+/* A photo already on the phone: under the camera box, which on Android opens the camera and nothing else. */
+.aipick{display:flex;justify-content:center;margin-top:4px}
+.aipick .link{position:relative;display:inline-flex;align-items:center;min-height:44px;text-align:center;text-wrap:balance;cursor:pointer}
+.aipick [aria-disabled=true]{opacity:.45;pointer-events:none}
+/* A box that opens the camera or the gallery is hidden from the eye only: its label shows when the keyboard is on it. */
+input[type=file].sr{min-height:0;height:1px;padding:0;border:0}
+label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 .aithink{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
 .aithumb{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:16/9}
 .aithumb img{width:100%;height:100%;object-fit:cover;filter:saturate(.9)}

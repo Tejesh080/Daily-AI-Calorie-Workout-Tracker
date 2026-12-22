@@ -1,7 +1,7 @@
 import { fillFrom } from './estimate';
 import { search, forGrams, type Food } from './foods';
 import { I, NKEYS, val, type NKey, type NVec } from './nutrients';
-import { MAX_TEXT, sanitizeReply, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
+import { MAX_GRAMS, MAX_TEXT, sanitizeReply, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
 
 // AI food logging, app side. The AI names the foods and portions. Numbers read off a nutrition label are used as
 // read. For a plate it estimated, nutrients come from our own food database when a close match exists (so the
@@ -23,12 +23,14 @@ export class AiError extends Error {
 export type AiTransport = (input: { text?: string; image?: string }) => Promise<AiResult>;
 
 /**
- * The words sent with a meal: the description, then what the person said was wrong. The correction is kept whole
- * and the description shortened, so the server never refuses it as too long.
+ * The words sent with a meal: the description, then everything the person said was wrong, the newest last. What they
+ * said is kept whole and the description shortened, so the server never refuses it as too long.
  */
-export function fitSaid(text: string, fix: string): string {
-  const f = fix.trim().slice(0, MAX_TEXT),
+export function fitSaid(text: string, ...fixes: string[]): string {
+  const said = fixes.map((x) => x.trim().replace(/[\s.]+$/, '')).filter(Boolean),
     t = text.trim();
+  while (said.length > 1 && said.join('. ').length > MAX_TEXT) said.shift();
+  const f = said.join('. ').slice(0, MAX_TEXT);
   if (!f) return t.slice(0, MAX_TEXT);
   const room = MAX_TEXT - f.length - 2;
   return room > 0 && t ? `${t.slice(0, room).trim()}. ${f}` : f;
@@ -52,19 +54,26 @@ export async function askAi(input: { text?: string; image?: string }): Promise<A
   return transport(input);
 }
 
+/** The reasons our own function gives, each with words meant for the person. */
+const REASONS = ['signin', 'pro', 'limit', 'off', 'input', 'provider', 'server'] as const;
+
 /** One request to the ai-food Edge Function with the given headers, turned into a result or a clear error. */
 async function post(fnUrl: string, headers: Record<string, string>, input: { text?: string; image?: string }, fetcher: typeof fetch): Promise<AiResult> {
   let res: Response;
   try {
     // A little over the server's slowest answer (a meal and its lookups online), so a stalled connection ends.
     res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input), signal: AbortSignal.timeout(70_000) });
-  } catch {
+  } catch (e) {
+    if ((e as Error)?.name === 'TimeoutError') throw new AiError('provider', 'The AI took too long to answer. Try again, or search instead.');
     throw new AiError('network', "You're offline. Search or quick add works without a connection.");
   }
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   if (!res.ok) {
-    const code = (body?.error as AiError['code']) ?? 'server';
-    throw new AiError(code, String(body?.message ?? 'Something went wrong. Try again.'));
+    // Anything else comes from the hosting platform ("Function failed due to not having enough compute resources"),
+    // in words for developers.
+    const why = REASONS.find((r) => r === body?.error),
+      said = why && typeof body!.message === 'string' ? body!.message : '';
+    throw new AiError(why ?? 'server', said || 'Something went wrong. Try again.');
   }
   const clean = sanitizeReply(body);
   if (!clean) throw new AiError('provider', "Couldn't read that meal right now. Try again, or search instead.");
@@ -94,7 +103,8 @@ const per100 = (it: AiItem) => (it.kcal / it.grams) * 100;
 const STOP = new Set(['with', 'and', 'the', 'of', 'in', 'a', 'at', 'for', 'my', 'plain', 'home', 'style', 'fresh', 'homemade']);
 /** Words that say how a dish is made rather than what it is; tried last. */
 const GENERIC = new Set(['masala', 'curry', 'sabzi', 'sabji', 'subzi', 'fry', 'gravy', 'rice', 'roti', 'dal', 'tadka', 'butter', 'sauce', 'bowl', 'salad', 'mix', 'special', 'dry']);
-const within = (k: number, want: number, lo: number, hi: number) => k > 0 && (want <= 0 || (k / want >= lo && k / want <= hi));
+/** Whether `k` calories per 100 g are near enough to `want`. Water or a diet cola has none, so only a food with next to none will do. */
+const within = (k: number, want: number, lo: number, hi: number) => (want > 0 ? k > 0 && k / want >= lo && k / want <= hi : k <= 5);
 /**
  * Whether a matched database food is close enough to what the AI saw to use its numbers without asking: calories
  * per 100 g within about 15% either way, and protein not far off. A looser match is still offered, one tap away,
@@ -136,7 +146,7 @@ export function matchFood(it: AiItem, extra: Food[] = []): Food | null {
     for (const f of hits.slice(0, 6)) {
       if (!within(kcal(f), want, 0.7, 1.4)) continue;
       // Closest energy density wins, with a head start for foods that carry the word in their name.
-      const gap = Math.abs(Math.log(kcal(f) / want)) + (f.name.toLowerCase().includes(w) ? 0 : 0.25);
+      const gap = (want > 0 ? Math.abs(Math.log(kcal(f) / want)) : 0) + (f.name.toLowerCase().includes(w) ? 0 : 0.25);
       if (gap < bestGap) [best, bestGap] = [f, gap];
     }
     if (best) return best;
@@ -153,11 +163,9 @@ export function matchFood(it: AiItem, extra: Food[] = []): Food | null {
  * of the person's own from a label, with hardly any vitamins to lend, is passed over. Null when nothing fits.
  */
 export function closestFood(queries: string[], kcal100: number | null = null, extra: Food[] = [], words = true): Food | null {
-  const mine = new Set(extra),
-    LABEL = new Set<NKey>(LABEL_KEYS);
   const ok = (f: Food) => {
     const k = val(f.v, 'kcal');
-    return k > 0 && (!mine.has(f) || f.v.filter((x, i) => x != null && !LABEL.has(NKEYS[i])).length >= 8) && (kcal100 == null || !(kcal100 > 0) || (k / kcal100 >= 1 / 3 && k / kcal100 <= 3));
+    return k > 0 && lends(f, extra) && (kcal100 == null || !(kcal100 > 0) || (k / kcal100 >= 1 / 3 && k / kcal100 <= 3));
   };
   const first = (q: string) => search(q, extra, [], 6).find(ok) ?? null;
   for (const q of queries) {
@@ -183,6 +191,8 @@ export function closestFood(queries: string[], kcal100: number | null = null, ex
 const scale = (v: NVec, f: number): NVec => v.map((x) => (x == null ? null : x * f));
 
 const LABEL_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium'] as const;
+/** Whether a food has vitamins and minerals to lend: every database food, and one of the person's own with at least 8. */
+const lends = (f: Food, own: Food[]) => !own.includes(f) || f.v.filter((x, i) => x != null && !(LABEL_KEYS as readonly NKey[]).includes(NKEYS[i])).length >= 8;
 
 /**
  * The AI's own numbers for an item, per 100 g. A label's per 100 g column is used as printed, so a portion is
@@ -196,7 +206,7 @@ export function aiPer100(it: AiItem): NVec {
   }
   if (!(it.grams > 0)) return v;
   const per = (x: number | null | undefined) => (x == null ? null : (x / it.grams) * 100);
-  for (const k of ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium'] as const) v[I[k]] = per(it[k]);
+  for (const k of LABEL_KEYS) v[I[k]] = per(it[k]);
   return v;
 }
 
@@ -223,6 +233,15 @@ export interface AiRow {
    * one, else (for a label or a product page) the nearest food by name and energy. Never replaces a given number.
    */
   like: Food | null;
+  /** What the AI said of this food in the meal, once the numbers off its label have taken the place of that. */
+  meal?: AiItem;
+}
+/** What the AI said of a food when it read the meal: its words for the amount, and how sure it was. */
+export const mealItem = (r: AiRow): AiItem => r.meal ?? r.it;
+/** Its words for the amount without the grams, which are shown beside them: "1 bowl" for "1 bowl (180 g)", '' for "200 g". */
+export function portionSaid(it: AiItem): string {
+  const t = (it.portion || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  return /^(about|around|approx\.?|approximately|roughly|~)?\s*[\d.,]+\s*(g|gm|gms|gr|grams?)\.?$/i.test(t) ? '' : t;
 }
 
 /**
@@ -233,8 +252,12 @@ export interface AiRow {
  */
 export function aiRow(it: AiItem, extra: Food[] = []): AiRow {
   const exact = it.from === 'label' || it.from === 'web';
-  const food = exact ? null : matchFood(it, extra);
-  const like = food ?? closestFood([it.search, it.name], it.grams > 0 ? per100(it) : null, extra);
+  const food = exact ? null : matchFood(it, extra),
+    kcal = val(aiPer100(it), 'kcal');
+  // A food of the person's own that matched may have come from a label, with no vitamins to lend: then the next match.
+  let like = food;
+  if (food && !lends(food, extra)) like = matchFood(it, extra.filter((f) => lends(f, extra)));
+  like ??= kcal > 0 ? closestFood([it.search, it.name], kcal, extra) : null;
   return { it, food, use: food && !it.packaged && close(food, it) ? 'food' : 'ai', g: it.grams, keep: true, name: it.name, own: null, like };
 }
 /** The row's numbers per 100 g: typed ones first, then the chosen source. */
@@ -244,7 +267,7 @@ export const rowVec = (r: AiRow): NVec => scale(rowPer100(r), r.g / 100);
 
 /** A typed amount in grams. An empty, zero or silly amount changes nothing. */
 export function setRowGrams(r: AiRow, g: number) {
-  if (Number.isFinite(g) && g > 0 && g <= 5000) r.g = g;
+  if (Number.isFinite(g) && g > 0 && g <= MAX_GRAMS) r.g = g;
 }
 /** A typed number for one nutrient, for the amount on screen. It is kept per 100 g, so it follows the amount. */
 export function setRowValue(r: AiRow, key: NKey, amount: number) {
@@ -265,11 +288,21 @@ export function useSource(r: AiRow, use: 'food' | 'ai') {
  */
 export function rowFood(r: AiRow, id: string): Food {
   if (r.use === 'food' && r.food && !r.own) return r.food;
-  const label = (r.it.portion || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim() || '1 serving';
-  // What the label, the AI or the person gave stays as it is; vitamins and minerals it lacks come from the closest
-  // database food, marked as estimated.
-  const { v, est } = fillFrom(rowPer100(r), r.like);
-  return { id, name: r.name.trim() || r.it.name, src: 'u', v, portions: [[label, r.it.grams]], ...(est ? { est } : {}) };
+  const m = mealItem(r),
+    src = r.use === 'food' ? r.food : null;
+  const own: Food = { id, name: r.name.trim() || r.it.name, src: 'u', v: rowPer100(r), portions: [[portionSaid(m) || '1 serving', m.grams]] };
+  if (!src) {
+    // What the label, the AI or the person gave stays as it is; vitamins and minerals it lacks come from the closest
+    // database food, marked as estimated.
+    return { ...own, ...fillFrom(own.v, r.like) };
+  }
+  // A food with some numbers typed over: the others are still that food's, also where they are an estimate or only partly known.
+  const same = (k: NKey) => own.v[I[k]] === src.v[I[k]],
+    k = src.est?.k.filter(same) ?? [],
+    x = src.x?.filter(same) ?? [];
+  if (k.length) own.est = { from: src.est!.from, k };
+  if (x.length) own.x = x;
+  return own;
 }
 
 // ---------- a photo of the label ----------
@@ -290,7 +323,50 @@ export async function labelFor(r: AiRow, image: string, extra: Food[] = []): Pro
   }
   const it = res.items.find((x) => x.from === 'label');
   if (!it) return "Couldn't read a nutrition label in that photo. Try a closer, sharper one.";
-  return { row: { ...aiRow(it, extra), g: r.g }, left: res.left };
+  const row = aiRow(it, extra);
+  // Read last: the person may have taken the food off, or typed its name or amount, while the label was read.
+  return { row: { ...row, g: r.g, keep: r.keep, name: namedByHand(r) ? r.name : row.name, meal: mealItem(r) }, left: res.left };
+}
+const namedByHand = (r: AiRow) => r.name !== r.it.name && !!r.name.trim();
+
+// ---------- after a correction ----------
+/** The words that can name a food, without a plural ending: "2 rotis, not 3" gives roti and not. */
+const wordsOf = (text: string) =>
+  (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/ies$/, 'y').replace(/(ch|sh|x)es$/, '$1').replace(/s$/, ''));
+
+/**
+ * The rows for the answer to a correction. The AI reads the whole meal again, so what the person set by hand is put back
+ * for every food the correction was not about: one taken off stays off, and their amount, name and numbers stay. The
+ * numbers off a pack's label stay in any case, since they are exact: only the amount follows the correction.
+ */
+export function carryOver(rows: AiRow[], was: AiRow[], fix: string): AiRow[] {
+  const told = new Set(wordsOf(fix)),
+    left = new Set(was),
+    pair = new Map<AiRow, AiRow>();
+  for (const key of ['name', 'search'] as const)
+    for (const r of rows) {
+      const w = pair.has(r) ? undefined : [...left].find((x) => mealItem(x)[key].trim().toLowerCase() === r.it[key].trim().toLowerCase());
+      if (!w) continue;
+      pair.set(r, w);
+      left.delete(w);
+    }
+  return rows.map((r) => {
+    const w = pair.get(r);
+    if (!w) return r;
+    const old = mealItem(w),
+      named = wordsOf(`${old.name} ${w.name}`).some((x) => told.has(x)),
+      moved = Math.abs(r.it.grams - old.grams) / old.grams;
+    // The AI's amount for the same food drifts a little from one answer to the next. A bigger change, or any change to a
+    // food the person named, is what the correction was about.
+    const meant = moved > (named ? 0.01 : 0.25);
+    const label = w.it.from === 'label' && r.it.from !== 'label';
+    const out: AiRow = label ? { ...w, meal: r.it, g: r.it.grams, keep: true } : { ...r };
+    if (!meant && w.g !== old.grams) out.g = w.g;
+    if (!w.keep && !named && !meant) out.keep = false;
+    if (namedByHand(w)) out.name = w.name;
+    if (w.own && !label && !named) out.own = w.own;
+    return out;
+  });
 }
 
 /** The site of a web address, without www: "aldi.com.au". */
@@ -301,8 +377,6 @@ export const siteOf = (url?: string) => {
     return 'the web';
   }
 };
-
-export { gramStep } from './foods';
 
 // ---------- photos ----------
 /** Shrinks a photo to at most `max` px on the long side as a JPEG data URL, so uploads stay small and fast. */

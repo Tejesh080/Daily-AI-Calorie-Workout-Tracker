@@ -472,8 +472,8 @@ export function renderSheet(fresh = false) {
   if (!el.contains(document.activeElement)) p.focus({ preventScroll: true });
   settle(el);
 }
-/** Run when any sheet closes, however it was closed (the camera must stop, for example). */
-export const sheetClosers: (() => void)[] = [];
+/** Run when any sheet closes, however it was closed (the camera must stop, for example), with the name of that sheet. */
+export const sheetClosers: ((closed: string) => void)[] = [];
 export function closeSheet() {
   if (!sheet) return;
   // A box being typed in is left first, as a tap anywhere else would do. Android's back button does not do it, and a
@@ -482,8 +482,9 @@ export function closeSheet() {
   if (typing() && box?.closest('#sheet')) box.blur();
   if (closeGuard && !closeGuard()) return;
   closeGuard = null;
+  const closed = sheet;
   sheet = null;
-  sheetClosers.forEach((f) => f());
+  sheetClosers.forEach((f) => f(closed));
   document.body.classList.remove('locked');
   // Before focus goes back: an inert button cannot take it.
   setBehindInert(false);

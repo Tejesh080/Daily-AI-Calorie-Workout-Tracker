@@ -1,6 +1,7 @@
 import { resetAiTransport, setAiTransport, testerTransport } from './ai';
 import { AI_FN, SUPABASE_ANON } from './config';
 import { kvGet, kvPut } from './state';
+import { TESTER_REFUSED } from '../supabase/functions/ai-food/sanitize';
 
 // A tester code turns on AI logging on this phone before sign-in and billing exist. The code is checked by the
 // server on every request. It is kept apart from the app's saved data, so it never ends up in a backup file.
@@ -30,22 +31,26 @@ export async function loadTester() {
  * Asks the server whether a tester code is right, without using up an AI log: an empty request is refused
  * for a wrong code before anything else, and for being empty when the code is right.
  */
-export async function checkTester(code: string, fetcher: typeof fetch = fetch, fnUrl = AI_FN, anonKey = SUPABASE_ANON): Promise<{ r: 'ok' | 'offline' } | { r: 'wrong'; why: string }> {
+export async function checkTester(code: string, fetcher: typeof fetch = fetch, fnUrl = AI_FN, anonKey = SUPABASE_ANON): Promise<{ r: 'ok' | 'offline' | 'failed' } | { r: 'wrong'; why: string }> {
+  // The code goes in a header, which holds plain letters only. With any other the request could not even be sent, and
+  // that looked like no connection.
+  if (!/^[\x20-\x7e]*$/.test(code)) return { r: 'wrong', why: TESTER_REFUSED.wrong };
   try {
-    const res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${anonKey}`, apikey: anonKey, 'x-tester-code': code }, body: '{}' });
+    const res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${anonKey}`, apikey: anonKey, 'x-tester-code': code }, body: '{}', signal: AbortSignal.timeout(20_000) });
     const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
     if (res.status === 400 && body?.error === 'input') return { r: 'ok' };
-    // The server says why: no code set up on it, a code there that is too short, or a code that does not match.
-    return { r: 'wrong', why: res.status === 401 && body?.message ? body.message : 'That tester code is not right' };
-  } catch {
-    return { r: 'offline' };
+    // The server says why: no code set up on it, a code there that is too short, or a code that does not match. Any
+    // other answer is trouble on the server and says nothing about the code.
+    return body?.error === 'signin' ? { r: 'wrong', why: body.message || TESTER_REFUSED.wrong } : { r: 'failed' };
+  } catch (e) {
+    return { r: (e as Error)?.name === 'TimeoutError' ? 'failed' : 'offline' };
   }
 }
 
-/** Saves a tester code and turns AI logging on, or clears it with an empty code. */
+/** Saves a tester code and turns AI logging on, or clears it with an empty code. A phone that cannot save it still uses it until the app closes. */
 export async function setTester(code: string) {
-  await kvPut(KEY, code);
   apply(code);
+  await kvPut(KEY, code).catch(() => {});
 }
 /** Turns AI logging off without touching what is stored (clearPhone() empties that). */
 export const forgetTester = () => apply('');

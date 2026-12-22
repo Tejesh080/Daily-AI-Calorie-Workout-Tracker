@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 // Found in the screen-by-screen check at 360 and 393 px, light and dark, 100%, 130% and 150% text (NEXT.md item 7).
@@ -132,6 +132,25 @@ describe('the hidden attribute', () => {
     // A box that is out of sight is also left out of the form, so a bad number in it cannot block Save food.
     expect(food).toMatch(/<label id="servwrap" hidden>[^<]*<input name="serv"[^>]* disabled>/);
     expect(food).toMatch(/inp\.disabled = k !== 'serv'/);
+  });
+});
+
+describe('small buttons', () => {
+  // Every small button is position:relative, for its larger tap area. A place of its own (on a photo, in a corner)
+  // written with one class only loses to that: "Retake" hung half under the meal photo, dark on dark in dark mode.
+  it('keep a place of their own when they have one', () => {
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const placed = new Set([...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /(^|;)position:(absolute|fixed)/.test(m[2])).flatMap((m) => m[1].split(',').map((s) => s.trim())));
+    expect(placed.size).toBeGreaterThan(20);
+    const small = [['ghost', 'sm'], ['btn', 'sm'], ['link'], ['seclink'], ['wkpill'], ['tplus'], ['radd'], ['twb'], ['about-link']];
+    const lost = readdirSync('src/views').flatMap((f) =>
+      [...readFileSync(`src/views/${f}`, 'utf8').matchAll(/class="([^"]*)"/g)]
+        .map((m) => m[1].replace(/\$\{[^}]*\}/g, ' ').split(/\s+/))
+        .filter((c) => small.some((s) => s.every((x) => c.includes(x))))
+        .flatMap((c) => c.filter((x) => placed.has('.' + x)).map((x) => `${f}: ${x}`)),
+    );
+    expect(lost).toEqual([]);
+    expect(rule('.aishot .ghost.aire')).toContain('position:absolute');
   });
 });
 

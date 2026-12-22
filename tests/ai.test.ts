@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { setDB } from '../src/foods';
+import { gramStep, setDB } from '../src/foods';
 import { val } from '../src/nutrients';
-import { AiError, gramStep, httpTransport, itemVec, matchFood, testerTransport, type AiItem } from '../src/ai';
-import { buildMessages, checkInput, extractJson, sanitizeReply, SYSTEM_PROMPT, testerCheck, testerOk } from '../supabase/functions/ai-food/sanitize';
+import { AiError, httpTransport, itemVec, matchFood, testerTransport, type AiItem } from '../src/ai';
+import { buildMessages, checkInput, cleanCode, extractJson, sanitizeReply, SYSTEM_PROMPT, testerCheck, testerOk } from '../supabase/functions/ai-food/sanitize';
 
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 const item = (o: Partial<AiItem>): AiItem => ({ name: 'Roti', search: 'roti', portion: '2 rotis', grams: 80, kcal: 240, protein: 7, carbs: 40, fat: 6, confidence: 'high', ...o });
@@ -20,14 +20,16 @@ describe('cleaning the AI answer', () => {
         { name: 'dal tadka', search: 'Dal Tadka', grams: '180', kcal: 230, protein: 11, carbs: 28, fat: 8, confidence: 'medium' },
         { name: '', grams: 100, kcal: 100 },
         { name: 'Mystery', grams: 'lots', kcal: 100 },
-        { name: 'Huge', grams: 99999, kcal: 99999, protein: -5, confidence: 'certain' },
+        { name: 'Huge', grams: 99999, kcal: 99999 },
+        { name: 'Odd', grams: 300, kcal: 400, protein: -5, confidence: 'certain' },
       ],
       note: 'Check the oil',
     })!;
-    expect(r.items.map((i) => i.name)).toEqual(['Dal tadka', 'Huge']);
+    expect(r.items.map((i) => i.name)).toEqual(['Dal tadka', 'Odd']);
     expect(r.items[0]).toMatchObject({ search: 'dal tadka', grams: 180 });
-    expect(r.items[1]).toMatchObject({ grams: 2000, kcal: 5000, protein: 0, confidence: 'medium' });
-    expect(r.note).toBe('Check the oil');
+    expect(r.items[1]).toMatchObject({ grams: 300, kcal: 400, protein: 0, confidence: 'medium' });
+    // and a food that was named is never dropped without a word
+    expect(r.note).toBe('Check the oil. Left out: Mystery, Huge. The AI could not work out how much they were. Tell it below.');
     expect(sanitizeReply({ items: 'nope' })).toBeNull();
   });
   it('strips markup from names so nothing can be injected into the page', () => {
@@ -109,6 +111,23 @@ describe('talking to the Edge Function', () => {
     const t = httpTransport('u', async () => 'tok', () => Promise.reject(new TypeError('fetch failed')));
     await expect(t({ text: 'dal' })).rejects.toMatchObject({ code: 'network' });
   });
+  it('says that it took too long when the answer never comes, not that the phone is offline', async () => {
+    const t = httpTransport('u', async () => 'tok', () => Promise.reject(new DOMException('signal timed out', 'TimeoutError')));
+    await expect(t({ text: 'dal' })).rejects.toMatchObject({ code: 'provider', message: 'The AI took too long to answer. Try again, or search instead.' });
+  });
+  it("never shows the hosting platform's own words, which are for developers", async () => {
+    for (const [status, body] of [
+      [546, { code: 'WORKER_LIMIT', message: 'Function failed due to not having enough compute resources (please check logs)' }],
+      [401, { code: 401, message: 'Invalid JWT' }],
+      [404, { code: 'NOT_FOUND', message: 'Requested function was not found' }],
+      [500, { error: { message: 'boom' }, message: 'stack' }],
+      [400, { error: 'odd', message: 'pgrst' }],
+      [502, null],
+    ] as [number, unknown][]) {
+      const t = httpTransport('u', async () => 'tok', () => res(status, body));
+      await expect(t({ text: 'dal' }), JSON.stringify(body)).rejects.toMatchObject({ code: 'server', message: 'Something went wrong. Try again.' });
+    }
+  });
   it('sends the token and returns cleaned items with uses left', async () => {
     let seen: RequestInit | undefined;
     const t = httpTransport('u', async () => 'tok', (_u, init) => {
@@ -180,6 +199,27 @@ describe('the tester code, used until sign-in exists', () => {
 
 describe('checking a tester code before saving it', () => {
   const res = (status: number, body: unknown) => () => Promise.resolve(new Response(JSON.stringify(body), { status }));
+  it('reads a code pasted with curly quotes or hidden characters, as a chat app sends it', () => {
+    for (const x of ['\u201copen-sesame-4821\u201d', '\u2018open-sesame-4821\u2019', ' \u200bopen-sesame-4821\u00a0', '"open-sesame-4821"', '`open-sesame-4821`']) {
+      expect(cleanCode(x), x).toBe('open-sesame-4821');
+      expect(testerOk('open-sesame-4821', x), x).toBe(true);
+    }
+    expect(cleanCode('it\u2019s-a-long-code')).toBe('it\u2019s-a-long-code'); // only a pair around the code goes
+  });
+  it('knows without asking that a code with letters no header can carry is wrong, instead of "No connection"', async () => {
+    const { checkTester } = await import('../src/tester');
+    let asked = 0;
+    const strict = (_u: unknown, init?: RequestInit) => (asked++, new Headers(init!.headers), res(400, { error: 'input' })());
+    expect(await checkTester('open\u2019sesame-4821', strict as typeof fetch, 'u', 'k')).toEqual({ r: 'wrong', why: 'That tester code is not right' });
+    expect(asked).toBe(0);
+  });
+  it('gives up after a while when the server never answers', async () => {
+    const { checkTester } = await import('../src/tester');
+    let signal: AbortSignal | null | undefined;
+    const slow = (_u: unknown, init?: RequestInit) => ((signal = init!.signal), Promise.reject(new DOMException('signal timed out', 'TimeoutError')));
+    expect(await checkTester('open-sesame-4821', slow as typeof fetch, 'u', 'k')).toEqual({ r: 'failed' });
+    expect(signal).toBeInstanceOf(AbortSignal);
+  });
   it('reads the server answer to an empty request: refused as empty means the code is right', async () => {
     const { checkTester } = await import('../src/tester');
     expect(await checkTester('open-sesame-4821', res(400, { error: 'input', message: 'Send a description or a photo' }), 'u', 'k')).toEqual({ r: 'ok' });
@@ -190,7 +230,8 @@ describe('checking a tester code before saving it', () => {
     const { checkTester } = await import('../src/tester');
     const none = await checkTester('open-sesame-4821', res(401, { error: 'signin', message: 'Tester codes are not set up on the server yet' }), 'u', 'k');
     expect(none).toEqual({ r: 'wrong', why: 'Tester codes are not set up on the server yet' });
-    const odd = await checkTester('open-sesame-4821', res(500, null), 'u', 'k');
-    expect(odd).toEqual({ r: 'wrong', why: 'That tester code is not right' });
+    // and trouble on the server is not mistaken for a wrong code either
+    for (const [status, body] of [[500, null], [546, { code: 'WORKER_LIMIT', message: 'out of memory' }], [401, { code: 401, message: 'Invalid JWT' }], [503, { error: 'off', message: 'off' }]] as [number, unknown][])
+      expect(await checkTester('open-sesame-4821', res(status, body), 'u', 'k')).toEqual({ r: 'failed' });
   });
 });

@@ -1,8 +1,7 @@
 import { estNote } from '../estimate';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetView, toast } from '../app';
-import { gramStep } from '../ai';
 import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraft, snapshotDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
-import { chipLabel, getFood } from '../foods';
+import { chipLabel, getFood, stepAmount } from '../foods';
 import { findEntry, removeEntry } from '../logic';
 import { gramsIssue, kcalIssue, movedLabel, typedGrams } from '../foodlog';
 import { I, META, val, type NKey } from '../nutrients';
@@ -243,7 +242,7 @@ act({
   ekeep: () => keepEditing(),
   ediscard: () => leave(),
   // The step is worked out from the amount at the tap: one typed in since the sheet was drawn has a step of its own.
-  estep: (k) => change((d) => setGrams(d, Math.max(1, (d.g ?? 0) + +k * gramStep(d.g ?? 0)))),
+  estep: (k) => change((d) => setGrams(d, stepAmount({ portions: [] }, d.g ?? 0, +k))),
   epor: (k) => change((d) => setGrams(d, +k)),
   escale: (k) => change((d) => scaleDraft(d, +k)),
   eistep(k) {

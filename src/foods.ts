@@ -470,14 +470,15 @@ export function amountStep(f: Pick<Food, 'portions'>, g: number): number {
   return m ? m.grams : gramStep(g);
 }
 
-/** The amount after a tap on + or −: never under a gram, or under one portion when that is less. */
+/** The amount after a tap on + or −: never under a gram, or under one portion or what it was when that is less. */
 export function stepAmount(f: Pick<Food, 'portions'>, g: number, way: number): number {
-  const step = amountStep(f, g);
-  return Math.max(Math.min(1, step), Math.round((g + way * step) * 10) / 10);
+  const step = amountStep(f, g),
+    least = Math.min(1, step, g > 0 ? g : 1);
+  return Math.max(least, Math.round((g + way * step) * 10) / 10);
 }
 
 /** Step size for the amount buttons when no portion fits: about a tenth of the amount, in round grams. */
-export const gramStep = (g: number) => (g <= 30 ? 5 : g <= 120 ? 10 : g <= 400 ? 25 : 50);
+export const gramStep = (g: number) => (g < 10 ? 1 : g <= 30 ? 5 : g <= 120 ? 10 : g <= 400 ? 25 : 50);
 
 export function defaultGrams(f: Food) {
   return f.portions[0]?.[1] ?? 100;
