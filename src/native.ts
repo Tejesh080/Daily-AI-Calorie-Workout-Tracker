@@ -10,6 +10,19 @@ import { isReminderId, type Planned, type RemindKind } from './reminders';
 
 export const isNative = () => Capacitor.isNativePlatform();
 
+/** What the browser says about itself; `standalone` is known only to Safari: true when the page was opened from the Home Screen. */
+const nav = () => (typeof navigator === 'undefined' ? null : (navigator as Navigator & { standalone?: boolean }));
+/** The website on an iPhone or iPad, where every browser is Safari inside. A Mac may know `standalone` too, but has nothing to touch. */
+export const onIos = () => !isNative() && typeof nav()?.standalone === 'boolean' && nav()!.maxTouchPoints > 0;
+/** The same in a tab of the browser. What is logged there does not go along to the app on the Home Screen: the two keep their data apart. */
+export const iosTab = () => onIos() && !nav()!.standalone;
+/** Safari on an iPhone shows a pressed button (`:active`) only on a page that listens for touches: without this nothing moved under the finger. */
+export function showPresses() {
+  if (onIos()) document.addEventListener('touchstart', () => {}, { passive: true });
+}
+/** Safari cannot make the phone vibrate. */
+export const canVibrate = () => isNative() || typeof nav()?.vibrate === 'function';
+
 // ---------- haptics ----------
 /** tap and press: small changes; success and warning: an outcome; alert: a long buzz felt in a pocket (rest over). */
 export type HapticKind = 'tap' | 'press' | 'success' | 'warning' | 'alert';
@@ -34,8 +47,7 @@ export function haptic(kind: HapticKind) {
       p.catch(() => {});
       return;
     }
-    const nav = typeof navigator !== 'undefined' ? navigator : undefined;
-    nav?.vibrate?.(kind === 'alert' ? [200, 100, 200] : kind === 'success' ? [12, 60, 18] : kind === 'warning' ? [30, 40, 30] : kind === 'press' ? 16 : 8);
+    nav()?.vibrate?.(kind === 'alert' ? [200, 100, 200] : kind === 'success' ? [12, 60, 18] : kind === 'warning' ? [30, 40, 30] : kind === 'press' ? 16 : 8);
   } catch {
     /* never let feedback break an action */
   }
@@ -176,7 +188,8 @@ const FILE_START = 'cals-and-reps-';
 /**
  * Saves a text file. The website downloads it. The Android app's WebView can't download, so the file is written
  * to the app's cache and handed to the share sheet, where the user picks Drive, Files, WhatsApp or email. It stays
- * until the next one, because the app it was sent to may still be reading it.
+ * until the next one, because the app it was sent to may still be reading it. An iPhone gets its share sheet too, with
+ * "Save to Files" in it: a download from the Home Screen opens over the app and leaves no way back but closing it.
  */
 export async function saveText(name: string, text: string, mime: string): Promise<'downloaded' | 'shared' | 'cancelled'> {
   if (isNative()) {
@@ -189,13 +202,25 @@ export async function saveText(name: string, text: string, mime: string): Promis
       return 'cancelled'; // the user closed the share sheet
     }
   }
+  const files = onIos() ? [new File([text], name, { type: mime })] : [];
+  if (files.length && navigator.canShare?.({ files })) {
+    try {
+      await navigator.share({ files });
+      return 'shared';
+    } catch (e) {
+      // Closed without choosing, or tapped twice while it is open. Anything else is said to the person, never downloaded.
+      if (['AbortError', 'InvalidStateError'].includes((e as Error | null)?.name ?? '')) return 'cancelled';
+      throw e;
+    }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: mime }));
   a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  // Safari asks before it downloads and reads the file after the answer.
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
   return 'downloaded';
 }
 

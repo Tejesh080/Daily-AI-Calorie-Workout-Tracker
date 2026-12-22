@@ -5,7 +5,7 @@ import { bounced } from './bounce';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
 import { signedInHere, syncChanged } from './sync/hook';
-import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert } from './native';
+import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
 import { restAlert } from './session';
 import { crashWanted, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
@@ -90,6 +90,7 @@ document.addEventListener('focusin', (e) => {
 });
 
 initKeyboard();
+showPresses();
 
 // Benign browser noise that is not our bug: cross-origin "Script error." and ResizeObserver loop notices.
 const NOISE = /^(Script error\.?|ResizeObserver loop)/;

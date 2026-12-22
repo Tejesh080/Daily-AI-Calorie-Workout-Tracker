@@ -48,7 +48,7 @@ describe('the log sheet', () => {
 
   it('shows the other ways to add until something is typed, then gives their room to the results', () => {
     mod.setQuery('');
-    expect(mod.foodSheet().body).toMatch(/<div id="fmore">[\s\S]*Scan barcode/);
+    expect(mod.foodSheet().body).toMatch(/<div id="fmore">[\s\S]*Type barcode/);
     mod.setQuery('paneer');
     expect(mod.foodSheet().body).toMatch(/<div id="fmore" hidden>/);
     mod.setQuery('');

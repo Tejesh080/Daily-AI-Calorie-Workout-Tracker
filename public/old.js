@@ -10,6 +10,7 @@
     var android = /Android (\d+)/.exec(navigator.userAgent);
     var chrome = android && +android[1] < 10;
     var name = chrome ? 'Chrome' : 'Android System WebView';
+    var iphone = typeof navigator.standalone === 'boolean'; // only Safari on an iPhone or iPad knows the word
     var card = function (title, text) {
       return '<div class="card" style="margin:0 16px"><h2 style="letter-spacing:0">' + title + '</h2>' + text + '</div>';
     };
@@ -18,7 +19,11 @@
           '<p>The part of Android that shows this app is too old on this phone. ' + (chrome ? 'It comes with Chrome. Update Chrome' : 'It is called Android System WebView. Update it') +
           ' in the Play Store, then open the app again.</p><p>Nothing you logged is lost.</p>' +
           '<a class="btn" href="https://play.google.com/store/apps/details?id=' + (chrome ? 'com.android.chrome' : 'com.google.android.webview') + '">Update ' + name + '</a>')
-      : card('This browser is too old', '<p>Update it, then open Cals and Reps again. Nothing you logged is lost.</p>');
+      : iphone
+        ? card('This phone needs an update first',
+            '<p>Safari gets newer only together with iOS. Open the phone’s Settings, General, Software Update, then open Cals and Reps again.</p>' +
+            '<p>If there is no update, this phone is too old for the app. Nothing you logged is lost.</p>')
+        : card('This browser is too old', '<p>Update it, then open Cals and Reps again. Nothing you logged is lost.</p>');
     document.body.setAttribute('data-tab', 'welcome'); // no tab bar: none of it works
     if (phone) window.Capacitor.nativePromise('SplashScreen', 'hide', { fadeOutDuration: 200 });
   }

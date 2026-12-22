@@ -1,0 +1,246 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultState } from '../src/state';
+import { standIn } from './page';
+
+// The website on an iPhone, in Safari and opened from the Home Screen. Found on 22 December 2026 by using it in Safari's
+// own engine: names broke in two with room to spare, the point of "82.3" hung below its line, "Download backup" would
+// have locked the Home Screen app, and nothing said that what is typed in Safari does not go along to the Home Screen.
+standIn();
+let app: typeof import('../src/app');
+let native: typeof import('../src/native');
+let settings: typeof import('../src/views/settings');
+let food: typeof import('../src/views/food');
+let quick: typeof import('../src/views/quick');
+beforeAll(async () => {
+  app = await import('../src/app');
+  native = await import('../src/native');
+  settings = await import('../src/views/settings');
+  food = await import('../src/views/food');
+  quick = await import('../src/views/quick');
+});
+
+/** What a browser says about itself. Only browsers on an iPhone or iPad have `standalone`: true from the Home Screen. */
+const iphone = { standalone: false, maxTouchPoints: 5 };
+const homeScreen = { standalone: true, maxTouchPoints: 5 };
+const mac = { standalone: false, maxTouchPoints: 0 };
+const android = { maxTouchPoints: 5, vibrate: () => true };
+const on = (nav: Record<string, unknown>) => void vi.stubGlobal('navigator', nav);
+const css = readFileSync('src/styles.css', 'utf8');
+const plain = (h: string) => h.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+
+beforeEach(() => {
+  const s = defaultState();
+  s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' };
+  app.setState(s);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  standIn();
+});
+
+describe('drawn in Safari', () => {
+  it('keeps a name on one line when it fits', () => {
+    // Safari's `pretty` evens out every line of a text, not only the last: "Upper body A" over its day read "Upper / body A".
+    // hanging-punctuation is known to Safari alone, so other browsers keep a name from ending on one lone word.
+    expect(css).toContain('@supports (hanging-punctuation:first){li,small,b{text-wrap-style:auto}.cues li{text-wrap-style:pretty}}');
+    expect(css.indexOf('@supports (hanging-punctuation:first)')).toBeGreaterThan(css.indexOf('p,li,.note,.hint,small,b{text-wrap-style:pretty}'));
+  });
+  it('puts the point and the unit of a big number on the line of its digits', () => {
+    // A digit hides what is above and below it, and an inline-block that hides something has its line at its bottom edge.
+    expect(css).toMatch(/\n\.dcol\{[^}]*display:inline-flex/);
+    expect(css).not.toMatch(/\n\.dcol\{[^}]*display:inline-block/);
+  });
+});
+
+// Found the same evening in the engine of iOS 17, and in the style sheet an iPhone brings along itself.
+describe('an iPhone with an older iOS', () => {
+  it('can read the code: before iOS 16.4 one pattern that looks back stops the whole app, which then said "This browser is too old"', () => {
+    const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).map((f) => `src/${f}`); // prettier-ignore
+    expect(files.length).toBeGreaterThan(60);
+    const back = [...files, 'supabase/functions/ai-food/sanitize.ts'].filter((f) => /\(\?<[=!]/.test(readFileSync(f, 'utf8')));
+    expect(back).toEqual([]);
+  });
+  it('keeps the calories and the ring in their card', () => {
+    // The rows were stretched to a height measured before the ring had its size: the number stood over the card below.
+    expect(css).toMatch(/\n\.htop\{[^}]*display:grid[^}]*align-content:start/);
+  });
+  it('draws the boxes to type in as the app does: a date box had a width of its own there, the search box no magnifier and a blue ring', () => {
+    // Only in Safari (see "keeps a name on one line"): on Android a date box keeps the arrow the phone draws in it.
+    expect(css).toContain('\n@supports (hanging-punctuation:first){input,select,textarea{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}}');
+    expect(/\ninput,select,textarea\{([^}]*)\}/.exec(css)![1]).not.toContain('appearance');
+    // A list to choose from loses its arrow with that, so each one stands in a `.pick`, which has the app's own.
+    const views = readdirSync('src/views').map((f) => readFileSync(`src/views/${f}`, 'utf8')).join('');
+    expect(views.match(/<select/g)).toHaveLength(1);
+    expect(views).toMatch(/<span class="pick"[^>]*>\s*<select/);
+  });
+  it('turns the calorie card dark or light with the phone', () => {
+    // iOS 17 keeps the first colours of a gradient that has light-dark() in it: black letters stood on a dark grey card until
+    // the app was opened again. The build writes light-dark() out as colours that change with the phone, but not inside
+    // `@supports (color:light-dark(…))`, so what a gradient in there needs comes from `:root`.
+    const fades = css.match(/[a-z-]+-gradient\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g)!;
+    const only = css.split('@supports (color:light-dark(#000,#fff)){').slice(1).map((b) => {
+      let deep = 1, i = 0; // prettier-ignore
+      for (; deep; i++) deep += b[i] === '{' ? 1 : b[i] === '}' ? -1 : 0;
+      return b.slice(0, i - 1);
+    });
+    expect(only).toHaveLength(2);
+    expect(only.join('')).toMatch(/-gradient\(/);
+    expect(fades.filter((g) => only.some((b) => b.includes(g)) && g.includes('light-dark('))).toEqual([]);
+    // The bars of the card are striped with its own `--track`.
+    expect(css).toMatch(/\.track\{[^}]*repeating-linear-gradient\([^;]*var\(--track\)/);
+    expect(only.join('')).toContain('--track:var(--hero-track)');
+    expect(only.join('')).not.toMatch(/--track:light-dark/);
+  });
+  it('keeps what a food gives inside its card', () => {
+    // On iOS 15 a line across a whole row was measured as if it never wrapped when it stood on the baseline of that row:
+    // "8.2 g fibre, 1.1 g sugar, 2.4 g saturated fat" ran past the edge of the Nutrients sheet.
+    for (const line of ['small', '.facts']) expect(css).toMatch(new RegExp(`\\n\\.ri ${line.replace('.', '\\.')}\\{grid-column:1/-1;align-self:start`)); // prettier-ignore
+  });
+  it('lets the light on the glass fade to a white nobody sees: Safari before 15.4 mixed in the black of `transparent`, a grey band', () => {
+    const fades = css.match(/[a-z-]+-gradient\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g)!;
+    expect(fades.length).toBeGreaterThan(20);
+    expect(fades.filter((g) => /--gl-(spec|sheen)|rgba\(255,255,255/.test(g) && /\btransparent\b/.test(g))).toEqual([]);
+  });
+});
+
+describe('a finger on an iPhone', () => {
+  it('sees a button go down: Safari shows that only on a page that listens for touches', () => {
+    const heard = () => {
+      const on: [string, unknown][] = [];
+      vi.stubGlobal('document', { addEventListener: (what: string, _f: unknown, o: unknown) => on.push([what, o]) });
+      native.showPresses();
+      return on;
+    };
+    on(android);
+    expect(heard()).toEqual([]);
+    for (const nav of [iphone, homeScreen]) {
+      on(nav);
+      expect(heard()).toEqual([['touchstart', { passive: true }]]);
+    }
+    expect(readFileSync('src/main.ts', 'utf8')).toMatch(/\nshowPresses\(\);/);
+  });
+});
+
+describe('a backup and a food log on an iPhone', () => {
+  let clicks: string[] = [],
+    kept: string[] = [];
+  const saved = () => native.saveText('cals-and-reps-backup-2026-12-22.json', '{"v":1}', 'application/json');
+  beforeEach(() => {
+    clicks = [];
+    kept = [];
+    vi.stubGlobal('document', { createElement: () => ({ click() { clicks.push((this as { download?: string }).download ?? ''); }, remove() {} }), body: { appendChild() {} } }); // prettier-ignore
+    vi.stubGlobal('URL', { createObjectURL: () => (kept.push('blob:1'), 'blob:1'), revokeObjectURL: () => void kept.pop() });
+  });
+  const share = (answer: () => Promise<void>) => {
+    const got: { files: File[]; title?: string }[] = [];
+    return { got, canShare: (d: { files?: File[] }) => !!d.files?.length, share: (d: { files: File[] }) => (got.push(d), answer()) };
+  };
+
+  it('goes to the share sheet, where "Save to Files" is, as the file it is', async () => {
+    const s = share(async () => {});
+    on({ ...homeScreen, ...s });
+    expect(await saved()).toBe('shared');
+    expect(s.got).toHaveLength(1);
+    const [f] = s.got[0].files;
+    expect([f.name, f.type, await f.text()]).toEqual(['cals-and-reps-backup-2026-12-22.json', 'application/json', '{"v":1}']);
+    expect(clicks, 'a download opens over the Home Screen app and leaves no way back').toEqual([]);
+  });
+  it('takes a closed share sheet for "no", without a word', async () => {
+    on({ ...homeScreen, ...share(() => Promise.reject(Object.assign(new Error('closed'), { name: 'AbortError' }))) });
+    expect(await saved()).toBe('cancelled');
+    expect(clicks).toEqual([]);
+  });
+  it('says so when the share sheet did not open, instead of downloading over the app', async () => {
+    on({ ...homeScreen, ...share(() => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' }))) });
+    await expect(saved()).rejects.toThrow('no');
+    expect(clicks).toEqual([]);
+  });
+  it('downloads where files cannot be shared, and everywhere else, and keeps the file until it has been read', async () => {
+    vi.useFakeTimers();
+    const s = share(async () => {});
+    for (const nav of [homeScreen, { ...android, ...s }, { ...mac, ...s }]) {
+      on(nav);
+      clicks = [];
+      kept = [];
+      expect(await saved()).toBe('downloaded');
+      expect(clicks).toEqual(['cals-and-reps-backup-2026-12-22.json']);
+      // Safari asks first, and reads the file after the answer.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(kept).toEqual(['blob:1']);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(kept).toEqual([]);
+    }
+    expect(s.got).toEqual([]);
+  });
+  it('the button says what happens', () => {
+    on(iphone);
+    expect(settings.vSettings()).toContain('data-act="export">Save backup<');
+    on(android);
+    expect(settings.vSettings()).toContain('data-act="export">Download backup<');
+  });
+});
+
+describe('Safari and the Home Screen app keep their data apart', () => {
+  it('the welcome says to add the app first, before anything is typed, only in a browser tab on an iPhone', () => {
+    on(iphone);
+    const h = settings.vWelcome();
+    expect(plain(h)).toContain('Add it to your Home Screen first');
+    expect(h.indexOf('Home Screen first')).toBeLessThan(h.indexOf('<h2>About you</h2>'));
+    for (const nav of [homeScreen, android, mac]) {
+      on(nav);
+      expect(settings.vWelcome()).not.toContain('Home Screen');
+    }
+  });
+  it('Settings says how to move what is already there', () => {
+    on(iphone);
+    expect(plain(settings.vSettings())).toMatch(/To move there: Tap Save backup, then Save to Files\. Tap the browser’s Share, then Add to Home Screen\. Open the new icon and tap Restore a backup\./);
+    for (const nav of [homeScreen, android, mac]) {
+      on(nav);
+      expect(settings.vSettings()).not.toContain('Home Screen');
+    }
+  });
+  it('says when to back up: a Home Screen app has no browser data to clear, but goes with its icon', () => {
+    for (const [nav, when] of [[homeScreen, 'delete the app'], [iphone, 'clear browser data'], [android, 'clear browser data']] as const) {
+      on(nav);
+      expect(settings.vSettings()).toContain(`Back up before you change phones or ${when}. The website counts anonymous page views, nothing from your log.`);
+    }
+  });
+  it('the welcome can put a backup back, so nobody has to make up an answer to get to Settings', () => {
+    on(android);
+    const h = settings.vWelcome();
+    expect(h).toMatch(/<button type="button" class="link" data-act="pickfile" data-k="importf">Restore a backup<\/button>/);
+    expect(h).toMatch(/<input id="importf" type="file" accept="application\/json,\.json" hidden>/);
+  });
+});
+
+describe('only what this phone can do', () => {
+  it('offers the vibration switch only where something can vibrate', () => {
+    on(android);
+    expect(settings.vSettings()).toContain('data-act="haptoggle"');
+    for (const nav of [iphone, homeScreen, mac]) {
+      on(nav);
+      expect(settings.vSettings()).not.toContain('data-act="haptoggle"');
+    }
+  });
+  it('has no reminders on an iPhone, where the website cannot show one', () => {
+    on(android);
+    expect(settings.vSettings()).toContain('<h2>Reminders</h2>');
+    for (const nav of [iphone, homeScreen]) {
+      on(nav);
+      expect(settings.vSettings()).not.toContain('<h2>Reminders</h2>');
+    }
+  });
+  it('says "Type barcode" where the camera cannot read one', () => {
+    on(iphone);
+    expect(quick.quickSheet().body).toContain('Type barcode');
+    expect(quick.quickSheet().body).not.toContain('Scan barcode');
+    food.setQuery('');
+    expect(food.foodSheet().body).toContain('>Type barcode</button>');
+    vi.stubGlobal('window', Object.assign(window, { BarcodeDetector: class {} }));
+    on({ ...android, mediaDevices: { getUserMedia() {} } });
+    expect(quick.quickSheet().body).toContain('Scan barcode');
+    expect(food.foodSheet().body).toContain('>Scan barcode</button>');
+  });
+});

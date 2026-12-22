@@ -1,6 +1,6 @@
 import { S, act, closeSheet, go, openSheet, sheetView } from '../app';
 import { openActivity } from './train';
-import { openLog, openScan } from './food';
+import { barcodeWay, openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
 import { aiReady } from '../ai';
 import { openAi, openPro } from './pro';
@@ -40,6 +40,9 @@ export const QUICK: Tile[] = [
   { act: 'qactivity', name: 'Log an activity', sub: 'Walk, run or sport', icon: I('<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>') },
 ];
 
+/** A tile's name where it depends: a workout that is open is not started again, and Safari cannot scan. */
+const tileName = (t: Tile) => (t.act === 'qtrain' && inProgress() ? 'Open workout' : t.act === 'qscan' ? barcodeWay() : t.name);
+
 /**
  * With AI logging on (a tester code until the paid tier), the + menu leads with "What did you eat?": the person types
  * or says the meal (the keyboard's own mic), or snaps it, and the AI fills it in. Without it, nothing about AI shows.
@@ -53,7 +56,7 @@ export const quickSheet = () => ({
   sub: esc(forDayLabel(logDay(), today())) || undefined,
   // Someone who walks has no workout to start, only activities to log.
   body: `${aiReady() ? aiFirst() : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
-    (t) => `<button class="card qt" data-act="${t.act}"><span class="qi">${t.icon}</span><span><b>${t.act === 'qtrain' && inProgress() ? 'Open workout' : t.name}</b>${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
+    (t) => `<button class="card qt" data-act="${t.act}"><span class="qi">${t.icon}</span><span><b>${tileName(t)}</b>${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
   ).join('')}</div>`,
 });
 sheetView('quick', quickSheet);

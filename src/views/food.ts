@@ -261,10 +261,13 @@ export function quickBody() {
   <div class="full">${slotChips()}</div><button class="btn wide full">Add</button></form>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
-const canScan = () => 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+/** Whether the camera can read a barcode here. Chrome on Android and the app can, Safari cannot. */
+const canScan = () => typeof window !== 'undefined' && 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+/** What the way to a barcode is called: nothing says "Scan" where the number has to be typed. */
+export const barcodeWay = () => (canScan() ? 'Scan barcode' : 'Type barcode');
 export function scanBody() {
   return `<div id="scanbox" role="status">${camHtml()}</div>
-  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn">Look up</button></form>
+  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">${canScan() ? 'Barcode number' : 'Number under the barcode'}<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn">Look up</button></form>
   <div id="fmsg" role="status">${msgHtml()}</div>
   <p class="note" style="margin-top:12px">Product data: Open Food Facts.</p>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Food label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
@@ -314,11 +317,11 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
     case 'quick':
       return { title: 'Calories only', body: quickBody() };
     case 'scan':
-      return { title: 'Scan a barcode', body: scanBody() };
+      return { title: canScan() ? 'Scan a barcode' : 'Type a barcode', body: scanBody() };
     case 'swap':
       return { title: `Swap ${where}`, body: swapBody() };
     default: {
-      const tools = `<div class="chips wrapc tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">Scan barcode</button><button class="chip" data-act="fmode" data-k="custom">Food label</button><button class="chip" data-act="fmode" data-k="quick">Calories only</button><button class="chip" data-act="recipe">Home recipe</button></div>`;
+      const tools = `<div class="chips wrapc tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">${barcodeWay()}</button><button class="chip" data-act="fmode" data-k="custom">Food label</button><button class="chip" data-act="fmode" data-k="quick">Calories only</button><button class="chip" data-act="recipe">Home recipe</button></div>`;
       // At large text the day and meal chips take several rows, so the other ways to add fold into one chip and the most
       // used foods start right under the search box.
       const more = isBigText() ? `<details class="tmore"><summary>More ways to add</summary>${tools}</details>` : tools;
@@ -645,7 +648,7 @@ let scanTimer: number | undefined;
 /** Why the camera is off, or '' while it may run. */
 let camOff = '';
 const camHtml = () =>
-  canScan() && !camOff ? '<video id="scanv" class="scan" playsinline muted></video><p class="note">Point the camera at the barcode.</p>' : `<p class="note">${camOff || "The camera can’t scan here. Type the number under the barcode."}</p>`;
+  camOff ? `<p class="note">${camOff}</p>` : canScan() ? '<video id="scanv" class="scan" playsinline muted></video><p class="note">Point the camera at the barcode.</p>' : '';
 /** How long a pack must be out of view before the same one is looked up again. */
 const AWAY_MS = 2000;
 async function startScan() {

@@ -45,7 +45,9 @@ describe('the small sheets', () => {
 
   it('Scan a barcode says it once', () => {
     const body = mod.scanBody();
-    expect(body).toContain('The camera can’t scan here. Type the number under the barcode.');
+    // No camera that can scan: the box says where the number is, and nothing is said above it.
+    expect(body).toContain('<div id="scanbox" role="status"></div>');
+    expect(body).toContain('>Number under the barcode<input');
     expect(body).toContain('Product data: Open Food Facts.');
     expect(body).toContain('>Food label</button>');
     expect(body).not.toContain('in this browser');

@@ -5,7 +5,7 @@ import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTarg
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, type BackupSummary, type Move, type State } from '../state';
 import { testerOn } from '../tester';
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
-import { haptic, isNative, saveText, setHaptics } from '../native';
+import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } from '../native';
 import { letCrashReports } from '../crash';
 import { welcomeArt } from '../illustrations';
 import { rollDigits, settle, tw, twAttr } from '../motion';
@@ -167,6 +167,20 @@ const W_TITLES = [APP_NAME, 'Your goal', 'How you eat and move'];
 /** The header for a welcome step: the step's name, with its place in the three steps as the small line. */
 export const welcomeHead = (n: number) => ({ title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 3` });
 
+/** The button that opens a backup, on the welcome and in Settings, and the file box behind it. */
+const pickBackup = (look: string, text: string) =>
+  `<button type="button" class="${look}" data-act="pickfile" data-k="importf">${text}</button><input id="importf" type="file" accept="application/json,.json" hidden>`;
+/**
+ * In a tab of an iPhone's browser: put the app on the Home Screen before anything is typed. Safari and the Home Screen app
+ * keep their data apart, so whoever filled in the welcome here would do it again there, and Safari deletes what a website
+ * keeps after 7 days of use without a visit.
+ */
+const homeFirst = () =>
+  `<div class="card" style="margin-bottom:12px"><h2>Add it to your Home Screen first</h2><ol class="cues"><li>Tap Share. If you don’t see it, tap <span aria-hidden="true">•••</span><span class="sr">Page Menu</span> first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Cals and Reps from its new icon and start there.</li></ol><p class="note" style="margin:8px 0 0">What you log in the browser stays in the browser, which may delete it after a week without a visit.</p></div>`;
+/** The same for someone who has logged in the browser already: the backup carries it over. */
+const homeMove = () =>
+  `<p class="note">The browser may delete all of it after a week without a visit. The app on your Home Screen keeps it. To move there:</p><ol class="cues" style="margin:0 0 14px"><li>Tap Save backup, then Save to Files.</li><li>Tap the browser’s Share, then Add to Home Screen.</li><li>Open the new icon and tap Restore a backup.</li></ol>`;
+
 export function vWelcome() {
   // Nothing chosen yet, also when someone else starts after "Delete all my data".
   sexPick = dietPick = movePick = null;
@@ -185,8 +199,9 @@ export function vWelcome() {
    <div class="wartbox">${welcomeArt()}</div>
    <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
    <p class="kc">Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone.</p>
-   <div class="card"><h2>About you</h2><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
+   ${iosTab() ? homeFirst() : ''}<div class="card"><h2>About you</h2><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
    <div class="row wzn">${next(2)}</div>
+   <p class="note">Used Cals and Reps before? ${pickBackup('link', 'Restore a backup')}</p>
   </div>
   ${ws(2, W_TITLES[1])}
    <div class="card form">${goalField({})}${planFields({})}</div>
@@ -365,12 +380,13 @@ export function vSettings() {
   <label style="margin-top:10px">Currency for grocery prices<span class="pick"><select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>
   <div class="card"><h2>App</h2>
-  ${switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set')}
+  ${canVibrate() ? switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set') : ''}
   ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send error reports', 'Only the error, never your log or weight')}</div>
-  ${remindCard()}
+  ${onIos() ? '' : remindCard()}
   <div class="card"><h2>Your data</h2>
-  <p class="note">Your log, weight and workouts stay on this phone. ${isNative() ? 'Back up before you change phones or uninstall.' : 'Back up before you change phones or clear browser data. The website counts anonymous page views, nothing from your log.'}</p>
-  <div class="row"><button class="ghost" data-act="export">${isNative() ? 'Save backup' : 'Download backup'}</button><button class="ghost" data-act="pickfile" data-k="importf">Restore backup</button><input id="importf" type="file" accept="application/json,.json" hidden></div>
+  <p class="note">Your log, weight and workouts stay on this phone. ${isNative() ? 'Back up before you change phones or uninstall.' : `Back up before you change phones or ${onIos() && !iosTab() ? 'delete the app' : 'clear browser data'}. The website counts anonymous page views, nothing from your log.`}</p>
+  ${iosTab() ? homeMove() : ''}
+  <div class="row"><button class="ghost" data-act="export">${isNative() || onIos() ? 'Save backup' : 'Download backup'}</button>${pickBackup('ghost', 'Restore backup')}</div>
   <div class="row" style="margin-top:10px"><button class="ghost" data-act="exportcsv">Export food log</button></div>
   <p class="note" style="margin-top:6px">A file for Excel or Google Sheets.</p>
   <div class="row" style="margin-top:10px"><button class="ghost" data-act="pickfile" data-k="importcsv">Import from another app</button><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
@@ -417,11 +433,13 @@ function backupLine(b: BackupSummary) {
 }
 
 sheetView('restore', () => {
-  const b = backupSummary(restoring ?? defaultState());
+  const b = backupSummary(restoring ?? defaultState()),
+    // From the welcome there is nothing on this phone yet that it could replace.
+    fresh = !S.profile;
   return {
     title: 'Restore this backup?',
-    body: `<p>${esc(backupLine(b))} Restoring it replaces everything on this phone${b.lastDay ? ', including anything logged since then' : ''}.</p>
-    <div class="row" style="margin-top:16px"><button class="btn" data-act="restoreok">Restore backup</button><button class="ghost" data-act="closesheet">Keep what I have</button></div>`,
+    body: `<p>${esc(backupLine(b))}${fresh ? '' : ` Restoring it replaces everything on this phone${b.lastDay ? ', including anything logged since then' : ''}.`}</p>
+    <div class="row" style="margin-top:16px"><button class="btn" data-act="restoreok">Restore backup</button><button class="ghost" data-act="closesheet">${fresh ? 'Not now' : 'Keep what I have'}</button></div>`,
   };
 });
 

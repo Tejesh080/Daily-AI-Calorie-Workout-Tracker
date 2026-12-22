@@ -90,6 +90,14 @@ Phone behaviour
 - [ ] Low-end phone: app opens in under 3 seconds and search feels instant.
 - [ ] **Update test**: install version N from the test track, log data, then update to N+1 from the track. All data must survive. Repeat before every release.
 
+The website on an iPhone (not part of the Play release)
+- [ ] Open the website in Safari, add it to the Home Screen, open it from its icon and fill in the welcome there.
+- [ ] Settings, About, "Have a tester code?": log a meal by text, by the camera and by a photo from the library.
+- [ ] Settings, Save backup opens the share sheet; Save to Files; delete the app from the Home Screen, add it again and restore the backup on the welcome.
+- [ ] A button goes down a little under the finger, the keyboard does not cover the search box, and the date and time in Edit food stay inside their boxes.
+- [ ] With the app open, switch the phone to dark mode and back: every card changes with it.
+- [ ] Airplane mode: the app still opens from its icon.
+
 ## 7. Closed test (Owner, with Claude's help)
 
 - [ ] Recruit 15 to 20 testers (Google needs at least 12 opted in for 14 days in a row; spares cover drop-outs). Family, friends, gym mates, colleagues.

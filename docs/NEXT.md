@@ -32,7 +32,20 @@ The rules are in `AGENTS.md` ("Look", "Accessibility", "User-facing copy"). The 
 
 Not checked on a real phone: TalkBack, how smoothly it draws, the widget's new lines, the rest alert with the phone locked. The AI was not tried with real photos, because every answer is paid for.
 
-Waiting on the owner:
+## The website on an iPhone, 22 December 2026
+
+The owner asked why AI logging cannot be seen on the website, to use the app on an iPhone from the Home Screen. It is there, and hidden until the tester code is typed in on that device, as on Android: every AI answer is paid for, and the website is open to everyone. The website was then driven in Safari's own engine for the first time, in versions close to iOS 15, 17 and 26, from the welcome to a meal logged by text and by photo (with a stand-in for the AI, so nothing was paid for). What was wrong, and is fixed (`tests/iphone.test.ts`):
+
+- On iOS 16.3 and older the app did not start at all and said "This browser is too old". Three search patterns, new since the food search was improved the same day, are unreadable there.
+- Saving a backup from the Home Screen would have opened the file over the app with no way back. It goes to the share sheet now, with "Save to Files" in it.
+- What is logged in Safari does not go along to the Home Screen, and nothing said so. The welcome says to add the app first, Settings says how to move, and a backup can be restored on the welcome.
+- Reminders, Vibration and "Scan barcode" were offered, and none of them works in Safari.
+- No button moved under the finger.
+- On iOS 17 the calorie card kept its light colours when the phone turned dark, with text nobody could read, and the title stood apart from its date. On iOS 15 what a food gives ran out of its card.
+
+Not checked on a real iPhone; the list is in `docs/RELEASE_CHECKLIST.md`, section 6. Open: opening AI logging to everyone on the website needs sign-in first, so that each person's logs can be counted, and iPhone users cannot pay through Google Play, so the paid tier needs its own way to pay there. Scanning a barcode in Safari would need a library.
+
+## Waiting on the owner
 
 - Apply `supabase/migrations/20261222000000_sync_readd.sql` to the live database. It must be there before Google sign-in goes live.
 - Redeploy the Edge Function `ai-food`. The server half of the AI fixes reaches testers only then.

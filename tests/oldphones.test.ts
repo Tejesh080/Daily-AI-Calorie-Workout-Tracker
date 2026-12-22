@@ -181,7 +181,7 @@ describe('what phone browsers learned later than Chrome 80, the oldest the app i
 describe('a phone whose browser part cannot read the app at all', () => {
   const src = () => readFileSync('public/old.js', 'utf8');
   /** Runs the script in a stand-in page and says what happened. */
-  const page = (o: { native?: boolean; modules?: boolean; android?: string } = {}) => {
+  const page = (o: { native?: boolean; modules?: boolean; android?: string; iphone?: boolean } = {}) => {
     const heard: ((e: { message: string }) => void)[] = [];
     const native: string[] = [];
     const view = { innerHTML: '<p class="boot">Loading…</p>' };
@@ -196,7 +196,7 @@ describe('a phone whose browser part cannot read the app at all', () => {
       addEventListener: (k: string, f: (e: { message: string }) => void) => { if (k === 'error') heard.push(f); },
       ...(o.native ? { Capacitor: { nativePromise: (p: string, m: string) => (native.push(`${p}.${m}`), Promise.resolve()) } } : {}),
     };
-    runInNewContext(src(), { window: win, document: doc, navigator: { userAgent: `Mozilla/5.0 (Linux; Android ${o.android ?? '10'}; K)` } });
+    runInNewContext(src(), { window: win, document: doc, navigator: o.iphone ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 12_5 like Mac OS X)', standalone: false } : { userAgent: `Mozilla/5.0 (Linux; Android ${o.android ?? '10'}; K)` } });
     return { view, body, native, fail: (message: string) => heard.forEach((f) => f({ message })) };
   };
 
@@ -223,6 +223,15 @@ describe('a phone whose browser part cannot read the app at all', () => {
     expect(p.view.innerHTML).toContain('This browser is too old');
     expect(p.view.innerHTML).not.toContain('play.google.com');
     expect(p.native).toEqual([]);
+  });
+
+  it('says on an iPhone where its update is: Safari has none of its own', () => {
+    const p = page({ iphone: true });
+    p.fail('SyntaxError: Invalid regular expression: invalid group specifier name');
+    expect(p.view.innerHTML).toContain('This phone needs an update first');
+    expect(p.view.innerHTML).toContain('Settings, General, Software Update');
+    expect(p.view.innerHTML).toContain('Nothing you logged is lost');
+    expect(p.view.innerHTML).not.toMatch(/Android|Chrome|Play Store|browser/);
   });
 
   it('stays out of the way of an app that runs', () => {

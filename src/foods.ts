@@ -481,7 +481,7 @@ function groupScore(h: string, alts: string[]): [number, string, boolean, boolea
 
 /** Words that say how a food is, not what it is. */
 const HOW =
-  /(?<![a-z0-9])(?:raw|cooked|fresh(?:ly squeezed)?|plain|(?:hard )?boiled|poached|fried|baked|grilled|roasted|toasted|steamed|dried|brewed|bottled|tap|canned|(?:lightly |un)?salted|100%|(?:low|reduced|no added) fat|fat free|whole|with(?:out)? (?:skin|peel|salt|added fat)|or)(?![a-z0-9])/g;
+  /\b(?:raw|cooked|fresh(?:ly squeezed)?|plain|(?:hard )?boiled|poached|fried|baked|grilled|roasted|toasted|steamed|dried|brewed|bottled|tap|canned|(?:lightly |un)?salted|100%|(?:low|reduced|no added) fat|fat free|whole|with(?:out)? (?:skin|peel|salt|added fat)|or)(?![a-z0-9])/g;
 const stems = (s: string) => s.split(' ').filter(Boolean).map(stem);
 const thing = (s: string) => stems(s.replace(HOW, ' ')).sort().join(' ');
 /** A food's name in the forms itself() compares, worked out once: a search looks at the same foods at every letter. */
