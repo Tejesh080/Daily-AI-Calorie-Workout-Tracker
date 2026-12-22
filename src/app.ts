@@ -316,9 +316,26 @@ const entry = typeof document !== 'undefined' ? makeEntry(document.body) : null;
 function enter() {
   entry?.start();
 }
+/** Where go() is on its way to: the browser says a moment later that the address changed. */
+let goingTo: Tab | null = null;
+/** Shows a screen. An open sheet closes first, unless it asks about unsaved changes: then nothing moves. */
 export function go(t: Tab) {
-  if (location.hash === '#' + t) route();
-  else location.hash = t;
+  closeSheet();
+  if (sheet) return;
+  if (location.hash === '#' + t) return route();
+  goingTo = t;
+  location.hash = t;
+}
+/**
+ * The address changed: go(), a tapped tab, or the browser's Back. Back with a sheet open closes the sheet and leaves the
+ * screen as it is, as Android's own back does in the app.
+ */
+export function hashMoved() {
+  const back = !!sheet && location.hash !== `#${goingTo}`;
+  goingTo = null;
+  if (!back) return route();
+  closeSheet();
+  history.replaceState(history.state, '', `#${tab}`);
 }
 
 /**

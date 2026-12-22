@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACT, S, setState } from '../src/app';
+import { ACT, FORMS, S, setState } from '../src/app';
 import { defaultState, migrate } from '../src/state';
 import { crashWanted } from '../src/crash';
 
@@ -45,6 +45,41 @@ describe('welcome step 1', () => {
     s.profile = { sex: 'f', age: 30, heightCm: 165, startKg: 80, goalKg: 70, activity: 1.55, pace: 0.5, diet: 'veg' };
     setState(s);
     expect(pressedSex(m.profileFormHtml(s.profile))).toEqual(['f']);
+  });
+});
+
+describe('going from step to step', () => {
+  /** The welcome form as the page holds it, on a step. */
+  const form = (at: number) => {
+    m.vWelcome();
+    const f = { dataset: { form: 'welcome', step: '1' } as Record<string, string>, querySelectorAll: () => [] as never[], querySelector: () => null };
+    vi.stubGlobal('document', { ...document, querySelector: (q: string) => (q.includes('data-form') ? f : q === '#toastbox' ? { innerHTML: '' } : null) });
+    ACT.psex!('m', { setAttribute() {}, closest: () => null, parentElement: { querySelectorAll: () => [] as never[] } } as never, new Event('click'));
+    const data: Record<string, string> = { age: '30', height: '175', start: '90', goal: '80', activity: '1.55', pace: '0.5' };
+    vi.stubGlobal('FormData', class { get = (k: string) => data[k] ?? null; });
+    for (let n = 2; n <= at; n++) ACT.wstep!(String(n), { closest: () => f } as never, new Event('click'));
+    expect(f.dataset.step).toBe(String(at));
+    return f;
+  };
+  // Found on 22 December 2026: Go on the keyboard complained about a goal weight that is only asked on the next step.
+  it('Go on the keyboard means Continue on the first two steps', () => {
+    const f = form(1);
+    FORMS.welcome!(f as never);
+    expect(f.dataset.step).toBe('2');
+    FORMS.welcome!(f as never);
+    expect(f.dataset.step).toBe('3');
+    FORMS.welcome!(f as never); // the last step is the real one: it asks for what is missing and stays
+    expect(f.dataset.step).toBe('3');
+    expect(S.profile).toBeNull();
+  });
+  it('the phone\'s back button goes back one step, and leaves from the first', () => {
+    const f = form(3);
+    expect(m.welcomeStep()).toBe(3);
+    m.welcomeBack();
+    expect([f.dataset.step, m.welcomeStep()]).toEqual(['2', 2]);
+    m.welcomeBack();
+    m.welcomeBack();
+    expect([f.dataset.step, m.welcomeStep()]).toEqual(['1', 1]);
   });
 });
 

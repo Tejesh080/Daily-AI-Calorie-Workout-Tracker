@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cmFromBoxes, cmToFtIn, ftInToCm, heightUnit } from '../src/height';
+import { cmFromBoxes, cmToFtIn, ftInToCm, heightUnit, splitFeet } from '../src/height';
 import { defaultState, migrate } from '../src/state';
 
 describe('height in feet and inches', () => {
@@ -22,6 +22,18 @@ describe('height in feet and inches', () => {
     expect(cmFromBoxes('x', '9')).toBe('');
     expect(cmFromBoxes('5', '12')).toBe('');
     expect(cmFromBoxes('5', '-1')).toBe('');
+  });
+  // "5.9" is how 5 feet 9 inches is often written in India. Read as 5.9 feet it was a person 4.5 cm taller.
+  it('5.9 in the feet box is 5 feet 9 inches, not 5.9 feet', () => {
+    expect(splitFeet('5.9', '')).toEqual({ ft: '5', inch: '9' });
+    expect(splitFeet('5,11', '')).toEqual({ ft: '5', inch: '11' });
+    expect(splitFeet('5.10', ' ')).toEqual({ ft: '5', inch: '10' });
+    expect(cmFromBoxes('5.9', '')).toBe('175.3');
+    expect(cmFromBoxes('5.10', '')).toBe('177.8');
+    for (const [ft, inch] of [['5', '9'], ['5.12', ''], ['5.9', '3'], ['5', ''], ['', '']]) expect(splitFeet(ft, inch), `${ft} ${inch}`).toBeNull();
+    // What cannot be a height in feet and inches is asked for again, never guessed.
+    expect(cmFromBoxes('5.12', '')).toBe('');
+    expect(cmFromBoxes('5.9', '3')).toBe('');
   });
   it('the unit pref defaults to cm and survives an old or damaged save', () => {
     expect(heightUnit(defaultState().prefs)).toBe('cm');

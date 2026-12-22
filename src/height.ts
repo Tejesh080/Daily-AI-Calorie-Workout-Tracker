@@ -18,11 +18,19 @@ export function cmToFtIn(cm: number): { ft: number; inch: number } | null {
   return { ft, inch };
 }
 
+/** "5.9" in the feet box, with no inches, is how 5 feet 9 inches is often written in India. Null for anything else. */
+export function splitFeet(ft: string, inch: string): { ft: string; inch: string } | null {
+  const m = /^(\d)[.,](\d{1,2})$/.exec(ft.trim());
+  return m && !inch.trim() && +m[2] < 12 ? { ft: m[1], inch: String(+m[2]) } : null;
+}
+
 /** What the hidden cm box holds for the ft and in boxes: '' until they make a height. A blank in box counts as 0. */
 export function cmFromBoxes(ft: string, inch: string): string {
+  const two = splitFeet(ft, inch);
+  if (two) return cmFromBoxes(two.ft, two.inch);
   const f = ft.trim() === '' ? NaN : Number(ft);
   const i = inch.trim() === '' ? 0 : Number(inch);
-  if (!Number.isFinite(f) || !Number.isFinite(i) || f < 0 || i < 0 || i >= 12) return '';
+  if (!Number.isInteger(f) || !Number.isFinite(i) || f < 0 || i < 0 || i >= 12) return '';
   return String(ftInToCm(f, i));
 }
 

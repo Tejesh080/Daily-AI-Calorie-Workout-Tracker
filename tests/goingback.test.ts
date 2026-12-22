@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { standIn } from './page';
+import { defaultState } from '../src/state';
+
+// Changing screen while a sheet is open. Found on 22 December 2026: a tapped reminder, and the browser's Back, changed
+// the screen under the open sheet, which then covered a screen it had nothing to do with.
+standIn();
+const app = await import('../src/app');
+app.view('today', () => 'TODAY');
+app.view('progress', () => 'PROGRESS');
+app.view('train', () => 'TRAIN');
+app.sheetView('quick', () => ({ title: 'Add', body: '' }));
+let was: string[] = [];
+const at = (h: string) => vi.stubGlobal('location', { get hash() { return `#${was[was.length - 1]}`; }, set hash(v: string) { was.push(String(v).replace('#', '')); } }) && (was = [h]);
+beforeEach(() => {
+  const s = defaultState();
+  s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 80, activity: 1.55, pace: 0.5, diet: 'veg' };
+  app.setState(s);
+  app.setCloseGuard(null);
+  app.closeSheet();
+  at('today');
+  vi.stubGlobal('history', { state: null, replaceState: (_s: unknown, _t: string, u: string) => (was[was.length - 1] = u.replace('#', '')) });
+  app.route();
+});
+
+describe('a sheet that is open', () => {
+  it('closes when the app goes to another screen, as a tapped reminder does', () => {
+    app.openSheet('quick');
+    app.go('progress');
+    app.hashMoved();
+    expect([app.sheet, app.tab]).toEqual([null, 'progress']);
+  });
+  it('closes too when that screen is already behind it', () => {
+    app.openSheet('quick');
+    app.go('today');
+    expect([app.sheet, app.tab]).toEqual([null, 'today']);
+  });
+  it('is what the browser\'s Back closes, and the screen stays', () => {
+    app.go('progress');
+    app.hashMoved();
+    app.openSheet('quick');
+    was.pop(); // Back
+    app.hashMoved();
+    expect([app.sheet, app.tab, location.hash]).toEqual([null, 'progress', '#progress']);
+    app.go('train'); // and the app still moves on from there
+    app.hashMoved();
+    expect(app.tab).toBe('train');
+  });
+  it('stays, and so does the screen, when it asks first about unsaved changes', () => {
+    app.openSheet('quick');
+    app.setCloseGuard(() => false);
+    app.go('progress');
+    expect([app.sheet, app.tab, location.hash]).toEqual(['quick', 'today', '#today']);
+    was.push('train');
+    app.hashMoved();
+    expect([app.sheet, app.tab, location.hash]).toEqual(['quick', 'today', '#today']);
+  });
+  it('one opened right after going to a screen stays open on it', () => {
+    app.go('progress');
+    app.openSheet('quick'); // before the browser has said that the address changed
+    app.hashMoved();
+    expect([app.sheet, app.tab]).toEqual(['quick', 'progress']);
+  });
+});

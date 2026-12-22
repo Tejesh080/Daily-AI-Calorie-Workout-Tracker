@@ -16,6 +16,13 @@ describe('Android back button', () => {
   it('leaves the app from Today or onboarding', () => {
     expect(backAction({ sheetOpen: false, tab: 'today' })).toBe('exit');
     expect(backAction({ sheetOpen: false, tab: 'welcome' })).toBe('exit');
+    expect(backAction({ sheetOpen: false, tab: 'welcome', step: 1 })).toBe('exit');
+  });
+  // Found on 22 December 2026: back on the welcome's last step closed the app, and everything filled in was gone.
+  it('goes back one step in the welcome', () => {
+    expect(backAction({ sheetOpen: false, tab: 'welcome', step: 3 })).toBe('step');
+    expect(backAction({ sheetOpen: false, tab: 'welcome', step: 2 })).toBe('step');
+    expect(backAction({ sheetOpen: false, tab: 'today', step: 3 })).toBe('exit');
   });
 });
 

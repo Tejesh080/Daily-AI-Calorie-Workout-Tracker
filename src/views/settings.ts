@@ -4,7 +4,7 @@ import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, type BackupSummary, type Move, type State } from '../state';
 import { testerOn } from '../tester';
-import { cmFromBoxes, cmToFtIn, heightUnit } from '../height';
+import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
 import { haptic, isNative, saveText, setHaptics } from '../native';
 import { letCrashReports } from '../crash';
 import { welcomeArt } from '../illustrations';
@@ -213,6 +213,31 @@ function wizardStep(f: HTMLFormElement, n: number) {
   if (n === 2 && t) showPreview(t, f);
   window.scrollTo(0, 0);
   f.querySelector<HTMLElement>(`.s${n} input, .s${n} button`)?.focus({ preventScroll: true });
+}
+
+/** Goes to a step of the welcome. Forward only once what this step asks for is there; back always. */
+function toStep(f: HTMLFormElement, to: number) {
+  const from = wStep;
+  if (to > from) {
+    const noSex = from === 1 ? sexMissing() : null;
+    if (noSex) return refuse(noSex);
+    // Check this step's fields before moving on; the browser explains what is wrong.
+    const fields = [...f.querySelectorAll<HTMLInputElement>(`.s${from} input:not([type=hidden]), .s${from} select`)];
+    if (!fields.every((i) => i.reportValidity())) return; // the browser's invalid events buzz once (warnOnInvalid)
+    if (from === 2) {
+      const p = readProfile(f, true);
+      if (typeof p === 'string') return refuse(p);
+    }
+  }
+  haptic('tap');
+  wizardStep(f, to);
+}
+/** Which step of the welcome is showing. */
+export const welcomeStep = () => wStep;
+/** The phone's back button at the welcome does what its own Back button does. */
+export function welcomeBack() {
+  const f = $<HTMLFormElement>('form[data-form="welcome"]');
+  if (f && wStep > 1) toStep(f, wStep - 1);
 }
 
 view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
@@ -510,24 +535,7 @@ act({
     render(true);
     toast(`Profile saved. Your target is now ${fmt(S.targets.kcal)} calories.`);
   },
-  wstep(k, el) {
-    const f = el.closest('form') as HTMLFormElement,
-      to = +k,
-      from = +(f.dataset.step ?? 1);
-    if (to > from) {
-      const noSex = from === 1 ? sexMissing() : null;
-      if (noSex) return refuse(noSex);
-      // Check this step's fields before moving on; the browser explains what is wrong.
-      const fields = [...f.querySelectorAll<HTMLInputElement>(`.s${from} input:not([type=hidden]), .s${from} select`)];
-      if (!fields.every((i) => i.reportValidity())) return; // the browser's invalid events buzz once (warnOnInvalid)
-      if (from === 2) {
-        const p = readProfile(f, true);
-        if (typeof p === 'string') return refuse(p);
-      }
-    }
-    haptic('tap');
-    wizardStep(f, to);
-  },
+  wstep: (k, el) => toStep(el.closest('form') as HTMLFormElement, +k),
   wcrash(_k, el) {
     wCrash = !wCrash;
     el.setAttribute('aria-pressed', String(wCrash));
@@ -555,11 +563,6 @@ act({
     S.prefs.haptics = S.prefs.haptics === false;
     setHaptics(S.prefs.haptics);
     if (S.prefs.haptics) haptic('tap');
-    save();
-    render(true);
-  },
-  plantoggle() {
-    S.prefs.plan = !S.prefs.plan;
     save();
     render(true);
   },
@@ -641,6 +644,13 @@ async function importFile(text: string, unit?: 'kg' | 'lb') {
 
 document.addEventListener('change', async (e) => {
   const t = e.target as HTMLInputElement;
+  if (t.id === 'hft') {
+    // "5.9" is taken as 5 ft 9 in, and the boxes say so.
+    const inch = $<HTMLInputElement>('#hin')!,
+      two = splitFeet(t.value, inch.value);
+    if (two) [t.value, inch.value] = [two.ft, two.inch];
+    return;
+  }
   if (t.id === 'currency') {
     S.prefs.currency = t.value === 'AUD' ? 'AUD' : 'INR';
     setCurrency(S.prefs.currency);
@@ -675,6 +685,7 @@ document.addEventListener('change', async (e) => {
 
 forms({
   welcome(f) {
+    if (wStep < 3) return toStep(f, wStep + 1); // Go on the keyboard: Continue
     const p = readProfile(f);
     if (typeof p === 'string') return refuse(p);
     if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain');

@@ -2,7 +2,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/700.css';
 import './styles.css';
-import { ACT, FORMS, S, closeSheet, dayChanged, flushSave, go, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
+import { ACT, FORMS, S, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
 import { bounced } from './bounce';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
@@ -30,7 +30,7 @@ import './views/meals';
 import { restNow } from './views/train';
 import './views/progress';
 import './views/shop';
-import './views/settings';
+import { welcomeBack, welcomeStep } from './views/settings';
 import './views/mealmove';
 import './views/quick';
 import './views/recipe';
@@ -133,7 +133,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => void flushSave());
 // Only the technique videos need the network.
 for (const k of ['online', 'offline']) window.addEventListener(k, () => tab === 'train' && render());
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', hashMoved);
 
 const LIVE = import.meta.env.VITE_LIVE_URL as string | undefined;
 if (LIVE && /claude|anthropic/i.test(location.hostname)) {
@@ -175,8 +175,9 @@ setGlass();
   });
   pushWidget(S, today());
   void initNative({
-    state: () => ({ sheetOpen: !!sheet, tab }),
+    state: () => ({ sheetOpen: !!sheet, tab, step: welcomeStep() }),
     closeSheet,
+    goStepBack: welcomeBack,
     goToday: () => go('today'),
     goMeals: () => go('meals'),
     onPause: () => {
