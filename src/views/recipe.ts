@@ -2,7 +2,7 @@ import { S, act, openSheet, renderSheet, replaced, save, sheetView, toast } from
 import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, search, type Food } from '../foods';
 import { val } from '../nutrients';
 import { buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
-import { $, esc, fmt, grams, num, uid } from '../util';
+import { $, esc, fmt, grams, num, uid, withUnits } from '../util';
 import { haptic } from '../native';
 import { backToSearch, loadingNote, nutriBoxes, selectedFood, showFood } from './food';
 import { updateOwnFood } from '../logic';
@@ -53,7 +53,7 @@ const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18
 
 const line = (f: Food, g: number) => {
   const v = forGrams(f, g);
-  return `${fmt(val(v, 'kcal'))} kcal · ${fmt(val(v, 'protein'))} g protein`;
+  return withUnits(`${fmt(val(v, 'kcal'))} kcal · ${fmt(val(v, 'protein'))} g protein`);
 };
 function itemsHtml() {
   if (!R.items.length) return '<p class="empty" style="margin:6px 0 10px">Add your first ingredient</p>';

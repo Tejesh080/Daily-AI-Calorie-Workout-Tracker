@@ -848,7 +848,7 @@ describe('Today copy', () => {
     S.prefs.plan = true;
     S.days[D] = { e: [entry('b', 600, 40)], hide: { s: 1 } };
     const html = nudgeHtml(D, 0);
-    expect(html).toMatch(/Lunch and dinner from your plan: \+\d+ g protein/);
+    expect(html).toMatch(/Lunch and dinner from your plan: \+\d+&nbsp;g protein/);
     expect(html).not.toContain('enough to reach');
     expect(html).not.toContain(' add ');
   });
@@ -856,12 +856,12 @@ describe('Today copy', () => {
     const { S } = await import('../src/app');
     const { habitTiles } = await views();
     let html = habitTiles(D, D);
-    expect(html).toContain('Start weight · 10 kg to goal');
+    expect(html).toContain('Start weight · 10&nbsp;kg to goal');
     S.weights = { [D]: 95.9, '2026-11-25': 96.4 };
     html = habitTiles(D, D);
-    expect(html).toMatch(/Today · [\d.]+ kg to goal/);
+    expect(html).toMatch(/Today · [\d.]+&nbsp;kg to goal/);
     html = habitTiles('2026-11-27', '2026-11-27');
-    expect(html).toMatch(/Yesterday · [\d.]+ kg to goal/);
+    expect(html).toMatch(/Yesterday · [\d.]+&nbsp;kg to goal/);
     const src = readFileSync('src/views/today.ts', 'utf8');
     expect(src).toContain("'Weight, steps and water'");
     expect(src).not.toContain('Body and habits');
@@ -953,8 +953,8 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     S.weights = {};
     for (let i = 0; i < 20; i++) S.weights[new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10)] = +(88 - i * 0.2).toFixed(1);
     const h = weightCard();
-    expect(h).toContain('since start (88 kg)');
-    expect(h).toContain('to goal (78 kg)');
+    expect(h).toContain('since start (88&nbsp;kg)');
+    expect(h).toContain('to goal (78&nbsp;kg)');
     expect(h).toContain('a week');
     expect(h).toContain('Weigh in each morning. Weight jumps around day to day, so go by the average.');
     for (const old of ['7-day avg kg', 'kg since 88', 'kg per week', 'Projected goal date', 'judge progress by']) expect(h).not.toContain(old);

@@ -58,7 +58,7 @@ describe('the small sheets', () => {
     const { body } = mod.foodSheet();
     expect(body).not.toContain('or log something else entirely');
     expect(body).not.toContain('g P<');
-    expect(body).toContain(' g protein<');
+    expect(body).toContain('&nbsp;g protein<');
     expect(body).toContain('(today)');
     expect(body).not.toContain("(today's plan)");
     expect(body).toContain('Log something else');

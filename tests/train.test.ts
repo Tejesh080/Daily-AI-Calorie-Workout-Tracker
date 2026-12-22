@@ -116,13 +116,13 @@ describe('last time and next time on an exercise card', () => {
   it('offers the heavier weight for every set in one tap once the top of the range was reached', async () => {
     S.lifts.p1 = past({ bench: sets(4, 62.5, 8) });
     const html = await show(session({ bench: todo(4, 62.5) }, bench));
-    expect(html).toMatch(/<button class="chip"[^>]*data-act="usekg" data-k="bench\|65">Use 65 kg for all sets<\/button>/);
+    expect(html).toMatch(/<button class="chip"[^>]*data-act="usekg" data-k="bench\|65">Use 65&nbsp;kg for all sets<\/button>/);
   });
 
   it('offers 5 kg more when every set had reps to spare, and only for the sets left once one is done', async () => {
     S.lifts.p1 = past({ bench: sets(4, 62.5, 8, 2) });
     const html = await show(session({ bench: [{ kg: 62.5, r: 8, ok: 1 }, ...todo(3, 62.5)] }, bench));
-    expect(html).toContain('data-k="bench|67.5">Use 67.5 kg for the sets left</button>');
+    expect(html).toContain('data-k="bench|67.5">Use 67.5&nbsp;kg for the sets left</button>');
   });
 
   it('offers no weight once the sets left already have it, or when the advice is not to add weight', async () => {

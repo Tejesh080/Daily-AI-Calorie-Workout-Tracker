@@ -13,7 +13,7 @@ import { CAL_C } from './todaybits';
 import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { stepGoal } from '../steps';
-import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today } from '../util';
+import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today, withUnits } from '../util';
 import { statBlock, statGrid } from './statblock';
 import { refuse } from '../feedback';
 import { planForMove } from '../logic';
@@ -67,7 +67,7 @@ export const planFields = (p: Partial<Profile>) => {
   <div class="picks" role="group" aria-labelledby="actl" style="margin-top:4px">${ACTIVITY.map((x) => `<button type="button" class="chip" data-act="pactivity" data-k="${x.v}" aria-pressed="${x.v === a}">${x.label}</button>`).join('')}</div></div>
   <div class="full"><small id="pacel">How fast to lose</small><input type="hidden" name="pace" value="${pc}">
   <div class="seg" id="pacegrp" role="group" aria-labelledby="pacel" aria-describedby="pacenote" style="margin-top:4px">${PACES.map((x) => `<button type="button" data-act="ppace" data-k="${x}" aria-pressed="${x === pc}">${x} kg</button>`).join('')}</div></div>
-  <p class="note full" id="pacenote">0.5 kg a week is a good pace. 1 kg a week is hard to keep up.</p>`;
+  <p class="note full" id="pacenote">0.5&nbsp;kg a week is a good pace. 1&nbsp;kg a week is hard to keep up.</p>`;
 };
 
 /** The profile form in Settings. Diet is not in it: it is saved on tap, apart from the targets (`pdiet`). */
@@ -136,7 +136,7 @@ function targetNote(p: Profile, your = 'Your') {
       : slow
         ? `${fmt(t.kcal)} calories is the lowest Cals and Reps suggests, so expect about ${slow} kg a week. More steps or a more active routine will speed that up.`
         : `At ${fmt(t.kcal)} calories and this activity level, your weight may barely move. Walking more is the way to speed it up.`;
-  return `<p class="note">${your} body uses about ${fmt(t.tdee)} calories a day (${fmt(t.bmr)} at rest). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.</p>`;
+  return `<p class="note">${withUnits(`${your} body uses about ${fmt(t.tdee)} calories a day (${fmt(t.bmr)} at rest). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.`)}</p>`;
 }
 /** The live preview for a form: Settings compares it with the targets in use, the welcome form has none yet. */
 const previewFor = (f: HTMLFormElement) => targetPreview(readProfile(f, true), f.dataset.form === 'profile' ? S.targets : undefined);

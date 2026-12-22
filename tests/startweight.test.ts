@@ -36,7 +36,7 @@ describe('the profile in Settings', () => {
     save({ activity: '1.375' });
     expect(app.S.targets.kcal).toBe(calcTargets({ ...profile, activity: 1.375 }, 82).kcal);
     expect(app.S.profile!.startKg).toBe(100);
-    expect(settings.vSettings()).toContain('At 82 kg, your body uses about');
+    expect(settings.vSettings()).toContain('At 82\u00a0kg, your body uses about');
   });
   // The check-in called last week "over your target" when the target had been lowered a moment ago.
   it('dates a new target for the check-in, set by the profile or by hand, but not a few calories either way', () => {
@@ -65,7 +65,7 @@ describe('the profile in Settings', () => {
   it('leaves other weigh-ins alone, and the loss since the start with them', () => {
     save({ age: '31' });
     expect(app.S.weights).toEqual({ '2026-08-01': 100, '2026-12-16': 82.4, '2026-12-19': 82, '2026-12-21': 81.6 });
-    expect(vProgress()).toContain('since start (100 kg)');
+    expect(vProgress()).toContain('since start (100&nbsp;kg)');
   });
 });
 

@@ -35,7 +35,7 @@ export function weightCard() {
       rate = weeklyRate(es);
     const gd = goalDate(es, p.goalKg, today());
     const proj = gd.kind === 'date' ? nice(gd.date, true) : gd.kind === 'wait' ? (daysBetween(es[0][0], last) < 14 ? 'after about 2 weeks of weigh-ins' : 'after a few more weigh-ins') : GOAL_WORDS[gd.kind];
-    stats = `${statGrid([statBlock(signedKg(-lost), 'kg', `since start (${p.startKg} kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg} kg)`), statBlock(rate == null ? '\u2013' : signedKg(rate, 2), rate == null ? '' : 'kg', 'a week')])}<p class="note">${gd.kind === 'reached' ? '' : gd.kind === 'date' ? 'Goal weight around ' : 'Goal date: '}<b>${proj}</b></p>`;
+    stats = `${statGrid([statBlock(signedKg(-lost), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`), statBlock(rate == null ? '\u2013' : signedKg(rate, 2), rate == null ? '' : 'kg', 'a week')])}<p class="note">${gd.kind === 'reached' ? '' : gd.kind === 'date' ? 'Goal weight around ' : 'Goal date: '}<b>${proj}</b></p>`;
   }
   return `<div class="card" style="margin-top:12px"><h3>Weigh-ins</h3>
   <form data-form="weigh" class="wform"><label>Date<input name="date" type="date" value="${today()}" max="${today()}"></label><label>Weight (kg)<input name="kg" type="number" inputmode="decimal" step="any" min="30" max="300" placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn blue">Log</button></form>

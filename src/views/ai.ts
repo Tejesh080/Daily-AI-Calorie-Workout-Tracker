@@ -267,7 +267,7 @@ function reviewBody() {
   if (!A.rows.length)
     return `<p class="warn">${esc(A.note || "I couldn't find any food in that.")}</p>${fixHtml()}<div class="row" style="margin-top:12px"><button class="btn" data-act="airestart">Try again</button><button class="ghost" data-act="aisearch">Search instead</button></div>`;
   const ms = A.ms;
-  const timing = testerOn() ? `<p class="note aitime num">Tester timing: photo ready in ${(ms.photo / 1000).toFixed(1)} s · AI answered in ${(ms.ai / 1000).toFixed(1)} s · matched in ${(ms.match / 1000).toFixed(1)} s</p>` : '';
+  const timing = testerOn() ? `<p class="note aitime num">Tester timing: photo ready in ${(ms.photo / 1000).toFixed(1)}&nbsp;s · AI answered in ${(ms.ai / 1000).toFixed(1)}&nbsp;s · matched in ${(ms.match / 1000).toFixed(1)}&nbsp;s</p>` : '';
   // The total first, where it goes, then the items. Adding stays at the bottom of the sheet, in reach, while the list scrolls.
   return `<section class="card akbill" id="aisum" aria-label="This meal">${sumHtml()}</section>
   ${A.sample ? '<p class="warn">Sample answer: AI logging switches on with Pro. Nothing here came from a real AI.</p>' : ''}

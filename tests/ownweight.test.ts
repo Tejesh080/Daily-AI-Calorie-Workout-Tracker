@@ -57,7 +57,7 @@ describe('what to do next time', () => {
     S.lifts.p = past('p', 7, [['pushup', 3, '5-15', 60]], { pushup: sets(3, 10, 15) });
     const c = card([['pushup', 3, '5-15', 60]], 'pushup', 10);
     expect(c).toContain('Today, try 2.5 kg more');
-    expect(c).toContain('Use 12.5 kg for all sets');
+    expect(c).toContain('Use 12.5&nbsp;kg for all sets');
     expect(c).not.toContain('harder version');
   });
   it('asks for no dumbbell on a barbell lift, and no plate on the back in a hold', () => {

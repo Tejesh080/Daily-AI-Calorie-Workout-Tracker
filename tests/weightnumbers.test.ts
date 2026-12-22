@@ -41,8 +41,8 @@ describe('one average, wherever it is shown', () => {
   it('is the 7 days up to the last weigh-in, and says which', () => {
     [81, 80.8, 80.6, 80.4, 80.2, 80, 79.8].forEach((kg, i) => (app.S.weights[addDays('2026-12-10', i)] = kg));
     expect(trends()).toContain('Average of the 7 days to Wed 16 Dec 80.4 kg');
-    expect(card()).toContain('5.4 kg to goal (75 kg)');
-    expect(tile()).toContain('5.4 kg to goal');
+    expect(card()).toContain('5.4 kg to goal (75&nbsp;kg)');
+    expect(tile()).toContain('5.4&nbsp;kg to goal');
     app.S.weights = { [addDays(T, -1)]: 80 };
     expect(trends()).toContain('Average of the 7 days to yesterday 80.0 kg');
     app.S.weights = { [T]: 80 };

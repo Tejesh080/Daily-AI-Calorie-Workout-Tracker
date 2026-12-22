@@ -103,6 +103,30 @@ describe('a section label with a note beside it', () => {
   });
 });
 
+describe('a food in the search and quick lists', () => {
+  it('has its calories under the name at the two largest text sizes ("Chapati/Roti" broke before its last letters)', () => {
+    expect(rule('.hugetext .rq .ri')).toContain('grid-template-columns:minmax(0,1fr)');
+    for (const d of ['grid-row:auto', 'grid-column:1', 'text-align:left']) expect(rule('.hugetext .rq .ri .num'), d).toContain(d);
+    expect(rule('.hugetext .rq .ri .num small')).toContain('display:inline');
+    expect(rule('.ri .num small')).toContain('display:block');
+    expect(src('views/food.ts')).not.toContain('style="display:block');
+  });
+});
+
+describe('the line under the calories', () => {
+  it('is made smaller where "2,100 kcal" does not fit beside the ring (it broke as "2,100 kc / al target")', () => {
+    expect(rule('.hero .hl>small')).toContain('font-size:var(--fs-note)'); // for a browser that does not know cqi
+    expect(css).toContain('@supports (width:1cqi){.hero .hl>small{font-size:calc(min(var(--fs-note) * var(--ts,1), 21cqi) / var(--ts,1))}}');
+  });
+});
+
+describe('a row of choices', () => {
+  it('gives each one the width of its longest word: "Home workouts" ran into "Gym" on the welcome', () => {
+    expect(rule('.seg button')).toContain('min-width:min-content');
+    expect(rule('.seg')).toContain('flex-wrap:wrap');
+  });
+});
+
 describe('the choices over a nutrient chart', () => {
   it('"Calories" gets the width it needs, instead of running into "Protein" at 320 px', () => {
     expect(rule('.ntrend .seg button')).toContain('min-width:min-content');
@@ -293,6 +317,20 @@ describe('a number and its unit', () => {
     expect(src('views/today.ts')).toContain('${T.protein}&nbsp;g&nbsp;protein, ${T.carbs}&nbsp;g&nbsp;carbs, ${T.fat}&nbsp;g&nbsp;fat');
     expect(src('views/today.ts')).toMatch(/Same as \$\{[^}]*\} \(\$\{[^}]*\}&nbsp;kcal\)/);
     expect(src('views/train.ts')).toContain('about 5&nbsp;km/h');
+  });
+  it('and in the sentences around the targets', () => {
+    // "under your 2,100 / kcal target", "a good pace. 1 / kg a week", "1 large mug (250 ml) 250 / g"
+    expect(src('views/today.ts')).toContain('your ${fmt(T.kcal)}&nbsp;kcal target');
+    expect(src('views/today.ts').match(/\}&nbsp;kg to goal/g)).toHaveLength(2);
+    expect(src('views/settings.ts')).toContain('0.5&nbsp;kg a week is a good pace. 1&nbsp;kg a week is hard to keep up.');
+    expect(src('views/settings.ts')).toMatch(/return `<p class="note">\$\{withUnits\(/);
+    expect(src('views/train.ts')).toContain('Use ${kg}&nbsp;kg for');
+    expect(src('views/today.ts')).toContain("${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></span>");
+    expect(src('views/recipe.ts')).toMatch(/return withUnits\(`\$\{fmt\(val\(v, 'kcal'\)\)\} kcal · /); // also written as plain text, so never &nbsp;
+    expect(src('views/ai.ts').match(/toFixed\(1\)\}&nbsp;s/g)).toHaveLength(3);
+    expect(rule('.chip small')).toContain('white-space:nowrap');
+    for (const f of ['food', 'edit']) expect(src(`views/${f}.ts`), f).toContain('withUnits(chipLabel(');
+    expect(src('views/progress.ts').match(/\(\$\{p\.(start|goal)Kg\}&nbsp;kg\)/g)).toHaveLength(2);
   });
   it('and nothing else is joined', () => {
     expect(withUnits('2 garlic naan, 3 sets, 4 mint leaves')).toBe('2 garlic naan, 3 sets, 4 mint leaves');

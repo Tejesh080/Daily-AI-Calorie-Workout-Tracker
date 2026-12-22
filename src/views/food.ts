@@ -11,7 +11,7 @@ import { addedSummary, dayChoice, forDayLabel, gramsIssue, kcalIssue, pickedDay,
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, today, uid } from '../util';
+import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, today, uid, withUnits } from '../util';
 import { haptic } from '../native';
 import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
@@ -120,7 +120,7 @@ function foodRow(f: Food, i: number) {
     ? `<button class="radd done" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="${word}: add ${esc(f.name)} again">${tickSvg}<span>${word}</span></button>`
     : `<button class="radd" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="Add ${por} of ${esc(f.name)} now">${plusSvg}</button>`;
   // The row opens the amount screen; the + beside it adds the usual portion straight away.
-  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${esc(f.name)}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por} · ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))}<small style="display:block;font-size:var(--fs-label);font-weight:500">kcal</small></span></button>${add}</div>`;
+  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${esc(f.name)}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por} · ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))} <small>kcal</small></span></button>${add}</div>`;
 }
 
 /** What has been added since the sheet opened, with a way out and a way back. */
@@ -211,7 +211,7 @@ function detailBody() {
   // A recipe or saved meal is counted in servings, so it has no "100 g" chip.
   const recipe = !!S.myFoods.find((m) => m.id === f.id)?.recipe;
   const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions]
-    .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? chipLabel(l, g) : l)}${i || recipe ? ` <small>${grams(g)}</small>` : ''}</button>`)
+    .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? withUnits(chipLabel(l, g)) : l)}${i || recipe ? ` <small>${grams(g)}</small>` : ''}</button>`)
     .join('');
   return `<p style="margin-top:4px"><span class="tag">${SRC_LABEL[f.src]}</span>${dietMark(f)}<b>${esc(f.name)}</b>${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</p>
   <label for="fg">Amount (g)</label>
@@ -276,7 +276,7 @@ function swapBody() {
     .filter(({ m }) => (seen.has(m.name) ? false : (seen.add(m.name), true)))
     .map(
       ({ m, d }) =>
-        `<button class="ri" data-act="fswap" data-k="${d}"><b>${esc(m.name)}${d === dow ? ` <small>(${F.date === today() ? 'today' : 'that day'})</small>` : ''}</b><small>${esc(m.text)}</small><span class="num">${fmt(val(m.v, 'kcal'))}<small style="display:block;font-size:var(--fs-label);font-weight:500">${Math.round(val(m.v, 'protein'))} g protein</small></span></button>`,
+        `<button class="ri" data-act="fswap" data-k="${d}"><b>${esc(m.name)}${d === dow ? ` <small>(${F.date === today() ? 'today' : 'that day'})</small>` : ''}</b><small>${esc(m.text)}</small><span class="num">${fmt(val(m.v, 'kcal'))} <small>${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></button>`,
     )
     .join('');
   return `<div class="res">${rows}</div>

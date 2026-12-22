@@ -147,7 +147,7 @@ export function heroHtml(d: string, isToday: boolean) {
    <small class="num">${fmt(T.kcal)}&nbsp;kcal target</small>`
     : `<small>Calories eaten</small>
    <span class="hnum num"><span class="big" style="--n:${fmt(k).length}" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal</small></span>
-   <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)} kcal target`}</small>`;
+   <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)}&nbsp;kcal target`}</small>`;
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/><circle class="tk" cx="56" cy="56" r="46"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
   return `<section class="card hero" aria-label="Calories and macros">
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="lab">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
@@ -288,7 +288,7 @@ export function nutritionCard(d: string) {
     unknown = limits.every(blank);
   const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Within limits, as far as known' : 'All within limits';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  const sub = unknown && !vit?.on ? 'Foods picked from the list have this' : [fib && !blank(fib) ? `Fibre ${fib.gap ? 'at least ' : ''}${fib.text} of ${fmt(fib.target)} g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(' · ');
+  const sub = unknown && !vit?.on ? 'Foods picked from the list have this' : [fib && !blank(fib) ? `Fibre ${fib.gap ? 'at least ' : ''}${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(' · ');
   return `<section class="card nut" aria-label="Nutrients"><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="lab">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
@@ -323,7 +323,7 @@ export function habitTiles(d: string, t: string) {
   // and a thin bar (or the weight sparkline) along the bottom.
   const weight = `<div class="card tile"><span class="th"><b>Weight</b><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></span>
    <span class="tv"><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
-   <small class="tctx">${last ? `${dayLabel(last.date, t)} · ${toGo ? `${+toGo.toFixed(1)} kg to goal` : 'At your goal'}` : `Start weight · ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)} kg to goal`}</small>${gd.kind === 'date' ? `<small class="tgoal">Goal around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
+   <small class="tctx">${last ? `${dayLabel(last.date, t)} · ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'At your goal'}` : `Start weight · ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${gd.kind === 'date' ? `<small class="tgoal">Goal around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
    ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
   const goal = stepGoal(S.prefs),
     count = stepsOf(L),
@@ -404,7 +404,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
   if (S.prefs.plan && !L?.hide?.[slot]) {
     const m = planMeal(d, i);
     return `<li>${head}
-    <div class="sug"><small class="sugtag">Suggested</small><span class="sugd"><span class="sugt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))} kcal · ${Math.round(val(m.v, 'protein'))} g protein</small></span></span>
+    <div class="sug"><small class="sugtag">Suggested</small><span class="sugd"><span class="sugt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal · ${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></span>
     <span class="suga"><button class="ghost sm" data-act="plate" data-k="${slot}" aria-label="Log it: the plan ${low}, ${esc(m.name)}">Log it</button><button class="ghost sm" data-act="plswap" data-k="${slot}">Swap</button><button class="link sm" data-act="plhide" data-k="${slot}" aria-label="Hide the plan ${low} for this day">Hide</button></span></div>${copy ? `<div class="macts">${copy}</div>` : ''}</li>`;
   }
   // A plan meal hidden for this day can come back.
@@ -431,8 +431,8 @@ export function nudgeHtml(d: string, p: number) {
   if (!pend.length) return '';
   const add = pend.reduce((a, s) => a + val(planMeal(d, SLOTS.indexOf(s)).v, 'protein'), 0);
   const T = S.targets.protein;
-  const reach = p < T && p + add >= T ? `, reaches ${T} g` : '';
-  return `<div class="card nudge"><span>${SLOT_NAME[pend[0]]} and ${SLOT_NAME[pend[1]].toLowerCase()} from your plan: +${Math.round(add)} g protein${reach}</span><button class="btn" data-act="logrest">Log both</button></div>`;
+  const reach = p < T && p + add >= T ? `, reaches ${T}&nbsp;g` : '';
+  return `<div class="card nudge"><span>${SLOT_NAME[pend[0]]} and ${SLOT_NAME[pend[1]].toLowerCase()} from your plan: +${Math.round(add)}&nbsp;g protein${reach}</span><button class="btn" data-act="logrest">Log both</button></div>`;
 }
 
 /**

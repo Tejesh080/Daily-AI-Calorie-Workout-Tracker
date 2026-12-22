@@ -383,7 +383,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
     // When the advice is to add weight, one tap puts it in every set still to do.
     const kg = nextWeight(last, n, tp, sec);
     if (kg != null && sets.some((x) => !x.ok && (+x.kg || 0) < kg))
-      hint += `<button class="chip" data-act="usekg" data-k="${ek}|${kg}">Use ${kg} kg for ${sets.some((x) => x.ok) ? 'the sets left' : 'all sets'}</button>`;
+      hint += `<button class="chip" data-act="usekg" data-k="${ek}|${kg}">Use ${kg}&nbsp;kg for ${sets.some((x) => x.ok) ? 'the sets left' : 'all sets'}</button>`;
   }
   const open = openEx.has(k),
     q = asked(s),
