@@ -64,7 +64,6 @@ describe('Shop text', () => {
   });
   it('has one short card when the list is empty', async () => {
     const html = await render([], []);
-    expect(html).toContain('Groceries for your meal plan');
     expect(html).toContain('A week of groceries for your veg plan, in amounts you can buy.');
     expect(html).toContain('Add an item');
     expect(html).not.toContain('Add your own item');

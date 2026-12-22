@@ -104,6 +104,9 @@ describe('welcome step 3', () => {
     expect(s3.match(/<button class="switch srow"/g)).toHaveLength(2);
     expect(s3.match(/class="switch[" ]/g)).toHaveLength(2);
   });
+  it('does not ask for gym days before anyone has said that they go to a gym', () => {
+    expect(step(m.vWelcome(), 3)).toMatch(/<div class="card" id="wdays"[^>]* hidden>/);
+  });
   it('asks for the right days as the way of moving is chosen', () => {
     // On 22 December 2026 the heading had lost the class the code looked for, and choosing Home workouts said
     // "Something went wrong".
@@ -194,7 +197,7 @@ describe('welcome look', () => {
   const css = readFileSync('src/styles.css', 'utf8');
   it('keeps "252 g" on one line in the three narrow columns: the calories are the big number, these are smaller', () => {
     // 28 px in a third of a 320 px screen put the g on a line of its own at large text.
-    expect(css).toMatch(/\n\.wmac \.stb b\{font-size:calc\(var\(--fs-head\) \/ var\(--ts,1\)\)\}/);
+    expect(css).toMatch(/\n\.wmac \.stb b\{font-size:calc\(var\(--fs-head\) \/ var\(--ts,1\)\);font-stretch:112%\}/);
   });
   it('draws the picture up to 140 px tall, and smaller on a short phone, where Continue was under the screen', () => {
     expect(css).toMatch(/\.wart\{[^}]*height:clamp\(96px,15vh,140px\)/);

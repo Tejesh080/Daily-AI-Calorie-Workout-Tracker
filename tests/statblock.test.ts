@@ -21,7 +21,7 @@ describe('the stat block', () => {
   });
   it('has one rule set: 28 px number, 13 px grey unit and label, hairlines, no box', () => {
     const at = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]>+()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
-    expect(at('.stb b')).toMatch(/font-size:calc\(var\(--fs-big\) \/ var\(--ts,1\)\)/);
+    expect(at('.stb b')).toMatch(/font-size:calc\(min\(var\(--fs-big\), 7\.8vw\) \/ var\(--ts,1\)\)/); // 28 px, a little less on a 320 px page
     expect(at('.sbu')).toMatch(/font-size:calc\(var\(--fs-note\) \* min\(var\(--ts,1\),1\.5\) \/ var\(--ts,1\)\)/);
     expect(at('.sbu')).toMatch(/color:var\(--mute\)/);
     expect(at('.stb')).not.toMatch(/background|border-radius/);

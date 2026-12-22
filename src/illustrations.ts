@@ -659,9 +659,9 @@ export const welcomeArt = () =>
   `<svg class="art wart" viewBox="0 0 190 90" aria-hidden="true" focusable="false"><path class="g" d="M8 82H182"/><g transform="translate(0 4)">${EMPTY_DRAW.food()}</g>` +
   `<g transform="translate(112 30) scale(.7)">${EMPTY_DRAW.workout().replace('<path class="g" d="M8 76H112"/>', '')}</g></svg>`;
 
-/** An empty state: the drawing, then the message (already escaped HTML), then optionally one quiet button for the obvious next step. */
-export const emptyState = (k: EmptyKind, html: string, action?: { label: string; act: string; k?: string }) =>
-  `<div class="emptyart">${emptyArt(k)}<p class="empty">${html}</p>${action ? `<button class="ghost" data-act="${esc(action.act)}"${action.k ? ` data-k="${esc(action.k)}"` : ''}>${esc(action.label)}</button>` : ''}</div>`;
+/** An empty state: the drawing, then the message (already escaped HTML), then optionally one button for the obvious next step (`main`: the screen's main button). */
+export const emptyState = (k: EmptyKind, html: string, action?: { label: string; act: string; k?: string; main?: boolean }) =>
+  `<div class="emptyart">${emptyArt(k)}<p class="empty">${html}</p>${action ? `<button class="${action.main ? 'btn' : 'ghost'}" data-act="${esc(action.act)}"${action.k ? ` data-k="${esc(action.k)}"` : ''}>${esc(action.label)}</button>` : ''}</div>`;
 
 /**
  * The drawing at the top of the finish sheet: a figure holding a bar overhead, with a tick badge that pops once.

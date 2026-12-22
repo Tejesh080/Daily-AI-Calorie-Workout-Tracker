@@ -149,10 +149,11 @@ export function heroHtml(d: string, isToday: boolean) {
   const head = isToday
     ? `<span class="hnum num"><span class="big" style="--n:${n.length}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>
    <small class="num">${fmt(T.kcal)}&nbsp;kcal target</small>`
-    : `<small>Calories eaten</small>
-   <span class="hnum num"><span class="big" style="--n:${fmt(k).length}" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal</small></span>
+    : `<span class="hnum num"><span class="big" style="--n:${fmt(k).length}" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal eaten</small></span>
    <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)}&nbsp;kcal target`}</small>`;
-  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/><circle class="tk" cx="56" cy="56" r="46"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
+  // The ring says what the number beside it does not: what was eaten today, or how much of the target that was.
+  const inRing = isToday ? `<b class="num">${fmt(k)}</b><small>eaten</small>` : `<b class="num">${Math.round((k / (T.kcal || 1)) * 100)}%</b><small>of target</small>`;
+  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/><circle class="tk" cx="56" cy="56" r="46"/></svg><span class="c">${inRing}</span></span>`;
   return `<section class="card hero"><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${quietDay(d) ? targetsLine() : macroCols(d)}</section>`;
@@ -161,7 +162,7 @@ export function heroHtml(d: string, isToday: boolean) {
 /** On a day with nothing logged the bars would all be empty, so the card says what the targets are. */
 function targetsLine() {
   const T = S.targets;
-  return `<button class="nmac qtgt" data-act="nutri" data-k="m"><span class="num">${T.protein}&nbsp;g&nbsp;protein, ${T.carbs}&nbsp;g&nbsp;carbs, ${T.fat}&nbsp;g&nbsp;fat</span><span class="sr">. Open the food behind these numbers</span></button>`;
+  return `<button class="nmac qtgt" data-act="nutri" data-k="m"><span class="num">Targets: ${T.protein}&nbsp;g&nbsp;protein, ${T.carbs}&nbsp;g&nbsp;carbs, ${T.fat}&nbsp;g&nbsp;fat</span><span class="sr">. Open the food behind these numbers</span></button>`;
 }
 
 /**
@@ -398,7 +399,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
         return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}<span class="sr"> calories</span></span></button>`;
       })
       .join('');
-    return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(es[0].t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))} kcal</b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
+    return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(es[0].t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
     <div class="mfoods">${foods}</div>
     <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food<span class="sr"> to ${low}</span></button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
   }

@@ -97,15 +97,15 @@ function trendCard() {
   let head: string;
   if (sum0.now == null && now.v != null)
     // The first day: there is no average yet, but there is a bar.
-    head = `<small>Today so far</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(now.v))}</span><span class="sr">${fmt(now.v)}</span><span>${unit()}</span></b><small class="num">${goalLine(T!)}. Your average starts tomorrow.</small>`;
+    head = `<small>Today so far</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(now.v))}</span><span class="sr">${fmt(now.v)}</span><span class="tu">${unit()}</span></b><small class="num">${goalLine(T!)}. Your average starts tomorrow.</small>`;
   else if (sum0.now == null) head = `<small>${metric === 'w' ? 'No weigh-ins in this range yet' : 'Nothing logged in this range yet'}</small><b class="tbig num">–</b>`;
   else if (metric === 'w')
-    head = `<small>${sum0.to === now.d ? 'Average of the last 7 days' : `Average of the 7 days to ${esc(dayWord(sum0.to!))}`}</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span>kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from! > pts[0].d || sum0.to! < now.d ? `since ${esc(nice(sum0.from!))}` : `in ${range} days`}`}</small>`;
+    head = `<small>${sum0.to === now.d ? 'Average of the last 7 days' : `Average of the 7 days to ${esc(dayWord(sum0.to!))}`}</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span class="tu">kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from! > pts[0].d || sum0.to! < now.d ? `since ${esc(nice(sum0.from!))}` : `in ${range} days`}`}</small>`;
   else {
     const t = today(),
       open = pts.some((p) => p.d === t),
       mid = open && pts.some((p) => p.d === t && p.v != null);
-    head = `<small>Daily average</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span>${unit()}</span></b><small class="num">${goalLine(T!)}, logged ${sum0.days} of ${open ? range - 1 : range} days</small>${mid ? '<small>Today is not counted yet.</small>' : ''}`;
+    head = `<small>Daily average</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span class="tu">${unit()}</span></b><small class="num">${goalLine(T!)}, logged ${sum0.days} of ${open ? range - 1 : range} days</small>${mid ? '<small>Today is not counted yet.</small>' : ''}`;
   }
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
   const segs = (['w', 'k', 'p', 's', 'h'] as Metric[]).map((m) => `<button data-act="tmetric" data-k="${m}" aria-pressed="${m === metric}">${METRIC[m]}</button>`).join('');

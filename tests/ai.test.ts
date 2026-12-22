@@ -107,6 +107,13 @@ describe('talking to the Edge Function', () => {
     const lim = httpTransport('u', async () => 'tok', () => res(429, { error: 'limit', message: 'limit hit' }));
     await expect(lim({ text: 'dal' })).rejects.toBeInstanceOf(AiError);
   });
+  it('shows the server’s words with the marks of printed text, and never "Something went wrong"', async () => {
+    const t = (status: number, body: unknown) => httpTransport('u', async () => 'tok', () => res(status, body))({ text: 'dal' });
+    await expect(t(429, { error: 'limit', message: "You've used today's 30 AI logs. They reset at midnight." })).rejects.toMatchObject({ code: 'limit', message: 'You’ve used today’s 30 AI logs. They reset at midnight.' });
+    await expect(t(500, { error: 'server', message: 'Something went wrong. Try again.' })).rejects.toMatchObject({ code: 'server', message: 'The AI didn’t answer. Try again, or search instead.' });
+    // and what the AI notes about a meal
+    expect((await t(200, { items: [item({})], note: 'I couldn\'t see how deep the bowl is. It says "large".' })).note).toBe('I couldn’t see how deep the bowl is. It says “large”.');
+  });
   it('treats a failed request as offline', async () => {
     const t = httpTransport('u', async () => 'tok', () => Promise.reject(new TypeError('fetch failed')));
     await expect(t({ text: 'dal' })).rejects.toMatchObject({ code: 'network' });

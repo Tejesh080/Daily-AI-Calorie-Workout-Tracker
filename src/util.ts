@@ -1,6 +1,8 @@
 export const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 
 const ENT: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Text of the AI or the server with the marks of printed text: ’ and “ ” for the keyboard's. */
+export const printed = (s: string) => s.replace(/([\p{L}\d])'(?=\p{L}|\s|$)/gu, '$1’').replace(/"([^"]*)"/g, '“$1”');
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ENT[c]);
 
 export const pad = (n: number) => String(n).padStart(2, '0');

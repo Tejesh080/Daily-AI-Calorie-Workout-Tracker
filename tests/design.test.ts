@@ -432,6 +432,31 @@ describe('the other screens in the warm paper system', () => {
     expect(css).not.toMatch(/\.mi\.low i b\{background/);
     expect(readFileSync('src/views/progress.ts', 'utf8')).not.toMatch(/class="lift"[^\n]*color:var\(--ink\)/);
   });
+  it('writes the unit of a big number small and quiet everywhere, a meal on Today included', () => {
+    // Today said "33 kcal" all in the display face, Meals "625 kcal" with a quiet unit, for the same thing.
+    for (const f of ['today', 'meals']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/<b(?: class="num")?>\$\{fmt\(val\((?:tot|m\.v), 'kcal'\)\)\}<span class="sbu"> kcal<\/span><\/b>/);
+    expect(at('.mtot b,.meal .mn b')).toMatch(/font-family:var\(--disp\)/);
+  });
+  it('sets the units beside a big number in normal letters, not in the wide ones made for the number', () => {
+    // 46 of them ("kg", "kcal", "g") were thin and wide: they took the width of the number they stand in.
+    const unit = at('.tbig small,.flsum b small,.nth b small,.sbu,.tbig>.tu');
+    expect(unit).toMatch(/font-family:var\(--ui\);font-stretch:100%/);
+    for (const f of ['today', 'foodlog', 'progress', 'water']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).not.toMatch(/<b class="(?:tbig )?num">(?:(?!<\/b>)[^\n])*<span>/);
+  });
+  it('has every number of 28 px and more in one width', () => {
+    // Today's were wider than those of the food log, Meals and Progress.
+    const big = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*font-family:var\(--disp\)[^{}]*)\}/g)].filter((m) => /font-size:[^;]*(--fs-big|--fs-hero|clamp\(40px)/.test(m[2]));
+    expect(big.length).toBeGreaterThan(7);
+    for (const m of big) expect(m[2], m[1].trim()).toContain('font-stretch:125%');
+  });
+  it('shows the buttons of a suggested meal as buttons', () => {
+    // They had the colour of the box they stand in, so "Log it" and "Swap" were two stray words.
+    expect(at('.sug')).toContain('background:var(--panel)');
+    expect(at('.mlist .suga .ghost.sm')).toMatch(/background:var\(--card\);border-color:var\(--line\)/);
+  });
+  it('underlines every button that is only a word', () => {
+    for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*\.(?:link|seclink)\b[^{}]*)\{([^{}]*)\}/g)) expect(m[2], m[1].trim()).not.toContain('text-decoration:none');
+  });
   it('puts a gap between cards that follow each other, and keeps the muscle bars apart from Today strips', () => {
     expect(css).toContain('section.wrap>.card+.card{margin-top:12px}');
     expect(css).not.toContain('\n.mbar i{');

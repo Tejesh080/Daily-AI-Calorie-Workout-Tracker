@@ -80,9 +80,7 @@ function planCard() {
     return `<div class="card" style="margin-top:12px"><h2 class="ct">${st === 'changed' ? 'Your plan has changed since this list was made' : S.shop.plan ? `This list is for the week of ${nice(S.shop.plan.week)}` : 'This list may be from an earlier week'}</h2>
   <p class="note">${st === 'changed' ? 'Updating it keeps your ticks and prices.' : 'Updating it clears the ticks and keeps your prices.'}</p>
   <button class="btn" data-act="splan">${st === 'changed' ? 'Update the list' : `Update for ${weekWord()}`}</button></div>`;
-  return `<div class="card" style="margin-top:12px"><h2 class="ct">Groceries for your meal plan</h2>
-  ${emptyState('bag', `A week of groceries for your ${DIET_WORD[dietOf(S.profile)]} plan, in amounts you can buy.`)}
-  <button class="btn" data-act="splan">Build my list</button></div>`;
+  return `<div class="card">${emptyState('bag', `A week of groceries for your ${DIET_WORD[dietOf(S.profile)]} plan, in amounts you can buy.`, { label: 'Make my list', act: 'splan', main: true })}</div>`;
 }
 
 /** The list's lines in kitchen groups: each group with its lines, in the order of KITCHEN_GROUPS, the person's own last. */

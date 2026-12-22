@@ -185,7 +185,7 @@ export function vWelcome() {
    <div class="card form">${dietSeg(dietPick)}
     <div class="full">${switchRow('wplan', wPlan, 'Show meal plan on Today', 'An idea for each meal, to log, swap or ignore', ' type="button"')}</div></div>
    <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
-   <div class="card" id="wdays" style="margin-top:12px"${movePick === 'walk' ? ' hidden' : ''}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
+   <div class="card" id="wdays" style="margin-top:12px"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
    <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send crash reports', 'Only the error, never your log or weight', ' type="button"')}</div>
    <p class="note" style="margin-top:12px">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>

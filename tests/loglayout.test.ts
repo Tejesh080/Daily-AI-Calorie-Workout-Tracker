@@ -129,7 +129,25 @@ describe('the words on the log sheet', () => {
     expect(mod.quickBody()).toContain('value="a&quot;&gt;&lt;b"');
   });
 
-  it('labels the amount box the same on How much? and Edit food, and heads the list More nutrients', () => {
+  it('is headed by the name of the food, with where its numbers come from under it', () => {
+    // "How much?" stood in the largest letters, and what it was about in small ones under it.
+    const head = (f: Food) => (mod.showFood(f), [mod.foodSheet().title, mod.foodSheet().sub]);
+    expect(head(food('i1', 'Dal <tadka>', 'i'))).toEqual(['Dal &lt;tadka&gt;', 'Indian recipe']);
+    expect(head(food('f1', 'Butter', 'f', { diet: 'v' }))[1]).toMatch(/^<i class="diet dv" role="img" aria-label="Veg" title="Veg"><\/i>US food data$/);
+    expect(head(food('o1', 'Bar', 'o', { brand: 'Yoga & Co' }))[1]).toBe('Yoga &amp; Co, from its barcode');
+    expect(head(food('u1', 'Mine', 'u'))[1]).toBe('Your own food');
+    mod.openLog('b', addDays(today(), -1));
+    expect(head(food('u1', 'Mine', 'u'))[1]).toBe('Your own food, for yesterday');
+    mod.openLog('b', today());
+    mod.showFood(food('u1', 'Mine', 'u'));
+    expect(mod.foodSheet().body).not.toContain('Mine');
+  });
+
+  it('has the four numbers of Calories only two by two, with none alone on a row', () => {
+    expect(mod.quickBody()).toContain('<form data-form="quick" class="form two"');
+  });
+
+  it('labels the amount box the same for a new food and in Edit food, and heads the list More nutrients', () => {
     const detail = (f: Food) => (mod.showFood(f), mod.foodSheet().body);
     const dtl = detail(food('i1', 'Dal tadka', 'i'));
     expect(dtl).toContain('>Amount (g)<');

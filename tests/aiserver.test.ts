@@ -104,3 +104,17 @@ describe('what is sent on', () => {
     expect(logs[0]).not.toContain('secret');
   });
 });
+
+describe('what it says to a person', () => {
+  it('is written with the marks of printed text, and says what to do', async () => {
+    // The app mends the marks of an older server (`printed()` in src/util.ts); this one writes them itself.
+    const words = [...source.matchAll(/message: (['"`])((?:(?!\1).)*)\1/g)].map((m) => m[2].replace(/\$\{[^}]*\}/g, ''));
+    expect(words.length).toBeGreaterThan(6);
+    for (const w of words) expect(w).not.toMatch(/['"]|\.\.\.|went wrong/);
+    deepseek = says('not json');
+    expect(await (await post(start(), { text: 'dal' })).json()).toMatchObject({ error: 'provider', message: 'Couldn’t read that meal right now. Try again, or search instead.' });
+    env.AI_TESTER_DAILY_CAP = '1';
+    used = 1;
+    expect(await (await post(start(), { text: 'dal' })).json()).toMatchObject({ error: 'limit', message: 'You’ve used today’s 1 AI log. They reset at midnight.' });
+  });
+});

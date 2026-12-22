@@ -1,7 +1,7 @@
 import { fillFrom } from './estimate';
 import { search, forGrams, type Food } from './foods';
 import { I, NKEYS, val, type NKey, type NVec } from './nutrients';
-import { cut, timedOut, timeLimit } from './util';
+import { cut, printed, timedOut, timeLimit } from './util';
 import { MAX_GRAMS, MAX_TEXT, sanitizeReply, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
 
 // AI food logging, app side. The AI names the foods and portions. Numbers read off a nutrition label are used as
@@ -75,12 +75,13 @@ async function post(fnUrl: string, headers: Record<string, string>, input: { tex
     // Anything else comes from the hosting platform ("Function failed due to not having enough compute resources"),
     // in words for developers.
     const why = REASONS.find((r) => r === body?.error),
-      said = why && typeof body!.message === 'string' ? body!.message : '';
+      // "server" is a fault of our own, and its words say nothing a person could use.
+      said = why && why !== 'server' && typeof body!.message === 'string' ? printed(body!.message) : '';
     throw new AiError(why ?? 'server', said || NO_ANSWER);
   }
   const clean = sanitizeReply(body);
   if (!clean) throw new AiError('provider', 'Couldn’t read that meal right now. Try again, or search instead.');
-  return { ...clean, left: typeof body?.left === 'number' ? body.left : undefined };
+  return { ...clean, note: printed(clean.note), left: typeof body?.left === 'number' ? body.left : undefined };
 }
 
 /** Talks to the ai-food Edge Function. `token` gives the signed-in user's access token. */

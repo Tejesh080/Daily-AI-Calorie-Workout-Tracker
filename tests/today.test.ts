@@ -751,7 +751,7 @@ describe('Today copy', () => {
     const html = mealRow(D, 'b', 0);
     const head = html.slice(html.indexOf('<div class="mhd">'), html.indexOf('data-act="entry"'));
     expect(head).toContain('class="mthumb"');
-    expect(head).toContain('400 kcal');
+    expect(head).toContain('400<span class="sbu"> kcal</span>');
     expect(head).toContain('15 g protein');
     expect(html.match(/<button class="mfood" data-act="entry" data-k="[^"]+">/g)).toHaveLength(2);
   });

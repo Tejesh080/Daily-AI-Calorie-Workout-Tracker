@@ -41,7 +41,7 @@ describe('eaten and left', () => {
     expect(h).toContain('98 eaten');
     expect(h).toContain('1,902 kcal left');
     expect(widgetData(app.S, T).kcal).toBe('1,902 kcal left');
-    expect(read(today.heroHtml(T, false))).toContain('98 kcal 1,902 under your 2,000 kcal target');
+    expect(read(today.heroHtml(T, false))).toContain('98 kcal eaten 1,902 under your 2,000 kcal target');
   });
   it('is not over by nothing', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 2000.3 })] };
@@ -132,7 +132,7 @@ describe('what is not known is not said', () => {
   it('knows a zero-calorie drink was logged', () => {
     const y = addDays(T, -1);
     app.S.days[y] = { e: [entry('b', { kcal: 0 }, 'Tea, hot, hibiscus')] };
-    expect(read(today.heroHtml(y, false))).toContain('Calories eaten 0 kcal 2,000 under your 2,000 kcal target');
+    expect(read(today.heroHtml(y, false))).toContain('0 kcal eaten 2,000 under your 2,000 kcal target');
     const week = today.weekHtml(T);
     expect(week).toContain('aria-label="20 Dec, 0 calories"');
     expect(week).toContain('aria-label="19 Dec, before you started"');

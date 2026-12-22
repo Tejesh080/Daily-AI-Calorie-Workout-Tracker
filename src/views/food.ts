@@ -215,8 +215,7 @@ function detailBody() {
   const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions]
     .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? withUnits(chipLabel(l, g)) : l)}${i || recipe ? ` <small>${grams(g)}</small>` : ''}</button>`)
     .join('');
-  return `<p style="margin-top:4px"><span class="tag">${SRC_LABEL[f.src]}</span>${dietMark(f)}<b>${esc(shownName(f))}</b>${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</p>
-  <div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
+  return `<div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
   <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
   <div class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions">${chips}</div>
   <div id="fprev">${nutriBoxes(forGrams(f, F.grams))}</div>
@@ -251,7 +250,7 @@ export function customBody() {
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
 export function quickBody() {
-  return `<form data-form="quick" class="form" data-keep><label class="full">Name (optional)<input name="name" maxlength="60" value="${esc(cut(F.q.trim(), 60))}" placeholder="e.g. Samosa"></label>
+  return `<form data-form="quick" class="form two" data-keep><label class="full">Name (optional)<input name="name" maxlength="60" value="${esc(cut(F.q.trim(), 60))}" placeholder="e.g. Samosa"></label>
   <p class="note full" style="margin:-6px 0 0">Name a food to estimate its vitamins</p>
   ${field('kcal', 'Calories (kcal)', 'required')}${field('protein', 'Protein (g)')}${field('carbs', 'Carbs (g)')}${field('fat', 'Fat (g)')}
   <div class="full">${slotChips()}</div><button class="btn wide full">Add</button></form>
@@ -262,7 +261,7 @@ export function scanBody() {
   return `<div id="scanbox" role="status">${camHtml()}</div>
   <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn blue">Look up</button></form>
   <div id="fmsg" role="status">${msgHtml()}</div>
-  <p class="note">Product data: Open Food Facts.</p>
+  <p class="note" style="margin-top:12px">Product data: Open Food Facts.</p>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Add from label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
 function swapBody() {
@@ -287,12 +286,23 @@ function swapBody() {
 /** Says which day the food is going to, whenever that is not today. */
 const forDay = () => (F.date ? forDayLabel(F.date, today()) : '') || undefined;
 // Search shows the day as chips, so the line under the title is only needed on the other screens.
-sheetView('food', () => ({ ...foodSheet(), sub: F.mode === 'search' ? undefined : forDay() }));
-export function foodSheet(): { title: string; body: string } {
+sheetView('food', () => {
+  const s = foodSheet();
+  return { ...s, sub: F.mode === 'search' ? undefined : (s.sub ?? forDay()) };
+});
+/** Where the numbers of a food come from, under its name. */
+const SRC_LINE: Partial<Record<Food['src'], string>> = { u: 'Your own food', o: 'From its barcode' };
+/** The line under a food's name: its brand, where its numbers come from and, when that is not today, the day it goes to. */
+function foodLine(f: Food) {
+  const parts = [f.brand ? esc(f.brand) : '', SRC_LINE[f.src] ?? SRC_LABEL[f.src], esc(forDay() ?? '')].filter(Boolean);
+  // One sentence: only its first word, and a name, has a capital.
+  return dietMark(f) + parts.map((x, i) => (i && !/^(?:US|Indian)\b/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)).join(', ');
+}
+export function foodSheet(): { title: string; body: string; sub?: string } {
   const where = SLOT_NAME[F.slot].toLowerCase();
   switch (F.mode) {
     case 'detail':
-      return { title: 'How much?', body: detailBody() };
+      return { title: esc(shownName(F.sel!)), sub: foodLine(F.sel!), body: detailBody() };
     case 'custom':
       return { title: 'Add from label', body: customBody() };
     case 'quick':

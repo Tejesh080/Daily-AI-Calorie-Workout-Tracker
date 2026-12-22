@@ -53,9 +53,9 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { data: used, error } = tester ? await admin.rpc('ai_take_tester', { p_cap: cap }) : await admin.rpc('ai_take', { p_user: userId, p_cap: cap });
-  if (error) return reply(500, { error: 'server', message: 'Something went wrong. Try again.' });
+  if (error) return reply(500, { error: 'server', message: 'The AI didn’t answer. Try again, or search instead.' });
   if (used === -1) return reply(402, { error: 'pro', message: 'AI logging is part of Cals and Reps Pro' });
-  if (used === -2) return reply(429, { error: 'limit', message: `You've used today's ${cap} AI logs. They reset at midnight.`, left: 0 });
+  if (used === -2) return reply(429, { error: 'limit', message: `You’ve used today’s ${cap} AI log${cap === 1 ? '' : 's'}. They reset at midnight.`, left: 0 });
 
   const key = Deno.env.get('DEEPSEEK_API_KEY');
   const refund = () => (tester ? admin.rpc('ai_refund_tester') : admin.rpc('ai_refund', { p_user: userId }));
@@ -95,6 +95,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (!paid) await refund();
     console.error('ai-food', String(e).slice(0, 200));
-    return reply(502, { error: 'provider', message: "Couldn't read that meal right now. Try again, or search instead." });
+    return reply(502, { error: 'provider', message: 'Couldn’t read that meal right now. Try again, or search instead.' });
   }
 });

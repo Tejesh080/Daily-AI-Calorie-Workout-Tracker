@@ -35,8 +35,9 @@ describe('the workout screen', () => {
     S.lifts.s1 = s;
     S.active = 's1';
     const html = vSession(s);
-    expect(html.match(/class="exart"/g)).toHaveLength(1);
+    expect(html.match(/<svg class="art"/g)).toHaveLength(1);
     expect(html).toContain('data-pose="squat"');
+    expect(html).toContain('url(demos/bench.jpg)');
   });
 
   it('gives every exercise an element id without spaces, one per exercise, so it can be scrolled to', async () => {
@@ -444,9 +445,9 @@ describe('the programme editor and activity sheet text', () => {
     expect(b).toContain('Do together with the next one');
     expect(b).not.toMatch(/superset/i);
     expect(b).toContain('Changes start from your next workout. Past workouts stay as they were.');
-    for (const m of b.matchAll(/data-act="[xs]move"[^>]*aria-label="([^"]*)">([^<]*)</g)) expect(m[1].startsWith(m[2])).toBe(true);
-    // The workout's own Move up and Move down name the workout, so they differ from the exercises' buttons.
-    expect([...b.matchAll(/data-act="smove"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(['Move up: Upper A earlier in the order', 'Move down: Upper A later in the order']);
+    for (const m of b.matchAll(/data-act="xmove"[^>]*aria-label="([^"]*)">([^<]*)</g)) expect(m[1].startsWith(m[2])).toBe(true);
+    // Under the last exercise a second pair of "Move up" and "Move down" did not say that they move the whole workout.
+    expect([...b.matchAll(/data-act="smove"[^>]*>([^<]*)<span class="sr">([^<]*)<\/span>/g)].map((m) => m[1] + m[2])).toEqual(['Earlier in the plan: Upper A', 'Later in the plan: Upper A']);
     // One name per thing: a workout, never a session.
     expect(progSheet('UA').sub).toBe('Workout 1 of 4');
     expect(b).not.toMatch(/session/i);

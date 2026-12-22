@@ -92,7 +92,7 @@ describe('the grocery list and its week', () => {
   });
   it('can be built with prices in dollars too', () => {
     start(WED, { currency: 'AUD' });
-    expect(vShop()).toContain('Build my list');
+    expect(vShop()).toContain('Make my list');
     build();
     expect(vShop()).not.toContain('$');
   });

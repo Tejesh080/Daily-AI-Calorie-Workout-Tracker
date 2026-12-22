@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { setState } from '../src/app';
+import { S, setState } from '../src/app';
 import { defaultState } from '../src/state';
 
 // A screen reader user moves through a screen by its headings, so each screen needs one outline: h1 for the
@@ -54,6 +54,8 @@ describe('header', () => {
 describe('tab outlines', () => {
   it('start under the h1 and never skip a level', async () => {
     const v = await load();
+    // A list with something on it: an empty one is a sentence and a button, and the screen's title is heading enough.
+    S.shop.items = [{ id: 'i-1', name: 'Soap', qty: '1', store: 'Local kirana', product: '', pack: null, use: 1 }];
     const tabs: Record<string, () => string> = { today: v.vToday, meals: v.vMeals, train: v.vTrain, progress: v.vProgress, shop: v.vShop, settings: v.vSettings, welcome: v.vWelcome };
     for (const [name, fn] of Object.entries(tabs)) {
       const ls = levels(fn());
