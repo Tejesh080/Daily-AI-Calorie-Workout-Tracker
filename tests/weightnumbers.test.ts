@@ -12,7 +12,7 @@ const app = await import('../src/app');
 const progress = await import('../src/views/progress');
 const { habitTiles } = await import('../src/views/today');
 const { foodLogSheet } = await import('../src/views/foodlog');
-const { checkinCard, checkIn } = await import('../src/views/checkin');
+const { checkinCard, checkinMini, checkIn } = await import('../src/views/checkin');
 
 const T = '2026-12-21'; // a Monday
 const vec = (o: Partial<Record<NKey, number>>) => NKEYS.map((k) => o[k] ?? 0);
@@ -62,9 +62,19 @@ describe('one average, wherever it is shown', () => {
     weigh(80, 0.7, 40, 5);
     expect(trends()).toMatch(/\u2212[\d.]+ kg since 22 Nov/);
   });
-  it('is called an average in the check-in too, which is about the week before today', () => {
+  it('stands once on Progress: the week before today has an average 0.1 kg off the one in the chart, and says only what changed', () => {
     weigh(80, 0.7, 20);
-    expect(read(checkinCard(checkIn()!))).toContain('Average weight 80.4 kg, down 0.7 kg since last week');
+    const h = read(checkinCard(checkIn()!));
+    expect(h).toContain('Weight down 0.7 kg since last week.');
+    expect(h).not.toMatch(/average weight/i);
+    // the first week: nothing to set it against yet
+    expect(read(checkinCard({ ...checkIn()!, wChange: null }))).not.toMatch(/weight/i);
+  });
+  it('is said in the same words on Today and on Progress', () => {
+    weigh(80, 0.7, 20);
+    const c = checkIn()!,
+      said = (h: string) => h.match(/<p class="ckw">([^<]*)<\/p>/)![1];
+    expect(said(checkinMini(c, true))).toBe(said(checkinCard(c)));
   });
   it('leaves out a weigh-in dated after today, but keeps it in the list to be removed', () => {
     weigh(80, 0.7, 20);

@@ -4,6 +4,7 @@ import { haptic } from '../native';
 import { undoable, refuse } from '../feedback';
 import { GLASS, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterDone, waterGoal, waterOf, waterWeek } from '../water';
 import { DAYS, dayLabel, dayWord, dowOf, esc, onDay, today } from '../util';
+import { NO_BAR } from './statblock';
 
 // The water sheet, opened from the Water card on Today: the day's water, the last week, any amount, and the goal.
 
@@ -42,10 +43,10 @@ export function logWater(d: string, ml: number) {
 function weekBars(d: string, goal: number) {
   const week = waterWeek(d, S.days, goal);
   const top = Math.max(goal, ...week.map((x) => x.ml));
-  return `<div class="stbars wt" style="--g:${((goal / top) * 100).toFixed(1)}%" role="img" aria-label="${week.filter((x) => x.done).length} of these 7 days reached the goal">${week
+  return `<div class="stbars wt" style="--g:${(goal / top).toFixed(3)}" role="img" aria-label="${week.filter((x) => x.done).length} of these 7 days reached the goal">${week
     .map((x) => {
       const h = x.ml ? Math.max(4, (x.ml / top) * 100) : 0;
-      return `<span><span><i class="${x.done ? 'on' : ''}" style="height:${h.toFixed(1)}%"></i></span>${x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0]}</span>`;
+      return `<span><span>${h ? `<i class="${x.done ? 'on' : ''}" style="height:${h.toFixed(1)}%"></i>` : NO_BAR}</span>${x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0]}</span>`;
     })
     .join('')}</div>`;
 }
@@ -61,7 +62,7 @@ export function waterSheet() {
     <div class="wbtns" style="margin-top:14px"><button class="ghost" data-act="h2osub"${ml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="btn" data-act="h2oadd" data-k="${GLASS}">+ Glass<small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500">+ Bottle<small>500 ml</small></button></div>
     <form data-form="h2oamt" class="form stgoal"><label>Another amount (ml)<input name="ml" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="e.g. 200"></label><button class="ghost">Add</button></form>
     <form data-form="h2ogoal" class="form stgoal"><label>Daily goal (ml)<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="${goal}"></label><button class="ghost">Set goal</button></form>
-    ${ml ? `<button class="link" data-act="h2oclear" style="margin-top:12px">Delete ${d === today() ? 'today’s' : 'that day’s'} water</button>` : ''}`,
+    ${ml ? `<div class="row del"><button class="ghost danger" data-act="h2oclear">Delete ${d === today() ? 'today’s' : 'that day’s'} water</button></div>` : ''}`,
   };
 }
 sheetView('water', waterSheet);

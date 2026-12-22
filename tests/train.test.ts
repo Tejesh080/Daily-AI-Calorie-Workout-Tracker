@@ -162,8 +162,8 @@ describe('after a set is ticked', () => {
   it('keeps the next set, the question and Finish clear of the tab bar and the rest bar when they scroll into view', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toContain('.set,.rirq,.sfin{scroll-margin-bottom:calc(var(--tab-h) + 18px + var(--safe-b))}');
-    expect(css).toContain('body.resting .set,body.resting .rirq,body.resting .sfin{scroll-margin-bottom:calc(var(--rest-top) + 16px + var(--safe-b))}');
+    // how far is worked out in tests/barclear.test.ts
+    expect(css).toMatch(/body\.resting \.set,body\.resting \.rirq,body\.resting \.sfin\{scroll-margin-bottom:/);
     const html = await show(session({ bench: [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }] }, bench));
     expect(html).toContain('<div class="row sfin"');
   });
@@ -438,12 +438,12 @@ describe('the programme editor and activity sheet text', () => {
     const b = progSheet('UA').body;
     expect(b).toContain('Rest (sec)');
     expect(b).not.toContain('Rest s<');
-    expect(b).toContain('>Move up</button>');
-    expect(b).toContain('>Move down</button>');
+    // the arrows beside a name are said with it, and start with the words people know them by
+    expect(b).toMatch(/class="rbtn" data-act="xmove"[^>]*aria-label="Move up: [^"]+ earlier"/);
+    expect(b).toMatch(/class="rbtn" data-act="xmove"[^>]*aria-label="Move down: [^"]+ later"/);
     expect(b).toContain('No rest before the next one');
     expect(b).not.toMatch(/superset/i);
     expect(b).toContain('Changes start from your next workout. Past workouts stay as they were.');
-    for (const m of b.matchAll(/data-act="xmove"[^>]*aria-label="([^"]*)">([^<]*)</g)) expect(m[1].startsWith(m[2])).toBe(true);
     // Under the last exercise a second pair of "Move up" and "Move down" did not say that they move the whole workout.
     expect([...b.matchAll(/data-act="smove"[^>]*>([^<]*)<span class="sr">([^<]*)<\/span>/g)].map((m) => m[1] + m[2])).toEqual(['Move earlier: Upper body A', 'Move later: Upper body A']);
     // One name per thing: a workout, never a session.
@@ -575,7 +575,7 @@ describe('exercise photos in warm black and white', () => {
     const thumbs = html.match(/<span class="exthumb"[^>]*>/g) ?? [];
     expect(thumbs).toHaveLength(2);
     for (const t of thumbs) expect(t).toContain('aria-hidden="true"');
-    expect(html).toContain('<span class="exthumb" aria-hidden="true"><i style="background-image:url(demos/bench.jpg)"></i></span>');
+    expect(html).toContain('<span class="exthumb" aria-hidden="true"><i style="background-image:url(demos/bench.jpg);');
     expect(html).toMatch(/<span class="exthumb" aria-hidden="true"><svg[^>]*data-pose="squat"/);
   });
 

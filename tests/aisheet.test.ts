@@ -226,14 +226,14 @@ describe('with the food database read', () => {
       await settle();
       // The old photo is gone and Estimate waits, so it cannot be the one that goes to the AI.
       expect(page.html()).not.toContain('alt="Your meal photo"');
-      expect(page.html()).toMatch(/data-act="aiask" disabled/);
-      expect(page.html()).toContain('Opening your photo');
+      expect(page.html().replace(/<[^>]+>/g, '')).toContain('Opening your photo');
       act('aiask');
       expect(sent).toEqual([]);
+      expect(page.message()).toContain('Your photo is still opening');
       again.open();
       await settle();
       expect(page.html()).toContain('alt="Your meal photo"');
-      expect(page.html()).not.toMatch(/data-act="aiask" disabled/);
+      expect(page.html(), 'the button always answers').not.toMatch(/data-act="aiask" disabled/);
     });
 
     it('a photo that will not open brings back the one before it', async () => {

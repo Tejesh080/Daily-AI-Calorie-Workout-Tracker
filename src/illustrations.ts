@@ -606,9 +606,44 @@ export function exVisual(key: string, name: string, muscles: string) {
   return `<div class="exart">${poseArt(movementOf(name, muscles))}</div>`;
 }
 
-/** A 44 px face for an open workout card: the photo's first frame for a built-in exercise, the movement figure for any other. */
-export function exThumb(key: string, name: string, muscles: string) {
-  const inner = key in EX ? `<i style="background-image:url(demos/${esc(key)}.jpg)"></i>` : poseArt(movementOf(name, muscles));
+/**
+ * Where an exercise shows best in its photo, which is 960 by 320 and holds two moments side by side: the left edge, the
+ * top and the side of a square around the person. The whole of the first moment, 44 px small, was a man standing for a
+ * squat and a man kneeling for a plank.
+ */
+const FACE: Record<string, [number, number, number]> = {
+  bench: [66, 6, 300],
+  bss: [95, 0, 320],
+  cablerow: [72, 40, 225],
+  calf: [622, 64, 215],
+  curl: [603, 8, 165],
+  deadlift: [112, 30, 225],
+  facepull: [528, 8, 215],
+  hammer: [640, 12, 165],
+  hipthrust: [578, 0, 320],
+  incline: [582, 0, 290],
+  knee: [528, 14, 260],
+  lateral: [622, 38, 178],
+  legcurl: [588, 30, 265],
+  legpress: [82, 28, 250],
+  ohp: [135, 0, 212],
+  plank: [530, 0, 320],
+  pulldown: [212, 72, 205],
+  pullup: [85, 0, 320],
+  pushdown: [655, 44, 165],
+  rdl: [132, 88, 205],
+  row: [622, 12, 250],
+  squat: [640, 85, 235],
+};
+const share = (part: number, of: number) => `${of > 0 ? +((part / of) * 100).toFixed(1) : 0}%`;
+function photo(key: string) {
+  const [x, y, side] = FACE[key] ?? [0, 0, 320];
+  return `background-image:url(demos/${esc(key)}.jpg);background-size:auto ${share(320, side)};background-position:${share(x, 960 - side)} ${share(y, 320 - side)}`;
+}
+
+/** A 44 px face for an open workout card: the photo of a built-in exercise, the movement figure for any other, or for all when `drawn`. */
+export function exThumb(key: string, name: string, muscles: string, drawn = false) {
+  const inner = key in EX && !drawn ? `<i style="${photo(key)}"></i>` : poseArt(movementOf(name, muscles));
   return `<span class="exthumb" aria-hidden="true">${inner}</span>`;
 }
 

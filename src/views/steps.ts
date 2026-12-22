@@ -4,6 +4,7 @@ import { dayLog, peekDay } from '../logic';
 import { haptic, isNative } from '../native';
 import { STEP_GOAL_HELP, applySteps, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
 import { DAYS, dayLabel, dowOf, esc, fmt, today } from '../util';
+import { NO_BAR } from './statblock';
 import { refuse } from '../feedback';
 
 // The steps sheet, opened from the Steps tile on Today: the count for the day, the last week and the daily goal.
@@ -68,10 +69,10 @@ function healthCard() {
 function weekBars(d: string, goal: number) {
   const week = stepWeek(d, S.days, goal);
   const top = Math.max(goal, ...week.map((x) => x.n ?? 0));
-  return `<div class="stbars" style="--g:${((goal / top) * 100).toFixed(1)}%" role="img" aria-label="${week.filter((x) => x.done).length} of these 7 days reached the goal">${week
+  return `<div class="stbars" style="--g:${(goal / top).toFixed(3)}" role="img" aria-label="${week.filter((x) => x.done).length} of these 7 days reached the goal">${week
     .map((x) => {
       const h = x.n != null ? Math.max(4, (x.n / top) * 100) : x.done ? (goal / top) * 100 : 0;
-      return `<span><span><i class="${x.done ? 'on' : ''}" style="height:${h.toFixed(1)}%"></i></span>${x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0]}</span>`;
+      return `<span><span>${h ? `<i class="${x.done ? 'on' : ''}" style="height:${h.toFixed(1)}%"></i>` : NO_BAR}</span>${x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0]}</span>`;
     })
     .join('')}</div>`;
 }

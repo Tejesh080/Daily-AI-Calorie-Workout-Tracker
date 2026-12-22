@@ -149,6 +149,13 @@ describe('while the AI reads a meal', () => {
     expect(css).toMatch(/\.thinking \.aura\{[^}]*animation-play-state:running\}/);
     expect(css).not.toMatch(/\.aura::before/);
   });
+  it('has its three dots on the line of the words, right after the last one: they hung 8 px under it', () => {
+    expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/<span class="tdots">\$\{words\.slice\(at\)\}<i aria-hidden="true"><\/i>/);
+    const dot = css.match(/\n\.tpill i\{([^}]*)\}/)![1];
+    expect(dot).toContain('display:inline-block');
+    expect(dot).not.toMatch(/align-self|margin-bottom/);
+    expect(css).toContain('.tdots{white-space:nowrap}');
+  });
   it('keeps the pill dark glass in both modes, so its words keep their contrast over the colours', () => {
     const rule = css.match(/\n\.tpill\{([^}]*)\}/)![1];
     expect(rule).toContain('color-scheme:dark');

@@ -42,24 +42,29 @@ export function haptic(kind: HapticKind) {
 }
 
 // ---------- Android back button ----------
-export type BackResult = 'closed-sheet' | 'step' | 'meals' | 'today' | 'exit';
-/** What the back button should do: close the sheet, else go back a step in the welcome or to Today, else leave the app. */
-export function backAction(s: { sheetOpen: boolean; tab: string; step?: number }): BackResult {
+export type BackResult = 'closed-sheet' | 'step' | 'meals' | 'before' | 'today' | 'exit';
+/**
+ * What the back button should do: close the sheet, else go back a step in the welcome, to the screen Settings was opened
+ * from (`from`) or to Today, else leave the app.
+ */
+export function backAction(s: { sheetOpen: boolean; tab: string; step?: number; from?: string }): BackResult {
   if (s.sheetOpen) return 'closed-sheet';
   if (s.tab === 'welcome' && (s.step ?? 1) > 1) return 'step';
   // The shopping list is opened from Meals, so back goes there.
   if (s.tab === 'shop') return 'meals';
+  if (s.tab === 'settings' && s.from) return 'before';
   if (s.tab !== 'today' && s.tab !== 'welcome') return 'today';
   return 'exit';
 }
 
 interface NativeHooks {
-  /** `step`: which step of the welcome is showing. */
-  state: () => { sheetOpen: boolean; tab: string; step?: number };
+  /** `step`: which step of the welcome is showing. `from`: the screen Settings was opened from. */
+  state: () => { sheetOpen: boolean; tab: string; step?: number; from?: string };
   closeSheet: () => void;
   goStepBack: () => void;
   goToday: () => void;
   goMeals: () => void;
+  goBefore: () => void;
   onPause: () => void;
   onResume?: () => void;
   /** A reminder notification was tapped. */

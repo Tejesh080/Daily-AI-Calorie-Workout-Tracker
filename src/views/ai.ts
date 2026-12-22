@@ -10,6 +10,7 @@ import { logged, refuse } from '../feedback';
 import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, typedGrams, whereLabel } from '../foodlog';
 import { testerOn } from '../tester';
 import { haptic } from '../native';
+import { scrollBehavior } from '../motion';
 import { withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { openLog } from './food';
 
@@ -100,12 +101,15 @@ function photoBody() {
   return `${slotChips()}${shot}
   <div class="aipick"><label class="link"${off}>or choose ${A.image ? 'another' : 'one'} from your phone<input id="aifpick" type="file" accept="image/*" class="sr"${A.opening ? ' disabled' : ''}></label></div>
   <label style="margin-top:12px">Anything the photo can’t show? (optional)<input id="ait" maxlength="200" placeholder="e.g. cooked in ghee, chai with 2 sugars" value="${esc(A.text)}"></label>
-  <button class="btn wide aigo" data-act="aiask" ${A.image ? '' : 'disabled'} style="margin-top:12px">Estimate calories</button>
+  <button class="btn wide aigo" data-act="aiask" style="margin-top:12px">Estimate calories</button>
   <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check everything before it’s saved.</p>`;
 }
 
 /** What the AI is doing, in a pill of dark glass with the data colours flowing through it (styles.css). */
-const pill = (words: string, size = '') => `<p class="tpill${size ? ' ' + size : ''}">${words}<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></p>`;
+const pill = (words: string, size = '') => {
+  const at = words.lastIndexOf(' ') + 1;
+  return `<p class="tpill${size ? ' ' + size : ''}"><span>${words.slice(0, at)}<span class="tdots">${words.slice(at)}<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></p>`;
+};
 
 function thinkingBody() {
   return `<div class="aithink" role="status" aria-live="polite">
@@ -392,7 +396,7 @@ async function readLabel(i: number, file: Blob) {
 async function ask() {
   const text = A.text.trim();
   if (A.from === 'describe' && text.length < 3) return refuse('Describe what you ate first');
-  if (A.from === 'photo' && !A.image) return refuse('Take or choose a photo first');
+  if (A.from === 'photo' && !A.image) return refuse(A.opening ? 'Your photo is still opening' : 'Take a photo first, or choose one from your phone');
   const mine = ++run,
     was = A.rows,
     fix = A.fix,
@@ -574,6 +578,10 @@ if (typeof document !== 'undefined') {
     const g = t.dataset.ai === 'g' ? typedGrams(t.value) : 0;
     if (g > MOST_GRAMS) refuse(gramsIssue(g));
     patch(Number(t.dataset.i));
+  });
+  // The examples stand in a row that goes off the side of the screen. The browser leaves one that shows a little where it is.
+  document.addEventListener('focusin', (e) => {
+    (e.target as Element).closest?.('.aiex .chip')?.scrollIntoView({ block: 'nearest', inline: 'start', behavior: scrollBehavior() });
   });
   // The nutrient boxes stay open or closed when the screen is drawn again.
   document.addEventListener(

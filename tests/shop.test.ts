@@ -176,7 +176,7 @@ describe('the shopping list lives in Meals', () => {
     expect(shopLine()).toBe('Make a list from your meal plan');
     const { readFileSync } = await import('node:fs');
     expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/<a class="card shopln" href="#shop">[^`]*Groceries[^`]*shopLine\(\)/);
-    expect(readFileSync('src/views/shop.ts', 'utf8')).toMatch(/extra: `<a class="pill glass back" href="#meals">\$\{backSvg\}Meals<\/a>`/);
+    expect(readFileSync('src/views/shop.ts', 'utf8')).toMatch(/extra: `<a class="pill glass back" href="#meals">\$\{backSvg\}<span class="sr">Back to <\/span>Meals<\/a>`/);
     // and Shop is no longer a tab of its own
     expect(readFileSync('index.html', 'utf8')).not.toContain('href="#shop"');
   });

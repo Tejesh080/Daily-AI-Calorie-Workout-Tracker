@@ -36,7 +36,7 @@ function hint(d: string) {
 export function weightBody(d: string) {
   const v = S.weights[d];
   return `<form data-form="wsheet" class="form"><label class="full">Weight (kg)<input name="kg" type="number" inputmode="decimal" step="any" min="30" max="300" value="${v ?? ''}" placeholder="e.g. ${esc(hint(d))}" autofocus></label><button class="btn wide full">Save</button></form>
-    ${v == null ? '' : `<button class="ghost danger wide full" data-act="wsdel" style="margin-top:10px">${isArmed('wsdel') ? 'Tap again to delete' : 'Delete this weigh-in'}</button>`}`;
+    ${v == null ? '' : `<div class="row del"><button class="ghost danger" data-act="wsdel">${isArmed('wsdel') ? 'Tap again to delete' : 'Delete this weigh-in'}</button></div>`}`;
 }
 
 /** The sheet for a day: logging a new weigh-in, or changing the one already there. */

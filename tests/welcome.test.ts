@@ -41,7 +41,7 @@ describe('welcome step 1', () => {
     ACT.wstep!('2', el as never, new Event('click'));
     expect(f.dataset.step).toBe('1');
     const attrs: string[] = [];
-    const btn = { dataset: { k: 'f' }, setAttribute: (_n: string, v: string) => attrs.push(v), closest: () => null, parentElement: { querySelectorAll: () => [] as never[] } };
+    const btn = { dataset: { k: 'f' }, setAttribute: (_n: string, v: string) => attrs.push(v), closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] as never[] } };
     ACT.psex!('f', btn as never, new Event('click'));
     expect(m.sexMissing()).toBeNull();
   });
@@ -59,7 +59,7 @@ describe('going from step to step', () => {
     m.vWelcome();
     const f = { dataset: { form: 'welcome', step: '1' } as Record<string, string>, querySelectorAll: () => [] as never[], querySelector: () => null };
     vi.stubGlobal('document', { ...document, querySelector: (q: string) => (q.includes('data-form') ? f : q === '#toastbox' ? { innerHTML: '' } : null) });
-    ACT.psex!('m', { setAttribute() {}, closest: () => null, parentElement: { querySelectorAll: () => [] as never[] } } as never, new Event('click'));
+    ACT.psex!('m', { setAttribute() {}, closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] as never[] } } as never, new Event('click'));
     const data: Record<string, string> = { age: '30', height: '175', start: '90', goal: '80', activity: '1.55', pace: '0.5' };
     vi.stubGlobal('FormData', class { get = (k: string) => data[k] ?? null; });
     for (let n = 2; n <= at; n++) ACT.wstep!(String(n), { closest: () => f } as never, new Event('click'));
@@ -115,7 +115,7 @@ describe('welcome step 3', () => {
       heading = { textContent: box.match(/<h2>([^<]+)<\/h2>/)![1] };
     const days = { hidden: false, querySelector: (q: string) => (q === 'h2' ? heading : null) };
     vi.stubGlobal('document', { ...document, getElementById: (id: string) => (id === 'wdays' ? days : null) });
-    const el = { parentElement: { querySelectorAll: () => [] as never[] } } as never;
+    const el = { parentElement: { classList: { remove() {} }, querySelectorAll: () => [] as never[] } } as never;
     const after = (k: string) => (ACT.pmove!(k, el, new Event('click')), [heading.textContent, days.hidden]);
     expect(after('home')).toEqual(['Workout days', false]);
     expect(after('gym')).toEqual(['Gym days', false]);

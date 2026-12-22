@@ -3,6 +3,7 @@
 import { mergeEst } from './estimate';
 import { forGrams, type Food } from './foods';
 import { shownName } from './names';
+import { vegMark } from './vegmark';
 import { NKEYS, add, zero, type NKey, type NVec } from './nutrients';
 import type { Entry } from './state';
 import { sig } from './util';
@@ -25,7 +26,7 @@ export function recipeIssue(name: string, items: RecipeItem[], servings: number,
 
 /** Strictest diet mark across the ingredients; none when any ingredient has no mark. */
 function dietOf(items: RecipeItem[]): Pick<Food, 'diet' | 'jain'> {
-  const ds = items.map((i) => i.f.diet);
+  const ds = items.map((i) => vegMark(i.f));
   const jain = items.every((i) => i.f.jain === true);
   if (ds.includes('n')) return { diet: 'n', jain: false };
   if (ds.some((d) => d == null)) return { jain: false };

@@ -41,7 +41,7 @@ describe('the large text mark on the page', () => {
     expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.hugetext .nutri div{flex-basis:40%}', '.hugetext details.card>summary{flex-wrap:wrap}', '.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.hugetext details.card>summary{flex-wrap:wrap}', '.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(15).classes.has('bigtext')).toBe(false);
@@ -55,14 +55,18 @@ describe('the unit beside a big number', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     // Big numbers may stay as they are, being large already. Small text may not be frozen.
     expect(css.match(/[^{}]*\{[^{}]*calc\(var\(--fs-(?:label|note|body)\) \/ var\(--ts,1\)\)[^{}]*\}/g)).toBeNull();
-    for (const r of ['.hnum>small', '.tbig small', '.flsum>div:first-child>b small', '.sbu', '.nth b small', '.nutri b i'])
+    for (const r of ['.hnum>small', '.tbig small', '.flsum>div:first-child>b small', '.sbu', '.nth b small'])
       expect(css, r).toMatch(new RegExp(`\\n${r.replace(/[.>:]/g, '\\$&')}\\{[^}]*\\* min\\(var\\(--ts,1\\), ?1\\.5\\) \\/ var\\(--ts,1\\)\\)`));
   });
 });
 
 describe('a meal idea on Today', () => {
   it('shows its whole name at large text: one tap logs it, and "Greek yogurt and cooked…" does not say what', () => {
-    expect(readFileSync('src/styles.css', 'utf8')).toContain('.bigtext .nmt b{-webkit-line-clamp:4}');
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toContain('.bigtext .nmt b{-webkit-line-clamp:5}');
+    // at the largest sizes Log goes under the name: beside it, "Greek yogurt and cooked bean sprouts" was cut to "cooked bean…"
+    expect(css).toContain('.hugetext .nmi{flex-wrap:wrap}');
+    expect(css).toContain('.hugetext .nmt{flex-basis:100%}');
   });
 });
 

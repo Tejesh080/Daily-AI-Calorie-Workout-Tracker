@@ -5,7 +5,7 @@ import { val } from '../nutrients';
 import { buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
 import { $, esc, fmt, grams, num, uid, withUnits } from '../util';
 import { haptic } from '../native';
-import { backToSearch, loadingNote, nutriBoxes, selectedFood, showFood } from './food';
+import { backToSearch, foodTotal, loadingNote, selectedFood, showFood } from './food';
 import { updateOwnFood } from '../logic';
 import { refuse } from '../feedback';
 
@@ -80,7 +80,7 @@ function totHtml() {
   if (!R.items.length) return '';
   const draft = buildRecipe('draft', R.name || 'Recipe', R.items.filter((i) => i.g > 0), Math.max(1, R.servings || 1), R.cooked);
   const known = R.items.some((i) => i.g > 0); // not while the only amount is being typed again
-  return `<p class="note" style="margin:12px 0 0">One serving${known ? `, about ${grams(draft.portions[0][1])}` : ''}</p>${nutriBoxes(recipeServing(draft))}`;
+  return foodTotal(recipeServing(draft), `One serving${known ? `, about ${grams(draft.portions[0][1])}` : ''}`);
 }
 const refreshTotals = () => {
   const el = $('#rtot');
@@ -96,7 +96,7 @@ sheetView('recipe', () => ({
   <input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ingredients" aria-label="Search ingredients" value="${esc(R.q)}">
   <div id="rres">${foundHtml()}</div>
   <div class="rgrid"><label>Servings<input id="rserv" type="number" inputmode="decimal" min="1" max="50" step="any" value="${R.servings || ''}"></label><label>Cooked weight&nbsp;(g)<input id="rcook" type="number" inputmode="decimal" min="1" step="any" placeholder="Optional" value="${R.cooked ?? ''}"></label></div>
-  <p class="note">For exact servings, weigh the cooked food without the pot.</p>
+  <p class="note" style="margin-top:10px">For exact servings, weigh the cooked food without the pot.</p>
   <div id="rtot">${totHtml()}</div>
   <button class="btn wide" data-act="rsave" style="margin-top:4px">${R.editId != null ? 'Save changes' : 'Save and log a serving'}</button>
   <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="rback">Back to search</button></div>`,

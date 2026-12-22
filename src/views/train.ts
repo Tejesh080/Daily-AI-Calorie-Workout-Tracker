@@ -65,7 +65,7 @@ import {
 import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
 import { exThumb, exVisual, finishArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
-import { $, DAYN, DAYS, LOCALE, addDays, dowOf, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, withUnits } from '../util';
+import { $, DAYN, DAYS, LOCALE, addDays, dowOf, downSvg, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
 import { EX, HOME_EX, LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
@@ -387,6 +387,12 @@ function firstTime(range: string, hold: boolean, bodyweight: boolean) {
   return `First time: ${parts.filter(Boolean).map((p, i) => (i ? p[0].toUpperCase() + p.slice(1) : p)).join('. ')}.`;
 }
 
+/** The small pictures of a workout are of one kind: where most of its exercises have no photo (at home), the plank is drawn too. */
+const drawnIn = (s: Session) => {
+  const p = planOf(s);
+  return p.filter(([k]) => !(k in EX)).length * 2 > p.length;
+};
+
 function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   const e = exOf(k),
     ek = esc(k), // a key from a restored backup can hold anything, so it is escaped wherever it goes into the page
@@ -415,7 +421,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}"><button class="exb" data-act="exopen" data-k="${ek}"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span><span class="exs num">${setsLine(sets, sec)}</span><span class="sr">. Open to change</span></button></div>`;
   // Read aloud, a card is a group with the exercise's name, and its buttons say whose they are.
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
-  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
+  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m, drawnIn(s))}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
   ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
@@ -566,9 +572,8 @@ export function activitySheet(date: string, t = today()) {
   return {
     title: 'Log an activity',
     sub: day || undefined,
-    body: `<form data-form="actsave" class="form"><div class="chips wrapc full" role="group" aria-label="Activity">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}">${a}</button>`).join('')}</div>
-    <label class="full">What did you do?<input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own"></label>
-    <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" placeholder="45"></label>
+    body: `<form data-form="actsave" class="form"><div class="full"><small id="actq">What did you do?</small><div class="chips wrapc" role="group" aria-labelledby="actq">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}">${a}</button>`).join('')}</div><input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own" aria-labelledby="actq"></div>
+    <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" placeholder="e.g. 45"></label>
     <label>Day<input name="date" type="date" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(date)}" required></label>
     <button class="btn wide full">Save</button></form>`,
   };
@@ -618,7 +623,7 @@ function exchangeBody(plan: Prescription[], changing: string | null, acts: { to:
   const own = `<form data-form="${acts.own}" class="form exownf"><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Cable fly"></label><button class="ghost wide full${ownArmed ? ' danger' : ''}">${ownArmed ? `Tap again to swap and delete ${lost}` : 'Use this exercise'}</button></form>`;
   // The only exercise of a workout cannot be removed, only swapped.
   const canDrop = !!changing && plan.length > 1;
-  const drop = canDrop ? `<button class="ghost wide danger" data-act="${acts.drop}" style="margin-top:10px">${isArmed(acts.drop) ? `Tap again to remove it${done ? ` and ${lost}` : ''}` : dropLabel}</button>` : '';
+  const drop = canDrop ? `<div class="row del"><button class="ghost danger" data-act="${acts.drop}">${isArmed(acts.drop) ? `Tap again to remove it${done ? ` and ${lost}` : ''}` : dropLabel}</button></div>` : '';
   const how = canDrop ? 'Removing or swapping it' : 'Swapping it';
   const warn = done ? `<p class="warn" style="margin-top:0">${done === 1 ? `1 set done. ${how} deletes that set.` : `${done} sets done. ${how} deletes them.`}</p>` : '';
   return `${warn}${list('Works the same muscles', alts)}${own}${drop}${list(alts.length ? 'Everything else' : 'Or pick one', rest)}`;
@@ -696,25 +701,26 @@ export function progSheet(k: string) {
       const e = exOf(key),
         ek = esc(key),
         nx = ses.x[j + 1];
+      const last = ses.x.length - 1;
       const pair = nx ? `<button class="link sslink" data-act="xpair" data-k="${ek}" aria-pressed="${ss === 1}">${ss === 1 ? `No rest before ${esc(exOf(nx[0]).n)}. Undo` : `No rest before the next one<span class="sr">: ${esc(e.n)} and ${esc(exOf(nx[0]).n)}</span>`}</button>` : '';
-      return `<div class="pex${ss === 1 ? ' ss' : ''}"><div class="pexh"><b>${esc(e.n)}</b><small>${j + 1} of ${ses.x.length}</small></div>
+      return `<div class="pex${ss === 1 ? ' ss' : ''}"><div class="pexh"><b>${esc(e.n)}<span class="sr">, exercise ${j + 1} of ${ses.x.length}</span></b><button class="rbtn" data-act="xmove" data-k="${ek}|-1" ${j === 0 ? 'disabled' : ''} aria-label="Move up: ${esc(e.n)} earlier">${upSvg}</button><button class="rbtn" data-act="xmove" data-k="${ek}|1" ${j === last ? 'disabled' : ''} aria-label="Move down: ${esc(e.n)} later">${downSvg}</button></div>
     <div class="pexf">
       <label>Sets<input type="number" inputmode="numeric" min="1" max="20" value="${sets}" data-prog="${ek}|sets" aria-label="Sets of ${esc(e.n)}"></label>
       <label>Reps<input type="text" maxlength="20" value="${esc(reps)}" data-prog="${ek}|reps" aria-label="Rep range for ${esc(e.n)}" placeholder="8-12"></label>
       <label>Rest (sec)<input type="number" inputmode="numeric" min="0" max="600" step="15" value="${rest}" data-prog="${ek}|rest" aria-label="Rest seconds after ${esc(e.n)}"></label>
     </div>
-    <div class="row exacts"><button class="ghost" data-act="xmove" data-k="${ek}|-1" ${j === 0 ? 'disabled' : ''} aria-label="Move up: ${esc(e.n)} earlier">Move up</button><button class="ghost" data-act="xmove" data-k="${ek}|1" ${j === ses.x.length - 1 ? 'disabled' : ''} aria-label="Move down: ${esc(e.n)} later">Move down</button><button class="ghost" data-act="pexchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>${pair}</div>`;
+    <div class="pexa"><button class="ghost" data-act="pexchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button>${pair}</div></div>`;
     })
     .join('');
   return {
     title: esc(ses.n),
     sub: `Workout ${i + 1} of ${p.order.length}`,
     body: `<div class="progedit">
-    <form data-form="prename" class="form"><label class="full">Name<input name="name" maxlength="40" autocomplete="off" value="${esc(ses.n)}" required></label><button class="ghost wide full">Save name</button></form>
+    <form data-form="prename" class="form stgoal"><label>Name<input name="name" maxlength="40" autocomplete="off" value="${esc(ses.n)}" required></label><button class="ghost">Save name</button></form>
     ${ses.x.length ? '' : '<p class="note" style="margin:12px 0 0">No exercises yet. Add the first one below.</p>'}${rows}
     <button class="ghost wide exadd" data-act="pexadd" style="margin-top:10px">${plusSvg}Add an exercise</button>
     ${p.order.length > 1 ? `<div class="row exacts" style="margin-top:14px"><button class="ghost" data-act="smove" data-k="-1"${i === 0 ? ' disabled' : ''}>Move earlier<span class="sr">: ${esc(ses.n)}</span></button><button class="ghost" data-act="smove" data-k="1"${i === p.order.length - 1 ? ' disabled' : ''}>Move later<span class="sr">: ${esc(ses.n)}</span></button></div>` : ''}
-    ${p.order.length > 1 ? `<button class="ghost wide danger" data-act="progsdel" style="margin-top:10px">${isArmed('progsdel') ? 'Tap again to remove this workout' : 'Remove this workout'}</button>` : ''}
+    ${p.order.length > 1 ? `<div class="row del"><button class="ghost danger" data-act="progsdel">${isArmed('progsdel') ? 'Tap again to remove this workout' : 'Remove this workout'}</button></div>` : ''}
     <p class="note" style="margin:12px 0 0">Changes start from your next workout. Past workouts stay as they were.</p>
   </div>`,
   };

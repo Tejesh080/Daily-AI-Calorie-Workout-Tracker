@@ -36,7 +36,7 @@ beforeEach(() => {
 /** A stand-in for a tapped button in a group of three. */
 const tapped = () => {
   const b = (k: string) => ({ dataset: { k }, setAttribute: vi.fn() });
-  return { parentElement: { querySelectorAll: () => [b('walk'), b('home'), b('gym')] } } as unknown as HTMLElement;
+  return { parentElement: { classList: { remove() {} }, querySelectorAll: () => [b('walk'), b('home'), b('gym')] } } as unknown as HTMLElement;
 };
 
 describe('how do you like to move', () => {

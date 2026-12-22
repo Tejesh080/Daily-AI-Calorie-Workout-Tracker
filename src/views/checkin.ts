@@ -62,12 +62,15 @@ function adviceHtml(a: Advice, c: CheckIn, solid = true) {
 
 const tile = (num: string, unit: string, label: string, hit: boolean) => statBlock(num, unit, label, { hit });
 
+/**
+ * What the week did to the weight, in the same words on Today and on Progress. The average itself stands in Trends only:
+ * this week ends yesterday, so its average was 0.1 kg off the one a card further down.
+ */
+const weightWords = (c: CheckIn) => (c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? 'Weight the same as last week.' : `Weight ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg since last week.`);
+
 export function checkinCard(c: CheckIn) {
-  const T = S.targets;
-  const w =
-    c.wNow == null
-      ? 'No weigh-ins this week.'
-      : `Average weight ${c.wNow.toFixed(1)} kg${c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? ', same as last week' : `, ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg since last week`}`;
+  const T = S.targets,
+    w = c.wNow == null ? 'No weigh-ins this week.' : weightWords(c);
   return `<div class="card ckin" style="margin-top:12px">
   <div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
   ${statGrid([
@@ -78,7 +81,7 @@ export function checkinCard(c: CheckIn) {
       ? tile(String(c.workouts), `of ${c.planned}`, 'workouts', c.workouts >= c.planned)
       : tile(String(c.workouts), '', moveOf(S.prefs) === 'walk' ? `day${c.workouts === 1 ? '' : 's'} with a walk or sport` : `workout${c.workouts === 1 ? '' : 's'}`, false),
   ])}
-  <p class="ckw">${withUnits(w)}</p>
+  ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}
   <div class="ckadv">${adviceHtml(c.advice, c)}</div></div>`;
 }
 
@@ -93,7 +96,7 @@ export function todayCheckIn(c: CheckIn | null): boolean {
 
 /** The short version for Today: the week's weight and the advice. `solid` is false when a meal's Log button is the main action. */
 export function checkinMini(c: CheckIn, solid: boolean) {
-  const w = c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? 'Weight the same as last week.' : `Weight ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg since last week.`;
+  const w = weightWords(c);
   return `<div class="card ckin ckmini">
   <div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
   ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}

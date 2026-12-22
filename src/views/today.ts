@@ -27,7 +27,7 @@ import { atGoal, goalDate } from '../trend';
 import { GLASS, mlText, waterDone, waterGoal, waterOf } from '../water';
 import { openSaveMeal } from './savemeal';
 import { openWeight } from './weight';
-import { rangeSeg, seg } from './statblock';
+import { NO_BAR, rangeSeg, seg } from './statblock';
 
 // ---------- drawing ----------
 
@@ -226,7 +226,7 @@ function trendCard(mode: 'm' | 'n') {
       const h = p.v != null ? Math.max(3, (p.v / top) * 100) : 0;
       const over = aim?.limit && p.v != null && shownAmount(p.v, unit) > shownAmount(aim.v, unit);
       const text = `${weekly ? 'Week of ' : ''}${dayLabel(p.d, t)}, ${p.v != null ? `${fmt(Math.round(p.v))} ${unit}` : p.blank ? `${name} not known` : 'nothing logged'}`;
-      const bar = `<span><i class="${over ? 'over' : ''}" style="height:${h.toFixed(1)}%"></i></span>`;
+      const bar = `<span>${h ? `<i class="${over ? 'over' : ''}" style="height:${h.toFixed(1)}%"></i>` : NO_BAR}</span>`;
       // A day opens on Today when tapped. A week is only a summary.
       return weekly ? `<span class="ntb" role="img" aria-label="${esc(text)}">${bar}</span>` : `<button class="ntb" data-act="flday" data-k="${p.d}" aria-label="${esc(text)}. Open that day">${bar}</button>`;
     })
@@ -298,10 +298,14 @@ export function nutritionCard(d: string) {
   return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
+/** The meal plan's dish for a meal, while the plan is on and the dish is not hidden for that day. */
+const planDish = (d: string, slot: Slot) => (S.prefs.plan && !peekDay(d)?.hide?.[slot] ? planMeal(d, SLOTS.indexOf(slot)) : null);
+
 /**
  * The next meal on Today: what it has to work with (its share of what is left), and up to two meals the person
  * really ate in that slot before that fit, each logged in one tap. The card says they are the person's own, or they
- * would read as something the app made up. Nothing when no past meal fits.
+ * would read as something the app made up. The meal plan's dish stands under them, so the meal is suggested in one
+ * place: its row in the list only logs it (`bare` in `mealRow()`). Nothing when no past meal fits.
  */
 export function nextMealCard(d: string, slot: Slot | null) {
   if (!slot) return '';
@@ -313,7 +317,13 @@ export function nextMealCard(d: string, slot: Slot | null) {
     .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(listNames(m.names))}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>`)
     .join('');
   const had = ideas.length > 1 ? 'You’ve had these before, and they fit.' : 'You’ve had this before, and it fits.';
-  return `<section class="card nextm"><h2>Next: ${SLOT_NAME[slot].toLowerCase()}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it. ${had}</p><div class="nmis">${rows}</div></section>`;
+  const low = SLOT_NAME[slot].toLowerCase(),
+    m = planDish(d, slot);
+  const plan = m
+    ? `<p class="nmor">Or from your meal plan</p><button class="nmi" data-act="plate" data-k="${slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>
+  <div class="nmacts"><button class="link" data-act="plswap" data-k="${slot}">Swap<span class="sr"> the plan ${low}</span></button><button class="link" data-act="plhide" data-k="${slot}">Hide<span class="sr"> the plan ${low} for this day</span></button></div>`
+    : '';
+  return `<section class="card nextm"><h2>Next: ${low}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it. ${had}</p><div class="nmis">${rows}${plan}</div></section>`;
 }
 
 /** Weight, steps and water for the day being looked at. */
@@ -386,7 +396,8 @@ export function mealMoreSheet() {
 }
 sheetView('mealmore', mealMoreSheet);
 
-export function mealRow(d: string, slot: Slot, i: number) {
+/** One meal of the list. `bare`: the next meal card above suggests what to have, so this row only logs. */
+export function mealRow(d: string, slot: Slot, i: number, bare = false) {
   const L = peekDay(d);
   const es = (L?.e ?? []).filter((e) => e.slot === slot);
   const name = SLOT_NAME[slot],
@@ -408,8 +419,8 @@ export function mealRow(d: string, slot: Slot, i: number) {
     <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food<span class="sr"> to ${low}</span></button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
   }
   // Logging your own food leads. The plan meal is a suggestion that takes one tap to accept.
-  const head = `<div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3></div><button class="${nextMealSlot(d) === slot ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
-  if (S.prefs.plan && !L?.hide?.[slot]) {
+  const head = emptyHead(slot, nextMealSlot(d) === slot);
+  if (!bare && S.prefs.plan && !L?.hide?.[slot]) {
     const m = planMeal(d, i);
     return `<li>${head}
     <div class="sug"><small class="sugtag">Suggested</small><span class="sugd"><span class="sugt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></span>
@@ -419,19 +430,18 @@ export function mealRow(d: string, slot: Slot, i: number) {
   const back = S.prefs.plan && L?.hide?.[slot] ? `<button class="link q" data-act="plshow" data-k="${slot}" aria-label="Show plan meal for ${low}">Show plan meal</button>` : '';
   return `<li>${head}${copy || back ? `<div class="macts">${copy}${back}</div>` : ''}</li>`;
 }
-/** The tick beside \"Logged\" on a plan meal on the Meals tab. */
+/** The tick beside "Logged" on a plan meal on the Meals tab. */
 export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>';
 
-/** A meal folded away on a quiet day: one 56 px row with the plan dish in grey, a Log button, and a tap to open it. */
+/** The top of a meal with nothing in it: its picture and name, and the button that logs it. */
+function emptyHead(slot: Slot, main: boolean) {
+  return `<div class="mhd tolog">${thumb(slot)}<div class="mtt"><h3>${SLOT_NAME[slot]}</h3></div><button class="${main ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${SLOT_NAME[slot].toLowerCase()}</button></div>`;
+}
+/** A meal folded away on a quiet day: its name and Log button like any empty meal, and the plan's dish in grey; a tap on the dish opens it. */
 export function foldedRow(d: string, slot: Slot, i: number) {
-  const name = SLOT_NAME[slot],
-    L = peekDay(d);
-  let dish = '';
-  if (S.prefs.plan && !L?.hide?.[slot]) {
-    const m = planMeal(d, i);
-    dish = `<small class="num"><span class="fn">${esc(m.name)}</span><span class="fk">, ${fmt(val(m.v, 'kcal'))}&nbsp;kcal</span></small>`;
-  }
-  return `<li class="mfold"><button class="mfrow" data-act="mealopen" data-k="${slot}"><b>${name}</b>${dish}<span class="sr">. Open this meal</span></button><button class="ghost sm" data-act="logslot" data-k="${slot}">Log ${name.toLowerCase()}</button></li>`;
+  const m = planDish(d, slot);
+  if (!m) return mealRow(d, slot, i); // nothing to unfold: what it has fits in its row
+  return `<li class="mfold">${emptyHead(slot, false)}<button class="mfrow" data-act="mealopen" data-k="${slot}"><span class="num">${esc(m.name)}, ${fmt(val(m.v, 'kcal'))}&nbsp;kcal<span class="sr">. Open ${SLOT_NAME[slot].toLowerCase()}</span></span>${chev}</button></li>`;
 }
 
 export function nudgeHtml(d: string, p: number) {
@@ -489,16 +499,16 @@ export function vToday() {
     isToday = d === t,
     tot = dayTotals(d);
   const p = val(tot, 'protein');
-  const first = quietDay(d) && nothingLogged();
-  const hello = first ? `<div class="quiet">${plate(openSlot(d), true)}<p>Nothing logged yet. Start with ${SLOT_NAME[openSlot(d)].toLowerCase()}.</p></div>` : '';
+  const hello = quietDay(d) && nothingLogged() ? `<li class="mhello">Nothing logged yet. Start with ${SLOT_NAME[openSlot(d)].toLowerCase()}.</li>` : '';
+  const next = isToday ? nextMealSlot(d) : null,
+    nextCard = nextMealCard(d, next);
   return `<section class="wrap">${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${nutritionCard(d)}
-  ${isToday ? nextMealCard(d, nextMealSlot(d)) : ''}
+  ${nextCard}
   ${isToday ? checkinToday(d) : ''}
   <h2 class="sr">Meals</h2>
-  ${hello}
-  <ul class="card mlist" aria-label="Meals ${esc(onDay(d, t))}">${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i))).join('')}</ul>
+  <ul class="card mlist" aria-label="Meals ${esc(onDay(d, t))}">${hello}${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i, !!nextCard && s === next))).join('')}</ul>
   ${isToday ? nudgeHtml(d, p) : ''}
   ${isToday ? trainCard(t) : ''}
   ${habitTiles(d, t)}</section>`;
@@ -519,7 +529,7 @@ function headToday() {
   if (d !== t) {
     const ago = daysBetween(d, t);
     const title = ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true);
-    return { sub, title, extra: `<button class="pill glass back" data-act="daytoday">${backSvg}Today</button>` };
+    return { sub, title, extra: `<button class="pill glass back" data-act="daytoday">${backSvg}<span class="sr">Back to </span>Today</button>` };
   }
   // Days logged in the last 7, not a streak: one missed day costs one day, so nobody starts again from zero. It says of
   // what: "7 of 7 days" alone could be anything.

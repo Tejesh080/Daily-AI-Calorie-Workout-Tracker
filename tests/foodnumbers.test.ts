@@ -87,7 +87,7 @@ describe('small servings', () => {
     page.type({ data: { ri: '0' } }, '500');
     expect(page.byId('rtot')!.innerHTML).toContain('One serving, about 125 g');
     page.type({ data: { ri: '0' } }, '');
-    expect(page.byId('rtot')!.innerHTML).toContain('One serving</p>');
+    expect(page.byId('rtot')!.innerHTML).toContain('<small>One serving</small>');
     expect(page.byId('rtot')!.innerHTML).not.toContain('0.1 g');
   });
 });

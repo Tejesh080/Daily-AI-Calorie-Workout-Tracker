@@ -37,9 +37,11 @@ describe('home recipe', () => {
     expect(buildRecipe('a', 'x', [{ f: egg, g: 100 }, { f: chicken, g: 50 }], 1, null).diet).toBe('n');
   });
   it('leaves the diet unmarked when an ingredient has no diet information', () => {
-    const r = buildRecipe('a', 'x', [{ f: dal, g: 100 }, { f: usda, g: 50 }], 1, null);
+    // A soup may be made with meat stock, and its name does not say. A tomato is a tomato (src/vegmark.ts), but not said to be Jain.
+    const r = buildRecipe('a', 'x', [{ f: dal, g: 100 }, { f: { ...usda, name: 'Soup, vegetable' }, g: 50 }], 1, null);
     expect(r.diet).toBeUndefined();
     expect(r.jain).toBe(false);
+    expect(buildRecipe('a', 'x', [{ f: dal, g: 100 }, { f: usda, g: 50 }], 1, null)).toMatchObject({ diet: 'v', jain: false });
   });
   it('keeps every known value and flags nutrients some ingredients had no data for', () => {
     const r = buildRecipe('a', 'x', [{ f: dal, g: 100 }, { f: usda, g: 100 }], 1, null);

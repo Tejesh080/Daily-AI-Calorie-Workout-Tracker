@@ -28,3 +28,5 @@ export const seg = (act: string, items: [string, string][], on: string, name: st
 
 /** How far back a chart looks. One control in one set of words, for every chart in the app. */
 export const rangeSeg = (act: string, days: number): string => seg(act, [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(days), 'How far back');
+/** In a small chart of days: nothing was logged on this one. A stub on the ground, where a full-height pillar made an empty week look full. */
+export const NO_BAR = '<i class="none"></i>';

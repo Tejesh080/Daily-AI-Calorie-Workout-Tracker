@@ -1,5 +1,5 @@
 import { remindCard, switchRow } from './remind';
-import { S, act, arm, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, replaceState, reportError, save, sheetClosers, sheetView, toast, view } from '../app';
+import { S, act, arm, beforeSettings, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, replaceState, reportError, save, sheetClosers, sheetView, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, type BackupSummary, type Move, type State } from '../state';
@@ -13,7 +13,7 @@ import { CAL_C } from './todaybits';
 import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { stepGoal } from '../steps';
-import { $, DAYS, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
+import { $, DAYS, backSvg, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { refuse } from '../feedback';
@@ -32,7 +32,7 @@ let movePick: Move | null = null;
 /** How the person likes to move: walking, home workouts or the gym (product plan, 21 December 2026). */
 export const MOVE_LABEL: Record<Move, string> = { walk: 'Walking', home: 'Home workouts', gym: 'Gym' };
 const moveSeg = (on: Move | null | undefined) =>
-  `<div class="full"><small id="movel">How do you like to move?</small><div class="seg moves" role="group" aria-labelledby="movel" style="margin-top:4px">${MOVES.map((m) => `<button type="button" data-act="pmove" data-k="${m}" aria-pressed="${m === on}">${MOVE_LABEL[m]}</button>`).join('')}</div></div>`;
+  `<div class="full"><small id="movel">How do you like to move?</small><div class="seg moves${on ? '' : ' open'}" role="group" aria-labelledby="movel" style="margin-top:4px">${MOVES.map((m) => `<button type="button" data-act="pmove" data-k="${m}" aria-pressed="${m === on}">${MOVE_LABEL[m]}</button>`).join('')}</div></div>`;
 /** The days card's title for home and gym; walking needs no days. */
 const daysTitle = (m: Move | null) => (m === 'home' ? 'Workout days' : 'Gym days');
 
@@ -40,26 +40,32 @@ const daysTitle = (m: Move | null) => (m === 'home' ? 'Workout days' : 'Gym days
 export const sexMissing = () => (sexPick ? null : 'Choose male or female');
 /** The sex choice. At welcome it says why it is asked, once, under the buttons. */
 const sexSeg = (why = false) =>
-  `<div class="full"><small id="sexl">Sex</small><div class="seg" role="group" aria-labelledby="sexl" style="margin-top:4px">${(['m', 'f'] as Sex[])
+  `<div class="full"><small id="sexl">Sex</small><div class="seg${sexPick ? '' : ' open'}" role="group" aria-labelledby="sexl" style="margin-top:4px">${(['m', 'f'] as Sex[])
     .map((s) => `<button type="button" data-act="psex" data-k="${s}" aria-pressed="${s === sexPick}">${s === 'm' ? 'Male' : 'Female'}</button>`)
     .join('')}</div>${why ? '<small class="note" style="display:block;margin-top:4px">Your calorie target depends on it</small>' : ''}</div>`;
+/** Presses one choice of a group and lets the others go. A question not answered yet (`open`) becomes a switch then. */
+function pressOnly(el: HTMLElement, k: string) {
+  const g = el.parentElement!;
+  g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+  g.classList.remove('open');
+}
 const dietSeg = (on: Diet | null | undefined) =>
-  `<div class="full"><small id="dietl">Diet</small><div class="seg eats" role="group" aria-labelledby="dietl" style="margin-top:4px">${DIETS.map((d) => `<button type="button" data-act="pdiet" data-k="${d.v}" aria-pressed="${d.v === on}">${d.label}</button>`).join('')}</div></div>`;
+  `<div class="full"><small id="dietl">Diet</small><div class="seg eats${on ? '' : ' open'}" role="group" aria-labelledby="dietl" style="margin-top:4px">${DIETS.map((d) => `<button type="button" data-act="pdiet" data-k="${d.v}" aria-pressed="${d.v === on}">${d.label}</button>`).join('')}</div></div>`;
 /** The height field: one cm box that holds the real value, and a cm / ft+in switch. In ft+in the cm box is hidden and follows the ft and in boxes. */
 function heightField(p: Partial<Profile>) {
   const ftin = heightUnit(S?.prefs) === 'ftin';
   const fi = p.heightCm ? cmToFtIn(p.heightCm) : null;
   const unit = (k: string, label: string) => `<button type="button" data-act="hunit" data-k="${k}" aria-pressed="${(k === 'ftin') === ftin}">${label}</button>`;
   return `<div class="full hgt" data-unit="${ftin ? 'ftin' : 'cm'}"><div class="row sb"><small id="hgtl">Height</small><div class="seg hseg" role="group" aria-labelledby="hgtl">${unit('cm', 'cm')}${unit('ftin', 'ft + in')}</div></div>
-  <div class="hcm" ${ftin ? 'hidden' : ''}><label><span class="sr">Height in cm</span><input name="height" type="number" inputmode="decimal" step="any" ${ftin ? '' : 'min="120" max="230" required'} value="${p.heightCm ?? ''}" placeholder="175"></label></div>
-  <div class="hfi wrapc" ${ftin ? '' : 'hidden'}><label>ft<input id="hft" type="number" inputmode="decimal" step="any" min="4" max="7" ${ftin ? 'required' : 'disabled'} value="${fi?.ft ?? ''}" placeholder="5"></label><label>in<input id="hin" type="number" inputmode="decimal" step="any" min="0" max="11.9" ${ftin ? '' : 'disabled'} value="${fi && fi.inch ? fi.inch : ''}" placeholder="9"></label></div></div>`;
+  <div class="hcm" ${ftin ? 'hidden' : ''}><label><span class="sr">Height in cm</span><input name="height" type="number" inputmode="decimal" step="any" ${ftin ? '' : 'min="120" max="230" required'} value="${p.heightCm ?? ''}" placeholder="e.g. 175"></label></div>
+  <div class="hfi wrapc" ${ftin ? '' : 'hidden'}><label>ft<input id="hft" type="number" inputmode="decimal" step="any" min="4" max="7" ${ftin ? 'required' : 'disabled'} value="${fi?.ft ?? ''}" placeholder="e.g. 5"></label><label>in<input id="hin" type="number" inputmode="decimal" step="any" min="0" max="11.9" ${ftin ? '' : 'disabled'} value="${fi && fi.inch ? fi.inch : ''}" placeholder="e.g. 9"></label></div></div>`;
 }
 /** `weight`: what the weight box asks for. The one typed at the welcome is the start; the weight of now comes from the weigh-ins. */
-const bodyFields = (p: Partial<Profile>, weight: string) => `<label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100" required value="${p.age ?? ''}" placeholder="30"></label>
-  <label>${weight} (kg)<input name="start" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.startKg ?? ''}" placeholder="90"></label>
+const bodyFields = (p: Partial<Profile>, weight: string) => `<label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100" required value="${p.age ?? ''}" placeholder="e.g. 30"></label>
+  <label>${weight} (kg)<input name="start" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.startKg ?? ''}" placeholder="e.g. 90"></label>
   ${heightField(p)}`;
 const goalField = (p: Partial<Profile>) =>
-  `<label>Goal weight (kg)<input name="goal" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.goalKg ?? ''}" placeholder="80"></label>`;
+  `<label>Goal weight (kg)<input name="goal" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.goalKg ?? ''}" placeholder="e.g. 80"></label>`;
 /** Activity as one tappable row per level (the labels are long) and pace as a button group; hidden inputs carry the values. */
 export const planFields = (p: Partial<Profile>) => {
   const a = p.activity ?? 1.55,
@@ -104,7 +110,7 @@ function readProfile(f: HTMLFormElement, preview = false): Profile | string {
 }
 
 const inUseLine = (T: Targets, more = '') =>
-  `<p class="note"><b class="inuse">Your target now: ${fmt(T.kcal)} calories, ${fmt(Math.round(+T.protein || 0))}&nbsp;g protein${T.custom ? ' (your own)' : ''}</b>${more ? `<br>${more}` : ''}</p>`;
+  `<p class="note"><b class="inuse">Your targets now: ${fmt(T.kcal)} calories, ${fmt(Math.round(+T.protein || 0))}&nbsp;g protein${T.custom ? ' (your own)' : ''}</b>${more ? `<br>${more}` : ''}</p>`;
 
 /**
  * The targets a profile works out to. In Settings `inUse` is the targets in use, so the preview says which
@@ -352,7 +358,7 @@ export function vSettings() {
   <button class="ghost savebtn full">Save goals</button></form>
   <div class="card"><h2>Meals and training</h2><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
   ${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}
-  <label style="margin-top:10px">Currency for grocery prices<select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select></label>
+  <label style="margin-top:10px">Currency for grocery prices<span class="pick"><select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>
   <div class="card"><h2>App</h2>
   ${switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set')}
@@ -381,7 +387,14 @@ function keptProfile() {
   sexPick = (f.querySelector<HTMLElement>('[data-act=psex][aria-pressed=true]')?.dataset.k as Sex) ?? sexPick;
   showPreview(t, f);
 }
-view('settings', vSettings, keptProfile, () => ({ title: 'Settings' }));
+/** What a screen is called on the way back to it. */
+const SCREEN: Partial<Record<Tab, string>> = { today: 'Today', meals: 'Meals', train: 'Train', progress: 'Progress', shop: 'Groceries' };
+/** Settings stands beside the tabs, so its header leads back to the screen it was opened from, where the gear was. */
+export const settingsHead = () => {
+  const from = beforeSettings();
+  return { title: 'Settings', extra: `<a class="pill glass back" href="#${from}">${backSvg}<span class="sr">Back to </span>${SCREEN[from] ?? 'Today'}</a>` };
+};
+view('settings', vSettings, keptProfile, settingsHead);
 
 // ---------- restore a backup ----------
 /** The backup just picked, already through migrate(), kept until the person says yes or closes the sheet. */
@@ -455,7 +468,7 @@ act({
   pdiet(k, el) {
     const d = DIETS.find((x) => x.v === k);
     if (!d) return;
-    el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    pressOnly(el, k);
     if (!S.profile) {
       dietPick = d.v;
       return;
@@ -492,7 +505,7 @@ act({
   pmove(k, el) {
     if (!MOVES.includes(k as Move)) return;
     const m = k as Move;
-    el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    pressOnly(el, k);
     if (!S.profile) {
       // On the welcome: walking needs no days; home and gym pick theirs.
       movePick = m;
@@ -519,7 +532,7 @@ act({
   hunit(k, el) {
     const ftin = k === 'ftin';
     const f = el.closest('form')!;
-    el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    pressOnly(el, k);
     S.prefs.heightUnit = ftin ? 'ftin' : 'cm';
     save();
     const cm = f.querySelector<HTMLInputElement>('input[name=height]')!;
@@ -543,7 +556,7 @@ act({
   },
   psex(k, el) {
     sexPick = k as Sex;
-    el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    pressOnly(el, k);
     el.closest('form')?.dispatchEvent(new Event('input', { bubbles: true })); // the same update as typing gives
   },
   /** Swaps your own targets for the ones the profile works out to, on purpose, and saves the profile with them. */

@@ -6,9 +6,10 @@ import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { shownName } from '../names';
+import { vegMark } from '../vegmark';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
 import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
-import { addedSummary, dayChoice, forDayLabel, gramsIssue, kcalIssue, pickedDay, typedGrams, whereLabel } from '../foodlog';
+import { addedSummary, dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
@@ -122,7 +123,7 @@ function foodRow(f: Food, i: number) {
     ? `<button class="radd done" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="${word}: add ${name} again">${tickSvg}<span>${word}</span></button>`
     : `<button class="radd" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="Add ${por} of ${name} now">${plusSvg}</button>`;
   // The row opens the amount screen; the + beside it adds the usual portion straight away.
-  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por}, ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))} <small>kcal</small></span></button>${add}</div>`;
+  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por}, ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))}<small>&nbsp;kcal</small></span></button>${add}</div>`;
 }
 
 /** What has been added since the sheet opened, with a way out and a way back. */
@@ -183,23 +184,23 @@ function updateResults() {
 }
 
 const KEY_MICROS: (NKey | 'omega3')[] = ['fibre', 'sugar', 'satfat', 'sodium', 'potassium', 'calcium', 'iron', 'magnesium', 'zinc', 'vitC', 'vitD', 'vitA', 'vitB12', 'folate', 'omega3'];
-export function nutriBoxes(v: NVec) {
-  return `<div class="nutri">${(['kcal', 'protein', 'carbs', 'fat'] as NKey[]).map((k) => `<div><b>${k === 'kcal' ? fmt(val(v, k)) : `${fmtAmount(val(v, k), 'g')}<i>&nbsp;g</i>`}</b><small>${k === 'kcal' ? 'kcal' : META[k].label.toLowerCase()}</small></div>`).join('')}</div>`;
-}
+/** What an amount of food comes to, as Edit food writes it: the calories large, then the rest in one line of words. */
+export const foodTotal = (v: NVec, over = '') =>
+  `<div class="card aitot ftot">${over ? `<small>${over}</small>` : ''}<p class="hnum num"><span class="big">${fmt(val(v, 'kcal'))}</span><small> kcal</small></p><p class="akmacl num">${factLine(macroFacts(v))}</p></div>`;
 export function nutriKv(v: NVec) {
   const rows = KEY_MICROS.filter((k) => (k === 'omega3' ? v[NKEYS.indexOf('epa')] != null : v[NKEYS.indexOf(k as NKey)] != null))
     .map((k) => `<span>${META[k].label}</span><span>${fmtAmount(microAmount(v, k), META[k].unit)} ${META[k].unit}</span>`)
     .join('');
   return rows ? `<div class="kv">${rows}</div>` : '<p class="note">No vitamin and mineral data for this food.</p>';
 }
-export const nutriHtml = (v: NVec) => nutriBoxes(v) + nutriKv(v);
 
 /** The Indian food-label mark: green dot for veg, red triangle for non-veg, brown dot for egg. */
 const DIET_LABEL = { v: 'Veg', e: 'Contains egg', n: 'Non-veg' } as const;
 function dietMark(f: Food) {
-  if (!f.diet) return '';
-  const label = DIET_LABEL[f.diet] + (f.jain ? ', Jain friendly' : '');
-  return `<i class="diet d${f.diet}" role="img" aria-label="${label}" title="${label}"></i>`;
+  const d = vegMark(f);
+  if (!d) return '';
+  const label = DIET_LABEL[d] + (f.jain ? ', Jain friendly' : '');
+  return `<i class="diet d${d}" role="img" aria-label="${label}" title="${label}"></i>`;
 }
 
 /** "2 × chapati" beside the word Amount when it is whole portions, else nothing. */
@@ -218,22 +219,19 @@ function detailBody() {
   return `<div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
   <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
   <div class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions">${chips}</div>
-  <div id="fprev">${nutriBoxes(forGrams(f, F.grams))}</div>
+  <div id="fprev">${foodTotal(forGrams(f, F.grams))}</div>
   ${slotChips()}
   <button class="btn wide" data-act="fadd">Add to ${where()}</button>
   <button class="ghost wide" data-act="faddmore" style="margin-top:8px">Add and pick another</button>
-  <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="fmode" data-k="search">Back to search</button>${
-    S.myFoods.find((m) => m.id === f.id)?.recipe ? '<button class="link" data-act="redit">Edit recipe</button>' : ''
-  }${
-    S.myFoods.some((m) => m.id === f.id) ? `<button class="link danger" data-act="fforget">${isArmed('fforget') ? 'Tap again to delete' : `Delete from your ${recipe ? 'meals' : 'foods'}`}</button>` : ''
-  }</div>
+  <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="fmode" data-k="search">Back to search</button>${recipe ? '<button class="link" data-act="redit">Edit recipe</button>' : ''}</div>
   <h3 class="eh">More nutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
   ${f.src === 'r' ? '<p class="note">Estimate for a typical home recipe.</p>' : ''}
   ${f.src === 'o' ? '<p class="note">From Open Food Facts, added by users. Check it against the pack.</p>' : ''}
   ${f.src === 'n' ? '<p class="note">Measured, from the official Indian food tables. What was not measured is left blank.</p>' : ''}
   ${f.est ? `<p class="note">${esc(estNote(f.est))}</p>` : ''}
   ${f.x?.length ? `<p class="note">Some ingredients have no data for ${f.x.map((k) => META[k].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(', ')}, so there may be more than shown.</p>` : ''}
-  ${f.src === 'i' ? '<p class="note">Estimate for a standard recipe (Indian Nutrient Databank). Your oil and ghee may differ. No vitamin B12 data.</p>' : ''}`;
+  ${f.src === 'i' ? '<p class="note">Estimate for a standard recipe (Indian Nutrient Databank). Your oil and ghee may differ. No vitamin B12 data.</p>' : ''}
+  ${S.myFoods.some((m) => m.id === f.id) ? `<div class="row del"><button class="ghost danger" data-act="fforget">${isArmed('fforget') ? 'Tap again to delete' : `Delete from your ${recipe ? 'meals' : 'foods'}`}</button></div>` : ''}`;
 }
 
 const field = (name: string, label: string, opt = '') => `<label>${label}<input name="${name}" type="number" inputmode="decimal" step="any" min="0" ${opt}></label>`;
@@ -259,7 +257,7 @@ export function quickBody() {
 const canScan = () => 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
 export function scanBody() {
   return `<div id="scanbox" role="status">${camHtml()}</div>
-  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn blue">Look up</button></form>
+  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn">Look up</button></form>
   <div id="fmsg" role="status">${msgHtml()}</div>
   <p class="note" style="margin-top:12px">Product data: Open Food Facts.</p>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Food label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
@@ -276,11 +274,11 @@ function swapBody() {
     .filter(({ m }) => (seen.has(m.name) ? false : (seen.add(m.name), true)))
     .map(
       ({ m, d }) =>
-        `<button class="ri" data-act="fswap" data-k="${d}"><b>${esc(m.name)}${d === dow ? ` <small>(${F.date === today() ? 'today' : 'that day'})</small>` : ''}</b><small>${esc(m.text)}</small><span class="num">${fmt(val(m.v, 'kcal'))} <small>${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></button>`,
+        `<button class="ri" data-act="fswap" data-k="${d}"><b>${esc(m.name)}${d === dow ? ` <small>(${F.date === today() ? 'today' : 'that day'})</small>` : ''}</b><span class="num">${fmt(val(m.v, 'kcal'))}<small>&nbsp;kcal</small></span><small>${esc(m.text)}</small><small>${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></button>`,
     )
     .join('');
   return `<div class="res">${rows}</div>
-  <button class="btn blue wide" style="margin-top:12px" data-act="fmode" data-k="search">Log something else</button>`;
+  <button class="btn wide" style="margin-top:12px" data-act="fmode" data-k="search">Log something else</button>`;
 }
 
 /** Says which day the food is going to, whenever that is not today. */
@@ -351,7 +349,7 @@ document.addEventListener('input', (e) => {
     const g = (F.grams = typedGrams(t.value));
     if (g > 0) {
       const v = forGrams(F.sel, g);
-      $('#fprev')!.innerHTML = nutriBoxes(v);
+      $('#fprev')!.innerHTML = foodTotal(v);
       $('#fmic')!.innerHTML = nutriKv(v);
       $('#fpieces')!.innerHTML = piecesText(F.sel, g);
       document.querySelectorAll('[data-act=fpor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.01)));

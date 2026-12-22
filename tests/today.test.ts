@@ -930,7 +930,7 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(h).toContain('<span class="sbu"> of 7</span>');
     expect(h).not.toContain('/7');
     expect(h).toContain('days with enough protein');
-    expect(h).toContain('Average weight 84.7\u00a0kg, down 1.1\u00a0kg since last week');
+    expect(h).toContain('Weight down 1.1\u00a0kg since last week.');
     expect(h).toContain('You’re losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.');
     expect(h).not.toContain('protein target days');
     expect(checkinCard(ck({ k: 'log' }))).toContain('Log food on 4 or more days to get advice next week.');

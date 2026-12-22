@@ -307,11 +307,15 @@ export function dayChanged(was: string) {
   if (sheet && !sheetTyped()) renderSheet();
 }
 
+/** The screen Settings was opened from: its header and Android's back lead there again. */
+let settingsFrom: Tab = 'today';
+export const beforeSettings = () => settingsFrom;
 export function route() {
   if (!S) return;
   const h = location.hash.slice(1).split('?')[0] as Tab;
   const next: Tab = !S.profile ? 'welcome' : (TABS as readonly string[]).includes(h) && h !== 'welcome' ? h : 'today';
   const changed = next !== tab;
+  if (changed && next === 'settings') settingsFrom = tab === 'welcome' ? 'today' : tab;
   tab = next;
   if (changed) enter();
   render(true);

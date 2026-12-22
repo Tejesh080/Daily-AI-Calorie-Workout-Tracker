@@ -9,6 +9,7 @@ import { DAYS, addDays, clock12, dayLabel, dowOf, esc, fmt, today } from '../uti
 import { showDay, slotNow } from './today';
 import { openLog } from './food';
 import { amountText } from './todaybits';
+import { NO_BAR } from './statblock';
 
 // The food log sheet: the last week at a glance, then every day with what was eaten and when.
 // Tap a food to edit it, or a day to open it on Today.
@@ -44,11 +45,11 @@ function barsHtml(t: string, all: LogDay[]) {
   const by = new Map(all.map((d) => [d.date, d.kcal]));
   const days = Array.from({ length: 7 }, (_, i) => addDays(t, i - 6));
   const top = Math.max(T * 1.15, ...days.map((d) => by.get(d) ?? 0));
-  return `<div class="flbars" style="--t:${((T / top) * 100).toFixed(1)}%">${days
+  return `<div class="flbars" style="--g:${(T / top).toFixed(3)}">${days
     .map((d) => {
       const k = by.get(d) ?? 0;
       const label = `${dayLabel(d, t)}, ${k ? fmt(k) + ' calories' : 'nothing logged'}`;
-      return `<button data-act="flday" data-k="${d}" aria-label="${esc(label)}"><span><i class="${k > T * 1.05 ? 'over' : ''}" style="height:${((k / top) * 100).toFixed(1)}%"></i></span>${d === t ? `<b>${DAYS[dowOf(d)][0]}</b>` : DAYS[dowOf(d)][0]}</button>`;
+      return `<button data-act="flday" data-k="${d}" aria-label="${esc(label)}"><span>${k ? `<i class="${k > T * 1.05 ? 'over' : ''}" style="height:${((k / top) * 100).toFixed(1)}%"></i>` : NO_BAR}</span>${d === t ? `<b>${DAYS[dowOf(d)][0]}</b>` : DAYS[dowOf(d)][0]}</button>`;
     })
     .join('')}</div>`;
 }

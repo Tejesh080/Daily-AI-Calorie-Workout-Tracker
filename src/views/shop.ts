@@ -51,7 +51,7 @@ function editor(it: ShopItem) {
       : `<label>Price you pay (${cs} per ${esc(per)})<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) && v.pack ? v.pack : ''}" placeholder="e.g. ${per === 'kg' ? '450' : '60'}"></label>
   ${/* a plan line costs by its amount, as the plan has it or as typed */ planLine(v) ? `<input type="hidden" name="use" value="${v.use}">` : `<label>How many a week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}`
   }
-  <div class="row" style="align-self:end"><button class="btn blue">Save</button><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Remove</button></div></form>`;
+  <div class="row" style="align-self:end"><button class="btn">Save</button><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Remove</button></div></form>`;
 }
 
 /** The product without the item's own name repeated in front of it ("Bananas, by the dozen" under "Bananas"). */
@@ -115,7 +115,7 @@ export function vShop() {
   return `<section class="wrap">${summary}
   ${planCard()}
   ${groups}
-  <form class="wform shopq" data-form="shopquick" style="margin-top:14px"><label class="sr" for="shopq">Add an item</label><input id="shopq" name="name" maxlength="60" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="btn blue">Add</button></form>
+  <form class="wform shopq" data-form="shopquick" style="margin-top:14px"><label class="sr" for="shopq">Add an item</label><input id="shopq" name="name" maxlength="60" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
   <div class="row" style="margin-top:10px">${items.length ? '<button class="ghost" data-act="sshare">Send list</button>' : ''}${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${planState() === 'now' ? '<button class="ghost" data-act="splan">Update from plan</button>' : ''}</div></section>`;
 }
 /** The shopping list in one line for its card on Meals: the week's cost and how much is bought. */
@@ -130,7 +130,7 @@ export function shopLine(): string {
 /** The line under the title: which week's plan the list is for. */
 export const shopSub = () => (planState() === 'now' ? `For ${weekWord()}’s plan` : 'From your meal plan');
 // The shopping list belongs to Meals: its header leads back there.
-view('shop', vShop, undefined, () => ({ sub: shopSub(), title: 'Groceries', extra: `<a class="pill glass back" href="#meals">${backSvg}Meals</a>` }));
+view('shop', vShop, undefined, () => ({ sub: shopSub(), title: 'Groceries', extra: `<a class="pill glass back" href="#meals">${backSvg}<span class="sr">Back to </span>Meals</a>` }));
 
 /** Undo for a one-tap change to the list: puts the list back as it was before it, ticks and all. */
 function shopUndo(what: string) {

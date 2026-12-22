@@ -1,6 +1,6 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
-import { ACT, FORMS, S, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
+import { ACT, FORMS, S, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
 import { bounced } from './bounce';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
@@ -175,11 +175,12 @@ setGlass();
   });
   pushWidget(S, today());
   void initNative({
-    state: () => ({ sheetOpen: !!sheet, tab, step: welcomeStep() }),
+    state: () => ({ sheetOpen: !!sheet, tab, step: welcomeStep(), from: beforeSettings() }),
     closeSheet,
     goStepBack: welcomeBack,
     goToday: () => go('today'),
     goMeals: () => go('meals'),
+    goBefore: () => go(beforeSettings()),
     onPause: () => {
       void scheduleRestAlert(restAlert(restNow(), Date.now()));
       void flushSave();

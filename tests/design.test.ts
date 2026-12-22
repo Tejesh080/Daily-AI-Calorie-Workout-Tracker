@@ -146,7 +146,7 @@ describe('large text', () => {
   it('wraps every fixed chip row that used to scroll choices out of sight (audit WRAP)', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
     expect(src('meals')).toContain('class="chips wrapc wdays" role="group" aria-label="Day"');
-    expect(src('train')).toContain('class="chips wrapc full" role="group" aria-label="Activity"');
+    expect(src('train')).toContain('class="chips wrapc" role="group" aria-labelledby="actq"');
     expect(src('food')).toContain('class="chips wrapc tools" role="group" aria-label="Other ways to add"');
     expect(src('food')).toContain('class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions"');
     expect(src('edit')).toContain('class="chips wrapc" role="group" aria-label="Portions"');
@@ -283,7 +283,8 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
   it('lights the edge of every card and every piece of glass, and puts a fine grain under the page', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(bare).toMatch(/\.card::after,[^{}]*\.skel::after,\.glass::before,\.gear::before,\.sheet-p::before\{[^}]*pointer-events:none;background:linear-gradient\(135deg,var\(--gl-spec\)[^}]*mask-composite:exclude\}/);
-    expect(bare).toMatch(/--grain:url\("data:image\/svg\+xml,[^"]*feTurbulence/);
+    // drawn at 160 and shown at 90: at its own size a sharp phone screen made leather of it, behind small print too
+    expect(bare).toMatch(/--grain:url\("data:image\/svg\+xml,[^"]*width='90' height='90' viewBox='0 0 160 160'[^"]*feTurbulence/);
     expect(bare).toMatch(/body::before\{[^}]*background:var\(--grain\),[^}]*background-blend-mode:soft-light,normal,normal,normal\}/);
     // the pills keep their ::after for the larger tap area, so glass draws its rim on ::before
     expect(bare).toMatch(/\.pill::after/);
@@ -401,7 +402,9 @@ describe('one solid button per screen (C2, D8)', () => {
   it('gives only the next meal by the clock the solid Log button', () => {
     const today = readFileSync('src/views/today.ts', 'utf8');
     expect(today).toContain('nextMealSlot(d)');
-    expect(today).toContain("nextMealSlot(d) === slot ? 'btn' : 'ghost'");
+    expect(today).toContain('emptyHead(slot, nextMealSlot(d) === slot)');
+    expect(today).toContain("main ? 'btn' : 'ghost'");
+    expect(today.match(/emptyHead\(/g), 'an empty meal, a folded one, and the function itself').toHaveLength(3);
   });
 });
 
