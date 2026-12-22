@@ -55,6 +55,17 @@ describe('a phone whose browser part was never updated', () => {
   });
 });
 
+describe('a rule a browser cannot read, which it leaves out whole', () => {
+  it('is never one that matters: before Chrome 88 there is no :where(), no :is() and no list in :not()', () => {
+    // The space between two cards was set with :where(), so on those phones every card touched the next one.
+    expect(all.filter((r) => /:where\(|:is\(|:not\([^)]*,/.test(r.sel)).map((r) => r.sel)).toEqual([]);
+    expect(value('section.wrap>.card+.card', 'margin-top')).toEqual(['12px']);
+  });
+  it('and :has(), from Chrome 105, only sets what the screen can do without', () => {
+    expect(all.filter((r) => r.sel.includes(':has(')).map((r) => r.sel)).toEqual(['.qgrid:has(.qt:last-child:nth-child(odd))', 'label:has(>input[type=file]:focus-visible)']);
+  });
+});
+
 describe('asking a server before Chrome 103, which brought AbortSignal.timeout', () => {
   const made = AbortSignal.timeout;
   beforeEach(() => {
@@ -168,5 +179,45 @@ describe('a phone whose browser part cannot read the app at all', () => {
     expect(readFileSync('public/sw.js', 'utf8')).toMatch(/const CORE = \[[^\]]*'\.\/old\.js'/);
     const code = src().replace(/'[^'\n]*'/g, "''").replace(/\/\/.*$/gm, '');
     expect(code).not.toMatch(/=>|`|\b(?:const|let|class|async)\b|\?\.|\?\?/);
+  });
+});
+
+describe('the space between things before Chrome 84, which brought it for rows and columns', () => {
+  // Two cards touched, "Back to search" and "Edit recipe" read as one word, and "0" stood on "of 19 sets".
+  type Rule = { selectorText?: string; style?: Record<string, string>; cssRules?: Rule[] };
+  const rule = (selectorText: string, style: Record<string, string>): Rule => ({ selectorText, style });
+  const run = (chrome: string, knowsGap: boolean, cssRules: Rule[]) => {
+    const added: string[] = [];
+    const doc = {
+      getElementById: () => null, querySelector: () => null,
+      createElement: () => ({ noModule: true, style: {}, scrollHeight: knowsGap ? 1 : 0 }),
+      body: { appendChild() {}, removeChild() {}, setAttribute() {} },
+      styleSheets: [{ cssRules, insertRule: (r: string, at: number) => { expect(at).toBe(0); added.unshift(r); } }],
+    };
+    runInNewContext(readFileSync('public/old.js', 'utf8'), { window: { addEventListener() {} }, document: doc, navigator: { userAgent: `Mozilla/5.0 (Linux; Android 10; K) Chrome/${chrome}.0.0.0 Mobile` } });
+    return added;
+  };
+  const sheet = [
+    rule('.stack', { display: 'flex', flexDirection: 'column', rowGap: '12px', columnGap: '12px' }),
+    rule('.row, .links', { display: 'flex', rowGap: '4px', columnGap: '10px' }),
+    rule('.grid', { display: 'grid', rowGap: '8px', columnGap: '8px' }),
+    rule('.tight', { display: 'flex', rowGap: '0px', columnGap: '0px' }),
+    rule('.pill', { marginLeft: 'auto' }),
+    { cssRules: [rule('.wide', { display: 'flex', columnGap: '5px' })] }, // inside a question about the browser or the screen
+  ];
+
+  it('is given as margins, which any rule of the app itself still wins over', () => {
+    const added = run('80', false, sheet);
+    expect(added).toContain('.stack>*+*{margin-top:12px}');
+    expect(added).toContain('.row>*:not(:last-child){margin-right:10px}'); // on the right, so a line that wraps starts at the edge
+    expect(added).toContain('.links>*:not(:last-child){margin-right:10px}');
+    expect(added.filter((r) => /grid|tight|pill|wide/.test(r))).toEqual([]); // a grid had its space all along
+  });
+  it('and an icon is put back in the middle of its button, which was no grid before Chrome 83', () => {
+    expect(run('80', false, sheet)).toContain('button>svg:only-child{margin:auto}');
+  });
+  it('is left alone where the browser gives it', () => {
+    expect(run('84', true, sheet)).toEqual([]);
+    expect(run('142', true, sheet)).toEqual([]);
   });
 });

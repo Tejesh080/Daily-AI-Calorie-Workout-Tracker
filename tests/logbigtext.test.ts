@@ -42,7 +42,7 @@ describe('the log sheet at large text', () => {
     big = true;
     mod.openLog('b');
     const body = mod.foodSheet().body;
-    expect(body).toMatch(/<details class="tmore"><summary class="chip">More ways to add<\/summary><div class="chips wrapc tools"/);
+    expect(body).toMatch(/<details class="tmore"><summary>More ways to add<\/summary><div class="chips wrapc tools"/);
     const [q, tools, res] = order(body);
     expect(q).toBeLessThan(tools);
     expect(tools).toBeLessThan(res);

@@ -305,7 +305,7 @@ export function foodSheet(): { title: string; body: string } {
       const tools = `<div class="chips wrapc tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">Scan barcode</button><button class="chip" data-act="fmode" data-k="custom">Food label</button><button class="chip" data-act="fmode" data-k="quick">Calories only</button><button class="chip" data-act="recipe">Home recipe</button></div>`;
       // At large text the day and meal chips take several rows, so the other ways to add fold into one chip and the most
       // used foods start right under the search box.
-      const more = isBigText() ? `<details class="tmore"><summary class="chip">More ways to add</summary>${tools}</details>` : tools;
+      const more = isBigText() ? `<details class="tmore"><summary>More ways to add</summary>${tools}</details>` : tools;
       return {
         title: `Add to ${where}`,
         body: `${addedHtml()}${dayChips()}${slotChips()}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search 13,000+ foods" aria-label="Search foods" value="${esc(F.q)}">

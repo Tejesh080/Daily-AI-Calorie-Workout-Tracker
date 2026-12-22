@@ -433,7 +433,7 @@ describe('the other screens in the warm paper system', () => {
     expect(readFileSync('src/views/progress.ts', 'utf8')).not.toMatch(/class="lift"[^\n]*color:var\(--ink\)/);
   });
   it('puts a gap between cards that follow each other, and keeps the muscle bars apart from Today strips', () => {
-    expect(css).toContain(':where(section.wrap>.card+.card){margin-top:12px}');
+    expect(css).toContain('section.wrap>.card+.card{margin-top:12px}');
     expect(css).not.toContain('\n.mbar i{');
     expect(css).not.toContain('.mbars{');
     expect(css).not.toContain('.musc .mbar');

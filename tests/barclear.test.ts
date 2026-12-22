@@ -27,8 +27,8 @@ describe('page end clears the fixed bars', () => {
   });
   it('sets, the reps question and Finish scroll clear of both bars', () => {
     expect(css).toMatch(/\.set,\.rirq,\.sfin\{scroll-margin-bottom:calc\(var\(--tab-h\)/);
-    expect(css).toMatch(/body\.resting :is\(\.set,\.rirq,\.sfin\)\{scroll-margin-bottom:calc\(var\(--rest-top\)/);
-    expect(css).toMatch(/\.tight body\.resting :is\(\.set,\.rirq,\.sfin\)\{scroll-margin-bottom:calc\(var\(--rest-top-big\)/);
+    expect(css).toMatch(/body\.resting \.set,body\.resting \.rirq,body\.resting \.sfin\{scroll-margin-bottom:calc\(var\(--rest-top\)/);
+    expect(css).toMatch(/\.tight body\.resting \.set,\.tight body\.resting \.rirq,\.tight body\.resting \.sfin\{scroll-margin-bottom:calc\(var\(--rest-top-big\)/);
   });
   it('a sheet\'s scroll area ends with room below its last control', () => {
     expect(rule('.sheet-b')).toMatch(/padding:6px 16px calc\(\d+px \+ var\(--safe-b\)\)/);
