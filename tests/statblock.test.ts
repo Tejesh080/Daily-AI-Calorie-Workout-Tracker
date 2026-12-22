@@ -11,7 +11,9 @@ describe('the stat block', () => {
     const b = statBlock('5', 'of 7', 'days logged', { hit: true });
     expect(b).toContain('<b class="num">5</b>');
     expect(b).toContain('<span class="sbu"> of 7</span>');
-    expect(b).toMatch(/<svg[^>]*>.*<\/svg>days logged/);
+    // after the words and never without the last of them, or it would stand alone on a second line
+    expect(b).toMatch(/<small class="sbl">days <span class="nw">logged <svg[^>]*>.*<\/svg><\/span><\/small>/);
+    expect(css).toContain('.nw{white-space:nowrap}');
     expect(statBlock('5', 'of 7', 'days logged')).not.toContain('<svg');
     expect(statBlock('5', '', 'x')).not.toContain('sbu');
   });

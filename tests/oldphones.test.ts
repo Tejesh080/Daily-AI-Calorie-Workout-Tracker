@@ -322,6 +322,12 @@ describe('the space between things before Chrome 84, which brought it for rows a
     expect(added).toContain('.row>svg:only-child{margin-left:10px;margin-right:10px;flex-shrink:0}');
     expect(added.filter((r) => /button>svg/.test(r))).toEqual([]); // "+" and "Add a workout" stood at the two ends of the button
   });
+  it('finds no bare words beside another part of a row, which no margin can move away: "+ Glass250 ml"', () => {
+    // Every screen looked at in Chrome 80: these three were the only ones left, so their words are a part of their own.
+    const today = readFileSync('src/views/today.ts', 'utf8');
+    for (const w of ['+ Glass', '+ Bottle']) expect(today).toMatch(new RegExp(`data-act="h2oadd"[^>]*><span>\\${w}</span> <small>`));
+    expect(readFileSync('src/views/remind.ts', 'utf8')).toContain('<label class="rmat"><span>At</span><input type="time"');
+  });
   it('puts an icon back in the middle of its button, which was no grid before Chrome 83', () => {
     expect(run('80', false, [rule('.x', { display: 'grid', justifyItems: 'center', alignItems: 'center' })])).toContain('.x>svg:only-child{margin:auto}');
   });

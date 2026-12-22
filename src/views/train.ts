@@ -666,7 +666,7 @@ function useExercise(k: string) {
   save();
   closeSheet();
   render(true);
-  haptic('press');
+  haptic('tap');
   toast(was ? `Swapped for ${exOf(k).n}` : `Added ${exOf(k).n}`);
   setTimeout(() => document.getElementById(exDomId(k))?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 120);
 }
@@ -748,7 +748,7 @@ function useProgExercise(k: string) {
   save();
   openSheet('prog'); // replaces the picker, so the edited list is straight away in front of the finger
   render(true); // and the Train screen behind it stays true, so closing the sheet shows the change
-  haptic('press');
+  haptic('tap');
   toast(was ? `Swapped for ${exOf(k).n}` : `Added ${exOf(k).n}`);
 }
 

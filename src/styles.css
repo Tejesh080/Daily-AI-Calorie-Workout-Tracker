@@ -165,6 +165,7 @@ button:active,a:active,label:active{transition-duration:90ms}
 .row.del{margin-top:16px}
 .btn.sfin{margin-top:18px}
 .edit>.btn,.edit>.row{grid-column:1/-1}
+.edit>.row>.btn{flex:1}
 .edit>.row.del{margin-top:0}
 
 /* ---------- Today: week strip ---------- */
@@ -329,7 +330,7 @@ details.card>summary{margin:-4px 0}
 /* Name and amount share a line when they fit; a long amount at large text goes under the name */
 .mi{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;font-size:var(--fs-note);align-items:baseline}
 .mi span{font-weight:400}
-.mi small{white-space:nowrap;font-size:var(--fs-note);margin-left:auto}
+.mi small{text-align:right;font-size:var(--fs-note);margin-left:auto}
 .mi>small:not(:last-child){margin-right:0} /* at the end of its row, though the bar comes after it (public/old.js) */
 .mi.unk small{color:var(--mute)}
 .mi i{flex:0 0 100%;display:block;height:4px;border-radius:var(--rp);background:var(--track);overflow:hidden}
@@ -515,7 +516,6 @@ details.card>summary{margin:-4px 0}
    the name was squeezed to a word a line. Meal ideas here, then an exercise in a workout and a lift on Progress. */
 .hugetext .meal{grid-template-columns:minmax(0,1fr)}
 .hugetext .meal .mn{display:flex;flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:44px;text-align:left}
-.hugetext .mi small{white-space:normal;text-align:right}
 .hugetext .exh .exw{flex:1 1 60%}
 .hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}
 .hugetext .htop{grid-template-areas:"lab lab" "hl ring" "go go"}
@@ -852,7 +852,7 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .rest{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(var(--tab-h) + var(--bar-gap) + var(--safe-b));z-index:40;border-radius:var(--rp);padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;background:var(--ink);color:var(--onink);box-shadow:0 14px 32px -12px rgba(0,0,0,.5)}
 .rest b{flex:none;font-size:calc(var(--fs-big) * min(var(--ts,1), 1.15) / var(--ts,1));font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;min-width:68px;font-variant-numeric:tabular-nums}
 .rest .rl{flex:1;min-width:0;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.2) / var(--ts,1));line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rest button{flex:none;min-height:44px;padding:0 14px;border-radius:var(--rp);border:0;background:color-mix(in srgb,var(--onink) 16%,transparent);color:inherit;font-weight:600}
+.rest button{flex:none;min-height:44px;padding:0 14px;border-radius:var(--rp);border:0;background:color-mix(in srgb,var(--onink) 16%,transparent);color:inherit;font-weight:600;font-size:calc(min(var(--fs-body) * min(var(--ts,1), 1.5), 5.6vw) / var(--ts,1))}
 .rest.go{background:var(--okc);color:var(--onink)}
 .rest.go button{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .rest{overflow:hidden;isolation:isolate;animation:rise 200ms var(--out) both}
@@ -935,9 +935,9 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .donenote{margin:12px 0 14px}
 /* Held 16px in from both edges and centred with auto margins: left:50% would leave it half the screen to wrap in */
 .toast{pointer-events:none;position:fixed;left:calc(16px + var(--safe-l));right:calc(16px + var(--safe-r));margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--ink);color:var(--onink);padding:11px 18px;border-radius:var(--rp);font-weight:400;font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
-body.resting .toast{bottom:calc(152px + var(--safe-b))}
+body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h) + var(--bar-gap) + var(--safe-b))}
 /* and above the taller rest bar at large text (.tight .rest), unless a sheet is open and the toast is at the top */
-.tight body.resting:not(.locked) .toast{bottom:calc(196px + var(--safe-b))}
+.tight body.resting:not(.locked) .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h-big) + var(--bar-gap) + var(--safe-b))}
 /* With a sheet open the toast would sit over it (the search box, the buttons): show it at the top instead */
 body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 /* With the keyboard up the bottom of the screen is the keyboard: show it at the top too, so a message with Undo stays visible */
@@ -1299,8 +1299,8 @@ h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
 .stb b{font-size:calc(min(var(--fs-big), 7.8vw) / var(--ts,1));font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tbig small,.flsum b small,.nth b small,.sbu,.tbig>.tu{font-family:var(--ui);font-stretch:100%}
 .sbu{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;color:var(--mute);letter-spacing:0;white-space:nowrap}
-.sbl{display:flex;align-items:flex-start;gap:4px;margin-top:2px;font-size:var(--fs-note);color:var(--mute)}
-.sbl svg{width:13px;height:13px;margin-top:3px;flex:none;fill:none;stroke:var(--okc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.sbl{display:block;margin-top:2px;font-size:var(--fs-note);color:var(--mute)}
+.sbl svg{width:1em;height:1em;vertical-align:-.12em;fill:none;stroke:var(--okc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- motion ---------- */
 .chk.just{animation:tickPop 300ms var(--bouncy)}

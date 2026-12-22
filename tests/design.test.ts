@@ -104,7 +104,7 @@ describe('large text', () => {
     expect(rule('.tight .rest .rl')).toContain('order:3');
     expect(rule('.tight .rest .rl')).toContain('flex-basis:100%');
   });
-  it('keeps toasts and the end of the page clear of the rest bar, at normal and at large text', () => {
+  it('keeps room for the whole rest bar at the end of the page, at normal and at large text', () => {
     // The bar's height from its rules: padding, the clock or the buttons, and at large text the label's row under them.
     const px = (text: string, re: RegExp) => {
       const m = text.match(re);
@@ -122,12 +122,10 @@ describe('large text', () => {
     const top = bottom + pad + row; // one row: the label sits beside the clock (144 px up at 1.5 times text)
     const bigTop = top + px(rule('.tight .rest'), /row-gap:(\d+)px/) + label; // two lines of label under the clock (187 px up)
     expect(bigTop).toBeGreaterThan(top + 40);
-    // a toast shown while resting sits above the bar, and the last button on the page can be scrolled above it
-    expect(px(rule('body.resting .toast'), /bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(top + 6);
+    // the last button on the page can be scrolled above the bar; a message stands over it by these heights (tests/barclear.test.ts)
     expect(v('rest-h') + bottom).toBeGreaterThanOrEqual(top - 1);
     expect(v('rest-h-big') + bottom).toBeGreaterThanOrEqual(bigTop - 1);
     expect(v('tab-h') + v('rest-h') + v('bar-gap') + v('end-gap')).toBeGreaterThanOrEqual(top + 12);
-    expect(px(rule('.tight body.resting:not(.locked) .toast'), /bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(bigTop + 6);
     expect(v('tab-h') + v('rest-h-big') + v('bar-gap') + v('end-gap')).toBeGreaterThanOrEqual(bigTop + 12);
   });
   it('wraps small chip groups onto a second row instead of scrolling a chip out of sight', () => {

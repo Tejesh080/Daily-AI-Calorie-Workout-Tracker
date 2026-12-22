@@ -21,6 +21,8 @@ const wk = (n: number) => money(aud() ? n : Math.round(n));
 export const ownPrice = (i: ShopItem) => !!i.checked && weeklyCost(i) > 0;
 /** The week's cost from the person's own prices only. */
 const total = () => sum(S.shop.items.filter(ownPrice), weeklyCost);
+/** The same in words, with how many prices it comes from: what 5 items cost is not what the week costs. */
+const costWords = (priced: number) => `About ${wk(total())} a week from the ${priced === 1 ? 'price' : `${priced} prices`} you added`;
 /**
  * What the plan's lines are worked out for today: the week (as the prep list has it, on a Sunday that is the week
  * ahead, because that is when people shop for it), the diet and the calories.
@@ -51,7 +53,7 @@ function editor(it: ShopItem) {
       : `<label>Price you pay (${cs} per ${esc(per)})<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) && v.pack ? v.pack : ''}" placeholder="e.g. ${per === 'kg' ? '450' : '60'}"></label>
   ${/* a plan line costs by its amount, as the plan has it or as typed */ planLine(v) ? `<input type="hidden" name="use" value="${v.use}">` : `<label>How many a week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}`
   }
-  <button class="btn wide">Save</button>
+  <div class="row"><button class="btn">Save</button><button type="button" class="ghost" data-act="sedit" data-k="${esc(it.id)}">Cancel</button></div>
   <div class="row del"><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Remove from the list</button></div></form>`;
 }
 
@@ -89,13 +91,18 @@ function grouped(items: ShopItem[]): [string, ShopItem[]][] {
   return [...KITCHEN_GROUPS.map(([g]) => g), OWN_GROUP].map((g): [string, ShopItem[]] => [g, items.filter((i) => kitchenGroup(i.id) === g)]).filter(([, its]) => its.length);
 }
 
-/** The list as plain text for sharing (WhatsApp and the like): what is still to buy, by kitchen group (everything when all is bought). */
+/**
+ * The list as plain text for sharing (WhatsApp and the like): what is still to buy, by kitchen group (everything when all
+ * is bought). The cost is of the lines that are sent, and says so when some of them have no price.
+ */
 export function shopText() {
-  const items = S.shop.items;
-  const left = items.filter((i) => !S.shop.have[i.id]);
+  const items = S.shop.items,
+    left = items.filter((i) => !S.shop.have[i.id]),
+    lines = left.length ? left : items,
+    priced = lines.filter(ownPrice);
   const out = ['Groceries'];
-  for (const [g, its] of grouped(left.length ? left : items)) out.push('', g, ...its.map((i) => `- ${[i.name, i.qty].filter(Boolean).join(', ')}`));
-  if (items.some(ownPrice)) out.push('', `About ${wk(total())} a week`);
+  for (const [g, its] of grouped(lines)) out.push('', g, ...its.map((i) => `- ${[i.name, i.qty].filter(Boolean).join(', ')}`));
+  if (priced.length) out.push('', `About ${wk(sum(priced, weeklyCost))} ${priced.length === lines.length ? 'in total' : `for the ${priced.length === 1 ? 'item' : `${priced.length} items`} with a price`}`);
   return out.join('\n');
 }
 
@@ -111,7 +118,7 @@ export function vShop() {
     ? `<div class="card sprog">
   <div class="sp1"><b class="num">${haveN}</b><span>of ${items.length} bought</span></div>
   <div class="prog" role="progressbar" aria-label="Items bought" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${haveN}"><i ${twAttr('shopbag')} style="${tw('shopbag', 'width', ((haveN / items.length) * 100).toFixed(1) + '%', '0%')}"></i></div>
-  <small>${priced ? `About ${wk(total())} a week from the ${priced === 1 ? 'price' : `${priced} prices`} you added.` : 'Tap Add price on an item to see what your week costs.'}</small></div>`
+  <small>${priced ? `${costWords(priced)}.` : 'Tap Add price on an item to see what your week costs.'}</small></div>`
     : '';
   return `<section class="wrap">${summary}
   ${planCard()}
@@ -125,8 +132,10 @@ export function shopLine(): string {
     haveN = items.filter((i) => S.shop.have[i.id]).length;
   if (!items.length) return 'Make a list from your meal plan';
   if (planState() === 'week') return S.shop.plan ? 'New week: update your list' : 'May be from an earlier week'; // made before lists knew their week
-  const bought = haveN === items.length ? 'All bought' : `${haveN} of ${items.length} bought`;
-  return items.some(ownPrice) ? `About ${wk(total())} a week, ${bought.replace('All', 'all')}` : bought;
+  const bought = haveN === items.length ? 'All bought' : `${haveN} of ${items.length} bought`,
+    priced = items.filter(ownPrice).length;
+  if (!priced) return bought;
+  return `${priced === items.length ? `About ${wk(total())} a week` : costWords(priced)}, ${bought.replace('All', 'all')}`;
 }
 /** The line under the title: which week's plan the list is for. */
 export const shopSub = () => (planState() === 'now' ? `For ${weekWord()}’s plan` : 'From your meal plan');
@@ -165,7 +174,7 @@ act({
     // What was got for another week is not got for this one, and something no longer on the list has no tick.
     const on = new Set(S.shop.items.filter((i) => !planLine(i) || plan?.week === now.week).map((i) => i.id));
     for (const k of Object.keys(S.shop.have)) if (!on.has(k)) delete S.shop.have[k];
-    haptic('press');
+    haptic('tap');
     save();
     render(true);
     toast(had ? msg : `Added ${fresh.length} items from your meal plan`, back);
@@ -181,13 +190,13 @@ act({
     render(true);
   },
   sdel(k) {
-    const back = shopUndo('Item deleted');
+    const back = shopUndo('Removed from the list');
     S.shop.items = S.shop.items.filter((i) => i.id !== k);
     delete S.shop.have[k];
     editing = null;
     save();
     render(true);
-    toast('Item deleted', back);
+    toast('Removed from the list', back);
   },
   sshare: sendList,
   sclear() {

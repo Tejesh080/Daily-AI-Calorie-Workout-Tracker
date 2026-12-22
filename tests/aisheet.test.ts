@@ -366,6 +366,37 @@ describe('with the food database read', () => {
     });
   });
 
+  describe('a meal added by mistake', () => {
+    // Found on 22 December 2026: every other food logged in one tap could be taken back from its message, an AI meal not.
+    const undo = () => app.ACT.undo('', {} as HTMLElement, {} as Event);
+    it('is taken out of the day by Undo, and is back on the check screen as it was', async () => {
+      await meal('3 rotis and dal', () => answer([item(), dal()]));
+      act('aiopen', '1');
+      page.type({ data: { ai: 'g', i: '1' } }, '250');
+      act('aisave');
+      expect(logged()).toEqual(['Roti', 'Dal tadka']);
+      expect(app.sheet).toBeNull();
+      expect(page.message()).toContain('data-act="undo">Undo<span class="sr">: Added 2 foods to lunch</span>');
+      undo();
+      expect(logged()).toEqual([]);
+      expect(app.S.used).toEqual({});
+      expect(title()).toBe('Check your meal');
+      expect(amounts()).toEqual(['3 rotis, 120 g', '250 g']);
+      act('aisave');
+      expect(logged()).toEqual(['Roti', 'Dal tadka']);
+    });
+    it('leaves alone the sheet that was opened meanwhile', async () => {
+      await meal('3 rotis', () => answer([item()]));
+      act('aisave');
+      view.openAi('describe', 'd');
+      page.type('ait', 'a bowl of khichdi');
+      undo();
+      expect(logged()).toEqual([]);
+      expect(title()).toBe('Describe your meal');
+      expect(view.aiSheet().body).toContain('a bowl of khichdi');
+    });
+  });
+
   describe('the sheet closed by accident', () => {
     const undo = () => app.ACT.undo('', {} as HTMLElement, {} as Event);
     it('says that nothing was added, and one tap brings the checked meal back as it was', async () => {

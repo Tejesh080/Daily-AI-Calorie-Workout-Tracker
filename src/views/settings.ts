@@ -18,7 +18,7 @@ import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { refuse } from '../feedback';
 import { planForMove } from '../logic';
-import { avg7, wEntries } from '../trend';
+import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
 import { GOOGLE_WEB_CLIENT_ID } from '../config';
 import { onSyncStatus, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 
@@ -62,10 +62,10 @@ function heightField(p: Partial<Profile>) {
 }
 /** `weight`: what the weight box asks for. The one typed at the welcome is the start; the weight of now comes from the weigh-ins. */
 const bodyFields = (p: Partial<Profile>, weight: string) => `<label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100" required value="${p.age ?? ''}" placeholder="e.g. 30"></label>
-  <label>${weight} (kg)<input name="start" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.startKg ?? ''}" placeholder="e.g. 90"></label>
+  <label>${weight} (kg)<input name="start" ${KG_BOX} required value="${p.startKg ?? ''}" placeholder="e.g. 90"></label>
   ${heightField(p)}`;
 const goalField = (p: Partial<Profile>) =>
-  `<label>Goal weight (kg)<input name="goal" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.goalKg ?? ''}" placeholder="e.g. 80"></label>`;
+  `<label>Goal weight (kg)<input name="goal" ${KG_BOX} required value="${p.goalKg ?? ''}" placeholder="e.g. 80"></label>`;
 /**
  * Activity as one tappable row per level (the labels are long) and pace as a button group; hidden inputs carry the values.
  * At the welcome no level is chosen: the answer moves the target by hundreds of calories, so it must be the person's own.
@@ -106,8 +106,8 @@ export function readProfile(f: HTMLFormElement, preview = false): Profile | stri
   if (age == null || age < 18) return 'Cals and Reps is for adults aged 18 and over.';
   if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm';
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
-  if (preview && g == null && s != null && s >= 35) return activity == null ? 'Enter a goal weight and choose your normal week to see your daily target' : 'Enter a goal weight to see your daily target';
-  if (s == null || g == null || s < 35 || g < 35) return `Enter your ${from} and goal weight in kg`;
+  if (preview && g == null && !kgIssue(s)) return activity == null ? 'Enter a goal weight and choose your normal week to see your daily target' : 'Enter a goal weight to see your daily target';
+  if (s == null || g == null || kgIssue(s) || kgIssue(g)) return `Enter your ${from} and goal weight in kg`;
   if (g >= s) return `Set a goal weight below your ${from} weight`;
   if (g / (h / 100) ** 2 < 18.5) return 'That goal is below a healthy weight for your height. Choose a higher one.';
   if (activity == null) return preview ? 'Choose your normal week to see your daily target' : 'Choose your normal week, from mostly sitting to hard workouts';

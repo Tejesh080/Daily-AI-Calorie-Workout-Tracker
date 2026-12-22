@@ -27,16 +27,20 @@ describe('label in name', () => {
 
 describe('named groups', () => {
   // A screen reader announces a set of buttons by its group's name ("Sex, group"); a nameless group reads as just "group".
-  it('names every group of buttons on Settings', () => {
-    const src = readFileSync('src/views/settings.ts', 'utf8');
-    const groups = [...src.matchAll(/<div\b[^>]*\brole="group"[^>]*>/g)].map((m) => m[0]);
-    expect(groups.length).toBeGreaterThanOrEqual(2);
-    for (const g of groups) {
-      expect(g).toMatch(/\saria-(label|labelledby)="[^"]+"/);
-      // A group named by the words above it must point at an id that is there.
-      const id = g.match(/aria-labelledby="([^"]+)"/)?.[1];
-      if (id) expect(src, `${g} points at id="${id}"`).toContain(`id="${id}"`);
+  it('names every group of buttons in the app', () => {
+    let n = 0;
+    for (const f of readdirSync('src/views')) {
+      const src = readFileSync(`src/views/${f}`, 'utf8');
+      const groups = [...src.matchAll(/<\w+\b[^>]*\brole="group"[^>]*>/g)].map((m) => m[0]);
+      n += groups.length;
+      for (const g of groups) {
+        expect(g, f).toMatch(/\saria-(label|labelledby)="[^"]+"/);
+        // A group named by the words above it must point at an id that is there.
+        const id = g.match(/aria-labelledby="([^"]+)"/)?.[1];
+        if (id) expect(src, `${f}: ${g} points at id="${id}"`).toContain(`id="${id}"`);
+      }
     }
+    expect(n).toBeGreaterThan(15);
   });
 });
 

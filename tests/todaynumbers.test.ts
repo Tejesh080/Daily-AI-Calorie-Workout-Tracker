@@ -94,6 +94,42 @@ describe('ticks go by the number on the screen', () => {
   });
 });
 
+describe('the average over a nutrient chart', () => {
+  // Found on 22 December 2026: today had a bar in the chart, but the average beside it leaves today out and did not say so.
+  const over = () => read(today.nutritionSheet('m').body.match(/<div class="nth">[\s\S]*?<\/div>/)![0]);
+  it('says that today is not in it, once something is logged today', () => {
+    tap('nutri', 'm');
+    tap('nkey', 'protein');
+    for (let i = 1; i < 7; i++) app.S.days[addDays(T, -i)] = { e: [entry('l', { kcal: 2000, protein: 100 })] };
+    for (const days of ['7', '30', '90']) {
+      tap('nrange', days);
+      delete app.S.days[T];
+      expect(over(), days).toMatch(/^Daily average, protein 100 g Target 150 g, logged 6 of \d+ days$/);
+      app.S.days[T] = { e: [entry('b', { kcal: 400, protein: 30 })] };
+      expect(over(), days).toMatch(/^Daily average, protein 100 g Target 150 g, logged 6 of \d+ days Today is not counted yet\.$/);
+    }
+    tap('nrange', '7');
+  });
+  it('and on the very first day why there is a bar but no average', () => {
+    tap('nutri', 'm');
+    app.S.days = { [T]: { e: [entry('b', { kcal: 400, protein: 30 })] } };
+    expect(over()).toBe('Daily average, protein None yet Target 150 g, logged 0 of 7 days Today is not counted yet.');
+  });
+});
+
+describe('weight, steps and water', () => {
+  // Found on 22 December 2026: the weight opened only from its small +, the other two also from their number.
+  it('each open from their number too, which says so to a screen reader', () => {
+    app.S.weights[T] = 80.4;
+    const tiles = today.habitTiles(T, T).split('<div class="card tile').slice(1);
+    const opens = tiles.map((h) => h.match(/<button class="tv tsee[^"]*" data-act="(\w+)"><span class="sr">([^<]*)<\/span>/)?.slice(1) ?? null);
+    expect(opens[0]).toEqual(['wopen', 'Log or change weight. ']);
+    expect(opens[1]?.[0]).toBe('stopen');
+    expect(opens[2]?.[0]).toBe('h2oopen');
+    expect(read(tiles[0].slice(tiles[0].indexOf('<button class="tv')))).toContain('80.4 kg Today, 5.4 kg to goal');
+  });
+});
+
 describe('what is not known is not said', () => {
   it('does not call food without data within limits', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30); // "Calories only"

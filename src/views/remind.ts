@@ -52,7 +52,7 @@ export function remindCard() {
   <p class="note">${native ? "Off unless you turn them on. Each one is skipped once you have done it that day." : 'Reminders work in the Android app.'}</p>
   <div class="rmd">${rows().map(
     (r) => `<div class="rmrow">${switchRow('remind', !!on[r.k], r.label, r.hint, ` data-k="${r.k}"${native ? '' : ' disabled'}`)}${
-      on[r.k] ? `<label class="rmat">At<input type="time" aria-label="${r.label} time" data-remind="${r.k}" value="${on[r.k]}"></label>` : ''
+      on[r.k] ? `<label class="rmat"><span>At</span><input type="time" aria-label="${r.label} time" data-remind="${r.k}" value="${on[r.k]}"></label>` : ''
     }</div>`,
   ).join('')}</div>${silent ? '<p class="warn">Notifications are off for this app, so reminders can’t show. <button class="link" data-act="remindon">Turn on notifications</button></p>' : ''}</div>`;
 }

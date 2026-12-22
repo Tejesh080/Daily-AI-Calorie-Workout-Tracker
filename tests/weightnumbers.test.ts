@@ -37,6 +37,30 @@ beforeEach(() => {
   tap('trange', '30');
 });
 
+describe('the lightest and the heaviest weight', () => {
+  // Found on 22 December 2026: a weigh-in could be 30 kg, the start and the goal weight only 35.
+  it('are the same for a weigh-in, the start weight and the goal', async () => {
+    const { weightBody } = await import('../src/views/weight');
+    const settings = await import('../src/views/settings');
+    const limits = (h: string, name: string) => h.match(new RegExp(`<input name="${name}"[^>]*? min="(\\d+)" max="(\\d+)"`))?.slice(1);
+    expect(limits(weightBody(T), 'kg')).toEqual(['30', '300']);
+    expect(limits(progress.weightCard(), 'kg')).toEqual(['30', '300']);
+    const welcome = settings.vWelcome();
+    expect(limits(welcome, 'start')).toEqual(['30', '300']);
+    expect(limits(welcome, 'goal')).toEqual(['30', '300']);
+    // A short adult can weigh that: 32 kg is a healthy weight at 130 cm.
+    const v: Record<string, string> = { age: '30', height: '130', start: '34', goal: '32', activity: '1.55', pace: '0.5' };
+    vi.stubGlobal('FormData', class { get = (k: string) => v[k] ?? null; }); // prettier-ignore
+    app.ACT.psex('f', { setAttribute() {}, closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] } } as never, {} as Event);
+    const read = () => settings.readProfile({ dataset: { form: 'welcome' } } as never);
+    expect(read()).toMatchObject({ startKg: 34, goalKg: 32 });
+    v.start = '29.9';
+    expect(read()).toBe('Enter your current and goal weight in kg');
+    v.start = '3000';
+    expect(read()).toBe('Enter your current and goal weight in kg');
+  });
+});
+
 describe('one average, wherever it is shown', () => {
   it('is the 7 days up to the last weigh-in, and says which; a tile with one weigh-in counts from that', () => {
     [81, 80.8, 80.6, 80.4, 80.2, 80, 79.8].forEach((kg, i) => (app.S.weights[addDays('2026-12-10', i)] = kg));

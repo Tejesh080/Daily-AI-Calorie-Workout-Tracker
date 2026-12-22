@@ -78,9 +78,30 @@ describe('only the person\'s own prices', () => {
     // plan-a: 100 a pack, 1 a week, priced by the person; plan-b: the template's guess, left out
     expect(html).toContain('About ₹100 a week from the price you added.');
     expect(html.match(/<small class="ask">Add price<\/small>/g)).toHaveLength(1);
-    const { shopLine, shopText } = await import('../src/views/shop');
-    expect(shopLine()).toBe('About ₹100 a week, 0 of 2 bought');
-    expect(shopText()).toMatch(/About ₹100 a week$/);
+  });
+  // Found on 22 December 2026: with one price out of 36 the card on Meals said "About ₹40 a week", as if the week cost that.
+  it('says on the card on Meals that a cost is only from the prices added, until every item has one', async () => {
+    const priced = { checked: '2026-12-21' };
+    const { shopLine } = await import('../src/views/shop');
+    await render([item('plan-a', priced), item('plan-b')], []);
+    expect(shopLine()).toBe('About ₹100 a week from the price you added, 0 of 2 bought');
+    await render([item('plan-a', priced), item('plan-b', priced), item('plan-c')], ['plan-c']);
+    expect(shopLine()).toBe('About ₹200 a week from the 2 prices you added, 1 of 3 bought');
+    await render([item('plan-a', priced), item('plan-b', priced)], ['plan-a', 'plan-b']);
+    expect(shopLine()).toBe('About ₹200 a week, all bought');
+  });
+  it('sends the list with the cost of what is on it, and says when some of it has no price', async () => {
+    const priced = { checked: '2026-12-21' };
+    const { shopText } = await import('../src/views/shop');
+    await render([item('plan-a', priced), item('plan-b')], []);
+    expect(shopText()).toMatch(/\n\nAbout ₹100 for the item with a price$/);
+    await render([item('plan-a', priced), item('plan-b', priced), item('plan-c')], []);
+    expect(shopText()).toMatch(/\n\nAbout ₹200 for the 2 items with a price$/);
+    // What is bought is not on the list that is sent, so its price is not in the sum either.
+    await render([item('plan-a', priced), item('plan-b', priced), item('plan-c')], ['plan-a', 'plan-c']);
+    expect(shopText()).toMatch(/- plan-b, 550 g\n\nAbout ₹100 in total$/);
+    await render([item('plan-a', priced), item('plan-b')], ['plan-a']);
+    expect(shopText()).toMatch(/- plan-b, 550 g$/);
   });
   it('drops the Adelaide-only tables and the starter list reset', async () => {
     const s = defaultState();
@@ -89,6 +110,28 @@ describe('only the person\'s own prices', () => {
     const { vShop } = await import('../src/views/shop');
     const html = vShop();
     for (const gone of ['Best protein per dollar', 'Hardcore trim', 'Trim swaps', 'sreset', 'starter list']) expect(html, gone).not.toContain(gone);
+  });
+});
+
+describe('the price editor', () => {
+  it('has a Cancel that closes it and changes nothing', async () => {
+    const { ACT, S } = await import('../src/app');
+    const { vShop } = await import('../src/views/shop');
+    const el = {} as HTMLElement,
+      ev = {} as Event;
+    await render([item('plan-a', { checked: '2026-12-21' })], []);
+    const before = JSON.stringify(S.shop);
+    ACT.sedit('plan-a', el, ev);
+    const form = vShop().match(/<form class="edit"[\s\S]*?<\/form>/)![0];
+    const cancel = form.match(/<button type="button" class="ghost" data-act="(\w+)" data-k="([^"]*)">Cancel<\/button>/);
+    expect(cancel).not.toBeNull();
+    ACT[cancel![1]](cancel![2], el, ev);
+    expect(vShop()).not.toContain('<form class="edit"');
+    expect(JSON.stringify(S.shop)).toBe(before);
+    // Save is still the wide one: it takes the room Cancel leaves
+    const { readFileSync } = await import('node:fs');
+    expect(form).toContain('<div class="row"><button class="btn">Save</button>');
+    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/\n\.edit>\.row>\.btn\{flex:1\}/);
   });
 });
 

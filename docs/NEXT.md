@@ -45,6 +45,23 @@ The owner asked why AI logging cannot be seen on the website, to use the app on 
 
 Not checked on a real iPhone; the list is in `docs/RELEASE_CHECKLIST.md`, section 6. Open: opening AI logging to everyone on the website needs sign-in first, so that each person's logs can be counted, and iPhone users cannot pay through Google Play, so the paid tier needs its own way to pay there. Scanning a barcode in Safari would need a library.
 
+## Two old reviews checked again, 22 December 2026
+
+The owner sent two reviews of the app by other AIs, from the weeks before, and asked whether they still count. Of more than 50 points nothing serious was left. Ten small ones were still true and are fixed:
+
+- The cost on the Groceries card and in the list that is sent says how many prices it comes from.
+- The chart of a nutrient says that today is not in its average yet.
+- A message stands clear of the rest bar (2 px before). Found with it: at the largest text, or with a rest of 10 minutes on a small screen, "Skip" had gone to a row of its own and the bar stood under the message.
+- A tap on the weight on Today opens it, as on the steps and the water.
+- A meal added with AI can be undone, and comes back to the check screen as it was.
+- One rule for vibration: logged or saved, chosen, deleted (`tests/buzzes.test.ts`).
+- The tick of a goal that was reached stands after its words.
+- "Per 100 g" and "Per serving" are read out with what they are for.
+- The editor of a grocery item has Cancel, and its message says "Removed from the list", as its button does.
+- One lowest and one highest weight in every box, 30 and 300 kg.
+
+Found while checking them: a long line of the vitamins list ran out of its card at 150% text, and two buttons had lost the space between their words in Chrome 80.
+
 ## Waiting on the owner
 
 - Apply `supabase/migrations/20261222000000_sync_readd.sql` to the live database. It must be there before Google sign-in goes live.

@@ -264,7 +264,7 @@ act({
     // What is on screen is logged, changes included; the food it came from stays as it was saved.
     const copy = D && againFrom(D, today());
     if (!copy) return;
-    haptic('press');
+    haptic('success');
     save();
     done();
     toast(copy.g ? `Logged again today, ${grams(copy.g)}` : 'Logged again today');

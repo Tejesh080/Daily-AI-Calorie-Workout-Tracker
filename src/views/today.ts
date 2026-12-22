@@ -237,7 +237,7 @@ function trendCard(mode: 'm' | 'n') {
   return `<section class="card ntrend" aria-label="${label} over time">
   ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
   ${rangeSeg('nrange', nRange)}
-  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small>${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small></div>
+  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small>${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
   <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
   <div class="ntaxis${nRange === 7 ? '' : ' ends'}" aria-hidden="true">${axis}</div></section>`;
 }
@@ -340,8 +340,8 @@ export function habitTiles(d: string, t: string) {
   // The same anatomy for all three: a label and a round + on top, the number with its unit, one line of context,
   // and a thin bar (or the weight sparkline) along the bottom.
   const weight = `<div class="card tile"><div class="th"><h2>Weight</h2><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></div>
-   <span class="tv"><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
-   <small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
+   <button class="tv tsee" data-act="wopen"><span class="sr">Log or change weight. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
+   <small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</button>
    ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
   const goal = stepGoal(S.prefs),
     count = stepsOf(L),
@@ -360,7 +360,7 @@ export function habitTiles(d: string, t: string) {
   const [wnum, wunit] = wml < 1000 ? [String(wml), 'ml'] : [String(Number((wml / 1000).toFixed(2))), 'L'];
   const water = `<div class="card tile wtile"><div class="th"><h2>Water</h2><button class="tplus" data-act="h2oopen" aria-label="Water: open for another amount, the week and your goal">${plusSvg}</button></div>
    <span class="wrow"><button class="tv tsee wth" data-act="h2oopen"><span class="sr">Water, open for another amount, the week and your goal. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wtn', wnum)}</span><span class="sr">${wnum}</span><small> ${wunit}</small></b><small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small></button>
-   <span class="wbtns"><button class="ghost" data-act="h2osub"${wml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="ghost" data-act="h2oadd" data-k="${GLASS}">+ Glass <small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500">+ Bottle <small>500 ml</small></button></span></span>
+   <span class="wbtns"><button class="ghost" data-act="h2osub"${wml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="ghost" data-act="h2oadd" data-k="${GLASS}"><span>+ Glass</span> <small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500"><span>+ Bottle</span> <small>500 ml</small></button></span></span>
    <span class="prog" aria-hidden="true"><i ${twAttr('wtr')} style="${tw('wtr', 'width', (clamp(wml / wg, 0, 1) * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
   return `<div class="tiles">${weight}${steps}${water}</div>`;
 }
@@ -651,7 +651,7 @@ act({
       () => (n ? `Copied ${n} food${n === 1 ? '' : 's'} from ${d === today() ? 'yesterday' : 'the day before'}` : ''),
     );
     if (!n) return;
-    haptic('press');
+    haptic('success');
     save();
     render(true);
   },

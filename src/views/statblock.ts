@@ -7,7 +7,7 @@ import { tickSvg } from '../util';
 // sign (`signedKg()`), and keep the unit out of the number (pass it as `unit`).
 
 export interface StatOpts {
-  /** The target was reached: a sage tick goes before the label. */
+  /** The target was reached: a tick goes after the label. In front it read "✓ a day (target 2,100)". */
   hit?: boolean;
 }
 
@@ -16,7 +16,9 @@ export interface StatOpts {
  * drawn small and grey right after the number, so pass "kg", "of 7" or "" (nothing). A leading space is added.
  */
 export function statBlock(num: string, unit: string, label: string, o: StatOpts = {}): string {
-  return `<div class="stb${o.hit ? ' hit' : ''}"><b class="num">${num}</b>${unit ? `<span class="sbu"> ${unit}</span>` : ''}<small class="sbl">${o.hit ? tickSvg : ''}${label}</small></div>`;
+  // The tick stays with the last word: alone on a second line it would belong to nothing.
+  const words = o.hit ? label.replace(/\S+$/, (last) => `<span class="nw">${last} ${tickSvg}</span>`) : label;
+  return `<div class="stb${o.hit ? ' hit' : ''}"><b class="num">${num}</b>${unit ? `<span class="sbu"> ${unit}</span>` : ''}<small class="sbl">${words}</small></div>`;
 }
 
 /** Stat blocks in 2, 3 or 4 columns, split by hairlines. Four across only where each number is short. */

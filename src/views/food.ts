@@ -245,7 +245,7 @@ const field = (name: string, label: string, opt = '') => `<label>${label}<input 
 export function customBody() {
   return `<form data-form="customfood" class="form" data-keep>
   <label class="full">Food name<input name="name" required maxlength="80" value="${esc(F.q)}" placeholder="e.g. Amul paneer"></label>
-  <div class="full"><small>Numbers on the pack are</small><div class="seg" role="group" style="margin-top:4px"><button type="button" data-act="cbasis" data-k="100" aria-pressed="true">Per 100 g</button><button type="button" data-act="cbasis" data-k="serv" aria-pressed="false">Per serving</button></div></div>
+  <div class="full"><small id="cbasisl">Numbers on the pack are</small><div class="seg" role="group" aria-labelledby="cbasisl" style="margin-top:4px"><button type="button" data-act="cbasis" data-k="100" aria-pressed="true">Per 100 g</button><button type="button" data-act="cbasis" data-k="serv" aria-pressed="false">Per serving</button></div></div>
   <label id="servwrap" hidden>Serving size (g)<input name="serv" type="number" inputmode="decimal" step="any" min="1" disabled></label>
   ${field('kcal', 'Calories (kcal)', 'required')}${field('protein', 'Protein (g)', 'required')}${field('carbs', 'Carbs (g)')}${field('fat', 'Fat (g)')}
   ${field('satfat', 'Saturated fat (g)')}${field('sugar', 'Sugars (g)')}${field('fibre', 'Fibre (g)')}${field('sodium', 'Sodium (mg)')}
@@ -433,6 +433,7 @@ act({
       () => (n ? `Copied ${n} food${n === 1 ? '' : 's'} to ${to}` : ''),
     );
     if (!n) return;
+    haptic('success');
     save();
     render(true);
   },
@@ -680,7 +681,7 @@ async function startScan() {
         if (now - at > AWAY_MS) last = '';
         if (code && !looking && code !== last) {
           last = code;
-          haptic('press'); // through haptic(), so the haptics setting applies
+          haptic('tap'); // through haptic(), so the haptics setting applies
           void findBarcode(code);
         }
         if (code && code === last) at = now;

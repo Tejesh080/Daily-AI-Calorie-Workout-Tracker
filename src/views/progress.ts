@@ -8,7 +8,7 @@ import { MAX_LIFTS, moveOf, type Session } from '../state';
 import { exOf, planOf, sessionSummary, timedIn, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
-import { axisLeft, axisNum, datesFit, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt, type WEntry } from '../trend';
+import { KG_BOX, axisLeft, axisNum, datesFit, goalDate, kgIssue, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt, type WEntry } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, num, onDay, parseDate, signedKg, today } from '../util';
@@ -49,7 +49,7 @@ export function weightCard() {
     stats = `${statGrid([statBlock(signedKg(cur - p.startKg), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`)])}<p class="wpace num">${paceWords(es, p.goalKg)}</p>`;
   }
   return `<div class="card"><h2>Weigh-ins</h2>
-  <form data-form="weigh" class="wform"><label>Date<input name="date" type="date" value="${today()}" max="${today()}"></label><label>Weight (kg)<input name="kg" type="number" inputmode="decimal" step="any" min="30" max="300" placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn">Log</button></form>
+  <form data-form="weigh" class="wform"><label>Date<input name="date" type="date" value="${today()}" max="${today()}"></label><label>Weight (kg)<input name="kg" ${KG_BOX} placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn">Log</button></form>
   ${es.length ? stats : emptyState('weight', 'No weigh-ins yet. Log one above to start your trend.')}
   ${weighList()}</div>`;
 }
@@ -496,7 +496,7 @@ forms({
     if (date > today()) return refuse('That date is in the future');
     // "20/12/26" typed into the browser's date box is the year 26.
     if (date < '2000') return refuse('Check the year. It needs all 4 digits, like 2026.');
-    if (v == null || v < 30 || v > 300) return refuse('Enter a weight between 30 and 300 kg');
+    if (v == null || kgIssue(v)) return refuse(kgIssue(v));
     S.weights[date] = Math.round(v * 10) / 10;
     save();
     render(true);
@@ -563,7 +563,7 @@ forms({
     save();
     closeSheet();
     render(true);
-    haptic('press');
+    haptic('success');
     toast('Activity updated');
   },
 });

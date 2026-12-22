@@ -93,6 +93,7 @@ function undoOf(date: string, was: ReturnType<typeof snapshot>, added: string[],
   return {
     what: msg,
     undo() {
+      const open = sheet; // one that onUndo opens is drawn already: a second draw would cut its slide-up short
       const now = (S.days[date] ??= { e: [] });
       const back = taken.filter((e) => !now.e.some((x) => x.id === e.id));
       now.e = [...now.e.filter((e) => !added.includes(e.id)), ...back];
@@ -105,7 +106,7 @@ function undoOf(date: string, was: ReturnType<typeof snapshot>, added: string[],
       save();
       render(true);
       // A form that keeps what is typed only in its boxes (data-keep) is left as it is: drawn again, it would be empty.
-      if (sheet && !document.querySelector('#sheet [data-keep]')) renderSheet();
+      if (open && sheet === open && !document.querySelector('#sheet [data-keep]')) renderSheet();
     },
   };
 }

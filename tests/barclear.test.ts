@@ -41,6 +41,27 @@ describe('page end clears the fixed bars', () => {
       expect(free + px(h) + px('bar-gap') + end - 10).toBeGreaterThanOrEqual(px('bar-gap') + 10 + px(h) + 12);
     }
   });
+  /** What counts in the end: the last value a selector gets for a property, as pixels with the variables worked out. */
+  const lastPx = (sel: string, prop: string) => {
+    const all = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((s) => s.trim() === sel));
+    const value = all.map((m) => m[2].match(new RegExp(`(?:^|;)${prop}:([^;]+)`))?.[1]).filter(Boolean).pop();
+    expect(value, `${sel} ${prop}`).toMatch(/^calc\([^*/]*\)$/);
+    return [...value!.matchAll(/var\(--([\w-]+)\)|(\d+)px/g)].reduce((n, m) => n + (m[2] ? +m[2] : m[1].startsWith('safe-') ? 0 : px(m[1])), 0);
+  };
+  it('a message during a rest stands clear of the rest bar', () => {
+    // Found on 22 December 2026: the bar had moved up 10 px with the floating tab bar and the messages had not, so
+    // they were 2 px apart. Measured from where the bar stands now, at its full height.
+    const bar = lastPx('.rest', 'bottom');
+    expect(bar).toBe(86); // 66 of tab bar, which floats 10 over the edge, and 10 between the two
+    expect(lastPx('body.resting .toast', 'bottom') - (bar + px('rest-h'))).toBeGreaterThanOrEqual(8);
+    expect(lastPx('.tight body.resting:not(.locked) .toast', 'bottom') - (bar + px('rest-h-big'))).toBeGreaterThanOrEqual(8);
+  });
+  it('the rest bar keeps its buttons beside the clock, so it is never higher than that', () => {
+    // Found on 22 December 2026: at 200% text the buttons were as large as 30 px. On a page 320 px wide "Skip" went to
+    // a row of its own, and with a rest of 10 minutes ("10:00") it did from 130% up: a bar of 141 px, under the message.
+    // They grow with the text to 1.5 times, and with the page: 5.6% of it is 18 px at 320, which leaves 13 px beside "10:00".
+    expect(rule('.rest button')).toContain('font-size:calc(min(var(--fs-body) * min(var(--ts,1), 1.5), 5.6vw) / var(--ts,1))');
+  });
   it('nor does the button at the foot of a sheet hide what the keyboard is on', () => {
     const foot = css.match(/\.ef input,\.ef button,\.ef summary,[^{]*\{scroll-margin-bottom:calc\((\d+)px \+ var\(--safe-b\)\)\}/)!;
     expect(foot[0]).toMatch(/\.akfix input,\.akfix button,\.aklist button,\.aklist input,\.aklist textarea,\.aklinks button,\.akslot button/);

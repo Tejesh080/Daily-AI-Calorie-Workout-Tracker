@@ -111,7 +111,7 @@ forms({
       if (tab === 'today' && viewDay() !== date) showDay(date);
       save();
       render(true);
-      haptic('press');
+      haptic('success');
       const foods = `${fmt(n)} food${n === 1 ? '' : 's'}`;
       toast(doubled ? `Copied ${foods} into the same ${SLOT_NAME[M.slot].toLowerCase()}, so it’s there twice` : `Copied ${foods} to ${whereLabel(M.toSlot, date, t)}`);
       return;
@@ -126,7 +126,7 @@ forms({
     save();
     closeSheet();
     render(true);
-    haptic('press');
+    haptic('success');
     toast(same ? `${SLOT_NAME[M.slot]} ${M.slot === 's' ? 'are' : 'is'} now at ${timeLabel(shown)}` : `Moved ${fmt(moved)} food${moved === 1 ? '' : 's'} to ${movedLabel(M.toSlot, date, M.date, t)}`);
   },
 });

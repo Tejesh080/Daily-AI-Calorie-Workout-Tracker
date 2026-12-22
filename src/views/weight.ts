@@ -3,6 +3,7 @@ import type { State } from '../state';
 import { haptic } from '../native';
 import { dayWord, esc, num, today } from '../util';
 import { refuse } from '../feedback';
+import { KG_BOX, kgIssue } from '../trend';
 
 // The weigh-in sheet, opened from the + button, the Weight tile on Today and reminders.
 
@@ -35,7 +36,7 @@ function hint(d: string) {
 
 export function weightBody(d: string) {
   const v = S.weights[d];
-  return `<form data-form="wsheet" class="form"><label class="full">Weight (kg)<input name="kg" type="number" inputmode="decimal" step="any" min="30" max="300" value="${v ?? ''}" placeholder="e.g. ${esc(hint(d))}" autofocus></label><button class="btn wide full">Save</button></form>
+  return `<form data-form="wsheet" class="form"><label class="full">Weight (kg)<input name="kg" ${KG_BOX} value="${v ?? ''}" placeholder="e.g. ${esc(hint(d))}" autofocus></label><button class="btn wide full">Save</button></form>
     ${v == null ? '' : `<div class="row del"><button class="ghost danger" data-act="wsdel">${isArmed('wsdel') ? 'Tap again to delete' : 'Delete this weigh-in'}</button></div>`}`;
 }
 
@@ -64,7 +65,7 @@ act({
 forms({
   wsheet(f) {
     const v = num(new FormData(f).get('kg'));
-    if (v == null || v < 30 || v > 300) return refuse('Enter a weight between 30 and 300 kg');
+    if (v == null || kgIssue(v)) return refuse(kgIssue(v));
     S.weights[date || today()] = Math.round(v * 10) / 10;
     save();
     closeSheet();

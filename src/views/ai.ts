@@ -524,7 +524,8 @@ act({
       return refuse(kcalIssue(val(rowVec(bad), 'kcal')));
     }
     const d = A.date || today(),
-      slot = A.slot;
+      slot = A.slot,
+      was = { ...A };
     logged(
       d,
       () => {
@@ -532,6 +533,15 @@ act({
         for (const r of keep) logFood(d, slot, rowFood(r, foodId(r)), r.g, r.name);
       },
       `Added ${keep.length} food${keep.length === 1 ? '' : 's'} to ${whereLabel(slot, d, today())}`,
+      {
+        undo: true,
+        // The meal is back on the check screen, as before Add: reading it took a while, and one of today's AI logs.
+        onUndo() {
+          if (sheet) return; // something else was opened meanwhile
+          Object.assign(A, was, { left: A.left, leftOn: A.leftOn, reading: -1, opening: false });
+          openSheet('ai');
+        },
+      },
     );
     save();
     Object.assign(A, { rows: [], text: '', image: '' }); // added: nothing to bring back when the sheet closes

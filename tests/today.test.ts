@@ -929,6 +929,11 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(h).toContain('<span class="sbu"> kcal</span><small class="sbl">a day (target 2,240)</small>');
     expect(h).toContain('<span class="sbu"> of 7</span>');
     expect(h).not.toContain('/7');
+    // Found on 22 December 2026: the tick stood in front, so it read "✓ a day (target 2,100)".
+    S.targets.kcal = 2100;
+    const ticked = [...checkinCard(ck({ k: 'log' })).matchAll(/<small class="sbl">([\s\S]*?)<\/small>/g)].map((m) => m[1].replace(/<svg[\s\S]*?<\/svg>/g, '✓').replace(/<[^>]+>/g, ''));
+    expect(ticked).toEqual(['days logged ✓', 'a day (target 2,100) ✓', 'days with enough protein', 'workouts']);
+    S.targets.kcal = 2240;
     expect(h).toContain('days with enough protein');
     expect(h).toContain('Weight down 1.1\u00a0kg since last week.');
     expect(h).toContain('You’re losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.');

@@ -64,14 +64,14 @@ describe('one-tap deletes offer Undo', () => {
     expect(S.days[d].w).toBe(750);
   });
 
-  it('Delete on a shopping item removes it and Undo puts it back in its place, ticked as it was', () => {
+  it('"Remove from the list" says so, and Undo puts the shopping item back in its place, ticked as it was', () => {
     S.shop.items = SHOP_TEMPLATE.slice(0, 4).map((i) => ({ ...i }));
     const items = structuredClone(S.shop.items);
     const id = items[1].id;
     S.shop.have[id] = 1;
     run('sdel', id);
     expect(S.shop.items.map((i) => i.id)).not.toContain(id);
-    expect(box.innerHTML).toContain('Item deleted');
+    expect(box.innerHTML).toContain('Removed from the list');
     expect(box.innerHTML).toContain('data-act="undo"');
     run('undo');
     expect(S.shop.items).toEqual(items);
