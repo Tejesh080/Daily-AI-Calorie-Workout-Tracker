@@ -136,7 +136,7 @@ The website is hosted on Vercel, which, like any web host, sees standard request
 
 ## Foods the whole world knows
 
-The food database has 13,287 foods from USDA FoodData Central, the Indian Nutrient Databank and IFCT 2017, each with up to 29 nutrients per 100 g. Here is what some favourites come to per portion, worked out from `public/foods.json` exactly as the app does it.
+The food database has 13,285 foods from USDA FoodData Central, the Indian Nutrient Databank and IFCT 2017, each with up to 29 nutrients per 100 g. Here is what some favourites come to per portion, worked out from `public/foods.json` exactly as the app does it.
 
 **Everyday staples**
 
@@ -199,13 +199,13 @@ The food database has 13,287 foods from USDA FoodData Central, the Indian Nutrie
 <sub>The staples and world dishes all come from USDA FoodData Central. INDB dishes are estimates of standard recipes; deep-fried ones count only the oil they absorb. Home recipes are worked out from USDA ingredients (IFCT 2017 for paneer) for a typical home version. Numbers are rounded the way the app rounds them.</sub>
 
 <details>
-<summary><b>Where the 13,287 foods come from</b></summary>
+<summary><b>Where the 13,285 foods come from</b></summary>
 
 | Source | Foods | What it adds |
 |---|--:|---|
 | USDA FoodData Central, SR Legacy | 7,026 | Raw and basic foods with detailed nutrients |
 | USDA FoodData Central, FNDDS 2021 to 2023 | 5,279 | Foods and dishes as people eat them, with household portions |
-| Indian Nutrient Databank (INDB) | 959 | Indian dishes as standard recipes, tagged veg, egg, non-veg and Jain |
+| Indian Nutrient Databank (INDB) | 957 | Indian dishes as standard recipes, tagged veg, egg, non-veg and Jain |
 | Home recipes | 22 | Everyday Indian dishes built from USDA ingredients (IFCT 2017 for paneer), such as dal tadka, poha and rajma |
 | IFCT 2017 (ICMR-NIN) | 1 | Paneer, where the USDA figure was wrong |
 
@@ -239,7 +239,7 @@ flowchart LR
     views["Screens<br/>src/views"] --> state["State and routes<br/>src/app.ts"]
     state --> idb[("IndexedDB<br/>your log")]
     views --> search["Food search<br/>src/foods.ts"]
-    search --> foods[("foods.json<br/>13,287 foods")]
+    search --> foods[("foods.json<br/>13,285 foods")]
   end
   search -. "barcode number" .-> off["Open Food Facts"]
   views -. "technique videos" .-> yt["YouTube, privacy-enhanced"]

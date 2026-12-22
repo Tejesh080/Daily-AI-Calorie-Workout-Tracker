@@ -5,6 +5,7 @@ import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { shownName } from '../names';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
 import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
 import { addedSummary, dayChoice, forDayLabel, gramsIssue, kcalIssue, pickedDay, typedGrams, whereLabel } from '../foodlog';
@@ -114,13 +115,14 @@ function foodRow(f: Food, i: number) {
   const g = lastGrams(S.used, f),
     v = forGrams(f, g),
     por = usedBefore(S.used, f) ? `${esc(amountSaid(f, g))}` : f.portions[0] ? esc(f.portions[0][0]) : '100 g';
-  const n = F.marks[String(f.id)] ?? 0,
+  const name = esc(shownName(f)),
+    n = F.marks[String(f.id)] ?? 0,
     word = n > 1 ? `Added ${n}` : 'Added';
   const add = n
-    ? `<button class="radd done" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="${word}: add ${esc(f.name)} again">${tickSvg}<span>${word}</span></button>`
-    : `<button class="radd" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="Add ${por} of ${esc(f.name)} now">${plusSvg}</button>`;
+    ? `<button class="radd done" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="${word}: add ${name} again">${tickSvg}<span>${word}</span></button>`
+    : `<button class="radd" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="Add ${por} of ${name} now">${plusSvg}</button>`;
   // The row opens the amount screen; the + beside it adds the usual portion straight away.
-  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${esc(f.name)}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por} · ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))} <small>kcal</small></span></button>${add}</div>`;
+  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por} · ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))} <small>kcal</small></span></button>${add}</div>`;
 }
 
 /** What has been added since the sheet opened, with a way out and a way back. */
@@ -213,7 +215,7 @@ function detailBody() {
   const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions]
     .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? withUnits(chipLabel(l, g)) : l)}${i || recipe ? ` <small>${grams(g)}</small>` : ''}</button>`)
     .join('');
-  return `<p style="margin-top:4px"><span class="tag">${SRC_LABEL[f.src]}</span>${dietMark(f)}<b>${esc(f.name)}</b>${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</p>
+  return `<p style="margin-top:4px"><span class="tag">${SRC_LABEL[f.src]}</span>${dietMark(f)}<b>${esc(shownName(f))}</b>${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</p>
   <label for="fg">Amount (g)</label>
   <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
   <small id="fpieces" class="fpieces" aria-live="polite">${piecesText(f, F.grams)}</small>

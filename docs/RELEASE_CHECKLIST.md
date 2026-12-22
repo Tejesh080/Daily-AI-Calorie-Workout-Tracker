@@ -107,7 +107,7 @@ Phone behaviour
 
 | Blocker | Status | Who |
 |---|---|---|
-| INDB permission for the 959 Indian dishes | Email drafted, not yet sent | Owner sends |
+| INDB permission for the 957 Indian dishes | Email drafted, not yet sent | Owner sends |
 | App name and application id | Not decided | Owner |
 | Play Console account | Not created | Owner |
 | Upload key and GitHub secrets | Not created | Owner |

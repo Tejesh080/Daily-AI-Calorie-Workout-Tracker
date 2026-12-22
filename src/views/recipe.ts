@@ -1,5 +1,6 @@
 import { S, act, openSheet, renderSheet, replaced, save, sheetView, toast } from '../app';
 import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, search, type Food } from '../foods';
+import { shownName } from '../names';
 import { val } from '../nutrients';
 import { buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
 import { $, esc, fmt, grams, num, uid, withUnits } from '../util';
@@ -59,9 +60,9 @@ function itemsHtml() {
   if (!R.items.length) return '<p class="empty" style="margin:6px 0 10px">Add your first ingredient</p>';
   return `<div class="rlist">${R.items
     .map(
-      (it, i) => `<div class="ritem"><span><b>${esc(it.f.name)}</b><small id="rl-${i}">${line(it.f, it.g)}</small></span>
-    <label class="rg"><input type="number" inputmode="decimal" min="0" step="any" data-ri="${i}" value="${it.g}" aria-label="Grams of ${esc(it.f.name)}"><small>g</small></label>
-    <button class="x" data-act="rdel" data-k="${i}" data-f="${esc(String(it.f.id))}" aria-label="Remove ${esc(it.f.name)}">${xSvg}</button></div>`,
+      (it, i) => `<div class="ritem"><span><b>${esc(shownName(it.f))}</b><small id="rl-${i}">${line(it.f, it.g)}</small></span>
+    <label class="rg"><input type="number" inputmode="decimal" min="0" step="any" data-ri="${i}" value="${it.g}" aria-label="Grams of ${esc(shownName(it.f))}"><small>g</small></label>
+    <button class="x" data-act="rdel" data-k="${i}" data-f="${esc(String(it.f.id))}" aria-label="Remove ${esc(shownName(it.f))}">${xSvg}</button></div>`,
     )
     .join('')}</div>`;
 }
@@ -69,7 +70,7 @@ function foundHtml() {
   if (!R.q.trim()) return '';
   found = search(R.q, S.myFoods, S.recent.map((r) => r.id)).slice(0, 6);
   if (!found.length) return `<p class="empty">${dbReady() ? 'No match. Try fewer words.' : loadingNote(noFoods)}</p>`;
-  return `<div class="res">${found.map((f, i) => `<button class="ri" data-act="radd" data-k="${i}"><b>${esc(f.name)}</b><small><span class="tag">${SRC_LABEL[f.src]}</span>${line(f, 100)} per 100 g</small><span class="num">+</span></button>`).join('')}</div>`;
+  return `<div class="res">${found.map((f, i) => `<button class="ri" data-act="radd" data-k="${i}"><b>${esc(shownName(f))}</b><small><span class="tag">${SRC_LABEL[f.src]}</span>${line(f, 100)} per 100 g</small><span class="num">+</span></button>`).join('')}</div>`;
 }
 function showFound() {
   const el = $('#rres');

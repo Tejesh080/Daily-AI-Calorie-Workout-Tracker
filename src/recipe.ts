@@ -2,6 +2,7 @@
 // serving size, so a family dal or sabzi can be logged in one tap.
 import { mergeEst } from './estimate';
 import { forGrams, type Food } from './foods';
+import { shownName } from './names';
 import { NKEYS, add, zero, type NKey, type NVec } from './nutrients';
 import type { Entry } from './state';
 import { sig } from './util';
@@ -14,9 +15,9 @@ export function recipeIssue(name: string, items: RecipeItem[], servings: number,
   if (!name.trim()) return 'Give the recipe a name';
   if (!items.length) return 'Add at least one ingredient';
   const bad = items.find((i) => !(i.g > 0));
-  if (bad) return `Enter grams for ${bad.f.name}`;
+  if (bad) return `Enter grams for ${shownName(bad.f)}`;
   const huge = items.find((i) => i.g > MOST_POT);
-  if (huge) return `Check the grams for ${huge.f.name}: that is more than 100 kg`;
+  if (huge) return `Check the grams for ${shownName(huge.f)}: that is more than 100 kg`;
   if (!(servings >= 1 && servings <= 50)) return 'Servings must be between 1 and 50';
   if (cooked != null && !(cooked > 0)) return 'Cooked weight must be more than 0 g';
   return null;

@@ -16,7 +16,8 @@ Running it again replaces earlier INDB rows, so it is safe to repeat.
 
 Dishes are left out when their numbers are not plausible: deep-fried dishes where the recipe counts all the
 frying oil (fat over 30 g per 100 g), dishes whose energy differs from protein, carbs, fat and fibre by more than
-25%, and other dishes over 40 g fat per 100 g that are not dressings, butters or nut dishes.
+25%, other dishes over 40 g fat per 100 g that are not dressings, butters or nut dishes, and two that were weighed with
+their cooking water.
 """
 import json
 import re
@@ -61,6 +62,9 @@ AFTER_FRYING = {
     "Gulab jamun with milk powder": re.compile(r"sugar|water", re.I),
     "Dahi vadas/Dahi bhalla": re.compile(r"curd|yoghurt|yogurt|dahi|sugar", re.I),
 }
+# Weighed together with the water they are boiled in, which is poured away: 45 kcal for 100 g of boiled egg, 42 kcal for
+# 100 g of pasta. The US data has both as they are eaten, so these two are left out.
+WITH_COOKING_WATER = {"Boiled egg (Ubla anda)", "Classic italian pasta"}
 # Nutrients whose share in the frying oil INDB doesn't give, so they can't be corrected: left unknown.
 OIL_UNKNOWN = {"satfat", "vitE", "vitK"}
 
@@ -188,9 +192,12 @@ def main():
         if "fry" in note:
             fried.add(code)
 
-    out, dropped, corrected = [], {"fried": 0, "energy": 0, "fat": 0, "portion": 0}, []
+    out, dropped, corrected = [], {"fried": 0, "energy": 0, "fat": 0, "water": 0, "portion": 0}, []
     for r in rows(src / "INDB.xlsx"):
         code, name = r["food_code"], re.sub(r"\s+", " ", str(r["food_name"])).strip()
+        if name in WITH_COOKING_WATER:
+            dropped["water"] += 1
+            continue
         e, p, c, f, fb = (r.get(k) or 0 for k in ("energy_kcal", "protein_g", "carb_g", "fat_g", "fibre_g"))
         if e > 20 and abs(p * 4 + c * 4 + f * 9 + fb * 2 - e) / e > 0.25:
             dropped["energy"] += 1
@@ -235,7 +242,7 @@ def main():
     data["f"] = [f for f in data["f"] if f[2] != "i"] + out
     dest.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"INDB: added {len(out)} Indian dishes ({len(corrected)} deep-fried ones counted with absorbed oil only), "
-          f"left out {sum(dropped[k] for k in ('fried', 'energy', 'fat'))} and {dropped['portion']} implausible servings ({dropped}). "
+          f"left out {sum(dropped[k] for k in ('fried', 'energy', 'fat', 'water'))} and {dropped['portion']} implausible servings ({dropped}). "
           f"{len(data['f'])} foods -> {dest}")
 
 

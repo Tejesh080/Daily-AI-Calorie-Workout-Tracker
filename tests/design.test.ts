@@ -339,7 +339,7 @@ describe("Today's meals card (audit, December 2026)", () => {
   });
   it('shows the amount logged on every food, without opening it', () => {
     const row = src.match(/const g = amountText\(e\);\s*return `<button class="mfood"[^\n]*/)?.[0] ?? '';
-    expect(row).toContain('<span class="mn">${esc(e.name)}${g ? `<small class="num">${g}</small>` : \'\'}</span>');
+    expect(row).toContain('<span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : \'\'}</span>');
   });
   it('draws the whole plate inside its square, never cut off at the edges', () => {
     const box = rule('.mthumb'),

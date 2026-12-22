@@ -1,5 +1,6 @@
 import { emptyState } from '../illustrations';
 import { S, act, closeSheet, go, renderSheet, sheetView, showMore } from '../app';
+import { entryName } from '../foods';
 import { logDays, weekSummary, type LogDay } from '../foodlog';
 import { peekDay } from '../logic';
 import { val } from '../nutrients';
@@ -24,7 +25,7 @@ export const pcf = (e: Pick<Entry, 'v'>) =>
 /** One logged food as a row that opens it for editing: name, time, meal and amount, calories, and a line of chips. */
 export const entryRow = (e: Entry, chips = pcf(e)) => {
   const g = amountText(e);
-  return `<button class="ri fle" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit: </span><b>${esc(e.name)}</b><small>${clock12(e.t)} · ${SLOT_NAME[e.slot]}${g ? ` · ${g}` : ''}</small><span class="num">${fmt(val(e.v, 'kcal'))}<small>kcal</small></span>${chips}</button>`;
+  return `<button class="ri fle" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit: </span><b>${esc(entryName(e))}</b><small>${clock12(e.t)} · ${SLOT_NAME[e.slot]}${g ? ` · ${g}` : ''}</small><span class="num">${fmt(val(e.v, 'kcal'))}<small>kcal</small></span>${chips}</button>`;
 };
 
 function dayHtml(d: LogDay, t: string) {

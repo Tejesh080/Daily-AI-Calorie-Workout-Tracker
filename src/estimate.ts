@@ -1,4 +1,5 @@
 import { NKEYS, val, type NKey, type NVec } from './nutrients';
+import { plainName } from './names';
 import { cut } from './util';
 
 // A food from a nutrition label, a meal the AI estimated or a quick add carries only energy and a few macros.
@@ -18,7 +19,7 @@ const GIVEN_ONLY = new Set<NKey>(['kcal', 'protein', 'carbs', 'fat']);
  * `v` with each missing nutrient taken from `like`, scaled by energy (half the calories, half the iron), and
  * which ones were filled. `v` and `like.v` can be for any amounts: the energy ratio puts them on the same footing.
  */
-export function fillFrom(v: NVec, like: { name: string; v: NVec } | null | undefined): { v: NVec; est?: Est } {
+export function fillFrom(v: NVec, like: { id?: number | string; name: string; v: NVec } | null | undefined): { v: NVec; est?: Est } {
   const kcal = val(v, 'kcal'),
     lk = like ? val(like.v, 'kcal') : 0;
   if (!like || !(kcal > 0) || !(lk > 0)) return { v };
@@ -30,7 +31,7 @@ export function fillFrom(v: NVec, like: { name: string; v: NVec } | null | undef
     out[i] = like.v[i]! * f;
     k.push(key);
   });
-  return k.length ? { v: out, est: { from: like.name, k } } : { v };
+  return k.length ? { v: out, est: { from: plainName(like.name, like.id), k } } : { v };
 }
 
 /** The nutrients estimated in any of these foods or entries (only where they have a number). */
@@ -57,5 +58,5 @@ export function cleanEst(x: unknown): Est | undefined {
   return typeof r.from === 'string' && k.length ? { from: cut(r.from, 80), k } : undefined;
 }
 
-/** "Estimated from Butter chicken" for a food's note, naming the database food. */
-export const estNote = (e: Est) => `Missing vitamins and minerals are estimated from ${e.from}.`;
+/** The note on a food with estimates, naming the database food. An older save holds the name as the US data has it. */
+export const estNote = (e: Est) => `Missing vitamins and minerals are estimated from ${plainName(e.from, 0)}.`;

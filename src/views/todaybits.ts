@@ -1,4 +1,5 @@
 import { S } from '../app';
+import { entryName } from '../foods';
 import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions } from '../logic';
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
 import { tookMinutes } from '../session';
@@ -284,7 +285,7 @@ export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein
     const date = addDays(d, -i);
     const es = (peekDay(date)?.e ?? []).filter((e) => e.slot === slot);
     if (!es.length) continue;
-    const names = es.map((e) => e.name);
+    const names = es.map(entryName);
     const key = [...names].sort().join('|').toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);

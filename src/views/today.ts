@@ -5,6 +5,8 @@ import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients'
 import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Entry, type Slot } from '../state';
 import { LOCALE, addDays, clamp, clock12, dayLabel, dayWord, daysBetween, esc, fmt, nice, onDay, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
+import { entryName } from '../foods';
+import { listNames } from '../names';
 import { entryRow, pcf } from './foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { nutrientChips, nutrientSeries, pickedDay } from '../foodlog';
@@ -304,7 +306,7 @@ export function nextMealCard(d: string, slot: Slot | null) {
   if (!ideas.length) return '';
   const t = today();
   const rows = ideas
-    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.names.join(', '))}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal · ${m.protein}&nbsp;g protein · ${esc(dayLabel(m.date, t))}</small></span><span class="nmadd">Log</span></button>`)
+    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(listNames(m.names))}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal · ${m.protein}&nbsp;g protein · ${esc(dayLabel(m.date, t))}</small></span><span class="nmadd">Log</span></button>`)
     .join('');
   return `<section class="card nextm"><h2>Next: ${SLOT_NAME[slot].toLowerCase()}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it</p><div class="nmis">${rows}</div></section>`;
 }
@@ -392,7 +394,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
     const foods = es
       .map((e) => {
         const g = amountText(e);
-        return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Change </span><span class="mn">${esc(e.name)}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}</span></button>`;
+        return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Change </span><span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}</span></button>`;
       })
       .join('');
     return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(es[0].t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))} kcal</b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>

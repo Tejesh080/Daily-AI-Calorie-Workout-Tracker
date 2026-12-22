@@ -1,5 +1,6 @@
 import { NKEYS, type NKey, type NVec } from './nutrients';
 import { cut, grams, portionName, sig, timeLimit } from './util';
+import { plainName, shownName } from './names';
 import type { Est } from './estimate';
 
 /**
@@ -124,6 +125,15 @@ export async function buildDB(raw: Raw, pause: () => Promise<void> = yieldToMain
 
 export const getFood = (id: number | string) => byId.get(id) ?? null;
 
+/**
+ * The name to show for something logged. A database food is saved under the database's name and shown under its everyday
+ * one (src/names.ts); a name that was typed, or given by the AI, stays as it is.
+ */
+export function entryName(e: { name: string; fid?: number | string | null }): string {
+  const f = e.fid == null ? null : byId.get(e.fid);
+  return f && f.name !== e.name ? e.name : plainName(e.name, e.fid);
+}
+
 export const norm = (s: string) =>
   s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
 
@@ -152,6 +162,8 @@ export const SYN: Record<string, string | string[]> = {
   machli: 'fish', macchi: 'fish', machhi: 'fish', gosht: 'mutton', keema: ['mince', 'ground'], paratha: 'parantha',
   parantha: 'paratha', khichdi: ['khichri', 'khitchdi'], khichri: ['khichdi', 'khitchdi'], poori: 'puri', puri: 'poori',
   chai: 'tea', chawal: 'rice', bhaat: 'rice', sabji: 'sabzi', subzi: 'sabzi', makhana: ['fox nut', 'lotus seed'],
+  // The words src/names.ts shows in place of the American ones.
+  grilled: 'broiled', flavour: 'flavor', flavoured: 'flavored', fibre: 'fiber', omelette: 'omelet', chilli: 'chili', chillies: ['chili', 'peppers hot'],
 };
 
 /**
@@ -176,6 +188,23 @@ const PHRASES: [string, string][] = [
   ['schnitzel', 'breaded fillet'],
   ['crumpet', 'english muffin'],
   ['crumpets', 'english muffin'],
+  ['without skin', 'skin not eaten'],
+  ['no skin', 'skin not eaten'],
+  ['skinless', 'skin not eaten'],
+  ['with skin', 'skin eaten'],
+  // Soft drinks by the name on the bottle.
+  ['coke zero', 'soft drink cola diet'],
+  ['diet coke', 'soft drink cola diet'],
+  ['diet pepsi', 'soft drink cola diet'],
+  ['coca cola', 'soft drink cola'],
+  ['coke', 'soft drink cola'],
+  ['pepsi', 'soft drink cola'],
+  ['thums up', 'soft drink cola'],
+  ['thumbs up', 'soft drink cola'],
+  ['7up', 'lemon lime'],
+  ['7 up', 'lemon lime'],
+  ['limca', 'lemon lime'],
+  ['fanta', 'carbonated orange'],
 ];
 
 /** The search text with everyday phrases swapped for the database's words. */
@@ -198,7 +227,8 @@ export const ALIASES: Record<string, string> = {
   'Hot tea (Garam Chai)': 'chai',
   'Milk, whole': 'doodh',
   'Rice, white, cooked, no added fat': 'chawal bhaat',
-  'Egg, whole, boiled or poached': 'anda',
+  'Egg, whole, boiled or poached': 'anda ubla anda',
+  'Nutritional powder mix, whey based, NFS': 'whey protein powder',
   "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)": 'atta',
   'Lentils, from dried, no added fat': 'masoor dal',
   'Mung beans, mature seeds, cooked, boiled, without salt': 'moong dal',
@@ -431,9 +461,10 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
   // search names a place.
   const named = /\b(fast food|restaurant|school|other sources)\b/.test(norm(q));
   for (const [, f] of scored) {
-    // The databases sometimes share a name: once is enough. The person's own foods all show, and hide none.
+    // Two foods of the databases that read the same: once is enough. The person's own foods all show, and hide none.
     if (!own.has(f)) {
-      const key = (named ? f.name : f.name.replace(PLACE, ', eaten out')).toLowerCase();
+      const shown = shownName(f),
+        key = (named ? shown : shown.replace(PLACE, ', eaten out')).toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
     }

@@ -1,4 +1,5 @@
 // Spreadsheet export of the food log, for the user's own records or a dietitian.
+import { entryName } from './foods';
 import { I, val, type NKey } from './nutrients';
 import { SLOTS, SLOT_NAME, type DayLog, type Entry } from './state';
 
@@ -19,7 +20,7 @@ export function foodLogCsv(days: Record<string, DayLog>): string {
     const es = [...days[date].e].sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
     for (const e of es)
       rows.push(
-        [date, SLOT_NAME[e.slot], csvCell(e.name), e.g == null ? '' : one(e.g), cell(e, 'kcal', (x) => String(Math.round(x))), cell(e, 'protein'), cell(e, 'carbs'), cell(e, 'fat'), cell(e, 'fibre')].join(','),
+        [date, SLOT_NAME[e.slot], csvCell(entryName(e)), e.g == null ? '' : one(e.g), cell(e, 'kcal', (x) => String(Math.round(x))), cell(e, 'protein'), cell(e, 'carbs'), cell(e, 'fat'), cell(e, 'fibre')].join(','),
       );
   }
   return rows.join('\r\n') + '\r\n';

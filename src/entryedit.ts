@@ -1,5 +1,6 @@
 import type { Est } from './estimate';
 import { S } from './app';
+import { entryName } from './foods';
 import { SLOT_TIME, dayLog, findEntry, logTime, peekDay, scaledPlanDay } from './logic';
 import { I, val, type NKey, type NVec } from './nutrients';
 import type { Entry, Slot } from './state';
@@ -70,7 +71,7 @@ export function itemsOf(e: Entry): PlanItem[] | undefined {
 }
 
 export function draftOf(date: string, e: Entry): Draft {
-  const d: Draft = { id: e.id, from: date, date, time: clockOf(e.t), slot: e.slot, name: e.name, g: e.g, serv: 1, v: [...e.v] };
+  const d: Draft = { id: e.id, from: date, date, time: clockOf(e.t), slot: e.slot, name: entryName(e), g: e.g, serv: 1, v: [...e.v] };
   if (e.x?.length) d.x = [...e.x];
   if (e.est) d.est = { from: e.est.from, k: [...e.est.k] };
   const items = itemsOf(e);
@@ -188,10 +189,10 @@ export function setDate(d: Draft, date: string, keepTime = false, now = Date.now
   else d.time = passed(date, clockOf(hit.e.t), now);
 }
 
-/** The name to keep: the one on screen, cut only when it was changed (many foods of the database have names over 80 letters). */
+/** The name to keep: the saved one while the name on screen is still what it is shown as, else what was typed, cut only when it got longer. */
 const nameOf = (d: Draft, e: Entry) => {
   const name = d.name.trim();
-  return !name || name === e.name ? e.name : name.slice(0, Math.max(80, e.name.length));
+  return !name || name === e.name || name === entryName(e) ? e.name : name.slice(0, Math.max(80, e.name.length));
 };
 /** What is wrong with putting food from one day on another, or null. The day it is on already is always fine. */
 const dayIssue = (from: string, to: string, todayIso: string): string | null =>

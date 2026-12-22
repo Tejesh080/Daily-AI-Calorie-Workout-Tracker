@@ -1,4 +1,6 @@
 import { S } from './app';
+import { entryName } from './foods';
+import { listNames } from './names';
 import { findEntry, totals } from './logic';
 import { EDIT_DAYS_BACK } from './entryedit';
 import { I, val, type NKey, type NVec } from './nutrients';
@@ -42,7 +44,7 @@ export function weekSummary(todayIso: string, days: Record<string, DayLog> = S.d
 export function addedSummary(ids: readonly string[]) {
   const es = ids.map((id) => findEntry(id)?.e).filter((e): e is Entry => !!e);
   const t = totals(es);
-  return { n: es.length, kcal: Math.round(val(t, 'kcal')), protein: Math.round(val(t, 'protein')), names: es.map((e) => e.name).join(', ') };
+  return { n: es.length, kcal: Math.round(val(t, 'kcal')), protein: Math.round(val(t, 'protein')), names: listNames(es.map(entryName)) };
 }
 
 // ---------- choosing the day inside the log sheet ----------
