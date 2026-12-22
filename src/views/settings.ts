@@ -77,7 +77,7 @@ function profileFields(p: Profile) {
 }
 /** The profile at the weight of now, which the targets go by: the average of the latest week with a weigh-in, or the start weight before the first. */
 function atNow(p: Profile): Profile {
-  const es = wEntries(S.weights);
+  const es = wEntries(S.weights, today());
   return { ...p, startKg: es.length ? avg7(es, es[es.length - 1][0])! : p.startKg };
 }
 /** The profile fields, for tests. */

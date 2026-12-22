@@ -52,7 +52,11 @@ export const foodLogSheet = () => {
   const all = logDays();
   if (!all.length) return { title: 'Food log', body: emptyState('food', 'Nothing logged yet. Every food you log shows up here, day by day, and you can change any of it later.', { label: 'Log food', act: 'fllog' }) };
   const w = weekSummary(t);
-  const head = `<div class="card flsum"><div><small>Last 7 days, daily average</small><b class="num">${fmt(w.kcal)}<small> kcal</small></b><small class="num">${w.protein} g protein · ${w.days} of 7 days logged</small>${peekDay(t)?.e.length ? '<small>Today is left out until it is over.</small>' : ''}</div>${barsHtml(t, all)}</div>`;
+  const eating = !!peekDay(t)?.e.length;
+  const avg = w.days
+    ? `<b class="num">${fmt(w.kcal)}<small> kcal</small></b><small class="num">${w.protein} g protein · ${w.days} of 7 days logged</small>${eating ? '<small>Today is left out until it is over.</small>' : ''}`
+    : `<b class="num">\u2013</b><small>${eating ? 'It starts tomorrow, once today is over.' : 'Nothing logged this week.'}</small>`;
+  const head = `<div class="card flsum"><div><small>Last 7 days, daily average</small>${avg}</div>${barsHtml(t, all)}</div>`;
   const more = all.length > shown ? `<button class="ghost wide" data-act="flmore" style="margin-top:14px">Show older days</button>` : '';
   return { title: 'Food log', sub: 'Tap a food to change it', body: `${head}${all.slice(0, shown).map((d) => dayHtml(d, t)).join('')}${more}` };
 };

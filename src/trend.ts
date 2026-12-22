@@ -1,9 +1,10 @@
 import { addDays, daysBetween, fmt, sum, today } from './util';
 
 export type WEntry = [string, number];
-export const wEntries = (w: Record<string, number>): WEntry[] =>
+/** The weigh-ins, oldest first, up to a day where one is given: one dated after today (the phone's date was wrong) is not the latest. */
+export const wEntries = (w: Record<string, number>, to = '9999'): WEntry[] =>
   Object.entries(w)
-    .filter((e) => Number.isFinite(e[1]))
+    .filter((e) => Number.isFinite(e[1]) && e[0] <= to)
     .sort((a, b) => a[0].localeCompare(b[0]));
 
 export function avg7(es: WEntry[], date: string): number | null {
@@ -12,12 +13,12 @@ export function avg7(es: WEntry[], date: string): number | null {
   return v.length ? sum(v, (x) => x) / v.length : null;
 }
 
-/** Least-squares slope over the last 4 weeks, in kg per week. Needs 5+ weigh-ins over 10+ days. */
+/** Least-squares slope over the last 4 weeks, in kg per week. Needs 5+ weigh-ins over 10+ days, or one a week: 4 over 20+ days. */
 export function weeklyRate(es: WEntry[]): number | null {
   if (!es.length) return null;
   const last = es[es.length - 1][0];
   const span = es.filter((e) => e[0] >= addDays(last, -27));
-  if (span.length < 5 || daysBetween(span[0][0], last) < 10) return null;
+  if (span.length < 4 || daysBetween(span[0][0], last) < (span.length < 5 ? 20 : 10)) return null;
   const xs = span.map((e) => daysBetween(span[0][0], e[0]));
   const ys = span.map((e) => e[1]);
   const mx = sum(xs, (x) => x) / xs.length;
@@ -30,24 +31,30 @@ export function weeklyRate(es: WEntry[]): number | null {
 /** At the goal or under it, going by the weight as it is shown. */
 export const atGoal = (kg: number, goalKg: number) => +kg.toFixed(1) <= goalKg;
 
-export type GoalDate = { kind: 'wait' } | { kind: 'flat' } | { kind: 'reached' } | { kind: 'date'; date: string };
-/** Furthest date worth promising; slower than this reads as not moving. */
+export type GoalDate = { kind: 'wait' } | { kind: 'old' } | { kind: 'flat' } | { kind: 'far' } | { kind: 'reached' } | { kind: 'date'; date: string };
+/** Furthest date worth promising. */
 const MAX_GOAL_DAYS = 730;
+/** Weigh-ins older than this no longer say where the weight is heading. */
+const OLD_DAYS = 14;
 
 /**
- * When the 7-day average reaches the goal at the last 4 weeks' rate. `wait` until there are enough weigh-ins for a
- * rate, `flat` when the weight is not going down (or so slowly the date is over two years away).
+ * When the 7-day average reaches the goal at the last 4 weeks' rate, seen from `now`. `wait` until there are enough
+ * weigh-ins for a rate, `old` when they stopped over two weeks ago or the date has passed, `flat` when the weight is
+ * not going down, `far` when it is, but the date is over two years away.
  */
-export function goalDate(es: WEntry[], goalKg: number): GoalDate {
+export function goalDate(es: WEntry[], goalKg: number, now: string): GoalDate {
   if (!es.length) return { kind: 'wait' };
   const last = es[es.length - 1][0],
     cur = avg7(es, last)!;
   if (atGoal(cur, goalKg)) return { kind: 'reached' };
   const rate = weeklyRate(es);
   if (rate == null) return { kind: 'wait' };
+  if (daysBetween(last, now) > OLD_DAYS) return { kind: 'old' };
   if (rate >= -0.05) return { kind: 'flat' };
   const days = Math.ceil((cur - goalKg) / (-rate / 7));
-  return days > MAX_GOAL_DAYS ? { kind: 'flat' } : { kind: 'date', date: addDays(last, days) };
+  if (days > MAX_GOAL_DAYS) return { kind: 'far' };
+  const date = addDays(last, days);
+  return date < now ? { kind: 'old' } : { kind: 'date', date };
 }
 
 /** True when the 7-day average moved less than 0.2 kg over the last 3 weeks. */
@@ -81,14 +88,16 @@ export interface TrendPt {
 
 /**
  * The last `n` days ending `end`, oldest first. For weight, `a` is the 7-day average wherever there is a weigh-in in
- * the 7 days up to that day. For calories and protein, days with nothing eaten are null rather than zero; for steps
- * and water, days with none are null too.
+ * the 7 days up to that day, as far as the last weigh-in: after it the average would only drift as old days drop out.
+ * For calories and protein, days with nothing eaten are null rather than zero; for steps and water, days with none
+ * are null too.
  */
 export function trendSeries(m: Metric, n: number, end: string, weights: Record<string, number>, eaten: (d: string) => DayVals): TrendPt[] {
-  const es = m === 'w' ? wEntries(weights) : [];
+  const es = m === 'w' ? wEntries(weights, end) : [],
+    last = es.length ? es[es.length - 1][0] : '';
   return Array.from({ length: n }, (_, i) => {
     const d = addDays(end, i - n + 1);
-    if (m === 'w') return { d, v: Number.isFinite(weights[d]) ? weights[d] : null, a: avg7(es, d) };
+    if (m === 'w') return { d, v: Number.isFinite(weights[d]) ? weights[d] : null, a: d <= last ? avg7(es, d) : null };
     const t = eaten(d);
     if (m === 's') return { d, v: t.steps != null && t.steps > 0 ? t.steps : null, a: null };
     if (m === 'h') return { d, v: t.water != null && t.water > 0 ? t.water : null, a: null };
@@ -100,19 +109,19 @@ export function trendSeries(m: Metric, n: number, end: string, weights: Record<s
 /**
  * The one day worth ringing on the chart, as its index, or -1 (after Framer's PeakChart, with "peak" meaning the day
  * that is a win). Weight: the lowest 7-day average, once it is below where the range began, so a ring never marks a
- * start that was never beaten. Protein, steps and water: the best day, the latest if two tie. Calories: none, since
- * the day with the most eaten is no win.
+ * start that was never beaten; the first day it was reached. Protein, steps and water: the best day, the latest if two
+ * tie, never one of nothing. Calories: none, since the day with the most eaten is no win.
  */
 export function peakOf(m: Metric, pts: TrendPt[]): number {
   if (m === 'k') return -1;
-  const key = (p: TrendPt) => (m === 'w' ? p.a : p.v);
+  const key = (p: TrendPt) => (m === 'w' ? p.a : p.v || null);
   const idx = pts.map((p, i) => (key(p) != null ? i : -1)).filter((i) => i >= 0);
   if (idx.length < (m === 'w' ? 3 : 2)) return -1;
   let best = idx[0];
   for (const i of idx) {
     const v = key(pts[i])!,
       b = key(pts[best])!;
-    if (m === 'w' ? v <= b : v >= b) best = i;
+    if (m === 'w' ? v < b : v >= b) best = i;
   }
   if (m === 'w' && (best === idx[0] || key(pts[best])! > key(pts[idx[0]])! - 0.05)) return -1;
   return best;
@@ -159,22 +168,22 @@ export function smoothPath(p: number[][]): string {
 }
 
 /**
- * Headline for a series: weight gives the latest average and the change over the range; the rest give the average of
- * logged days, leaving out `todayIso` because that day is still being lived.
+ * Headline for a series: weight gives the latest average, the change over the range and the days both are from; the
+ * rest give the average of logged days, leaving out `todayIso` because that day is still being lived.
  */
-export function trendSummary(m: Metric, pts: TrendPt[], todayIso: string = today()): { now: number | null; change: number | null; days: number; from?: string } {
+export function trendSummary(m: Metric, pts: TrendPt[], todayIso: string = today()): { now: number | null; change: number | null; days: number; from?: string; to?: string } {
   if (m === 'w') {
     const withAvg = pts.filter((p) => p.a != null),
       av = withAvg.map((p) => p.a!);
-    return { now: av.length ? av[av.length - 1] : null, change: av.length > 1 ? av[av.length - 1] - av[0] : null, days: pts.filter((p) => p.v != null).length, from: withAvg[0]?.d };
+    return { now: av.length ? av[av.length - 1] : null, change: av.length > 1 ? av[av.length - 1] - av[0] : null, days: pts.filter((p) => p.v != null).length, from: withAvg[0]?.d, to: withAvg[withAvg.length - 1]?.d };
   }
   const vals = pts.filter((p) => p.v != null && p.d !== todayIso).map((p) => p.v!);
   return { now: vals.length ? sum(vals, (x) => x) / vals.length : null, change: null, days: vals.length };
 }
 
-/** An axis label that fits the narrow left margin: 0.5 steps keep a decimal, 10,000 and up become 10k. */
+/** An axis label that fits the narrow left margin: steps of 0.5 or 2.5 keep a decimal, 10,000 and up become 10k. */
 export function axisNum(v: number, step: number, hi: number) {
-  if (step < 1) return v.toFixed(1);
+  if (step % 1) return v.toFixed(1);
   if (hi < 10000) return fmt(v);
   return v === 0 ? '0' : `${Number((v / 1000).toFixed(1))}k`;
 }

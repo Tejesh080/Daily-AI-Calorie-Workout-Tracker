@@ -21,6 +21,8 @@ describe('Trends series', () => {
     expect(s[1]).toEqual({ d: '2026-11-21', v: null, a: 100 });
     expect(s[6].v).toBe(99);
     expect(s[6].a).toBeCloseTo((100 + 99.6 + 99) / 3, 5);
+    // after the last weigh-in there is nothing new to average: the line stops there instead of drifting on
+    expect(trendSeries('w', 7, '2026-11-28', W, eaten).map((p) => p.a != null)).toEqual([true, true, true, true, true, false, false]);
   });
   it('summarises weight as the latest average and the change, and food as the logged-day average', () => {
     const w = trendSummary('w', trendSeries('w', 7, '2026-11-26', W, eaten));
@@ -77,5 +79,7 @@ describe('chart axis labels', () => {
     expect(axisNum(15000, 5000, 15000)).toBe('15k');
     expect(axisNum(0, 5000, 15000)).toBe('0');
     expect(axisNum(7500, 2500, 12500)).toBe('7.5k');
+    // 80, 83, 85, 88 and 90 stood beside lines at 80, 82.5, 85, 87.5 and 90
+    expect([80, 82.5, 85, 87.5, 90].map((v) => axisNum(v, 2.5, 90))).toEqual(['80.0', '82.5', '85.0', '87.5', '90.0']);
   });
 });

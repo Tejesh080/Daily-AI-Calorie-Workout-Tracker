@@ -11,7 +11,7 @@ import { waterGoal, waterOf } from '../water';
 import { axisLeft, axisNum, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
-import { $, DAYS, addDays, esc, fmt, nice, num, parseDate, signedKg, today } from '../util';
+import { $, DAYS, addDays, dayWord, daysBetween, esc, fmt, nice, num, parseDate, signedKg, today } from '../util';
 import { LIB, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { statBlock, statGrid } from './statblock';
@@ -21,9 +21,11 @@ import { openWeight } from './weight';
 import { openSteps } from './steps';
 import { refuse } from '../feedback';
 
+const GOAL_WORDS = { reached: 'Goal reached', flat: 'not trending down yet', far: 'more than 2 years away at this pace', old: 'needs newer weigh-ins' };
+
 /** The weigh-ins: what changed, and a box to log one. The advice is in the weekly check-in, which shows wherever there is enough to go by. */
 export function weightCard() {
-  const es = wEntries(S.weights),
+  const es = wEntries(S.weights, today()),
     p = S.profile!;
   let stats = '';
   if (es.length) {
@@ -31,8 +33,8 @@ export function weightCard() {
       cur = avg7(es, last)!,
       lost = p.startKg - cur,
       rate = weeklyRate(es);
-    const gd = goalDate(es, p.goalKg);
-    const proj = gd.kind === 'date' ? nice(gd.date, true) : gd.kind === 'reached' ? 'Goal reached' : gd.kind === 'flat' ? 'not trending down yet' : 'after about 2 weeks of weigh-ins';
+    const gd = goalDate(es, p.goalKg, today());
+    const proj = gd.kind === 'date' ? nice(gd.date, true) : gd.kind === 'wait' ? (daysBetween(es[0][0], last) < 14 ? 'after about 2 weeks of weigh-ins' : 'after a few more weigh-ins') : GOAL_WORDS[gd.kind];
     stats = `${statGrid([statBlock(signedKg(-lost), 'kg', `since start (${p.startKg} kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg} kg)`), statBlock(rate == null ? '\u2013' : signedKg(rate, 2), rate == null ? '' : 'kg', 'a week')])}<p class="note">${gd.kind === 'reached' ? '' : gd.kind === 'date' ? 'Goal weight around ' : 'Goal date: '}<b>${proj}</b></p>`;
   }
   return `<div class="card" style="margin-top:12px"><h3>Weigh-ins</h3>
@@ -72,23 +74,28 @@ const unit = () => UNIT[metric];
 const target = () => (metric === 'k' ? S.targets.kcal : metric === 'p' ? S.targets.protein : metric === 's' ? stepGoal(S.prefs) : metric === 'h' ? waterGoal(S.prefs) : null);
 /** Steps and water have a goal; calories and protein have a target. */
 const goalWord = () => (metric === 's' || metric === 'h' ? 'goal' : 'target');
+const goalLine = (T: number) => `${metric === 's' || metric === 'h' ? 'Goal' : 'Target'} ${fmt(T)} ${unit()}`;
 const EMPTY: Record<Metric, string> = { w: 'Log a weigh-in to start your trend', k: 'Log food to see it here', p: 'Log food to see it here', s: 'Log steps to see them here', h: 'Log water to see it here' };
 
 function trendCard() {
   const pts = series(),
     sum0 = trendSummary(metric, pts),
-    T = target();
+    T = target(),
+    now = pts[pts.length - 1];
   let head: string;
-  if (sum0.now == null) head = `<small>${metric === 'w' ? 'No weigh-ins in this range yet' : 'Nothing logged in this range yet'}</small><b class="tbig num">-</b>`;
+  if (sum0.now == null && now.v != null)
+    // The first day: there is no average yet, but there is a bar.
+    head = `<small>Today so far</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(now.v))}</span><span class="sr">${fmt(now.v)}</span><span>${unit()}</span></b><small class="num">${goalLine(T!)} · your average starts tomorrow</small>`;
+  else if (sum0.now == null) head = `<small>${metric === 'w' ? 'No weigh-ins in this range yet' : 'Nothing logged in this range yet'}</small><b class="tbig num">-</b>`;
   else if (metric === 'w')
-    head = `<small>Average of the last 7 days</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span>kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from && sum0.from > pts[0].d ? `since ${esc(nice(sum0.from))}` : `in ${range} days`}`}</small>`;
+    head = `<small>${sum0.to === now.d ? 'Average of the last 7 days' : `Average of the 7 days to ${esc(dayWord(sum0.to!))}`}</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span>kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from! > pts[0].d || sum0.to! < now.d ? `since ${esc(nice(sum0.from!))}` : `in ${range} days`}`}</small>`;
   else {
     const t = today(),
       open = pts.some((p) => p.d === t),
       mid = open && pts.some((p) => p.d === t && p.v != null);
-    head = `<small>Average on logged days</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span>${unit()}</span></b><small class="num">${metric === 's' || metric === 'h' ? 'Goal' : 'Target'} ${fmt(T!)} ${unit()} · ${sum0.days} of ${open ? range - 1 : range} days logged</small>${mid ? '<small>Today is left out until it is over.</small>' : ''}`;
+    head = `<small>Average on logged days</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span>${unit()}</span></b><small class="num">${goalLine(T!)} · ${sum0.days} of ${open ? range - 1 : range} days logged</small>${mid ? '<small>Today is left out until it is over.</small>' : ''}`;
   }
-  const firstOnly = metric === 'w' && sum0.days === 1;
+  const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
   const segs = (['w', 'k', 'p', 's', 'h'] as Metric[]).map((m) => `<button data-act="tmetric" data-k="${m}" aria-pressed="${m === metric}">${METRIC[m]}</button>`).join('');
   const chips = [7, 30, 90].map((r) => `<button class="chip" data-act="trange" data-k="${r}" aria-pressed="${r === range}">${r} days</button>`).join('');
   return `<section class="card trend" aria-label="Trends">
@@ -112,7 +119,7 @@ export function dayLine(pts: TrendPt[]) {
     const pk = peakOf(metric, pts),
       p = pts[pk],
       on = pk < 0 ? '' : p.d === today() ? ' today' : ` on ${nice(p.d)}`;
-    const ring = pk < 0 ? '' : metric === 'w' ? ` The ring marks your lowest: <span class="num">${p.a!.toFixed(1)}</span> kg${on}.` : ` The ring marks your best day: <span class="num">${fmt(p.v!)}</span> ${unit()}${on}.`;
+    const ring = pk < 0 ? '' : metric === 'w' ? ` The ring marks your lowest average: <span class="num">${p.a!.toFixed(1)}</span> kg${on}.` : ` The ring marks your best day: <span class="num">${fmt(p.v!)}</span> ${unit()}${on}.`;
     return metric === 'w' ? `Dots: your weigh-ins. Line: the average of 7 days.${ring} Drag to see a day.` : `Dashed line: ${goalWord()}.${ring} Drag to see a day.`;
   }
   const p = pts[sel],
@@ -444,6 +451,8 @@ forms({
     const date = String(d.get('date') || today());
     const v = num(d.get('kg'));
     if (date > today()) return refuse('That date is in the future');
+    // "20/12/26" typed into the browser's date box is the year 26.
+    if (date < '2000') return refuse('Check the year. It needs all 4 digits, like 2026.');
     if (v == null || v < 30 || v > 300) return refuse('Enter a weight between 30 and 300 kg');
     S.weights[date] = Math.round(v * 10) / 10;
     save();

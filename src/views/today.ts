@@ -20,7 +20,7 @@ import { checkIn, checkinMini, todayCheckIn } from './checkin';
 import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
-import { goalDate } from '../trend';
+import { atGoal, goalDate } from '../trend';
 import { GLASS, mlText, waterGoal, waterOf } from '../water';
 import { openSaveMeal } from './savemeal';
 import { openWeight } from './weight';
@@ -311,8 +311,8 @@ export function habitTiles(d: string, t: string) {
     last = latestWeight(d),
     avg = last ? avg7(es, last.date) : null;
   const spark = sparkPath(es.slice(-14).map((e) => e[1]), 120, 16);
-  const toGo = avg != null ? Math.max(0, avg - pr.goalKg) : null;
-  const gd = goalDate(es, pr.goalKg);
+  const toGo = avg != null && !atGoal(avg, pr.goalKg) ? avg - pr.goalKg : null;
+  const gd = goalDate(es, pr.goalKg, t);
   // The same anatomy for all three: a label and a round + on top, the number with its unit, one line of context,
   // and a thin bar (or the weight sparkline) along the bottom.
   const weight = `<div class="card tile"><span class="th"><b>Weight</b><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></span>

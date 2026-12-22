@@ -71,7 +71,7 @@ export function checkinCard(c: CheckIn) {
   const w =
     c.wNow == null
       ? 'No weigh-ins this week.'
-      : `Weight ${c.wNow.toFixed(1)} kg${c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? ', same as last week' : `, ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg on last week`}`;
+      : `Average weight ${c.wNow.toFixed(1)} kg${c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? ', same as last week' : `, ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg on last week`}`;
   return `<div class="card ckin" style="margin-top:12px">
   <div class="ckh"><h3>Weekly check-in</h3><small class="num">${range(c.from, c.to)}</small></div>
   ${statGrid([
