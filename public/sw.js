@@ -1,7 +1,7 @@
 // Offline support for the website: the app shell and food database are cached on first visit.
 // Bump VERSION on each release so old caches are cleared.
 const VERSION = 'c90-3.0.0';
-const CORE = ['./foods.json', './manifest.webmanifest', './icons/icon-192.png'];
+const CORE = ['./foods.json', './manifest.webmanifest', './icons/icon-192.png', './old.js'];
 /** How long a page may take to arrive before the stored one is shown: a weak signal can keep a browser waiting for minutes. */
 const SLOW_MS = 4000;
 /** Where the app itself lives. Other pages here (the privacy policy, the video relay) are not the app. */

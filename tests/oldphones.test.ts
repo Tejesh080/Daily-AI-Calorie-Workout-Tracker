@@ -101,3 +101,71 @@ describe('what phone browsers learned later than Chrome 80, the oldest the app i
     expect(used).toEqual([]);
   });
 });
+
+// Android 8 to 10 came with a browser part from before Chrome 80, which cannot read the app's code at all. The splash
+// screen never hides by itself, so a phone that never updated it showed the logo forever.
+describe('a phone whose browser part cannot read the app at all', () => {
+  const src = () => readFileSync('public/old.js', 'utf8');
+  /** Runs the script in a stand-in page and says what happened. */
+  const page = (o: { native?: boolean; modules?: boolean; android?: string } = {}) => {
+    const heard: ((e: { message: string }) => void)[] = [];
+    const native: string[] = [];
+    const view = { innerHTML: '<p class="boot">Loading…</p>' };
+    const body = { attrs: {} as Record<string, string>, setAttribute(k: string, v: string) { this.attrs[k] = v; } };
+    const doc = {
+      body,
+      createElement: () => (o.modules === false ? {} : { noModule: false }),
+      getElementById: (id: string) => (id === 'view' ? view : null),
+      querySelector: (q: string) => (q === '#view .boot' && view.innerHTML.includes('class="boot"') ? {} : null),
+    };
+    const win = {
+      addEventListener: (k: string, f: (e: { message: string }) => void) => { if (k === 'error') heard.push(f); },
+      ...(o.native ? { Capacitor: { nativePromise: (p: string, m: string) => (native.push(`${p}.${m}`), Promise.resolve()) } } : {}),
+    };
+    new Function('window', 'document', 'navigator', src())(win, doc, { userAgent: `Mozilla/5.0 (Linux; Android ${o.android ?? '10'}; K)` });
+    return { view, body, native, fail: (message: string) => heard.forEach((f) => f({ message })) };
+  };
+
+  it('says what to update, and takes the logo away', () => {
+    const p = page({ native: true });
+    expect(p.view.innerHTML).toContain('Loading…');
+    p.fail('Uncaught SyntaxError: Unexpected token ?');
+    expect(p.view.innerHTML).toContain('This phone needs an update first');
+    expect(p.view.innerHTML).toContain('Nothing you logged is lost');
+    expect(p.view.innerHTML).toContain('https://play.google.com/store/apps/details?id=com.google.android.webview');
+    expect(p.native).toEqual(['SplashScreen.hide']);
+    expect(p.body.attrs['data-tab']).toBe('welcome'); // no tab bar: none of it works
+  });
+
+  it('names Chrome before Android 10, where Chrome draws the screens of other apps', () => {
+    const p = page({ native: true, android: '9' });
+    p.fail('Uncaught SyntaxError: Unexpected token ?');
+    expect(p.view.innerHTML).toContain('https://play.google.com/store/apps/details?id=com.android.chrome');
+    expect(p.view.innerHTML).not.toContain('com.google.android.webview');
+  });
+
+  it('speaks of the browser on the website, and knows one from before 2017 at once', () => {
+    const p = page({ modules: false });
+    expect(p.view.innerHTML).toContain('This browser is too old');
+    expect(p.view.innerHTML).not.toContain('play.google.com');
+    expect(p.native).toEqual([]);
+  });
+
+  it('stays out of the way of an app that runs', () => {
+    const p = page({ native: true });
+    p.view.innerHTML = '<h2>Today</h2>';
+    p.fail('Uncaught SyntaxError: Unexpected token } in JSON at position 4'); // an error in the app itself, much later
+    expect(p.view.innerHTML).toBe('<h2>Today</h2>');
+    const q = page({ native: true });
+    q.fail('Uncaught TypeError: x is not a function');
+    expect(q.view.innerHTML).toContain('Loading…');
+    expect([...p.native, ...q.native]).toEqual([]);
+  });
+
+  it('is a plain script those browsers can read, loaded beside the app and stored for offline', () => {
+    expect(readFileSync('index.html', 'utf8')).toMatch(/<script src="\/old\.js"><\/script>\s*<script type="module"/);
+    expect(readFileSync('public/sw.js', 'utf8')).toMatch(/const CORE = \[[^\]]*'\.\/old\.js'/);
+    const code = src().replace(/'[^'\n]*'/g, "''").replace(/\/\/.*$/gm, '');
+    expect(code).not.toMatch(/=>|`|\b(?:const|let|class|async)\b|\?\.|\?\?/);
+  });
+});
