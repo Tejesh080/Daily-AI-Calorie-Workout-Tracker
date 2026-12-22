@@ -27,6 +27,14 @@ describe('Open a day from the Progress chart', () => {
     const w = dayButton('w', { d: '2026-12-08', v: 88.2, a: 88.5 });
     expect(w).toContain('data-act="tdweight"');
     expect(w).toContain('data-k="2026-12-08"');
+    expect(w).toContain('>Change<span class="sr"> the weigh-in of 8 December</span>');
+    expect(dayButton('s', { d: '2026-12-08', v: 7000, a: null })).toContain('>Change<span class="sr"> the steps of 8 December</span>');
+  });
+  it('sits in a line that keeps its height, so the page does not jump while a finger drags', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.tday\{display:flex;[^}]*align-items:center;[^}]*min-height:max\(40px,calc\(var\(--fs-note\) \* 2\.8 \* var\(--ts,1\)\)\)/);
+    expect(css).toMatch(/\.tday \.link\{flex:none;margin-left:auto/);
   });
   it('shows no button on a day with nothing logged', async () => {
     const { dayButton } = await load();

@@ -73,9 +73,8 @@ describe('the smooth weight line', () => {
 describe('the chart on Progress', () => {
   const src = readFileSync('src/views/progress.ts', 'utf8');
   it('says in words which day is ringed, so it is not a mystery mark', () => {
-    expect(src).toContain('The ring marks your lowest average:');
-    expect(src).toContain('The ring marks your best day:');
-    expect(src).toContain("p.d === today() ? ' today'");
+    expect(src).toContain("'Lowest'");
+    expect(src).toContain("'Best day'");
   });
   it('draws in once for each new chart, and still on a drag or a resize', () => {
     expect(src).toContain("s.classList.toggle('draw', !s.dataset.k);");

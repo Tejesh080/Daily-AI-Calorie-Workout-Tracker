@@ -21,3 +21,10 @@ export function statBlock(num: string, unit: string, label: string, o: StatOpts 
 
 /** Stat blocks in 2, 3 or 4 columns, split by hairlines. Four across only where each number is short. */
 export const statGrid = (blocks: string[], cols: 2 | 3 | 4 = 2): string => `<div class="sbg c${cols}">${blocks.join('')}</div>`;
+
+/** A row of choices, one of them on: `act` is what a tap does, with the choice's key. The labels are put in as given. */
+export const seg = (act: string, items: [string, string][], on: string, name: string): string =>
+  `<div class="seg" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
+
+/** How far back a chart looks. One control in one set of words, for every chart in the app. */
+export const rangeSeg = (act: string, days: number): string => seg(act, [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(days), 'How far back');

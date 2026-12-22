@@ -49,7 +49,7 @@ describe('where numbers are shown', () => {
     expect(checkin).toContain("'of 7'");
   });
   it('uses a real minus sign and a grey unit for weigh-in changes', () => {
-    expect(progress).toContain('signedKg(-lost)');
+    expect(progress).toContain('signedKg(cur - p.startKg)');
     expect(progress).not.toMatch(/`-\$\{/);
   });
   it('leads a meal card with calories, and shows its protein in sage underneath', () => {

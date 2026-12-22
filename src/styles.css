@@ -1161,8 +1161,8 @@ h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
 .tbig{font-size:calc(clamp(40px,12vw,52px) / var(--ts,1));font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .tbig>span:not([aria-hidden]):not(.sr){font-size:var(--fs-body);font-weight:400;letter-spacing:0;color:var(--mute);margin-left:6px}
 .tfig{min-height:200px;margin:4px -8px 0}
-.tfig svg{touch-action:pan-y;cursor:crosshair;outline:none;-webkit-user-select:none;user-select:none}
-.tfig svg:focus-visible{outline:2px solid var(--pro);outline-offset:2px;border-radius:var(--ri)}
+.tfig svg{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
+.tfig:focus-visible{outline:2px solid var(--pro);outline-offset:2px;border-radius:var(--ri)}
 .tline{fill:none;stroke:var(--pro);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 /* After Framer's PeakChart: a soft glow under the weight line, fading to nothing, and the one day worth a ring
    (peakOf() in src/trend.ts). A new chart draws in once: the line runs out, the bars grow, the ring lands with a
@@ -1183,13 +1183,22 @@ h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
 .tdot{fill:var(--mute);opacity:.55}
 .tbar{fill:var(--eaten)}.tbar.over{fill:var(--over)}.tbar.pro{fill:var(--pro)}.tbar.st{fill:var(--pro)}.tbar.wt{fill:var(--water)}
 /* Five measures on Trends: two rows of buttons when they do not fit on one, so no name is cut (see #pacegrp). */
-.tseg{flex-wrap:wrap;margin:0 -4px}
+.trend .seg{margin:0 -4px}
+.trend .thead+.seg{margin-top:12px}
+.tseg{flex-wrap:wrap}
 .tseg button{flex:1 1 auto;padding:2px 1px;min-width:clamp(0%,(41px + 231px * min(var(--ts,1),1.5) - 100%) * 99,30%)}
 .tmiss{fill:var(--track)}
 .ttarget{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:4 4}
 .tguide{stroke:var(--ink);stroke-width:1;opacity:.35}
 .tsel{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
-.tday{font-size:var(--fs-note);color:var(--mute);min-height:20px;margin:6px 0 0}
+/* What the marks mean: each mark as it is drawn, then its name. */
+.tkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--fs-note);color:var(--mute)}
+.tkey li{display:flex;align-items:center;gap:6px}
+.tkey svg{width:18px;height:12px;flex:none}
+/* The picked day: two lines of words at most fit in the height it always has, and its button stays at the edge. */
+.tday{display:flex;align-items:center;gap:12px;font-size:var(--fs-note);line-height:1.4;color:var(--mute);min-height:max(40px,calc(var(--fs-note) * 2.8 * var(--ts,1)));margin:2px 0 0}
+.tday>span{min-width:0;text-wrap:balance}
+.tday .link{flex:none;margin-left:auto;font-size:var(--fs-note)}
 .tday b{color:var(--ink);font-weight:600}
 
 /* ---------- Training and Meals ---------- */

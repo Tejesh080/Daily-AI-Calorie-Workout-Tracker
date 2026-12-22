@@ -489,7 +489,7 @@ describe('the Nutrients sheet', () => {
     expect(low).toBeLessThan(below);
     expect(n.body).toContain('<summary>About these numbers</summary>');
     // In the chart, what to show comes before over what period.
-    expect(n.body.indexOf('aria-label="Nutrient"')).toBeLessThan(n.body.indexOf('aria-label="Period"'));
+    expect(n.body.indexOf('aria-label="Nutrient"')).toBeLessThan(n.body.indexOf('aria-label="How far back"'));
     // The Macros sheet has no vitamins list and keeps its order: the rows, the chart, the food.
     const m = nutritionSheet('m');
     expect(m.title).toBe('Protein, carbs and fat');
@@ -957,19 +957,19 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     S.profile!.startKg = 88;
     S.profile!.goalKg = 78;
     S.weights = {};
-    for (let i = 0; i < 20; i++) S.weights[new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10)] = +(88 - i * 0.2).toFixed(1);
+    const { addDays, today } = await import('../src/util');
+    for (let i = 0; i < 20; i++) S.weights[addDays(today(), i - 19)] = +(88 - i * 0.2).toFixed(1);
     const h = weightCard();
     expect(h).toContain('since start (88&nbsp;kg)');
     expect(h).toContain('to goal (78&nbsp;kg)');
-    expect(h).toContain('a week');
-    expect(h).toContain('Weigh in each morning. Weight jumps around day to day, so go by the average.');
+    expect(h).toContain('a week. At this pace you reach 78&nbsp;kg around');
     for (const old of ['7-day avg kg', 'kg since 88', 'kg per week', 'Projected goal date', 'judge progress by']) expect(h).not.toContain(old);
     S.weights = { '2026-11-24': 88 };
-    expect(weightCard()).toContain('Goal date: <b>after about 2 weeks of weigh-ins</b>');
+    expect(weightCard()).toContain('so your pace shows after about 2 weeks.');
   });
   it('keeps the chart key short and the weigh-in sheet free of the repeated note', async () => {
     const { dayLine } = await import('../src/views/progress');
-    expect(dayLine([])).toBe('Dots: your weigh-ins. Line: the average of 7 days. Drag to see a day.');
+    expect(dayLine([])).toBe('Drag across the chart to see a day.');
     const { weightBody } = await import('../src/views/weight');
     expect(weightBody('2026-11-24')).not.toContain('Your trend uses');
   });

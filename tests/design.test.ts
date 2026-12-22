@@ -138,8 +138,10 @@ describe('large text', () => {
       expect(src(f), f).not.toMatch(/class="chips( full)?" role="group" aria-label="Meal"/);
     }
     expect(src('edit')).toContain('class="chips wrapc" aria-label="Change the amount"');
-    // "90 days" was cut to "90 da" on Progress
-    expect(src('progress')).toContain('class="chips wrapc" role="group" aria-label="Range"');
+    // "90 days" was cut to "90 da" on Progress; now both charts have the one row of choices, which wraps
+    expect(src('progress')).toContain("rangeSeg('trange', range)");
+    expect(src('today')).toContain("rangeSeg('nrange', nRange)");
+    expect(css).toMatch(/\n\.seg\{display:flex;flex-wrap:wrap;/);
   });
   it('wraps every fixed chip row that used to scroll choices out of sight (audit WRAP)', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
