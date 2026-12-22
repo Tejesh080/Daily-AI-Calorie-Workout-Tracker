@@ -1,7 +1,7 @@
 // Screenshots of the current app for the README, docs/screenshots and the store listing. Builds a believable sample
 // account from the real food database (five weeks into a cut: two weeks of meals, three weeks of workouts, daily
-// weigh-ins, water and steps), then drives the app in Chromium at phone size at 7:40 pm and saves 1080 x 2160 PNGs
-// (Play accepts up to 2:1). There are two sample accounts:
+// weigh-ins, water and steps), then drives the app in Chromium at phone size at 7:40 pm and saves 1080 x 2160 JPEGs
+// (Play accepts up to 2:1; as a PNG the fine grain of the page makes one of them 2.5 MB). There are two sample accounts:
 //
 //   world (default): everyday foods people know everywhere (oats, chicken, salmon, Greek yogurt), the meal plan and
 //                    shopping list in dollars, in Sydney's time zone. Written to docs/screenshots/ for the README.
@@ -11,7 +11,7 @@
 //   npm run build && npx vite preview --port 4173 &
 //   node scripts/screenshots.mjs [http://localhost:4173] [--india] [--only=03-log-food,16-log-food-dark]
 //
-// Playwright is the one installed on the machine (NODE_PATH=$(npm root -g) if it is not found). Writes the PNGs and a
+// Playwright is the one installed on the machine (NODE_PATH=$(npm root -g) if it is not found). Writes the pictures and a
 // README.md gallery next to them. Retake both sets after any visible design change.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -94,8 +94,8 @@ const ACCOUNTS = {
       captions: {
         '03-log-food': 'Search over 13,000 foods; what you ate before comes first, and the + logs your usual amount in one tap',
         '06-nutrients': 'Vitamins and minerals for the day, each against a daily target',
-        '08-meals': 'A week of meal ideas, as suggestions',
-        '13-shop': 'A weekly grocery list with prices, in dollars or rupees',
+        '08-meals': 'Meal ideas for the week',
+        '13-shop': 'A grocery list for the week’s meal plan',
       },
     };
   })(),
@@ -122,8 +122,8 @@ const ACCOUNTS = {
       captions: {
         '03-log-food': 'Search over 13,000 foods, Indian dishes first; the + logs your usual amount in one tap',
         '06-nutrients': 'Vitamins and minerals for the day against Indian (ICMR-NIN) targets',
-        '08-meals': 'A veg meal plan scaled to your calories, as suggestions',
-        '13-shop': 'A weekly grocery list from your meal plan, in rupees',
+        '08-meals': 'Veg meal ideas, sized to your calories',
+        '13-shop': 'A grocery list for the week’s meal plan',
       },
     };
   })(),
@@ -242,13 +242,13 @@ async function search(p) {
 
 const SHOTS = [
   ['01-today', 'Today: calories and protein at a glance, the week strip and the day’s numbers', async (p) => go(p, '#today')],
-  ['02-today-meals', 'Each meal one tap from logging or changing; tonight’s plan dinner as a suggestion, then weight and steps', async (p) => {
+  ['02-today-meals', 'Each meal is one tap from logging or changing, then the next workout and your weight', async (p) => {
     await go(p, '#today');
     await p.locator('#view li:has([data-act="logslot"][data-k="d"])').first().evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 260));
     await pause(p);
   }],
   ['03-log-food', P.captions['03-log-food'], search],
-  ['04-food-detail', 'Any food with its calories, macros, vitamins and minerals', async (p) => {
+  ['04-food-detail', 'Any food with its calories, protein, carbs, fat, vitamins and minerals', async (p) => {
     await go(p, '#today');
     await sheet(p, '[data-act="logslot"][data-k="d"]');
     await p.fill('#fq', P.detail[0]);
@@ -271,31 +271,25 @@ const SHOTS = [
     await sheet(p, '.hero .htop[data-act="foodlog"]');
   }],
   ['08-meals', P.captions['08-meals'], async (p) => go(p, '#meals')],
-  ['09-train', 'A 4-day strength programme you can change, and sets per muscle this week', async (p) => go(p, '#train')],
-  ['10-workout', 'In a workout: last time, plates for each side, reps left and the rest timer', workout],
+  ['09-train', 'A gym plan for 4 days a week that you can change, and the workout that comes next', async (p) => go(p, '#train')],
+  ['10-workout', 'In a workout: last time’s sets, the plates for each side, how many more you could do, and the rest timer', workout],
   ['11-progress', 'Your week and your trends', async (p) => go(p, '#progress')],
-  ['12-weight', 'Weight trend, weigh-ins and the date you are on pace for', async (p) => {
+  ['12-weight', 'Your weight over time, and around when you reach your goal', async (p) => {
     await go(p, '#progress');
-    // The chart's plot, the Weigh-ins card and its goal date, with the goal date clear of the + button.
+    // The chart and the Weigh-ins card under it, down to the sentence about the goal, clear of the tab bar.
     await p.evaluate(() => {
-      const goal = [...document.querySelectorAll('#view p, #view .note')].find((e) => /goal date/i.test(e.textContent));
-      const fab = document.querySelector('.tabs .add')?.getBoundingClientRect();
-      const trend = document.querySelector('#view .trend')?.getBoundingClientRect();
-      if (goal && fab) scrollTo(0, goal.getBoundingClientRect().bottom + scrollY - (fab.top - 40));
-      else if (trend) scrollTo(0, trend.top + scrollY - 70);
+      const goal = [...document.querySelectorAll('#view p')].find((e) => / you reach /.test(e.textContent));
+      const bar = document.querySelector('.tabs').getBoundingClientRect();
+      scrollTo(0, goal.getBoundingClientRect().bottom + scrollY - (bar.top - 28));
     });
     await pause(p, 700);
   }],
   ['13-shop', P.captions['13-shop'], async (p) => {
     await go(p, '#shop');
-    // Rupees: build the list from the meal plan. Dollars: the starter list (tap Reset twice).
-    const build = p.locator('[data-act="splan"]');
-    if (await build.count()) await build.first().click();
-    else for (let i = 0; i < 2; i++) await p.locator('[data-act="sreset"]').first().click();
+    await p.locator('[data-act="splan"]').first().click();
     await pause(p, 600);
     for (let i = 0; i < 3; i++) await p.locator('#view .si .chk').nth(i).click();
     await p.evaluate(() => scrollTo(0, 0));
-    await pause(p, 3600); // let the toast go
   }],
   ['14-today-dark', 'Today in dark mode', async (p) => go(p, '#today'), 'dark'],
   ['15-workout-dark', 'A workout in dark mode', workout, 'dark'],
@@ -326,14 +320,16 @@ for (const [file, , run, theme = 'light'] of SHOTS.filter(([f]) => !ONLY || ONLY
   await p.waitForSelector('#view .hero', { timeout: 15000 });
   await pause(p, 2500); // the food database loads in idle time
   await run(p);
+  // Never a message on its way out: it lies half gone over the list.
+  await p.waitForFunction(() => !document.querySelector('.toast'), null, { timeout: 15000 });
   await pause(p, 400);
-  await p.screenshot({ path: `${OUT}/${file}.png` });
-  console.log(`saved ${OUT}/${file}.png`);
+  await p.screenshot({ path: `${OUT}/${file}.jpg`, type: 'jpeg', quality: 92 });
+  console.log(`saved ${OUT}/${file}.jpg`);
   await ctx.close();
 }
 await browser.close();
 
-const gallery = SHOTS.map(([file, caption]) => `| <img src="${file}.png" width="240" alt="${caption}"><br>${caption} |`).join('\n');
+const gallery = SHOTS.map(([file, caption]) => `| <img src="${file}.jpg" width="240" alt="${caption}"><br>${caption} |`).join('\n');
 writeFileSync(
   `${OUT}/README.md`,
   `# Screenshots\n\nThe current app with a sample account (${P.who}), at phone size, 1080 x 2160. Made by \`scripts/screenshots.mjs${SET === 'india' ? ' --india' : ''}\`; retake them after any visible design change.${SET === 'world' ? ' The same screens with Indian food, for the Play Store listing, are in [india/](india/).' : ''}\n\n| Screen |\n|---|\n${gallery}\n`,

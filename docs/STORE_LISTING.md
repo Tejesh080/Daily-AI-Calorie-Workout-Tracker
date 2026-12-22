@@ -38,18 +38,16 @@ Cals and Reps gives general fitness information, not medical advice. If you are 
 - Tags: calorie counter, diet plan, weight loss, workout tracker, nutrition
 
 ## Screenshots (phone, 9:16, at least 1080 px wide)
-First set made on 26 November 2026: 1080 x 1920 PNGs, caption above a framed screen, light mode, a 29-year-old veg user 3.5 kg into a cut. They show no app name or icon, so they stayed valid when the app became Cals and Reps. In order:
-1. "Calories and protein at a glance" (Today, calorie card and macro card)
-2. "Indian food, full nutrition" (food detail for dal, with vitamins and minerals)
-3. "A meal plan that fits your diet" (Meals, veg plan)
-4. "See how your week went" (Progress, Your week)
-5. "Train with a 4-day plan" (Training, up-next card)
-6. "Trends that show real progress" (Progress, weight trend)
-7. "Your grocery list, in rupees" (Shop, built from the plan)
+The screens are in `docs/screenshots/india/` (1080 x 2160, made by `scripts/screenshots.mjs --india` with a sample veg account on Indian food, retaken on 22 December 2026). They still need framing with a caption before the upload; the set framed on 26 November shows the old look. In order:
+1. “What you’ve eaten, and what’s left” (`01-today`)
+2. “Indian food with its vitamins and minerals” (`04-food-detail`)
+3. “Meal ideas for veg, egg, non-veg and Jain” (`08-meals`)
+4. “A check-in every week” (`11-progress`)
+5. “Plans for the gym or home” (`09-train`)
+6. “Your weight over months” (`12-weight`)
+7. “A grocery list for the week” (`13-shop`)
 
-Once Pro is live, add "Describe a meal or take a photo" (the AI check screen) as the second screenshot. Retake the set after any visible design change.
-
-Current screens for the store, taken on 10 December 2026 with a sample veg account on Indian food, are in `docs/screenshots/india/` (1080 x 2160, made by `scripts/screenshots.mjs --india`), including editing logged food and the food log. The captioned store set above still needs remaking from them before upload, with these captions: "What you’ve eaten, and what’s left", "Indian food with its vitamins and minerals", "Meal ideas for veg, egg, non-veg and Jain", "A check-in every week", "Plans for the gym or home", "Your weight over months", "A grocery list for the week". The set in `docs/screenshots/` uses everyday foods known everywhere and is for the README.
+Once Pro is live, add “Describe a meal or take a photo” (the AI check screen) as the second one. Retake the set after any visible design change. The set in `docs/screenshots/` uses everyday foods known everywhere and is for the README.
 
 ## Data safety form (current build)
 | Question | Answer |

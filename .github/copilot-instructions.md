@@ -13,7 +13,7 @@ Cals and Reps is a fat-loss tracker for Indian users: food logging with micronut
 
 ## Style
 - Vanilla TypeScript, no UI framework. Clicks go through `data-act` delegation with `act({...})`, forms through `forms({...})`.
-- Styling uses the Warm Paper tokens in `src/styles.css` (`--ink`, `--pro`, `--eaten`, `--carb`, `--fat`, ...). Flag hard-coded colours in views where a token exists, and any shadow, glass or blur on cards.
+- Styling uses the tokens in `src/styles.css` (`--ink`, `--pro`, `--eaten`, `--carb`, `--fat`, ...). Flag hard-coded colours in views where a token exists, and any shadow, glass or blur on cards.
 - Every behaviour change comes with a Vitest test in `tests/`.
 - User-facing copy: plain English, sentence case, no em dashes, no medical claims.
 - Touch targets at least 44 px; respect `prefers-reduced-motion`.

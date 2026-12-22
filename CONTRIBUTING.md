@@ -41,7 +41,7 @@ All three must pass. Continuous integration runs them again, along with the Andr
   `esc()`. Ask before adding a library.
 - **Copy:** plain English, sentence case, no em dashes, and no medical claims or diagnoses.
 - **Safety:** calorie targets never go below 1,500 kcal for men or 1,200 kcal for women, custom targets included.
-- **Look:** use the Warm Paper tokens in `src/styles.css`, never a new colour. Colour is for data only.
+- **Look:** use the tokens in `src/styles.css`, never a new colour. Colour is for data only.
   `tests/design.test.ts` checks this.
 - **Motion:** every transition ends within 300 ms and never blocks a tap. `tests/motion.test.ts` checks this.
 - **Accessibility:** a button's spoken name contains the words shown on it. `tests/a11y.test.ts` checks this.

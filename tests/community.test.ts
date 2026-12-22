@@ -45,7 +45,7 @@ describe('the repo front door', () => {
   });
 
   it('reads markdown links, images and HTML links alike', () => {
-    expect(localLinks('README.md')).toEqual(expect.arrayContaining(['CONTRIBUTING.md', 'docs/readme/hero-light.png', 'docs/screenshots/india/README.md']));
+    expect(localLinks('README.md')).toEqual(expect.arrayContaining(['CONTRIBUTING.md', 'docs/readme/hero-light.jpg', 'docs/screenshots/india/README.md']));
   });
 
   it.each(FRONT)('%s has no em dashes', (path) => {

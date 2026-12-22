@@ -72,7 +72,7 @@ The app name is decided: Cals and Reps, "Daily AI calories and workouts tracker"
 - `SENTRY_AUTH_TOKEN` in Vercel and GitHub, for readable crash reports.
 - Written permission to use the Indian Nutrient Databank data before a public launch.
 - A real meal photo with known amounts for the AI test set (`evals/cases.ts`).
-- GitHub settings an agent can't change: the repo description and topics, the social preview image (`docs/readme/social-preview.png`, under Settings, General), and private vulnerability reporting (Settings, Security), which `SECURITY.md` asks people to use.
+- GitHub settings an agent can't change: the repo description and topics, the social preview image (`docs/readme/social-preview.jpg`, under Settings, General), and private vulnerability reporting (Settings, Security), which `SECURITY.md` asks people to use.
 
 ## Standing rules from the owner
 
