@@ -75,6 +75,17 @@ describe('what Chrome 80 draws differently without a word', () => {
     expect(value('.card .mtt h3', 'margin-top')).toEqual(['0']);
     expect(value('.card .mtt h3', 'margin-bottom')).toEqual(['0']);
   });
+  it('the calories left fit beside the ring before Chrome 105, which brought cqi: the last digit was cut at 320 px with large text', () => {
+    const size = value('.hero .big', 'font-size').at(-1)!;
+    /** The size in px for a page this wide, at this text size, for a number of this many characters. */
+    const at = (vw: number, ts: number, n: number) =>
+      runInNewContext(size.replace(/^calc/, '').replace(/var\(--fs-hero\)/g, '40').replace(/var\(--ts,1\)/g, `${ts}`).replace(/var\(--n,5\)/g, `${n}`).replace(/([\d.]+)vw/g, (_, x) => `${(+x * vw) / 100}`).replace(/(\d)px/g, '$1'), { min: Math.min }) as number;
+    for (const [vw, ts, n] of [[320, 1, 5], [320, 1.5, 5], [320, 2, 6], [360, 2, 5], [360, 1, 6]]) {
+      const room = vw - 32 - 38 - 14 - 108 * Math.min(ts, 1.15); // the page, the card, the space and the ring
+      expect(at(vw, ts, n) * ts * 0.7 * n, `${vw} px, text ${ts}, ${n} characters`).toBeLessThanOrEqual(room + 0.5);
+    }
+    expect(at(448, 1, 5)).toBe(40);
+  });
   it('nothing counts on a space that may not be there: the letters of the week slipped under the bars', () => {
     expect(value('.ntaxis', 'margin-top')).toEqual([]);
     expect(value('.ntaxis', 'top')).toEqual(['-6px']);
@@ -266,8 +277,8 @@ describe('the space between things before Chrome 84, which brought it for rows a
     expect(added).toContain('.tile:last-child>*+*{margin-top:0}');
     // the script reads one rule at a time, so a rule that turns a column into a row says that it is one, and its space
     const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const turned = [...css.matchAll(/([^{}]+)\{([^{}]*flex-direction:row[;}][^{}]*|[^{}]*flex-direction:row)\}/g)];
-    expect(turned.length).toBeGreaterThan(2);
+    const turned = [...css.matchAll(/([^{}]+)\{([^{}]*(?:flex-direction:row(?=;|$)|flex-flow:row)[^{}]*)\}/g)];
+    expect(turned.length).toBeGreaterThan(5);
     for (const [, s, body] of turned) expect(body, s.trim()).toMatch(/display:(?:inline-)?flex[\s\S]*gap:|gap:[\s\S]*display:(?:inline-)?flex/);
   });
   it('keeps the order of the stylesheet, where the later of two equal rules wins', () => {
@@ -290,7 +301,8 @@ describe('the space between things before Chrome 84, which brought it for rows a
   });
   it('puts space between a picture and the words beside it, which are not counted as a part', () => {
     const added = run('80', false, sheet);
-    expect(added).toContain('.row>svg:only-child{margin-left:10px;margin-right:10px}');
+    // never smaller for it: where there are no words, as in the button with three dots, the margins squeezed it to a speck
+    expect(added).toContain('.row>svg:only-child{margin-left:10px;margin-right:10px;flex-shrink:0}');
     expect(added.filter((r) => /button>svg/.test(r))).toEqual([]); // "+" and "Add a workout" stood at the two ends of the button
   });
   it('puts an icon back in the middle of its button, which was no grid before Chrome 83', () => {

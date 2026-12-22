@@ -66,7 +66,7 @@
         // which are not counted as a part, on the one side or the other.
         if (o.flex && some(gap)) {
           out.push(s + (o.down ? '>*+*{margin-top:' : '>*:not(:last-child){margin-right:') + gap + '}');
-          if (!o.down) out.push(s + '>svg:only-child{margin-left:' + gap + ';margin-right:' + gap + '}');
+          if (!o.down) out.push(s + '>svg:only-child{margin-left:' + gap + ';margin-right:' + gap + ';flex-shrink:0}');
         }
         // "row" is written only where it turns a column: the space above its parts goes again.
         if (o.flex && o.turned) out.push(s + '>*+*{margin-top:0}');

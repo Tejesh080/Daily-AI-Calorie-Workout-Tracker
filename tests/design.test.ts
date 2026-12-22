@@ -545,6 +545,8 @@ describe('type scale', () => {
     if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
     // The screen's title: as large as its letters leave room for, between two tokens.
     if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .68), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
+    // The calories left where there is no cqi yet: the room beside the ring, worked out from the page.
+    if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / (var(--n,5) * .7)) / var(--ts,1))') return true;
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };

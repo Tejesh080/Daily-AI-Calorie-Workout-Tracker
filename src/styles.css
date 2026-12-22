@@ -209,8 +209,9 @@ button:active,a:active,label:active{transition-duration:90ms}
 .hnum>small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;color:var(--mute)}
 .big{display:flex;font-family:var(--disp);font-stretch:125%;font-size:calc(var(--fs-hero) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
 /* The number is as big as the room beside the ring allows: --n is how many characters it has, each .7em wide. At 320 px, and at
-   large text on any phone, its last digit was cut. */
-.hero .big{font-size:calc(min(var(--fs-hero), 11.8vw) / var(--ts,1))}
+   large text on any phone, its last digit was cut. Before Chrome 105 there is no cqi, and the room is worked out: the page less
+   its edges, the card's and the space between (84 px), and the ring. */
+.hero .big{font-size:calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / (var(--n,5) * .7)) / var(--ts,1))}
 @supports (width:1cqi){.hero .big{font-size:calc(min(var(--fs-hero), 100cqi / (var(--n,5) * .7)) / var(--ts,1))}}
 /* Each digit shows one row of a 0 to 9 column. The window takes its size from an invisible copy of the digit, never from
    em lengths: Android's text size setting scales glyphs but not em, which made digits spill out of em-sized windows. */
@@ -397,7 +398,7 @@ details.card>summary{margin:-4px 0}
 .macts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px}
 .bigtext .macts{row-gap:10px}
 /* A meal's total gets a line of its own under the name, in line with the foods, instead of running into it. */
-.bigtext .mtot{flex:1 0 100%;flex-flow:row wrap;align-items:baseline;gap:0 10px;padding-left:var(--ind);text-align:left}
+.bigtext .mtot{flex:1 0 100%;display:flex;flex-flow:row wrap;align-items:baseline;gap:0 10px;padding-left:var(--ind);text-align:left}
 .macts .link{min-height:34px;padding:0 4px;font-size:var(--fs-note)}
 .macts .link.q{padding:0 6px;font-weight:400;color:var(--mute)}
 /* The plan meal as a suggestion under an empty meal: one tap to accept, swap or hide. */
@@ -504,7 +505,7 @@ details.card>summary{margin:-4px 0}
 /* Android's two largest text sizes (hugetext, src/textscale.ts): the numbers go under a name instead of beside it, where
    the name was squeezed to a word a line. Meal ideas here, then an exercise in a workout and a lift on Progress. */
 .hugetext .meal{grid-template-columns:minmax(0,1fr)}
-.hugetext .meal .mn{flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:44px;text-align:left}
+.hugetext .meal .mn{display:flex;flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:44px;text-align:left}
 .hugetext .mi small{white-space:normal;text-align:right}
 .hugetext .exh .exw{flex:1 1 60%}
 .hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}
@@ -529,7 +530,7 @@ details.card>summary{margin:-4px 0}
 .pr small.ask{color:var(--mute)}
 /* At the two largest text sizes the amount and the price go under the name, which has no room beside it. */
 .hugetext .si{grid-template-columns:32px minmax(0,1fr)}
-.hugetext .pr{grid-column:2;justify-self:start;flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:0}
+.hugetext .pr{grid-column:2;justify-self:start;display:flex;flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:0}
 .edit{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--panel);border-radius:var(--rm);padding:12px;margin:4px 0 8px}
 
 /* ---------- Today: body and habits ---------- */
@@ -1587,9 +1588,9 @@ body::before{background:var(--bg)}
    because it has no gap yet either (public/old.js gives the other rows theirs). */
 @supports not selector(a){
 .htop,.ri,.lift{display:flex;flex-wrap:wrap}
-.htop .ct{order:1;flex:1 0 45%}
+.htop .ct{order:1;flex:1 0 calc(100% - 8em)}
 .htop .hgo{order:2}
-.htop .hl{order:3;flex:1 0 45%;margin:12px 14px 0 0}
+.htop .hl{order:3;flex:1 0 40%;margin:12px 14px 0 0}
 .htop .cring{order:4;margin-top:12px}
 .nmac{display:flex}
 .nmac>.mc{flex:1 1 0}
