@@ -19,12 +19,18 @@ The owner asked to check the whole app against a set of design, accessibility an
 - Accessibility: 48 px to tap everywhere, contrast on the page's own grey, spoken names for everything on every card, large text and 320 px screens.
 - A second look by a designer who had never seen the app (`tests/secondlook.test.ts`): buttons with an edge, circles that are empty until ticked, the next meal offered once with the plan's dish in its card, a back pill in Settings, one look for every Delete, one way to write what a food gives, exercise pictures that show the working moment.
 - The veg mark on 2,203 more foods, told from the name, and never on a guess (`src/vegmark.ts`).
-- Amounts people use (`src/portions.ts`): no ounces, no table codes. A third of the US foods offered "3 oz" first, 120 drinks one fluid ounce (so one tap logged 11 calories of juice), chia seeds a cup (816 calories), and 245 Indian dishes had no amount, so one tap logged 100 g of pickle.
+- Amounts people use (`src/portions.ts`): no ounces, no table codes. A third of the US foods offered "3 oz" first, 120 drinks one fluid ounce (so one tap logged 11 calories of juice), chia seeds a cup (816 calories), and 245 Indian dishes had no amount, so one tap logged 100 g of pickle. Several of a thing are counted as people count them: "8 cubes", "2 glasses (500 ml)".
 - Food search looked at with about 390 everyday words: the food itself comes first, and "whisky", "momos", "chana masala" or "strawberry" no longer find nothing or the wrong thing.
 - What the keyboard is on is never hidden behind the tab bar, the rest bar or a sheet's button (`tests/barclear.test.ts`).
+- Phones whose browser part is from 2020 (Chrome 80 to 82): the weight chart was empty, the bars of a nutrient were missing, "Log to today" stood letter under letter, and the parts of the calorie card and of every food row stood one under the other. Up to Chrome 104 the last digit of the calories left was cut on a narrow phone at large text. No error said so (`tests/oldphones.test.ts`, the `@supports not selector(a)` block in `src/styles.css`, `public/old.js`).
+- The Android check now reads the sheets and an open workout at large text for words broken in two, as it did for the tabs. "automatically" on the steps card had broken in two, and only the Android app shows that card.
+- Caused in this pass and fixed in it: "Home workouts" in the welcome answered "Something went wrong" (`tests/selectors.test.ts`), and Android's back closed the app from Settings, which only the Android check could see (`tests/backbutton.test.ts`).
+- The README, its banner and the store pictures show the app as it looks now.
 - Found on the way and fixed: two wrong rows in the Indian food data (boiled egg, pasta), a set of 99,999 reps, rows that touched each other on old phones, a tap on + before the data was read, and ESLint errors the bug hunt had left in two tests.
 
-The rules are in `AGENTS.md` ("Look", "Accessibility", "User-facing copy").
+The rules are in `AGENTS.md` ("Look", "Accessibility", "User-facing copy"). The whole report, with every text that was rewritten, is `.unslop-anything/visits/2026-12-22-1530-whole-app.md`.
+
+Not checked on a real phone: TalkBack, how smoothly it draws, the widget's new lines, the rest alert with the phone locked. The AI was not tried with real photos, because every answer is paid for.
 
 Waiting on the owner:
 
