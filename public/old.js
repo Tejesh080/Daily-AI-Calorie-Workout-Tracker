@@ -41,7 +41,7 @@
         if (r.selectorText) r.selectorText.split(',').forEach(function (name) {
           var s = name.trim(), o = at[s] || (at[s] = {}), c = r.style;
           if (c.display) o.flex = /flex/.test(c.display);
-          if (c.flexDirection) o.down = /column/.test(c.flexDirection);
+          if (c.flexDirection) { o.down = /column/.test(c.flexDirection); o.turned = !o.down; }
           if (c.rowGap) o.y = c.rowGap;
           if (c.columnGap) o.x = c.columnGap;
         });
@@ -50,6 +50,8 @@
         var o = at[s], gap = o.down ? o.y : o.x;
         // To the right of all but the last, so a line that wraps still starts at the edge.
         if (o.flex && gap && gap !== '0px') out.push(s + (o.down ? '>*+*{margin-top:' : '>*:not(:last-child){margin-right:') + gap + '}');
+        // "row" is written only where it turns a column: the space above its parts goes again.
+        if (o.flex && o.turned) out.push(s + '>*+*{margin-top:0}');
       });
       out.forEach(function (rule) {
         try { sheet.insertRule(rule, 0); } catch (e) { /* a name this browser cannot read */ }

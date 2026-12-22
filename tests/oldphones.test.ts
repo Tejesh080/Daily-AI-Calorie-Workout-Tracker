@@ -203,6 +203,8 @@ describe('the space between things before Chrome 84, which brought it for rows a
     rule('.grid', { display: 'grid', rowGap: '8px', columnGap: '8px' }),
     rule('.tight', { display: 'flex', rowGap: '0px', columnGap: '0px' }),
     rule('.pill', { marginLeft: 'auto' }),
+    rule('.tile', { display: 'flex', flexDirection: 'column', rowGap: '10px', columnGap: '10px' }),
+    rule('.tile:last-child', { display: 'flex', flexDirection: 'row', rowGap: '12px', columnGap: '12px' }), // the last of an odd number lies down
     { cssRules: [rule('.wide', { display: 'flex', columnGap: '5px' })] }, // inside a question about the browser or the screen
   ];
 
@@ -212,6 +214,18 @@ describe('the space between things before Chrome 84, which brought it for rows a
     expect(added).toContain('.row>*:not(:last-child){margin-right:10px}'); // on the right, so a line that wraps starts at the edge
     expect(added).toContain('.links>*:not(:last-child){margin-right:10px}');
     expect(added.filter((r) => /grid|tight|pill|wide/.test(r))).toEqual([]); // a grid had its space all along
+  });
+
+  it('turns with a tile that lies down: "Log an activity" touched its picture and stood lower than it', () => {
+    const added = run('80', false, sheet);
+    expect(added).toContain('.tile>*+*{margin-top:10px}');
+    expect(added).toContain('.tile:last-child>*:not(:last-child){margin-right:12px}');
+    expect(added).toContain('.tile:last-child>*+*{margin-top:0}');
+    // the script reads one rule at a time, so a rule that turns a column into a row says that it is one, and its space
+    const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const turned = [...css.matchAll(/([^{}]+)\{([^{}]*flex-direction:row[;}][^{}]*|[^{}]*flex-direction:row)\}/g)];
+    expect(turned.length).toBeGreaterThan(2);
+    for (const [, s, body] of turned) expect(body, s.trim()).toMatch(/display:(?:inline-)?flex[\s\S]*gap:|gap:[\s\S]*display:(?:inline-)?flex/);
   });
   it('and an icon is put back in the middle of its button, which was no grid before Chrome 83', () => {
     expect(run('80', false, sheet)).toContain('button>svg:only-child{margin:auto}');

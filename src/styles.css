@@ -600,7 +600,7 @@ button.tile:active{transform:scale(var(--press-l))}
 .wbtns>button{flex:1 1 0;min-width:calc(64px * var(--ts,1));min-height:48px;padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
 .wbtns>button:first-child{flex:0 0 auto;min-width:48px;font-size:var(--fs-head)}
 .wbtns small{font-size:var(--fs-label);font-weight:400;color:inherit;opacity:.75}
-.wtile .wbtns>button{flex:1 1 auto;min-width:min-content;flex-direction:row;flex-wrap:wrap;align-content:center;gap:0 4px;min-height:44px;padding:4px 8px;font-size:var(--fs-note);white-space:nowrap}
+.wtile .wbtns>button{flex:1 1 auto;min-width:min-content;display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;gap:0 4px;min-height:44px;padding:4px 8px;font-size:var(--fs-note);white-space:nowrap}
 .wtile .wbtns>button:first-child{flex:0 0 auto;min-width:44px;padding:0;font-size:var(--fs-title)}
 .wtile .wbtns small{font-size:var(--fs-note);opacity:.7}
 .stbars.wt i:not(.none){background:var(--water);opacity:.45}.stbars.wt i.on{opacity:1}
@@ -1002,7 +1002,7 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 .qt{min-height:96px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;color:var(--ink);animation:tileIn 240ms var(--bouncy) backwards;transition:transform 160ms var(--out)}
 .qt:active{transform:scale(var(--press))}
 .qgrid:has(.qt:last-child:nth-child(odd)){grid-auto-rows:auto}
-.qt:last-child:nth-child(odd){grid-column:1/-1;min-height:68px;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+.qt:last-child:nth-child(odd){grid-column:1/-1;min-height:68px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
 .qt:nth-child(2){animation-delay:12ms}.qt:nth-child(3){animation-delay:24ms}.qt:nth-child(4){animation-delay:36ms}.qt:nth-child(5){animation-delay:48ms}.qt:nth-child(6){animation-delay:60ms}
 @keyframes tileIn{from{opacity:0;transform:translateY(12px) scale(.97)}}
 .qt .qi{display:flex}
@@ -1384,6 +1384,9 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .qask small{font-size:var(--fs-note);color:inherit;opacity:.85}
 .qcam{flex:none;min-width:84px;min-height:64px;padding:10px 12px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform 160ms var(--out)}
 .qcam b{font-size:var(--fs-body);font-weight:600;line-height:1.1}
+/* At the largest text the two are one above the other, or "keyboard’s" breaks in the narrow one. */
+.hugetext .qai{flex-direction:column}
+.hugetext .qcam{display:flex;flex-direction:row;gap:10px}
 /* The shopping list's card on Meals: one line, the week's cost and how much is bought, and an arrow. */
 .shopln{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
 .shopln:active{transform:scale(var(--press-l))}
@@ -1560,8 +1563,10 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--sheet:var(--bg)}.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}}
 
 /* Before color-mix() (Chrome 111) a line that uses it is dropped once its values are filled in. Words keep the colour of
-   the words around them, which reads fine; a ring, a bar or a button's ground would not be drawn at all, so these step in. */
+   the words around them, which reads fine, but a button that deletes stays red (the mix, worked out); a ring, a bar or a
+   button's ground would not be drawn at all, so these step in. */
 @supports not (color:color-mix(in srgb,red,blue)){
+.danger{color:light-dark(#AB1D3B,#FC6E84)}
 .wk button.now .tr,.cring .l{stroke:rgba(127,127,127,.4)}
 .wk .fg{stroke:var(--mute)}
 .ptick{stroke:currentColor}

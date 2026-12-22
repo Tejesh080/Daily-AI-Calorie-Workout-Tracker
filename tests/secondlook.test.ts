@@ -445,6 +445,8 @@ describe('the + menu with AI logging on', () => {
     expect(quick).toMatch(/<button class="card qcam" data-act="qsnap">\$\{CAMERA\}<b>Photo<\/b><span class="sr"> of your meal<\/span><\/button>/);
     expect(said('.qcam')).not.toMatch(/background|border:0/); // the card's own
     expect(said('.qask')).toContain('box-shadow:inset 0 1px 0');
+    // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two
+    expect(said('.hugetext .qai')).toContain('flex-direction:column');
   });
 });
 
