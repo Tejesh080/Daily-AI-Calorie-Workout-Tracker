@@ -131,6 +131,17 @@ export function restAlert(r: { end: number; total: number; name: string; done?: 
   return { at: r.end, title: 'Rest over', body: `Next: ${r.name}` };
 }
 
+/** More than this in one set is a slip of the finger, and would be a personal best nobody can beat: kilos, reps, seconds. */
+const MOST_KG = 1000,
+  MOST_REPS = 1000,
+  MOST_SECONDS = 3600;
+/** What is wrong with the numbers of a set, or ''. */
+export const setIssue = (x: SetRow, timed: boolean): string => {
+  if (+x.kg > MOST_KG) return 'That is more than 1,000 kg. Check the weight.';
+  if (+x.r > (timed ? MOST_SECONDS : MOST_REPS)) return timed ? 'That is more than an hour. Check the seconds.' : 'That is more than 1,000 reps. Check the number.';
+  return '';
+};
+
 /** Reps left in the tank for a set, 0 to 3, or null when not given (old sets, or a bad value from a backup). */
 export const rirOf = (x: SetRow): number | null => (typeof x.rir === 'number' && Number.isInteger(x.rir) && x.rir >= 0 && x.rir <= 3 ? x.rir : null);
 

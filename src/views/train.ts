@@ -57,6 +57,7 @@ import {
   rirOf,
   sessionProgress,
   sessionSummary,
+  setIssue,
   swapExercise,
   tookMinutes,
 } from '../session';
@@ -1026,9 +1027,11 @@ act({
     const s = cur();
     const x = s?.ex[ex]?.[+i];
     if (!s || !x) return;
+    const rx = planOf(s).find((e) => e[0] === ex)!;
+    const slip = x.ok ? '' : setIssue(x, isTimed(rx[2]));
+    if (slip) return refuse(slip);
     restartIfStale(s);
     x.ok = x.ok ? 0 : 1;
-    const rx = planOf(s).find((e) => e[0] === ex)!;
     askRir = x.ok && !isTimed(rx[2]) ? { s: s.id, ex, i: +i } : null;
     const id = `${s.id}|${k}`,
       top = topOfRange(rx[2]);
@@ -1114,6 +1117,10 @@ act({
     const s = cur();
     if (!s) return;
     const again = !!s.done; // a past workout that was opened to fix it
+    for (const [k, , reps] of planOf(s)) {
+      const slip = (s.ex[k] ?? []).map((x) => setIssue(x, isTimed(reps))).find(Boolean);
+      if (slip) return refuse(`${exOf(k).n}: ${slip[0].toLowerCase()}${slip.slice(1)}`);
+    }
     // Reps typed into a set are a set that was done: the tick is easy to forget, and the reps would be lost.
     restartIfStale(s);
     for (const [ex, rows] of Object.entries(s.ex)) rows.forEach((x, i) => !x.ok && +x.r > 0 && !unticked.has(`${s.id}|${ex}|${i}`) && (x.ok = 1));
@@ -1207,8 +1214,18 @@ if (typeof document !== 'undefined') {
     if (!s) return;
     const [ex, i, f] = cut(t.dataset.set, 2);
     // What the workout took from the box: "62,5" reads 62.5, and a weight below zero is not one.
-    const now = String(s.ex[ex][+i][f as 'kg' | 'r'] ?? '');
+    const row = s.ex[ex][+i],
+      now = String(row[f as 'kg' | 'r'] ?? '');
     if (t.value !== now) t.value = now;
+    // A ticked set changed to a number that can only be a slip is not done any more, until the number is right.
+    const slip = row.ok ? setIssue(row, isTimed(planOf(s).find((e) => e[0] === ex)?.[2] ?? '')) : '';
+    if (slip) {
+      row.ok = 0;
+      delete row.rir;
+      save();
+      render(true);
+      return refuse(slip);
+    }
     if (f === 'kg') {
       // Carry the new weight on to the later sets. Update the inputs in place: re-rendering here would
       // swallow the tap on the tick button that caused this blur.
