@@ -6,7 +6,7 @@ Read this first in a new session, then `AGENTS.md`. Updated 22 December 2026, af
 
 ## Bug hunt, 22 December 2026
 
-The owner asked to find all the bugs and fix them one by one. The code was read area by area, and the app was driven with planned and random taps in a browser, at several text sizes, in light and dark mode and in browser versions back to Chrome 75. Each bug was reproduced first, then got a failing test and a fix. More than 150 were found and fixed: saving, damaged backups, sync, food numbers, AI logging, training, imports, reminders, groceries, the check-in, offline use and old phones. The commits after `23128e5` say what each one was, and the rules that came out of it are in `AGENTS.md`.
+The owner asked to find all the bugs and fix them one by one. The code was read area by area, and the app was driven with planned and random taps in a browser, at several text sizes, in light and dark mode and in browser versions back to Chrome 75. Each bug was reproduced first, then got a failing test and a fix. More than 150 were found and fixed: saving, damaged backups, sync, food numbers, AI logging, training, imports, reminders, groceries, the check-in, offline use, old phones, and screens narrower or wider than usual. The commits after `23128e5` say what each one was, and the rules that came out of it are in `AGENTS.md`.
 
 Waiting on the owner:
 

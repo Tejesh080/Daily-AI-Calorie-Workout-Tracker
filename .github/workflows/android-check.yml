@@ -1,8 +1,9 @@
 name: Android device check
 
-# Boots Android emulators, installs the test app and drives every screen in light mode, dark mode and large text,
-# with the on-screen keyboard and the back button. Saves full-screen screenshots and the app's errors as an
-# artifact. Run it by hand from the Actions tab, or push a branch named audit/<anything>.
+# Boots Android emulators, installs the test app and drives every screen in light mode, dark mode and large text, held
+# sideways and at the largest display size, with the on-screen keyboard and the back button. Saves full-screen
+# screenshots and the app's errors as an artifact. Run it by hand from the Actions tab, or push a branch named
+# audit/<anything>.
 # Each Android version runs two jobs on their own emulators: the light and dark screens, and the large text screens.
 # When large text came last in the same run, the emulator froze a few seconds into its third app start (after
 # 9 to 13 minutes of drawing in software) and then quit, with no crash report and plenty of memory left. Large text

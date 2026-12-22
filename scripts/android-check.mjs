@@ -8,8 +8,9 @@ import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
 const OUT = process.env.OUT || 'emu-out';
 const PKG = 'com.calsandreps.app';
 // The check runs as two parts, each on its own freshly booted emulator (see .github/workflows/android-check.yml):
-// 'main' is light and dark mode, 'bigtext' is large text. The second part does only the setup it needs (the
-// onboarding and the seeded history), so an emulator that has run for 10 minutes never has to take the text size.
+// 'main' is light and dark mode and the phone held sideways, 'bigtext' is the narrowest page and large text. The second
+// part does only the setup it needs (the onboarding and the seeded history), so an emulator that has run for 10 minutes
+// never has to take the text size.
 const main = process.env.PART !== 'bigtext';
 mkdirSync(OUT, { recursive: true });
 const lines = [];
@@ -101,6 +102,38 @@ async function whyFailed() {
   ]).catch((e) => `could not ask (${String(e?.message ?? e).split('\n')[0]})`);
   const load = (await sh('cat /proc/loadavg')).trim();
   note(`  at that moment: ${front}; ${keyboard}; ${watched}; load ${load}`);
+}
+
+// Words broken in two and numbers cut off, as the phone itself draws them. Android's text size and display size make the
+// letters bigger and the page narrower than a browser on a desk shows ("Remov / e", "9,88 / 9 steps": tests/narrow.test.ts).
+// They are collected, so one of them does not stop the step it is found in, and fail the run at the end.
+const broken = [];
+async function whole(name) {
+  const bad = await page.evaluate(() => {
+    const root = document.querySelector('#sheet > :not(.out) .sheet-p') ?? document.body;
+    const out = new Set();
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode()); ) {
+      const e = n.parentElement;
+      if (!n.data.trim() || !e.getClientRects().length || e.closest('.sr,.wkw,[aria-hidden=true],svg,script,style')) continue;
+      for (const m of n.data.matchAll(/[\p{L}\d][\p{L}\d'’.,]*/gu)) {
+        if (m[0].length < 2 || m[0].length > 24) continue;
+        const r = document.createRange();
+        r.setStart(n, m.index);
+        r.setEnd(n, m.index + m[0].length);
+        const tops = [...r.getClientRects()].filter((q) => q.width > 0.5).map((q) => q.top);
+        if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 6) out.add(`"${m[0]}" is broken in two`);
+      }
+      const cs = getComputedStyle(e);
+      if (cs.overflowX !== 'visible' && cs.textOverflow !== 'ellipsis' && cs.webkitLineClamp === 'none' && e.scrollWidth > e.clientWidth + 1 && !/auto|scroll/.test(cs.overflowX)) out.add(`"${n.data.trim().slice(0, 40)}" is cut off`);
+    }
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.add('the page scrolls sideways');
+    return [...out];
+  });
+  for (const b of bad) {
+    broken.push(`${name}: ${b}`);
+    note(`BROKEN TEXT ${name}: ${b}`);
+  }
 }
 
 // Show the on-screen keyboard even though the emulator also has a hardware keyboard.
@@ -289,6 +322,7 @@ async function metrics(label) {
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       capTop: cs.getPropertyValue('--safe-area-inset-top').trim(),
       capBottom: cs.getPropertyValue('--safe-area-inset-bottom').trim(),
+      capSides: `${cs.getPropertyValue('--safe-area-inset-left').trim()} ${cs.getPropertyValue('--safe-area-inset-right').trim()}`,
       envTop: ps.paddingTop,
       envBottom: ps.paddingBottom,
       bg: getComputedStyle(document.body).backgroundColor,
@@ -385,6 +419,11 @@ await seen('light onboarding, search, quick add');
 
 // ---------- 4. Seed a realistic 6 weeks of history ----------
 await step('seed', async () => {
+  // This tap comes straight after the welcome, while the app still reads its food list. On a very slow emulator the page took
+  // longer than the 2.5 s the other meals get (Android 36 at large text, 22 December), and no meal was logged at all.
+  const t0 = Date.now();
+  await page.locator('[data-act=plate]').first().click({ timeout: 20000 });
+  note(`first plan meal logged after ${Date.now() - t0} ms`);
   // Today offers the plan's meals from the next one on, so late in the day the earlier ones have no button.
   for (const k of ['b', 'l', 's', 'd']) {
     await page.click(`[data-act=plate][data-k=${k}]`, { timeout: 2500 }).catch(() => {});
@@ -434,6 +473,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
   await step(`tab ${t}`, async () => {
     await go(t);
     await shot(`light-${t}`);
+    await whole(`light ${t}`);
     await bottom();
     await shot(`light-${t}-bottom`);
   });
@@ -658,14 +698,96 @@ await step('dark search keyboard', async () => {
   await back();
 });
 
+// ---------- 10. Held sideways ----------
+// Until 22 December the tab bar was too wide for a phone held sideways, and its first tab, Today, was off the screen.
+await step('held sideways', async () => {
+  await go('today');
+  await sh('settings put system accelerometer_rotation 0');
+  await sh('settings put system user_rotation 1');
+  try {
+    await page.waitForFunction(() => innerWidth > innerHeight, null, { timeout: 30000 });
+    await sleep(1500);
+    await metrics('held sideways');
+    for (const t of ['today', 'train', 'progress']) {
+      await go(t);
+      await shot(`dark-sideways-${t}`);
+      const off = await page.evaluate(() =>
+        [...document.querySelectorAll('.tabs a, .tabs .add, .gear')]
+          .filter((e) => {
+            const b = e.getBoundingClientRect();
+            return !b.width || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight;
+          })
+          .map((e) => e.textContent.trim() || e.getAttribute('aria-label')),
+      );
+      if (off.length) throw new Error(`off the screen with ${t} open: ${off.join(', ')}`);
+    }
+    // A real finger, because the page can start beside the camera or the buttons at the side of the screen.
+    lastBox = null;
+    await tap('.tabs a[href="#today"]');
+    note(`a tap on Today, held sideways, leads to ${await page.evaluate(() => location.hash)}`);
+    if (await page.evaluate(() => location.hash !== '#today')) throw new Error('the Today tab did not open');
+    await page.click('[data-act=quickadd]');
+    await sleep(900);
+    await shot('dark-sideways-add');
+    await back();
+  } finally {
+    await sh('settings put system user_rotation 0');
+    await page.waitForFunction(() => innerHeight > innerWidth, null, { timeout: 30000 }).catch(() => note('the page is still sideways'));
+    lastBox = null;
+  }
+});
+
 await seen('dark');
 }
 
-// ---------- 10. Large text, as many people set it ----------
 if (!main) {
+// ---------- 11. The narrowest page Android's display size setting makes: 320 dp, on any phone ----------
 // The app is stopped first, so it does not have to redraw while the size changes.
 await sh(`am force-stop ${PKG}`);
 await sh('cmd uimode night no');
+const wide = Number((await sh('wm size')).match(/(\d+)x\d+/)?.[1]) || 1080;
+await sh(`wm density ${Math.round(wide / 2)}`);
+await settle('after the display size change');
+await launch('narrow');
+await metrics('display size 320 dp');
+for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
+  await step(`narrow ${t}`, async () => {
+    await go(t);
+    await shot(`narrow-${t}`);
+    await whole(`narrow ${t}`);
+  });
+}
+await step('narrow sheets', async () => {
+  await go('today');
+  for (const [act, name] of [['quickadd', 'add'], ['logslot', 'search'], ['entry', 'edit-food'], ['nutri', 'nutrients'], ['h2oopen', 'water'], ['stopen', 'steps']]) {
+    await page.click(`[data-act=${act}] >> nth=0`);
+    await sleep(900);
+    await shot(`narrow-${name}`);
+    await whole(`narrow ${name}`);
+    await hideKeyboard();
+    await back();
+  }
+});
+await step('narrow workout', async () => {
+  // Allowed beforehand, or the question about notifications covers the rest bar.
+  await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
+  await go('train');
+  await page.click('[data-act=start] >> nth=0');
+  await sleep(1200);
+  await page.click('[data-act=tickset] >> nth=0');
+  await sleep(1000);
+  await shot('narrow-rest-bar');
+  await whole('narrow rest bar');
+  // Out again, so the large text pictures of Train show the tab and not this workout. Two taps, the second not too soon.
+  await page.click('[data-act=discard]');
+  await sleep(900);
+  await page.click('[data-act=discard]');
+  await sleep(600);
+});
+
+// ---------- 12. Large text, as many people set it ----------
+await sh(`am force-stop ${PKG}`);
+await sh('wm density reset');
 await sh('settings put system font_scale 1.3');
 await settle('after the text size change');
 await launch('bigtext');
@@ -674,6 +796,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
   await step(`bigtext ${t}`, async () => {
     await go(t);
     await shot(`bigtext-${t}`);
+    await whole(`bigtext ${t}`);
     await bottom();
     await shot(`bigtext-${t}-bottom`);
   });
@@ -726,7 +849,12 @@ await step('bigtext onboarding', async () => {
 await sh('settings put system font_scale 1.0');
 }
 
-// ---------- 11. The device log ----------
+// ---------- 13. Every word in one piece ----------
+await step('words and numbers in one piece', async () => {
+  if (broken.length) throw new Error(`${broken.length} broken:\n${broken.slice(0, 12).join('\n')}`);
+});
+
+// ---------- 14. The device log ----------
 await seen('end');
 const logcat = await sh('logcat -d -v brief');
 writeFileSync(
