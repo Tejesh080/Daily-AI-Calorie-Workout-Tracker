@@ -55,10 +55,10 @@ describe('week strip', () => {
   beforeEach(() => setState(defaultState()));
   it('reads each day by the number shown on it, then what was eaten', () => {
     const days = weekStrip('2026-11-28');
-    for (const w of days) expect(dayButtonLabel(w)).toMatch(new RegExp(`^${w.day} Nov, `));
-    expect(dayButtonLabel(days[0])).toBe('22 Nov, before you started');
+    for (const w of days) expect(dayButtonLabel(w)).toMatch(new RegExp(`^${w.day}\u00a0Nov, `));
+    expect(dayButtonLabel(days[0])).toBe('22\u00a0Nov, before you started');
     // A label nobody sees says the word people say: read aloud, "kcal" is "kilocalories".
-    expect(dayButtonLabel(days[6])).toBe('28 Nov, today, 0 calories');
+    expect(dayButtonLabel(days[6])).toBe('28\u00a0Nov, today, 0 calories');
   });
 });
 

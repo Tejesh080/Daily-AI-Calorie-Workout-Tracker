@@ -36,7 +36,7 @@ export function paceWords(es: WEntry[], goalKg: number, t = today()): string {
   if (g.kind === 'old') return `Your last weigh-in was ${onDay(last, t)}. Log a new one to see your pace.`;
   if (g.kind === 'flat') return rate <= 0.05 ? 'Steady over the last 4 weeks.' : `Gaining about ${kgWords(rate)} a week over the last 4 weeks.`;
   const pace = `Losing about ${kgWords(-rate)} a week. At this pace`;
-  return g.kind === 'far' ? `${pace} ${goal} is more than 2 years away.` : `${pace} you reach ${goal} around ${nice(g.date, g.date.slice(0, 4) !== t.slice(0, 4)).replace(' ', '&nbsp;')}.`;
+  return g.kind === 'far' ? `${pace} ${goal} is more than 2 years away.` : `${pace} you reach ${goal} around ${nice(g.date, g.date.slice(0, 4) !== t.slice(0, 4))}.`;
 }
 
 /** The weigh-ins: what changed, how fast, and a box to log one. The advice is in the weekly check-in. */

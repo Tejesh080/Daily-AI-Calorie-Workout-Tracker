@@ -1,12 +1,25 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 22 December 2026, after the bug hunt. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 22 December 2026, after the bug hunt and the design and wording pass. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
 
 ## Bug hunt, 22 December 2026
 
 The owner asked to find all the bugs and fix them one by one. The code was read area by area, and the app was driven with planned and random taps in a browser, at several text sizes, in light and dark mode and in browser versions back to Chrome 75. Each bug was reproduced first, then got a failing test and a fix. More than 150 were found and fixed: saving, damaged backups, sync, food numbers, AI logging, training, imports, reminders, groceries, the check-in, offline use, old phones, and screens narrower or wider than usual. The commits after `23128e5` say what each one was, and the rules that came out of it are in `AGENTS.md`.
+
+## Design and wording pass, 22 December 2026
+
+The owner asked to check the whole app against a set of design, accessibility and writing skills, "with more emphasis on user interface, premium feel and accessibility, and no AI slop, jargon or generic typography", keeping the design they like. Every screen and sheet was looked at in pictures, light and dark, at 320, 360 and 448 px. What came out of it:
+
+- Type: one family in two widths instead of a second, code-like font; no capitals, no numbered labels ("01 / CALORIES"); one look for every heading; one width for every big number.
+- Shapes: one scale of corners (there were 36), one material for every box, one feel of a press.
+- Words: about 200 lines rewritten in everyday words; food names as people say them (`src/names.ts`); no gym jargon; one word for one action. `tests/words.test.ts` guards the rules.
+- Layout: the food log, Edit food, Nutrients, Progress, an open workout, Meals, Groceries and the welcome.
+- Accessibility: 48 px to tap everywhere, contrast on the page's own grey, spoken names for everything on every card, large text and 320 px screens.
+- Found on the way and fixed: two wrong rows in the Indian food data (boiled egg, pasta), a set of 99,999 reps, rows that touched each other on old phones, and ESLint errors the bug hunt had left in two tests.
+
+The rules are in `AGENTS.md` ("Look", "Accessibility", "User-facing copy").
 
 Waiting on the owner:
 

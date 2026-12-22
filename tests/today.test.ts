@@ -935,7 +935,7 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(h).not.toContain('protein target days');
     expect(checkinCard(ck({ k: 'log' }))).toContain('Log food on 4 or more days to get advice next week.');
     expect(checkinCard(ck({ k: 'over', by: 250 }))).toContain('About 250 calories a day over your target. Stay near 2,240 for a week first.');
-    expect(checkinCard(ck({ k: 'wait', until: '2026-12-24' }))).toContain('Your target changed recently. Give it until 24 Dec.');
+    expect(checkinCard(ck({ k: 'wait', until: '2026-12-24' }))).toContain('Your target changed recently. Give it until 24\u00a0Dec.');
     expect(checkinCard(ck({ k: 'lower', to: 2090 }))).toContain('No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 calories less.');
     expect(checkinCard(ck({ k: 'floor' }))).toContain('your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.');
     // Found on 22 December 2026: the words said "eat 150 calories less" beside a button that took off 50, a gain of 3 kg
@@ -1077,7 +1077,7 @@ describe('Lift history sheet', () => {
     expect(sheet.body).toContain('62.5&nbsp;kg&nbsp;×&nbsp;8');
     expect(sheet.body).toContain('79&nbsp;kg');
     // beside the day, so the weights under each other stay in line
-    expect(sheet.body).toContain('<span class="lhd">Tue 10 Nov <small class="best">Best</small></span>');
+    expect(sheet.body).toContain('<span class="lhd">Tue 10\u00a0Nov <small class="best">Best</small></span>');
     expect(sheet.body).toContain('data-act="pastw" data-k="b"');
     expect(sheet.body.match(/class="best"/g)).toHaveLength(1);
     await seed([]);

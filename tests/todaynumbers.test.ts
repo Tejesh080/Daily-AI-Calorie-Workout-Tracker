@@ -115,7 +115,7 @@ describe('what is not known is not said', () => {
     tap('nutri', 'n');
     tap('nkey', 'sugar');
     const b = today.nutritionSheet('n').body;
-    expect(b).toContain('aria-label="Fri 18 Dec, sugar not known. Open that day"');
+    expect(b).toContain('aria-label="Fri 18\u00a0Dec, sugar not known. Open that day"');
     expect(read(b)).toContain('12 g Logged 6 of 6 days, sugar known for 1');
     tap('nkey', 'satfat');
     expect(read(today.nutritionSheet('n').body)).toContain('Daily average, saturated fat');
@@ -134,8 +134,8 @@ describe('what is not known is not said', () => {
     app.S.days[y] = { e: [entry('b', { kcal: 0 }, 'Tea, hot, hibiscus')] };
     expect(read(today.heroHtml(y, false))).toContain('0 kcal eaten 2,000 under your 2,000 kcal target');
     const week = today.weekHtml(T);
-    expect(week).toContain('aria-label="20 Dec, 0 calories"');
-    expect(week).toContain('aria-label="19 Dec, before you started"');
+    expect(week).toContain('aria-label="20\u00a0Dec, 0 calories"');
+    expect(week).toContain('aria-label="19\u00a0Dec, before you started"');
   });
 });
 

@@ -4,16 +4,12 @@ import { dayTotals, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
 import { moveOf, workoutDays } from '../state';
-import { MON, daysBetween, fmt, parseDate, today, withUnits } from '../util';
+import { daysBetween, fmt, nice, parseDate, today, withUnits } from '../util';
 import { statBlock, statGrid } from './statblock';
 
 // The weekly check-in card at the top of Progress. It appears once there is at least a week of history.
 
-const short = (iso: string) => {
-  const d = parseDate(iso);
-  return `${d.getDate()} ${MON[d.getMonth()]}`;
-};
-const range = (a: string, b: string) => (a.slice(0, 7) === b.slice(0, 7) ? `${parseDate(a).getDate()} to ${short(b)}` : `${short(a)} to ${short(b)}`);
+const range = (a: string, b: string) => (a.slice(0, 7) === b.slice(0, 7) ? `${parseDate(a).getDate()} to ${nice(b)}` : `${nice(a)} to ${nice(b)}`);
 
 export function checkIn(): CheckIn | null {
   const p = S.profile;
@@ -50,7 +46,7 @@ function adviceHtml(a: Advice, c: CheckIn, solid = true) {
     case 'over':
       return `<p>About ${fmt(a.by)} calories a day over your target. Stay near ${fmt(T)} for a week first.</p>`;
     case 'wait':
-      return `<p>Your target changed recently. Give it until ${short(a.until)}.</p>`;
+      return `<p>Your target changed recently. Give it until ${nice(a.until)}.</p>`;
     case 'raise':
       return `<p>You’re losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Raise target to ${fmt(a.to)} calories</button>`;
     case 'lower':

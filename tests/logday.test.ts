@@ -30,13 +30,13 @@ describe('saying where a food went', () => {
     expect(whereLabel('d', '2026-11-25', T)).toBe('yesterday’s dinner');
   });
   it('names the day for anything older', () => {
-    expect(whereLabel('b', '2026-11-23', T)).toBe('breakfast on Mon 23 Nov');
+    expect(whereLabel('b', '2026-11-23', T)).toBe('breakfast on Mon 23\u00a0Nov');
   });
   it("says today's meal for a food or meal moved to today from another day", () => {
     expect(movedLabel('b', T, '2026-11-25', T)).toBe('today’s breakfast');
     expect(movedLabel('l', T, T, T)).toBe('lunch');
     expect(movedLabel('b', '2026-11-25', T, T)).toBe('yesterday’s breakfast');
-    expect(movedLabel('d', '2026-11-23', '2026-11-25', T)).toBe('dinner on Mon 23 Nov');
+    expect(movedLabel('d', '2026-11-23', '2026-11-25', T)).toBe('dinner on Mon 23\u00a0Nov');
   });
 });
 
@@ -142,7 +142,7 @@ describe('saying which day something is for', () => {
     const { forDayLabel } = await import('../src/foodlog');
     expect(forDayLabel('2026-11-26', T)).toBe('');
     expect(forDayLabel('2026-11-25', T)).toBe('For yesterday');
-    expect(forDayLabel('2026-11-23', T)).toBe('For Mon 23 Nov');
+    expect(forDayLabel('2026-11-23', T)).toBe('For Mon 23\u00a0Nov');
   });
 });
 

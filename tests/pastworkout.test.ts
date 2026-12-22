@@ -141,6 +141,6 @@ describe('a workout started by mistake, or long before it was done', () => {
     S.active = 'now';
     const card = tod.trainCard(today());
     expect(card).toContain('Upper A in progress');
-    expect(card).toMatch(/Started \d+ [A-Z][a-z]{2}, \d/);
+    expect(card).toMatch(/Started \d+\u00a0[A-Z][a-z]{2}, \d/);
   });
 });

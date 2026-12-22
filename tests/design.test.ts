@@ -449,10 +449,19 @@ describe('the other screens in the warm paper system', () => {
     expect(big.length).toBeGreaterThan(7);
     for (const m of big) expect(m[2], m[1].trim()).toContain('font-stretch:125%');
   });
-  it('shows the buttons of a suggested meal as buttons', () => {
-    // They had the colour of the box they stand in, so "Log it" and "Swap" were two stray words.
+  it('has one look for the small buttons on Today, in a meal, in a suggestion and in the next meal', () => {
+    // "Log breakfast" was a grey pill in thin letters, "Log" above it a white one in bold; "Log it" and "Swap" had the
+    // colour of the box they stand in, so they were two stray words.
     expect(at('.sug')).toContain('background:var(--panel)');
-    expect(at('.mlist .suga .ghost.sm')).toMatch(/background:var\(--card\);border-color:var\(--line\)/);
+    expect(at('.mlist .ghost.sm')).not.toMatch(/background|border|font-weight/);
+    expect(css).not.toContain('.suga .ghost');
+    expect(css).not.toContain('.wtile .wbtns .ghost'); // − + Glass + Bottle were flat grey and thin
+    // The buttons under a meal are words only: without this a thin line of light stands over "+ Add food".
+    expect(at('.mlist .macts .ghost.sm')).toMatch(/background:none;border-color:transparent;box-shadow:none/);
+    expect(at('.wtile .wbtns>button')).not.toMatch(/font-weight:400|box-shadow:none/);
+  });
+  it('breaks a centred sentence into even lines', () => {
+    expect(at('.emptyart .empty')).toContain('text-wrap:balance');
   });
   it('underlines every button that is only a word', () => {
     for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*\.(?:link|seclink)\b[^{}]*)\{([^{}]*)\}/g)) expect(m[2], m[1].trim()).not.toContain('text-decoration:none');
@@ -566,7 +575,7 @@ describe('type scale', () => {
     expect(css).toMatch(/h1,h2,h3,\.ct,\.exname\{[^}]*text-wrap:balance/);
     // Only the style: text-wrap:pretty also says "may wrap", which cancels the nowrap of a number around its unit. On the
     // food log at 360 px "kcal" fell to a line of its own under "1,283".
-    expect(css).toContain('p,.note,small{text-wrap-style:pretty}');
+    expect(css).toContain('p,li,.note,.hint,small{text-wrap-style:pretty}');
     expect(css).not.toContain('text-wrap:pretty');
   });
 });

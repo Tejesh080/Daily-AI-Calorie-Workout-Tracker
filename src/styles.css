@@ -56,7 +56,7 @@ body[data-tab=welcome]{padding-bottom:28px}
 h1,h2,h3,.ct,.exname{margin:0;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em;line-height:1.25;text-wrap:balance;overflow-wrap:break-word}
 .ct{display:block;color:var(--ink)}
 /* The style only: text-wrap itself would also let the unit inside a nowrap number fall to the next line. */
-p,.note,small{text-wrap-style:pretty}
+p,li,.note,.hint,small{text-wrap-style:pretty}
 .num{font-variant-numeric:tabular-nums}
 p{margin:0 0 10px}
 /* A browser's own bold is 700, and 900 inside a title: neither is one of the three weights. */
@@ -358,7 +358,7 @@ details.card>summary>small{font-weight:400}
 .mmrow:first-child{border-top:0}
 .mmrow b{font-size:var(--fs-body);font-weight:600}
 .mmrow small{font-size:var(--fs-note);color:var(--mute)}
-.mlist .ghost.sm{min-height:34px;padding:0 12px;font-size:var(--fs-note);font-weight:400;white-space:nowrap;box-shadow:none;background:var(--panel);border-color:transparent}
+.mlist .ghost.sm{min-height:34px;padding:0 12px;white-space:nowrap}
 .mlist .ghost.sm svg{width:14px!important;height:14px!important}
 /* Log breakfast on an empty meal: your own logging leads, so it is the filled button, sized like the plain ones. */
 .mlist .btn.sm{min-height:34px;padding:0 14px;font-size:var(--fs-note);font-weight:600;white-space:nowrap}
@@ -373,7 +373,7 @@ details.card>summary>small{font-weight:400}
 .mlist>li.opened{animation:rise 240ms var(--out) both}
 /* The buttons under a meal are quiet text, not pills. */
 .mlist .mfoods,.mlist .macts,.mlist .sug{margin-left:var(--ind)}
-.mlist .macts .ghost.sm{background:none;border-color:transparent;padding:0 8px;margin-left:-8px;font-weight:600}
+.mlist .macts .ghost.sm{background:none;border-color:transparent;box-shadow:none;padding:0 8px;margin-left:-8px;font-weight:600}
 .mlist .macts .ghost.sm.more{margin-left:auto;margin-right:-8px}
 .mlist .macts .ghost.sm svg{stroke-width:2.4}
 
@@ -395,7 +395,6 @@ details.card>summary>small{font-weight:400}
 .sugt b{font-size:var(--fs-note);font-weight:400;line-height:1.25}
 .sugt small{font-size:var(--fs-label)}
 .suga{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
-.mlist .suga .ghost.sm{background:var(--card);border-color:var(--line);font-weight:600}
 .suga .link{margin-left:auto;min-height:34px;padding:0 6px;font-size:var(--fs-note);font-weight:400;color:var(--mute)}
 .exownf{margin-top:12px}
 .exownf:first-child{margin-top:0}
@@ -576,9 +575,8 @@ button.tile:active{transform:scale(var(--press-l))}
 .wbtns>button{flex:1 1 0;min-width:calc(64px * var(--ts,1));min-height:48px;padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
 .wbtns>button:first-child{flex:0 0 auto;min-width:48px;font-size:var(--fs-head)}
 .wbtns small{font-size:var(--fs-label);font-weight:400;color:inherit;opacity:.75}
-.wtile .wbtns>button{flex:1 1 auto;min-width:0;flex-direction:row;gap:4px;min-height:44px;padding:0 8px;font-size:var(--fs-note);font-weight:400;white-space:nowrap;box-shadow:none}
+.wtile .wbtns>button{flex:1 1 auto;min-width:min-content;flex-direction:row;flex-wrap:wrap;align-content:center;gap:0 4px;min-height:44px;padding:4px 8px;font-size:var(--fs-note);white-space:nowrap}
 .wtile .wbtns>button:first-child{flex:0 0 auto;min-width:44px;padding:0;font-size:var(--fs-title)}
-.wtile .wbtns .ghost{background:var(--panel);border:1px solid transparent}
 .wtile .wbtns small{font-size:var(--fs-note);opacity:.7}
 .stbars.wt i{background:var(--water);opacity:.45}.stbars.wt i.on{opacity:1}
 
@@ -735,7 +733,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .exart{width:120px;height:90px;margin:10px auto 2px;padding:6px;box-sizing:content-box;border-radius:var(--rm);background:var(--panel)}
 .emptyart{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 8px 4px}
 .emptyart .art{width:120px;height:90px;flex:none}
-.emptyart .empty{max-width:30em;padding:6px 0 0}
+.emptyart .empty{max-width:30em;padding:6px 0 0;text-wrap:balance}
 
 /* ---------- training ---------- */
 .ex{padding:18px;margin-top:12px}

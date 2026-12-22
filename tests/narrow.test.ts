@@ -404,3 +404,10 @@ describe('four short choices', () => {
     expect(readFileSync('src/views/edit.ts', 'utf8')).toContain('<div class="chips amt" role="group" aria-label="Change the amount">');
   });
 });
+
+describe('the water buttons on Today', () => {
+  it('put the amount under the word when both do not fit beside each other, instead of running out of the button', () => {
+    // At 320 px "500 ml" stood 3 px outside the card.
+    expect(rule('.wtile .wbtns>button')).toMatch(/flex-wrap:wrap;[^}]*gap:0 4px/);
+  });
+});

@@ -92,7 +92,7 @@ describe('the goal and its date', () => {
     app.S.weights = {};
     weigh(80, 0.5, 20, 3);
     expect(tile()).toContain('Goal around');
-    expect(card()).toMatch(/Losing about 0\.5&nbsp;kg a week\. At this pace you reach 75&nbsp;kg around \d+&nbsp;\w+ 2027\./);
+    expect(card()).toMatch(/Losing about 0\.5&nbsp;kg a week\. At this pace you reach 75&nbsp;kg around \d+ \w+ 2027\./);
   });
   it('does not say "not trending down" beside a steady loss', () => {
     Object.assign(app.S.profile!, { startKg: 130, goalKg: 80 });
