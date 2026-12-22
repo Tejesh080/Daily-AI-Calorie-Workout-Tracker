@@ -46,7 +46,10 @@ Deno.serve(async (req) => {
   }
   const bad = checkInput(body);
   if (bad) return reply(400, { error: 'input', message: bad });
-  const { text = '', image } = body as { text?: string; image?: string };
+  const { text, image } = body as { text?: string | null; image?: string | null };
+  // A cap of 0 (or one that is not a number) switches AI logging off: ai_take() lets the first use of a day through
+  // whatever the cap is, so it is refused here.
+  if (!(cap > 0)) return reply(503, { error: 'off', message: 'AI logging is switched off for now' });
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { data: used, error } = tester ? await admin.rpc('ai_take_tester', { p_cap: cap }) : await admin.rpc('ai_take', { p_user: userId, p_cap: cap });
@@ -60,8 +63,11 @@ Deno.serve(async (req) => {
     await refund();
     return reply(503, { error: 'off', message: 'AI logging is not switched on yet' });
   }
+  // Whether DeepSeek wrote an answer. It is paid for whatever is in it, so it counts: words made to bring back an answer
+  // that cannot be read would otherwise get past the daily limit.
+  let paid = false;
   try {
-    // One request to DeepSeek, cut off after `ms`. The meal request gets 25 s; a lookup online up to 35 s more.
+    // One request to DeepSeek, cut off after a while: 25 s for the meal, up to 35 s more for a lookup online.
     const call = async (body: AiBody) => {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), body.tools ? 35_000 : 25_000);
@@ -73,17 +79,21 @@ Deno.serve(async (req) => {
           body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error(`provider ${res.status}`);
+        paid = true;
         const out = await res.json();
         return String(out?.choices?.[0]?.message?.content ?? '');
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') paid = true; // cut off while it was writing
+        throw e;
       } finally {
         clearTimeout(timer);
       }
     };
-    const clean = await readMeal(text.trim(), image, call);
+    const clean = await readMeal(text?.trim() ?? '', image ?? undefined, call);
     if (!clean) throw new Error('unreadable answer');
     return reply(200, { ...clean, left: Math.max(0, cap - Number(used)) });
   } catch (e) {
-    await refund();
+    if (!paid) await refund();
     console.error('ai-food', String(e).slice(0, 200));
     return reply(502, { error: 'provider', message: "Couldn't read that meal right now. Try again, or search instead." });
   }
