@@ -52,7 +52,7 @@ sheetView('mealmove', () => {
   const foods = `${fmt(n)} food${n === 1 ? '' : 's'}`;
   return {
     title: `${M.copy ? 'Copy' : 'Move'} ${meal}`,
-    sub: M.copy ? `${foods} ${n === 1 ? 'is' : 'are'} copied, the meal stays where it is` : `${foods} move together`,
+    sub: M.copy ? `${foods} ${n === 1 ? 'is' : 'are'} copied, the meal stays where it is` : `${foods} ${n === 1 ? 'in this meal' : 'move together'}`,
     body: `<form data-form="mealmove" class="form">
     <div class="seg full" role="group" aria-label="Move or copy"><button type="button" data-act="mmcopy" data-k="0" aria-pressed="${!M.copy}">Move</button><button type="button" data-act="mmcopy" data-k="1" aria-pressed="${M.copy}">Copy</button></div>
     <div class="chips wrapc full" role="group" aria-label="Meal">${SLOTS.map((s) => `<button type="button" class="chip" data-act="mmslot" data-k="${s}" aria-pressed="${s === M.toSlot}">${SLOT_NAME[s]}</button>`).join('')}</div>

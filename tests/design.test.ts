@@ -43,6 +43,8 @@ describe('large text', () => {
     // and the arrow stays at the right edge, never on a line of its own under the totals
     expect(rule('.fldh svg')).toContain('position:absolute');
     expect(rule('.fldh')).toMatch(/padding:6px 28px 6px 2px/);
+    // The words sit in the middle of the button, level with the arrow: they stood 4 px above it.
+    expect(rule('.fldh')).toContain('align-content:center');
   });
   it('puts the date and the time one under the other when both do not fit, so the time keeps its am or pm', () => {
     // px times --ts, not em: Android's text size grows the letters but not em lengths (src/textscale.ts)

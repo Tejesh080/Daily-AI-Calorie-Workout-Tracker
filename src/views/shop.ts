@@ -127,7 +127,7 @@ export function shopLine(): string {
   if (!items.length) return 'Build it from your meal plan';
   if (planState() === 'week') return 'New week: update your list';
   const got = haveN === items.length ? 'everything got' : `${haveN} of ${items.length} got`;
-  return items.some(ownPrice) ? `About ${wk(total())} a week · ${got}` : `${items.length} items · ${got}`;
+  return items.some(ownPrice) ? `About ${wk(total())} a week · ${got}` : `${items.length} item${items.length === 1 ? '' : 's'} · ${got}`;
 }
 const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 // The shopping list belongs to Meals: its header leads back there.

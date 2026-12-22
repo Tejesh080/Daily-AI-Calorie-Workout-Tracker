@@ -242,7 +242,7 @@ export function progressCard(s: Session) {
     next = g.current ? exOf(g.current).n : gymPlan() ? 'the incline walk' : 'finishing',
     all = g.total > 0 && g.done === g.total;
   return `<div class="card sprog">
-  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} sets</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
+  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
   <div class="prog" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}"><i ${twAttr('sprog')} style="${tw('sprog', 'width', pct.toFixed(1) + '%', '0%')}"></i></div>
   <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${esc(next)}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }

@@ -203,6 +203,14 @@ describe('moving or copying a meal', () => {
     app.S.days[Y] = { e: [entry({ id: 'a', slot: 's', name: 'Tea', t: stampOf(Y, '16:30') }), entry({ id: 'b', slot: 's', name: 'Nuts', t: stampOf(Y, '22:15') })] };
     openMealMove(Y, 's');
   };
+  it('says "moves" of one food and "move together" of more', () => {
+    snacks();
+    expect(page.html()).toContain('2 foods move together');
+    app.S.days[Y].e.pop();
+    openMealMove(Y, 's');
+    expect(page.html()).toContain('1 food in this meal');
+    expect(page.html()).not.toContain('move together');
+  });
   it('changes no time when nothing was changed', () => {
     snacks();
     form({ date: Y, time: '16:30' });

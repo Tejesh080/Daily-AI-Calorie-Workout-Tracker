@@ -87,6 +87,15 @@ describe('finishing a workout', () => {
   });
 });
 
+describe('the progress of a workout', () => {
+  it('counts one set as one', () => {
+    open({ bench: [set(60, '')] });
+    expect(train.vTrain()).toContain('<span>of 1 set</span>');
+    open({ bench: [set(60, ''), set(60, '')] });
+    expect(train.vTrain()).toContain('<span>of 2 sets</span>');
+  });
+});
+
 describe('the history of a lift', () => {
   it('shows 20 more workouts each time, however many there are', () => {
     for (let i = 0; i < 55; i++) app.S.lifts[`w${i}`] = { id: `w${i}`, day: 'UA', date: addDays(t, -i), name: 'Upper A', plan: [['bench', 1, '5-8', 90]], ex: { bench: [set(60, 8, 1)] }, t0: 1, t1: 2, done: 1 };

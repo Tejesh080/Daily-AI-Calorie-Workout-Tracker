@@ -154,7 +154,9 @@ describe('the shopping list lives in Meals', () => {
     const { shopLine } = await import('../src/views/shop');
     expect(shopLine()).toBe('2 items · 1 of 2 got');
     await render([item('plan-a')], ['plan-a']);
-    expect(shopLine()).toMatch(/everything got$/);
+    expect(shopLine()).toBe('1 item · everything got');
+    await render([item('plan-a')], []);
+    expect(shopLine()).toBe('1 item · 0 of 1 got');
     await render([], []);
     expect(shopLine()).toBe('Build it from your meal plan');
     const { readFileSync } = await import('node:fs');
