@@ -384,6 +384,14 @@ describe('the boxes of a set', () => {
   });
 });
 
+describe('the card that fills in steps (only in the Android app)', () => {
+  it('puts Connect under the words where both do not fit, or "automatically" breaks in two', () => {
+    expect(rule('.sthc')).toContain('flex-wrap:wrap');
+    expect(rule('.sthc span')).toMatch(/width:min-content;min-width:min-content;overflow-wrap:break-word/);
+    expect(rule('.sthc .btn')).toContain('flex:1 0 auto');
+  });
+});
+
 describe('four short choices', () => {
   it('share one row as equal cells, so the fourth never sits alone under the others', () => {
     // At 320 px and 150% text "3+" and "× 2" had a line of their own.

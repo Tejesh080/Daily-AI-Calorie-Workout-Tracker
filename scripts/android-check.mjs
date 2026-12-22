@@ -807,6 +807,7 @@ await step('bigtext sheets', async () => {
   await page.click('[data-act=quickadd]');
   await sleep(900);
   await shot('bigtext-quickadd');
+  await whole('bigtext add');
   await page.keyboard.press('Escape').catch(() => {});
   await sleep(600);
   await page.click('[data-act=logslot] >> nth=0');
@@ -814,17 +815,28 @@ await step('bigtext sheets', async () => {
   await page.fill('#fq', 'paneer');
   await sleep(2000);
   await shot('bigtext-search');
+  await whole('bigtext search');
   await page.click('#fres .ri >> nth=0');
   await sleep(900);
   await shot('bigtext-food-detail');
+  await whole('bigtext food detail');
   await back();
   await page.click('[data-act=entry] >> nth=0');
   await sleep(900);
   await shot('bigtext-edit-food');
+  await whole('bigtext edit food');
   await back();
   await page.click('[data-act=foodlog]');
   await sleep(900);
   await shot('bigtext-food-log');
+  await whole('bigtext food log');
+  await back();
+  // The card that fills in steps is only in the Android app: "automatically" broke in two on it, and no check of the
+  // website can see that.
+  await page.click('[data-act=stopen] >> nth=0');
+  await sleep(900);
+  await shot('bigtext-steps');
+  await whole('bigtext steps');
   await back();
 });
 await step('bigtext session', async () => {
@@ -832,21 +844,25 @@ await step('bigtext session', async () => {
   await page.click('[data-act=start] >> nth=0').catch(() => {});
   await sleep(1200);
   await shot('bigtext-session');
+  await whole('bigtext workout');
 });
 await step('bigtext onboarding', async () => {
   await sh(`pm clear ${PKG}`);
   await launch('bigtext-fresh');
   await shot('bigtext-welcome-1');
+  await whole('bigtext welcome 1');
   await page.click('[data-act=psex][data-k=m]');
   for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);
   await page.click('[data-act=wstep][data-k="2"]');
   await sleep(900);
   await shot('bigtext-welcome-2');
+  await whole('bigtext welcome 2');
   await page.fill('input[name=goal]', '86');
   await page.click('[data-act=pactivity][data-k="1.55"]');
   await page.click('[data-act=wstep][data-k="3"]');
   await sleep(900);
   await shot('bigtext-welcome-3');
+  await whole('bigtext welcome 3');
 });
 await sh('settings put system font_scale 1.0');
 }

@@ -77,7 +77,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 ### Nutrients and targets
 
 - Up to 29 nutrients per food: energy, protein, carbs, fat, saturated fat, sugars, fibre, 8 minerals (sodium, potassium, calcium, iron, magnesium, zinc, phosphorus, selenium), 11 vitamins (A, C, D, E, K, B1, B2, B3, B6, folate, B12), cholesterol and omega-3 (EPA and DHA).
-- The day's vitamins and minerals against 20 daily targets, with limits for sodium and saturated fat.
+- The day’s vitamins and minerals against 20 daily targets, with limits for sodium and saturated fat.
 - Targets follow ICMR-NIN 2020 for adults of your age and sex, with general adult values where it gives none.
 - Calories from the Mifflin-St Jeor equation, your activity and a weekly pace you pick. Targets never go below 1,500 kcal for men or 1,200 kcal for women, custom targets included.
 - A food logged with only its calories, or from a label, has no vitamins and minerals of its own. They are estimated from the closest database food and marked “about”.
@@ -123,8 +123,8 @@ Your food, weight, workouts and profile stay on your phone. The app talks to oth
 |---|---|---|
 | Open Food Facts | You scan or type a barcode | The barcode number |
 | YouTube (privacy-enhanced mode) | You play a technique video | The video request |
-| Sentry | The app crashes (you can turn this off) | A crash report with personal data removed |
-| AI meal logging (testers only today) | You describe or photograph a meal | The text or photo, through the app's server (Supabase) to DeepSeek |
+| Sentry | Something in the app fails (you can turn this off) | An error report with personal data removed |
+| AI meal logging (testers only today) | You describe or photograph a meal | The text or photo, through the app’s server (Supabase) to DeepSeek |
 | Vercel Web Analytics | You use the website (not the Android app) | Page views: the screen name, page address, referring site, and the browser, operating system, device type and country worked out from the request, with no cookies |
 
 The website is hosted on Vercel, which, like any web host, sees standard request details. In the Android app a technique video plays through a small page on that website, so Vercel also sees which video was asked for. The full privacy policy is in [docs/PRIVACY.md](docs/PRIVACY.md), and [SECURITY.md](SECURITY.md) explains how to report a security problem.
@@ -240,7 +240,7 @@ flowchart LR
   views -. "technique videos" .-> yt["YouTube, privacy-enhanced"]
   views -. "videos in the Android app" .-> relay["Video page on the website<br/>(Vercel)"]
   relay -.-> yt
-  state -. "crash reports, can be turned off" .-> sentry["Sentry"]
+  state -. "error reports, can be turned off" .-> sentry["Sentry"]
 ```
 
 ## Get started
