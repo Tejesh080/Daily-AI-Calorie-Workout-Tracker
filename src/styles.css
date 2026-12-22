@@ -412,6 +412,8 @@ details.card>summary>span:first-child{flex:1}
 .picks{display:flex;flex-direction:column;gap:8px}
 .picks>button{width:100%;text-align:left;border-radius:16px;padding:8px 15px;line-height:1.25}
 .chip{flex:none;min-height:44px;min-width:52px;padding:0 15px;border-radius:21px;border:1px solid var(--line);background:var(--card);font-weight:400;font-size:var(--fs-body);scroll-snap-align:start;transition:background-color 200ms,color 200ms,transform 160ms var(--out)}
+/* A long portion or exercise name goes on two lines, not out of the side of the sheet. */
+.chips.wrapc>.chip{max-width:100%}
 .chip[aria-pressed=true],.chip.on{background:var(--panel2);border:1.5px solid var(--ink);color:var(--ink);font-weight:600;padding:0 14.5px}
 /* The Activity picks are taller rows: keep their own padding when chosen, less the extra half pixel of border. */
 .picks>.chip[aria-pressed=true]{padding:7.5px 14.5px}

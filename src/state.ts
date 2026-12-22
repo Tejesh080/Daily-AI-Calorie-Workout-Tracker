@@ -5,7 +5,7 @@ import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
 import { PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
-import { cut, iso, parseDate, shortId, whole } from './util';
+import { cut, iso, parseDate, portionName, shortId, whole } from './util';
 
 export type Slot = 'b' | 'l' | 's' | 'd';
 /** How the person likes to move, asked on the welcome's last step (product plan, 21 December 2026). Missing means gym: everyone had the gym programme before. */
@@ -174,7 +174,7 @@ export function cleanFood(x: unknown): Food | null {
     name: text(x.name) || 'Food',
     src: ['s', 'f', 'r', 'i', 'n', 'u', 'o'].includes(x.src) ? x.src : 'u',
     v: cleanVec(x.v),
-    portions: (Array.isArray(x.portions) ? x.portions : []).flatMap((p): [string, number][] => (Array.isArray(p) && typeof p[0] === 'string' && num(p[1], 0.001) !== undefined ? [[p[0], num(p[1])!]] : [])),
+    portions: (Array.isArray(x.portions) ? x.portions : []).flatMap((p): [string, number][] => (Array.isArray(p) && typeof p[0] === 'string' && num(p[1], 0.001) !== undefined ? [[portionName(p[0]), num(p[1])!]] : [])),
   } as Food;
   put(f, 'brand', text(x.brand) || undefined);
   put(f, 'diet', x.diet === 'v' || x.diet === 'e' || x.diet === 'n' ? x.diet : undefined);

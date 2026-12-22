@@ -1,5 +1,5 @@
 import { NKEYS, type NKey, type NVec } from './nutrients';
-import { cut, grams, sig, timeLimit } from './util';
+import { cut, grams, portionName, sig, timeLimit } from './util';
 import type { Est } from './estimate';
 
 /**
@@ -67,8 +67,18 @@ export function loadDB(url = 'foods.json'): Promise<Food[]> {
 const checkColumns = (raw: Raw) => {
   if (raw.n.join() !== NKEYS.join()) throw new Error('foods.json nutrient columns do not match this app version');
 };
+/** The portions with their names whole (portionName()). Two that then read the same and weigh the same are one. */
+function named(portions: Food['portions']): Food['portions'] {
+  if (portions.every(([l]) => portionName(l) === l)) return portions;
+  const out: Food['portions'] = [];
+  for (const [l, g] of portions) {
+    const n = portionName(l);
+    if (!out.some((p) => p[0] === n && p[1] === g)) out.push([n, g]);
+  }
+  return out;
+}
 function toFood([id, name, src, v, portions, tags]: RawRow): Food {
-  const f: Food = { id, name, src, v, portions };
+  const f: Food = { id, name, src, v, portions: named(portions) };
   if (tags) {
     f.diet = tags[0] as Food['diet'];
     f.jain = tags.includes('j');

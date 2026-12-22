@@ -53,6 +53,21 @@ export const clock12 = (t: number) => {
 
 export const LOCALE = 'en-IN';
 export const fmt = (n: number) => Math.round(n).toLocaleString(LOCALE);
+/**
+ * A portion's name, whole. The food database kept 40 letters of each, so a long one ends in the middle of a note or a word:
+ * "1 leg (Sum of drumstick+thigh+back meat", "1 can drained solids, bone and skin remo". What is left hanging is taken off.
+ */
+export function portionName(label: string) {
+  if (label.length !== 40 && !/[(,]/.test(label)) return label;
+  let s = label.replace(/\s*\([^()]*$/, ''); // a note that never ends
+  if (s === label && label.length === 40 && !label.endsWith(')')) {
+    // Back to the last comma or bracket, else by one word. One cut between two words has every word whole.
+    const at = Math.max(label.lastIndexOf(')') + 1, label.lastIndexOf(','));
+    if (label.includes(')') || !label.endsWith(' ')) s = at > 0 ? label.slice(0, at) : label.replace(/\s+\S*$/, '').replace(/(\s+(of|with|to|or|and|in|for|from))+$/, '');
+  }
+  return s.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/[\s,]+$/, '') || label;
+}
+
 /** Joins each number to its unit ("220 g", "3 min"), so that a line never ends between the two. */
 export const withUnits = (s: string) => s.replace(/(\d) (g|kg|mg|ml|kcal|min|s)(?![\w-])/g, '$1\u00a0$2');
 /** An amount of food: "1,250 g", and "2.5 g" for a small one. */

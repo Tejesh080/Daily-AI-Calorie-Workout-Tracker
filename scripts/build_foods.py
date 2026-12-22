@@ -57,6 +57,17 @@ def read(path):
         yield from csv.DictReader(fh)
 
 
+def portion_name(label):
+    """At most 40 letters, never cut inside a note or a word: its notes in brackets go first, then what follows the last comma."""
+    if len(label) <= 40:
+        return label
+    label = re.sub(r"\s*\([^()]*\)", "", label).strip()
+    if len(label) <= 40:
+        return label
+    head = label[:41]
+    return head[: head.rfind(",") if "," in head else head.rfind(" ")].strip()
+
+
 def load(dirpath, src):
     d = Path(dirpath)
     foods = {}
@@ -114,7 +125,7 @@ def load(dirpath, src):
             label = r["portion_description"].strip()
             if not label or label.lower().startswith(("quantity not specified", "guideline amount")):
                 continue
-        label = label[:40]
+        label = portion_name(label)
         if any(p[0] == label for p in f["portions"]):
             continue
         f["portions"].append([label, rd(g)])

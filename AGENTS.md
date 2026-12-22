@@ -40,7 +40,7 @@ Vanilla TypeScript (strict) with Vite 8. No UI framework. Capacitor 8 wraps the 
 - `src/state.ts`: the `State` shape, `migrate()` for old saves, IndexedDB with a localStorage fallback
 - `src/native.ts`, `src/feedback.ts`, `src/video.ts`: Android back button, haptics, YouTube relay
 - `src/data/`: meal plan, workouts, shopping template
-- `public/foods.json`: generated food database (USDA plus Indian Nutrient Databank). Rebuild with `npm run data`; never edit by hand
+- `public/foods.json`: generated food database (USDA plus Indian Nutrient Databank). Rebuild with `npm run data`; never edit by hand. It kept 40 letters of each portion's name, so `portionName()` in `src/util.ts` mends the ones cut in the middle as foods are read (`tests/portions.test.ts`)
 - `scripts/`: Python data builders and the icon generator
 - `tests/`: Vitest. Add or update a test with every behaviour change
 
