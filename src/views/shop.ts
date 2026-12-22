@@ -1,8 +1,8 @@
 import { emptyState } from '../illustrations';
 import { S, act, forms, render, save, toast, view } from '../app';
-import { copyOf, currencySymbol, cut, esc, money, nice, num, sum, tickSvg, today, uid } from '../util';
+import { copyOf, currencySymbol, cut, esc, money, nice, num, sum, tickSvg, today, uid, withUnits } from '../util';
 import { storesFor, weeklyCost, type ShopItem } from '../data/shop';
-import { KITCHEN_GROUPS, OWN_GROUP, keptLines, kitchenGroup, mergePlanItems, planLine, planShopItems } from '../data/groceries';
+import { KITCHEN_GROUPS, OWN_GROUP, keptLines, kitchenGroup, mergePlanItems, planLine, planShopItems, typedUnits } from '../data/groceries';
 import { prepKey, prepWeekFor, scaledPlanDay } from '../logic';
 import { dietOf } from '../nutrients';
 import { haptic, shareText } from '../native';
@@ -49,7 +49,7 @@ function editor(it: ShopItem) {
     mixed
       ? `<label>What you pay a week (${cs})<input name="weekly" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) ? (v.weekly ?? 0).toFixed(2) : ''}"></label>`
       : `<label>Price you pay (${cs} per ${esc(per)})<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) && v.pack ? v.pack : ''}" placeholder="e.g. ${per === 'kg' ? '450' : '60'}"></label>
-  ${/* plan lines work out how much a week from the plan */ planLine(v) ? `<input type="hidden" name="use" value="${v.use}">` : `<label>How many a week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}`
+  ${/* a plan line costs by its amount, as the plan has it or as typed */ planLine(v) ? `<input type="hidden" name="use" value="${v.use}">` : `<label>How many a week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}`
   }
   <div class="row" style="align-self:end"><button class="btn blue">Save</button><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Delete</button></div></form>`;
 }
@@ -65,7 +65,7 @@ function row(it: ShopItem) {
   const h = !!S.shop.have[it.id];
   const mine = ownPrice(it);
   return `<div class="si ${h ? 'have' : ''}" data-si="${esc(it.id)}"><button class="chk" data-act="have" data-k="${esc(it.id)}" aria-pressed="${h}" aria-label="Got ${esc(it.name)}">${tickSvg}</button>
-  <div class="st"><b>${esc(it.name)}</b><small>${[esc(it.qty), it.product ? esc(productNote(it)) : ''].filter(Boolean).join(' · ')}</small></div>
+  <div class="st"><b>${esc(it.name)}</b><small>${withUnits([esc(it.qty), it.product ? esc(productNote(it)) : ''].filter(Boolean).join(' · '))}</small></div>
   <button class="pr${mine ? '' : ' add'}" data-act="sedit" data-k="${esc(it.id)}"><span class="sr">Edit ${esc(it.name)}, </span><b>${mine ? wk(weeklyCost(it)) : 'Add price'}</b>${mine && it.pack != null ? `<small>${money(it.pack)}${esc(it.unit || ' a pack')}</small>` : ''}</button>
   ${editing === it.id ? editor(it) : ''}</div>`;
 }
@@ -236,7 +236,7 @@ forms({
       product: String(d.get('product') || '').trim(),
       qty: String(d.get('qty') || '').trim(),
       pack: old && old.pack == null ? null : num(d.get('pack')) ?? 0,
-      use: old && old.pack == null ? 1 : num(d.get('use')) ?? 1,
+      use: old && old.pack == null ? 1 : typedUnits(id, String(d.get('qty') || '')) ?? num(d.get('use')) ?? 1,
       unit: old?.unit,
       checked: today(),
     };

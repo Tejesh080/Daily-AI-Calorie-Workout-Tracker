@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INDIAN_PLANS, PLAN_FOODS, scalePlanDay } from '../src/data/plan';
-import { GROCERIES, keptLines, mergePlanItems, partsFor, planShopItems, qtyText, weekUnits, weeklyGrams } from '../src/data/groceries';
+import { GROCERIES, keptLines, mergePlanItems, partsFor, planShopItems, qtyText, typedUnits, weekUnits, weeklyGrams } from '../src/data/groceries';
 import { weeklyCost, type ShopItem } from '../src/data/shop';
 import type { Diet } from '../src/nutrients';
 
@@ -72,6 +72,7 @@ describe('plan to groceries', () => {
     expect(qtyText(GROCERIES.milk, 803)).toBe('780 ml');
     expect(qtyText(GROCERIES.banana, 400)).toBe('4 bananas');
     expect(weekUnits(GROCERIES.whey, 60)).toBe(0.06); // a 1 kg tub lasts about 4 months
+    expect(qtyText(GROCERIES.oil, 950)).toBe('1 L');
   });
 
   it('refreshes plan lines but keeps the user prices, stores and own items', () => {
@@ -225,5 +226,47 @@ describe('shop screen', () => {
     expect(html).toContain('1 of 2 got');
     expect(html).toContain('aria-valuenow="1"');
     expect(html).toContain('data-act="sclear"');
+  });
+});
+
+describe('what a line of the list costs', () => {
+  it('goes by the amount it shows: 175 g at 1,450 a kg is 254, not the 270 of the 186 g behind it', () => {
+    const cost = (id: string, grams: number, price: number) => Math.round(weekUnits(GROCERIES[id], grams) * price);
+    expect(qtyText(GROCERIES.rice, 186)).toBe('175 g');
+    expect(cost('rice', 186, 1450)).toBe(254);
+    expect(qtyText(GROCERIES.paneer, 1380)).toBe('1.5 kg');
+    expect(cost('paneer', 1380, 400)).toBe(600);
+    expect(qtyText(GROCERIES.eggs, 280)).toBe('6 eggs');
+    expect(cost('eggs', 280, 8)).toBe(48);
+    expect(qtyText(GROCERIES.banana, 660)).toBe('7 bananas');
+    expect(cost('banana', 660, 60)).toBe(35);
+    expect(qtyText(GROCERIES.milk, 803)).toBe('780 ml');
+    expect(weekUnits(GROCERIES.milk, 803)).toBe(0.78);
+  });
+  it('holds for every line of every plan', () => {
+    for (const diet of DIETS)
+      for (const w of [0, 1, 2, 3])
+        for (const kcal of [1200, 1750, 2600])
+          for (const i of planShopItems(week(diet, kcal, w), '', diet)) {
+            const n = parseFloat(i.qty),
+              shown = /( g| ml)$/.test(i.qty) ? n / 1000 : / banana/.test(i.qty) ? n / 12 : n;
+            expect(i.use, `${diet}: ${i.name}, ${i.qty}`).toBeCloseTo(shown, 2);
+          }
+  });
+  it('follows another amount typed for a line of the plan, when it can be read', () => {
+    const units = (id: string, text: string) => typedUnits('plan-' + id, text);
+    expect(units('atta', '1 kg')).toBe(1);
+    expect(units('atta', '750 g')).toBe(0.75);
+    expect(units('atta', '1.5kg')).toBe(1.5);
+    expect(units('milk', '1.5 L')).toBe(1.5);
+    expect(units('milk', '500 ml')).toBe(0.5);
+    expect(units('eggs', '12 eggs')).toBe(12);
+    expect(units('eggs', '12')).toBe(12);
+    expect(units('banana', '6 bananas')).toBe(0.5);
+    expect(units('banana', '1 dozen')).toBe(1);
+    expect(units('eggs', '2 dozen')).toBe(24);
+    // no guessing: another kind of amount, words, or a line that is not from the plan
+    for (const [id, text] of [['atta', '2 bags'], ['atta', 'some'], ['atta', ''], ['atta', '2'], ['milk', '1 kg'], ['eggs', '500 g']]) expect(units(id, text), `${id} ${text}`).toBeNull();
+    expect(typedUnits('i-1', '1 kg')).toBeNull();
   });
 });

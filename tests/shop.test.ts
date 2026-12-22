@@ -30,7 +30,7 @@ beforeAll(() => {
 describe('Shop text', () => {
   it('writes the amount and product with a dot, not "from"', async () => {
     const html = await render([item('plan-paneer')], []);
-    expect(html).toContain('550 g · Malai paneer, 200 g packs');
+    expect(html).toContain('550\u00a0g · Malai paneer, 200\u00a0g packs');
     expect(html).not.toContain(' from Malai');
   });
   it('says how many are got, offers Untick all, and shows no guessed prices', async () => {

@@ -68,8 +68,8 @@ export function portionName(label: string) {
   return s.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/[\s,]+$/, '') || label;
 }
 
-/** Joins each number to its unit ("220 g", "3 min"), so that a line never ends between the two. */
-export const withUnits = (s: string) => s.replace(/(\d) (g|kg|mg|ml|kcal|min|s)(?![\w-])/g, '$1\u00a0$2');
+/** Joins each number to its unit ("220 g", "1 L", "3 min"), so that a line never ends between the two. */
+export const withUnits = (s: string) => s.replace(/(\d) (g|kg|mg|ml|L|kcal|min|s)(?![\w-])/g, '$1\u00a0$2');
 /** An amount of food: "1,250 g", and "2.5 g" for a small one. */
 export const grams = (g: number) => `${(g < 100 ? Math.round(g * 10) / 10 : Math.round(g)).toLocaleString(LOCALE)} g`;
 

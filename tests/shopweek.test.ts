@@ -120,3 +120,26 @@ describe('the new parts of the saved list', () => {
     expect(mergeFirst(s, 'shop', 'shop', { items: [], have: {}, kept: [line('plan-fish', 280)] }).kept).toEqual([line('plan-fish', 280), line('plan-mutton', 750)]);
   });
 });
+
+describe('the price of a line from the plan', () => {
+  const save = (id: string, qty: string, price: string) => {
+    const i = app.S.shop.items.find((x) => x.id === id)!;
+    const v: Record<string, string> = { name: i.name, store: i.store, product: i.product, qty, pack: price, use: String(i.use) }; // the boxes, and the hidden one
+    vi.stubGlobal('FormData', class { get = (k: string) => v[k] ?? null; });
+    app.FORMS.shopitem({ dataset: { k: id } } as never);
+  };
+  it('is for the amount typed for it, not for what the plan had', () => {
+    build();
+    save('plan-milk', '2 L', '55');
+    expect(words()).toContain('₹110');
+    expect(shopLine()).toContain('About ₹110 a week');
+    save('plan-milk', '500 ml', '55');
+    expect(words()).toContain('₹28');
+  });
+  it('stays with the plan when the amount is in words of their own', () => {
+    build();
+    const was = app.S.shop.items.find((x) => x.id === 'plan-rice')!.use;
+    save('plan-rice', '1 small bag', '100');
+    expect(app.S.shop.items.find((x) => x.id === 'plan-rice')).toMatchObject({ qty: '1 small bag', use: was });
+  });
+});

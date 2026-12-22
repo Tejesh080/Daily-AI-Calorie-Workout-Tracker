@@ -1,5 +1,6 @@
 import { PLAN_FOODS, type PlanMeal } from './plan';
 import type { ShopItem } from './shop';
+import { num } from '../util';
 import type { Diet } from '../nutrients';
 
 // The weekly grocery list worked out from the meal plan, for rupee (India) lists.
@@ -162,19 +163,61 @@ export function weeklyGrams(days: PlanMeal[][]): Map<string, number> {
   return out;
 }
 
-/** Units used in a week (for the pro-rated cost), to three decimals. */
-export const weekUnits = (gr: Grocery, grams: number) => Math.round((grams / gr.grams) * 1000) / 1000;
+const to3 = (n: number) => Math.round(n * 1000) / 1000;
 
-/** The weekly amount in words, rounded to what you would weigh or count out: 6 eggs, 350 g, 1.25 kg. */
-export function qtyText(gr: Grocery, grams: number): string {
+/**
+ * The week's amount in the grocery's own unit (kilos, litres, dozens or eggs), rounded to what you would weigh or count
+ * out. The words on the list and what the line costs both come from this, so the price is always for the amount shown.
+ */
+export function weekUnits(gr: Grocery, grams: number): number {
   const units = grams / gr.grams;
-  const count = (n: number, one: string) => `${Math.max(1, Math.round(n))} ${one}${Math.round(n) > 1 ? 's' : ''}`;
-  if (gr.unit === 'egg') return count(units, 'egg');
-  if (gr.unit === 'dozen') return count(units * 12, 'banana');
+  if (gr.unit === 'egg') return Math.max(1, Math.round(units));
+  if (gr.unit === 'dozen') return to3(Math.max(1, Math.round(units * 12)) / 12);
   const step = grams < 100 ? 10 : grams < 250 ? 25 : 50; // in steps of 50, 123 g became 100 g: a fifth too little
-  const r = Math.max(step, Math.round(grams / step) * step);
-  if (gr.unit === 'L') return r < 1000 ? `${Math.round((r / gr.grams) * 1000 / 10) * 10} ml` : `${Math.round((r / gr.grams) * 4) / 4} L`;
-  return r < 1000 ? `${r} g` : `${Math.round(r / 250) / 4} kg`;
+  const r = Math.max(step, Math.round(grams / step) * step) / gr.grams;
+  const small = gr.unit === 'L' ? Math.round(r * 100) / 100 : to3(r); // in steps of 10 ml
+  return small < 1 ? small : Math.round(r * 4) / 4;
+}
+
+/** The weekly amount in words: 6 eggs, 350 g, 1.25 kg. */
+export function qtyText(gr: Grocery, grams: number): string {
+  const n = weekUnits(gr, grams);
+  const count = (c: number, one: string) => `${c} ${one}${c > 1 ? 's' : ''}`;
+  if (gr.unit === 'egg') return count(n, 'egg');
+  if (gr.unit === 'dozen') return count(Math.round(n * 12), 'banana');
+  return n < 1 ? `${Math.round(n * 1000)} ${gr.unit === 'L' ? 'ml' : 'g'}` : `${n} ${gr.unit}`;
+}
+
+/** The words an amount can be typed with, for each unit of the list, and how much of that unit each one is. */
+const UNIT_WORDS: Record<Grocery['unit'], [RegExp, number][]> = {
+  kg: [
+    [/^(kg|kgs|kilo|kilos)$/, 1],
+    [/^(g|gm|gms|gram|grams)$/, 0.001],
+  ],
+  L: [
+    [/^(l|ltr|litre|litres|liter|liters)$/, 1],
+    [/^ml$/, 0.001],
+  ],
+  dozen: [
+    [/^dozens?$/, 1],
+    [/^(bananas?)?$/, 1 / 12],
+  ],
+  egg: [
+    [/^(eggs?)?$/, 1],
+    [/^dozens?$/, 12],
+  ],
+};
+/**
+ * Another amount the person typed for a line of the plan ("1 kg", "750 g", "12 eggs"), in the grocery's own unit, so that
+ * the cost follows it. Null when it cannot be read that way ("2 bags"), or when the line is not from the plan.
+ */
+export function typedUnits(itemId: string, text: string): number | null {
+  const gr = itemId.startsWith('plan-') ? GROCERIES[itemId.slice('plan-'.length)] : undefined;
+  const [, amount, word] = text.trim().match(/^([\d.,]+)\s*([a-z]*)\.?$/i) ?? [];
+  const n = num(amount);
+  if (!gr || !n || n <= 0) return null;
+  const per = UNIT_WORDS[gr.unit].find(([re]) => re.test(word.toLowerCase()))?.[1];
+  return per ? to3(n * per) : null;
 }
 
 /** Shop list lines for a week of plan days, in rupees. Ids start with "plan-" so they can be refreshed later. */
