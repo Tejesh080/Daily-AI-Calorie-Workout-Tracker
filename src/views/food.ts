@@ -3,7 +3,7 @@ import { emptyState } from '../illustrations';
 import { wantsSearchFocus } from '../searchfocus';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetView, tab, toast } from '../app';
+import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, amountStep, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
 import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
@@ -66,6 +66,7 @@ function setMode(m: Mode) {
   if (m === 'scan') void startScan();
 }
 
+newDay.push((was, left) => (F.date = sheetDay(F.date, was, left)));
 /** The day the food goes to, changed without leaving the sheet: today, yesterday or any day in the last year. */
 const dayChips = () => {
   const t = today(),

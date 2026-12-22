@@ -145,8 +145,11 @@ const W_TITLES = ['About you', 'Your goal', 'How you eat and train'];
 export const welcomeHead = (n: number) => ({ title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 3` });
 
 export function vWelcome() {
-  sexPick = null;
-  movePick = null;
+  // Nothing chosen yet, also when someone else starts after "Delete all my data".
+  sexPick = dietPick = movePick = null;
+  wDays.splice(0, wDays.length, 0, 1, 3, 4);
+  wPlan = true;
+  wCrash = false;
   wStep = 1;
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
@@ -305,7 +308,15 @@ export function vSettings() {
   <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p>
   <div class="note about"><b>Food data and credits</b><br>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain<br>Indian dishes: Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)<br>Plain Indian foods: Indian Food Composition Tables 2017 (ICMR-NIN)<br>Barcodes: Open Food Facts (Open Database Licence)<br>Exercise photos: Free Exercise DB, public domain<br>Technique videos: played from YouTube, they belong to their creators<br>Nutrient targets: ICMR-NIN Nutrient Requirements for Indians, 2020</div></div></section>`;
 }
-view('settings', vSettings, undefined, () => ({ title: 'Settings' }));
+/** A profile form kept through a redraw (keepTyped()) still shows its own sex and works out from the targets of now. */
+function keptProfile() {
+  const f = $<HTMLFormElement>('#view form[data-form=profile][data-typed]'),
+    t = $('#tprev');
+  if (!f || !t) return;
+  sexPick = (f.querySelector<HTMLElement>('[data-act=psex][aria-pressed=true]')?.dataset.k as Sex) ?? sexPick;
+  showPreview(t, f);
+}
+view('settings', vSettings, keptProfile, () => ({ title: 'Settings' }));
 
 // ---------- restore a backup ----------
 /** The backup just picked, already through migrate(), kept until the person says yes or closes the sheet. */
@@ -467,11 +478,8 @@ act({
   },
   psex(k, el) {
     sexPick = k as Sex;
-    markDirty(el.closest('form'));
     el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
-    const f = el.closest('form');
-    const t = $('#tprev');
-    if (f && t) showPreview(t, f);
+    el.closest('form')?.dispatchEvent(new Event('input', { bubbles: true })); // the same update as typing gives
   },
   /** Swaps your own targets for the ones the profile works out to, on purpose, and saves the profile with them. */
   userecalc(_k, el) {
@@ -481,6 +489,7 @@ act({
     if (typeof p === 'string') return refuse(p);
     S.profile = { ...p, diet: S.profile?.diet };
     S.targets = calculatedTargets(p);
+    delete f.dataset.typed; // saved
     save();
     render(true);
     toast(`Profile saved. Your target is now ${fmt(S.targets.kcal)} calories.`);

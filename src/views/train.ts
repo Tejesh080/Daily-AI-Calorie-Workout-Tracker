@@ -1,4 +1,4 @@
-import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, renderSheet, save, sheet, sheetView, toast, view } from '../app';
+import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse } from '../feedback';
 import {
   deleteSession,
@@ -539,6 +539,7 @@ sheetView('done', () => doneSheet(lastDone ? S.lifts[lastDone] : null));
 // ---------- another activity: a walk, a run, a sport, a home workout ----------
 const ACTIVITIES = ['Walk', 'Run', 'Cycle', 'Cricket', 'Badminton', 'Football', 'Swim', 'Yoga', 'Home workout'];
 let actDate = '';
+newDay.push((was, left) => (actDate = sheetDay(actDate, was, left)));
 /** Opens the activity sheet for a day: today from Train, the day being looked at from the + menu. */
 export function openActivity(date = today()) {
   actDate = date;

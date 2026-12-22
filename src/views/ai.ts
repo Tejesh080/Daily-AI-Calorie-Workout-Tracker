@@ -1,4 +1,4 @@
-import { S, act, closeSheet, openSheet, render, renderSheet, save, sheetClosers, sheetView, toast } from '../app';
+import { S, act, closeSheet, newDay, openSheet, render, renderSheet, save, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { aura } from '../glass';
 import { AiError, aiRow, askAi, gramStep, fitSaid, labelFor, photoToDataUrl, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
 import { dbReady, loadDB } from '../foods';
@@ -40,6 +40,7 @@ const A = {
   reading: -1,
 };
 let run = 0;
+newDay.push((was, left) => (A.date = sheetDay(A.date, was, left)));
 
 const spark =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.6 8 18 9.5l-4.4 1.6L12 15.5l-1.6-4.4L6 9.5 10.4 8Z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z"/></svg>';

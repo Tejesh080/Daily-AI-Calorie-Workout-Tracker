@@ -2,7 +2,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/700.css';
 import './styles.css';
-import { ACT, FORMS, S, closeSheet, flushSave, go, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
+import { ACT, FORMS, S, closeSheet, dayChanged, flushSave, go, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
 import { bounced } from './bounce';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
@@ -64,7 +64,7 @@ document.addEventListener('submit', (e) => {
   const fn = FORMS[f.dataset.form ?? ''];
   if (!fn) return;
   e.preventDefault();
-  fn(f);
+  send(f, fn);
 });
 document.addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement;
@@ -87,7 +87,7 @@ document.addEventListener('focusin', (e) => {
   const el = e.target,
     back = el === refocus;
   refocus = null;
-  if (back || !(el instanceof HTMLInputElement) || !selectOnFocus(el)) return;
+  if (back || !(el instanceof HTMLInputElement) || el.dataset.back != null || !selectOnFocus(el)) return;
   setTimeout(() => document.activeElement === el && el.select(), 0);
 });
 
@@ -102,7 +102,20 @@ window.addEventListener('error', (e) => {
 });
 window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
 
-let lastDay = today();
+// A new day shows at once: at midnight with the app open, or on coming back to it.
+let day = today(),
+  midnight: ReturnType<typeof setTimeout> | undefined;
+function dayCheck() {
+  clearTimeout(midnight);
+  const n = new Date();
+  midnight = setTimeout(dayCheck, +new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - +n + 100);
+  const was = day;
+  day = today();
+  if (day === was || !S) return;
+  dayChanged(was);
+  pushWidget(S, day);
+}
+dayCheck();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     void flushSave();
@@ -115,16 +128,13 @@ document.addEventListener('visibilitychange', () => {
     void takeNewer().then((got) => {
       if (!got) return;
       setCurrency(S.prefs.currency);
-      render(true);
+      render();
     });
-  if (today() !== lastDay) {
-    lastDay = today();
-    render();
-  }
+  dayCheck();
 });
 window.addEventListener('pagehide', () => void flushSave());
-window.addEventListener('online', () => render());
-window.addEventListener('offline', () => render());
+// Only the technique videos need the network.
+for (const k of ['online', 'offline']) window.addEventListener(k, () => tab === 'train' && render());
 window.addEventListener('hashchange', route);
 
 const LIVE = import.meta.env.VITE_LIVE_URL as string | undefined;

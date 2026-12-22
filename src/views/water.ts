@@ -1,4 +1,4 @@
-import { S, act, closeSheet, forms, openSheet, render, renderSheet, save, sheet, sheetView, toast } from '../app';
+import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast } from '../app';
 import { dayLog, peekDay } from '../logic';
 import { haptic } from '../native';
 import { undoable, refuse } from '../feedback';
@@ -8,6 +8,7 @@ import { DAYS, dayLabel, dowOf, esc, today } from '../util';
 // The water sheet, opened from the Water card on Today: the day's water, the last week, any amount, and the goal.
 
 let date = '';
+newDay.push((was, left) => (date = sheetDay(date, was, left)));
 
 /** Opens the water sheet for a day (today unless another day is being looked at). */
 export function openWater(d = today()) {

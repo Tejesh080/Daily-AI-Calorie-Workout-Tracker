@@ -1,4 +1,4 @@
-import { S, act, render, save, toast, view } from '../app';
+import { S, act, newDay, render, save, toast, view } from '../app';
 import { findEntry, logPlanMeal, peekDay, planDayFor, planIndexFor, planWeekFor, planWeeks, removeEntry, scaledPlanDay } from '../logic';
 import { AU_PLAN, planSubtitle } from '../data/plan';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
@@ -30,9 +30,10 @@ if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
     if (location.hash.slice(1).split('?')[0] !== 'meals') {
       ownAll = false;
-      wkOff = 0;
+      resetMealsWeek();
     }
   });
+newDay.push(() => resetMealsWeek());
 
 /** Back to this week and today's day, as when the tab is opened afresh. */
 export function resetMealsWeek() {

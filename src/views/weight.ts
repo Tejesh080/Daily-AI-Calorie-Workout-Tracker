@@ -1,4 +1,4 @@
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, save, sheetView, toast } from '../app';
+import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, save, sheetDay, sheetView, toast } from '../app';
 import type { State } from '../state';
 import { haptic } from '../native';
 import { dayLabel, esc, num, today } from '../util';
@@ -7,6 +7,7 @@ import { refuse } from '../feedback';
 // The weigh-in sheet, opened from the + button, the Weight tile on Today and reminders.
 
 let date = '';
+newDay.push((was, left) => (date = sheetDay(date, was, left)));
 
 /** Opens the weigh-in sheet for a day (today unless another day is being looked at). */
 export function openWeight(d = today()) {

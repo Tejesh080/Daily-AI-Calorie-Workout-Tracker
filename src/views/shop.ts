@@ -187,7 +187,6 @@ export function quickAdd(raw: string) {
   if (!name) return false;
   const id = 'i-' + uid();
   S.shop.items.push({ id, name, store: storesFor(S.prefs.currency)[0], product: '', qty: '', pack: 0, use: 1 });
-  editing = null;
   save();
   render(true);
   flashLater(() => [document.querySelector(`[data-si="${CSS.escape(id)}"]`)]);

@@ -18,7 +18,7 @@ describe('before the saved data has loaded', () => {
 describe('a screen that cannot be drawn', () => {
   it('says so and offers a backup, and the other screens still work', async () => {
     vi.resetModules();
-    const v = { innerHTML: '<p class="boot">Loading…</p>', querySelector: () => null };
+    const v = { innerHTML: '<p class="boot">Loading…</p>', querySelector: () => null, querySelectorAll: () => [] };
     const el = { classList: { toggle: () => {}, contains: () => false, add: () => {}, remove: () => {} }, dataset: {} as Record<string, string>, style: { setProperty: () => {} } };
     vi.stubGlobal('document', { querySelector: (s: string) => (s === '#view' ? v : s === '#toastbox' ? { innerHTML: '' } : null), querySelectorAll: () => [], addEventListener: () => {}, activeElement: null, body: el, documentElement: el });
     vi.stubGlobal('window', { setTimeout: () => 0, scrollTo: () => {}, scrollY: 0 });

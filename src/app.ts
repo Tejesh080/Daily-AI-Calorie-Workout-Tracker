@@ -1,5 +1,5 @@
 import { loadState, savedElsewhere, writeState, type State } from './state';
-import { $, esc } from './util';
+import { $, esc, today } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { dropMove, lensUp } from './glass';
 import { noteEarlyError } from './crash';
@@ -176,10 +176,51 @@ export function keepPlaying(root: HTMLElement, draw: () => void) {
   }
 }
 
+type Box = HTMLInputElement | HTMLTextAreaElement;
+const sameForm = (a: HTMLFormElement, b: HTMLFormElement) => a.dataset.form === b.dataset.form && a.dataset.k === b.dataset.k;
+/**
+ * Draws `root` again and keeps every form in it that holds something typed and not saved yet (`data-typed`, set as it is
+ * typed): that form goes back in the place of the new one, as it was, and its boxes nobody touched take the new values.
+ */
+export function keepTyped(root: ParentNode, draw: () => void) {
+  const kept = [...root.querySelectorAll<HTMLFormElement>('form[data-typed]')];
+  const at = document.activeElement as HTMLElement | null;
+  draw();
+  for (const f of kept) {
+    const now = [...root.querySelectorAll<HTMLFormElement>('form[data-form]')].find((x) => sameForm(x, f));
+    if (!now) continue;
+    for (const el of [...f.elements] as Box[]) {
+      // A hidden box (a picked activity or pace) never tells a new value from the saved one, so it stays as it is.
+      if (!el.name || el.type === 'hidden' || el.value !== el.defaultValue) continue;
+      const saved = (now.elements.namedItem(el.name) as Box | null)?.defaultValue;
+      if (saved != null && saved !== el.defaultValue) el.value = el.defaultValue = saved;
+    }
+    now.replaceWith(f);
+  }
+  if (!at || at === document.activeElement || !kept.some((f) => f.contains(at) && f.isConnected)) return;
+  at.dataset.back = ''; // the cursor comes back to a half-typed number: do not select it (main.ts)
+  at.focus({ preventScroll: true });
+  delete at.dataset.back;
+}
+/**
+ * Runs a form's handler. What was typed is being saved, so the next redraw draws the form afresh; a handler that refuses
+ * leaves the form on the screen, with its text still not saved.
+ */
+export function send(f: HTMLFormElement, fn: (f: HTMLFormElement) => void) {
+  const typed = f.dataset.typed;
+  delete f.dataset.typed;
+  fn(f);
+  if (typed != null && f.isConnected) f.dataset.typed = typed;
+}
+
 let pending = false;
+/** A finger or the mouse button is down: a redraw now would take away the button being pressed. */
+let pressing = false;
 /** Re-render the current tab. Skipped while the user is typing in the view, unless forced. */
 export function render(force = false) {
   if (!S) return; // the data is still being read
+  // The welcome is drawn once: its answers live in the page until the last step saves them.
+  if (tab === 'welcome' && document.body.dataset.tab === 'welcome' && $('#view')?.querySelector('form[data-form=welcome]')) return;
   const ae = document.activeElement as HTMLElement | null;
   if (!force && ae?.closest?.('#view') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
     pending = true;
@@ -192,7 +233,7 @@ export function render(force = false) {
   const v = $('#view')!;
   try {
     const html = (views[tab] ?? views.today!)();
-    keepFocus(() => keepPlaying(v, () => (v.innerHTML = html)));
+    keepFocus(() => keepTyped(v, () => keepPlaying(v, () => (v.innerHTML = html))));
     renderHead();
   } catch (e) {
     // Never a blank page, or the last screen under another tab's name.
@@ -209,8 +250,42 @@ export function render(force = false) {
   settle(v);
 }
 act({ redraw: () => render(true) });
+/** When the app was last touched. */
+let touched = Date.now();
 if (typeof document !== 'undefined') {
-  document.addEventListener('focusout', () => setTimeout(() => pending && render(), 0));
+  const due = () => setTimeout(() => pending && !pressing && render(), 0);
+  const press = (down: boolean) => () => {
+    pressing = down;
+    if (down) touched = Date.now();
+    else due();
+  };
+  document.addEventListener('focusout', due);
+  document.addEventListener('pointerdown', press(true), true);
+  document.addEventListener('pointerup', press(false), true);
+  document.addEventListener('pointercancel', press(false), true);
+  document.addEventListener('input', (e) => {
+    touched = Date.now();
+    const f = (e.target as HTMLElement).closest?.<HTMLFormElement>('#view form[data-form]');
+    if (f) f.dataset.typed = '';
+  });
+}
+
+// ---------- a new day ----------
+/** Left alone this long, a sheet still open is no longer about the day it was opened on. */
+const LEFT_MS = 60 * 60_000;
+/**
+ * Told when the date changes with the app open: the day that ended, and whether the app was left alone as it did. A
+ * sheet opened for today then belongs to the new day. One being filled in as midnight passes stays with its own day.
+ */
+export const newDay: ((was: string, left: boolean) => void)[] = [];
+/** The day a sheet opened for `d` is for, now that the day `was` has ended. */
+export const sheetDay = (d: string, was: string, left: boolean) => (left && d === was ? today() : d);
+/** The date is no longer `was`: at midnight, or on coming back to the app the next morning. */
+export function dayChanged(was: string) {
+  const left = Date.now() - touched > LEFT_MS;
+  newDay.forEach((f) => f(was, left));
+  render();
+  if (sheet && !sheetTyped()) renderSheet();
 }
 
 export function route() {
@@ -400,6 +475,8 @@ export function disarm(start = '') {
 }
 const inPage = () => typeof document !== 'undefined';
 const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '');
+/** Something is typed in the open sheet, or the cursor is in it: a redraw nobody asked for has to wait. */
+export const sheetTyped = () => (typing() && !!document.activeElement?.closest('#sheet')) || [...($('#sheet')?.querySelectorAll<HTMLInputElement>('input,textarea') ?? [])].some((x) => x.value !== x.defaultValue);
 
 /**
  * Runs `redraw` and keeps focus on the button that had it. A button drawn again is a new element, so focus would

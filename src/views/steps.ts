@@ -1,4 +1,4 @@
-import { S, act, closeSheet, forms, openSheet, render, renderSheet, save, sheet, sheetView, toast } from '../app';
+import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetTyped, sheetView, toast } from '../app';
 import { askSteps, canReadSteps, healthAvailable, openHealthSettings, readSteps } from '../health';
 import { dayLog, peekDay } from '../logic';
 import { haptic, isNative } from '../native';
@@ -9,6 +9,7 @@ import { refuse } from '../feedback';
 // The steps sheet, opened from the Steps tile on Today: the count for the day, the last week and the daily goal.
 
 let date = '';
+newDay.push((was, left) => (date = sheetDay(date, was, left)));
 /** Whether Health Connect is on this phone: null until asked. */
 let avail: boolean | null = null;
 let busy = false;
@@ -22,7 +23,7 @@ export function openSteps(d = today()) {
   if (avail == null)
     void healthAvailable().then((v) => {
       avail = v;
-      if (sheet === 'steps') renderSheet();
+      redraw();
     });
 }
 
@@ -42,13 +43,15 @@ export async function syncSteps() {
     const by = await readSteps();
     if (by && applySteps(S.days, by)) {
       save();
-      render(true);
+      render();
     }
   } finally {
     busy = false;
-    if (sheet === 'steps') renderSheet();
+    redraw();
   }
 }
+/** Draws the steps sheet with what was just read, unless a count is being typed in it. */
+const redraw = () => void (sheet === 'steps' && !sheetTyped() && renderSheet());
 
 /** The card that connects or disconnects Health Connect. Only in the Android app. */
 function healthCard() {
