@@ -51,8 +51,6 @@ let run = 0;
 const here = (mine: number) => mine === run && sheet === 'ai';
 newDay.push((was, left) => (A.date = sheetDay(A.date, was, left)));
 
-const spark =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 13.6 8 18 9.5l-4.4 1.6L12 15.5l-1.6-4.4L6 9.5 10.4 8Z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z"/></svg>';
 const cam = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const EXAMPLES = ['2 rotis, dal tadka and cucumber raita', '3 idli with sambar and coconut chutney', '1 plate chicken biryani and a glass of chaas', 'Poha with peanuts and a cup of chai'];
 
@@ -82,7 +80,7 @@ function describeBody() {
   <label class="sr" for="ait">What did you eat?</label>
   <textarea id="ait" class="aitext" maxlength="500" rows="4" placeholder="What did you eat?">${esc(A.text)}</textarea>
   <div class="chips aiex" aria-label="Examples">${EXAMPLES.map((e, i) => `<button class="chip" data-act="aiex" data-k="${i}">${esc(e)}</button>`).join('')}</div>
-  <button class="btn wide aigo" data-act="aiask">${spark}Estimate</button>
+  <button class="btn wide aigo" data-act="aiask">Estimate calories</button>
   <p class="note ailblhint">Packaged food? <button class="link" data-act="aitophoto">Take a photo of the label</button> for the exact numbers.</p>
   <p class="note" style="margin-top:10px">Only your words go to the AI, never your name or weight.</p>`;
 }
@@ -102,7 +100,7 @@ function photoBody() {
   return `${slotChips()}${shot}
   <div class="aipick"><label class="link"${off}>or choose ${A.image ? 'another' : 'one'} from your phone<input id="aifpick" type="file" accept="image/*" class="sr"${A.opening ? ' disabled' : ''}></label></div>
   <label style="margin-top:12px">Anything the photo can't show? (optional)<input id="ait" maxlength="200" placeholder="e.g. cooked in ghee, chai with 2 sugars" value="${esc(A.text)}"></label>
-  <button class="btn wide aigo" data-act="aiask" ${A.image ? '' : 'disabled'} style="margin-top:12px">${spark}Estimate</button>
+  <button class="btn wide aigo" data-act="aiask" ${A.image ? '' : 'disabled'} style="margin-top:12px">Estimate calories</button>
   <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check every item before it's saved.</p>`;
 }
 

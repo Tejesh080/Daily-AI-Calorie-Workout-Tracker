@@ -584,7 +584,7 @@ describe('exercise photos in warm black and white', () => {
     expect(rule).toMatch(/filter:grayscale\(1\)/);
     expect(rule).toMatch(/contrast\(/);
     expect(css).not.toMatch(/\.player iframe\{[^}]*filter/);
-    expect(css).toMatch(/\.player\{[^}]*border-radius:20px/);
+    expect(css).toMatch(/\.player\{[^}]*border-radius:var\(--rm\)/);
   });
 
   it('puts a hidden 44 px thumbnail beside the name of an open exercise card', async () => {
