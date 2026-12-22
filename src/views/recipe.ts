@@ -8,6 +8,7 @@ import { haptic } from '../native';
 import { backToSearch, foodTotal, loadingNote, selectedFood, showFood } from './food';
 import { updateOwnFood } from '../logic';
 import { refuse } from '../feedback';
+import { boxToTop } from '../keyboard';
 
 // The home recipe builder: ingredients by raw weight, servings, and an optional cooked weight.
 // What is being written stays in memory until it's saved, so closing the sheet by mistake loses nothing: the new
@@ -109,7 +110,10 @@ if (typeof document !== 'undefined') {
     if (t.id === 'rq') {
       R.q = t.value;
       clearTimeout(qTimer);
-      qTimer = window.setTimeout(showFound, 120);
+      qTimer = window.setTimeout(() => {
+        showFound();
+        if (R.q.trim()) boxToTop(t);
+      }, 120);
     } else if (t.id === 'rname') R.name = t.value;
     else if (t.id === 'rserv') {
       R.servings = num(t.value) ?? 0;

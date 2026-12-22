@@ -32,7 +32,7 @@ describe('Settings text', () => {
     expect(settings).toContain('An idea for each meal, to log, swap or ignore');
     expect(settings).not.toContain('tick off');
     expect(settings).toContain('>General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.');
-    expect(settings).toContain('Enter a goal weight to see your daily targets');
+    expect(settings).toContain('Enter a goal weight and choose your normal week to see your daily target');
     expect(settings).not.toContain('Fill in your goal');
   });
 });

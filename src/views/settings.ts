@@ -66,9 +66,12 @@ const bodyFields = (p: Partial<Profile>, weight: string) => `<label>Age<input na
   ${heightField(p)}`;
 const goalField = (p: Partial<Profile>) =>
   `<label>Goal weight (kg)<input name="goal" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.goalKg ?? ''}" placeholder="e.g. 80"></label>`;
-/** Activity as one tappable row per level (the labels are long) and pace as a button group; hidden inputs carry the values. */
+/**
+ * Activity as one tappable row per level (the labels are long) and pace as a button group; hidden inputs carry the values.
+ * At the welcome no level is chosen: the answer moves the target by hundreds of calories, so it must be the person's own.
+ */
 export const planFields = (p: Partial<Profile>) => {
-  const a = p.activity ?? 1.55,
+  const a = p.activity ?? '',
     pc = p.pace ?? 0.5;
   return `<div class="full"><small id="actl">Your normal week</small><input type="hidden" name="activity" value="${a}">
   <div class="picks" role="group" aria-labelledby="actl" style="margin-top:4px">${ACTIVITY.map((x) => `<button type="button" class="chip" data-act="pactivity" data-k="${x.v}" aria-pressed="${x.v === a}">${x.label}</button>`).join('')}</div></div>
@@ -91,44 +94,45 @@ function atNow(p: Profile): Profile {
 export const profileFormHtml = profileFields;
 
 /** The profile in a form, or the reason it isn't complete. The diet is left to the caller (targets don't depend on it). */
-function readProfile(f: HTMLFormElement, preview = false): Profile | string {
+export function readProfile(f: HTMLFormElement, preview = false): Profile | string {
   const d = new FormData(f),
     from = f.dataset.form === 'welcome' ? 'current' : 'start';
   const age = num(d.get('age')),
     h = num(d.get('height')),
     s = num(d.get('start')),
-    g = num(d.get('goal'));
+    g = num(d.get('goal')),
+    activity = num(d.get('activity'));
   if (!sexPick) return sexMissing()!;
   if (age == null || age < 18) return 'Cals and Reps is for adults aged 18 and over.';
   if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm';
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
-  if (preview && g == null && s != null && s >= 35) return 'Enter a goal weight to see your daily targets';
+  if (preview && g == null && s != null && s >= 35) return activity == null ? 'Enter a goal weight and choose your normal week to see your daily target' : 'Enter a goal weight to see your daily target';
   if (s == null || g == null || s < 35 || g < 35) return `Enter your ${from} and goal weight in kg`;
   if (g >= s) return `Set a goal weight below your ${from} weight`;
   if (g / (h / 100) ** 2 < 18.5) return 'That goal is below a healthy weight for your height. Choose a higher one.';
-  return { sex: sexPick, age, heightCm: h, startKg: s, goalKg: g, activity: num(d.get('activity')) ?? 1.55, pace: num(d.get('pace')) ?? 0.5 };
+  if (activity == null) return preview ? 'Choose your normal week to see your daily target' : 'Choose your normal week, from mostly sitting to hard workouts';
+  return { sex: sexPick, age, heightCm: h, startKg: s, goalKg: g, activity, pace: num(d.get('pace')) ?? 0.5 };
 }
 
-const inUseLine = (T: Targets, more = '') =>
-  `<p class="note"><b class="inuse">Your targets now: ${fmt(T.kcal)} calories, ${fmt(Math.round(+T.protein || 0))}&nbsp;g protein${T.custom ? ' (your own)' : ''}</b>${more ? `<br>${more}` : ''}</p>`;
+const grams = (v: number) => String(Math.round(+v || 0));
 
 /**
- * The targets a profile works out to. In Settings `inUse` is the targets in use, so the preview says which
- * numbers count: your own targets are kept when the profile is saved, and can be swapped for these on purpose.
+ * Under the profile in Settings: the targets in use, large, then in one sentence what saving the profile makes of
+ * them. Your own targets are kept when the profile is saved, and can be swapped for the profile's on purpose.
  */
-export function targetPreview(form: Profile | string, inUse?: Targets) {
-  const p = typeof form === 'string' || !inUse ? form : atNow(form);
-  if (typeof p === 'string') return (inUse?.custom ? inUseLine(inUse) : '') + `<p class="note">${esc(p)}</p>`;
-  const t = calcTargets(p);
-  const kept = !!inUse && !!profileTargets(inUse, p).custom;
-  const lead = !inUse
-    ? ''
-    : kept
-      ? inUseLine(inUse, 'Saving your profile keeps them. Your profile works out to:')
-      : inUse.kcal !== t.kcal || inUse.protein !== t.protein
-        ? inUseLine(inUse, 'Saving your profile changes them to:')
-        : '';
-  return `${lead}${statGrid([statBlock(fmt(t.kcal), '', 'calories a day'), statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')])}${targetNote(p, inUse ? `At ${+p.startKg.toFixed(1)} kg, your` : 'Your')}${
+export function targetPreview(form: Profile | string, inUse: Targets) {
+  const now = `<h3 class="eh">Your targets now</h3>${statGrid([statBlock(fmt(inUse.kcal), '', 'calories a day'), statBlock(grams(inUse.protein), 'g', 'protein'), statBlock(grams(inUse.carbs), 'g', 'carbs'), statBlock(grams(inUse.fat), 'g', 'fat')])}`;
+  if (typeof form === 'string') return `${now}<p class="note">${esc(form)}</p>`;
+  const p = atNow(form),
+    t = calcTargets(p),
+    kept = !!profileTargets(inUse, p).custom,
+    these = `${fmt(t.kcal)} calories and ${t.protein}&nbsp;g protein.`;
+  const saving = kept
+    ? `<b class="inuse">Saving your profile keeps them.</b> From your profile they would be ${these}`
+    : inUse.kcal !== t.kcal || inUse.protein !== t.protein
+      ? `<b class="inuse">Saving your profile changes them to ${these}</b>`
+      : '';
+  return `${now}${saving ? `<p class="note">${saving}</p>` : ''}${targetNote(p, `At ${+p.startKg.toFixed(1)} kg, your`)}${
     kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">Use ${fmt(t.kcal)} calories from my profile</button>` : ''
   }`;
 }
@@ -149,8 +153,6 @@ export function targetNote(p: Profile, your = 'Your', first = false) {
   const why = first ? 'Carbs are your roti, rice and sugar. Protein, from dal, curd and paneer, helps you keep your muscle.' : 'The protein is 2 g for each kg of your goal weight, which helps you keep your muscle.';
   return `<p class="note">${withUnits(`${your} body uses about ${fmt(t.tdee)} calories a day${first ? '' : `, ${fmt(t.bmr)} of them at rest`}. ${pace} ${why}`)}</p>`;
 }
-/** The live preview for a form: Settings compares it with the targets in use, the welcome form has none yet. */
-const previewFor = (f: HTMLFormElement) => targetPreview(readProfile(f, true), f.dataset.form === 'profile' ? S.targets : undefined);
 
 const dayChips = (days: number[]) =>
   `<div class="chips wrapc tdays" role="group" aria-label="Days you train">${DAYS.map((d, i) => `<button type="button" class="chip" data-act="tday" data-k="${i}" aria-pressed="${days.includes(i)}">${d}</button>`).join('')}</div>`;
@@ -188,7 +190,7 @@ export function vWelcome() {
   </div>
   ${ws(2, W_TITLES[1])}
    <div class="card form">${goalField({})}${planFields({})}</div>
-   <div class="card" id="tprev" style="margin-top:12px"><p class="note">Enter a goal weight to see your daily targets</p></div>
+   <div class="card" id="tprev" style="margin-top:12px"><p class="note">Enter a goal weight and choose your normal week to see your daily target</p></div>
    <div class="row wzn">${back(1)}${next(3)}</div>
   </div>
   ${ws(3, W_TITLES[2])}
@@ -255,7 +257,7 @@ function toStep(f: HTMLFormElement, to: number) {
     const fields = [...f.querySelectorAll<HTMLInputElement>(`.s${from} input:not([type=hidden]), .s${from} select`)];
     if (!fields.every((i) => i.reportValidity())) return; // the browser's invalid events buzz once (warnOnInvalid)
     if (from === 2) {
-      const p = readProfile(f, true);
+      const p = readProfile(f);
       if (typeof p === 'string') return refuse(p);
     }
   }
@@ -272,11 +274,13 @@ export function welcomeBack() {
 
 view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
 
-/** Puts the target preview into its box; on welcome the target shows as a calorie card that settles into place. */
+/** What the welcome shows of the target: what is still to answer, then the target as a small calorie card. */
+export const welcomePreview = (p: Profile | string) => (typeof p === 'string' ? `<p class="note">${esc(p)}</p>` : welcomeReveal(p) + targetNote(p, 'Your', true));
+
+/** Puts the target preview into its box; Settings compares it with the targets in use, the welcome has none yet. */
 function showPreview(el: HTMLElement, f: HTMLFormElement) {
   const p = readProfile(f, true);
-  const welcome = f.dataset.form === 'welcome';
-  el.innerHTML = welcome && typeof p !== 'string' ? welcomeReveal(p) + targetNote(p, 'Your', true) : previewFor(f);
+  el.innerHTML = f.dataset.form === 'welcome' ? welcomePreview(p) : targetPreview(p, S.targets);
   settle(el);
 }
 

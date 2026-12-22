@@ -270,7 +270,8 @@ export function vSession(s: Session) {
   <button class="ghost wide exadd" data-act="exadd">${plusSvg}Add an exercise</button>
   ${keep}
   ${gymPlan() ? '<div class="ex"><h2>To finish: walk uphill</h2><p class="exs">10 to 15&nbsp;min on the treadmill, at 10 to 12% incline and about 5&nbsp;km/h. Go easy enough to talk.</p></div>' : ''}
-  <div class="row sfin" style="margin:18px 0"><button class="btn" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button><button class="ghost danger" data-act="discard">${isArmed('discard') ? 'Tap again to delete' : 'Delete workout'}</button></div></section>`;
+  <button class="btn wide sfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>
+  <div class="row del"><button class="ghost danger" data-act="discard">${isArmed('discard') ? 'Tap again to delete' : 'Delete workout'}</button></div></section>`;
 }
 
 /** The words on the demo button, and what a screen reader hears after them, so its spoken name starts with what is shown. */
@@ -496,7 +497,7 @@ function drawRest() {
     live.style.setProperty('--f', frac.toFixed(3));
     return;
   }
-  el.innerHTML = `<div class="rest" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Rest, then ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;
+  el.innerHTML = `<div class="rest" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Next: ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;
 }
 if (typeof document !== 'undefined') {
   // The minutes on the session card tick while the screen is open.
@@ -617,7 +618,7 @@ function exchangeBody(plan: Prescription[], changing: string | null, acts: { to:
   const lost = done === 1 ? '1 done set' : `${done} done sets`;
   // A row waiting for its second tap says so in place of the muscles it works, in the colour of a delete button.
   const row = (k: string) =>
-    `<button class="ri" data-act="${acts.to}" data-k="${k}"><b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}</button>`;
+    `<button class="ri to" data-act="${acts.to}" data-k="${k}"><b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}${chevSvg}</button>`;
   const list = (title: string, ks: string[]) => (ks.length ? `<p class="note" style="margin:12px 0 0">${title}</p><div class="res">${ks.map(row).join('')}</div>` : '');
   const ownArmed = isArmed(acts.own);
   const own = `<form data-form="${acts.own}" class="form exownf"><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Cable fly"></label><button class="ghost wide full${ownArmed ? ' danger' : ''}">${ownArmed ? `Tap again to swap and delete ${lost}` : 'Use this exercise'}</button></form>`;
@@ -626,7 +627,7 @@ function exchangeBody(plan: Prescription[], changing: string | null, acts: { to:
   const drop = canDrop ? `<div class="row del"><button class="ghost danger" data-act="${acts.drop}">${isArmed(acts.drop) ? `Tap again to remove it${done ? ` and ${lost}` : ''}` : dropLabel}</button></div>` : '';
   const how = canDrop ? 'Removing or swapping it' : 'Swapping it';
   const warn = done ? `<p class="warn" style="margin-top:0">${done === 1 ? `1 set done. ${how} deletes that set.` : `${done} sets done. ${how} deletes them.`}</p>` : '';
-  return `${warn}${list('Works the same muscles', alts)}${own}${drop}${list(alts.length ? 'Everything else' : 'Or pick one', rest)}`;
+  return `${warn}${list('These work the same muscles. Tap one to use it instead.', alts)}${own}${drop}${list(alts.length ? 'All the others' : 'Or tap one', rest)}`;
 }
 
 /**

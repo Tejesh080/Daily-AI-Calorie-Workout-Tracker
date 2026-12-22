@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { standIn } from './page';
-import { NKEYS, type NKey } from '../src/nutrients';
-import { defaultState, type Entry, type Slot } from '../src/state';
+import { NKEYS, calculatedTargets, type NKey } from '../src/nutrients';
+import { defaultState, type Entry, type Session, type Slot } from '../src/state';
+import { PROG } from '../src/data/workouts';
 import { addDays } from '../src/util';
 
 // What a designer who had never seen the app stumbled on, looking at pictures of every screen on 22 December 2026:
@@ -337,10 +338,26 @@ describe('the ring around what the keyboard is on', () => {
 });
 
 describe('the targets in use', () => {
-  it('are more than one: "Your target now … changes them to"', () => {
+  const now = { kcal: 1800, protein: 140, carbs: 220, fat: 60, fibre: 30 };
+  // The largest numbers on Settings were the ones nobody had yet: what saving the profile would make of them.
+  it('are the large numbers in Settings, and one sentence says what saving the profile changes', () => {
     const p = { ...app.S.profile!, startKg: 85 };
-    const h = settings.targetPreview(p, { kcal: 1800, protein: 140, carbs: 220, fat: 60, fibre: 30 });
-    expect(read(h)).toMatch(/^Your targets now: 1,800 calories, 140 g protein Saving your profile changes them to:/);
+    const h = settings.targetPreview(p, now);
+    expect([...h.matchAll(/<b class="num">([\d,]+)/g)].map((m) => m[1])).toEqual(['1,800', '140', '220', '60']);
+    expect(read(h)).toMatch(/^Your targets now 1,800 calories a day 140 g protein 220 g carbs 60 g fat Saving your profile changes them to [\d,]+ calories and 152 g protein\. /);
+  });
+  it('stay when they are the person’s own, and can be swapped for the profile’s', () => {
+    const h = read(settings.targetPreview(app.S.profile!, { ...now, custom: true }));
+    expect(h).toMatch(/Saving your profile keeps them\. From your profile they would be [\d,]+ calories and 152 g protein\. /);
+    expect(h).toMatch(/Use [\d,]+ calories from my profile$/);
+  });
+  it('are still there while a box of the form is empty', () => {
+    const h = read(settings.targetPreview('Enter your start and goal weight in kg', now));
+    expect(h).toMatch(/^Your targets now 1,800 calories a day .* Enter your start and goal weight in kg$/);
+  });
+  it('are said once when saving would change nothing', () => {
+    const p = app.S.profile!;
+    expect(read(settings.targetPreview(p, calculatedTargets(p)))).not.toContain('Saving your profile');
   });
 });
 
@@ -360,5 +377,124 @@ describe('the pill with the days logged', () => {
       expect(spoken(h).startsWith(seen(h)), spoken(h)).toBe(true);
       expect(spoken(h)).toMatch(/last week/);
     }
+  });
+});
+
+// ---------- the same designer's confirming look, later that day ----------
+/** A workout as the app starts one. */
+const workout = (day: string, name: string): Session => {
+  const plan = PROG[day].x.map((x) => [...x] as typeof x);
+  return { id: `${T}-${day}`, day, date: T, name, plan, ex: Object.fromEntries(plan.map((x) => [x[0], []])), t0: Date.now(), done: 0 };
+};
+describe('a row that opens or chooses something', () => {
+  it('has an arrow: the exercises to swap to and the past workouts looked like plain text', async () => {
+    const h = train.exchangeSheet(workout('LA', 'Lower body A'), 'squat').body;
+    const rows = h.match(/<button class="ri to" data-act="exto"[\s\S]*?<\/button>/g)!;
+    expect(rows.length).toBeGreaterThan(10);
+    for (const r of rows) expect(r).toContain('<svg class="go"');
+    expect(read(h)).toContain('These work the same muscles. Tap one to use it instead.');
+    const { logActivity } = await import('../src/logic');
+    app.setState({ ...app.S, active: null, lifts: {} });
+    logActivity(T, 'Walk', 40);
+    const { vProgress } = await import('../src/views/progress');
+    expect(vProgress()).toMatch(/data-act="pastw"[^>]*>(?:(?!<\/button>)[\s\S])*<svg class="go"/);
+  });
+});
+
+describe('a box to type in', () => {
+  it('has an edge of 3 to 1, as the circle beside it has: in dark mode it was 1.26 to 1', () => {
+    const [light, dark] = pair(css.match(/--field:(light-dark\([^;]+\));/)?.[1] ?? '');
+    expect(stands(light[3], [light[0], light[1], light[2]], [251, 250, 246])).toBeGreaterThanOrEqual(3);
+    expect(stands(dark[3], [dark[0], dark[1], dark[2]], [24, 25, 26])).toBeGreaterThanOrEqual(3);
+    expect(said('input')).toContain('border:1px solid var(--field)');
+  });
+});
+
+describe('ideas for the next meal', () => {
+  it('fill you up first when a lot is left: 209 calories were offered as dinner with 1,470 to go', async () => {
+    const { mealIdeas } = await import('../src/views/todaybits');
+    eat(addDays(T, -2), 'd', 'Sprouts', 209, 21); // the most protein for its calories
+    eat(addDays(T, -3), 'd', 'Paneer curry and 3 rotis', 820, 38);
+    eat(addDays(T, -4), 'd', 'Rajma and rice', 760, 30);
+    const names = (kcal: number) => mealIdeas(T, 'd', { kcal }, 28, 2, 2).map((m) => m.names[0]);
+    expect(names(1470)).toEqual(['Paneer curry and 3 rotis', 'Rajma and rice']);
+    expect(names(300)).toEqual(['Sprouts']);
+    // a light dinner still comes when nothing else was eaten
+    eat(addDays(T, -5), 'l', 'Dal rice', 700, 20);
+    expect(mealIdeas(T, 'd', { kcal: 500 }, 28, 2, 2).map((m) => m.names[0])).toEqual(['Sprouts']);
+  });
+});
+
+describe('a past workout', () => {
+  it('has the name its plan has now, not the one from before the plans were put in plain words', async () => {
+    const { sessionName } = await import('../src/logic');
+    const s = workout('UA', 'Upper A');
+    expect(sessionName(s)).toBe('Upper body A');
+    // a name the person gave stays
+    s.name = 'Push day';
+    expect(sessionName(s)).toBe('Push day');
+    app.S.prog = { order: ['UA'], s: { UA: { n: 'Upper A', t: 'Mine', x: [['bench', 3, '5-8', 120]] } } } as never;
+    s.name = 'Upper A';
+    expect(sessionName(s)).toBe('Upper A');
+  });
+});
+
+describe('the + menu with AI logging on', () => {
+  it('has a camera button that looks like the tiles under it and says Photo', async () => {
+    const quick = readFileSync('src/views/quick.ts', 'utf8');
+    expect(quick).toMatch(/<button class="card qcam" data-act="qsnap">\$\{CAMERA\}<b>Photo<\/b><span class="sr"> of your meal<\/span><\/button>/);
+    expect(said('.qcam')).not.toMatch(/background|border:0/); // the card's own
+    expect(said('.qask')).toContain('box-shadow:inset 0 1px 0');
+  });
+});
+
+describe('Today with a week of food', () => {
+  it('has the meals before "Your week": they began on the second screen', () => {
+    const src = readFileSync('src/views/today.ts', 'utf8');
+    const v = src.slice(src.indexOf('export function vToday'));
+    expect(v.indexOf('class="card mlist"')).toBeGreaterThan(0);
+    expect(v.indexOf('checkinToday(d)')).toBeGreaterThan(v.indexOf('class="card mlist"'));
+  });
+});
+
+describe('the rest bar', () => {
+  it('names the next exercise whole, in up to three lines beside the clock', () => {
+    expect(said('.rest .rl')).toContain('-webkit-line-clamp:3');
+    expect(readFileSync('src/views/train.ts', 'utf8')).toContain('<span class="rl">Next: ${esc(rest.name)}</span>');
+  });
+});
+
+describe('a button that deletes, again', () => {
+  it('never stands beside the main button: it has a row of its own under it', () => {
+    for (const f of ['train', 'progress', 'shop']) {
+      const src = readFileSync(`src/views/${f}.ts`, 'utf8');
+      for (const m of src.matchAll(/<button (?:type="button" )?class="ghost danger"/g)) {
+        const row = src.lastIndexOf('<div class="row', m.index);
+        expect(src.slice(row, m.index), `${f}: ${src.slice(m.index, m.index + 90)}`).toMatch(/^<div class="row del(?: full)?">$/);
+      }
+    }
+  });
+});
+
+describe('words in a row of choices', () => {
+  it('have room around them: "Veg + egg", "Weight" and "Today" had 3 or 4 px on a 360 px phone', () => {
+    const pad = (sel: string) => +said(sel).match(/padding:(?:2px|0) (\d+)px/)![1];
+    expect(pad('.seg.eats button')).toBeGreaterThanOrEqual(6);
+    expect(pad('.tseg button')).toBeGreaterThanOrEqual(5);
+    expect(pad('.chips.wrapc.wdays>.chip.now')).toBeGreaterThanOrEqual(7);
+    for (const s of ['.seg.eats button', '.tseg button']) expect(said(s), s).toMatch(/flex:1 [01] auto/);
+  });
+});
+
+describe('gaps', () => {
+  it('are the same between all the rows of a form', () => {
+    expect(said('.form>.chips.wrapc[aria-label]')).toContain('margin-bottom:0');
+  });
+  it('are the same under the numbers at the end of a card as above its title', () => {
+    expect(said('.card>.sbg:last-child')).toContain('margin-bottom:0');
+    expect(said('.card>.sbg.c2:last-child:not(:only-child)>.stb:nth-last-child(-n+2)')).toContain('padding-bottom:0');
+  });
+  it('begin every tab at the same height: the check-in on Progress stood 12 px lower than the first card of Meals', () => {
+    expect(readFileSync('src/views/checkin.ts', 'utf8')).not.toMatch(/class="card ckin" style/);
   });
 });

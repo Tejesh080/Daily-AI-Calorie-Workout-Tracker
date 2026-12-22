@@ -77,6 +77,24 @@ describe('going from step to step', () => {
     expect(f.dataset.step).toBe('3');
     expect(S.profile).toBeNull();
   });
+  it('does not go on, and shows no target, until the normal week is chosen', () => {
+    const f = form(2);
+    const box = { innerHTML: '' },
+      said = { innerHTML: '' },
+      fields: Record<string, string> = { age: '30', height: '175', start: '90', goal: '80', activity: '', pace: '0.5' };
+    vi.stubGlobal('document', { ...document, querySelector: (q: string) => (q === '#tprev' ? box : q === '#toastbox' ? said : null) });
+    vi.stubGlobal('FormData', class { get = (k: string) => fields[k] ?? null; });
+    ACT.wstep!('3', { closest: () => f } as never, new Event('click'));
+    expect(f.dataset.step).toBe('2');
+    expect(m.welcomePreview(m.readProfile(f as never, true))).toContain('Choose your normal week to see your daily target');
+    fields.goal = '';
+    expect(m.readProfile(f as never, true)).toBe('Enter a goal weight and choose your normal week to see your daily target');
+    fields.activity = '1.2';
+    expect(m.readProfile(f as never, true)).toBe('Enter a goal weight to see your daily target');
+    fields.goal = '80';
+    ACT.wstep!('3', { closest: () => f } as never, new Event('click'));
+    expect(f.dataset.step).toBe('3');
+  });
   it('the phone\'s back button goes back one step, and leaves from the first', () => {
     const f = form(3);
     expect(m.welcomeStep()).toBe(3);

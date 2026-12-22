@@ -630,7 +630,7 @@ describe('training on Today', () => {
     const { trainCard } = await views();
     S.lifts.a = workout('a', 'UA', T, { name: 'Upper A', ex: { bench: [ok(60, 8), ok(60, 7)] } });
     const html = trainCard(T);
-    expect(html).toMatch(/^<div class="card"><h2>Done today: Upper A<\/h2>/);
+    expect(html).toMatch(/^<div class="card"><h2>Done today: Upper body A<\/h2>/);
     expect(html).toContain('<p class="note num">1 of 4 workouts in the last 7 days</p>');
     expect(html).toContain('45 min, 2 sets. Next time: Lower body A');
     expect(html).toContain('<button class="ghost" data-act="pastw" data-k="a">See workout</button>');
@@ -1281,7 +1281,8 @@ describe('weekly check-in on Today', () => {
     expect(html).toContain('data-act="ckseen"');
     expect(html).toContain('aria-label="Not now: hide this until next week"');
     expect(html).not.toContain('class="sbg');
-    expect(html.indexOf('ckmini')).toBeLessThan(html.indexOf('<h2 class="sr">Meals</h2>'));
+    // after the meals, which are used many times a day; the check-in once a week
+    expect(html.indexOf('ckmini')).toBeGreaterThan(html.indexOf('class="card mlist"'));
   });
   it('shows for raise and over, with no button on over', async () => {
     await seed(2100, 7, 1.6);

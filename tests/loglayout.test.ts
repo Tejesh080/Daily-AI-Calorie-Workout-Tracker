@@ -46,6 +46,14 @@ describe('the log sheet', () => {
     expect(body).toContain('2 foods');
   });
 
+  it('shows the other ways to add until something is typed, then gives their room to the results', () => {
+    mod.setQuery('');
+    expect(mod.foodSheet().body).toMatch(/<div id="fmore">[\s\S]*Scan barcode/);
+    mod.setQuery('paneer');
+    expect(mod.foodSheet().body).toMatch(/<div id="fmore" hidden>/);
+    mod.setQuery('');
+  });
+
   it('closes the keyboard on the Search key in the food and ingredient boxes only', () => {
     expect(mod.closesKeyboardOn('Enter', 'fq')).toBe(true);
     expect(mod.closesKeyboardOn('Enter', 'fq', true)).toBe(false);

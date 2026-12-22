@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyboardGap, keyboardOpen, scrollNeeded } from '../src/keyboard';
+import { boxToTop, keyboardGap, keyboardOpen, scrollNeeded } from '../src/keyboard';
 
 describe('keyboard detection', () => {
   it('is open when the visible height shrinks a lot', () => {
@@ -36,5 +36,21 @@ describe('scrollNeeded', () => {
   it('never hides the top of a box taller than the free space', () => {
     const d = scrollNeeded({ top: 200, bottom: 700 }, view, 0);
     expect(200 - d).toBe(12);
+  });
+});
+
+describe('typing in a search box', () => {
+  // On a phone 780 px tall the first result stood at 424 px and the keyboard began at 480: not one whole result showed.
+  it('puts the box at the top of its sheet, so the results fit above the keyboard', () => {
+    const sheet = { scrollTop: 0, getBoundingClientRect: () => ({ top: 87 }) },
+      box = { getBoundingClientRect: () => ({ top: 213 - sheet.scrollTop }), closest: (q: string) => (q === '.sheet-b' ? sheet : null) } as never;
+    boxToTop(box);
+    expect(sheet.scrollTop).toBe(114); // 12 px under the sheet's head, clear of the ring around it
+    boxToTop(box); // the next letter moves nothing
+    expect(sheet.scrollTop).toBe(114);
+  });
+  it('does nothing without a box, or outside a sheet', () => {
+    boxToTop(null);
+    boxToTop({ getBoundingClientRect: () => ({ top: 10 }), closest: () => null } as never);
   });
 });

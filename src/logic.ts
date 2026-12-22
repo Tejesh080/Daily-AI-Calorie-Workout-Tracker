@@ -4,7 +4,7 @@ import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nu
 import { moveOf, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
-import { PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
+import { OLD_NAMES, PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
@@ -292,9 +292,14 @@ export function nextDay() {
 
 /**
  * What a session is called. A workout keeps the name it was given when it started, so renaming a session never
- * changes past workouts; PROG holds the built-in names for workouts from old saves.
+ * changes past workouts; PROG holds the built-in names for workouts from old saves. A built-in name from before the
+ * plans were put in plain words is read as the one the plan has now, or "Upper A" and "Upper body A" stand side by side.
  */
-export const sessionName = (s: Session): string => s.name ?? PROG[s.day]?.n ?? programme().s[s.day]?.n ?? 'Activity';
+export function sessionName(s: Session): string {
+  const now = s.name && OLD_NAMES.get(s.name);
+  if (now && now === (programme().s[s.day] ?? PROG[s.day])?.n) return now;
+  return s.name ?? PROG[s.day]?.n ?? programme().s[s.day]?.n ?? 'Activity';
+}
 
 /**
  * Whether a logged session is a gym workout rather than an activity. A gym workout carries its own plan; older

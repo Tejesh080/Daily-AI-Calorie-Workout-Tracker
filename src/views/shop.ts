@@ -51,7 +51,8 @@ function editor(it: ShopItem) {
       : `<label>Price you pay (${cs} per ${esc(per)})<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) && v.pack ? v.pack : ''}" placeholder="e.g. ${per === 'kg' ? '450' : '60'}"></label>
   ${/* a plan line costs by its amount, as the plan has it or as typed */ planLine(v) ? `<input type="hidden" name="use" value="${v.use}">` : `<label>How many a week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}`
   }
-  <div class="row" style="align-self:end"><button class="btn">Save</button><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Remove</button></div></form>`;
+  <button class="btn wide">Save</button>
+  <div class="row del"><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Remove from the list</button></div></form>`;
 }
 
 /** The product without the item's own name repeated in front of it ("Bananas, by the dozen" under "Bananas"). */

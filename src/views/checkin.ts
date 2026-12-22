@@ -71,7 +71,7 @@ const weightWords = (c: CheckIn) => (c.wChange == null ? '' : Math.abs(c.wChange
 export function checkinCard(c: CheckIn) {
   const T = S.targets,
     w = c.wNow == null ? 'No weigh-ins this week.' : weightWords(c);
-  return `<div class="card ckin" style="margin-top:12px">
+  return `<div class="card ckin">
   <div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
   ${statGrid([
     tile(String(c.logged), 'of 7', 'days logged', c.logged >= 5),

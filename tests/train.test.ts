@@ -165,7 +165,7 @@ describe('after a set is ticked', () => {
     // how far is worked out in tests/barclear.test.ts
     expect(css).toMatch(/body\.resting \.set,body\.resting \.rirq,body\.resting \.sfin\{scroll-margin-bottom:/);
     const html = await show(session({ bench: [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }] }, bench));
-    expect(html).toContain('<div class="row sfin"');
+    expect(html).toContain('<button class="btn wide sfin" data-act="finish"');
   });
 });
 
@@ -291,9 +291,9 @@ describe('changing an exercise', () => {
       expect(i, x).toBeGreaterThanOrEqual(0);
       return i;
     };
-    expect(at('Works the same muscles')).toBeLessThan(at('data-form="exown"'));
-    expect(at('data-form="exown"')).toBeLessThan(at('Everything else'));
-    expect(at('data-act="exdrop"')).toBeLessThan(at('Everything else'));
+    expect(at('These work the same muscles')).toBeLessThan(at('data-form="exown"'));
+    expect(at('data-form="exown"')).toBeLessThan(at('All the others'));
+    expect(at('data-act="exdrop"')).toBeLessThan(at('All the others'));
   });
 
   it('when adding, offers your own exercise before the list to pick from', async () => {

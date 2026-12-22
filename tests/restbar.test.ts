@@ -70,7 +70,7 @@ describe('the rest bar', () => {
     open('one', [['bench', 2, '5-8', 150]]);
     tap('tickset', 'bench|0');
     expect(bar.innerHTML).toContain('2:30');
-    expect(bar.innerHTML).toContain('Rest, then Barbell bench press');
+    expect(bar.innerHTML).toContain('Next: Barbell bench press');
     buzz.mockClear();
     vi.advanceTimersByTime(150_500);
     expect(bar.innerHTML).toContain('Rest over. Next: Barbell bench press.');
@@ -107,7 +107,7 @@ describe('the rest bar', () => {
   it('leads to the walk after the last set at the gym, and to nothing at home', () => {
     open('one', [['bench', 1, '5-8', 150]]);
     tap('tickset', 'bench|0');
-    expect(bar.innerHTML).toContain('Rest, then the walk');
+    expect(bar.innerHTML).toContain('Next: the walk');
     app.S.prefs.move = 'home';
     open('two', [['pushup', 1, '5-15', 60]]);
     tap('tickset', 'pushup|0');
@@ -131,12 +131,12 @@ describe('the rest bar', () => {
   it('says what really comes next after the next exercise was removed or a set added', () => {
     open('one', [['bench', 1, '5-8', 150], ['row', 1, '6-10', 120], ['curl', 1, '10-15', 60]]);
     tap('tickset', 'bench|0');
-    expect(bar.innerHTML).toContain('Rest, then Bent over barbell row');
+    expect(bar.innerHTML).toContain('Next: Bent over barbell row');
     tap('exchg', 'row');
     tap('exdrop');
-    expect(bar.innerHTML).toContain('Rest, then Dumbbell biceps curl');
+    expect(bar.innerHTML).toContain('Next: Dumbbell biceps curl');
     tap('addset', 'bench');
-    expect(bar.innerHTML).toContain('Rest, then Barbell bench press');
+    expect(bar.innerHTML).toContain('Next: Barbell bench press');
   });
   it('does not buzz for a rest that ended long before the app was opened again', () => {
     open('one', [['bench', 2, '5-8', 150]]);

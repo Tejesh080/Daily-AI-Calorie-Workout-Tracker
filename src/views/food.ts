@@ -1,6 +1,7 @@
 import { isBigText } from '../textscale';
 import { emptyState } from '../illustrations';
 import { wantsSearchFocus } from '../searchfocus';
+import { boxToTop } from '../keyboard';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
@@ -179,8 +180,11 @@ export function setQuery(q: string) {
   updateResults();
 }
 function updateResults() {
-  const el = $('#fres');
+  const el = $('#fres'),
+    more = $('#fmore');
   if (el) el.innerHTML = resultsHtml();
+  // The other ways to add step aside while something is typed; where nothing is found, two of them are offered again.
+  if (more) more.hidden = !!F.q.trim();
 }
 
 const KEY_MICROS: (NKey | 'omega3')[] = ['fibre', 'sugar', 'satfat', 'sodium', 'potassium', 'calcium', 'iron', 'magnesium', 'zinc', 'vitC', 'vitD', 'vitA', 'vitB12', 'folate', 'omega3'];
@@ -317,8 +321,8 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
       const more = isBigText() ? `<details class="tmore"><summary>More ways to add</summary>${tools}</details>` : tools;
       return {
         title: `Log ${where}`,
-        body: `${addedHtml()}${dayChips()}${slotChips()}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search 13,000+ foods" aria-label="Search foods" value="${esc(F.q)}">
-        ${more}<div id="fres">${resultsHtml()}</div>`,
+        body: `${addedHtml()}${dayChips()}${slotChips()}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${isBigText() ? 'Search foods' : 'Search 13,000+ foods'}" aria-label="Search foods" value="${esc(F.q)}">
+        <div id="fmore"${F.q.trim() ? ' hidden' : ''}>${more}</div><div id="fres">${resultsHtml()}</div>`,
       };
     }
   }
@@ -343,7 +347,11 @@ document.addEventListener('input', (e) => {
   if (t.id === 'fq') {
     F.q = t.value;
     clearTimeout(qTimer);
-    qTimer = window.setTimeout(updateResults, 120);
+    qTimer = window.setTimeout(() => {
+      updateResults();
+      if (F.q.trim()) boxToTop(t);
+      else toTop();
+    }, 120);
   } else if (t.id === 'fg' && F.sel) {
     // An emptied box means no amount: Add then asks for one, and never logs the amount that was there before.
     const g = (F.grams = typedGrams(t.value));
@@ -507,6 +515,7 @@ act({
     if (searched) F.q = '';
     render(true);
     renderSheet();
+    if (searched) toTop(); // where it says what was added, with Done
     if (wantsSearchFocus('quick', searched ? 'x' : '')) focusSoon('#fq');
     flashLater(() => [document.querySelector(`#fres [data-act="fquick"][data-f="${CSS.escape(String(f.id))}"]`)?.closest('.rq')]);
   },

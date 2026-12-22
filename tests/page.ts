@@ -12,6 +12,7 @@ function fake(o: Record<string, unknown> = {}): El {
   const e: Record<string, unknown> = {
     calls, classList, innerHTML: '', textContent: '', value: '', dataset: {}, hidden: false, firstElementChild: null, scrollTop: 0, tabIndex: 0, inert: false, isConnected: true, style: { setProperty() {}, removeProperty() {} },
     querySelector: () => fake(), querySelectorAll: () => [], contains: () => true, closest: () => null, getAttribute: () => null, setAttribute() {}, addEventListener() {}, remove() {},
+    getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }),
     play: async () => {}, focus: () => calls.push('focus'), blur: () => calls.push('blur'), ...o,
   }; // prettier-ignore
   return e as unknown as El;

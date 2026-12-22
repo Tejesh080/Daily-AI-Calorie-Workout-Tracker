@@ -395,7 +395,7 @@ export function vProgress() {
       mins = tookMinutes(s);
     // How long it took says more than a total of kilos, and a bodyweight workout has none.
     const right = isGymSession(s) ? `${sets} set${sets === 1 ? '' : 's'}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>Activity</small>`;
-    return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}"><span><b>${esc(sessionName(s))}</b><br><small>${dayLabel(s.date)}</small></span><span style="text-align:right">${right}</span><span class="sr">. See or fix it</span></button></li>`;
+    return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}"><span><b>${esc(sessionName(s))}</b><br><small>${dayLabel(s.date)}</small></span><span class="pwr"><span>${right}</span>${wchev}</span><span class="sr">. See or fix it</span></button></li>`;
   }).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts and activities you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div></section>`;
 }
 
@@ -546,8 +546,9 @@ sheetView('pastw', () => {
     title: esc(sessionName(s)),
     sub: `${dayLabel(s.date)}${gym ? '' : `, ${s.min ?? 0}&nbsp;min`}`,
     body: `${gym ? pastSets(s) : activityForm(s)}
-    <div class="row" style="margin-top:14px">${gym ? `<button class="btn" data-act="pastfix">Edit workout</button>` : ''}<button class="ghost danger" data-act="pastdel">${isArmed('pastdel') ? 'Tap again to delete' : 'Delete'}</button></div>
-    ${gym && inProgress() ? '<p class="note" style="margin-top:10px">Finish the workout in progress before opening this one.</p>' : ''}`,
+    ${gym ? `<button class="btn wide" data-act="pastfix" style="margin-top:14px">Edit workout</button>` : ''}
+    ${gym && inProgress() ? '<p class="note" style="margin-top:10px">Finish the workout in progress before opening this one.</p>' : ''}
+    <div class="row del"><button class="ghost danger" data-act="pastdel">${isArmed('pastdel') ? 'Tap again to delete' : `Delete this ${gym ? 'workout' : 'activity'}`}</button></div>`,
   };
 });
 

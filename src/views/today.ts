@@ -506,10 +506,10 @@ export function vToday() {
   ${heroHtml(d, isToday)}
   ${nutritionCard(d)}
   ${nextCard}
-  ${isToday ? checkinToday(d) : ''}
   <h2 class="sr">Meals</h2>
   <ul class="card mlist" aria-label="Meals ${esc(onDay(d, t))}">${hello}${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i, !!nextCard && s === next))).join('')}</ul>
   ${isToday ? nudgeHtml(d, p) : ''}
+  ${isToday ? checkinToday(d) : ''}
   ${isToday ? trainCard(t) : ''}
   ${habitTiles(d, t)}</section>`;
 }

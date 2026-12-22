@@ -33,10 +33,13 @@ describe('Activity and pace pickers', () => {
     expect(h).toContain('id="pacenote"');
     expect(h).toContain('>0.25 kg</button>');
   });
-  it('defaults to 3 to 5 workouts a week and 0.5 kg', () => {
+  // "3 to 5 workouts" stood ticked before anyone had answered, and gave someone who sits all day about 500 calories too many.
+  it('leaves the normal week for the person to answer, and starts at 0.5 kg a week', () => {
     const h = planFields({});
-    expect(hiddenValue(h, 'activity')).toBe('1.55');
+    expect(hiddenValue(h, 'activity')).toBe('');
+    expect(pressed(h, 'pactivity')).toEqual([]);
     expect(hiddenValue(h, 'pace')).toBe('0.5');
+    expect(pressed(h, 'ppace')).toEqual(['0.5']);
   });
   it('the welcome steps have no dropdown for them either', () => {
     expect(vWelcome()).not.toContain('<select');

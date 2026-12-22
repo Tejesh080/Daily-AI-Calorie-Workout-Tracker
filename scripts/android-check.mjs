@@ -360,6 +360,7 @@ await step('onboarding', async () => {
   await sleep(600);
   await shot('light-welcome-step2');
   await page.fill('input[name=goal]', '86');
+  await page.click('[data-act=pactivity][data-k="1.55"]');
   await page.click('[data-act=wstep][data-k="3"]');
   await sleep(600);
   await shot('light-welcome-step3');
@@ -842,6 +843,7 @@ await step('bigtext onboarding', async () => {
   await sleep(900);
   await shot('bigtext-welcome-2');
   await page.fill('input[name=goal]', '86');
+  await page.click('[data-act=pactivity][data-k="1.55"]');
   await page.click('[data-act=wstep][data-k="3"]');
   await sleep(900);
   await shot('bigtext-welcome-3');

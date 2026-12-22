@@ -295,10 +295,12 @@ export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein
     if (kcal <= 0 || kcal > budget.kcal * 1.1) continue;
     out.push({ date, slot, names, kcal, protein });
   }
-  // Most protein for the calories first; between equals, the most recent (the order they were found in).
+  // A meal that uses at least half of what is left comes before a light one: with 1,470 calories to go, 209 is no dinner.
+  // Then the most protein for the calories; between equals, the most recent (the order they were found in).
+  const fills = (m: MealIdea) => +(m.kcal >= budget.kcal / 2);
   return out
     .map((m, i) => ({ m, i }))
-    .sort((a, b) => b.m.protein / b.m.kcal - a.m.protein / a.m.kcal || a.i - b.i)
+    .sort((a, b) => fills(b.m) - fills(a.m) || b.m.protein / b.m.kcal - a.m.protein / a.m.kcal || a.i - b.i)
     .slice(0, max)
     .map(({ m }) => m);
 }

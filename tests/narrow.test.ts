@@ -218,11 +218,11 @@ describe('a group of choices on two rows', () => {
   };
   it('the measures on Trends are 5 or 3 and 2, never 4 and "Water" on its own', () => {
     const css = rule('.tseg button'),
-      words = [46, 57.7, 47.9, 38.9, 39];
+      words = [39.9, 50, 41.5, 33.7, 33.8];
     // phones of 344, 360, 393 and 412 px
-    for (const [w, ts] of [[276, 1], [292, 1], [325, 1.15], [344, 1.3]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([5]);
-    // 320 px, a 360 px phone with its text one step larger, and the largest text
-    for (const [w, ts] of [[252, 1], [292, 1.15], [252, 1.5], [252, 2], [292, 2], [344, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([3, 2]);
+    for (const [w, ts] of [[276, 1], [292, 1], [292, 1.15], [325, 1.3]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([5]);
+    // 320 px, a 360 px phone with large text, and the largest text
+    for (const [w, ts] of [[252, 1], [292, 1.3], [252, 1.5], [252, 2], [292, 2], [344, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([3, 2]);
   });
   it('the pace in Settings is 4 or 2 and 2, never 3 and "1 kg" on its own', () => {
     const css = rule('#pacegrp button'),
@@ -233,8 +233,8 @@ describe('a group of choices on two rows', () => {
   it('the diet is 4 or 2 and 2, never "Jain" on its own', () => {
     const css = rule('.seg.eats button'),
       words = [26.6, 66.2, 57.1, 28.4];
-    for (const [w, ts] of [[246, 1], [286, 1], [286, 1.3]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([4]);
-    for (const [w, ts] of [[246, 1.15], [246, 1.5], [286, 1.5], [286, 2], [246, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([2, 2]);
+    for (const [w, ts] of [[246, 1], [286, 1], [286, 1.15]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([4]);
+    for (const [w, ts] of [[246, 1.15], [246, 1.5], [286, 1.3], [286, 1.5], [286, 2], [246, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([2, 2]);
   });
   it('the way of moving is 3 in a row, or one under the other, never "Gym" on its own', () => {
     // "Home workouts" may take two lines, so "workouts" is its longest word.
@@ -327,7 +327,7 @@ describe('a number and its unit', () => {
   });
   it('also in the lines a day is full of', () => {
     // "about 1,470 calories and 92 / g protein left"
-    for (const [file, line] of [['today', 'class="nmh num"'], ['today', 'class="nmt"'], ['meals', 'class="ownn"'], ['settings', 'class="inuse"'], ['food', 'data-act="fpick" data-k="${i}"']]) {
+    for (const [file, line] of [['today', 'class="nmh num"'], ['today', 'class="nmt"'], ['meals', 'class="ownn"'], ['settings', 'calories and ${t.protein}'], ['food', 'data-act="fpick" data-k="${i}"']]) {
       const l = src(`views/${file}.ts`).split('\n').find((x) => x.includes(line))!;
       expect(l, line).toMatch(/&nbsp;g(?: |&nbsp;)protein/);
       expect(l, line).not.toMatch(/\} g protein/);

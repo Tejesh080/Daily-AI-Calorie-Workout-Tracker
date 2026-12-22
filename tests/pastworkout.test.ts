@@ -37,7 +37,7 @@ describe('a past workout opened to fix it', () => {
     expect(reopenSession('b')).toBe(true);
     expect(S.active).toBe('b');
     // read by the words on it, so a voice user can say what they see
-    expect(progress.vProgress()).toMatch(/data-act="pastw" data-k="b"><span><b>Upper A<\/b>.*?<span class="sr">\. See or fix it<\/span><\/button>/);
+    expect(progress.vProgress()).toMatch(/data-act="pastw" data-k="b"><span><b>Upper body A<\/b>.*?<span class="sr">\. See or fix it<\/span><\/button>/);
     expect(progress.liftHistory('bench').map((d) => d.id)).toEqual(['c', 'b', 'a']);
     expect(nextDay()).toBe('UB');
     expect(toRecords(S).has('session/b')).toBe(true);
@@ -140,7 +140,7 @@ describe('a workout started by mistake, or long before it was done', () => {
     S.lifts.now = past('now', 3, 60, { done: 0, t1: undefined });
     S.active = 'now';
     const card = tod.trainCard(today());
-    expect(card).toContain('Upper A in progress');
+    expect(card).toContain('Upper body A in progress');
     expect(card).toMatch(/Started \d+\u00a0[A-Z][a-z]{2}, \d/);
   });
 });

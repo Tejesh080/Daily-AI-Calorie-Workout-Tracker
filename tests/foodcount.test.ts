@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 // `npm run data` adds foods, and it must never claim more than the database holds.
 const foods = (): number => JSON.parse(readFileSync('public/foods.json', 'utf8')).f.length;
 const shown = (): number => {
-  const m = readFileSync('src/views/food.ts', 'utf8').match(/placeholder="Search ([\d,]+)\+ foods"/);
+  const m = readFileSync('src/views/food.ts', 'utf8').match(/'Search ([\d,]+)\+ foods'/);
   if (!m) throw new Error('food search placeholder not found');
   return Number(m[1].replace(/,/g, ''));
 };
