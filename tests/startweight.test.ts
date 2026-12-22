@@ -38,6 +38,19 @@ describe('the profile in Settings', () => {
     expect(app.S.profile!.startKg).toBe(100);
     expect(settings.vSettings()).toContain('At 82 kg, your body uses about');
   });
+  // The check-in called last week "over your target" when the target had been lowered a moment ago.
+  it('dates a new target for the check-in, set by the profile or by hand, but not a few calories either way', () => {
+    app.S.targets = calcTargets({ ...profile, activity: 1.375 }, 82);
+    save({ activity: '1.375', age: '31' });
+    expect(app.S.prefs.adjusted).toBeUndefined();
+    save({ activity: '1.55' });
+    expect(app.S.prefs.adjusted).toBe('2026-12-22');
+    delete app.S.prefs.adjusted;
+    const own: Record<string, string> = { kcal: '1800', protein: '150', carbs: '180', fat: '53', fibre: '30' };
+    vi.stubGlobal('FormData', class { get = (k: string) => own[k] ?? null; });
+    app.FORMS.targets!({ dataset: { form: 'targets' } } as never);
+    expect([app.S.targets.kcal, app.S.prefs.adjusted]).toEqual([1800, '2026-12-22']);
+  });
   it('uses the start weight while nothing has been weighed', () => {
     app.S.weights = {};
     save();

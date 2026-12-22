@@ -2,7 +2,8 @@
 // Suggestions are small (150 kcal), never go under the calorie floor, and wait two weeks after a change so
 // the weight trend has time to respond.
 import { kcalFloor, type Sex, type Targets } from './nutrients';
-import { avg7, stalled, weeklyRate, type WEntry } from './trend';
+import type { State } from './state';
+import { atGoal, avg7, stalled, weeklyRate, type WEntry } from './trend';
 import { addDays } from './util';
 
 export const STEP = 150;
@@ -19,18 +20,22 @@ export interface CheckInInput {
   /** Dates of finished workouts and activities. A day with several counts once, as everywhere else. */
   workouts: string[];
   planned: number;
-  /** When the check-in last changed the target. */
+  /** When the target last changed, by the check-in or by hand. */
   adjusted?: string;
+  goalKg?: number;
 }
 
 export type Advice =
   | { k: 'log' }
+  /** Far under the target: too little food, or food that was not logged. */
+  | { k: 'under' }
   | { k: 'over'; by: number }
   | { k: 'wait'; until: string }
   | { k: 'raise'; to: number }
-  | { k: 'lower'; to: number }
-  | { k: 'floor' }
-  | { k: 'ok' };
+  /** `up`: the weight went up, rather than staying the same. */
+  | { k: 'lower'; to: number; up?: true }
+  | { k: 'floor'; up?: true }
+  | { k: 'ok'; goal?: true };
 
 export interface CheckIn {
   from: string;
@@ -64,18 +69,38 @@ export function weekCheckIn(o: CheckInInput): CheckIn {
 
 function advise(o: CheckInInput, es: WEntry[], logged: number, avgKcal: number | null): Advice {
   if (logged < 4 || avgKcal == null) return { k: 'log' };
-  if (avgKcal > o.T.kcal * 1.1) return { k: 'over', by: avgKcal - o.T.kcal };
+  const floor = kcalFloor(o.sex);
+  if (avgKcal < Math.min(floor, o.T.kcal * 0.8)) return { k: 'under' };
+  // A target set during the week checked, or since, is not the one the week was eaten to.
+  const newTarget = !!o.adjusted && o.adjusted > addDays(o.end, -7);
+  if (!newTarget && avgKcal > o.T.kcal * 1.1) return { k: 'over', by: avgKcal - o.T.kcal };
   if (o.adjusted) {
     const until = addDays(o.adjusted, SETTLE_DAYS);
     if (o.end < until) return { k: 'wait', until };
   }
+  // Old weigh-ins say nothing about this week: without one in it the target stays.
+  const now = avg7(es, addDays(o.end, -1));
+  if (now == null) return { k: 'ok' };
   const rate = weeklyRate(es);
   if (rate != null && rate < -1.2) return { k: 'raise', to: o.T.kcal + STEP };
-  if (stalled(es)) {
-    const floor = kcalFloor(o.sex);
-    return o.T.kcal > floor ? { k: 'lower', to: Math.max(floor, o.T.kcal - STEP) } : { k: 'floor' };
+  if (o.goalKg != null && atGoal(now, o.goalKg)) return { k: 'ok', goal: true };
+  const st = stalled(es);
+  if (st) {
+    const up = st.to > st.from + 0.2 ? { up: true as const } : {};
+    return o.T.kcal > floor ? { k: 'lower', to: Math.max(floor, o.T.kcal - STEP), ...up } : { k: 'floor', ...up };
   }
   return { k: 'ok' };
+}
+
+/** A smaller difference than this is no new target: working it out again after a weigh-in moves it by a few calories. */
+const NEW_TARGET = 50;
+/**
+ * Sets the targets. A real change of calories is dated: the days before it were eaten to the old target, and the
+ * weight needs time to follow the new one.
+ */
+export function setTargets(S: State, T: Targets, date: string) {
+  if (Math.abs(T.kcal - S.targets.kcal) >= NEW_TARGET) S.prefs.adjusted = date;
+  S.targets = T;
 }
 
 /** New targets at a different energy level: protein and fibre kept, fat at 25% of energy, carbs fill the rest. */

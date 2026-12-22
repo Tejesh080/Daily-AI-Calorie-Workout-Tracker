@@ -1,10 +1,10 @@
 import { S, act, go, render, save, toast } from '../app';
-import { retarget, weekCheckIn, type Advice, type CheckIn } from '../checkin';
+import { retarget, setTargets, weekCheckIn, type Advice, type CheckIn } from '../checkin';
 import { dayTotals, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
 import { moveOf, workoutDays } from '../state';
-import { MON, fmt, parseDate, today } from '../util';
+import { MON, daysBetween, fmt, parseDate, today } from '../util';
 import { statBlock, statGrid } from './statblock';
 
 // The weekly check-in card at the top of Progress. It appears once there is at least a week of history.
@@ -33,6 +33,7 @@ export function checkIn(): CheckIn | null {
       .map((s) => s.date),
     planned: workoutDays(S.prefs).length,
     adjusted: S.prefs.adjusted,
+    goalKg: p.goalKg,
   });
   const history = Object.keys(S.days).some((d) => d <= c.from && S.days[d].e.length) || Object.keys(S.weights).some((d) => d <= c.from);
   return history ? c : null;
@@ -40,9 +41,12 @@ export function checkIn(): CheckIn | null {
 
 function adviceHtml(a: Advice, c: CheckIn, solid = true) {
   const T = S.targets.kcal;
+  const seen = (up?: true) => (up ? 'Your weight has gone up over 3 weeks' : 'No real change in 3 weeks');
   switch (a.k) {
     case 'log':
       return `<p>Log food on 4 or more days to get advice next week.</p>`;
+    case 'under':
+      return `<p>Your log shows about ${fmt(c.avgKcal ?? 0)} calories a day, which is very little. If that is all you ate, eat closer to ${fmt(T)}. If not, log the rest too.</p>`;
     case 'over':
       return `<p>About ${fmt(a.by)} calories a day over your target. Stay near ${fmt(T)} for a week first.</p>`;
     case 'wait':
@@ -50,10 +54,12 @@ function adviceHtml(a: Advice, c: CheckIn, solid = true) {
     case 'raise':
       return `<p>You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Raise target to ${fmt(a.to)} calories</button>`;
     case 'lower':
-      return `<p>No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 calories less.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Lower target to ${fmt(a.to)} calories</button>`;
+      return `<p>${seen(a.up)}. Weigh your rice and oil for a few days, or eat ${fmt(T - a.to)} calories less.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Lower target to ${fmt(a.to)} calories</button>`;
     case 'floor':
-      return `<p>No real change in 3 weeks, and your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.</p>`;
+      return `<p>${seen(a.up)}, and your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.</p>`;
     default:
+      if (a.k === 'ok' && a.goal) return `<p>You're at your goal weight. To stay there, eat a little more: raise your target in Settings.</p>`;
+      if (c.wNow == null) return `<p>Weigh in this week to see whether your target is right.</p>`;
       return `<p>${c.wChange != null && c.wChange > 0.3 ? 'One week up is often water or salt. Keep the same target and look again next week.' : 'On track. Keep the same target this week.'}</p>`;
   }
 }
@@ -80,11 +86,13 @@ export function checkinCard(c: CheckIn) {
   <div class="ckadv">${adviceHtml(c.advice, c)}</div></div>`;
 }
 
-/** Today shows the check-in only when it asks for something, and not again once it was put away for that week. */
+/** Today shows the check-in only when it asks for something, and not again for 7 days once it was put away. */
 export function todayCheckIn(c: CheckIn | null): boolean {
-  if (!c || S.prefs.ckSeen === c.to) return false;
+  if (!c) return false;
+  const ago = S.prefs.ckSeen ? daysBetween(S.prefs.ckSeen, c.to) : 7;
+  if (ago >= 0 && ago < 7) return false;
   const k = c.advice.k;
-  return k === 'raise' || k === 'lower' || k === 'floor' || k === 'over';
+  return k === 'raise' || k === 'lower' || k === 'floor' || k === 'over' || k === 'under';
 }
 
 /** The short version for Today: the week's weight and the advice. `solid` is false when a meal's Log button is the main action. */
@@ -110,8 +118,8 @@ act({
     const p = S.profile;
     const kcal = +k;
     if (!p || !Number.isFinite(kcal) || kcal < kcalFloor(p.sex)) return;
-    S.targets = retarget(S.targets, kcal);
-    S.prefs.adjusted = today();
+    setTargets(S, retarget(S.targets, kcal), today());
+    S.prefs.adjusted = today(); // a small step to the lowest target counts too
     save();
     haptic('success');
     render(true);

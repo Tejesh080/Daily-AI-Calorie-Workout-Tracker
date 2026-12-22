@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { retarget, weekCheckIn, type CheckInInput } from '../src/checkin';
+import { retarget, setTargets, weekCheckIn, type CheckInInput } from '../src/checkin';
+import type { State } from '../src/state';
 import type { WEntry } from '../src/trend';
 import { addDays } from '../src/util';
 
@@ -77,6 +78,60 @@ describe('weekly check-in advice', () => {
   });
   it('says on track otherwise', () => {
     expect(weekCheckIn(input()).advice).toEqual({ k: 'ok' });
+  });
+});
+
+// Advice that was wrong, found on 22 December 2026.
+describe('weekly check-in advice that has to be right', () => {
+  it('never tells someone at their goal weight to eat less', () => {
+    const c = weekCheckIn(input({ es: weights(35, 75, 0), goalKg: 75 }));
+    expect(c.advice).toEqual({ k: 'ok', goal: true });
+    expect(weekCheckIn(input({ es: weights(35, 75.04, 0), goalKg: 75 })).advice).toEqual({ k: 'ok', goal: true }); // 75.0 on screen
+    expect(weekCheckIn(input({ es: weights(35, 76, 0), goalKg: 75 })).advice).toEqual({ k: 'lower', to: 2050 });
+    expect(weekCheckIn(input({ es: weights(35, 80, -1.5), goalKg: 75 })).advice).toEqual({ k: 'raise', to: 2350 });
+  });
+  it('gives no advice about the target from weigh-ins that ended before the week checked', () => {
+    // Flat for five weeks, and no weigh-in since: every two weeks the target was cut again, down to the floor.
+    const old = (perWeek: number) => weights(35, 100, perWeek).map(([d, kg]) => [addDays(d, -30), kg] as WEntry);
+    expect(weekCheckIn(input({ es: old(0) })).advice).toEqual({ k: 'ok' });
+    expect(weekCheckIn(input({ es: old(-1.5) })).advice).toEqual({ k: 'ok' });
+  });
+  it('knows a gain from no change', () => {
+    expect(weekCheckIn(input({ es: weights(35, 80, 1) })).advice).toEqual({ k: 'lower', to: 2050, up: true });
+    expect(weekCheckIn(input({ es: weights(35, 80, 1), T: { ...T, kcal: 1500 }, eaten: () => ({ kcal: 1500, protein: 170, n: 2 }) })).advice).toEqual({ k: 'floor', up: true });
+    expect(weekCheckIn(input({ es: weights(35, 80, 0.05) })).advice).toEqual({ k: 'lower', to: 2050 });
+  });
+  it('does not judge last week by a target set since', () => {
+    const c = (adjusted: string) => weekCheckIn(input({ T: { ...T, kcal: 1850 }, eaten: () => ({ kcal: 2100, protein: 170, n: 2 }), es: weights(35, 100, 0), adjusted })).advice;
+    expect(c(END)).toEqual({ k: 'wait', until: addDays(END, 14) });
+    expect(c(addDays(END, -6))).toEqual({ k: 'wait', until: addDays(END, 8) });
+    expect(c(addDays(END, -7))).toEqual({ k: 'over', by: 250 }); // all 7 days were eaten to the new one
+  });
+  it('does not call very little food on track, nor ask for less of it', () => {
+    const c = (kcal: number, o: Partial<CheckInInput> = {}) => weekCheckIn(input({ eaten: () => ({ kcal, protein: 90, n: 2 }), T: { ...T, kcal: 2000 }, ...o })).advice;
+    expect(c(900)).toEqual({ k: 'under' });
+    expect(c(900, { es: weights(35, 100, 0) })).toEqual({ k: 'under' });
+    expect(c(900, { es: weights(35, 100, -1.5) })).toEqual({ k: 'under' });
+    expect(c(1500)).toEqual({ k: 'ok' });
+    expect(c(1450, { T: { ...T, kcal: 1500 } })).toEqual({ k: 'ok' }); // near a low target is fine
+    expect(c(1190, { T: { ...T, kcal: 1500 } })).toEqual({ k: 'under' });
+    expect(c(1100, { sex: 'f', T: { ...T, kcal: 1300 } })).toEqual({ k: 'ok' });
+    expect(c(1000, { sex: 'f', T: { ...T, kcal: 1300 } })).toEqual({ k: 'under' });
+  });
+});
+
+describe('changing the target', () => {
+  const state = () => ({ targets: { ...T }, prefs: {} as Record<string, unknown> }) as never as State;
+  it('is dated by whoever changes it, so the check-in waits and the week before is not judged by it', () => {
+    const s = state();
+    setTargets(s, { ...T, kcal: 1900 }, END);
+    expect([s.targets.kcal, s.prefs.adjusted]).toEqual([1900, END]);
+  });
+  it('is not a change when only the grams move, or the calories by a few', () => {
+    const s = state();
+    setTargets(s, { ...T, protein: 150 }, END);
+    setTargets(s, { ...T, kcal: 2170 }, END);
+    expect([s.targets.kcal, s.prefs.adjusted]).toEqual([2170, undefined]);
   });
 });
 

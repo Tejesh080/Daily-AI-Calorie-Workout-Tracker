@@ -1,7 +1,7 @@
 import { emptyState } from '../illustrations';
 import { rollDigits } from '../motion';
 import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, keepFocus, openSheet, render, renderSheet, save, sheetView, toast, view } from '../app';
-import { avg7, dayTotals, deleteSession, inProgress, isGymSession, reopenSession, sessionName, sessions, stalled, updateActivity, wEntries, weeklyRate } from '../logic';
+import { avg7, dayTotals, deleteSession, inProgress, isGymSession, reopenSession, sessionName, sessions, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
 import { MAX_LIFTS, moveOf, type Session } from '../state';
@@ -21,12 +21,11 @@ import { openWeight } from './weight';
 import { openSteps } from './steps';
 import { refuse } from '../feedback';
 
-/** `warnings` is off when the weekly check-in is showing, which gives the same advice. */
-export function weightCard(warnings = true) {
+/** The weigh-ins: what changed, and a box to log one. The advice is in the weekly check-in, which shows wherever there is enough to go by. */
+export function weightCard() {
   const es = wEntries(S.weights),
     p = S.profile!;
-  let stats = '',
-    warn = '';
+  let stats = '';
   if (es.length) {
     const last = es[es.length - 1][0],
       cur = avg7(es, last)!,
@@ -35,13 +34,10 @@ export function weightCard(warnings = true) {
     const gd = goalDate(es, p.goalKg);
     const proj = gd.kind === 'date' ? nice(gd.date, true) : gd.kind === 'reached' ? 'Goal reached' : gd.kind === 'flat' ? 'not trending down yet' : 'after about 2 weeks of weigh-ins';
     stats = `${statGrid([statBlock(signedKg(-lost), 'kg', `since start (${p.startKg} kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg} kg)`), statBlock(rate == null ? '\u2013' : signedKg(rate, 2), rate == null ? '' : 'kg', 'a week')])}<p class="note">${gd.kind === 'reached' ? '' : gd.kind === 'date' ? 'Goal weight around ' : 'Goal date: '}<b>${proj}</b></p>`;
-    if (warnings && rate != null && rate < -1.2) warn = `<div class="warn">You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.</div>`;
-    const st = stalled(es);
-    if (warnings && st) warn = `<div class="warn">No real change in 3 weeks (${st.from.toFixed(1)} to ${st.to.toFixed(1)} kg). Weigh your rice and oil for a few days, or eat 150 calories less.</div>`;
   }
   return `<div class="card" style="margin-top:12px"><h3>Weigh-ins</h3>
   <form data-form="weigh" class="wform"><label>Date<input name="date" type="date" value="${today()}" max="${today()}"></label><label>Weight (kg)<input name="kg" type="number" inputmode="decimal" step="any" min="30" max="300" placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn blue">Log</button></form>
-  ${es.length ? '' : emptyState('weight', 'No weigh-ins yet. Log one above to start your trend.')}${stats}${warn}
+  ${es.length ? '' : emptyState('weight', 'No weigh-ins yet. Log one above to start your trend.')}${stats}
   <p class="note">Weigh in each morning. Weight jumps around day to day, so go by the average.</p>
   ${weighList()}</div>`;
 }
@@ -354,7 +350,7 @@ export function vProgress() {
   <div class="sec"><h2>Trends</h2></div>
   ${trendCard()}
   <div class="sec"><h2>Weight</h2></div>
-  ${weightCard(!ck)}
+  ${weightCard()}
   ${strength}
   <div class="sec"><h2>Workouts</h2></div>
   <div class="card" style="margin-top:12px">${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {

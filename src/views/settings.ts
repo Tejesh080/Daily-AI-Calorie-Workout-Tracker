@@ -10,6 +10,7 @@ import { letCrashReports } from '../crash';
 import { welcomeArt } from '../illustrations';
 import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C } from './todaybits';
+import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { stepGoal } from '../steps';
 import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today } from '../util';
@@ -529,7 +530,7 @@ act({
     const p = readProfile(f);
     if (typeof p === 'string') return refuse(p);
     keepProfile(p);
-    S.targets = calculatedTargets(atNow(p));
+    setTargets(S, calculatedTargets(atNow(p)), today());
     delete f.dataset.typed; // saved
     save();
     render(true);
@@ -701,7 +702,7 @@ forms({
     if (typeof p === 'string') return refuse(p);
     keepProfile(p);
     const before = S.targets;
-    S.targets = profileTargets(before, atNow(p)); // your own targets (typed in or from a check-in) stay
+    setTargets(S, profileTargets(before, atNow(p)), today()); // your own targets (typed in or from a check-in) stay
     save();
     render(true);
     toast(S.targets.custom ? 'Profile saved. Your own targets are kept.' : S.targets.kcal !== before.kcal || S.targets.protein !== before.protein ? 'Profile saved, targets updated' : 'Profile saved');
@@ -715,7 +716,7 @@ forms({
     const t = { kcal: g('kcal'), protein: g('protein'), carbs: g('carbs'), fat: g('fat'), fibre: g('fibre') };
     const problem = checkCustomTargets(t, S.profile?.sex ?? 'm');
     if (problem) return refuse(problem);
-    S.targets = { kcal: t.kcal!, protein: t.protein!, carbs: t.carbs!, fat: t.fat!, fibre: t.fibre!, custom: true };
+    setTargets(S, { kcal: t.kcal!, protein: t.protein!, carbs: t.carbs!, fat: t.fat!, fibre: t.fibre!, custom: true }, today());
     save();
     render(true);
     toast('Targets saved');

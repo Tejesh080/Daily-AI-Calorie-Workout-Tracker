@@ -924,6 +924,18 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(checkinCard(ck({ k: 'wait', until: '2026-12-24' }))).toContain('Target changed recently. Give it until 24 Dec.');
     expect(checkinCard(ck({ k: 'lower', to: 2090 }))).toContain('No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 calories less.');
     expect(checkinCard(ck({ k: 'floor' }))).toContain('your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.');
+    // Found on 22 December 2026: the words said "eat 150 calories less" beside a button that took off 50, a gain of 3 kg
+    // was "no real change", and a week of 900 calories a day was "on track".
+    S.targets.kcal = 1250;
+    expect(checkinCard(ck({ k: 'lower', to: 1200 }))).toContain('or eat 50 calories less.');
+    expect(checkinCard(ck({ k: 'lower', to: 1200, up: true }))).toContain('Your weight has gone up over 3 weeks. Weigh your rice and oil');
+    expect(checkinCard(ck({ k: 'floor', up: true }))).toContain('Your weight has gone up over 3 weeks, and your target is already the lowest');
+    S.targets.kcal = 2000;
+    const under = checkinCard({ ...ck({ k: 'under' }), avgKcal: 900 });
+    expect(under).toContain('Your log shows about 900 calories a day, which is very little. If that is all you ate, eat closer to 2,000. If not, log the rest too.');
+    expect(under).not.toContain('data-act="ckset"');
+    expect(checkinCard(ck({ k: 'ok', goal: true }))).toContain("You're at your goal weight. To stay there, eat a little more: raise your target in Settings.");
+    expect(checkinCard({ ...ck({ k: 'ok' }), wNow: null, wChange: null })).toContain('Weigh in this week to see whether your target is right.');
   });
   it('shows the weigh-ins card with plain labels and one piece of advice', async () => {
     const { S } = await import('../src/app');
@@ -1290,6 +1302,25 @@ describe('weekly check-in on Today', () => {
     expect(vToday()).not.toContain('ckmini');
     S.prefs.ckSeen = '2020-01-01';
     expect(vToday()).toContain('ckmini');
+  });
+  it('stays away for 7 days after Not now, not until midnight', async () => {
+    const { S, addDays } = await seed(2100);
+    const { vToday } = await views();
+    const { checkIn } = await import('../src/views/checkin');
+    const to = checkIn()!.to;
+    S.prefs.ckSeen = addDays(to, -1); // tapped yesterday
+    expect(vToday()).not.toContain('ckmini');
+    S.prefs.ckSeen = addDays(to, -6);
+    expect(vToday()).not.toContain('ckmini');
+    S.prefs.ckSeen = addDays(to, -7);
+    expect(vToday()).toContain('ckmini');
+    S.prefs.ckSeen = addDays(to, 3); // the phone's date was wrong when it was tapped
+    expect(vToday()).toContain('ckmini');
+  });
+  it('shows when the log says very little was eaten', async () => {
+    await seed(900, 7, 0.5);
+    const { vToday } = await views();
+    expect(vToday()).toContain('which is very little');
   });
   it('is not shown on a past day', async () => {
     await seed(2100);

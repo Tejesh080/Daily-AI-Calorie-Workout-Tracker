@@ -27,6 +27,9 @@ export function weeklyRate(es: WEntry[]): number | null {
   return (sum(xs.map((x, i) => (x - mx) * (ys[i] - my)), (v) => v) / den) * 7;
 }
 
+/** At the goal or under it, going by the weight as it is shown. */
+export const atGoal = (kg: number, goalKg: number) => +kg.toFixed(1) <= goalKg;
+
 export type GoalDate = { kind: 'wait' } | { kind: 'flat' } | { kind: 'reached' } | { kind: 'date'; date: string };
 /** Furthest date worth promising; slower than this reads as not moving. */
 const MAX_GOAL_DAYS = 730;
@@ -39,7 +42,7 @@ export function goalDate(es: WEntry[], goalKg: number): GoalDate {
   if (!es.length) return { kind: 'wait' };
   const last = es[es.length - 1][0],
     cur = avg7(es, last)!;
-  if (cur <= goalKg) return { kind: 'reached' };
+  if (atGoal(cur, goalKg)) return { kind: 'reached' };
   const rate = weeklyRate(es);
   if (rate == null) return { kind: 'wait' };
   if (rate >= -0.05) return { kind: 'flat' };
