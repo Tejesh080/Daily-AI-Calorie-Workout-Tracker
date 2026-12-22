@@ -133,6 +133,7 @@ export function rememberFood(f: Food) {
   if (f.diet) snap.diet = f.diet;
   if (f.jain) snap.jain = true;
   if (f.x?.length) snap.x = [...f.x];
+  if (f.est) snap.est = { from: f.est.from, k: [...f.est.k] };
   S.recent = [snap, ...S.recent.filter((x) => x.id !== f.id)].slice(0, 30);
 }
 

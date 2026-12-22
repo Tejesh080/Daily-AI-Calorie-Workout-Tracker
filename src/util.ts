@@ -53,6 +53,8 @@ export const clock12 = (t: number) => {
 
 export const LOCALE = 'en-IN';
 export const fmt = (n: number) => Math.round(n).toLocaleString(LOCALE);
+/** An amount of food: "1,250 g", and "2.5 g" for a small one. */
+export const grams = (g: number) => `${(g < 100 ? Math.round(g * 10) / 10 : Math.round(g)).toLocaleString(LOCALE)} g`;
 
 export type Currency = 'INR' | 'AUD';
 let currency: Currency = 'INR';

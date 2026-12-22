@@ -31,7 +31,7 @@
 /* The hidden attribute always hides, even where a rule such as label{display:flex} gives the element a display. */
 [hidden]{display:none!important}
 html{scroll-padding-top:80px;-webkit-text-size-adjust:100%;background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-body)/1.5 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(var(--tab-h) + 44px + var(--safe-b));-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-body)/1.5 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:clip;overflow-wrap:anywhere;padding-bottom:calc(var(--tab-h) + 44px + var(--safe-b));-webkit-tap-highlight-color:transparent}
 body.resting{padding-bottom:calc(var(--rest-top) + var(--safe-b))}
 /* Large text gives the rest bar's label a row of its own (.bigtext .rest), so the bar is up to two lines taller: the end of the page clears it too. */
 .bigtext body.resting{padding-bottom:calc(var(--rest-top-big) + var(--safe-b))}

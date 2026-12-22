@@ -1,10 +1,10 @@
 import { S, act, openSheet, renderSheet, replaced, save, sheetView, toast } from '../app';
-import { SRC_LABEL, defaultGrams, forGrams, search, type Food } from '../foods';
+import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, search, type Food } from '../foods';
 import { val } from '../nutrients';
 import { buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
-import { $, esc, fmt, num, uid } from '../util';
+import { $, esc, fmt, grams, num, uid } from '../util';
 import { haptic } from '../native';
-import { backToSearch, nutriBoxes, selectedFood, showFood } from './food';
+import { backToSearch, loadingNote, nutriBoxes, selectedFood, showFood } from './food';
 import { updateOwnFood } from '../logic';
 import { refuse } from '../feedback';
 
@@ -40,8 +40,15 @@ function write(id: Food['id'] | null) {
   R = kept ? { ...was, q: '', kept } : asSaved(id);
   writing.set(id, R);
   openSheet('recipe');
+  noFoods = false;
+  if (!dbReady())
+    loadDB()
+      .catch(() => (noFoods = true))
+      .then(showFound);
 }
 let found: Food[] = [];
+/** The food database could not be read. */
+let noFoods = false;
 const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 const line = (f: Food, g: number) => {
@@ -61,14 +68,18 @@ function itemsHtml() {
 function foundHtml() {
   if (!R.q.trim()) return '';
   found = search(R.q, S.myFoods, S.recent.map((r) => r.id)).slice(0, 6);
-  if (!found.length) return '<p class="empty">No match. Try fewer words.</p>';
+  if (!found.length) return `<p class="empty">${dbReady() ? 'No match. Try fewer words.' : loadingNote(noFoods)}</p>`;
   return `<div class="res">${found.map((f, i) => `<button class="ri" data-act="radd" data-k="${i}"><b>${esc(f.name)}</b><small><span class="tag">${SRC_LABEL[f.src]}</span>${line(f, 100)} per 100 g</small><span class="num">+</span></button>`).join('')}</div>`;
+}
+function showFound() {
+  const el = $('#rres');
+  if (el) el.innerHTML = foundHtml();
 }
 function totHtml() {
   if (!R.items.length) return '';
   const draft = buildRecipe('draft', R.name || 'Recipe', R.items.filter((i) => i.g > 0), Math.max(1, R.servings || 1), R.cooked);
   const g = draft.portions[0][1];
-  return `<p class="note" style="margin:12px 0 0">One serving, about ${fmt(g)} g</p>${nutriBoxes(recipeServing(draft))}`;
+  return `<p class="note" style="margin:12px 0 0">One serving, about ${grams(g)}</p>${nutriBoxes(recipeServing(draft))}`;
 }
 const refreshTotals = () => {
   const el = $('#rtot');
@@ -83,7 +94,7 @@ sheetView('recipe', () => ({
   <div id="ritems">${itemsHtml()}</div>
   <input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ingredients" aria-label="Search ingredients" value="${esc(R.q)}">
   <div id="rres">${foundHtml()}</div>
-  <div class="rgrid"><label>Servings<input id="rserv" type="number" inputmode="numeric" min="1" max="50" step="1" value="${R.servings}"></label><label>Cooked weight (g)<input id="rcook" type="number" inputmode="decimal" min="1" step="any" placeholder="Optional" value="${R.cooked ?? ''}"></label></div>
+  <div class="rgrid"><label>Servings<input id="rserv" type="number" inputmode="decimal" min="1" max="50" step="any" value="${R.servings || ''}"></label><label>Cooked weight (g)<input id="rcook" type="number" inputmode="decimal" min="1" step="any" placeholder="Optional" value="${R.cooked ?? ''}"></label></div>
   <p class="note">Weigh the pot after cooking for exact servings</p>
   <div id="rtot">${totHtml()}</div>
   <button class="btn wide" data-act="rsave" style="margin-top:4px">${R.editId != null ? 'Save changes' : 'Save and log a serving'}</button>
@@ -97,13 +108,10 @@ if (typeof document !== 'undefined') {
     if (t.id === 'rq') {
       R.q = t.value;
       clearTimeout(qTimer);
-      qTimer = window.setTimeout(() => {
-        const el = $('#rres');
-        if (el) el.innerHTML = foundHtml();
-      }, 120);
+      qTimer = window.setTimeout(showFound, 120);
     } else if (t.id === 'rname') R.name = t.value;
     else if (t.id === 'rserv') {
-      R.servings = Math.round(num(t.value) ?? 0);
+      R.servings = num(t.value) ?? 0;
       refreshTotals();
     } else if (t.id === 'rcook') {
       const c = num(t.value);

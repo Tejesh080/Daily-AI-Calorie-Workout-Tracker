@@ -3,7 +3,7 @@ import { peekDay, totals } from '../logic';
 import { val } from '../nutrients';
 import { mealFromEntries } from '../recipe';
 import { SLOT_NAME, type Slot } from '../state';
-import { esc, fmt, uid } from '../util';
+import { esc, fmt, grams, uid } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
 
@@ -26,7 +26,7 @@ sheetView('savemeal', () => {
   return {
     title: 'Save as meal',
     sub: 'Log it again in one tap',
-    body: `<div class="card"><ul class="list">${es.map((e) => `<li class="row sb"><span>${esc(e.name)}${e.g ? `<br><small class="num">${fmt(e.g)} g</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))} kcal</span></li>`).join('')}</ul></div>
+    body: `<div class="card"><ul class="list">${es.map((e) => `<li class="row sb"><span>${esc(e.name)}${e.g ? `<br><small class="num">${grams(e.g)}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))} kcal</span></li>`).join('')}</ul></div>
     <p class="note num" style="margin:10px 2px 0">${fmt(val(t, 'kcal'))} kcal · ${Math.round(val(t, 'protein'))} g protein in all</p>
     <form data-form="savemeal" class="form" style="margin-top:12px"><label class="full">Name this meal<input name="name" maxlength="60" required autocomplete="off" placeholder="e.g. Usual ${SLOT_NAME[slot].toLowerCase()}"></label><button class="btn wide full">Save meal</button></form>`,
   };

@@ -280,6 +280,15 @@ if (typeof document !== 'undefined') {
     const f = (e.target as HTMLElement).closest?.<HTMLFormElement>('#view form[data-form]');
     if (f) f.dataset.typed = '';
   });
+  // A box that stops a form ("More nutrients" has some) says why only when it can be seen.
+  document.addEventListener(
+    'invalid',
+    (e) => {
+      const d = (e.target as HTMLElement).closest?.<HTMLDetailsElement>('details:not([open])');
+      if (d) d.open = true;
+    },
+    true,
+  );
 }
 
 // ---------- a new day ----------

@@ -118,7 +118,8 @@ forms({
     }
     if (same && !time) {
       closeSheet();
-      return toast('Nothing changed');
+      toast('Nothing changed');
+      return;
     }
     const moved = moveMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t);
     if (typeof moved === 'string') return refuse(moved);

@@ -7,12 +7,16 @@ import type { Entry } from './state';
 import { sig } from './util';
 
 export interface RecipeItem { f: Food; g: number }
+/** The most of one ingredient that is taken as meant. */
+const MOST_POT = 100_000;
 
 export function recipeIssue(name: string, items: RecipeItem[], servings: number, cooked: number | null): string | null {
   if (!name.trim()) return 'Give the recipe a name';
   if (!items.length) return 'Add at least one ingredient';
   const bad = items.find((i) => !(i.g > 0));
   if (bad) return `Enter grams for ${bad.f.name}`;
+  const huge = items.find((i) => i.g > MOST_POT);
+  if (huge) return `Check the grams for ${huge.f.name}: that is more than 100 kg`;
   if (!(servings >= 1 && servings <= 50)) return 'Servings must be between 1 and 50';
   if (cooked != null && !(cooked > 0)) return 'Cooked weight must be more than 0 g';
   return null;
@@ -26,6 +30,9 @@ function dietOf(items: RecipeItem[]): Pick<Food, 'diet' | 'jain'> {
   if (ds.some((d) => d == null)) return { jain: false };
   return { diet: ds.includes('e') ? 'e' : 'v', jain };
 }
+
+/** What one serving weighs: whole grams, but a tenth of a gram for a small one, where 2.5 g read as 3 g is a fifth too much. */
+const serving = (g: number) => (g < 100 ? Math.max(0.1, Math.round(g * 10) / 10) : Math.round(g));
 
 /**
  * The recipe as a food. Values are per 100 g of the cooked dish when its weight is given, else of the raw total.
@@ -45,7 +52,7 @@ export function buildRecipe(id: string, name: string, items: RecipeItem[], servi
     name: name.trim(),
     src: 'u',
     v,
-    portions: [['1 serving', Math.round(weight / servings)]],
+    portions: [['1 serving', serving(weight / servings)]],
     ...dietOf(items),
     ...(x.length ? { x } : {}),
     ...(est ? { est } : {}),

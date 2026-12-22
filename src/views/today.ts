@@ -392,7 +392,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
     const foods = es
       .map((e) => {
         const g = amountText(e);
-        return `<button class="mfood" data-act="entry" data-k="${e.id}"><span class="sr">Change </span><span class="mn">${esc(e.name)}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}</span></button>`;
+        return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Change </span><span class="mn">${esc(e.name)}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}</span></button>`;
       })
       .join('');
     return `<li><div class="mhd">${thumb(slot)}<span class="mtt"><b>${name}</b><small class="num">${clock12(es[0].t)}</small></span><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))} kcal</b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>

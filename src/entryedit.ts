@@ -132,7 +132,7 @@ export function setItem(d: Draft, i: number, grams: number) {
   if (!(grams > 0)) {
     if (d.items.length < 2) return;
     d.items.splice(i, 1);
-  } else d.items[i] = [d.items[i][0], Math.round(grams)];
+  } else d.items[i] = [d.items[i][0], Math.max(1, Math.round(grams))];
   recount(d);
 }
 

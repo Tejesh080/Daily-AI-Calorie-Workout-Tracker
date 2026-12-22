@@ -149,13 +149,15 @@ export function matchFood(it: AiItem, extra: Food[] = []): Food | null {
  * energy here, because borrowed values are scaled by energy: first the whole query, then shorter runs of its words
  * ("butter chicken" for "butter chicken rice bowl"), telling single words last. With `kcal100`, a food wildly
  * denser or lighter (beyond three times either way) is passed over. `words` false skips single words of a longer
- * name, for a quick add, where nothing checks the energy ("Lunch at office" must not become luncheon meat). Null
- * when nothing fits.
+ * name, for a quick add, where nothing checks the energy ("Lunch at office" must not become luncheon meat). A food
+ * of the person's own from a label, with hardly any vitamins to lend, is passed over. Null when nothing fits.
  */
 export function closestFood(queries: string[], kcal100: number | null = null, extra: Food[] = [], words = true): Food | null {
+  const mine = new Set(extra),
+    LABEL = new Set<NKey>(LABEL_KEYS);
   const ok = (f: Food) => {
     const k = val(f.v, 'kcal');
-    return k > 0 && (kcal100 == null || !(kcal100 > 0) || (k / kcal100 >= 1 / 3 && k / kcal100 <= 3));
+    return k > 0 && (!mine.has(f) || f.v.filter((x, i) => x != null && !LABEL.has(NKEYS[i])).length >= 8) && (kcal100 == null || !(kcal100 > 0) || (k / kcal100 >= 1 / 3 && k / kcal100 <= 3));
   };
   const first = (q: string) => search(q, extra, [], 6).find(ok) ?? null;
   for (const q of queries) {

@@ -8,7 +8,7 @@ import { gramsIssue, kcalIssue, movedLabel, typedGrams } from '../foodlog';
 import { I, META, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS } from '../data/plan';
-import { $, addDays, dayLabel, esc, fmt, num, timeLabel, today } from '../util';
+import { $, addDays, dayLabel, esc, fmt, grams, num, timeLabel, today } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
 
@@ -92,8 +92,9 @@ function shown(d: Draft, k: NKey): string {
 
 function sumHtml(d: Draft) {
   const when = `${SLOT_NAME[d.slot]}${d.date ? ` · ${dayLabel(d.date)}` : ''}`;
-  return `<div><small>${esc(when)}</small><b class="num">${fmt(val(d.v, 'kcal'))}</b><small>kcal</small></div>
-  <div class="aimac num"><span><i style="--c:var(--pro)"></i>${Math.round(val(d.v, 'protein'))} g protein</span><span><i style="--c:var(--carb)"></i>${Math.round(val(d.v, 'carbs'))} g carbs</span><span><i style="--c:var(--fat)"></i>${Math.round(val(d.v, 'fat'))} g fat</span></div>`;
+  const n = (k: NKey) => (noAmount ? '–' : fmt(val(d.v, k)));
+  return `<div><small>${esc(when)}</small><b class="num">${n('kcal')}</b><small>kcal</small></div>
+  <div class="aimac num"><span><i style="--c:var(--pro)"></i>${n('protein')} g protein</span><span><i style="--c:var(--carb)"></i>${n('carbs')} g carbs</span><span><i style="--c:var(--fat)"></i>${n('fat')} g fat</span></div>`;
 }
 
 function field(d: Draft, k: NKey) {
@@ -136,7 +137,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
   if (d.g) {
     const por = portionsOf(fid);
     const chips = por.length
-      ? `<div class="chips wrapc" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(chipLabel(l, g))} <small>${fmt(g)} g</small></button>`).join('')}</div>`
+      ? `<div class="chips wrapc" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(chipLabel(l, g))} <small>${grams(g)}</small></button>`).join('')}</div>`
       : '';
     return `<label class="eamt" for="eg">Amount (g)</label>
     <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
@@ -208,11 +209,10 @@ if (typeof document !== 'undefined') {
     } else if (t.id === 'eg') {
       const g = typedGrams(t.value);
       noAmount = !g;
-      if (g) {
-        setGrams(D, g);
-        refresh();
+      if (g) setGrams(D, g);
+      refresh();
+      if (g)
         document.querySelectorAll('[data-act=epor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.05)));
-      }
     } else if (t.dataset.nk) {
       // An emptied box is a number that is not known; the calories have to be there to save.
       setValue(D, t.dataset.nk as NKey, num(t.value));
@@ -268,7 +268,7 @@ act({
     haptic('press');
     save();
     done();
-    toast(copy.g ? `Logged again today, ${fmt(copy.g)} g` : 'Logged again today');
+    toast(copy.g ? `Logged again today, ${grams(copy.g)}` : 'Logged again today');
   },
 });
 

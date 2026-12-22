@@ -11,7 +11,7 @@ const page = standIn();
 const app = await import('../src/app');
 const edit = await import('../src/views/edit');
 const { openMealMove } = await import('../src/views/mealmove');
-const { applyDraft, againFrom, clockOf, copyMeal, draftOf, moveMeal, scaleDraft, setDate, setGrams, setValue, stampOf } = await import('../src/entryedit');
+const { applyDraft, againFrom, clockOf, copyMeal, draftOf, moveMeal, scaleDraft, setDate, setGrams, setItem, setValue, stampOf } = await import('../src/entryedit');
 const { findEntry, logFood } = await import('../src/logic');
 const { lastGrams } = await import('../src/usage');
 const { typedGrams } = await import('../src/foodlog');
@@ -39,6 +39,7 @@ describe('an emptied box in Edit food', () => {
     edit.openEntry(id);
     page.type('eg', '3');
     page.type('eg', '');
+    expect(page.byId('esum')!.innerHTML).toContain('>–</b>'); // not the calories of 3 g
     save();
     expect(page.message()).toContain('Enter an amount');
     expect(findEntry(id)!.e.g).toBe(158);
@@ -99,6 +100,18 @@ describe('an amount typed digit by digit', () => {
     expect(d.v[0]).toBeCloseTo(133.7, 1);
     expect(typedGrams('0.04')).toBe(0); // shown as 0 g, so it is no amount
     expect(typedGrams('0.05')).toBe(0.05);
+  });
+});
+
+describe('an item of a plan meal', () => {
+  it('stays at a gram when it is set to less, and goes only at 0', () => {
+    const items: [string | number, number][] = [['i-ASC215', 280], [168415, 60]];
+    const d = draftOf(Y, entry({ id: 'a', items, g: 340 }));
+    setItem(d, 1, 0.3);
+    expect(d.items).toEqual([['i-ASC215', 280], [168415, 1]]);
+    expect(d.g).toBe(281);
+    setItem(d, 1, 0);
+    expect(d.items).toHaveLength(1);
   });
 });
 

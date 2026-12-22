@@ -46,12 +46,14 @@ export const usedBefore = (used: Used, f: Food) => !!used[String(f.id)];
 /**
  * What the log sheet opens on, before anything is typed: the foods logged at least twice, most used first,
  * then everything else from recent foods and the person's own foods in the order given. Saved meals and home
- * recipes (up to four, the most recently used first) are lifted out into `meals` so they sit at the top.
+ * recipes (up to four, the most recently used first) are lifted out into `meals` so they sit at the top. A food of the
+ * person's own is shown as it is now, not as the copy in recent foods, which does not know it is a recipe.
  */
 export interface Quick { meals: Food[]; most: Food[]; rest: Food[] }
 export function quickList(recent: Food[], mine: Food[], used: Used, inSlot?: Map<string, number>): Quick {
-  const seen = new Set<string>();
-  const all = [...recent, ...mine].filter((f) => {
+  const seen = new Set<string>(),
+    own = new Map(mine.map((f) => [String(f.id), f]));
+  const all = [...recent.map((f) => own.get(String(f.id)) ?? f), ...mine].filter((f) => {
     const k = String(f.id);
     if (seen.has(k)) return false;
     seen.add(k);

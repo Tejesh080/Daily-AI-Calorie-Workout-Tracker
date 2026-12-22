@@ -1,5 +1,5 @@
 import { NKEYS, type NKey, type NVec } from './nutrients';
-import { sig } from './util';
+import { grams, sig } from './util';
 import type { Est } from './estimate';
 
 /**
@@ -303,13 +303,16 @@ export const stem = (w: string) =>
   // left "fr" and "p", which matched almost anything.
   w.length <= 3 ? w : /ies$/.test(w) && w.length > 5 ? w.slice(0, -3) : /(oes|ches|shes)$/.test(w) ? w.slice(0, -2) : /[^s]s$/.test(w) ? w.slice(0, -1) : w;
 
+/** A word's synonyms. Only the list's own words: "constructor" is a word people can type too. */
+const synOf = (w: string) => (Object.prototype.hasOwnProperty.call(SYN, w) ? SYN[w] : undefined);
+
 /** Each query word becomes its alternatives: the stemmed word plus its synonyms. A synonym may be a phrase. */
 export function tokens(q: string): string[][] {
   return rewriteQuery(q)
     .split(' ')
     .filter(Boolean)
     .map((w) => {
-      const syn = SYN[w] ?? SYN[stem(w)] ?? [];
+      const syn = synOf(w) ?? synOf(stem(w)) ?? [];
       const alts = [stem(w), ...(Array.isArray(syn) ? syn : [syn]).map((x) => norm(x).split(' ').map(stem).join(' '))];
       return [...new Set(alts)];
     });
@@ -411,15 +414,19 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
   for (const f of extra) scan(f, ' ' + norm(f.name + ' ' + (f.brand ?? '')) + ' ');
   if (foods) for (let i = 0; i < foods.length; i++) scan(foods[i], hay[i], staple[i]);
   scored.sort((a, b) => b[0] - a[0]);
+  const own = new Set(extra);
   const seen = new Set<string>();
   const out: Food[] = [];
   // The same food eaten out is listed once for every kind of place. Show the best match only, unless the
   // search names a place.
   const named = /\b(fast food|restaurant|school|other sources)\b/.test(norm(q));
   for (const [, f] of scored) {
-    const key = (named ? f.name : f.name.replace(PLACE, ', eaten out')).toLowerCase();
-    if (seen.has(key)) continue; // SR, FNDDS and INDB sometimes share a name
-    seen.add(key);
+    // The databases sometimes share a name: once is enough. The person's own foods all show, and hide none.
+    if (!own.has(f)) {
+      const key = (named ? f.name : f.name.replace(PLACE, ', eaten out')).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
     out.push(f);
     if (out.length >= limit) break;
   }
@@ -454,14 +461,19 @@ export function portionCount(f: Pick<Food, 'portions'>, g: number): { n: number;
 /** An amount as a person says it: "2 × chapati (72 g)" when it is whole portions, else "80 g". */
 export function amountSaid(f: Pick<Food, 'portions'>, g: number): string {
   const p = portionCount(f, g);
-  const grams = `${Math.round(g * 10) / 10} g`;
-  return p ? `${p.n} × ${p.label} (${grams})` : grams;
+  return p ? `${p.n} × ${p.label} (${grams(g)})` : grams(g);
 }
 
 /** What the + and − on the amount screen change by: one portion while the amount is whole portions, else a round step. */
 export function amountStep(f: Pick<Food, 'portions'>, g: number): number {
   const m = wholePortion(f, g, 1);
   return m ? m.grams : gramStep(g);
+}
+
+/** The amount after a tap on + or −: never under a gram, or under one portion when that is less. */
+export function stepAmount(f: Pick<Food, 'portions'>, g: number, way: number): number {
+  const step = amountStep(f, g);
+  return Math.max(Math.min(1, step), Math.round((g + way * step) * 10) / 10);
 }
 
 /** Step size for the amount buttons when no portion fits: about a tenth of the amount, in round grams. */

@@ -4,14 +4,14 @@ import { wantsSearchFocus } from '../searchfocus';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, amountSaid, rowTag, amountStep, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
 import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
-import { addedSummary, dayChoice, forDayLabel, pickedDay, typedGrams, whereLabel } from '../foodlog';
+import { addedSummary, dayChoice, forDayLabel, gramsIssue, kcalIssue, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { $, addDays, dayLabel, esc, fmt, num, plusSvg, sig, today, uid } from '../util';
+import { $, addDays, dayLabel, esc, fmt, grams, num, plusSvg, sig, today, uid } from '../util';
 import { haptic } from '../native';
 import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
@@ -211,7 +211,7 @@ function detailBody() {
   // A recipe or saved meal is counted in servings, so it has no "100 g" chip.
   const recipe = !!S.myFoods.find((m) => m.id === f.id)?.recipe;
   const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions]
-    .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? chipLabel(l, g) : l)}${i || recipe ? ` <small>${fmt(g)} g</small>` : ''}</button>`)
+    .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? chipLabel(l, g) : l)}${i || recipe ? ` <small>${grams(g)}</small>` : ''}</button>`)
     .join('');
   return `<p style="margin-top:4px"><span class="tag">${SRC_LABEL[f.src]}</span>${dietMark(f)}<b>${esc(f.name)}</b>${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</p>
   <label for="fg">Amount (g)</label>
@@ -276,7 +276,7 @@ function swapBody() {
     .filter(({ m }) => (seen.has(m.name) ? false : (seen.add(m.name), true)))
     .map(
       ({ m, d }) =>
-        `<button class="ri" data-act="fswap" data-k="${d}"><b>${esc(m.name)}${d === dow ? ' <small>(today)</small>' : ''}</b><small>${esc(m.text)}</small><span class="num">${fmt(val(m.v, 'kcal'))}<small style="display:block;font-size:var(--fs-label);font-weight:500">${Math.round(val(m.v, 'protein'))} g protein</small></span></button>`,
+        `<button class="ri" data-act="fswap" data-k="${d}"><b>${esc(m.name)}${d === dow ? ` <small>(${F.date === today() ? 'today' : 'that day'})</small>` : ''}</b><small>${esc(m.text)}</small><span class="num">${fmt(val(m.v, 'kcal'))}<small style="display:block;font-size:var(--fs-label);font-weight:500">${Math.round(val(m.v, 'protein'))} g protein</small></span></button>`,
     )
     .join('');
   return `<div class="res">${rows}</div>
@@ -355,9 +355,10 @@ export function pick(f: Food) {
 }
 /** The food on the amount screen, if any. */
 export const selectedFood = () => F.sel;
-/** Shows a food's amount screen in the food sheet, for logging it to the meal the sheet was opened for. */
+/** Shows a food's amount screen in the food sheet, for logging it to the meal the sheet was opened for. It may be a new or changed recipe, which belongs in the lists. */
 export function showFood(f: Food) {
   disarm('fforget');
+  quick.reset();
   F.sel = f;
   F.grams = lastGrams(S.used, f);
   F.mode = 'detail';
@@ -433,6 +434,7 @@ act({
     const f = F.sel;
     if (!f || !arm('fforget', drawSheet('food', '[data-act="fforget"]'))) return;
     forgetFood(f.id);
+    quick.reset();
     save();
     toast(`Deleted ${f.name}. Meals you already logged keep it.`);
     setMode('search');
@@ -440,7 +442,7 @@ act({
   fstep(k) {
     if (!F.sel) return;
     // Re-worked from the amount now in the box, so a typed amount steps by its own size.
-    F.grams = Math.max(1, Math.round((F.grams + +k * amountStep(F.sel, F.grams)) * 10) / 10);
+    F.grams = stepAmount(F.sel, F.grams, +k);
     renderSheet();
   },
   fpor(k) {
@@ -448,7 +450,8 @@ act({
     renderSheet();
   },
   fadd() {
-    if (!F.sel || !(F.grams > 0)) return refuse('Enter an amount');
+    const wrong = gramsIssue(F.sel && F.grams);
+    if (!F.sel || wrong) return refuse(wrong);
     const { sel, grams, date, slot } = F;
     closeSheet();
     landOnDay();
@@ -458,7 +461,8 @@ act({
   },
   /** Adds the food and goes back to search with the sheet still open, for meals made of several foods. */
   faddmore() {
-    if (!F.sel || !(F.grams > 0)) return refuse('Enter an amount');
+    const wrong = gramsIssue(F.sel && F.grams);
+    if (!F.sel || wrong) return refuse(wrong);
     const { sel, grams, date } = F;
     landOnDay();
     logged(date, () => addHere(sel, grams), `Added to ${where()}`);
@@ -476,7 +480,7 @@ act({
     if (!f) return;
     const { date } = F;
     const g = lastGrams(S.used, f);
-    const por = usedBefore(S.used, f) ? `${fmt(g)} g` : (f.portions[0]?.[0] ?? '100 g');
+    const por = usedBefore(S.used, f) ? grams(g) : (f.portions[0]?.[0] ?? '100 g');
     landOnDay();
     logged(date, () => addHere(f, g), `Added ${por} to ${where()}`, {
       undo: true,
@@ -546,16 +550,20 @@ forms({
     });
     const name = String(d.get('name') || '').trim();
     if (!name || v[0] == null || v[1] == null) return refuse('Name, energy and protein are needed');
+    // Pure fat has 900 calories in 100 g, so more is a slip, or a pack in kilojoules.
+    if (v[0] > 950) return refuse('No food has that many calories for its weight. If the pack says kJ, divide by 4.2.');
     const food: Food = { id: 'u-' + uid(), name, src: 'u', v, portions: serv ? [['1 serving', serv]] : [] };
     S.myFoods.unshift(food);
+    quick.reset();
     save();
     toast('Saved to your foods');
     pick(food);
   },
   quick(f) {
     const d = new FormData(f);
-    const kcal = num(d.get('kcal'));
-    if (kcal == null || kcal < 0) return refuse('Enter the calories');
+    const kcal = num(d.get('kcal')),
+      wrong = kcalIssue(kcal);
+    if (kcal == null || wrong) return refuse(wrong);
     const { date, slot } = F;
     closeSheet();
     landOnDay();
@@ -598,6 +606,7 @@ export async function findBarcode(code: string) {
     if (!waiting()) return;
     if (!food) return say(noProductText(clean));
     S.myFoods.unshift(food);
+    quick.reset();
     save();
     pick(food);
   } catch {

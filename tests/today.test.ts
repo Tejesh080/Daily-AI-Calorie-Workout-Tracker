@@ -513,7 +513,8 @@ describe('the amount on every logged food', () => {
     const e = entry('b', 230, 8);
     expect(amountText({ ...e, g: 60 })).toBe('60 g');
     expect(amountText({ ...e, g: 1250 })).toBe('1,250 g');
-    expect(amountText({ ...e, g: 37.5 })).toBe('38 g');
+    expect(amountText({ ...e, g: 37.5 })).toBe('37.5 g'); // as the Edit food box says
+    expect(amountText({ ...e, g: 0.4 })).toBe('0.4 g');
     expect(amountText({ ...e, g: null })).toBe('');
     // A damaged backup can hold nonsense; it shows no amount rather than "0 g" or a minus.
     expect(amountText({ ...e, g: 0 })).toBe('');
