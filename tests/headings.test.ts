@@ -47,7 +47,7 @@ describe('header', () => {
     expect(html).not.toMatch(/<b id="ttitle"/);
   });
   it('titles every sheet with an h2', () => {
-    expect(readFileSync('src/app.ts', 'utf8')).toContain('<h2 id="sheet-t">');
+    expect(readFileSync('src/app.ts', 'utf8')).toContain('<h2 id="sheet-t"');
   });
 });
 
@@ -62,11 +62,12 @@ describe('tab outlines', () => {
       expect(jumps(ls, 1), name).toEqual([]);
     }
   });
-  it('keeps a card title inside a group at h3', async () => {
+  it("puts a card's title in the card, one level under the screen's", async () => {
     const v = await load();
-    // "Up next" is a group label (h2); the workout's name inside its card is an h3.
     const html = v.vTrain();
-    expect(html).toMatch(/<div class="card nextup"><h3>/);
+    expect(html).toMatch(/<div class="card nextup"><h2>Next: /);
+    // A card that is one big button cannot hold a heading element: its heading stands before it, for screen readers.
+    expect(html).toMatch(/<h2 class="sr">Your plan<\/h2><button class="card planc"/);
   });
 });
 

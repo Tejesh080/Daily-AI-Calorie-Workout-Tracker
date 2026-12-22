@@ -1,7 +1,7 @@
 import { emptyState } from '../illustrations';
 import { rollDigits } from '../motion';
 import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, renderSheet, save, sheetView, showMore, toast, view } from '../app';
-import { avg7, dayTotals, deleteSession, inProgress, isGymSession, reopenSession, sessionName, sessions, updateActivity, wEntries, weeklyRate } from '../logic';
+import { avg7, dayTotals, deleteSession, firstDay, inProgress, isGymSession, reopenSession, sessionName, sessions, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
 import { MAX_LIFTS, moveOf, type Session } from '../state';
@@ -37,7 +37,7 @@ export function weightCard() {
     const proj = gd.kind === 'date' ? nice(gd.date, true) : gd.kind === 'wait' ? (daysBetween(es[0][0], last) < 14 ? 'after about 2 weeks of weigh-ins' : 'after a few more weigh-ins') : GOAL_WORDS[gd.kind];
     stats = `${statGrid([statBlock(signedKg(-lost), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`), statBlock(rate == null ? '\u2013' : signedKg(rate, 2), rate == null ? '' : 'kg', 'a week')])}<p class="note">${gd.kind === 'reached' ? '' : gd.kind === 'date' ? 'Goal weight around ' : 'Goal date: '}<b>${proj}</b></p>`;
   }
-  return `<div class="card" style="margin-top:12px"><h3>Weigh-ins</h3>
+  return `<div class="card"><h2>Weigh-ins</h2>
   <form data-form="weigh" class="wform"><label>Date<input name="date" type="date" value="${today()}" max="${today()}"></label><label>Weight (kg)<input name="kg" type="number" inputmode="decimal" step="any" min="30" max="300" placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn blue">Log</button></form>
   ${es.length ? '' : emptyState('weight', 'No weigh-ins yet. Log one above to start your trend.')}${stats}
   <p class="note">Weigh in each morning. Weight jumps around day to day, so go by the average.</p>
@@ -98,7 +98,7 @@ function trendCard() {
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
   const segs = (['w', 'k', 'p', 's', 'h'] as Metric[]).map((m) => `<button data-act="tmetric" data-k="${m}" aria-pressed="${m === metric}">${METRIC[m]}</button>`).join('');
   const chips = [7, 30, 90].map((r) => `<button class="chip" data-act="trange" data-k="${r}" aria-pressed="${r === range}">${r} days</button>`).join('');
-  return `<section class="card trend" aria-label="Trends">
+  return `<section class="card trend"><h2>Trends</h2>
   <div class="seg tseg" role="group" aria-label="What to show">${segs}</div>
   <div class="thead">${head}</div>
   <div class="chips wrapc" role="group" aria-label="Range" style="margin-top:6px">${chips}</div>
@@ -351,19 +351,15 @@ export function vProgress() {
   // This card is about weights lifted: people who train at home or walk see it once there is one.
   const none = done.some(isGymSession) ? emptyState('rack', 'Type the kilos you lift in a workout to see them here.') : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' });
   const strength = any || moveOf(S.prefs) === 'gym'
-    ? `<div class="sec"><h2>Strength</h2></div>
-  <div class="card" style="margin-top:12px"><p class="note" style="margin:0 0 6px">Heaviest you could lift once</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : none)}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>`
+    ? `<div class="card"><h2>Strength</h2><p class="note" style="margin:0 0 6px">Heaviest you could lift once</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : none)}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>`
     : '';
   const ck = checkIn();
   return `<section class="wrap">
-  ${ck ? `<div class="sec"><h2>This week</h2></div>${checkinCard(ck)}` : ''}
-  <div class="sec"><h2>Trends</h2></div>
+  ${ck ? checkinCard(ck) : ''}
   ${trendCard()}
-  <div class="sec"><h2>Weight</h2></div>
   ${weightCard()}
   ${strength}
-  <div class="sec"><h2>Workouts</h2></div>
-  <div class="card" style="margin-top:12px">${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {
+  <div class="card"><h2>Workouts</h2>${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {
     const sets = Object.values(s.ex).flat().filter((x) => x.ok).length,
       mins = tookMinutes(s);
     // How long it took says more than a total of kilos, and a bodyweight workout has none.
@@ -435,7 +431,12 @@ act({
   },
 });
 
-view('progress', vProgress, hookChart, () => ({ title: 'Progress' }));
+/** "Since 24 Nov": the first day with anything logged, which is as far back as this screen can look. */
+export function progressSub(t = today()) {
+  const d = firstDay(t);
+  return d === t ? 'Starts today' : `Since ${nice(d, d.slice(0, 4) !== t.slice(0, 4))}`;
+}
+view('progress', vProgress, hookChart, () => ({ title: 'Progress', sub: progressSub() }));
 
 act({
   wedit(k) {

@@ -143,8 +143,12 @@ const chevSvg = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d=
 /** The plan the person is on, one tap from choosing another. Walkers see it as adding strength work. */
 function planCard(walker: boolean) {
   const id = planIdOf(S.prog);
-  const [name, about] = walker ? ['Add strength work', 'Choose a home or gym plan'] : id ? [PLANS[id].name, PLANS[id].about] : ['Your own plan', 'Changed from a built-in plan'];
-  return `<button class="card planc" data-act="planopen"><span><small>${walker ? 'Strength' : 'Your plan'}</small><b>${name}</b><small>${about}</small></span>${chevSvg}</button>`;
+  const [name, about] = walker
+    ? ['Add strength work', 'Choose a home or gym plan']
+    : id
+      ? [`Your plan: ${PLANS[id].name.replace(/^./, (c) => c.toLowerCase())}`, PLANS[id].about]
+      : ['Your own plan', 'Changed from a built-in plan'];
+  return `<h2 class="sr">${walker ? 'Strength' : 'Your plan'}</h2><button class="card planc" data-act="planopen"><span><span class="ct">${name}</span><small>${about}</small></span>${chevSvg}</button>`;
 }
 
 /**
@@ -156,7 +160,7 @@ export function walkCard(d: string) {
     past = stepWeek(d, S.days, goal).filter((w) => w.date !== d && w.n != null),
     avg = past.length ? Math.round(past.reduce((a, w) => a + (w.n ?? 0), 0) / past.length) : null,
     up = avg != null && past.length >= 4 && avg >= goal && goal < 20000 ? Math.min(20000, goal + 1000) : null;
-  return `<div class="sec"><h2>Walking</h2></div><div class="card walkc">
+  return `<div class="card walkc"><h2>Walking</h2>
   <div class="wkn"><b class="num">${fmt(stepsShown(S.days[d], goal))}</b><span>steps today</span></div>
   <small class="num">Goal ${fmt(goal)}${avg != null ? ` · about ${fmt(avg)} a day this week` : ''}</small>
   ${up ? `<p class="note">You beat your goal on average this week. Try ${fmt(up)} a day.</p><button class="btn" data-act="stepup" data-k="${up}">Make ${fmt(up)} my goal</button>` : ''}
@@ -201,9 +205,9 @@ export function vTrain() {
   };
   const next = p.s[nd],
     est = aboutMinutes(next.x);
-  const doneN = did.size;
   const walker = moveOf(S.prefs) === 'walk';
-  const strip = `<div class="sec"><h2>Last 7 days</h2></div>
+  // How many workouts those days hold is the line under the screen's title.
+  const strip = `<h2 class="sr">Last 7 days</h2>
   <div class="wk tw" role="list" aria-label="Last 7 days">${trainWeek(d, days, did, firstDay(d))
     .map((w) => {
       const id = open.get(w.date),
@@ -212,21 +216,19 @@ export function vTrain() {
       if (!id || !s) return `<div role="listitem" class="${w.now ? 'now' : ''}" aria-label="${w.label}">${inner}</div>`;
       return `<div role="listitem" class="${w.now ? 'now' : ''} go"><button class="twb" data-act="pastw" data-k="${esc(id)}" aria-label="${DAYN[w.i]} ${nice(w.date)}, ${esc(sessionName(s))} done: open it">${inner}</button></div>`;
     })
-    .join('')}</div>
-  <p class="note">${weekCount(doneN)}</p>`;
+    .join('')}</div>`;
   // Walkers: their steps first, and a strength plan only if they choose one.
   if (walker)
     return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
   return `<section class="wrap">${strip}${planCard(false)}
-  <div class="sec"><h2>Up next</h2></div>
-  <div class="card nextup"><h3>${esc(next.n)}</h3><p class="note" style="margin:0">${esc(next.t)} · ${exCount(next.x.length)}${est ? ` · ${est}` : ''}</p>
+  <div class="card nextup"><h2>Next: ${esc(next.n)}</h2><p class="note" style="margin:0">${esc(next.t)} · ${exCount(next.x.length)}${est ? ` · ${est}` : ''}</p>
   ${exl(nd)}<div class="row" style="margin-top:10px">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
-  <div class="card actcard"><span><b>Other activity</b></span><button class="ghost" data-act="actopen">Log a walk or sport</button></div>
+  <div class="card actcard"><h2>Other activity</h2><button class="ghost" data-act="actopen">Log a walk or sport</button></div>
   ${muscleCard(d)}
   <div class="sec"><h2>Coming up</h2></div>
   <div class="stack12">${p.order
     .filter((k) => k !== nd)
-    .map((k) => `<details class="card sesd"><summary><span><b>${esc(p.s[k].n)}</b><small>${esc(p.s[k].t)} · ${exCount(p.s[k].x.length)}</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
+    .map((k) => `<details class="card sesd"><summary><span><span class="ct">${esc(p.s[k].n)}</span><small>${esc(p.s[k].t)} · ${exCount(p.s[k].x.length)}</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
     .join('')}</div>
   <button class="ghost wide addwk" data-act="progadd">${plusSvg}Add a workout</button>
   <p class="note endnote">New to lifting, injured or have a health condition? Ask a trainer or physio to check your form first.</p></section>`;
@@ -260,7 +262,7 @@ export function vSession(s: Session) {
   ${plan.map((x, i) => exCard(s, x, i, plan.length, x[0] === cur)).join('')}
   <button class="ghost wide exadd" data-act="exadd">${plusSvg}Add an exercise</button>
   ${keep}
-  ${gymPlan() ? '<div class="ex"><div class="exh"><h3>Finisher: incline walk</h3><span class="tgt">10 to 15 min</span></div><p class="note">Treadmill at 10 to 12% incline, about 5&nbsp;km/h. Easy enough to talk.</p></div>' : ''}
+  ${gymPlan() ? '<div class="ex"><div class="exh"><h2>Finisher: incline walk</h2><span class="tgt">10 to 15 min</span></div><p class="note">Treadmill at 10 to 12% incline, about 5&nbsp;km/h. Easy enough to talk.</p></div>' : ''}
   <div class="row sfin" style="margin:18px 0"><button class="btn" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button><button class="ghost${s.done ? ' danger' : ''}" data-act="discard">${isArmed('discard') ? `Tap again to ${s.done ? 'delete' : 'discard'}` : s.done ? 'Delete workout' : 'Discard'}</button></div></section>`;
 }
 
@@ -285,7 +287,7 @@ function muscleCard(d: string) {
   const w = weekMuscleSets(sessions(), d);
   if (!w.length) return '';
   const n = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
-  return `<div class="sec"><h2>Muscles this week</h2></div><div class="card musc"><ul>${w
+  return `<div class="card musc"><h2>Muscles this week</h2><ul>${w
     .map((x) => `<li><span>${x.m}</span><i class="msbar" aria-hidden="true"><i style="width:${Math.min(100, (x.sets / 20) * 100).toFixed(0)}%" class="${x.sets >= 10 ? 'ok' : ''}"></i></i><b class="num">${n(x.sets)}</b></li>`)
     .join('')}</ul><p class="note" style="margin:8px 0 0">Sets for each muscle. 10 to 20 a week is a good amount; the line marks 10. An exercise counts half for the second muscle it works.</p></div>`;
 }
@@ -393,7 +395,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
   const opened = openFin.has(`${s.id}|${k}`);
   if (fin && !opened && q?.ex !== k)
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><button class="exb" data-act="exopen" data-k="${ek}" aria-label="${esc(e.n)}, done, ${sets.length} ${sets.length === 1 ? 'set' : 'sets'}: open to change"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span>${chipRow(sets, sec)}</button></div>`;
-  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><div class="exh">${exThumb(k, e.n, e.m)}<h3>${esc(e.n)}</h3>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : `<span class="tgt">${setsReps(n, range)}</span>`}</div>
+  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}"><span class="exn">${isCur ? 'Now · ' : ''}${i + 1} of ${count}</span><div class="exh">${exThumb(k, e.n, e.m)}<h2>${esc(e.n)}</h2>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : `<span class="tgt">${setsReps(n, range)}</span>`}</div>
   <small>${e.m}${rest > 0 ? ` · rest ${withUnits(restText(rest))}` : ''}</small>${ssLine(s, k)}
   ${exVisual(k, e.n, e.m)}<div class="hint${last ? ' lastt' : ''}">${hint}</div>${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
@@ -402,18 +404,15 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, i: number, count:
   ${open && e.c.length ? `${k in EX ? player(k) : ''}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${!(k in EX) ? '' : videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Fold</button>` : ''}</div>`;
 }
 
-view('train', vTrain, undefined, () => {
+/** The header: the tab's name and the last seven days, or the open workout's name and when it started. */
+export function trainHead() {
   const s = S.active ? S.lifts[S.active] : null;
-  if (!s) {
-    const n = programme().order.length;
-    return { sub: moveOf(S.prefs) === 'walk' ? 'Walks, runs and sport' : n === 1 ? 'One workout' : `Your ${n} workouts take turns`, title: 'Training' };
-  }
-  const t = programme().s[s.day]?.t;
-  return {
-    sub: `${nice(s.date)}, started ${new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}`,
-    title: t ? `${sessionName(s)}: ${t}` : sessionName(s),
-  };
-});
+  if (!s) return { title: 'Train', sub: weekCount(trainedDates(today()).size) };
+  const t = programme().s[s.day]?.t,
+    at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
+  return { title: sessionName(s), sub: [t, s.date === today() ? '' : nice(s.date), `started ${at}`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) };
+}
+view('train', vTrain, undefined, trainHead);
 
 // ---------- rest timer ----------
 // Drawn once, then only the clock and the draining bar change, so a tap on +30 s or Skip is never lost to a

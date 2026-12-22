@@ -41,7 +41,7 @@ describe('the large text mark on the page', () => {
     expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.hugetext .nutri div{flex-basis:40%}', '.hugetext details.card>summary{flex-wrap:wrap}', '.mtt b{overflow-wrap:normal;', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh h3{flex:1 1 60%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.hugetext .nutri div{flex-basis:40%}', '.hugetext details.card>summary{flex-wrap:wrap}', '.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh h2{flex:1 1 60%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(15).classes.has('bigtext')).toBe(false);
@@ -62,9 +62,9 @@ describe('big numbers in a row of three', () => {
   it('grow only a little with the phone text size, so "14,403" fits a third of the sheet', () => {
     // The workout summary (finish sheet and a past workout) puts three numbers side by side and keeps each on one line.
     const rule = css.match(/\.dstats b\{[^}]*\}/)?.[0] ?? '';
-    expect(rule).toMatch(/font-size:calc\(var\(--fs-tile\) \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule).toMatch(/font-size:calc\(var\(--fs-big\) \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     // A long number shrinks to its column: each column is a size container and the number is at most 29% of it.
-    expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:calc\(min\(var\(--fs-tile\)[^;}]*, 29cqi\) \/ var\(--ts,1\)\)\}\}/);
+    expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:calc\(min\(var\(--fs-big\)[^;}]*, 29cqi\) \/ var\(--ts,1\)\)\}\}/);
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
     // and so does the word under it: "minute / s" at 320 px and the largest text
     expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 28cqi\) \/ var\(--ts,1\)\)\}\}/);

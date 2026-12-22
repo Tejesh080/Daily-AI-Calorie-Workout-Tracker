@@ -47,9 +47,9 @@ describe('someone who walks', () => {
     expect(h).not.toContain('missed');
     expect(h).not.toContain('gym day');
     expect(h).not.toContain('workout day');
-    expect(h).toContain('0 active days in the last 7');
+    expect(train.trainHead().sub).toBe('0 active days in the last 7');
     app.S.lifts.a = walk('a', t);
-    expect(train.vTrain()).toContain('1 active day in the last 7');
+    expect(train.trainHead().sub).toBe('1 active day in the last 7');
   });
   it('is offered no reminder for them, and an old one stays quiet', () => {
     expect(remind.remindCard()).not.toContain('days</b>');
@@ -60,8 +60,8 @@ describe('someone who walks', () => {
     app.S.lifts.a = walk('a', t);
     app.S.days[t] = { e: [], st: 5200 };
     const h = tod.trainCard(t);
-    expect(h).toContain('<h2>Moving</h2><small>1 active day this week</small>');
-    expect(h).toContain('<h3>Done today: Walk</h3>');
+    expect(h).toContain('<h2>Done today: Walk</h2>');
+    expect(h).toContain('<p class="note num">1 active day this week</p>');
     expect(h).toContain('30 min · 5,200 of 10,000 steps');
     expect(h).toContain('data-act="stopen"');
     expect(h).toContain('data-act="pastw" data-k="a"');

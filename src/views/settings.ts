@@ -184,7 +184,7 @@ export function vWelcome() {
    <div class="card form">${dietSeg(dietPick)}
     <div class="full"><button type="button" class="switch" data-act="wplan" aria-pressed="${wPlan}"><i></i><span><b>Show meal plan on Today</b><br><small>Log, swap or ignore each meal. You can turn this off later.</small></span></button></div></div>
    <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
-   <div class="card" id="wdays" style="margin-top:12px"${movePick === 'walk' ? ' hidden' : ''}><h2 class="wgym">${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
+   <div class="card" id="wdays" style="margin-top:12px"${movePick === 'walk' ? ' hidden' : ''}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
    <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send crash reports', 'Only the error, never your log or weight', ' type="button"')}</div>
    <p class="note" style="margin-top:12px">Your data stays on this phone. General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
@@ -278,10 +278,10 @@ const account = () => import('../sync/account');
  */
 export function syncCard() {
   if (!GOOGLE_WEB_CLIENT_ID) return '';
-  const head = '<div class="sec"><h2>Back up and sync</h2></div>';
+  const head = '<h2>Back up and sync</h2>';
   if (!syncRunning())
-    return `${head}<div class="card synccard"><p class="note">Sign in with Google to keep a copy of your food, weight, workouts and settings in your account, and use them on another phone. Your name and email are stored with them, in Mumbai. Everything stays on this phone too.</p><button class="btn" data-act="signin">Sign in with Google</button></div>`;
-  return `${head}<div class="card synccard"><p class="syncwho"><b>${esc(syncEmail()) || 'Signed in'}</b><small id="syncst">${statusLine(syncStatus())}</small></p>
+    return `<div class="card synccard">${head}<p class="note">Sign in with Google to keep a copy of your food, weight, workouts and settings in your account, and use them on another phone. Your name and email are stored with them, in Mumbai. Everything stays on this phone too.</p><button class="btn" data-act="signin">Sign in with Google</button></div>`;
+  return `<div class="card synccard">${head}<p class="syncwho"><b>${esc(syncEmail()) || 'Signed in'}</b><small id="syncst">${statusLine(syncStatus())}</small></p>
   <div class="row"><button class="ghost" data-act="syncnow">Sync now</button><button class="ghost" data-act="signout">Sign out</button></div>
   <div class="row" style="margin-top:8px"><button class="ghost danger" data-act="delacct">${isArmed('delacct') ? 'Tap again to delete your account' : 'Delete account'}</button></div>
   <p class="note" style="margin-top:8px">Deleting your account removes everything in it within 7 days, backups included. This phone keeps its own copy.</p></div>`;
@@ -313,9 +313,9 @@ export function vSettings() {
     T = S.targets;
   return `<section class="wrap">
   ${syncCard()}
-  <div class="sec"><h2>Profile and targets</h2></div><form data-form="profile" class="card form">${profileFields(p)}
+  <form data-form="profile" class="card form"><h2 class="full">Profile and targets</h2>${profileFields(p)}
   <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>
-  <div class="sec"><h2>Your own targets</h2></div><form data-form="targets" class="card form">
+  <form data-form="targets" class="card form"><h2 class="full">Your own targets</h2>
   <p class="note full">Type your own numbers, for example from your dietitian.</p>
   <label>Calories (kcal)<input name="kcal" type="number" inputmode="numeric" min="${kcalFloor(S.profile?.sex ?? 'm')}" max="6000" value="${T.kcal}"></label>
   <label>Protein (g)<input name="protein" type="number" inputmode="numeric" min="30" max="400" value="${T.protein}"></label>
@@ -323,19 +323,19 @@ export function vSettings() {
   <label>Fat (g)<input name="fat" type="number" inputmode="numeric" min="20" max="300" value="${T.fat}"></label>
   <label>Fibre (g)<input name="fibre" type="number" inputmode="numeric" min="10" max="80" value="${T.fibre}"></label>
   <button class="ghost savebtn full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>
-  <div class="sec"><h2>Daily goals</h2></div><form data-form="goals" class="card form" novalidate>
+  <form data-form="goals" class="card form" novalidate><h2 class="full">Daily goals</h2>
   <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${waterBox(S.prefs)}"></label>
   <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
   <button class="ghost savebtn full">Save goals</button></form>
-  <div class="sec"><h2>Meals and training</h2></div><div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
+  <div class="card"><h2>Meals and training</h2><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
   ${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}
   <label style="margin-top:10px">Currency for grocery prices<select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select></label>
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>
-  <div class="sec"><h2>App</h2></div><div class="card">
+  <div class="card"><h2>App</h2>
   ${switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set')}
   ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send crash reports', 'Only the error, never your log or weight')}</div>
   ${remindCard()}
-  <div class="sec"><h2>Your data</h2></div><div class="card">
+  <div class="card"><h2>Your data</h2>
   <p class="note">Your log, weight and workouts stay on this phone. ${isNative() ? 'Back up before you change phones or uninstall.' : 'Back up before you change phones or clear browser data. The website counts anonymous page views, nothing from your log.'}</p>
   <div class="row"><button class="ghost" data-act="export">${isNative() ? 'Save backup' : 'Download backup'}</button><button class="ghost" data-act="pickfile" data-k="importf">Restore backup</button><input id="importf" type="file" accept="application/json,.json" hidden></div>
   <div class="row" style="margin-top:10px"><button class="ghost" data-act="exportcsv">Export food log</button></div>
@@ -344,7 +344,7 @@ export function vSettings() {
   <p class="note" style="margin-top:6px">Strong, Hevy or MyFitnessPal exports.</p>
   <div id="wipe"><div class="row" style="margin-top:10px"><button class="ghost danger" data-act="wipe">${isArmed('wipe') ? 'Tap again to delete everything' : 'Delete all my data'}</button></div>
   ${isArmed('wipe') ? `<p class="warn">This cannot be undone.${syncRunning() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div></div>
-  <div class="sec"><h2>About</h2></div><div class="card">
+  <div class="card"><h2>About</h2>
   <p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
   <p class="note">AI logging is being tested. <button class="link" data-act="pro">${testerOn() ? 'It is on for this phone' : 'Have a tester code?'}</button></p>
   <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p>

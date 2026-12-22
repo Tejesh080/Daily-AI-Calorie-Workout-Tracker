@@ -156,7 +156,7 @@ function sumHtml() {
   const t = totals(),
     kept = A.rows.filter((r) => r.keep).length,
     day = dayAfter(t.k);
-  return `<div class="akt"><span class="lab">This meal</span><small class="num">${kept} item${kept === 1 ? '' : 's'}</small></div>
+  return `<div class="akt"><h3>This meal</h3><small class="num">${kept} item${kept === 1 ? '' : 's'}</small></div>
   <div class="akmain"><p class="hnum num"><span class="big">${fmt(Math.round(t.k))}</span><small> kcal</small></p>${A.image ? `<img class="akimg" src="${A.image}" alt="Your meal photo">` : ''}</div>
   <div class="akday${day.over ? ' over' : ''}" aria-hidden="true">${day.b >= 0.5 ? `<i class="b" style="width:${day.b.toFixed(1)}%"></i>` : ''}<i class="m" style="width:${day.m.toFixed(1)}%"></i></div>
   <small class="num akafter${day.over ? ' over' : ''}">${day.text}</small>

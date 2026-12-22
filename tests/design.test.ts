@@ -93,8 +93,11 @@ describe('large text', () => {
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
     expect(rule('.wk .r')).toMatch(/font-size:calc\(12px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
-    // and never wider than the narrowest phone has room for: "Groceries" was "Grocerie / s" at 320 px
-    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(21px \* min\(var\(--ts,1\), ?1\.2\), 7vw\) \/ var\(--ts,1\)\)/);
+    // and never wider than the room beside the pill: "Groceries" was "Grocerie / s" at 320 px. renderHead() counts the
+    // letters into --n, and a letter of the wide face takes about .64 of its size.
+    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(28px \* min\(var\(--ts,1\),1\.3\), 7vw\) \/ var\(--ts,1\)\)/);
+    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .64), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
+    expect(readFileSync('src/app.ts', 'utf8')).toContain("setProperty('--n', String(h.title.length))");
   });
   it('gives the rest bar label a row of its own at large text, so the exercise is never cut to "Rest, then..."', () => {
     expect(rule('.tight .rest')).toContain('flex-wrap:wrap');
@@ -224,15 +227,21 @@ describe('toasts', () => {
 describe('the warm paper design system (Juice direction, December 2026)', () => {
   const main = readFileSync('src/main.ts', 'utf8');
   const tokens = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
-  // One family in two widths (Archivo) and a mono for the small labels, bundled so the app looks the same offline.
-  it('bundles Archivo and JetBrains Mono only, so the app looks the same offline and needs no font service', () => {
+  // One family in two widths (Archivo), bundled so the app looks the same offline. The small labels were set in a
+  // code font, in capitals and numbered ("01 / CALORIES"): the look of a generated page, and hard to read.
+  it('bundles Archivo only, so the app looks the same offline and needs no font service', () => {
     expect(main).toMatch(/@fontsource-variable\/archivo\/wdth\.css/);
-    expect(main).toMatch(/@fontsource\/jetbrains-mono\/500\.css/);
-    expect(main).not.toMatch(/@fontsource\/inter/);
-    expect(css).not.toMatch(/"Inter"/);
+    expect([...main.matchAll(/@fontsource[^'"]*/g)].map((m) => m[0])).toEqual(['@fontsource-variable/archivo/wdth.css']);
+    expect(Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies).filter((d: string) => d.startsWith('@fontsource'))).toEqual(['@fontsource-variable/archivo']);
+    expect(css).not.toMatch(/"Inter"|JetBrains|monospace|--mono/);
     expect(css).toMatch(/body\{[^}]*font:var\(--fs-body\)\/1\.5 var\(--ui\)/);
     expect(main).not.toMatch(/host-grotesk/);
     expect(readFileSync('index.html', 'utf8')).not.toMatch(/fonts\.googleapis/);
+  });
+  it('writes every label as people write: no capitals, no spaced-out letters, no numbers in front', () => {
+    expect(css).not.toMatch(/text-transform:uppercase/);
+    expect(css).not.toMatch(/decimal-leading-zero/);
+    expect(css).not.toMatch(/letter-spacing:\.\d/);
   });
   // Liquid glass (owner, 21 December 2026). As in Apple's rule, a live blur only on what floats over the content,
   // so a scroll never repaints a blurred card on a slow phone; cards are frosted (a translucent fill over the still
@@ -477,7 +486,7 @@ describe('contrast and colour as data (audit, December 2026)', () => {
 
 // One type scale for the whole app: seven named sizes and nothing else.
 describe('type scale', () => {
-  const TOKENS = ['label', 'input', 'note', 'body', 'title', 'screen', 'tile', 'hero'];
+  const TOKENS = ['label', 'input', 'note', 'body', 'title', 'head', 'big', 'hero'];
   const HEROES = ['calc(clamp(40px,12vw,52px) / var(--ts,1))'];
   const sizes = [...css.matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
   const allowed = (v: string): boolean => {
@@ -485,6 +494,8 @@ describe('type scale', () => {
     // A token size that may also shrink to fit the screen (vw) or its box (cqi), the phone's text size taken out of both.
     const fit = v.match(/^calc\(min\((var\(--fs-[a-z]+\)(?: \* .+)?), [^,]*\d(?:vw|cqi)(?: \/ .+)?\) \/ var\(--ts,1\)\)$/);
     if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
+    // The screen's title: as large as its letters leave room for, between two tokens.
+    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .64), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };
@@ -500,21 +511,22 @@ describe('type scale', () => {
   it('uses only the tokens for font-size', () => {
     expect(sizes.filter((v) => !allowed(v))).toEqual([]);
   });
-  // Three weights: 400 for text, 600 for emphasis, 800 for the display face only (Archivo wide, --disp). The mono labels
-  // keep the 500 they are loaded at. Each extra weight would dilute the hierarchy.
-  it('uses only 400 and 600 for text, 800 for the display face, and 500 for the mono labels', () => {
+  // Three weights: 400 for text, 600 for emphasis, 800 for the display face only (Archivo wide, --disp). Each extra
+  // weight would dilute the hierarchy.
+  it('uses only 400 and 600 for text, and 800 for the display face', () => {
     const w = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map((m) => m[1].trim());
-    expect(w.filter((v) => !['400', '500', '600', '800', 'inherit', 'normal'].includes(v))).toEqual([]);
+    expect(w.filter((v) => !['400', '600', '800', 'inherit', 'normal'].includes(v))).toEqual([]);
     for (const m of css.matchAll(/\{([^}]*font-weight:800[^}]*)\}/g)) expect(m[1]).toContain('font-family:var(--disp)');
-    for (const m of css.matchAll(/\{([^}]*font-weight:500[^}]*)\}/g)) expect(m[1]).toContain('font-family:var(--mono)');
+    // A browser's own <b> is 700, and "bolder" inside a title is 900: neither is one of the three.
+    expect(css).toMatch(/\nb,strong\{font-weight:600\}/);
   });
-  it('keeps to four line heights and three kinds of tracking', () => {
+  it('keeps to five line heights and three kinds of tracking', () => {
     const lh = new Set([...css.matchAll(/line-height:\s*([^;}]+)/g)].map((m) => m[1].trim()));
     expect([...lh].sort()).toEqual(['1', '1.1', '1.25', '1.4', '1.5']);
     const ls = new Set([...css.matchAll(/letter-spacing:\s*([^;}]+)/g)].map((m) => m[1].trim()));
-    expect([...ls].sort()).toEqual(['-.01em', '-.02em', '.06em', '0']);
+    expect([...ls].sort()).toEqual(['-.01em', '-.02em', '0']);
     // headings balance their lines; paragraphs and small print never end on one lone word
-    expect(css).toMatch(/h1,h2,h3\{[^}]*text-wrap:balance/);
+    expect(css).toMatch(/h1,h2,h3,\.ct,\.exname\{[^}]*text-wrap:balance/);
     // Only the style: text-wrap:pretty also says "may wrap", which cancels the nowrap of a number around its unit. On the
     // food log at 360 px "kcal" fell to a line of its own under "1,283".
     expect(css).toContain('p,.note,small{text-wrap-style:pretty}');
@@ -548,9 +560,11 @@ describe('tab bar and header show where you are', () => {
   });
 });
 
-// Section labels: Progress, Train and Meals group their cards under the same small uppercase label Today uses.
-describe('section labels', () => {
-  const labels = (html: string) => [...html.matchAll(/<div class="sec"><h2>([^<]*)<\/h2><\/div>/g)].map((m) => m[1]);
+// A card says what it is in its own title. A heading stands on the page only over several cards: over one it said the
+// same twice ("This week" over "Weekly check-in", "Weight" over "Weigh-ins") and added a line to every group.
+describe('headings', () => {
+  const over = (html: string) => [...html.matchAll(/<div class="sec"><h2>([^<]*)<\/h2><\/div>/g)].map((m) => m[1]);
+  const inCards = (html: string) => [...html.matchAll(/<h2(?: class="full")?>([^<]*)<\/h2>/g)].map((m) => m[1]).filter((t) => !over(html).includes(t));
   async function render() {
     const { setState } = await import('../src/app');
     const { defaultState } = await import('../src/state');
@@ -567,21 +581,28 @@ describe('section labels', () => {
       vi.unstubAllGlobals();
     }
   }
-  it('puts short sentence-case labels above the groups on all three screens', async () => {
+  it('stand over several cards only, and every other title is inside its card', async () => {
     const { train, progress, meals } = await render();
-    expect(labels(train)).toEqual(['Last 7 days', 'Up next', 'Coming up']);
-    expect(labels(progress)).toEqual(['Trends', 'Weight', 'Strength', 'Workouts']);
-    expect(labels(meals)).toEqual(['Meal ideas']);
-    for (const l of [...labels(train), ...labels(progress), ...labels(meals)]) {
-      expect(l.split(' ').length).toBeLessThanOrEqual(3);
-      expect(l).toBe(l[0] + l.slice(1).toLowerCase());
-    }
+    expect(over(train)).toEqual(['Coming up']);
+    expect(over(progress)).toEqual([]);
+    expect(over(meals)).toEqual(['Meal ideas']);
+    expect(inCards(train)).toEqual(['Next: Upper A', 'Other activity']);
+    expect(inCards(progress)).toEqual(['Trends', 'Weigh-ins', 'Strength', 'Workouts']);
+  });
+  it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
+    const base = rule('h1,h2,h3,.ct,.exname');
+    for (const d of ['font-family:var(--disp)', 'font-stretch:112%', 'font-weight:800', 'font-size:17px']) expect(base).toContain(d);
+    expect(rule('.sec h2')).toContain('font-size:21px');
+    expect(rule('.sheet-h h2')).toContain('font-size:21px');
+    // No heading goes its own way in a rule of its own, and none is set in a template.
+    const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
+    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.ttl h1', '.ttl h1', 'h2.wzt.big']);
+    for (const f of readdirSync('src/views')) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/<h[1-6][^>]*style="[^"]*font/);
   });
   it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {
     const { train, progress, meals } = await render();
-    expect(progress).not.toContain('<h3>Recent workouts</h3>');
-    expect(progress).not.toContain('<h3>Strength');
-    expect(train).not.toContain('<h3>Your programme</h3>');
+    expect(progress).not.toContain('Recent workouts');
+    expect(train).not.toContain('Your programme');
     expect(train).not.toContain('class="upill"');
     // The gym tips (a bike warm-up, 2.5 kg jumps, an incline walk) were wrong for home plans, and the workout screen
     // already gives warm-ups and what to do next time. The safety line stays, as the screen's last line.

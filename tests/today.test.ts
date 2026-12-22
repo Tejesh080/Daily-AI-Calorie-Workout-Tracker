@@ -483,8 +483,8 @@ describe('the Nutrients sheet', () => {
     expect(vit).toBeLessThan(chart);
     expect(chart).toBeLessThan(food);
     // The vitamins and minerals come in groups: keep low, then not enough yet (the furthest first); the notes fold away.
-    const low = n.body.indexOf('<h2>Keep low</h2>'),
-      below = n.body.indexOf('<h2>Not enough yet</h2>');
+    const low = n.body.indexOf('<h3>Keep low</h3>'),
+      below = n.body.indexOf('<h3>Not enough yet</h3>');
     expect(low).toBeGreaterThan(-1);
     expect(low).toBeLessThan(below);
     expect(n.body).toContain('<summary>About these numbers</summary>');
@@ -620,13 +620,13 @@ describe('training on Today', () => {
     expect(doneNote(walk('w', T, 30), 'Lower A')).toBe('30 min. Next: Lower A');
     expect(doneNote({ ...walk('w', T, 30), min: undefined }, 'Lower A')).toBe('Next: Lower A');
   });
-  it('shows the finished workout under its own Training header, one tap from seeing it', async () => {
+  it('shows the finished workout with the week so far, one tap from seeing it', async () => {
     const { S } = await import('../src/app');
     const { trainCard } = await views();
     S.lifts.a = workout('a', 'UA', T, { name: 'Upper A', ex: { bench: [ok(60, 8), ok(60, 7)] } });
     const html = trainCard(T);
-    expect(html).toContain('<div class="sec"><h2>Training</h2><small>1 of 4 workouts this week</small></div>');
-    expect(html).toContain('<h3>Done today: Upper A</h3>');
+    expect(html).toMatch(/^<div class="card"><h2>Done today: Upper A<\/h2>/);
+    expect(html).toContain('<p class="note num">1 of 4 workouts this week</p>');
     expect(html).toContain('45 min, 2 sets. Next time: Lower A');
     expect(html).toContain('<button class="ghost" data-act="pastw" data-k="a">See workout</button>');
     // Nothing here starts the next session, so the card cannot read as if today's workout was lost.
@@ -638,7 +638,7 @@ describe('training on Today', () => {
     const { trainCard } = await views();
     S.lifts.w = walk('w', T, 30);
     const html = trainCard(T);
-    expect(html).toContain('<h3>Done today: Walk</h3>');
+    expect(html).toContain('<h2>Done today: Walk</h2>');
     expect(html).toContain('30 min. Next: Upper A');
     expect(html).toContain('data-act="pastw" data-k="w">See activity</button>');
   });
@@ -647,15 +647,15 @@ describe('training on Today', () => {
     const { defaultProgramme } = await import('../src/data/workouts');
     const { trainCard } = await views();
     let html = trainCard(T);
-    expect(html).toContain('<h3>Gym day: Upper A</h3>');
+    expect(html).toContain('<h2>Gym day: Upper A</h2>');
     expect(html).toContain('Strength · 7 exercises · about 50 min');
     expect(html).toContain('data-act="start" data-k="UA">Start Upper A</button>');
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('<small>0 of 4 workouts this week</small>');
+    expect(html).toContain('>0 of 4 workouts this week</p>');
     // A rest day still points at the next session.
     html = trainCard('2026-11-25');
-    expect(html).toContain('<h3>Rest day</h3>');
-    expect(html).toContain('Next: Upper A');
+    expect(html).toContain('<h2>Rest day</h2>');
+    expect(html).toContain('Next workout: Upper A');
     expect(html).not.toContain('Walk your');
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
@@ -678,7 +678,7 @@ describe('training on Today', () => {
     const { trainCard } = await views();
     S.prefs.gymDays = [];
     S.lifts.a = workout('a', 'UA', T);
-    expect(trainCard(T)).toContain('<small>1 workout this week</small>');
+    expect(trainCard(T)).toContain('>1 workout this week</p>');
   });
 });
 
@@ -744,7 +744,7 @@ describe('Today copy', () => {
     const { mealRow } = await views();
     S.days[D] = { e: [entry('b', 300, 10), entry('b', 100, 5)] };
     const html = mealRow(D, 'b', 0);
-    const head = html.match(/<div class="mhd">.*?<\/div>/s)?.[0] ?? '';
+    const head = html.slice(html.indexOf('<div class="mhd">'), html.indexOf('data-act="entry"'));
     expect(head).toContain('class="mthumb"');
     expect(head).toContain('400 kcal');
     expect(head).toContain('15 g protein');
@@ -825,19 +825,19 @@ describe('Today copy', () => {
     expect(html.match(/data-act="foodlog"/g)).toHaveLength(1);
     expect(html).not.toContain('seclink" data-act="foodlog"');
   });
-  it('puts Training right after the meals and before Weight, steps and water, on today only', async () => {
+  it('puts the workout right after the meals and before weight, steps and water, on today only', async () => {
     const { vToday, showDay } = await views();
     const { today, addDays } = await import('../src/util');
     const html = vToday();
     const meals = html.indexOf('class="card mlist"');
-    const train = html.indexOf('<h2>Training</h2>');
-    const habits = html.indexOf('<h2>Weight, steps and water</h2>');
+    const train = html.search(/<h2>(Gym day|Rest day)/);
+    const habits = html.indexOf('<div class="card tile');
     expect(meals).toBeGreaterThan(-1);
     expect(train).toBeGreaterThan(meals);
     expect(habits).toBeGreaterThan(train);
     try {
       showDay(addDays(today(), -2));
-      expect(vToday()).not.toContain('<h2>Training</h2>');
+      expect(vToday()).not.toMatch(/<h2>(Gym day|Rest day)/);
     } finally {
       showDay(null);
     }
@@ -852,7 +852,7 @@ describe('Today copy', () => {
     expect(html).not.toContain('enough to reach');
     expect(html).not.toContain(' add ');
   });
-  it('heads the tiles "Weight, steps and water" and dates the weigh-in', async () => {
+  it('dates the weigh-in, and lets the three tiles speak for themselves', async () => {
     const { S } = await import('../src/app');
     const { habitTiles } = await views();
     let html = habitTiles(D, D);
@@ -863,7 +863,8 @@ describe('Today copy', () => {
     html = habitTiles('2026-11-27', '2026-11-27');
     expect(html).toMatch(/Yesterday · [\d.]+&nbsp;kg to goal/);
     const src = readFileSync('src/views/today.ts', 'utf8');
-    expect(src).toContain("'Weight, steps and water'");
+    // A heading that lists what the three tiles under it are called says everything twice.
+    expect(src).not.toContain("'Weight, steps and water'");
     expect(src).not.toContain('Body and habits');
   });
   it('builds weight, steps and water on one pattern', async () => {
@@ -874,7 +875,7 @@ describe('Today copy', () => {
     // Each has its label, a round + that names the action, a big number and one line of context.
     const labels = ['Weight', 'Steps', 'Water'];
     tiles.forEach((t, i) => {
-      expect(t).toContain(`<b>${labels[i]}</b>`);
+      expect(t).toContain(`<h2>${labels[i]}</h2>`);
       expect(t).toMatch(/class="tplus" data-act="\w+" aria-label="[A-Z]/);
       expect(t).toContain('class="tbig num"');
       expect(t).toContain('class="tctx');
@@ -893,7 +894,7 @@ describe('Today copy', () => {
     expect(tiles[2]).toContain('+ Glass');
     expect(tiles[2]).toContain('+ Bottle');
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/\.tile \.tbig\{[^}]*font-size:calc\(var\(--fs-tile\)/);
+    expect(css).toMatch(/\.tile \.tbig\{[^}]*font-size:calc\(var\(--fs-big\)/);
     expect(css).toMatch(/\.tile \.prog\{margin:auto 0 0;height:8px\}/);
   });
   it('flashes the whole meal row when a single food lands in it', () => {
@@ -1273,7 +1274,7 @@ describe('weekly check-in on Today', () => {
     expect(html).toContain('data-act="ckseen"');
     expect(html).toContain('aria-label="Not now: hide this week');
     expect(html).not.toContain('class="sbg');
-    expect(html.indexOf('ckmini')).toBeLessThan(html.indexOf('<h2>Meals</h2>'));
+    expect(html.indexOf('ckmini')).toBeLessThan(html.indexOf('<h2 class="sr">Meals</h2>'));
   });
   it('shows for raise and over, with no button on over', async () => {
     await seed(2100, 7, 1.6);

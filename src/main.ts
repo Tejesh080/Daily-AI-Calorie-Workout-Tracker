@@ -1,6 +1,4 @@
 import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource/jetbrains-mono/500.css';
-import '@fontsource/jetbrains-mono/700.css';
 import './styles.css';
 import { ACT, FORMS, S, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
 import { bounced } from './bounce';

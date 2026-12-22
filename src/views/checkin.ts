@@ -73,7 +73,7 @@ export function checkinCard(c: CheckIn) {
       ? 'No weigh-ins this week.'
       : `Average weight ${c.wNow.toFixed(1)} kg${c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? ', same as last week' : `, ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg on last week`}`;
   return `<div class="card ckin" style="margin-top:12px">
-  <div class="ckh"><h3>Weekly check-in</h3><small class="num">${range(c.from, c.to)}</small></div>
+  <div class="ckh"><h2>Weekly check-in</h2><small class="num">${range(c.from, c.to)}</small></div>
   ${statGrid([
     tile(String(c.logged), 'of 7', 'days logged', c.logged >= 5),
     tile(c.avgKcal == null ? '\u2013' : fmt(c.avgKcal), c.avgKcal == null ? '' : 'kcal', `a day (target ${fmt(T.kcal)})`, c.avgKcal != null && Math.abs(c.avgKcal - T.kcal) <= T.kcal * 0.1),
@@ -99,7 +99,7 @@ export function todayCheckIn(c: CheckIn | null): boolean {
 export function checkinMini(c: CheckIn, solid: boolean) {
   const w = c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? 'Weight the same as last week.' : `Weight ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg on last week.`;
   return `<div class="card ckin ckmini">
-  <div class="ckh"><h3>Weekly check-in</h3><small class="num">${range(c.from, c.to)}</small></div>
+  <div class="ckh"><h2>Weekly check-in</h2><small class="num">${range(c.from, c.to)}</small></div>
   ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}
   <div class="ckadv">${adviceHtml(c.advice, c, solid)}</div>
   <div class="ckfoot"><button class="link" data-act="ckweek">See the week</button><button class="link" data-act="ckseen" aria-label="Not now: hide this week's check-in">Not now</button></div></div>`;

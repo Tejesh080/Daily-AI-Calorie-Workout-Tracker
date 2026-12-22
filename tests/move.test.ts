@@ -63,7 +63,7 @@ describe('how do you like to move', () => {
     expect(today.trainCard(t)).not.toContain('Move today');
     app.S.prefs.move = 'walk';
     const h = today.trainCard(t);
-    expect(h).toContain('<h3>Move today</h3>');
+    expect(h).toContain('<h2>Move today</h2>');
     expect(h).toMatch(/[\d,]+ of [\d,]+ steps/);
     expect(h).toContain('data-act="qactivity"');
     expect(h).not.toContain('Gym day');

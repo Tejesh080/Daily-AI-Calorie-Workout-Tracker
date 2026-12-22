@@ -107,7 +107,7 @@ export function reportError(e: unknown, uncaught = false) {
 export const TABS = ['today', 'meals', 'train', 'progress', 'shop', 'settings', 'welcome'] as const;
 export type Tab = (typeof TABS)[number];
 export let tab: Tab = 'today';
-/** What the header shows for a screen: a small line above, the title, and optional extra HTML (a pill). */
+/** What the header shows for a screen: the title, a small line under it, and optional extra HTML (a pill). */
 export interface Head {
   sub?: string;
   title: string;
@@ -136,8 +136,10 @@ export function renderHead() {
     const el = $(sel);
     if (el && el.innerHTML !== html) el.innerHTML = html;
   };
-  set('#tsub', h.sub ? esc(h.sub) : '');
   set('#ttitle', esc(h.title));
+  set('#tsub', h.sub ? esc(h.sub) : '');
+  // How many letters the title has: a long one is drawn smaller, so it stays on one line (.ttl h1 in styles.css).
+  $('#ttitle')?.style.setProperty('--n', String(h.title.length));
   set('#tpill', h.extra ?? '');
   const tabs = $('.tabs');
   const i = TAB_INDEX[tab];
@@ -439,6 +441,8 @@ export function openSheet(k: string, back = false) {
   const b = other && !fresh ? $('.sheet-b') : null;
   if (b) b.scrollTop = back ? (scrolled[k] ?? 0) : 0;
 }
+/** A sheet title with more letters than this (a food's full name) is drawn at the size of a card's title. */
+const LONG_TITLE = 26;
 /** Draws the open sheet. `fresh` plays the slide-up; a re-render of an open sheet must not replay it. */
 export function renderSheet(fresh = false) {
   const el = $('#sheet')!;
@@ -458,7 +462,7 @@ export function renderSheet(fresh = false) {
   const sub = s.sub ? `<p>${s.sub}</p>` : '';
   const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0;
   el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
-  <div class="sheet-h"><div><div style="flex:1;min-width:0"><h2 id="sheet-t">${s.title}</h2>${sub}</div><button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
+  <div class="sheet-h"><div><div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div><button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
   <div class="sheet-b">${s.body}</div></div></div>`;
   if (!fresh) {
     const b = el.querySelector('.sheet-b');

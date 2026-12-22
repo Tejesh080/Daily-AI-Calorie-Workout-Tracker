@@ -41,13 +41,14 @@ describe('a name with something beside it', () => {
   // The body breaks long words anywhere, which lets a name shrink to a letter: the number then keeps its place and the name
   // is broken in two. Here the name is as wide as its longest word, and what is beside it goes under it when both do not fit.
   it.each([
-    ['.exh', '.exh h3'],
+    ['.exh', '.exh h2'],
     ['.akhd', '.akn'],
     ['.mfood', '.mfood .mn'],
     ['.exl li', '.exl li>span'],
   ])('%s: the name keeps its words whole', (row, name) => {
     expect(rule(row)).toContain('flex-wrap:wrap');
-    for (const d of ['flex:1 1 auto', 'width:min-content', 'min-width:0', 'overflow-wrap:break-word']) expect(rule(name), d).toContain(d);
+    const d = rule(name) + (/ h2$/.test(name) ? rule('h2') : '');
+    for (const want of ['flex:1 1 auto', 'width:min-content', 'min-width:0', 'overflow-wrap:break-word']) expect(d, want).toContain(want);
   });
   it('the arrow of a food the AI found stays beside its calories', () => {
     expect(src('views/ai.ts')).toMatch(/<small>kcal<\/small><i class="akch">/);
@@ -249,7 +250,7 @@ describe('the week on Train', () => {
   });
 });
 
-describe("the date above Today's title", () => {
+describe("the date under Today's title", () => {
   it('has a short month too on the narrowest phones', () => {
     expect(headDate('2026-12-22', 320)).toBe('Tue, 22 Dec');
     expect(headDate('2026-09-23', 344)).toBe('Wed, 23 Sep');
@@ -306,7 +307,7 @@ describe('a number and its unit', () => {
   });
   it('also in the lines a day is full of', () => {
     // "about 1,470 calories and 92 / g protein left"
-    for (const [file, line] of [['today', 'class="nmh"'], ['today', 'class="nmt"'], ['meals', 'class="ownn"'], ['settings', 'class="inuse"'], ['food', 'data-act="fpick" data-k="${i}"']]) {
+    for (const [file, line] of [['today', 'class="nmh num"'], ['today', 'class="nmt"'], ['meals', 'class="ownn"'], ['settings', 'class="inuse"'], ['food', 'data-act="fpick" data-k="${i}"']]) {
       const l = src(`views/${file}.ts`).split('\n').find((x) => x.includes(line))!;
       expect(l, line).toMatch(/&nbsp;g protein/);
       expect(l, line).not.toMatch(/\} g protein/);

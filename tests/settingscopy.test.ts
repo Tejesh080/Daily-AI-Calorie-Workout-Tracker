@@ -107,8 +107,9 @@ describe('Settings rows', () => {
     expect(view.match(/switchRow\(/g)?.length).toBe(3);
     expect(css).toMatch(/\.srow\{[^}]*min-height:56px/);
   });
-  it('groups use the same small caps label as Today, and Delete all my data keeps its two taps', () => {
-    expect(settings).toContain('<div class="sec"><h2>Your data</h2></div>');
+  it('titles every card inside the card, and Delete all my data keeps its two taps', () => {
+    expect(settings).toContain('<div class="card"><h2>Your data</h2>');
+    expect(settings).not.toContain('class="sec"');
     expect(settings).toContain("arm('wipe'");
     expect(settings).toContain("isArmed('wipe') ? 'Tap again to delete everything'");
   });

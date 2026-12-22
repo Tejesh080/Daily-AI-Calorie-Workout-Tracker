@@ -227,7 +227,7 @@ function detailBody() {
   }${
     S.myFoods.some((m) => m.id === f.id) ? `<button class="link danger" data-act="fforget">${isArmed('fforget') ? 'Tap again to delete' : 'Delete from your foods'}</button>` : ''
   }</div>
-  <h3 style="font-size:var(--fs-title);margin-top:8px">More nutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
+  <h3 class="eh">More nutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
   ${f.src === 'r' ? '<p class="note">Estimate for a typical home recipe.</p>' : ''}
   ${f.src === 'o' ? '<p class="note">From Open Food Facts, added by users. Check it against the pack.</p>' : ''}
   ${f.src === 'n' ? '<p class="note">Measured, from the official Indian food tables. What was not measured is left blank.</p>' : ''}

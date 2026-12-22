@@ -131,7 +131,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
         <span class="num aik"><b>${fmt(kcal)}</b><small>kcal · ${Math.round(protein)} g protein</small></span></div></li>`;
       })
       .join('');
-    return `<h3 class="eh">What was in it</h3><ul class="ailist">${rows}</ul><p class="note" style="margin:0 2px 4px">Whole meal</p>${fractions}`;
+    return `<h3 class="eh">What was in it</h3><ul class="ailist">${rows}</ul><p class="note" style="margin:0 0 4px">Whole meal</p>${fractions}`;
   }
   if (d.g) {
     const por = portionsOf(fid);
@@ -142,7 +142,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
     <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
     ${chips}${fractions}`;
   }
-  return `<p class="note" style="margin:12px 2px 4px">No weight logged${d.serv !== 1 ? ` (now ${d.serv} times)` : ''}. Scale it or type the numbers.</p>${fractions}`;
+  return `<p class="note" style="margin:12px 0 4px">No weight logged${d.serv !== 1 ? ` (now ${d.serv} times)` : ''}. Scale it or type the numbers.</p>${fractions}`;
 }
 
 function body() {

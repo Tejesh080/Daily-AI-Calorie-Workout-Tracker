@@ -90,7 +90,7 @@ sheetView('recipe', () => ({
   title: R.editId != null ? 'Edit recipe' : 'Home recipe',
   sub: R.editId != null ? 'Meals you already logged keep their values' : 'Add what goes in the pot, then log a serving',
   body: `${R.kept ? `<div class="card rkept"><span>Not saved yet. This is where you left it.</span><button class="link" data-act="rreset">${R.editId != null ? 'Go back to the saved one' : 'Start again'}</button></div>` : ''}<label>Recipe name<input id="rname" maxlength="60" autocomplete="off" placeholder="e.g. Mum's dal tadka" value="${esc(R.name)}"></label>
-  <div class="sec2"><b>Ingredients</b><small>raw weights</small></div>
+  <div class="sec2"><h3>Ingredients</h3><small>raw weights</small></div>
   <div id="ritems">${itemsHtml()}</div>
   <input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ingredients" aria-label="Search ingredients" value="${esc(R.q)}">
   <div id="rres">${foundHtml()}</div>

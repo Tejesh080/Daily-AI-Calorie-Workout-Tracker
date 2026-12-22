@@ -37,7 +37,7 @@ describe('the check screen', () => {
     expect(title).toBe('Check your meal');
     // a plain card: the black calorie card belongs to Today, and here it made the sheet heavy
     expect(body.trim().startsWith('<section class="card akbill" id="aisum"')).toBe(true);
-    expect(body).toContain('<span class="lab">This meal</span>');
+    expect(body).toContain('<h3>This meal</h3>');
     expect(body).toContain('2 items');
     expect(body).toMatch(/[\d,]+ calories left for today/);
     // the day with this meal in it: what was eaten before, then this meal

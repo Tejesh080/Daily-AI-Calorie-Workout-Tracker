@@ -202,13 +202,14 @@ describe('the Train week strip', () => {
     const { today, addDays } = await import('../src/util');
     S.lifts = { old: done('old', addDays(today(), -7)), mid: done('mid', addDays(today(), -3)) };
     const html = vTrain();
-    const strip = html.slice(html.indexOf('role="list"'), html.indexOf('workout in the last 7 days'));
+    const strip = html.slice(html.indexOf('role="list"'), html.indexOf('<h2 class="sr">Your plan</h2>'));
     expect(strip.match(/<button/g)).toHaveLength(1);
     expect(strip).toContain('data-act="pastw" data-k="mid"');
     expect(strip).not.toContain('data-k="old"');
     expect(strip).toContain('done: open it"');
     expect(strip.match(/role="listitem"/g)).toHaveLength(7);
-    expect(html).toContain('1 workout in the last 7 days');
+    const { trainHead } = await import('../src/views/train');
+    expect(trainHead().sub).toBe('1 workout in the last 7 days');
   });
   it('ends the strip on today', async () => {
     const { vTrain } = await import('../src/views/train');
@@ -240,13 +241,16 @@ describe('the Train screen between workouts', () => {
   it('uses the short copy and drops the explanations', async () => {
     const { vTrain } = await import('../src/views/train');
     const html = vTrain();
-    expect(html).toContain('0 workouts in the last 7 days');
+    // How many it was is the line under the screen's title, so it is not said again under the week.
+    expect(html).not.toContain('workouts in the last 7 days');
+    const { trainHead } = await import('../src/views/train');
+    expect(trainHead()).toEqual({ title: 'Train', sub: '0 workouts in the last 7 days' });
     expect(html).not.toContain('Ringed days');
     expect(html).not.toContain('sessions done');
     expect(html).toContain('<h2>Coming up</h2>');
     expect(html).not.toContain('The rotation');
     expect(html).not.toContain('Miss a day');
-    expect(html).toContain('<b>Other activity</b>');
+    expect(html).toContain('<h2>Other activity</h2>');
     expect(html).toContain('Log a walk or sport');
     expect(html).not.toContain('Did something else');
     expect(html).not.toContain('counts for your week too');

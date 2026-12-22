@@ -52,7 +52,7 @@ describe('Settings Daily goals card', () => {
     s.prefs.stepGoal = 7000;
     setState(s);
     const h = vSettings();
-    const a = h.indexOf('<h2>Your own targets</h2>'), b = h.indexOf('<h2>Daily goals</h2>'), c = h.indexOf('<h2>Meals and training</h2>');
+    const a = h.indexOf('<h2 class="full">Your own targets</h2>'), b = h.indexOf('data-form="goals" class="card form"'), c = h.indexOf('<h2>Meals and training</h2>');
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
     expect(c).toBeGreaterThan(b);

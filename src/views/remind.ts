@@ -48,7 +48,7 @@ export function switchRow(act: string, on: boolean, label: string, note = '', ex
 export function remindCard() {
   const on = S.prefs.remind ?? {};
   const native = isNative();
-  return `<div class="sec"><h2>Reminders</h2></div><div class="card">
+  return `<div class="card"><h2>Reminders</h2>
   <p class="note">${native ? "Off unless you turn them on. Each one is skipped once you have done it that day." : 'Reminders work in the Android app.'}</p>
   <div class="rmd">${rows().map(
     (r) => `<div class="rmrow">${switchRow('remind', !!on[r.k], r.label, r.hint, ` data-k="${r.k}"${native ? '' : ' disabled'}`)}${

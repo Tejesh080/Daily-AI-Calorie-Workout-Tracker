@@ -65,7 +65,7 @@ export function ownMeals() {
 function ownSection() {
   const all = ownMeals();
   if (!all.length) {
-    return S.prefs.plan ? '' : `<div class="sec"><h2>Your meals</h2></div><div class="card">${emptyState('food', 'Meals you save from Today show here.')}</div>`;
+    return S.prefs.plan ? '' : `<div class="card"><h2>Your meals</h2>${emptyState('food', 'Meals you save from Today show here.')}</div>`;
   }
   const shown = ownAll ? all : all.slice(0, OWN_PAGE);
   const rows = shown
@@ -75,7 +75,7 @@ function ownSection() {
     })
     .join('');
   const more = !ownAll && all.length > OWN_PAGE ? `<button class="ghost wide" data-act="ownall">Show all (${all.length - OWN_PAGE} more)</button>` : '';
-  return `<div class="sec"><h2>Your meals</h2></div><div class="card"><ul class="list">${rows}</ul>${more}</div>`;
+  return `<div class="card"><h2>Your meals</h2><ul class="list">${rows}</ul>${more}</div>`;
 }
 
 /**
@@ -111,7 +111,7 @@ export function vMeals() {
   const tot = plan.reduce((a, m) => add(a, m.v), zero());
   return `<section class="wrap"><div class="card row sb" style="padding:10px 16px">
   <span style="flex:1;min-width:0"><b>Show meal plan on Today</b></span><button class="switch" aria-label="Show meal plan on Today" data-act="plantoggle" aria-pressed="${S.prefs.plan}"><i></i></button></div>
-  <a class="card shopln" href="#shop"><span class="shopt"><b>Groceries</b><small class="num">${esc(shopLine())}</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  <h2 class="sr">Groceries</h2><a class="card shopln" href="#shop"><span class="shopt"><span class="ct">Groceries</span><small class="num">${esc(shopLine())}</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
   ${S.prefs.plan ? '' : ownSection()}
   <div class="sec"><h2>Meal ideas</h2></div>
   ${weekNav(weeks, wk, thisWeek)}
@@ -141,7 +141,7 @@ export function mealsSub() {
   const sub = planSubtitle(S.targets.kcal, S.prefs.currency);
   return AU_PLAN && S.prefs.currency === 'AUD' ? sub : `${diet} plan, ${sub.replace(/^Scaled to /, '')}`;
 }
-view('meals', vMeals, undefined, () => ({ sub: mealsSub(), title: 'Meal plan' }));
+view('meals', vMeals, undefined, () => ({ sub: mealsSub(), title: 'Meals' }));
 
 act({
   ownall() {
