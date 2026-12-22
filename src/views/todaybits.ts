@@ -3,7 +3,7 @@ import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDa
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
 import { tookMinutes } from '../session';
 import { SLOTS, workoutDays, type Entry, type Session, type Slot } from '../state';
-import { DAYS, addDays, clamp, fmt, grams, nice, parseDate } from '../util';
+import { DAYN, DAYS, addDays, clamp, dowOf, fmt, grams, nice, parseDate } from '../util';
 
 // Today's building blocks that need no page, kept apart from the view so tests can run them.
 
@@ -12,6 +12,18 @@ import { DAYS, addDays, clamp, fmt, grams, nice, parseDate } from '../util';
  * with no amount. Shown on every food on Today and in the food log, so nobody has to open a food to check it.
  */
 export const amountText = (e: Pick<Entry, 'g'>) => (e.g != null && e.g >= 0.05 ? grams(e.g) : '');
+
+const MON_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Up to this width the longest dates have no room beside the pill in the header ("Wednesday, 23 September"). */
+const NARROW = 392;
+/**
+ * The date above Today's title: "Tuesday, 22 December". On a narrow phone the weekday is short, on every day alike: one day
+ * in four broke in two there and moved the whole screen down a line.
+ */
+export function headDate(d: string, width: number): string {
+  const dt = parseDate(d);
+  return `${(width > NARROW ? DAYN : DAYS)[dowOf(d)]}, ${dt.getDate()} ${MON_LONG[dt.getMonth()]}`;
+}
 
 /** "Good morning" before noon, "Good afternoon" until 5 pm, then "Good evening". */
 export const greeting = (h = new Date().getHours()) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');

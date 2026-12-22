@@ -1,9 +1,9 @@
 import { emptyState } from '../illustrations';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
-import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
+import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Entry, type Slot } from '../state';
-import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, dayWord, daysBetween, esc, fmt, nice, onDay, parseDate, plusSvg, today } from '../util';
+import { LOCALE, addDays, clamp, clock12, dayLabel, dayWord, daysBetween, esc, fmt, nice, onDay, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
 import { entryRow, pcf } from './foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
@@ -13,7 +13,7 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes, exCount } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
@@ -511,8 +511,7 @@ const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l
 function headToday() {
   const t = today(),
     d = viewDay(),
-    dt = parseDate(d);
-  const sub = `${DAYN[planDayFor(d)]}, ${dt.getDate()} ${MON_LONG[dt.getMonth()]}`;
+    sub = headDate(d, window.innerWidth);
   if (d !== t) {
     const ago = daysBetween(d, t);
     const title = ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true);
@@ -527,7 +526,6 @@ function headToday() {
   // The screen's name, as on every other tab; the date sits above it.
   return { sub, title: 'Today', extra: pill };
 }
-const MON_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 view('today', vToday, undefined, headToday);
 

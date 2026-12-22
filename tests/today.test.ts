@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setState, toastMs } from '../src/app';
 import { defaultState, type Entry, type Session } from '../src/state';
 import { weekLogged } from '../src/logic';
-import { greeting, nudgeMeals, pendingPlan, ringOff, weekStrip } from '../src/views/todaybits';
+import { greeting, headDate, nudgeMeals, pendingPlan, ringOff, weekStrip } from '../src/views/todaybits';
 import { resetTweens, rollDigits, settle, tw } from '../src/motion';
 
 const NV = (kcal: number, protein: number) => [kcal, protein, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -33,6 +33,13 @@ describe('Today header', () => {
     expect(greeting(16)).toBe('Good afternoon');
     expect(greeting(17)).toBe('Good evening');
     expect(greeting(23)).toBe('Good evening');
+  });
+  it('keeps the date on one line on a narrow phone, where the longer ones broke in two beside the pill', () => {
+    expect(headDate('2026-12-22', 412)).toBe('Tuesday, 22 December');
+    expect(headDate('2026-12-22', 393)).toBe('Tuesday, 22 December');
+    expect(headDate('2026-12-22', 360)).toBe('Tue, 22 December');
+    expect(headDate('2026-09-23', 384)).toBe('Wed, 23 September');
+    expect(headDate('2026-05-02', 360)).toBe('Sat, 2 May'); // the same style every day
   });
   it('counts days logged in the last 7, so one missed day costs one, not everything', () => {
     const s = defaultState();
