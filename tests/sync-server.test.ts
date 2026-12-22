@@ -98,4 +98,20 @@ describe('server adapter', () => {
     expect(a.meta.outbox).toEqual([]);
     expect(b.meta.outbox).toEqual([]);
   });
+
+  // The database measures a record in its own format, where a list of numbers takes far more room than its text. The phone
+  // went by the text, so one very big recipe was refused, and every other change with it (bug hunt, 22 December 2026).
+  it('sends every record the database has room for, and never has the rest refused for one that is too big', async () => {
+    const v = Array.from({ length: 36 }, (_, i) => (i % 5 ? 10.123 + i : null));
+    const recipe = (n: number) =>
+      ({ id: `u-${n}`, name: 'Dal', src: 'u', v, portions: [['1 serving', 200]], recipe: { servings: 4, cooked: null, items: Array.from({ length: n }, (_, i) => ({ g: 100 + i, f: { id: 171000 + i, name: 'दाल, cooked, boiled', src: 'f', v, portions: [['1 cup', 198]] } })) } }) as unknown as State['myFoods'][number];
+    const s = defaultState();
+    s.weights['2026-11-25'] = 91.4;
+    s.myFoods = [recipe(3), recipe(75), recipe(110), { ...recipe(1), id: 'u-ones', v: Array(10_000).fill(1) }];
+    const engine = new SyncEngine({ server: rpcServer(client(A)), meta: emptyMeta(), getState: () => s });
+    await engine.sync();
+    const got = await db.query<{ id: string }>("select id from public.sync_records where kind in ('food', 'weight') order by id");
+    expect(got.rows.map((r) => r.id)).toEqual(['2026-11-25', 'u-3', 'u-75']);
+    expect(engine.unsent()).toBe(true); // so sign-out never removes the only copy of the two that stayed here
+  });
 });

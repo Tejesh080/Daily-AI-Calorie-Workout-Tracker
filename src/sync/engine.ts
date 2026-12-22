@@ -37,8 +37,24 @@ export interface SyncMeta {
 export const emptyMeta = (): SyncMeta => ({ cursor: 0, outbox: [], base: {}, started: false });
 
 export const PUSH_BATCH = 500;
-/** The largest record the database takes, with room to spare: one over it would have the whole batch refused, every time. */
-const MAX_JSON = 60_000;
+/** The room a record may take in the database (sync_records_size). One over it would have the whole batch refused, every time. */
+const MAX_ROOM = 65_536;
+const up4 = (n: number) => Math.ceil(n / 4) * 4;
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+/**
+ * The room a value takes there, or a few bytes more. The database does not keep the text but a format of its own (jsonb):
+ * four bytes for each value and each name, and a number as two bytes for every four digits after a start of six. So a
+ * recipe takes twice its text, and a list of small numbers up to six times.
+ */
+export function room(x: unknown): number {
+  if (typeof x === 'string') return 4 + up4(bytes(x));
+  if (typeof x === 'number') return 4 + up4(6 + String(Math.abs(x)).split('.').reduce((a, part) => a + 2 * Math.ceil(part.length / 4), 0));
+  if (!x || typeof x !== 'object') return 4;
+  const names = Array.isArray(x) ? 0 : up4(Object.keys(x).reduce((a, k) => a + 4 + bytes(k), 0));
+  return Object.values(x).reduce<number>((a, y) => a + room(y), 8 + names);
+}
+/** Whether the database takes a record. Only a long one needs measuring. */
+const fits = (data: RecData, json: string) => json.length * 6 < MAX_ROOM || room(data) <= MAX_ROOM;
 /** Records named after a day or a setting, which every phone can have made for itself, rather than by an id of their own. */
 const SHARED_ID = new Set<Kind>(['profile', 'day', 'weight', 'prep', 'shop']);
 
@@ -53,7 +69,7 @@ export class SyncEngine {
   private readonly pageSize: number;
   /** What this phone uploaded, as the server numbered it, so its own changes are known when they come back down. */
   private mine = new Set<string>();
-  /** Records the account cannot take (see MAX_ID, MAX_JSON): they live on this phone only. */
+  /** Records the account cannot take (see MAX_ID, MAX_ROOM): they live on this phone only. */
   private held = 0;
 
   constructor(o: { server: SyncServer; meta: SyncMeta; getState: () => State; pageSize?: number }) {
@@ -94,7 +110,7 @@ export class SyncEngine {
     this.held = 0;
     for (const [key, rec] of recs) {
       const json = JSON.stringify(rec.data);
-      if (rec.id.length < 1 || rec.id.length > MAX_ID || json.length > MAX_JSON) {
+      if (rec.id.length < 1 || rec.id.length > MAX_ID || !fits(rec.data, json)) {
         this.held++;
         continue;
       }
