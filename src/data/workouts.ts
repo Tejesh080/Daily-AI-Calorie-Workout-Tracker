@@ -26,7 +26,6 @@ export const EX: Record<string, Exercise> = {
   knee: { n: 'Hanging knee raise', m: 'Abs, hip flexors', v: 'l7OroezzX9k', c: ['Dead hang with active shoulders', 'Bring knees to chest and curl the pelvis up', 'Lower slowly with no swing'] },
 };
 
-/** [exercise, sets, rep range, rest seconds] */
 /** An exercise in a session: key, sets, rep range, rest seconds, and 1 when it is a superset with the next one. */
 export type Prescription = [key: string, sets: number, range: string, rest: number, superset?: 1];
 /** The rows of a workout in groups: exercises done back to back (a superset) together, any other one alone. */

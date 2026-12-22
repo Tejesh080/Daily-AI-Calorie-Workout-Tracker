@@ -78,6 +78,18 @@ describe('small servings', () => {
     expect(recipeIssue('Dal', [{ f: ghee(), g: 500 }], 2.5, null)).toBeNull();
     expect(recipeIssue('Dal', [{ f: ghee(), g: 500 }], 0.5, null)).toMatch(/Servings/);
   });
+  it('have no weight while the only amount is being typed again: it read "about 0.1 g"', () => {
+    act('recipe');
+    page.type('rserv', '4');
+    page.type('rq', 'ghee');
+    app.renderSheet(); // finds it, without the wait after typing
+    act('radd', '0');
+    page.type({ data: { ri: '0' } }, '500');
+    expect(page.byId('rtot')!.innerHTML).toContain('One serving, about 125 g');
+    page.type({ data: { ri: '0' } }, '');
+    expect(page.byId('rtot')!.innerHTML).toContain('One serving</p>');
+    expect(page.byId('rtot')!.innerHTML).not.toContain('0.1 g');
+  });
 });
 
 describe('numbers nobody means', () => {

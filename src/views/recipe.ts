@@ -78,8 +78,8 @@ function showFound() {
 function totHtml() {
   if (!R.items.length) return '';
   const draft = buildRecipe('draft', R.name || 'Recipe', R.items.filter((i) => i.g > 0), Math.max(1, R.servings || 1), R.cooked);
-  const g = draft.portions[0][1];
-  return `<p class="note" style="margin:12px 0 0">One serving, about ${grams(g)}</p>${nutriBoxes(recipeServing(draft))}`;
+  const known = R.items.some((i) => i.g > 0); // not while the only amount is being typed again
+  return `<p class="note" style="margin:12px 0 0">One serving${known ? `, about ${grams(draft.portions[0][1])}` : ''}</p>${nutriBoxes(recipeServing(draft))}`;
 }
 const refreshTotals = () => {
   const el = $('#rtot');
