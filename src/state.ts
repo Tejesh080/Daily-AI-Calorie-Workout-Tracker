@@ -5,7 +5,7 @@ import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
 import { PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
-import { iso, parseDate, shortId } from './util';
+import { cut, iso, parseDate, shortId, whole } from './util';
 
 export type Slot = 'b' | 'l' | 's' | 'd';
 /** How the person likes to move, asked on the welcome's last step (product plan, 21 December 2026). Missing means gym: everyone had the gym programme before. */
@@ -79,7 +79,7 @@ function cleanRows(rows: unknown, maxSets: number): Prescription[] {
   const out: Prescription[] = [];
   for (const row of Array.isArray(rows) ? rows : []) {
     if (!Array.isArray(row) || typeof row[0] !== 'string' || !row[0]) continue;
-    const reps = typeof row[2] === 'string' || typeof row[2] === 'number' ? String(row[2]).slice(0, 20) : '';
+    const reps = typeof row[2] === 'string' || typeof row[2] === 'number' ? cut(String(row[2]), 20) : '';
     const rx: Prescription = [row[0], clampInt(row[1], 1, maxSets, 3), reps || '8-12', clampInt(row[3], 0, 600, 90)];
     if (row[4] === 1) rx.push(1);
     out.push(rx);
@@ -99,7 +99,7 @@ export function cleanProgramme(p: unknown): Programme | undefined {
   const s: Record<string, ProgSession> = {};
   for (const [k, v] of Object.entries(r.s)) {
     if (!k || !v || typeof v !== 'object') continue;
-    s[k] = { n: text(v.n)?.slice(0, 40) || 'Session', t: text(v.t)?.slice(0, 40) ?? '', x: cleanRows(v.x, 20) };
+    s[k] = { n: cut(text(v.n) ?? '', 40) || 'Session', t: cut(text(v.t) ?? '', 40), x: cleanRows(v.x, 20) };
   }
   const order = r.order.filter((k): k is string => typeof k === 'string' && !!s[k]);
   if (!order.length) return undefined;
@@ -138,7 +138,7 @@ const put = <T extends object, K extends keyof T>(o: T, key: K, v: T[K] | undefi
   if (v === undefined) delete o[key];
   else o[key] = v;
 };
-const text = (x: unknown): string | undefined => (typeof x === 'string' ? x : undefined);
+const text = (x: unknown): string | undefined => (typeof x === 'string' ? whole(x) : undefined);
 const foodId = (x: unknown): number | string | undefined => (typeof x === 'number' || (typeof x === 'string' && x) ? x : undefined);
 let fixId = 0;
 
@@ -149,7 +149,7 @@ export function cleanEntry(x: unknown, date: string): Entry | null {
     ...x,
     id: typeof x.id === 'string' && x.id ? shortId(x.id) : `fix${date}${fixId++}`,
     slot: SLOTS.includes(x.slot) ? x.slot : 's',
-    name: typeof x.name === 'string' ? x.name : 'Food',
+    name: text(x.name) ?? 'Food',
     fid: foodId(x.fid) ?? null,
     g: num(x.g) ?? null,
     v: cleanVec(x.v),
@@ -171,7 +171,7 @@ export function cleanFood(x: unknown): Food | null {
   const f = {
     ...x,
     id: x.id,
-    name: typeof x.name === 'string' && x.name ? x.name : 'Food',
+    name: text(x.name) || 'Food',
     src: ['s', 'f', 'r', 'i', 'n', 'u', 'o'].includes(x.src) ? x.src : 'u',
     v: cleanVec(x.v),
     portions: (Array.isArray(x.portions) ? x.portions : []).flatMap((p): [string, number][] => (Array.isArray(p) && typeof p[0] === 'string' && num(p[1], 0.001) !== undefined ? [[p[0], num(p[1])!]] : [])),

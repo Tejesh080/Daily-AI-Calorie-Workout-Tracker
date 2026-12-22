@@ -7,7 +7,7 @@ import type { Prescription } from './data/workouts';
 import { exerciseKey } from './exercises';
 import { I, NKEYS, type NVec } from './nutrients';
 import { logTime, oldDays } from './logic';
-import { hash, iso, num, parseDate, shortId } from './util';
+import { cut, hash, iso, num, parseDate, shortId } from './util';
 
 /** What stands between the cells: a comma, or a semicolon where the comma is the decimal mark. */
 const separator = (text: string) => {
@@ -241,7 +241,7 @@ function meals(body: string[][], h: string[], n: Num): { date: string; e: Entry 
     v[I.sugar] = at(r, /^sugar/);
     v[I.fibre] = at(r, /^fib(er|re)/);
     v[I.sodium] = at(r, /^sodium/);
-    const name = `${meal.slice(0, 30)} from MyFitnessPal`;
+    const name = `${cut(meal, 30)} from MyFitnessPal`;
     out.push({ date, e: { id: `mfp-${date}-${mealId(meal)}`, slot, name, fid: null, g: null, v, t: logTime(date, slot, 0) } });
   }
   return out;

@@ -1,4 +1,5 @@
 import { NKEYS, val, type NKey, type NVec } from './nutrients';
+import { cut } from './util';
 
 // A food from a nutrition label, a meal the AI estimated or a quick add carries only energy and a few macros.
 // The vitamins and minerals it lacks are filled from the closest food in the database (measured values),
@@ -53,7 +54,7 @@ export function cleanEst(x: unknown): Est | undefined {
   if (!x || typeof x !== 'object') return undefined;
   const r = x as Partial<Est>;
   const k = Array.isArray(r.k) ? (NKEYS.filter((key) => (r.k as unknown[]).includes(key)) as NKey[]) : [];
-  return typeof r.from === 'string' && k.length ? { from: r.from.slice(0, 80), k } : undefined;
+  return typeof r.from === 'string' && k.length ? { from: cut(r.from, 80), k } : undefined;
 }
 
 /** "Estimated from Butter chicken" for a food's note, naming the database food. */

@@ -1,5 +1,5 @@
 import { NKEYS, type NKey, type NVec } from './nutrients';
-import { grams, sig, timeLimit } from './util';
+import { cut, grams, sig, timeLimit } from './util';
 import type { Est } from './estimate';
 
 /**
@@ -508,8 +508,8 @@ export function fromOFF(code: string, p: Record<string, any>): Food | null {
   if (v[NKEYS.indexOf('sodium')] == null && n['salt_100g'] != null) v[NKEYS.indexOf('sodium')] = sig(+n['salt_100g'] * 400);
   const portions: [string, number][] = [];
   const sq = +p.serving_quantity;
-  if (sq > 0) portions.push([`1 serving${p.serving_size ? ' (' + String(p.serving_size).slice(0, 20) + ')' : ''}`, sq]);
-  const name = String(p.product_name || p.generic_name || 'Product ' + code).slice(0, 80);
+  if (sq > 0) portions.push([`1 serving${p.serving_size ? ' (' + cut(String(p.serving_size), 20) + ')' : ''}`, sq]);
+  const name = cut(String(p.product_name || p.generic_name || 'Product ' + code), 80);
   const brand = Array.isArray(p.brands) ? p.brands[0] : String(p.brands || '').split(',')[0];
   return { id: 'o-' + code, name, brand: brand || undefined, src: 'o', v, portions };
 }

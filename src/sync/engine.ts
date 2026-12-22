@@ -55,6 +55,11 @@ export function room(x: unknown): number {
 }
 /** Whether the database takes a record. Only a long one needs measuring. */
 const fits = (data: RecData, json: string) => json.length * 6 < MAX_ROOM || room(data) <= MAX_ROOM;
+/**
+ * A record's JSON without half characters and zero bytes (`whole()` in src/util.ts), which JSON writes as an escape. The
+ * database takes neither, in a value or in a name, and refuses everything sent beside it.
+ */
+const sound = (json: string) => (/\\u(?:0000|d)/.test(json) ? json.replace(/\\(?:u0000|ud[89a-f]..|[^])/g, (m) => (/^.u(?:0000|d)/.test(m) ? '' : m)) : json);
 /** Records named after a day or a setting, which every phone can have made for itself, rather than by an id of their own. */
 const SHARED_ID = new Set<Kind>(['profile', 'day', 'weight', 'prep', 'shop']);
 
@@ -116,7 +121,8 @@ export class SyncEngine {
       }
       const h = hash(json);
       if (base[key] !== h) {
-        this.queue({ kind: rec.kind, id: rec.id, data: rec.data, ...(key in base ? {} : { fresh: true }) });
+        const data = sound(json) === json ? rec.data : (JSON.parse(sound(json)) as RecData);
+        this.queue({ kind: rec.kind, id: rec.id, data, ...(key in base ? {} : { fresh: true }) });
         base[key] = h;
       }
     }

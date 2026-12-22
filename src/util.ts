@@ -83,6 +83,13 @@ export function timeLimit(ms: number): AbortSignal {
   setTimeout(() => c.abort(), ms);
   return c.signal;
 }
+/**
+ * A text without half characters and zero bytes. An emoji is two characters to a computer: a name cut between them shows
+ * an empty box, and the account's database refuses it together with everything sent beside it.
+ */
+export const whole = (s: string) => s.replace(/[\ud800-\udfff]/gu, '').split('\0').join('');
+/** The first `n` characters of a text, without half an emoji at the end. */
+export const cut = (s: string, n: number) => whole(s.slice(0, n));
 /** Whether a request failed because its time was up and not for want of a network. An older browser calls that AbortError. */
 export const timedOut = (e: unknown) => /^(Timeout|Abort)Error$/.test((e as Error | null)?.name ?? '');
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -147,4 +154,4 @@ export function hash(str: string): string {
 /** The longest id the account takes (supabase/migrations). */
 export const MAX_ID = 64;
 /** An id the account can take: a longer one keeps its start and ends in a code of the whole, the same every time. */
-export const shortId = (id: string) => (id.length <= MAX_ID ? id : `${id.slice(0, 50)}-${hash(id)}`);
+export const shortId = (id: string) => (id.length <= MAX_ID ? whole(id) : `${cut(id, 50)}-${hash(id)}`);

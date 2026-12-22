@@ -2,7 +2,7 @@ import { S } from './app';
 import { forGrams, type Food } from './foods';
 import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nutrients';
 import type { DayLog, Entry, Move, Session, Slot, State } from './state';
-import { addDays, dowOf, iso, parseDate, sum, uid, weekStart } from './util';
+import { addDays, cut, dowOf, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
 import { PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
@@ -449,7 +449,7 @@ export function progSuperset(k: string, key: string): boolean {
 
 /** Changes an exercise's sets, rep range and rest seconds. False for values a workout cannot use. */
 export function progSetPrescription(k: string, key: string, sets: number, reps: string, rest: number): boolean {
-  const range = reps.trim().slice(0, 20);
+  const range = cut(reps.trim(), 20);
   if (!Number.isInteger(sets) || sets < 1 || sets > 20 || !range) return false;
   if (!Number.isInteger(rest) || rest < 0 || rest > 600) return false;
   return editProgramme((p) => {

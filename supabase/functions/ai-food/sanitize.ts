@@ -105,6 +105,8 @@ const str = (x: unknown, max: number) =>
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, max)
+        .replace(/[\ud800-\udfff]/gu, '') // half an emoji: one cut in two at the end, or written so
+        .trim()
     : '';
 
 /**

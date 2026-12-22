@@ -1,6 +1,6 @@
 import { emptyState } from '../illustrations';
 import { S, act, forms, render, save, toast, view } from '../app';
-import { copyOf, currencySymbol, esc, money, nice, num, sum, tickSvg, today, uid } from '../util';
+import { copyOf, currencySymbol, cut, esc, money, nice, num, sum, tickSvg, today, uid } from '../util';
 import { storesFor, weeklyCost, type ShopItem } from '../data/shop';
 import { KITCHEN_GROUPS, OWN_GROUP, keptLines, kitchenGroup, mergePlanItems, planLine, planShopItems } from '../data/groceries';
 import { prepKey, prepWeekFor, scaledPlanDay } from '../logic';
@@ -208,7 +208,7 @@ export async function sendList(): Promise<void> {
 
 /** Puts a bare item (name only, no price) on the list in the first store. False when the name is blank. */
 export function quickAdd(raw: string) {
-  const name = raw.trim().slice(0, 60);
+  const name = cut(raw.trim(), 60);
   if (!name) return false;
   const id = 'i-' + uid();
   S.shop.items.push({ id, name, store: storesFor(S.prefs.currency)[0], product: '', qty: '', pack: 0, use: 1 });

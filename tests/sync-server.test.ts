@@ -114,4 +114,20 @@ describe('server adapter', () => {
     expect(got.rows.map((r) => r.id)).toEqual(['2026-11-25', 'u-3', 'u-75']);
     expect(engine.unsent()).toBe(true); // so sign-out never removes the only copy of the two that stayed here
   });
+
+  // An emoji is two characters to a computer. A name cut between them ("Pizza " and half of 🍕), or one with a zero byte
+  // in it, is refused by the database together with everything sent beside it, every time (bug hunt, 22 December 2026).
+  it('sends a name that was cut in the middle of an emoji, and never has the rest refused for it', async () => {
+    const s = defaultState();
+    s.weights['2026-11-25'] = 91.4;
+    s.days['2026-11-25'] = { e: [{ ...entry('e1', 300), name: 'Pizza \ud83c' }, { ...entry('e2', 150), name: 'Pi\u0000zza \\ud83c 🍕' }] };
+    const a = { meta: emptyMeta(), s };
+    const engine = new SyncEngine({ server: rpcServer(client(A)), meta: a.meta, getState: () => a.s });
+    await engine.sync();
+    expect(engine.unsent()).toBe(false);
+    const other = defaultState();
+    await new SyncEngine({ server: rpcServer(client(A)), meta: emptyMeta(), getState: () => other }).sync();
+    expect(other.weights).toEqual({ '2026-11-25': 91.4 });
+    expect(other.days['2026-11-25'].e.map((e) => e.name)).toEqual(['Pizza ', 'Pizza \\ud83c 🍕']);
+  });
 });

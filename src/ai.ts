@@ -1,7 +1,7 @@
 import { fillFrom } from './estimate';
 import { search, forGrams, type Food } from './foods';
 import { I, NKEYS, val, type NKey, type NVec } from './nutrients';
-import { timedOut, timeLimit } from './util';
+import { cut, timedOut, timeLimit } from './util';
 import { MAX_GRAMS, MAX_TEXT, sanitizeReply, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
 
 // AI food logging, app side. The AI names the foods and portions. Numbers read off a nutrition label are used as
@@ -31,10 +31,10 @@ export function fitSaid(text: string, ...fixes: string[]): string {
   const said = fixes.map((x) => x.trim().replace(/[\s.]+$/, '')).filter(Boolean),
     t = text.trim();
   while (said.length > 1 && said.join('. ').length > MAX_TEXT) said.shift();
-  const f = said.join('. ').slice(0, MAX_TEXT);
-  if (!f) return t.slice(0, MAX_TEXT);
+  const f = cut(said.join('. '), MAX_TEXT);
+  if (!f) return cut(t, MAX_TEXT);
   const room = MAX_TEXT - f.length - 2;
-  return room > 0 && t ? `${t.slice(0, room).trim()}. ${f}` : f;
+  return room > 0 && t ? `${cut(t, room).trim()}. ${f}` : f;
 }
 
 // ---------- availability ----------
