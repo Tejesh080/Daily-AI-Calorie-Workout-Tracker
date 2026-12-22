@@ -79,14 +79,16 @@ export const hideSplash = async () => {
 /** Wires up the Android app: back button, and saving when the app goes to the background. */
 export async function initNative(h: NativeHooks) {
   if (!isNative()) return;
-  await App.addListener('backButton', () => {
-    const r = backAction(h.state());
-    if (r === 'closed-sheet') h.closeSheet();
-    else if (r === 'step') h.goStepBack();
-    else if (r === 'today') h.goToday();
-    else if (r === 'meals') h.goMeals();
-    else void App.exitApp();
-  });
+  // One entry for every answer, so the type check refuses a new one that nobody acts on: it used to close the app.
+  const does: Record<BackResult, () => void> = {
+    'closed-sheet': h.closeSheet,
+    step: h.goStepBack,
+    meals: h.goMeals,
+    before: h.goBefore,
+    today: h.goToday,
+    exit: () => void App.exitApp(),
+  };
+  await App.addListener('backButton', () => does[backAction(h.state())]());
   await App.addListener('pause', () => h.onPause());
   if (h.onResume) {
     const r = h.onResume;
