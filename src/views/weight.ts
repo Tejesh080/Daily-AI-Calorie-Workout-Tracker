@@ -1,7 +1,7 @@
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, save, sheetDay, sheetView, toast } from '../app';
 import type { State } from '../state';
 import { haptic } from '../native';
-import { dayLabel, esc, num, today } from '../util';
+import { dayWord, esc, num, today } from '../util';
 import { refuse } from '../feedback';
 
 // The weigh-in sheet, opened from the + button, the Weight tile on Today and reminders.
@@ -43,7 +43,7 @@ export function weightBody(d: string) {
 export function weightSheet(d: string) {
   return {
     title: d in S.weights ? 'Change weigh-in' : 'Log weight',
-    sub: d === today() ? 'Weigh in the morning, before eating' : `For ${dayLabel(d) === 'Yesterday' ? 'yesterday' : esc(dayLabel(d))}`,
+    sub: d === today() ? 'Weigh in the morning, before eating' : `For ${esc(dayWord(d))}`,
     body: weightBody(d),
   };
 }
@@ -57,7 +57,6 @@ act({
     save();
     closeSheet();
     render(true);
-    haptic('warning');
     toast('Weigh-in removed');
   },
 });

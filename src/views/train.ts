@@ -777,7 +777,6 @@ act({
     save();
     closeSheet();
     render(true);
-    haptic('press');
     toast(`${name} removed`);
   },
   pexchg(k) {
@@ -917,7 +916,8 @@ act({
     if (!(k in PLANS)) return;
     const id = k as PlanId,
       now = planIdOf(S.prog);
-    if (now === null && !arm(`plan-${id}`, drawSheet('plans', `[data-act="planuse"][data-k="${id}"]`))) return;
+    if (now !== null) haptic('tap');
+    else if (!arm(`plan-${id}`, drawSheet('plans', `[data-act="planuse"][data-k="${id}"]`))) return;
     choosePlan(id);
     // As many workout days as the plan is meant for, or a 3-day plan would read "0 of 4 workouts". Days the person
     // picked stay when there are as many; someone who walked until now never picked any.
@@ -926,7 +926,6 @@ act({
     if (moved) S.prefs.gymDays = [...days];
     // Choosing a plan is choosing how to move: walkers who pick one start training.
     S.prefs.move = id === 'home' ? 'home' : 'gym';
-    haptic('tap');
     save();
     closeSheet();
     render(true);

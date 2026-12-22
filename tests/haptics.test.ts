@@ -87,12 +87,9 @@ describe('haptics, the rest', () => {
     }
   });
   it('callers of arm() do not buzz again after it confirms', () => {
-    for (const f of ['src/views/edit.ts', 'src/views/train.ts']) {
-      const src = readFileSync(f, 'utf8');
-      const hits = [...src.matchAll(/!arm\('(edel|discard)', [\s\S]*?\n {2}\},/g)];
-      expect(hits.length, f).toBe(1);
-      for (const m of hits) expect(m[0], m[1]).not.toMatch(/haptic\(/);
-    }
+    const hits = readdirSync('src/views').flatMap((f) => [...readFileSync(`src/views/${f}`, 'utf8').matchAll(/!arm\(([^,]*), [\s\S]*?\n {2}\},/g)]);
+    expect(hits.length).toBeGreaterThan(8);
+    for (const m of hits) expect(m[0], m[1]).not.toMatch(/haptic\(/);
   });
   it('the last two silent failures warn', () => {
     expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/refuse\("Couldn't open that photo/);

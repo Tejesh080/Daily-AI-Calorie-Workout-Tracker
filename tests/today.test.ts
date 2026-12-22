@@ -959,7 +959,7 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(st.body).not.toContain('Steps today');
     const w = waterSheet().body;
     expect(w).toContain('Daily goal (ml)');
-    expect(w).toContain('e.g. 200 ml');
+    expect(w).toContain('Another amount (ml)');
     expect(w).not.toContain('Daily goal in ml');
     expect(today()).toBeTruthy();
   });

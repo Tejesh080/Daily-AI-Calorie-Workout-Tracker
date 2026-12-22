@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { defaultState } from '../src/state';
-import { saveDailyGoals } from '../src/goals';
+import { saveDailyGoals, waterBox } from '../src/goals';
 
 describe('Daily goals form logic', () => {
   it('saves valid water (litres) and steps', () => {
@@ -10,6 +10,13 @@ describe('Daily goals form logic', () => {
     expect(prefs.stepGoal).toBe(8000);
     expect(saveDailyGoals(prefs, '2.25', '12000')).toBeNull();
     expect(prefs.waterGoal).toBe(2250);
+  });
+  it('leaves a water goal set to the millilitre alone when only the steps change', () => {
+    const prefs = { ...defaultState().prefs, waterGoal: 2205 };
+    expect(saveDailyGoals(prefs, waterBox(prefs), '9000')).toBeNull();
+    expect(prefs).toMatchObject({ waterGoal: 2205, stepGoal: 9000 });
+    expect(saveDailyGoals(prefs, '2,5', '9000')).toBeNull();
+    expect(prefs.waterGoal).toBe(2500);
   });
   it('refuses out-of-range or unreadable values and changes nothing', () => {
     const prefs = defaultState().prefs;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WATER_GOAL, addWater, parseMl, waterGoal, waterOf, waterWeek } from '../src/water';
+import { WATER_GOAL, addWater, parseMl, parseWaterGoal, waterGoal, waterOf, waterWeek } from '../src/water';
 import type { DayLog } from '../src/state';
 
 describe('the water goal', () => {
@@ -44,6 +44,18 @@ describe('a typed amount', () => {
     expect(parseMl('a glass')).toBeNull();
     expect(parseMl('0')).toBeNull();
     expect(parseMl('20000')).toBeNull();
+  });
+  // Found on 22 December 2026: "0,5 l" logged 5 litres, and "1.5" from the number pad, which has no letters, 2 ml.
+  it('takes a decimal comma, and a bare number under 10 as litres', () => {
+    expect(parseMl('0,5 l')).toBe(500);
+    expect(parseMl('1,5 l')).toBe(1500);
+    expect(parseMl('1.5')).toBe(1500);
+    expect(parseMl('0,75')).toBe(750);
+    expect(parseMl('2')).toBe(2000);
+    expect(parseMl('2 ml')).toBe(2);
+    expect(parseMl('250')).toBe(250);
+    expect(parseWaterGoal('2,5 l')).toBe(2500);
+    expect(parseWaterGoal('2.5')).toBe(2500);
   });
 });
 

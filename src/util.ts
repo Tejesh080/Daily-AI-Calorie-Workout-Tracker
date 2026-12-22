@@ -34,6 +34,10 @@ export function dayLabel(d: string, t = today()): string {
   if (d === addDays(t, -1)) return 'Yesterday';
   return `${DAYS[dowOf(d)]} ${nice(d, d.slice(0, 4) !== t.slice(0, 4))}`;
 }
+/** A day inside a sentence: "today", "yesterday" or "Tue 24 Nov". */
+export const dayWord = (d: string, t = today()) => dayLabel(d, t).replace(/^(To|Yester)day$/, (x) => x.toLowerCase());
+/** The same after what happened then: "today", "yesterday" or "on Tue 24 Nov". */
+export const onDay = (d: string, t = today()) => dayWord(d, t).replace(/^(?!today|yesterday)/, 'on ');
 /** A 24-hour "HH:MM" as "9:49 am". Empty for anything else. */
 export function timeLabel(hhmm: string): string {
   const m = /^(\d{1,2}):(\d{2})/.exec(hhmm);

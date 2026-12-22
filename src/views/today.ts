@@ -3,7 +3,7 @@ import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast
 import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Entry, type Slot } from '../state';
-import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, esc, fmt, nice, parseDate, plusSvg, today } from '../util';
+import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, dayWord, daysBetween, esc, fmt, nice, onDay, parseDate, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
 import { entryRow, pcf } from './foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
@@ -226,7 +226,7 @@ function trendCard(mode: 'm' | 'n') {
   const seg = (act: string, items: [string, string][], on: string, name: string) =>
     `<div class="seg" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
   const first = s.pts[0].d,
-    span = `${dayLabel(first, t)} to ${weekly ? 'today' : dayLabel(s.pts[s.pts.length - 1].d, t).toLowerCase()}`;
+    span = `${dayLabel(first, t)} to ${weekly ? 'today' : dayWord(s.pts[s.pts.length - 1].d, t)}`;
   return `<section class="card ntrend" aria-label="${label} over time">
   ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
   ${seg('nrange', [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(nRange), 'Period')}
@@ -488,7 +488,7 @@ export function vToday() {
   ${isToday ? checkinToday(d) : ''}
   <div class="sec"><h2>Meals</h2></div>
   ${hello}
-  <ul class="card mlist" aria-label="Meals on ${isToday ? 'today' : esc(dayLabel(d, t))}">${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i))).join('')}</ul>
+  <ul class="card mlist" aria-label="Meals ${esc(onDay(d, t))}">${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i))).join('')}</ul>
   ${isToday ? nudgeHtml(d, p) : ''}
   ${isToday ? trainCard(t) : ''}
   <div class="sec"><h2>${isToday ? 'Weight, steps and water' : 'That day'}</h2>${isToday ? '' : `<small>${esc(dayLabel(d, t))}</small>`}</div>

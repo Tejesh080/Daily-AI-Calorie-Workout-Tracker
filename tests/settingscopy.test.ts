@@ -79,8 +79,8 @@ describe('welcome and the privacy pages', () => {
   it('says why sex is asked at welcome, and only there', () => {
     // settings.ts needs a page to load, so this reads its source like the tests above.
     expect(settings).toContain("${why ? '<small class=\"note\" style=\"display:block;margin-top:4px\">Sets your calorie target</small>' : ''}");
-    expect(settings).toContain('${sexSeg(true)}${bodyFields({})}');
-    expect(settings).toContain('return sexSeg() + bodyFields(p)');
+    expect(settings).toContain('${sexSeg(true)}${bodyFields({}, \'Current weight\')}');
+    expect(settings).toContain('return sexSeg() + bodyFields(p, ');
   });
   it('names the export button as it reads in the app', () => {
     for (const f of ['docs/PRIVACY.md', 'public/privacy.html', 'docs/RELEASE_CHECKLIST.md']) {

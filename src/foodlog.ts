@@ -3,7 +3,7 @@ import { findEntry, totals } from './logic';
 import { EDIT_DAYS_BACK } from './entryedit';
 import { I, val, type NKey, type NVec } from './nutrients';
 import { SLOT_NAME, type DayLog, type Entry, type Slot } from './state';
-import { addDays, dayLabel, fmt, num, today } from './util';
+import { addDays, dayLabel, dayWord, fmt, num, today } from './util';
 
 // The food log: every day with food on it, for looking back and fixing what was logged.
 
@@ -61,7 +61,7 @@ export function pickedDay(value: string, todayIso: string): string | null {
 /** The line that says which day a sheet is logging to: empty for today, else "For yesterday" or "For Mon 23 Nov". */
 export function forDayLabel(date: string, todayIso: string): string {
   const c = dayChoice(date, todayIso);
-  return c === 'today' ? '' : c === 'yesterday' ? 'For yesterday' : `For ${dayLabel(date, todayIso)}`;
+  return c === 'today' ? '' : `For ${dayWord(date, todayIso)}`;
 }
 
 /** The amount typed for a food, in grams. Nothing (0) while the box is empty, zero or not a number. */

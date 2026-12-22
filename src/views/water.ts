@@ -3,7 +3,7 @@ import { dayLog, peekDay } from '../logic';
 import { haptic } from '../native';
 import { undoable, refuse } from '../feedback';
 import { GLASS, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterGoal, waterOf, waterWeek } from '../water';
-import { DAYS, dayLabel, dowOf, esc, today } from '../util';
+import { DAYS, dayLabel, dayWord, dowOf, esc, onDay, today } from '../util';
 
 // The water sheet, opened from the Water card on Today: the day's water, the last week, any amount, and the goal.
 
@@ -23,7 +23,7 @@ export function openWater(d = today()) {
 export function logWater(d: string, ml: number) {
   const before = waterOf(peekDay(d));
   if (ml < 0 && !before) return;
-  const where = d === today() ? 'today' : `on ${dayLabel(d)}`;
+  const where = onDay(d);
   let n = 0;
   const msg = () => (ml > 0 ? `Added ${mlText(ml)}. ${mlText(n)} ${where}` : `Took away ${mlText(before - n)}. ${mlText(n)} ${where}`);
   // Adding offers Undo; taking water away is itself the fix, so it stays a plain message.
@@ -59,7 +59,7 @@ export function waterSheet() {
     sub: d === today() ? 'Today' : esc(dayLabel(d)),
     body: `<div class="card stsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${mlText(ml)}</b><small class="num">${ml >= goal ? 'Goal reached' : `of ${mlText(goal)}`}</small></div>${weekBars(d, goal)}</div>
     <div class="wbtns" style="margin-top:14px"><button class="ghost" data-act="h2osub"${ml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="btn" data-act="h2oadd" data-k="${GLASS}">+ Glass<small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500">+ Bottle<small>500 ml</small></button></div>
-    <form data-form="h2oamt" class="form stgoal"><label>Another amount<input name="ml" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="e.g. 200 ml"></label><button class="ghost">Add</button></form>
+    <form data-form="h2oamt" class="form stgoal"><label>Another amount (ml)<input name="ml" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="e.g. 200"></label><button class="ghost">Add</button></form>
     <form data-form="h2ogoal" class="form stgoal"><label>Daily goal (ml)<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="${goal}"></label><button class="ghost">Set goal</button></form>
     ${ml ? `<button class="link" data-act="h2oclear" style="margin-top:12px">Clear water for ${d === today() ? 'today' : 'that day'}</button>` : ''}`,
   };
@@ -69,7 +69,7 @@ sheetView('water', waterSheet);
 forms({
   h2oamt(f) {
     const ml = parseMl(String(new FormData(f).get('ml') || ''));
-    if (ml == null) return refuse('Type an amount like 200 ml or 1.5 L');
+    if (ml == null) return refuse('Type an amount: 200 for 200 ml, or 1.5 for 1.5 litres');
     logWater(date || today(), ml);
   },
   h2ogoal(f) {
@@ -94,7 +94,7 @@ act({
     if (!ml) return;
     haptic('tap');
     closeSheet();
-    undoable(d, () => addWater(dayLog(d), -ml), `Water cleared for ${d === today() ? 'today' : dayLabel(d)}`);
+    undoable(d, () => addWater(dayLog(d), -ml), `Water cleared for ${dayWord(d)}`);
     save();
     render(true);
   },

@@ -1,5 +1,5 @@
 import type { DayLog, State } from './state';
-import { addDays } from './util';
+import { addDays, num } from './util';
 
 // Water drunk in a day, in millilitres, against a goal the person sets. Logged a glass at a time, or as any amount.
 
@@ -30,11 +30,16 @@ export function addWater(L: DayLog, ml: number): number {
   return n;
 }
 
-/** A typed amount as whole millilitres: "300", "1,500", "330 ml", "1.5 l". Null when it is not a believable amount. */
+/**
+ * A typed amount as whole millilitres: "300", "1,500", "330 ml", "1.5 l", "0,5 l". The number pad has no letters, and
+ * nobody drinks 2 ml, so a bare number under 10 is litres. Null when it is not a believable amount.
+ */
 export function parseMl(input: string): number | null {
-  const m = /^(\d+(?:\.\d+)?)\s*(ml|l)?$/i.exec(input.trim().replace(/,/g, ''));
-  if (!m) return null;
-  const n = Math.round(Number(m[1]) * (m[2]?.toLowerCase() === 'l' ? 1000 : 1));
+  const m = /^([\d.,]+)\s*(ml|l)?$/i.exec(input.trim()),
+    v = m && num(m[1]);
+  if (!m || v == null) return null;
+  const litres = m[2] ? m[2].toLowerCase() === 'l' : v < 10;
+  const n = Math.round(v * (litres ? 1000 : 1));
   return n >= 1 && n <= MAX_DAY ? n : null;
 }
 

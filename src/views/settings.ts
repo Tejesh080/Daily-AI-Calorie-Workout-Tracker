@@ -10,13 +10,13 @@ import { letCrashReports } from '../crash';
 import { welcomeArt } from '../illustrations';
 import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C } from './todaybits';
-import { saveDailyGoals } from '../goals';
+import { saveDailyGoals, waterBox } from '../goals';
 import { stepGoal } from '../steps';
-import { waterGoal } from '../water';
 import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today } from '../util';
 import { statBlock, statGrid } from './statblock';
 import { refuse } from '../feedback';
 import { planForMove } from '../logic';
+import { avg7, wEntries } from '../trend';
 import { GOOGLE_WEB_CLIENT_ID } from '../config';
 import { onSyncStatus, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 
@@ -52,8 +52,9 @@ function heightField(p: Partial<Profile>) {
   <div class="hcm" ${ftin ? 'hidden' : ''}><label><span class="sr">Height in cm</span><input name="height" type="number" inputmode="decimal" step="any" ${ftin ? '' : 'min="120" max="230" required'} value="${p.heightCm ?? ''}" placeholder="175"></label></div>
   <div class="hfi wrapc" ${ftin ? '' : 'hidden'}><label>ft<input id="hft" type="number" inputmode="decimal" step="any" min="4" max="7" ${ftin ? 'required' : 'disabled'} value="${fi?.ft ?? ''}" placeholder="5"></label><label>in<input id="hin" type="number" inputmode="decimal" step="any" min="0" max="11.9" ${ftin ? '' : 'disabled'} value="${fi && fi.inch ? fi.inch : ''}" placeholder="9"></label></div></div>`;
 }
-const bodyFields = (p: Partial<Profile>) => `<label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100" required value="${p.age ?? ''}" placeholder="30"></label>
-  <label>Current weight (kg)<input name="start" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.startKg ?? ''}" placeholder="90"></label>
+/** `weight`: what the weight box asks for. The one typed at the welcome is the start; the weight of now comes from the weigh-ins. */
+const bodyFields = (p: Partial<Profile>, weight: string) => `<label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100" required value="${p.age ?? ''}" placeholder="30"></label>
+  <label>${weight} (kg)<input name="start" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.startKg ?? ''}" placeholder="90"></label>
   ${heightField(p)}`;
 const goalField = (p: Partial<Profile>) =>
   `<label>Goal weight (kg)<input name="goal" type="number" inputmode="decimal" step="any" min="35" max="300" required value="${p.goalKg ?? ''}" placeholder="80"></label>`;
@@ -71,14 +72,20 @@ export const planFields = (p: Partial<Profile>) => {
 /** The profile form in Settings. Diet is not in it: it is saved on tap, apart from the targets (`pdiet`). */
 function profileFields(p: Profile) {
   sexPick = p.sex ?? sexPick;
-  return sexSeg() + bodyFields(p) + goalField(p) + planFields(p);
+  return sexSeg() + bodyFields(p, 'Start weight') + goalField(p) + planFields(p);
+}
+/** The profile at the weight of now, which the targets go by: the average of the latest week with a weigh-in, or the start weight before the first. */
+function atNow(p: Profile): Profile {
+  const es = wEntries(S.weights);
+  return { ...p, startKg: es.length ? avg7(es, es[es.length - 1][0])! : p.startKg };
 }
 /** The profile fields, for tests. */
 export const profileFormHtml = profileFields;
 
 /** The profile in a form, or the reason it isn't complete. The diet is left to the caller (targets don't depend on it). */
 function readProfile(f: HTMLFormElement, preview = false): Profile | string {
-  const d = new FormData(f);
+  const d = new FormData(f),
+    from = f.dataset.form === 'welcome' ? 'current' : 'start';
   const age = num(d.get('age')),
     h = num(d.get('height')),
     s = num(d.get('start')),
@@ -88,8 +95,8 @@ function readProfile(f: HTMLFormElement, preview = false): Profile | string {
   if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm';
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
   if (preview && g == null && s != null && s >= 35) return 'Enter a goal weight to see your daily targets';
-  if (s == null || g == null || s < 35 || g < 35) return 'Enter your current and goal weight in kg';
-  if (g >= s) return 'Set a goal weight below your current weight';
+  if (s == null || g == null || s < 35 || g < 35) return `Enter your ${from} and goal weight in kg`;
+  if (g >= s) return `Set a goal weight below your ${from} weight`;
   if (g / (h / 100) ** 2 < 18.5) return 'That goal is below a healthy weight for your height. Please choose a higher goal.';
   return { sex: sexPick, age, heightCm: h, startKg: s, goalKg: g, activity: num(d.get('activity')) ?? 1.55, pace: num(d.get('pace')) ?? 0.5 };
 }
@@ -101,7 +108,8 @@ const inUseLine = (T: Targets, more = '') =>
  * The targets a profile works out to. In Settings `inUse` is the targets in use, so the preview says which
  * numbers count: your own targets are kept when the profile is saved, and can be swapped for these on purpose.
  */
-function targetPreview(p: Profile | string, inUse?: Targets) {
+function targetPreview(form: Profile | string, inUse?: Targets) {
+  const p = typeof form === 'string' || !inUse ? form : atNow(form);
   if (typeof p === 'string') return (inUse?.custom ? inUseLine(inUse) : '') + `<p class="note">${esc(p)}</p>`;
   const t = calcTargets(p);
   const kept = !!inUse && !!profileTargets(inUse, p).custom;
@@ -112,12 +120,12 @@ function targetPreview(p: Profile | string, inUse?: Targets) {
       : inUse.kcal !== t.kcal || inUse.protein !== t.protein
         ? inUseLine(inUse, 'Saving your profile changes them to:')
         : '';
-  return `${lead}${statGrid([statBlock(fmt(t.kcal), 'kcal', 'calories'), statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')])}${targetNote(p)}${
+  return `${lead}${statGrid([statBlock(fmt(t.kcal), 'kcal', 'calories'), statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')])}${targetNote(p, inUse ? `At ${+p.startKg.toFixed(1)} kg, your` : 'Your')}${
     kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">Use ${fmt(t.kcal)} calories from my profile</button>` : ''
   }`;
 }
 /** How the target comes about, and what pace it gives. */
-function targetNote(p: Profile) {
+function targetNote(p: Profile, your = 'Your') {
   const t = calcTargets(p);
   // At the calorie floor the deficit can fall short of the pace asked for: say what it really gives.
   const slow = slowAtFloor(p, t.kcal);
@@ -127,7 +135,7 @@ function targetNote(p: Profile) {
       : slow
         ? `${fmt(t.kcal)} calories is the lowest Cals and Reps suggests, so expect about ${slow} kg a week. More steps or a more active routine will speed that up.`
         : `At ${fmt(t.kcal)} calories and this activity level, your weight may barely move. Walking more is the way to speed it up.`;
-  return `<p class="note">Your body uses about ${fmt(t.tdee)} calories a day (${fmt(t.bmr)} at rest). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.</p>`;
+  return `<p class="note">${your} body uses about ${fmt(t.tdee)} calories a day (${fmt(t.bmr)} at rest). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.</p>`;
 }
 /** The live preview for a form: Settings compares it with the targets in use, the welcome form has none yet. */
 const previewFor = (f: HTMLFormElement) => targetPreview(readProfile(f, true), f.dataset.form === 'profile' ? S.targets : undefined);
@@ -163,7 +171,7 @@ export function vWelcome() {
    <h2 class="wzt big">Food, training and weight in one place.</h2>
    <p class="kc">Log what you eat, walk or train at home or in the gym, and watch your weight trend.</p>
    <ul class="wpts">${point('Free')}${point('Stays on your phone')}${point('Works offline')}</ul>
-   <div class="card form">${sexSeg(true)}${bodyFields({})}</div>
+   <div class="card form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div>
    <div class="row wzn">${next(2)}</div>
   </div>
   <div class="ws s2">
@@ -215,6 +223,13 @@ function showPreview(el: HTMLElement, f: HTMLFormElement) {
   const welcome = f.dataset.form === 'welcome';
   el.innerHTML = welcome && typeof p !== 'string' ? welcomeReveal(p) + targetNote(p) : previewFor(f);
   settle(el);
+}
+
+/** Saves the profile form. The diet is saved on its own tap. The welcome logs the start weight as the first weigh-in, so putting a mistyped one right corrects both. */
+function keepProfile(p: Profile) {
+  const first = wEntries(S.weights)[0];
+  if (first && first[1] === S.profile?.startKg) S.weights[first[0]] = p.startKg;
+  S.profile = { ...p, diet: S.profile?.diet };
 }
 
 /** What goes into the saved state when the welcome form is done. */
@@ -283,7 +298,7 @@ export function vSettings() {
   <label>Fibre (g)<input name="fibre" type="number" inputmode="numeric" min="10" max="80" value="${T.fibre}"></label>
   <button class="ghost savebtn full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>
   <div class="sec"><h2>Daily goals</h2></div><form data-form="goals" class="card form" novalidate>
-  <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${Number((waterGoal(S.prefs) / 1000).toFixed(2))}"></label>
+  <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${waterBox(S.prefs)}"></label>
   <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
   <button class="ghost savebtn full">Save goals</button></form>
   <div class="sec"><h2>Meals and training</h2></div><div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
@@ -488,8 +503,8 @@ act({
     if (!f) return;
     const p = readProfile(f);
     if (typeof p === 'string') return refuse(p);
-    S.profile = { ...p, diet: S.profile?.diet };
-    S.targets = calculatedTargets(p);
+    keepProfile(p);
+    S.targets = calculatedTargets(atNow(p));
     delete f.dataset.typed; // saved
     save();
     render(true);
@@ -670,10 +685,9 @@ forms({
   profile(f) {
     const p = readProfile(f);
     if (typeof p === 'string') return refuse(p);
-    // The diet is saved on its own tap; your own targets (typed in or from a check-in) stay.
-    S.profile = { ...p, diet: S.profile?.diet };
+    keepProfile(p);
     const before = S.targets;
-    S.targets = profileTargets(before, p);
+    S.targets = profileTargets(before, atNow(p)); // your own targets (typed in or from a check-in) stay
     save();
     render(true);
     toast(S.targets.custom ? 'Profile saved. Your own targets are kept.' : S.targets.kcal !== before.kcal || S.targets.protein !== before.protein ? 'Profile saved, targets updated' : 'Profile saved');
