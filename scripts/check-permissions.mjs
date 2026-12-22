@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 const ALLOWED = new Set([
   'android.permission.INTERNET',
+  'android.permission.ACCESS_NETWORK_STATE', // whether the phone is online, given without asking
   'android.permission.CAMERA', // barcodes and meal photos, asked for when used
   'android.permission.POST_NOTIFICATIONS', // reminders and the end of a rest, asked for when used
   'android.permission.RECEIVE_BOOT_COMPLETED', // reminders survive a restart of the phone
@@ -21,7 +22,7 @@ const ALLOWED = new Set([
   'android.permission.USE_FINGERPRINT',
   'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', // Android's own guard, not a request
 ]);
-const NEEDED = ['android.permission.health.READ_STEPS'];
+const NEEDED = ['android.permission.health.READ_STEPS', 'android.permission.ACCESS_NETWORK_STATE'];
 
 /** What is wrong with a merged AndroidManifest.xml, in words. Empty when all is well. */
 export function problems(xml) {

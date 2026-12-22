@@ -570,6 +570,26 @@ await step('technique video', async () => {
   await shot('light-howto-video');
 });
 
+await step('no signal', async () => {
+  // A gym without a signal. The app has to know it is offline (ACCESS_NETWORK_STATE), or "Play video" opens an empty box.
+  // The check talks to the emulator over USB debugging, so it carries on in airplane mode.
+  await page.click('[data-act=vstop] >> nth=0', { timeout: 3000 }).catch(() => {});
+  await sh('cmd connectivity airplane-mode enable');
+  try {
+    await page.waitForFunction(() => !navigator.onLine, null, { timeout: 20000 });
+    await go('today');
+    await go('train');
+    const b = page.locator('[data-act=vplay]').first();
+    note(`the demo button without a signal: ${(await b.innerText()).trim().split('\n')[0]}`);
+    await b.click();
+    await page.waitForSelector('.player.photo', { timeout: 5000 });
+    await shot('light-no-signal');
+  } finally {
+    await sh('cmd connectivity airplane-mode disable');
+    await page.waitForFunction(() => navigator.onLine, null, { timeout: 45000 }).catch(() => note('still offline 45 s after airplane mode'));
+  }
+});
+
 // ---------- 7. Back button rules ----------
 await step('back button', async () => {
   await go('meals');

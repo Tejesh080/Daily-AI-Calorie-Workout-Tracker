@@ -9,7 +9,7 @@ import config from '../capacitor.config';
 import { problems } from '../scripts/check-permissions.mjs';
 
 const manifest = (perms: string[], app = '') => `<manifest package="com.calsandreps.app">${perms.map((p) => `<uses-permission android:name="${p}" />`).join('\n')}<application>${app}</application></manifest>`;
-const GOOD = ['android.permission.INTERNET', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.WAKE_LOCK', 'android.permission.health.READ_STEPS', 'android.permission.USE_CREDENTIALS', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'];
+const GOOD = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.WAKE_LOCK', 'android.permission.health.READ_STEPS', 'android.permission.USE_CREDENTIALS', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'];
 
 describe('the permissions of the built app', () => {
   it('accepts what the app needs', () => {
@@ -24,6 +24,15 @@ describe('the permissions of the built app', () => {
   it('refuses a build without the steps permission, and one with the Facebook SDK in it', () => {
     expect(problems(manifest(GOOD.filter((p) => !p.includes('READ_STEPS')))).join()).toContain('READ_STEPS');
     expect(problems(manifest(GOOD, '<activity android:name="com.facebook.FacebookActivity" />')).join()).toContain('Facebook');
+  });
+});
+
+// Found on 22 December 2026: with no signal, "Play video" opened an empty black box. An Android WebView only follows the
+// network when the app may ask about it; without that navigator.onLine says true whatever the phone is doing.
+describe('knowing whether the phone is online', () => {
+  it('needs the network state permission, which Android gives without asking', () => {
+    expect(readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')).toContain('<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />');
+    expect(problems(manifest(GOOD.filter((p) => !p.includes('NETWORK_STATE')))).join()).toContain('ACCESS_NETWORK_STATE');
   });
 });
 

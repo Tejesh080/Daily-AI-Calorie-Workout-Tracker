@@ -52,6 +52,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Whether the phone is online: the app's web page is only told so with this (navigator.onLine). Android gives it
+         without asking. Without a signal, exercises then show their photos rather than an empty video. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Barcode scanning. Asked for only when the user taps Scan. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
