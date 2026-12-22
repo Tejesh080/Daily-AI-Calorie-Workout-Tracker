@@ -125,7 +125,7 @@ export function shopLine(): string {
   const items = S.shop.items,
     haveN = items.filter((i) => S.shop.have[i.id]).length;
   if (!items.length) return 'Build it from your meal plan';
-  if (planState() === 'week') return 'New week: update your list';
+  if (planState() === 'week') return S.shop.plan ? 'New week: update your list' : 'May be from an earlier week'; // made before lists knew their week
   const got = haveN === items.length ? 'everything got' : `${haveN} of ${items.length} got`;
   return items.some(ownPrice) ? `About ${wk(total())} a week · ${got}` : `${items.length} item${items.length === 1 ? '' : 's'} · ${got}`;
 }

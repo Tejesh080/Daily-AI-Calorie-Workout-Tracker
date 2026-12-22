@@ -121,6 +121,17 @@ describe('the new parts of the saved list', () => {
   });
 });
 
+describe('a list made by a version that did not note its week', () => {
+  it('is not called an old one: the card on Meals says only what is known, as the list does', () => {
+    build();
+    delete app.S.shop.plan;
+    expect(shopLine()).toBe('May be from an earlier week');
+    expect(words()).toContain('This list may be from an earlier week');
+    build();
+    expect(shopLine()).toMatch(/got$/);
+  });
+});
+
 describe('the price of a line from the plan', () => {
   const save = (id: string, qty: string, price: string) => {
     const i = app.S.shop.items.find((x) => x.id === id)!;
