@@ -41,7 +41,7 @@ describe('an exercise in a workout', () => {
     const h = workout(plan);
     expect(h).not.toContain('class="exn"');
     expect(read(train.progressCard(app.S.lifts.now))).toContain('Up next: Barbell back squat, exercise 1 of 5');
-    expect(h.match(/<h2><span class="sr">Now: <\/span>/g)).toHaveLength(1);
+    expect(h.match(/<h2 id="[^"]+"><span class="sr">Now: <\/span>/g)).toHaveLength(1);
   });
   it('gives the tip for a first time once, on the one to do now, in words anyone knows', () => {
     const h = workout(plan);
@@ -112,6 +112,17 @@ describe('two exercises done together', () => {
 });
 
 describe('the buttons of an exercise', () => {
+  it('say which exercise they are for when read aloud: a workout has the same ones on every card', () => {
+    const h = workout([['bench', 3, '5-8', 180], ['squat', 3, '5-8', 180]]);
+    for (const [k, n] of [['bench', 'Barbell bench press'], ['squat', 'Barbell back squat']]) {
+      const c = card(h, k);
+      expect(c).toContain(`How to<span class="sr"> do ${n}</span></button>`);
+      expect(c).toContain(`Add set<span class="sr"> to ${n}</span></button>`);
+      // The sets themselves stay short ("Set 1 done"): the card is a group with the exercise's name.
+      expect(c).toContain(`role="group" aria-labelledby="ex-${k}-n"`);
+      expect(c).toContain(`<h2 id="ex-${k}-n">`);
+    }
+  });
   it('keep their words and their place when the how-to opens', () => {
     const plan: Prescription[] = [['squat', 2, '5-8', 180]];
     const row = (h: string) => [...h.matchAll(/<button class="ghost"[^>]*data-act="(?:form|addset|exchg)"[^>]*>([^<]*)</g)].map((m) => m[1]);

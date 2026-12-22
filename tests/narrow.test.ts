@@ -368,3 +368,39 @@ describe('a number and its unit', () => {
     expect(withUnits('2 garlic naan, 3 sets, 4 mint leaves')).toBe('2 garlic naan, 3 sets, 4 mint leaves');
   });
 });
+
+describe('the boxes of a set', () => {
+  it('hold a weight like 102.5 on the narrowest screen and at the largest text', () => {
+    // At 320 px and 150% text there was room for "102." and the last digit was cut off.
+    const css = readFileSync('src/styles.css', 'utf8');
+    const box = css.match(/\n\.set input\{([^}]*)\}/)![1],
+      row = css.match(/\n\.set\{([^}]*)\}/)![1],
+      big = css.match(/\n\.bigtext \.set\{([^}]*)\}/)?.[1] ?? '';
+    const cols = [...row.matchAll(/(?<=[: ])(\d+)px/g)].map((m) => +m[1]);
+    expect(cols, 'the number, the tick and the gap').toHaveLength(3);
+    const side = +(box.match(/padding:\d+px (\d+)px/) ?? box.match(/padding:(\d+)px/))![1],
+      cap = +(box.match(/min\(var\(--ts,1\),\s?([.\d]+)\)/)?.[1] ?? 9);
+    for (const w of [320, 344, 360, 412])
+      for (const ts of [1, 1.15, 1.3, 1.5, 1.8, 2]) {
+        const gap = ts >= 1.3 ? +(big.match(/gap:(\d+)px/)?.[1] ?? cols[2]) : cols[2];
+        // The page and the card take 35 px on each side; the box has a 1 px line. "102.5" is 2.6 times its text size wide.
+        const room = (w - 70 - cols[0] - cols[1] - 3 * gap) / 2 - 2 - 2 * side;
+        expect(16 * Math.min(ts, cap) * 2.6, `${w} px, text x${ts}`).toBeLessThanOrEqual(room);
+      }
+    // The rest time in the plan editor ("180") lost its last digit the same way.
+    expect(css).toMatch(/\n\.pexf input\{[^}]*padding:8px 4px;[^}]*min\(var\(--ts,1\), 1\.55\)/);
+  });
+});
+
+describe('four short choices', () => {
+  it('share one row as equal cells, so the fourth never sits alone under the others', () => {
+    // At 320 px and 150% text "3+" and "× 2" had a line of their own.
+    const css = readFileSync('src/styles.css', 'utf8');
+    for (const sel of ['.rirq', '.chips.amt']) {
+      const r = css.match(new RegExp(`\\n${sel.replace(/\./g, '\\.')}(?:,[^{]*)?\\{([^}]*)\\}`))?.[1] ?? '';
+      expect(r, sel).toMatch(/display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+      expect(css, sel).toMatch(new RegExp(`${sel.replace(/\./g, '\\.')}[ >]\\.chip\\{min-width:0;`));
+    }
+    expect(readFileSync('src/views/edit.ts', 'utf8')).toContain('<div class="chips amt" role="group" aria-label="Change the amount">');
+  });
+});

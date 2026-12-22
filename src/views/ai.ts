@@ -79,7 +79,7 @@ function describeBody() {
   return `${slotChips()}
   <label class="sr" for="ait">What did you eat?</label>
   <textarea id="ait" class="aitext" maxlength="500" rows="4" placeholder="What did you eat?">${esc(A.text)}</textarea>
-  <div class="chips aiex" aria-label="Examples">${EXAMPLES.map((e, i) => `<button class="chip" data-act="aiex" data-k="${i}">${esc(e)}</button>`).join('')}</div>
+  <div class="chips aiex" role="group" aria-label="Examples">${EXAMPLES.map((e, i) => `<button class="chip" data-act="aiex" data-k="${i}">${esc(e)}</button>`).join('')}</div>
   <button class="btn wide aigo" data-act="aiask">Estimate calories</button>
   <p class="note ailblhint">Packaged food? <button class="link" data-act="aitophoto">Take a photo of the label</button> for the exact numbers.</p>
   <p class="note" style="margin-top:10px">Only your words go to the AI, never your name or weight.</p>`;

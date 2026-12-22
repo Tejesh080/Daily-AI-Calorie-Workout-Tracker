@@ -113,7 +113,7 @@ function portionsOf(fid: number | string | null) {
 const itemStep = (id: number | string) => PLAN_FOODS[String(id)].u?.[0] ?? 10;
 
 function amountHtml(d: Draft, fid: number | string | null) {
-  const fractions = `<div class="chips wrapc" aria-label="Change the amount">${FRACTIONS.map(([f, l]) => `<button type="button" class="chip" data-act="escale" data-k="${f}">${l}</button>`).join('')}</div>`;
+  const fractions = `<div class="chips amt" role="group" aria-label="Change the amount">${FRACTIONS.map(([f, l]) => `<button type="button" class="chip" data-act="escale" data-k="${f}">${l}</button>`).join('')}</div>`;
   if (d.items) {
     const rows = d.items
       .map(([id, g], i) => {
@@ -136,7 +136,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
   if (d.g) {
     const por = portionsOf(fid);
     const chips = por.length
-      ? `<div class="chips wrapc" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(withUnits(chipLabel(l, g)))} <small>${grams(g)}</small></button>`).join('')}</div>`
+      ? `<div class="chips wrapc" role="group" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(withUnits(chipLabel(l, g)))} <small>${grams(g)}</small></button>`).join('')}</div>`
       : '';
     return `<label class="eamt" for="eg">Amount (g)</label>
     <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>

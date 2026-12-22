@@ -137,7 +137,7 @@ describe('large text', () => {
       expect(src(f), f).toMatch(/class="chips wrapc[^"]*" role="group" aria-label="Meal"/);
       expect(src(f), f).not.toMatch(/class="chips( full)?" role="group" aria-label="Meal"/);
     }
-    expect(src('edit')).toContain('class="chips wrapc" aria-label="Change the amount"');
+    expect(src('edit')).toContain('class="chips amt" role="group" aria-label="Change the amount"');
     // "90 days" was cut to "90 da" on Progress; now both charts have the one row of choices, which wraps
     expect(src('progress')).toContain("rangeSeg('trange', range)");
     expect(src('today')).toContain("rangeSeg('nrange', nRange)");
@@ -148,11 +148,11 @@ describe('large text', () => {
     expect(src('meals')).toContain('class="chips wrapc wdays" role="group" aria-label="Day"');
     expect(src('train')).toContain('class="chips wrapc full" role="group" aria-label="Activity"');
     expect(src('food')).toContain('class="chips wrapc tools" role="group" aria-label="Other ways to add"');
-    expect(src('food')).toContain('class="chips wrapc" style="margin-top:8px" aria-label="Portions"');
-    expect(src('edit')).toContain('class="chips wrapc" aria-label="Portions"');
+    expect(src('food')).toContain('class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions"');
+    expect(src('edit')).toContain('class="chips wrapc" role="group" aria-label="Portions"');
     // no other row of plain scrolling chips, except the long example sentences in the AI sheet
     for (const f of ['meals', 'train', 'food', 'edit', 'mealmove', 'progress', 'settings']) {
-      for (const m of src(f).matchAll(/class="chips(?![^"]*wrapc)[^"]*"/g)) expect(m[0], f).toMatch(/fday/);
+      for (const m of src(f).matchAll(/class="chips(?![^"]*wrapc)[^"]*"/g)) expect(m[0], f).toMatch(/ (?:fday|amt)"/); // drawn as equal cells, so nothing scrolls
     }
   });
   it('keeps the Pace choices short enough for their box, with the advice in a note under it', () => {
@@ -198,7 +198,9 @@ describe('small buttons', () => {
     const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const placed = new Set([...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /(^|;)position:(absolute|fixed)/.test(m[2])).flatMap((m) => m[1].split(',').map((s) => s.trim())));
     expect(placed.size).toBeGreaterThan(20);
-    const small = [['ghost', 'sm'], ['btn', 'sm'], ['link'], ['seclink'], ['wkpill'], ['tplus'], ['radd'], ['twb'], ['about-link']];
+    // The controls of the rule itself, so one that joins it is looked at here too.
+    const small = /\/\* tap48 \*\/\s*([^{]+)\{/.exec(css)![1].split(',').map((x) => x.trim()).filter((x) => /^\.[\w-]+$/.test(x)).map((x) => [x.slice(1)]);
+    expect(small.length).toBeGreaterThan(12);
     const lost = readdirSync('src/views').flatMap((f) =>
       [...readFileSync(`src/views/${f}`, 'utf8').matchAll(/class="([^"]*)"/g)]
         .map((m) => m[1].replace(/\$\{[^}]*\}/g, ' ').split(/\s+/))
@@ -284,7 +286,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(bare).toMatch(/--grain:url\("data:image\/svg\+xml,[^"]*feTurbulence/);
     expect(bare).toMatch(/body::before\{[^}]*background:var\(--grain\),[^}]*background-blend-mode:soft-light,normal,normal,normal\}/);
     // the pills keep their ::after for the larger tap area, so glass draws its rim on ::before
-    expect(bare).toMatch(/\.wkpill::after/);
+    expect(bare).toMatch(/\.pill::after/);
   });
   it('floats the tab bar as a capsule of glass off the screen edges, with the page padded for it', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');

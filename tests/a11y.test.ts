@@ -57,7 +57,8 @@ describe('week strip', () => {
     const days = weekStrip('2026-11-28');
     for (const w of days) expect(dayButtonLabel(w)).toMatch(new RegExp(`^${w.day} Nov, `));
     expect(dayButtonLabel(days[0])).toBe('22 Nov, before you started');
-    expect(dayButtonLabel(days[6])).toBe('28 Nov, today, 0 kcal');
+    // A label nobody sees says the word people say: read aloud, "kcal" is "kilocalories".
+    expect(dayButtonLabel(days[6])).toBe('28 Nov, today, 0 calories');
   });
 });
 
@@ -121,6 +122,23 @@ describe('contrast', () => {
     }
   });
 
+  it('keeps every coloured text readable on the page itself, not only on a card, which is lighter', () => {
+    // Today's date in the week strip was orange on the page's grey, 4.3 to 1; the wash behind it took it to 4.1.
+    // Not the three big numbers of the welcome's target: 21 px in the heaviest weight is large text, which needs 3 to 1.
+    const texts = [...css.matchAll(/\n([^{}\n]*)\{[^{}]*?(?<!-)color:(color-mix\(in srgb,var\(--\w+\) \d+%,var\(--ink\)\))/g)].map((m) => [m[1].trim(), m[2]]).filter(([sel]) => !sel.startsWith('.wmac'));
+    expect(texts.length).toBeGreaterThan(12);
+    const low: string[] = [];
+    for (const [sel, color] of texts)
+      MODES.forEach((t, m) => {
+        const wash = paint('color-mix(in srgb,var(--eaten) 6%,var(--bg))', t, hex(t.bg));
+        for (const [on, bg] of Object.entries({ page: wash, card: hex(t.card), panel: hex(t.panel) })) {
+          const r = ratio(paint(color, t, bg), bg);
+          if (r < 4.5) low.push(`${sel} on the ${on}, ${m ? 'dark' : 'light'}: ${r.toFixed(2)}`);
+        }
+      });
+    expect(low).toEqual([]);
+  });
+
   it('mixes small coloured labels with ink so they reach 4.5:1 on their card in light and dark', () => {
     for (const sel of ['.akflag', '.tgt.ok']) {
       const r = rule(sel),
@@ -134,6 +152,13 @@ describe('contrast', () => {
           expect(ratio(paint(color, t, bg), bg), `${sel} on ${surface}`).toBeGreaterThanOrEqual(4.5);
         }
     }
+  });
+});
+
+describe('labels a screen reader really says', () => {
+  it('stand on something with a role: on a plain box the label is never read', () => {
+    const lost = readdirSync('src/views').flatMap((f) => [...readFileSync(`src/views/${f}`, 'utf8').matchAll(/<(?:div|span|p)\b[^>]*aria-label=[^>]*>/g)].filter((m) => !/\brole=/.test(m[0])).map((m) => `${f}: ${m[0]}`));
+    expect(lost).toEqual([]);
   });
 });
 

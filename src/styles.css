@@ -173,7 +173,7 @@ button:active,a:active,label:active{transition-duration:90ms}
 .wk button.now .fg,.wk button.now.tdy .fg:not(.over){stroke:var(--acc-ink)}
 /* The date grows only a little with the phone's text size, so two digits stay inside the 36 px ring. */
 .wk .r{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:600}
-.wk button.tdy .r{color:color-mix(in srgb,var(--eaten) 75%,var(--ink));font-weight:600}
+.wk button.tdy .r{color:color-mix(in srgb,var(--eaten) 65%,var(--ink));font-weight:600}
 .wk button.now.tdy .r{color:var(--acc-ink)}
 .wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .wk .tr{fill:none;stroke:var(--track);stroke-width:2.2}
@@ -294,7 +294,7 @@ button:active,a:active,label:active{transition-duration:90ms}
 .mrow.over .track i{background:var(--over)}
 
 /* details used as an expanding section */
-details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center;gap:8px;list-style:none}
 details summary::-webkit-details-marker{display:none}
 details>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform 260ms var(--snappy);flex:none;margin:0 4px}
 details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
@@ -350,7 +350,7 @@ details.card>summary>small{font-weight:400}
 /* The name, with the amount logged under it. */
 .mfood .mn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:1px}
 .mfood .mn small{font-size:var(--fs-note);color:var(--mute)}
-.mpro{display:block;margin-top:3px;font-size:var(--fs-note);font-weight:400;color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
+.mpro{display:block;margin-top:3px;font-size:var(--fs-note);font-weight:400;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 .mlist .ghost.sm.more{width:38px;padding:0;border-radius:50%}
 .mlist .ghost.sm.more svg{width:18px!important;height:18px!important;fill:currentColor;stroke:none}
 .mmore{display:flex;flex-direction:column;padding:4px 18px}
@@ -364,7 +364,7 @@ details.card>summary>small{font-weight:400}
 .mlist .btn.sm{min-height:34px;padding:0 14px;font-size:var(--fs-note);font-weight:600;white-space:nowrap}
 /* Beside each other while the longest name ("Breakfast") and its button fit, else the button goes under the name in every row. */
 .mlist>li.mfold{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:56px;padding:6px 0}
-.mfrow{flex:1 1 clamp(0%,(40px + 172px * var(--ts,1) - 100%) * 99,100%);min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:opacity 160ms var(--out)}
+.mfrow{flex:1 1 clamp(0%,(40px + 172px * var(--ts,1) - 100%) * 99,100%);min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:opacity 160ms var(--out)}
 .mfrow:active{opacity:.6}
 .mfrow b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em}
 .mfrow small{display:block;max-width:100%;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
@@ -377,7 +377,7 @@ details.card>summary>small{font-weight:400}
 .mlist .macts .ghost.sm.more{margin-left:auto;margin-right:-8px}
 .mlist .macts .ghost.sm svg{stroke-width:2.4}
 
-.nmac.qtgt{display:block;width:100%;border:0;font:inherit;cursor:pointer;font-weight:600;color:var(--ink);text-align:center;font-size:var(--fs-body);background:var(--panel);padding:8px 10px;border-radius:var(--ri)}
+.nmac.qtgt{display:block;width:100%;border:0;font:inherit;cursor:pointer;font-weight:600;color:var(--ink);text-align:center;font-size:var(--fs-body);background:var(--panel);padding:8px 10px;min-height:48px;border-radius:var(--ri)}
 .quiet{display:flex;align-items:center;gap:14px;margin-top:12px;padding:0 4px}
 .quiet .plate{width:96px;height:96px}
 .quiet p{margin:0;font-size:var(--fs-body);color:var(--mute)}
@@ -389,7 +389,7 @@ details.card>summary>small{font-weight:400}
 .macts .link.q{padding:0 6px;font-weight:400;color:var(--mute);text-decoration:none}
 /* The plan meal as a suggestion under an empty meal: one tap to accept, swap or hide. */
 .sug{margin-top:12px;padding:12px;border-radius:var(--ri);background:var(--panel)}
-.sugtag{display:block;margin-bottom:4px;font-size:var(--fs-note);font-weight:600;color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
+.sugtag{display:block;margin-bottom:4px;font-size:var(--fs-note);font-weight:600;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 .sugd{display:flex;align-items:center;gap:10px}
 .sugt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .sugt b{font-size:var(--fs-note);font-weight:400;line-height:1.25}
@@ -400,7 +400,7 @@ details.card>summary>small{font-weight:400}
 .exownf:first-child{margin-top:0}
 /* Yesterday's food offered at the top of the log sheet. */
 .slots{display:grid;gap:12px;margin:12px 0}
-.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);font-weight:600;border-radius:var(--ri)}
+.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border:0;background:none;color:var(--ink);font-weight:600;border-radius:var(--ri)}
 .nudge{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;margin-top:12px}
 .nudge span{flex:1;font-size:var(--fs-body);line-height:1.4}
 .nudge .btn{min-height:44px;padding:0 16px;flex:none;font-size:var(--fs-body)}
@@ -477,7 +477,7 @@ details.card>summary>small{font-weight:400}
 .meal .mdish{margin:6px 0 0;color:var(--ink);font-weight:600;line-height:1.25}
 .meal .mn{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap}
 .meal .mn b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.meal .mn .mp{font-size:var(--fs-note);font-weight:400;color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
+.meal .mn .mp{font-size:var(--fs-note);font-weight:400;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 /* Android's two largest text sizes (hugetext, src/textscale.ts): the numbers go under a name instead of beside it, where
    the name was squeezed to a word a line. Meal ideas here, then an exercise in a workout and a lift on Progress. */
 .hugetext .meal{grid-template-columns:minmax(0,1fr)}
@@ -503,7 +503,7 @@ details.card>summary>small{font-weight:400}
 .st{display:flex;flex-direction:column;gap:2px}
 .st b{font-weight:600;line-height:1.25}
 .have .st b,.have .pr b{text-decoration:line-through;color:var(--mute)}
-.pr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;border:0;background:none;padding:4px 0 4px 8px;min-height:44px;font:inherit;color:var(--ink);white-space:nowrap;cursor:pointer}
+.pr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;border:0;background:none;padding:4px 0 4px 8px;min-width:48px;min-height:48px;font:inherit;color:var(--ink);white-space:nowrap;cursor:pointer}
 .pr b{font-weight:600}
 .pr small{border-bottom:1.5px dashed var(--line);color:var(--ink)}
 .pr small.ask{color:var(--mute)}
@@ -534,19 +534,19 @@ button.tile:active{transform:scale(var(--press-l))}
 .th{display:flex;align-items:center;gap:6px;min-height:24px;width:100%}
 .card .th h2{flex:1;margin:0}
 .tplus{position:relative;width:32px;height:32px;margin:-4px 0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none;transition:transform 160ms var(--out)}
-/* Small controls keep their look; a transparent box centred on them reaches 44 px to tap. */
-/* tap44 */
-.ghost.sm,.btn.sm,.link,.seclink,.wkpill,.tplus,.pill.back,.radd,.rbtn,.twb,.set>.setn,.about-link{position:relative}
-.ghost.sm::after,.btn.sm::after,.link::after,.seclink::after,.wkpill::after,.tplus::after,.pill.back::after,.radd::after,.rbtn::after,.twb::after,.set>.setn::after,.about-link::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+/* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
+/* tap48 */
+.ghost,.btn,.chip,.link,.seclink,.pill,.tplus,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
+.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.tplus::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
 .tplus:active{transform:scale(var(--press-s))}
 .tplus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .tv{display:flex;flex-direction:column;gap:2px}
 .tile small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .tile .tbig{font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;font-size:calc(var(--fs-big) / var(--ts,1))}
 .tile .prog{margin:auto 0 0;height:8px}
-.tsee{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.tsee{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:48px;min-height:48px}
 .tctx svg{width:1em;height:1em;margin-right:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.tile small.stdone,.tile small.tgoal{color:color-mix(in srgb,var(--pro) 75%,var(--ink));font-weight:400}
+.tile small.stdone,.tile small.tgoal{color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-weight:400}
 .tspark{display:block;width:100%;height:36px;flex:none;overflow:visible;margin-top:auto}
 .tspark path{fill:none;stroke:var(--pro);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .tbig{font-size:calc(var(--fs-big) / var(--ts,1));font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1}
@@ -603,7 +603,7 @@ button.tile:active{transform:scale(var(--press-l))}
 .hugetext .ri.fle .num{grid-row:auto;grid-column:1;text-align:left}
 .fld{margin-top:16px}
 .fld .res{margin-top:2px}
-.fldh{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 12px;width:100%;border:0;background:none;padding:6px 28px 6px 0;min-height:44px;text-align:left;color:var(--ink)}
+.fldh{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 12px;width:100%;border:0;background:none;padding:6px 28px 6px 0;min-height:48px;text-align:left;color:var(--ink)}
 .wform{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:end}
 .wform label{flex:1 1 9.5em}.wform label+label{flex:1 1 5em}.wform .btn{flex:none}
 .shopq input{flex:1 1 10em;width:auto;min-width:0}.shopq .btn{min-height:48px}
@@ -630,7 +630,7 @@ button.tile:active{transform:scale(var(--press-l))}
 .rq .ri{flex:1;min-width:0;border-bottom:0}
 .radd,.rbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform 160ms var(--out)}
 .radd:active,.rbtn:active{transform:scale(var(--press-s))}
-.radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:color-mix(in srgb,var(--pro) 80%,var(--ink));font-size:var(--fs-note);font-weight:600;white-space:nowrap}
+.radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-size:var(--fs-note);font-weight:600;white-space:nowrap}
 .radd svg,.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .fadded{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 10px 10px 14px;margin-bottom:10px;border-radius:var(--rm)}
 .fadded>span{flex:1;min-width:120px;display:flex;flex-direction:column;gap:1px}
@@ -643,6 +643,8 @@ button.tile:active{transform:scale(var(--press-l))}
 .ef{display:flex;flex-direction:column;gap:10px}
 .ef .aitot{margin:0}
 .ef .chips{padding-bottom:2px}
+.chips.amt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+.chips.amt>.chip{min-width:0;padding:0 4px}
 .ef .ailist{margin:0}
 .eh{margin:10px 0 -2px}
 #fmic{margin-top:10px}
@@ -702,7 +704,7 @@ input[type=date]{padding:10px 6px;font-size:var(--fs-input)}
 /* A sheet is the page colour, so in dark a switch on it gets a card track and a lighter chosen pill. */
 .sheet-p .seg{background:light-dark(var(--panel2),var(--card))}
 .sheet-p .seg button[aria-pressed=true]:not(.wasoff),.sheet-p .seg button.wason{background:light-dark(var(--card),var(--panel2))}
-.switch{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;min-height:44px;text-align:left}
+.switch{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;min-height:48px;text-align:left}
 .switch i{width:50px;height:30px;border-radius:var(--rp);background:light-dark(rgba(41,40,30,.14),rgba(255,255,255,.18));position:relative;flex:none;transition:background-color 220ms}
 .switch i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform 260ms var(--snappy);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .switch[aria-pressed=true]:not(.wasoff) i,.switch.wason i{background:var(--ink)}.switch[aria-pressed=true]:not(.wasoff) i::after,.switch.wason i::after{transform:translateX(20px);background:var(--onink)}
@@ -751,12 +753,13 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pwx:last-child{padding-bottom:0}
 .pwx>b{font-size:var(--fs-body);font-weight:600}
 .pwx>span{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.rirq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{flex:1 1 100%}.rirq .chip{min-width:52px}
+.rirq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:8px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{grid-column:1/-1}.rirq .chip{min-width:0;padding:0 4px}
 .plates{font-size:var(--fs-note);margin:-4px 0 10px;color:var(--mute)}.plates:empty{display:none}
 .plates[data-l]:not([data-l=""])::before{content:attr(data-l);display:inline-block;margin-right:8px;font-weight:600}
 .sets{display:grid;gap:6px;margin-top:14px}
 .set{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
-.set input{text-align:center;font-weight:600;padding:8px;min-height:44px}
+.set input{text-align:center;font-size:calc(var(--fs-input) * min(var(--ts,1), 1.55) / var(--ts,1));font-weight:600;padding:8px 4px;min-height:48px}
+.bigtext .set{gap:6px}
 .set>span{font-size:var(--fs-body);font-weight:600;color:var(--mute);text-align:center}
 /* A done set's number, with how many more were possible under it once given ("2 more"); a tap asks for them. The label grows only a little, so it stays in its column. */
 .set>.setn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:0;border:0;background:none;font-size:var(--fs-body);font-weight:600;line-height:1;color:var(--mute)}
@@ -817,14 +820,14 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 .ritem b{display:block;font-size:var(--fs-body);font-weight:600;line-height:1.25}
 .ritem small{font-size:var(--fs-note)}
 .rg{display:flex;flex-direction:row;align-items:center;gap:4px}
-.rg input{width:76px;min-height:44px;text-align:center;font-weight:600;padding:8px 6px}
+.rg input{width:76px;min-height:48px;text-align:center;font-weight:600;padding:8px 6px}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 /* reminders in Settings */
 .rmd{display:flex;flex-direction:column;margin-top:6px}
 .rmrow+.rmrow{border-top:1px solid var(--rule)}
 .rmrow .srow+.srow{border-top:0}
 .rmat{overflow-wrap:normal;display:flex;flex-direction:row;align-items:center;gap:10px;margin:0 0 10px;font-size:var(--fs-body);color:var(--mute)}
-.rmat input{width:auto;min-height:44px;padding:8px 12px;font-weight:600;color:var(--ink)}
+.rmat input{width:auto;min-height:48px;padding:8px 12px;font-weight:600;color:var(--ink)}
 .switch:disabled{opacity:.5}
 /* A card that holds nothing but one of these rows is no taller than the row. */
 .card.srows{padding:4px 18px}
@@ -902,7 +905,7 @@ body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc
 .prog{height:8px;border-radius:var(--rp);background:repeating-linear-gradient(135deg,var(--track) 0 3px,color-mix(in srgb,var(--track) 45%,transparent) 3px 6px);overflow:hidden;margin:8px 0 4px}
 .prog i{display:block;height:100%;background:var(--pro);border-radius:var(--rp);transition:width 300ms var(--gentle)}
 .lift{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;grid-template-areas:"n v g" "c c c";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.lift{width:100%;border-left:0;border-right:0;border-top:0;background:none;font:inherit;color:inherit;text-align:left;min-height:44px;cursor:pointer}
+.lift{width:100%;border-left:0;border-right:0;border-top:0;background:none;font:inherit;color:inherit;text-align:left;min-height:48px;cursor:pointer}
 .lname{grid-area:n;font-size:var(--fs-body);font-weight:600;overflow-wrap:anywhere}
 .lnum{grid-area:v;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-head);font-weight:800;text-align:right}.lnum small{font-family:var(--ui);font-stretch:100%;font-size:var(--fs-note);font-weight:400;color:var(--mute)}
 .lift svg{grid-area:g;width:64px;height:24px;overflow:visible}
@@ -1032,7 +1035,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .ainame:focus{border-color:var(--line);background:var(--card)}
 .airow.off .ainame{text-decoration:line-through}
 .aiq .estep{flex:1;max-width:220px;gap:6px}
-.aiq .estep input{min-height:44px;font-size:var(--fs-title);padding:6px 8px}
+.aiq .estep input{min-height:48px;font-size:var(--fs-title);padding:6px 8px}
 .aiq .estep button{width:44px;height:44px}
 .aik small{white-space:normal;text-align:right;max-width:9em}
 .aimore{margin-top:10px}
@@ -1099,21 +1102,21 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akq .estep{flex:none;gap:6px}
 .akq .estep button{width:44px;height:44px}
 .akg{position:relative;display:block}
-.akg input{width:min(96px,28vw);min-height:44px;padding:6px 26px 6px 10px;font-size:var(--fs-input);font-weight:600}
+.akg input{width:min(96px,28vw);min-height:48px;padding:6px 26px 6px 10px;font-size:var(--fs-input);font-weight:600}
 .akg::after{content:"g";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:var(--fs-note);color:var(--mute);pointer-events:none}
 .akx{margin-left:auto;min-height:44px;white-space:nowrap;font-size:var(--fs-note);font-weight:400;color:var(--mute);text-decoration:none}
 .akmeta{margin:0;font-size:var(--fs-note);color:var(--mute);line-height:1.5}
 .akmeta b{color:var(--ink);font-weight:600}
 .aksrc{margin:0;font-size:var(--fs-note);color:var(--mute)}
 .akpanel .ailbl{margin-top:0}
-.akmore summary{min-height:44px;font-size:var(--fs-note)}
+.akmore summary{min-height:48px;font-size:var(--fs-note)}
 .akmore .evals{padding-top:4px}
 /* Telling the AI what to change: one rounded field, like a message, with its send button inside. */
 .akfix{margin-top:22px}
 .akfix>label{display:block;margin:0 4px 6px;font-size:var(--fs-note);color:var(--mute)}
 .akask{position:relative}
 .akask input{min-height:56px;padding:8px 62px 8px 18px;border-radius:var(--rp)}
-.akgo{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--acc);color:var(--acc-ink);cursor:pointer;transition:transform 160ms var(--out)}
+.akgo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--acc);color:var(--acc-ink);cursor:pointer;transition:transform 160ms var(--out)}
 .akgo:active{transform:translateY(-50%) scale(var(--press-s))}
 .akgo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .aklinks{display:flex;justify-content:center;gap:24px;margin-top:8px}
@@ -1289,7 +1292,7 @@ form.protester{flex-direction:column;align-items:stretch}
 .pexh small{flex:none;color:var(--mute);font-size:var(--fs-note);font-variant-numeric:tabular-nums}
 .pexf{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.56fr) minmax(0,.72fr);gap:8px;margin:10px 0 4px}
 .pexf label{font-size:var(--fs-note);gap:4px}
-.pexf input{min-height:44px;padding:8px;font-size:var(--fs-input);border-radius:var(--ri);text-align:center}
+.pexf input{min-height:48px;padding:8px 4px;font-size:calc(var(--fs-input) * min(var(--ts,1), 1.55) / var(--ts,1));border-radius:var(--ri);text-align:center}
 .pex .exacts{margin-top:8px}
 .pex .exacts .ghost{flex:1 1 auto}
 .pex .sslink{display:block;text-align:left;margin-top:4px;font-size:var(--fs-note)}.pex.ss{border-bottom-style:dashed}
@@ -1347,7 +1350,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .shopln svg.go{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mgrp{padding:16px 18px}
 .mnote{margin:12px 0 0}
-.mnote>summary{min-height:44px;font-size:var(--fs-note);font-weight:400;color:var(--mute)}
+.mnote>summary{min-height:48px;font-size:var(--fs-note);font-weight:400;color:var(--mute)}
 .mnote .note{margin:0 0 4px}
 .nth{display:flex;flex-direction:column;gap:2px}
 .nth small{color:var(--mute);font-size:var(--fs-note)}
@@ -1398,11 +1401,11 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .lhd .best{margin-left:4px;font-size:var(--fs-label);font-weight:600;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 /* A finished exercise folded to one button: name, Done and its sets. */
 .ex.fold{padding-bottom:12px}
-.exb{width:100%;text-align:left;background:none;border:0;padding:6px 0 0;color:inherit;font:inherit;min-height:44px;display:grid;gap:2px}
+.exb{width:100%;text-align:left;background:none;border:0;padding:6px 0 0;color:inherit;font:inherit;min-height:48px;display:grid;gap:2px}
 .exb:active{opacity:.7}
 
 .ownm{flex-wrap:nowrap;gap:12px}
-.ownn{flex:1;min-width:0;border:0;background:none;color:var(--ink);text-align:left;padding:6px 0;min-height:44px;display:grid;gap:2px;font:inherit}
+.ownn{flex:1;min-width:0;border:0;background:none;color:var(--ink);text-align:left;padding:6px 0;min-height:48px;display:grid;gap:2px;font:inherit}
 .ownn b{overflow-wrap:anywhere}
 .ownn small{color:var(--mute)}
 .ownm .ghost.sm{flex:none}

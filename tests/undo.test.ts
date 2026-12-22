@@ -97,11 +97,11 @@ describe('undo', () => {
     expect([...now.keys()].sort()).toEqual([...was.keys()].sort());
   });
 
-  it('gives only the Undo button pointer events, and a 44 px target', () => {
+  it('gives only the Undo button pointer events', () => {
     expect(css.match(/\.toast\{[^}]*\}/)![0]).toContain('pointer-events:none');
-    const btn = css.match(/\.toast-undo\{[^}]*\}/)![0];
+    const btn = css.match(/\n\.toast-undo\{[^}]*\}/)![0];
     expect(btn).toContain('pointer-events:auto');
-    expect(btn).toMatch(/min-height:44px/);
+    expect(btn).toMatch(/min-height:44px/); // and 48 px to tap, with every other button (tests/tap.test.ts)
     expect(css).toMatch(/\.toast\.out \.toast-undo\{pointer-events:none\}/);
   });
 

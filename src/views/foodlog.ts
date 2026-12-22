@@ -47,7 +47,7 @@ function barsHtml(t: string, all: LogDay[]) {
   return `<div class="flbars" style="--t:${((T / top) * 100).toFixed(1)}%">${days
     .map((d) => {
       const k = by.get(d) ?? 0;
-      const label = `${dayLabel(d, t)}, ${k ? fmt(k) + ' kcal' : 'nothing logged'}`;
+      const label = `${dayLabel(d, t)}, ${k ? fmt(k) + ' calories' : 'nothing logged'}`;
       return `<button data-act="flday" data-k="${d}" aria-label="${esc(label)}"><span><i class="${k > T * 1.05 ? 'over' : ''}" style="height:${((k / top) * 100).toFixed(1)}%"></i></span>${d === t ? `<b>${DAYS[dowOf(d)][0]}</b>` : DAYS[dowOf(d)][0]}</button>`;
     })
     .join('')}</div>`;

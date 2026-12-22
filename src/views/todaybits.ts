@@ -66,7 +66,7 @@ export interface WeekDay {
 export function dayButtonLabel(w: WeekDay): string {
   if (w.before) return `${nice(w.date)}, before you started`;
   const missed = !w.isToday && !w.logged;
-  return `${nice(w.date)}${w.isToday ? ', today' : ''}, ${missed ? 'nothing logged' : fmt(w.kcal) + ' kcal'}`;
+  return `${nice(w.date)}${w.isToday ? ', today' : ''}, ${missed ? 'nothing logged' : fmt(w.kcal) + ' calories'}`;
 }
 /** Seven days ending on `end` (today unless another day is being looked at), oldest first, with what was eaten on each. */
 export function weekStrip(todayIso: string, end = todayIso): WeekDay[] {

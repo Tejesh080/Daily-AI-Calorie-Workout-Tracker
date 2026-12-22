@@ -140,8 +140,8 @@ function copyRows() {
   const from = F.date === today() ? 'yesterday' : 'the day before';
   const meal = src.filter((e) => e.slot === F.slot);
   const row = (k: string, name: string, es: typeof src) => {
-    const sub = `${es.length} food${es.length === 1 ? '' : 's'}, ${fmt(val(totals(es), 'kcal'))} kcal`;
-    return `<div class="rq"><button class="ri" data-act="fcopy" data-k="${k}"><b>${name}</b><small>${sub}</small></button><button class="radd" data-act="fcopy" data-k="${k}" aria-label="Copy: ${name}, ${sub}">${plusSvg}</button></div>`;
+    const sub = `${es.length} food${es.length === 1 ? '' : 's'}, ${fmt(val(totals(es), 'kcal'))}`;
+    return `<div class="rq"><button class="ri" data-act="fcopy" data-k="${k}"><b>${name}</b><small>${sub} kcal</small></button><button class="radd" data-act="fcopy" data-k="${k}" aria-label="Copy: ${name}, ${sub} calories">${plusSvg}</button></div>`;
   };
   const rows: string[] = [];
   if (meal.length && !here.some((e) => e.slot === F.slot)) rows.push(row('slot', `Same ${SLOT_NAME[F.slot].toLowerCase()} as ${from}`, meal));
@@ -218,7 +218,7 @@ function detailBody() {
   return `<p style="margin-top:4px"><span class="tag">${SRC_LABEL[f.src]}</span>${dietMark(f)}<b>${esc(shownName(f))}</b>${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</p>
   <div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
   <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
-  <div class="chips wrapc" style="margin-top:8px" aria-label="Portions">${chips}</div>
+  <div class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions">${chips}</div>
   <div id="fprev">${nutriBoxes(forGrams(f, F.grams))}</div>
   ${slotChips()}
   <button class="btn wide" data-act="fadd">Add to ${where()}</button>

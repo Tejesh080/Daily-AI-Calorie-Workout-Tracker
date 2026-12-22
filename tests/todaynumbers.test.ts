@@ -134,7 +134,7 @@ describe('what is not known is not said', () => {
     app.S.days[y] = { e: [entry('b', { kcal: 0 }, 'Tea, hot, hibiscus')] };
     expect(read(today.heroHtml(y, false))).toContain('Calories eaten 0 kcal 2,000 under your 2,000 kcal target');
     const week = today.weekHtml(T);
-    expect(week).toContain('aria-label="20 Dec, 0 kcal"');
+    expect(week).toContain('aria-label="20 Dec, 0 calories"');
     expect(week).toContain('aria-label="19 Dec, before you started"');
   });
 });

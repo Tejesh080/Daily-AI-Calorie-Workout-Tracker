@@ -400,7 +400,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
       .join('');
     return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(es[0].t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))} kcal</b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
     <div class="mfoods">${foods}</div>
-    <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food</button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
+    <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food<span class="sr"> to ${low}</span></button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
   }
   // Logging your own food leads. The plan meal is a suggestion that takes one tap to accept.
   const head = `<div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3></div><button class="${nextMealSlot(d) === slot ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${low}</button></div>`;
