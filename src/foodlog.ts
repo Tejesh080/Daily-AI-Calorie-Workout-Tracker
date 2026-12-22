@@ -84,7 +84,7 @@ export const kcalIssue = (x: number | null): string => (x == null || x < 0 ? 'En
 export function whereLabel(slot: Slot, date: string, todayIso: string): string {
   const meal = SLOT_NAME[slot].toLowerCase();
   const c = dayChoice(date, todayIso);
-  return c === 'today' ? meal : c === 'yesterday' ? `yesterday's ${meal}` : `${meal} on ${dayLabel(date, todayIso)}`;
+  return c === 'today' ? meal : c === 'yesterday' ? `yesterday’s ${meal}` : `${meal} on ${dayLabel(date, todayIso)}`;
 }
 
 /**
@@ -92,7 +92,7 @@ export function whereLabel(slot: Slot, date: string, todayIso: string): string {
  * from another day, because the meal alone would read as the meal it was already in.
  */
 export function movedLabel(slot: Slot, date: string, from: string, todayIso: string): string {
-  return date !== from && date === todayIso ? `today's ${SLOT_NAME[slot].toLowerCase()}` : whereLabel(slot, date, todayIso);
+  return date !== from && date === todayIso ? `today’s ${SLOT_NAME[slot].toLowerCase()}` : whereLabel(slot, date, todayIso);
 }
 
 /** A number with its unit, and what it is: `['24 g', 'protein']`. Told apart so a line can put the numbers forward. */

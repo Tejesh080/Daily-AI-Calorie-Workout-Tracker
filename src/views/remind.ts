@@ -11,7 +11,7 @@ function rows(): { k: RemindKind; label: string; hint: string }[] {
   const move = moveOf(S.prefs);
   return [
     { k: 'weigh', label: 'Morning weigh-in', hint: '' },
-    { k: 'log', label: "Log today's food", hint: '' },
+    { k: 'log', label: 'Log today’s food', hint: '' },
     ...(move === 'walk' ? [] : [move === 'home' ? { k: 'gym' as const, label: 'Workout days', hint: 'Only on your workout days' } : { k: 'gym' as const, label: 'Gym days', hint: 'Only on your gym days' }]),
   ];
 }
@@ -54,7 +54,7 @@ export function remindCard() {
     (r) => `<div class="rmrow">${switchRow('remind', !!on[r.k], r.label, r.hint, ` data-k="${r.k}"${native ? '' : ' disabled'}`)}${
       on[r.k] ? `<label class="rmat">At<input type="time" aria-label="${r.label} time" data-remind="${r.k}" value="${on[r.k]}"></label>` : ''
     }</div>`,
-  ).join('')}</div>${silent ? '<p class="warn">Notifications are off for this app, so reminders cannot show. <button class="link" data-act="remindon">Turn on notifications</button></p>' : ''}</div>`;
+  ).join('')}</div>${silent ? '<p class="warn">Notifications are off for this app, so reminders can’t show. <button class="link" data-act="remindon">Turn on notifications</button></p>' : ''}</div>`;
 }
 replaced.push(() => void askReminders());
 /** Reminders that came with a backup need this phone's permission too: ask for it once, then plan them. */

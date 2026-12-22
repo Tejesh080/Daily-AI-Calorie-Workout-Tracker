@@ -18,7 +18,7 @@ const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.
 
 const COPY: Record<RemindKind, (session: string) => { title: string; body: string }> = {
   weigh: () => ({ title: 'Morning weigh-in', body: 'Same scale, before breakfast.' }),
-  log: () => ({ title: "Log today's food", body: 'A minute now keeps your calories and protein right.' }),
+  log: () => ({ title: 'Log today’s food', body: 'A minute now keeps your calories and protein right.' }),
   gym: (s) => ({ title: 'Workout day', body: `${s} is next.` }),
 };
 

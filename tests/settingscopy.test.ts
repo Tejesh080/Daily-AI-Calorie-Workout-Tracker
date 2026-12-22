@@ -61,10 +61,11 @@ describe('Reminders text', () => {
 });
 
 describe('Pro sheet text', () => {
-  it('drops the paragraph that repeats the ticks, and shortens the rest', () => {
+  it('says what it does in one short paragraph, not in a row of ticks', () => {
     const pro = read('src/views/pro.ts');
     expect(pro).not.toContain('the way you\'d tell a friend');
-    expect(pro).toContain('You check every item before it is saved');
+    expect(pro).toContain('Write what you ate, or take a photo of your plate. You check everything before it’s saved.');
+    expect(pro).not.toContain('<ul');
     // No price, "coming soon" or billing line before Play Billing exists: the sheet is for testers until then.
     expect(pro).not.toContain('Coming soon');
     expect(pro).not.toContain('Billed through Google Play');

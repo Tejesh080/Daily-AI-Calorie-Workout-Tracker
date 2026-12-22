@@ -80,6 +80,20 @@ describe('the + menu', () => {
     expect(body).toContain('<b>Add steps</b>');
     expect(readFileSync('index.html', 'utf8')).toContain('aria-label="Add: food, weight, water, steps or activity"');
   });
+  it('takes someone in the middle of a workout to it, instead of offering to start one', async () => {
+    const q = await load(() => import('../src/views/quick'));
+    const { S } = await import('../src/app');
+    expect(q.quickSheet().body).toContain('<b>Start workout</b>');
+    S.lifts.s1 = { id: 's1', day: 'UA', date: '2026-12-22', ex: {}, t0: 1, done: 0 };
+    S.active = 's1';
+    expect(q.quickSheet().body).toContain('<b>Open workout</b>');
+    expect(q.quickSheet().body).not.toContain('Start workout');
+    // A past workout open to be fixed is not a workout in progress.
+    S.lifts.s1.done = 1;
+    expect(q.quickSheet().body).toContain('<b>Start workout</b>');
+    S.active = null;
+    delete S.lifts.s1;
+  });
 });
 
 describe('Train', () => {

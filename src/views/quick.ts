@@ -7,6 +7,7 @@ import { openAi, openPro } from './pro';
 import { openWeight } from './weight';
 import { openWater } from './water';
 import { openSteps } from './steps';
+import { inProgress } from '../logic';
 import { esc, today } from '../util';
 import { forDayLabel } from '../foodlog';
 import { moveOf } from '../state';
@@ -44,7 +45,7 @@ export const QUICK: Tile[] = [
  * or says the meal (the keyboard's own mic), or snaps it, and the AI fills it in. Without it, nothing about AI shows.
  */
 const aiFirst = () =>
-  `<div class="qai"><button class="qask" data-act="qdescribe"><span class="qi">${I('<path d="m4.5 19.5 1-4.2L16.1 4.7a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5Z"/><path d="m14 6.8 3.2 3.2"/>')}</span><span><b>What did you eat?</b><small>Type it, or say it with your keyboard's mic</small></span></button><button class="qcam" data-act="qsnap" aria-label="Snap a meal: log it from a photo">${CAMERA}</button></div>`;
+  `<div class="qai"><button class="qask" data-act="qdescribe"><span class="qi">${I('<path d="m4.5 19.5 1-4.2L16.1 4.7a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5Z"/><path d="m14 6.8 3.2 3.2"/>')}</span><span><b>What did you eat?</b><small>Type it, or say it with your keyboard’s mic</small></span></button><button class="qcam" data-act="qsnap" aria-label="Log from a photo">${CAMERA}</button></div>`;
 
 export const quickSheet = () => ({
   title: 'Add',
@@ -52,7 +53,7 @@ export const quickSheet = () => ({
   sub: esc(forDayLabel(logDay(), today())) || undefined,
   // Someone who walks has no workout to start, only activities to log.
   body: `${aiReady() ? aiFirst() : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
-    (t) => `<button class="card qt" data-act="${t.act}"><span class="qi">${t.icon}</span><span><b>${t.name}</b>${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
+    (t) => `<button class="card qt" data-act="${t.act}"><span class="qi">${t.icon}</span><span><b>${t.act === 'qtrain' && inProgress() ? 'Open workout' : t.name}</b>${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
   ).join('')}</div>`,
 });
 sheetView('quick', quickSheet);

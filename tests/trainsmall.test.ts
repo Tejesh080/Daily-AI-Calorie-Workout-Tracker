@@ -145,7 +145,7 @@ describe('the programme', () => {
 describe('plates', () => {
   it('for a quarter kilo leave exactly what they cannot make', () => {
     expect(plates(61.25)).toEqual({ side: [20], left: 1.25 });
-    expect(plateText(61.25)).toBe("Plates each side: 20 (20 kg bar), plus 1.25 kg the plates can't make");
+    expect(plateText(61.25)).toBe('Plates each side: 20 (20 kg bar), plus 1.25 kg the plates can’t make');
     for (let kg = 20; kg <= 250; kg += 0.25) {
       const p = plates(kg)!;
       expect(20 + 2 * p.side.reduce((a, x) => a + x, 0) + p.left, String(kg)).toBeCloseTo(kg, 6);

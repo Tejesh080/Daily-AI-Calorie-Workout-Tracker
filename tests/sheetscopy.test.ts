@@ -45,7 +45,7 @@ describe('the small sheets', () => {
 
   it('Scan a barcode says it once', () => {
     const body = mod.scanBody();
-    expect(body).toContain("The camera can't scan here. Type the number under the barcode.");
+    expect(body).toContain('The camera can’t scan here. Type the number under the barcode.');
     expect(body).toContain('Product data: Open Food Facts.');
     expect(body).toContain('Add from label');
     expect(body).not.toContain('in this browser');
@@ -87,8 +87,8 @@ describe('the small sheets', () => {
     for (const c of ['× ½', '× ¾', '× 1½', '× 2']) expect(s).toContain(`'${c}'`);
     for (const old of ["'Half'", "'1½ times'", "'Double'"]) expect(s).not.toContain(old);
     expect(s).toContain('More nutrients');
-    expect(s).toContain('No weight logged');
-    expect(s).toContain('These update when you change an item above.');
+    expect(s).toContain('Logged without a weight');
+    expect(s).toContain('These update when you change a food above.');
     expect(s).not.toContain('recounts');
     expect(s).not.toContain('Fibre, sugars, saturated fat and sodium');
   });

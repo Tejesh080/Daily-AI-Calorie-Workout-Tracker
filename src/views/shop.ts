@@ -204,7 +204,7 @@ act({
 export async function sendList(): Promise<void> {
   const r = await shareText('Groceries', shopText());
   if (r === 'copied') toast('List copied');
-  else if (r === 'failed') toast('Could not copy the list');
+  else if (r === 'failed') toast('Couldn’t copy the list');
 }
 
 /** Puts a bare item (name only, no price) on the list in the first store. False when the name is blank. */

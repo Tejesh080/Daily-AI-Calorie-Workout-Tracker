@@ -32,7 +32,7 @@ export function plateText(total: number, bar = BAR): string {
   if (!p) return `Less than the ${bar} kg bar`;
   if (!p.side.length && !p.left) return 'Just the bar';
   const each = p.side.length ? `Plates each side: ${p.side.map(kg).join(' + ')} (${bar} kg bar)` : 'Just the bar';
-  return p.left ? `${each}, plus ${kg(p.left)} kg the plates can't make` : each;
+  return p.left ? `${each}, plus ${kg(p.left)} kg the plates can’t make` : each;
 }
 
 const RAMP: [number, number][] = [

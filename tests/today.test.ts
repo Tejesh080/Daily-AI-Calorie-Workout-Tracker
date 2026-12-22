@@ -462,7 +462,7 @@ describe('reaching the protein target', () => {
     } finally {
       vi.unstubAllGlobals();
     }
-    expect(box.innerHTML).toContain('Protein target reached. Nice work.');
+    expect(box.innerHTML).toContain('Protein target reached');
   });
 });
 
@@ -847,15 +847,15 @@ describe('Today copy', () => {
       showDay(null);
     }
   });
-  it('words the plan protein card as numbers first', async () => {
+  it('says what the plan meals would add in one sentence', async () => {
+    // It was "+48 g protein, reaches 140 g": short, and nobody talks like that.
     const { S } = await import('../src/app');
     const { nudgeHtml } = await views();
     S.prefs.plan = true;
     S.days[D] = { e: [entry('b', 600, 40)], hide: { s: 1 } };
     const html = nudgeHtml(D, 0);
-    expect(html).toMatch(/Lunch and dinner from your plan: \+\d+&nbsp;g protein/);
-    expect(html).not.toContain('enough to reach');
-    expect(html).not.toContain(' add ');
+    expect(html).toMatch(/Lunch and dinner from your plan add \d+&nbsp;g of protein/);
+    expect(html).toMatch(/of protein(, which reaches your \d+&nbsp;g)?<\/span>/);
   });
   it('dates the weigh-in, and lets the three tiles speak for themselves', async () => {
     const { S } = await import('../src/app');
@@ -909,7 +909,7 @@ describe('Today copy', () => {
   });
   it('says the 6 of 7 note in one line', () => {
     const src = readFileSync('src/views/today.ts', 'utf8');
-    expect(src).toContain('${k} of the last 7 days logged. A missed day never resets it.');
+    expect(src).toContain('You logged ${k} of the last 7 days. Missing a day doesn’t reset it.');
     expect(src).not.toContain('no streak to lose');
   });
   it('keeps the tap tip on the Food log only', () => {
@@ -931,11 +931,11 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(h).not.toContain('/7');
     expect(h).toContain('days at protein target');
     expect(h).toContain('Average weight 84.7\u00a0kg, down 1.1\u00a0kg since last week');
-    expect(h).toContain("You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.");
+    expect(h).toContain('You’re losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.');
     expect(h).not.toContain('protein target days');
     expect(checkinCard(ck({ k: 'log' }))).toContain('Log food on 4 or more days to get advice next week.');
     expect(checkinCard(ck({ k: 'over', by: 250 }))).toContain('About 250 calories a day over your target. Stay near 2,240 for a week first.');
-    expect(checkinCard(ck({ k: 'wait', until: '2026-12-24' }))).toContain('Target changed recently. Give it until 24 Dec.');
+    expect(checkinCard(ck({ k: 'wait', until: '2026-12-24' }))).toContain('Your target changed recently. Give it until 24 Dec.');
     expect(checkinCard(ck({ k: 'lower', to: 2090 }))).toContain('No real change in 3 weeks. Weigh your rice and oil for a few days, or eat 150 calories less.');
     expect(checkinCard(ck({ k: 'floor' }))).toContain('your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.');
     // Found on 22 December 2026: the words said "eat 150 calories less" beside a button that took off 50, a gain of 3 kg
@@ -948,7 +948,7 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     const under = checkinCard({ ...ck({ k: 'under' }), avgKcal: 900 });
     expect(under).toContain('Your log shows about 900 calories a day, which is very little. If that is all you ate, eat closer to 2,000. If not, log the rest too.');
     expect(under).not.toContain('data-act="ckset"');
-    expect(checkinCard(ck({ k: 'ok', goal: true }))).toContain("You're at your goal weight. To stay there, eat a little more: raise your target in Settings.");
+    expect(checkinCard(ck({ k: 'ok', goal: true }))).toContain('You’re at your goal weight. To stay there, eat a little more: raise your target in Settings.');
     expect(checkinCard({ ...ck({ k: 'ok' }), wNow: null, wChange: null })).toContain('Weigh in this week to see whether your target is right.');
   });
   it('shows the weigh-ins card with plain labels and one piece of advice', async () => {

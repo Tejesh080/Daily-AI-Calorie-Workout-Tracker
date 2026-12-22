@@ -59,12 +59,12 @@ export function setSyncStatus(s: SyncStatus) {
   onStatus?.();
 }
 
-/** The sync status in a few words for Settings: "Synced 2 min ago", "Syncing", "Offline: will sync when online". */
+/** The sync status in a few words for Settings: "Synced 2 min ago", "Syncing", "You’re offline. Your data syncs when you’re back.". */
 export function statusLine(s: SyncStatus | null, now = Date.now()): string {
   if (!s) return 'Starting';
   if (s.state === 'syncing') return 'Syncing';
-  if (s.state === 'offline') return 'Offline: will sync when online';
-  if (s.state === 'error') return 'Could not sync: will try again';
+  if (s.state === 'offline') return 'You’re offline. Your data syncs when you’re back.';
+  if (s.state === 'error') return 'Couldn’t sync. It tries again by itself.';
   const min = Math.floor((now - s.at) / 60000);
   return min < 1 ? 'Synced just now' : min < 60 ? `Synced ${min} min ago` : `Synced ${Math.floor(min / 60)} h ago`;
 }

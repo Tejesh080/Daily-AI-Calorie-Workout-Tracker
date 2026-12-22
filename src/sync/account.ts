@@ -47,12 +47,12 @@ export async function signIn(): Promise<string> {
     const raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
     const res = await SocialLogin.login({ provider: 'google', options: { nonce: await sha256Hex(raw) } });
     const token = (res.result as { idToken?: string | null }).idToken;
-    if (!token) return 'Google did not finish the sign-in';
+    if (!token) return 'Google didn’t finish the sign-in. Try again.';
     const { error } = await sb().auth.signInWithIdToken({ provider: 'google', token, nonce: raw });
     if (error) return error.message;
   } catch (e) {
     const m = String((e as Error)?.message ?? e);
-    return /cancel/i.test(m) ? 'Sign-in cancelled' : 'Could not sign in with Google. Try again.';
+    return /cancel/i.test(m) ? 'Sign-in cancelled' : 'Couldn’t sign in with Google. Try again.';
   }
   await startSync(true);
   return 'ok';
@@ -147,7 +147,7 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
 /** Deletes the account and everything in it on the server. This phone keeps its own copy of the data. */
 export async function deleteAccount(): Promise<'ok' | string> {
   const { error } = await sb().rpc('delete_my_account', {});
-  if (error) return 'Could not delete the account. Check the connection and try again.';
+  if (error) return 'Couldn’t delete the account. Check your connection and try again.';
   await sb().auth.signOut({ scope: 'local' });
   stopSync();
   await saveMeta(emptyMeta());

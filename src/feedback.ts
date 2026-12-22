@@ -5,8 +5,8 @@ import { haptic } from './native';
 import { flashLater } from './motion';
 import { copyOf } from './util';
 
-// The same word as the note under Today's calorie card ("Protein target reached").
-const HIT = 'Protein target reached. Nice work.';
+// The same words as the note under Today's calorie card, and no praise: the number is the good news.
+const HIT = 'Protein target reached';
 
 /**
  * Runs a logging action and gives feedback: a firm tap normally, a celebration when this log takes the day's

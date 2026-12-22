@@ -14,7 +14,7 @@ export async function openAi(...a: Parameters<typeof import('./ai').openAi>) {
   const m = await loadAi.from().catch(() => null);
   if (sheet !== asked) return;
   if (m) m.openAi(...a);
-  else refuse("Couldn't open AI logging. Check your connection and try again.");
+  else refuse('Couldn’t open AI logging. Check your connection and try again.');
 }
 
 // AI logging, the part of Cals and Reps Pro that is built. Until Play Billing exists it is only for testers: the
@@ -24,20 +24,16 @@ export async function openAi(...a: Parameters<typeof import('./ai').openAi>) {
 export const PRO_PRICE = '₹30';
 export const PRO_DAILY_AI = 30;
 
-const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-
-export const PRO_PERKS = ['Describe a meal in your own words', 'Snap a photo of your plate', 'You check every item before it is saved', `Up to ${PRO_DAILY_AI} AI logs a day`];
-
 sheetView('pro', () => ({
   title: 'AI logging',
   sub: 'Log a meal in one sentence',
   body: `<div class="card prodemo" aria-hidden="true">
-    <p class="proq">"2 rotis and a bowl of paneer curry"</p>
-    <div class="prorow"><span><b>Chapati/roti × 2</b><small>72 g</small></span><span class="num">145 kcal</span></div>
+    <p class="proq">“2 rotis and a bowl of paneer curry”</p>
+    <div class="prorow"><span><b>Roti × 2</b><small>72 g</small></span><span class="num">145 kcal</span></div>
     <div class="prorow"><span><b>Paneer curry</b><small>1 bowl, 202 g</small></span><span class="num">358 kcal</span></div>
-    <div class="prosum">Check it, then save<b class="num">503 kcal · 20 g protein</b></div>
+    <div class="prosum">Check it, then save<b class="num">503 kcal, 20 g protein</b></div>
   </div>
-  <ul class="properks" style="margin-top:14px">${PRO_PERKS.map((p) => `<li>${tick}${p}</li>`).join('')}</ul>
+  <p class="prosay">Write what you ate, or take a photo of your plate. You check everything before it’s saved. You can do this ${PRO_DAILY_AI} times a day.</p>
   ${aiReady() ? `<button class="btn wide aigo" data-act="protry">Try AI logging</button>` : '<p class="note">Being tested now. Everything else in the app is free.</p>'}
   ${testerHtml()}`,
 }));
@@ -48,7 +44,7 @@ let testerBusy = false;
 /** The code as typed, so it is still in the box when it was wrong by one letter. */
 let testerTyped = '';
 function testerHtml() {
-  if (testerOn()) return `<div class="card protester"><span><b>AI logging is on for this phone</b><small>Turned on with a tester code.</small></span><button class="link" data-act="protesteroff">Remove</button></div>`;
+  if (testerOn()) return `<div class="card protester"><span><b>AI logging is on for this phone</b><small>Turned on with a tester code.</small></span><button class="link" data-act="protesteroff">Turn off</button></div>`;
   if (!testerOpen) return `<div class="row" style="justify-content:center"><button class="link" data-act="protester">Have a tester code?</button></div>`;
   return `<form data-form="tester" class="form card protester"><label class="full">Tester code<input name="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" value="${esc(testerTyped)}" required></label><button class="btn wide"${testerBusy ? ' disabled' : ''}>${testerBusy ? 'Checking…' : 'Turn on AI logging'}</button></form>`;
 }
@@ -71,7 +67,7 @@ forms({
     testerBusy = false;
     if (r.r !== 'ok') {
       button();
-      return refuse(r.r === 'wrong' ? r.why : r.r === 'failed' ? 'The code could not be checked just now. Try again in a moment.' : 'No connection. Try again when you are online.');
+      return refuse(r.r === 'wrong' ? r.why : r.r === 'failed' ? 'Couldn’t check the code just now. Try again in a moment.' : 'You’re offline. Try again when you have a connection.');
     }
     await setTester(code);
     testerOpen = false;
@@ -88,7 +84,7 @@ act({
   },
   async protesteroff() {
     await setTester('');
-    toast('Tester code removed');
+    toast('AI logging is off for this phone');
     if (sheet === 'pro') renderSheet();
   },
   pro: () => openPro(),

@@ -125,7 +125,7 @@ describe('talking to the Edge Function', () => {
       [502, null],
     ] as [number, unknown][]) {
       const t = httpTransport('u', async () => 'tok', () => res(status, body));
-      await expect(t({ text: 'dal' }), JSON.stringify(body)).rejects.toMatchObject({ code: 'server', message: 'Something went wrong. Try again.' });
+      await expect(t({ text: 'dal' }), JSON.stringify(body)).rejects.toMatchObject({ code: 'server', message: 'The AI didn’t answer. Try again, or search instead.' });
     }
   });
   it('sends the token and returns cleaned items with uses left', async () => {

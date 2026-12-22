@@ -32,12 +32,12 @@ export function widgetData(s: State, date: string): WidgetData {
   return {
     date,
     kcal: kcalLine(T.kcal - kcal),
-    protein: `${fmt(protein)} / ${fmt(T.protein)} g protein`,
-    water: `${mlText(waterOf(L))} / ${goal} water`,
+    protein: `${fmt(protein)} of ${fmt(T.protein)} g protein`,
+    water: `${mlText(waterOf(L))} of ${goal} water`,
     pct: T.kcal > 0 ? Math.min(100, Math.round((kcal / T.kcal) * 100)) : 0,
     emptyKcal: kcalLine(T.kcal),
-    emptyProtein: `0 / ${fmt(T.protein)} g protein`,
-    emptyWater: `0 ml / ${goal} water`,
+    emptyProtein: `0 of ${fmt(T.protein)} g protein`,
+    emptyWater: `0 ml of ${goal} water`,
   };
 }
 

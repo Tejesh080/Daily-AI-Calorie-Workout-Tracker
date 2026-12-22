@@ -40,7 +40,7 @@ describe('Meals text', () => {
     const v = zero();
     v[I.vitB12] = 1;
     const m = microRows(v, new Set(['vitB12' as const]))!;
-    expect(m.note).toContain('Targets: ICMR-NIN 2020 for your age and sex.');
+    expect(m.note).toContain('Targets: the official ones for India (ICMR-NIN, 2020), for your age and sex.');
     expect(m.note).toContain('At least: some foods have no data, so the real amount is higher.');
     expect(m.note).toContain('Indian recipes have no B12, sugar or omega-3 data.');
     expect(m.note).not.toContain('Green means');

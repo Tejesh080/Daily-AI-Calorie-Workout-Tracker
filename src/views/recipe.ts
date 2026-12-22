@@ -54,7 +54,7 @@ const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18
 
 const line = (f: Food, g: number) => {
   const v = forGrams(f, g);
-  return withUnits(`${fmt(val(v, 'kcal'))} kcal · ${fmt(val(v, 'protein'))} g protein`);
+  return withUnits(`${fmt(val(v, 'kcal'))} kcal, ${fmt(val(v, 'protein'))} g protein`);
 };
 function itemsHtml() {
   if (!R.items.length) return '<p class="empty" style="margin:6px 0 10px">Add your first ingredient</p>';
@@ -90,13 +90,13 @@ const refreshTotals = () => {
 sheetView('recipe', () => ({
   title: R.editId != null ? 'Edit recipe' : 'Home recipe',
   sub: R.editId != null ? 'Meals you already logged keep their values' : 'Add what goes in the pot, then log a serving',
-  body: `${R.kept ? `<div class="card rkept"><span>Not saved yet. This is where you left it.</span><button class="link" data-act="rreset">${R.editId != null ? 'Go back to the saved one' : 'Start again'}</button></div>` : ''}<label>Recipe name<input id="rname" maxlength="60" autocomplete="off" placeholder="e.g. Mum's dal tadka" value="${esc(R.name)}"></label>
-  <div class="sec2"><h3>Ingredients</h3><small>raw weights</small></div>
+  body: `${R.kept ? `<div class="card rkept"><span>Not saved yet. This is where you left it.</span><button class="link" data-act="rreset">${R.editId != null ? 'Go back to the saved one' : 'Start again'}</button></div>` : ''}<label>Recipe name<input id="rname" maxlength="60" autocomplete="off" placeholder="e.g. Mum’s dal tadka" value="${esc(R.name)}"></label>
+  <div class="sec2"><h3>Ingredients</h3><small>weighed before cooking</small></div>
   <div id="ritems">${itemsHtml()}</div>
   <input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ingredients" aria-label="Search ingredients" value="${esc(R.q)}">
   <div id="rres">${foundHtml()}</div>
-  <div class="rgrid"><label>Servings<input id="rserv" type="number" inputmode="decimal" min="1" max="50" step="any" value="${R.servings || ''}"></label><label>Cooked weight (g)<input id="rcook" type="number" inputmode="decimal" min="1" step="any" placeholder="Optional" value="${R.cooked ?? ''}"></label></div>
-  <p class="note">Weigh the pot after cooking for exact servings</p>
+  <div class="rgrid"><label>Servings<input id="rserv" type="number" inputmode="decimal" min="1" max="50" step="any" value="${R.servings || ''}"></label><label>Cooked weight&nbsp;(g)<input id="rcook" type="number" inputmode="decimal" min="1" step="any" placeholder="Optional" value="${R.cooked ?? ''}"></label></div>
+  <p class="note">Weigh the pot after cooking for exact servings.</p>
   <div id="rtot">${totHtml()}</div>
   <button class="btn wide" data-act="rsave" style="margin-top:4px">${R.editId != null ? 'Save changes' : 'Save and log a serving'}</button>
   <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="rback">Back to search</button></div>`,

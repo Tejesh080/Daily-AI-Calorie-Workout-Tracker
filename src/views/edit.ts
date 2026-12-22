@@ -142,7 +142,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
     <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
     ${chips}${fractions}`;
   }
-  return `<p class="note" style="margin:12px 0 4px">No weight logged${d.serv !== 1 ? ` (now ${d.serv} times)` : ''}. Scale it or type the numbers.</p>${fractions}`;
+  return `<p class="note" style="margin:12px 0 4px">Logged without a weight${d.serv !== 1 ? `, and now counted ${d.serv} times` : ''}. Choose how much of it you had, or type the numbers.</p>${fractions}`;
 }
 
 function body() {
@@ -151,7 +151,7 @@ function body() {
   if (!d || !hit) return '<p class="empty">This food no longer exists.</p>';
   const t = today();
   const ask = asking
-    ? `<div class="card ediscard" role="group" aria-labelledby="edq"><b id="edq">Discard changes?</b><span class="note">Your changes to this food have not been saved.</span><div class="row"><button type="button" class="ghost" data-act="ekeep">Keep editing</button><button type="button" class="ghost danger" data-act="ediscard">Discard</button></div></div>`
+    ? `<div class="card ediscard" role="group" aria-labelledby="edq"><b id="edq">Discard changes?</b><span class="note">Your changes to this food aren’t saved yet.</span><div class="row"><button type="button" class="ghost" data-act="ekeep">Keep editing</button><button type="button" class="ghost danger" data-act="ediscard">Discard</button></div></div>`
     : '';
   return `${ask}<form data-form="esave" class="ef" novalidate>
   <div class="card aitot" id="esum">${sumHtml(d)}</div>
@@ -160,7 +160,7 @@ function body() {
   <h3 class="eh">Nutrition</h3>
   <div class="evals">${MAIN.map((k) => field(d, k)).join('')}</div>
   <details class="emore"><summary>More nutrients</summary><div class="evals">${MORE.map((k) => field(d, k)).join('')}</div></details>
-  ${d.items ? '<p class="note" style="margin-top:6px">These update when you change an item above.</p>' : ''}
+  ${d.items ? '<p class="note" style="margin-top:6px">These update when you change a food above.</p>' : ''}
   ${d.est ? `<p class="note" style="margin-top:6px">${esc(estNote(d.est))}</p>` : ''}
   <h3 class="eh">Meal</h3>
   <div class="chips wrapc" role="group" aria-label="Meal">${SLOTS.map((s) => `<button type="button" class="chip" data-act="emeal" data-k="${s}" aria-pressed="${s === d.slot}">${SLOT_NAME[s]}</button>`).join('')}</div>

@@ -61,7 +61,7 @@ async function persist() {
   }
   if (!ok && !saveWarned) {
     saveWarned = true;
-    toast('Could not save on this device. Download a backup from Settings.');
+    toast('Couldn’t save on this phone. Save a backup from Settings.');
   }
   return ok;
 }
@@ -99,7 +99,7 @@ export function reportError(e: unknown, uncaught = false) {
   if (errors.length > 20) errors.shift();
   if (!errorShown) {
     errorShown = true;
-    toast('Something went wrong. Your data is safe; try that again.');
+    toast('That didn’t work. Your data is safe, so try again.');
   }
 }
 
@@ -166,10 +166,6 @@ export function markScrolled() {
   wasScrolled = s;
   document.querySelector('.top')?.classList.toggle('scrolled', s);
 }
-
-/** The round + is hidden on Train while a workout is open: it sits over the tick column, so a tap meant for a set
- * opened Quick add instead. */
-export const fabHidden = (t: Tab, active: string | null | undefined) => t === 'train' && !!active;
 
 /** Whether this browser can move a playing video to its new place without starting it again (Chrome 133 and later). */
 export const canKeepPlaying = () => typeof Element !== 'undefined' && 'moveBefore' in Element.prototype;
@@ -244,7 +240,6 @@ export function render(force = false) {
   pending = false;
   entry?.rendered();
   document.body.dataset.tab = tab;
-  document.body.classList.toggle('lifting', fabHidden(tab, S?.active && S.lifts[S.active] ? S.active : null));
   const v = $('#view')!;
   try {
     const html = (views[tab] ?? views.today!)();
@@ -253,7 +248,7 @@ export function render(force = false) {
   } catch (e) {
     // Never a blank page, or the last screen under another tab's name.
     reportError(e);
-    v.innerHTML = `<section class="wrap"><div class="card stuck" role="alert"><h2>This screen could not be shown</h2><p>Your data is safe on this phone. Save a backup, then try again or open another screen.</p><button class="btn wide" data-act="export">Save a backup</button><button class="ghost wide" data-act="redraw">Try again</button></div></section>`;
+    v.innerHTML = `<section class="wrap"><div class="card stuck" role="alert"><h2>This screen couldn’t be shown</h2><p>Your data is safe on this phone. Save a backup, then try again or open another screen.</p><button class="btn wide" data-act="export">Save a backup</button><button class="ghost wide" data-act="redraw">Try again</button></div></section>`;
   }
   // The shopping list is part of Meals: there, the Meals tab is the current section ("true"), not the page.
   const section = tab === 'shop' ? 'meals' : tab;
@@ -356,7 +351,7 @@ export function hashMoved() {
  */
 export function storeFailed() {
   document.body.dataset.tab = 'welcome'; // no tabs and no settings button
-  $('#view')!.innerHTML = `<section class="wrap"><div class="card stuck" role="alert"><h2>Your data did not open</h2><p>It should still be on this phone, and nothing has been changed. Close the app and open it again, or try now.</p><p class="note">If it keeps happening, restart the phone and check that it has free space.</p><button class="btn wide" data-act="reload">Try again</button></div></section>`;
+  $('#view')!.innerHTML = `<section class="wrap"><div class="card stuck" role="alert"><h2>Your data didn’t open</h2><p>It should still be on this phone, and nothing has been changed. Close the app and open it again, or try now.</p><p class="note">If it keeps happening, restart the phone and check that it has free space.</p><button class="btn wide" data-act="reload">Try again</button></div></section>`;
 }
 act({ reload: () => location.reload() });
 

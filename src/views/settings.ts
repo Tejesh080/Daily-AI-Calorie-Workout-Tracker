@@ -93,13 +93,13 @@ function readProfile(f: HTMLFormElement, preview = false): Profile | string {
     s = num(d.get('start')),
     g = num(d.get('goal'));
   if (!sexPick) return sexMissing()!;
-  if (age == null || age < 18) return 'Cals and Reps is built for adults 18 and over.';
+  if (age == null || age < 18) return 'Cals and Reps is for adults aged 18 and over.';
   if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm';
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
   if (preview && g == null && s != null && s >= 35) return 'Enter a goal weight to see your daily targets';
   if (s == null || g == null || s < 35 || g < 35) return `Enter your ${from} and goal weight in kg`;
   if (g >= s) return `Set a goal weight below your ${from} weight`;
-  if (g / (h / 100) ** 2 < 18.5) return 'That goal is below a healthy weight for your height. Please choose a higher goal.';
+  if (g / (h / 100) ** 2 < 18.5) return 'That goal is below a healthy weight for your height. Choose a higher one.';
   return { sex: sexPick, age, heightCm: h, startKg: s, goalKg: g, activity: num(d.get('activity')) ?? 1.55, pace: num(d.get('pace')) ?? 0.5 };
 }
 
@@ -362,7 +362,7 @@ export function vSettings() {
   <div class="row" style="margin-top:10px"><button class="ghost" data-act="pickfile" data-k="importcsv">Import from another app</button><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
   <p class="note" style="margin-top:6px">Strong, Hevy or MyFitnessPal exports.</p>
   <div id="wipe"><div class="row" style="margin-top:10px"><button class="ghost danger" data-act="wipe">${isArmed('wipe') ? 'Tap again to delete everything' : 'Delete all my data'}</button></div>
-  ${isArmed('wipe') ? `<p class="warn">This cannot be undone.${syncRunning() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div></div>
+  ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${syncRunning() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div></div>
   <div class="card"><h2>About</h2>
   <p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
   <p class="note">AI logging is being tested. <button class="link" data-act="pro">${testerOn() ? 'It is on for this phone' : 'Have a tester code?'}</button></p>
@@ -416,7 +416,7 @@ act({
   importas(k) {
     const text = asking?.text;
     closeSheet();
-    if (text) void importFile(text, k === 'lb' ? 'lb' : 'kg').catch(() => refuse('Could not read that file'));
+    if (text) void importFile(text, k === 'lb' ? 'lb' : 'kg').catch(() => refuse('Couldn’t read that file'));
   },
 });
 
@@ -459,7 +459,7 @@ act({
     // Diet only changes meal suggestions, so it is kept at once and the targets are left as they are.
     S.profile.diet = d.v;
     save();
-    toast(`Meal suggestions now ${d.v === 'jain' ? d.label : d.label.toLowerCase()}`);
+    toast(`Meal ideas are now ${d.v === 'jain' ? d.label : d.label.toLowerCase()}`);
   },
   async signin() {
     toast('Opening Google');
@@ -503,7 +503,7 @@ act({
     planForMove(m);
     save();
     render(true);
-    toast(`Today now plans for ${MOVE_LABEL[m].toLowerCase()}`);
+    toast(`Today and Train are now set up for ${m === 'gym' ? 'the gym' : MOVE_LABEL[m].toLowerCase()}`);
   },
   pactivity(k, el) {
     pickPlan(el, 'activity', k);
@@ -592,7 +592,7 @@ act({
       if (r === 'downloaded') toast('Backup downloaded');
     } catch (e) {
       reportError(e);
-      toast('Could not save the backup. Try again.');
+      toast('Couldn’t save the backup. Try again.');
     }
   },
   async exportcsv() {
@@ -604,7 +604,7 @@ act({
       if (r === 'downloaded') toast('Food log downloaded');
     } catch (e) {
       reportError(e);
-      toast('Could not save the food log. Try again.');
+      toast('Couldn’t save the food log. Try again.');
     }
   },
   /** Opens a file picker from a real button: a label around a hidden input cannot be reached with a keyboard or a switch. */
@@ -648,7 +648,7 @@ async function importFile(text: string, unit?: 'kg' | 'lb') {
   const what = r.kind === 'MyFitnessPal' ? 'meal' : 'workout';
   const fresh = newIn(S, r);
   const { added, skipped } = applyImport(S, r);
-  if (!added && !skipped) return refuse(old ? 'Everything in that file is more than 13 months old' : `No ${what}s could be read from that file`);
+  if (!added && !skipped) return refuse(old ? 'Everything in that file is more than 13 months old' : `Couldn’t find any ${what}s in that file`);
   await flushSave();
   render(true);
   const undo = () => {
@@ -685,7 +685,7 @@ document.addEventListener('change', async (e) => {
     try {
       await importFile(await file.text());
     } catch {
-      refuse('Could not read that file');
+      refuse('Couldn’t read that file');
     }
     return;
   }
@@ -724,7 +724,7 @@ forms({
     setTargets(S, profileTargets(before, atNow(p)), today()); // your own targets (typed in or from a check-in) stay
     save();
     render(true);
-    toast(S.targets.custom ? 'Profile saved. Your own targets are kept.' : S.targets.kcal !== before.kcal || S.targets.protein !== before.protein ? 'Profile saved, targets updated' : 'Profile saved');
+    toast(S.targets.custom ? 'Profile saved. Your own targets are kept.' : S.targets.kcal !== before.kcal ? `Profile saved. Your target is now ${fmt(S.targets.kcal)} calories.` : S.targets.protein !== before.protein ? `Profile saved. Your protein target is now ${fmt(S.targets.protein)} g.` : 'Profile saved');
   },
   targets(f) {
     const d = new FormData(f);

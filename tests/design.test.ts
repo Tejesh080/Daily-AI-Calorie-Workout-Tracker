@@ -185,6 +185,10 @@ describe('words in a row of narrow buttons', () => {
     for (const s of ['.chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip', '.chips.tools>.chip', '.seg button']) expect(rule(s), s).toContain('overflow-wrap:normal');
     expect(rule('.bigtext .chips.tools')).toContain('repeat(2,minmax(0,1fr))');
   });
+  it('gives the third of three choices the whole second row at large text, never half of it', () => {
+    // "Today | Yesterday" and then "Another day" on the left with nothing beside it read as a choice gone missing.
+    expect(css).toMatch(/\.bigtext \.chips\.fday>\.chip:last-child:nth-child\(odd\)\{grid-column:1 ?\/ ?-1\}/);
+  });
 });
 
 describe('small buttons', () => {
@@ -221,8 +225,8 @@ describe('toasts', () => {
   });
   it('explain the days logged in the last 7 plainly', () => {
     const today = readFileSync('src/views/today.ts', 'utf8');
-    expect(today).toContain("'All of the last 7 days logged'");
-    expect(today).toContain('`${k} of the last 7 days logged. A missed day never resets it.`');
+    expect(today).toContain("'You logged all of the last 7 days'");
+    expect(today).toContain('`You logged ${k} of the last 7 days. Missing a day doesn’t reset it.`');
   });
 });
 
@@ -314,8 +318,9 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     // the middle of each tab, in halves of the bar: a quarter and three quarters of each half
     expect(TAB_X).toEqual({ today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4 });
   });
-  it('hides the + while a workout is open, so it never covers a set\'s tick', () => {
-    expect(css).toMatch(/body\.lifting \.tabs \.add[^{]*\{visibility:hidden\}/);
+  it('keeps the + in the bar on every screen: taken out, it leaves a hole in the middle', () => {
+    // It was hidden in Settings and during a workout from the days when it floated over the ticks of the sets.
+    expect(css).not.toMatch(/\.tabs \.add[^{]*\{[^}]*(visibility:hidden|display:none|opacity:0)/);
   });
 });
 

@@ -87,7 +87,7 @@ describe('the tester code form', () => {
     app.openSheet('pro');
     act('protester');
     await code('open-sesame-4821');
-    expect(page.message()).toContain('could not be checked just now');
+    expect(page.message()).toContain('Couldn’t check the code just now');
     expect(page.html()).toContain('Turn on AI logging');
   });
 });

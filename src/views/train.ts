@@ -855,7 +855,7 @@ if (typeof document !== 'undefined') {
     const sets = Math.round(num(valOf('sets')) ?? NaN),
       rest = Math.round(num(valOf('rest')) ?? NaN);
     if (!progSetPrescription(progEdit, key, sets, valOf('reps'), rest)) {
-      refuse('Sets 1 to 20, rest 0 to 600 seconds, and a rep range like 8-12');
+      refuse('Use 1 to 20 sets, 0 to 600 seconds of rest, and reps like 8-12');
       renderSheet();
       return;
     }

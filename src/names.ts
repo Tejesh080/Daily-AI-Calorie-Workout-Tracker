@@ -289,7 +289,8 @@ export function plainName(raw: string, id: number | string | null | undefined): 
   if (typeof id !== 'number' && !indian) return raw;
   let s = known.get(raw);
   if (s === undefined) {
-    s = (has(OWN, raw) ? OWN[raw] : indian ? indianName(raw) : usName(raw)) || raw;
+    // ’ as printed text has it; the databases have the mark of a keyboard.
+    s = ((has(OWN, raw) ? OWN[raw] : indian ? indianName(raw) : usName(raw)) || raw).replace(/(\w)'(?=\w|\s|$)/g, '$1’');
     if (known.size > 2000) known.clear();
     known.set(raw, s);
   }

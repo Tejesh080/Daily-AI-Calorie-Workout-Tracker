@@ -59,11 +59,11 @@ let wShown = WSTEP;
 /** Set once a row or Show older was used, so the list stays open after a change and the person keeps their place. */
 let wOpen = false;
 const wchev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-/** Every weigh-in, newest first, a page at a time. A row opens the weigh-in sheet, where it can be changed or removed. */
+/** Every weigh-in, newest first, a page at a time. A row opens the weigh-in sheet, where it can be changed or deleted. */
 export function weighList(open = wOpen) {
   const es = wEntries(S.weights).reverse();
   if (!es.length) return '';
-  const rows = es.slice(0, wShown).map((e) => `<li><button class="row sb pastw" data-act="wedit" data-k="${esc(e[0])}"><span>${dayLabel(e[0])}</span><span><b>${e[1].toFixed(1)} kg</b>${wchev}<span class="sr">. Change or remove</span></span></button></li>`).join('');
+  const rows = es.slice(0, wShown).map((e) => `<li><button class="row sb pastw" data-act="wedit" data-k="${esc(e[0])}"><span>${dayLabel(e[0])}</span><span><b>${e[1].toFixed(1)} kg</b>${wchev}<span class="sr">. Change or delete</span></span></button></li>`).join('');
   const more = es.length > wShown ? `<button class="ghost wide" data-act="wmore" style="margin-top:10px">Show older weigh-ins (${es.length - wShown} more)</button>` : '';
   return `<details${open ? ' open' : ''}><summary>All weigh-ins (${es.length})</summary><ul class="list">${rows}</ul>${more}</details>`;
 }
@@ -87,7 +87,7 @@ const target = (m = metric) => (m === 'k' ? S.targets.kcal : m === 'p' ? S.targe
 /** Steps and water have a goal; calories and protein have a target. */
 const goalWord = (m = metric) => (m === 's' || m === 'h' ? 'Goal' : 'Target');
 const goalLine = (T: number) => `${goalWord()} ${fmt(T)}&nbsp;${unit()}`;
-const EMPTY: Record<Metric, string> = { w: 'Log a weigh-in to start your trend', k: 'Log food to see it here', p: 'Log food to see it here', s: 'Log steps to see them here', h: 'Log water to see it here' };
+const EMPTY: Record<Metric, string> = { w: 'Log a weigh-in to start your trend.', k: 'Log food to see it here.', p: 'Log food to see it here.', s: 'Log steps to see them here.', h: 'Log water to see it here.' };
 
 function trendCard() {
   const pts = series(),

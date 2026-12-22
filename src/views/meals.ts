@@ -127,7 +127,7 @@ export function vMeals() {
         st = mealLogState(d, pd, i);
       // Logged today already: say so, with the food one tap from being changed or taken off again.
       const foot = st.e
-        ? `<div class="macts"><span class="mpro">${checkSvg}Logged</span><button class="link" data-act="entry" data-k="${esc(st.e.id)}">Change<span class="sr"> today's ${low}</span></button><button class="link" data-act="munlog" data-k="${esc(st.e.id)}">Remove<span class="sr"> it from today's ${low}</span></button></div>`
+        ? `<div class="macts"><span class="mpro">${checkSvg}Logged</span><button class="link" data-act="entry" data-k="${esc(st.e.id)}">Edit<span class="sr"> today’s ${low}</span></button><button class="link" data-act="munlog" data-k="${esc(st.e.id)}">Remove<span class="sr"> it from today’s ${low}</span></button></div>`
         : `<div><button class="ghost sm" data-act="mlog" data-k="${i}">${st.again ? 'Log again' : 'Log to today'}<span class="sr">: ${low}, ${esc(m.name)}</span></button></div>`;
       return `<div class="card meal" data-slot="${slot}"><div class="mt">${thumb(SLOTS[i])}<h3>${SLOT_NAME[slot]}</h3></div>
     <div class="mn"><b>${fmt(val(m.v, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mp">${Math.round(val(m.v, 'protein'))} g protein</small></div>
@@ -182,7 +182,7 @@ act({
     S.prefs.plan = !S.prefs.plan;
     save();
     render(true);
-    toast(S.prefs.plan ? 'Plan suggestions on' : 'Plan suggestions off. Just log what you eat.');
+    toast(S.prefs.plan ? 'Meal plan shown on Today' : 'Meal plan taken off Today');
   },
   mlog(k) {
     const i = +k,
@@ -190,7 +190,7 @@ act({
       pd = shownPlanDay(today()),
       m = scaledPlanDay(pd)[i];
     if (!slot || !m) return;
-    logged(today(), () => logPlanMeal(today(), slot, pd, i), `${m.name} logged to today's ${SLOT_NAME[slot].toLowerCase()}`, { undo: true });
+    logged(today(), () => logPlanMeal(today(), slot, pd, i), `${m.name} logged to today’s ${SLOT_NAME[slot].toLowerCase()}`, { undo: true });
     save();
     render(true);
     flashLater(() => [document.querySelector(`#view .meal[data-slot="${slot}"]`)]);
@@ -200,7 +200,7 @@ act({
     if (!hit) return;
     haptic('tap');
     // One tap, so the message offers Undo: the meal may have been changed since it was logged.
-    undoable(hit.date, () => removeEntry(k), `Removed from today's ${SLOT_NAME[hit.e.slot].toLowerCase()}`);
+    undoable(hit.date, () => removeEntry(k), `Removed from today’s ${SLOT_NAME[hit.e.slot].toLowerCase()}`);
     save();
     render(true);
   },

@@ -51,10 +51,12 @@ export const resetAiTransport = () => {
 };
 export const aiReady = () => transport !== null;
 export async function askAi(input: { text?: string; image?: string }): Promise<AiResult> {
-  if (!transport) throw new AiError('off', 'AI logging is coming with Cals and Reps Pro');
+  if (!transport) throw new AiError('off', 'AI logging is not on for this phone');
   return transport(input);
 }
 
+/** When the answer says nothing a person could use: a platform's own error, or one nobody thought of. */
+export const NO_ANSWER = 'The AI didn’t answer. Try again, or search instead.';
 /** The reasons our own function gives, each with words meant for the person. */
 const REASONS = ['signin', 'pro', 'limit', 'off', 'input', 'provider', 'server'] as const;
 
@@ -66,7 +68,7 @@ async function post(fnUrl: string, headers: Record<string, string>, input: { tex
     res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input), signal: timeLimit(70_000) });
   } catch (e) {
     if (timedOut(e)) throw new AiError('provider', 'The AI took too long to answer. Try again, or search instead.');
-    throw new AiError('network', "You're offline. Search works without a connection.");
+    throw new AiError('network', 'You’re offline. Search works without a connection.');
   }
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   if (!res.ok) {
@@ -74,10 +76,10 @@ async function post(fnUrl: string, headers: Record<string, string>, input: { tex
     // in words for developers.
     const why = REASONS.find((r) => r === body?.error),
       said = why && typeof body!.message === 'string' ? body!.message : '';
-    throw new AiError(why ?? 'server', said || 'Something went wrong. Try again.');
+    throw new AiError(why ?? 'server', said || NO_ANSWER);
   }
   const clean = sanitizeReply(body);
-  if (!clean) throw new AiError('provider', "Couldn't read that meal right now. Try again, or search instead.");
+  if (!clean) throw new AiError('provider', 'Couldn’t read that meal right now. Try again, or search instead.');
   return { ...clean, left: typeof body?.left === 'number' ? body.left : undefined };
 }
 
@@ -320,10 +322,10 @@ export async function labelFor(r: AiRow, image: string, extra: Food[] = []): Pro
   try {
     res = await askAi({ text: `Nutrition label of ${r.name.trim() || r.it.name}. I ate ${Math.round(r.g * 10) / 10} g.`, image });
   } catch (e) {
-    return e instanceof AiError ? e.message : 'Something went wrong. Try again.';
+    return e instanceof AiError ? e.message : NO_ANSWER;
   }
   const it = res.items.find((x) => x.from === 'label');
-  if (!it) return "Couldn't read a nutrition label in that photo. Try a closer, sharper one.";
+  if (!it) return 'Couldn’t read a nutrition label in that photo. Try a closer, sharper one.';
   const row = aiRow(it, extra);
   // Read last: the person may have taken the food off, or typed its name or amount, while the label was read.
   return { row: { ...row, g: r.g, keep: r.keep, name: namedByHand(r) ? r.name : row.name, meal: mealItem(r) }, left: res.left };

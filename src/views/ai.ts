@@ -1,6 +1,6 @@
 import { S, act, closeSheet, drawSheet, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { aura } from '../glass';
-import { AiError, aiRow, askAi, carryOver, fitSaid, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
+import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
 import { dbReady, loadDB, stepAmount } from '../foods';
 import { dayKcal, dayTotals, logFood } from '../logic';
 import { I, add, val, zero, type NKey, type NVec } from '../nutrients';
@@ -66,7 +66,7 @@ const slotChips = () =>
 /** "For yesterday" and the like when the meal is going to a day other than today, with what follows it. */
 const withDay = (text: string) => {
   const day = A.date ? forDayLabel(A.date, today()) : '';
-  return [day && esc(day), text].filter(Boolean).join(' · ');
+  return [day && esc(day), text].filter(Boolean).join('. ');
 };
 /** The date in India, where the server gives new AI logs at midnight. */
 const indiaDay = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -96,12 +96,12 @@ function photoBody() {
     ? `<div class="aishot" role="status">${pill('Opening your photo', 'sm')}</div>`
     : A.image
       ? `<div class="aishot has"><img src="${A.image}" alt="Your meal photo"><label class="ghost sm aire">Retake${camera}</label></div>`
-      : `<label class="aishot"><span class="qi">${cam}</span><b>Take a photo</b><small>Whole plate in frame from above, or the nutrition label of a pack</small>${camera}</label>`;
+      : `<label class="aishot"><span class="qi">${cam}</span><b>Take a photo</b><small>The whole plate from above, or the label on a pack</small>${camera}</label>`;
   return `${slotChips()}${shot}
   <div class="aipick"><label class="link"${off}>or choose ${A.image ? 'another' : 'one'} from your phone<input id="aifpick" type="file" accept="image/*" class="sr"${A.opening ? ' disabled' : ''}></label></div>
-  <label style="margin-top:12px">Anything the photo can't show? (optional)<input id="ait" maxlength="200" placeholder="e.g. cooked in ghee, chai with 2 sugars" value="${esc(A.text)}"></label>
+  <label style="margin-top:12px">Anything the photo can’t show? (optional)<input id="ait" maxlength="200" placeholder="e.g. cooked in ghee, chai with 2 sugars" value="${esc(A.text)}"></label>
   <button class="btn wide aigo" data-act="aiask" ${A.image ? '' : 'disabled'} style="margin-top:12px">Estimate calories</button>
-  <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check every item before it's saved.</p>`;
+  <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check everything before it’s saved.</p>`;
 }
 
 /** What the AI is doing, in a pill of dark glass with the data colours flowing through it (styles.css). */
@@ -109,7 +109,7 @@ const pill = (words: string, size = '') => `<p class="tpill${size ? ' ' + size :
 
 function thinkingBody() {
   return `<div class="aithink" role="status" aria-live="polite">
-  ${A.image ? `<div class="aithumb"><img src="${A.image}" alt=""><i></i></div>` : `<p class="aiquote">"${esc(A.fix.trim() || A.text)}"</p>`}
+  ${A.image ? `<div class="aithumb"><img src="${A.image}" alt=""><i></i></div>` : `<p class="aiquote">“${esc(A.fix.trim() || A.text)}”</p>`}
   ${pill('Reading your meal')}
   ${[72, 54, 64].map((w) => `<div class="skel"><i style="width:44px"></i><span><i style="width:${w}%"></i><i style="width:${w - 22}%"></i></span></div>`).join('')}</div>`;
 }
@@ -142,7 +142,7 @@ function sumHtml() {
     kept = A.rows.filter((r) => r.keep).length,
     kcal = val(t, 'kcal'),
     day = dayAfter(kcal);
-  return `<div class="akt"><h3>This meal</h3><small class="num">${kept} item${kept === 1 ? '' : 's'}</small></div>
+  return `<div class="akt"><h3>This meal</h3><small class="num">${kept} food${kept === 1 ? '' : 's'}</small></div>
   <div class="akmain"><p class="hnum num"><span class="big">${fmt(kcal)}</span><small> kcal</small></p>${A.image ? `<img class="akimg" src="${A.image}" alt="Your meal photo">` : ''}</div>
   <div class="akday${day.over ? ' over' : ''}" aria-hidden="true">${day.b >= 0.5 ? `<i class="b" style="width:${day.b.toFixed(1)}%"></i>` : ''}<i class="m" style="width:${day.m.toFixed(1)}%"></i></div>
   <small class="num akafter${day.over ? ' over' : ''}">${day.text}</small>
@@ -200,9 +200,9 @@ const macrosHtml = (v: NVec) => factLine(macroFacts(v));
 
 /** Said only when the numbers are exact: read off the pack, or found on the product's own page. */
 function exactHtml(r: AiRow) {
-  if (r.it.from === 'label') return "From the pack's label";
+  if (r.it.from === 'label') return 'From the pack’s label';
   // The site is named so the person can judge it. Not a link, so the app never leaves itself.
-  if (r.it.from === 'web') return `From the product's page on ${esc(siteOf(r.it.url))}`;
+  if (r.it.from === 'web') return `From the product’s page on ${esc(siteOf(r.it.url))}`;
   return '';
 }
 
@@ -251,14 +251,14 @@ function rowHtml(r: AiRow, i: number) {
 function reviewBody() {
   const kept = A.rows.filter((r) => r.keep).length;
   if (!A.rows.length)
-    return `<p class="warn">${esc(A.note || "I couldn't find any food in that.")}</p>${fixHtml()}<div class="row" style="margin-top:12px"><button class="btn" data-act="airestart">Try again</button><button class="ghost" data-act="aisearch">Search instead</button></div>`;
+    return `<p class="warn">${esc(A.note || 'Couldn’t find any food in that.')}</p>${fixHtml()}<div class="row" style="margin-top:12px"><button class="btn" data-act="airestart">Try again</button><button class="ghost" data-act="aisearch">Search instead</button></div>`;
   const ms = A.ms;
-  const timing = testerOn() ? `<p class="note aitime num">Tester timing: photo ready in ${(ms.photo / 1000).toFixed(1)}&nbsp;s · AI answered in ${(ms.ai / 1000).toFixed(1)}&nbsp;s · matched in ${(ms.match / 1000).toFixed(1)}&nbsp;s</p>` : '';
+  const timing = testerOn() ? `<p class="note aitime num">Tester timing: photo ready in ${(ms.photo / 1000).toFixed(1)}&nbsp;s, AI answered in ${(ms.ai / 1000).toFixed(1)}&nbsp;s, matched in ${(ms.match / 1000).toFixed(1)}&nbsp;s</p>` : '';
   // The total first, where it goes, then the items. Adding stays at the bottom of the sheet, in reach, while the list scrolls.
   return `<section class="card akbill" id="aisum" aria-label="This meal">${sumHtml()}</section>
-  ${A.sample ? '<p class="warn">Sample answer: AI logging switches on with Pro. Nothing here came from a real AI.</p>' : ''}
+  ${A.sample ? '<p class="warn">This is a sample. Nothing here came from a real AI.</p>' : ''}
   <p class="note aknote" id="ainote"${A.note ? '' : ' hidden'}>${esc(A.note)}</p>
-  <ul class="aklist" aria-label="Items, tap one to change it">${A.rows.map(rowHtml).join('')}</ul>
+  <ul class="aklist" aria-label="Foods, tap one to change it">${A.rows.map(rowHtml).join('')}</ul>
   ${fixHtml()}
   <div class="aklinks"><button class="link" data-act="aisearch">Search foods instead</button></div>${timing}
   <div class="akslot">${slotChips()}</div>
@@ -311,13 +311,13 @@ export function aiSheet() {
   const sub = leftLine();
   switch (A.mode) {
     case 'photo':
-      return { title: 'Snap a meal', sub, body: photoBody() };
+      return { title: 'Log from a photo', sub, body: photoBody() };
     case 'thinking':
-      return { title: A.from === 'photo' ? 'Snap a meal' : 'Describe your meal', sub, body: thinkingBody() };
+      return { title: A.from === 'photo' ? 'Log from a photo' : 'Describe your meal', sub, body: thinkingBody() };
     case 'review':
       return { title: 'Check your meal', sub, body: reviewBody() };
     case 'error':
-      return { title: "That didn't work", sub, body: errorBody() };
+      return { title: 'That didn’t work', sub, body: errorBody() };
     default:
       return { title: 'Describe your meal', sub, body: describeBody() };
   }
@@ -357,7 +357,7 @@ async function openPhoto(file: Blob) {
   A.ms.photo = performance.now() - t0;
   redraw('.aishot,.aipick,.aigo');
   if (image) haptic('tap');
-  else refuse("Couldn't open that photo. Try another one.");
+  else refuse('Couldn’t open that photo. Try another one.');
 }
 
 /** Reads a photo of one row's label and puts the label's numbers in place of the estimate. */
@@ -370,7 +370,7 @@ async function readLabel(i: number, file: Blob) {
   redraw('.ailbl');
   const image = await photoToDataUrl(file).catch(() => '');
   if (!here(mine)) return;
-  const out = image ? await labelFor(r, image, S.myFoods) : "Couldn't open that photo. Try another one.";
+  const out = image ? await labelFor(r, image, S.myFoods) : 'Couldn’t open that photo. Try another one.';
   if (typeof out !== 'string') setLeft(out.left);
   if (!here(mine)) return;
   A.reading = -1;
@@ -427,7 +427,7 @@ async function ask() {
     haptic('success');
   } catch (e) {
     if (!here(mine)) return;
-    const err = e instanceof AiError ? e : new AiError('server', 'Something went wrong. Try again.');
+    const err = e instanceof AiError ? e : new AiError('server', NO_ANSWER);
     if (err.code === 'limit') setLeft(0);
     if (was.length) return stay(err.message);
     Object.assign(A, { mode: 'error', msg: err.message, code: err.code });
@@ -495,7 +495,7 @@ act({
   aiagain() {
     if (!A.fix.trim()) {
       $<HTMLInputElement>('#aifix')?.focus();
-      return refuse("Say what's wrong first, like the real amount or the food's name");
+      return refuse('Say what’s wrong first, like the real amount or the food’s name');
     }
     void ask();
   },
@@ -527,7 +527,7 @@ act({
         // Each item is logged with the numbers on screen, under the name on screen.
         for (const r of keep) logFood(d, slot, rowFood(r, foodId(r)), r.g, r.name);
       },
-      `Added ${keep.length} item${keep.length === 1 ? '' : 's'} to ${whereLabel(slot, d, today())}`,
+      `Added ${keep.length} food${keep.length === 1 ? '' : 's'} to ${whereLabel(slot, d, today())}`,
     );
     save();
     Object.assign(A, { rows: [], text: '', image: '' }); // added: nothing to bring back when the sheet closes

@@ -38,7 +38,7 @@ describe('the check screen', () => {
     // a plain card: the black calorie card belongs to Today, and here it made the sheet heavy
     expect(body.trim().startsWith('<section class="card akbill" id="aisum"')).toBe(true);
     expect(body).toContain('<h3>This meal</h3>');
-    expect(body).toContain('2 items');
+    expect(body).toContain('2 foods');
     expect(body).toMatch(/[\d,]+ calories left for today/);
     // the day with this meal in it: what was eaten before, then this meal
     expect(body).toMatch(/<div class="akday" aria-hidden="true">(<i class="b" style="width:[\d.]+%"><\/i>)?<i class="m" style="width:[\d.]+%"><\/i><\/div>/);
@@ -108,7 +108,7 @@ describe('the check screen', () => {
       expect(body, gone).not.toContain(gone);
     // an exact source is said, since it tells the person they need not check
     v.showReview([aiRow(item({ from: 'label', confidence: 'high' }), [])]);
-    expect(v.aiSheet().body).toContain(`<p class="aksrc">From the pack's label</p>`);
+    expect(v.aiSheet().body).toContain(`<p class="aksrc">From the pack’s label</p>`);
   });
 
   it('keeps Add at the end, in the sticky footer, named by the meal it goes to', async () => {

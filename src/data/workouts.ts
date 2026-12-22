@@ -144,7 +144,7 @@ export const OWN_WEIGHT = ['pullup', 'knee', 'calf', 'bss', 'plank'];
 export type PlanId = 'gym4' | 'gym3' | 'home';
 /** The built-in plans a person can choose on the Train tab: what each is called and who it suits. */
 export const PLANS: Record<PlanId, { name: string; about: string }> = {
-  gym4: { name: 'Gym, 4 days', about: 'Upper and lower body, for lifters with some experience' },
+  gym4: { name: 'Gym, 4 days', about: 'Upper and lower body, if you’ve lifted before' },
   gym3: { name: 'Gym, 3 days', about: 'Full body, two workouts in turn, for beginners' },
   home: { name: 'Home, no equipment', about: 'Full body with your own weight, about 25 minutes' },
 };

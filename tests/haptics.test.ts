@@ -92,8 +92,8 @@ describe('haptics, the rest', () => {
     for (const m of hits) expect(m[0], m[1]).not.toMatch(/haptic\(/);
   });
   it('the last two silent failures warn', () => {
-    expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/refuse\("Couldn't open that photo/);
-    expect(readFileSync('src/views/train.ts', 'utf8')).toMatch(/refuse\('Sets 1 to 20/);
+    expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/refuse\('Couldn’t open that photo/);
+    expect(readFileSync('src/views/train.ts', 'utf8')).toMatch(/refuse\('Use 1 to 20 sets/);
   });
   it('starting a workout buzzes', () => {
     const src = readFileSync('src/views/train.ts', 'utf8');

@@ -27,15 +27,15 @@ describe('saying where a food went', () => {
     expect(whereLabel('l', '2026-11-26', T)).toBe('lunch');
   });
   it("says yesterday's meal for yesterday", () => {
-    expect(whereLabel('d', '2026-11-25', T)).toBe("yesterday's dinner");
+    expect(whereLabel('d', '2026-11-25', T)).toBe('yesterday’s dinner');
   });
   it('names the day for anything older', () => {
     expect(whereLabel('b', '2026-11-23', T)).toBe('breakfast on Mon 23 Nov');
   });
   it("says today's meal for a food or meal moved to today from another day", () => {
-    expect(movedLabel('b', T, '2026-11-25', T)).toBe("today's breakfast");
+    expect(movedLabel('b', T, '2026-11-25', T)).toBe('today’s breakfast');
     expect(movedLabel('l', T, T, T)).toBe('lunch');
-    expect(movedLabel('b', '2026-11-25', T, T)).toBe("yesterday's breakfast");
+    expect(movedLabel('b', '2026-11-25', T, T)).toBe('yesterday’s breakfast');
     expect(movedLabel('d', '2026-11-23', '2026-11-25', T)).toBe('dinner on Mon 23 Nov');
   });
 });

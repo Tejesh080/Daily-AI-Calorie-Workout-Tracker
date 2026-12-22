@@ -116,7 +116,6 @@ header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1)
 .tabs .add{position:relative;top:0;justify-self:center;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;transition:transform 160ms var(--out)}
 .tabs .add:active{transform:scale(var(--press-s))}
 .tabs .add svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
-body.resting .tabs .add,body.lifting .tabs .add,body[data-tab=settings] .tabs .add{visibility:hidden}
 
 /* ---------- surfaces ---------- */
 .band{padding:8px 0 4px}
@@ -444,6 +443,7 @@ details.card>summary>small{font-weight:400}
 .chips.fday>.chip[aria-pressed=true],.chips.wrapc[aria-label="Meal"]>.chip[aria-pressed=true],.chips.wrapc[aria-label="Day"]>.chip[aria-pressed=true],.chips.fsort>.chip[aria-pressed=true]{padding:0 2px;border:0;background:light-dark(var(--card),var(--panel2));color:var(--ink);font-weight:600}
 .chips.fday>.chip::before,.chips.wrapc[aria-label="Meal"]>.chip::before,.chips.wrapc[aria-label="Day"]>.chip::before,.chips.fsort>.chip::before{display:none}
 .bigtext .chips.fday,.bigtext .chips.wrapc[aria-label="Meal"],.bigtext .chips.wrapc[aria-label="Day"],.bigtext .chips.fsort{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bigtext .chips.fday>.chip:last-child:nth-child(odd){grid-column:1/-1} /* "Another day" under both, not half a row alone */
 /* Two by two is for the few choices of a sheet. The seven days on Meals go 4 and 3. */
 .bigtext .chips.wrapc.wdays{grid-template-columns:repeat(4,minmax(min-content,1fr))}
 /* The days someone trains: also 4 and 3, in equal cells, so a tick that comes or goes moves nothing. */
@@ -572,7 +572,7 @@ button.tile:active{transform:scale(var(--press-l))}
 .prog.wt{display:block}.prog.wt i{background:var(--water)}
 .wbtns{display:flex;gap:8px;flex:1 1 100%;justify-content:flex-end;flex-wrap:nowrap}
 .bigtext .wbtns{flex-wrap:wrap}
-.wbtns>button{flex:1 1 0;min-width:calc(64px * var(--ts,1));min-height:48px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
+.wbtns>button{flex:1 1 0;min-width:calc(64px * var(--ts,1));min-height:48px;padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
 .wbtns>button:first-child{flex:0 0 auto;min-width:48px;font-size:var(--fs-head)}
 .wbtns small{font-size:var(--fs-label);font-weight:400;color:inherit;opacity:.75}
 .wtile .wbtns>button{flex:1 1 auto;min-width:0;flex-direction:row;gap:4px;min-height:44px;padding:0 8px;font-size:var(--fs-note);font-weight:400;white-space:nowrap;box-shadow:none}
@@ -1133,9 +1133,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .prorow small{font-size:var(--fs-note)}
 .prosum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--line);font-size:var(--fs-note);color:var(--mute)}
 .prosum b{margin-left:auto;color:var(--ink);font-size:var(--fs-body)}
-.properks{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:8px;font-size:var(--fs-body)}
-.properks li{display:flex;align-items:center;gap:10px}
-.properks svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--okc);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.prosay{margin:14px 0}
 
 /* ---------- welcome steps ---------- */
 .wz .ws{display:none}

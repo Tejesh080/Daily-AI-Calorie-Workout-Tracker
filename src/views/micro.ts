@@ -62,7 +62,7 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
     })
     .join('');
   const lines = [
-    'Targets: ICMR-NIN 2020 for your age and sex.',
+    'Targets: the official ones for India (ICMR-NIN, 2020), for your age and sex.',
     ...(partial ? ['At least: some foods have no data, so the real amount is higher.'] : []),
     ...(estimated ? ['About: partly estimated from a similar food.'] : []),
     ...(unknown ? ['Not known: no food here has data.'] : []),

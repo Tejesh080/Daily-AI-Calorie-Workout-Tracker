@@ -48,8 +48,8 @@ describe('the sync hook that loads with the app', () => {
     const now = 1_000_000_000;
     expect(statusLine(null, now)).toBe('Starting');
     expect(statusLine({ state: 'syncing' }, now)).toBe('Syncing');
-    expect(statusLine({ state: 'offline' }, now)).toBe('Offline: will sync when online');
-    expect(statusLine({ state: 'error', error: 'x' }, now)).toBe('Could not sync: will try again');
+    expect(statusLine({ state: 'offline' }, now)).toBe('You’re offline. Your data syncs when you’re back.');
+    expect(statusLine({ state: 'error', error: 'x' }, now)).toBe('Couldn’t sync. It tries again by itself.');
     expect(statusLine({ state: 'synced', at: now - 20_000 }, now)).toBe('Synced just now');
     expect(statusLine({ state: 'synced', at: now - 5 * 60_000 }, now)).toBe('Synced 5 min ago');
     expect(statusLine({ state: 'synced', at: now - 3 * 3600_000 }, now)).toBe('Synced 3 h ago');

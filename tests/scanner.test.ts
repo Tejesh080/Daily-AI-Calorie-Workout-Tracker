@@ -87,7 +87,7 @@ describe('scanning a pack', () => {
     // Taken away and shown again: that is a new try, which is what a lost connection needs.
     answers[1](new Error('offline'));
     await run(600);
-    expect(says()).toMatch(/Could not reach Open Food Facts/);
+    expect(says()).toMatch(/Couldn’t reach Open Food Facts/);
     inView = null;
     await run(2600);
     inView = '22222222';
@@ -157,7 +157,7 @@ describe('the camera', () => {
     expect(n).toBe(1);
     expect(page.draws()).toBe(draws);
     expect(box().value).toBe('890123');
-    expect(page.byId('scanbox')!.innerHTML).toContain('You can type the barcode instead');
+    expect(page.byId('scanbox')!.innerHTML).toContain('You can type the number under the barcode instead');
   });
   it('stops when the sheet is closed while it was still starting', async () => {
     let go = () => {};

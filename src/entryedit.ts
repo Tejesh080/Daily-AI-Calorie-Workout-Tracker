@@ -196,7 +196,7 @@ const nameOf = (d: Draft, e: Entry) => {
 };
 /** What is wrong with putting food from one day on another, or null. The day it is on already is always fine. */
 const dayIssue = (from: string, to: string, todayIso: string): string | null =>
-  !validDate(to) ? 'Pick a valid date' : from === to ? null : to > todayIso ? "You can't log food for a future day" : to < addDays(todayIso, -EDIT_DAYS_BACK) ? 'Pick a day in the last year' : null;
+  !validDate(to) ? 'Pick a valid date' : from === to ? null : to > todayIso ? 'You can’t log food for a future day' : to < addDays(todayIso, -EDIT_DAYS_BACK) ? 'Pick a day in the last year' : null;
 
 /**
  * Logs the food as it is on screen as a new entry today, in the draft's meal, at the time logTime() gives. The saved

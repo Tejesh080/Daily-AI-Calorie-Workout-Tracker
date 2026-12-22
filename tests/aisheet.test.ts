@@ -152,7 +152,7 @@ describe('with the food database read', () => {
         return answer([]);
       });
       await correct('a paneer wrap');
-      expect(title()).toBe("That didn't work");
+      expect(title()).toBe('That didn’t work');
       act('aiask');
       await settle();
       expect(sent.at(-1)).toBe('xx yy. a paneer wrap');
@@ -382,7 +382,7 @@ describe('with the food database read', () => {
       expect(page.byId('aifix')!.value).toBe('It was 2 ro');
       act('aisave');
       expect(logged()).toEqual(['Roti', 'Dal tadka']);
-      expect(page.message()).toContain('Added 2 items');
+      expect(page.message()).toContain('Added 2 foods');
     });
     it('brings back the words when the meal was still being read, or described, or had failed', async () => {
       const sent: string[] = [];
@@ -455,7 +455,7 @@ describe('with the food database read', () => {
       page.type('ait', 'a bowl of dal');
       act('aiask');
       await settle();
-      expect(title()).toBe("That didn't work");
+      expect(title()).toBe('That didn’t work');
       expect(view.aiSheet().sub).toBe('0 AI logs left today');
     });
   });

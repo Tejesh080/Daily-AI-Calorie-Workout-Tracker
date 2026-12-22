@@ -50,15 +50,15 @@ function adviceHtml(a: Advice, c: CheckIn, solid = true) {
     case 'over':
       return `<p>About ${fmt(a.by)} calories a day over your target. Stay near ${fmt(T)} for a week first.</p>`;
     case 'wait':
-      return `<p>Target changed recently. Give it until ${short(a.until)}.</p>`;
+      return `<p>Your target changed recently. Give it until ${short(a.until)}.</p>`;
     case 'raise':
-      return `<p>You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Raise target to ${fmt(a.to)} calories</button>`;
+      return `<p>You’re losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Raise target to ${fmt(a.to)} calories</button>`;
     case 'lower':
       return `<p>${seen(a.up)}. Weigh your rice and oil for a few days, or eat ${fmt(T - a.to)} calories less.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Lower target to ${fmt(a.to)} calories</button>`;
     case 'floor':
       return `<p>${seen(a.up)}, and your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.</p>`;
     default:
-      if (a.k === 'ok' && a.goal) return `<p>You're at your goal weight. To stay there, eat a little more: raise your target in Settings.</p>`;
+      if (a.k === 'ok' && a.goal) return `<p>You’re at your goal weight. To stay there, eat a little more: raise your target in Settings.</p>`;
       if (c.wNow == null) return `<p>Weigh in this week to see whether your target is right.</p>`;
       return `<p>${c.wChange != null && c.wChange > 0.3 ? 'One week up is often water or salt. Keep the same target and look again next week.' : 'On track. Keep the same target this week.'}</p>`;
   }
@@ -102,7 +102,7 @@ export function checkinMini(c: CheckIn, solid: boolean) {
   <div class="ckh"><h2>Weekly check-in</h2><small class="num">${range(c.from, c.to)}</small></div>
   ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}
   <div class="ckadv">${adviceHtml(c.advice, c, solid)}</div>
-  <div class="ckfoot"><button class="ghost sm" data-act="ckweek">See the week</button><button class="ghost sm" data-act="ckseen" aria-label="Not now: hide this week's check-in">Not now</button></div></div>`;
+  <div class="ckfoot"><button class="ghost sm" data-act="ckweek">See the week</button><button class="ghost sm" data-act="ckseen" aria-label="Not now: hide this week’s check-in">Not now</button></div></div>`;
 }
 
 act({

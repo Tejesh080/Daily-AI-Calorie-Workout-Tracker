@@ -27,7 +27,7 @@ and see your weight trend. Your log stays on your phone, and it works offline.
 
 ---
 
-## At a glance
+## What it does
 
 <table>
 <tr>

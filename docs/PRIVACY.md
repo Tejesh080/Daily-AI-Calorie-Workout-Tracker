@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 13 December 2026
+Last updated: 22 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information stays on your device.
 
@@ -22,7 +22,7 @@ AI food logging is optional and only runs when you use it. When you describe a m
 
 For a packaged food, DeepSeek may also search the web for that product's nutrition panel, using the food's name and the words you typed. The websites it reads see a request from DeepSeek, not from your phone. The check screen names the website the numbers came from.
 
-Nothing is saved to your log until you check it and tap Save.
+Nothing is saved to your log until you check it and tap Add.
 
 ## Requests the app makes to other services
 

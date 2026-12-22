@@ -16,8 +16,8 @@ describe('plate maths', () => {
   it('writes the line shown under the exercise', () => {
     expect(plateText(100)).toBe('Plates each side: 25 + 15 (20 kg bar)');
     expect(plateText(20)).toBe('Just the bar');
-    expect(plateText(61)).toBe('Plates each side: 20 (20 kg bar), plus 1 kg the plates can\'t make');
-    expect(plateText(21)).toBe('Just the bar, plus 1 kg the plates can\'t make');
+    expect(plateText(61)).toBe('Plates each side: 20 (20 kg bar), plus 1 kg the plates can’t make');
+    expect(plateText(21)).toBe('Just the bar, plus 1 kg the plates can’t make');
     expect(plateText(15)).toBe('Less than the 20 kg bar');
   });
   it('knows which exercises use a barbell', () => {

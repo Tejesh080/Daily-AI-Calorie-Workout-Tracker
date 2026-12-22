@@ -134,7 +134,7 @@ function macroCols(d: string) {
       hit = key === 'protein' && max > 0 && Math.round(x) >= max;
     return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> / ${max}&nbsp;g</span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
   };
-  return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind your macros</span></button>`;
+  return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind these numbers</span></button>`;
 }
 
 /** The calorie card: what is left, the ring of what was eaten, then protein, carbs and fat. It opens the food log. */
@@ -161,7 +161,7 @@ export function heroHtml(d: string, isToday: boolean) {
 /** On a day with nothing logged the bars would all be empty, so the card says what the targets are. */
 function targetsLine() {
   const T = S.targets;
-  return `<button class="nmac qtgt" data-act="nutri" data-k="m"><span class="num">${T.protein}&nbsp;g&nbsp;protein, ${T.carbs}&nbsp;g&nbsp;carbs, ${T.fat}&nbsp;g&nbsp;fat</span><span class="sr">. Open the food behind your macros</span></button>`;
+  return `<button class="nmac qtgt" data-act="nutri" data-k="m"><span class="num">${T.protein}&nbsp;g&nbsp;protein, ${T.carbs}&nbsp;g&nbsp;carbs, ${T.fat}&nbsp;g&nbsp;fat</span><span class="sr">. Open the food behind these numbers</span></button>`;
 }
 
 /**
@@ -290,7 +290,7 @@ export function nutritionCard(d: string) {
     unknown = limits.every(blank);
   const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Within limits, as far as known' : 'All within limits';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  const sub = unknown && !vit?.on ? 'Foods picked from the list have this' : [fib && !blank(fib) ? `Fibre ${fib.gap ? 'at least ' : ''}${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(', ');
+  const sub = unknown && !vit?.on ? 'Foods from the search list have these numbers' : [fib && !blank(fib) ? `Fibre ${fib.gap ? 'at least ' : ''}${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(', ');
   return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
@@ -395,7 +395,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
     const foods = es
       .map((e) => {
         const g = amountText(e);
-        return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Change </span><span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}</span></button>`;
+        return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}<span class="sr"> calories</span></span></button>`;
       })
       .join('');
     return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(es[0].t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))} kcal</b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
@@ -434,8 +434,8 @@ export function nudgeHtml(d: string, p: number) {
   if (!pend.length) return '';
   const add = pend.reduce((a, s) => a + val(planMeal(d, SLOTS.indexOf(s)).v, 'protein'), 0);
   const T = S.targets.protein;
-  const reach = p < T && p + add >= T ? `, reaches ${T}&nbsp;g` : '';
-  return `<div class="card nudge"><span>${SLOT_NAME[pend[0]]} and ${SLOT_NAME[pend[1]].toLowerCase()} from your plan: +${Math.round(add)}&nbsp;g protein${reach}</span><button class="btn" data-act="logrest">Log both</button></div>`;
+  const reach = p < T && p + add >= T ? `, which reaches your ${T}&nbsp;g` : '';
+  return `<div class="card nudge"><span>${SLOT_NAME[pend[0]]} and ${SLOT_NAME[pend[1]].toLowerCase()} from your plan add ${Math.round(add)}&nbsp;g of protein${reach}</span><button class="btn" data-act="logrest">Log both</button></div>`;
 }
 
 /**
@@ -557,7 +557,7 @@ act({
     render(true);
   },
   wkinfo(k) {
-    toast(+k === 7 ? 'All of the last 7 days logged' : `${k} of the last 7 days logged. A missed day never resets it.`);
+    toast(+k === 7 ? 'You logged all of the last 7 days' : `You logged ${k} of the last 7 days. Missing a day doesn’t reset it.`);
   },
   daytoday() {
     showDay(null);

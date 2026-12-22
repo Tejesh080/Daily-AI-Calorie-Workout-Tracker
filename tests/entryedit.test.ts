@@ -243,7 +243,7 @@ describe('moving a whole meal in one go', () => {
   it('moves nothing and says why for a future day, a day too far back or an empty meal', async () => {
     const { moveMeal } = await import('../src/entryedit');
     lunch();
-    expect(moveMeal({ date: Y, slot: 'l' }, { date: '2026-11-27', slot: 'l' }, T)).toBe("You can't log food for a future day");
+    expect(moveMeal({ date: Y, slot: 'l' }, { date: '2026-11-27', slot: 'l' }, T)).toBe('You can’t log food for a future day');
     expect(moveMeal({ date: Y, slot: 'l' }, { date: '2024-01-01', slot: 'l' }, T)).toBe('Pick a day in the last year');
     expect(moveMeal({ date: Y, slot: 's' }, { date: T, slot: 's' }, T)).toBe('There is nothing in that meal to move');
     expect(names(Y, 'l')).toEqual(['Roti', 'Dal tadka', 'Raita']);
@@ -290,7 +290,7 @@ describe('copying a whole meal', () => {
   it('refuses a future day, a day too far back and an empty meal, and adds nothing', async () => {
     const { copyMeal } = await import('../src/entryedit');
     lunch();
-    expect(copyMeal({ date: Y, slot: 'l' }, { date: '2026-11-27', slot: 'l' }, T)).toBe("You can't log food for a future day");
+    expect(copyMeal({ date: Y, slot: 'l' }, { date: '2026-11-27', slot: 'l' }, T)).toBe('You can’t log food for a future day');
     expect(copyMeal({ date: Y, slot: 'l' }, { date: '2024-01-01', slot: 'l' }, T)).toBe('Pick a day in the last year');
     expect(copyMeal({ date: Y, slot: 's' }, { date: T, slot: 's' }, T)).toBe('There is nothing in that meal to copy');
     expect(S.days[T]).toBeUndefined();

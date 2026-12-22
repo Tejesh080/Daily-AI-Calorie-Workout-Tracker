@@ -358,7 +358,7 @@ describe('a number and its unit', () => {
     expect(src('views/settings.ts')).toMatch(/return `<p class="note">\$\{withUnits\(/);
     expect(src('views/train.ts')).toContain('Use ${kg}&nbsp;kg for');
     expect(src('views/today.ts')).toContain("${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></span>");
-    expect(src('views/recipe.ts')).toMatch(/return withUnits\(`\$\{fmt\(val\(v, 'kcal'\)\)\} kcal · /); // also written as plain text, so never &nbsp;
+    expect(src('views/recipe.ts')).toMatch(/return withUnits\(`\$\{fmt\(val\(v, 'kcal'\)\)\} kcal, /); // also written as plain text, so never &nbsp;
     expect(src('views/ai.ts').match(/toFixed\(1\)\}&nbsp;s/g)).toHaveLength(3);
     expect(rule('.chip small')).toContain('white-space:nowrap');
     for (const f of ['food', 'edit']) expect(src(`views/${f}.ts`), f).toContain('withUnits(chipLabel(');

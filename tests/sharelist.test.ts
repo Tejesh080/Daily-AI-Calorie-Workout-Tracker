@@ -16,7 +16,7 @@ describe('Send list on Shop', () => {
   });
   it.each([
     ['copied', 'List copied'],
-    ['failed', 'Could not copy the list'],
+    ['failed', 'Couldn’t copy the list'],
   ])('shows a message when sharing ends %s', async (result, msg) => {
     shareText.mockResolvedValue(result);
     const { sendList } = await import('../src/views/shop');

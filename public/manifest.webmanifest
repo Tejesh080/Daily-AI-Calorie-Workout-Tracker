@@ -1,7 +1,7 @@
 {
   "name": "Cals and Reps: Daily AI calories and workouts tracker",
   "short_name": "Cals and Reps",
-  "description": "Log any food with full micronutrients, follow a strength plan with video demos, and track your weight trend. Free, private, offline.",
+  "description": "See the calories in your dal, roti and chai. Log your meals, your workouts and your weight. Free, works without internet, and your data stays on your phone.",
   "id": "./",
   "start_url": "./#today",
   "scope": "./",

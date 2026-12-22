@@ -90,7 +90,7 @@ describe('a backup from 25 November', () => {
     expect(weekLogged(T, s.days)).toBe(2);
     expect(logDays().map((d) => d.date)).toEqual(['2026-11-25', '2026-11-24']);
     expect(weekSummary(T).days).toBe(2);
-    expect(widgetData(s, '2026-11-25').water).toBe('0 ml / 2 L water');
+    expect(widgetData(s, '2026-11-25').water).toBe('0 ml of 2 L water');
     expect(foodLogCsv(s.days).split('\n').length).toBeGreaterThan(2);
     expect(lastGrams(s.used, { id: 12, name: 'Poha', src: 'i', v: v(160), portions: [['1 plate', 150]] })).toBeGreaterThan(0);
   });

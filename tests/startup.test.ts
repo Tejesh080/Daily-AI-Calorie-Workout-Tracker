@@ -32,7 +32,7 @@ describe('a screen that cannot be drawn', () => {
       });
       app.view('today', () => 'TODAY');
       expect(() => app.route()).not.toThrow();
-      expect(v.innerHTML).toContain('This screen could not be shown');
+      expect(v.innerHTML).toContain('This screen couldn’t be shown');
       expect(v.innerHTML).toContain('data-act="export"');
       expect(app.recentErrors()).toHaveLength(1);
       location.hash = '#today';

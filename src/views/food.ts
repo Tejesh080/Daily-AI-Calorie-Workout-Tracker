@@ -122,14 +122,14 @@ function foodRow(f: Food, i: number) {
     ? `<button class="radd done" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="${word}: add ${name} again">${tickSvg}<span>${word}</span></button>`
     : `<button class="radd" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="Add ${por} of ${name} now">${plusSvg}</button>`;
   // The row opens the amount screen; the + beside it adds the usual portion straight away.
-  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por} · ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))} <small>kcal</small></span></button>${add}</div>`;
+  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por}, ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))} <small>kcal</small></span></button>${add}</div>`;
 }
 
 /** What has been added since the sheet opened, with a way out and a way back. */
 function addedHtml() {
   const a = addedSummary(F.added);
   if (!a.n) return '';
-  return `<div class="card fadded" role="status"><span><b class="num">${a.n} food${a.n === 1 ? '' : 's'} added · ${fmt(a.kcal)} kcal</b><small>${esc(a.names)}</small></span><button class="link" data-act="fundo">Undo last</button><button class="btn" data-act="closesheet">Done</button></div>`;
+  return `<div class="card fadded" role="status"><span><b class="num">${a.n} food${a.n === 1 ? '' : 's'} added, ${fmt(a.kcal)} kcal</b><small>${esc(a.names)}</small></span><button class="link" data-act="fundo">Undo last</button><button class="btn" data-act="closesheet">Done</button></div>`;
 }
 
 /** Offers yesterday's food for the day and meal the sheet is on, when that would not double anything up, as list rows. */
@@ -140,7 +140,7 @@ function copyRows() {
   const from = F.date === today() ? 'yesterday' : 'the day before';
   const meal = src.filter((e) => e.slot === F.slot);
   const row = (k: string, name: string, es: typeof src) => {
-    const sub = `${es.length} food${es.length === 1 ? '' : 's'} · ${fmt(val(totals(es), 'kcal'))} kcal`;
+    const sub = `${es.length} food${es.length === 1 ? '' : 's'}, ${fmt(val(totals(es), 'kcal'))} kcal`;
     return `<div class="rq"><button class="ri" data-act="fcopy" data-k="${k}"><b>${name}</b><small>${sub}</small></button><button class="radd" data-act="fcopy" data-k="${k}" aria-label="Copy: ${name}, ${sub}">${plusSvg}</button></div>`;
   };
   const rows: string[] = [];
@@ -153,9 +153,9 @@ function copyRows() {
  * An Enter that only confirms a word being composed (some Indian language keyboards) leaves it open. */
 export const closesKeyboardOn = (key: string, id: string, composing = false) => !composing && key === 'Enter' && (id === 'fq' || id === 'rq');
 
-export const loadingNote = (failed: boolean) => (failed ? 'Foods could not load. Check your connection. Your foods still work.' : 'Loading foods…');
+export const loadingNote = (failed: boolean) => (failed ? 'The food list didn’t load. Check your connection. Foods you saved still work.' : 'Loading foods…');
 export const noMatchHtml = (q: string, ready: boolean) =>
-  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add "${esc(q.slice(0, 30))}" by calories</button><button class="ghost" data-act="fmode" data-k="custom">Add "${esc(q.slice(0, 30))}" from a food label</button></div>`;
+  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(q.slice(0, 30))}” by calories</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(q.slice(0, 30))}” from a food label</button></div>`;
 
 function resultsHtml() {
   if (!F.q.trim()) {
@@ -233,7 +233,7 @@ function detailBody() {
   ${f.src === 'o' ? '<p class="note">From Open Food Facts, added by users. Check it against the pack.</p>' : ''}
   ${f.src === 'n' ? '<p class="note">Measured, from the official Indian food tables. What was not measured is left blank.</p>' : ''}
   ${f.est ? `<p class="note">${esc(estNote(f.est))}</p>` : ''}
-  ${f.x?.length ? `<p class="note">Some ingredients have no data for ${f.x.map((k) => META[k].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(', ')}, so those are at least the amounts shown.</p>` : ''}
+  ${f.x?.length ? `<p class="note">Some ingredients have no data for ${f.x.map((k) => META[k].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(', ')}, so there may be more than shown.</p>` : ''}
   ${f.src === 'i' ? '<p class="note">Estimate for a standard recipe (Indian Nutrient Databank). Your oil and ghee may differ. No vitamin B12 data.</p>' : ''}`;
 }
 
@@ -550,7 +550,7 @@ forms({
       return x == null ? null : sig(x * mul);
     });
     const name = String(d.get('name') || '').trim();
-    if (!name || v[0] == null || v[1] == null) return refuse('Name, energy and protein are needed');
+    if (!name || v[0] == null || v[1] == null) return refuse('Enter a name, the calories and the protein');
     // Pure fat has 900 calories in 100 g, so more is a slip, or a pack in kilojoules.
     if (v[0] > 950) return refuse('No food has that many calories for its weight. If the pack says kJ, divide by 4.2.');
     const food: Food = { id: 'u-' + uid(), name, src: 'u', v, portions: serv ? [['1 serving', serv]] : [] };
@@ -611,7 +611,7 @@ export async function findBarcode(code: string) {
     save();
     pick(food);
   } catch {
-    if (waiting()) say('Could not reach Open Food Facts. Check your connection and try again.');
+    if (waiting()) say('Couldn’t reach Open Food Facts. Check your connection and try again.');
   } finally {
     if (mine === look) looking = false;
   }
@@ -624,7 +624,7 @@ let scanTimer: number | undefined;
 /** Why the camera is off, or '' while it may run. */
 let camOff = '';
 const camHtml = () =>
-  canScan() && !camOff ? '<video id="scanv" class="scan" playsinline muted></video><p class="note">Point the camera at the barcode.</p>' : `<p class="note">${camOff || "The camera can't scan here. Type the number under the barcode."}</p>`;
+  canScan() && !camOff ? '<video id="scanv" class="scan" playsinline muted></video><p class="note">Point the camera at the barcode.</p>' : `<p class="note">${camOff || "The camera can’t scan here. Type the number under the barcode."}</p>`;
 /** How long a pack must be out of view before the same one is looked up again. */
 const AWAY_MS = 2000;
 async function startScan() {
@@ -669,7 +669,7 @@ async function startScan() {
   } catch (e) {
     if (mine !== cam) return;
     stopScan();
-    camOff = `${(e as Error)?.name === 'NotAllowedError' ? 'Camera permission was not granted.' : 'The camera could not start.'} You can type the barcode instead.`;
+    camOff = `${(e as Error)?.name === 'NotAllowedError' ? 'The camera is off for this app.' : 'The camera didn’t start.'} You can type the number under the barcode instead.`;
     const now = $('#scanbox');
     if (now) now.innerHTML = camHtml();
   }

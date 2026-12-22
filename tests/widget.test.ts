@@ -12,8 +12,8 @@ describe('home screen widget data', () => {
     const w = widgetData(s, '2026-11-29');
     expect(w.date).toBe('2026-11-29');
     expect(w.kcal).toBe('1,300 kcal left');
-    expect(w.protein).toBe('60 / 160 g protein');
-    expect(w.water).toBe('750 ml / 2 L water');
+    expect(w.protein).toBe('60 of 160 g protein');
+    expect(w.water).toBe('750 ml of 2 L water');
     expect(w.pct).toBe(41);
   });
   it('says how far over when the day is over target, and caps the bar', () => {
@@ -29,6 +29,6 @@ describe('home screen widget data', () => {
     s.targets = { ...s.targets, kcal: 2200, protein: 160 };
     s.prefs.waterGoal = 3000;
     const w = widgetData(s, '2026-11-29');
-    expect([w.emptyKcal, w.emptyProtein, w.emptyWater]).toEqual(['2,200 kcal left', '0 / 160 g protein', '0 ml / 3 L water']);
+    expect([w.emptyKcal, w.emptyProtein, w.emptyWater]).toEqual(['2,200 kcal left', '0 of 160 g protein', '0 ml of 3 L water']);
   });
 });
