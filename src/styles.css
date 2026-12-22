@@ -346,6 +346,10 @@ details.card>summary{margin:-4px 0}
 .quiet p{margin:0;font-size:var(--fs-body);color:var(--mute)}
 .macts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px}
 .bigtext .macts{row-gap:10px}
+/* A meal's total gets a line of its own under the name, in line with the foods, instead of running into it. */
+.bigtext .mhd{flex-wrap:wrap;gap:4px 10px}
+.bigtext .mtt{min-width:min-content}
+.bigtext .mtot{flex:1 0 100%;flex-flow:row wrap;align-items:baseline;gap:0 10px;padding-left:46px;text-align:left}
 .macts .link{min-height:34px;padding:0 4px;font-size:var(--fs-note)}
 .macts .link.q{padding:0 6px;font-weight:400;color:var(--mute);text-decoration:none}
 /* The plan meal as a suggestion under an empty meal: one tap to accept, swap or hide. */
@@ -483,6 +487,7 @@ button.tile:active{transform:scale(.98)}
 .tile .tbig{font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;font-size:calc(var(--fs-tile) / var(--ts,1))}
 .tile .prog{margin:auto 0 0;height:8px}
 .tsee{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.tctx svg{width:1em;height:1em;margin-right:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .tile small.stdone,.tile small.tgoal{color:color-mix(in srgb,var(--pro) 75%,var(--ink));font-weight:400}
 .tspark{display:block;width:100%;height:36px;flex:none;overflow:visible;margin-top:auto}
 .tspark path{fill:none;stroke:var(--pro);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}

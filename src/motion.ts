@@ -3,6 +3,8 @@
 // on the next frame, so rings fill and digits roll between values instead of jumping.
 
 const last = new Map<string, string>();
+/** The value each id was last drawn for. A move that is not to it any more is dropped, or it would put an old number back. */
+const want = new Map<string, string>();
 const pending = new Map<string, { prop: string; to: string }>();
 
 /**
@@ -11,6 +13,7 @@ const pending = new Map<string, { prop: string; to: string }>();
  */
 export function tw(id: string, prop: string, to: string, from = to): string {
   const start = last.get(id) ?? from;
+  want.set(id, to);
   if (start !== to) pending.set(id, { prop, to });
   else last.set(id, to);
   return `${prop}:${start}`;
@@ -25,6 +28,7 @@ export function settle(root: ParentNode = document) {
   pending.clear();
   const run = () => {
     for (const [id, j] of jobs) {
+      if (want.get(id) !== j.to) continue; // drawn again since, for another value
       const el = root.querySelector<HTMLElement | SVGElement>(`[data-tw="${id}"]`);
       if (!el) continue; // never shown: the next render starts from the value last on screen
       el.style.setProperty(j.prop, j.to);
@@ -39,6 +43,7 @@ export function settle(root: ParentNode = document) {
 /** Forget remembered values (tests, or after the user changes their targets). */
 export const resetTweens = () => {
   last.clear();
+  want.clear();
   pending.clear();
 };
 

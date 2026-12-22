@@ -158,14 +158,15 @@ export interface MicroTarget { key: NKey | 'omega3'; v: number; kind: 'min' | 'm
  * ICMR-NIN gives no figure in its summary for fibre, potassium, selenium, vitamins E and K or omega-3, so those
  * keep general adult values (NHMRC adequate intakes). Phosphorus is set equal to calcium, as ICMR-NIN advises.
  * Calcium rises to 1200 mg for women from 50 (ICMR-NIN's post-menopausal figure). Sodium follows the
- * ICMR-NIN and WHO advice of under 5 g salt a day; saturated fat is capped at 10% of energy.
+ * ICMR-NIN and WHO advice of under 5 g salt a day; saturated fat is capped at 10% of energy. Fibre is the person's
+ * own target, which is 30 g (men) or 25 g (women) until they set another.
  */
-export function microTargets(p: Pick<Profile, 'sex' | 'age'>, kcal: number): MicroTarget[] {
+export function microTargets(p: Pick<Profile, 'sex' | 'age'>, T: Pick<Targets, 'kcal' | 'fibre'>): MicroTarget[] {
   const m = p.sex === 'm';
   const a = p.age;
   const calcium = !m && a >= 50 ? 1200 : 1000;
   const t: [NKey | 'omega3', number, MicroTarget['kind']][] = [
-    ['fibre', m ? 30 : 25, 'min'],
+    ['fibre', T.fibre || (m ? 30 : 25), 'min'],
     ['potassium', m ? 3800 : 2800, 'min'],
     ['calcium', calcium, 'min'],
     ['iron', m ? 19 : 29, 'min'],
@@ -186,7 +187,7 @@ export function microTargets(p: Pick<Profile, 'sex' | 'age'>, kcal: number): Mic
     ['vitB12', 2.2, 'min'],
     ['omega3', m ? 160 : 90, 'min'],
     ['sodium', 2000, 'max'],
-    ['satfat', Math.round((kcal * 0.1) / 9), 'max'],
+    ['satfat', Math.round((T.kcal * 0.1) / 9), 'max'],
     ['sugar', 0, 'info'],
     ['cholesterol', 0, 'info'],
   ];

@@ -2,7 +2,7 @@ import { S, act, closeSheet, newDay, openSheet, render, renderSheet, save, sheet
 import { aura } from '../glass';
 import { AiError, aiRow, askAi, gramStep, fitSaid, labelFor, photoToDataUrl, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
 import { dbReady, loadDB } from '../foods';
-import { dayTotals, logFood } from '../logic';
+import { dayKcal, dayTotals, logFood } from '../logic';
 import { I, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, clamp, esc, fmt, num, today, uid } from '../util';
@@ -120,7 +120,7 @@ function dayAfter(kcal: number) {
     when = d === today() ? 'today' : 'that day',
     T = S.targets.kcal || 1,
     before = val(dayTotals(d), 'kcal'),
-    left = Math.round(T - before - kcal),
+    left = T - dayKcal(d, kcal),
     b = clamp(before / T, 0, 1),
     m = clamp((before + kcal) / T, 0, 1) - b;
   return { over: left < 0, b: b * 100, m: m * 100, text: left < 0 ? `Puts ${when} ${fmt(-left)} calories over target` : `${fmt(left)} calories left for ${when}` };

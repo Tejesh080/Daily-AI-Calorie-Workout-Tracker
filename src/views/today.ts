@@ -1,6 +1,6 @@
 import { emptyState } from '../illustrations';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
-import { copyEntries, dayEst, dayGaps, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
+import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planDayFor, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Entry, type Slot } from '../state';
 import { DAYN, LOCALE, addDays, clamp, clock12, dayLabel, dayWord, daysBetween, esc, fmt, nice, onDay, parseDate, plusSvg, today } from '../util';
@@ -21,7 +21,7 @@ import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
 import { atGoal, goalDate } from '../trend';
-import { GLASS, mlText, waterGoal, waterOf } from '../water';
+import { GLASS, mlText, waterDone, waterGoal, waterOf } from '../water';
 import { openSaveMeal } from './savemeal';
 import { openWeight } from './weight';
 
@@ -91,7 +91,7 @@ export function weekHtml(d: string) {
     T = S.targets.kcal;
   const btns = days
     .map((w, i) => {
-      const missed = !w.before && !w.isToday && w.kcal === 0;
+      const missed = !w.before && !w.isToday && !w.logged;
       const label = dayButtonLabel(w);
       const id = `wk${i}`;
       const cls = `${w.date === d ? 'now' : ''}${w.isToday ? ' tdy' : ''}`;
@@ -127,7 +127,7 @@ function macroCols(d: string) {
     const x = val(tot, key),
       ov = macroOver(key, x, max),
       id = `t-${key}`,
-      hit = key === 'protein' && max > 0 && x >= max;
+      hit = key === 'protein' && max > 0 && Math.round(x) >= max;
     return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> / ${max}&nbsp;g</span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
   };
   return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind your macros</span></button>`;
@@ -136,7 +136,7 @@ function macroCols(d: string) {
 /** The calorie card: what is left, the ring of what was eaten, then protein, carbs and fat. It opens the food log. */
 export function heroHtml(d: string, isToday: boolean) {
   const T = S.targets,
-    k = val(dayTotals(d), 'kcal'),
+    k = dayKcal(d),
     left = T.kcal - k,
     over = left < 0,
     a = calArcs(k, T.kcal),
@@ -147,7 +147,7 @@ export function heroHtml(d: string, isToday: boolean) {
    <small class="num">${fmt(T.kcal)} kcal target</small>`
     : `<small>Calories eaten</small>
    <span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal</small></span>
-   <small class="num">${k ? `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)} kcal target` : 'Nothing logged this day'}</small>`;
+   <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)} kcal target`}</small>`;
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/><circle class="tk" cx="56" cy="56" r="46"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
   return `<section class="card hero" aria-label="Calories and macros">
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="lab">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
@@ -201,7 +201,7 @@ function aimFor(key: NKey): { v: number; limit: boolean } | null {
   if (key === 'protein') return { v: T.protein, limit: false };
   if (key === 'carbs') return { v: T.carbs, limit: false };
   if (key === 'fat') return { v: T.fat, limit: false };
-  const m = S.profile ? microTargets(S.profile, T.kcal).find((x) => x.key === key) : null;
+  const m = S.profile ? microTargets(S.profile, T).find((x) => x.key === key) : null;
   return m && m.kind !== 'info' ? { v: m.v, limit: m.kind === 'max' } : null;
 }
 /** The chart card: average, bars for each day (or week), a line at the target, and the two switches. */
@@ -209,6 +209,7 @@ function trendCard(mode: 'm' | 'n') {
   const t = today(),
     key = nKey[mode],
     [, label, unit] = NKEYSETS[mode].find((k) => k[0] === key)!,
+    name = key === 'satfat' ? 'saturated fat' : label.toLowerCase(),
     s = nutrientSeries(key, nRange, t),
     aim = aimFor(key);
   const top = Math.max(aim?.v ?? 0, ...s.pts.map((p) => p.v ?? 0)) * 1.08 || 1;
@@ -217,7 +218,7 @@ function trendCard(mode: 'm' | 'n') {
     .map((p) => {
       const h = p.v != null ? Math.max(3, (p.v / top) * 100) : 0;
       const over = aim?.limit && p.v != null && shownAmount(p.v, unit) > shownAmount(aim.v, unit);
-      const text = `${weekly ? 'Week of ' : ''}${dayLabel(p.d, t)}, ${p.v != null ? `${fmt(Math.round(p.v))} ${unit}` : 'nothing logged'}`;
+      const text = `${weekly ? 'Week of ' : ''}${dayLabel(p.d, t)}, ${p.v != null ? `${fmt(Math.round(p.v))} ${unit}` : p.blank ? `${name} not known` : 'nothing logged'}`;
       const bar = `<span><i class="${over ? 'over' : ''}" style="height:${h.toFixed(1)}%"></i></span>`;
       // A day opens on Today when tapped. A week is only a summary.
       return weekly ? `<span class="ntb" role="img" aria-label="${esc(text)}">${bar}</span>` : `<button class="ntb" data-act="flday" data-k="${p.d}" aria-label="${esc(text)}. Open that day">${bar}</button>`;
@@ -230,7 +231,7 @@ function trendCard(mode: 'm' | 'n') {
   return `<section class="card ntrend" aria-label="${label} over time">
   ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
   ${seg('nrange', [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(nRange), 'Period')}
-  <div class="nth"><small>Daily average, ${label.toLowerCase()}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : '<small>None yet</small>'}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)} ${unit} · ` : ''}${s.logged} of ${s.total} days logged</small></div>
+  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small>${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)} ${unit} · ` : ''}${s.logged} of ${s.total} days logged${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small></div>
   <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
   <small class="ntspan">${esc(span)}</small></section>`;
 }
@@ -266,12 +267,13 @@ sheetView('nutrition', () => nutritionSheet(nutriMode));
 // ---------- dashboard tiles ----------
 const chev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 /**
- * The nutrients in one line that opens the Nutrients sheet: what is at or past a limit ("1 to watch: Sat fat"), or that
- * all is within limits, with fibre and the vitamins at target under it. The sheet has the full lists.
+ * The nutrients in one line that opens the Nutrients sheet: what is past a limit or close to one, or that all is within
+ * limits as far as the foods say, with fibre and the vitamins at target under it. The sheet has the full lists.
  */
 export function nutritionCard(d: string) {
   if (quietDay(d)) return '';
-  const rings = nutrientRings(dayTotals(d), dayGaps(d));
+  const tot = dayTotals(d),
+    rings = nutrientRings(tot, dayGaps(d));
   if (!rings.length) return '';
   const watch = rings.filter((r) => r.limit && ringState(r));
   const fib = rings.find((r) => r.key === 'fibre'),
@@ -280,9 +282,13 @@ export function nutritionCard(d: string) {
   const over = watch.filter((r) => r.over),
     near = watch.filter((r) => !r.over),
     names = (rs: typeof watch) => rs.map((r) => r.name.toLowerCase()).join(' and ');
-  const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : 'All within limits';
+  // Food logged as calories only, or from a label without them, says nothing about salt or fat.
+  const limits = rings.filter((r) => r.limit),
+    blank = (r: (typeof rings)[number]) => r.gap && r.key !== 'vitamins' && !val(tot, r.key),
+    unknown = limits.every(blank);
+  const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Within limits, as far as known' : 'All within limits';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  const sub = [fib ? `Fibre ${fib.text} of ${fmt(fib.target)} g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(' · ');
+  const sub = unknown && !vit?.on ? 'Foods picked from the list have this' : [fib && !blank(fib) ? `Fibre ${fib.gap ? 'at least ' : ''}${fib.text} of ${fmt(fib.target)} g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(' · ');
   return `<section class="card nut" aria-label="Nutrients"><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="lab">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
@@ -332,7 +338,7 @@ export function habitTiles(d: string, t: string) {
   setWaterDay(d);
   const wg = waterGoal(S.prefs),
     wml = waterOf(L),
-    wdone = wml >= wg;
+    wdone = waterDone(wml, wg);
   const [wnum, wunit] = wml < 1000 ? [String(wml), 'ml'] : [String(Number((wml / 1000).toFixed(2))), 'L'];
   const water = `<div class="card tile wtile"><span class="th"><b>Water</b><button class="tplus" data-act="h2oopen" aria-label="Water: open for another amount, the week and your goal">${plusSvg}</button></span>
    <span class="wrow"><button class="tv tsee wth" data-act="h2oopen"><span class="sr">Water, open for another amount, the week and your goal. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wtn', wnum)}</span><span class="sr">${wnum}</span><small> ${wunit}</small></b><small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small></button>

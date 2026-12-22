@@ -2,7 +2,7 @@ import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save
 import { dayLog, peekDay } from '../logic';
 import { haptic } from '../native';
 import { undoable, refuse } from '../feedback';
-import { GLASS, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterGoal, waterOf, waterWeek } from '../water';
+import { GLASS, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterDone, waterGoal, waterOf, waterWeek } from '../water';
 import { DAYS, dayLabel, dayWord, dowOf, esc, onDay, today } from '../util';
 
 // The water sheet, opened from the Water card on Today: the day's water, the last week, any amount, and the goal.
@@ -57,7 +57,7 @@ export function waterSheet() {
   return {
     title: 'Water',
     sub: d === today() ? 'Today' : esc(dayLabel(d)),
-    body: `<div class="card stsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${mlText(ml)}</b><small class="num">${ml >= goal ? 'Goal reached' : `of ${mlText(goal)}`}</small></div>${weekBars(d, goal)}</div>
+    body: `<div class="card stsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${mlText(ml)}</b><small class="num">${waterDone(ml, goal) ? 'Goal reached' : `of ${mlText(goal)}`}</small></div>${weekBars(d, goal)}</div>
     <div class="wbtns" style="margin-top:14px"><button class="ghost" data-act="h2osub"${ml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="btn" data-act="h2oadd" data-k="${GLASS}">+ Glass<small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500">+ Bottle<small>500 ml</small></button></div>
     <form data-form="h2oamt" class="form stgoal"><label>Another amount (ml)<input name="ml" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="e.g. 200"></label><button class="ghost">Add</button></form>
     <form data-form="h2ogoal" class="form stgoal"><label>Daily goal (ml)<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="${goal}"></label><button class="ghost">Set goal</button></form>

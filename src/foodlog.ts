@@ -104,15 +104,18 @@ export function nutrientChips(v: NVec): { k: 'fi' | 'su' | 'sf' | 'na'; text: st
 export interface SeriesPt {
   d: string; // the day, or the first day of the week for the three-month view
   v: number | null; // the day's total (or the week's daily average); null when there is nothing to show
+  /** Food was logged, but none of it has data for the nutrient. */
+  blank?: true;
 }
 
 /**
  * One nutrient over the last week (7 points), month (30 points) or three months (13 weeks, each the average of
- * its days with food), ending on `end`. A day with no food, or whose foods have no data for the nutrient, is a
- * gap, never a zero. `avg` is the daily average over the days that have a value. Today is still being eaten, so
- * while `end` is `todayIso` it is drawn but left out of `avg`, `logged` and `total`.
+ * its days with food), ending on `end`. A day with no food, or whose foods have no data for the nutrient (`blank`), is
+ * a gap, never a zero. `avg` is the daily average over the `known` days that have a value, `logged` how many days have
+ * food. Today is still being eaten, so while `end` is `todayIso` it is drawn as a day but left out of everything else,
+ * a week's average too.
  */
-export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days: Record<string, DayLog> = S.days, todayIso: string = today()): { pts: SeriesPt[]; avg: number | null; logged: number; total: number } {
+export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days: Record<string, DayLog> = S.days, todayIso: string = today()): { pts: SeriesPt[]; avg: number | null; logged: number; known: number; total: number } {
   const value = (d: string): number | null => {
     const es = days[d]?.e ?? [];
     if (!es.length) return null;
@@ -128,19 +131,22 @@ export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days:
     return known ? total : null;
   };
   const n = range === 90 ? 91 : range;
-  const daily = Array.from({ length: n }, (_, i) => {
-    const d = addDays(end, i - n + 1);
-    return { d, v: value(d) };
+  const daily = Array.from({ length: n }, (_, i): SeriesPt => {
+    const d = addDays(end, i - n + 1),
+      v = value(d);
+    return v == null && days[d]?.e.length ? { d, v, blank: true } : { d, v };
   });
   const done = daily.filter((p) => p.d !== todayIso);
   const have = done.filter((p) => p.v != null);
   const mean = (ps: SeriesPt[]) => (ps.length ? Math.round(ps.reduce((a, p) => a + p.v!, 0) / ps.length) : null);
   const pts =
     range === 90
-      ? Array.from({ length: 13 }, (_, w) => {
-          const week = daily.slice(w * 7, w * 7 + 7);
-          return { d: week[0].d, v: mean(week.filter((p) => p.v != null)) };
+      ? Array.from({ length: 13 }, (_, w): SeriesPt => {
+          const week = daily.slice(w * 7, w * 7 + 7),
+            ate = week.filter((p) => p.d !== todayIso && (p.v != null || p.blank)),
+            v = mean(ate.filter((p) => p.v != null));
+          return v == null && ate.length ? { d: week[0].d, v, blank: true } : { d: week[0].d, v };
         })
       : daily;
-  return { pts, avg: mean(have), logged: have.length, total: done.length };
+  return { pts, avg: mean(have), logged: done.filter((p) => p.v != null || p.blank).length, known: have.length, total: done.length };
 }

@@ -55,9 +55,11 @@ export function waterWeek(end: string, days: Record<string, DayLog>, goal: numbe
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(end, i - 6);
     const ml = waterOf(days[date]);
-    return { date, ml, done: ml >= goal };
+    return { date, ml, done: waterDone(ml, goal) };
   });
 }
 
 /** "750 ml" below a litre, "1.25 L" from a litre up. */
 export const mlText = (ml: number) => (ml < 1000 ? `${ml} ml` : `${Number((ml / 1000).toFixed(2))} L`);
+/** Whether the goal is reached, going by the amounts as they are shown: 1,998 ml reads "2 L of 2 L". */
+export const waterDone = (ml: number, goal: number) => ml >= goal || mlText(ml) === mlText(goal);

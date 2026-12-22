@@ -1,6 +1,6 @@
 import { S } from './app';
 import { forGrams, type Food } from './foods';
-import { add, dietOf, nutrientGaps, zero, type NKey, type NVec } from './nutrients';
+import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nutrients';
 import type { DayLog, Entry, Move, Session, Slot, State } from './state';
 import { addDays, dowOf, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
@@ -19,6 +19,8 @@ export function totals(entries: Entry[]): NVec {
   return entries.reduce((acc, e) => add(acc, e.v), zero());
 }
 export const dayTotals = (d: string) => totals(S.days[d]?.e ?? []);
+/** A day's calories as they are shown, in whole ones, with `more` about to be logged. What is left is the target less this, so eaten and left always add up. */
+export const dayKcal = (d: string, more = 0) => Math.round(val(dayTotals(d), 'kcal') + more);
 /** Nutrients whose day total is only a lower bound because some logged foods have no data for them. */
 export const dayGaps = (d: string): Set<NKey> => nutrientGaps(S.days[d]?.e ?? []);
 /** Nutrients whose day total is partly an estimate from similar foods. */

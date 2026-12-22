@@ -38,6 +38,8 @@ export interface WeekDay {
   day: number;
   kcal: number;
   protein: number;
+  /** Any food at all, water with lemon too. */
+  logged: boolean;
   isToday: boolean;
   /** A day before the person's first log, weigh-in or workout. */
   before: boolean;
@@ -48,7 +50,7 @@ export interface WeekDay {
  */
 export function dayButtonLabel(w: WeekDay): string {
   if (w.before) return `${nice(w.date)}, before you started`;
-  const missed = !w.isToday && w.kcal === 0;
+  const missed = !w.isToday && !w.logged;
   return `${nice(w.date)}${w.isToday ? ', today' : ''}, ${missed ? 'nothing logged' : fmt(w.kcal) + ' kcal'}`;
 }
 /** Seven days ending on `end` (today unless another day is being looked at), oldest first, with what was eaten on each. */
@@ -57,7 +59,7 @@ export function weekStrip(todayIso: string, end = todayIso): WeekDay[] {
   return Array.from({ length: 7 }, (_, i) => {
     const d = addDays(end, i - 6);
     const t = dayTotals(d);
-    return { date: d, letter: DAYS[planDayFor(d)][0], day: parseDate(d).getDate(), kcal: val(t, 'kcal'), protein: val(t, 'protein'), isToday: d === todayIso, before: d < first };
+    return { date: d, letter: DAYS[planDayFor(d)][0], day: parseDate(d).getDate(), kcal: val(t, 'kcal'), protein: val(t, 'protein'), logged: !!peekDay(d)?.e.length, isToday: d === todayIso, before: d < first };
   });
 }
 
@@ -174,7 +176,7 @@ export function ringState(r: Ring): 'met' | 'near' | 'over' | '' {
 export function nutrientRings(tot: NVec, gaps: ReadonlySet<NKey> = new Set()): Ring[] {
   const p = S.profile;
   if (!p) return [];
-  const list = microTargets(p, S.targets.kcal);
+  const list = microTargets(p, S.targets);
   const ring = (key: 'fibre' | 'satfat' | 'sodium', label: string, name: string, unit: string, limit: boolean): Ring => {
     const x = val(tot, key),
       t = list.find((m) => m.key === key)?.v ?? 0;
@@ -259,12 +261,12 @@ export interface MealIdea {
 /**
  * Meals the person really ate in this slot in the last `days` days that fit the budget (calories at most a tenth
  * over), the most protein for their calories first, each meal once (the same foods on two days count as one), at
- * most `max`. Never the day on screen itself; `from` 2 leaves out the day before too.
+ * most `max`. Never the day on screen itself; `from` 2 leaves out what was eaten the day before too, on any day.
  */
 export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein?: number }, days = 28, max = 2, from = 1): MealIdea[] {
   const seen = new Set<string>();
   const out: MealIdea[] = [];
-  for (let i = from; i <= days; i++) {
+  for (let i = 1; i <= days; i++) {
     const date = addDays(d, -i);
     const es = (peekDay(date)?.e ?? []).filter((e) => e.slot === slot);
     if (!es.length) continue;
@@ -272,6 +274,7 @@ export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein
     const key = [...names].sort().join('|').toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
+    if (i < from) continue;
     const kcal = Math.round(es.reduce((a, e) => a + val(e.v, 'kcal'), 0)),
       protein = Math.round(es.reduce((a, e) => a + val(e.v, 'protein'), 0));
     if (kcal <= 0 || kcal > budget.kcal * 1.1) continue;

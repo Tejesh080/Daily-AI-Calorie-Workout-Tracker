@@ -70,7 +70,7 @@ describe('targets', () => {
     expect(kcalFloor('f')).toBe(1200);
   });
   it('uses ICMR-NIN 2020 values for Indian adults', () => {
-    const t = (p: Pick<Profile, 'sex' | 'age'>, k: string) => microTargets(p, 2000).find((m) => m.key === k)!.v;
+    const t = (p: Pick<Profile, 'sex' | 'age'>, k: string) => microTargets(p, { kcal: 2000, fibre: 30 }).find((m) => m.key === k)!.v;
     const man = { sex: 'm' as const, age: 30 }, woman = { sex: 'f' as const, age: 30 };
     expect(t(man, 'iron')).toBe(19);
     expect(t(man, 'zinc')).toBe(17);
@@ -85,7 +85,7 @@ describe('targets', () => {
     expect(t({ sex: 'f', age: 55 }, 'phosphorus')).toBe(1200);
   });
   it('gives sex- and age-specific micronutrient targets', () => {
-    expect(microTargets({ sex: 'm', age: 30 }, 2000).find((m) => m.key === 'sodium')!.kind).toBe('max');
+    expect(microTargets({ sex: 'm', age: 30 }, { kcal: 2000, fibre: 30 }).find((m) => m.key === 'sodium')!.kind).toBe('max');
   });
 });
 

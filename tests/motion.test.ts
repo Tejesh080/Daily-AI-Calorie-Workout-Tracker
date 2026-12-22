@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_MS, flash, makeEntry, makeLoop, reduced, scrollBehavior } from '../src/motion';
+import { MAX_MS, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off.
@@ -80,6 +80,59 @@ describe('flash', () => {
   });
   it('does nothing for a missing element', () => {
     expect(() => flash(null)).not.toThrow();
+  });
+});
+
+// Found on 22 December 2026: + Glass and then − within two frames left the old number on the screen, because the first
+// tap's move ran after the second tap had drawn the page.
+describe('a value that moves from what was last shown', () => {
+  /** A page where each drawn value is an element, and two frames pass when asked. */
+  function screen() {
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    let shown: Record<string, string> = {};
+    const root = {
+      querySelector: (q: string) => {
+        const id = q.match(/data-tw="([^"]+)"/)![1];
+        return id in shown ? { style: { setProperty: (_: string, v: string) => void (shown[id] = v) } } : null;
+      },
+    } as never;
+    return {
+      draw(o: Record<string, string>) {
+        shown = Object.fromEntries(Object.entries(o).map(([id, to]) => [id, tw(id, 'width', to, '0%').slice(6)]));
+        settle(root);
+      },
+      frame: () => frames.splice(0).forEach((f) => f()),
+      shown: () => shown,
+    };
+  }
+  beforeEach(resetTweens);
+  afterEach(() => vi.unstubAllGlobals());
+  it('ends on the newest value when two draws come within two frames', () => {
+    const s = screen();
+    s.draw({ a: '50%' });
+    s.frame();
+    s.frame();
+    expect(s.shown()).toEqual({ a: '50%' });
+    s.draw({ a: '60%' }); // + Glass
+    s.draw({ a: '50%' }); // and straight back
+    for (let i = 0; i < 4; i++) s.frame();
+    expect(s.shown()).toEqual({ a: '50%' });
+    s.draw({ a: '60%' });
+    s.frame();
+    s.draw({ a: '70%' });
+    for (let i = 0; i < 4; i++) s.frame();
+    expect(s.shown()).toEqual({ a: '70%' });
+    s.draw({ a: '70%' });
+    expect(s.shown()).toEqual({ a: '70%' });
+  });
+  it('forgets everything when asked, moves under way too', () => {
+    const s = screen();
+    s.draw({ a: '50%' });
+    resetTweens();
+    s.draw({ a: '0%' });
+    for (let i = 0; i < 4; i++) s.frame();
+    expect(s.shown()).toEqual({ a: '0%' });
   });
 });
 

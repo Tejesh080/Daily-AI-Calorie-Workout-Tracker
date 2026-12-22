@@ -15,7 +15,7 @@ const atLeast = (gap: boolean) => (gap ? 'at least ' : '');
 export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: ReadonlySet<NKey> = new Set()) {
   const p = S.profile;
   if (!p) return null;
-  const list = microTargets(p, S.targets.kcal);
+  const list = microTargets(p, S.targets);
   let onTarget = 0,
     counted = 0,
     partial = 0,
