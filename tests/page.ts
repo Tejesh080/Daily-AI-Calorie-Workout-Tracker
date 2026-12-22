@@ -59,7 +59,7 @@ export function standIn() {
     createElement: () => ({ content: { querySelectorAll: () => [0] }, getContext: () => ({ drawImage() {} }), toDataURL: () => 'data:image/jpeg;base64,AAAA' }),
   };
   vi.stubGlobal('document', doc);
-  vi.stubGlobal('window', { addEventListener() {}, scrollTo() {}, setTimeout: (f: () => void, ms?: number) => setTimeout(f, ms), clearTimeout: (t: number) => clearTimeout(t), setInterval: () => 0, matchMedia: () => ({ matches: true, addEventListener() {} }) });
+  vi.stubGlobal('window', { addEventListener: (k: string, f: (e: unknown) => void) => void (heard[`window ${k}`] ??= []).push(f), scrollTo() {}, setTimeout: (f: () => void, ms?: number) => setTimeout(f, ms), clearTimeout: (t: number) => clearTimeout(t), setInterval: () => 0, matchMedia: () => ({ matches: true, addEventListener() {} }) });
   vi.stubGlobal('CSS', { escape: (x: string) => x });
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   vi.stubGlobal('location', { hash: '#today' });
@@ -72,7 +72,7 @@ export function standIn() {
     message: () => fixed['#toastbox'].innerHTML,
     clear: () => void (fixed['#toastbox'].innerHTML = ''),
     byId,
-    /** Something heard on the whole page: typing, a change, the app coming back to the front. */
+    /** Something heard on the whole page: typing, a change, the app coming back to the front; "window hashchange" for the window. */
     fire: (k: string, e: Record<string, unknown> = {}) => heard[k]?.forEach((f) => f(e)),
     /** Types in a box, found by its id or given with its data attributes. */
     type(box: string | { data: Record<string, string> }, value: string) {

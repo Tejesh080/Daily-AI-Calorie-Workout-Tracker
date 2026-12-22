@@ -614,8 +614,8 @@ await step('technique video', async () => {
 
 await step('no signal', async () => {
   // A gym without a signal. The app has to know it is offline (ACCESS_NETWORK_STATE), or "Play video" opens an empty box.
-  // The check talks to the emulator over USB debugging, so it carries on in airplane mode.
-  await page.click('[data-act=vstop] >> nth=0', { timeout: 3000 }).catch(() => {});
+  // The check talks to the emulator over USB debugging, so it carries on in airplane mode. The video of the step before is
+  // still playing; leaving Train closes it.
   await sh('cmd connectivity airplane-mode enable');
   try {
     await page.waitForFunction(() => !navigator.onLine, null, { timeout: 20000 });

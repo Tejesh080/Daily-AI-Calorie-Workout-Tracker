@@ -84,6 +84,7 @@ export function toggleFold(s: Session, k: string): boolean {
   openFin.add(id);
   return true;
 }
+/** Videos playing now. Drawn again, one starts from the beginning, with its sound: closed when Train is left and when the workout ends. */
 const videoOn = new Set<string>();
 const photoOn = new Set<string>();
 
@@ -215,8 +216,7 @@ export function vTrain() {
   <p class="note">${weekCount(doneN)}</p>`;
   // Walkers: their steps first, and a strength plan only if they choose one.
   if (walker)
-    return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}
-  <div class="card actcard"><span><b>Other activity</b></span><button class="ghost" data-act="actopen">Log a walk or sport</button></div></section>`;
+    return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
   return `<section class="wrap">${strip}${planCard(false)}
   <div class="sec"><h2>Up next</h2></div>
   <div class="card nextup"><h3>${esc(next.n)}</h3><p class="note" style="margin:0">${esc(next.t)} · ${exCount(next.x.length)}${est ? ` · ${est}` : ''}</p>
@@ -260,7 +260,7 @@ export function vSession(s: Session) {
   ${plan.map((x, i) => exCard(s, x, i, plan.length, x[0] === cur)).join('')}
   <button class="ghost wide exadd" data-act="exadd">${plusSvg}Add an exercise</button>
   ${keep}
-  ${gymPlan() ? '<div class="ex"><div class="exh"><h3>Finisher: incline walk</h3><span class="tgt">10 to 15 min</span></div><p class="note">Treadmill at 10 to 12% incline, about 5 km/h. Easy enough to talk.</p></div>' : ''}
+  ${gymPlan() ? '<div class="ex"><div class="exh"><h3>Finisher: incline walk</h3><span class="tgt">10 to 15 min</span></div><p class="note">Treadmill at 10 to 12% incline, about 5&nbsp;km/h. Easy enough to talk.</p></div>' : ''}
   <div class="row sfin" style="margin:18px 0"><button class="btn" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button><button class="ghost${s.done ? ' danger' : ''}" data-act="discard">${isArmed('discard') ? `Tap again to ${s.done ? 'delete' : 'discard'}` : s.done ? 'Delete workout' : 'Discard'}</button></div></section>`;
 }
 
@@ -891,10 +891,12 @@ const cur = () => (S.active ? S.lifts[S.active] : null);
 const unticked = new Set<string>();
 /** Sets whose reps came from the tick and were not typed, so taking the tick off empties them again. */
 const filled = new Set<string>();
-// Leaving Train closes a past workout that was opened to fix it: it was finished all along, and its changes are saved.
+// Leaving Train closes a video, and a past workout that was opened to fix it: it was finished all along, and its changes are saved.
 if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
-    if (!/^#train\b/.test(location.hash) && S && leavePast()) save();
+    if (/^#train\b/.test(location.hash)) return;
+    videoOn.clear();
+    if (S && leavePast()) save();
   });
 /** A small pop on the set just ticked; the row is new after render, so it is found again by its key. */
 const popTick = (k: string) => {
@@ -1113,6 +1115,7 @@ act({
       return refuse(again ? 'Tick the sets you did. To remove this workout, tap Delete workout.' : 'Tick the sets you did first. To drop this workout, tap Discard.');
     finishSession(s);
     stopRest();
+    videoOn.clear();
     save();
     haptic('success');
     if (again) {
@@ -1130,6 +1133,7 @@ act({
     if (S.active) deleteSession(S.active);
     S.active = null;
     stopRest();
+    videoOn.clear();
     save();
     if (again) {
       go('progress');

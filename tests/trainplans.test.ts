@@ -105,6 +105,8 @@ describe('walking as a plan', () => {
     expect(h).toContain('<h2>Walking</h2>');
     expect(h).toContain('Add strength work');
     expect(h).not.toContain('<h2>Up next</h2>');
+    // The Walking card has the button already; the card "Other activity" under it had the same one again.
+    expect(h.match(/data-act="actopen"/g)).toHaveLength(1);
     S.prefs.move = 'gym';
     expect(train.vTrain()).toContain('<h2>Up next</h2>');
   });
