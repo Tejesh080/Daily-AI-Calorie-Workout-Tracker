@@ -32,16 +32,16 @@ describe('the large text mark on the page', () => {
     return { ts: props['--ts'], classes };
   }
   it('marks text at 1.3 times and more, so a fixed bar can give its label a row of its own', () => {
-    expect(apply(22.5)).toEqual({ ts: '1.5', classes: new Set(['bigtext']) });
+    expect(apply(22.5)).toEqual({ ts: '1.5', classes: new Set(['tight', 'bigtext']) });
     expect(apply(19.5).classes.has('bigtext')).toBe(true);
   });
   it('marks the two largest sizes of Android 14 (180% and 200%) once more, so numbers can go under a name', () => {
-    expect(apply(27).classes).toEqual(new Set(['bigtext', 'hugetext']));
-    expect(apply(30).classes).toEqual(new Set(['bigtext', 'hugetext']));
-    expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['bigtext']));
+    expect(apply(27).classes).toEqual(new Set(['tight', 'bigtext', 'hugetext']));
+    expect(apply(30).classes).toEqual(new Set(['tight', 'bigtext', 'hugetext']));
+    expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.hugetext .nutri{grid-template-columns:repeat(2,minmax(0,1fr))}', '.hugetext details.card>summary{flex-wrap:wrap}', '.mtt b{overflow-wrap:normal;', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh{flex-wrap:wrap}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.hugetext .nutri{grid-template-columns:repeat(2,minmax(0,1fr))}', '.hugetext details.card>summary{flex-wrap:wrap}', '.mtt b{overflow-wrap:normal;', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh h3{flex:1 1 60%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(15).classes.has('bigtext')).toBe(false);
@@ -64,7 +64,9 @@ describe('big numbers in a row of three', () => {
     const rule = css.match(/\.dstats b\{[^}]*\}/)?.[0] ?? '';
     expect(rule).toMatch(/font-size:calc\(var\(--fs-tile\) \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     // A long number shrinks to its column: each column is a size container and the number is at most 29% of it.
-    expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:min\(calc\(var\(--fs-tile\)[^;}]*, 29cqi\)\}\}/);
+    expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:calc\(min\(var\(--fs-tile\)[^;}]*, 29cqi\) \/ var\(--ts,1\)\)\}\}/);
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
+    // and so does the word under it: "minute / s" at 320 px and the largest text
+    expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 28cqi\) \/ var\(--ts,1\)\)\}\}/);
   });
 });

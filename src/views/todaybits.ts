@@ -3,7 +3,7 @@ import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDa
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
 import { tookMinutes } from '../session';
 import { SLOTS, workoutDays, type Entry, type Session, type Slot } from '../state';
-import { DAYN, DAYS, addDays, clamp, dowOf, fmt, grams, nice, parseDate } from '../util';
+import { DAYN, DAYS, MON, addDays, clamp, dowOf, fmt, grams, nice, parseDate } from '../util';
 
 // Today's building blocks that need no page, kept apart from the view so tests can run them.
 
@@ -16,13 +16,15 @@ export const amountText = (e: Pick<Entry, 'g'>) => (e.g != null && e.g >= 0.05 ?
 const MON_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** Up to this width the longest dates have no room beside the pill in the header ("Wednesday, 23 September"). */
 const NARROW = 392;
+/** And up to this width not even "Wed, 23 September" fits: a phone with Android's display size made larger is 320 px wide. */
+const NARROWEST = 355;
 /**
  * The date above Today's title: "Tuesday, 22 December". On a narrow phone the weekday is short, on every day alike: one day
- * in four broke in two there and moved the whole screen down a line.
+ * in four broke in two there and moved the whole screen down a line. On the narrowest the month is short too.
  */
 export function headDate(d: string, width: number): string {
   const dt = parseDate(d);
-  return `${(width > NARROW ? DAYN : DAYS)[dowOf(d)]}, ${dt.getDate()} ${MON_LONG[dt.getMonth()]}`;
+  return `${(width > NARROW ? DAYN : DAYS)[dowOf(d)]}, ${dt.getDate()} ${(width > NARROWEST ? MON_LONG : MON)[dt.getMonth()]}`;
 }
 
 /** "Good morning" before noon, "Good afternoon" until 5 pm, then "Good evening". */

@@ -166,7 +166,7 @@ function sumHtml() {
 /** The main button: where the meal goes and how much it adds. */
 const addHtml = () => {
   const kept = A.rows.some((r) => r.keep);
-  return `<span>Add to ${SLOT_NAME[A.slot].toLowerCase()}</span>${kept ? `<span class="num">${fmt(Math.round(totals().k))} kcal</span>` : ''}`;
+  return `<span>Add to ${SLOT_NAME[A.slot].toLowerCase()}</span>${kept ? `<span class="num">${fmt(Math.round(totals().k))}&nbsp;kcal</span>` : ''}`;
 };
 
 // The numbers a person can set for an item, as on a nutrition label.
@@ -206,10 +206,10 @@ const amountHtml = (r: AiRow) => {
     portion = asSaid ? portionSaid(m) : '',
     about = asSaid && m.confidence !== 'high' && !r.own && !gramsSaid(r.g) ? 'about ' : '',
     unsure = m.confidence === 'low' && r.it.from !== 'label' && r.it.from !== 'web' && !r.own ? ' · <span class="akflag">Not sure this is right</span>' : '';
-  return `${portion ? `${esc(portion)} · ` : ''}${about}${fmt(Math.round(r.g * 10) / 10)} g${unsure}`;
+  return `${portion ? `${esc(portion)} · ` : ''}${about}${fmt(Math.round(r.g * 10) / 10)}&nbsp;g${unsure}`;
 };
 /** Protein, carbs and fat, in one line. Fibre, sugar and the rest are under "Change name or numbers". */
-const macrosHtml = (m: { p: number; c: number; f: number }) => `<b>${Math.round(m.p)} g</b> protein · <b>${Math.round(m.c)} g</b> carbs · <b>${Math.round(m.f)} g</b> fat`;
+const macrosHtml = (m: { p: number; c: number; f: number }) => `<b>${Math.round(m.p)}&nbsp;g</b> protein · <b>${Math.round(m.c)}&nbsp;g</b> carbs · <b>${Math.round(m.f)}&nbsp;g</b> fat`;
 const macrosOf = (v: NVec) => ({ p: val(v, 'protein'), c: val(v, 'carbs'), f: val(v, 'fat') });
 
 /** Said only when the numbers are exact: read off the pack, or found on the product's own page. */
@@ -246,7 +246,7 @@ function rowHtml(r: AiRow, i: number) {
     hint = boxHint(r),
     open = A.row === i,
     on = r.keep ? '' : ' disabled';
-  const head = `<button class="akhd" data-act="aiopen" data-k="${i}" aria-expanded="${open}"><span class="akn"><b id="akb${i}">${esc(r.name)}</b><small class="num" id="aic${i}">${amountHtml(r)}</small></span><span class="akk num"><b id="aik${i}">${fmt(Math.round(val(v, 'kcal')))}</b><small>kcal</small></span><i class="akch">${chevSvg}</i></button>`;
+  const head = `<button class="akhd" data-act="aiopen" data-k="${i}" aria-expanded="${open}"><span class="akn"><b id="akb${i}">${esc(r.name)}</b><small class="num" id="aic${i}">${amountHtml(r)}</small></span><span class="akk num"><b id="aik${i}">${fmt(Math.round(val(v, 'kcal')))}</b><small>kcal</small><i class="akch">${chevSvg}</i></span></button>`;
   if (!open) return `<li class="akrow${r.keep ? '' : ' off'}" id="air${i}">${head}</li>`;
   if (!r.keep)
     return `<li class="akrow off open" id="air${i}">${head}<div class="akpanel"><button class="ghost" data-act="aidrop" data-k="${i}">Put back<span class="sr"> ${esc(r.name)}</span></button></div></li>`;

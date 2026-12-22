@@ -195,6 +195,9 @@ export function niceStep(raw: number) {
   return ms.map((m) => m * p).find((x) => x >= raw - 1e-9)!;
 }
 
+/** Whether the three dates under the chart fit beside each other in `width` at text scale `ts`: without room the middle one goes. */
+export const datesFit = (dates: string[], width: number, ts: number) => dates.join('').length * 6.4 * ts + 16 <= width;
+
 /** Width of the chart's left margin: room for the longest axis label at 11 px and text scale `ts`, never under 30. */
 export function axisLeft(labels: string[], ts: number) {
   const longest = Math.max(0, ...labels.map((l) => l.length));

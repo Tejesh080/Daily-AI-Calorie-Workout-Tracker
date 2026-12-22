@@ -17,7 +17,7 @@ describe('page end clears the fixed bars', () => {
   it('the page end padding is built from the variables, not magic numbers', () => {
     expect(rule('body')).toMatch(/padding-bottom:calc\(var\(--tab-h\)[^;]*var\(--safe-b\)\)/);
     expect(rule('body.resting')).toMatch(/var\(--rest-top\)/);
-    expect(rule('.bigtext body.resting')).toMatch(/var\(--rest-top-big\)/);
+    expect(rule('.tight body.resting')).toMatch(/var\(--rest-top-big\)/);
   });
   it('the rest bar sits on the tab bar and the end of the page clears the rest bar at normal and big text', () => {
     expect(css).toMatch(/--rest-top:calc\(var\(--tab-h\) \+ var\(--rest-h\)[^;]*\)/);
@@ -28,7 +28,7 @@ describe('page end clears the fixed bars', () => {
   it('sets, the reps question and Finish scroll clear of both bars', () => {
     expect(css).toMatch(/\.set,\.rirq,\.sfin\{scroll-margin-bottom:calc\(var\(--tab-h\)/);
     expect(css).toMatch(/body\.resting :is\(\.set,\.rirq,\.sfin\)\{scroll-margin-bottom:calc\(var\(--rest-top\)/);
-    expect(css).toMatch(/\.bigtext body\.resting :is\(\.set,\.rirq,\.sfin\)\{scroll-margin-bottom:calc\(var\(--rest-top-big\)/);
+    expect(css).toMatch(/\.tight body\.resting :is\(\.set,\.rirq,\.sfin\)\{scroll-margin-bottom:calc\(var\(--rest-top-big\)/);
   });
   it('a sheet\'s scroll area ends with room below its last control', () => {
     expect(rule('.sheet-b')).toMatch(/padding:6px 16px calc\(\d+px \+ var\(--safe-b\)\)/);

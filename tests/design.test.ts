@@ -93,12 +93,13 @@ describe('large text', () => {
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
     expect(rule('.wk .r')).toMatch(/font-size:calc\(12px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
-    expect(rule('.ttl h1')).toMatch(/font-size:calc\(21px \* min\(var\(--ts,1\), ?1\.2\) \/ var\(--ts,1\)\)/);
+    // and never wider than the narrowest phone has room for: "Groceries" was "Grocerie / s" at 320 px
+    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(21px \* min\(var\(--ts,1\), ?1\.2\), 7vw\) \/ var\(--ts,1\)\)/);
   });
   it('gives the rest bar label a row of its own at large text, so the exercise is never cut to "Rest, then..."', () => {
-    expect(rule('.bigtext .rest')).toContain('flex-wrap:wrap');
-    expect(rule('.bigtext .rest .rl')).toContain('order:3');
-    expect(rule('.bigtext .rest .rl')).toContain('flex-basis:100%');
+    expect(rule('.tight .rest')).toContain('flex-wrap:wrap');
+    expect(rule('.tight .rest .rl')).toContain('order:3');
+    expect(rule('.tight .rest .rl')).toContain('flex-basis:100%');
   });
   it('keeps toasts and the end of the page clear of the rest bar, at normal and at large text', () => {
     // The bar's height from its rules: padding, the clock or the buttons, and at large text the label's row under them.
@@ -116,14 +117,14 @@ describe('large text', () => {
     const rl = rule('.rest .rl');
     const label = 2 * px(rl, /font-size:calc\((\d+)px \* min\(var\(--ts,1\), ?1\.2\)/) * 1.2 * px(rl, /line-height:([\d.]+)/);
     const top = bottom + pad + row; // one row: the label sits beside the clock (144 px up at 1.5 times text)
-    const bigTop = top + px(rule('.bigtext .rest'), /row-gap:(\d+)px/) + label; // two lines of label under the clock (187 px up)
+    const bigTop = top + px(rule('.tight .rest'), /row-gap:(\d+)px/) + label; // two lines of label under the clock (187 px up)
     expect(bigTop).toBeGreaterThan(top + 40);
     // a toast shown while resting sits above the bar, and the last button on the page can be scrolled above it
     expect(px(rule('body.resting .toast'), /bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(top + 6);
     expect(v('rest-h') + bottom).toBeGreaterThanOrEqual(top - 1);
     expect(v('rest-h-big') + bottom).toBeGreaterThanOrEqual(bigTop - 1);
     expect(v('tab-h') + v('rest-h') + v('bar-gap') + v('end-gap')).toBeGreaterThanOrEqual(top + 12);
-    expect(px(rule('.bigtext body.resting:not(.locked) .toast'), /bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(bigTop + 6);
+    expect(px(rule('.tight body.resting:not(.locked) .toast'), /bottom:calc\((\d+)px/)).toBeGreaterThanOrEqual(bigTop + 6);
     expect(v('tab-h') + v('rest-h-big') + v('bar-gap') + v('end-gap')).toBeGreaterThanOrEqual(bigTop + 12);
   });
   it('wraps small chip groups onto a second row instead of scrolling a chip out of sight', () => {
@@ -139,7 +140,7 @@ describe('large text', () => {
   });
   it('wraps every fixed chip row that used to scroll choices out of sight (audit WRAP)', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
-    expect(src('meals')).toContain('class="chips wrapc" role="group" aria-label="Day"');
+    expect(src('meals')).toContain('class="chips wrapc wdays" role="group" aria-label="Day"');
     expect(src('train')).toContain('class="chips wrapc full" role="group" aria-label="Activity"');
     expect(src('food')).toContain('class="chips wrapc tools" role="group" aria-label="Other ways to add"');
     expect(src('food')).toContain('class="chips wrapc" style="margin-top:8px" aria-label="Portions"');
@@ -477,13 +478,13 @@ describe('contrast and colour as data (audit, December 2026)', () => {
 // One type scale for the whole app: seven named sizes and nothing else.
 describe('type scale', () => {
   const TOKENS = ['label', 'input', 'note', 'body', 'title', 'screen', 'tile', 'hero'];
-  const HEROES = ['clamp(44px,12vw,56px)', 'clamp(40px,12vw,52px)'];
+  const HEROES = ['calc(clamp(40px,12vw,52px) / var(--ts,1))'];
   const sizes = [...css.matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
   const allowed = (v: string): boolean => {
     if (v === 'inherit' || HEROES.includes(v)) return true;
-    // A token size that may also shrink to fit its container: min(<token size>, Ncqi).
-    const fit = v.match(/^min\((.+), \d+cqi\)$/);
-    if (fit) return allowed(fit[1]);
+    // A token size that may also shrink to fit the screen (vw) or its box (cqi), the phone's text size taken out of both.
+    const fit = v.match(/^calc\(min\((var\(--fs-[a-z]+\)(?: \* .+)?), [^,]*\d(?:vw|cqi)(?: \/ .+)?\) \/ var\(--ts,1\)\)$/);
+    if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };

@@ -143,10 +143,10 @@ export function heroHtml(d: string, isToday: boolean) {
     n = fmt(Math.abs(left));
   // Today counts down what is left; another day shows what was eaten.
   const head = isToday
-    ? `<span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>
-   <small class="num">${fmt(T.kcal)} kcal target</small>`
+    ? `<span class="hnum num"><span class="big" style="--n:${n.length}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>
+   <small class="num">${fmt(T.kcal)}&nbsp;kcal target</small>`
     : `<small>Calories eaten</small>
-   <span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal</small></span>
+   <span class="hnum num"><span class="big" style="--n:${fmt(k).length}" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal</small></span>
    <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)} kcal target`}</small>`;
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/><circle class="tk" cx="56" cy="56" r="46"/></svg><span class="c"><b class="num">${fmt(k)}</b><small>eaten</small></span></span>`;
   return `<section class="card hero" aria-label="Calories and macros">
@@ -304,9 +304,9 @@ export function nextMealCard(d: string, slot: Slot | null) {
   if (!ideas.length) return '';
   const t = today();
   const rows = ideas
-    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.names.join(', '))}</b><small class="num">${fmt(m.kcal)} kcal · ${m.protein} g protein · ${esc(dayLabel(m.date, t))}</small></span><span class="nmadd">Log</span></button>`)
+    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.names.join(', '))}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal · ${m.protein}&nbsp;g protein · ${esc(dayLabel(m.date, t))}</small></span><span class="nmadd">Log</span></button>`)
     .join('');
-  return `<section class="card nextm" aria-label="Next meal"><span class="lab">Next meal</span><p class="nmh"><b>${SLOT_NAME[slot]}</b><span class="num">about ${fmt(b.kcal)} calories and ${b.protein} g protein left</span></p><div class="nmis">${rows}</div></section>`;
+  return `<section class="card nextm" aria-label="Next meal"><span class="lab">Next meal</span><p class="nmh"><b>${SLOT_NAME[slot]}</b><span class="num">about ${fmt(b.kcal)} calories and ${b.protein}&nbsp;g protein left</span></p><div class="nmis">${rows}</div></section>`;
 }
 
 /** Weight, steps and water for the day being looked at. */

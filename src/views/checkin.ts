@@ -4,7 +4,7 @@ import { dayTotals, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
 import { moveOf, workoutDays } from '../state';
-import { MON, daysBetween, fmt, parseDate, today } from '../util';
+import { MON, daysBetween, fmt, parseDate, today, withUnits } from '../util';
 import { statBlock, statGrid } from './statblock';
 
 // The weekly check-in card at the top of Progress. It appears once there is at least a week of history.
@@ -82,7 +82,7 @@ export function checkinCard(c: CheckIn) {
       ? tile(String(c.workouts), `of ${c.planned}`, 'workouts', c.workouts >= c.planned)
       : tile(String(c.workouts), '', `${moveOf(S.prefs) === 'walk' ? 'active day' : 'workout'}${c.workouts === 1 ? '' : 's'}`, false),
   ])}
-  <p class="ckw">${w}</p>
+  <p class="ckw">${withUnits(w)}</p>
   <div class="ckadv">${adviceHtml(c.advice, c)}</div></div>`;
 }
 
@@ -100,7 +100,7 @@ export function checkinMini(c: CheckIn, solid: boolean) {
   const w = c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? 'Weight the same as last week.' : `Weight ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg on last week.`;
   return `<div class="card ckin ckmini">
   <div class="ckh"><h3>Weekly check-in</h3><small class="num">${range(c.from, c.to)}</small></div>
-  ${w ? `<p class="ckw">${w}</p>` : ''}
+  ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}
   <div class="ckadv">${adviceHtml(c.advice, c, solid)}</div>
   <div class="ckfoot"><button class="link" data-act="ckweek">See the week</button><button class="link" data-act="ckseen" aria-label="Not now: hide this week's check-in">Not now</button></div></div>`;
 }

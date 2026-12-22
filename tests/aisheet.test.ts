@@ -51,7 +51,7 @@ async function correct(words: string) {
 }
 const all = (re: RegExp, html = page.html()) => [...html.matchAll(re)].map((m) => m[1]);
 const names = () => all(/id="akb\d+">([^<]*)</g);
-const amounts = () => all(/id="aic\d+">(.*?)<\/small>/g);
+const amounts = () => all(/id="aic\d+">(.*?)<\/small>/g).map((t) => t.replace(/&nbsp;/g, ' '));
 const kcals = () => all(/id="aik\d+">([\d,]+)</g);
 const title = () => page.html().match(/id="sheet-t">([^<]*)</)?.[1];
 const openRows = () => all(/data-act="aiopen" data-k="(\d+)" aria-expanded="true"/g);

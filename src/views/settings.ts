@@ -103,7 +103,7 @@ function readProfile(f: HTMLFormElement, preview = false): Profile | string {
 }
 
 const inUseLine = (T: Targets, more = '') =>
-  `<p class="note"><b class="inuse">Your target now: ${fmt(T.kcal)} calories, ${fmt(Math.round(+T.protein || 0))} g protein${T.custom ? ' (your own)' : ''}</b>${more ? `<br>${more}` : ''}</p>`;
+  `<p class="note"><b class="inuse">Your target now: ${fmt(T.kcal)} calories, ${fmt(Math.round(+T.protein || 0))}&nbsp;g protein${T.custom ? ' (your own)' : ''}</b>${more ? `<br>${more}` : ''}</p>`;
 
 /**
  * The targets a profile works out to. In Settings `inUse` is the targets in use, so the preview says which

@@ -131,6 +131,8 @@ document.addEventListener('visibilitychange', () => {
   dayCheck();
 });
 window.addEventListener('pagehide', () => void flushSave());
+// Turned on its side or in split screen, the same text has more or less room.
+window.addEventListener('resize', applyTextScale);
 // Only the technique videos need the network.
 for (const k of ['online', 'offline']) window.addEventListener(k, () => tab === 'train' && render());
 window.addEventListener('hashchange', hashMoved);

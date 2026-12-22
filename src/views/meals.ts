@@ -3,7 +3,7 @@ import { findEntry, logPlanMeal, peekDay, planDayFor, planIndexFor, planWeekFor,
 import { AU_PLAN, planSubtitle } from '../data/plan';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry } from '../state';
-import { DAYS, esc, fmt, today } from '../util';
+import { DAYS, esc, fmt, today, withUnits } from '../util';
 import { checkSvg, thumb } from './today';
 import { microCard } from './micro';
 import { logged, undoable } from '../feedback';
@@ -71,7 +71,7 @@ function ownSection() {
   const rows = shown
     .map((f) => {
       const v = forGrams(f, lastGrams(S.used, f));
-      return `<li class="row sb ownm"><button class="ownn" data-act="ownopen" data-k="${esc(String(f.id))}"><b>${esc(f.name)}</b><small class="num">${fmt(val(v, 'kcal'))} kcal · ${Math.round(val(v, 'protein'))} g protein</small></button><button class="ghost sm" data-act="ownlog" data-k="${esc(String(f.id))}">Log<span class="sr">: ${esc(f.name)}</span></button></li>`;
+      return `<li class="row sb ownm"><button class="ownn" data-act="ownopen" data-k="${esc(String(f.id))}"><b>${esc(f.name)}</b><small class="num">${fmt(val(v, 'kcal'))}&nbsp;kcal · ${Math.round(val(v, 'protein'))}&nbsp;g protein</small></button><button class="ghost sm" data-act="ownlog" data-k="${esc(String(f.id))}">Log<span class="sr">: ${esc(f.name)}</span></button></li>`;
     })
     .join('');
   const more = !ownAll && all.length > OWN_PAGE ? `<button class="ghost wide" data-act="ownall">Show all (${all.length - OWN_PAGE} more)</button>` : '';
@@ -115,7 +115,7 @@ export function vMeals() {
   ${S.prefs.plan ? '' : ownSection()}
   <div class="sec"><h2>Meal ideas</h2></div>
   ${weekNav(weeks, wk, thisWeek)}
-  <div class="chips wrapc" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${thisWeek && i === dow ? 'Today' : n}</button>`).join('')}</div>
+  <div class="chips wrapc wdays" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${thisWeek && i === dow ? 'Today' : n}</button>`).join('')}</div>
   <div class="card">${statGrid([statBlock(fmt(val(tot, 'kcal')), 'kcal', 'calories'), statBlock(String(Math.round(val(tot, 'protein'))), 'g', 'protein'), statBlock(String(Math.round(val(tot, 'fibre'))), 'g', 'fibre'), statBlock(fmt(val(tot, 'sodium')), 'mg', 'sodium')])}</div>
   <div class="slots">${plan
     .map((m, i) => {
@@ -127,7 +127,7 @@ export function vMeals() {
         ? `<div class="macts"><span class="mpro">${checkSvg}Logged</span><button class="link" data-act="entry" data-k="${esc(st.e.id)}">Change<span class="sr"> today's ${low}</span></button><button class="link" data-act="munlog" data-k="${esc(st.e.id)}">Remove<span class="sr"> it from today's ${low}</span></button></div>`
         : `<div><button class="ghost sm" data-act="mlog" data-k="${i}">${st.again ? 'Log again' : 'Log to today'}<span class="sr">: ${low}, ${esc(m.name)}</span></button></div>`;
       return `<div class="meal" data-slot="${slot}"><div class="mt">${thumb(SLOTS[i])}<div><small>${SLOT_NAME[slot]}</small><br><b>${esc(m.name)}</b></div></div>
-    <div class="mn"><b>${fmt(val(m.v, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mp">${Math.round(val(m.v, 'protein'))} g protein</small></div><p>${esc(m.text)}</p>
+    <div class="mn"><b>${fmt(val(m.v, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mp">${Math.round(val(m.v, 'protein'))} g protein</small></div><p>${esc(withUnits(m.text))}</p>
     ${foot}</div>`;
     })
     .join('')}</div>

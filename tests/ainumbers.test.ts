@@ -23,7 +23,7 @@ const D = '2026-12-21';
 const item = (o: Partial<AiItem> = {}): AiItem => ({ name: 'Roti', search: 'roti', portion: '2 rotis', grams: 80, kcal: 240, protein: 7, carbs: 40, fat: 6, confidence: 'high', ...o });
 const clean = (o: object, note = '') => sanitizeReply({ items: [o], note })!;
 const act = (a: string, k = '') => app.ACT[a](k, { closest: () => null } as unknown as HTMLElement, {} as Event);
-const amount = (i = 0) => view.aiSheet().body.match(new RegExp(`id="aic${i}">(.*?)</small>`))![1];
+const amount = (i = 0) => view.aiSheet().body.match(new RegExp(`id="aic${i}">(.*?)</small>`))![1].replace(/&nbsp;/g, ' ');
 const box = (nk: string) => view.aiSheet().body.match(new RegExp(`<input[^>]*data-nk="${nk}"[^>]*>`))![0];
 const PASTA: AiItem = item({ name: 'Creamy penne', search: 'chicken pasta', portion: '1 pack', grams: 415, kcal: 649, protein: 41, carbs: 60, fat: 26, packaged: true, confidence: 'medium' });
 const ENVY = { kcal: 268, protein: 3.9, carbs: 34, fat: 11, satfat: 9.6, sugar: 25, fibre: null, sodium: 70 };

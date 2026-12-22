@@ -8,7 +8,7 @@ import { MAX_LIFTS, moveOf, type Session } from '../state';
 import { exOf, planOf, sessionSummary, setText, timedIn, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
-import { axisLeft, axisNum, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt } from '../trend';
+import { axisLeft, axisNum, datesFit, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, dayWord, daysBetween, esc, fmt, nice, num, parseDate, signedKg, today } from '../util';
@@ -159,7 +159,8 @@ function drawTrend(s: SVGSVGElement) {
   const ticks: number[] = [];
   for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v);
   const labels = ticks.map((v) => axisNum(v, step, hi));
-  const L = axisLeft(labels, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1),
+  const ts = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1;
+  const L = axisLeft(labels, ts),
     cw = W - L - R,
     ch = H - Tp - B;
   chartL = L;
@@ -172,7 +173,8 @@ function drawTrend(s: SVGSVGElement) {
     g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="axis" x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${labels[i]}</text>`;
   });
   const lab = (i: number, anchor: string) => `<text class="axis" x="${x(i).toFixed(1)}" y="${H - 5}" text-anchor="${anchor}">${esc(nice(pts[i].d))}</text>`;
-  const xl = lab(0, 'start') + lab(Math.floor((n - 1) / 2), 'middle') + lab(n - 1, 'end');
+  const mid = Math.floor((n - 1) / 2);
+  const xl = lab(0, 'start') + (datesFit([0, mid, n - 1].map((i) => nice(pts[i].d)), cw, ts) ? lab(mid, 'middle') : '') + lab(n - 1, 'end');
   let body = '';
   if (metric === 'w') {
     const av = pts.map((p, i) => (p.a != null ? [x(i), y(p.a)] : null)).filter((q): q is number[] => q != null);

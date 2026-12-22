@@ -24,7 +24,7 @@ let n = 0;
 const vec = (o: Partial<Record<NKey, number | null>>) => NKEYS.map((k) => (k in o ? (o[k] ?? null) : 0));
 const entry = (slot: Slot, o: Partial<Record<NKey, number | null>>, name = 'x'): Entry => ({ id: `e${n++}`, slot, name, fid: null, g: null, v: vec(o), t: 0 });
 /** What a person reads: tags, pictures and the rolling digits' copies taken out. */
-const read = (h: string) => h.replace(/<span (?:class="big" )?aria-hidden="true">[\s\S]*?<\/span><span class="sr">/g, '<span class="sr">').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const read = (h: string) => h.replace(/<span (?:class="big" (?:style="[^"]*" )?)?aria-hidden="true">[\s\S]*?<\/span><span class="sr">/g, '<span class="sr">').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const tap = (a: string, k = '') => app.ACT[a](k, {} as HTMLElement, {} as Event);
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 21, 12), toFake: ['Date'] });
