@@ -35,11 +35,11 @@ describe('Today header', () => {
     expect(greeting(23)).toBe('Good evening');
   });
   it('keeps the date on one line on a narrow phone, where the longer ones broke in two beside the pill', () => {
-    expect(headDate('2026-12-22', 412)).toBe('Tuesday, 22 December');
-    expect(headDate('2026-12-22', 393)).toBe('Tuesday, 22 December');
-    expect(headDate('2026-12-22', 360)).toBe('Tue, 22 December');
-    expect(headDate('2026-09-23', 384)).toBe('Wed, 23 September');
-    expect(headDate('2026-05-02', 360)).toBe('Sat, 2 May'); // the same style every day
+    expect(headDate('2026-12-22', 412)).toBe('Tuesday, 22\u00a0December');
+    expect(headDate('2026-12-22', 393)).toBe('Tuesday, 22\u00a0December');
+    expect(headDate('2026-12-22', 360)).toBe('Tue, 22\u00a0December');
+    expect(headDate('2026-09-23', 384)).toBe('Wed, 23\u00a0September');
+    expect(headDate('2026-05-02', 360)).toBe('Sat, 2\u00a0May'); // the same style every day
   });
   it('counts days logged in the last 7, so one missed day costs one, not everything', () => {
     const s = defaultState();

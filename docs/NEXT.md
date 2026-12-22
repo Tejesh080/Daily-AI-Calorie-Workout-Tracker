@@ -17,7 +17,12 @@ The owner asked to check the whole app against a set of design, accessibility an
 - Words: about 200 lines rewritten in everyday words; food names as people say them (`src/names.ts`); no gym jargon; one word for one action. `tests/words.test.ts` guards the rules.
 - Layout: the food log, Edit food, Nutrients, Progress, an open workout, Meals, Groceries and the welcome.
 - Accessibility: 48 px to tap everywhere, contrast on the page's own grey, spoken names for everything on every card, large text and 320 px screens.
-- Found on the way and fixed: two wrong rows in the Indian food data (boiled egg, pasta), a set of 99,999 reps, rows that touched each other on old phones, and ESLint errors the bug hunt had left in two tests.
+- A second look by a designer who had never seen the app (`tests/secondlook.test.ts`): buttons with an edge, circles that are empty until ticked, the next meal offered once with the plan's dish in its card, a back pill in Settings, one look for every Delete, one way to write what a food gives, exercise pictures that show the working moment.
+- The veg mark on 2,203 more foods, told from the name, and never on a guess (`src/vegmark.ts`).
+- Amounts people use (`src/portions.ts`): no ounces, no table codes. A third of the US foods offered "3 oz" first, 120 drinks one fluid ounce (so one tap logged 11 calories of juice), chia seeds a cup (816 calories), and 245 Indian dishes had no amount, so one tap logged 100 g of pickle.
+- Food search looked at with about 390 everyday words: the food itself comes first, and "whisky", "momos", "chana masala" or "strawberry" no longer find nothing or the wrong thing.
+- What the keyboard is on is never hidden behind the tab bar, the rest bar or a sheet's button (`tests/barclear.test.ts`).
+- Found on the way and fixed: two wrong rows in the Indian food data (boiled egg, pasta), a set of 99,999 reps, rows that touched each other on old phones, a tap on + before the data was read, and ESLint errors the bug hunt had left in two tests.
 
 The rules are in `AGENTS.md` ("Look", "Accessibility", "User-facing copy").
 

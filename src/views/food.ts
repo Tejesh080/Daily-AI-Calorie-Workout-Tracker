@@ -4,7 +4,7 @@ import { wantsSearchFocus } from '../searchfocus';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipLabel, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { shownName } from '../names';
 import { vegMark } from '../vegmark';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
@@ -115,7 +115,7 @@ function foodRow(f: Food, i: number) {
   // A food logged before is offered at the amount eaten last time; a new one at its usual portion.
   const g = lastGrams(S.used, f),
     v = forGrams(f, g),
-    por = usedBefore(S.used, f) ? `${esc(amountSaid(f, g))}` : f.portions[0] ? esc(f.portions[0][0]) : '100 g';
+    por = usedBefore(S.used, f) ? `${esc(amountSaid(f, g))}` : esc(withUnits(f.portions[0]?.[0] ?? '100 g'));
   const name = esc(shownName(f)),
     n = F.marks[String(f.id)] ?? 0,
     word = n > 1 ? `Added ${n}` : 'Added';
@@ -213,8 +213,8 @@ function detailBody() {
   const f = F.sel!;
   // A recipe or saved meal is counted in servings, so it has no "100 g" chip.
   const recipe = !!S.myFoods.find((m) => m.id === f.id)?.recipe;
-  const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions]
-    .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? withUnits(chipLabel(l, g)) : l)}${i || recipe ? ` <small>${grams(g)}</small>` : ''}</button>`)
+  const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions.filter(([l]) => recipe || l !== '100 g')]
+    .map(([l, g]) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${chipText(l, g)}</button>`)
     .join('');
   return `<div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
   <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
@@ -490,7 +490,7 @@ act({
     if (!f) return;
     const { date } = F;
     const g = lastGrams(S.used, f);
-    const por = usedBefore(S.used, f) ? grams(g) : (f.portions[0]?.[0] ?? '100 g');
+    const por = usedBefore(S.used, f) ? grams(g) : withUnits(f.portions[0]?.[0] ?? '100 g');
     landOnDay();
     logged(date, () => addHere(f, g), `Added ${por} to ${where()}`, {
       undo: true,

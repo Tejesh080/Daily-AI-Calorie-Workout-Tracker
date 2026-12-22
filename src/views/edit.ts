@@ -1,13 +1,13 @@
 import { estNote } from '../estimate';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetView, toast } from '../app';
 import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraft, snapshotDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
-import { chipLabel, getFood, stepAmount } from '../foods';
+import { chipText, getFood, stepAmount } from '../foods';
 import { findEntry, removeEntry } from '../logic';
 import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, typedGrams } from '../foodlog';
 import { I, META, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS } from '../data/plan';
-import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today, withUnits } from '../util';
+import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
 
@@ -136,7 +136,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
   if (d.g) {
     const por = portionsOf(fid);
     const chips = por.length
-      ? `<div class="chips wrapc" role="group" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${esc(withUnits(chipLabel(l, g)))} <small>${grams(g)}</small></button>`).join('')}</div>`
+      ? `<div class="chips wrapc" role="group" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${chipText(l, g)}</button>`).join('')}</div>`
       : '';
     return `<label class="eamt" for="eg">Amount (g)</label>
     <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>

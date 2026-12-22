@@ -1,5 +1,6 @@
 import { NKEYS, type NKey, type NVec } from './nutrients';
-import { cut, grams, portionName, sig, timeLimit } from './util';
+import { plainPortions } from './portions';
+import { cut, esc, grams, portionName, sig, timeLimit, withUnits } from './util';
 import { plainName, shownName } from './names';
 import type { Est } from './estimate';
 
@@ -41,7 +42,7 @@ type RawRow = [number | string, string, Food['src'], NVec, [string, number][], s
 interface Raw { v: number; n: string[]; f: RawRow[] }
 
 let foods: Food[] | null = null;
-let staple: boolean[] = [];
+let staple: number[] = [];
 let hay: string[] = [];
 let byId = new Map<number | string, Food>();
 let loading: Promise<Food[]> | null = null;
@@ -68,8 +69,13 @@ export function loadDB(url = 'foods.json'): Promise<Food[]> {
 const checkColumns = (raw: Raw) => {
   if (raw.n.join() !== NKEYS.join()) throw new Error('foods.json nutrient columns do not match this app version');
 };
-/** The portions with their names whole (portionName()). Two that then read the same and weigh the same are one. */
-function named(portions: Food['portions']): Food['portions'] {
+/**
+ * The amounts of a food as the screens show them: the US table's in everyday words, a usual one for an Indian dish that
+ * has none (src/portions.ts), and the others with their names whole (portionName()). Two that then read the same and
+ * weigh the same are one.
+ */
+function named(name: string, src: Food['src'], v: NVec, portions: Food['portions']): Food['portions'] {
+  if (src === 'f' || src === 's' || !portions.length) return plainPortions({ name, src, v, portions });
   if (portions.every(([l]) => portionName(l) === l)) return portions;
   const out: Food['portions'] = [];
   for (const [l, g] of portions) {
@@ -79,18 +85,32 @@ function named(portions: Food['portions']): Food['portions'] {
   return out;
 }
 function toFood([id, name, src, v, portions, tags]: RawRow): Food {
-  const f: Food = { id, name, src, v, portions: named(portions) };
+  const f = { id, name, src, v } as Food;
+  // Worked out when a food is first looked at: for all 5,400 at once it would hold up a cheap phone. To everything else
+  // it is a plain field, also when the food is copied or saved.
+  const portionsAre = (o: PropertyDescriptor) => Object.defineProperty(f, 'portions', { enumerable: true, configurable: true, ...o });
+  portionsAre({
+    get() {
+      const p = named(name, src, v, portions);
+      portionsAre({ value: p, writable: true });
+      return p;
+    },
+    set: (p) => portionsAre({ value: p, writable: true }),
+  });
   if (tags) {
     f.diet = tags[0] as Food['diet'];
     f.jain = tags.includes('j');
   }
   return f;
 }
-const hayOf = (f: Food) => ' ' + norm(f.name + (ALIASES[f.name] ? ' ' + ALIASES[f.name] : '')) + ' ';
+/** The table's name as the search reads it. An American biscuit is a soft bun, not what "biscuit" means here. */
+const asSearched = (name: string) => name.replace(/^(?=Biscuits?\b)/, 'American ').replace(', excluding honey roasted', '');
+const hayOf = (f: Food) => ' ' + norm(asSearched(f.name) + (ALIASES[f.name] ? ' ' + ALIASES[f.name] : '')) + ' ';
 function commit(fs: Food[], h: string[]) {
   foods = fs;
   hay = h;
-  staple = fs.map((f) => STAPLES.has(f.name));
+  const order = new Map([...STAPLES].map((n, i) => [n, i]));
+  staple = fs.map((f) => (order.has(f.name) ? 14 - order.get(f.name)! * 0.02 : 0));
   byId = new Map(fs.map((f) => [f.id, f]));
   return fs;
 }
@@ -162,6 +182,7 @@ export const SYN: Record<string, string | string[]> = {
   machli: 'fish', macchi: 'fish', machhi: 'fish', gosht: 'mutton', keema: ['mince', 'ground'], paratha: 'parantha',
   parantha: 'paratha', khichdi: ['khichri', 'khitchdi'], khichri: ['khichdi', 'khitchdi'], poori: 'puri', puri: 'poori',
   chai: 'tea', chawal: 'rice', bhaat: 'rice', sabji: 'sabzi', subzi: 'sabzi', makhana: ['fox nut', 'lotus seed'],
+  whisky: 'whiskey', oat: 'oatmeal', oats: 'oatmeal', veg: 'vegetable',
   // The words src/names.ts shows in place of the American ones.
   grilled: 'broiled', flavour: 'flavor', flavoured: 'flavored', fibre: 'fiber', omelette: 'omelet', chilli: 'chili', chillies: ['chili', 'peppers hot'],
 };
@@ -225,7 +246,13 @@ export const ALIASES: Record<string, string> = {
   'Yogurt, low fat milk, plain': 'curd dahi low fat',
   'Tea, hot, with milk': 'chai',
   'Hot tea (Garam Chai)': 'chai',
-  'Milk, whole': 'doodh',
+  // Toned milk has 3% fat, double toned 1.5%, full cream 6%, as buffalo milk nearly has.
+  'Milk, whole': 'doodh toned milk',
+  'Milk, malted': 'horlicks bournvita boost',
+  'Milk, malted, dry mix, not reconstituted': 'horlicks bournvita boost powder',
+  'Milk, reduced fat (2%)': 'double toned milk',
+  'Milk, fat free (skim)': 'skimmed',
+  'Milk, indian buffalo, fluid': 'full cream milk',
   'Rice, white, cooked, no added fat': 'chawal bhaat',
   'Egg, whole, boiled or poached': 'anda ubla anda',
   'Nutritional powder mix, whey based, NFS': 'whey protein powder',
@@ -242,6 +269,40 @@ export const ALIASES: Record<string, string> = {
   'Salad, kachumber (cucumber, tomato, onion)': 'kachumber green salad',
   'Potato bonda (Aloo bonda)': 'batata vada',
   Buttermilk: 'chaas chaach mattha',
+  // Dishes people ask for by another name than the tables have, or that the tables have only under a near one.
+  'Chole (chickpea curry), home style': 'chana masala chickpea masala',
+  'Paneer curry': 'paneer butter masala makhani',
+  'Shahi paneer': 'paneer butter masala makhani',
+  'Brinjal bhartha (Baingan ka bhartha)': 'baingan bharta bhurta',
+  'Mutton do piaza': 'mutton curry',
+  'Wonton, dumpling or pot sticker, steamed': 'momo momos chicken momos',
+  'Dumpling, no meat': 'momo momos veg momos',
+  'Wonton, dumpling or pot sticker, fried': 'fried momo momos',
+  'Fish, NS as to type, fried': 'fish fry',
+  'Peppers, raw, NFS': 'capsicum shimla mirch',
+  'Textured vegetable protein, dry': 'soya chunks soy chunks nutri nuggets',
+  'Potato chips, plain': 'crisps',
+  'Cereal, corn flakes, plain': 'cornflakes',
+  'Cereal, granola': 'muesli',
+  'Sugar, brown': 'jaggery gur',
+  'Sugar cane beverage': 'sugarcane juice ganne ka ras',
+  'Mango nectar': 'mango juice frooti maaza',
+  'Water, carbonated, plain': 'soda water club soda',
+  'Paneer kofta curry': 'malai kofta',
+  'Thickened sweetened milk (Rabri)': 'basundi',
+  'Potato patty': 'aloo tikki',
+  Lemonade: 'nimbu pani shikanji',
+  'Rice, fried, meatless': 'veg fried rice vegetable',
+  'Chow mein or chop suey, meatless, with noodles': 'veg hakka noodles chowmein vegetable',
+  'Chicken or turkey chow mein or chop suey with noodles': 'chicken hakka noodles chowmein',
+  'Pasta with cream sauce, home recipe': 'white sauce pasta',
+  'Pasta with tomato-based sauce, home recipe': 'red sauce pasta',
+  'Coffee, brewed': 'americano',
+  'Coffee, cafe con leche': 'filter coffee with milk',
+  'Trail mix with nuts and fruit': 'dry fruits dry fruit mix',
+  'Chicken breast, stewed, skin not eaten': 'boiled chicken breast',
+  'Chicken, ground': 'chicken keema',
+  'Lamb, ground': 'keema mutton keema',
 };
 
 /** Everyday foods that should beat mixed dishes when the search is a single word like 'rice' or 'egg'. */
@@ -262,8 +323,8 @@ export const STAPLES = new Set([
   "Nutritional powder mix, whey based, NFS",
   "Oats, raw",
   "Oatmeal, regular or quick, made with water, no added fat",
-  "Milk, low fat (1%)",
   "Milk, whole",
+  "Milk, low fat (1%)",
   "Milk, reduced fat (2%)",
   "Milk, fat free (skim)",
   "Banana, raw",
@@ -271,6 +332,9 @@ export const STAPLES = new Set([
   "Orange, raw",
   "Bread, whole wheat",
   "Bread, white",
+  "Bread, whole wheat, toasted",
+  "Bread, white, toasted",
+  "Cheese, Cheddar",
   "Cheese, cottage, low fat",
   "Yogurt, Greek, nonfat milk, plain",
   "Yogurt, whole milk, plain",
@@ -286,7 +350,6 @@ export const STAPLES = new Set([
   "Olive oil",
   "Butter, NFS",
   "Ghee, clarified butter",
-  "Cheese, Cheddar",
   "Tofu, raw, firm, prepared with calcium sulfate",
   "Pasta, cooked",
   "Quinoa, no added fat",
@@ -308,10 +371,16 @@ export const STAPLES = new Set([
   "Blueberries, raw",
   "Grapes, raw",
   "Mango, raw",
+  "Marie biscuit",
+  "Fruit juice, NFS",
+  "Potato chips, plain",
+  "Cereal, corn flakes, plain",
+  "Walnuts, excluding honey roasted",
   "Watermelon, raw",
   "Bread, chappatti or roti",
   "Dal",
   "Coffee, brewed",
+  "Tea, hot, with milk",
   "Tea, hot, leaf, black",
   "Sugar, white, granulated or lump",
   "Honey",
@@ -322,7 +391,6 @@ export const STAPLES = new Set([
   "Moong dal (yellow), home style",
   "Jeera rice, home style",
   "Salad, kachumber (cucumber, tomato, onion)",
-  "Tea, hot, with milk",
   "Yogurt, low fat milk, plain",
   "Mung beans, mature seeds, cooked, boiled, without salt",
   "Pigeon peas (red gram), mature seeds, cooked, boiled, without salt",
@@ -334,14 +402,21 @@ export const STAPLES = new Set([
   "Plain khitchdi (Plain khichri/khichdi)",
 ]);
 
-// The user's own and scanned foods beat even a staple matched by name (a staple can gain about 36).
-const SRC_BONUS: Record<Food['src'], number> = { u: 40, o: 38, i: 8, n: 8, r: 6, f: 5, s: 0 };
+// The user's own and scanned foods beat even a staple of exactly the name typed (that one can gain about 44).
+const SRC_BONUS: Record<Food['src'], number> = { u: 52, o: 50, i: 8, n: 8, r: 6, f: 5, s: 0 };
 
 /** Matching is by word prefix, so a rough singular stem lets "eggs", "potatoes" and "berries" match too. */
 export const stem = (w: string) =>
   // "berries" becomes "berr", but a short word like "fries" or "pies" only loses its s: cutting "ies" off those
-  // left "fr" and "p", which matched almost anything.
-  w.length <= 3 ? w : /ies$/.test(w) && w.length > 5 ? w.slice(0, -3) : /(oes|ches|shes)$/.test(w) ? w.slice(0, -2) : /[^s]s$/.test(w) ? w.slice(0, -1) : w;
+  // left "fr" and "p", which matched almost anything. "cookies" is cookie: as "cook" it found cooked pasta.
+  w.length <= 3
+    ? w
+    : /ies$/.test(w) && w.length > 5 && !/^(cook|brown|smooth|vegg)ies$/.test(w)
+      ? w.slice(0, -3)
+      : // One strawberry finds the strawberries.
+        /[^aeiou]y$/.test(w) && w.length > 4
+        ? w.slice(0, -1)
+        : /(oes|ches|shes)$/.test(w) ? w.slice(0, -2) : /[^s]s$/.test(w) ? w.slice(0, -1) : w;
 
 /** A word's synonyms. Only the list's own words: "constructor" is a word people can type too. */
 const synOf = (w: string) => (Object.prototype.hasOwnProperty.call(SYN, w) ? SYN[w] : undefined);
@@ -358,22 +433,34 @@ export function tokens(q: string): string[][] {
     });
 }
 
-const PLACE = /, from (fast food|restaurant|school lunch|school|other sources)$/i;
+const PLACE = /, (?:from )?(fast food|restaurant|school lunch|school|other sources)$/i;
+
+/** Whether a stem that ends at `i` is the whole word: "pea" in "peas", "berr" in "berry" and "berries", "mince" in "minced". */
+function wordEnds(h: string, i: number) {
+  const c = h[i];
+  if (c === ' ') return true;
+  if (c === 's' || c === 'y' || c === 'd') return h[i + 1] === ' ';
+  return (c === 'e' && (h[i + 1] === 's' || h[i + 1] === 'd') && h[i + 2] === ' ') || (c === 'i' && h.startsWith('ies ', i));
+}
+const WHOLE = 14;
 
 /** How well one word matches a food's text: 14 for a whole word, 10 for a word start, 2 inside a word, 0 for no match. */
 function wordScore(h: string, t: string) {
-  const at = h.indexOf(' ' + t);
-  if (at >= 0) return h.startsWith(' ' + t + ' ', at) ? 14 : 10;
-  return h.includes(t) ? 2 : 0;
+  const word = ' ' + t;
+  let at = h.indexOf(word);
+  if (at < 0) return h.includes(t) ? 2 : 0;
+  for (; at >= 0; at = h.indexOf(word, at + 1)) if (wordEnds(h, at + word.length)) return WHOLE;
+  return 10;
 }
 
 /**
  * Best score among a query word's alternatives; a phrase alternative needs all its words.
  * A match through a synonym counts for 70% of a match on the word itself, so "rajma" prefers rajma curry over
- * plain kidney beans. Returns [score, alternative, matched the word itself].
+ * plain kidney beans. Returns [score, alternative, matched the word itself, matched whole words].
  */
-function groupScore(h: string, alts: string[]): [number, string, boolean] {
-  let best: [number, string, boolean] = [0, '', false];
+function groupScore(h: string, alts: string[]): [number, string, boolean, boolean] {
+  let best: [number, string, boolean] = [0, '', false],
+    whole = false;
   for (let i = 0; i < alts.length; i++) {
     const a = alts[i];
     const ws = a.split(' ');
@@ -386,10 +473,43 @@ function groupScore(h: string, alts: string[]): [number, string, boolean] {
       }
       s += x;
     }
+    whole ||= s === WHOLE * ws.length;
     s = (s / ws.length) * (i === 0 ? 1 : 0.7);
     if (s > best[0]) best = [s, a, i === 0];
   }
-  return best;
+  return [...best, whole];
+}
+
+/** Words that say how a food is, not what it is. */
+const HOW =
+  /(?<![a-z0-9])(?:raw|cooked|fresh(?:ly squeezed)?|plain|(?:hard )?boiled|poached|fried|baked|grilled|roasted|toasted|steamed|dried|brewed|bottled|tap|canned|(?:lightly |un)?salted|100%|(?:low|reduced|no added) fat|fat free|whole|with(?:out)? (?:skin|peel|salt|added fat)|or)(?![a-z0-9])/g;
+const stems = (s: string) => s.split(' ').filter(Boolean).map(stem);
+const thing = (s: string) => stems(s.replace(HOW, ' ')).sort().join(' ');
+/** A food's name in the forms itself() compares, worked out once: a search looks at the same foods at every letter. */
+const forms = new Map<string, [name: string, words: string, what: string]>();
+function formsOf(food: string) {
+  let x = forms.get(food);
+  if (!x) {
+    const name = norm(food.replace(/\s*\([^()]*\)|, whole milk\b|, NFS$/g, ''));
+    if (forms.size > 4000) forms.clear();
+    forms.set(food, (x = [name, stems(name).join(' '), thing(name)]));
+  }
+  return x;
+}
+/**
+ * The food itself comes before what is made of it: for "pineapple" the fruit and not its jam, for "cola" Cola and not
+ * "Rum and cola". Gives what a food's name is worth for what was typed: more for just that than for a name that also
+ * says how the food is.
+ */
+function itself(typed: string): (food: string) => number {
+  const asked = stems(typed).join(' '),
+    of = thing(typed),
+    how = typed.match(HOW) ?? [];
+  return (food) => {
+    const [name, words, what] = formsOf(food);
+    if (words === asked) return 14;
+    return of && what === of && how.every((w) => ` ${name} `.includes(` ${w} `)) ? 10 : 0;
+  };
 }
 
 /** How the search results can be ordered: the search's own order, or by a nutrient per 100 g. */
@@ -425,42 +545,59 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
   const qt = tokens(q);
   if (!qt.length) return [];
   const recent = new Map(recentIds.map((id, i) => [id, 30 - i]));
-  const scored: [number, Food][] = [];
+  const scored: [score: number, food: Food, whole: boolean, bonus: number][] = [];
   const plainQuery = !qt.some((g) => g.includes('with'));
-  const scan = (f: Food, h: string, isStaple = false) => {
+  // The last word may still be being typed, unless its ending says it is whole ("peas", "strawberry"): "pan" and
+  // "straw" are on their way to paneer and strawberries.
+  const typed = norm(q),
+    last = typed.slice(typed.lastIndexOf(' ') + 1),
+    typing = stem(last) === last ? qt.length - 1 : -1;
+  const scan = (f: Food, h: string, bonus = 0) => {
     let s = 0;
     let first = '';
     let literal = true;
     let firstLiteral = true;
+    let whole = true;
     for (let i = 0; i < qt.length; i++) {
-      const [x, alt, lit] = groupScore(h, qt[i]);
+      const [x, alt, lit, all] = groupScore(h, qt[i]);
       if (!x) return;
       s += x;
-      literal &&= lit;
+      // Letters in the middle of a word ("gur" in yogurt) do not name the food.
+      literal &&= lit && x > 2;
+      whole &&= all || i === typing;
       if (i === 0) {
         first = alt;
         firstLiteral = lit;
       }
     }
-    if (h.startsWith(' ' + first)) s += firstLiteral ? 8 : 4;
+    const starts = h.startsWith(' ' + first);
+    if (starts) s += firstLiteral ? 8 : 4;
     // The staple boost is for the food the user actually named, not for foods reached through a synonym.
-    s += SRC_BONUS[f.src] + (recent.get(f.id) ?? 0) * 0.5 + Math.min(used[String(f.id)]?.[0] ?? 0, 12) * 1.5 + (isStaple && literal ? 14 : 0);
-    s -= h.length / 18;
-    if (/ (nfs|ns as to) /.test(h)) s -= 1;
-    if (plainQuery && / with /.test(h)) s -= 4; // prefer the plain food over mixed dishes
+    s += SRC_BONUS[f.src] + (recent.get(f.id) ?? 0) * 0.5 + Math.min(used[String(f.id)]?.[0] ?? 0, 12) * 1.5;
+    // Among several everyday foods the order of the list counts, not how long the table's name is.
+    if (!literal) bonus = 0;
+    s += bonus || -h.length / 18;
+    if (!bonus && / (nfs|ns as to) /.test(h)) s -= 1;
+    if (plainQuery && / with /.test(h) && !(bonus && starts)) s -= 4; // prefer the plain food over mixed dishes
     if (/ plain /.test(h)) s += 2;
-    scored.push([s, f]);
+    scored.push([s, f, whole, bonus]);
   };
   for (const f of extra) scan(f, ' ' + norm(f.name + ' ' + (f.brand ?? '')) + ' ');
   if (foods) for (let i = 0; i < foods.length; i++) scan(foods[i], hay[i], staple[i]);
+  // Peas are not peanuts: a word's beginning counts for less once whole words were found.
+  if (scored.some((x) => x[2])) for (const x of scored) if (!x[2]) x[0] -= 12 + x[3];
   scored.sort((a, b) => b[0] - a[0]);
+  const is = itself(typed),
+    best = scored.slice(0, 120);
+  for (const x of best) x[0] += is(shownName(x[1])) || is(asSearched(x[1].name));
+  best.sort((a, b) => b[0] - a[0]);
   const own = new Set(extra);
   const seen = new Set<string>();
   const out: Food[] = [];
   // The same food eaten out is listed once for every kind of place. Show the best match only, unless the
   // search names a place.
-  const named = /\b(fast food|restaurant|school|other sources)\b/.test(norm(q));
-  for (const [, f] of scored) {
+  const named = /\b(fast food|restaurant|school|other sources)\b/.test(typed);
+  for (const [, f] of best.concat(scored.slice(best.length))) {
     // Two foods of the databases that read the same: once is enough. The person's own foods all show, and hide none.
     if (!own.has(f)) {
       const shown = shownName(f),
@@ -483,10 +620,19 @@ export function chipLabel(label: string, grams: number) {
   return m && Math.abs(parseFloat(m[1].replace(/,/g, '')) - grams) < 0.6 ? label.slice(0, m.index) : label;
 }
 
-/** A portion that `g` is a whole number of (within half a gram, or a tenth of a small piece), with how many. */
+/** The words on a portion's button: its name and its grams, or the weight alone where that is all it is ("85 g"). */
+export function chipText(label: string, g: number) {
+  const only = /^[\d.,]+ g$/.test(label) && Math.abs(parseFloat(label.replace(/,/g, '')) - g) < 0.6;
+  return only ? esc(withUnits(label)) : `${esc(withUnits(chipLabel(label, g)))} <small>${grams(g)}</small>`;
+}
+
+/**
+ * A portion that `g` is a whole number of (within half a gram, or a tenth of a small piece), with how many. Only what
+ * can be counted: nobody has "2 × 85 g", "3 × 30 ml" or "2 × from 1 cup dry".
+ */
 function wholePortion(f: Pick<Food, 'portions'>, g: number, min: number): { n: number; label: string; grams: number } | null {
   for (const [l, pg] of f.portions) {
-    if (!(pg > 0)) continue;
+    if (!(pg > 0) || /^([\d.,]+ (g|ml)$|from |about |enough )/.test(l)) continue;
     const n = Math.round(g / pg);
     if (n >= min && n <= 20 && Math.abs(g - n * pg) <= Math.min(0.5, pg / 10)) return { n, label: chipLabel(l, pg).replace(/^1\s+/, ''), grams: pg };
   }

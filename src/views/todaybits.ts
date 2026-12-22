@@ -25,7 +25,7 @@ const NARROWEST = 355;
  */
 export function headDate(d: string, width: number): string {
   const dt = parseDate(d);
-  return `${(width > NARROW ? DAYN : DAYS)[dowOf(d)]}, ${dt.getDate()} ${(width > NARROWEST ? MON_LONG : MON)[dt.getMonth()]}`;
+  return `${(width > NARROW ? DAYN : DAYS)[dowOf(d)]}, ${dt.getDate()}\u00a0${(width > NARROWEST ? MON_LONG : MON)[dt.getMonth()]}`;
 }
 
 /** "Good morning" before noon, "Good afternoon" until 5 pm, then "Good evening". */

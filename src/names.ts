@@ -43,8 +43,13 @@ const OWN: Record<string, string> = {
   'Candies, chocolate, dark, NFS (45-59% cacao solids 90%; 60-69% cacao solids 5%; 70-85% cacao solids 5%)': 'Dark chocolate',
   'Fish, cake or patty': 'Fish cake or patty',
   'Fish, stick': 'Fish finger (fish stick)',
+  'Ginger root, raw': 'Ginger, raw',
+  'Kiwi fruit, raw': 'Kiwi',
+  'Milk, whole': 'Whole milk (3.25%)',
+  'Mutton, cooked, roasted (Navajo)': 'Mutton, roasted',
   'Oil, corn, peanut, and olive': 'Corn, peanut and olive oil',
   'Snacks, popcorn, cakes': 'Popcorn cakes',
+  'Walnuts, excluding honey roasted': 'Walnuts',
   'Yogurt, low fat milk, plain': 'Curd (plain yogurt), low fat',
   'Yogurt, nonfat milk, plain': 'Curd (plain yogurt), fat free',
   'Yogurt, whole milk, plain': 'Curd (plain yogurt), whole milk',
@@ -102,6 +107,7 @@ const WORDS: [RegExp, string][] = [
   [/\bseparable fat\b/g, 'fat only'],
   [/\bseparable /g, ''],
   [/\bpan-broil(?:ed)?\b/g, 'pan-grilled'],
+  [/\bgrilled or broiled\b/g, 'grilled'],
   [/\bbroiled\b/g, 'grilled'],
   [/\bsauteed\b/g, 'pan-fried'],
   [/\b(skin|peel) not eaten\b/g, 'without $1'],
@@ -114,7 +120,7 @@ const WORDS: [RegExp, string][] = [
   [/\bfiber\b/g, 'fibre'],
   [/\b([Cc])hili\b/g, '$1hilli'],
   [/\blowfat\b/g, 'low fat'],
-  [/\bnonfat\b|\bfat-free\b/g, 'fat free'],
+  [/\bnonfat(?: or fat[- ]free)?\b|\bfat-free\b/g, 'fat free'],
   // "Shrimp salad" is prawn salad, "Shrimp, dried" is prawns.
   [/\bShrimp\b(?= (?!and |or |with |in )[a-z])/g, 'Prawn'],
   [/\bshrimp\b(?= (?!and |or |with |in )[a-z])/g, 'prawn'],
@@ -204,6 +210,11 @@ function usName(raw: string): string {
   // Said twice: "cooked, boiled", "Quaker, Quaker Oat Life".
   p = p.filter((x, i) => x !== p[i - 1] && !(x === 'cooked' && COOKED.test(p[i + 1] ?? '')) && !(p[i + 1] ?? '').toLowerCase().startsWith(`${x.toLowerCase()} `));
 
+  // What India and Australia call a biscuit is a cookie there, and an American biscuit is a soft bun.
+  p[0] = p[0].replace(/^Biscuits?\b/, 'American biscuit');
+  if (p[0] === 'Peppers' && /^(?:sweet|raw|green|red)$/.test(p[1] ?? '')) p = ['Capsicum', ...p.slice(p[1] === 'sweet' ? 2 : 1)];
+  // Nobody drinks raw juice.
+  if (/\bjuice$/.test(p[0])) p = p.map((x) => (x === 'raw' ? 'fresh' : x));
   if (p[0] === 'Cereal' && p.length > 1) p = cerealName(p);
   if (SHELF.test(p[0]) && /^(?:distilled|carbonated)$/.test(p[1] ?? '') && p[2]) {
     p = p.slice(2);

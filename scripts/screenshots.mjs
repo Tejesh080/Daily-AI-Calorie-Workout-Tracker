@@ -90,7 +90,7 @@ const ACCOUNTS = {
         ['l', CHICKEN, 150, '12:50'], ['l', RICE, 200, '12:50'], ['l', BROCCOLI, 155, '12:50'],
         ['s', GREEK, 170, '16:15'], ['s', STRAWB, 150, '16:15'], ['s', ALMONDS, 20, '16:15']],
       search: 'salmon', // every row a plain USDA food; the salmon logged before is first, at last time's amount
-      detail: ['salmon', 'Fish, salmon, baked'], // all 29 nutrients known
+      detail: ['salmon', 'Salmon, baked or grilled'], // all 29 nutrients known
       captions: {
         '03-log-food': 'Search over 13,000 foods; what you ate before comes first, and the + logs your usual amount in one tap',
         '06-nutrients': 'Vitamins and minerals for the day, each against a daily target',

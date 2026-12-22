@@ -307,8 +307,6 @@ details summary::-webkit-details-marker{display:none}
 details>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform 260ms var(--snappy);flex:none;margin:0 4px}
 details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 details.card>summary{margin:-4px 0}
-details.card>summary>span:first-child{flex:1}
-details.card>summary>small{font-weight:400}
 .macros details{border-top:1px solid var(--line);margin:0 -16px;padding:0 16px}
 .macros details summary{font-size:var(--fs-note);font-weight:400;color:var(--mute)}
 .macros details summary small{margin-left:auto;white-space:nowrap}
@@ -496,9 +494,6 @@ details.card>summary>small{font-weight:400}
    the name was squeezed to a word a line. Meal ideas here, then an exercise in a workout and a lift on Progress. */
 .hugetext .meal{grid-template-columns:minmax(0,1fr)}
 .hugetext .meal .mn{flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:44px;text-align:left}
-.bigtext details.card>summary{flex-wrap:wrap}
-.bigtext details.card>summary>span:first-child{flex:1 1 70%}
-.bigtext details.card>summary>small{order:1;flex-basis:100%}
 .hugetext .mi small{white-space:normal;text-align:right}
 .hugetext .exh .exw{flex:1 1 60%}
 .hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}

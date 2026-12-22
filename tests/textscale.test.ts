@@ -41,7 +41,7 @@ describe('the large text mark on the page', () => {
     expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.bigtext details.card>summary{flex-wrap:wrap}', '.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(15).classes.has('bigtext')).toBe(false);
@@ -62,9 +62,12 @@ describe('the unit beside a big number', () => {
 
 describe('the vitamins and minerals at large text', () => {
   const css = readFileSync('src/styles.css', 'utf8');
-  it('has its count under its name from 130% up: beside it, "Vitamins" and "minerals" broke in two', () => {
-    expect(css).toContain('.bigtext details.card>summary>span:first-child{flex:1 1 70%}');
-    expect(css).toContain('.bigtext details.card>summary>small{order:1;flex-basis:100%}');
+  it('has its count under its name, as every card that opens: beside it, "Vitamins" and "minerals" broke in two', () => {
+    for (const f of ['src/views/micro.ts', 'src/views/train.ts']) {
+      const cards = [...readFileSync(f, 'utf8').matchAll(/<details class="card[^>]*>.*?<\/summary>/g)].map((m) => m[0]);
+      expect(cards.length, f).toBeGreaterThan(0);
+      for (const c of cards) expect(c, f).toMatch(/^<details class="card sesd"[^>]*><summary><span><span class="ct">.*<\/span><small>.*<\/small><\/span><\/summary>$/);
+    }
   });
   it('breaks a long amount only after its comma: on one line, "0.35 of 160 mg, maybe more" pushed the sheet sideways', () => {
     expect(css).toContain('.hugetext .mi small{white-space:normal;text-align:right}');

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { chipText } from '../src/foods';
 import { applyTextScale } from '../src/textscale';
 import { headDate } from '../src/views/todaybits';
 import { datesFit } from '../src/trend';
@@ -266,11 +267,13 @@ describe('the week on Train', () => {
 
 describe("the date under Today's title", () => {
   it('has a short month too on the narrowest phones', () => {
-    expect(headDate('2026-12-22', 320)).toBe('Tue, 22 Dec');
-    expect(headDate('2026-09-23', 344)).toBe('Wed, 23 Sep');
-    expect(headDate('2026-09-23', 360)).toBe('Wed, 23 September');
+    expect(headDate('2026-12-22', 320)).toBe('Tue, 22\u00a0Dec');
+    expect(headDate('2026-09-23', 344)).toBe('Wed, 23\u00a0Sep');
+    expect(headDate('2026-09-23', 360)).toBe('Wed, 23\u00a0September');
   });
   it('and at large text, where "Tue, 22 December" broke in two beside the pill', () => {
+    // At 320 px and twice the text size it went on two lines between the day and the month: "Tue, 22" and "Dec".
+    expect(headDate('2026-12-22', 320)).toBe('Tue, 22\u00a0Dec');
     expect(src('views/today.ts')).toContain('headDate(d, isBigText() ? 320 : window.innerWidth)');
   });
 });
@@ -347,7 +350,10 @@ describe('a number and its unit', () => {
     expect(src('views/recipe.ts')).toMatch(/return withUnits\(`\$\{fmt\(val\(v, 'kcal'\)\)\} kcal, /); // also written as plain text, so never &nbsp;
     expect(src('views/ai.ts').match(/toFixed\(1\)\}&nbsp;s/g)).toHaveLength(3);
     expect(rule('.chip small')).toContain('white-space:nowrap');
-    for (const f of ['food', 'edit']) expect(src(`views/${f}.ts`), f).toContain('withUnits(chipLabel(');
+    // The buttons of a food's amounts, in both sheets.
+    for (const f of ['food', 'edit']) expect(src(`views/${f}.ts`), f).toContain('${chipText(l, g)}</button>');
+    expect(chipText('1 large mug (250 ml)', 250)).toBe('1 large mug (250\u00a0ml) <small>250 g</small>');
+    expect(src('views/food.ts')).toContain("esc(withUnits(f.portions[0]?.[0] ?? '100 g'))");
     expect(src('views/progress.ts').match(/\(\$\{p\.(start|goal)Kg\}&nbsp;kg\)/g)).toHaveLength(2);
   });
   it('and nothing else is joined', () => {

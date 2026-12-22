@@ -81,7 +81,7 @@ export type MicroGroup = 'low' | 'below' | 'met';
 export function microCard(tot: NVec, open = false, title = 'Vitamins and minerals', gaps: ReadonlySet<NKey> = new Set()) {
   const m = microRows(tot, gaps);
   if (!m) return '';
-  return `<details class="card" ${open ? 'open' : ''} style="margin-top:12px"><summary><span class="ct">${title}</span><small>${m.onTarget} of ${m.counted} covered</small></summary>
+  return `<details class="card sesd" ${open ? 'open' : ''} style="margin-top:12px"><summary><span><span class="ct">${title}</span><small>${m.onTarget} of ${m.counted} covered</small></span></summary>
   <div class="micros">${m.rows}</div>
   <p class="note" style="margin-top:10px">${m.note}</p></details>`;
 }

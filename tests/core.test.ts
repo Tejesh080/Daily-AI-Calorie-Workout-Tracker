@@ -163,8 +163,8 @@ describe('food database', () => {
     expect(byName('Plain dosa').jain).toBe(true);
     expect(byName('Potato parantha/paratha (Aloo ka parantha/paratha)').jain).toBe(false);
   });
-  it('defaults to 100 g when a dish has no serving size', () => {
-    const noServing = raw.f.find((f: unknown[]) => f[2] === 'i' && (f[4] as unknown[]).length === 0);
+  it('defaults to 100 g when a food has no serving size', () => {
+    const noServing = raw.f.find((f: unknown[]) => f[2] === 's' && f[1] === 'Tempeh, cooked' && (f[4] as unknown[]).length === 0);
     expect(noServing).toBeTruthy();
     expect(defaultGrams(getFood(noServing[0])!)).toBe(100);
   });

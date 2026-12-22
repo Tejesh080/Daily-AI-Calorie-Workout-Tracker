@@ -5,6 +5,7 @@ import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
 import { OLD_NAMES, OLD_WORDS, PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
+import { plainPortions } from './portions';
 import { cut, iso, parseDate, portionName, shortId, whole } from './util';
 
 export type Slot = 'b' | 'l' | 's' | 'd';
@@ -178,6 +179,8 @@ export function cleanFood(x: unknown): Food | null {
     v: cleanVec(x.v),
     portions: (Array.isArray(x.portions) ? x.portions : []).flatMap((p): [string, number][] => (Array.isArray(p) && typeof p[0] === 'string' && num(p[1], 0.001) !== undefined ? [[portionName(p[0]), num(p[1])!]] : [])),
   } as Food;
+  // A copy of a US food saved before its amounts were put into everyday words ("3 oz").
+  f.portions = plainPortions(f);
   put(f, 'brand', text(x.brand) || undefined);
   put(f, 'diet', x.diet === 'v' || x.diet === 'e' || x.diet === 'n' ? x.diet : undefined);
   put(f, 'jain', x.jain === true ? true : undefined);

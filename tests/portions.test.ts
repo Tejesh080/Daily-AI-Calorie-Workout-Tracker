@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { getFood, setDB } from '../src/foods';
+import { amountSaid, chipText, defaultGrams, getFood, search, setDB, stepAmount, type Food } from '../src/foods';
+import { plainPortions, type Portion } from '../src/portions';
 import { cleanFood } from '../src/state';
 import { portionName } from '../src/util';
 
@@ -51,7 +52,132 @@ describe('a portion cut off at 40 letters', () => {
   });
   it('is mended in a food already saved on the phone too', () => {
     const f = cleanFood({ id: 1, name: 'Chicken leg', src: 's', v: [174, 24], portions: [['1 leg (Sum of drumstick+thigh+back meat ', 199], ['3 oz', 85]] })!;
-    expect(f.portions).toEqual([['1 leg', 199], ['3 oz', 85]]);
+    expect(f.portions).toEqual([['1 leg', 199], ['85 g', 85]]);
+  });
+});
+
+/* The US table counts in ounces and in words of its own ("1 fl oz (with ice)", "1 piece, cooked, excluding refuse (yield"), and a
+   third of its foods offered "3 oz" as the usual amount. The first amount is also what the + in the search list logs: for juice and
+   cola that was one fluid ounce, 11 calories. */
+describe('the amounts of a US food', () => {
+  const all = setDB(JSON.parse(readFileSync('public/foods.json', 'utf8')));
+  const us = all.filter((f) => f.src === 'f' || f.src === 's');
+  const of = (name: string) => all.find((f) => f.name === name)!;
+  const said = (name: string, portions: Portion[], kcal = 100) => plainPortions({ name, src: 'f', v: [kcal], portions });
+  const kcal = (f: Food) => ((f.v[0] ?? 0) * defaultGrams(f)) / 100;
+
+  it('are grams, millilitres, glasses, spoons and pieces, never ounces, inches or codes', () => {
+    const table = /["=#]|\b(oz|lbs?|NFS|NS|NLEA|refuse|yields?|dia|approx\w*|inch(es)?|quart|includes?|label|pkg|tbsp|tsp|item|units?|each|reconstituted|packed)\b|\bfl\b|\d\.\d|^0 |^[a-z]*,|\(\)| {2}/i,
+      twice = /\b([a-z]{3,}) \1\b/i;
+    const bad = us.flatMap((f) => f.portions.filter(([l]) => table.test(l) || !/^(\d|½|¼|¾|from |about |enough |skin of |juice of |topping of )/.test(l) || twice.test(l) || l.length > 60).map(([l]) => `${l} (${f.name})`));
+    expect(bad).toEqual([]);
+  });
+  it('are never empty, never say the same twice, and weigh something', () => {
+    const raw = new Map((JSON.parse(readFileSync('public/foods.json', 'utf8')).f as [number, string, string, number[], Portion[]][]).map((r) => [r[0], r[4]]));
+    for (const f of us) {
+      if (!f.portions.length && raw.get(f.id as number)!.length) throw new Error(`${f.name} has no amount left`);
+      if (new Set(f.portions.map(([l]) => l)).size !== f.portions.length) throw new Error(`${f.name}: ${JSON.stringify(f.portions)}`);
+      if (f.portions.some(([, g]) => !(g > 0))) throw new Error(`${f.name}: ${JSON.stringify(f.portions)}`);
+    }
+  });
+  it('stay as they are when a saved copy is read again', () => {
+    for (const f of us) {
+      const again = plainPortions(f);
+      if (JSON.stringify(again) !== JSON.stringify(f.portions)) throw new Error(`${f.name}: ${JSON.stringify(f.portions)} became ${JSON.stringify(again)}`);
+    }
+    // One saved with four of its amounts, as recent foods are.
+    const four = { ...of('Orange juice, 100%, NFS'), portions: of('Orange juice, 100%, NFS').portions.slice(0, 4) };
+    expect(cleanFood(four)!.portions).toEqual(four.portions);
+  });
+  it('says an ounce as the weight a kitchen scale shows', () => {
+    expect(said('Paneer', [['1 oz', 28.35], ['3 oz', 85], ['1 lb', 453.6]])).toEqual([['30 g', 30], ['85 g', 85], ['450 g', 450]]);
+    // The grams of the table count where the ounces are of something else.
+    expect(said('Pasta', [['2 oz', 128]])).toEqual([['1 serving', 128]]);
+    expect(said('Barley', [['1 oz, dry, yields', 110]])).toEqual([['from 30 g dry', 116]]);
+  });
+  it('offers a drink by the glass, not by the fluid ounce', () => {
+    for (const name of ['Orange juice, 100%, NFS', 'Soft drink, cola', 'Milk, whole']) {
+      expect(of(name).portions[0][0], name).toBe('1 glass (250 ml)');
+      expect(of(name).portions[0][1], name).toBeGreaterThan(245);
+      expect(of(name).portions.map(([l]) => l), name).not.toContain('1 cup (240 ml)');
+    }
+    expect(of('Alcoholic beverage, wine, table, red').portions.map(([l]) => l)).toContain('1 glass (150 ml)');
+    expect(of('Lemon juice, raw').portions.map(([l]) => l)).toContain('1 tablespoon');
+    // An American medium is half a litre, so it says so, and a cup comes first.
+    expect(of('Coffee, Latte').portions.slice(0, 2)).toEqual([['1 cup (240 ml)', 240], ['1 medium drink (480 ml)', 480]]);
+  });
+  it('offers first what one person has at one time', () => {
+    const drinks = /(drink|beverage|beer|water|cider|soda|shake|tea|coffee|juice|milk|carbonated)/i;
+    const large = us.filter((f) => !drinks.test(f.name) && defaultGrams(f) > 500 && !/bowl|meal|dinner/i.test(f.portions[0][0]));
+    expect(large.map((f) => `${f.name}: ${f.portions[0]}`)).toEqual([]);
+    // Rich food is not eaten by the cup.
+    for (const name of ['Cheese, Cheddar', 'Chia seeds', 'Mixed nuts, NFS', 'Lentils, raw', 'Cream, heavy', 'Wheat flour, whole-grain (Includes foods for USDA\'s Food Distribution Program)'])
+      expect(kcal(of(name)), `${name}: ${of(name).portions[0]}`).toBeLessThan(200);
+    expect(of('Chia seeds').portions[0]).toEqual(['1 tablespoon', 10.5]);
+    // A cup of a cooked dish is a plate of it.
+    expect(of('Macaroni or noodles with cheese').portions[0][0]).toBe('1 cup');
+    expect(of('Pizza, cheese, from frozen, thin crust').portions[0][0]).toBe('1 piece');
+  });
+  it('tells two amounts of one name apart', () => {
+    expect(of('Yogurt, whole milk, plain').portions).toEqual(expect.arrayContaining([['1 container', 170], ['1 small container', 113]]));
+  });
+  it('are put into words when the food is looked at, and are a plain field to everything else', () => {
+    const fresh = setDB(JSON.parse(readFileSync('public/foods.json', 'utf8')))[0];
+    expect(Object.keys(fresh)).toContain('portions');
+    expect(Object.getOwnPropertyDescriptor(fresh, 'portions')!.get).toBeTypeOf('function');
+    const copy = { ...fresh };
+    expect(Object.getOwnPropertyDescriptor(copy, 'portions')!.value).toEqual(fresh.portions);
+    expect(JSON.parse(JSON.stringify(fresh)).portions).toEqual(fresh.portions);
+    expect(Object.getOwnPropertyDescriptor(fresh, 'portions')!.get).toBeUndefined();
+  });
+  it('gives an Indian dish the table has no amount for one of its kind: pickle by the spoon, lassi by the glass', () => {
+    // 245 of them had none, so one tap logged 100 g of garam masala, of mango pickle or of mayonnaise (775 calories).
+    const usual = (name: string) => of(name).portions.map((x) => x.join(' '));
+    expect(usual('Mango pickle (Aam ka achaar)')).toEqual(['1 tablespoon 20']);
+    expect(usual('Garam masala')).toEqual(['1 teaspoon 2']);
+    expect(usual('Mayonnaise')).toEqual(['1 tablespoon 20']);
+    expect(usual('Sweet Lassi (Meethi lassi)')).toEqual(['1 glass (250 ml) 250']);
+    expect(usual('Rasgulla')).toEqual(['1 piece 50']);
+    expect(usual('Butter chicken')).toEqual(['1 bowl 200']);
+    expect(usual('Vegetable cutlet')).toEqual(['1 cutlet 110']);
+    expect(usual('Papad')).toEqual(['1 papad 10']);
+    const without = all.filter((f) => f.src === 'i' && !f.portions.length).map((f) => f.name);
+    expect(without).toEqual(['Rice dal porridge (Chawal dal ki khichdi/khichri)']); // dry in the table: 383 calories in 100 g
+    const none = new Set((JSON.parse(readFileSync('public/foods.json', 'utf8')).f as [number, string, string, unknown, Portion[]][]).filter((r) => r[2] === 'i' && !r[4].length).map((r) => r[1]));
+    expect(all.filter((f) => f.src === 'i' && none.has(f.name) && kcal(f) > 750).map((f) => f.name)).toEqual([]);
+  });
+  it('starts with what one person has: a glass of wine, a scoop of ice cream, a spoon of peanut butter', () => {
+    expect(of('Wine, red').portions[0]).toEqual(['1 glass (150 ml)', 152]);
+    expect(of('Wine, red').portions.map(([l]) => l)).not.toContain('1 glass');
+    expect(of('Ice cream, NFS').portions[0][1]).toBe(120);
+    expect(of('Peanut butter').portions[0]).toEqual(['1 tablespoon', 16]);
+    expect(of('Soft drink, root beer').portions[0][0]).not.toMatch(/child/);
+    expect(of('Cream, light').portions[0][0]).toBe('2 tablespoons');
+    // 30 ml is a measure for spirits, not for a cocktail.
+    expect(of('Whiskey').portions[0][0]).toBe('30 ml');
+    expect(of('Vodka and cola').portions.map(([l]) => l)).toEqual(['1 drink']);
+  });
+  it('leaves the person’s own foods and the Indian ones that have amounts alone', () => {
+    const p: Portion[] = [['1 oz', 28.35], ['1 plate', 200]];
+    for (const src of ['u', 'o', 'n', 'r']) expect(plainPortions({ name: 'My pickle', src, v: [100], portions: [] })).toEqual([]);
+    for (const src of ['u', 'o', 'i', 'n', 'r']) expect(plainPortions({ name: 'Poha', src, v: [100], portions: p })).toBe(p);
+    expect(search('idli')[0].portions[0][0]).toBe('1 idli');
+  });
+});
+
+describe('a weight on its own', () => {
+  const f = { portions: [['85 g', 85], ['1 fillet', 140]] as Portion[] };
+  it('is said once on its button', () => {
+    expect(chipText('85 g', 85)).toBe('85\u00a0g');
+    expect(chipText('1 fillet', 140)).toBe('1 fillet <small>140 g</small>');
+    expect(chipText('1 bowl (150 g)', 150)).toBe('1 bowl <small>150 g</small>');
+    expect(chipText('1 glass (250 ml)', 258)).toBe('1 glass (250\u00a0ml) <small>258 g</small>');
+  });
+  it('is not something to count: no "2 × 85 g", and − and + go by round grams', () => {
+    expect(amountSaid(f, 170)).toBe('170 g');
+    expect(amountSaid(f, 280)).toBe('2 × fillet (280 g)');
+    expect(stepAmount(f, 85, 1)).toBe(95);
+    expect(stepAmount(f, 140, 1)).toBe(280);
   });
 });
 
