@@ -1,13 +1,39 @@
-// Fails the build if the Android app ends up asking for any health permission other than reading steps.
-// The health plugin declares every permission it can use; AndroidManifest.xml removes all but one. A plugin update
-// that adds a new permission would otherwise slip into the app unnoticed, and Google Play reviews every one.
+// Fails the build if the Android app ends up asking for anything it does not need. Plugins bring permissions of their
+// own: the health plugin declares every one it can use, and the sign-in plugin brought the Facebook SDK with the
+// advertising ID until 22 December 2026. AndroidManifest.xml and capacitor.config.ts leave those out; this check looks
+// at what was really built, so a plugin update cannot slip one in unnoticed. Google Play reviews every one.
+// A new permission needs the owner's yes, a line here and, if it reads something about the person, the privacy policy.
 // Run after a Gradle build: node scripts/check-permissions.mjs
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const ALLOWED = new Set(['android.permission.health.READ_STEPS']);
+const ALLOWED = new Set([
+  'android.permission.INTERNET',
+  'android.permission.CAMERA', // barcodes and meal photos, asked for when used
+  'android.permission.POST_NOTIFICATIONS', // reminders and the end of a rest, asked for when used
+  'android.permission.RECEIVE_BOOT_COMPLETED', // reminders survive a restart of the phone
+  'android.permission.WAKE_LOCK',
+  'android.permission.VIBRATE',
+  'android.permission.health.READ_STEPS', // the only thing read from Health Connect
+  'android.permission.USE_CREDENTIALS', // Google sign-in
+  'android.permission.USE_BIOMETRIC',
+  'android.permission.USE_FINGERPRINT',
+  'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', // Android's own guard, not a request
+]);
+const NEEDED = ['android.permission.health.READ_STEPS'];
+
+/** What is wrong with a merged AndroidManifest.xml, in words. Empty when all is well. */
+export function problems(xml) {
+  const found = [...xml.matchAll(/<uses-permission(?:-sdk-\d+)?\b[^>]*?android:name="([^"]+)"/g)].map((m) => m[1]);
+  return [
+    ...found.filter((p) => !ALLOWED.has(p)).map((p) => `not allowed: ${p}`),
+    ...NEEDED.filter((p) => !found.includes(p)).map((p) => `missing: ${p}`),
+    ...(/android:name="com\.facebook\./.test(xml) ? ['the Facebook SDK is in the app'] : []),
+  ];
+}
+
 const ROOT = 'android/app/build/intermediates';
-
 function find(dir, out = []) {
   let names = [];
   try {
@@ -23,19 +49,20 @@ function find(dir, out = []) {
   return out;
 }
 
-const files = find(ROOT);
-if (!files.length) {
-  console.error(`No merged AndroidManifest.xml under ${ROOT}. Build the app first; this check must not pass without looking.`);
-  process.exit(1);
+function main() {
+  const files = find(ROOT);
+  if (!files.length) {
+    console.error(`No merged AndroidManifest.xml under ${ROOT}. Build the app first; this check must not pass without looking.`);
+    process.exit(1);
+  }
+  let bad = false;
+  for (const f of files) {
+    const wrong = problems(readFileSync(f, 'utf8'));
+    if (wrong.length) {
+      bad = true;
+      console.error(`${f}\n  ${wrong.join('\n  ')}`);
+    } else console.log(`${f}: only the permissions the app needs`);
+  }
+  process.exit(bad ? 1 : 0);
 }
-let bad = false;
-for (const f of files) {
-  const found = new Set(readFileSync(f, 'utf8').match(/android\.permission\.health\.[A-Z0-9_]+/g) ?? []);
-  const extra = [...found].filter((p) => !ALLOWED.has(p));
-  const missing = [...ALLOWED].filter((p) => !found.has(p));
-  if (extra.length || missing.length) {
-    bad = true;
-    console.error(`${f}\n  not allowed: ${extra.join(', ') || 'none'}\n  missing: ${missing.join(', ') || 'none'}`);
-  } else console.log(`${f}: health permissions are exactly ${[...found].join(', ')}`);
-}
-process.exit(bad ? 1 : 0);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

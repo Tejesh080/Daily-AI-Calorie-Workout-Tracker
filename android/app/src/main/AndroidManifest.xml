@@ -60,6 +60,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The notifications plugin asks for exact alarms; reminders don't need to fire to the minute, so drop it. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <!-- No ads and no tracking: kept out even if a library asks for it. scripts/check-permissions.mjs checks the build. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <!-- Steps: the app reads the daily step count from Health Connect when the user connects it, and nothing else.
          The health plugin declares every permission it can use; all but READ_STEPS are removed here.
          scripts/check-permissions.mjs fails the build if any other health permission ends up in the app. -->

@@ -69,7 +69,7 @@ jobs:
           echo "Key in the secret: $want"
           echo "APK signed with:   $got"
           if [ -z "$want" ] || [ "$want" != "$got" ]; then echo "::error::The APK is not signed with the key in ANDROID_DEBUG_KEYSTORE_BASE64"; exit 1; fi
-      - name: Check the app asks for no health permission but reading steps
+      - name: Check the app asks only for the permissions it needs
         run: node scripts/check-permissions.mjs
       - name: Upload the APK
         uses: actions/upload-artifact@v7
