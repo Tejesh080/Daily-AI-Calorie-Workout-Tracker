@@ -41,14 +41,20 @@ describe('a name with something beside it', () => {
   // The body breaks long words anywhere, which lets a name shrink to a letter: the number then keeps its place and the name
   // is broken in two. Here the name is as wide as its longest word, and what is beside it goes under it when both do not fit.
   it.each([
-    ['.exh', '.exh h2'],
+    ['.exh', '.exh .exw'],
     ['.akhd', '.akn'],
     ['.mfood', '.mfood .mn'],
-    ['.exl li', '.exl li>span'],
+    ['.exl li', '.exl li>span:first-child'],
   ])('%s: the name keeps its words whole', (row, name) => {
     expect(rule(row)).toContain('flex-wrap:wrap');
-    const d = rule(name) + (/ h2$/.test(name) ? rule('h2') : '');
+    const d = rule(name) + (/ \.exw$/.test(name) ? rule('h2') : '');
     for (const want of ['flex:1 1 auto', 'width:min-content', 'min-width:0', 'overflow-wrap:break-word']) expect(d, want).toContain(want);
+  });
+  it('a day in a lift’s history stays whole, and what was lifted goes under it when both do not fit', () => {
+    // "Toda / y" at 150% text on a 320 px page, for an hour on 22 December 2026
+    expect(rule('.lh')).toContain('flex-wrap:wrap');
+    expect(rule('.lhd')).toContain('white-space:nowrap');
+    expect(rule('.lhe')).toContain('margin-left:auto');
   });
   it('the arrow of a food the AI found stays beside its calories', () => {
     expect(src('views/ai.ts')).toMatch(/<small>kcal<\/small><i class="akch">/);

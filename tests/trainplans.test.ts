@@ -88,7 +88,7 @@ describe('walking as a plan', () => {
     S.prefs.stepGoal = 8000;
     steps(9000, 5);
     expect(train.walkCard(today())).toContain('data-act="stepup" data-k="9000"');
-    expect(train.walkCard(today())).toContain('about 9,000 a day this week');
+    expect(train.walkCard(today())).toContain('About 9,000 a day this week.');
   });
   it('offers nothing when the goal is not beaten, or on too few days', () => {
     S.prefs.stepGoal = 10000;

@@ -2,7 +2,7 @@ import { validTime, type RemindPrefs } from './reminders';
 import type { Food } from './foods';
 import { ACTIVITY, DIETS, NKEYS, kcalFloor, type Diet, type NKey, type NVec, type Profile, type Targets } from './nutrients';
 import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
-import { PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
+import { OLD_WORDS, PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
 import { cut, iso, parseDate, portionName, shortId, whole } from './util';
@@ -99,7 +99,8 @@ export function cleanProgramme(p: unknown): Programme | undefined {
   const s: Record<string, ProgSession> = {};
   for (const [k, v] of Object.entries(r.s)) {
     if (!k || !v || typeof v !== 'object') continue;
-    s[k] = { n: cut(text(v.n) ?? '', 40) || 'Session', t: cut(text(v.t) ?? '', 40), x: cleanRows(v.x, 20) };
+    const t = cut(text(v.t) ?? '', 40);
+    s[k] = { n: cut(text(v.n) ?? '', 40) || 'Workout', t: OLD_WORDS.get(t) ?? t, x: cleanRows(v.x, 20) };
   }
   const order = r.order.filter((k): k is string => typeof k === 'string' && !!s[k]);
   if (!order.length) return undefined;

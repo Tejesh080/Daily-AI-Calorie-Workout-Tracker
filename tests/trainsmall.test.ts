@@ -124,9 +124,9 @@ describe('the programme', () => {
   });
   it('never gives a new workout the name of another one', () => {
     const a = progAddSession();
-    expect(programme().s[a].n).toBe('Session 5');
+    expect(programme().s[a].n).toBe('Workout 5');
     progRemoveSession('UA');
-    expect(programme().s[progAddSession()].n).toBe('Session 6');
+    expect(programme().s[progAddSession()].n).toBe('Workout 6');
   });
   it('asks for a second tap before an exercise is removed from it', () => {
     choosePlan('gym3');

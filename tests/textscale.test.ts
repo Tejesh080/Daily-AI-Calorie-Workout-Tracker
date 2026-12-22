@@ -41,7 +41,7 @@ describe('the large text mark on the page', () => {
     expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.hugetext .nutri div{flex-basis:40%}', '.hugetext details.card>summary{flex-wrap:wrap}', '.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh h2{flex:1 1 60%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.hugetext .nutri div{flex-basis:40%}', '.hugetext details.card>summary{flex-wrap:wrap}', '.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(15).classes.has('bigtext')).toBe(false);

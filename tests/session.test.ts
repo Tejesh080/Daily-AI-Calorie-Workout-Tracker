@@ -132,11 +132,20 @@ describe('training week before the person started', () => {
 });
 
 describe('sets and reps label', () => {
-  it('keeps the numbers on one line and only lets "each leg" wrap', async () => {
+  it('is said in words, with the numbers kept on one line', async () => {
     const { setsReps } = await import('../src/views/train');
-    expect(setsReps(4, '5-8')).toBe('<span class="nw">4 × 5-8</span>');
-    expect(setsReps(3, '8-12 each leg')).toBe('<span class="nw">3 × 8-12</span> each leg');
-    expect(setsReps(3, '30-45 s')).toBe('<span class="nw">3 × 30-45 s</span>');
+    expect(setsReps(4, '5-8')).toBe('4 sets of <span class="nw">5–8</span>');
+    expect(setsReps(4, '5-8', true)).toBe('4 sets of <span class="nw">5–8&nbsp;reps</span>');
+    expect(setsReps(3, '8-12 each leg')).toBe('3 sets of <span class="nw">8–12</span> each leg');
+    expect(setsReps(3, '8-12 each leg', true)).toBe('3 sets of <span class="nw">8–12&nbsp;reps</span> each leg');
+    expect(setsReps(3, '30-45 s', true)).toBe('3 sets of <span class="nw">30–45\u00a0s</span>');
+    // typed by the person, in any way
+    expect(setsReps(1, '1 min', true)).toBe('1 set of <span class="nw">1\u00a0min</span>');
+    expect(setsReps(3, '10 to 12', true)).toBe('3 sets of <span class="nw">10 to 12&nbsp;reps</span>');
+    expect(setsReps(3, '10 reps', true)).toBe('3 sets of <span class="nw">10</span> reps');
+    expect(setsReps(3, '12, 10, 8', true)).toBe('3 sets of 12, 10, 8');
+    expect(setsReps(2, 'max <b>', true)).toBe('2 sets, max &lt;b&gt;');
+    expect(setsReps(2, '', true)).toBe('2 sets');
   });
 });
 

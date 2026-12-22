@@ -653,7 +653,7 @@ describe('training on Today', () => {
     const { trainCard } = await views();
     let html = trainCard(T);
     expect(html).toContain('<h2>Gym day: Upper A</h2>');
-    expect(html).toContain('Strength, 7 exercises, about 50 min');
+    expect(html).toContain('Heavy chest and back, 7 exercises, about 50 min');
     expect(html).toContain('data-act="start" data-k="UA">Start Upper A</button>');
     expect(html).not.toContain('about an hour');
     expect(html).toContain('>0 of 4 workouts this week</p>');
@@ -665,7 +665,7 @@ describe('training on Today', () => {
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     html = trainCard(T);
-    expect(html).toContain('Strength, 0 exercises');
+    expect(html).toContain('Heavy chest and back, 0 exercises');
     expect(html).not.toContain('about');
   });
   it('keeps an odd name or id from a restored backup out of the page', async () => {
@@ -1066,7 +1066,7 @@ describe('Lift history sheet', () => {
     expect(h[1].e1).toBeCloseTo(62.5 * (1 + 8 / 30), 5);
     expect(h.map((x) => x.pb)).toEqual([false, true, false]);
   });
-  it('shows the sheet with dates, chips, estimates and Best, and an empty state when there is no history', async () => {
+  it('shows the sheet with dates, sets, estimates and Best, and an empty state when there is no history', async () => {
     await seed([sess('a', '2026-11-01', [[60, 8]]), sess('b', '2026-11-10', [[62.5, 8]])]);
     const m = await lift();
     const { act } = await import('../src/app');
@@ -1074,8 +1074,10 @@ describe('Lift history sheet', () => {
     const sheet = m.liftSheet('bench');
     expect(sheet.title).toBe('Barbell bench press');
     expect(sheet.sub).toBe('Heaviest you could lift once');
-    expect(sheet.body).toContain('62.5 kg × 8');
-    expect(sheet.body).toContain('79 kg');
+    expect(sheet.body).toContain('62.5&nbsp;kg&nbsp;×&nbsp;8');
+    expect(sheet.body).toContain('79&nbsp;kg');
+    // beside the day, so the weights under each other stay in line
+    expect(sheet.body).toContain('<span class="lhd">Tue 10 Nov <small class="best">Best</small></span>');
     expect(sheet.body).toContain('data-act="pastw" data-k="b"');
     expect(sheet.body.match(/class="best"/g)).toHaveLength(1);
     await seed([]);
@@ -1157,7 +1159,7 @@ describe('Choosing the lifts on the Strength card', () => {
     const m = await pick();
     const sheet = m.liftSheet('u:Lat pulldown');
     expect(sheet.title).toBe('Lat pulldown');
-    expect(sheet.body).toContain('45 kg × 10');
+    expect(sheet.body).toContain('45&nbsp;kg&nbsp;×&nbsp;10');
   });
   it('turns a lift on and off, starting from the default list', async () => {
     const S = await seed(data());

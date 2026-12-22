@@ -5,7 +5,7 @@ import { avg7, dayTotals, deleteSession, firstDay, inProgress, isGymSession, reo
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
 import { MAX_LIFTS, moveOf, type Session } from '../state';
-import { exOf, planOf, sessionSummary, setText, timedIn, tookMinutes } from '../session';
+import { exOf, planOf, sessionSummary, timedIn, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
 import { axisLeft, axisNum, datesFit, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt, type WEntry } from '../trend';
@@ -15,7 +15,7 @@ import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice
 import { LIB, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { rangeSeg, statBlock, statGrid } from './statblock';
-import { chipRow } from './train';
+import { setsLine } from './train';
 import { switchRow } from './remind';
 import { openWeight } from './weight';
 import { openSteps } from './steps';
@@ -308,7 +308,7 @@ export function liftSheet(k: string) {
     .slice(0, liftShown)
     .map(
       (d) =>
-        `<li><button class="row sb pastw lh" data-act="pastw" data-k="${esc(d.id)}"><span class="lhd">${dayLabel(d.date)}</span><span class="schs"><span class="sch">${d.best.kg} kg × ${d.best.r}</span></span><span class="lhe"><b class="num">${d.e1.toFixed(0)} kg</b>${d.pb ? ' <small class="best">Best</small>' : ''}${wchev}<span class="sr">. Open workout${d.pb ? ', personal best' : ''}</span></span></button></li>`,
+        `<li><button class="row sb pastw lh" data-act="pastw" data-k="${esc(d.id)}"><span class="lhd">${dayLabel(d.date)}${d.pb ? ' <small class="best">Best</small>' : ''}</span><span class="lhe"><span class="lhs num">${d.best.kg}&nbsp;kg&nbsp;×&nbsp;${d.best.r}</span><b class="num">${d.e1.toFixed(0)}&nbsp;kg</b>${wchev}<span class="sr">. Open workout</span></span></button></li>`,
     )
     .join('');
   const more = days.length > liftShown ? `<button class="ghost wide" data-act="lifthmore" style="margin-top:10px">Show older (${days.length - liftShown} more)</button>` : '';
@@ -520,7 +520,7 @@ function activityForm(s: Session) {
   <button class="btn wide full">Save changes</button></form>`;
 }
 
-/** A past gym workout's sets: three stats on top, then each exercise's name and its sets as chips. */
+/** A past gym workout's sets: three stats on top, then each exercise's name and its sets on a line. */
 export function pastSets(s: Session) {
   const out = sessionSummary(s, [], planOf(s), s.t1 ?? Date.now()),
     mins = tookMinutes(s);
@@ -533,7 +533,7 @@ export function pastSets(s: Session) {
     .map(([k, , range]) => {
       const done = (s.ex[k] ?? []).filter((x) => x.ok);
       const timed = isTimed(range);
-      return done.length ? `<li class="pwx"><b>${esc(exOf(k).n)}</b>${chipRow(done, timed)}<span class="sr">${esc(done.map((x) => setText(x, timed)).join(', '))}</span></li>` : '';
+      return done.length ? `<li class="pwx"><b>${esc(exOf(k).n)}</b><span class="num">${setsLine(done, timed)}</span></li>` : '';
     })
     .join('');
   return `<div class="card dstats" style="--n:${stats.length}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>

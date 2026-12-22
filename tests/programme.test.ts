@@ -123,7 +123,7 @@ describe('editing the rotation', () => {
   it('adds a session at the end and removes one, but keeps the last', () => {
     const k = progAddSession();
     expect(programme().order.at(-1)).toBe(k);
-    expect(programme().s[k]).toEqual({ n: 'Session 5', t: 'Your session', x: [] });
+    expect(programme().s[k]).toEqual({ n: 'Workout 5', t: 'Your own workout', x: [] });
     const named = progAddSession('  full body  ');
     expect(programme().s[named].n).toBe('Full body');
     expect(progRemoveSession(k)).toBe(true);
@@ -355,7 +355,7 @@ describe('the Train screen', () => {
     const html = vSession(s);
     expect(html).toContain('data-act="keepplan"');
     expect(html).toContain('Keep for next time');
-    expect(html).toContain('This workout differs from your programme');
+    expect(html).toContain('You changed this workout');
     expect(html).not.toContain('Keep this change for next time');
   });
 });

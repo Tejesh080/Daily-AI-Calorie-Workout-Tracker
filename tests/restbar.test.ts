@@ -53,10 +53,10 @@ describe('how many more could you do', () => {
     tap('finish');
     expect(train.vSession(open('two', plan))).not.toContain('class="rirq"');
   });
-  it('lets Fold fold the exercise while it is open', () => {
+  it('lets Close fold the exercise while it is open', () => {
     const s = open('one', [['curl', 1, '10-15', 60], ['row', 1, '6-10', 120]]);
     tap('tickset', 'curl|0');
-    expect(train.vSession(s)).toContain('data-act="exopen" data-k="curl">Fold</button>');
+    expect(train.vSession(s)).toContain('data-act="exopen" data-k="curl">Close<span class="sr"> Dumbbell biceps curl</span></button>');
     tap('exopen', 'curl');
     expect(train.vSession(s)).toContain('ex fin fold');
     expect(train.vSession(s)).not.toContain('class="rirq"');

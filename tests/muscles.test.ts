@@ -14,8 +14,8 @@ const done = (date: string, ex: Record<string, number>): Session => ({
 
 describe('sets per muscle this week', () => {
   it('maps an exercise to groups: the first muscle counts fully, the others half, each group once', () => {
-    expect(muscleGroups('Chest, triceps, front delts')).toEqual({ Chest: 1, Triceps: 0.5, Shoulders: 0.5 });
-    expect(muscleGroups('Lats, upper back, biceps')).toEqual({ Back: 1, Biceps: 0.5 });
+    expect(muscleGroups('Chest, triceps, shoulders')).toEqual({ Chest: 1, Triceps: 0.5, Shoulders: 0.5 });
+    expect(muscleGroups('Lower back, back, biceps')).toEqual({ Back: 1, Biceps: 0.5 });
     expect(muscleGroups('Your exercise')).toEqual({});
   });
   it('counts ticked sets from Monday to Sunday of the week, in a fixed order', () => {
@@ -23,8 +23,8 @@ describe('sets per muscle this week', () => {
     const w = weekMuscleSets(s, '2026-11-29');
     expect(w.find((x) => x.m === 'Chest')!.sets).toBe(6);
     expect(w.find((x) => x.m === 'Triceps')!.sets).toBe(3);
-    expect(w.find((x) => x.m === 'Quads')!.sets).toBe(3);
-    expect(w.map((x) => x.m)).toEqual(['Chest', 'Shoulders', 'Triceps', 'Quads', 'Glutes']);
+    expect(w.find((x) => x.m === 'Thighs')!.sets).toBe(3);
+    expect(w.map((x) => x.m)).toEqual(['Chest', 'Shoulders', 'Triceps', 'Thighs', 'Glutes']);
   });
   it('leaves out unfinished workouts', () => {
     const s = { ...done('2026-11-25', { bench: 3 }), done: 0 as const };

@@ -3,7 +3,7 @@ import { S, setState } from '../src/app';
 import { defaultState, type Session, type SetRow } from '../src/state';
 import { isTimed, topOfRange, type Prescription } from '../src/data/workouts';
 import { progAddExercise, progSetPrescription, progSwapExercise, programme } from '../src/logic';
-import { addExercise, customKey, lastText, planOf, restText, sessionProgress, setText, swapExercise } from '../src/session';
+import { addExercise, customKey, planOf, restText, sessionProgress, setText, setsText, swapExercise } from '../src/session';
 import { pastSets } from '../src/views/progress';
 import { vSession, vTrain } from '../src/views/train';
 
@@ -35,7 +35,7 @@ describe('a rep range as typed', () => {
     expect(head('30-45 sec')).toContain('<span>Seconds</span>');
     const s = open([['bench', 1, '8-12 reps', 150]], { bench: [row(60, 10)] });
     expect(sessionProgress(s, planOf(s)).volume).toBe(600);
-    expect(pastSets(s)).toContain('60 kg × 10');
+    expect(pastSets(s)).toContain('60&nbsp;kg&nbsp;×&nbsp;10');
   });
   it('never reaches the page as code', () => {
     progSetPrescription('UA', 'bench', 4, '<img src=x>', 90);
@@ -71,7 +71,7 @@ describe('a done set in words', () => {
   it('never says "× 0" when the reps were not given', () => {
     expect([setText(row(60, 8), false), setText(row('', 12), false), setText(row(60, ''), false), setText(row('', ''), false)]).toEqual(['60 kg × 8', '12 reps', '60 kg', 'Done']);
     expect([setText(row('', 40), true), setText(row(10, 40), true), setText(row('', ''), true)]).toEqual(['40 s', '10 kg × 40 s', 'Done']);
-    expect(lastText([row(60, 8), row(60, '')], false)).toBe('60 kg × 8, 60 kg');
+    expect(setsText([row(60, 8), row(60, '')], false)).toBe('60 kg × 8, 60 kg');
   });
   it('gives a rest in minutes and seconds', () => {
     expect([45, 90, 120, 150, 200, 600].map(restText)).toEqual(['45 s', '90 s', '2 min', '2.5 min', '3 min 20 s', '10 min']);

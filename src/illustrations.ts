@@ -578,7 +578,7 @@ const BY_MUSCLE: [RegExp, Pose][] = [
   [/hamstring|lower back/, "hinge"],
   [/lat|back/, "row"],
   [/shoulder|delt/, "ohp"],
-  [/quad|glute|leg|adductor/, "squat"],
+  [/thigh|quad|glute|leg|adductor/, "squat"],
   [/tricep/, "triceps"],
   [/bicep|forearm/, "curl"],
   [/core|\babs?\b|oblique/, "core"],

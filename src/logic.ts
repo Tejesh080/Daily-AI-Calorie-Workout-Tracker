@@ -472,9 +472,9 @@ export function progAddSession(name?: string): string {
     k = `S${n}`;
     while (p.s[k] || PROG[k] || used.has(k)) k = `S${++n}`;
     const names = new Set(Object.values(p.s).map((s) => s.n));
-    let i = p.order.length + 1; // after one was removed, that number may be another session's name
-    while (names.has(`Session ${i}`)) i++;
-    p.s[k] = { n: cleanName(name ?? '') || `Session ${i}`, t: 'Your session', x: [] };
+    let i = p.order.length + 1; // after one was removed, that number may be another workout's name
+    while (names.has(`Workout ${i}`)) i++;
+    p.s[k] = { n: cleanName(name ?? '') || `Workout ${i}`, t: 'Your own workout', x: [] };
     p.order.push(k);
     return true;
   });

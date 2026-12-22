@@ -1,0 +1,172 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { standIn } from './page';
+import { defaultState, cleanProgramme, type Session, type SetRow } from '../src/state';
+import { HOME_EX, LIB, PLANS, planIdOf, planProgramme, type PlanId, type Prescription } from '../src/data/workouts';
+import { today } from '../src/util';
+
+// The training words, read by someone who has never been to a gym. Until 22 December 2026 an exercise read
+// "Now · 1 of 6", "4 × 5-8", "Quads, glutes, adductors · rest 3 min", with the same first-time tip on every card,
+// and the workouts were "Squat focus", "Volume" and "Hinge focus".
+standIn();
+const app = await import('../src/app');
+const train = await import('../src/views/train');
+const progress = await import('../src/views/progress');
+const { setsText } = await import('../src/session');
+const { programme } = await import('../src/logic');
+
+const read = (h: string) => h.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').replace(/ ,/g, ',').trim();
+const open = (n: number): SetRow[] => Array.from({ length: n }, () => ({ kg: '', r: '', ok: 0 }));
+const workout = (plan: Prescription[]) => {
+  const s: Session = { id: 'now', day: 'LA', date: today(), name: 'Lower A', plan, t0: Date.now(), done: 0, ex: Object.fromEntries(plan.map((x) => [x[0], open(x[1])])) };
+  app.S.lifts.now = s;
+  app.S.active = 'now';
+  return train.vSession(s);
+};
+/** One exercise's card, up to the next one. */
+const card = (html: string, k: string) => html.slice(html.indexOf(`id="${train.exDomId(k)}"`)).split(/<div class="ex(?: [a-z ]+)?" id=/)[0];
+beforeEach(() => app.setState(defaultState()));
+
+describe('an exercise in a workout', () => {
+  const plan: Prescription[] = [['squat', 4, '5-8', 180], ['bss', 3, '8-12 each leg', 90], ['plank', 3, '30-45 s', 45], ['u:Chin up', 1, 'as many as you can', 0], ['curl', 1, '1', 60]];
+  it('says what to do in one plain line under its name', () => {
+    const h = workout(plan);
+    expect(read(card(h, 'squat'))).toContain('Barbell back squat 4 sets of 5–8 reps, rest 3 min');
+    expect(read(card(h, 'bss'))).toContain('Bulgarian split squat 3 sets of 8–12 reps each leg, rest 90 s');
+    expect(read(card(h, 'plank'))).toContain('Plank 3 sets of 30–45 s, rest 45 s');
+    expect(read(card(h, 'u:Chin up'))).toContain('Chin up 1 set, as many as you can');
+    expect(read(card(h, 'curl'))).toContain('1 set of 1 rep, rest 60 s');
+    expect(h).not.toContain('·');
+  });
+  it('has nothing above its name, and says which one is next once, at the top', () => {
+    const h = workout(plan);
+    expect(h).not.toContain('class="exn"');
+    expect(read(train.progressCard(app.S.lifts.now))).toContain('Up next: Barbell back squat, exercise 1 of 5');
+    expect(h.match(/<h2><span class="sr">Now: <\/span>/g)).toHaveLength(1);
+  });
+  it('gives the tip for a first time once, on the one to do now, in words anyone knows', () => {
+    const h = workout(plan);
+    expect(h.match(/First time:/g)).toHaveLength(1);
+    expect(read(card(h, 'squat'))).toContain('First time: start light. Stop each set when you could still do 2 more.');
+    expect(read(workout([['pushup', 1, '5-15', 45]]))).toContain('First time: stop each set when you could still do 2 more.');
+    expect(read(workout([['plank', 1, '20-40 s', 45]]))).toContain('First time: hold until you can’t keep the position.');
+  });
+  it('names its muscles with the how-to, where someone looks for them', () => {
+    let h = workout(plan);
+    expect(read(card(h, 'squat'))).not.toContain('glutes');
+    app.ACT.form('squat', {} as HTMLElement, {} as Event);
+    h = workout(plan);
+    expect(read(card(h, 'squat'))).toContain('Works your thighs and glutes.');
+    app.ACT.form('squat', {} as HTMLElement, {} as Event);
+  });
+  it('does not repeat the unit inside every empty box', () => {
+    const h = workout(plan);
+    expect(h).not.toContain('placeholder="kg"');
+    expect(read(card(h, 'squat'))).toContain('kg Reps');
+  });
+});
+
+describe('sets that were done, in words', () => {
+  const row = (kg: number | '', r: number | '', rir?: number): SetRow => ({ kg, r, ok: 1, ...(rir == null ? {} : { rir }) }) as SetRow;
+  it('say the weight once for sets in a row that had it, and never "0 left" beside a number', () => {
+    expect(setsText([row(62.5, 8, 2), row(62.5, 8, 1), row(62.5, 7, 0), row(62.5, 7, 0)], false)).toBe('62.5 kg × 8, 8, 7, 7');
+    expect(setsText([row(80, 5), row(80, 5), row(70, 8)], false)).toBe('80 kg × 5, 5, 70 kg × 8');
+    expect(setsText([row('', 12), row('', 10), row('', 8)], false)).toBe('12, 10, 8 reps');
+    expect(setsText([row('', 1)], false)).toBe('1 rep');
+    expect(setsText([row('', 45), row('', 40)], true)).toBe('45 s, 40 s');
+    expect(setsText([row(10, 40), row(10, 40)], true)).toBe('10 kg × 40 s, 40 s');
+    expect(setsText([row(60, ''), row('', '')], false)).toBe('60 kg, done');
+    expect(setsText([row('', ''), row('', '')], false)).toBe('2 sets done');
+    expect(setsText([row('', '')], false)).toBe('1 set done');
+  });
+  it('are a line of text everywhere, with no boxes around them and nothing said twice', () => {
+    const plan: Prescription[] = [['bench', 2, '5-8', 180], ['squat', 2, '5-8', 180]];
+    app.S.lifts.old = { id: 'old', day: 'UA', date: '2026-12-15', name: 'Upper A', plan, t0: 1, t1: 2, done: 1, ex: { bench: [row(60, 8, 1), row(60, 7, 0)], squat: [row(80, 5), row(80, 5)] } };
+    const s: Session = { id: 'now', day: 'UA', date: today(), name: 'Upper A', plan, t0: Date.now(), done: 0, ex: { bench: open(2), squat: [row(90, 5), row(90, 4)] } };
+    app.S.lifts.now = s;
+    const h = train.vSession(s);
+    expect(read(card(h, 'bench'))).toContain('Last time: 60 kg × 8, 7 Today, try the same weight and one more rep.');
+    expect(h.match(/60&nbsp;kg&nbsp;×&nbsp;8, 7/g)).toHaveLength(1);
+    // a finished one: its name, Done and its sets are what the button says as well
+    expect(card(h, 'squat')).not.toContain('aria-label');
+    expect(read(card(h, 'squat'))).toContain('Barbell back squat Done 90 kg × 5, 4 . Open to change');
+    expect(read(progress.pastSets(app.S.lifts.old))).toContain('Barbell bench press 60 kg × 8, 7');
+    expect(h + progress.pastSets(app.S.lifts.old)).not.toContain('class="sch');
+  });
+  it('ask and show how many more were possible in the same words', () => {
+    const plan: Prescription[] = [['bench', 2, '5-8', 180]];
+    const s: Session = { id: 'now', day: 'UA', date: today(), name: 'Upper A', plan, t0: Date.now(), done: 0, ex: { bench: [row(60, 8, 2), ...open(1)] } };
+    const h = train.vSession(s);
+    expect(h).toContain('<span class="sr">Set </span>1 <small>2 more</small><span class="sr">. Change how many more you could do</span>');
+    expect(train.rirAsk('bench', 0, s.ex.bench[0])).toContain('How many more could you do?');
+  });
+});
+
+describe('two exercises done together', () => {
+  it('say in one short line each what comes after a set, and never both a rest and no rest', () => {
+    const h = workout([['bench', 3, '5-8', 180, 1], ['row', 3, '6-10', 120], ['curl', 2, '10-15', 60]]);
+    expect(read(card(h, 'bench'))).toContain('3 sets of 5–8 reps No rest: go straight to Bent over barbell row');
+    expect(read(card(h, 'bench'))).not.toContain('3 min');
+    expect(read(card(h, 'row'))).toContain('3 sets of 6–10 reps, rest 2 min Then back to Barbell bench press');
+    expect(read(card(h, 'curl'))).not.toMatch(/No rest|Then back/);
+  });
+});
+
+describe('the buttons of an exercise', () => {
+  it('keep their words and their place when the how-to opens', () => {
+    const plan: Prescription[] = [['squat', 2, '5-8', 180]];
+    const row = (h: string) => [...h.matchAll(/<button class="ghost"[^>]*data-act="(?:form|addset|exchg)"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(row(workout(plan))).toEqual(['How to', 'Add set', 'Change']);
+    app.ACT.form('squat', {} as HTMLElement, {} as Event);
+    const h = workout(plan);
+    expect(row(h)).toEqual(['How to', 'Add set', 'Change']);
+    expect(h).toContain('data-act="form" data-k="squat" aria-expanded="true">How to<');
+    app.ACT.form('squat', {} as HTMLElement, {} as Event);
+  });
+});
+
+describe('the next workout on the Train tab', () => {
+  it('lists each exercise with its sets, without a times sign', () => {
+    const h = read(train.vTrain());
+    expect(h).toContain('Barbell bench press 4 sets of 5–8');
+    expect(h).not.toMatch(/\d × /);
+  });
+  it('says what each workout is in words, in every plan', () => {
+    for (const id of Object.keys(PLANS) as PlanId[])
+      for (const w of Object.values(planProgramme(id).s)) {
+        expect(w.t, w.n).toMatch(/^[A-Z][a-z]+ [a-z- ]+$/);
+        expect(w.t, w.n).not.toMatch(/focus|volume|hinge|strength|push$|pull$/i);
+      }
+  });
+  it('still knows a plan that was chosen before its workouts got plain words', () => {
+    const old: Record<string, string> = { FA: 'Squat and press', FB: 'Hinge and pull', HA: 'Squat and push', HB: 'Lunge and dip', UA: 'Strength', LA: 'Squat focus', UB: 'Volume', LB: 'Hinge focus' };
+    for (const id of Object.keys(PLANS) as PlanId[]) {
+      const p = planProgramme(id);
+      for (const k of p.order) p.s[k].t = old[k];
+      expect(planIdOf(cleanProgramme(p)), id).toBe(id);
+    }
+    // a workout the person added and named themselves
+    const mine = planProgramme('home');
+    mine.s.S1 = { n: 'Session 3', t: 'Your session', x: [] };
+    mine.order.push('S1');
+    expect(cleanProgramme(mine)!.s.S1).toEqual({ n: 'Session 3', t: 'Your own workout', x: [] });
+  });
+  it('calls a workout a workout, also one just added', () => {
+    app.ACT.progadd('', {} as HTMLElement, {} as Event);
+    const p = programme();
+    expect(p.s[p.order[p.order.length - 1]]).toEqual({ n: 'Workout 5', t: 'Your own workout', x: [] });
+    expect(read(train.vTrain())).not.toMatch(/session|programme/i);
+  });
+});
+
+describe('the words for muscles and how to move', () => {
+  const gym = /\b(quads?|delts?|lats|adductors|hip flexors|hinge|brace|scapula|pelvis|parallel|dead hang|neutral grip|superset|slack|heave|clash)/i;
+  it('are the ones people use', () => {
+    for (const [k, e] of Object.entries(LIB)) {
+      expect(e.m, k).not.toMatch(gym);
+      for (const c of e.c) expect(c, k).not.toMatch(gym);
+    }
+  });
+  it('keep the home exercises free of anything to buy', () => {
+    for (const e of Object.values(HOME_EX)) expect(e.c.join(' ')).not.toMatch(/dumbbell|machine|cable/i);
+  });
+});

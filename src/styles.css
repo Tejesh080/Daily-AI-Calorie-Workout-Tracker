@@ -475,7 +475,8 @@ details.card>summary>span:first-child{flex:1}
 .hugetext details.card>summary{flex-wrap:wrap}
 .hugetext details.card>summary>span:first-child{flex:1 1 70%}
 .hugetext details.card>summary>small{order:1;flex-basis:100%}
-.hugetext .exh h2{flex:1 1 60%}
+.hugetext .exh .exw{flex:1 1 60%}
+.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}
 .hugetext .htop{grid-template-areas:"lab lab" "hl ring" "go go"}
 .hugetext .hgo{justify-self:start}
 .hugetext .nmac{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(44px * var(--ts,1))),1fr))}
@@ -725,33 +726,32 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .emptyart .empty{max-width:30em;padding:6px 0 0}
 
 /* ---------- training ---------- */
-.ex{padding:16px;margin-top:12px}
-.exh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-start}
-.exh h2,.exh .exname{flex:1 1 auto;width:min-content;min-width:0}
+.ex{padding:18px;margin-top:12px}
+/* The picture, then the name with what to do under it. */
+.exh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:flex-start}
+.exh .exw,.exh .exname{flex:1 1 auto;width:min-content;min-width:0}
+.exs{margin:2px 0 0;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .tgt{font-weight:600;color:var(--ink);min-width:min-content;text-align:center;font-size:var(--fs-body);background:var(--panel);padding:4px 10px;border-radius:var(--ri)}
-.hint{font-size:var(--fs-note);margin:8px 0 10px;padding:8px 12px;border-radius:var(--ri);background:var(--panel)}
-.hint .chip{display:block;margin-top:8px}
-/* Sets as chips (audit C16): last time in an open workout and the sets of a past workout. */
-.schs{display:flex;flex-wrap:wrap;gap:6px}
-.sch{display:inline-block;padding:4px 10px;border-radius:var(--rs);background:var(--panel2);font-size:var(--fs-note);font-weight:400;font-variant-numeric:tabular-nums;line-height:1.4}
-.sch.best{font-weight:600}
-.sch small{font-size:inherit;color:var(--mute);font-weight:400}
-.hint.lastt{display:grid;gap:6px}
-.hint.lastt .aim{display:block}
+.hint{font-size:var(--fs-note);line-height:1.4;margin:14px 0}
+.hint .chip{display:block;margin-top:10px}
+.hint.lastt{display:grid;gap:2px}
+.aim{font-weight:600}
 .lastl{font-size:var(--fs-note);color:var(--mute)}
+.dstats+.card{margin-top:12px}
 .pwl{gap:0}
-.pwx{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.pwx{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
 .pwx:first-child{padding-top:0;border-top:0}
 .pwx:last-child{padding-bottom:0}
 .pwx>b{font-size:var(--fs-body);font-weight:600}
+.pwx>span{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .rirq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{flex:1 1 100%}.rirq .chip{min-width:52px}
 .plates{font-size:var(--fs-note);margin:-4px 0 10px;color:var(--mute)}.plates:empty{display:none}
 .plates[data-l]:not([data-l=""])::before{content:attr(data-l);display:inline-block;margin-right:8px;font-weight:600}
-.sets{display:grid;gap:6px;margin-top:6px}
-.set{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.sets{display:grid;gap:6px;margin-top:14px}
+.set{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
 .set input{text-align:center;font-weight:600;padding:8px;min-height:44px}
 .set>span{font-size:var(--fs-body);font-weight:600;color:var(--mute);text-align:center}
-/* A done set's number, with its reps left under it once given ("2 left"); a tap asks for them. The label grows only a little, so it stays in its column. */
+/* A done set's number, with how many more were possible under it once given ("2 more"); a tap asks for them. The label grows only a little, so it stays in its column. */
 .set>.setn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:0;border:0;background:none;font-size:var(--fs-body);font-weight:600;line-height:1;color:var(--mute)}
 .setn small{font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:400;white-space:nowrap}
 /* After a tick the next set, the reps left question or Finish scrolls just into view, clear of the tab bar, and of the rest bar while it shows. */
@@ -848,10 +848,8 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 .sprog .prog{margin:12px 0 8px}
 .sprog small{display:block}
 .sprog .spfin{margin-top:12px}
-.exn{display:block;font-size:var(--fs-note);font-weight:600;color:var(--mute);margin-bottom:4px;font-variant-numeric:tabular-nums}
 
 .ex.cur{box-shadow:0 0 0 1.5px var(--ink)}
-.ex.cur .exn{color:var(--ink)}
 .tgt.ok{display:inline-flex;align-items:center;gap:4px;color:color-mix(in srgb,var(--okc) 75%,var(--ink));background:color-mix(in srgb,var(--okc) 13%,transparent)}
 .tgt.ok svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .dstats{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px;padding:16px 12px;text-align:center}
@@ -862,12 +860,14 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 @supports (width:1cqi){.dstats b{font-size:calc(min(var(--fs-big) * min(var(--ts,1), 1.15), 29cqi) / var(--ts,1))}}
 .dstats small{font-size:var(--fs-note)}
 @supports (width:1cqi){.dstats small{font-size:calc(min(var(--fs-note) * var(--ts,1), 28cqi) / var(--ts,1))}}
-.prs{margin:12px 0;padding:16px}
+.prs{margin:12px 0}
 .prs h3{display:flex;align-items:center;gap:8px}
-.prs h3 svg{width:20px;height:20px;fill:none;stroke:var(--amber);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.prs ul{list-style:none;margin:10px 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
-.prs li{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-body);padding:10px 12px;border-radius:var(--ri);background:var(--panel)}
-.prs li b{white-space:nowrap}
+.prs h3 svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.prs ul{list-style:none;margin:6px 0;padding:0}
+.prs li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:var(--fs-body);padding:10px 0;border-top:1px solid var(--line)}
+.prs li:first-child{border-top:0}
+.prs li span{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word}
+.prs li b{white-space:nowrap;margin-left:auto}
 .donenote{margin:12px 0 14px}
 /* Held 16px in from both edges and centred with auto margins: left:50% would leave it half the screen to wrap in */
 .toast{pointer-events:none;position:fixed;left:calc(16px + var(--safe-l));right:calc(16px + var(--safe-r));margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--ink);color:var(--onink);padding:11px 18px;border-radius:var(--rp);font-weight:400;font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
@@ -1208,9 +1208,9 @@ h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
 .exl{list-style:none;margin:12px 0 14px;padding:0;counter-reset:ex}
 .exl li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:var(--fs-body);counter-increment:ex}
 .exl li:first-child{border-top:0}
-.exl li>span::before{content:counter(ex);display:inline-block;min-width:22px;color:var(--mute);font-variant-numeric:tabular-nums}
-.exl li>span{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word}
-.exl li b{font-weight:600;min-width:min-content;margin-left:auto;text-align:right}
+.exl li>span:first-child::before{content:counter(ex);display:inline-block;min-width:22px;padding-right:.4em;color:var(--mute);font-variant-numeric:tabular-nums}
+.exl li>span:first-child{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word}
+.exl .xs{color:var(--mute);min-width:min-content;margin-left:auto;text-align:right}
 .nw{white-space:nowrap}
 .sesd summary{min-height:48px}
 .sesd summary>span{flex:1;display:flex;flex-direction:column}
@@ -1267,6 +1267,9 @@ form.protester{flex-direction:column;align-items:stretch}
 .sthc .btn{flex:none;min-height:44px;padding:0 16px}
 /* Changing a workout: the row of actions on an exercise wraps, and Add an exercise sits under the list. */
 .exacts{flex-wrap:wrap}
+/* How to stays "How to" while it is open, pressed in, so the buttons beside it never move. */
+.exacts .ghost[aria-expanded=true]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.exacts+.note{margin:14px 0 0}
 .exadd{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px}
 .exadd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* ---------- editing the programme: one session per sheet ---------- */
@@ -1281,10 +1284,10 @@ form.protester{flex-direction:column;align-items:stretch}
 .pex .exacts{margin-top:8px}
 .pex .exacts .ghost{flex:1 1 auto}
 .pex .sslink{display:block;text-align:left;margin-top:4px;font-size:var(--fs-note)}.pex.ss{border-bottom-style:dashed}
-.ssl{margin:6px 0 0;font-size:var(--fs-note);font-weight:600;color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
+.ssl{margin:12px 0 0;font-size:var(--fs-note);line-height:1.4;font-weight:600}
 
 /* Another activity on the Train tab, and past workouts as rows that open. */
-.actcard{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;padding:14px 16px}
+.actcard{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;padding:14px 18px}
 .actcard span,.card.actcard h2{flex:1 1 9em;margin:0;min-width:0}
 .actcard small{color:var(--mute);font-size:var(--fs-note);line-height:1.4}
 .actcard .ghost{flex:none;max-width:100%;white-space:normal;text-align:center;line-height:1.25;padding-top:8px;padding-bottom:8px}
@@ -1308,7 +1311,8 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .planopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px 18px;border:1.5px solid transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .planopt b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;padding-right:76px}
 .planopt small{font-size:var(--fs-note);color:var(--mute)}
-.planopt.on{border-color:var(--ink)}
+/* Drawn outside the card, like the ring of the exercise to do now: on its border the light edge of the glass paints over it. */
+.planopt.on{box-shadow:0 0 0 1.5px var(--ink)}
 .plnow{position:absolute;top:16px;right:16px;padding:2px 10px;border-radius:var(--rs);background:var(--acc);color:var(--acc-ink);font-size:var(--fs-label);font-weight:600}
 .walkc{display:flex;flex-direction:column;gap:8px}
 .wkn{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -1377,15 +1381,15 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .dstats b .dcol,.dstats b .dsep{vertical-align:top}
 .dstats b{white-space:nowrap}
 
-.lh{gap:8px;flex-wrap:nowrap}
-.lhd{flex:1 1 auto;min-width:0;font-weight:600}
-.lh .schs{flex:0 1 auto}
-.lhe{display:inline-flex;align-items:center;gap:6px;flex:none}
-.lhe .best{font-size:var(--fs-label);font-weight:600;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
-@media (max-width:420px){.lh{flex-wrap:wrap}.lh .schs{order:3;flex-basis:100%}}
+/* A day in a lift's history: the day, then what was lifted, which goes under the day when both do not fit. */
+.lh{gap:0 12px;flex-wrap:wrap}
+.lhd{flex:none;font-weight:600;white-space:nowrap}
+.lhe{display:inline-flex;align-items:center;gap:8px;flex:none;margin-left:auto;white-space:nowrap}
+.lhs{color:var(--mute);font-size:var(--fs-note)}
+.lhd .best{margin-left:4px;font-size:var(--fs-label);font-weight:600;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 /* A finished exercise folded to one button: name, Done and its sets. */
 .ex.fold{padding-bottom:12px}
-.exb{width:100%;text-align:left;background:none;border:0;padding:6px 0 0;color:inherit;font:inherit;min-height:44px;display:grid;gap:8px}
+.exb{width:100%;text-align:left;background:none;border:0;padding:6px 0 0;color:inherit;font:inherit;min-height:44px;display:grid;gap:2px}
 .exb:active{opacity:.7}
 
 .ownm{flex-wrap:nowrap;gap:12px}

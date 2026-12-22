@@ -436,7 +436,7 @@ describe('the other screens in the warm paper system', () => {
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn', '.glass,.gear', '.wk button.now', '.tpill'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn', '.glass,.gear', '.wk button.now', '.tpill'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
@@ -567,6 +567,22 @@ describe('tab bar and header show where you are', () => {
 
 // A card says what it is in its own title. A heading stands on the page only over several cards: over one it said the
 // same twice ("This week" over "Weekly check-in", "Weight" over "Weigh-ins") and added a line to every group.
+describe('cards around what was done', () => {
+  // Found on 22 December 2026 in the pictures of a finished workout.
+  it('the ring of a chosen card is drawn outside it, where the light edge of the glass does not paint over it', () => {
+    for (const sel of ['.ex.cur', '.planopt.on']) {
+      expect(rule(sel), sel).toContain('box-shadow:0 0 0 1.5px var(--ink)');
+      expect(rule(sel), sel).not.toContain('border');
+    }
+  });
+  it('two cards never touch, and a list inside a card has lines, not boxes in a box', () => {
+    expect(rule('.dstats+.card')).toContain('margin-top:12px');
+    expect(rule('.prs li')).toContain('border-top:1px solid var(--line)');
+    expect(rule('.prs li')).not.toContain('background');
+    expect(rule('.prs h3 svg')).toContain('stroke:currentColor');
+  });
+});
+
 describe('headings', () => {
   const over = (html: string) => [...html.matchAll(/<div class="sec"><h2>([^<]*)<\/h2><\/div>/g)].map((m) => m[1]);
   const inCards = (html: string) => [...html.matchAll(/<h2(?: class="full")?>([^<]*)<\/h2>/g)].map((m) => m[1]).filter((t) => !over(html).includes(t));
@@ -612,7 +628,7 @@ describe('headings', () => {
     // The gym tips (a bike warm-up, 2.5 kg jumps, an incline walk) were wrong for home plans, and the workout screen
     // already gives warm-ups and what to do next time. The safety line stays, as the screen's last line.
     expect(train).not.toContain('How a workout runs');
-    expect(train).toContain('<p class="note endnote">New to lifting');
+    expect(train).toContain('<p class="note endnote">New to this');
     expect(meals).not.toContain('About these numbers');
     expect(meals).toContain('<p class="note endnote">General meal ideas, not medical advice.');
   });

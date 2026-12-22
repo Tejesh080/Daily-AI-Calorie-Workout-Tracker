@@ -246,42 +246,25 @@ export function nextWeight(last: SetRow[], n: number, top: number | null, timed:
 }
 
 /**
- * Last time's sets on one line: "62.5 kg × 8, 8, 7, 7 (2 reps left)". Sets in a row at the same weight share it. Reps
- * left show once at the end when every set had the same, else beside each set ("8 (2 left)").
+ * Sets that were done, on one line: "62.5 kg × 8, 8, 7, 7". Sets in a row at the same weight say it once, holds read in
+ * seconds, and sets with no weight in reps ("12, 10, 8 reps"). How many more reps were possible is not said here: next
+ * to a number it read "8 0 left", and the advice for next time already goes by it (nextStep()).
  */
-export function lastText(last: SetRow[], timed: boolean): string {
-  const left = (x: SetRow) => (rirOf(x) === 3 ? '3+' : String(rirOf(x)));
-  const same = last.length > 0 && last.every((x) => rirOf(x) != null && rirOf(x) === rirOf(last[0]));
-  const parts = last.map((x, i) => {
-    const mark = !same && rirOf(x) != null ? ` (${left(x)} left)` : '';
-    const kg = (y: SetRow) => (+y.kg > 0 ? +y.kg : 0);
-    const p = last[i - 1];
-    // A set with no reps given has only its weight to say.
-    if (!(+x.r > 0)) return setText(x, timed) + mark;
-    const rep = timed ? `${x.r} s` : String(x.r);
-    return ((p && kg(p) === kg(x)) || !kg(x) ? rep : `${kg(x)} kg × ${rep}`) + mark;
-  });
-  const n = same ? rirOf(last[0]) : null;
-  return parts.join(', ') + (n != null ? ` (${left(last[0])} ${n === 1 ? 'rep' : 'reps'} left)` : '');
-}
-
-/** One set as a chip: its words from `setText()`, the reps left when they were given, and whether it was the best set. */
-export interface SetChip { text: string; left: string; best: boolean }
-
-/**
- * Sets as chips, one each, for last time and for a past workout. The best set (most weight moved, or the longest
- * hold) is marked when there is more than one set; the first of equals wins.
- */
-export function setChips(sets: SetRow[], timed: boolean): SetChip[] {
-  const score = (x: SetRow) => (timed ? +x.r || 0 : (+x.kg || 0) * (+x.r || 0));
-  let bi = -1;
-  sets.forEach((x, i) => {
-    if (bi < 0 || score(x) > score(sets[bi])) bi = i;
-  });
-  return sets.map((x, i) => {
-    const r = rirOf(x);
-    return { text: setText(x, timed), left: timed || r == null ? '' : `${r === 3 ? '3+' : r} left`, best: sets.length > 1 && i === bi && score(x) > 0 };
-  });
+export function setsText(sets: SetRow[], timed: boolean): string {
+  const kg = (x: SetRow) => (+x.kg > 0 ? +x.kg : 0),
+    out: string[] = [];
+  if (!sets.some((x) => kg(x) || +x.r > 0)) return `${sets.length} ${sets.length === 1 ? 'set' : 'sets'} done`;
+  for (let i = 0; i < sets.length; ) {
+    const x = sets[i];
+    let j = i + 1;
+    if (+x.r > 0) {
+      while (j < sets.length && +sets[j].r > 0 && kg(sets[j]) === kg(x)) j++;
+      const reps = sets.slice(i, j).map((y) => `${y.r}${timed ? ' s' : ''}`).join(', ');
+      out.push(kg(x) ? `${kg(x)} kg × ${reps}` : timed ? reps : `${reps} ${j - i === 1 && +x.r === 1 ? 'rep' : 'reps'}`);
+    } else out.push(kg(x) ? `${kg(x)} kg` : 'done'); // no reps were typed
+    i = j;
+  }
+  return out.join(', ');
 }
 
 /**
@@ -290,7 +273,7 @@ export function setChips(sets: SetRow[], timed: boolean): SetChip[] {
  */
 export function setText(x: SetRow, timed: boolean): string {
   const kg = +x.kg > 0 ? `${x.kg} kg` : '',
-    n = +x.r > 0 ? `${x.r}${timed ? ' s' : kg ? '' : ' reps'}` : '';
+    n = +x.r > 0 ? `${x.r}${timed ? ' s' : kg ? '' : +x.r === 1 ? ' rep' : ' reps'}` : '';
   return [kg, n].filter(Boolean).join(' × ') || 'Done';
 }
 
@@ -409,15 +392,15 @@ export function addExercise(s: Session, k: string): boolean {
 
 const GROUP: [RegExp, string][] = [
   [/chest/, 'chest'],
-  [/delt|shoulder/, 'shoulders'],
-  [/lat|back/, 'back'],
+  [/shoulder/, 'shoulders'],
+  [/back/, 'back'],
   [/tricep/, 'triceps'],
   [/bicep|forearm/, 'biceps'],
-  [/quad/, 'quads'],
+  [/thigh/, 'thighs'],
   [/glute/, 'glutes'],
   [/hamstring/, 'hamstrings'],
   [/cal(f|ves)/, 'calves'],
-  [/core|abs|hip flexor/, 'core'],
+  [/core|abs/, 'core'],
 ];
 const groups = (k: string): string[] => {
   const out: string[] = [];

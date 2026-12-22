@@ -2,28 +2,28 @@ export interface Exercise { n: string; m: string; v: string; c: string[] }
 
 /** v = YouTube video id for the technique demo; demo photos live in public/demos/<key>.jpg */
 export const EX: Record<string, Exercise> = {
-  bench: { n: 'Barbell bench press', m: 'Chest, triceps, front delts', v: 'vcBig73ojpE', c: ['Eyes under the bar, shoulder blades pinched back and down', 'Feet planted, slight arch, grip just outside shoulder width', 'Lower to your lower chest with elbows about 45 degrees, press up and slightly back'] },
-  row: { n: 'Bent over barbell row', m: 'Upper back, lats, biceps', v: 'rqTOAM8WoeM', c: ['Hinge to about 45 degrees with a flat back', 'Pull the bar to your belly button, driving elbows back', 'No hip heave; lower it under control'] },
-  ohp: { n: 'Seated dumbbell shoulder press', m: 'Shoulders, triceps', v: 'qEwKCR5JCog', c: ['Bench upright, back flat against the pad', 'Start with the dumbbells at ear height, elbows slightly forward', 'Press up without clashing the bells; keep the ribs down'] },
-  pulldown: { n: 'Lat pulldown', m: 'Lats, upper back, biceps', v: 'SALxEARiMkw', c: ['Thighs locked under the pads, slight lean back', 'Drive your elbows down to your sides, bar to upper chest', 'Let it rise slowly to a full stretch'] },
-  lateral: { n: 'Dumbbell lateral raise', m: 'Side delts', v: '-hyAJdSFzT4', c: ['Slight forward lean, soft elbows', 'Lead with the elbows out to shoulder height', 'Lower slowly; no swinging'] },
-  pushdown: { n: 'Rope triceps pushdown', m: 'Triceps', v: 'vB5OHsJ3EME', c: ['Elbows pinned to your sides', 'Push down and spread the rope at the bottom', 'Let the forearms come up to about 90 degrees, then repeat'] },
-  curl: { n: 'Dumbbell biceps curl', m: 'Biceps', v: 'XE_pHwbst04', c: ['Elbows stay by your sides', 'Curl up and turn the little finger up at the top', 'Take 2 to 3 seconds to lower'] },
-  squat: { n: 'Barbell back squat', m: 'Quads, glutes, adductors', v: 'gcNh17Ckjgg', c: ['Bar on your upper back, big breath, brace hard', 'Sit down between your heels, knees track over your toes', 'Reach at least parallel, then drive the floor away'] },
-  rdl: { n: 'Romanian deadlift', m: 'Hamstrings, glutes, lower back', v: '7j-2w4-P14I', c: ['Soft knees, push your hips straight back', 'Bar slides down your thighs, back stays flat', 'Stop at a strong hamstring stretch, squeeze glutes to stand'] },
-  legpress: { n: 'Leg press', m: 'Quads, glutes', v: 'K5n2vg3oZa4', c: ['Feet shoulder width, middle of the platform', 'Lower until your hips start to lift off the pad, no further', 'Press through the whole foot; never snap the knees locked'] },
-  legcurl: { n: 'Lying leg curl', m: 'Hamstrings', v: '5xR8tvg4-yM', c: ['Pad just above the heels, knees just off the bench edge', 'Curl hard while keeping hips down', 'Lower slowly to almost straight'] },
-  calf: { n: 'Standing calf raise', m: 'Calves', v: 'k67UjgvJdEk', c: ['Balls of the feet on the edge', 'Full stretch at the bottom, pause 1 second', 'Rise as high as you can, pause again'] },
-  plank: { n: 'Plank', m: 'Core', v: 'A2b2EmIg0dA', c: ['Elbows under shoulders', 'Squeeze glutes and brace like you are about to take a punch', 'Straight line from head to heels; keep breathing'] },
-  incline: { n: 'Incline dumbbell press', m: 'Upper chest, shoulders, triceps', v: 'hChjZQhX1Ls', c: ['Bench at about 30 degrees, shoulder blades back', 'Lower to your upper chest with elbows about 45 degrees', 'Press up over your shoulders'] },
-  pullup: { n: 'Band assisted pull-up', m: 'Lats, upper back, biceps', v: '4yE-XGDWJPg', c: ['Band under your knees or feet', 'Start from a dead hang with your chest up', 'Pull until your chin clears the bar, lower under control'] },
-  cablerow: { n: 'Seated cable row', m: 'Mid back, lats', v: 'GZbfZ033f74', c: ['Sit tall with a slight knee bend', 'Pull the handle to your lower ribs and squeeze the shoulder blades', 'Reach forward for a stretch without slumping'] },
-  facepull: { n: 'Rope face pull', m: 'Rear delts, upper back', v: 'ljgqer1ZpXg', c: ['Rope at forehead height, thumbs toward you', 'Pull to your face, hands finishing beside your ears', 'Pause and squeeze the back of the shoulders'] },
-  hammer: { n: 'Hammer curl', m: 'Biceps, forearms', v: 'zC3nLlEvin4', c: ['Neutral grip, thumbs up', 'Elbows still, curl to the shoulder', 'Lower under control'] },
-  deadlift: { n: 'Deadlift', m: 'Glutes, hamstrings, back', v: 'ntr64W6ZWB0', c: ['Bar over mid foot, shins close', 'Grip, chest up, pull the slack out of the bar', 'Push the floor away, bar stays on your legs, stand tall without leaning back'] },
-  bss: { n: 'Bulgarian split squat', m: 'Quads, glutes', v: 'hiLF_pF3EJM', c: ['Rear foot laces on the bench, front foot a big step out', 'Drop the back knee straight down', 'Drive up through the front heel'] },
-  hipthrust: { n: 'Barbell hip thrust', m: 'Glutes', v: 'pF17m_CXfL0', c: ['Upper back on the bench edge, padded bar over your hips', 'Chin tucked, drive hips up to a flat line', 'Squeeze the glutes for 1 second at the top'] },
-  knee: { n: 'Hanging knee raise', m: 'Abs, hip flexors', v: 'l7OroezzX9k', c: ['Dead hang with active shoulders', 'Bring knees to chest and curl the pelvis up', 'Lower slowly with no swing'] },
+  bench: { n: 'Barbell bench press', m: 'Chest, triceps, shoulders', v: 'vcBig73ojpE', c: ['Eyes under the bar, shoulder blades pulled back and down', 'Feet flat on the floor, hands a little wider than your shoulders', 'Lower the bar to your lower chest, elbows about 45 degrees from your body, then press up'] },
+  row: { n: 'Bent over barbell row', m: 'Back, biceps', v: 'rqTOAM8WoeM', c: ['Bend at the hips to about 45 degrees and keep your back flat', 'Pull the bar to your belly button, elbows going back', 'Lower it slowly, without swinging your body'] },
+  ohp: { n: 'Seated dumbbell shoulder press', m: 'Shoulders, triceps', v: 'qEwKCR5JCog', c: ['Bench upright, back flat against the pad', 'Start with the dumbbells at ear height, elbows slightly forward', 'Press up without arching your back or banging the dumbbells together'] },
+  pulldown: { n: 'Lat pulldown', m: 'Back, biceps', v: 'SALxEARiMkw', c: ['Thighs tight under the pads, lean back slightly', 'Pull the bar to your upper chest, elbows going down to your sides', 'Let it go up slowly until your arms are straight'] },
+  lateral: { n: 'Dumbbell lateral raise', m: 'Shoulders', v: '-hyAJdSFzT4', c: ['Lean forward slightly, elbows a little bent', 'Raise your arms out to the sides, up to shoulder height', 'Lower slowly, without swinging'] },
+  pushdown: { n: 'Rope triceps pushdown', m: 'Triceps', v: 'vB5OHsJ3EME', c: ['Keep your elbows at your sides', 'Push down and spread the rope at the bottom', 'Let your hands come up until your elbows are at about 90 degrees, then repeat'] },
+  curl: { n: 'Dumbbell biceps curl', m: 'Biceps', v: 'XE_pHwbst04', c: ['Keep your elbows at your sides', 'Lift, and turn your little fingers up at the top', 'Take 2 to 3 seconds to lower'] },
+  squat: { n: 'Barbell back squat', m: 'Thighs, glutes', v: 'gcNh17Ckjgg', c: ['Bar on your upper back, take a big breath and tighten your stomach', 'Sit down between your heels, knees in line with your toes', 'Go down until your thighs are level with the floor, then push the floor away'] },
+  rdl: { n: 'Romanian deadlift', m: 'Hamstrings, glutes, lower back', v: '7j-2w4-P14I', c: ['Knees slightly bent, push your hips straight back', 'The bar slides down your thighs and your back stays flat', 'Stop when the back of your thighs feels stretched, then squeeze your glutes to stand up'] },
+  legpress: { n: 'Leg press', m: 'Thighs, glutes', v: 'K5n2vg3oZa4', c: ['Feet as wide as your shoulders, in the middle of the platform', 'Lower until your hips start to lift off the pad, no further', 'Push with your whole foot, and never lock your knees with a snap'] },
+  legcurl: { n: 'Lying leg curl', m: 'Hamstrings', v: '5xR8tvg4-yM', c: ['Pad just above your heels, knees just off the edge of the bench', 'Pull your heels up and keep your hips down', 'Lower slowly until your legs are almost straight'] },
+  calf: { n: 'Standing calf raise', m: 'Calves', v: 'k67UjgvJdEk', c: ['Stand with the front of your feet on the edge of a step', 'Let your heels drop as low as they go and pause for 1 second', 'Rise as high as you can and pause again'] },
+  plank: { n: 'Plank', m: 'Core', v: 'A2b2EmIg0dA', c: ['Elbows under your shoulders', 'Squeeze your glutes and tighten your stomach, as if someone is about to punch it', 'Stay in a straight line from head to heels, and keep breathing'] },
+  incline: { n: 'Incline dumbbell press', m: 'Upper chest, shoulders, triceps', v: 'hChjZQhX1Ls', c: ['Bench at about 30 degrees, shoulder blades back', 'Lower to your upper chest, elbows about 45 degrees from your body', 'Press up over your shoulders'] },
+  pullup: { n: 'Band assisted pull-up', m: 'Back, biceps', v: '4yE-XGDWJPg', c: ['Band under your knees or feet', 'Start hanging with straight arms, chest up', 'Pull until your chin is over the bar, then lower slowly'] },
+  cablerow: { n: 'Seated cable row', m: 'Back', v: 'GZbfZ033f74', c: ['Sit tall, knees slightly bent', 'Pull the handle to your lower ribs and squeeze your shoulder blades together', 'Reach forward until you feel a stretch, without rounding your back'] },
+  facepull: { n: 'Rope face pull', m: 'Shoulders, back', v: 'ljgqer1ZpXg', c: ['Rope at forehead height, thumbs towards you', 'Pull it to your face until your hands are beside your ears', 'Pause and squeeze the back of your shoulders'] },
+  hammer: { n: 'Hammer curl', m: 'Biceps, forearms', v: 'zC3nLlEvin4', c: ['Hold the dumbbells with your thumbs up', 'Keep your elbows still and lift to your shoulders', 'Lower slowly'] },
+  deadlift: { n: 'Deadlift', m: 'Glutes, hamstrings, back', v: 'ntr64W6ZWB0', c: ['Bar over the middle of your feet, shins close to it', 'Grip the bar, chest up, and pull gently until it feels tight', 'Push the floor away with the bar close to your legs, and stand tall without leaning back'] },
+  bss: { n: 'Bulgarian split squat', m: 'Thighs, glutes', v: 'hiLF_pF3EJM', c: ['Top of your back foot on the bench, front foot a big step ahead', 'Drop the back knee straight down', 'Push up through the front heel'] },
+  hipthrust: { n: 'Barbell hip thrust', m: 'Glutes', v: 'pF17m_CXfL0', c: ['Upper back on the edge of the bench, padded bar over your hips', 'Chin down, push your hips up until your body is flat', 'Squeeze your glutes for 1 second at the top'] },
+  knee: { n: 'Hanging knee raise', m: 'Abs', v: 'l7OroezzX9k', c: ['Hang with straight arms, shoulders pulled down', 'Bring your knees to your chest and curl your hips up', 'Lower slowly, without swinging'] },
 };
 
 /** An exercise in a session: key, sets, rep range, rest seconds, and 1 when it is a superset with the next one. */
@@ -54,11 +54,26 @@ export function moveRow(x: Prescription[], k: string, dir: -1 | 1): Prescription
   return unblock(g);
 }
 export const PROG: Record<string, { n: string; t: string; x: Prescription[] }> = {
-  UA: { n: 'Upper A', t: 'Strength', x: [['bench', 4, '5-8', 150], ['row', 4, '6-10', 120], ['ohp', 3, '8-12', 90], ['pulldown', 3, '10-12', 90], ['lateral', 3, '12-20', 60], ['pushdown', 2, '10-15', 60], ['curl', 2, '10-15', 60]] },
-  LA: { n: 'Lower A', t: 'Squat focus', x: [['squat', 4, '5-8', 180], ['rdl', 3, '8-10', 120], ['legpress', 3, '10-15', 90], ['legcurl', 3, '10-15', 60], ['calf', 3, '10-15', 60], ['plank', 3, '30-45 s', 45]] },
-  UB: { n: 'Upper B', t: 'Volume', x: [['incline', 4, '8-12', 120], ['pullup', 3, '6-10', 120], ['cablerow', 3, '10-12', 90], ['lateral', 3, '12-20', 60], ['facepull', 3, '15-20', 60], ['hammer', 2, '10-15', 60], ['pushdown', 2, '12-15', 60]] },
-  LB: { n: 'Lower B', t: 'Hinge focus', x: [['deadlift', 3, '4-6', 180], ['bss', 3, '8-12 each leg', 90], ['hipthrust', 3, '8-12', 90], ['legcurl', 2, '12-15', 60], ['knee', 3, '10-15', 60], ['calf', 3, '12-15', 60]] },
+  UA: { n: 'Upper A', t: 'Heavy chest and back', x: [['bench', 4, '5-8', 150], ['row', 4, '6-10', 120], ['ohp', 3, '8-12', 90], ['pulldown', 3, '10-12', 90], ['lateral', 3, '12-20', 60], ['pushdown', 2, '10-15', 60], ['curl', 2, '10-15', 60]] },
+  LA: { n: 'Lower A', t: 'Squats and legs', x: [['squat', 4, '5-8', 180], ['rdl', 3, '8-10', 120], ['legpress', 3, '10-15', 90], ['legcurl', 3, '10-15', 60], ['calf', 3, '10-15', 60], ['plank', 3, '30-45 s', 45]] },
+  UB: { n: 'Upper B', t: 'Lighter chest and back', x: [['incline', 4, '8-12', 120], ['pullup', 3, '6-10', 120], ['cablerow', 3, '10-12', 90], ['lateral', 3, '12-20', 60], ['facepull', 3, '15-20', 60], ['hammer', 2, '10-15', 60], ['pushdown', 2, '12-15', 60]] },
+  LB: { n: 'Lower B', t: 'Deadlifts and legs', x: [['deadlift', 3, '4-6', 180], ['bss', 3, '8-12 each leg', 90], ['hipthrust', 3, '8-12', 90], ['legcurl', 2, '12-15', 60], ['knee', 3, '10-15', 60], ['calf', 3, '12-15', 60]] },
 };
+/**
+ * What the built-in workouts, and one the person added, used to say they are. A saved plan holds these words, so
+ * cleanProgramme() (src/state.ts) reads each as what it is called now, and the plan is still known as built in.
+ */
+export const OLD_WORDS = new Map([
+  ['Strength', 'Heavy chest and back'],
+  ['Squat focus', 'Squats and legs'],
+  ['Volume', 'Lighter chest and back'],
+  ['Hinge focus', 'Deadlifts and legs'],
+  ['Squat and press', 'Squats and bench press'],
+  ['Hinge and pull', 'Deadlifts and pulldowns'],
+  ['Squat and push', 'Squats and push-ups'],
+  ['Lunge and dip', 'Lunges and dips'],
+  ['Your session', 'Your own workout'],
+]);
 export const ORDER = ['UA', 'LA', 'UB', 'LB'];
 export const MAIN_LIFTS = ['bench', 'squat', 'deadlift', 'row', 'incline', 'ohp'];
 
@@ -77,6 +92,8 @@ export const defaultProgramme = (): Programme => ({
 /** Whether a programme is still exactly the built-in one (undefined counts as the default). */
 export const sameAsDefault = (p: Programme | undefined): boolean => !p || JSON.stringify(p) === JSON.stringify(defaultProgramme());
 
+/** A range as it is read, with the dash of a range: "5–8" for "5-8". What is saved, and what a box to type in holds, stays as typed. */
+export const rangeText = (range: string): string => String(range).trim().replace(/(\d)\s*-\s*(?=\d)/g, '$1–');
 /** Whether a range as typed is in time ("30-45 s", "45 sec", "1 min"): the exercise is held, not repeated. */
 export const isTimed = (range: string) => /\d\s*(s|secs?|seconds?|mins?|minutes?)\b/i.test(String(range));
 /**
@@ -110,13 +127,13 @@ export const e1rm = (kg: number, reps: number) => (reps === 1 ? kg : kg * (1 + r
  * with these cues. Muscles use the words src/muscles.ts knows, so they count in sets per muscle.
  */
 export const HOME_EX: Record<string, Exercise> = {
-  pushup: { n: 'Push-up', m: 'Chest, triceps, front delts', v: '', c: ['Hands a little wider than your shoulders', 'Body in one straight line: squeeze your glutes', 'Chest down to a fist from the floor, then press up', 'Too hard? Put your hands on a bed or table'] },
-  bwsquat: { n: 'Bodyweight squat', m: 'Quads, glutes', v: '', c: ['Feet shoulder width, toes slightly out', 'Sit back and down, knees over your toes', 'Go as low as you can with a flat back, then stand tall'] },
-  revlunge: { n: 'Reverse lunge', m: 'Quads, glutes', v: '', c: ['Step one foot back and drop the back knee towards the floor', 'Front shin stays upright', 'Push through the front heel to stand; hold a wall for balance if you need'] },
-  bridge: { n: 'Glute bridge', m: 'Glutes, hamstrings', v: '', c: ['Lie on your back, knees bent, feet flat', 'Push through your heels and lift your hips to a straight line', 'Squeeze your glutes for a second at the top'] },
-  chairdip: { n: 'Chair dip', m: 'Triceps, chest', v: '', c: ['Hands on the edge of a steady chair, fingers forward', 'Lower until your elbows reach about 90 degrees', 'Press back up; bend your knees to make it easier'] },
-  superman: { n: 'Superman', m: 'Lower back, glutes', v: '', c: ['Lie face down, arms reaching forward', 'Lift arms, chest and legs a little off the floor', 'Hold 2 seconds, lower slowly'] },
-  wallsit: { n: 'Wall sit', m: 'Quads, glutes', v: '', c: ['Back flat against a wall', 'Slide down until your knees are about 90 degrees', 'Keep breathing; stand up when your form slips'] },
+  pushup: { n: 'Push-up', m: 'Chest, triceps, shoulders', v: '', c: ['Hands a little wider than your shoulders', 'Keep your body in one straight line and squeeze your glutes', 'Lower your chest until it is a fist away from the floor, then press up', 'Too hard? Put your hands on a bed or table'] },
+  bwsquat: { n: 'Bodyweight squat', m: 'Thighs, glutes', v: '', c: ['Feet as wide as your shoulders, toes slightly out', 'Sit back and down, knees over your toes', 'Go as low as you can with a flat back, then stand tall'] },
+  revlunge: { n: 'Reverse lunge', m: 'Thighs, glutes', v: '', c: ['Step one foot back and drop the back knee towards the floor', 'Keep your front shin upright', 'Push through the front heel to stand, and hold a wall if you need balance'] },
+  bridge: { n: 'Glute bridge', m: 'Glutes, hamstrings', v: '', c: ['Lie on your back, knees bent, feet flat', 'Push through your heels and lift your hips until your body is straight', 'Squeeze your glutes for 1 second at the top'] },
+  chairdip: { n: 'Chair dip', m: 'Triceps, chest', v: '', c: ['Hands on the edge of a steady chair, fingers forward', 'Lower until your elbows are at about 90 degrees', 'Press back up. Bend your knees to make it easier'] },
+  superman: { n: 'Superman', m: 'Lower back, glutes', v: '', c: ['Lie face down, arms reaching forward', 'Lift arms, chest and legs a little off the floor', 'Hold for 2 seconds, then lower slowly'] },
+  wallsit: { n: 'Wall sit', m: 'Thighs, glutes', v: '', c: ['Back flat against a wall', 'Slide down until your knees are at about 90 degrees', 'Keep breathing, and stand up when you can’t keep the position'] },
 };
 
 /** Every exercise the app knows, for picking one, matching a name and finding others for the same muscles. */
@@ -136,15 +153,15 @@ export const PLAN_DAYS: Partial<Record<PlanId, number[]>> = { gym4: [0, 1, 3, 4]
 const GYM3: Programme = {
   order: ['FA', 'FB'],
   s: {
-    FA: { n: 'Full body A', t: 'Squat and press', x: [['squat', 3, '6-10', 150], ['bench', 3, '6-10', 120], ['row', 3, '8-12', 90], ['ohp', 2, '10-12', 90], ['plank', 3, '30-45 s', 45]] },
-    FB: { n: 'Full body B', t: 'Hinge and pull', x: [['rdl', 3, '8-10', 120], ['incline', 3, '8-12', 90], ['pulldown', 3, '10-12', 90], ['legpress', 3, '10-15', 90], ['curl', 2, '10-15', 60]] },
+    FA: { n: 'Full body A', t: 'Squats and bench press', x: [['squat', 3, '6-10', 150], ['bench', 3, '6-10', 120], ['row', 3, '8-12', 90], ['ohp', 2, '10-12', 90], ['plank', 3, '30-45 s', 45]] },
+    FB: { n: 'Full body B', t: 'Deadlifts and pulldowns', x: [['rdl', 3, '8-10', 120], ['incline', 3, '8-12', 90], ['pulldown', 3, '10-12', 90], ['legpress', 3, '10-15', 90], ['curl', 2, '10-15', 60]] },
   },
 };
 const HOME: Programme = {
   order: ['HA', 'HB'],
   s: {
-    HA: { n: 'Home A', t: 'Squat and push', x: [['bwsquat', 3, '10-20', 60], ['pushup', 3, '5-15', 60], ['bridge', 3, '12-20', 45], ['superman', 3, '10-15', 45], ['plank', 3, '20-40 s', 45]] },
-    HB: { n: 'Home B', t: 'Lunge and dip', x: [['revlunge', 3, '8-12 each leg', 60], ['chairdip', 3, '8-15', 60], ['wallsit', 3, '30-45 s', 45], ['calf', 3, '15-20', 45], ['pushup', 2, '5-15', 60]] },
+    HA: { n: 'Home A', t: 'Squats and push-ups', x: [['bwsquat', 3, '10-20', 60], ['pushup', 3, '5-15', 60], ['bridge', 3, '12-20', 45], ['superman', 3, '10-15', 45], ['plank', 3, '20-40 s', 45]] },
+    HB: { n: 'Home B', t: 'Lunges and dips', x: [['revlunge', 3, '8-12 each leg', 60], ['chairdip', 3, '8-15', 60], ['wallsit', 3, '30-45 s', 45], ['calf', 3, '15-20', 45], ['pushup', 2, '5-15', 60]] },
   },
 };
 const copyProgramme = (p: Programme): Programme => ({ order: [...p.order], s: Object.fromEntries(Object.entries(p.s).map(([k, v]) => [k, { n: v.n, t: v.t, x: v.x.map((x): Prescription => [...x]) }])) });

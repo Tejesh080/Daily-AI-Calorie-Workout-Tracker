@@ -37,7 +37,7 @@ const card = (plan: NonNullable<Session['plan']>, k: string, kg: number | '' = '
   S.lifts.now = s;
   S.active = 'now';
   const h = train.vSession(s);
-  return h.slice(h.indexOf(`id="ex-${k}"`)).split('<span class="exn">')[1];
+  return h.slice(h.indexOf(`id="ex-${k}"`)).split(/<div class="ex(?: [a-z ]+)?" id=/)[0];
 };
 
 describe('what to do next time', () => {
@@ -74,9 +74,9 @@ describe('what to do next time', () => {
     expect(card([['bench', 2, '8-12', 90]], 'bench')).toContain('Today, try 2.5 kg more');
   });
   it('the first time, a hold is until your form slips, not until 2 reps are left', () => {
-    expect(card([['plank', 1, '20-40 s', 45]], 'plank')).toContain('First time: hold until your form starts to slip.');
-    expect(card([['pushup', 1, '5-15', 45]], 'pushup')).toContain('First time: stop each set with 2 reps left.');
-    expect(card([['bench', 1, '5-15', 45]], 'bench')).toContain('First time: go light enough to have 2 reps left.');
+    expect(card([['plank', 1, '20-40 s', 45]], 'plank')).toContain('First time: hold until you can’t keep the position.');
+    expect(card([['pushup', 1, '5-15', 45]], 'pushup')).toContain('First time: stop each set when you could still do 2 more.');
+    expect(card([['bench', 1, '5-15', 45]], 'bench')).toContain('First time: start light. Stop each set when you could still do 2 more.');
   });
   it('gives no weight to use for reps alone', () => {
     expect(nextWeight(sets(3, '', 12), 3, 12, false)).toBeNull();
