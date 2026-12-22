@@ -55,6 +55,49 @@ describe('a phone whose browser part was never updated', () => {
   });
 });
 
+// Found on 22 December 2026 by walking through the app in Chrome 80: it reported no error, and drew this wrong.
+describe('what Chrome 80 draws differently without a word', () => {
+  it('the chart on Progress watches its frame: the size of an empty picture is that of what is in it, so it was never drawn', () => {
+    const src = readFileSync('src/views/progress.ts', 'utf8');
+    expect(src).toMatch(/ro\.observe\(\$\('#tfig'\)!?\)/);
+    expect(src).not.toMatch(/ro\.observe\(s\)/);
+  });
+  it('the bars of a nutrient stand in a frame with a height of its own, or their share of it is nothing', () => {
+    expect(value('.ntbars', '--h')).toEqual(['110px']);
+    expect(value('.ntbars', 'height')).toEqual(['var(--h)']);
+    expect(value('.ntb>span', 'height')).toEqual(['var(--h)']);
+  });
+  it('"Log to today" has the whole row: its column had no width, and the words stood letter under letter', () => {
+    expect(value('.meal>div:last-child', 'grid-column')).toEqual(['1/-1']);
+  });
+  it('a heading in a row leaves the space beside it to the row ("Lunch1:15 pm")', () => {
+    expect(value('.card .mtt h3', 'margin')).toEqual([]);
+    expect(value('.card .mtt h3', 'margin-top')).toEqual(['0']);
+    expect(value('.card .mtt h3', 'margin-bottom')).toEqual(['0']);
+  });
+  it('nothing counts on a space that may not be there: the letters of the week slipped under the bars', () => {
+    expect(value('.ntaxis', 'margin-top')).toEqual([]);
+    expect(value('.ntaxis', 'top')).toEqual(['-6px']);
+    // what pushes the three bars down to one line is not the bar's own margin, which would take the place of the space
+    expect(value('.mc .track', 'margin-top')).toEqual([]);
+    expect(value('.mc .num', 'margin-bottom')).toEqual(['auto']);
+    // and a number at the end of its row stays there, though the bar comes after it
+    expect(value('.mi>small:not(:last-child)', 'margin-right')).toEqual(['0']);
+  });
+  it('every button that is a grid of several parts has a plain row too: before Chrome 83 a button is no grid', () => {
+    // the block asks for selector(), which came with the same version
+    const src = [...readdirSync('src/views').filter((f) => f.endsWith('.ts')).map((f) => `src/views/${f}`), 'index.html'].map((f) => readFileSync(f, 'utf8')).join('\n');
+    // "<${k ? 'button' : 'div'} class=" is a button too
+    const onButtons = new Set([...src.matchAll(/<(?:button|\$\{[^}]*'button'[^}]*\})[^>]*?class="([^"]*)"/g)].flatMap((m) => m[1].replace(/\$\{[^}]*\}/g, ' ').split(/\s+/)));
+    const one = all.flatMap((r) => r.sel.split(',').map((sel) => ({ ...r, sel: sel.trim() })));
+    const said = (r: Rule, prop: string) => r.decls.filter(([p]) => p === prop).map(([, v]) => v).at(-1);
+    const grids = one.filter((r) => !r.at.length && said(r, 'display') === 'grid' && said(r, 'place-items') !== 'center' && /^\.[\w-]+$/.test(r.sel) && onButtons.has(r.sel.slice(1))).map((r) => r.sel);
+    expect(grids).toEqual(expect.arrayContaining(['.htop', '.nmac', '.nline', '.ownn', '.lift', '.ri', '.exb']));
+    const instead = one.filter((r) => r.at.join() === '@supports not selector(a)');
+    for (const g of new Set(grids)) expect(instead.filter((r) => r.sel === g).map((r) => said(r, 'display')).join(''), g).toMatch(/^(?:flex|block)$/);
+  });
+});
+
 describe('a rule a browser cannot read, which it leaves out whole', () => {
   it('is never one that matters: before Chrome 88 there is no :where(), no :is() and no list in :not()', () => {
     // The space between two cards was set with :where(), so on those phones every card touched the next one.
@@ -192,7 +235,7 @@ describe('the space between things before Chrome 84, which brought it for rows a
       getElementById: () => null, querySelector: () => null,
       createElement: () => ({ noModule: true, style: {}, scrollHeight: knowsGap ? 1 : 0 }),
       body: { appendChild() {}, removeChild() {}, setAttribute() {} },
-      styleSheets: [{ cssRules, insertRule: (r: string, at: number) => { expect(at).toBe(0); added.unshift(r); } }],
+      styleSheets: [{ cssRules, insertRule: (r: string, at: number) => { expect(at).toBe(added.length); added.push(r); } }],
     };
     runInNewContext(readFileSync('public/old.js', 'utf8'), { window: { addEventListener() {} }, document: doc, navigator: { userAgent: `Mozilla/5.0 (Linux; Android 10; K) Chrome/${chrome}.0.0.0 Mobile` } });
     return added;
@@ -227,8 +270,31 @@ describe('the space between things before Chrome 84, which brought it for rows a
     expect(turned.length).toBeGreaterThan(2);
     for (const [, s, body] of turned) expect(body, s.trim()).toMatch(/display:(?:inline-)?flex[\s\S]*gap:|gap:[\s\S]*display:(?:inline-)?flex/);
   });
-  it('and an icon is put back in the middle of its button, which was no grid before Chrome 83', () => {
-    expect(run('80', false, sheet)).toContain('button>svg:only-child{margin:auto}');
+  it('keeps the order of the stylesheet, where the later of two equal rules wins', () => {
+    const added = run('80', false, [rule('.row', { display: 'flex', columnGap: '10px' }), rule('.sb', { display: 'flex', columnGap: '4px' })]);
+    expect(added.indexOf('.row>*:not(:last-child){margin-right:10px}')).toBeLessThan(added.indexOf('.sb>*:not(:last-child){margin-right:4px}'));
+  });
+  it('gives the lines of a row that wraps their space too: the kinds of activity touched each other', () => {
+    const added = run('80', false, [
+      rule('.chips', { display: 'flex', rowGap: '8px', columnGap: '8px' }),
+      rule('.chips.wrapc', { flexWrap: 'wrap' }), // says neither what it is nor its space
+      rule('.legend', { display: 'flex', flexWrap: 'wrap', rowGap: '4px', columnGap: '14px' }),
+      rule('.name', { display: 'flex', flexWrap: 'wrap', rowGap: '0px', columnGap: '8px' }),
+      rule('.chips.amt', { display: 'grid', rowGap: '8px', columnGap: '8px' }), // four equal cells, with a space of their own
+    ]);
+    // half above and half below, so a single line stays in the middle
+    expect(added).toContain('.chips.wrapc>*{margin-top:calc(8px / 2);margin-bottom:calc(8px / 2)}');
+    expect(added).toContain('.legend>*{margin-top:calc(4px / 2);margin-bottom:calc(4px / 2)}');
+    expect(added.filter((r) => r.startsWith('.name>*{'))).toEqual([]);
+    expect(added).toContain('.chips.amt>*{margin:0}');
+  });
+  it('puts space between a picture and the words beside it, which are not counted as a part', () => {
+    const added = run('80', false, sheet);
+    expect(added).toContain('.row>svg:only-child{margin-left:10px;margin-right:10px}');
+    expect(added.filter((r) => /button>svg/.test(r))).toEqual([]); // "+" and "Add a workout" stood at the two ends of the button
+  });
+  it('puts an icon back in the middle of its button, which was no grid before Chrome 83', () => {
+    expect(run('80', false, [rule('.x', { display: 'grid', justifyItems: 'center', alignItems: 'center' })])).toContain('.x>svg:only-child{margin:auto}');
   });
   it('is left alone where the browser gives it', () => {
     expect(run('84', true, sheet)).toEqual([]);

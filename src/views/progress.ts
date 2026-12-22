@@ -406,7 +406,8 @@ function hookChart() {
   if (!s) return;
   ro?.disconnect();
   ro = new ResizeObserver(() => drawTrend(s));
-  ro.observe(s);
+  // Its frame, not the picture: in Chrome 80 an empty picture has no size to change, and the chart was never drawn.
+  ro.observe($('#tfig')!);
   const pick = (clientX: number) => {
     const r = s.getBoundingClientRect(),
       n = range,

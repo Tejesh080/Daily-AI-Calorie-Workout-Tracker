@@ -254,10 +254,9 @@ button:active,a:active,label:active{transition-duration:90ms}
 .nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule)}
 .mc{display:flex;flex-direction:column;gap:4px;min-width:0}
 .mc em{font-style:normal;font-size:var(--fs-note);font-weight:600}
-.mc .num{font-size:var(--fs-label);color:var(--mute)}
+.mc .num{margin-bottom:auto;font-size:var(--fs-label);color:var(--mute)} /* bars line up at the bottom when one number wraps at large text; the column's gap keeps them apart */
 .mc .num b{color:var(--ink);font-weight:800;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-body)}.mc .num b.ov{color:var(--over)}
 .mc .track{display:block}
-.mc .track{margin-top:auto} /* bars line up at the bottom when one number wraps at large text; the column gap keeps them apart */
 .nmic{display:block;padding:18px;border-radius:var(--r)}
 /* The nutrients in one line: what to watch (orange at or near a limit, red past it, ink when all is within limits),
    fibre and vitamins under it, and an arrow to the Nutrients sheet. */
@@ -321,6 +320,7 @@ details.card>summary{margin:-4px 0}
 .mi{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;font-size:var(--fs-note);align-items:baseline}
 .mi span{font-weight:400}
 .mi small{white-space:nowrap;font-size:var(--fs-note);margin-left:auto}
+.mi>small:not(:last-child){margin-right:0} /* at the end of its row, though the bar comes after it (public/old.js) */
 .mi.unk small{color:var(--mute)}
 .mi i{flex:0 0 100%;display:block;height:4px;border-radius:var(--rp);background:var(--track);overflow:hidden}
 .mi i b{display:block;height:100%;border-radius:var(--rp);background:color-mix(in srgb,var(--ink) 70%,transparent)}
@@ -340,7 +340,7 @@ details.card>summary{margin:-4px 0}
 .mhd .mthumb{width:36px;height:36px}
 .mhd .mthumb .plate{width:36px;height:36px}
 .mtt{flex:999 1 auto;width:min-content;min-width:min-content;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
-.card .mtt h3{margin:0;overflow-wrap:normal}
+.card .mtt h3{margin-top:0;margin-bottom:0;overflow-wrap:normal}
 .mtt small{font-size:var(--fs-note);color:var(--mute)}
 .mtot{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;text-align:right}
 .mtot b,.meal .mn b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -495,6 +495,8 @@ details.card>summary{margin:-4px 0}
 .meal .mt{display:flex;gap:10px;align-items:center;min-height:36px}
 .meal .mt h3{margin:0;overflow-wrap:normal}
 .meal p{grid-column:1/-1;font-size:var(--fs-body);color:var(--mute);margin:0 0 6px}
+/* The whole row: in Chrome 80 the lines above it leave the first column no width, and the button's words stood letter under letter. */
+.meal>div:last-child{grid-column:1/-1}
 /* The dish under its meal's name, then what goes into it. */
 .meal .mdish{margin:6px 0 0;color:var(--ink);font-weight:600;line-height:1.25}
 .meal .mn{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap}
@@ -550,7 +552,7 @@ button.tile:active{transform:scale(var(--press-l))}
 /* Older Android WebViews do not stretch a button's children, so the tile's rows are given their width. */
 .tile>*{align-self:stretch;max-width:100%}
 .th{display:flex;align-items:center;gap:6px;min-height:24px;width:100%}
-.card .th h2{flex:1;margin:0}
+.card .th h2{flex:1;margin-top:0;margin-bottom:0}
 .tplus{position:relative;width:32px;height:32px;margin:-4px 0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none;transition:transform 160ms var(--out)}
 /* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
 /* tap48 */
@@ -1402,16 +1404,16 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .nth small{color:var(--mute);font-size:var(--fs-note)}
 .nth b{font-family:var(--disp);font-stretch:125%;font-size:calc(var(--fs-big) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .nth b small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;letter-spacing:0}
-.ntbars{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:110px}
+.ntbars{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;--h:110px;height:var(--h)}
 .ntbars.d30{grid-template-columns:repeat(30,minmax(0,1fr));gap:2px}
 .ntbars.wk13{grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}
 .ntbars::after{content:'';display:var(--tl,block);position:absolute;left:0;right:0;bottom:var(--t);border-top:1.5px dashed var(--mute);opacity:.55;pointer-events:none}
 .ntb{display:flex;align-items:stretch;justify-content:center;border:0;background:none;padding:0;min-width:0;height:100%}
-.ntb>span{display:flex;align-items:flex-end;width:100%;max-width:22px}
+.ntb>span{display:flex;align-items:flex-end;width:100%;max-width:22px;height:var(--h)}
 .ntb i{display:block;width:100%;border-radius:var(--rp);background:var(--c,var(--pro))}
 .ntb i.over{background:var(--over)}
 /* The letter of each day under its bar; a month or three months say where they begin and end. */
-.ntaxis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:-6px;font-size:var(--fs-label);color:var(--mute);text-align:center}
+.ntaxis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;position:relative;top:-6px;margin-bottom:-6px;font-size:var(--fs-label);color:var(--mute);text-align:center}
 .ntaxis b{color:var(--ink);font-weight:600}
 .ntaxis.ends{display:flex;justify-content:space-between}
 /* Four words in one row: a little less padding and a smaller cap on large text keeps "Calories" inside its button. */
@@ -1578,4 +1580,35 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .akday .b{background:rgba(127,127,127,.5)}
 .musc .msbar i{background:var(--pro)}.musc .msbar i:not(.ok){opacity:.5}
 body::before{background:var(--bg)}
+}
+
+/* Before Chrome 83 a button is no grid (selector() came with that version), and its parts stood one under the other: the calories
+   of a food under its name, the arrow under the words. A row that wraps puts them in their places there, with margins,
+   because it has no gap yet either (public/old.js gives the other rows theirs). */
+@supports not selector(a){
+.htop,.ri,.lift{display:flex;flex-wrap:wrap}
+.htop .ct{order:1;flex:1 0 45%}
+.htop .hgo{order:2}
+.htop .hl{order:3;flex:1 0 45%;margin:12px 14px 0 0}
+.htop .cring{order:4;margin-top:12px}
+.nmac{display:flex}
+.nmac>.mc{flex:1 1 0}
+.nmac>.mc+.mc{margin-left:12px}
+.nline{display:block;position:relative;padding-right:46px}
+.nline .nlt{margin-top:10px}
+.nline svg.go{position:absolute;right:18px;top:50%;margin-top:-9px}
+.ownn,.exb{display:flex;flex-direction:column;justify-content:center}
+.ri>b{order:1;flex:1 1 60%;min-width:0}
+.ri>.num,.ri>svg.go{order:2;margin-left:12px}
+.ri>small,.ri>.facts{order:3;flex:0 0 100%;margin-top:2px}
+.lift .lname{order:1;flex:1 1 40%}
+.lift .lnum{order:2;margin-left:12px}
+.lift svg{order:3;flex:none;margin-left:12px}
+.lift .lchg{order:4;flex:0 0 100%;margin-top:2px}
+details>summary::after{margin-left:12px}
+.hugetext .htop .ct,.hugetext .ri.fle>b,.hugetext .rq .ri>b,.hugetext .lift .lname{flex-basis:100%}
+.hugetext .htop .hgo{order:5;margin-top:12px}
+.hugetext .ri.fle>.num,.hugetext .rq .ri>.num,.hugetext .lift .lnum{margin-left:0;margin-right:auto}
+.hugetext .nmac{flex-wrap:wrap}
+.hugetext .nmac>.mc{flex-basis:calc(44px * var(--ts,1))}
 }
