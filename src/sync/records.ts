@@ -155,7 +155,8 @@ export function mergeFirst(s: State, kind: Kind, id: string, data: RecData): Rec
   if (kind === 'shop') {
     const theirs = cleanShop(data);
     const got = new Set(theirs.items.map((i) => i.id));
-    return { ...theirs, items: [...theirs.items, ...s.shop.items.filter((i) => !got.has(i.id))], have: { ...s.shop.have, ...theirs.have } };
+    const kept = [...new Map([...(s.shop.kept ?? []), ...(theirs.kept ?? [])].map((i) => [i.id, i])).values()].sort((a, b) => a.id.localeCompare(b.id));
+    return { ...theirs, items: [...theirs.items, ...s.shop.items.filter((i) => !got.has(i.id))], have: { ...s.shop.have, ...theirs.have }, ...(kept.length && { kept }) };
   }
   return data;
 }

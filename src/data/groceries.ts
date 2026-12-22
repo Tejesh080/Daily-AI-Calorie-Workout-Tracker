@@ -24,6 +24,7 @@ const g = (id: string, name: string, store: string, product: string, price: numb
 export const GROCERIES: Record<string, Grocery> = Object.fromEntries(
   [
     g('atta', 'Whole wheat atta', 'DMart', 'Atta 5 kg bag', 52, 'kg', 1000),
+    g('makki', 'Makki atta (maize flour)', 'DMart', 'Makki atta 500 g', 90, 'kg', 1000),
     g('rice', 'Rice', 'DMart', 'Sona masoori or everyday rice', 62, 'kg', 1000),
     g('toor', 'Toor dal and mixed dals', 'DMart', 'Toor, moong and masoor dal', 150, 'kg', 1000),
     g('chana', 'Chana dal and besan', 'DMart', 'Chana dal or besan 1 kg', 100, 'kg', 1000),
@@ -40,11 +41,12 @@ export const GROCERIES: Record<string, Grocery> = Object.fromEntries(
     g('mutton', 'Mutton, curry cut', 'Local kirana', 'Mutton or keema', 750, 'kg', 1000),
     g('whey', 'Whey protein', 'BigBasket', 'Whey 1 kg tub', 2400, 'kg', 1000),
     g('oats', 'Oats and dalia', 'DMart', 'Rolled oats 1 kg', 180, 'kg', 1000),
+    g('quinoa', 'Quinoa', 'BigBasket', 'Quinoa 500 g', 400, 'kg', 1000),
     g('poha', 'Poha, rava and batter', 'DMart', 'Poha, rava, idli and dosa batter', 75, 'kg', 1000),
     g('veg', 'Vegetables', 'Local kirana', 'Onion, tomato, greens, seasonal sabzi', 50, 'kg', 1000),
     g('fruit', 'Fruit', 'Local kirana', 'Apples, guava, papaya, orange, pomegranate', 140, 'kg', 1000),
     g('banana', 'Bananas', 'Local kirana', 'Bananas, by the dozen', 60, 'dozen', 1200),
-    g('nuts', 'Almonds and peanuts', 'DMart', 'Almonds 250 g, roasted peanuts', 900, 'kg', 1000),
+    g('nuts', 'Nuts and seeds', 'DMart', 'Almonds, peanuts, walnuts, pumpkin seeds', 900, 'kg', 1000),
     g('oil', 'Cooking oil and ghee', 'DMart', 'Groundnut or mustard oil 1 L', 170, 'L', 920),
   ].map((x) => [x.id, x]),
 );
@@ -57,21 +59,51 @@ const JAIN_PRODUCT: Partial<Record<string, string>> = {
 /** What to buy for a grocery line on this diet's plan. */
 export const productFor = (gr: Grocery, diet: Diet): string => (diet === 'jain' && JAIN_PRODUCT[gr.id]) || gr.product;
 
-/** True when a plan line's product is one the app wrote (for any diet), not one the person typed. */
-const stockProduct = (id: string, product: string) => {
+/** What earlier versions of the app wrote on a line, so it is not taken for the person's own words. */
+const WAS: Partial<Record<string, string[]>> = { nuts: ['Almonds and peanuts', 'Almonds 250 g, roasted peanuts'] };
+
+/** The words on a plan line: the person's own when they typed some, else the app's of today. */
+const ownWords = (id: string, theirs: string, ours: string) => {
   const gr = GROCERIES[id.slice('plan-'.length)];
-  return !!gr && (product === gr.product || product === JAIN_PRODUCT[gr.id]);
+  return !theirs || [gr?.name, gr?.product, JAIN_PRODUCT[gr?.id], ...(WAS[gr?.id] ?? [])].includes(theirs) ? ours : theirs;
 };
 
 type Part = [string, number]; // grocery id, grams bought per gram of the plan food
-/** First match wins. Each pattern is matched against the plan food's label. */
+/**
+ * First match wins. Each pattern is matched against the plan food's label. Every dish needs its main ingredients here:
+ * `tests/groceries.test.ts` lists them and fails on a dish that is missing one.
+ */
 const RULES: [RegExp, Part[]][] = [
-  [/^(boiled egg|egg white)$/, [['eggs', 1]]],
+  // Dishes a general word further down would get wrong come first. "Daliya" is porridge of broken wheat or rava, not
+  // dal, and the ones with chana, moong or sprouts named are weighed dry.
+  [/^meetha daliya$/, [['oats', 0.1], ['milk', 0.55]]],
+  [/^sweet dalia$/, [['oats', 0.25], ['milk', 0.6]]],
+  [/^rava daliya$/, [['poha', 0.12], ['milk', 0.8]]],
+  [/^dal suji daliya$/, [['poha', 0.15], ['toor', 0.1]]],
+  [/^sprouted moong daliya$/, [['oats', 0.15], ['whole', 0.1], ['veg', 0.1], ['oil', 0.04]]],
+  [/^namkeen daliya$/, [['oats', 0.55], ['veg', 0.2], ['oil', 0.05]]],
+  [/^dalia moong dal$/, [['oats', 0.6], ['toor', 0.35]]],
+  [/^seviyan porridge$/, [['poha', 0.12], ['milk', 0.55]]],
+  [/^poha with curd$/, [['poha', 0.25], ['curd', 0.65]]],
+  [/^poha and roasted chana$/, [['poha', 0.65], ['whole', 0.3]]],
+  [/^sprouted moong poha$/, [['poha', 0.3], ['whole', 0.1], ['veg', 0.15], ['oil', 0.06]]],
+  [/^sprouts upma$/, [['poha', 0.45], ['whole', 0.2], ['veg', 0.15], ['oil', 0.08]]],
+  [/^paneer masala dosa$/, [['poha', 0.55], ['paneer', 0.25], ['veg', 0.15], ['oil', 0.04]]],
+  [/^moong dal chilla$/, [['toor', 0.3], ['veg', 0.1], ['oil', 0.05]]],
+  [/^dal dhokli$/, [['toor', 0.08], ['atta', 0.08], ['veg', 0.1], ['oil', 0.02]]],
+  [/^chana dal pulao$/, [['rice', 0.25], ['chana', 0.08], ['oil', 0.02]]],
+  [/^vegetable pulao$/, [['rice', 0.25], ['veg', 0.2], ['oil', 0.03]]],
+  [/^quinoa khichdi$/, [['quinoa', 0.12], ['toor', 0.06], ['veg', 0.2], ['oil', 0.02]]],
+  [/^makki ki roti$/, [['makki', 0.4], ['oil', 0.12]]],
+  [/^soya chunks korma$/, [['soya', 0.08], ['curd', 0.2], ['veg', 0.3], ['oil', 0.07]]],
+  // An egg white is 33 g of a 50 g egg.
+  [/^egg white$/, [['eggs', 1.52]]],
+  [/^boiled egg$/, [['eggs', 1]]],
   [/egg curry|anda|bhurji|omelette|baked eggs|egg in a pepper|deviled egg|beetroot egg/, [['eggs', 0.55], ['veg', 0.3], ['oil', 0.04]]],
   [/^roasted chicken breast$|^roast chicken$/, [['chicken', 1.3], ['oil', 0.02]]],
   [/mutton|keema/, [['mutton', 0.6], ['veg', 0.25], ['oil', 0.05]]],
   [/chicken/, [['chicken', 0.6], ['veg', 0.25], ['oil', 0.05]]],
-  [/fish in coconut/, [['fish', 0.55], ['veg', 0.15], ['oil', 0.04]]],
+  [/fish in coconut|fish curry/, [['fish', 0.55], ['veg', 0.15], ['oil', 0.04]]],
   [/fish|prawn|^tuna$/, [['fish', 1.2], ['oil', 0.03]]],
   [/^paneer$/, [['paneer', 1]]],
   [/paneer chilla/, [['paneer', 0.35], ['chana', 0.25], ['oil', 0.05]]],
@@ -86,11 +118,11 @@ const RULES: [RegExp, Part[]][] = [
   [/hung curd/, [['curd', 2]]],
   [/^curd$|curd dip/, [['curd', 1]]],
   [/lassi|buttermilk/, [['curd', 0.5]]],
-  [/raita|curd salad|poha with curd/, [['curd', 0.65], ['veg', 0.3]]],
+  [/raita|curd salad/, [['curd', 0.65], ['veg', 0.3]]],
   [/toned milk/, [['milk', 1]]],
   [/whey/, [['whey', 1]]],
   [/oats|oatmeal/, [['oats', 0.3], ['milk', 0.5]]],
-  [/dalia|quinoa/, [['oats', 0.25], ['toor', 0.08], ['veg', 0.2], ['oil', 0.02]]],
+  [/daliy?a/, [['oats', 0.25], ['toor', 0.08], ['veg', 0.2], ['oil', 0.02]]],
   [/khichdi/, [['rice', 0.2], ['toor', 0.12], ['veg', 0.2], ['oil', 0.03]]],
   [/rice|pulao/, [['rice', 0.35], ['oil', 0.02]]],
   [/roti|thepla|khakhra/, [['atta', 0.75], ['oil', 0.02]]],
@@ -136,8 +168,9 @@ export const weekUnits = (gr: Grocery, grams: number) => Math.round((grams / gr.
 /** The weekly amount in words, rounded to what you would weigh or count out: 6 eggs, 350 g, 1.25 kg. */
 export function qtyText(gr: Grocery, grams: number): string {
   const units = grams / gr.grams;
-  if (gr.unit === 'egg') return `${Math.max(1, Math.round(units))} eggs`;
-  if (gr.unit === 'dozen') return `${Math.max(1, Math.round(units * 12))} bananas`;
+  const count = (n: number, one: string) => `${Math.max(1, Math.round(n))} ${one}${Math.round(n) > 1 ? 's' : ''}`;
+  if (gr.unit === 'egg') return count(units, 'egg');
+  if (gr.unit === 'dozen') return count(units * 12, 'banana');
   const step = grams < 100 ? 10 : 50;
   const r = Math.max(step, Math.round(grams / step) * step);
   if (gr.unit === 'L') return r < 1000 ? `${Math.round((r / gr.grams) * 1000 / 10) * 10} ml` : `${Math.round((r / gr.grams) * 4) / 4} L`;
@@ -165,18 +198,31 @@ export function planShopItems(days: PlanMeal[][], checked: string, diet: Diet): 
     });
 }
 
+/** A line worked out from the meal plan, not one the person added. */
+export const planLine = (i: ShopItem) => i.id.startsWith('plan-');
+
 /**
- * Puts plan lines into an existing list: plan lines are replaced with fresh amounts but keep any price, store or
- * product the user set; the user's own lines are left alone. A product the app wrote is refreshed, so a change of
- * diet (or a Jain list built before Jain lines left out onion) gets the right vegetables.
+ * Puts plan lines into an existing list: plan lines are replaced with fresh amounts but keep any name, price, store or
+ * product the user set, also from the last time the line was on the list (`kept`); the user's own lines are left alone.
+ * Words the app wrote are refreshed, so a change of diet (or a Jain list built before Jain lines left out onion) gets
+ * the right vegetables.
  */
-export function mergePlanItems(current: ShopItem[], fresh: ShopItem[]): ShopItem[] {
-  const old = new Map(current.filter((i) => i.id.startsWith('plan-')).map((i) => [i.id, i]));
+export function mergePlanItems(current: ShopItem[], fresh: ShopItem[], kept: ShopItem[] = []): ShopItem[] {
+  const old = new Map([...kept, ...current.filter(planLine)].map((i) => [i.id, i]));
   const merged = fresh.map((f) => {
     const o = old.get(f.id);
-    return o ? { ...f, pack: o.pack ?? f.pack, store: o.store, product: o.product && !stockProduct(o.id, o.product) ? o.product : f.product, checked: o.checked ?? f.checked } : f;
+    return o ? { ...f, name: ownWords(o.id, o.name, f.name), pack: o.pack ?? f.pack, store: o.store, product: ownWords(o.id, o.product, f.product), checked: o.checked ?? f.checked } : f;
   });
-  return [...merged, ...current.filter((i) => !i.id.startsWith('plan-'))];
+  return [...merged, ...current.filter((i) => !planLine(i))];
+}
+
+/**
+ * The plan lines not in this week's plan that the person filled in (saving one records the date, `checked`). Mutton is
+ * in one week of the four, and its price must still be there when it is back.
+ */
+export function keptLines(current: ShopItem[], fresh: ShopItem[], kept: ShopItem[] = []): ShopItem[] {
+  const now = new Set(fresh.map((f) => f.id));
+  return [...new Map([...kept, ...current.filter(planLine)].map((i) => [i.id, i])).values()].filter((i) => !now.has(i.id) && i.checked);
 }
 
 /**
@@ -184,7 +230,7 @@ export function mergePlanItems(current: ShopItem[], fresh: ShopItem[]): ShopItem
  * which store sells it. The person's own items come last.
  */
 export const KITCHEN_GROUPS: [string, string[]][] = [
-  ['Grains and flour', ['atta', 'rice', 'oats', 'poha']],
+  ['Grains and flour', ['atta', 'makki', 'rice', 'oats', 'quinoa', 'poha']],
   ['Dal, beans and soya', ['toor', 'chana', 'whole', 'soya', 'soybean']],
   ['Dairy, eggs and tofu', ['paneer', 'curd', 'milk', 'eggs', 'tofu']],
   ['Meat and fish', ['chicken', 'fish', 'mutton']],

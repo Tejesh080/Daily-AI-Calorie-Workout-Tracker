@@ -1,9 +1,9 @@
 import { emptyState } from '../illustrations';
 import { S, act, forms, render, save, toast, view } from '../app';
-import { currencySymbol, esc, money, num, sum, tickSvg, today, uid } from '../util';
+import { currencySymbol, esc, money, nice, num, sum, tickSvg, today, uid } from '../util';
 import { storesFor, weeklyCost, type ShopItem } from '../data/shop';
-import { KITCHEN_GROUPS, OWN_GROUP, kitchenGroup, mergePlanItems, planShopItems } from '../data/groceries';
-import { planWeekFor, scaledPlanDay } from '../logic';
+import { KITCHEN_GROUPS, OWN_GROUP, keptLines, kitchenGroup, mergePlanItems, planLine, planShopItems } from '../data/groceries';
+import { prepKey, prepWeekFor, scaledPlanDay } from '../logic';
 import { dietOf } from '../nutrients';
 import { haptic, shareText } from '../native';
 import { flashLater, tw, twAttr } from '../motion';
@@ -21,8 +21,19 @@ const wk = (n: number) => money(aud() ? n : Math.round(n));
 export const ownPrice = (i: ShopItem) => !!i.checked && weeklyCost(i) > 0;
 /** The week's cost from the person's own prices only. */
 const total = () => sum(S.shop.items.filter(ownPrice), weeklyCost);
-/** Plan lines work out their weekly amount from the plan; only a line the person added asks how much a week. */
-const planLine = (i: ShopItem) => i.id.startsWith('plan-');
+/**
+ * What the plan's lines are worked out for today: the week (as the prep list has it, on a Sunday that is the week
+ * ahead, because that is when people shop for it), the diet and the calories.
+ */
+const planNow = () => ({ week: prepKey(today()), diet: dietOf(S.profile ?? {}), kcal: S.targets.kcal });
+const weekWord = () => (planNow().week > today() ? 'next week' : 'this week');
+/** How the plan's lines stand to the meal plan of now: right, for another week, or for another diet or target. Null when the list has none. */
+function planState(): 'now' | 'week' | 'changed' | null {
+  if (!S.shop.items.some(planLine)) return null;
+  const p = S.shop.plan,
+    n = planNow();
+  return p?.week !== n.week ? 'week' : p.diet !== n.diet || p.kcal !== n.kcal ? 'changed' : 'now';
+}
 
 function editor(it: ShopItem) {
   const v = it;
@@ -38,7 +49,7 @@ function editor(it: ShopItem) {
     mixed
       ? `<label>What you pay a week (${cs})<input name="weekly" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) ? (v.weekly ?? 0).toFixed(2) : ''}"></label>`
       : `<label>Price you pay (${cs} per ${esc(per)})<input name="pack" type="number" inputmode="decimal" step="any" min="0" value="${ownPrice(v) && v.pack ? v.pack : ''}" placeholder="e.g. ${per === 'kg' ? '450' : '60'}"></label>
-  ${planLine(v) ? `<input type="hidden" name="use" value="${v.use}">` : `<label>How many a week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}`
+  ${/* plan lines work out how much a week from the plan */ planLine(v) ? `<input type="hidden" name="use" value="${v.use}">` : `<label>How many a week<input name="use" type="number" inputmode="decimal" step="any" min="0" value="${v.use}" required></label>`}`
   }
   <div class="row" style="align-self:end"><button class="btn blue">Save</button><button type="button" class="ghost danger" data-act="sdel" data-k="${esc(it.id)}">Delete</button></div></form>`;
 }
@@ -61,10 +72,14 @@ function row(it: ShopItem) {
 
 const DIET_WORD = { veg: 'veg', egg: 'veg and egg', nonveg: 'non-veg', jain: 'Jain' } as const;
 function planCard() {
-  if (aud() || !S.profile) return '';
-  const has = S.shop.items.some((i) => i.id.startsWith('plan-'));
-  if (has)
-    return `<div class="row sb" style="margin-top:12px"><small>Amounts for this week's meal plan.</small><button class="ghost sm" data-act="splan">Update from plan</button></div>`;
+  if (!S.profile) return '';
+  const st = planState();
+  if (st === 'now')
+    return `<div class="row sb" style="margin-top:12px"><small>Amounts for ${weekWord()}'s meal plan.</small><button class="ghost sm" data-act="splan">Update from plan</button></div>`;
+  if (st)
+    return `<div class="card" style="margin-top:12px"><h2 class="ct">${st === 'changed' ? 'Your plan has changed since this list was made' : S.shop.plan ? `This list is for the week of ${nice(S.shop.plan.week)}` : 'This list may be from an earlier week'}</h2>
+  <p class="note">${st === 'changed' ? 'Updating it keeps your ticks and prices.' : 'Updating it clears the ticks and keeps your prices.'}</p>
+  <button class="btn" data-act="splan">${st === 'changed' ? 'Update the list' : `Update for ${weekWord()}`}</button></div>`;
   return `<div class="card" style="margin-top:12px"><h2 class="ct">Groceries for your meal plan</h2>
   ${emptyState('bag', `A week of groceries for your ${DIET_WORD[dietOf(S.profile)]} plan, in amounts you can buy.`)}
   <button class="btn" data-act="splan">Build my list</button></div>`;
@@ -95,7 +110,7 @@ export function vShop() {
   const priced = items.filter(ownPrice).length;
   const summary = items.length
     ? `<div class="card gsum">
-  <small>This week</small><div class="money">${haveN === items.length ? 'All got' : `${haveN} of ${items.length} got`}</div>
+  <small>${planState() === 'now' ? weekWord().replace(/^./, (c) => c.toUpperCase()) : 'Your list'}</small><div class="money">${haveN === items.length ? 'All got' : `${haveN} of ${items.length} got`}</div>
   <div class="prog" role="progressbar" aria-label="Items got" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${haveN}"><i ${twAttr('shopbag')} style="${tw('shopbag', 'width', ((haveN / items.length) * 100).toFixed(1) + '%', '0%')}"></i></div>
   <small>${priced ? `About ${wk(total())} a week from the ${priced === 1 ? 'price' : `${priced} prices`} you added.` : 'Tap Add price on an item to see what your week costs.'}</small></div>`
     : '';
@@ -110,21 +125,21 @@ export function shopLine(): string {
   const items = S.shop.items,
     haveN = items.filter((i) => S.shop.have[i.id]).length;
   if (!items.length) return 'Build it from your meal plan';
+  if (planState() === 'week') return 'New week: update your list';
   const got = haveN === items.length ? 'everything got' : `${haveN} of ${items.length} got`;
   return items.some(ownPrice) ? `About ${wk(total())} a week · ${got}` : `${items.length} items · ${got}`;
 }
 const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 // The shopping list belongs to Meals: its header leads back there.
-view('shop', vShop, undefined, () => ({ sub: "For this week's plan", title: 'Groceries', extra: `<a class="pill glass back" href="#meals">${backSvg}Meals</a>` }));
+view('shop', vShop, undefined, () => ({ sub: planState() === 'now' ? `For ${weekWord()}'s plan` : 'From your meal plan', title: 'Groceries', extra: `<a class="pill glass back" href="#meals">${backSvg}Meals</a>` }));
 
-/** Undo for a one-tap change to the list: puts the items and the ticks back as they were before it. */
+/** Undo for a one-tap change to the list: puts the list back as it was before it, ticks and all. */
 function shopUndo(what: string) {
-  const was = { items: structuredClone(S.shop.items), have: structuredClone(S.shop.have) };
+  const was = structuredClone(S.shop);
   return {
     what,
     undo() {
-      S.shop.items = was.items;
-      S.shop.have = was.have;
+      S.shop = was;
       haptic('tap');
       save();
       render(true);
@@ -134,16 +149,26 @@ function shopUndo(what: string) {
 
 act({
   splan() {
-    const had = S.shop.items.some((i) => i.id.startsWith('plan-'));
+    const had = S.shop.items.some(planLine),
+      msg = had ? 'Updated from your meal plan' : 'Built from your meal plan',
+      back = shopUndo(msg);
     // Typical prices, not checked by the user, so no date.
-    // This calendar week's seven plan days, so the list changes as the plan moves through its four weeks.
-    const first = planWeekFor(today()) * 7;
-    const fresh = planShopItems([0, 1, 2, 3, 4, 5, 6].map((d) => scaledPlanDay(first + d)), '', dietOf(S.profile ?? {}));
-    S.shop.items = mergePlanItems(S.shop.items, fresh);
+    // The calendar week's seven plan days, so the list changes as the plan moves through its four weeks.
+    const first = prepWeekFor(today()) * 7,
+      now = planNow();
+    const fresh = planShopItems([0, 1, 2, 3, 4, 5, 6].map((d) => scaledPlanDay(first + d)), '', now.diet);
+    const { items, kept = [], plan } = S.shop;
+    S.shop.items = mergePlanItems(items, fresh, kept);
+    S.shop.kept = keptLines(items, fresh, kept);
+    if (!S.shop.kept.length) delete S.shop.kept;
+    S.shop.plan = now;
+    // What was got for another week is not got for this one, and something no longer on the list has no tick.
+    const on = new Set(S.shop.items.filter((i) => !planLine(i) || plan?.week === now.week).map((i) => i.id));
+    for (const k of Object.keys(S.shop.have)) if (!on.has(k)) delete S.shop.have[k];
     haptic('press');
     save();
     render(true);
-    toast(had ? 'Updated from your meal plan' : `Added ${fresh.length} items from your meal plan`);
+    toast(had ? msg : `Added ${fresh.length} items from your meal plan`, back);
   },
   have(k) {
     if (S.shop.have[k]) delete S.shop.have[k];

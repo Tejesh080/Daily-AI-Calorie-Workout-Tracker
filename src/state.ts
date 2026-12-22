@@ -49,7 +49,8 @@ export interface State {
   weights: Record<string, number>;
   myFoods: Food[];
   recent: Food[];
-  shop: { items: ShopItem[]; have: Record<string, 1>; trim: boolean; checked: string };
+  /** `plan`: the week (its Monday), diet and calories the plan's lines are for. `kept`: plan lines the person filled in that are not in this week's plan. */
+  shop: { items: ShopItem[]; have: Record<string, 1>; trim: boolean; checked: string; plan?: { week: string; diet: Diet; kcal: number }; kept?: ShopItem[] };
   lifts: Record<string, Session>;
   active: string | null;
   prep: Record<string, Record<number, 1>>;
@@ -225,16 +226,24 @@ export function cleanTargets(x: unknown, sex: Profile['sex'] = 'f'): Targets {
 /** The shopping list: items with an id and a name, ticks, and prices as numbers. */
 export function cleanShop(x: unknown, dflt: State['shop'] = defaultState().shop): State['shop'] {
   const r = isObj(x) ? x : {};
-  const items = (Array.isArray(r.items) ? r.items : dflt.items).flatMap((i: unknown): ShopItem[] => {
+  const line = (i: unknown): ShopItem[] => {
     if (!isObj(i) || typeof i.id !== 'string' || !i.id) return [];
     const it = { ...i, id: i.id, name: text(i.name) ?? 'Item', qty: text(i.qty) ?? '', store: text(i.store) ?? '', product: text(i.product) ?? '', pack: num(i.pack) ?? null, use: num(i.use) ?? 1 } as ShopItem;
     put(it, 'weekly', num(i.weekly));
     put(it, 'unit', text(i.unit));
     put(it, 'checked', text(i.checked));
     return [it];
-  });
+  };
+  const items = (Array.isArray(r.items) ? r.items : dflt.items).flatMap(line);
   const have = Object.fromEntries(Object.entries(isObj(r.have) ? r.have : {}).filter(([, on]) => on)) as Record<string, 1>;
-  return { ...dflt, ...r, items, have, trim: r.trim === true, checked: isDate(r.checked) ? r.checked : dflt.checked };
+  const out: State['shop'] = { ...dflt, ...r, items, have, trim: r.trim === true, checked: isDate(r.checked) ? r.checked : dflt.checked };
+  const p = isObj(r.plan) ? r.plan : {},
+    diet = DIETS.find((d) => d.v === p.diet)?.v,
+    kcal = num(p.kcal);
+  put(out, 'plan', isDate(p.week) && diet && kcal ? { week: p.week, diet, kcal } : undefined);
+  const kept = Array.isArray(r.kept) ? r.kept.flatMap(line) : [];
+  put(out, 'kept', kept.length ? kept : undefined);
+  return out;
 }
 
 /**

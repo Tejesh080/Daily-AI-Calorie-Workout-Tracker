@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { setState } from '../src/app';
 import { defaultState } from '../src/state';
 import type { ShopItem } from '../src/data/shop';
@@ -17,10 +17,15 @@ async function render(items: ShopItem[], have: string[], profile = true) {
   if (profile) s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' };
   s.shop.items = items;
   s.shop.have = Object.fromEntries(have.map((h) => [h, 1 as const]));
+  s.shop.plan = { week: '2026-12-14', diet: 'veg', kcal: s.targets.kcal }; // built this week
   setState(s);
   const { vShop } = await import('../src/views/shop');
   return vShop();
 }
+beforeAll(() => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 16, 10), toFake: ['Date'] });
+  return () => vi.useRealTimers();
+});
 
 describe('Shop text', () => {
   it('writes the amount and product with a dot, not "from"', async () => {

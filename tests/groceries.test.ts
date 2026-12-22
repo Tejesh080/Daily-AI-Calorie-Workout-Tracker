@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INDIAN_PLANS, PLAN_FOODS, scalePlanDay } from '../src/data/plan';
-import { GROCERIES, mergePlanItems, partsFor, planShopItems, qtyText, weekUnits, weeklyGrams } from '../src/data/groceries';
+import { GROCERIES, keptLines, mergePlanItems, partsFor, planShopItems, qtyText, weekUnits, weeklyGrams } from '../src/data/groceries';
 import { weeklyCost, type ShopItem } from '../src/data/shop';
 import type { Diet } from '../src/nutrients';
 
@@ -84,6 +84,102 @@ describe('plan to groceries', () => {
     expect(paneer.store).toBe('DMart');
     expect(merged.find((i) => i.id === 'i-x')).toEqual(mine);
     expect(merged.filter((i) => i.id === 'plan-paneer')).toHaveLength(1);
+  });
+});
+
+// What each dish cannot be made without. Found on 22 December 2026: "daliya" was bought as dal, a paneer masala dosa had
+// no batter, poha with curd no poha, 200 g of soya chunk curry was 200 g of dry chunks, and three egg whites two eggs.
+const MADE_OF: [RegExp, string[]][] = [
+  [/^paneer masala dosa$/, ['paneer', 'poha']],
+  [/^paneer chilla$/, ['paneer', 'chana']],
+  [/paneer/, ['paneer']],
+  [/\begg|^anda |omelette/, ['eggs']],
+  [/chicken/, ['chicken']],
+  [/fish|^tuna$/, ['fish']],
+  [/mutton|keema/, ['mutton']],
+  [/^(meetha daliya|sweet dalia)$/, ['oats', 'milk']],
+  [/^(namkeen daliya|dalia khichdi)$/, ['oats']],
+  [/^sprouted moong daliya$/, ['oats', 'whole']],
+  [/^dalia moong dal$/, ['oats', 'toor']],
+  [/^(rava daliya|seviyan porridge)$/, ['poha', 'milk']],
+  [/^dal suji daliya$/, ['poha', 'toor']],
+  [/^dal dhokli$/, ['atta', 'toor']],
+  [/^poha with curd$/, ['poha', 'curd']],
+  [/^(sprouted moong poha|sprouts upma|poha and roasted chana|channa murmura)$/, ['poha', 'whole']],
+  [/curd|buttermilk/, ['curd']],
+  [/^moong dal chilla$/, ['toor']],
+  [/chilla|dhokla|handvo|^chana dal$/, ['chana']],
+  [/^chana dal pulao$/, ['rice', 'chana']],
+  [/^vegetable pulao$/, ['rice', 'veg']],
+  [/^quinoa khichdi$/, ['quinoa']],
+  [/pulao|rice|khichdi/, ['rice']],
+  [/^makki ki roti$/, ['makki']],
+  [/roti|thepla|khakhra/, ['atta']],
+  [/dosa|idli|uttapam|poha|upma/, ['poha']],
+  [/^oatmeal porridge$/, ['oats', 'milk']],
+  [/^toned milk$/, ['milk']],
+  [/soya chunk|soyabean|roasted soya/, ['soya']],
+  [/soybeans/, ['soybean']],
+  [/tofu/, ['tofu']],
+  [/whey/, ['whey']],
+  [/sprout|rajma|chickpeas|boiled (matki|urad|val|lobia|whole moong|white beans|butter beans)/, ['whole']],
+  [/\bdal\b/, ['toor']],
+  [/almonds|peanuts|walnuts|seeds/, ['nuts']],
+  [/^banana$/, ['banana']],
+  [/^(orange|apple|muskmelon|grapes|guava|mango|papaya|pear|pineapple|pomegranate|watermelon)$/, ['fruit']],
+];
+/** The dish by its name in the plan. */
+const idOf = (label: string) => Object.keys(PLAN_FOODS).find((id) => PLAN_FOODS[id].l === label)!;
+const gramsOf = (label: string, gid: string) => partsFor(idOf(label)).find(([g]) => g === gid)?.[1] ?? 0;
+
+describe('what a dish is made of', () => {
+  it('is on the list for every dish in every plan', () => {
+    const wrong = Object.entries(PLAN_FOODS).flatMap(([id, f]) => {
+      const need = MADE_OF.find(([re]) => re.test(f.l))?.[1] ?? ['veg'];
+      const has = partsFor(id).map(([g]) => g);
+      const miss = need.filter((g) => !has.includes(g));
+      return miss.length ? [`${f.l}: no ${miss.join(', ')} (${has.join(', ')})`] : [];
+    });
+    expect(wrong).toEqual([]);
+  });
+  it('is bought raw: a curry is not weighed as if it were all fish or dry soya, and an egg white takes a whole egg', () => {
+    expect(gramsOf('soya chunks korma', 'soya')).toBeLessThan(0.15);
+    expect(gramsOf('fish curry', 'fish')).toBeLessThan(0.7);
+    expect(33 * gramsOf('egg white', 'eggs')).toBeCloseTo(50, 0);
+  });
+  it('never sends anyone to buy dal for a sweet porridge', () => {
+    for (const l of ['meetha daliya', 'sweet dalia', 'rava daliya']) expect(gramsOf(l, 'toor'), l).toBe(0);
+  });
+  it('one of something is one: "1 egg", "1 banana"', () => {
+    expect(qtyText(GROCERIES.eggs, 40)).toBe('1 egg');
+    expect(qtyText(GROCERIES.banana, 100)).toBe('1 banana');
+    expect(qtyText(GROCERIES.banana, 200)).toBe('2 bananas');
+  });
+});
+
+describe('what the person typed on a plan line', () => {
+  it('comes back with it when the line is not in every week', () => {
+    for (const d of DIETS) {
+      const lists = [0, 1, 2, 3].map((w) => planShopItems(week(d, 2000, w), '', d));
+      for (let w = 0; w < 4; w++) {
+        const typed = lists[w].map((i) => ({ ...i, name: `My ${i.name}`, product: 'Mandi', pack: 999, checked: '2026-12-21' }));
+        const mid = lists[(w + 1) % 4],
+          kept = keptLines(typed, mid);
+        const after = mergePlanItems(mergePlanItems(typed, mid), lists[(w + 2) % 4], kept);
+        for (const i of after) if (typed.some((t) => t.id === i.id)) expect(i, `${d} week ${w + 1}`).toMatchObject({ name: expect.stringMatching(/^My /), product: 'Mandi', pack: 999, checked: '2026-12-21' });
+      }
+    }
+  });
+  it('is kept once, and only when there is something of theirs', () => {
+    const [a, b] = [0, 1].map((w) => planShopItems(week('nonveg', 2000, w), '', 'nonveg'));
+    expect(keptLines(a, b)).toEqual([]);
+    const gone = { ...a[0], id: 'plan-mutton', pack: 750, checked: '2026-12-21' };
+    expect(keptLines([gone], [], [{ ...gone, pack: 700 }])).toEqual([gone]);
+    expect(keptLines([], [gone], [gone])).toEqual([]);
+  });
+  it('a line the app has renamed since still takes the new words', () => {
+    const old = [{ ...planShopItems(week('veg'), '', 'veg').find((i) => i.id === 'plan-nuts')!, name: 'Almonds and peanuts', product: 'Almonds 250 g, roasted peanuts' }];
+    expect(mergePlanItems(old, planShopItems(week('veg'), '', 'veg')).find((i) => i.id === 'plan-nuts')).toMatchObject({ name: GROCERIES.nuts.name, product: GROCERIES.nuts.product });
   });
 });
 

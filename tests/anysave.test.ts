@@ -83,7 +83,7 @@ async function load() {
   ];
   s.recent = [food];
   s.used = { '9000002': [5, 150, NOW - 1e7], 'u-1': [2, 200, NOW - 2e7] };
-  s.shop = { items: [{ id: 'i-1', name: 'Atta', qty: '1 kg', store: 'DMart', product: 'Atta', pack: 60, use: 1, weekly: 60, unit: 'kg', checked: day(-3) }], have: { 'i-1': 1 }, trim: false, checked: day(-3) };
+  s.shop = { items: [{ id: 'i-1', name: 'Atta', qty: '1 kg', store: 'DMart', product: 'Atta', pack: 60, use: 1, weekly: 60, unit: 'kg', checked: day(-3) }], have: { 'i-1': 1 }, trim: false, checked: day(-3), plan: { week: day(-9), diet: 'veg', kcal: 2000 }, kept: [{ id: 'plan-mutton', name: 'Mutton', qty: '300 g', store: '', product: '', pack: 750, use: 0.3, checked: day(-9) }] };
   const plan = PROG.UA.x.map((x) => [...x]);
   s.lifts = {
     done1: { id: 'done1', day: 'UA', date: day(-3), ex: Object.fromEntries(plan.map((p) => [p[0], [{ kg: 60, r: 8, ok: 1, rir: 2 }, { kg: '', r: '', ok: 0 }]])), plan, name: 'Upper A', t0: NOW - 3 * 864e5, t1: NOW - 3 * 864e5 + 36e5, done: 1 },
