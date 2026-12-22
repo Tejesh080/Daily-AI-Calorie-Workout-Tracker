@@ -417,9 +417,12 @@ details.card>summary>small{font-weight:400}
 .tmore[open]>summary{margin-bottom:8px}
 .chips.wrapc{flex-wrap:wrap;overflow:visible}
 /* All on one row, or two rows of 2: once the four no longer fit (57 px of room around them, 168 px of words at normal text), each
-   asks for 40% of the row. Without it the last one landed on a row of its own. The same for Trends (.tseg), 5 or 3 and 2. */
+   asks for 40% of the row. Without it the last one landed on a row of its own. The same for Trends (.tseg), 5 or 3 and 2,
+   and for the diet; the three ways of moving go one under the other. */
 #pacegrp{flex-wrap:wrap}
 #pacegrp button{white-space:nowrap;min-width:max-content;padding:2px 6px;flex-basis:clamp(0%,(57px + 168px * min(var(--ts,1),1.5) - 100%) * 99,40%)}
+.seg.eats button{white-space:nowrap;min-width:max-content;padding:2px 4px;flex-basis:clamp(0%,(41px + 180px * min(var(--ts,1),1.5) - 100%) * 99,40%)}
+.seg.moves button{padding:2px 4px;flex-basis:clamp(0%,(30px + 153px * min(var(--ts,1),1.5) - 100%) * 99,100%)}
 .picks{display:flex;flex-direction:column;gap:8px}
 .picks>button{width:100%;text-align:left;border-radius:var(--rm);padding:8px 15px;line-height:1.25}
 .chip{flex:none;min-height:44px;min-width:52px;padding:0 15px;border-radius:var(--rp);border:1px solid var(--line);background:var(--card);font-weight:400;font-size:var(--fs-body);scroll-snap-align:start;transition:background-color 200ms,color 200ms,transform 160ms var(--out)}
@@ -443,6 +446,11 @@ details.card>summary>small{font-weight:400}
 .bigtext .chips.fday,.bigtext .chips.wrapc[aria-label="Meal"],.bigtext .chips.wrapc[aria-label="Day"],.bigtext .chips.fsort{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Two by two is for the few choices of a sheet. The seven days on Meals go 4 and 3. */
 .bigtext .chips.wrapc.wdays{grid-template-columns:repeat(4,minmax(min-content,1fr))}
+/* The days someone trains: also 4 and 3, in equal cells, so a tick that comes or goes moves nothing. */
+.chips.tdays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.chips.tdays>.chip{justify-content:center;white-space:nowrap;font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}
+.chips.tdays>.chip,.chips.tdays>.chip[aria-pressed=true]{padding:0 2px}
+.tight .chips.tdays>.chip::before{display:none}
 /* The other ways to add: one row of four equal buttons, two rows of two at large text. The sort order is a row of equal cells like day and meal. */
 .chips.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}
 .bigtext .chips.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1132,23 +1140,26 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 /* ---------- welcome steps ---------- */
 .wz .ws{display:none}
 .wz[data-step="1"] .s1,.wz[data-step="2"] .s2,.wz[data-step="3"] .s3{display:block;animation:rise 240ms var(--out) both}
-.wzh{padding:6px 0 4px}
+.wzh{padding:6px 0 14px}
 .wzh .steps{margin:0}
 .wzt{margin:10px 0 8px}
 /* The first welcome line: an h2 under the header h1, sized like the old h1. */
-.wartbox{display:flex;justify-content:center;padding:4px 0 0}
-.wart{height:140px;width:auto;max-width:100%;flex:none}
+.wartbox{display:flex;justify-content:center}
+.wart{height:clamp(96px,15vh,140px);width:auto;max-width:100%;flex:none}
 h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
-.wpts{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--fs-note);font-weight:400}
-.wpts li{display:flex;align-items:center;gap:4px}
-.wpts svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--okc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-/* Step 2: the target as a small calorie card (the ring and number as on Today), then protein, carbs and fat in their data colours. */
+/* A step takes the focus itself when it opens, so nothing in it looks chosen; it needs no ring of its own. */
+.ws:focus,.ws:focus-visible{outline:0}
+/* Step 2: the target as a small calorie card, then protein, carbs and fat in their data colours; the ring shows how much
+   of the day comes from each. */
 .wrh{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
 .wrh .hl{grid-area:auto;display:flex;flex-direction:column;gap:4px;min-width:0}
 .wrh .hl>small{font-size:var(--fs-note);color:var(--mute)}
 .wrh .big{font-size:calc(var(--fs-hero) / var(--ts,1))}
 .wrh .cring{grid-area:auto;width:calc(88px * min(var(--ts,1), 1.15))}
+.cring .m{stroke-linecap:butt;transition:stroke-dashoffset 300ms var(--gentle)}
+.cring .m.pro{stroke:var(--pro)}.cring .m.carb{stroke:var(--carb)}.cring .m.fat{stroke:var(--fat)}
 .wmac .sbg{margin:8px 0 4px}
+.wmac .stb b{font-size:calc(var(--fs-head) / var(--ts,1))}
 .wmac .stb:nth-child(1) b{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 .wmac .stb:nth-child(2) b{color:color-mix(in srgb,var(--carb) 70%,var(--ink))}
 .wmac .stb:nth-child(3) b{color:color-mix(in srgb,var(--fat) 70%,var(--ink))}

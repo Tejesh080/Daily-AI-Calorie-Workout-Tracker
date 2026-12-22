@@ -243,6 +243,27 @@ describe('a group of choices on two rows', () => {
     for (const [w, ts] of [[244, 1], [284, 1], [284, 1.3]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([4]);
     for (const [w, ts] of [[244, 1.15], [244, 1.5], [284, 1.5], [284, 2], [244, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([2, 2]);
   });
+  it('the diet is 4 or 2 and 2, never "Jain" on its own', () => {
+    const css = rule('.seg.eats button'),
+      words = [26.6, 66.2, 57.1, 28.4];
+    for (const [w, ts] of [[246, 1], [286, 1], [286, 1.3]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([4]);
+    for (const [w, ts] of [[246, 1.15], [246, 1.5], [286, 1.5], [286, 2], [246, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([2, 2]);
+  });
+  it('the way of moving is 3 in a row, or one under the other, never "Gym" on its own', () => {
+    // "Home workouts" may take two lines, so "workouts" is its longest word.
+    const css = rule('.seg.moves button'),
+      words = [55.2, 60.6, 32.4];
+    for (const [w, ts] of [[246, 1], [246, 1.3], [286, 1.5], [286, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([3]);
+    for (const [w, ts] of [[246, 1.5], [246, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([1, 1, 1]);
+  });
+  it('the days someone trains are 4 and 3 in equal cells, so Sunday is never alone and a tick moves nothing', () => {
+    expect(src('views/settings.ts')).toContain('class="chips wrapc tdays" role="group" aria-label="Days you train"');
+    expect(rule('.chips.tdays')).toContain('grid-template-columns:repeat(4,minmax(0,1fr))');
+    expect(css).toContain('\n.chips.tdays>.chip,.chips.tdays>.chip[aria-pressed=true]{padding:0 2px}');
+    // 57 px a cell at 320 px: the tick leaves there and at large text, the outline and the bold name stay
+    expect(rule('.chips.tdays>.chip')).toContain('white-space:nowrap');
+    expect(rule('.tight .chips.tdays>.chip::before')).toBe('display:none');
+  });
   it('the days of the week on Meals are 4 and 3 at large text, not two by two with Sunday on its own', () => {
     // The two columns were meant for the few choices of the log sheet, and took the week on Meals along.
     expect(src('views/meals.ts')).toContain('class="chips wrapc wdays" role="group" aria-label="Day"');

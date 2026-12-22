@@ -25,15 +25,13 @@ describe('Settings text', () => {
     expect(settings).toContain('The website counts anonymous page views, nothing from your log.');
   });
   it('welcome is shorter and keeps the safety note', () => {
-    // For everyone, not only lifters: the app has plans for walking, home and the gym.
-    expect(settings).toContain('Log what you eat, walk or train at home or in the gym, and watch your weight trend.');
     expect(settings).not.toContain('4-day strength programme');
     expect(settings).not.toContain('Eat well, train well');
     expect(settings).not.toContain('Free, private and offline.');
     expect(settings).toContain('Show meal plan on Today');
-    expect(settings).toContain('Log, swap or ignore each meal. You can turn this off later.');
+    expect(settings).toContain('An idea for each meal, to log, swap or ignore');
     expect(settings).not.toContain('tick off');
-    expect(settings).toContain('Your data stays on this phone. General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.');
+    expect(settings).toContain('>General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.');
     expect(settings).toContain('Enter a goal weight to see your daily targets');
     expect(settings).not.toContain('Fill in your goal');
   });
@@ -78,7 +76,7 @@ describe('Pro sheet text', () => {
 describe('welcome and the privacy pages', () => {
   it('says why sex is asked at welcome, and only there', () => {
     // settings.ts needs a page to load, so this reads its source like the tests above.
-    expect(settings).toContain("${why ? '<small class=\"note\" style=\"display:block;margin-top:4px\">Sets your calorie target</small>' : ''}");
+    expect(settings).toContain("${why ? '<small class=\"note\" style=\"display:block;margin-top:4px\">Your calorie target depends on it</small>' : ''}");
     expect(settings).toContain('${sexSeg(true)}${bodyFields({}, \'Current weight\')}');
     expect(settings).toContain('return sexSeg() + bodyFields(p, ');
   });

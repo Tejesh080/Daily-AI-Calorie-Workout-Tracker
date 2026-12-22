@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, FORMS, S, setState } from '../src/app';
 import { defaultState, migrate } from '../src/state';
 import { crashWanted } from '../src/crash';
+import { CAL_C } from '../src/views/todaybits';
 
 // Welcome (audit C8): a drawing on step 1, sex that must be chosen, step names in the header, the target as a
 // small calorie card on step 2, and crash reports asked once on step 3 instead of being on by default.
@@ -18,12 +19,16 @@ const step = (html: string, n: number) => html.slice(html.indexOf(`class="ws s${
 const pressedSex = (h: string) => [...h.matchAll(/data-act="psex" data-k="([^"]*)" aria-pressed="(true|false)"/g)].filter((x) => x[2] === 'true').map((x) => x[1]);
 
 describe('welcome step 1', () => {
-  it('opens with the plate and dumbbell drawing, hidden from screen readers, and three ticked points', () => {
+  it('opens with the plate and dumbbell drawing, hidden from screen readers, and says what the app shows you', () => {
     const s1 = step(m.vWelcome(), 1);
     expect(s1).toContain('class="art wart"');
     expect(s1).toMatch(/<svg class="art wart"[^>]*aria-hidden="true"/);
-    for (const t of ['Free', 'Stays on your phone', 'Works offline']) expect(s1).toContain(t);
-    expect(s1).toContain('Food, training and weight in one place.');
+    // What this app is for, in food its users eat. It was "Food, training and weight in one place." and a row of three
+    // ticks, which could stand on any app.
+    expect(s1).toContain('See the calories in your dal, roti and chai.</h2>');
+    expect(s1).toContain('Log your meals, your workouts and your weight. It’s free, it works without internet, and your data stays on this phone.</p>');
+    expect(s1).not.toContain('<li>');
+    expect(s1).toContain('<h2>About you</h2>');
   });
   it('has nothing chosen for sex', () => {
     expect(pressedSex(m.vWelcome())).toEqual([]);
@@ -86,9 +91,42 @@ describe('going from step to step', () => {
 describe('welcome header', () => {
   it('names the step in the title and counts it in the small line', () => {
     m.vWelcome();
-    expect(m.welcomeHead(1)).toEqual({ title: 'About you', sub: 'Step 1 of 3' });
+    // The first screen of a new phone says whose app it is.
+    expect(m.welcomeHead(1)).toEqual({ title: 'Cals and Reps', sub: 'Step 1 of 3' });
     expect(m.welcomeHead(2)).toEqual({ title: 'Your goal', sub: 'Step 2 of 3' });
-    expect(m.welcomeHead(3)).toEqual({ title: 'How you eat and train', sub: 'Step 3 of 3' });
+    expect(m.welcomeHead(3)).toEqual({ title: 'How you eat and move', sub: 'Step 3 of 3' });
+  });
+});
+
+describe('welcome step 3', () => {
+  it('has every switch on the same side, as in Settings', () => {
+    const s3 = step(m.vWelcome(), 3);
+    expect(s3.match(/<button class="switch srow"/g)).toHaveLength(2);
+    expect(s3.match(/class="switch[" ]/g)).toHaveLength(2);
+  });
+  it('asks for the right days as the way of moving is chosen', () => {
+    // On 22 December 2026 the heading had lost the class the code looked for, and choosing Home workouts said
+    // "Something went wrong".
+    const s3 = step(m.vWelcome(), 3),
+      box = s3.slice(s3.indexOf('id="wdays"')),
+      heading = { textContent: box.match(/<h2>([^<]+)<\/h2>/)![1] };
+    const days = { hidden: false, querySelector: (q: string) => (q === 'h2' ? heading : null) };
+    vi.stubGlobal('document', { ...document, getElementById: (id: string) => (id === 'wdays' ? days : null) });
+    const el = { parentElement: { querySelectorAll: () => [] as never[] } } as never;
+    const after = (k: string) => (ACT.pmove!(k, el, new Event('click')), [heading.textContent, days.hidden]);
+    expect(after('home')).toEqual(['Workout days', false]);
+    expect(after('gym')).toEqual(['Gym days', false]);
+    expect(after('walk')[1]).toBe(true);
+  });
+  it('is opened without a ring on its first button, which looked like a choice already made', () => {
+    const asked: string[] = [];
+    const f = { dataset: { form: 'welcome', step: '2' } as Record<string, string>, querySelectorAll: () => [] as never[], querySelector: (q: string) => (asked.push(q), null) };
+    m.vWelcome();
+    m.wizardStep(f as never, 3);
+    expect(asked.pop()).toBe('.ws.s3');
+    m.wizardStep(f as never, 2); // the goal weight must be typed, so its keyboard opens at once
+    expect(asked.pop()).toBe('.s2 input[name=goal]');
+    expect(m.vWelcome().match(/<div class="ws s\d" role="group" aria-label="[^"]+" tabindex="-1">/g)).toHaveLength(3);
   });
 });
 
@@ -130,13 +168,35 @@ describe('welcome step 2 reveal', () => {
     const html = m.welcomeReveal({ sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5 });
     expect(html).toContain('class="cring"');
     expect(html).toContain('kcal a day');
+    // The ring shows where the day's calories come from, in the colours of the numbers under it.
+    for (const c of ['pro', 'carb', 'fat']) expect(html).toContain(`<circle class="m ${c}"`);
     for (const l of ['protein', 'carbs', 'fat']) expect(html).toContain(`>${l}</small>`);
+  });
+});
+
+describe('the ring of the target', () => {
+  it('gives protein, carbs and fat the share of the calories each one brings', () => {
+    const arcs = m.macroArcs({ protein: 100, carbs: 200, fat: 50 }); // 400, 800 and 450 kcal
+    const len = arcs.map((a) => a.len),
+      all = len.reduce((a, b) => a + b, 0);
+    expect(all).toBeCloseTo(CAL_C - 3 * 3, 1); // three small gaps
+    expect(len[0] / all).toBeCloseTo(400 / 1650, 2);
+    expect(len[1] / all).toBeCloseTo(800 / 1650, 2);
+    expect(arcs[0].turn).toBe(0);
+    expect(arcs[1].turn).toBeCloseTo(((len[0] + 3) / CAL_C) * 360, 1);
+  });
+  it('draws nothing out of nothing', () => {
+    expect(m.macroArcs({ protein: 0, carbs: 0, fat: 0 })).toEqual([]);
   });
 });
 
 describe('welcome look', () => {
   const css = readFileSync('src/styles.css', 'utf8');
-  it('draws the picture 140 px tall', () => {
-    expect(css).toMatch(/\.wart\{[^}]*height:140px/);
+  it('keeps "252 g" on one line in the three narrow columns: the calories are the big number, these are smaller', () => {
+    // 28 px in a third of a 320 px screen put the g on a line of its own at large text.
+    expect(css).toMatch(/\n\.wmac \.stb b\{font-size:calc\(var\(--fs-head\) \/ var\(--ts,1\)\)\}/);
+  });
+  it('draws the picture up to 140 px tall, and smaller on a short phone, where Continue was under the screen', () => {
+    expect(css).toMatch(/\.wart\{[^}]*height:clamp\(96px,15vh,140px\)/);
   });
 });

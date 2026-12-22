@@ -13,7 +13,8 @@ import { CAL_C } from './todaybits';
 import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { stepGoal } from '../steps';
-import { $, DAYS, esc, fmt, nice, num, setCurrency, tickSvg, today, withUnits } from '../util';
+import { $, DAYS, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
+import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { refuse } from '../feedback';
 import { planForMove } from '../logic';
@@ -31,7 +32,7 @@ let movePick: Move | null = null;
 /** How the person likes to move: walking, home workouts or the gym (product plan, 21 December 2026). */
 export const MOVE_LABEL: Record<Move, string> = { walk: 'Walking', home: 'Home workouts', gym: 'Gym' };
 const moveSeg = (on: Move | null | undefined) =>
-  `<div class="full"><small id="movel">How do you like to move?</small><div class="seg" role="group" aria-labelledby="movel" style="margin-top:4px">${MOVES.map((m) => `<button type="button" data-act="pmove" data-k="${m}" aria-pressed="${m === on}">${MOVE_LABEL[m]}</button>`).join('')}</div></div>`;
+  `<div class="full"><small id="movel">How do you like to move?</small><div class="seg moves" role="group" aria-labelledby="movel" style="margin-top:4px">${MOVES.map((m) => `<button type="button" data-act="pmove" data-k="${m}" aria-pressed="${m === on}">${MOVE_LABEL[m]}</button>`).join('')}</div></div>`;
 /** The days card's title for home and gym; walking needs no days. */
 const daysTitle = (m: Move | null) => (m === 'home' ? 'Workout days' : 'Gym days');
 
@@ -41,9 +42,9 @@ export const sexMissing = () => (sexPick ? null : 'Choose male or female');
 const sexSeg = (why = false) =>
   `<div class="full"><small id="sexl">Sex</small><div class="seg" role="group" aria-labelledby="sexl" style="margin-top:4px">${(['m', 'f'] as Sex[])
     .map((s) => `<button type="button" data-act="psex" data-k="${s}" aria-pressed="${s === sexPick}">${s === 'm' ? 'Male' : 'Female'}</button>`)
-    .join('')}</div>${why ? '<small class="note" style="display:block;margin-top:4px">Sets your calorie target</small>' : ''}</div>`;
+    .join('')}</div>${why ? '<small class="note" style="display:block;margin-top:4px">Your calorie target depends on it</small>' : ''}</div>`;
 const dietSeg = (on: Diet | null | undefined) =>
-  `<div class="full"><small id="dietl">Diet</small><div class="seg" role="group" aria-labelledby="dietl" style="margin-top:4px">${DIETS.map((d) => `<button type="button" data-act="pdiet" data-k="${d.v}" aria-pressed="${d.v === on}">${d.label}</button>`).join('')}</div></div>`;
+  `<div class="full"><small id="dietl">Diet</small><div class="seg eats" role="group" aria-labelledby="dietl" style="margin-top:4px">${DIETS.map((d) => `<button type="button" data-act="pdiet" data-k="${d.v}" aria-pressed="${d.v === on}">${d.label}</button>`).join('')}</div></div>`;
 /** The height field: one cm box that holds the real value, and a cm / ft+in switch. In ft+in the cm box is hidden and follows the ft and in boxes. */
 function heightField(p: Partial<Profile>) {
   const ftin = heightUnit(S?.prefs) === 'ftin';
@@ -65,7 +66,7 @@ export const planFields = (p: Partial<Profile>) => {
     pc = p.pace ?? 0.5;
   return `<div class="full"><small id="actl">Activity</small><input type="hidden" name="activity" value="${a}">
   <div class="picks" role="group" aria-labelledby="actl" style="margin-top:4px">${ACTIVITY.map((x) => `<button type="button" class="chip" data-act="pactivity" data-k="${x.v}" aria-pressed="${x.v === a}">${x.label}</button>`).join('')}</div></div>
-  <div class="full"><small id="pacel">How fast to lose</small><input type="hidden" name="pace" value="${pc}">
+  <div class="full"><small id="pacel">Weight to lose a week</small><input type="hidden" name="pace" value="${pc}">
   <div class="seg" id="pacegrp" role="group" aria-labelledby="pacel" aria-describedby="pacenote" style="margin-top:4px">${PACES.map((x) => `<button type="button" data-act="ppace" data-k="${x}" aria-pressed="${x === pc}">${x} kg</button>`).join('')}</div></div>
   <p class="note full" id="pacenote">0.5&nbsp;kg a week is a good pace. 1&nbsp;kg a week is hard to keep up.</p>`;
 };
@@ -132,17 +133,17 @@ function targetNote(p: Profile, your = 'Your') {
   const slow = slowAtFloor(p, t.kcal);
   const pace =
     slow == null
-      ? `Eating ${fmt(t.kcal)} calories a day loses about ${p.pace} kg a week.`
+      ? `Eat ${fmt(t.kcal)} and you lose about ${p.pace} kg a week.`
       : slow
         ? `${fmt(t.kcal)} calories is the lowest Cals and Reps suggests, so expect about ${slow} kg a week. More steps or a more active routine will speed that up.`
         : `At ${fmt(t.kcal)} calories and this activity level, your weight may barely move. Walking more is the way to speed it up.`;
-  return `<p class="note">${withUnits(`${your} body uses about ${fmt(t.tdee)} calories a day (${fmt(t.bmr)} at rest). ${pace} Protein is set at 2 g per kg of goal weight to protect muscle.`)}</p>`;
+  return `<p class="note">${withUnits(`${your} body uses about ${fmt(t.tdee)} calories a day, ${fmt(t.bmr)} of them at rest. ${pace} The protein is 2 g for each kg of your goal weight, which helps you keep your muscle.`)}</p>`;
 }
 /** The live preview for a form: Settings compares it with the targets in use, the welcome form has none yet. */
 const previewFor = (f: HTMLFormElement) => targetPreview(readProfile(f, true), f.dataset.form === 'profile' ? S.targets : undefined);
 
 const dayChips = (days: number[]) =>
-  `<div class="chips wrapc">${DAYS.map((d, i) => `<button type="button" class="chip" data-act="tday" data-k="${i}" aria-pressed="${days.includes(i)}">${d}</button>`).join('')}</div>`;
+  `<div class="chips wrapc tdays" role="group" aria-label="Days you train">${DAYS.map((d, i) => `<button type="button" class="chip" data-act="tday" data-k="${i}" aria-pressed="${days.includes(i)}">${d}</button>`).join('')}</div>`;
 
 // ---------- welcome / onboarding ----------
 const wDays = [0, 1, 3, 4];
@@ -150,7 +151,7 @@ let wPlan = true;
 /** Off until the person turns it on: crash reports are asked once, on the last step. */
 let wCrash = false;
 let wStep = 1;
-const W_TITLES = ['About you', 'Your goal', 'How you eat and train'];
+const W_TITLES = [APP_NAME, 'Your goal', 'How you eat and move'];
 /** The header for a welcome step: the step's name, with its place in the three steps as the small line. */
 export const welcomeHead = (n: number) => ({ title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 3` });
 
@@ -163,47 +164,63 @@ export function vWelcome() {
   wStep = 1;
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
-  const point = (s: string) => `<li>${tickSvg}${s}</li>`;
+  // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
+  const ws = (n: number, name: string) => `<div class="ws s${n}" role="group" aria-label="${name}" tabindex="-1">`;
   return `<section class="wrap"><form data-form="welcome" class="wz" data-step="1" novalidate>
   <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
   <p class="sr" id="wzc" aria-live="polite">Step 1 of 3</p>
-  <div class="ws s1">
+  ${ws(1, 'About you')}
    <div class="wartbox">${welcomeArt()}</div>
-   <h2 class="wzt big">Food, training and weight in one place.</h2>
-   <p class="kc">Log what you eat, walk or train at home or in the gym, and watch your weight trend.</p>
-   <ul class="wpts">${point('Free')}${point('Stays on your phone')}${point('Works offline')}</ul>
-   <div class="card form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div>
+   <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
+   <p class="kc">Log your meals, your workouts and your weight. It’s free, it works without internet, and your data stays on this phone.</p>
+   <div class="card"><h2>About you</h2><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
    <div class="row wzn">${next(2)}</div>
   </div>
-  <div class="ws s2">
+  ${ws(2, W_TITLES[1])}
    <div class="card form">${goalField({})}${planFields({})}</div>
    <div class="card" id="tprev" style="margin-top:12px"><p class="note">Enter a goal weight to see your daily targets</p></div>
    <div class="row wzn">${back(1)}${next(3)}</div>
   </div>
-  <div class="ws s3">
+  ${ws(3, W_TITLES[2])}
    <div class="card form">${dietSeg(dietPick)}
-    <div class="full"><button type="button" class="switch" data-act="wplan" aria-pressed="${wPlan}"><i></i><span><b>Show meal plan on Today</b><br><small>Log, swap or ignore each meal. You can turn this off later.</small></span></button></div></div>
+    <div class="full">${switchRow('wplan', wPlan, 'Show meal plan on Today', 'An idea for each meal, to log, swap or ignore', ' type="button"')}</div></div>
    <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
    <div class="card" id="wdays" style="margin-top:12px"${movePick === 'walk' ? ' hidden' : ''}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
    <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send crash reports', 'Only the error, never your log or weight', ' type="button"')}</div>
-   <p class="note" style="margin-top:12px">Your data stays on this phone. General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
+   <p class="note" style="margin-top:12px">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
   </div></form></section>`;
 }
 
+/** Where the calories of a target come from, as arcs of the ring: 4 kcal from a gram of protein or carbs, 9 from fat. */
+export function macroArcs(t: { protein: number; carbs: number; fat: number }): { c: 'pro' | 'carb' | 'fat'; len: number; turn: number }[] {
+  const GAP = 3,
+    parts = ([['pro', t.protein * 4], ['carb', t.carbs * 4], ['fat', t.fat * 9]] as ['pro' | 'carb' | 'fat', number][]).filter(([, k]) => k > 0),
+    all = parts.reduce((a, [, k]) => a + k, 0),
+    room = CAL_C - GAP * parts.length;
+  let at = 0;
+  return parts.map(([c, k]) => {
+    const len = (k / all) * room,
+      turn = (at / CAL_C) * 360;
+    at += len + GAP;
+    return { c, len, turn };
+  });
+}
+
 /**
- * The target on welcome step 2, as a small version of Today's calorie card: the ring draws in and the number
- * rolls up, then protein, carbs and fat.
+ * The target on welcome step 2, as a small version of Today's calorie card: the ring draws in, showing how much of the
+ * day comes from protein, carbs and fat, and the number rolls up.
  */
 export function welcomeReveal(p: Profile) {
   const t = calcTargets(p);
-  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('wr')} style="${tw('wr', 'stroke-dashoffset', '0', String(CAL_C))}"/></svg></span>`;
+  const arcs = macroArcs(t).map(({ c, len, turn }) => `<circle class="m ${c}" cx="56" cy="56" r="46" transform="rotate(${turn.toFixed(1)} 56 56)" stroke-dasharray="${len.toFixed(2)} ${CAL_C}" ${twAttr('wr' + c)} style="${tw('wr' + c, 'stroke-dashoffset', '0', len.toFixed(2))}"/>`);
+  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112">${arcs.join('')}</svg></span>`;
   return `<div class="wrh"><span class="hl"><small>Your daily target</small><span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small> kcal a day</small></span></span>${ring}</div>
   <div class="wmac">${statGrid([statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')], 3)}</div>`;
 }
 
 /** Moves the welcome form between its three steps without re-rendering, so typed values stay. */
-function wizardStep(f: HTMLFormElement, n: number) {
+export function wizardStep(f: HTMLFormElement, n: number) {
   f.dataset.step = String(n);
   wStep = n;
   renderHead();
@@ -213,7 +230,9 @@ function wizardStep(f: HTMLFormElement, n: number) {
   const t = $('#tprev');
   if (n === 2 && t) showPreview(t, f);
   window.scrollTo(0, 0);
-  f.querySelector<HTMLElement>(`.s${n} input, .s${n} button`)?.focus({ preventScroll: true });
+  // The goal weight has to be typed, so its keyboard opens at once. On any other step the focus goes to the step itself:
+  // on its first button it drew a ring that looked like a choice already made ("Veg").
+  f.querySelector<HTMLElement>(n === 2 ? '.s2 input[name=goal]' : `.ws.s${n}`)?.focus({ preventScroll: true });
 }
 
 /** Goes to a step of the welcome. Forward only once what this step asks for is there; back always. */
@@ -476,7 +495,7 @@ act({
       const days = document.getElementById('wdays');
       if (days) {
         days.hidden = m === 'walk';
-        days.querySelector('.wgym')!.textContent = daysTitle(m);
+        days.querySelector('h2')!.textContent = daysTitle(m);
       }
       return;
     }
@@ -694,7 +713,7 @@ forms({
     applyWelcome(p, dietPick, wCrash);
     letCrashReports(wCrash);
     save();
-    toast('You are set. Log your first meal.');
+    toast('You’re set. Log your first meal.');
     go('today');
   },
   profile(f) {
