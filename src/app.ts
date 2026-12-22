@@ -537,6 +537,16 @@ export function keepFocus(redraw: () => void) {
 }
 
 /**
+ * Draws a longer list, then puts focus on the first of its new rows (`rows` finds them all). The button that asked for
+ * more goes away on the last page, and focus would fall to the top of the page with it.
+ */
+export function showMore(rows: string, redraw: () => void) {
+  const had = document.querySelectorAll(rows).length;
+  redraw();
+  document.querySelectorAll<HTMLElement>(rows)[had]?.focus({ preventScroll: true });
+}
+
+/**
  * A button that deletes or resets something takes two taps. The first arms `key`, draws the button again with
  * `redraw` (it says "Tap again to ..." while isArmed(key)), gives a warning buzz and returns false. A second tap
  * within 4 s buzzes once and returns true, and the caller goes ahead. After 4 s the button goes back and is drawn again, so it never

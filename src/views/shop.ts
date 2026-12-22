@@ -1,6 +1,6 @@
 import { emptyState } from '../illustrations';
 import { S, act, forms, render, save, toast, view } from '../app';
-import { currencySymbol, esc, money, nice, num, sum, tickSvg, today, uid } from '../util';
+import { copyOf, currencySymbol, esc, money, nice, num, sum, tickSvg, today, uid } from '../util';
 import { storesFor, weeklyCost, type ShopItem } from '../data/shop';
 import { KITCHEN_GROUPS, OWN_GROUP, keptLines, kitchenGroup, mergePlanItems, planLine, planShopItems } from '../data/groceries';
 import { prepKey, prepWeekFor, scaledPlanDay } from '../logic';
@@ -135,7 +135,7 @@ view('shop', vShop, undefined, () => ({ sub: planState() === 'now' ? `For ${week
 
 /** Undo for a one-tap change to the list: puts the list back as it was before it, ticks and all. */
 function shopUndo(what: string) {
-  const was = structuredClone(S.shop);
+  const was = copyOf(S.shop);
   return {
     what,
     undo() {

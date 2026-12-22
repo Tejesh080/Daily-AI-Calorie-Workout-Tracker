@@ -71,6 +71,8 @@ export function money(n: number, c: Currency = currency) {
 }
 export const sum = <T>(a: readonly T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** A deep copy of saved data (plain values, lists and objects). structuredClone came to phone browsers only in 2022. */
+export const copyOf = <T>(x: T): T => (typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 /** A worked-out number without its long tail, for saving: 5 significant figures, so 1,124 calories stay 1,124. */
 export const sig = (x: number) => (x === 0 ? 0 : Number(x.toPrecision(5)));

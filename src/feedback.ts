@@ -3,6 +3,7 @@ import { dayTotals, peekDay } from './logic';
 import { val } from './nutrients';
 import { haptic } from './native';
 import { flashLater } from './motion';
+import { copyOf } from './util';
 
 // The same word as the note under Today's calorie card ("Protein target reached").
 const HIT = 'Protein target reached. Nice work.';
@@ -68,7 +69,7 @@ export type UndoOpts = {
 /** A deep copy of what a one-tap action can change: the day and how often foods were used. */
 function snapshot(date: string) {
   const d = S.days[date];
-  return { day: d ? structuredClone(d) : undefined, used: structuredClone(S.used) };
+  return { day: d ? copyOf(d) : undefined, used: copyOf(S.used) };
 }
 
 /** Puts back in `now` what differs between `was` and `did`, and leaves alone what has changed again since. */

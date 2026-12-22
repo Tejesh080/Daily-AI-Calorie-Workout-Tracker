@@ -1,5 +1,5 @@
 import { emptyState } from '../illustrations';
-import { S, act, closeSheet, go, renderSheet, sheetView } from '../app';
+import { S, act, closeSheet, go, renderSheet, sheetView, showMore } from '../app';
 import { logDays, weekSummary, type LogDay } from '../foodlog';
 import { peekDay } from '../logic';
 import { val } from '../nutrients';
@@ -69,7 +69,7 @@ act({
   },
   flmore() {
     shown += STEP;
-    renderSheet();
+    showMore('.fldh', renderSheet);
   },
   flday(k) {
     shown = STEP;

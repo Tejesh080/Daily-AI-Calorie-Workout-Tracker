@@ -1,4 +1,4 @@
-import { S, act, newDay, render, save, toast, view } from '../app';
+import { S, act, newDay, render, save, showMore, toast, view } from '../app';
 import { findEntry, logPlanMeal, peekDay, planDayFor, planIndexFor, planWeekFor, planWeeks, removeEntry, scaledPlanDay } from '../logic';
 import { AU_PLAN, planSubtitle } from '../data/plan';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
@@ -146,7 +146,7 @@ view('meals', vMeals, undefined, () => ({ sub: mealsSub(), title: 'Meal plan' })
 act({
   ownall() {
     ownAll = true;
-    render(true);
+    showMore('[data-act="ownopen"]', () => render(true));
   },
   ownopen(k) {
     const f = S.myFoods.find((m) => String(m.id) === k);

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, S, setState, toast } from '../src/app';
 import { defaultState } from '../src/state';
@@ -46,6 +46,18 @@ describe('undo', () => {
     expect(S.used).toEqual(before.used);
     expect(box.innerHTML).toContain('Undone');
     expect(box.innerHTML).not.toContain('data-act="undo"');
+  });
+
+  it('works in a phone browser from before 2022, which has no structuredClone: the food is logged and can be undone', () => {
+    vi.stubGlobal('structuredClone', undefined);
+    S.days[D] = { e: [], w: 250 };
+    logged(D, () => logFood(D, 'b', oats, 40), 'Oats logged', { undo: true });
+    expect(peekDay(D)!.e).toHaveLength(1);
+    tapUndo();
+    expect(S.days[D]).toEqual({ e: [], w: 250 });
+    // Nothing in the app calls it straight: every copy goes through copyOf().
+    const files = readdirSync('src', { recursive: true }).map(String).filter((f) => f.endsWith('.ts') && !f.endsWith('util.ts'));
+    for (const f of files) expect(readFileSync('src/' + f, 'utf8'), f).not.toMatch(/structuredClone\(/);
   });
 
   it('keeps what was there before, and runs only once', () => {

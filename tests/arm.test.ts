@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ARM_MIN_MS, ARM_MS, arm, disarm, isArmed, keepFocus } from '../src/app';
+import { ARM_MIN_MS, ARM_MS, arm, disarm, isArmed, keepFocus, showMore } from '../src/app';
 
 // The buttons that delete or reset something: two taps, the label goes back after 4 s, and focus stays on the button.
 // Until December 2026 the 4 s ran out without drawing the button, so "Tap again to delete" stayed on screen while
@@ -146,5 +147,23 @@ describe('focus on a button that is drawn again', () => {
     doc.activeElement = doc.body;
     keepFocus(() => {});
     expect(twin.focus).not.toHaveBeenCalled();
+  });
+});
+
+describe('a "show older" button', () => {
+  it('puts focus on the first of the new rows, also when it goes away itself on the last page', () => {
+    const doc = page(fake('BUTTON', { act: 'pastmore' }));
+    const rows = [1, 2, 3, 4].map((k) => fake('BUTTON', { act: 'pastw', k: String(k) }));
+    doc.buttons = rows.slice(0, 2);
+    showMore('.pastw', () => (doc.buttons = rows));
+    expect(rows[2].focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(doc.activeElement).toBe(rows[2]);
+    // nothing new to show: focus is left alone
+    showMore('.pastw', () => {});
+    expect(rows.map((r) => r.focus.mock.calls.length)).toEqual([0, 0, 1, 0]);
+  });
+  it('is used by every list that shows a page at a time', () => {
+    const of = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
+    for (const [f, n] of [['meals', 1], ['foodlog', 1], ['progress', 3]] as const) expect(of(f).match(/showMore\(/g)?.length, f).toBe(n);
   });
 });

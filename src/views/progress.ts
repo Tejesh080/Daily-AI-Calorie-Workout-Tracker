@@ -1,6 +1,6 @@
 import { emptyState } from '../illustrations';
 import { rollDigits } from '../motion';
-import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, keepFocus, openSheet, render, renderSheet, save, sheetView, toast, view } from '../app';
+import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, renderSheet, save, sheetView, showMore, toast, view } from '../app';
 import { avg7, dayTotals, deleteSession, inProgress, isGymSession, reopenSession, sessionName, sessions, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
@@ -442,7 +442,7 @@ act({
   wmore() {
     wOpen = true;
     wShown += WSTEP * 2;
-    render(true);
+    showMore('[data-act="wedit"]', () => render(true));
   },
 });
 forms({
@@ -541,11 +541,11 @@ act({
   },
   lifthmore() {
     liftShown += LIFT_STEP;
-    keepFocus(renderSheet);
+    showMore('.lh', renderSheet);
   },
   pastmore() {
     pastShown += PAST_STEP * 2;
-    render(true);
+    showMore('#view [data-act="pastw"]', () => render(true));
   },
   pastw(k) {
     past = k;
