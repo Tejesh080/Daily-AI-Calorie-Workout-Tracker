@@ -10,6 +10,8 @@ type SentryLib = typeof import('./crash-sdk');
 let lib: SentryLib | null = null;
 let starting: Promise<void> | null = null;
 let wanted = true;
+/** The app version and kind of phone, once the app has started and reporting may begin. */
+let ready: [release: string, platform: 'android' | 'web'] | null = null;
 const early: unknown[] = [];
 
 /** Strips anything personal from an event before it leaves the phone. Exported for tests. */
@@ -52,6 +54,7 @@ export const crashWanted = (s: { profile: unknown; prefs: { crash?: boolean } })
 /** Starts crash reporting in the background after the app has loaded. Safe to call more than once. */
 export function startCrashReports(enabled: boolean, release: string, platform: 'android' | 'web') {
   wanted = enabled;
+  ready = [release, platform];
   const host = typeof location !== 'undefined' ? location.hostname : '';
   if (!enabled || !import.meta.env?.PROD || !reportsAllowed(host, platform) || lib || starting) return;
   starting = import('./crash-sdk')
@@ -65,10 +68,10 @@ export function startCrashReports(enabled: boolean, release: string, platform: '
     });
 }
 
-/** Switches reporting on or off from Settings. Turning it off stops sending at once. */
-export function setCrashReports(on: boolean, release: string, platform: 'android' | 'web') {
+/** Switches reporting on or off, from Settings or with other data. Off stops sending at once; on waits for start-up. */
+export function letCrashReports(on: boolean) {
   wanted = on;
-  if (on) startCrashReports(true, release, platform);
+  if (on && ready) startCrashReports(true, ...ready);
 }
 
 /** Errors that happen before reporting has loaded are kept (at most five) and sent once it starts. */

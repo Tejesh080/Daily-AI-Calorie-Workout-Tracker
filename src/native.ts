@@ -154,12 +154,22 @@ export function askRestAlerts() {
 }
 
 // ---------- saving files ----------
+/** Removes the backups and food logs written for the share sheet: they hold the person's data, and Android may keep them for months. */
+export async function dropFiles() {
+  if (!isNative()) return;
+  const { files } = await Filesystem.readdir({ path: '', directory: Directory.Cache });
+  await Promise.all(files.filter((f) => f.name.startsWith(FILE_START)).map((f) => Filesystem.deleteFile({ path: f.name, directory: Directory.Cache })));
+}
+/** Every file the app writes starts with its name, which is how dropFiles() knows them. */
+const FILE_START = 'cals-and-reps-';
 /**
  * Saves a text file. The website downloads it. The Android app's WebView can't download, so the file is written
- * to the app's cache and handed to the share sheet, where the user picks Drive, Files, WhatsApp or email.
+ * to the app's cache and handed to the share sheet, where the user picks Drive, Files, WhatsApp or email. It stays
+ * until the next one, because the app it was sent to may still be reading it.
  */
 export async function saveText(name: string, text: string, mime: string): Promise<'downloaded' | 'shared' | 'cancelled'> {
   if (isNative()) {
+    await dropFiles().catch(() => {});
     const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
     try {
       await Share.share({ title: name, files: [uri], dialogTitle: 'Save or send' });

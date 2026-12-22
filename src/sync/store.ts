@@ -1,12 +1,12 @@
-import { kvDel, kvGet, kvPut, migrate, type State } from '../state';
+import { kvGet, kvPut, migrate, type State } from '../state';
 import { emptyMeta, type SyncMeta } from './engine';
+import { META_KEY } from './hook';
 
 // Sync progress and the pre-sync backup live in the same IndexedDB store as the app's data,
 // under their own keys, so no database upgrade is needed and old saves load as before.
 // After applying a sync, save the app data first and this progress second: if the app is closed
 // in between, the next sync simply repeats the same steps.
 
-const META_KEY = 'sync';
 const BACKUP_KEY = 'backup-before-sync';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -45,9 +45,6 @@ export async function saveMeta(m: SyncMeta): Promise<void> {
 export async function saveBackup(s: State, at: number): Promise<void> {
   await kvPut(BACKUP_KEY, { at, state: JSON.parse(JSON.stringify(s)) });
 }
-
-/** Removes that copy: when the person removes their data from this phone, nothing of it may stay. */
-export const dropBackup = () => kvDel(BACKUP_KEY).catch(() => {});
 
 export async function loadBackup(): Promise<{ at: number; state: State } | null> {
   try {

@@ -7,7 +7,7 @@ import { bounced } from './bounce';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
 import { signedInHere, syncChanged } from './sync/hook';
-import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, setHaptics } from './native';
+import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert } from './native';
 import { restAlert } from './session';
 import { crashWanted, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
@@ -21,7 +21,7 @@ import { loadDB } from './foods';
 import { syncReminders } from './views/remind';
 import { loadState, requestPersist, type State } from './state';
 import { loadTester } from './tester';
-import { selectOnFocus, setCurrency, today } from './util';
+import { selectOnFocus, today } from './util';
 import { onTabTap } from './views/today';
 import './views/food';
 import './views/foodlog';
@@ -126,9 +126,7 @@ document.addEventListener('visibilitychange', () => {
   // On the website another tab may have logged something meanwhile: show that, and never save older data over it.
   if (!isNative())
     void takeNewer().then((got) => {
-      if (!got) return;
-      setCurrency(S.prefs.currency);
-      render();
+      if (got) render();
     });
   dayCheck();
 });
@@ -161,8 +159,6 @@ setGlass();
   // Signed in, the sync code does this, so old logs leave the phone but stay in the account (startSync()).
   if (!signedInHere()) prune(today());
   markSaved();
-  setHaptics(S.prefs.haptics !== false);
-  setCurrency(S.prefs.currency);
   // The splash screen never hides by itself (capacitor.config.ts), so it goes even if the first screen fails to draw.
   try {
     route();
@@ -188,8 +184,11 @@ setGlass();
       void flushSave();
       void syncReminders();
     },
-    // Back in the app, its own timer shows the rest again.
-    onResume: () => void cancelRestAlert(),
+    // Back in the app, its own timer shows the rest again. Notifications may have been switched on or off meanwhile.
+    onResume: () => {
+      void cancelRestAlert();
+      void syncReminders();
+    },
     onReminder: (k) => go(k === 'weigh' ? 'progress' : k === 'gym' ? 'train' : 'today'),
   });
   void syncReminders();

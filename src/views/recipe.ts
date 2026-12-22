@@ -1,4 +1,4 @@
-import { S, act, openSheet, renderSheet, save, sheetView, toast } from '../app';
+import { S, act, openSheet, renderSheet, replaced, save, sheetView, toast } from '../app';
 import { SRC_LABEL, defaultGrams, forGrams, search, type Food } from '../foods';
 import { val } from '../nutrients';
 import { buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
@@ -26,6 +26,7 @@ interface Writing {
 const blank = (): Writing => ({ name: '', items: [], servings: 4, cooked: null, q: '', editId: null });
 let R = blank();
 const writing = new Map<Food['id'] | null, Writing>();
+replaced.push(() => writing.clear());
 /** A recipe as it was saved, ready to be changed; a blank one for a new recipe, or when the saved one is gone. */
 function asSaved(id: Food['id'] | null): Writing {
   const f = id == null ? undefined : S.myFoods.find((m) => m.id === id);

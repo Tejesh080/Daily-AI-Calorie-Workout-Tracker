@@ -1,11 +1,12 @@
 import { remindCard, switchRow } from './remind';
-import { S, act, arm, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, reportError, save, setState, sheetClosers, sheetView, toast, view } from '../app';
+import { S, act, arm, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, replaceState, reportError, save, sheetClosers, sheetView, toast, view } from '../app';
+import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, type BackupSummary, type Move, type State } from '../state';
 import { testerOn } from '../tester';
 import { cmFromBoxes, cmToFtIn, heightUnit } from '../height';
 import { haptic, isNative, saveText, setHaptics } from '../native';
-import { setCrashReports } from '../crash';
+import { letCrashReports } from '../crash';
 import { welcomeArt } from '../illustrations';
 import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C } from './todaybits';
@@ -531,7 +532,7 @@ act({
   },
   crashtoggle() {
     S.prefs.crash = S.prefs.crash === false;
-    setCrashReports(S.prefs.crash, VERSION, isNative() ? 'android' : 'web');
+    letCrashReports(S.prefs.crash);
     save();
     render(true);
   },
@@ -578,21 +579,20 @@ act({
     const next = restoring;
     closeSheet();
     if (!next) return;
-    setState(next);
-    setCurrency(S.prefs.currency);
+    // Health Connect is allowed for one phone, so a backup neither connects this one nor disconnects it.
+    if (S.prefs.health) next.prefs.health = true;
+    else delete next.prefs.health;
+    replaceState(next);
     await flushSave();
     toast('Backup restored');
     go('today');
   },
   wipe() {
     if (!arm('wipe', drawTab('settings', '#wipe'))) return;
-    setState(defaultState());
-    void flushSave().then(() => {
+    void clearPhone().then(() => {
       toast('All data deleted');
       go('welcome');
     });
-    // The copy kept from before the first sign-in is the person's data too.
-    void import('../sync/store').then((m) => m.dropBackup()).catch(() => {});
   },
 });
 
@@ -662,7 +662,7 @@ forms({
     if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain');
     if (!movePick) return refuse('Choose how you like to move: walking, home workouts or gym');
     applyWelcome(p, dietPick, wCrash);
-    setCrashReports(wCrash, VERSION, isNative() ? 'android' : 'web');
+    letCrashReports(wCrash);
     save();
     toast('You are set. Log your first meal.');
     go('today');

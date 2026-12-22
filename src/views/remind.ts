@@ -1,4 +1,4 @@
-import { S, act, render, reportError, save, toast } from '../app';
+import { S, act, render, replaced, reportError, save, tab, toast } from '../app';
 import { nextDay, programme, sessions } from '../logic';
 import { haptic, isNative, notificationsAllowed, scheduleReminders } from '../native';
 import { moveOf, workoutDays } from '../state';
@@ -16,13 +16,19 @@ function rows(): { k: RemindKind; label: string; hint: string }[] {
   ];
 }
 
+/** A reminder is on but the phone shows nothing from this app: after a restore on a new phone, or switched off in Android. */
+let silent = false;
+
 /** Re-plans the next 7 days of reminders. Safe to call often; does nothing on the website. */
 export async function syncReminders() {
   if (!isNative()) return;
   try {
     const prefs = S.prefs.remind ?? {};
     const any = rows().some((r) => prefs[r.k]);
-    if (any && !(await notificationsAllowed(false))) return;
+    const was = silent;
+    silent = any && !(await notificationsAllowed(false));
+    if (silent !== was && tab === 'settings') render();
+    if (silent) return;
     const plan = planReminders(new Date(), prefs, workoutDays(S.prefs), programme().s[nextDay()].n, (d) => ({
       weighed: S.weights[d] != null,
       logged: S.days[d]?.e.length ?? 0,
@@ -48,10 +54,20 @@ export function remindCard() {
     (r) => `<div class="rmrow">${switchRow('remind', !!on[r.k], r.label, r.hint, ` data-k="${r.k}"${native ? '' : ' disabled'}`)}${
       on[r.k] ? `<label class="rmat">At<input type="time" aria-label="${r.label} time" data-remind="${r.k}" value="${on[r.k]}"></label>` : ''
     }</div>`,
-  ).join('')}</div></div>`;
+  ).join('')}</div>${silent ? '<p class="warn">Notifications are off for this app, so reminders cannot show. <button class="link" data-act="remindon">Turn on notifications</button></p>' : ''}</div>`;
+}
+replaced.push(() => void askReminders());
+/** Reminders that came with a backup need this phone's permission too: ask for it once, then plan them. */
+async function askReminders(ask = rows().some((r) => S.prefs.remind?.[r.k])) {
+  const ok = !ask || !isNative() || (await notificationsAllowed(true));
+  await syncReminders();
+  return ok;
 }
 
 act({
+  async remindon() {
+    if (!(await askReminders(true))) toast('Open Android settings, then Apps, Cals and Reps, Notifications, and allow them.');
+  },
   async remind(k) {
     const kind = k as RemindKind;
     const cur = { ...(S.prefs.remind ?? {}) };

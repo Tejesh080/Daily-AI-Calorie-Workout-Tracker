@@ -2,15 +2,14 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
-import { S, flushSave, render, route, save, setState } from '../app';
-import { defaultState } from '../state';
+import { S, flushSave, followPrefs, render, route, save } from '../app';
+import { clearPhone } from '../clear';
 import { prune } from '../logic';
-import { setHaptics } from '../native';
-import { setCurrency, today } from '../util';
+import { today } from '../util';
 import { SyncEngine, emptyMeta, type SyncMeta } from './engine';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
-import { dropBackup, loadBackup, loadMeta, saveBackup, saveMeta } from './store';
+import { loadBackup, loadMeta, saveBackup, saveMeta } from './store';
 import { AUTH_KEY, savedUser, setSync, setSyncStatus, signedInHere } from './hook';
 
 // Google sign-in, backup and sync (design: docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md). Loaded
@@ -69,8 +68,7 @@ const onVisible = () => {
 
 /** Something came down from the account: settings apply now, not at the next start, and the screen shows it. */
 function showPulled() {
-  setHaptics(S.prefs.haptics !== false);
-  setCurrency(S.prefs.currency);
+  followPrefs();
   // Without the person's details only the welcome screen can show. Otherwise never under someone typing in a box.
   if (S.profile) render();
   else route();
@@ -140,13 +138,9 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
   const m = meta;
   await sb().auth.signOut({ scope: 'local' });
   stopSync();
+  if (removeLocal) await clearPhone();
   // Kept on this phone, the data also keeps its place in the account for the next time this person signs in.
-  await saveMeta(removeLocal || !m ? emptyMeta() : m);
-  if (removeLocal) {
-    setState(defaultState());
-    await flushSave();
-    await dropBackup();
-  }
+  else await saveMeta(m ?? emptyMeta());
   return 'ok';
 }
 

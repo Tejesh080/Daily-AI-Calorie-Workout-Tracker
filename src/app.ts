@@ -1,8 +1,8 @@
 import { loadState, savedElsewhere, writeState, type State } from './state';
-import { $, esc, today } from './util';
+import { $, esc, setCurrency, today } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { dropMove, lensUp } from './glass';
-import { noteEarlyError } from './crash';
+import { crashWanted, letCrashReports, noteEarlyError } from './crash';
 import { haptic, setHaptics } from './native';
 import { trackView } from './analytics';
 
@@ -10,9 +10,21 @@ import { trackView } from './analytics';
 export let S: State;
 export const setState = (s: State) => {
   S = s;
-  // A restored backup or a fresh start brings its own vibration setting: apply it now, not at the next start.
-  setHaptics(S.prefs?.haptics !== false);
+  followPrefs();
 };
+/** What acts outside the screens goes by the settings, now and not at the next start: vibration, the currency sign and crash reports. */
+export function followPrefs() {
+  setHaptics(S.prefs?.haptics !== false);
+  setCurrency(S.prefs?.currency ?? 'INR');
+  letCrashReports(!!S.prefs && crashWanted(S));
+}
+/** Told when other data takes the place of this phone's, so that nothing half done with the old data is left. */
+export const replaced: (() => void)[] = [];
+/** A backup is restored, or everything on this phone is deleted (clearPhone()). */
+export function replaceState(s: State) {
+  setState(s);
+  replaced.forEach((f) => f());
+}
 
 type Action = (k: string, el: HTMLElement, e: Event) => void;
 export const ACT: Record<string, Action> = {};

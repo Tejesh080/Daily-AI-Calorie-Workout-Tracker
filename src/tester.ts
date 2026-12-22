@@ -47,3 +47,5 @@ export async function setTester(code: string) {
   await kvPut(KEY, code);
   apply(code);
 }
+/** Turns AI logging off without touching what is stored (clearPhone() empties that). */
+export const forgetTester = () => apply('');

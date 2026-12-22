@@ -10,7 +10,7 @@ import { refuse } from '../feedback';
 
 let date = '';
 newDay.push((was, left) => (date = sheetDay(date, was, left)));
-/** Whether Health Connect is on this phone: null until asked. */
+/** Whether Health Connect is on this phone, as last asked: null before that. */
 let avail: boolean | null = null;
 let busy = false;
 
@@ -20,27 +20,29 @@ export function openSteps(d = today()) {
   openSheet('steps');
   if (!isNative()) return;
   void syncSteps();
-  if (avail == null)
-    void healthAvailable().then((v) => {
-      avail = v;
-      redraw();
-    });
+  // Asked each time: the person may have just installed or updated it.
+  void healthAvailable().then((v) => {
+    if (v === avail) return;
+    avail = v;
+    redraw();
+  });
 }
 
 /**
  * Reads the last two weeks of steps from the phone when the person has connected Health Connect.
- * If they have since taken the permission back, the app quietly goes back to typed counts.
+ * If they have since taken the permission back, the app quietly goes back to typed counts. A question Health Connect
+ * did not answer (it is being updated, or still starting) says nothing about that: the next look asks again.
  */
 export async function syncSteps() {
   if (!S?.prefs.health || !isNative() || busy) return; // S is not there yet if the phone wakes the app mid start-up
   busy = true;
   try {
-    if (!(await canReadSteps())) {
+    const may = await canReadSteps();
+    if (may === false) {
       delete S.prefs.health;
       save();
-      return;
     }
-    const by = await readSteps();
+    const by = may ? await readSteps() : null;
     if (by && applySteps(S.days, by)) {
       save();
       render();

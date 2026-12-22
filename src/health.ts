@@ -24,13 +24,13 @@ export async function askSteps(): Promise<boolean> {
   }
 }
 
-/** Whether reading steps is still allowed (the person can take it back in Health Connect at any time). */
-export async function canReadSteps(): Promise<boolean> {
+/** Whether reading steps is still allowed (the person can take it back in Health Connect at any time), or null when it could not be asked. */
+export async function canReadSteps(): Promise<boolean | null> {
   try {
     const r = await Health.checkAuthorization({ read: ['steps'], write: [] });
     return r.readAuthorized.includes('steps');
   } catch {
-    return false;
+    return null;
   }
 }
 

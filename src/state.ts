@@ -424,10 +424,11 @@ export const kvPut = (key: string, value: unknown): Promise<void> =>
     return () => undefined;
   });
 
-/** Remove one value from the app's IndexedDB store. */
-export const kvDel = (key: string): Promise<void> =>
+/** Empties the app's IndexedDB store but for the saved data itself and the keys given. */
+export const kvClear = (keep: string[] = []): Promise<void> =>
   withStore('readwrite', (kv) => {
-    kv.delete(key);
+    const q = kv.getAllKeys();
+    q.onsuccess = () => q.result.forEach((k) => [KEY, REV, ...keep].includes(String(k)) || kv.delete(k));
     return () => undefined;
   });
 

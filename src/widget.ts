@@ -43,11 +43,14 @@ export function widgetData(s: State, date: string): WidgetData {
 
 const Widget = registerPlugin<{ update(d: WidgetData): Promise<void> }>('TodayWidget');
 
+/** What the widget gets before the app is set up or after everything was deleted: with no numbers it asks to open the app. */
+const NOTHING: WidgetData = { date: '', kcal: '', protein: '', water: '', pct: 0, emptyKcal: '', emptyProtein: '', emptyWater: '' };
+
 /** Sends today's numbers to the home screen widget. Only in the Android app; never lets a widget problem show. */
 export function pushWidget(s: State | undefined, date: string) {
-  if (!s?.profile || Capacitor.getPlatform() !== 'android') return;
+  if (!s || Capacitor.getPlatform() !== 'android') return;
   try {
-    Widget.update(widgetData(s, date)).catch(() => {});
+    Widget.update(s.profile ? widgetData(s, date) : NOTHING).catch(() => {});
   } catch {
     /* an older app build without the widget */
   }

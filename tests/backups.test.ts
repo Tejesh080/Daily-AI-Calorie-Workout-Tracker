@@ -318,7 +318,7 @@ describe('restoring a backup asks first', () => {
     expect(pick).not.toContain('setState(');
   });
   it('replaces the data only from Restore backup in the sheet, with the copy that was shown', () => {
-    expect(from('async restoreok()', '\n  },')).toMatch(/const next = restoring;[\s\S]*setState\(next\)/);
+    expect(from('async restoreok()', '\n  },')).toMatch(/const next = restoring;[\s\S]*replaceState\(next\)/);
   });
 });
 

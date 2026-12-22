@@ -4,6 +4,8 @@ import type { SyncStatus } from './runner';
 // session, without loading the Supabase library), and a hand-off the sync code fills in once it is running, so a
 // save can tell it something changed. Everything else is in ./account, loaded only when needed.
 
+/** The key in the app's store for how far sync got (./store). */
+export const META_KEY = 'sync';
 /** Where Supabase keeps this phone's session (localStorage). */
 export const AUTH_KEY = 'calsandreps-auth';
 
