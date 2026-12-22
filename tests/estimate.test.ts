@@ -147,9 +147,9 @@ describe('the vitamins and minerals list', () => {
   });
   it('marks a limit as passed only when the amount shown is past it', () => {
     // At the limit is not past it: orange, as within a tenth of it, never red.
-    expect(microRows(vec({ kcal: 2000, sodium: 2000.4 }))!.rows).toMatch(/<div class="mi near"><span>Sodium<\/span><small>2,000 of max 2,000 mg<\/small>/);
+    expect(microRows(vec({ kcal: 2000, sodium: 2000.4 }))!.rows).toMatch(/<div class="mi near"><span>Sodium<\/span><small>2,000 mg, limit 2,000 mg<\/small>/);
     expect(microRows(vec({ kcal: 2000, sodium: 1500 }))!.rows).toMatch(/<div class="mi "><span>Sodium<\/span>/);
-    expect(microRows(vec({ kcal: 2000, sodium: 2000.6 }))!.rows).toMatch(/<div class="mi over"><span>Sodium<\/span><small>2,001 of max 2,000 mg<\/small>/);
+    expect(microRows(vec({ kcal: 2000, sodium: 2000.6 }))!.rows).toMatch(/<div class="mi over"><span>Sodium<\/span><small>2,001 mg, limit 2,000 mg<\/small>/);
   });
   it('writes thousands the same way for every unit', () => {
     expect(fmtAmount(1026, 'µg')).toBe('1,026');

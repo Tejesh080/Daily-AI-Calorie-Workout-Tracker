@@ -221,14 +221,14 @@ export function vTrain() {
   if (walker)
     return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
   return `<section class="wrap">${strip}${planCard(false)}
-  <div class="card nextup"><h2>Next: ${esc(next.n)}</h2><p class="note" style="margin:0">${esc(next.t)} · ${exCount(next.x.length)}${est ? ` · ${est}` : ''}</p>
+  <div class="card nextup"><h2>Next: ${esc(next.n)}</h2><p class="note" style="margin:0">${esc(next.t)}, ${exCount(next.x.length)}${est ? `, ${est}` : ''}</p>
   ${exl(nd)}<div class="row" style="margin-top:10px">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
   <div class="card actcard"><h2>Other activity</h2><button class="ghost" data-act="actopen">Log a walk or sport</button></div>
   ${muscleCard(d)}
   <div class="sec"><h2>Coming up</h2></div>
   <div class="stack12">${p.order
     .filter((k) => k !== nd)
-    .map((k) => `<details class="card sesd"><summary><span><span class="ct">${esc(p.s[k].n)}</span><small>${esc(p.s[k].t)} · ${exCount(p.s[k].x.length)}</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
+    .map((k) => `<details class="card sesd"><summary><span><span class="ct">${esc(p.s[k].n)}</span><small>${esc(p.s[k].t)}, ${exCount(p.s[k].x.length)}</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
     .join('')}</div>
   <button class="ghost wide addwk" data-act="progadd">${plusSvg}Add a workout</button>
   <p class="note endnote">New to lifting, injured or have a health condition? Ask a trainer or physio to check your form first.</p></section>`;

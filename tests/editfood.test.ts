@@ -39,7 +39,7 @@ describe('an emptied box in Edit food', () => {
     edit.openEntry(id);
     page.type('eg', '3');
     page.type('eg', '');
-    expect(page.byId('esum')!.innerHTML).toContain('>–</b>'); // not the calories of 3 g
+    expect(page.byId('esum')!.innerHTML).toContain('<span class="big">–</span>'); // not the calories of 3 g
     save();
     expect(page.message()).toContain('Enter an amount');
     expect(findEntry(id)!.e.g).toBe(158);

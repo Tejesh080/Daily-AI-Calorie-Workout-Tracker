@@ -279,13 +279,13 @@ describe('the Train screen between workouts', () => {
     const { defaultProgramme } = await import('../src/data/workouts');
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('Strength · 7 exercises · about 50 min</p>');
+    expect(html).toContain('Strength, 7 exercises, about 50 min</p>');
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     const empty = vTrain();
-    expect(empty).toContain('Strength · 0 exercises</p>');
+    expect(empty).toContain('Strength, 0 exercises</p>');
     expect(empty).not.toContain('about 0 min');
   });
 });

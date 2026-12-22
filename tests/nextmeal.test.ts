@@ -86,7 +86,11 @@ describe('Today with the next meal card and one nutrients line', () => {
     const html = nextMealCard(d, 'd');
     expect(html).not.toContain('Dal rice');
     expect(html).toContain('<h2>Next: dinner</h2>');
-    expect(html).toMatch(/About [\d,]+ calories and \d+&nbsp;g protein left for it/);
+    // it says where the meals come from: they are the person's own
+    expect(html).toMatch(/About [\d,]+ calories and \d+&nbsp;g protein left for it\. You’ve had this before, and it fits\.<\/p>/);
+    expect(html).toContain('<small class="num">400&nbsp;kcal, 30&nbsp;g&nbsp;protein</small>');
+    food(addDays(d, -3), 'd', 'Rajma', 420, 25);
+    expect(nextMealCard(d, 'd')).toContain('left for it. You’ve had these before, and they fit.</p>');
     expect(html).toContain(`data-act="idea" data-k="${addDays(d, -2)}|d"`);
     expect(html).toContain('Paneer bhurji');
     // the button's spoken name holds its visible words
@@ -98,7 +102,7 @@ describe('Today with the next meal card and one nutrients line', () => {
     food(addDays(d, -2), 'd', 'Paneer bhurji', 400, 30);
     food(d, 'l', 'Whey and curd', 900, S.targets.protein + 5);
     const html = nextMealCard(d, 'd');
-    expect(html).toMatch(/>About [\d,]+ calories left for it<\/p>/);
+    expect(html).toMatch(/>About [\d,]+ calories left for it\. /);
     expect(html).not.toContain('0&nbsp;g protein left');
   });
   it('sums the nutrients up in one line: what is too much, then fibre and vitamins', async () => {
@@ -111,7 +115,7 @@ describe('Today with the next meal card and one nutrients line', () => {
     // past a limit says "too much", with the full name, never "Sat fat"
     expect(card).toMatch(/<b>Too much saturated fat<\/b>/);
     expect(card).not.toContain('to watch');
-    expect(card).toMatch(/Fibre \d+ of \d+&nbsp;g · \d+ of \d+ vitamins reached/);
+    expect(card).toMatch(/Fibre \d+ of \d+&nbsp;g, \d+ of \d+ vitamins reached/);
     expect(card).not.toContain('class="nc ');
   });
 });

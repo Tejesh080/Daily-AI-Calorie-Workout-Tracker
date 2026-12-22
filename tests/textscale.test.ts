@@ -50,6 +50,22 @@ describe('the large text mark on the page', () => {
   });
 });
 
+describe('the unit beside a big number', () => {
+  it('grows with the text setting too, up to one and a half times: "kcal left" stayed at 15 px for someone who asked for 30', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    // Big numbers may stay as they are, being large already. Small text may not be frozen.
+    expect(css.match(/[^{}]*\{[^{}]*calc\(var\(--fs-(?:label|note|body)\) \/ var\(--ts,1\)\)[^{}]*\}/g)).toBeNull();
+    for (const r of ['.hnum>small', '.tbig small', '.flsum>div:first-child>b small', '.sbu', '.nth b small', '.nutri b i'])
+      expect(css, r).toMatch(new RegExp(`\\n${r.replace(/[.>:]/g, '\\$&')}\\{[^}]*\\* min\\(var\\(--ts,1\\), ?1\\.5\\) \\/ var\\(--ts,1\\)\\)`));
+  });
+});
+
+describe('a meal idea on Today', () => {
+  it('shows its whole name at large text: one tap logs it, and "Greek yogurt and cooked…" does not say what', () => {
+    expect(readFileSync('src/styles.css', 'utf8')).toContain('.bigtext .nmt b{-webkit-line-clamp:4}');
+  });
+});
+
 describe('two boxes side by side in a form', () => {
   it('go under each other once a date no longer fits its half', () => {
     // At 1.3 times on a 360 px phone a date read "22/12/20": half the sheet is narrower than the date and its icon.

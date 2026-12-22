@@ -43,7 +43,7 @@ describe('the check screen', () => {
     // the day with this meal in it: what was eaten before, then this meal
     expect(body).toMatch(/<div class="akday" aria-hidden="true">(<i class="b" style="width:[\d.]+%"><\/i>)?<i class="m" style="width:[\d.]+%"><\/i><\/div>/);
     // protein, carbs and fat as one plain line, no bars
-    expect(body).toMatch(/<p class="akmacl num"><b>\d+&nbsp;g<\/b> protein · <b>\d+&nbsp;g<\/b> carbs · <b>\d+&nbsp;g<\/b> fat<\/p>/);
+    expect(body).toMatch(/<p class="akmacl num"><b>\d+&nbsp;g<\/b>&nbsp;protein, <b>\d+&nbsp;g<\/b>&nbsp;carbs, <b>\d+&nbsp;g<\/b>&nbsp;fat<\/p>/);
     expect(body).not.toContain('class="track"');
     // two items: both folded to one line each, nothing to change on screen until one is opened
     expect(body.match(/aria-expanded="false"/g)).toHaveLength(2);
@@ -67,7 +67,7 @@ describe('the check screen', () => {
     v.showReview([r]);
     // one item opens by itself; an amount the AI guessed reads "about"
     const body = v.aiSheet().body;
-    expect(body).toMatch(/<button class="akhd" data-act="aiopen" data-k="0" aria-expanded="true"><span class="akn"><b id="akb0">Roti<\/b><small class="num" id="aic0">2 rotis · about 80&nbsp;g<\/small><\/span><span class="akk num"><b id="aik0">\d+<\/b><small>kcal<\/small><i class="akch">/);
+    expect(body).toMatch(/<button class="akhd" data-act="aiopen" data-k="0" aria-expanded="true"><span class="akn"><b id="akb0">Roti<\/b><small class="num" id="aic0">2 rotis, about 80&nbsp;g<\/small><\/span><span class="akk num"><b id="aik0">\d+<\/b><small>kcal<\/small><i class="akch">/);
     for (const part of ['data-act="aiminus"', '>Remove<span class="sr"> Roti</span></button>', 'id="aim0"', '<summary>Change name or numbers</summary>'])
       expect(body, part).toContain(part);
     // the amount comes first in the open item; renaming waits with the numbers, since it is rarely needed
@@ -78,7 +78,7 @@ describe('the check screen', () => {
     // once the person sets the amount it is theirs: no "about", and the AI's words for the portion go
     setRowGrams(r, 120);
     const after = v.aiSheet().body;
-    expect(after).not.toContain('2 rotis · ');
+    expect(after.match(/id="aic0">([^<]*)</)![1]).not.toContain('roti');
     expect(after).toContain('id="aic0">120&nbsp;g</small>');
   });
 
@@ -86,8 +86,8 @@ describe('the check screen', () => {
     const v = await view();
     v.showReview([aiRow(item({ confidence: 'low' }), []), aiRow(item({ name: 'Dal', search: 'dal', confidence: 'high' }), [])]);
     const body = v.aiSheet().body;
-    expect(body).toContain('2 rotis · about 80&nbsp;g · <span class="akflag">Not sure this is right</span>');
-    expect(body).toContain('id="aic1">2 rotis · 80&nbsp;g</small>');
+    expect(body).toContain('2 rotis, about 80&nbsp;g. <span class="akflag">Not sure this is right</span>');
+    expect(body).toContain('id="aic1">2 rotis, 80&nbsp;g</small>');
     for (const old of ['Check the amount', 'Check this food']) expect(body).not.toContain(old);
   });
 

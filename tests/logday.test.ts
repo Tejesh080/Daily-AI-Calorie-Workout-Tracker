@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayChoice, movedLabel, nutrientChips, pickedDay, whereLabel } from '../src/foodlog';
+import { dayChoice, factLine, movedLabel, nutrientFacts, pickedDay, whereLabel } from '../src/foodlog';
 import { I, NKEYS, type NVec } from '../src/nutrients';
 
 const T = '2026-11-26'; // a Thursday
@@ -40,7 +40,7 @@ describe('saying where a food went', () => {
   });
 });
 
-describe('the nutrient chips on a logged food', () => {
+describe('what a logged food gave, on the Nutrients sheet', () => {
   const v = (set: Partial<Record<(typeof NKEYS)[number], number | null>>): NVec => {
     const out: NVec = NKEYS.map(() => 0);
     for (const [k, x] of Object.entries(set)) out[I[k as (typeof NKEYS)[number]]] = x as number | null;
@@ -48,18 +48,16 @@ describe('the nutrient chips on a logged food', () => {
   };
 
   it('shows fibre, sugar, saturated fat and sodium in plain words', () => {
-    expect(nutrientChips(v({ fibre: 13.52, sugar: 7.2, satfat: 15.94, sodium: 2411.4 }))).toEqual([
-      { k: 'fi', text: '14 g fibre' },
-      { k: 'su', text: '7.2 g sugar' },
-      { k: 'sf', text: '16 g sat fat' },
-      { k: 'na', text: '2,411 mg sodium' },
+    expect(nutrientFacts(v({ fibre: 13.52, sugar: 7.2, satfat: 15.94, sodium: 2411.4 }))).toEqual([
+      ['14 g', 'fibre'],
+      ['7.2 g', 'sugar'],
+      ['16 g', 'saturated fat'],
+      ['2,411 mg', 'sodium'],
     ]);
   });
 
   it('leaves out a nutrient the food has no data for, instead of showing a false zero', () => {
-    const chips = nutrientChips(v({ fibre: null, sugar: 0, satfat: null, sodium: 9 }));
-    expect(chips.map((c) => c.k)).toEqual(['su', 'na']);
-    expect(chips[0].text).toBe('0 g sugar');
+    expect(factLine(nutrientFacts(v({ fibre: null, sugar: 0, satfat: null, sodium: 9 })))).toBe('<b>0&nbsp;g</b>&nbsp;sugar, <b>9&nbsp;mg</b>&nbsp;sodium');
   });
 });
 

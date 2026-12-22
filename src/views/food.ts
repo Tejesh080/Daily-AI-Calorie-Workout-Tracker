@@ -184,7 +184,7 @@ function updateResults() {
 
 const KEY_MICROS: (NKey | 'omega3')[] = ['fibre', 'sugar', 'satfat', 'sodium', 'potassium', 'calcium', 'iron', 'magnesium', 'zinc', 'vitC', 'vitD', 'vitA', 'vitB12', 'folate', 'omega3'];
 export function nutriBoxes(v: NVec) {
-  return `<div class="nutri">${(['kcal', 'protein', 'carbs', 'fat'] as NKey[]).map((k) => `<div><b>${k === 'kcal' ? fmt(val(v, k)) : fmtAmount(val(v, k), 'g')}</b><small>${k === 'kcal' ? 'kcal' : META[k].label.toLowerCase() + ' g'}</small></div>`).join('')}</div>`;
+  return `<div class="nutri">${(['kcal', 'protein', 'carbs', 'fat'] as NKey[]).map((k) => `<div><b>${k === 'kcal' ? fmt(val(v, k)) : `${fmtAmount(val(v, k), 'g')}<i>&nbsp;g</i>`}</b><small>${k === 'kcal' ? 'kcal' : META[k].label.toLowerCase()}</small></div>`).join('')}</div>`;
 }
 export function nutriKv(v: NVec) {
   const rows = KEY_MICROS.filter((k) => (k === 'omega3' ? v[NKEYS.indexOf('epa')] != null : v[NKEYS.indexOf(k as NKey)] != null))
@@ -202,10 +202,10 @@ function dietMark(f: Food) {
   return `<i class="diet d${f.diet}" role="img" aria-label="${label}" title="${label}"></i>`;
 }
 
-/** "2 × chapati" under the amount when it is whole portions; an empty line keeps the sheet from jumping. */
+/** "2 × chapati" beside the word Amount when it is whole portions, else nothing. */
 const piecesText = (f: Food, g: number) => {
   const p = portionCount(f, g);
-  return p ? `${p.n} × ${esc(p.label)}` : '&nbsp;';
+  return p ? `${p.n} × ${esc(p.label)}` : '';
 };
 
 function detailBody() {
@@ -216,9 +216,8 @@ function detailBody() {
     .map(([l, g], i) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${esc(i || recipe ? withUnits(chipLabel(l, g)) : l)}${i || recipe ? ` <small>${grams(g)}</small>` : ''}</button>`)
     .join('');
   return `<p style="margin-top:4px"><span class="tag">${SRC_LABEL[f.src]}</span>${dietMark(f)}<b>${esc(shownName(f))}</b>${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</p>
-  <label for="fg">Amount (g)</label>
+  <div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
   <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
-  <small id="fpieces" class="fpieces" aria-live="polite">${piecesText(f, F.grams)}</small>
   <div class="chips wrapc" style="margin-top:8px" aria-label="Portions">${chips}</div>
   <div id="fprev">${nutriBoxes(forGrams(f, F.grams))}</div>
   ${slotChips()}

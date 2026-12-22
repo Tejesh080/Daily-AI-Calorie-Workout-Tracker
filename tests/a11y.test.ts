@@ -63,13 +63,6 @@ describe('week strip', () => {
 
 describe('contrast', () => {
   const css = readFileSync('src/styles.css', 'utf8');
-  it('darkens the small coloured nutrient chips so 11 px text stays readable', () => {
-    for (const k of ['p', 'c', 'f', 'fi', 'su', 'sf']) {
-      const rule = css.match(new RegExp(`\\.pcf \\.${k}\\{color:([^;]+);`))![1];
-      expect(rule, k).toMatch(/^color-mix\(in srgb,var\(--[a-z]+\) \d+%,var\(--ink\)\)$/);
-    }
-  });
-
   // Real ratios from the theme's own light and dark values, so a later change to a token is checked too.
   type RGB = number[];
   const root = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));

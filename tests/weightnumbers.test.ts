@@ -64,7 +64,7 @@ describe('one average, wherever it is shown', () => {
   });
   it('is called an average in the check-in too, which is about the week before today', () => {
     weigh(80, 0.7, 20);
-    expect(read(checkinCard(checkIn()!))).toContain('Average weight 80.4 kg, down 0.7 kg on last week');
+    expect(read(checkinCard(checkIn()!))).toContain('Average weight 80.4 kg, down 0.7 kg since last week');
   });
   it('leaves out a weigh-in dated after today, but keeps it in the list to be removed', () => {
     weigh(80, 0.7, 20);
@@ -78,7 +78,7 @@ describe('one average, wherever it is shown', () => {
 describe('the goal and its date', () => {
   it('reads "At your goal", not "0 kg to goal"', () => {
     app.S.weights = { '2026-12-19': 75.1, '2026-12-20': 75, '2026-12-21': 75 };
-    expect(tile()).toContain('At your goal');
+    expect(tile()).toContain('at your goal');
     expect(card()).toContain('Goal reached');
   });
   it('promises no date that has passed, nor one from weigh-ins of weeks ago', () => {

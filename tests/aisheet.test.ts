@@ -98,7 +98,7 @@ describe('with the food database read', () => {
       page.type({ data: { ai: 'g', i: '1' } }, '250');
       await correct('It was 2 rotis, not 3');
       expect(title()).toBe('Check your meal');
-      expect(amounts()).toEqual(['3 rotis · 120 g', '250 g']);
+      expect(amounts()).toEqual(['3 rotis, 120 g', '250 g']);
       expect(page.byId('aifix')!.value).toBe('It was 2 rotis, not 3');
       expect(page.message()).toContain('offline');
       expect(document.documentElement.classList.contains('thinking')).toBe(false);
@@ -166,7 +166,7 @@ describe('with the food database read', () => {
       act('aidrop', '2');
       await correct('It was 2 rotis, not 3');
       expect(names()).toEqual(['Roti', 'Mum&#39;s dal', 'Raita']);
-      expect(amounts()).toEqual(['2 rotis · 80 g', '250 g', 'Removed']);
+      expect(amounts()).toEqual(['2 rotis, 80 g', '250 g', 'Removed']);
     });
 
     it('about a pack whose label was read keeps the numbers off the label', async () => {
@@ -176,7 +176,7 @@ describe('with the food database read', () => {
       await settle();
       expect([names()[1], kcals()[1]]).toEqual(['Food Envy tiramisu', '536']);
       await correct('The tiramisu was half the pack');
-      expect([names()[1], kcals()[1], amounts()[1]]).toEqual(['Food Envy tiramisu', '670', 'half the pack · about 250 g']);
+      expect([names()[1], kcals()[1], amounts()[1]]).toEqual(['Food Envy tiramisu', '670', 'half the pack, about 250 g']);
     });
   });
 
@@ -377,7 +377,7 @@ describe('with the food database read', () => {
       expect(page.message()).toContain('Your meal was not added');
       undo();
       expect(app.sheet).toBe('ai');
-      expect(amounts()).toEqual(['3 rotis · 120 g', '250 g']);
+      expect(amounts()).toEqual(['3 rotis, 120 g', '250 g']);
       expect(openRows()).toEqual(['1']);
       expect(page.byId('aifix')!.value).toBe('It was 2 ro');
       act('aisave');

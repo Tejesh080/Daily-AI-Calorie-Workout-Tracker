@@ -136,12 +136,13 @@ describe('the choices over a nutrient chart', () => {
 
 describe('the card on top of Edit food', () => {
   it('keeps its calories whole ("182" stood on three lines at the largest text), as the other big numbers do', () => {
-    for (const d of ['font-size:calc(var(--fs-hero) / var(--ts,1))', 'white-space:nowrap']) expect(rule('.aitot b'), d).toContain(d);
+    expect(src('views/edit.ts')).toContain('<p class="hnum num"><span class="big">');
+    expect(rule('.big')).toContain('font-size:calc(var(--fs-hero) / var(--ts,1))');
+    expect(rule('.big')).toContain('display:flex');
   });
-  it('puts the protein, carbs and fat under them when both do not fit, never "29 g / carbs"', () => {
-    expect(rule('.aitot')).toContain('flex-wrap:wrap');
-    expect(rule('.aimac')).toContain('margin-left:auto');
-    expect(rule('.aimac span')).toContain('white-space:nowrap');
+  it('puts the protein, carbs and fat in one line of words under them, never "29 g / carbs"', () => {
+    expect(src('views/edit.ts')).toContain('factLine(macroFacts(d.v))');
+    expect(src('foodlog.ts')).toContain("n.replace(' ', '&nbsp;')");
   });
 });
 
@@ -256,6 +257,9 @@ describe("the date under Today's title", () => {
     expect(headDate('2026-09-23', 344)).toBe('Wed, 23 Sep');
     expect(headDate('2026-09-23', 360)).toBe('Wed, 23 September');
   });
+  it('and at large text, where "Tue, 22 December" broke in two beside the pill', () => {
+    expect(src('views/today.ts')).toContain('headDate(d, isBigText() ? 320 : window.innerWidth)');
+  });
 });
 
 describe('what counts as large text', () => {
@@ -309,7 +313,7 @@ describe('a number and its unit', () => {
     // "about 1,470 calories and 92 / g protein left"
     for (const [file, line] of [['today', 'class="nmh num"'], ['today', 'class="nmt"'], ['meals', 'class="ownn"'], ['settings', 'class="inuse"'], ['food', 'data-act="fpick" data-k="${i}"']]) {
       const l = src(`views/${file}.ts`).split('\n').find((x) => x.includes(line))!;
-      expect(l, line).toMatch(/&nbsp;g protein/);
+      expect(l, line).toMatch(/&nbsp;g(?: |&nbsp;)protein/);
       expect(l, line).not.toMatch(/\} g protein/);
     }
     expect(src('views/checkin.ts').match(/<p class="ckw">\$\{withUnits\(w\)\}<\/p>/g)).toHaveLength(2);

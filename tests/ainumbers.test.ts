@@ -116,20 +116,20 @@ describe('the amount on the check screen', () => {
     expect([gramStep(2), gramStep(9.5), gramStep(10), gramStep(30)]).toEqual([1, 1, 5, 5]);
   });
   it('is said once when the AI’s words are only the grams', () => {
-    for (const [portion, want] of [['200 g', '200 g'], ['200g', '200 g'], ['about 200 grams', '200 g'], ['1 bowl (200 g)', '1 bowl · 200 g'], ['200 ml', '200 ml · 200 g'], ['200 g pack', '200 g pack · 200 g']]) {
+    for (const [portion, want] of [['200 g', '200 g'], ['200g', '200 g'], ['about 200 grams', '200 g'], ['1 bowl (200 g)', '1 bowl, 200 g'], ['200 ml', '200 ml, 200 g'], ['200 g pack', '200 g pack, 200 g']]) {
       const r = aiRow(item({ name: 'Dal', portion, grams: 200, kcal: 230 }));
       view.showReview([r]);
       expect(amount(), portion).toBe(want);
       // and the food logged from it has no portion called "200 g" either
-      expect(rowFood({ ...r, use: 'ai' }, 'ai-1').portions[0], portion).toEqual([want === '200 g' ? '1 serving' : want.split(' · ')[0], 200]);
+      expect(rowFood({ ...r, use: 'ai' }, 'ai-1').portions[0], portion).toEqual([want === '200 g' ? '1 serving' : want.split(', ')[0], 200]);
     }
   });
   it('reads "about" until someone said how much it was, also with numbers from a product page', () => {
     const web = (confidence: AiItem['confidence']) => aiRow(item({ name: 'Tiramisu', portion: '1 slice', grams: 120, from: 'web', url: 'https://cals.com.au/x', per100: ENVY, packaged: true, confidence }));
     view.showReview([web('medium')]);
-    expect(amount()).toBe('1 slice · about 120 g');
+    expect(amount()).toBe('1 slice, about 120 g');
     view.showReview([web('high')]);
-    expect(amount()).toBe('1 slice · 120 g');
+    expect(amount()).toBe('1 slice, 120 g');
   });
   it('over 5 kg is refused in words, and the number that counts comes back', () => {
     const r = aiRow(item());

@@ -62,7 +62,7 @@ describe('someone who walks', () => {
     const h = tod.trainCard(t);
     expect(h).toContain('<h2>Done today: Walk</h2>');
     expect(h).toContain('<p class="note num">1 active day this week</p>');
-    expect(h).toContain('30 min · 5,200 of 10,000 steps');
+    expect(h).toContain('30 min, 5,200 of 10,000 steps');
     expect(h).toContain('data-act="stopen"');
     expect(h).toContain('data-act="pastw" data-k="a"');
     expect(h).not.toMatch(/Next|Upper A|of 4/);

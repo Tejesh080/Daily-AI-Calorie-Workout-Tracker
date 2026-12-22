@@ -95,17 +95,28 @@ export function movedLabel(slot: Slot, date: string, from: string, todayIso: str
   return date !== from && date === todayIso ? `today's ${SLOT_NAME[slot].toLowerCase()}` : whereLabel(slot, date, todayIso);
 }
 
-/** Fibre, sugar, saturated fat and sodium of one food as short chip texts. A nutrient with no data is left out. */
-export function nutrientChips(v: NVec): { k: 'fi' | 'su' | 'sf' | 'na'; text: string }[] {
+/** A number with its unit, and what it is: `['24 g', 'protein']`. Told apart so a line can put the numbers forward. */
+export type Fact = [string, string];
+/** Facts as one line of plain words, "24 g protein, 41 g carbs, 19 g fat": never "24 P", no coloured tags, no "fat" alone on a line. */
+export const factLine = (facts: Fact[]) => facts.map(([n, w]) => `<b>${n.replace(' ', '&nbsp;')}</b>&nbsp;${w}`).join(', ');
+
+export const macroFacts = (v: NVec): Fact[] => (['protein', 'carbs', 'fat'] as const).map((k) => [`${fmt(val(v, k))} g`, k]);
+
+/** Fibre, sugar, saturated fat and sodium of one food. One the food has no data for is left out: a 0 would say there is none. */
+export function nutrientFacts(v: NVec): Fact[] {
   const g = (x: number) => (x < 10 ? String(Math.round(x * 10) / 10) : fmt(Math.round(x)));
-  const out: { k: 'fi' | 'su' | 'sf' | 'na'; text: string }[] = [];
-  const add = (k: 'fi' | 'su' | 'sf' | 'na', x: number | null, text: (x: number) => string) => {
-    if (x != null) out.push({ k, text: text(x) });
-  };
-  add('fi', v[I.fibre], (x) => `${g(x)} g fibre`);
-  add('su', v[I.sugar], (x) => `${g(x)} g sugar`);
-  add('sf', v[I.satfat], (x) => `${g(x)} g sat fat`);
-  add('na', v[I.sodium], (x) => `${fmt(Math.round(x))} mg sodium`);
+  const all: [NKey, string][] = [['fibre', 'fibre'], ['sugar', 'sugar'], ['satfat', 'saturated fat'], ['sodium', 'sodium']];
+  return all.flatMap(([k, w]): Fact[] => (v[I[k]] == null ? [] : [[k === 'sodium' ? `${fmt(Math.round(v[I[k]]!))} mg` : `${g(v[I[k]]!)} g`, w]]));
+}
+
+/** A day's foods put together by meal, in the order the meals were eaten. `t` is when the meal began. */
+export function byMeal(es: readonly Entry[]): { slot: Slot; t: number; es: Entry[] }[] {
+  const out: { slot: Slot; t: number; es: Entry[] }[] = [];
+  for (const e of [...es].sort((a, b) => a.t - b.t)) {
+    const m = out.find((x) => x.slot === e.slot);
+    if (m) m.es.push(e);
+    else out.push({ slot: e.slot, t: e.t, es: [e] });
+  }
   return out;
 }
 

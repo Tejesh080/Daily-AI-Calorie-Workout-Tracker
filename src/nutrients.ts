@@ -19,7 +19,7 @@ export const META: Record<NKey | 'omega3', { label: string; unit: string }> = {
   vitE: { label: 'Vitamin E', unit: 'mg' }, vitK: { label: 'Vitamin K', unit: 'µg' }, thiamin: { label: 'Thiamin (B1)', unit: 'mg' },
   riboflavin: { label: 'Riboflavin (B2)', unit: 'mg' }, niacin: { label: 'Niacin (B3)', unit: 'mg' }, vitB6: { label: 'Vitamin B6', unit: 'mg' },
   folate: { label: 'Folate', unit: 'µg' }, vitB12: { label: 'Vitamin B12', unit: 'µg' }, cholesterol: { label: 'Cholesterol', unit: 'mg' },
-  epa: { label: 'EPA', unit: 'g' }, dha: { label: 'DHA', unit: 'g' }, omega3: { label: 'Omega-3 (EPA + DHA)', unit: 'mg' },
+  epa: { label: 'EPA', unit: 'g' }, dha: { label: 'DHA', unit: 'g' }, omega3: { label: 'Omega-3 (EPA and DHA)', unit: 'mg' },
 };
 
 export const zero = (): NVec => NKEYS.map(() => 0);

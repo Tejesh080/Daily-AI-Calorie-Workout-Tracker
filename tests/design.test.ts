@@ -71,7 +71,7 @@ describe('large text', () => {
     expect(rule('.fldh b')).toMatch(/flex:1 0 auto/);
     // and the arrow stays at the right edge, never on a line of its own under the totals
     expect(rule('.fldh svg')).toContain('position:absolute');
-    expect(rule('.fldh')).toMatch(/padding:6px 28px 6px 2px/);
+    expect(rule('.fldh')).toMatch(/padding:6px 28px 6px 0/);
     // The words sit in the middle of the button, level with the arrow: they stood 4 px above it.
     expect(rule('.fldh')).toContain('align-content:center');
   });
@@ -94,9 +94,9 @@ describe('large text', () => {
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
     expect(rule('.wk .r')).toMatch(/font-size:calc\(12px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     // and never wider than the room beside the pill: "Groceries" was "Grocerie / s" at 320 px. renderHead() counts the
-    // letters into --n, and a letter of the wide face takes about .64 of its size.
+    // letters into --n. Measured, "Today" takes .67 of its size a letter: with .64 it was "Toda / y" at large text.
     expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(28px \* min\(var\(--ts,1\),1\.3\), 7vw\) \/ var\(--ts,1\)\)/);
-    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .64), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
+    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .68), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
     expect(readFileSync('src/app.ts', 'utf8')).toContain("setProperty('--n', String(h.title.length))");
   });
   it('gives the rest bar label a row of its own at large text, so the exercise is never cut to "Rest, then..."', () => {
@@ -498,7 +498,7 @@ describe('type scale', () => {
     const fit = v.match(/^calc\(min\((var\(--fs-[a-z]+\)(?: \* .+)?), [^,]*\d(?:vw|cqi)(?: \/ .+)?\) \/ var\(--ts,1\)\)$/);
     if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
     // The screen's title: as large as its letters leave room for, between two tokens.
-    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .64), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
+    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .68), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };

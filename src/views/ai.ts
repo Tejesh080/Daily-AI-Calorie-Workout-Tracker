@@ -3,11 +3,11 @@ import { aura } from '../glass';
 import { AiError, aiRow, askAi, carryOver, fitSaid, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
 import { dbReady, loadDB, stepAmount } from '../foods';
 import { dayKcal, dayTotals, logFood } from '../logic';
-import { I, val, type NKey, type NVec } from '../nutrients';
+import { I, add, val, zero, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, clamp, esc, fmt, num, today, uid } from '../util';
 import { logged, refuse } from '../feedback';
-import { MOST_GRAMS, forDayLabel, gramsIssue, kcalIssue, typedGrams, whereLabel } from '../foodlog';
+import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, typedGrams, whereLabel } from '../foodlog';
 import { testerOn } from '../tester';
 import { haptic } from '../native';
 import { withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
@@ -114,22 +114,9 @@ function thinkingBody() {
   ${[72, 54, 64].map((w) => `<div class="skel"><i style="width:44px"></i><span><i style="width:${w}%"></i><i style="width:${w - 22}%"></i></span></div>`).join('')}</div>`;
 }
 
-/** Totals of the items still kept, for the card at the top. */
-function totals() {
-  let k = 0,
-    p = 0,
-    c = 0,
-    f = 0;
-  for (const r of A.rows)
-    if (r.keep) {
-      const v = rowVec(r);
-      k += val(v, 'kcal');
-      p += val(v, 'protein');
-      c += val(v, 'carbs');
-      f += val(v, 'fat');
-    }
-  return { k, p, c, f };
-}
+/** Everything in the items still kept, for the card at the top. */
+const totals = () => A.rows.filter((r) => r.keep).reduce((sum, r) => add(sum, rowVec(r)), zero());
+
 /**
  * The day once this meal is in, on the day it goes to: what was eaten before and this meal as shares of the target,
  * and what that leaves.
@@ -153,9 +140,10 @@ function dayAfter(kcal: number) {
 function sumHtml() {
   const t = totals(),
     kept = A.rows.filter((r) => r.keep).length,
-    day = dayAfter(t.k);
+    kcal = val(t, 'kcal'),
+    day = dayAfter(kcal);
   return `<div class="akt"><h3>This meal</h3><small class="num">${kept} item${kept === 1 ? '' : 's'}</small></div>
-  <div class="akmain"><p class="hnum num"><span class="big">${fmt(Math.round(t.k))}</span><small> kcal</small></p>${A.image ? `<img class="akimg" src="${A.image}" alt="Your meal photo">` : ''}</div>
+  <div class="akmain"><p class="hnum num"><span class="big">${fmt(kcal)}</span><small> kcal</small></p>${A.image ? `<img class="akimg" src="${A.image}" alt="Your meal photo">` : ''}</div>
   <div class="akday${day.over ? ' over' : ''}" aria-hidden="true">${day.b >= 0.5 ? `<i class="b" style="width:${day.b.toFixed(1)}%"></i>` : ''}<i class="m" style="width:${day.m.toFixed(1)}%"></i></div>
   <small class="num akafter${day.over ? ' over' : ''}">${day.text}</small>
   <p class="akmacl num">${macrosHtml(t)}</p>`;
@@ -164,7 +152,7 @@ function sumHtml() {
 /** The main button: where the meal goes and how much it adds. */
 const addHtml = () => {
   const kept = A.rows.some((r) => r.keep);
-  return `<span>Add to ${SLOT_NAME[A.slot].toLowerCase()}</span>${kept ? `<span class="num">${fmt(Math.round(totals().k))}&nbsp;kcal</span>` : ''}`;
+  return `<span>Add to ${SLOT_NAME[A.slot].toLowerCase()}</span>${kept ? `<span class="num">${fmt(val(totals(), 'kcal'))}&nbsp;kcal</span>` : ''}`;
 };
 
 // The numbers a person can set for an item, as on a nutrition label.
@@ -203,12 +191,12 @@ const amountHtml = (r: AiRow) => {
     asSaid = Math.round(r.g) === Math.round(m.grams),
     portion = asSaid ? portionSaid(m) : '',
     about = asSaid && m.confidence !== 'high' && !r.own && !gramsSaid(r.g) ? 'about ' : '',
-    unsure = m.confidence === 'low' && r.it.from !== 'label' && r.it.from !== 'web' && !r.own ? ' · <span class="akflag">Not sure this is right</span>' : '';
-  return `${portion ? `${esc(portion)} · ` : ''}${about}${fmt(Math.round(r.g * 10) / 10)}&nbsp;g${unsure}`;
+    unsure = m.confidence === 'low' && r.it.from !== 'label' && r.it.from !== 'web' && !r.own ? '. <span class="akflag">Not sure this is right</span>' : '';
+  return `${portion ? `${esc(portion)}, ` : ''}${about}${fmt(Math.round(r.g * 10) / 10)}&nbsp;g${unsure}`;
 };
+
 /** Protein, carbs and fat, in one line. Fibre, sugar and the rest are under "Change name or numbers". */
-const macrosHtml = (m: { p: number; c: number; f: number }) => `<b>${Math.round(m.p)}&nbsp;g</b> protein · <b>${Math.round(m.c)}&nbsp;g</b> carbs · <b>${Math.round(m.f)}&nbsp;g</b> fat`;
-const macrosOf = (v: NVec) => ({ p: val(v, 'protein'), c: val(v, 'carbs'), f: val(v, 'fat') });
+const macrosHtml = (v: NVec) => factLine(macroFacts(v));
 
 /** Said only when the numbers are exact: read off the pack, or found on the product's own page. */
 function exactHtml(r: AiRow) {
@@ -252,7 +240,7 @@ function rowHtml(r: AiRow, i: number) {
   <div class="akpanel">
   <div class="akq"><div class="estep"><button data-act="aiminus" data-k="${i}" aria-label="Less"${on}>−</button><span class="akg"><input data-ai="g" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" value="${Math.round(r.g * 10) / 10}" aria-label="Grams of ${esc(r.name)}"${on}></span><button data-act="aiplus" data-k="${i}" aria-label="More"${on}>+</button></div>
   <button class="link akx" data-act="aidrop" data-k="${i}">Remove<span class="sr"> ${esc(r.name)}</span></button></div>
-  <p class="akmeta num" id="aim${i}">${macrosHtml(macrosOf(v))}</p>
+  <p class="akmeta num" id="aim${i}">${macrosHtml(v)}</p>
   ${exactHtml(r) ? `<p class="aksrc">${exactHtml(r)}</p>` : ''}
   ${labelHtml(r, i)}
   <details class="emore aimore akmore" data-i="${i}"${A.open.has(i) ? ' open' : ''}><summary>Change name or numbers</summary>
@@ -295,7 +283,7 @@ function patch(i: number, skip?: Element | null) {
   set('aisum', sumHtml());
   set('aiadd', addHtml());
   set(`aic${i}`, amountHtml(r));
-  set(`aim${i}`, macrosHtml(macrosOf(v)));
+  set(`aim${i}`, macrosHtml(v));
   set(`aik${i}`, fmt(Math.round(val(v, 'kcal'))));
   const hint = boxHint(r);
   document.querySelectorAll<HTMLInputElement>(`#air${i} [data-ai]`).forEach((el) => {

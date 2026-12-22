@@ -101,7 +101,7 @@ describe('what is not known is not said', () => {
     expect(card).toContain('Not known for what you logged');
     expect(card).not.toMatch(/within limits|Fibre|vitamins reached/i);
     logFood(T, 'b', search('Banana, raw', [], [], 5)[0], 120);
-    expect(read(today.nutritionCard(T))).toMatch(/Within limits, as far as known Fibre at least \d+ of 30 g · \d+ of \d+ vitamins reached/);
+    expect(read(today.nutritionCard(T))).toMatch(/Within limits, as far as known Fibre at least \d+ of 30 g, \d+ of \d+ vitamins reached/);
   });
   it('still says when a limit is passed', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30);
@@ -116,7 +116,7 @@ describe('what is not known is not said', () => {
     tap('nkey', 'sugar');
     const b = today.nutritionSheet('n').body;
     expect(b).toContain('aria-label="Fri 18 Dec, sugar not known. Open that day"');
-    expect(read(b)).toContain('12 g 6 of 6 days logged, sugar known for 1');
+    expect(read(b)).toContain('12 g Logged 6 of 6 days, sugar known for 1');
     tap('nkey', 'satfat');
     expect(read(today.nutritionSheet('n').body)).toContain('Daily average, saturated fat');
     tap('nkey', 'fibre');

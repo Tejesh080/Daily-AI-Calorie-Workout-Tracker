@@ -56,7 +56,7 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
       // Within a tenth of a limit, as Today's nutrient cells say "At" or "Near the 25 g limit".
       else if (pct >= 90) cls = 'near';
       const amount = `${pre}${fmtAmount(x, meta.unit)}`;
-      const label = m.kind === 'max' ? `${amount} of max ${fmtAmount(m.v, meta.unit)} ${meta.unit}` : `${amount} of ${fmtAmount(m.v, meta.unit)} ${meta.unit}`;
+      const label = m.kind === 'max' ? `${amount} ${meta.unit}, limit ${fmtAmount(m.v, meta.unit)} ${meta.unit}` : `${amount} of ${fmtAmount(m.v, meta.unit)} ${meta.unit}`;
       const html = `<div class="mi ${cls}"><span>${meta.label}</span><small>${label}</small><i><b style="width:${clamp(pct, 0, 100).toFixed(0)}%"></b></i></div>`;
       return put(m.kind === 'max' ? 'low' : cls === 'ok' ? 'met' : 'below', html, pct);
     })

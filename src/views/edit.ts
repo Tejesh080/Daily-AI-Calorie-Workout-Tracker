@@ -3,11 +3,11 @@ import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, 
 import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraft, snapshotDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
 import { chipLabel, getFood, stepAmount } from '../foods';
 import { findEntry, removeEntry } from '../logic';
-import { gramsIssue, kcalIssue, movedLabel, typedGrams } from '../foodlog';
+import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, typedGrams } from '../foodlog';
 import { I, META, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS } from '../data/plan';
-import { $, addDays, dayLabel, esc, fmt, grams, num, timeLabel, today, withUnits } from '../util';
+import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today, withUnits } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
 
@@ -90,10 +90,10 @@ function shown(d: Draft, k: NKey): string {
 }
 
 function sumHtml(d: Draft) {
-  const when = `${SLOT_NAME[d.slot]}${d.date ? ` · ${dayLabel(d.date)}` : ''}`;
-  const n = (k: NKey) => (noAmount ? '–' : fmt(val(d.v, k)));
-  return `<div><small>${esc(when)}</small><b class="num">${n('kcal')}</b><small>kcal</small></div>
-  <div class="aimac num"><span><i style="--c:var(--pro)"></i>${n('protein')} g protein</span><span><i style="--c:var(--carb)"></i>${n('carbs')} g carbs</span><span><i style="--c:var(--fat)"></i>${n('fat')} g fat</span></div>`;
+  const when = d.date ? `${SLOT_NAME[d.slot]}, ${dayWord(d.date, today())}` : SLOT_NAME[d.slot];
+  // With the amount box empty there is no amount yet, so there are no numbers either.
+  return `<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
+  <p class="akmacl num">${noAmount ? 'Type the amount to see what is in it' : factLine(macroFacts(d.v))}</p>`;
 }
 
 function field(d: Draft, k: NKey) {
@@ -128,7 +128,7 @@ function amountHtml(d: Draft, fid: number | string | null) {
           d.items!.length > 1 ? `<button type="button" class="x sm" data-act="eirm" data-k="${i}" data-f="${esc(String(id))}" aria-label="Remove ${esc(f.l)}">${xSvg}</button>` : ''
         }</div>
         <div class="aiq"><div class="stepper" role="group" aria-label="Amount of ${esc(f.l)}"><button type="button" data-act="eistep" data-k="${i}|-1" aria-label="Less" ${g - step <= 0 ? 'disabled' : ''}>−</button><span class="num">${amount}</span><button type="button" data-act="eistep" data-k="${i}|1" aria-label="More">+</button></div>
-        <span class="num aik"><b>${fmt(kcal)}</b><small>kcal · ${Math.round(protein)} g protein</small></span></div></li>`;
+        <span class="num aik"><b>${fmt(kcal)}</b><small>kcal, ${Math.round(protein)}&nbsp;g protein</small></span></div></li>`;
       })
       .join('');
     return `<h3 class="eh">What was in it</h3><ul class="ailist">${rows}</ul><p class="note" style="margin:0 0 4px">Whole meal</p>${fractions}`;

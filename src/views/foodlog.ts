@@ -1,9 +1,9 @@
 import { emptyState } from '../illustrations';
 import { S, act, closeSheet, go, renderSheet, sheetView, showMore } from '../app';
 import { entryName } from '../foods';
-import { logDays, weekSummary, type LogDay } from '../foodlog';
+import { byMeal, factLine, logDays, macroFacts, weekSummary, type Fact, type LogDay } from '../foodlog';
 import { peekDay } from '../logic';
-import { val } from '../nutrients';
+import { val, type NVec } from '../nutrients';
 import { SLOT_NAME, type Entry } from '../state';
 import { DAYS, addDays, clock12, dayLabel, dowOf, esc, fmt, today } from '../util';
 import { showDay, slotNow } from './today';
@@ -18,19 +18,24 @@ let shown = STEP;
 
 const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
-/** Protein, carbs and fat of one food as three small coloured chips, in words: never "24 P". */
-export const pcf = (e: Pick<Entry, 'v'>) =>
-  `<span class="pcf num"><i class="p">${Math.round(val(e.v, 'protein'))} g protein</i><i class="c">${Math.round(val(e.v, 'carbs'))} g carbs</i><i class="f">${Math.round(val(e.v, 'fat'))} g fat</i></span>`;
+/** A food eaten this much later than its meal began says its own time. */
+const LATER = 30 * 60000;
 
-/** One logged food as a row that opens it for editing: name, time, meal and amount, calories, and a line of chips. */
-export const entryRow = (e: Entry, chips = pcf(e)) => {
-  const g = amountText(e);
-  return `<button class="ri fle" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit: </span><b>${esc(entryName(e))}</b><small>${clock12(e.t)} · ${SLOT_NAME[e.slot]}${g ? ` · ${g}` : ''}</small><span class="num">${fmt(val(e.v, 'kcal'))}<small>kcal</small></span>${chips}</button>`;
+/** One logged food as a row that opens it for editing: name and amount, calories, and a line with what it gave. */
+const entryRow = (e: Entry, line: string, began: number) => {
+  const small = [amountText(e), Math.abs(e.t - began) >= LATER ? clock12(e.t) : ''].filter(Boolean).join(', ');
+  return `<button class="ri fle" data-act="entry" data-k="${esc(e.id)}"><b><span class="sr">Edit: </span>${esc(entryName(e))}${small ? ` <small>${small}</small>` : ''}</b><span class="num">${fmt(val(e.v, 'kcal'))}<small>&nbsp;kcal</small></span><span class="facts">${line}</span></button>`;
 };
 
+/** A day's foods by meal: the meal and its time are said once, over its foods. `facts` picks what is told about each. */
+export const mealRows = (es: readonly Entry[], facts: (v: NVec) => Fact[] = macroFacts) =>
+  byMeal(es)
+    .map((m) => `<div class="flm"><p>${SLOT_NAME[m.slot]}, ${clock12(m.t).replace(' ', '&nbsp;')}</p>${m.es.map((e) => entryRow(e, factLine(facts(e.v)), m.t)).join('')}</div>`)
+    .join('');
+
 function dayHtml(d: LogDay, t: string) {
-  return `<section class="fld"><button class="fldh" data-act="flday" data-k="${esc(d.date)}"><b>${esc(dayLabel(d.date, t))}</b><span class="num">${fmt(d.kcal)} kcal · ${Math.round(d.protein)} g protein</span><span class="sr">. Open this day on Today</span>${chev}</button>
-  <div class="res">${d.entries.map((e) => entryRow(e)).join('')}</div></section>`;
+  return `<section class="fld"><button class="fldh" data-act="flday" data-k="${esc(d.date)}"><b>${esc(dayLabel(d.date, t))}</b><span class="num">${fmt(d.kcal)}&nbsp;kcal, ${Math.round(d.protein)}&nbsp;g protein</span><span class="sr">. Open this day on Today</span>${chev}</button>
+  <div class="res flms">${mealRows(d.entries)}</div></section>`;
 }
 
 /** Seven bars for the last week, tallest at the target or the biggest day, whichever is more. */
@@ -55,7 +60,7 @@ export const foodLogSheet = () => {
   const w = weekSummary(t);
   const eating = !!peekDay(t)?.e.length;
   const avg = w.days
-    ? `<b class="num">${fmt(w.kcal)}<small> kcal</small></b><small class="num">${w.protein} g protein · ${w.days} of 7 days logged</small>${eating ? '<small>Today is left out until it is over.</small>' : ''}`
+    ? `<b class="num">${fmt(w.kcal)}<small> kcal</small></b><small class="num">${w.protein}&nbsp;g protein, logged ${w.days} of 7 days</small>${eating ? '<small>Today is not counted yet.</small>' : ''}`
     : `<b class="num">\u2013</b><small>${eating ? 'It starts tomorrow, once today is over.' : 'Nothing logged this week.'}</small>`;
   const head = `<div class="card flsum"><div><small>Last 7 days, daily average</small>${avg}</div>${barsHtml(t, all)}</div>`;
   const more = all.length > shown ? `<button class="ghost wide" data-act="flmore" style="margin-top:14px">Show older days</button>` : '';

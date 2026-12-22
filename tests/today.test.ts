@@ -537,14 +537,19 @@ describe('the amount on every logged food', () => {
     const grams = e.items!.reduce((a, [, g]) => a + g, 0);
     expect(amountText(e)).toBe(`${Math.round(grams).toLocaleString('en-IN')} g`);
   });
-  it('puts the amount on the food log row after the time and meal', async () => {
-    // The log sheet's module listens on the page for typing in the food search; a stand-in page is enough here.
-    vi.stubGlobal('document', { addEventListener: () => {} });
-    const { entryRow } = await import('../src/views/foodlog');
-    vi.unstubAllGlobals();
-    const e = { ...entry('b', 230, 8), name: 'Oats', g: 60, t: new Date(2026, 10, 26, 7, 40).getTime() };
-    expect(entryRow(e)).toContain('<small>7:40 am · Breakfast · 60 g</small>');
-    expect(entryRow({ ...e, g: null })).toContain('<small>7:40 am · Breakfast</small>');
+  it('groups the food log by meal: the meal and its time once, then each food with its amount and what it gave', async () => {
+    const { mealRows } = await import('../src/views/foodlog');
+    const at = (h: number, m: number) => new Date(2026, 10, 26, h, m).getTime();
+    const food = (slot: 'b' | 's', name: string, t: number, g: number | null = 60) => ({ ...entry(slot, 230, 8), id: name, name, g, t });
+    const html = mealRows([food('b', 'Oats', at(7, 40)), food('s', 'Chana', at(17, 0)), food('b', 'Milk', at(7, 48), null), food('s', 'Apple', at(18, 30))]);
+    const read = html.replace(/<span class="sr">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    // In the order they were eaten. Milk was logged with the oats, so it has no time of its own; the apple came 90 minutes after the chana.
+    expect(read).toBe(
+      'Breakfast, 7:40 am Oats 60 g 230 kcal 8 g protein, 0 g carbs, 0 g fat Milk 230 kcal 8 g protein, 0 g carbs, 0 g fat ' +
+        'Snacks, 5:00 pm Chana 60 g 230 kcal 8 g protein, 0 g carbs, 0 g fat Apple 60 g, 6:30 pm 230 kcal 8 g protein, 0 g carbs, 0 g fat',
+    );
+    // No coloured tags: the words say which is which.
+    expect(html).not.toContain('class="pcf');
   });
 });
 
@@ -648,7 +653,7 @@ describe('training on Today', () => {
     const { trainCard } = await views();
     let html = trainCard(T);
     expect(html).toContain('<h2>Gym day: Upper A</h2>');
-    expect(html).toContain('Strength · 7 exercises · about 50 min');
+    expect(html).toContain('Strength, 7 exercises, about 50 min');
     expect(html).toContain('data-act="start" data-k="UA">Start Upper A</button>');
     expect(html).not.toContain('about an hour');
     expect(html).toContain('>0 of 4 workouts this week</p>');
@@ -660,7 +665,7 @@ describe('training on Today', () => {
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     html = trainCard(T);
-    expect(html).toContain('Strength · 0 exercises');
+    expect(html).toContain('Strength, 0 exercises');
     expect(html).not.toContain('about');
   });
   it('keeps an odd name or id from a restored backup out of the page', async () => {
@@ -856,12 +861,12 @@ describe('Today copy', () => {
     const { S } = await import('../src/app');
     const { habitTiles } = await views();
     let html = habitTiles(D, D);
-    expect(html).toContain('Start weight · 10&nbsp;kg to goal');
+    expect(html).toContain('Start weight, 10&nbsp;kg to goal');
     S.weights = { [D]: 95.9, '2026-11-25': 96.4 };
     html = habitTiles(D, D);
-    expect(html).toMatch(/Today · [\d.]+&nbsp;kg to goal/);
+    expect(html).toMatch(/Today, [\d.]+&nbsp;kg to goal/);
     html = habitTiles('2026-11-27', '2026-11-27');
-    expect(html).toMatch(/Yesterday · [\d.]+&nbsp;kg to goal/);
+    expect(html).toMatch(/Yesterday, [\d.]+&nbsp;kg to goal/);
     const src = readFileSync('src/views/today.ts', 'utf8');
     // A heading that lists what the three tiles under it are called says everything twice.
     expect(src).not.toContain("'Weight, steps and water'");
@@ -925,7 +930,7 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     expect(h).toContain('<span class="sbu"> of 7</span>');
     expect(h).not.toContain('/7');
     expect(h).toContain('days at protein target');
-    expect(h).toContain('Average weight 84.7\u00a0kg, down 1.1\u00a0kg on last week');
+    expect(h).toContain('Average weight 84.7\u00a0kg, down 1.1\u00a0kg since last week');
     expect(h).toContain("You're losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.");
     expect(h).not.toContain('protein target days');
     expect(checkinCard(ck({ k: 'log' }))).toContain('Log food on 4 or more days to get advice next week.');

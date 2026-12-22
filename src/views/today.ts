@@ -1,15 +1,16 @@
 import { emptyState } from '../illustrations';
+import { isBigText } from '../textscale';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
 import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
-import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Entry, type Slot } from '../state';
-import { LOCALE, addDays, clamp, clock12, dayLabel, dayWord, daysBetween, esc, fmt, nice, onDay, plusSvg, today } from '../util';
+import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Slot } from '../state';
+import { DAYS, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, dowOf, esc, fmt, nice, onDay, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
-import { entryRow, pcf } from './foodlog';
+import { mealRows } from './foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
-import { nutrientChips, nutrientSeries, pickedDay } from '../foodlog';
+import { nutrientFacts, nutrientSeries, pickedDay } from '../foodlog';
 import { openEntry } from './edit';
 import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
@@ -192,7 +193,7 @@ let nRange: 7 | 30 | 90 = 7;
 const nKey: Record<'m' | 'n', NKey> = { m: 'protein', n: 'fibre' };
 const NKEYSETS: Record<'m' | 'n', [NKey, string, string][]> = {
   m: [['kcal', 'Calories', 'kcal'], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['fat', 'Fat', 'g']],
-  n: [['fibre', 'Fibre', 'g'], ['sugar', 'Sugar', 'g'], ['satfat', 'Sat fat', 'g'], ['sodium', 'Sodium', 'mg']],
+  n: [['fibre', 'Fibre', 'g'], ['sugar', 'Sugar', 'g'], ['satfat', 'Saturated fat', 'g'], ['sodium', 'Sodium', 'mg']],
 };
 // The chart's bars take the nutrient's colour, as on the rest of Today; the other nutrients are grey.
 const TREND_COLOR: Partial<Record<NKey, string>> = { kcal: 'var(--eaten)', protein: 'var(--pro)', carbs: 'var(--carb)', fat: 'var(--fat)' };
@@ -211,7 +212,7 @@ function trendCard(mode: 'm' | 'n') {
   const t = today(),
     key = nKey[mode],
     [, label, unit] = NKEYSETS[mode].find((k) => k[0] === key)!,
-    name = key === 'satfat' ? 'saturated fat' : label.toLowerCase(),
+    name = label.toLowerCase(),
     s = nutrientSeries(key, nRange, t),
     aim = aimFor(key);
   const top = Math.max(aim?.v ?? 0, ...s.pts.map((p) => p.v ?? 0)) * 1.08 || 1;
@@ -228,16 +229,16 @@ function trendCard(mode: 'm' | 'n') {
     .join('');
   const seg = (act: string, items: [string, string][], on: string, name: string) =>
     `<div class="seg" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
-  const first = s.pts[0].d,
-    span = `${dayLabel(first, t)} to ${weekly ? 'today' : dayWord(s.pts[s.pts.length - 1].d, t)}`;
+  // Under the bars: the letter of each day of a week, or where a longer stretch begins and ends.
+  const ends = [s.pts[0].d, s.pts[s.pts.length - 1].d];
+  const axis = nRange === 7 ? s.pts.map((p) => (p.d === t ? `<b>${DAYS[dowOf(p.d)][0]}</b>` : `<span>${DAYS[dowOf(p.d)][0]}</span>`)).join('') : `<span>${nice(ends[0])}</span><span>${weekly || ends[1] === t ? 'Today' : nice(ends[1])}</span>`;
   return `<section class="card ntrend" aria-label="${label} over time">
   ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
   ${seg('nrange', [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(nRange), 'Period')}
-  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small>${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)} ${unit} · ` : ''}${s.logged} of ${s.total} days logged${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small></div>
+  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small>${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small></div>
   <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
-  <small class="ntspan">${esc(span)}</small></section>`;
+  <div class="ntaxis${nRange === 7 ? '' : ' ends'}" aria-hidden="true">${axis}</div></section>`;
 }
-const nchips = (e: Pick<Entry, 'v'>) => `<span class="pcf num">${nutrientChips(e.v).map((c) => `<i class="${c.k}">${c.text}</i>`).join('')}</span>`;
 /**
  * The Macros or the Nutrients sheet for the day on screen. Nutrients leads with the vitamins and minerals in their
  * groups, then the chart and the day's food; Macros with its three rows.
@@ -247,12 +248,12 @@ export function nutritionSheet(mode: 'm' | 'n') {
     isToday = d === today(),
     n = mode === 'n',
     m = microRows(dayTotals(d), dayGaps(d), dayEst(d));
-  const es = [...(peekDay(d)?.e ?? [])].sort((a, b) => a.t - b.t);
+  const es = peekDay(d)?.e ?? [];
   // The Nutrients sheet opens on its lists: the four cells it was opened from are on Today right behind it.
   const top = n ? '' : `<section class="card macros nsum" aria-label="Protein, carbs and fat">${macroRows(d)}</section>`;
   const food = `<div class="sec"><h3>${isToday ? 'Food today' : 'Food that day'}</h3><button class="link seclink" data-act="nutriadd">Add food</button></div>${
     es.length
-      ? `<div class="res nfood">${es.map((e) => entryRow(e, n ? nchips(e) : pcf(e))).join('')}</div>`
+      ? `<div class="res flms">${n ? mealRows(es, nutrientFacts) : mealRows(es)}</div>`
       : emptyState('food', `Nothing logged ${isToday ? 'yet today' : 'on this day'}.`)
   }`;
   // Vitamins and minerals in three groups, each only when it has rows: what to keep low, what is below target (the
@@ -290,13 +291,14 @@ export function nutritionCard(d: string) {
     unknown = limits.every(blank);
   const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Within limits, as far as known' : 'All within limits';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  const sub = unknown && !vit?.on ? 'Foods picked from the list have this' : [fib && !blank(fib) ? `Fibre ${fib.gap ? 'at least ' : ''}${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(' · ');
+  const sub = unknown && !vit?.on ? 'Foods picked from the list have this' : [fib && !blank(fib) ? `Fibre ${fib.gap ? 'at least ' : ''}${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(', ');
   return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
 /**
  * The next meal on Today: what it has to work with (its share of what is left), and up to two meals the person
- * really ate in that slot before that fit, each logged in one tap. Nothing when no past meal fits.
+ * really ate in that slot before that fit, each logged in one tap. The card says they are the person's own, or they
+ * would read as something the app made up. Nothing when no past meal fits.
  */
 export function nextMealCard(d: string, slot: Slot | null) {
   if (!slot) return '';
@@ -304,11 +306,11 @@ export function nextMealCard(d: string, slot: Slot | null) {
   // From the day before yesterday: yesterday's meal is already one tap away in the meal's own row ("Same as yesterday").
   const ideas = mealIdeas(d, slot, b, 28, 2, 2);
   if (!ideas.length) return '';
-  const t = today();
   const rows = ideas
-    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(listNames(m.names))}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal · ${m.protein}&nbsp;g protein · ${esc(dayLabel(m.date, t))}</small></span><span class="nmadd">Log</span></button>`)
+    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(listNames(m.names))}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>`)
     .join('');
-  return `<section class="card nextm"><h2>Next: ${SLOT_NAME[slot].toLowerCase()}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it</p><div class="nmis">${rows}</div></section>`;
+  const had = ideas.length > 1 ? 'You’ve had these before, and they fit.' : 'You’ve had this before, and it fits.';
+  return `<section class="card nextm"><h2>Next: ${SLOT_NAME[slot].toLowerCase()}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it. ${had}</p><div class="nmis">${rows}</div></section>`;
 }
 
 /** Weight, steps and water for the day being looked at. */
@@ -325,7 +327,7 @@ export function habitTiles(d: string, t: string) {
   // and a thin bar (or the weight sparkline) along the bottom.
   const weight = `<div class="card tile"><div class="th"><h2>Weight</h2><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></div>
    <span class="tv"><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
-   <small class="tctx">${last ? `${dayLabel(last.date, t)} · ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'At your goal'}` : `Start weight · ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${gd.kind === 'date' ? `<small class="tgoal">Goal around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
+   <small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${gd.kind === 'date' ? `<small class="tgoal">Goal around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
    ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
   const goal = stepGoal(S.prefs),
     count = stepsOf(L),
@@ -406,7 +408,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
   if (S.prefs.plan && !L?.hide?.[slot]) {
     const m = planMeal(d, i);
     return `<li>${head}
-    <div class="sug"><small class="sugtag">Suggested</small><span class="sugd"><span class="sugt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal · ${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></span>
+    <div class="sug"><small class="sugtag">Suggested</small><span class="sugd"><span class="sugt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></span>
     <span class="suga"><button class="ghost sm" data-act="plate" data-k="${slot}" aria-label="Log it: the plan ${low}, ${esc(m.name)}">Log it</button><button class="ghost sm" data-act="plswap" data-k="${slot}">Swap</button><button class="link sm" data-act="plhide" data-k="${slot}" aria-label="Hide the plan ${low} for this day">Hide</button></span></div>${copy ? `<div class="macts">${copy}</div>` : ''}</li>`;
   }
   // A plan meal hidden for this day can come back.
@@ -423,7 +425,7 @@ export function foldedRow(d: string, slot: Slot, i: number) {
   let dish = '';
   if (S.prefs.plan && !L?.hide?.[slot]) {
     const m = planMeal(d, i);
-    dish = `<small class="num"><span class="fn">${esc(m.name)}</span><span class="fk"> · ${fmt(val(m.v, 'kcal'))} kcal</span></small>`;
+    dish = `<small class="num"><span class="fn">${esc(m.name)}</span><span class="fk">, ${fmt(val(m.v, 'kcal'))}&nbsp;kcal</span></small>`;
   }
   return `<li class="mfold"><button class="mfrow" data-act="mealopen" data-k="${slot}"><b>${name}</b>${dish}<span class="sr">. Open this meal</span></button><button class="ghost sm" data-act="logslot" data-k="${slot}">Log ${name.toLowerCase()}</button></li>`;
 }
@@ -455,7 +457,7 @@ export function trainCard(t: string) {
       steps = `${fmt(stepsShown(peekDay(t), goal))} of ${fmt(goal)} steps`;
     const did =
       tt.kind === 'done'
-        ? `<h2>Done today: ${esc(sessionName(tt.s))}</h2><p class="note num">${[doneNote(tt.s), steps].filter(Boolean).join(' · ')}</p>${week}<div class="row"><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`
+        ? `<h2>Done today: ${esc(sessionName(tt.s))}</h2><p class="note num">${[doneNote(tt.s), steps].filter(Boolean).join(', ')}</p>${week}<div class="row"><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`
         : `<h2>Move today</h2><p class="note num">${steps}</p>${week}<div class="row"><button class="ghost" data-act="qactivity">Log an activity</button>`;
     return `<div class="card">${did}<button class="ghost" data-act="stopen">Add steps</button></div></div>`;
   }
@@ -469,7 +471,7 @@ export function trainCard(t: string) {
       body = `<h2>Done today: ${esc(sessionName(tt.s))}</h2><p class="note">${esc(doneNote(tt.s, nds.n))}</p>${week}<button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`;
     else if (tt.kind === 'gym') {
       const est = aboutMinutes(nds.x);
-      body = `<h2>${move === 'home' ? 'Workout' : 'Gym'} day: ${esc(nds.n)}</h2><p class="note">${esc(nds.t)} · ${exCount(nds.x.length)}${est ? ` · ${est}` : ''}</p>${week}<button class="${nextMealSlot(t) ? 'ghost' : 'btn'}" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
+      body = `<h2>${move === 'home' ? 'Workout' : 'Gym'} day: ${esc(nds.n)}</h2><p class="note">${esc(nds.t)}, ${exCount(nds.x.length)}${est ? `, ${est}` : ''}</p>${week}<button class="${nextMealSlot(t) ? 'ghost' : 'btn'}" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
     } else body = `<h2>Rest day</h2><p class="note">Next workout: ${esc(nds.n)}</p>${week}<button class="ghost" data-act="start" data-k="${nd}">Train anyway</button>`;
   }
   return `<div class="card">${body}</div>`;
@@ -512,7 +514,7 @@ const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l
 function headToday() {
   const t = today(),
     d = viewDay(),
-    sub = headDate(d, window.innerWidth);
+    sub = headDate(d, isBigText() ? 320 : window.innerWidth);
   if (d !== t) {
     const ago = daysBetween(d, t);
     const title = ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true);
