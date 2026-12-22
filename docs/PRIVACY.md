@@ -12,9 +12,9 @@ Your profile (sex, age, height, weights), daily targets, food log, custom foods,
 
 The hosted app counts page views with Vercel Web Analytics so the developer can see how many people use each screen. It uses no cookies, collects no personal identifiers, and sends only the screen name (for example "today" or "train"), the page address, the referring site, and the browser, operating system, device type and country derived from the request. None of your food, weight or workout data is ever sent.
 
-## Crash reports
+## Error reports
 
-If you allow crash reports (you are asked once when you set up the app, and they are off unless you turn them on), the app sends a crash report when it crashes to Sentry (sentry.io, servers in the United States) so the developer can find and fix the bug. A report contains the error message with long numbers removed, the code location, the app version, the screen you were on (for example "#today"), and your browser or Android WebView version. It never contains your food log, weights, profile, typed text, name or email, and the app does not set a user identifier. You can switch them on or off at any time in Settings, Send crash reports. Reports are kept by Sentry for up to 90 days.
+If you allow error reports (you are asked once when you set up the app, and they are off unless you turn them on), the app sends an error report when it crashes to Sentry (sentry.io, servers in the United States) so the developer can find and fix the bug. A report contains the error message with long numbers removed, the code location, the app version, the screen you were on (for example "#today"), and your browser or Android WebView version. It never contains your food log, weights, profile, typed text, name or email, and the app does not set a user identifier. You can switch them on or off at any time in Settings, Send error reports. Reports are kept by Sentry for up to 90 days.
 
 ## AI food logging
 

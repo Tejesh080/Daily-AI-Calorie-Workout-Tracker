@@ -27,6 +27,7 @@ import {
   firstDay,
   isGymSession,
   trainedDates,
+  trainedLine,
 } from '../logic';
 import { forDayLabel, pickedDay } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
@@ -140,22 +141,19 @@ export function trainWeek(d: string, gymDays: number[], did: Set<string>, since 
   });
 }
 
-/** "2 workouts in the last 7 days", counting the same seven days the strip shows; active days for someone who walks. */
-const weekCount = (n: number) => (moveOf(S.prefs) === 'walk' ? `${n} active day${n === 1 ? '' : 's'} in the last 7` : `${n} workout${n === 1 ? '' : 's'} in the last 7 days`);
-
 /** A gym plan (the treadmill finisher belongs to it); home workouts and walking have none. */
 const gymPlan = () => moveOf(S.prefs) === 'gym';
 const chevSvg = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
-/** The plan the person is on, one tap from choosing another. Walkers see it as adding strength work. */
+/** The plan the person is on, one tap from choosing another. Walkers are offered one. */
 function planCard(walker: boolean) {
   const id = planIdOf(S.prog);
   const [name, about] = walker
-    ? ['Add strength work', 'Choose a home or gym plan']
+    ? ['Add a workout plan', 'Choose a home or gym plan']
     : id
       ? [`Your plan: ${PLANS[id].name.replace(/^./, (c) => c.toLowerCase())}`, PLANS[id].about]
       : ['Your own plan', 'Changed from a built-in plan'];
-  return `<h2 class="sr">${walker ? 'Strength' : 'Your plan'}</h2><button class="card planc" data-act="planopen"><span><span class="ct">${name}</span><small>${about}</small></span>${chevSvg}</button>`;
+  return `<h2 class="sr">${walker ? 'Workout plan' : 'Your plan'}</h2><button class="card planc" data-act="planopen"><span><span class="ct">${name}</span><small>${about}</small></span>${chevSvg}</button>`;
 }
 
 /**
@@ -171,7 +169,7 @@ export function walkCard(d: string) {
   <div class="wkn"><b class="num">${fmt(stepsShown(S.days[d], goal))}</b><span>steps today</span></div>
   <small class="num">Goal ${fmt(goal)}${avg != null ? `. About ${fmt(avg)} a day this week.` : ''}</small>
   ${up ? `<p class="note">You beat your goal on average this week. Try ${fmt(up)} a day.</p><button class="btn" data-act="stepup" data-k="${up}">Make ${fmt(up)} my goal</button>` : ''}
-  <div class="row"><button class="ghost" data-act="stopen">Add steps</button><button class="ghost" data-act="actopen">Log a walk or sport</button></div></div>`;
+  <div class="row"><button class="ghost" data-act="stopen">Log steps</button><button class="ghost" data-act="actopen">Log a walk or sport</button></div></div>`;
 }
 
 const PLAN_IDS: PlanId[] = ['gym4', 'gym3', 'home'];
@@ -184,7 +182,7 @@ export function plansSheet() {
     body: `<div class="plans">${PLAN_IDS.map((k) => {
       const now = k === id && !walker;
       const armed = isArmed(`plan-${k}`);
-      return `<button class="card planopt${now ? ' on' : ''}" data-act="planuse" data-k="${k}" aria-pressed="${now}"><b>${PLANS[k].name}</b><small>${armed ? 'Tap again to replace your changes' : PLANS[k].about}</small>${now ? '<span class="plnow">Current</span>' : ''}</button>`;
+      return `<button class="card planopt${now ? ' on' : ''}" data-act="planuse" data-k="${k}" aria-pressed="${now}"><b>${PLANS[k].name}</b><small>${armed ? 'Tap again to replace your changes' : [PLANS[k].about, PLANS[k].who].filter(Boolean).join(', ')}</small>${now ? '<span class="plnow">Current</span>' : ''}</button>`;
     }).join('')}</div>${id === null ? '<p class="note">You changed your plan. Choosing a built-in one replaces your changes, so it takes two taps.</p>' : ''}`,
   };
 }
@@ -238,7 +236,7 @@ export function vTrain() {
     .map((k) => `<details class="card sesd"><summary><span><span class="ct">${esc(p.s[k].n)}</span><small>${esc(p.s[k].t)}, ${exCount(p.s[k].x.length)}</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
     .join('')}</div>
   <button class="ghost wide addwk" data-act="progadd">${plusSvg}Add a workout</button>
-  <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to check your form first.</p></section>`;
+  <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.</p></section>`;
 }
 
 const elapsed = (t0: number, now = Date.now()) => Math.max(1, Math.floor((now - t0) / 60000));
@@ -272,7 +270,7 @@ export function vSession(s: Session) {
   <button class="ghost wide exadd" data-act="exadd">${plusSvg}Add an exercise</button>
   ${keep}
   ${gymPlan() ? '<div class="ex"><h2>To finish: walk uphill</h2><p class="exs">10 to 15&nbsp;min on the treadmill, at 10 to 12% incline and about 5&nbsp;km/h. Go easy enough to talk.</p></div>' : ''}
-  <div class="row sfin" style="margin:18px 0"><button class="btn" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button><button class="ghost${s.done ? ' danger' : ''}" data-act="discard">${isArmed('discard') ? `Tap again to ${s.done ? 'delete' : 'discard'}` : s.done ? 'Delete workout' : 'Discard'}</button></div></section>`;
+  <div class="row sfin" style="margin:18px 0"><button class="btn" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button><button class="ghost danger" data-act="discard">${isArmed('discard') ? 'Tap again to delete' : 'Delete workout'}</button></div></section>`;
 }
 
 /** The words on the demo button, and what a screen reader hears after them, so its spoken name starts with what is shown. */
@@ -377,6 +375,18 @@ function warmLine(k: string, sets: SetRow[]) {
 /** The muscles of an exercise in a sentence: "thighs and glutes". */
 const worksWords = (m: string) => m.toLowerCase().replace(/, ([^,]+)$/, ' and $1');
 
+/**
+ * What to do the first time, in words for someone who never trained: "First time: start light. One set is 5–8 in a row.
+ * Stop when you could still do 2 more." The set is left out for a range typed in words ("as many as you can").
+ */
+function firstTime(range: string, hold: boolean, bodyweight: boolean) {
+  const n = rangeText(range).match(/^\d+(?:–\d+)?/)?.[0];
+  const parts = hold
+    ? [n ? `one set is one hold of ${withUnits(rangeText(range))}` : '', 'stop when you can’t keep the position']
+    : [bodyweight ? '' : 'start light', n ? `one set is ${n} in a row` : '', 'stop when you could still do 2 more'];
+  return `First time: ${parts.filter(Boolean).map((p, i) => (i ? p[0].toUpperCase() + p.slice(1) : p)).join('. ')}.`;
+}
+
 function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   const e = exOf(k),
     ek = esc(k), // a key from a restored backup can hold anything, so it is escaped wherever it goes into the page
@@ -385,8 +395,8 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
     tp = topOfRange(range),
     sec = isTimed(range),
     bw = isBodyweight(k);
-  // The first time there is nothing to go by, so the exercise to do now says how to pick the weight.
-  let hint = !isCur ? '' : sec ? 'First time: hold until you can’t keep the position.' : `First time: ${bw ? 'stop' : 'start light. Stop'} each set when you could still do 2 more.`;
+  // The first time there is nothing to go by, so the exercise to do now says what a set is and how to pick the weight.
+  let hint = isCur ? firstTime(range, sec, bw) : '';
   if (last) {
     // A hold reads in seconds, with the weight only when some was added: "40 s" or "10 kg × 40 s".
     hint = `<span class="lastl num">Last time: ${setsLine(last, sec)}</span><span class="aim">${nextStep(last, n, tp, sec, ownWeight(k, last))}</span>`;
@@ -407,7 +417,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
   ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
-  <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'Added kg' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
+  <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">How to${of('do')}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set${of('to')}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
   ${open && e.c.length ? `<p class="note">Works your ${worksWords(e.m)}.</p>${k in EX ? player(k) : exVisual(k, e.n, e.m)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${!(k in EX) ? '' : videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
@@ -416,7 +426,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
 /** The header: the tab's name and the last seven days, or the open workout's name and when it started. */
 export function trainHead() {
   const s = S.active ? S.lifts[S.active] : null;
-  if (!s) return { title: 'Train', sub: weekCount(trainedDates(today()).size) };
+  if (!s) return { title: 'Train', sub: trainedLine(today()) };
   const t = programme().s[s.day]?.t,
     at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
   return { title: sessionName(s), sub: [t, s.date === today() ? '' : nice(s.date), `started ${at}`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) };
@@ -521,19 +531,16 @@ export function doneSheet(s: Session | null) {
     ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
     ...(out.minutes <= MAX_MIN ? [['min', String(out.minutes), out.minutes === 1 ? 'minute' : 'minutes']] : []),
     // Weight times reps, for workouts with weights. A home workout of bodyweight sets has none to show.
-    ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg lifted']] : []),
+    ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
   const days = workoutDays(S.prefs),
     did = trainedDates(s.date);
   const week = `<div class="wk tw finwk" role="list" aria-label="Last 7 days">${trainWeek(s.date, days, did, firstDay(s.date))
     .map((w) => `<div role="listitem" class="${w.now ? 'now' : ''}" aria-label="${w.label}">${w.letter}<span class="r ${w.cls}">${w.cls === 'did' ? tickSvg : w.day}</span></div>`)
-    .join('')}</div><p class="note finnote">${weekCount(did.size)}</p>`;
+    .join('')}</div><p class="note finnote">${trainedLine(s.date)}</p>`;
   const prs = out.prs.length
     ? `<div class="card prs"><h3>${trophy}New personal best${out.prs.length > 1 ? 's' : ''}</h3><ul>${out.prs.map((r) => `<li><span>${esc(exOf(r.k).n)}</span><b class="num">${setText({ kg: r.kg, r: r.r, ok: 1 }, !!r.timed)}</b></li>`).join('')}</ul><p class="note">A best is more weight, more reps or a longer hold than before.</p></div>`
-    : // Nothing to beat yet after the first workout ever.
-      sessions().some((x) => x.id !== s.id && x.done && isGymSession(x))
-      ? `<p class="note donenote">No new bests this time.</p>`
-      : '';
+    : '';
   return {
     title: `${esc(sessionName(s))} done`,
     sub: `${t ? `${esc(t)}, ` : ''}${nice(s.date)}`,
@@ -558,7 +565,7 @@ export function activitySheet(date: string, t = today()) {
   const day = forDayLabel(date, t);
   return {
     title: 'Log an activity',
-    sub: day ? `${day}. It counts for your week.` : 'It counts for your week',
+    sub: day || undefined,
     body: `<form data-form="actsave" class="form"><div class="chips wrapc full" role="group" aria-label="Activity">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}">${a}</button>`).join('')}</div>
     <label class="full">What did you do?<input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own"></label>
     <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" placeholder="45"></label>
@@ -689,7 +696,7 @@ export function progSheet(k: string) {
       const e = exOf(key),
         ek = esc(key),
         nx = ses.x[j + 1];
-      const pair = nx ? `<button class="link sslink" data-act="xpair" data-k="${ek}" aria-pressed="${ss === 1}">${ss === 1 ? `Done together with ${esc(exOf(nx[0]).n)}. Undo` : `Do together with the next one<span class="sr">: ${esc(e.n)} and ${esc(exOf(nx[0]).n)}</span>`}</button>` : '';
+      const pair = nx ? `<button class="link sslink" data-act="xpair" data-k="${ek}" aria-pressed="${ss === 1}">${ss === 1 ? `No rest before ${esc(exOf(nx[0]).n)}. Undo` : `No rest before the next one<span class="sr">: ${esc(e.n)} and ${esc(exOf(nx[0]).n)}</span>`}</button>` : '';
       return `<div class="pex${ss === 1 ? ' ss' : ''}"><div class="pexh"><b>${esc(e.n)}</b><small>${j + 1} of ${ses.x.length}</small></div>
     <div class="pexf">
       <label>Sets<input type="number" inputmode="numeric" min="1" max="20" value="${sets}" data-prog="${ek}|sets" aria-label="Sets of ${esc(e.n)}"></label>
@@ -706,7 +713,7 @@ export function progSheet(k: string) {
     <form data-form="prename" class="form"><label class="full">Name<input name="name" maxlength="40" autocomplete="off" value="${esc(ses.n)}" required></label><button class="ghost wide full">Save name</button></form>
     ${ses.x.length ? '' : '<p class="note" style="margin:12px 0 0">No exercises yet. Add the first one below.</p>'}${rows}
     <button class="ghost wide exadd" data-act="pexadd" style="margin-top:10px">${plusSvg}Add an exercise</button>
-    ${p.order.length > 1 ? `<div class="row exacts" style="margin-top:14px"><button class="ghost" data-act="smove" data-k="-1"${i === 0 ? ' disabled' : ''}>Earlier in the plan<span class="sr">: ${esc(ses.n)}</span></button><button class="ghost" data-act="smove" data-k="1"${i === p.order.length - 1 ? ' disabled' : ''}>Later in the plan<span class="sr">: ${esc(ses.n)}</span></button></div>` : ''}
+    ${p.order.length > 1 ? `<div class="row exacts" style="margin-top:14px"><button class="ghost" data-act="smove" data-k="-1"${i === 0 ? ' disabled' : ''}>Move earlier<span class="sr">: ${esc(ses.n)}</span></button><button class="ghost" data-act="smove" data-k="1"${i === p.order.length - 1 ? ' disabled' : ''}>Move later<span class="sr">: ${esc(ses.n)}</span></button></div>` : ''}
     ${p.order.length > 1 ? `<button class="ghost wide danger" data-act="progsdel" style="margin-top:10px">${isArmed('progsdel') ? 'Tap again to remove this workout' : 'Remove this workout'}</button>` : ''}
     <p class="note" style="margin:12px 0 0">Changes start from your next workout. Past workouts stay as they were.</p>
   </div>`,
@@ -1126,7 +1133,7 @@ act({
     for (const [ex, rows] of Object.entries(s.ex)) rows.forEach((x, i) => !x.ok && +x.r > 0 && !unticked.has(`${s.id}|${ex}|${i}`) && (x.ok = 1));
     // With nothing done it is no workout: it would count for the week and move the plan on.
     if (!Object.values(s.ex).some((rows) => rows.some((x) => x.ok)))
-      return refuse(again ? 'Tick the sets you did. To remove this workout, tap Delete workout.' : 'Tick the sets you did first. To drop this workout, tap Discard.');
+      return refuse(again ? 'Tick the sets you did. To remove this workout, tap Delete workout.' : 'Tick the sets you did first. If you did none, tap Delete workout.');
     finishSession(s);
     stopRest();
     videoOn.clear();

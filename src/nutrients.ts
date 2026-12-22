@@ -16,8 +16,8 @@ export const META: Record<NKey | 'omega3', { label: string; unit: string }> = {
   calcium: { label: 'Calcium', unit: 'mg' }, iron: { label: 'Iron', unit: 'mg' }, magnesium: { label: 'Magnesium', unit: 'mg' },
   zinc: { label: 'Zinc', unit: 'mg' }, phosphorus: { label: 'Phosphorus', unit: 'mg' }, selenium: { label: 'Selenium', unit: 'µg' },
   vitA: { label: 'Vitamin A', unit: 'µg' }, vitC: { label: 'Vitamin C', unit: 'mg' }, vitD: { label: 'Vitamin D', unit: 'µg' },
-  vitE: { label: 'Vitamin E', unit: 'mg' }, vitK: { label: 'Vitamin K', unit: 'µg' }, thiamin: { label: 'Thiamin (B1)', unit: 'mg' },
-  riboflavin: { label: 'Riboflavin (B2)', unit: 'mg' }, niacin: { label: 'Niacin (B3)', unit: 'mg' }, vitB6: { label: 'Vitamin B6', unit: 'mg' },
+  vitE: { label: 'Vitamin E', unit: 'mg' }, vitK: { label: 'Vitamin K', unit: 'µg' }, thiamin: { label: 'Vitamin B1', unit: 'mg' },
+  riboflavin: { label: 'Vitamin B2', unit: 'mg' }, niacin: { label: 'Vitamin B3', unit: 'mg' }, vitB6: { label: 'Vitamin B6', unit: 'mg' },
   folate: { label: 'Folate', unit: 'µg' }, vitB12: { label: 'Vitamin B12', unit: 'µg' }, cholesterol: { label: 'Cholesterol', unit: 'mg' },
   epa: { label: 'EPA', unit: 'g' }, dha: { label: 'DHA', unit: 'g' }, omega3: { label: 'Omega-3 (EPA and DHA)', unit: 'mg' },
 };
@@ -70,12 +70,15 @@ export interface Profile {
 /** The user's diet, treating saves from before the diet question as non-veg (no filtering). */
 export const dietOf = (p: Pick<Profile, 'diet'>): Diet => p.diet ?? 'nonveg';
 
-/** Activity choices. Each label must fit on one line of a phone's dropdown (about 30 characters). */
+/**
+ * How active someone is, asked as "Your normal week". No two answers overlap (three workouts used to fit two of them),
+ * and someone who is on their feet all day without any exercise has one too.
+ */
 export const ACTIVITY = [
-  { v: 1.2, label: 'Desk job, little exercise' },
-  { v: 1.375, label: '1 to 3 workouts a week' },
-  { v: 1.55, label: '3 to 5 workouts a week' },
-  { v: 1.725, label: '6 or more hard workouts a week' },
+  { v: 1.2, label: 'Mostly sitting, little exercise' },
+  { v: 1.375, label: 'On your feet, or 1 or 2 workouts' },
+  { v: 1.55, label: '3 to 5 workouts' },
+  { v: 1.725, label: '6 or 7 hard workouts' },
 ];
 export const PACES = [0.25, 0.5, 0.75, 1];
 

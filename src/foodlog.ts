@@ -133,8 +133,8 @@ export interface SeriesPt {
  * One nutrient over the last week (7 points), month (30 points) or three months (13 weeks, each the average of
  * its days with food), ending on `end`. A day with no food, or whose foods have no data for the nutrient (`blank`), is
  * a gap, never a zero. `avg` is the daily average over the `known` days that have a value, `logged` how many days have
- * food. Today is still being eaten, so while `end` is `todayIso` it is drawn as a day but left out of everything else,
- * a week's average too.
+ * food. Today is still being eaten, so while `end` is `todayIso` it is drawn as a day but left out of everything else:
+ * the average is of the 7, 30 or 90 whole days before it, as in the food log, on Progress and in the check-in.
  */
 export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days: Record<string, DayLog> = S.days, todayIso: string = today()): { pts: SeriesPt[]; avg: number | null; logged: number; known: number; total: number } {
   const value = (d: string): number | null => {
@@ -151,13 +151,15 @@ export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days:
     }
     return known ? total : null;
   };
-  const n = range === 90 ? 91 : range;
-  const daily = Array.from({ length: n }, (_, i): SeriesPt => {
-    const d = addDays(end, i - n + 1),
+  const n = range === 90 ? 91 : range,
+    before = end === todayIso && n === range ? 1 : 0; // the whole day that is averaged in place of today
+  const all = Array.from({ length: n + before }, (_, i): SeriesPt => {
+    const d = addDays(end, i - n - before + 1),
       v = value(d);
     return v == null && days[d]?.e.length ? { d, v, blank: true } : { d, v };
   });
-  const done = daily.filter((p) => p.d !== todayIso);
+  const daily = all.slice(before),
+    done = all.filter((p) => p.d !== todayIso);
   const have = done.filter((p) => p.v != null);
   const mean = (ps: SeriesPt[]) => (ps.length ? Math.round(ps.reduce((a, p) => a + p.v!, 0) / ps.length) : null);
   const pts =

@@ -63,7 +63,7 @@ First run
 Logging
 - [ ] Search "dal", "roti", "paneer", "poha", "chai": sensible Indian results first.
 - [ ] Barcode scan of an Indian packet (camera permission prompt, then the product).
-- [ ] Quick add, then the vitamins card shows "at least" for missing data.
+- [ ] Log calories only, then the Nutrients sheet shows "maybe more" for what is not known.
 - [ ] Today, "Ate this" on a plan meal; Swap; Not today.
 - [ ] Edit an entry's grams; delete an entry.
 - [ ] Home recipe: build a dal from 3 or 4 ingredients with a cooked weight, save it, log a serving, then find it again in search.
@@ -73,7 +73,7 @@ Plans and training
 - [ ] A technique video plays (it loads through the website's relay page).
 - [ ] Start and finish a workout; rest timer; haptics on and off.
 - [ ] Finish summary after a workout shows a personal best when you beat a lift (try one more rep than last time).
-- [ ] Weekly check-in on Progress after a week of use; tap a suggested target and check Settings shows custom targets.
+- [ ] "Your week" (the weekly check-in) on Progress after a week of use; tap a suggested target and check Settings shows custom targets.
 
 Reminders
 - [ ] Turn on each reminder in Settings: Android 13+ asks for notification permission once; refusing leaves the switch off with a message.

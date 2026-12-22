@@ -47,7 +47,7 @@ describe('the small sheets', () => {
     const body = mod.scanBody();
     expect(body).toContain('The camera can’t scan here. Type the number under the barcode.');
     expect(body).toContain('Product data: Open Food Facts.');
-    expect(body).toContain('Add from label');
+    expect(body).toContain('>Food label</button>');
     expect(body).not.toContain('in this browser');
     expect(body).not.toContain('add it from the label');
     expect(mod.noProductText('8901234')).toBe('No product found for 8901234.');
@@ -68,7 +68,7 @@ describe('the small sheets', () => {
     const s = read('recipe');
     expect(s).toContain('Add your first ingredient');
     expect(s).toContain('placeholder="Search ingredients"');
-    expect(s).toContain('Weigh the pot after cooking for exact servings');
+    expect(s).toContain('For exact servings, weigh the cooked food without the pot.');
     expect(s).not.toContain('No ingredients yet');
     expect(s).not.toContain('toor dal, ghee, onion');
     expect(s).not.toContain('truest servings');

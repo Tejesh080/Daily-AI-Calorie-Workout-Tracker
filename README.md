@@ -90,7 +90,7 @@ and see your weight trend. Your log stays on your phone, and it works offline.
 
 ### <img src="docs/readme/icons/train.svg" width="28" align="top" alt=""> Training
 
-- A 4-day upper and lower programme (Upper A, Lower A, Upper B, Lower B) with 22 exercises, each with a photo, a YouTube technique video and three coaching cues.
+- A 4-day programme, upper body one day and legs the next (Upper body A, Lower body A, Upper body B, Lower body B), with 22 exercises, each with a photo, a YouTube technique video and three coaching cues.
 - **Your programme, your way:** rename sessions, swap, add, remove or reorder exercises, change sets, reps and rest, and pair exercises as supersets.
 - **Change a workout on the day** (swap a machine that is busy, add your own exercise) without touching the programme, or keep the change for next time.
 - **Plates for each side** of a 20 kg bar and **warm-up sets** under every barbell lift.

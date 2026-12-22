@@ -115,7 +115,7 @@ describe('Today with the next meal card and one nutrients line', () => {
     // past a limit says "too much", with the full name, never "Sat fat"
     expect(card).toMatch(/<b>Too much saturated fat<\/b>/);
     expect(card).not.toContain('to watch');
-    expect(card).toMatch(/Fibre \d+ of \d+&nbsp;g, \d+ of \d+ vitamins reached/);
+    expect(card).toMatch(/Fibre \d+ of \d+&nbsp;g, \d+ of \d+ nutrients reached/);
     expect(card).not.toContain('class="nc ');
   });
 });

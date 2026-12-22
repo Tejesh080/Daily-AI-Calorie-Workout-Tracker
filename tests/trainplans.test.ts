@@ -99,11 +99,11 @@ describe('walking as a plan', () => {
     steps(9000, 3);
     expect(train.walkCard(today())).not.toContain('stepup');
   });
-  it('gives walkers their steps first on Train, with a strength plan only if they choose one', () => {
+  it('gives walkers their steps first on Train, with a workout plan only if they choose one', () => {
     S.prefs.move = 'walk';
     const h = train.vTrain();
     expect(h).toContain('<h2>Walking</h2>');
-    expect(h).toContain('Add strength work');
+    expect(h).toContain('Add a workout plan');
     expect(h).not.toContain('<h2>Next: ');
     // The Walking card has the button already; the card "Other activity" under it had the same one again.
     expect(h.match(/data-act="actopen"/g)).toHaveLength(1);

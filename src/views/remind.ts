@@ -12,7 +12,7 @@ function rows(): { k: RemindKind; label: string; hint: string }[] {
   return [
     { k: 'weigh', label: 'Morning weigh-in', hint: '' },
     { k: 'log', label: 'Log today’s food', hint: '' },
-    ...(move === 'walk' ? [] : [move === 'home' ? { k: 'gym' as const, label: 'Workout days', hint: 'Only on your workout days' } : { k: 'gym' as const, label: 'Gym days', hint: 'Only on your gym days' }]),
+    ...(move === 'walk' ? [] : [{ k: 'gym' as const, label: 'Workout', hint: `Only on your ${move === 'home' ? 'workout' : 'gym'} days` }]),
   ];
 }
 

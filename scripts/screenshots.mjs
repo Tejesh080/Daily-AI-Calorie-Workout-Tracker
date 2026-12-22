@@ -174,7 +174,7 @@ function sampleState() {
   const STEP = { bench: 2.5, row: 2.5, pulldown: 2.5, squat: 2.5, rdl: 2.5, legpress: 5, deadlift: 5, hipthrust: 5, cablerow: 2.5 };
   const gymDates = [];
   for (let k = -23; k <= -1; k++) if ([0, 1, 3, 4].includes(weekday(addDays(today, k)))) gymDates.push(addDays(today, k));
-  // Start the rotation so the last one done was Lower B: the next is Upper A, with the barbell bench press first,
+  // Start the rotation so the last one done was Lower body B: the next is Upper body A, with the barbell bench press first,
   // so the workout screen shows plates for each side, reps left and the rest timer.
   let r = (ORDER.length - (gymDates.length % ORDER.length)) % ORDER.length;
   for (const d of gymDates) {
@@ -273,7 +273,7 @@ const SHOTS = [
   ['08-meals', P.captions['08-meals'], async (p) => go(p, '#meals')],
   ['09-train', 'A 4-day strength programme you can change, and sets per muscle this week', async (p) => go(p, '#train')],
   ['10-workout', 'In a workout: last time, plates for each side, reps left and the rest timer', workout],
-  ['11-progress', 'A weekly check-in and your trends', async (p) => go(p, '#progress')],
+  ['11-progress', 'Your week and your trends', async (p) => go(p, '#progress')],
   ['12-weight', 'Weight trend, weigh-ins and the date you are on pace for', async (p) => {
     await go(p, '#progress');
     // The chart's plot, the Weigh-ins card and its goal date, with the goal date clear of the + button.

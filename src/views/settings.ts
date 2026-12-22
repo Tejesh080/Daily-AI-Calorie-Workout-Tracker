@@ -64,7 +64,7 @@ const goalField = (p: Partial<Profile>) =>
 export const planFields = (p: Partial<Profile>) => {
   const a = p.activity ?? 1.55,
     pc = p.pace ?? 0.5;
-  return `<div class="full"><small id="actl">Activity</small><input type="hidden" name="activity" value="${a}">
+  return `<div class="full"><small id="actl">Your normal week</small><input type="hidden" name="activity" value="${a}">
   <div class="picks" role="group" aria-labelledby="actl" style="margin-top:4px">${ACTIVITY.map((x) => `<button type="button" class="chip" data-act="pactivity" data-k="${x.v}" aria-pressed="${x.v === a}">${x.label}</button>`).join('')}</div></div>
   <div class="full"><small id="pacel">Weight to lose a week</small><input type="hidden" name="pace" value="${pc}">
   <div class="seg" id="pacegrp" role="group" aria-labelledby="pacel" aria-describedby="pacenote" style="margin-top:4px">${PACES.map((x) => `<button type="button" data-act="ppace" data-k="${x}" aria-pressed="${x === pc}">${x} kg</button>`).join('')}</div></div>
@@ -110,7 +110,7 @@ const inUseLine = (T: Targets, more = '') =>
  * The targets a profile works out to. In Settings `inUse` is the targets in use, so the preview says which
  * numbers count: your own targets are kept when the profile is saved, and can be swapped for these on purpose.
  */
-function targetPreview(form: Profile | string, inUse?: Targets) {
+export function targetPreview(form: Profile | string, inUse?: Targets) {
   const p = typeof form === 'string' || !inUse ? form : atNow(form);
   if (typeof p === 'string') return (inUse?.custom ? inUseLine(inUse) : '') + `<p class="note">${esc(p)}</p>`;
   const t = calcTargets(p);
@@ -122,12 +122,15 @@ function targetPreview(form: Profile | string, inUse?: Targets) {
       : inUse.kcal !== t.kcal || inUse.protein !== t.protein
         ? inUseLine(inUse, 'Saving your profile changes them to:')
         : '';
-  return `${lead}${statGrid([statBlock(fmt(t.kcal), 'kcal', 'calories'), statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')])}${targetNote(p, inUse ? `At ${+p.startKg.toFixed(1)} kg, your` : 'Your')}${
+  return `${lead}${statGrid([statBlock(fmt(t.kcal), '', 'calories a day'), statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')])}${targetNote(p, inUse ? `At ${+p.startKg.toFixed(1)} kg, your` : 'Your')}${
     kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">Use ${fmt(t.kcal)} calories from my profile</button>` : ''
   }`;
 }
-/** How the target comes about, and what pace it gives. */
-function targetNote(p: Profile, your = 'Your') {
+/**
+ * How the target comes about, and what pace it gives. On the welcome (`first`) it says what carbs and protein are by the
+ * food they are in, for someone who never counted either; in Settings, where the protein comes from.
+ */
+export function targetNote(p: Profile, your = 'Your', first = false) {
   const t = calcTargets(p);
   // At the calorie floor the deficit can fall short of the pace asked for: say what it really gives.
   const slow = slowAtFloor(p, t.kcal);
@@ -136,8 +139,9 @@ function targetNote(p: Profile, your = 'Your') {
       ? `Eat ${fmt(t.kcal)} and you lose about ${p.pace} kg a week.`
       : slow
         ? `${fmt(t.kcal)} calories is the lowest Cals and Reps suggests, so expect about ${slow} kg a week. More steps or a more active routine will speed that up.`
-        : `At ${fmt(t.kcal)} calories and this activity level, your weight may barely move. Walking more is the way to speed it up.`;
-  return `<p class="note">${withUnits(`${your} body uses about ${fmt(t.tdee)} calories a day, ${fmt(t.bmr)} of them at rest. ${pace} The protein is 2 g for each kg of your goal weight, which helps you keep your muscle.`)}</p>`;
+        : `At ${fmt(t.kcal)} calories your weight may barely move. Walking more is the way to speed it up.`;
+  const why = first ? 'Carbs are your roti, rice and sugar. Protein, from dal, curd and paneer, helps you keep your muscle.' : 'The protein is 2 g for each kg of your goal weight, which helps you keep your muscle.';
+  return `<p class="note">${withUnits(`${your} body uses about ${fmt(t.tdee)} calories a day${first ? '' : `, ${fmt(t.bmr)} of them at rest`}. ${pace} ${why}`)}</p>`;
 }
 /** The live preview for a form: Settings compares it with the targets in use, the welcome form has none yet. */
 const previewFor = (f: HTMLFormElement) => targetPreview(readProfile(f, true), f.dataset.form === 'profile' ? S.targets : undefined);
@@ -172,7 +176,7 @@ export function vWelcome() {
   ${ws(1, 'About you')}
    <div class="wartbox">${welcomeArt()}</div>
    <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
-   <p class="kc">Log your meals, your workouts and your weight. It’s free, it works without internet, and your data stays on this phone.</p>
+   <p class="kc">Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone.</p>
    <div class="card"><h2>About you</h2><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
    <div class="row wzn">${next(2)}</div>
   </div>
@@ -183,10 +187,10 @@ export function vWelcome() {
   </div>
   ${ws(3, W_TITLES[2])}
    <div class="card form">${dietSeg(dietPick)}
-    <div class="full">${switchRow('wplan', wPlan, 'Show meal plan on Today', 'An idea for each meal, to log, swap or ignore', ' type="button"')}</div></div>
+    <div class="full">${switchRow('wplan', wPlan, 'Show a meal plan', 'An idea for each meal, to log, swap or ignore', ' type="button"')}</div></div>
    <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
    <div class="card" id="wdays" style="margin-top:12px"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
-   <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send crash reports', 'Only the error, never your log or weight', ' type="button"')}</div>
+   <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send error reports', 'Only the error, never your log or weight', ' type="button"')}</div>
    <p class="note" style="margin-top:12px">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
   </div></form></section>`;
@@ -266,7 +270,7 @@ view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
 function showPreview(el: HTMLElement, f: HTMLFormElement) {
   const p = readProfile(f, true);
   const welcome = f.dataset.form === 'welcome';
-  el.innerHTML = welcome && typeof p !== 'string' ? welcomeReveal(p) + targetNote(p) : previewFor(f);
+  el.innerHTML = welcome && typeof p !== 'string' ? welcomeReveal(p) + targetNote(p, 'Your', true) : previewFor(f);
   settle(el);
 }
 
@@ -352,7 +356,7 @@ export function vSettings() {
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>
   <div class="card"><h2>App</h2>
   ${switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set')}
-  ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send crash reports', 'Only the error, never your log or weight')}</div>
+  ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send error reports', 'Only the error, never your log or weight')}</div>
   ${remindCard()}
   <div class="card"><h2>Your data</h2>
   <p class="note">Your log, weight and workouts stay on this phone. ${isNative() ? 'Back up before you change phones or uninstall.' : 'Back up before you change phones or clear browser data. The website counts anonymous page views, nothing from your log.'}</p>
@@ -459,7 +463,7 @@ act({
     // Diet only changes meal suggestions, so it is kept at once and the targets are left as they are.
     S.profile.diet = d.v;
     save();
-    toast(`Meal ideas are now ${d.v === 'jain' ? d.label : d.label.toLowerCase()}`);
+    toast(`Your meal plan is now ${d.v === 'jain' ? d.label : d.label.toLowerCase()}`);
   },
   async signin() {
     toast('Opening Google');

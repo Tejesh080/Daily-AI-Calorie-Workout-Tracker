@@ -26,7 +26,7 @@ describe('welcome step 1', () => {
     // What this app is for, in food its users eat. It was "Food, training and weight in one place." and a row of three
     // ticks, which could stand on any app.
     expect(s1).toContain('See the calories in your dal, roti and chai.</h2>');
-    expect(s1).toContain('Log your meals, your workouts and your weight. It’s free, it works without internet, and your data stays on this phone.</p>');
+    expect(s1).toContain('Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone.</p>');
     expect(s1).not.toContain('<li>');
     expect(s1).toContain('<h2>About you</h2>');
   });
@@ -133,11 +133,11 @@ describe('welcome step 3', () => {
   });
 });
 
-describe('welcome step 3 and crash reports', () => {
-  it('has a Send crash reports switch that starts off', () => {
+describe('welcome step 3 and error reports', () => {
+  it('has a Send error reports switch that starts off', () => {
     const s3 = step(m.vWelcome(), 3);
     expect(s3).toContain('data-act="wcrash"');
-    expect(s3).toContain('Send crash reports');
+    expect(s3).toContain('Send error reports');
     expect(s3).toContain('Only the error, never your log or weight');
     expect(s3).toMatch(/data-act="wcrash"[^>]*aria-pressed="false"/);
   });

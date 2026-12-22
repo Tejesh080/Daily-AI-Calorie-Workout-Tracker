@@ -29,7 +29,7 @@ const ALIAS: Record<string, string> = Object.fromEntries(
     pushup: ['push up', 'press up'],
     bwsquat: ['squat (bodyweight)', 'air squat'],
     revlunge: ['reverse lunge (bodyweight)'],
-    bridge: ['glute bridge (bodyweight)', 'hip bridge'],
+    bridge: ['glute bridge', 'glute bridge (bodyweight)'],
     chairdip: ['bench dip'],
   }).flatMap(([k, names]) => names.map((n) => [n, k])),
 );

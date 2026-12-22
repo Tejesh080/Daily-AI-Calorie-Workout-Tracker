@@ -108,14 +108,14 @@ describe('missing nutrient data in meal plans', () => {
 describe('missing nutrient data on screen', () => {
   const rowFor = (html: string, key: NKey) => html.match(new RegExp(`<div class="mi ([a-z]*)"><span>${META[key].label}</span><small>([^<]*)</small>`));
 
-  it('says "at least" for a nutrient with missing data and does not call it low', () => {
+  it('says "maybe more" for a nutrient with missing data and does not call it low', () => {
     freshState();
     const tot = vec({ vitB12: 0.5 });
     const plain = rowFor(microCard(tot), 'vitB12')!;
     expect(plain[1]).toBe('low');
     const partial = rowFor(microCard(tot, false, 'Vitamins and minerals', new Set<NKey>(['vitB12'])), 'vitB12')!;
     expect(partial[1]).toBe('part');
-    expect(partial[2]).toMatch(/^at least /);
+    expect(partial[2]).toMatch(/^0\.50 of .*, maybe more$/);
   });
 
   it('still shows a nutrient as on target when the known amount alone meets it', () => {

@@ -38,11 +38,11 @@ beforeEach(() => {
 });
 
 describe('one average, wherever it is shown', () => {
-  it('is the 7 days up to the last weigh-in, and says which', () => {
+  it('is the 7 days up to the last weigh-in, and says which; a tile with one weigh-in counts from that', () => {
     [81, 80.8, 80.6, 80.4, 80.2, 80, 79.8].forEach((kg, i) => (app.S.weights[addDays('2026-12-10', i)] = kg));
     expect(trends()).toContain('Average of the 7 days to Wed 16 Dec 80.4 kg');
     expect(card()).toContain('5.4 kg to goal (75&nbsp;kg)');
-    expect(tile()).toContain('5.4&nbsp;kg to goal');
+    expect(tile()).toContain('79.8 kg Wed 16 Dec, 4.8&nbsp;kg to goal');
     app.S.weights = { [addDays(T, -1)]: 80 };
     expect(trends()).toContain('Average of the 7 days to yesterday 80.0 kg');
     app.S.weights = { [T]: 80 };
@@ -83,15 +83,15 @@ describe('the goal and its date', () => {
   });
   it('promises no date that has passed, nor one from weigh-ins of weeks ago', () => {
     weigh(75.3, 0.5, 20, 10); // the date would be 15 December
-    expect(tile()).not.toContain('Goal around');
+    expect(tile()).not.toContain('around');
     expect(card()).toContain('Your last weigh-in was on Fri 11 Dec. Log a new one to see your pace.');
     app.S.weights = {};
     weigh(80, 0.5, 20, 20); // a date in February, from weigh-ins that stopped three weeks ago
-    expect(tile()).not.toContain('Goal around');
+    expect(tile()).not.toContain('around');
     expect(card()).toContain('Your last weigh-in was on Tue 1 Dec. Log a new one to see your pace.');
     app.S.weights = {};
     weigh(80, 0.5, 20, 3);
-    expect(tile()).toContain('Goal around');
+    expect(tile()).toMatch(/75&nbsp;kg around \d+ \w+ 2027/);
     expect(card()).toMatch(/Losing about 0\.5&nbsp;kg a week\. At this pace you reach 75&nbsp;kg around \d+ \w+ 2027\./);
   });
   it('does not say "not trending down" beside a steady loss', () => {
@@ -142,7 +142,7 @@ describe('the Trends card with little to show', () => {
     expect(read(progress.vProgress())).not.toContain('Best day');
     tap('tmetric', 'w');
     weigh(80, 0.7, 20);
-    expect(read(progress.vProgress())).toContain('Weigh-in 7-day average Lowest: 80.3&nbsp;kg today');
+    expect(read(progress.vProgress())).toContain('Weigh-in 7-day average Lowest average: 80.3&nbsp;kg today');
   });
 });
 
@@ -205,7 +205,7 @@ describe('what the marks in the chart mean', () => {
     app.S.days[addDays(T, -1)] = { e: [food(1800, 120)] };
     app.S.days[T] = { e: [food(300)] };
     tap('tmetric', 'k');
-    expect(trends()).toContain('Daily average 1,800 kcal Target 2,000&nbsp;kcal, logged 1 of 29 days Today is not counted yet.');
+    expect(trends()).toContain('Daily average 1,800 kcal Target 2,000&nbsp;kcal, logged 1 of 30 days Today is not counted yet.');
   });
 });
 

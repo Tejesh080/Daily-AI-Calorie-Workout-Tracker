@@ -335,8 +335,8 @@ describe('number boxes select what is in them when tapped', () => {
 });
 
 describe('activity choices', () => {
-  it('fit on one line of a phone dropdown, which cuts longer text off', () => {
-    for (const a of ACTIVITY) expect(a.label.length, a.label).toBeLessThanOrEqual(30);
+  it('fit on one line of a 360 px phone, each a button of its own', () => {
+    for (const a of ACTIVITY) expect(a.label.length, a.label).toBeLessThanOrEqual(32);
   });
 });
 

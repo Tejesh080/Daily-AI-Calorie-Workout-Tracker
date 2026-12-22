@@ -3,7 +3,7 @@ import type { Session } from './state';
 import { exOf } from './session';
 import { addDays, parseDate } from './util';
 
-export const GROUPS = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Thighs', 'Hamstrings', 'Glutes', 'Calves', 'Core'] as const;
+export const GROUPS = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Thighs', 'Hamstrings', 'Hips', 'Calves', 'Core'] as const;
 export type Group = (typeof GROUPS)[number];
 
 const WORD: Record<string, Group> = {
@@ -16,7 +16,7 @@ const WORD: Record<string, Group> = {
   triceps: 'Triceps',
   thighs: 'Thighs',
   hamstrings: 'Hamstrings',
-  glutes: 'Glutes',
+  hips: 'Hips',
   calves: 'Calves',
   core: 'Core',
   abs: 'Core',

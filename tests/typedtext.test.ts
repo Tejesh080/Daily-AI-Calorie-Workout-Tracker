@@ -65,7 +65,7 @@ describe('the name of a workout in the programme editor', () => {
     for (const f of on.change) f({ target: t });
     return t;
   };
-  const prog = () => app.S.prog?.s.UA.n ?? 'Upper A';
+  const prog = () => app.S.prog?.s.UA.n ?? 'Upper body A';
   beforeEach(() => ACT.progedit('UA', {} as HTMLElement, {} as Event));
   it('is kept when the box is left, without a tap on Save name', () => {
     const t = change('  Push   day ');
@@ -74,8 +74,8 @@ describe('the name of a workout in the programme editor', () => {
     expect(title.textContent).toBe('Push day');
   });
   it('stays as it was when the box is emptied', () => {
-    expect(change('  ').value).toBe('Upper A');
-    expect(prog()).toBe('Upper A');
+    expect(change('  ').value).toBe('Upper body A');
+    expect(prog()).toBe('Upper body A');
   });
 });
 
@@ -94,7 +94,7 @@ describe('names in other scripts', () => {
 
 describe('the built-in programme', () => {
   it('is only read here', () => {
-    expect(programme().s.UA.n).toBe('Upper A');
+    expect(programme().s.UA.n).toBe('Upper body A');
     expect(S.prog).toBeUndefined();
   });
 });

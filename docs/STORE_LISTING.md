@@ -42,7 +42,7 @@ First set made on 26 November 2026: 1080 x 1920 PNGs, caption above a framed scr
 1. "Calories and protein at a glance" (Today, calorie card and macro card)
 2. "Indian food, full nutrition" (food detail for dal, with vitamins and minerals)
 3. "A meal plan that fits your diet" (Meals, veg plan)
-4. "A weekly check-in that keeps you on track" (Progress, weekly check-in)
+4. "See how your week went" (Progress, Your week)
 5. "Train with a 4-day plan" (Training, up-next card)
 6. "Trends that show real progress" (Progress, weight trend)
 7. "Your grocery list, in rupees" (Shop, built from the plan)

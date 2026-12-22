@@ -91,7 +91,8 @@ const EMPTY: Record<Metric, string> = { w: 'Log a weigh-in to start your trend.'
 
 function trendCard() {
   const pts = series(),
-    sum0 = trendSummary(metric, pts),
+    // The average is of whole days: the last 7, 30 or 90 before today, as in the food log and the check-in.
+    sum0 = trendSummary(metric, metric === 'w' ? pts : trendSeries(metric, range, addDays(today(), -1), S.weights, eaten)),
     T = target(),
     now = pts[pts.length - 1];
   let head: string;
@@ -102,10 +103,7 @@ function trendCard() {
   else if (metric === 'w')
     head = `<small>${sum0.to === now.d ? 'Average of the last 7 days' : `Average of the 7 days to ${esc(dayWord(sum0.to!))}`}</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span class="tu">kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from! > pts[0].d || sum0.to! < now.d ? `since ${esc(nice(sum0.from!))}` : `in ${range} days`}`}</small>`;
   else {
-    const t = today(),
-      open = pts.some((p) => p.d === t),
-      mid = open && pts.some((p) => p.d === t && p.v != null);
-    head = `<small>Daily average</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span class="tu">${unit()}</span></b><small class="num">${goalLine(T!)}, logged ${sum0.days} of ${open ? range - 1 : range} days</small>${mid ? '<small>Today is not counted yet.</small>' : ''}`;
+    head = `<small>Daily average</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span class="tu">${unit()}</span></b><small class="num">${goalLine(T!)}, logged ${sum0.days} of ${range} days</small>${now.v != null ? '<small>Today is not counted yet.</small>' : ''}`;
   }
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
   const segs = (['w', 'k', 'p', 's', 'h'] as Metric[]).map((m) => `<button data-act="tmetric" data-k="${m}" aria-pressed="${m === metric}">${METRIC[m]}</button>`).join('');
@@ -126,10 +124,10 @@ export function dayButton(m: Metric, p: TrendPt) {
   return ` <button class="link" data-act="${act}" data-k="${esc(p.d)}">${text}<span class="sr">${what} ${say}</span></button>`;
 }
 
-/** The day with a ring in the chart (peakOf() in src/trend.ts), named: "Lowest: 82.4 kg today". */
+/** The day with a ring in the chart (peakOf() in src/trend.ts), named: "Lowest average: 82.4 kg today". */
 function ringed(pts: TrendPt[]) {
   const p = pts[peakOf(metric, pts)];
-  return p ? `${metric === 'w' ? 'Lowest' : 'Best day'}: ${metric === 'w' ? p.a!.toFixed(1) : fmt(p.v!)}&nbsp;${unit()} ${onDay(p.d)}` : '';
+  return p ? `${metric === 'w' ? 'Lowest average' : 'Best day'}: ${metric === 'w' ? p.a!.toFixed(1) : fmt(p.v!)}&nbsp;${unit()} ${onDay(p.d)}` : '';
 }
 
 /** What the marks in the chart mean, each beside the mark itself. Only the marks that are in it. */
@@ -527,7 +525,7 @@ export function pastSets(s: Session) {
   const stats = [
     ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
     ...(mins != null ? [['min', String(mins), mins === 1 ? 'minute' : 'minutes']] : []),
-    ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg lifted']] : []),
+    ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
   const rows = planOf(s)
     .map(([k, , range]) => {

@@ -80,7 +80,7 @@ describe('last time and next time on an exercise card', () => {
 
   it('words the first time, the buttons and the superset lines briefly', async () => {
     const html = await show(session({ bench: todo(4, '') }, bench));
-    expect(html).toContain('First time: start light. Stop each set when you could still do 2 more.');
+    expect(html).toContain('First time: start light. One set is 5–8 in a row. Stop when you could still do 2 more.');
     expect(html).toContain('>How to<');
     expect(html).not.toContain('How to do it');
     expect(html).not.toContain('Reps left in you');
@@ -188,7 +188,7 @@ describe('the Train week strip', () => {
     expect(strip).toContain('done: open it"');
     expect(strip.match(/role="listitem"/g)).toHaveLength(7);
     const { trainHead } = await import('../src/views/train');
-    expect(trainHead().sub).toBe('1 workout in the last 7 days');
+    expect(trainHead().sub).toBe('1 of 4 workouts in the last 7 days');
   });
   it('ends the strip on today', async () => {
     const { vTrain } = await import('../src/views/train');
@@ -223,7 +223,7 @@ describe('the Train screen between workouts', () => {
     // How many it was is the line under the screen's title, so it is not said again under the week.
     expect(html).not.toContain('workouts in the last 7 days');
     const { trainHead } = await import('../src/views/train');
-    expect(trainHead()).toEqual({ title: 'Train', sub: '0 workouts in the last 7 days' });
+    expect(trainHead()).toEqual({ title: 'Train', sub: 'No workouts logged yet' });
     expect(html).not.toContain('Ringed days');
     expect(html).not.toContain('sessions done');
     expect(html).toContain('<h2>Coming up</h2>');
@@ -238,7 +238,7 @@ describe('the Train screen between workouts', () => {
     expect(html).not.toContain('How a workout runs');
     expect(html).not.toContain('5 min bike');
     expect(html).not.toContain('steps on rest days');
-    expect(html).toContain('New to this, or have an injury or a health condition? Ask a trainer or physio to check your form first.');
+    expect(html).toContain('New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.');
   });
   it('says the weekly set aim in one short line', async () => {
     const { vTrain } = await import('../src/views/train');
@@ -258,13 +258,13 @@ describe('the Train screen between workouts', () => {
     const { defaultProgramme } = await import('../src/data/workouts');
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('Heavy chest and back, 7 exercises, about 50 min</p>');
+    expect(html).toContain('Chest and back, heavier, 7 exercises, about 50 min</p>');
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     const empty = vTrain();
-    expect(empty).toContain('Heavy chest and back, 0 exercises</p>');
+    expect(empty).toContain('Chest and back, heavier, 0 exercises</p>');
     expect(empty).not.toContain('about 0 min');
   });
 });
@@ -399,11 +399,11 @@ describe('Discard on a workout', () => {
     vi.advanceTimersByTime(100);
     ACT.discard('', {} as HTMLElement, {} as Event);
     expect(S.lifts.s1).toBeDefined();
-    expect(vSession(s)).toContain('>Tap again to discard</button>');
+    expect(vSession(s)).toContain('>Tap again to delete</button>');
     vi.advanceTimersByTime(ARM_MS - 101);
-    expect(vSession(s)).toContain('>Tap again to discard</button>');
+    expect(vSession(s)).toContain('>Tap again to delete</button>');
     vi.advanceTimersByTime(1);
-    expect(vSession(s)).toContain('>Discard</button>');
+    expect(vSession(s)).toContain('>Delete workout</button>');
   });
 });
 
@@ -412,10 +412,10 @@ describe('logging an activity for a day', () => {
     const { activitySheet } = await import('../src/views/train');
     const y = activitySheet('2026-11-25', '2026-11-26');
     expect(y.body).toMatch(/name="date"[^>]*value="2026-11-25"/);
-    expect(y.sub).toBe('For yesterday. It counts for your week.');
+    expect(y.sub).toBe('For yesterday');
     const t = activitySheet('2026-11-26', '2026-11-26');
     expect(t.body).toMatch(/name="date"[^>]*value="2026-11-26"/);
-    expect(t.sub).toBe('It counts for your week');
+    expect(t.sub).toBeUndefined();
   });
 });
 
@@ -440,14 +440,12 @@ describe('the programme editor and activity sheet text', () => {
     expect(b).not.toContain('Rest s<');
     expect(b).toContain('>Move up</button>');
     expect(b).toContain('>Move down</button>');
-    expect(b).not.toContain('Move earlier');
-    expect(b).not.toContain('Move later');
-    expect(b).toContain('Do together with the next one');
+    expect(b).toContain('No rest before the next one');
     expect(b).not.toMatch(/superset/i);
     expect(b).toContain('Changes start from your next workout. Past workouts stay as they were.');
     for (const m of b.matchAll(/data-act="xmove"[^>]*aria-label="([^"]*)">([^<]*)</g)) expect(m[1].startsWith(m[2])).toBe(true);
     // Under the last exercise a second pair of "Move up" and "Move down" did not say that they move the whole workout.
-    expect([...b.matchAll(/data-act="smove"[^>]*>([^<]*)<span class="sr">([^<]*)<\/span>/g)].map((m) => m[1] + m[2])).toEqual(['Earlier in the plan: Upper A', 'Later in the plan: Upper A']);
+    expect([...b.matchAll(/data-act="smove"[^>]*>([^<]*)<span class="sr">([^<]*)<\/span>/g)].map((m) => m[1] + m[2])).toEqual(['Move earlier: Upper body A', 'Move later: Upper body A']);
     // One name per thing: a workout, never a session.
     expect(progSheet('UA').sub).toBe('Workout 1 of 4');
     expect(b).not.toMatch(/session/i);
@@ -473,7 +471,7 @@ describe('the finish sheet', () => {
     expect(body).toContain('class="wk tw finwk"');
     expect(body).toMatch(/\d workouts? in the last 7 days/);
     expect(body).toContain('class="r did"');
-    expect(body).toContain('kg lifted');
+    expect(body).toContain('kg in total');
     expect(body).toContain('New personal best');
     expect(body).toContain('60 kg × 8');
     expect(body).toContain('data-act="closesheet">Done</button>');
@@ -495,7 +493,7 @@ describe('a past workout', () => {
     };
     const html = pastSets(s);
     expect(html).toContain('dstats');
-    expect(html).toContain('>kg lifted<');
+    expect(html).toContain('>kg in total<');
     expect(html).toContain('<b>Barbell bench press</b><span class="num">100&nbsp;kg&nbsp;×&nbsp;6, 105&nbsp;kg&nbsp;×&nbsp;6</span>');
     expect(html).not.toContain('×&nbsp;5');
     expect(html).toContain('<b>Plank</b><span class="num">40&nbsp;s</span>');

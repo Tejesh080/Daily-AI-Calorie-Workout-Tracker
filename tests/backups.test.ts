@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
 import { backupSummary, isValidBackup, migrate, type State } from '../src/state';
 import { NKEYS } from '../src/nutrients';
-import { activePlan, scaledPlanDay, dayTotals, sessionName, isGymSession, trainedDays, weekLogged } from '../src/logic';
+import { activePlan, scaledPlanDay, dayTotals, sessionName, isGymSession, trainedDates, weekLogged } from '../src/logic';
 import { planOf, programme, rirOf } from '../src/session';
 import { stepGoal, stepsShown, stepsDone } from '../src/steps';
 import { waterGoal, waterOf } from '../src/water';
@@ -77,11 +77,11 @@ describe('a backup from 25 November', () => {
   it('freezes finished workouts with the programme of the day, and the open one still has its exercises', () => {
     const s = load(nov25());
     expect(s.lifts.old.plan?.[0][0]).toBe('bench');
-    expect(sessionName(s.lifts.old)).toBe('Upper A');
+    expect(sessionName(s.lifts.old)).toBe('Upper body A');
     expect(isGymSession(s.lifts.old)).toBe(true);
     expect(planOf(s.lifts.open).length).toBeGreaterThan(0);
     expect(rirOf(s.lifts.old.ex.bench[0])).toBeNull();
-    expect(trainedDays('2026-11-24').size).toBe(1);
+    expect(trainedDates('2026-11-24').size).toBe(1);
   });
 
   it('works on every screen that reads the data', () => {
@@ -214,7 +214,7 @@ describe('a damaged or hand-edited backup', () => {
     expect(() => widgetData(s, '2026-11-27')).not.toThrow();
     expect(() => foodLogCsv(s.days)).not.toThrow();
     expect(() => toRecords(s)).not.toThrow();
-    expect(() => trainedDays('2026-11-26')).not.toThrow();
+    expect(() => trainedDates('2026-11-26')).not.toThrow();
     expect(planOf(S.lifts.noex).length).toBeGreaterThan(0);
   });
 
@@ -226,11 +226,11 @@ describe('a damaged or hand-edited backup', () => {
 describe('sync records from a phone on an older version', () => {
   it('freezes a finished workout that came without its exercise list, like a backup does', () => {
     const s = load(nov25());
-    // The person has changed Upper A on this phone since.
+    // The person has changed Upper body A on this phone since.
     s.prog = { order: ['UA'], s: { UA: { n: 'My upper', t: '', x: [['curl', 3, '10-12', 60]] } } };
     applyRecord(s, 'session', 'w9', { id: 'w9', day: 'UA', date: '2026-11-20', ex: { bench: [{ kg: 60, r: 8, ok: 1 }] }, t0: 1, t1: 2, done: 1 });
     expect(planOf(s.lifts.w9)[0][0]).toBe('bench');
-    expect(sessionName(s.lifts.w9)).toBe('Upper A');
+    expect(sessionName(s.lifts.w9)).toBe('Upper body A');
   });
   it('ignores a workout record it cannot read', () => {
     const s = load(nov25());

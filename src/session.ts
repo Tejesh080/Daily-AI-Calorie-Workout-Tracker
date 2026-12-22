@@ -408,7 +408,7 @@ const GROUP: [RegExp, string][] = [
   [/tricep/, 'triceps'],
   [/bicep|forearm/, 'biceps'],
   [/thigh/, 'thighs'],
-  [/glute/, 'glutes'],
+  [/hips/, 'hips'],
   [/hamstring/, 'hamstrings'],
   [/cal(f|ves)/, 'calves'],
   [/core|abs/, 'core'],

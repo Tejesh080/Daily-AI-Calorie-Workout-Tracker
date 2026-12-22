@@ -47,22 +47,22 @@ describe('someone who walks', () => {
     expect(h).not.toContain('missed');
     expect(h).not.toContain('gym day');
     expect(h).not.toContain('workout day');
-    expect(train.trainHead().sub).toBe('0 active days in the last 7');
+    expect(train.trainHead().sub).toBe('No walk or sport logged yet');
     app.S.lifts.a = walk('a', t);
-    expect(train.trainHead().sub).toBe('1 active day in the last 7');
+    expect(train.trainHead().sub).toBe('Walk or sport on 1 of the last 7 days');
   });
   it('is offered no reminder for them, and an old one stays quiet', () => {
     expect(remind.remindCard()).not.toContain('days</b>');
     app.S.prefs.remind = { gym: '17:30' };
     expect(remind.remindCard()).not.toContain('data-remind="gym"');
   });
-  it('sees what they did and their steps after a walk, and nothing about a plan', () => {
+  it('sees what they did after a walk, and nothing about a plan', () => {
     app.S.lifts.a = walk('a', t);
     app.S.days[t] = { e: [], st: 5200 };
     const h = tod.trainCard(t);
     expect(h).toContain('<h2>Done today: Walk</h2>');
-    expect(h).toContain('<p class="note num">1 active day this week</p>');
-    expect(h).toContain('30 min, 5,200 of 10,000 steps');
+    expect(h).toContain('<p class="note num">Walk or sport on 1 of the last 7 days</p>');
+    expect(h).toContain('<p class="note num">30 min</p>');
     expect(h).toContain('data-act="stopen"');
     expect(h).toContain('data-act="pastw" data-k="a"');
     expect(h).not.toMatch(/Next|Upper A|of 4/);
@@ -75,7 +75,7 @@ describe('someone who walks', () => {
   it('is held to no number of workouts in the weekly check-in', () => {
     app.S.lifts.a = walk('a', addDays(t, -2));
     const h = ck.checkinCard(ck.checkIn()!);
-    expect(h).toContain('active day<');
+    expect(h).toContain('day with a walk or sport<');
     expect(h).not.toContain('of 4');
     expect(h).not.toContain('workouts');
   });
@@ -85,10 +85,10 @@ describe('someone who trains at home', () => {
   it('has workout days, not gym days', () => {
     app.S.prefs.move = 'home';
     expect(workoutDays(app.S.prefs)).toEqual([0, 1, 3, 4]);
-    expect(remind.remindCard()).toContain('<b>Workout days</b><small>Only on your workout days</small>');
+    expect(remind.remindCard()).toContain('<b>Workout</b><small>Only on your workout days</small>');
     expect(train.vTrain()).not.toContain('gym day');
     app.S.prefs.move = 'gym';
-    expect(remind.remindCard()).toContain('<b>Gym days</b><small>Only on your gym days</small>');
+    expect(remind.remindCard()).toContain('<b>Workout</b><small>Only on your gym days</small>');
   });
 });
 
@@ -106,7 +106,8 @@ describe('choosing a plan', () => {
   it('of 3 gym days leaves nobody at "0 of 4 workouts", and one of 4 not at 3', () => {
     pick('gym3');
     expect(app.S.prefs.gymDays).toEqual([0, 2, 4]);
-    expect(tod.trainCard(t)).toContain('0 of 3 workouts this week');
+    app.S.lifts.g = gym('g', t);
+    expect(tod.trainCard(t)).toContain('1 of 3 workouts in the last 7 days');
     pick('gym4');
     expect(app.S.prefs.gymDays).toEqual([0, 1, 3, 4]);
   });

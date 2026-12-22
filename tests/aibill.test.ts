@@ -39,7 +39,7 @@ describe('the check screen', () => {
     expect(body.trim().startsWith('<section class="card akbill" id="aisum"')).toBe(true);
     expect(body).toContain('<h3>This meal</h3>');
     expect(body).toContain('2 foods');
-    expect(body).toMatch(/[\d,]+ calories left for today/);
+    expect(body).toMatch(/Leaves [\d,]+ calories for today/);
     // the day with this meal in it: what was eaten before, then this meal
     expect(body).toMatch(/<div class="akday" aria-hidden="true">(<i class="b" style="width:[\d.]+%"><\/i>)?<i class="m" style="width:[\d.]+%"><\/i><\/div>/);
     // protein, carbs and fat as one plain line, no bars
@@ -139,7 +139,7 @@ describe('the check screen', () => {
     const d = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
     expect(d).not.toBe(today());
     v.showReview([aiRow(item({}), [])], { date: d });
-    expect(v.aiSheet().body).toMatch(/[\d,]+ calories left for that day/);
+    expect(v.aiSheet().body).toMatch(/Leaves [\d,]+ calories for that day/);
     expect(S.targets.kcal).toBe(2000);
   });
 });

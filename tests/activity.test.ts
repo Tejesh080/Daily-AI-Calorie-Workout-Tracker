@@ -38,7 +38,7 @@ describe('logging another activity', () => {
   });
 
   it('names a gym session from the programme and an activity by what was typed', () => {
-    expect(sessionName(gym('g', 'UB', '2026-11-24', 1))).toBe('Upper B');
+    expect(sessionName(gym('g', 'UB', '2026-11-24', 1))).toBe('Upper body B');
     expect(sessionName(logActivity('2026-11-26', 'Yoga', 40)!)).toBe('Yoga');
   });
 });
@@ -81,21 +81,20 @@ describe('fixing or deleting a past workout', () => {
   });
 });
 
-describe('days trained this week', () => {
+describe('days trained in the last seven', () => {
   it('counts a day once however many sessions it has, the same for Today and Train', async () => {
-    const { trainedDays } = await import('../src/logic');
-    // 2026-11-26 is a Thursday; the week starts on Monday 23.
+    const { trainedDates } = await import('../src/logic');
     S.lifts.a = gym('a', 'ua', '2026-11-26', 1000);
     logActivity('2026-11-26', 'Walk', 45, 2000);
-    expect([...trainedDays('2026-11-26')]).toEqual([3]);
+    expect([...trainedDates('2026-11-26')]).toEqual(['2026-11-26']);
     logActivity('2026-11-24', 'Run', 30, 3000);
-    expect([...trainedDays('2026-11-26')].sort()).toEqual([1, 3]);
+    expect([...trainedDates('2026-11-26')].sort()).toEqual(['2026-11-24', '2026-11-26']);
   });
-  it('leaves out last week and a workout still in progress', async () => {
-    const { trainedDays } = await import('../src/logic');
-    S.lifts.old = gym('old', 'ua', '2026-11-22', 1000);
+  it('leaves out the day before those and a workout still in progress', async () => {
+    const { trainedDates } = await import('../src/logic');
+    S.lifts.old = gym('old', 'ua', '2026-11-19', 1000);
     S.lifts.open = { ...gym('open', 'la', '2026-11-25', 2000), done: 0, t1: undefined };
-    expect(trainedDays('2026-11-26').size).toBe(0);
+    expect(trainedDates('2026-11-26').size).toBe(0);
   });
 });
 

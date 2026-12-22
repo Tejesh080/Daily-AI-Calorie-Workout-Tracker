@@ -42,11 +42,11 @@ describe('the person’s own programme', () => {
   it('starts as a copy of the built-in programme and editing the copy leaves PROG alone', () => {
     const p = programme();
     expect(p.order).toEqual(ORDER);
-    expect(p.s.UA.n).toBe('Upper A');
+    expect(p.s.UA.n).toBe('Upper body A');
     expect(p.s.UA.x).toEqual(PROG.UA.x);
     expect(progRename('UA', 'Push day')).toBe(true);
     expect(programme().s.UA.n).toBe('Push day');
-    expect(PROG.UA.n).toBe('Upper A');
+    expect(PROG.UA.n).toBe('Upper body A');
     progRemoveExercise('UA', 'curl');
     expect(PROG.UA.x.map((x) => x[0])).toContain('curl');
   });
@@ -59,7 +59,7 @@ describe('the person’s own programme', () => {
     expect(sameAsDefault(programme())).toBe(false);
     resetProgramme();
     expect(sameAsDefault(S.prog)).toBe(true);
-    expect(programme().s.UA.n).toBe('Upper A');
+    expect(programme().s.UA.n).toBe('Upper body A');
   });
 });
 
@@ -155,7 +155,7 @@ describe('editing the rotation', () => {
   it('rotates to the next session of the person’s own programme', () => {
     const k = progAddSession('Fifth');
     S.lifts.a = stamped('a', 'LB');
-    expect(nextDay()).toBe(k); // after Lower B comes the new last session
+    expect(nextDay()).toBe(k); // after Lower body B comes the new last session
     delete S.lifts.a;
     expect(nextDay()).toBe('UA'); // nothing done: the rotation starts at the first session
     S.lifts.b = stamped('b', 'UA');
@@ -170,10 +170,10 @@ describe('past workouts never change', () => {
     progRename('UA', 'Push day');
     progRemoveExercise('UA', 'curl');
     progSwapExercise('UA', 'bench', 'incline');
-    expect(sessionName(s)).toBe('Upper A');
+    expect(sessionName(s)).toBe('Upper body A');
     expect(planOf(s).map((x) => x[0])).toEqual(PROG.UA.x.map((x) => x[0]));
     expect(progRemoveSession('UA')).toBe(true);
-    expect(sessionName(s)).toBe('Upper A');
+    expect(sessionName(s)).toBe('Upper body A');
     expect(planOf(s)).toHaveLength(PROG.UA.x.length);
   });
 
@@ -322,9 +322,9 @@ describe('the Train screen', () => {
     const { progSheet } = await import('../src/views/train');
     setState(defaultState());
     const sheet = progSheet('UA');
-    expect(sheet.title).toBe('Upper A');
+    expect(sheet.title).toBe('Upper body A');
     expect(sheet.sub).toContain('Workout 1 of 4');
-    expect(sheet.body).toMatch(/data-form="prename"[^]*value="Upper A"/);
+    expect(sheet.body).toMatch(/data-form="prename"[^]*value="Upper body A"/);
     // every exercise gets its own sets, reps and rest inputs, and up, down and change buttons
     expect((sheet.body.match(/data-prog="bench\|sets"/g) ?? []).length).toBe(1);
     expect(sheet.body).toContain('data-prog="bench|reps"');

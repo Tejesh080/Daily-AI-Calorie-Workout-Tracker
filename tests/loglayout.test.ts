@@ -67,8 +67,8 @@ describe('the words on the log sheet', () => {
     expect(subs['Search food']).toBe('');
     expect(subs['Scan barcode']).toBe('');
     expect(subs['Log weight']).toBe('');
-    expect(subs['Add water']).toBe('');
-    expect(subs['Add steps']).toBe('');
+    expect(subs['Log water']).toBe('');
+    expect(subs['Log steps']).toBe('');
     expect(subs['Start workout']).toBe('');
     expect(subs['Log an activity']).toBe('Walk, run or sport');
     // AI logging is not a tile: without it nothing about it shows, with it the menu leads with "What did you eat?".
@@ -86,7 +86,7 @@ describe('the words on the log sheet', () => {
     showDay(today());
   });
 
-  it('tags only your own foods in the list, and says "last amount" once', () => {
+  it('tags only your own foods in the list, and does not explain where the amounts come from', () => {
     const rec = food('i1', 'Dal tadka', 'i');
     const mine = food('u1', 'My bar', 'u');
     const home = food('r1', 'Home curry', 'r');
@@ -96,9 +96,9 @@ describe('the words on the log sheet', () => {
     S.used = { s1: [3, 300, 1], u1: [3, 40, 1] };
     mod.openLog('b');
     const { body } = mod.foodSheet();
-    expect(body).toContain('Most used, at your last amount');
-    expect(body).toContain('Recent and your foods');
-    expect(body).not.toContain('as last time');
+    expect(body).toContain('You eat these often');
+    expect(body).toContain('More of your foods');
+    expect(body).not.toMatch(/as last time|last amount/);
     expect(body).not.toContain('USDA');
     expect(body).not.toContain('INDB');
     expect(body).not.toContain('Home recipe</span>');
@@ -118,7 +118,7 @@ describe('the words on the log sheet', () => {
 
   it('offers adding by calories beside a food label when nothing matches, and the form opens with the query as its name', () => {
     const nm = mod.noMatchHtml('nani ka <kadhi>', true);
-    expect(nm).toContain('data-act="fmode" data-k="quick">Add “nani ka &lt;kadhi&gt;” by calories</button>');
+    expect(nm).toContain('data-act="fmode" data-k="quick">Add “nani ka &lt;kadhi&gt;”, calories only</button>');
     expect(nm).toContain('data-k="custom">Add “nani ka &lt;kadhi&gt;” from a food label');
     expect(nm).toContain('class="chips wrapc nomatch"');
     // The query is carried in the sheet's state: open the log sheet, search, then open Quick add.

@@ -363,21 +363,26 @@ export function toastMs(msg: string): number {
   return Math.min(8000, Math.max(3200, 1500 + words * 250));
 }
 
-/** The Undo of the message on screen. A new message drops it; only one message shows at a time. */
+/** The Undo of the message on screen, and what is said once it ran. A new message drops it; only one shows at a time. */
 let undoNow: (() => void) | null = null;
+let undoSays = '';
 /** Runs the shown message's Undo once, then says so. */
 export function runUndo() {
   const f = undoNow;
   undoNow = null;
   if (!f) return;
   f();
-  toast('Undone');
+  if (undoSays) toast(undoSays);
 }
-/** `undo`: an Undo button on the message (the only part of it that takes taps); `what` names it for screen readers. */
-export function toast(msg: string, opts?: { undo: () => void; what?: string } | null) {
+/**
+ * `undo`: a button on the message (the only part of it that takes taps); `what` names it for screen readers. The button
+ * says Undo, or what else it does (`button`: "Open again"), and then what opens is the answer, with no message after it.
+ */
+export function toast(msg: string, opts?: { undo: () => void; what?: string; button?: string } | null) {
   const b = $('#toastbox')!;
   undoNow = opts?.undo ?? null;
-  const btn = opts ? `<button type="button" class="toast-undo" data-act="undo">Undo<span class="sr">: ${esc(opts.what ?? msg)}</span></button>` : '';
+  undoSays = opts?.button ? '' : 'Undone';
+  const btn = opts ? `<button type="button" class="toast-undo" data-act="undo">${opts.button ?? 'Undo'}<span class="sr">: ${esc(opts.what ?? msg)}</span></button>` : '';
   b.innerHTML = `<div class="toast${opts ? ' hasundo' : ''}" role="status">${opts ? `<span>${esc(msg)}</span>` : esc(msg)}${btn}</div>`;
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {

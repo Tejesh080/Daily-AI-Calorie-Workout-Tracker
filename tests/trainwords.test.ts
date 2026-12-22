@@ -46,16 +46,16 @@ describe('an exercise in a workout', () => {
   it('gives the tip for a first time once, on the one to do now, in words anyone knows', () => {
     const h = workout(plan);
     expect(h.match(/First time:/g)).toHaveLength(1);
-    expect(read(card(h, 'squat'))).toContain('First time: start light. Stop each set when you could still do 2 more.');
-    expect(read(workout([['pushup', 1, '5-15', 45]]))).toContain('First time: stop each set when you could still do 2 more.');
-    expect(read(workout([['plank', 1, '20-40 s', 45]]))).toContain('First time: hold until you can’t keep the position.');
+    expect(read(card(h, 'squat'))).toContain('First time: start light. One set is 5–8 in a row. Stop when you could still do 2 more.');
+    expect(read(workout([['pushup', 1, '5-15', 45]]))).toContain('First time: one set is 5–15 in a row. Stop when you could still do 2 more.');
+    expect(read(workout([['plank', 1, '20-40 s', 45]]))).toContain('First time: one set is one hold of 20–40 s. Stop when you can’t keep the position.');
   });
   it('names its muscles with the how-to, where someone looks for them', () => {
     let h = workout(plan);
-    expect(read(card(h, 'squat'))).not.toContain('glutes');
+    expect(read(card(h, 'squat'))).not.toContain('hips');
     app.ACT.form('squat', {} as HTMLElement, {} as Event);
     h = workout(plan);
-    expect(read(card(h, 'squat'))).toContain('Works your thighs and glutes.');
+    expect(read(card(h, 'squat'))).toContain('Works your thighs and hips.');
     app.ACT.form('squat', {} as HTMLElement, {} as Event);
   });
   it('does not repeat the unit inside every empty box', () => {
@@ -144,7 +144,7 @@ describe('the next workout on the Train tab', () => {
   it('says what each workout is in words, in every plan', () => {
     for (const id of Object.keys(PLANS) as PlanId[])
       for (const w of Object.values(planProgramme(id).s)) {
-        expect(w.t, w.n).toMatch(/^[A-Z][a-z]+ [a-z- ]+$/);
+        expect(w.t, w.n).toMatch(/^[A-Z][a-z]+ [a-z- ]+(, (heavier|lighter))?$/);
         expect(w.t, w.n).not.toMatch(/focus|volume|hinge|strength|push$|pull$/i);
       }
   });

@@ -57,10 +57,10 @@ const redraw = () => void (sheet === 'steps' && !sheetTyped() && renderSheet());
 
 /** The card that connects or disconnects Health Connect. Only in the Android app. */
 function healthCard() {
-  if (!isNative()) return `<p class="note" style="margin-top:10px">Type the count from your phone or watch.</p>`;
+  if (!isNative()) return '';
   if (S.prefs.health)
     return `<div class="card sthc"><span><b>Steps come from Health Connect</b><small>They update when you open the app. You can still type a day yourself.</small></span><button class="link" data-act="sthcoff">Stop</button></div>`;
-  if (avail === false) return `<p class="note" style="margin-top:10px">Health Connect is not set up on this phone, so type your steps here.</p>`;
+  if (avail === false) return `<p class="note" style="margin-top:10px">Health Connect can fill in your steps, but it’s not set up on this phone.</p>`;
   return `<div class="card sthc"><span><b>Fill in steps automatically</b><small>From Health Connect. Cals and Reps reads your step count and nothing else.</small></span><button class="btn" data-act="sthcon"${avail ? '' : ' disabled'}>Connect</button></div>`;
 }
 
@@ -86,7 +86,7 @@ export function stepsSheet() {
     title: 'Steps',
     sub: d === today() ? '' : esc(dayLabel(d)),
     body: `<div class="card stsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${fmt(stepsShown(L, goal))}</b><small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div>${weekBars(d, goal)}</div>
-    <form data-form="stepsave" class="form" style="margin-top:14px"><label class="full">Steps${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${ticked ? '<p class="note full" style="margin:0">Ticked as done, without a number. Type one to replace the tick.</p>' : ''}</form>
+    <form data-form="stepsave" class="form" style="margin-top:14px"><label class="full">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${ticked ? '<p class="note full" style="margin:0">Ticked as done, without a number. Type one to replace the tick.</p>' : ''}</form>
     <form data-form="stepgoal" class="form stgoal"><label>Daily goal<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="${goal}"></label><button class="ghost">Set goal</button></form>
     ${healthCard()}`,
   };

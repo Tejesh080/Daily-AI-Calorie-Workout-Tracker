@@ -4,12 +4,12 @@ import { clamp } from '../util';
 
 // Page-free building blocks for nutrient totals, shared by Today and Meals (and testable without a DOM).
 
-/** "at least " in front of a total that is only a lower bound because some foods have no data. */
-const atLeast = (gap: boolean) => (gap ? 'at least ' : '');
+/** After a total that is only a lower bound, because some foods have no number for it: "at least 16 g" read as an order. */
+const MORE = ', maybe more';
 
 /**
  * The micronutrient rows with how many are at target, shared by the card here and Today's macro card. A total no
- * food has data for says "not known", not "at least 0"; one that is partly estimated from similar foods says
+ * food has data for says "not known", not "0, maybe more"; one that is partly estimated from similar foods says
  * "about" (src/estimate.ts). The count matches Today's "8 of 20 at target" (nutrientRings() in todaybits.ts).
  */
 export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: ReadonlySet<NKey> = new Set()) {
@@ -35,8 +35,9 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
       if (none) unknown++;
       else if (gap) partial++;
       if (guess) estimated++;
-      const pre = gap ? atLeast(true) : guess ? 'about ' : '';
-      if (m.kind === 'info') return put('low', `<div class="mi"><span>${meta.label}</span><small>${none ? 'not known' : `${pre}${fmtAmount(x, meta.unit)} ${meta.unit}`}</small></div>`);
+      const pre = guess ? 'about ' : '',
+        post = gap && !none ? MORE : '';
+      if (m.kind === 'info') return put('low', `<div class="mi"><span>${meta.label}</span><small>${none ? 'not known' : `${pre}${fmtAmount(x, meta.unit)} ${meta.unit}${post}`}</small></div>`);
       if (none) {
         if (m.kind === 'min') counted++;
         return put(m.kind === 'max' ? 'low' : 'below', `<div class="mi unk"><span>${meta.label}</span><small>not known</small><i></i></div>`, -1);
@@ -56,17 +57,17 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
       // Within a tenth of a limit, as Today's nutrient cells say "At" or "Near the 25 g limit".
       else if (pct >= 90) cls = 'near';
       const amount = `${pre}${fmtAmount(x, meta.unit)}`;
-      const label = m.kind === 'max' ? `${amount} ${meta.unit}, limit ${fmtAmount(m.v, meta.unit)} ${meta.unit}` : `${amount} of ${fmtAmount(m.v, meta.unit)} ${meta.unit}`;
+      const label = m.kind === 'max' ? `${amount} ${meta.unit}${post}, limit ${fmtAmount(m.v, meta.unit)} ${meta.unit}` : `${amount} of ${fmtAmount(m.v, meta.unit)} ${meta.unit}${post}`;
       const html = `<div class="mi ${cls}"><span>${meta.label}</span><small>${label}</small><i><b style="width:${clamp(pct, 0, 100).toFixed(0)}%"></b></i></div>`;
       return put(m.kind === 'max' ? 'low' : cls === 'ok' ? 'met' : 'below', html, pct);
     })
     .join('');
   const lines = [
     'Targets: the official ones for India (ICMR-NIN, 2020), for your age and sex.',
-    ...(partial ? ['At least: some foods have no data, so the real amount is higher.'] : []),
+    ...(partial ? ['Maybe more: for some foods this is not known.'] : []),
     ...(estimated ? ['About: partly estimated from a similar food.'] : []),
-    ...(unknown ? ['Not known: no food here has data.'] : []),
-    ...(partial ? ['Indian recipes have no B12, sugar or omega-3 data.'] : []),
+    ...(unknown ? ['Not known: no food here has a number for it.'] : []),
+    ...(partial ? ['Not known for Indian dishes: vitamin B12, sugar and omega-3.'] : []),
   ];
   const note = lines.join('<br>');
   const html = (g: MicroGroup) => groups[g].map((r) => r.html).join('');
@@ -80,7 +81,7 @@ export type MicroGroup = 'low' | 'below' | 'met';
 export function microCard(tot: NVec, open = false, title = 'Vitamins and minerals', gaps: ReadonlySet<NKey> = new Set()) {
   const m = microRows(tot, gaps);
   if (!m) return '';
-  return `<details class="card" ${open ? 'open' : ''} style="margin-top:12px"><summary><span class="ct">${title}</span><small>${m.onTarget} of ${m.counted} reached</small></summary>
+  return `<details class="card" ${open ? 'open' : ''} style="margin-top:12px"><summary><span class="ct">${title}</span><small>${m.onTarget} of ${m.counted} covered</small></summary>
   <div class="micros">${m.rows}</div>
   <p class="note" style="margin-top:10px">${m.note}</p></details>`;
 }

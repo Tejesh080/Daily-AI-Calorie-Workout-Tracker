@@ -46,7 +46,7 @@ describe('what to do next time', () => {
     const plan = programme().s.HB.x;
     S.lifts.p = past('p', 7, plan, { calf: sets(3, '', 20), wallsit: sets(3, '', 45) }, 'Home B');
     expect(card(plan, 'calf')).toContain('Today, try a harder version or 2 more reps on each set');
-    expect(card(plan, 'calf')).toContain('<span>Added kg</span>');
+    expect(card(plan, 'calf')).toContain('<span>kg, if any</span>');
     expect(card(plan, 'wallsit')).toContain('Today, try 10 s longer<');
     for (const k of ['pullup', 'bss', 'knee', 'calf']) {
       S.lifts = { p: past('p', 7, [[k, 2, '8-12', 90]], { [k]: sets(2, '', 12) }) };
@@ -74,9 +74,9 @@ describe('what to do next time', () => {
     expect(card([['bench', 2, '8-12', 90]], 'bench')).toContain('Today, try 2.5 kg more');
   });
   it('the first time, a hold is until your form slips, not until 2 reps are left', () => {
-    expect(card([['plank', 1, '20-40 s', 45]], 'plank')).toContain('First time: hold until you can’t keep the position.');
-    expect(card([['pushup', 1, '5-15', 45]], 'pushup')).toContain('First time: stop each set when you could still do 2 more.');
-    expect(card([['bench', 1, '5-15', 45]], 'bench')).toContain('First time: start light. Stop each set when you could still do 2 more.');
+    expect(card([['plank', 1, '20-40 s', 45]], 'plank')).toContain('First time: one set is one hold of 20–40\u00a0s. Stop when you can’t keep the position.');
+    expect(card([['pushup', 1, '5-15', 45]], 'pushup')).toContain('First time: one set is 5–15 in a row. Stop when you could still do 2 more.');
+    expect(card([['bench', 1, '5-15', 45]], 'bench')).toContain('First time: start light. One set is 5–15 in a row. Stop when you could still do 2 more.');
   });
   it('gives no weight to use for reps alone', () => {
     expect(nextWeight(sets(3, '', 12), 3, 12, false)).toBeNull();
@@ -113,11 +113,9 @@ describe('a new personal best', () => {
     S.lifts = { a: past('a', 7, p, { bench: sets(1, 60, 8) }), b: past('b', 0, p, { bench: sets(1, 61.25, 8) }) };
     expect(train.doneSheet(S.lifts.b).body).toContain('<b class="num">61.25 kg × 8</b>');
   });
-  it('is not looked for after the first workout ever: there is nothing to beat yet', () => {
-    S.lifts = { a: past('a', 0, push, { pushup: sets(3, '', 10) }) };
-    expect(train.doneSheet(S.lifts.a).body).not.toContain('No new bests');
-    S.lifts.b = past('b', 7, push, { pushup: sets(3, '', 12) });
-    expect(train.doneSheet(S.lifts.a).body).toContain('No new bests this time.');
+  it('is said when there is one, and nothing is said when there is none', () => {
+    S.lifts = { a: past('a', 0, push, { pushup: sets(3, '', 10) }), b: past('b', 7, push, { pushup: sets(3, '', 12) }) };
+    expect(train.doneSheet(S.lifts.a).body).not.toMatch(/best/i);
   });
 });
 

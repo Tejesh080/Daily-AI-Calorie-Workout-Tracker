@@ -80,7 +80,7 @@ describe('finishing a workout', () => {
     tap('finish');
     expect(s.done).toBe(0);
     expect(app.S.active).toBe('now');
-    expect(said).toEqual(['Tick the sets you did first. To drop this workout, tap Discard.']);
+    expect(said).toEqual(['Tick the sets you did first. If you did none, tap Delete workout.']);
     open({ bench: [set(60, ''), set(60, '')] }, { done: 1 });
     tap('finish');
     expect(said[1]).toBe('Tick the sets you did. To remove this workout, tap Delete workout.');

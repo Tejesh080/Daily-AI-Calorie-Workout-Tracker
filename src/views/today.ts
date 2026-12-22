@@ -1,9 +1,9 @@
 import { emptyState } from '../illustrations';
 import { isBigText } from '../textscale';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
-import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
+import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDates, trainedLine, wEntries } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
-import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Slot } from '../state';
+import { SLOTS, SLOT_NAME, moveOf, type Slot } from '../state';
 import { DAYS, LOCALE, addDays, backSvg, clamp, clock12, dayLabel, daysBetween, dowOf, esc, fmt, nice, onDay, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
 import { entryName } from '../foods';
@@ -175,16 +175,18 @@ function macroRows(d: string) {
     gaps = dayGaps(d);
   const row = (label: string, key: NKey, max: number, c: string) => {
     const x = val(tot, key),
-      diff = max - Math.round(x),
-      gap = hasGap(gaps, key);
+      diff = max - Math.round(x);
     const id = `m-${key}`;
     const over = macroOver(key, x, max),
       past = diff < 0 && !over,
       n = Math.round(Math.abs(diff));
-    return `<div class="mrow${over ? ' over' : past ? ' past' : ''}"><div class="mh"><span><b>${label}</b><small class="num">${n} g ${over ? 'over' : past ? 'past target' : 'left'}</small></span><span class="of num">${gap ? 'at least ' : ''}<b>${Math.round(x)}</b> of ${max} g</span></div>
+    return `<div class="mrow${over ? ' over' : past ? ' past' : ''}"><div class="mh"><span><b>${label}</b><small class="num">${n} g ${over ? 'over' : past ? 'past target' : 'left'}</small></span><span class="of num"><b>${Math.round(x)}</b> of ${max} g</span></div>
    <div class="track"><i ${twAttr(id)} style="--c:${c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></div></div>`;
   };
-  return `${row('Protein', 'protein', T.protein, 'var(--pro)')}${row('Carbs', 'carbs', T.carbs, 'var(--carb)')}${row('Fat', 'fat', T.fat, 'var(--fat)')}`;
+  // A food logged as calories only has none of the three. Said once, with the reason, not "at least" on every row.
+  const open = (['protein', 'carbs', 'fat'] as NKey[]).filter((k) => hasGap(gaps, k));
+  const note = open.length ? `<p class="note">There may be more: for some foods the ${listNames(open)} ${open.length > 1 ? 'aren’t' : 'isn’t'} known.</p>` : '';
+  return `${row('Protein', 'protein', T.protein, 'var(--pro)')}${row('Carbs', 'carbs', T.carbs, 'var(--carb)')}${row('Fat', 'fat', T.fat, 'var(--fat)')}${note}`;
 }
 
 // Macros and Nutrients each open the numbers for the day with the food behind them underneath:
@@ -270,8 +272,9 @@ sheetView('nutrition', () => nutritionSheet(nutriMode));
 // ---------- dashboard tiles ----------
 const chev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 /**
- * The nutrients in one line that opens the Nutrients sheet: what is past a limit or close to one, or that all is within
- * limits as far as the foods say, with fibre and the vitamins at target under it. The sheet has the full lists.
+ * The nutrients in one line that opens the Nutrients sheet: what is past a limit or close to one, or that nothing is too
+ * high as far as the foods say, with fibre and how many are reached under it (vitamins, but minerals and fibre too, so
+ * the line says nutrients). The sheet has the full lists.
  */
 export function nutritionCard(d: string) {
   if (quietDay(d)) return '';
@@ -289,9 +292,9 @@ export function nutritionCard(d: string) {
   const limits = rings.filter((r) => r.limit),
     blank = (r: (typeof rings)[number]) => r.gap && r.key !== 'vitamins' && !val(tot, r.key),
     unknown = limits.every(blank);
-  const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Within limits, as far as known' : 'All within limits';
+  const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Nothing too high, as far as known' : 'Nothing too high';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  const sub = unknown && !vit?.on ? 'Foods from the search list have these numbers' : [fib && !blank(fib) ? `Fibre ${fib.gap ? 'at least ' : ''}${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} vitamins reached` : ''].filter(Boolean).join(', ');
+  const sub = unknown && !vit?.on ? 'Foods from the search list have these numbers' : [fib && !blank(fib) ? `Fibre ${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} nutrients reached` : ''].filter(Boolean).join(', ');
   return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
@@ -318,16 +321,17 @@ export function habitTiles(d: string, t: string) {
   const pr = S.profile!,
     L = peekDay(d);
   const es = wEntries(S.weights).filter((e) => e[0] <= d),
-    last = latestWeight(d),
-    avg = last ? avg7(es, last.date) : null;
+    last = latestWeight(d);
   const spark = sparkPath(es.slice(-14).map((e) => e[1]), 120, 16);
-  const toGo = avg != null && !atGoal(avg, pr.goalKg) ? avg - pr.goalKg : null;
+  // What is left counts from the weight on the card, or it does not add up (82.3 kg, "6.4 kg to goal" and a goal of 76).
+  // The average and the pace are on Progress.
+  const toGo = last && !atGoal(last.kg, pr.goalKg) ? last.kg - pr.goalKg : null;
   const gd = goalDate(es, pr.goalKg, t);
   // The same anatomy for all three: a label and a round + on top, the number with its unit, one line of context,
   // and a thin bar (or the weight sparkline) along the bottom.
   const weight = `<div class="card tile"><div class="th"><h2>Weight</h2><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></div>
    <span class="tv"><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
-   <small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${gd.kind === 'date' ? `<small class="tgoal">Goal around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
+   <small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</span>
    ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
   const goal = stepGoal(S.prefs),
     count = stepsOf(L),
@@ -335,8 +339,8 @@ export function habitTiles(d: string, t: string) {
   // A day ticked before counts existed has no number: it shows as the goal reached.
   const big = fmt(stepsShown(L, goal));
   const frac = count != null ? clamp(count / goal, 0, 1) : done ? 1 : 0;
-  const steps = `<div class="card tile"><div class="th"><h2>Steps</h2><button class="tplus" data-act="stopen" aria-label="Add steps">${plusSvg}</button></div>
-   <button class="tv tsee" data-act="stopen"><span class="sr">Add or change steps. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('stn', big)}</span><span class="sr">${big}</span></b><small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small></button>
+  const steps = `<div class="card tile"><div class="th"><h2>Steps</h2><button class="tplus" data-act="stopen" aria-label="Log steps">${plusSvg}</button></div>
+   <button class="tv tsee" data-act="stopen"><span class="sr">Log or change steps. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('stn', big)}</span><span class="sr">${big}</span></b><small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small></button>
    <span class="prog" aria-hidden="true"><i ${twAttr('stp')} style="${tw('stp', 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
   // Water: a glass in one tap, without opening anything; the sheet has any amount, the week and the goal.
   setWaterDay(d);
@@ -441,27 +445,23 @@ export function nudgeHtml(d: string, p: number) {
 
 /**
  * The training card on Today: a workout in progress, the workout or activity done today (one tap from seeing it and
- * fixing it), or the next session on a gym day or a rest day, each with the days trained this week. A finished
- * workout is never offered again the same day, which would read as if it had been lost.
+ * fixing it), or the next session on a gym day or a rest day, each with the days trained in the last seven once there
+ * are any. A finished workout is never offered again the same day, which would read as if it had been lost.
  */
 export function trainCard(t: string) {
   const tt = trainToday(t),
-    days = workoutDays(S.prefs).length,
-    n = trainedDays(t).size;
+    week = trainedDates(t).size ? `<p class="note num">${trainedLine(t)}</p>` : '';
   let body: string;
-  // Walkers get no workout plan they did not choose: what they did, their steps and a way to log more.
+  // Walkers get no workout plan they did not choose: what they did and a way to log more. Their steps are on the tile below.
   const move = moveOf(S.prefs);
   if (move === 'walk' && tt.kind !== 'active') {
-    const week = `<p class="note num">${n} active day${n === 1 ? '' : 's'} this week</p>`,
-      goal = stepGoal(S.prefs),
-      steps = `${fmt(stepsShown(peekDay(t), goal))} of ${fmt(goal)} steps`;
+    const note = tt.kind === 'done' ? doneNote(tt.s) : '';
     const did =
       tt.kind === 'done'
-        ? `<h2>Done today: ${esc(sessionName(tt.s))}</h2><p class="note num">${[doneNote(tt.s), steps].filter(Boolean).join(', ')}</p>${week}<div class="row"><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`
-        : `<h2>Move today</h2><p class="note num">${steps}</p>${week}<div class="row"><button class="ghost" data-act="qactivity">Log an activity</button>`;
-    return `<div class="card">${did}<button class="ghost" data-act="stopen">Add steps</button></div></div>`;
+        ? `<h2>Done today: ${esc(sessionName(tt.s))}</h2>${note ? `<p class="note num">${note}</p>` : ''}${week}<div class="row"><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`
+        : `<h2>Move today</h2>${week}<div class="row"><button class="ghost" data-act="qactivity">Log an activity</button>`;
+    return `<div class="card">${did}<button class="ghost" data-act="stopen">Log steps</button></div></div>`;
   }
-  const week = `<p class="note num">${days ? `${n} of ${days}` : n} workout${days || n !== 1 ? 's' : ''} this week</p>`;
   if (tt.kind === 'active')
     body = `<h2>${esc(sessionName(tt.s))} in progress</h2><p class="note">Started ${tt.s.date === t ? '' : `${nice(tt.s.date)}, `}${new Date(tt.s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}</p><a class="btn" href="#train">Continue workout</a>`;
   else {
@@ -510,6 +510,8 @@ export function slotNow(): Slot {
   return h < 11 ? 'b' : h < 15 ? 'l' : h < 18 ? 's' : 'd';
 }
 
+/** From this width there is room beside the date for "7 of 7 days logged"; below it the pill leaves out the days. */
+const WIDE_HEAD = 400;
 function headToday() {
   const t = today(),
     d = viewDay(),
@@ -519,11 +521,12 @@ function headToday() {
     const title = ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true);
     return { sub, title, extra: `<button class="pill glass back" data-act="daytoday">${backSvg}Today</button>` };
   }
-  // Days logged in the last 7, not a streak: one missed day costs one day, so nobody starts again from zero.
+  // Days logged in the last 7, not a streak: one missed day costs one day, so nobody starts again from zero. It says of
+  // what: "7 of 7 days" alone could be anything.
   const n = S.profile ? weekLogged(d) : 0;
   const pill =
     n >= 2
-      ? `<button class="pill glass wkpill" data-act="wkinfo" data-k="${n}" aria-label="${n} of 7 days logged, in the last week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="num" aria-hidden="true">${n} of 7 days</span></button>`
+      ? `<button class="pill glass wkpill" data-act="wkinfo" data-k="${n}" aria-label="${n} of 7 days logged, in the last week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="num" aria-hidden="true">${n} of 7 ${window.innerWidth >= WIDE_HEAD && !isBigText() ? 'days logged' : 'logged'}</span></button>`
       : '';
   // The screen's name, as on every other tab; the date is the line under it.
   return { sub, title: 'Today', extra: pill };

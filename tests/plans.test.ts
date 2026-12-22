@@ -762,7 +762,7 @@ describe('Protein: 125 g (veg, Jain), 130 g (egg) and 140 g (non-veg) on average
           expect(x.g, m.name).toBeLessThanOrEqual(35);
         }
       }
-      const styles = new Set(snacks.map((m) => m.name.match(/in water|shake|smoothie|lassi/)?.[0]));
+      const styles = new Set(snacks.map((m) => m.name.match(/in water|in toned milk|smoothie|lassi/)?.[0]));
       expect(styles.has(undefined), `${diet}: a whey snack with no way to serve it`).toBe(false);
       expect(styles.size, `${diet} ways to serve whey`).toBe(4);
     }

@@ -87,7 +87,7 @@ describe('a nutrient over time, for the chart on the detail pages', () => {
     expect(s.pts[6].v).toBe(150);
     expect(s.avg).toBe(110);
     expect(s.logged).toBe(1);
-    expect(s.total).toBe(6);
+    expect(s.total).toBe(7); // the 7 whole days before today
     expect(nutrientSeries('protein', 7, T, days, '2026-11-27').avg).toBe(130);
   });
 

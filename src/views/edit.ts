@@ -151,7 +151,7 @@ function body() {
   if (!d || !hit) return '<p class="empty">This food no longer exists.</p>';
   const t = today();
   const ask = asking
-    ? `<div class="card ediscard" role="group" aria-labelledby="edq"><b id="edq">Discard changes?</b><span class="note">Your changes to this food aren’t saved yet.</span><div class="row"><button type="button" class="ghost" data-act="ekeep">Keep editing</button><button type="button" class="ghost danger" data-act="ediscard">Discard</button></div></div>`
+    ? `<div class="card ediscard" role="group" aria-labelledby="edq"><b id="edq">Leave without saving?</b><span class="note">Your changes to this food aren’t saved yet.</span><div class="row"><button type="button" class="ghost" data-act="ekeep">Keep editing</button><button type="button" class="ghost danger" data-act="ediscard">Leave</button></div></div>`
     : '';
   return `${ask}<form data-form="esave" class="ef" novalidate>
   <div class="card aitot" id="esum">${sumHtml(d)}</div>

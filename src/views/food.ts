@@ -155,7 +155,7 @@ export const closesKeyboardOn = (key: string, id: string, composing = false) => 
 
 export const loadingNote = (failed: boolean) => (failed ? 'The food list didn’t load. Check your connection. Foods you saved still work.' : 'Loading foods…');
 export const noMatchHtml = (q: string, ready: boolean) =>
-  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(q.slice(0, 30))}” by calories</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(q.slice(0, 30))}” from a food label</button></div>`;
+  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(q.slice(0, 30))}”, calories only</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(q.slice(0, 30))}” from a food label</button></div>`;
 
 function resultsHtml() {
   if (!F.q.trim()) {
@@ -164,7 +164,7 @@ function resultsHtml() {
     const copy = copyRows();
     if (!results.length && !copy) return `<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log most will show up here.</p>`;
     const sec = (title: string, list: Food[], from: number, extra = '') => (list.length || extra ? `<p class="note" style="margin:10px 0 0">${title}</p><div class="res">${extra}${list.map((f, i) => foodRow(f, from + i)).join('')}</div>` : '');
-    return `${sec('Your meals', q.meals, 0)}${sec(q.most.length ? 'Most used, at your last amount' : 'Copy', q.most, q.meals.length, copy)}${sec('Recent and your foods', q.rest, q.meals.length + q.most.length)}`;
+    return `${sec('Your meals', q.meals, 0)}${sec(q.most.length ? 'You eat these often' : 'Copy', q.most, q.meals.length, copy)}${sec('More of your foods', q.rest, q.meals.length + q.most.length)}`;
   }
   results = sortFoods(search(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
@@ -225,7 +225,7 @@ function detailBody() {
   <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="fmode" data-k="search">Back to search</button>${
     S.myFoods.find((m) => m.id === f.id)?.recipe ? '<button class="link" data-act="redit">Edit recipe</button>' : ''
   }${
-    S.myFoods.some((m) => m.id === f.id) ? `<button class="link danger" data-act="fforget">${isArmed('fforget') ? 'Tap again to delete' : 'Delete from your foods'}</button>` : ''
+    S.myFoods.some((m) => m.id === f.id) ? `<button class="link danger" data-act="fforget">${isArmed('fforget') ? 'Tap again to delete' : `Delete from your ${recipe ? 'meals' : 'foods'}`}</button>` : ''
   }</div>
   <h3 class="eh">More nutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
   ${f.src === 'r' ? '<p class="note">Estimate for a typical home recipe.</p>' : ''}
@@ -262,7 +262,7 @@ export function scanBody() {
   <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">Barcode number<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn blue">Look up</button></form>
   <div id="fmsg" role="status">${msgHtml()}</div>
   <p class="note" style="margin-top:12px">Product data: Open Food Facts.</p>
-  <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Add from label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
+  <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Food label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
 function swapBody() {
   const i = SLOTS.indexOf(F.slot),
@@ -294,7 +294,8 @@ sheetView('food', () => {
 const SRC_LINE: Partial<Record<Food['src'], string>> = { u: 'Your own food', o: 'From its barcode' };
 /** The line under a food's name: its brand, where its numbers come from and, when that is not today, the day it goes to. */
 function foodLine(f: Food) {
-  const parts = [f.brand ? esc(f.brand) : '', SRC_LINE[f.src] ?? SRC_LABEL[f.src], esc(forDay() ?? '')].filter(Boolean);
+  const meal = !!S.myFoods.find((m) => m.id === f.id)?.recipe;
+  const parts = [f.brand ? esc(f.brand) : '', meal ? 'Your own meal' : (SRC_LINE[f.src] ?? SRC_LABEL[f.src]), esc(forDay() ?? '')].filter(Boolean);
   // One sentence: only its first word, and a name, has a capital.
   return dietMark(f) + parts.map((x, i) => (i && !/^(?:US|Indian)\b/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)).join(', ');
 }
@@ -304,7 +305,7 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
     case 'detail':
       return { title: esc(shownName(F.sel!)), sub: foodLine(F.sel!), body: detailBody() };
     case 'custom':
-      return { title: 'Add from label', body: customBody() };
+      return { title: 'Food label', body: customBody() };
     case 'quick':
       return { title: 'Calories only', body: quickBody() };
     case 'scan':
@@ -317,7 +318,7 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
       // used foods start right under the search box.
       const more = isBigText() ? `<details class="tmore"><summary>More ways to add</summary>${tools}</details>` : tools;
       return {
-        title: `Add to ${where}`,
+        title: `Log ${where}`,
         body: `${addedHtml()}${dayChips()}${slotChips()}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search 13,000+ foods" aria-label="Search foods" value="${esc(F.q)}">
         ${more}<div id="fres">${resultsHtml()}</div>`,
       };
@@ -431,7 +432,7 @@ act({
     if (F.mode === 'search' && !F.q.trim()) updateResults();
     document.querySelectorAll('[data-act=fslot]').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.k === k)));
     const h = F.mode === 'search' && $('#sheet-t');
-    if (h) h.textContent = `Add to ${SLOT_NAME[F.slot].toLowerCase()}`;
+    if (h) h.textContent = `Log ${SLOT_NAME[F.slot].toLowerCase()}`;
   },
   fmode(k) {
     setMode(k as Mode);

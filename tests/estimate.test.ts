@@ -117,14 +117,15 @@ describe('editing and saving as a meal', () => {
 });
 
 describe('the vitamins and minerals list', () => {
-  it('says not known when no food has data, about when part is estimated, at least when some foods lack it', () => {
+  it('says not known when no food has data, about when part is estimated, maybe more when some foods lack it', () => {
     const tot = vec({ kcal: 500, iron: 4, calcium: 100 });
     const gaps = new Set(['phosphorus', 'calcium'] as const);
     const html = microRows(tot, gaps, new Set(['iron'] as const))!.rows;
     expect(html).toMatch(/Phosphorus<\/span><small>not known/);
     expect(html).toMatch(/Iron<\/span><small>about 4\.0 of /);
-    expect(html).toMatch(/Calcium<\/span><small>at least 100 of /);
-    expect(html).not.toContain('at least 0 ');
+    expect(html).toMatch(/Calcium<\/span><small>100 of [\d,]+ mg, maybe more</);
+    expect(html).not.toContain('at least');
+    expect(html, 'nothing known is not a zero').not.toMatch(/Phosphorus<\/span><small>0/);
   });
   it('explains what about and not known mean', () => {
     const m = microRows(vec({ kcal: 1 }), new Set(['phosphorus'] as const), new Set(['iron'] as const))!;
@@ -135,11 +136,11 @@ describe('the vitamins and minerals list', () => {
     S.profile!.age = 29;
     // 2.47 mg of riboflavin shows as "2.5 of 2.5 mg": at target, in green, and counted.
     const m = microRows(vec({ kcal: 2000, riboflavin: 2.47, vitB6: 2.34 }))!;
-    expect(m.rows).toMatch(/<div class="mi ok"><span>Riboflavin \(B2\)<\/span><small>2\.5 of 2\.5 mg<\/small>/);
+    expect(m.rows).toMatch(/<div class="mi ok"><span>Vitamin B2<\/span><small>2\.5 of 2\.5 mg<\/small>/);
     // 2.34 mg of vitamin B6 shows as "2.3 of 2.4 mg": still short.
     expect(m.rows).toMatch(/<div class="mi "><span>Vitamin B6<\/span><small>2\.3 of 2\.4 mg<\/small>/);
     // In the Nutrients sheet's groups: riboflavin at target, B6 below it.
-    expect(m.met).toContain('Riboflavin (B2)');
+    expect(m.met).toContain('Vitamin B2');
     expect(m.below).toContain('Vitamin B6');
     expect(m.below).not.toContain('Riboflavin');
     expect(m).toMatchObject({ onTarget: 1, counted: 20 });

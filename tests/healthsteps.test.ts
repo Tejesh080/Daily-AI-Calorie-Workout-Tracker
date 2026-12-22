@@ -46,7 +46,7 @@ describe('steps from Health Connect', () => {
     hc.there = false;
     steps.openSteps();
     await new Promise((r) => setTimeout(r, 5));
-    expect(page.html()).toContain('Health Connect is not set up on this phone');
+    expect(page.html()).toContain('Health Connect can fill in your steps, but it’s not set up on this phone');
     app.closeSheet();
     hc.there = true;
     steps.openSteps();

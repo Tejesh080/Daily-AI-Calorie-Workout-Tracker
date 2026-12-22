@@ -24,7 +24,7 @@ describe('sets per muscle this week', () => {
     expect(w.find((x) => x.m === 'Chest')!.sets).toBe(6);
     expect(w.find((x) => x.m === 'Triceps')!.sets).toBe(3);
     expect(w.find((x) => x.m === 'Thighs')!.sets).toBe(3);
-    expect(w.map((x) => x.m)).toEqual(['Chest', 'Shoulders', 'Triceps', 'Thighs', 'Glutes']);
+    expect(w.map((x) => x.m)).toEqual(['Chest', 'Shoulders', 'Triceps', 'Thighs', 'Hips']);
   });
   it('leaves out unfinished workouts', () => {
     const s = { ...done('2026-11-25', { bench: 3 }), done: 0 as const };

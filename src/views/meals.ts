@@ -113,13 +113,13 @@ export function vMeals() {
   const pd = wk * 7 + day;
   const plan = week[day];
   const tot = plan.reduce((a, m) => add(a, m.v), zero());
-  // First what the tab is for, the groceries and the ideas; its one setting comes after them (it is in Settings too).
+  // First what the tab is for, the groceries and the plan; its one setting comes after them (it is in Settings too).
   return `<section class="wrap"><h2 class="sr">Groceries</h2><a class="card shopln" href="#shop"><span class="shopt"><span class="ct">Groceries</span><small class="num">${esc(shopLine())}</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
   ${S.prefs.plan ? '' : ownSection()}
-  <div class="sec"><h2>Meal ideas</h2></div>
+  <div class="sec"><h2>Meal plan</h2></div>
   ${weekNav()}
   <div class="chips wrapc wdays" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${thisWeek && i === dow ? 'Today' : n}</button>`).join('')}</div>
-  <div class="card">${statGrid([statBlock(fmt(val(tot, 'kcal')), 'kcal', 'calories'), statBlock(String(Math.round(val(tot, 'protein'))), 'g', 'protein'), statBlock(String(Math.round(val(tot, 'fibre'))), 'g', 'fibre'), statBlock(fmt(val(tot, 'sodium')), 'mg', 'sodium')])}</div>
+  <div class="card"><h3>All 4 meals together</h3>${statGrid([statBlock(fmt(val(tot, 'kcal')), '', 'calories'), statBlock(String(Math.round(val(tot, 'protein'))), 'g', 'protein'), statBlock(String(Math.round(val(tot, 'fibre'))), 'g', 'fibre'), statBlock(fmt(val(tot, 'sodium')), 'mg', 'sodium')])}</div>
   <div class="slots">${plan
     .map((m, i) => {
       const slot = SLOTS[i],

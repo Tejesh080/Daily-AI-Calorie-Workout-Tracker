@@ -58,13 +58,14 @@ describe('how do you like to move', () => {
     ACT.pmove('swim', tapped(), new Event('click'));
     expect(app.S.prefs.move).toBe('walk');
   });
-  it('gives walkers and home exercisers their steps on Today, not a gym day they did not choose', () => {
+  it('gives walkers a way to log a walk and their steps on Today, not a gym day they did not choose', () => {
     const t = new Date().toISOString().slice(0, 10);
     expect(today.trainCard(t)).not.toContain('Move today');
     app.S.prefs.move = 'walk';
     const h = today.trainCard(t);
     expect(h).toContain('<h2>Move today</h2>');
-    expect(h).toMatch(/[\d,]+ of [\d,]+ steps/);
+    expect(h).toContain('>Log steps</button>');
+    expect(h, 'the steps themselves are on the tile below').not.toMatch(/of [\d,]+ steps/);
     expect(h).toContain('data-act="qactivity"');
     expect(h).not.toContain('Gym day');
     // home exercisers have a home plan now (Phase 4): their workout, called a workout day, not a gym day

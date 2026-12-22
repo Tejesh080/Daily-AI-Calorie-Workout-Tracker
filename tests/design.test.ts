@@ -647,8 +647,8 @@ describe('headings', () => {
     const { train, progress, meals } = await render();
     expect(over(train)).toEqual(['Coming up']);
     expect(over(progress)).toEqual([]);
-    expect(over(meals)).toEqual(['Meal ideas']);
-    expect(inCards(train)).toEqual(['Next: Upper A', 'Other activity']);
+    expect(over(meals)).toEqual(['Meal plan']);
+    expect(inCards(train)).toEqual(['Next: Upper body A', 'Other activity']);
     expect(inCards(progress)).toEqual(['Trends', 'Weigh-ins', 'Strength', 'Workouts']);
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {

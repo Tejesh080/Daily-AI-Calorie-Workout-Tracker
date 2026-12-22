@@ -129,7 +129,7 @@ function dayAfter(kcal: number) {
     left = T - dayKcal(d, kcal),
     b = clamp(before / T, 0, 1),
     m = clamp((before + kcal) / T, 0, 1) - b;
-  return { over: left < 0, b: b * 100, m: m * 100, text: left < 0 ? `Puts ${when} ${fmt(-left)} calories over target` : `${fmt(left)} calories left for ${when}` };
+  return { over: left < 0, b: b * 100, m: m * 100, text: left < 0 ? `Puts ${when} ${fmt(-left)} calories over target` : `Leaves ${fmt(left)} calories for ${when}` };
 }
 /**
  * The meal's total, like the total of a bill, on a plain card (the black calorie card is Today's alone; here it
@@ -602,6 +602,6 @@ if (typeof document !== 'undefined') {
   sheetClosers.push((closed) => {
     if (closed !== 'ai') return;
     Object.assign(A, { reading: -1, opening: false, mode: A.rows.length ? 'review' : A.from });
-    if (A.rows.length ? A.rows.some((r) => r.keep) : A.text.trim() || A.image) toast('Your meal was not added', { undo: () => openSheet('ai') });
+    if (A.rows.length ? A.rows.some((r) => r.keep) : A.text.trim() || A.image) toast('Your meal was not added', { undo: () => openSheet('ai'), button: 'Open again' });
   });
 }

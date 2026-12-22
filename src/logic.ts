@@ -1,8 +1,8 @@
 import { S } from './app';
 import { forGrams, type Food } from './foods';
 import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nutrients';
-import type { DayLog, Entry, Move, Session, Slot, State } from './state';
-import { addDays, cut, dowOf, iso, parseDate, sum, uid, weekStart } from './util';
+import { moveOf, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
+import { addDays, cut, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
 import { PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
@@ -246,23 +246,24 @@ export { wEntries, avg7, weeklyRate, stalled, type WEntry } from './trend';
 export const sessions = (): Session[] =>
   Object.values(S.lifts).sort((a, b) => (b.date + (b.t0 || 0)).localeCompare(a.date + (a.t0 || 0)));
 
-/**
- * The days of this week (0 is Monday) with at least one finished session, up to the week of the given day.
- * A day counts once however many sessions it has, so Today and Train always show the same number.
- */
-export function trainedDays(d: string): Set<number> {
-  const ws = weekStart(d);
-  return new Set(
-    sessions()
-      .filter((s) => s.done && s.date >= ws && s.date <= addDays(ws, 6))
-      .map((s) => dowOf(s.date)),
-  );
-}
-
-/** The dates in the last seven days (ending on the given day) with at least one finished session. Train's strip and its count line use it. */
+/** The dates in the last seven days (ending on the given day) with at least one finished session. A day counts once however many it has. */
 export function trainedDates(d: string): Set<string> {
   const from = addDays(d, -6);
   return new Set(sessions().filter((s) => s.done && s.date >= from && s.date <= d).map((s) => s.date));
+}
+
+/**
+ * Those days in words, the same on Today, on Train and in the summary of a workout: "3 of 4 workouts in the last 7
+ * days". Today used to count from Monday, so on a Monday it said none beside Train's three. The 4 is the days the
+ * person trains a week, left out once there were more; for a walker it is walks and sport that were logged.
+ */
+export function trainedLine(d: string): string {
+  const n = trainedDates(d).size,
+    walk = moveOf(S.prefs) === 'walk',
+    days = workoutDays(S.prefs).length;
+  if (!n) return `No ${walk ? 'walk or sport' : 'workouts'} ${sessions().some((s) => s.done) ? 'in the last 7 days' : 'logged yet'}`;
+  if (walk) return `Walk or sport on ${n} of the last 7 days`;
+  return `${n}${n <= days ? ` of ${days}` : ''} workout${n === 1 && n > days ? '' : 's'} in the last 7 days`;
 }
 
 /**

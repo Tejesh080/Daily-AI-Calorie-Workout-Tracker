@@ -52,7 +52,7 @@ describe('eaten and left', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 97.3 })] };
     const it: AiItem = { name: 'Zzz soup', search: 'zzz', portion: '1 bowl', grams: 100, kcal: 60.4, protein: 2, carbs: 8, fat: 2, confidence: 'high' };
     ai.showReview([aiRow(it, [])], { slot: 'l', date: T });
-    expect(read(ai.aiSheet().body)).toContain('1,842 calories left for today'); // 157.7 eaten: 158, as Today says once it is added
+    expect(read(ai.aiSheet().body)).toContain('Leaves 1,842 calories for today'); // 157.7 eaten: 158, as Today says once it is added
   });
 });
 
@@ -99,9 +99,9 @@ describe('what is not known is not said', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30); // "Calories only"
     const card = read(today.nutritionCard(T));
     expect(card).toContain('Not known for what you logged');
-    expect(card).not.toMatch(/within limits|Fibre|vitamins reached/i);
+    expect(card).not.toMatch(/too high|Fibre|nutrients reached/i);
     logFood(T, 'b', search('Banana, raw', [], [], 5)[0], 120);
-    expect(read(today.nutritionCard(T))).toMatch(/Within limits, as far as known Fibre at least \d+ of 30 g, \d+ of \d+ vitamins reached/);
+    expect(read(today.nutritionCard(T))).toMatch(/Nothing too high, as far as known Fibre \d+ of 30 g, \d+ of \d+ nutrients reached/);
   });
   it('still says when a limit is passed', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30);
@@ -110,13 +110,13 @@ describe('what is not known is not said', () => {
   });
   it('counts a day of Indian dishes on the sugar chart as logged, without its sugar', () => {
     const dish = search('Plain dosa', [], [], 60).find((f) => f.src === 'i')!;
-    for (let i = 0; i < 6; i++) logFood(addDays(T, -i), 'l', dish, 150);
-    app.S.days[addDays(T, -6)] = { e: [entry('l', { kcal: 300, sugar: 12 })] };
+    for (let i = 0; i < 7; i++) logFood(addDays(T, -i), 'l', dish, 150);
+    app.S.days[addDays(T, -7)] = { e: [entry('l', { kcal: 300, sugar: 12 })] };
     tap('nutri', 'n');
     tap('nkey', 'sugar');
     const b = today.nutritionSheet('n').body;
     expect(b).toContain('aria-label="Fri 18\u00a0Dec, sugar not known. Open that day"');
-    expect(read(b)).toContain('12 g Logged 6 of 6 days, sugar known for 1');
+    expect(read(b)).toContain('12 g Logged 7 of 7 days, sugar known for 1');
     tap('nkey', 'satfat');
     expect(read(today.nutritionSheet('n').body)).toContain('Daily average, saturated fat');
     tap('nkey', 'fibre');

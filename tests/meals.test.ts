@@ -41,8 +41,8 @@ describe('Meals text', () => {
     v[I.vitB12] = 1;
     const m = microRows(v, new Set(['vitB12' as const]))!;
     expect(m.note).toContain('Targets: the official ones for India (ICMR-NIN, 2020), for your age and sex.');
-    expect(m.note).toContain('At least: some foods have no data, so the real amount is higher.');
-    expect(m.note).toContain('Indian recipes have no B12, sugar or omega-3 data.');
+    expect(m.note).toContain('Maybe more: for some foods this is not known.');
+    expect(m.note).toContain('Not known for Indian dishes: vitamin B12, sugar and omega-3.');
     expect(m.note).not.toContain('Green means');
   });
   it('keeps the prep ticks to a short line each', () => {
@@ -56,12 +56,12 @@ describe('Your meals on the Meals tab', () => {
     S.prefs.plan = plan;
     S.myFoods = names.map((n, i) => own('u-' + i, n));
   };
-  it('puts Your meals before Meal ideas when the plan is off', async () => {
+  it('puts Your meals before the meal plan when the plan is off', async () => {
     const { vMeals } = await views();
     setup(false, ['Usual lunch', 'Oats bowl']);
     const html = vMeals();
     expect(html).toContain('Your meals');
-    expect(html.indexOf('Your meals')).toBeLessThan(html.indexOf('Meal ideas'));
+    expect(html.indexOf('Your meals')).toBeLessThan(html.indexOf('<h2>Meal plan</h2>'));
     expect(html).toContain('Usual lunch');
     expect(html).toContain('Oats bowl');
     expect(html).toContain('data-act="ownlog"');

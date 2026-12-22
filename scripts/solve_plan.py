@@ -546,7 +546,10 @@ class Pool:
         return Meal(2, name, items, kind="snack", main=items[0][0])
 
     def whey_snack(self):
-        """One scoop of whey (30 g), served four ways: in water, in toned milk, as a smoothie or as a lassi."""
+        """One scoop of whey (30 g), served four ways: in water, in toned milk, as a smoothie or as a lassi.
+
+        The dish is called a protein drink, which everyone knows; the whey is named in its amounts.
+        """
         r = self.rng
         style = r.choice(["water", "milk", "smoothie", "lassi"])
         nut = r.choice(["almond", "peanut", "pumpseed"] + ([] if self.diet == "jain" else ["walnut"]))
@@ -555,19 +558,19 @@ class Pool:
         items = [item("whey", 25, 35, rng=r)]
         if style == "water":
             keys = [fruit, nut]
-            name = f"Whey in water with {lab(fruit)} and {lab(nut)}"
+            name = f"Protein shake in water with {lab(fruit)} and {lab(nut)}"
         elif style == "milk":
             keys = ["milk", nut]
-            name = f"Whey shake in toned milk with {lab(nut)}"
+            name = f"Protein shake in toned milk with {lab(nut)}"
             if r.random() < 0.5:
                 keys.append(fruit)
                 name += f" and {lab(fruit)}"
         elif style == "smoothie":
             keys = ["milk", soft, nut]
-            name = f"Whey {lab(soft)} smoothie with toned milk and {lab(nut)}"
+            name = f"{cap(lab(soft))} protein smoothie with toned milk and {lab(nut)}"
         else:
             keys = ["buttermilk", soft, nut]
-            name = f"Whey {lab(soft)} lassi with buttermilk and {lab(nut)}"
+            name = f"{cap(lab(soft))} protein lassi with buttermilk and {lab(nut)}"
         for k in keys:
             lo, hi = qrange(k)
             items.append(item(k, lo, hi, rng=r))
