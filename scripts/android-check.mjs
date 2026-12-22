@@ -59,8 +59,10 @@ async function step(name, fn) {
     await fn();
   } catch (e) {
     failedSteps.push(name);
-    // The first line says what, the next ones why: what covers the button, or that it never appeared.
-    note(`STEP FAILED ${name}: ${String(e?.message ?? e).split('\n').slice(0, 14).join('\n    ')}`);
+    // The first line says what, the next ones why: what covers the button, or that it never appeared. Playwright keeps
+    // that part in `log`; the end of it is what it was still waiting for.
+    const why = Array.isArray(e?.log) ? e.log : [];
+    note(`STEP FAILED ${name}: ${[...String(e?.message ?? e).split('\n').slice(0, 14), ...(why.length > 24 ? [...why.slice(0, 12), '...', ...why.slice(-12)] : why)].join('\n    ')}`);
     stopIfGone(e);
     await whyFailed();
   }

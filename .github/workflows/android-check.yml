@@ -7,14 +7,16 @@ name: Android device check
 # When large text came last in the same run, the emulator froze a few seconds into its third app start (after
 # 9 to 13 minutes of drawing in software) and then quit, with no crash report and plenty of memory left. Large text
 # now gets a freshly booted emulator of its own, with the text size set while the app is stopped.
+# The emulator that quit part-way did so because of how it drew: with the old default, swiftshader_indirect, all four
+# died on 21 December; with lavapipe and swangle_indirect all eight ran to the end on the same code.
 on:
   workflow_dispatch:
     inputs:
       gpu:
         description: 'How the emulator draws (the test machine has no graphics card)'
         type: choice
-        options: [swiftshader_indirect, lavapipe, swangle_indirect, auto-no-window]
-        default: swiftshader_indirect
+        options: [lavapipe, swangle_indirect, swiftshader_indirect]
+        default: lavapipe
   push:
     branches: ['audit/**']
 
@@ -85,7 +87,7 @@ jobs:
           heap-size: 512M
           cores: 3
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'lavapipe' }} -noaudio -no-boot-anim -camera-back none
           # Android 14 and later freeze background processes. On 10 December the Android 35 emulator logged
           # "freezing ... webview:sandboxed_process" and then "Sending oneway calls to frozen process" before it
           # stopped answering, in several runs. The large-text part switches the freezer off (it needs a
