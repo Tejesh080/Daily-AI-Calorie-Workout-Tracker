@@ -483,7 +483,10 @@ describe('type scale', () => {
     expect([...ls].sort()).toEqual(['-.01em', '-.02em', '.06em', '0']);
     // headings balance their lines; paragraphs and small print never end on one lone word
     expect(css).toMatch(/h1,h2,h3\{[^}]*text-wrap:balance/);
-    expect(css).toContain('p,.note,small{text-wrap:pretty}');
+    // Only the style: text-wrap:pretty also says "may wrap", which cancels the nowrap of a number around its unit. On the
+    // food log at 360 px "kcal" fell to a line of its own under "1,283".
+    expect(css).toContain('p,.note,small{text-wrap-style:pretty}');
+    expect(css).not.toContain('text-wrap:pretty');
   });
 });
 

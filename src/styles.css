@@ -39,7 +39,8 @@ body.locked{overflow:hidden}
 body[data-tab=welcome] .tabs,body[data-tab=welcome] .gear{display:none}
 body[data-tab=welcome]{padding-bottom:28px}
 h1,h2,h3{line-height:1.25;margin:0;text-wrap:balance;letter-spacing:-.01em}
-p,.note,small{text-wrap:pretty}
+/* The style only: text-wrap itself would also let the unit inside a nowrap number fall to the next line. */
+p,.note,small{text-wrap-style:pretty}
 h1{font-size:var(--fs-screen);font-weight:600;letter-spacing:-.02em}
 h2{font-size:var(--fs-title);font-weight:600;letter-spacing:-.02em;margin:0 0 12px}
 h3{font-size:var(--fs-title);font-weight:600}
