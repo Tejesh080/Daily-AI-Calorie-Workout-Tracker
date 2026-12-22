@@ -110,6 +110,24 @@ describe('contrast', () => {
     }
   });
 
+  it("keeps the tab bar's words readable whatever runs under its glass", () => {
+    // The black calorie card in light mode and the cream one in dark mode made "Meals" grey on grey, 1.9 to 1 at worst:
+    // it is under the bar with the phone held sideways, and at large text on a small phone.
+    const words = prop(rule('.tabs a'), 'color') ?? '';
+    const pair = (v: string) => [...v.matchAll(/rgba\((\d+),(\d+),(\d+),([.\d]+)\)/g)].map((m) => m.slice(1).map(Number));
+    const web = pair(root.match(/--gl-fill:([^;}]+)/)?.[1] ?? css.match(/--gl-fill:([^;}]+)/)![1]),
+      app = pair(prop(rule('.refract .tabs'), 'background') ?? '');
+    for (const [name, fills] of Object.entries({ web, app })) {
+      expect(fills.length, name).toBe(2);
+      MODES.forEach((t, m) => {
+        const [r, g, b, a] = fills[m],
+          under = m ? [255, 255, 255] : [0, 0, 0], // the worst that can be under it
+          bg = [r, g, b].map((x, i) => x * a + under[i] * (1 - a));
+        expect(ratio(paint(words, t, bg), bg), `${name}, ${m ? 'dark' : 'light'} mode`).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  });
+
   it('mixes small coloured labels with ink so they reach 4.5:1 on their card in light and dark', () => {
     for (const sel of ['.akflag', '.tgt.ok', '.ssl']) {
       const r = rule(sel),

@@ -13,6 +13,35 @@ const rule = (sel: string) => {
   return cssPx.slice(i, cssPx.indexOf('}', i));
 };
 
+// Tablets, and phones held sideways: everything from about 640 px wide.
+describe('wide screens', () => {
+  /** Every declaration block written for exactly this selector, in the order of the file. */
+  const blocks = (sel: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === sel)).map((m) => m[2]);
+
+  it('keeps the whole tab bar on the screen', () => {
+    // The rule for wide screens from before the floating capsule still pulled it left by half its width: with the
+    // phone held sideways "Today" was off the screen, so there was no way back to it.
+    const all = blocks('.tabs');
+    expect(all.length).toBeGreaterThan(1);
+    for (const b of all) expect(b).not.toMatch(/transform:|translate:|left:50%/);
+    expect(all.join(';')).toMatch(/max-width:520px;margin-inline:auto/);
+  });
+  it("cuts a sheet's content off along its rounded corners, not square", () => {
+    const wide = css.match(/@media\(min-width:700px\)\{(\.sheet-bg\{.*)\}\n/)![1];
+    expect(wide).toContain('.sheet-p{border-radius:28px');
+    expect(wide).toMatch(/\.sheet-b\{border-radius:0 0 28px 28px\}/);
+  });
+  it("keeps clear of the phone's own buttons and the camera, which are at the sides when it is held sideways", () => {
+    expect(css).toContain('--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px))');
+    expect(css).toContain('--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px))');
+    for (const sel of ['.wrap', '.tabs', '.rest', '.toast', '.sheet-bg']) {
+      const all = blocks(sel).join(';');
+      expect(all, sel).toContain('var(--safe-l');
+      expect(all, sel).toContain('var(--safe-r');
+    }
+  });
+});
+
 describe('large text', () => {
   it('keeps the tab bar labels apart: they grow only a little with the text size', () => {
     expect(rule('.tabs a')).toMatch(/font-size:calc\(\d+(\.\d+)?px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
@@ -178,7 +207,7 @@ describe('toasts', () => {
   it('use the width of the screen, not half of it: "250 ml" never breaks between the number and its unit', () => {
     // left:50% leaves a fixed box only the right half of the screen to wrap in
     expect(rule('.toast')).not.toMatch(/left:50%/);
-    expect(rule('.toast')).toMatch(/left:16px;right:16px/);
+    expect(rule('.toast')).toMatch(/left:calc\(16px \+ var\(--safe-l\)\);right:calc\(16px \+ var\(--safe-r\)\)/);
     expect(rule('.toast')).toMatch(/margin-inline:auto/);
     expect(rule('.toast')).toMatch(/width:fit-content/);
     expect(rule('.toast')).toMatch(/max-width:min\(440px,calc\(100vw - 32px\)\)/);
@@ -244,7 +273,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
   it('floats the tab bar as a capsule of glass off the screen edges, with the page padded for it', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const tabs = [...bare.matchAll(/\n\.tabs\{([^}]*)\}/g)].pop()![1];
-    expect(tabs).toContain('left:12px;right:12px;bottom:calc(10px + var(--safe-b))');
+    expect(tabs).toContain('left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--safe-b))');
     expect(tabs).toContain('border-radius:34px');
     expect(bare).toContain('body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}');
   });

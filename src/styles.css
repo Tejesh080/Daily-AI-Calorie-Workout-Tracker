@@ -14,7 +14,7 @@
 --bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--card2:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--protrack:light-dark(#E7F0CC,#262D12);--glass:light-dark(#FBFAF6,#18191A);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
 --blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#FFB23F;--ui:"Archivo Variable","Archivo",system-ui,sans-serif;--disp:"Archivo Variable","Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
 --shadow:none;
---r:28px;--ri:14px;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+--r:28px;--ri:14px;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
 --snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
 --bouncy:linear(0,.059,.205,.387,.575,.749,.899,1.008,1.081,1.122,1.138,1.133,1.115,1.091,1.064,1.04,1.019,1.002,.991,.984,.981,.981,.983,.987,.99,.994,.997,.999,1.001,1.002,1.003,1.003,1.002,1.002,1.001,1.001,1);
 --gentle:linear(0,.022,.074,.148,.227,.31,.39,.467,.541,.606,.663,.714,.758,.798,.831,.86,.883,.904,.921,.936,.947,.957,.965,.972,.978,.982,.986,.988,.991,.993,.994,.996,.997,.997,.998,.998,1);
@@ -59,7 +59,8 @@ button{cursor:pointer}
 .boot{padding:40px 20px;color:var(--mute)}
 .preview-note{background:var(--ink);color:var(--onink);font-size:var(--fs-note);font-weight:400;padding:8px max(4vw,16px);text-align:center}
 .preview-note a{color:inherit}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+/* Held sideways, a phone has its own buttons or the camera at the sides (--safe-l, --safe-r): the page keeps clear of them. */
+.wrap{max-width:calc(720px + var(--safe-l) + var(--safe-r));margin:0 auto;padding:0 calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l))}
 
 /* ---------- raised surfaces (header pills, tab bar): flat card with a hairline border ---------- */
 .glass{position:relative;background:var(--card);border:1px solid var(--line)}
@@ -92,7 +93,7 @@ header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1)
    --tg the + slot it is past (64px on the right, 0 on the left). --ti is the slot number. */
 .tabs .ind{position:absolute;top:10px;left:calc(6px + (100% - 76px) / 2 * var(--tx,0) + var(--tg,0px) - 28px);width:56px;height:30px;border-radius:15px;background:var(--acc);pointer-events:none;transition:left 200ms var(--out),opacity 160ms var(--out)}
 .tabs.noind .ind{opacity:0}
-.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-height:52px;padding-top:8px;box-sizing:border-box;color:var(--mute);text-decoration:none;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:400;letter-spacing:0;white-space:nowrap;transition:color 160ms var(--out)}
+.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-height:52px;padding-top:8px;box-sizing:border-box;color:color-mix(in srgb,var(--ink) 80%,var(--mute));text-decoration:none;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:400;letter-spacing:0;white-space:nowrap;transition:color 160ms var(--out)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs a[aria-current=page],.tabs a[aria-current=true]{color:var(--ink);font-weight:600}
 .tabs a[aria-current=page] svg,.tabs a[aria-current=true] svg{stroke-width:2.2;color:var(--acc-ink)}
@@ -101,7 +102,6 @@ header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1)
 .tabs .add{position:relative;top:0;justify-self:center;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;transition:transform 160ms var(--out)}
 .tabs .add:active{transform:scale(.94)}
 .tabs .add svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
-@media(min-width:640px){.tabs{left:50%;right:auto;width:min(720px,100%);transform:translateX(-50%);border-width:1px 1px 0;border-radius:20px 20px 0 0}}
 body.resting .tabs .add,body.lifting .tabs .add,body[data-tab=settings] .tabs .add{visibility:hidden}
 
 /* ---------- surfaces ---------- */
@@ -760,7 +760,7 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 .sess{display:grid;gap:12px;margin-top:12px}
 @media(min-width:700px){.sess{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sess .card ol{margin:8px 0 12px;padding-left:20px;font-size:var(--fs-body)}
-.rest{position:fixed;left:12px;right:12px;bottom:calc(var(--tab-h) + var(--bar-gap) + var(--safe-b));z-index:40;border-radius:24px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;background:var(--ink);color:var(--onink);box-shadow:0 14px 32px -12px rgba(0,0,0,.5)}
+.rest{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(var(--tab-h) + var(--bar-gap) + var(--safe-b));z-index:40;border-radius:24px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;background:var(--ink);color:var(--onink);box-shadow:0 14px 32px -12px rgba(0,0,0,.5)}
 .rest b{flex:none;font-size:calc(var(--fs-tile) * min(var(--ts,1), 1.15) / var(--ts,1));font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.02em;min-width:68px;font-variant-numeric:tabular-nums}
 .rest .rl{flex:1;min-width:0;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.2) / var(--ts,1));line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rest button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:color-mix(in srgb,var(--onink) 16%,transparent);color:inherit;font-weight:600}
@@ -842,7 +842,7 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 .prs li b{white-space:nowrap}
 .donenote{margin:12px 2px 14px}
 /* Held 16px in from both edges and centred with auto margins: left:50% would leave it half the screen to wrap in */
-.toast{pointer-events:none;position:fixed;left:16px;right:16px;margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--ink);color:var(--onink);padding:11px 18px;border-radius:22px;font-weight:400;font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
+.toast{pointer-events:none;position:fixed;left:calc(16px + var(--safe-l));right:calc(16px + var(--safe-r));margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--ink);color:var(--onink);padding:11px 18px;border-radius:22px;font-weight:400;font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
 body.resting .toast{bottom:calc(152px + var(--safe-b))}
 /* and above the taller rest bar at large text (.bigtext .rest), unless a sheet is open and the toast is at the top */
 .bigtext body.resting:not(.locked) .toast{bottom:calc(196px + var(--safe-b))}
@@ -891,7 +891,7 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .sheet-bg.out{pointer-events:none;animation:fadeOut 240ms var(--out) both}
 .sheet-p:focus{outline:none}
 .sheet-bg.out .sheet-p{animation:sheetDown 260ms var(--drawer) both}
-@media(min-width:700px){.sheet-bg{align-items:center}.sheet-p{border-radius:28px;max-height:86vh}}
+@media(min-width:700px){.sheet-bg{align-items:center}.sheet-p{border-radius:28px;max-height:86vh}.sheet-b{border-radius:0 0 28px 28px}}
 @keyframes sheetUp{from{transform:translateY(105%)}}
 @keyframes sheetDown{to{transform:translateY(105%)}}
 @keyframes fadeIn{from{opacity:0}}
@@ -1362,7 +1362,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* On-screen keyboard (src/keyboard.ts): the tab bar steps aside, the rest bar and sheets lift by what the keyboard covers (--kb). */
 body.kbd .tabs{display:none}
 body.kbd .rest{bottom:calc(var(--kb,0px) + 12px)}
-.sheet-bg{padding-bottom:var(--kb,0px)}
+.sheet-bg{padding:0 var(--safe-r) var(--kb,0px) var(--safe-l)}
 body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-t))}
 
 /* ---------- Liquid glass (owner, 21 December 2026: "Apple's latest liquid glass, ultra premium"; then, the same day:
@@ -1396,10 +1396,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 /* In the Android app the floating glass bends the edge of what is behind it, as a lens does: each piece has a lens of
    its own size (--lens, built by lensUp() in src/glass.ts). */
 .refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:blur(4px) var(--lens,) saturate(190%) brightness(1.05);backdrop-filter:blur(4px) var(--lens,) saturate(190%) brightness(1.05)}
-/* Clearer glass there, as Apple's is: the lens and what moves behind it show, and the words stay readable. */
-.refract .tabs{background:light-dark(rgba(251,250,246,.6),rgba(38,39,41,.64))}
+/* Clearer glass there, as Apple's is: the lens and what moves behind it show, and the words stay readable, also with the
+   calorie card under them (black in light mode, cream in dark mode): they are near full ink, as on Apple's own bar. */
+.refract .tabs{background:light-dark(rgba(251,250,246,.6),rgba(38,39,41,.72))}
 /* The tab bar floats as a capsule of glass, off the screen's edges, with the + seated in its middle. */
-.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--safe-b));max-width:520px;margin-inline:auto;padding:6px;border-radius:34px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
+.tabs{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--safe-b));max-width:520px;margin-inline:auto;padding:6px;border-radius:34px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
 body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
 /* The chosen tab sits under a drop of clearer glass, glossy along its top; its icon and word go to full ink. */
 .tabs .ind{background:linear-gradient(180deg,var(--gl-sheen),transparent 70%),light-dark(rgba(20,21,19,.07),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-edge)}
