@@ -57,7 +57,7 @@ body[data-tab=welcome]{padding-bottom:28px}
 h1,h2,h3,.ct,.exname{margin:0;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em;line-height:1.25;text-wrap:balance;overflow-wrap:break-word}
 .ct{display:block;color:var(--ink)}
 /* The style only: text-wrap itself would also let the unit inside a nowrap number fall to the next line. */
-p,li,.note,.hint,small{text-wrap-style:pretty}
+p,li,.note,.hint,small,b{text-wrap-style:pretty}
 .num{font-variant-numeric:tabular-nums}
 p{margin:0 0 10px}
 /* A browser's own bold is 700, and 900 inside a title: neither is one of the three weights. */
@@ -496,9 +496,10 @@ details.card>summary>small{font-weight:400}
    the name was squeezed to a word a line. Meal ideas here, then an exercise in a workout and a lift on Progress. */
 .hugetext .meal{grid-template-columns:minmax(0,1fr)}
 .hugetext .meal .mn{flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:44px;text-align:left}
-.hugetext details.card>summary{flex-wrap:wrap}
-.hugetext details.card>summary>span:first-child{flex:1 1 70%}
-.hugetext details.card>summary>small{order:1;flex-basis:100%}
+.bigtext details.card>summary{flex-wrap:wrap}
+.bigtext details.card>summary>span:first-child{flex:1 1 70%}
+.bigtext details.card>summary>small{order:1;flex-basis:100%}
+.hugetext .mi small{white-space:normal;text-align:right}
 .hugetext .exh .exw{flex:1 1 60%}
 .hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}
 .hugetext .htop{grid-template-areas:"lab lab" "hl ring" "go go"}
@@ -922,9 +923,12 @@ body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 /* With the keyboard up the bottom of the screen is the keyboard: show it at the top too, so a message with Undo stays visible */
 body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 .toast.hasundo{display:flex;align-items:center;gap:6px;text-align:start;padding-block:2px;padding-inline:18px 6px}
-.toast.hasundo>span:first-child{flex:1}
+.toast.hasundo>span:first-child{flex:1;overflow-wrap:break-word}
+/* At the largest text the button goes under the words: beside them it left a column of one or two words a line. */
+.hugetext .toast.hasundo{flex-wrap:wrap;justify-content:flex-end;gap:0;padding:12px 18px 2px;border-radius:var(--r)}
+.hugetext .toast.hasundo>span:first-child{flex-basis:100%}
 /* The message lets taps through; only its Undo button takes them. */
-.toast-undo{pointer-events:auto;min-height:44px;min-width:44px;padding:0 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:var(--rp)}
+.toast-undo{pointer-events:auto;min-height:44px;min-width:44px;white-space:nowrap;padding:0 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:var(--rp)}
 .toast.out .toast-undo{pointer-events:none}
 @keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
 .toast.out{animation:toastOut 180ms var(--out) both}

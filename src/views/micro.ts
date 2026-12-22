@@ -5,7 +5,7 @@ import { clamp } from '../util';
 // Page-free building blocks for nutrient totals, shared by Today and Meals (and testable without a DOM).
 
 /** After a total that is only a lower bound, because some foods have no number for it: "at least 16 g" read as an order. */
-const MORE = ', maybe more';
+const MORE = ', maybe&nbsp;more';
 
 /**
  * The micronutrient rows with how many are at target, shared by the card here and Today's macro card. A total no
@@ -37,7 +37,7 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
       if (guess) estimated++;
       const pre = guess ? 'about ' : '',
         post = gap && !none ? MORE : '';
-      if (m.kind === 'info') return put('low', `<div class="mi"><span>${meta.label}</span><small>${none ? 'not known' : `${pre}${fmtAmount(x, meta.unit)} ${meta.unit}${post}`}</small></div>`);
+      if (m.kind === 'info') return put('low', `<div class="mi"><span>${meta.label}</span><small>${none ? 'not known' : `${pre}${fmtAmount(x, meta.unit)}&nbsp;${meta.unit}${post}`}</small></div>`);
       if (none) {
         if (m.kind === 'min') counted++;
         return put(m.kind === 'max' ? 'low' : 'below', `<div class="mi unk"><span>${meta.label}</span><small>not known</small><i></i></div>`, -1);
@@ -57,7 +57,7 @@ export function microRows(tot: NVec, gaps: ReadonlySet<NKey> = new Set(), est: R
       // Within a tenth of a limit, as Today's nutrient cells say "At" or "Near the 25 g limit".
       else if (pct >= 90) cls = 'near';
       const amount = `${pre}${fmtAmount(x, meta.unit)}`;
-      const label = m.kind === 'max' ? `${amount} ${meta.unit}${post}, limit ${fmtAmount(m.v, meta.unit)} ${meta.unit}` : `${amount} of ${fmtAmount(m.v, meta.unit)} ${meta.unit}${post}`;
+      const label = m.kind === 'max' ? `${amount}&nbsp;${meta.unit}${post}, limit&nbsp;${fmtAmount(m.v, meta.unit)}&nbsp;${meta.unit}` : `${amount} of&nbsp;${fmtAmount(m.v, meta.unit)}&nbsp;${meta.unit}${post}`;
       const html = `<div class="mi ${cls}"><span>${meta.label}</span><small>${label}</small><i><b style="width:${clamp(pct, 0, 100).toFixed(0)}%"></b></i></div>`;
       return put(m.kind === 'max' ? 'low' : cls === 'ok' ? 'met' : 'below', html, pct);
     })

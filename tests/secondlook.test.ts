@@ -343,3 +343,22 @@ describe('the targets in use', () => {
     expect(read(h)).toMatch(/^Your targets now: 1,800 calories, 140 g protein Saving your profile changes them to:/);
   });
 });
+
+describe('the pill with the days logged', () => {
+  /** What a screen reader says: everything in the button but the drawing. */
+  const spoken = (h: string) => read(h);
+  const seen = (h: string) => read(h.replace(/<span class="sr">[^<]*<\/span>/g, ''));
+  it('is spoken with the words that stand on it, on a narrow phone and on a wide one', () => {
+    for (let i = 0; i < 7; i++) eat(addDays(T, -i), 'b', 'Poha', 300, 6);
+    for (const w of [360, 412]) {
+      vi.stubGlobal('innerWidth', w);
+      (window as { innerWidth: number }).innerWidth = w;
+      const h = today.headToday().extra;
+      expect(h, String(w)).not.toContain('aria-label');
+      expect(seen(h), String(w)).toBe(w < 400 ? '7 of 7 logged' : '7 of 7 days logged');
+      // Someone who steers by voice says what they see: "tap 7 of 7 logged".
+      expect(spoken(h).startsWith(seen(h)), spoken(h)).toBe(true);
+      expect(spoken(h)).toMatch(/last week/);
+    }
+  });
+});

@@ -41,7 +41,7 @@ describe('the large text mark on the page', () => {
     expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.hugetext details.card>summary{flex-wrap:wrap}', '.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.bigtext details.card>summary{flex-wrap:wrap}', '.mtt h3{margin:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(15).classes.has('bigtext')).toBe(false);
@@ -57,6 +57,31 @@ describe('the unit beside a big number', () => {
     expect(css.match(/[^{}]*\{[^{}]*calc\(var\(--fs-(?:label|note|body)\) \/ var\(--ts,1\)\)[^{}]*\}/g)).toBeNull();
     for (const r of ['.hnum>small', '.tbig small', '.flsum>div:first-child>b small', '.sbu', '.nth b small'])
       expect(css, r).toMatch(new RegExp(`\\n${r.replace(/[.>:]/g, '\\$&')}\\{[^}]*\\* min\\(var\\(--ts,1\\), ?1\\.5\\) \\/ var\\(--ts,1\\)\\)`));
+  });
+});
+
+describe('the vitamins and minerals at large text', () => {
+  const css = readFileSync('src/styles.css', 'utf8');
+  it('has its count under its name from 130% up: beside it, "Vitamins" and "minerals" broke in two', () => {
+    expect(css).toContain('.bigtext details.card>summary>span:first-child{flex:1 1 70%}');
+    expect(css).toContain('.bigtext details.card>summary>small{order:1;flex-basis:100%}');
+  });
+  it('breaks a long amount only after its comma: on one line, "0.35 of 160 mg, maybe more" pushed the sheet sideways', () => {
+    expect(css).toContain('.hugetext .mi small{white-space:normal;text-align:right}');
+    const src = readFileSync('src/views/micro.ts', 'utf8');
+    expect(src).toContain("const MORE = ', maybe&nbsp;more';");
+    // a number never parts from its unit
+    expect(src).not.toMatch(/fmtAmount\([^)]*\)\} \$\{meta\.unit\}/);
+  });
+});
+
+describe('a message with a button at the largest text', () => {
+  it('has its button under the words: beside them it stood 409 px tall on a 320 px phone, and "added" broke in two', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toContain('.toast.hasundo>span:first-child{flex:1;overflow-wrap:break-word}');
+    expect(css).toMatch(/\.hugetext \.toast\.hasundo\{[^}]*flex-wrap:wrap;justify-content:flex-end/);
+    expect(css).toContain('.hugetext .toast.hasundo>span:first-child{flex-basis:100%}');
+    expect(css).toMatch(/\.toast-undo\{[^}]*white-space:nowrap/);
   });
 });
 

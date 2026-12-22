@@ -30,6 +30,11 @@ type Action = (k: string, el: HTMLElement, e: Event) => void;
 export const ACT: Record<string, Action> = {};
 export const FORMS: Record<string, (f: HTMLFormElement) => void> = {};
 export const act = (a: Record<string, Action>) => Object.assign(ACT, a);
+/**
+ * What a tap on a button does, or null for nothing. Until the saved data is read only "Try again" works: on the website
+ * the + is on the screen before that, and its menu could not be drawn.
+ */
+export const actionFor = (k: string | undefined): Action | null => (k && (S || k === 'reload') && ACT[k]) || null;
 act({ undo: () => runUndo() });
 export const forms = (a: Record<string, (f: HTMLFormElement) => void>) => Object.assign(FORMS, a);
 

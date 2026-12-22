@@ -63,7 +63,7 @@ describe('targets set by hand', () => {
     expect(read(today.nutritionCard(T))).toContain('Fibre 31 of 45 g');
     tap('nutri', 'n');
     const b = today.nutritionSheet('n').body;
-    expect(b.match(/<span>Fibre<\/span><small>([^<]*)/)![1]).toBe('31 of 45 g');
+    expect(b.match(/<span>Fibre<\/span><small>([^<]*)/)![1].replace(/&nbsp;/g, ' ')).toBe('31 of 45 g');
     expect(read(b)).toContain('Target 45 g');
   });
   it('are the usual ones for fibre when calculated', () => {

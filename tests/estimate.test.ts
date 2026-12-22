@@ -8,12 +8,19 @@ import { estimatedIn, fillFrom } from '../src/estimate';
 import { aiRow, rowFood, type AiItem } from '../src/ai';
 import { dayEst, logFood, logQuick } from '../src/logic';
 import { applyDraft, draftOf, setValue } from '../src/entryedit';
-import { microRows } from '../src/views/micro';
+import { microRows as rowsOf } from '../src/views/micro';
 import { mealFromEntries } from '../src/recipe';
 
 // A food from a nutrition label, a typed meal the AI estimated or a quick add carries only energy and a few
 // macros. The vitamins and minerals it lacks are filled from the closest food in the database (measured values),
 // scaled by energy, and marked as estimated. Numbers the label or the person gave are never changed.
+
+/** The list as it is read: the joined spaces that keep a number with its unit are plain ones here. */
+const plain = (h: string) => h.replace(/&nbsp;/g, ' ');
+const microRows = (...a: Parameters<typeof rowsOf>) => {
+  const m = rowsOf(...a);
+  return m && { ...m, rows: plain(m.rows), low: plain(m.low), below: plain(m.below), met: plain(m.met) };
+};
 
 beforeAll(() => setDB(JSON.parse(readFileSync('public/foods.json', 'utf8'))));
 beforeEach(() => {

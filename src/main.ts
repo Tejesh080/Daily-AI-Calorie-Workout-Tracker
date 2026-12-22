@@ -1,6 +1,6 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
-import { ACT, FORMS, S, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
+import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
 import { bounced } from './bounce';
 import { warnOnInvalid } from './feedback';
 import { pushWidget } from './widget';
@@ -46,10 +46,10 @@ document.addEventListener(
 );
 document.addEventListener('click', (e) => {
   const link = (e.target as HTMLElement).closest<HTMLElement>('.tabs a, .gear');
-  if (link) onTabTap(link.dataset.k ?? (link.classList.contains('gear') ? 'settings' : ''));
+  if (link && S) onTabTap(link.dataset.k ?? (link.classList.contains('gear') ? 'settings' : ''));
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
   if (!el || (el as HTMLButtonElement).disabled) return;
-  const fn = ACT[el.dataset.act!];
+  const fn = actionFor(el.dataset.act);
   if (!fn) return;
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
   const glide = glideFrom(el);

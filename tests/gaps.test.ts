@@ -106,7 +106,7 @@ describe('missing nutrient data in meal plans', () => {
 });
 
 describe('missing nutrient data on screen', () => {
-  const rowFor = (html: string, key: NKey) => html.match(new RegExp(`<div class="mi ([a-z]*)"><span>${META[key].label}</span><small>([^<]*)</small>`));
+  const rowFor = (html: string, key: NKey) => html.replace(/&nbsp;/g, ' ').match(new RegExp(`<div class="mi ([a-z]*)"><span>${META[key].label}</span><small>([^<]*)</small>`));
 
   it('says "maybe more" for a nutrient with missing data and does not call it low', () => {
     freshState();

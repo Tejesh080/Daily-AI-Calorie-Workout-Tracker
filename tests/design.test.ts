@@ -578,7 +578,8 @@ describe('type scale', () => {
     expect(css).toMatch(/h1,h2,h3,\.ct,\.exname\{[^}]*text-wrap:balance/);
     // Only the style: text-wrap:pretty also says "may wrap", which cancels the nowrap of a number around its unit. On the
     // food log at 360 px "kcal" fell to a line of its own under "1,283".
-    expect(css).toContain('p,li,.note,.hint,small{text-wrap-style:pretty}');
+    // A food's name counts too: "Greek yogurt and cooked bean / sprouts" on Today's dinner card.
+    expect(css).toContain('p,li,.note,.hint,small,b{text-wrap-style:pretty}');
     expect(css).not.toContain('text-wrap:pretty');
   });
 });

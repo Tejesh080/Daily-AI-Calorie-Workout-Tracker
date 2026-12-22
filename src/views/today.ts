@@ -522,7 +522,8 @@ export function slotNow(): Slot {
 
 /** From this width there is room beside the date for "7 of 7 days logged"; below it the pill leaves out the days. */
 const WIDE_HEAD = 400;
-function headToday() {
+/** The header of Today: the day's name, its date and, on today, how many of the last 7 days have food logged. */
+export function headToday() {
   const t = today(),
     d = viewDay(),
     sub = headDate(d, isBigText() ? 320 : window.innerWidth);
@@ -533,10 +534,12 @@ function headToday() {
   }
   // Days logged in the last 7, not a streak: one missed day costs one day, so nobody starts again from zero. It says of
   // what: "7 of 7 days" alone could be anything.
+  // Spoken, it begins with the words that stand on it, for people who steer the phone by voice.
   const n = S.profile ? weekLogged(d) : 0;
+  const wide = window.innerWidth >= WIDE_HEAD && !isBigText();
   const pill =
     n >= 2
-      ? `<button class="pill glass wkpill" data-act="wkinfo" data-k="${n}" aria-label="${n} of 7 days logged, in the last week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="num" aria-hidden="true">${n} of 7 ${window.innerWidth >= WIDE_HEAD && !isBigText() ? 'days logged' : 'logged'}</span></button>`
+      ? `<button class="pill glass wkpill" data-act="wkinfo" data-k="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="num">${n} of 7 ${wide ? 'days logged' : 'logged'}</span><span class="sr">${wide ? ' in the last week' : ', days with food in the last week'}</span></button>`
       : '';
   // The screen's name, as on every other tab; the date is the line under it.
   return { sub, title: 'Today', extra: pill };
