@@ -155,7 +155,8 @@ describe('the next meal', () => {
 describe('large text', () => {
   it('puts a meal\'s calories under its name instead of over it', () => {
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/\.bigtext \.mhd\{[^}]*flex-wrap:wrap/);
-    expect(css).toMatch(/\.bigtext \.mtt\{[^}]*min-width:min-content/);
+    expect(css).toMatch(/\n\.mhd\{[^}]*flex-wrap:wrap/);
+    expect(css).toMatch(/\n\.mtt\{[^}]*min-width:min-content/);
+    expect(css).toMatch(/\.bigtext \.mtot\{flex:1 0 100%/);
   });
 });

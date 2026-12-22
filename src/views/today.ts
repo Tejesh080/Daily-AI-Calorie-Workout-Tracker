@@ -157,7 +157,7 @@ export function heroHtml(d: string, isToday: boolean) {
 /** On a day with nothing logged the bars would all be empty, so the card says what the targets are. */
 function targetsLine() {
   const T = S.targets;
-  return `<button class="nmac qtgt" data-act="nutri" data-k="m"><span class="num">${T.protein} g protein, ${T.carbs} g carbs, ${T.fat} g fat</span><span class="sr">. Open the food behind your macros</span></button>`;
+  return `<button class="nmac qtgt" data-act="nutri" data-k="m"><span class="num">${T.protein}&nbsp;g&nbsp;protein, ${T.carbs}&nbsp;g&nbsp;carbs, ${T.fat}&nbsp;g&nbsp;fat</span><span class="sr">. Open the food behind your macros</span></button>`;
 }
 
 /**
@@ -306,7 +306,7 @@ export function nextMealCard(d: string, slot: Slot | null) {
   const rows = ideas
     .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.names.join(', '))}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal · ${m.protein}&nbsp;g protein · ${esc(dayLabel(m.date, t))}</small></span><span class="nmadd">Log</span></button>`)
     .join('');
-  return `<section class="card nextm" aria-label="Next meal"><span class="lab">Next meal</span><p class="nmh"><b>${SLOT_NAME[slot]}</b><span class="num">about ${fmt(b.kcal)} calories and ${b.protein}&nbsp;g protein left</span></p><div class="nmis">${rows}</div></section>`;
+  return `<section class="card nextm" aria-label="Next meal"><span class="lab">Next meal</span><p class="nmh"><b>${SLOT_NAME[slot]}</b><span class="num">about ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left</span></p><div class="nmis">${rows}</div></section>`;
 }
 
 /** Weight, steps and water for the day being looked at. */
@@ -384,7 +384,7 @@ export function mealRow(d: string, slot: Slot, i: number) {
   const name = SLOT_NAME[slot],
     low = name.toLowerCase();
   const y = peekDay(addDays(d, -1))?.e.filter((e) => e.slot === slot) ?? [];
-  const copy = !es.length && y.length ? `<button class="link" data-act="sameyday" data-k="${slot}">Same as ${d === today() ? 'yesterday' : 'the day before'} (${fmt(val(totals(y), 'kcal'))} kcal)</button>` : '';
+  const copy = !es.length && y.length ? `<button class="link" data-act="sameyday" data-k="${slot}">Same as ${d === today() ? 'yesterday' : 'the day before'} (${fmt(val(totals(y), 'kcal'))}&nbsp;kcal)</button>` : '';
   if (es.length) {
     const tot = totals(es);
     // Every food is its own button, one tap from being changed, with the amount logged under its name and

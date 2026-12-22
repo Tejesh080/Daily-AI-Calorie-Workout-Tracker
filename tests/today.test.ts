@@ -1214,7 +1214,7 @@ describe('A quiet morning', () => {
     const { S } = await import('../src/app');
     const { vToday } = await views();
     const html = vToday();
-    expect(html).toContain(`${S.targets.protein} g protein, ${S.targets.carbs} g carbs, ${S.targets.fat} g fat`);
+    expect(html).toContain(`${S.targets.protein}&nbsp;g&nbsp;protein, ${S.targets.carbs}&nbsp;g&nbsp;carbs, ${S.targets.fat}&nbsp;g&nbsp;fat`);
     expect(html).not.toContain('class="track"');
     expect(html).not.toContain('trings');
   });

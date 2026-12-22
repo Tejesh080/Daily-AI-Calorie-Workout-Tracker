@@ -93,6 +93,15 @@ describe('Today with the next meal card and one nutrients line', () => {
     // the button's spoken name holds its visible words
     expect(html).toMatch(/<button class="nmi"[^>]*>(?:(?!aria-label).)*Log<\/span><\/button>/);
   });
+  it('says only the calories once the protein target is reached, never "0 g protein left"', async () => {
+    const { nextMealCard } = await views();
+    const d = today();
+    food(addDays(d, -2), 'd', 'Paneer bhurji', 400, 30);
+    food(d, 'l', 'Whey and curd', 900, S.targets.protein + 5);
+    const html = nextMealCard(d, 'd');
+    expect(html).toMatch(/<span class="num">about [\d,]+ calories left<\/span>/);
+    expect(html).not.toContain('0&nbsp;g protein left');
+  });
   it('sums the nutrients up in one line: what is too much, then fibre and vitamins', async () => {
     const { nutritionCard } = await views();
     const d = today();
