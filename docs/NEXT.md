@@ -1,8 +1,18 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 13 December 2026, after PR #224. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 22 December 2026, after the bug hunt. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Bug hunt, 22 December 2026
+
+The owner asked to find all the bugs and fix them one by one. The code was read area by area, and the app was driven with planned and random taps in a browser, at several text sizes, in light and dark mode and in browser versions back to Chrome 75. Each bug was reproduced first, then got a failing test and a fix. More than 150 were found and fixed: saving, damaged backups, sync, food numbers, AI logging, training, imports, reminders, groceries, the check-in, offline use and old phones. The commits after `23128e5` say what each one was, and the rules that came out of it are in `AGENTS.md`.
+
+Waiting on the owner:
+
+- Apply `supabase/migrations/20261222000000_sync_readd.sql` to the live database. It must be there before Google sign-in goes live.
+- Redeploy the Edge Function `ai-food`. The server half of the AI fixes reaches testers only then.
+- Android's own backup (`android:allowBackup="true"`) may copy the app's data to the person's Google account, and the privacy policy does not say so. Either switch it off or say it.
 
 ## Done
 
