@@ -5,11 +5,12 @@ import { NKEYS } from '../src/nutrients';
 import { today } from '../src/util';
 import type { Food } from '../src/foods';
 
-// Opening or redrawing a sheet draws into the page, which a test has none of.
+// Opening or redrawing a sheet draws into the page, which a test has none of. What a message says is kept.
+const said: string[] = [];
 vi.mock('../src/app', async (orig) => {
   const m = await orig<Record<string, unknown>>();
   const none = () => {};
-  return new Proxy(m, { get: (t, k) => (k === 'openSheet' || k === 'renderSheet' || k === 'render' || k === 'save' || k === 'toast' ? none : t[k as string]) });
+  return new Proxy(m, { get: (t, k) => (k === 'openSheet' || k === 'renderSheet' || k === 'render' || k === 'save' ? none : k === 'toast' ? (text: string) => void said.push(text) : t[k as string]) });
 });
 
 let mod: typeof import('../src/views/food');
@@ -51,6 +52,22 @@ describe('the added mark on log sheet rows', () => {
     expect(rowOf(body, 'Oats')).toContain('>Added 2<');
     expect(rowOf(body, 'Oats')).toContain('aria-label="Added 2: add Oats again"');
     expect(S.days[today()].e).toHaveLength(2);
+  });
+
+  it('says the amount in the words of the row that was tapped', () => {
+    // The row read "2 chapatis (72 g)" and the message after its + "Added 72 g to breakfast".
+    const roti: Food = { ...oats, id: 'u-roti', name: 'Roti', portions: [['1 chapati', 36]] };
+    S.myFoods = [roti];
+    said.length = 0;
+    mod.openLog('b');
+    expect(mod.foodSheet().body).toContain('>1 chapati, ');
+    tap('fquick', '0');
+    expect(said.pop()).toBe('Added 1 chapati to breakfast');
+    S.used = { 'u-roti': [3, 72, 1] };
+    mod.openLog('b');
+    expect(mod.foodSheet().body).toContain('2 chapatis (72\u00a0g), ');
+    tap('fquick', '0');
+    expect(said.pop()).toBe('Added 2 chapatis (72\u00a0g) to breakfast');
   });
 
   it('adds again through the same path when the tick is tapped, and never removes', () => {

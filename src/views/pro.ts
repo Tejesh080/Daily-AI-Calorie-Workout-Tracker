@@ -29,7 +29,7 @@ sheetView('pro', () => ({
   sub: 'Log a meal in one sentence',
   body: `<div class="card prodemo" aria-hidden="true">
     <p class="proq">“2 rotis and a bowl of paneer curry”</p>
-    <div class="prorow"><span><b>Roti × 2</b><small>72 g</small></span><span class="num">145 kcal</span></div>
+    <div class="prorow"><span><b>Roti</b><small>2 pieces, 72 g</small></span><span class="num">145 kcal</span></div>
     <div class="prorow"><span><b>Paneer curry</b><small>1 bowl, 202 g</small></span><span class="num">358 kcal</span></div>
     <div class="prosum">Check it, then save<b class="num">503 kcal, 20 g protein</b></div>
   </div>

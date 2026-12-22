@@ -139,7 +139,7 @@ describe('counting in pieces', () => {
     expect(portionCount(almond, 10)).toBeNull();
   });
   it('words an amount for the list', () => {
-    expect(amountSaid(roti, 72)).toBe('2 × chapati (72 g)');
+    expect(amountSaid(roti, 72)).toBe('2 chapatis (72 g)');
     expect(amountSaid(roti, 80)).toBe('80 g');
   });
   it('steps by the portion only while the amount is a whole number of them', () => {

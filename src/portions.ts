@@ -5,7 +5,7 @@
 // one that cannot be said in plain words is offered by its weight. The Indian recipes have such amounts already, but a
 // quarter of them had none at all, so one tap logged 100 g of pickle or of garam masala: INDIAN has one for each.
 // Foods go through here as they are read (toFood() in src/foods.ts), and so do the copies saved on a phone (cleanFood()).
-import { portionName } from './util';
+import { fmt, portionName } from './util';
 
 export type Portion = [label: string, grams: number];
 interface Of { name: string; src: string; v: (number | null)[]; portions: Portion[] }
@@ -92,6 +92,8 @@ const SAY: [RegExp, string][] = [
   [/\bNLEA serving\b/gi, 'serving'],
   [/^approximate serving size$/i, '1 serving'],
   [/(?<=\w) \d serving$/i, ''],
+  [/^1 serving \.167 pie$/i, '1/6 pie'],
+  [/^1 (sicle|foot)$/i, '1 piece'],
   [/^1 serving \d (?=[a-z])/i, '1 '],
   [/^1 serving child\b/i, '1 child-size serving'],
   [/^1 serving dry mix\b.*/i, '1 cup, made up'],
@@ -468,4 +470,48 @@ export function plainPortions(f: Of): Portion[] {
   const all = apart(out);
   usualFirst(f, all, drink);
   return all;
+}
+
+/** Words that only say how big something is: two of them are "2 large". */
+const SIZE = /^(extra|super|small|medium|large|mini|regular|whole|thick|thin|colossal|personal)$/;
+/** What can stand behind the thing itself ("burrito cooked", "bar fun size"). */
+const AFTER = /^(raw|cooked|frozen|peeled|removed|refrigerated|stable|size|cut|boneless|inner|outer|skin|jumbo|rump|shank|curly|up)$/;
+const MANY: Record<string, string> = { leaf: 'leaves', loaf: 'loaves', half: 'halves', foot: 'feet', tomato: 'tomatoes', mango: 'mangoes', chili: 'chillies', gingerman: 'gingermen' };
+
+/** Several of the thing: "cubes", "slices Texas Toast", "small or medium bags"; null when that cannot be told. */
+function many(thing: string): string | null {
+  // "cup spaghetti", "cup chopped or diced": what is counted comes first.
+  const first = /^((?:small|medium|large|heaped) )?(cup|tablespoon|teaspoon|scoop|sachet|slice|piece)(?= (?!or ))/.exec(thing);
+  if (first) return `${first[1] ?? ''}${first[2]}s${thing.slice(first[0].length)}`;
+  const sides = thing.split(' or ').map((x) => {
+    const words = x.split(' '),
+      i = words.length - 1,
+      w = words[i];
+    if (words.every((o) => SIZE.test(o))) return x;
+    // A name, another alphabet, something already several ("slices"), a word that says how and not what.
+    if (!/^[a-zé-]*[a-z]$/.test(w) || (/s$/.test(w) && !/(s|u)s$/.test(w)) || SIZE.test(w) || AFTER.test(w)) return null;
+    words[i] = MANY[w] ?? (/fish$/.test(w) ? w : /([sxz]|ch|sh|potato)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
+    return words.join(' ');
+  });
+  return sides.includes(null) ? null : sides.join(' or ');
+}
+
+/**
+ * `n` of an amount (its name without the 1 in front) as people say it: "8 cubes", "2 glasses (500 ml)", and "1½ cups"
+ * for three of "½ cup". What cannot be told is counted as it is: "2 × pack (2 cups)".
+ */
+export function severalOf(n: number, label: string): string {
+  const plain = `${n} × ${label}`,
+    m = /^(?:([¼½¾]|\d+) )?([a-z][^(,]*?)((?:,| \(| of | in | with | without ).*)?$/.exec(label);
+  if (!m || / of 1 /.test(label)) return plain;
+  const [, num, thing, after = ''] = m,
+    inside = /\(([^)]*)\)/.exec(after)?.[1] ?? '',
+    several = /^\d/.test(num ?? '');
+  if ((/[\d¼½¾]/.test(inside) && !/^\d+ ml$| cm (wide|long)$/.test(inside)) || (several && / or /.test(label))) return plain;
+  // In quarters, so that halves add up.
+  const all = n * (!num ? 4 : several ? 4 * +num : '¼½¾'.indexOf(num) + 1),
+    what = several || all <= 4 ? thing : many(thing);
+  if (!what) return plain;
+  const count = `${Math.floor(all / 4) || ''}${['', '¼', '½', '¾'][all % 4]}`;
+  return `${count} ${what}${after.replace(/\((\d+) ml\)/, (_, ml: string) => `(${fmt(+ml * n)} ml)`)}`;
 }

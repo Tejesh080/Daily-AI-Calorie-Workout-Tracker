@@ -6,6 +6,7 @@ import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { severalOf } from '../portions';
 import { shownName } from '../names';
 import { vegMark } from '../vegmark';
 import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
@@ -14,7 +15,7 @@ import { addedSummary, dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, 
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, today, uid, withUnits } from '../util';
+import { $, addDays, cut, dayLabel, esc, fmt, num, plusSvg, sig, today, uid, withUnits } from '../util';
 import { haptic } from '../native';
 import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
@@ -112,11 +113,13 @@ const unmark = (entryId: string) => {
   if (--F.marks[k] <= 0) delete F.marks[k];
 };
 
+/** What the + beside a food logs, in words: the amount eaten last time, or the usual portion of a food that is new. */
+const plusAmount = (f: Food) => withUnits(usedBefore(S.used, f) ? amountSaid(f, lastGrams(S.used, f)) : (f.portions[0]?.[0] ?? '100 g'));
+
 function foodRow(f: Food, i: number) {
-  // A food logged before is offered at the amount eaten last time; a new one at its usual portion.
   const g = lastGrams(S.used, f),
     v = forGrams(f, g),
-    por = usedBefore(S.used, f) ? `${esc(amountSaid(f, g))}` : esc(withUnits(f.portions[0]?.[0] ?? '100 g'));
+    por = esc(plusAmount(f));
   const name = esc(shownName(f)),
     n = F.marks[String(f.id)] ?? 0,
     word = n > 1 ? `Added ${n}` : 'Added';
@@ -207,10 +210,10 @@ function dietMark(f: Food) {
   return `<i class="diet d${d}" role="img" aria-label="${label}" title="${label}"></i>`;
 }
 
-/** "2 × chapati" beside the word Amount when it is whole portions, else nothing. */
+/** "2 chapatis" beside the word Amount when it is whole portions, else nothing. */
 const piecesText = (f: Food, g: number) => {
   const p = portionCount(f, g);
-  return p ? `${p.n} × ${esc(p.label)}` : '';
+  return p ? esc(withUnits(severalOf(p.n, p.label))) : '';
 };
 
 function detailBody() {
@@ -498,7 +501,7 @@ act({
     if (!f) return;
     const { date } = F;
     const g = lastGrams(S.used, f);
-    const por = usedBefore(S.used, f) ? grams(g) : withUnits(f.portions[0]?.[0] ?? '100 g');
+    const por = plusAmount(f); // before it is logged: what the row says
     landOnDay();
     logged(date, () => addHere(f, g), `Added ${por} to ${where()}`, {
       undo: true,

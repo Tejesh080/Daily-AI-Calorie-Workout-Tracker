@@ -1,5 +1,5 @@
 import { NKEYS, type NKey, type NVec } from './nutrients';
-import { plainPortions } from './portions';
+import { plainPortions, severalOf } from './portions';
 import { cut, esc, grams, portionName, sig, timeLimit, withUnits } from './util';
 import { plainName, shownName } from './names';
 import type { Est } from './estimate';
@@ -30,7 +30,6 @@ export interface Food {
 /** Where a food's numbers come from, in words anyone can read (the food's sheet; the credits in Settings name the sources in full). */
 export const SRC_LABEL: Record<Food['src'], string> = { s: 'US food data', f: 'US food data', r: 'Recipe estimate', i: 'Indian recipe', n: 'Indian food tables', u: 'Yours', o: 'Barcode' };
 
-/** The tag on a search row: USDA and IFCT foods carry none (the source is in the note on the amount screen). */
 /**
  * The tag on a search row: only the person's own foods and barcode products. Database foods, Indian recipes included,
  * carry none in the list, where a tag on most rows says nothing; the food's own sheet names its source and the
@@ -628,27 +627,31 @@ export function chipText(label: string, g: number) {
 
 /**
  * A portion that `g` is a whole number of (within half a gram, or a tenth of a small piece), with how many. Only what
- * can be counted: nobody has "2 × 85 g", "3 × 30 ml" or "2 × from 1 cup dry".
+ * can be counted: nobody has "2 × 85 g", "3 × 30 ml" or "2 × from 1 cup dry". `one` is the portion's own name.
  */
-function wholePortion(f: Pick<Food, 'portions'>, g: number, min: number): { n: number; label: string; grams: number } | null {
+function wholePortion(f: Pick<Food, 'portions'>, g: number, min: number): { n: number; one: string; label: string; grams: number } | null {
   for (const [l, pg] of f.portions) {
     if (!(pg > 0) || /^([\d.,]+ (g|ml)$|from |about |enough )/.test(l)) continue;
-    const n = Math.round(g / pg);
-    if (n >= min && n <= 20 && Math.abs(g - n * pg) <= Math.min(0.5, pg / 10)) return { n, label: chipLabel(l, pg).replace(/^1\s+/, ''), grams: pg };
+    const n = Math.round(g / pg),
+      one = chipLabel(l, pg);
+    if (n >= min && n <= 20 && Math.abs(g - n * pg) <= Math.min(0.5, pg / 10)) return { n, one, label: one.replace(/^1\s+/, ''), grams: pg };
   }
   return null;
 }
 
-/** "2 × chapati" for 72 g of a food with a 36 g chapati: only for two or more, a single portion stays a chip. */
+/** How many chapatis 72 g are, of a food with a 36 g chapati: only for two or more, a single portion stays a chip. */
 export function portionCount(f: Pick<Food, 'portions'>, g: number): { n: number; label: string } | null {
   const m = wholePortion(f, g, 2);
   return m && { n: m.n, label: m.label };
 }
 
-/** An amount as a person says it: "2 × chapati (72 g)" when it is whole portions, else "80 g". */
+/** An amount as a person says it: "2 chapatis (72 g)" when it is whole portions, "2 glasses (500 ml)", else "80 g". */
 export function amountSaid(f: Pick<Food, 'portions'>, g: number): string {
-  const p = portionCount(f, g);
-  return p ? `${p.n} × ${p.label} (${grams(g)})` : grams(g);
+  const p = wholePortion(f, g, 1);
+  if (!p) return grams(g);
+  const t = p.n > 1 ? severalOf(p.n, p.label) : p.one;
+  if (/ ml\)/.test(t)) return t;
+  return t.endsWith(')') ? `${t.slice(0, -1)}, ${grams(g)})` : `${t} (${grams(g)})`;
 }
 
 /** What the + and − on the amount screen change by: one portion while the amount is whole portions, else a round step. */

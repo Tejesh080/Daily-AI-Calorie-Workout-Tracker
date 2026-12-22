@@ -353,7 +353,7 @@ describe('a number and its unit', () => {
     // The buttons of a food's amounts, in both sheets.
     for (const f of ['food', 'edit']) expect(src(`views/${f}.ts`), f).toContain('${chipText(l, g)}</button>');
     expect(chipText('1 large mug (250 ml)', 250)).toBe('1 large mug (250\u00a0ml) <small>250 g</small>');
-    expect(src('views/food.ts')).toContain("esc(withUnits(f.portions[0]?.[0] ?? '100 g'))");
+    expect(src('views/food.ts')).toMatch(/const plusAmount = \(f: Food\) => withUnits\(/);
     expect(src('views/progress.ts').match(/\(\$\{p\.(start|goal)Kg\}&nbsp;kg\)/g)).toHaveLength(2);
   });
   it('and nothing else is joined', () => {

@@ -113,7 +113,7 @@ describe('the words on the log sheet', () => {
     expect(body).toContain('<span class="tag">Yours</span>');
     expect(body).not.toContain('<span class="tag">Recipe estimate</span>');
     expect(body).not.toContain('<span class="tag">Indian recipe</span>');
-    expect(body).toContain('300 g, ');
+    expect(body).toContain('300\u00a0g, ');
   });
 
   it('uses plain words for the empty and loading states', () => {

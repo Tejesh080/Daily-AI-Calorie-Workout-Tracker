@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { amountSaid, chipText, defaultGrams, getFood, search, setDB, stepAmount, type Food } from '../src/foods';
-import { plainPortions, type Portion } from '../src/portions';
+import { plainPortions, severalOf, type Portion } from '../src/portions';
 import { cleanFood } from '../src/state';
 import { portionName } from '../src/util';
 
@@ -175,9 +175,79 @@ describe('a weight on its own', () => {
   });
   it('is not something to count: no "2 × 85 g", and − and + go by round grams', () => {
     expect(amountSaid(f, 170)).toBe('170 g');
-    expect(amountSaid(f, 280)).toBe('2 × fillet (280 g)');
+    expect(amountSaid(f, 280)).toBe('2 fillets (280 g)');
     expect(stepAmount(f, 85, 1)).toBe(95);
     expect(stepAmount(f, 140, 1)).toBe(280);
+  });
+});
+
+/* "Paneer, 8 × cube (120 g)" read like a line of the database. */
+describe('several of a thing', () => {
+  const all = setDB(JSON.parse(readFileSync('public/foods.json', 'utf8')));
+  it('is said as people say it', () => {
+    const said: [number, string, string][] = [
+      [8, 'cube', '8 cubes'],
+      [2, 'chapati', '2 chapatis'],
+      [3, 'cutlet', '3 cutlets'],
+      [2, 'glass', '2 glasses'],
+      [2, 'sandwich', '2 sandwiches'],
+      [2, 'patty', '2 patties'],
+      [2, 'tray', '2 trays'],
+      [4, 'leaf', '4 leaves'],
+      [2, 'potato', '2 potatoes'],
+      [2, 'whole fish', '2 whole fish'],
+      [2, 'egg white', '2 egg whites'],
+      [2, 'large egg', '2 large eggs'],
+      // A size by itself is all the table has.
+      [2, 'large', '2 large'],
+      [2, 'extra large (10 cm wide)', '2 extra large (10 cm wide)'],
+      // What comes after the thing stays as it is.
+      [2, 'cup, diced', '2 cups, diced'],
+      [2, 'slice of a large pizza', '2 slices of a large pizza'],
+      [2, 'glass with ice', '2 glasses with ice'],
+      [2, 'cup spaghetti', '2 cups spaghetti'],
+      [2, 'sub (15 cm long)', '2 subs (15 cm long)'],
+      [2, 'can or bottle', '2 cans or bottles'],
+      [2, 'small or medium bag', '2 small or medium bags'],
+      [2, 'cup chopped or diced', '2 cups chopped or diced'],
+      [2, 'pig in blanket', '2 pigs in blanket'],
+      [2, 'foot', '2 feet'],
+      [2, 'sweetpotato', '2 sweetpotatoes'],
+      // Amounts that are already several.
+      [3, '10 strips', '30 strips'],
+      [2, '2 tablespoons', '4 tablespoons'],
+    ];
+    for (const [n, label, out] of said) expect(severalOf(n, label), label).toBe(out);
+  });
+  it('adds halves and quarters up', () => {
+    expect([2, 3, 4].map((n) => severalOf(n, '½ cup, sliced'))).toEqual(['1 cup, sliced', '1½ cups, sliced', '2 cups, sliced']);
+    expect([2, 3, 5].map((n) => severalOf(n, '¼ block'))).toEqual(['½ block', '¾ block', '1¼ blocks']);
+    expect(severalOf(2, '¾ cup')).toBe('1½ cups');
+    expect(severalOf(3, '½ cup (120 ml)')).toBe('1½ cups (360 ml)');
+  });
+  it('gives the millilitres of all of them', () => {
+    expect(severalOf(2, 'glass (250 ml)')).toBe('2 glasses (500 ml)');
+    expect(severalOf(3, 'can or bottle (470 ml)')).toBe('3 cans or bottles (1,410 ml)');
+    const milk = { portions: [['1 glass (250 ml)', 258], ['1 sub (15 cm long)', 200]] as Portion[] };
+    expect(amountSaid(milk, 516)).toBe('2 glasses (500 ml)');
+    expect(amountSaid(milk, 400)).toBe('2 subs (15 cm long, 400 g)');
+    // One of it as well: a food eaten before said "212 g" beside others that said "1 bowl".
+    expect(amountSaid(milk, 258)).toBe('1 glass (250 ml)');
+    expect(amountSaid({ portions: [['1 cheela (212 g)', 212]] }, 212)).toBe('1 cheela (212 g)');
+    expect(amountSaid({ portions: [['½ cup', 60]] }, 60)).toBe('½ cup (60 g)');
+  });
+  it('keeps to "2 × ..." where it cannot tell', () => {
+    for (const l of ['1/3 pack', '1¼ cups', '10–12 nuts', 'juice of 1 lemon', 'slices', 'pack (2 cups)', 'roast whole', 'burrito cooked', 'thigh bone and skin removed', "McDonald's Big Mac", 'Nabisco Chips Ahoy!', '4 tablespoons or 1 sachet', '4 tablespoons (¼ cup)', 'रोटी'])
+      expect(severalOf(2, l), l).toBe('2 × ' + l);
+  });
+  it('is a word for every food there is', () => {
+    const odd: string[] = [];
+    for (const f of all)
+      for (const [l, g] of f.portions) {
+        const t = amountSaid(f, g * 2);
+        if (/^\d+ [^×]*(sss|[^aeiou]ys\b|sheses|[^f]fs\b)/.test(t) || /\) \(|\(\(|1 g\b.*1 g\b/.test(t)) odd.push(`${l} → ${t}`);
+      }
+    expect(odd).toEqual([]);
   });
 });
 
