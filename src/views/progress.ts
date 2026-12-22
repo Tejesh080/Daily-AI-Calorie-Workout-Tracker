@@ -237,8 +237,9 @@ export function liftRow(name: string, pts: LiftPt[], k = ''): string {
   const xy = vs.map((v, i) => [vs.length === 1 ? 32 : 3 + (i / (vs.length - 1)) * 58, rg ? 21 - ((v - mn) / rg) * 18 : 12]);
   const end = xy[xy.length - 1];
   const line = xy.length > 1 ? `<polyline points="${xy.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>` : '';
-  const open = k ? ` data-act="lifthist" data-k="${esc(k)}" aria-label="${esc(name)}, ${b.toFixed(0)} kg, ${tone === 'flat' ? 'steady' : (tone === 'up' ? 'up ' : 'down ') + change.replace(/^[+\-\u2212]/, '')}: see history"` : '';
-  return `<${k ? 'button' : 'div'} class="lift"${open}><span class="lname">${esc(name)}</span><span class="lnum num">${b.toFixed(0)} <small>kg</small></span><svg viewBox="0 0 64 24" aria-hidden="true"><line class="lbase" x1="0" x2="64" y1="23" y2="23"/>${line}<circle class="lend" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3"/></svg><span class="lchg ${tone}">${change}</span></${k ? 'button' : 'div'}>`;
+  const open = k ? ` data-act="lifthist" data-k="${esc(k)}"` : '',
+    more = k ? '<span class="sr">. See history</span>' : '';
+  return `<${k ? 'button' : 'div'} class="lift"${open}><span class="lname">${esc(name)}</span><span class="lnum num">${b.toFixed(0)} <small>kg</small></span><svg viewBox="0 0 64 24" aria-hidden="true"><line class="lbase" x1="0" x2="64" y1="23" y2="23"/>${line}<circle class="lend" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3"/></svg><span class="lchg ${tone}">${change}</span>${more}</${k ? 'button' : 'div'}>`;
 }
 
 /** One finished workout of a lift: its best set (by estimated 1-rep max), that estimate, and whether it is the best ever. */
@@ -365,7 +366,7 @@ export function vProgress() {
       mins = tookMinutes(s);
     // How long it took says more than a total of kilos, and a bodyweight workout has none.
     const right = isGymSession(s) ? `${sets} set${sets === 1 ? '' : 's'}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>Activity</small>`;
-    return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}" aria-label="Open ${esc(sessionName(s))}, ${nice(s.date, true)}"><span><b>${esc(sessionName(s))}</b><br><small>${nice(s.date, true)}</small></span><span style="text-align:right">${right}</span></button></li>`;
+    return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}"><span><b>${esc(sessionName(s))}</b><br><small>${nice(s.date, true)}</small></span><span style="text-align:right">${right}</span><span class="sr">. See or fix it</span></button></li>`;
   }).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts and activities you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div></section>`;
 }
 

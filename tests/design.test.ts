@@ -403,6 +403,9 @@ describe('the other screens in the warm paper system', () => {
 });
 
 describe('contrast and colour as data (audit, December 2026)', () => {
+  it('mixes the red of a delete link with ink: on the lighter panel of an edit form it was 4.2 to 1 in dark mode', () => {
+    expect(rule('.danger')).toContain('{color:color-mix(in srgb,var(--over) 80%,var(--ink))');
+  });
   const at = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
   it('darkens the page behind a sheet in dark mode, so the sheet stands out from it', () => {
     expect(at('.sheet-bg')).toContain('background:light-dark(rgba(41,40,30,.4),rgba(0,0,0,.6))');

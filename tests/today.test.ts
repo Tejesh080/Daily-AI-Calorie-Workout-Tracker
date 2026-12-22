@@ -1035,7 +1035,9 @@ describe('Lift history sheet', () => {
     expect(html).toMatch(/^<button[^>]*class="lift"/);
     expect(html).toContain('data-act="lifthist"');
     expect(html).toContain('data-k="bench"');
-    expect(html).toContain('aria-label="Barbell bench press, 106 kg, up 6.3 kg in 5 weeks: see history"');
+    // read by the words on it, so a voice user can say what they see
+    expect(html).not.toContain('aria-label');
+    expect(html).toContain('+6.3 kg in 5 weeks</span><span class="sr">. See history</span></button>');
   });
   it('lists finished workouts newest first with the best set, its estimated max and the personal best', async () => {
     await seed([

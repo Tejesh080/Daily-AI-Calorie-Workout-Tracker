@@ -135,7 +135,7 @@ section.wrap,.sheet-b{counter-reset:lab}
 .ghost.sm{min-height:38px;padding:0 13px;font-size:var(--fs-note);border-radius:19px}
 .ghost svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .link{border:0;background:none;color:var(--ink);font-weight:600;font-size:var(--fs-body);padding:8px 0;min-height:40px;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:4px}
-.danger{color:var(--over)}
+.danger{color:color-mix(in srgb,var(--over) 80%,var(--ink))}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .row.sb{justify-content:space-between}
 
