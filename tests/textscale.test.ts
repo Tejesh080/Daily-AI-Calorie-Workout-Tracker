@@ -64,7 +64,7 @@ describe('big numbers in a row of three', () => {
     const rule = css.match(/\.dstats b\{[^}]*\}/)?.[0] ?? '';
     expect(rule).toMatch(/font-size:calc\(var\(--fs-tile\) \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     // A long number shrinks to its column: each column is a size container and the number is at most 29% of it.
-    expect(rule).toMatch(/font-size:min\(calc\(var\(--fs-tile\)[^;]*, 29cqi\)/);
+    expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:min\(calc\(var\(--fs-tile\)[^;}]*, 29cqi\)\}\}/);
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
   });
 });

@@ -1,6 +1,7 @@
 import { fillFrom } from './estimate';
 import { search, forGrams, type Food } from './foods';
 import { I, NKEYS, val, type NKey, type NVec } from './nutrients';
+import { timedOut, timeLimit } from './util';
 import { MAX_GRAMS, MAX_TEXT, sanitizeReply, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
 
 // AI food logging, app side. The AI names the foods and portions. Numbers read off a nutrition label are used as
@@ -62,10 +63,10 @@ async function post(fnUrl: string, headers: Record<string, string>, input: { tex
   let res: Response;
   try {
     // A little over the server's slowest answer (a meal and its lookups online), so a stalled connection ends.
-    res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input), signal: AbortSignal.timeout(70_000) });
+    res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input), signal: timeLimit(70_000) });
   } catch (e) {
-    if ((e as Error)?.name === 'TimeoutError') throw new AiError('provider', 'The AI took too long to answer. Try again, or search instead.');
-    throw new AiError('network', "You're offline. Search or quick add works without a connection.");
+    if (timedOut(e)) throw new AiError('provider', 'The AI took too long to answer. Try again, or search instead.');
+    throw new AiError('network', "You're offline. Search works without a connection.");
   }
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   if (!res.ok) {

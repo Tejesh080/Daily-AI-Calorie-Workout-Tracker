@@ -19,7 +19,11 @@
 --bouncy:linear(0,.059,.205,.387,.575,.749,.899,1.008,1.081,1.122,1.138,1.133,1.115,1.091,1.064,1.04,1.019,1.002,.991,.984,.981,.981,.983,.987,.99,.994,.997,.999,1.001,1.002,1.003,1.003,1.002,1.002,1.001,1.001,1);
 --gentle:linear(0,.022,.074,.148,.227,.31,.39,.467,.541,.606,.663,.714,.758,.798,.831,.86,.883,.904,.921,.936,.947,.957,.965,.972,.978,.982,.986,.988,.991,.993,.994,.996,.997,.997,.998,.998,1);
 --roll:linear(0,.025,.085,.165,.256,.349,.44,.525,.603,.673,.734,.786,.83,.867,.898,.923,.943,.959,.971,.981,.988,.993,.997,1,1.002,1.003,1.003,1.004,1.004,1.004,1.003,1.003,1.003,1.002,1.002,1.002,1);
---out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1)}
+--out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1);--vh:100vh}
+/* The height of the screen: what is left of it beside a phone browser's own bar, where the browser can say (Chrome 108).
+   It is a token because a line that mixes a unit the browser does not know with a var() leaves the property empty: the
+   line before it does not step in, and a long sheet grew past the top of the screen. */
+@supports (height:100dvh){:root{--vh:100dvh}}
 @supports not (color:light-dark(#000,#fff)){
  :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--card2:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--protrack:#E7F0CC;--glass:#FBFAF6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent;--shadow:none}
  @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
@@ -827,7 +831,8 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 .dstats>div{container-type:inline-size;min-width:0}
 /* Three numbers side by side, each on one line: they grow only a little with the phone's text size, and a long
    one ("14,403") shrinks to its third of the card. Older WebViews without container units keep the first size. */
-.dstats b{display:block;font-size:calc(var(--fs-tile) * min(var(--ts,1), 1.15) / var(--ts,1));font-size:min(calc(var(--fs-tile) * min(var(--ts,1), 1.15) / var(--ts,1)), 29cqi);font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.dstats b{display:block;font-size:calc(var(--fs-tile) * min(var(--ts,1), 1.15) / var(--ts,1));font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+@supports (width:1cqi){.dstats b{font-size:min(calc(var(--fs-tile) * min(var(--ts,1), 1.15) / var(--ts,1)), 29cqi)}}
 .dstats small{font-size:var(--fs-note)}
 .prs{margin:12px 0;padding:16px}
 .prs h3{display:flex;align-items:center;gap:8px}
@@ -882,7 +887,7 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 /* ---------- bottom sheet ---------- */
 .sheet-bg{position:fixed;inset:0;z-index:60;background:rgba(41,40,30,.4);background:light-dark(rgba(41,40,30,.4),rgba(0,0,0,.6));display:flex;align-items:flex-end;justify-content:center;animation:fadeIn 240ms var(--out) backwards}
 /* backwards, not both: a fade still held after it ends makes the backdrop a wall the sheet's glass cannot see through. */
-.sheet-p{position:relative;background:var(--bg);width:100%;max-width:640px;max-height:calc(100vh - 48px - var(--safe-t));max-height:calc(100dvh - 48px - var(--safe-t));border-radius:28px 28px 0 0;display:flex;flex-direction:column;box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35);box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px light-dark(rgba(41,40,30,.35),rgba(0,0,0,.7));animation:sheetUp 300ms var(--drawer) both}
+.sheet-p{position:relative;background:var(--bg);width:100%;max-width:640px;max-height:calc(var(--vh) - 48px - var(--safe-t));border-radius:28px 28px 0 0;display:flex;flex-direction:column;box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35);box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px light-dark(rgba(41,40,30,.35),rgba(0,0,0,.7));animation:sheetUp 300ms var(--drawer) both}
 .sheet-bg.out{pointer-events:none;animation:fadeOut 240ms var(--out) both}
 .sheet-p:focus{outline:none}
 .sheet-bg.out .sheet-p{animation:sheetDown 260ms var(--drawer) both}
@@ -1358,7 +1363,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 body.kbd .tabs{display:none}
 body.kbd .rest{bottom:calc(var(--kb,0px) + 12px)}
 .sheet-bg{padding-bottom:var(--kb,0px)}
-body.kbd .sheet-p{max-height:calc(100dvh - var(--kb,0px) - 16px - var(--safe-t))}
+body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-t))}
 
 /* ---------- Liquid glass (owner, 21 December 2026: "Apple's latest liquid glass, ultra premium"; then, the same day:
    "make it more liquid glass in a different way, like Apple premium", with Framer's GrainOverlay, Auraframe and
@@ -1448,3 +1453,18 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 /* Reduce transparency, or no glass at all: solid surfaces, the same layout. */
 @media (prefers-reduced-transparency:reduce){body::before{background:var(--bg)}.card{background:var(--card)}.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p,.gear,.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}}
+
+/* Before color-mix() (Chrome 111) a line that uses it is dropped once its values are filled in. Words keep the colour of
+   the words around them, which reads fine; a ring, a bar or a button's ground would not be drawn at all, so these step in. */
+@supports not (color:color-mix(in srgb,red,blue)){
+.wk button.now .tr,.cring .l{stroke:rgba(127,127,127,.4)}
+.wk .fg{stroke:var(--mute)}
+.ptick{stroke:currentColor}
+.track,.prog{background:var(--track)}
+.mi i b{background:var(--mute)}
+.pcf .p,.pcf .c,.pcf .f,.pcf .fi,.pcf .su,.pcf .sf,.tgt.ok{background:var(--panel)}
+.rest button,.rest.go button,.rbar{background:rgba(127,127,127,.3)}
+.akday .b{background:rgba(127,127,127,.5)}
+.musc .msbar i{background:var(--pro)}.musc .msbar i:not(.ok){opacity:.5}
+body::before{background:var(--bg)}
+}

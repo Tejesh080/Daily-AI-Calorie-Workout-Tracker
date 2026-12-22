@@ -73,6 +73,18 @@ export const sum = <T>(a: readonly T[], f: (x: T) => number) => a.reduce((s, x) 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** A deep copy of saved data (plain values, lists and objects). structuredClone came to phone browsers only in 2022. */
 export const copyOf = <T>(x: T): T => (typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
+/**
+ * A signal that ends a request after `ms`, so a stalled connection says something. AbortSignal.timeout came with Chrome
+ * 103: in an older phone browser the call itself failed, nothing was sent, and that read as "You're offline".
+ */
+export function timeLimit(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+/** Whether a request failed because its time was up and not for want of a network. An older browser calls that AbortError. */
+export const timedOut = (e: unknown) => /^(Timeout|Abort)Error$/.test((e as Error | null)?.name ?? '');
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 /** A worked-out number without its long tail, for saving: 5 significant figures, so 1,124 calories stay 1,124. */
 export const sig = (x: number) => (x === 0 ? 0 : Number(x.toPrecision(5)));

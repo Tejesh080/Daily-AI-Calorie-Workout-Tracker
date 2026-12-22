@@ -1,5 +1,5 @@
 import { NKEYS, type NKey, type NVec } from './nutrients';
-import { grams, sig } from './util';
+import { grams, sig, timeLimit } from './util';
 import type { Est } from './estimate';
 
 /**
@@ -519,7 +519,7 @@ export async function lookupBarcode(code: string): Promise<Food | null> {
   if (clean.length < 6) return null;
   const r = await fetch(
     `https://world.openfoodfacts.org/api/v2/product/${clean}.json?fields=product_name,generic_name,brands,serving_size,serving_quantity,nutriments`,
-    { signal: AbortSignal.timeout?.(15_000) }, // no answer on a bad connection: say so, rather than "Looking up…" for minutes
+    { signal: timeLimit(15_000) }, // no answer on a bad connection: say so, rather than "Looking up…" for minutes
   );
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('HTTP ' + r.status);

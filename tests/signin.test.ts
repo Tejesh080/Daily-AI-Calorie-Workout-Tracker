@@ -82,6 +82,18 @@ describe('signing in with Google on Android', () => {
     expect(syncEmail()).toBe('person@example.com');
     expect(calls.rpc).toContain('sync_pull');
   });
+  it('signs in before Chrome 92, which brought crypto.randomUUID', async () => {
+    const { signIn } = await import('../src/sync/account');
+    const made = crypto.randomUUID;
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true, writable: true });
+    try {
+      expect(await signIn()).toBe('ok');
+      const { nonce } = calls.idToken[0] as { nonce: string };
+      expect(nonce).toMatch(/^[0-9a-f]{32}$/);
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { value: made, configurable: true, writable: true });
+    }
+  });
   it('keeps a full copy of the phone\'s data before the first sync', async () => {
     const { loadBackup } = await import('../src/sync/store');
     expect(await loadBackup()).not.toBeNull();

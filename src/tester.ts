@@ -1,6 +1,7 @@
 import { resetAiTransport, setAiTransport, testerTransport } from './ai';
 import { AI_FN, SUPABASE_ANON } from './config';
 import { kvGet, kvPut, within } from './state';
+import { timedOut, timeLimit } from './util';
 import { TESTER_REFUSED } from '../supabase/functions/ai-food/sanitize';
 
 // A tester code turns on AI logging on this phone before sign-in and billing exist. The code is checked by the
@@ -36,14 +37,14 @@ export async function checkTester(code: string, fetcher: typeof fetch = fetch, f
   // that looked like no connection.
   if (!/^[\x20-\x7e]*$/.test(code)) return { r: 'wrong', why: TESTER_REFUSED.wrong };
   try {
-    const res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${anonKey}`, apikey: anonKey, 'x-tester-code': code }, body: '{}', signal: AbortSignal.timeout(20_000) });
+    const res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${anonKey}`, apikey: anonKey, 'x-tester-code': code }, body: '{}', signal: timeLimit(20_000) });
     const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
     if (res.status === 400 && body?.error === 'input') return { r: 'ok' };
     // The server says why: no code set up on it, a code there that is too short, or a code that does not match. Any
     // other answer is trouble on the server and says nothing about the code.
     return body?.error === 'signin' ? { r: 'wrong', why: body.message || TESTER_REFUSED.wrong } : { r: 'failed' };
   } catch (e) {
-    return { r: (e as Error)?.name === 'TimeoutError' ? 'failed' : 'offline' };
+    return { r: timedOut(e) ? 'failed' : 'offline' };
   }
 }
 

@@ -56,7 +56,7 @@ const kcals = () => all(/id="aik\d+">([\d,]+)</g);
 const title = () => page.html().match(/id="sheet-t">([^<]*)</)?.[1];
 const openRows = () => all(/data-act="aiopen" data-k="(\d+)" aria-expanded="true"/g);
 const logged = () => Object.values(app.S.days).flatMap((d) => d.e.map((e) => e.name));
-const OFFLINE = "You're offline. Search or quick add works without a connection.";
+const OFFLINE = "You're offline. Search works without a connection.";
 
 beforeEach(() => {
   vi.stubGlobal('createImageBitmap', async () => (await opens, { width: 10, height: 10 }));

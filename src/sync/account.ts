@@ -44,7 +44,7 @@ export async function signIn(): Promise<string> {
   try {
     await SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID } });
     // Google gets the hashed nonce and puts it in the token; Supabase gets the plain one and checks they match.
-    const raw = crypto.randomUUID();
+    const raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
     const res = await SocialLogin.login({ provider: 'google', options: { nonce: await sha256Hex(raw) } });
     const token = (res.result as { idToken?: string | null }).idToken;
     if (!token) return 'Google did not finish the sign-in';
