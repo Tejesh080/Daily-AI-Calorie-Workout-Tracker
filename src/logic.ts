@@ -211,6 +211,13 @@ export function firstDay(todayIso: string = iso(new Date()), st: Pick<State, 'da
   return first;
 }
 
+const KEEP_DAYS = 400;
+/** Which of these days with a food log are too old to keep: over about 13 months ago, and not among the latest 400 with a log. */
+export function oldDays(days: string[], todayIso: string): string[] {
+  const cut = addDays(todayIso, -KEEP_DAYS);
+  return [...days].sort().slice(0, -KEEP_DAYS).filter((d) => d < cut);
+}
+
 /**
  * Drops food logs older than about 13 months to keep storage small (weights and workouts are kept). The latest 400
  * days with a log always stay, so a phone whose clock is set years ahead cannot lose them. For someone signed in,
@@ -218,10 +225,8 @@ export function firstDay(todayIso: string = iso(new Date()), st: Pick<State, 'da
  * Returns the records that went.
  */
 export function prune(todayIso: string, uploaded?: (record: string) => boolean): string[] {
-  const cut = addDays(todayIso, -400);
   const gone: string[] = [];
-  for (const k of Object.keys(S.days).sort().slice(0, -400)) {
-    if (k >= cut) break;
+  for (const k of oldDays(Object.keys(S.days), todayIso)) {
     const L = S.days[k];
     const recs = L.e.map((e) => `entry/${e.id}`);
     if (L.steps != null || L.st != null || L.w != null || L.hide) recs.push(`day/${k}`);

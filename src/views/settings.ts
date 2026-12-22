@@ -614,17 +614,18 @@ act({
 /** Adds the workouts or meals in another app's file, once the unit of its weights is known. */
 async function importFile(text: string, unit?: 'kg' | 'lb') {
   // Loaded on first use: most people never import.
-  const { applyImport, dropImport, newIn, readImport } = await import('../importcsv');
-  const r = readImport(text, unit);
-  if (!r) return refuse('That file is not a Strong, Hevy or MyFitnessPal export');
-  if (r.ask) {
-    asking = { text, ...r.ask };
+  const { applyImport, dropImport, keepable, newIn, readImport } = await import('../importcsv');
+  const all = readImport(text, unit);
+  if (!all) return refuse('That file is not a Strong, Hevy or MyFitnessPal export');
+  if (all.ask) {
+    asking = { text, ...all.ask };
     return openSheet('importunit');
   }
+  const { r, old } = keepable(S, all, today());
   const what = r.kind === 'MyFitnessPal' ? 'meal' : 'workout';
   const fresh = newIn(S, r);
   const { added, skipped } = applyImport(S, r);
-  if (!added && !skipped) return refuse(`No ${what}s could be read from that file`);
+  if (!added && !skipped) return refuse(old ? 'Everything in that file is more than 13 months old' : `No ${what}s could be read from that file`);
   await flushSave();
   render(true);
   const undo = () => {
@@ -632,7 +633,9 @@ async function importFile(text: string, unit?: 'kg' | 'lb') {
     save();
     render(true);
   };
-  if (added) toast(`Imported ${added} ${what}${added === 1 ? '' : 's'} from ${r.kind}${skipped ? `, ${skipped} already here` : ''}`, { undo });
+  // Food logs are kept for 13 months, so older meals would go at the next start: they are left out, and said to be.
+  const left = old ? `. ${old} more than 13 months old left out` : '';
+  if (added) toast(`Imported ${added} ${what}${added === 1 ? '' : 's'} from ${r.kind}${skipped ? `, ${skipped} already here` : ''}${left}`, { undo });
   else toast(`Nothing new: ${skipped} ${what}${skipped === 1 ? ' was' : 's were'} already here`);
 }
 

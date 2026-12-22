@@ -6,8 +6,8 @@ import type { Entry, Session, SetRow, Slot, State } from './state';
 import type { Prescription } from './data/workouts';
 import { exerciseKey } from './exercises';
 import { I, NKEYS, type NVec } from './nutrients';
-import { logTime } from './logic';
-import { iso, num, parseDate, shortId } from './util';
+import { logTime, oldDays } from './logic';
+import { hash, iso, num, parseDate, shortId } from './util';
 
 /** What stands between the cells: a comma, or a semicolon where the comma is the decimal mark. */
 const separator = (text: string) => {
@@ -212,6 +212,12 @@ const SLOTS: [RegExp, Slot][] = [
   [/lunch/i, 'l'],
   [/dinner/i, 'd'],
 ];
+/** What a meal's name gives its id. In another alphabet nothing of the name is left, so a code of the whole name says which it is. */
+const mealId = (meal: string) => {
+  const s = slug(meal);
+  return s && (/[a-z]/.test(s) || !/\p{L}/u.test(meal)) ? s : `${s}-${hash(meal)}`;
+};
+
 function meals(body: string[][], h: string[], n: Num): { date: string; e: Entry }[] {
   // An empty cell is something the file does not know, never none of it.
   const at = (r: string[], re: RegExp) => {
@@ -236,17 +242,26 @@ function meals(body: string[][], h: string[], n: Num): { date: string; e: Entry 
     v[I.fibre] = at(r, /^fib(er|re)/);
     v[I.sodium] = at(r, /^sodium/);
     const name = `${meal.slice(0, 30)} from MyFitnessPal`;
-    out.push({ date, e: { id: `mfp-${date}-${slug(meal)}`, slot, name, fid: null, g: null, v, t: logTime(date, slot, 0) } });
+    out.push({ date, e: { id: `mfp-${date}-${mealId(meal)}`, slot, name, fid: null, g: null, v, t: logTime(date, slot, 0) } });
   }
   return out;
 }
 
+/** A file without the meals that are too old to keep, which would be gone at the next start (prune()), and how many those are. */
+export function keepable(s: State, r: ImportResult, todayIso: string): { r: ImportResult; old: number } {
+  const old = new Set(oldDays([...new Set([...Object.keys(s.days), ...r.entries.map((x) => x.date)])], todayIso));
+  const entries = r.entries.filter((x) => !old.has(x.date));
+  return { r: { ...r, entries }, old: r.entries.length - entries.length };
+}
+
+/** The ids of every food logged, on any day: a meal from the file may have been moved to another day since. */
+const idsHere = (s: State) => new Set(Object.values(s.days).flatMap((d) => d.e.map((e) => e.id)));
+
 /** The part of an import that is not here yet. Asked before applyImport(), it is what dropImport() takes away again. */
-export const newIn = (s: State, r: ImportResult): ImportResult => ({
-  ...r,
-  sessions: r.sessions.filter((w) => !s.lifts[w.id]),
-  entries: r.entries.filter(({ date, e }) => !s.days[date]?.e.some((x) => x.id === e.id)),
-});
+export function newIn(s: State, r: ImportResult): ImportResult {
+  const ids = idsHere(s);
+  return { ...r, sessions: r.sessions.filter((w) => !s.lifts[w.id]), entries: r.entries.filter(({ e }) => !ids.has(e.id)) };
+}
 
 /** Takes an import back out: the workouts and meals it added, and the days it made if nothing else is on them. */
 export function dropImport(s: State, r: ImportResult) {
@@ -270,11 +285,12 @@ export function applyImport(s: State, r: ImportResult): { added: number; skipped
       added++;
     }
   }
+  const ids = idsHere(s);
   for (const { date, e } of r.entries) {
-    const day = (s.days[date] ??= { e: [] });
-    if (day.e.some((x) => x.id === e.id)) skipped++;
+    if (ids.has(e.id)) skipped++;
     else {
-      day.e.push(e);
+      ids.add(e.id);
+      (s.days[date] ??= { e: [] }).e.push(e);
       added++;
     }
   }
