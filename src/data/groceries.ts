@@ -171,7 +171,7 @@ export function qtyText(gr: Grocery, grams: number): string {
   const count = (n: number, one: string) => `${Math.max(1, Math.round(n))} ${one}${Math.round(n) > 1 ? 's' : ''}`;
   if (gr.unit === 'egg') return count(units, 'egg');
   if (gr.unit === 'dozen') return count(units * 12, 'banana');
-  const step = grams < 100 ? 10 : 50;
+  const step = grams < 100 ? 10 : grams < 250 ? 25 : 50; // in steps of 50, 123 g became 100 g: a fifth too little
   const r = Math.max(step, Math.round(grams / step) * step);
   if (gr.unit === 'L') return r < 1000 ? `${Math.round((r / gr.grams) * 1000 / 10) * 10} ml` : `${Math.round((r / gr.grams) * 4) / 4} L`;
   return r < 1000 ? `${r} g` : `${Math.round(r / 250) / 4} kg`;

@@ -155,6 +155,25 @@ describe('what a dish is made of', () => {
     expect(qtyText(GROCERIES.banana, 100)).toBe('1 banana');
     expect(qtyText(GROCERIES.banana, 200)).toBe('2 bananas');
   });
+  it('is enough: a week that uses 123 g of rice said "100 g", a fifth too little', () => {
+    expect(qtyText(GROCERIES.rice, 123)).toBe('125 g');
+    expect(qtyText(GROCERIES.rice, 240)).toBe('250 g');
+    const short: string[] = [];
+    for (const d of DIETS)
+      for (const kcal of [1200, 1500, 2000, 2600, 3500])
+        for (let w = 0; w < 4; w++) {
+          const days = week(d, kcal, w),
+            grams = weeklyGrams(days);
+          for (const i of planShopItems(days, '', d)) {
+            const gr = GROCERIES[i.id.slice(5)],
+              need = grams.get(gr.id)!,
+              [, n, unit] = /^([\d.]+) (\w+)$/.exec(i.qty)!;
+            const got = +n * (unit === 'kg' ? 1000 : unit === 'g' ? 1 : unit === 'L' ? gr.grams : unit === 'ml' ? gr.grams / 1000 : unit.startsWith('egg') ? gr.grams : gr.grams / 12);
+            if (need >= 50 && got < need * 0.88) short.push(`${d} ${kcal} week ${w + 1}: ${gr.name} needs ${Math.round(need)} g, the list says ${i.qty}`);
+          }
+        }
+    expect(short).toEqual([]);
+  });
 });
 
 describe('what the person typed on a plan line', () => {
