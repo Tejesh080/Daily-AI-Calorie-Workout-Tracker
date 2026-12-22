@@ -17,6 +17,11 @@ describe('large text', () => {
   it('keeps the tab bar labels apart: they grow only a little with the text size', () => {
     expect(rule('.tabs a')).toMatch(/font-size:calc\(\d+(\.\d+)?px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
   });
+  it('keeps the date in the header in whole words beside the pill, up to twice the text size', () => {
+    // At 2 times it read "TUESD / AY, / 22 / DECEM / BER": the pill beside it took two thirds of the row.
+    for (const s of ['.ttl small', 'header .pill']) expect(rule(s), s).toMatch(/font-size:calc\(\d+px \* min\(var\(--ts,1\), ?1\.3\) \/ var\(--ts,1\)\)/);
+    expect(rule('.ttl small')).toContain('overflow-wrap:normal');
+  });
   it('keeps the rest bar to two lines of text beside whole buttons', () => {
     expect(rule('.rest .rl')).toContain('-webkit-line-clamp:2');
     expect(rule('.rest .rl')).toContain('min-width:0');
@@ -132,6 +137,16 @@ describe('the hidden attribute', () => {
     // A box that is out of sight is also left out of the form, so a bad number in it cannot block Save food.
     expect(food).toMatch(/<label id="servwrap" hidden>[^<]*<input name="serv"[^>]* disabled>/);
     expect(food).toMatch(/inp\.disabled = k !== 'serv'/);
+  });
+});
+
+describe('words in a row of narrow buttons', () => {
+  // The page breaks a long word anywhere, so nothing a person typed runs off the screen. In a row of equal buttons that
+  // also let a button be narrower than its word: "Toda / y" on Meals on a 360 px phone, "barcod / e" at large text.
+  it('are never split: the button is at least as wide as its longest word', () => {
+    expect(rule('.chips.fday,.chips.wrapc[aria-label="Meal"],.chips.wrapc[aria-label="Day"],.chips.fsort')).toContain('grid-auto-columns:minmax(min-content,1fr)');
+    for (const s of ['.chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip', '.chips.tools>.chip', '.seg button']) expect(rule(s), s).toContain('overflow-wrap:normal');
+    expect(rule('.bigtext .chips.tools')).toContain('repeat(2,minmax(0,1fr))');
   });
 });
 

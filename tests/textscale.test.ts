@@ -35,10 +35,25 @@ describe('the large text mark on the page', () => {
     expect(apply(22.5)).toEqual({ ts: '1.5', classes: new Set(['bigtext']) });
     expect(apply(19.5).classes.has('bigtext')).toBe(true);
   });
+  it('marks the two largest sizes of Android 14 (180% and 200%) once more, so numbers can go under a name', () => {
+    expect(apply(27).classes).toEqual(new Set(['bigtext', 'hugetext']));
+    expect(apply(30).classes).toEqual(new Set(['bigtext', 'hugetext']));
+    expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['bigtext']));
+    // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
+    const css = readFileSync('src/styles.css', 'utf8');
+    for (const r of ['.hugetext .nutri{grid-template-columns:repeat(2,minmax(0,1fr))}', '.hugetext details.card>summary{flex-wrap:wrap}', '.mtt b{overflow-wrap:normal;', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh{flex-wrap:wrap}', '.hugetext .lift{']) expect(css, r).toContain(r);
+  });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(15).classes.has('bigtext')).toBe(false);
     expect(apply(17.25).classes.has('bigtext')).toBe(false);
     expect(apply(15, new Set(['bigtext'])).classes.has('bigtext')).toBe(false);
+  });
+});
+
+describe('two boxes side by side in a form', () => {
+  it('go under each other once a date no longer fits its half', () => {
+    // At 1.3 times on a 360 px phone a date read "22/12/20": half the sheet is narrower than the date and its icon.
+    expect(readFileSync('src/styles.css', 'utf8')).toContain('.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(130px * var(--ts,1))),1fr))}');
   });
 });
 

@@ -139,7 +139,7 @@ describe('the words on the log sheet', () => {
     expect(dtl).toContain('Estimate for a standard recipe (Indian Nutrient Databank). Your oil and ghee may differ. No vitamin B12 data.');
     expect(detail(food('r1', 'Curry', 'r'))).toContain('Estimate for a typical home recipe.');
     expect(detail(food('o1', 'Bar', 'o'))).toContain('From Open Food Facts, added by users. Check it against the pack.');
-    expect(detail(food('n1', 'Paneer', 'n'))).toContain('Measured Indian food data (IFCT 2017). Missing nutrients are left blank.');
+    expect(detail(food('n1', 'Paneer', 'n'))).toContain('Measured, from the official Indian food tables. What was not measured is left blank.');
     S.myFoods = [food('u1', 'Mine', 'u')];
     expect(detail(S.myFoods[0])).toContain('Delete from your foods');
   });

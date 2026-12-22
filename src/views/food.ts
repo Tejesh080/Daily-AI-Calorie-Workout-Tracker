@@ -230,7 +230,7 @@ function detailBody() {
   <h3 style="font-size:var(--fs-title);margin-top:8px">More nutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
   ${f.src === 'r' ? '<p class="note">Estimate for a typical home recipe.</p>' : ''}
   ${f.src === 'o' ? '<p class="note">From Open Food Facts, added by users. Check it against the pack.</p>' : ''}
-  ${f.src === 'n' ? '<p class="note">Measured Indian food data (IFCT 2017). Missing nutrients are left blank.</p>' : ''}
+  ${f.src === 'n' ? '<p class="note">Measured, from the official Indian food tables. What was not measured is left blank.</p>' : ''}
   ${f.est ? `<p class="note">${esc(estNote(f.est))}</p>` : ''}
   ${f.x?.length ? `<p class="note">Some ingredients have no data for ${f.x.map((k) => META[k].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(', ')}, so those are at least the amounts shown.</p>` : ''}
   ${f.src === 'i' ? '<p class="note">Estimate for a standard recipe (Indian Nutrient Databank). Your oil and ghee may differ. No vitamin B12 data.</p>' : ''}`;

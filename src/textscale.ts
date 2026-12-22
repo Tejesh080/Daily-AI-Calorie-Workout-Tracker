@@ -15,6 +15,9 @@ export function textScaleFrom(bodyFontPx: number): number {
 /** From this text scale up, the root gets the bigtext class: a fixed bar (the rest timer) gives its label a row of its own. */
 export const BIG_TEXT = 1.3;
 
+/** From here up (Android 14's 180% and 200%) it gets the hugetext class too: numbers go under a name, not beside it. */
+export const HUGE_TEXT = 1.7;
+
 /** The root has the bigtext class: Android's text size is at BIG_TEXT or more. */
 export const isBigText = () => typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('bigtext');
 
@@ -24,4 +27,5 @@ export function applyTextScale() {
   const s = textScaleFrom(parseFloat(getComputedStyle(document.body).fontSize));
   document.documentElement.style.setProperty('--ts', String(s));
   document.documentElement.classList.toggle('bigtext', s >= BIG_TEXT);
+  document.documentElement.classList.toggle('hugetext', s >= HUGE_TEXT);
 }
