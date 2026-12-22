@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { compileFunction } from 'node:vm';
 import ts from 'typescript';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as shared from '../supabase/functions/ai-food/sanitize';
@@ -29,7 +30,7 @@ function start(): Handler {
     return deepseek();
   };
   const args = { Deno: { env: { get: (k: string) => env[k] }, serve: (h: Handler) => (handler = h) }, createClient, fetch: fetcher, console: { error: (...x: unknown[]) => logs.push(x.join(' ')) }, ...shared };
-  new Function(...Object.keys(args), js)(...Object.values(args));
+  compileFunction(js, Object.keys(args))(...Object.values(args));
   return handler;
 }
 const says = (content: string) => async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }));

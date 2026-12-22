@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testerTransport } from '../src/ai';
 import { lookupBarcode } from '../src/foods';
@@ -122,7 +123,7 @@ describe('a phone whose browser part cannot read the app at all', () => {
       addEventListener: (k: string, f: (e: { message: string }) => void) => { if (k === 'error') heard.push(f); },
       ...(o.native ? { Capacitor: { nativePromise: (p: string, m: string) => (native.push(`${p}.${m}`), Promise.resolve()) } } : {}),
     };
-    new Function('window', 'document', 'navigator', src())(win, doc, { userAgent: `Mozilla/5.0 (Linux; Android ${o.android ?? '10'}; K)` });
+    runInNewContext(src(), { window: win, document: doc, navigator: { userAgent: `Mozilla/5.0 (Linux; Android ${o.android ?? '10'}; K)` } });
     return { view, body, native, fail: (message: string) => heard.forEach((f) => f({ message })) };
   };
 
