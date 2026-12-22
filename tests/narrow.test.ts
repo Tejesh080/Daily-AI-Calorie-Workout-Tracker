@@ -165,7 +165,7 @@ describe('a line of the grocery list', () => {
     expect(rule('.hugetext .pr')).toContain('grid-column:2');
   });
   it('keeps "200 g packs" and "1 L pouches" together', () => {
-    expect(src('views/shop.ts')).toMatch(/<small>\$\{withUnits\(/);
+    expect(src('views/shop.ts')).toMatch(/<small>\$\{esc\(withUnits\(/);
     expect(withUnits('1.25 L, 1 L pouches')).toBe('1.25\u00a0L, 1\u00a0L pouches');
   });
 });

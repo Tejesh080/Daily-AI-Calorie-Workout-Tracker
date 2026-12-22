@@ -4,7 +4,7 @@ import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast
 import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDays, avg7, wEntries } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, moveOf, workoutDays, type Slot } from '../state';
-import { DAYS, LOCALE, addDays, clamp, clock12, dayLabel, daysBetween, dowOf, esc, fmt, nice, onDay, plusSvg, today } from '../util';
+import { DAYS, LOCALE, addDays, backSvg, clamp, clock12, dayLabel, daysBetween, dowOf, esc, fmt, nice, onDay, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
@@ -509,7 +509,6 @@ export function slotNow(): Slot {
   return h < 11 ? 'b' : h < 15 ? 'l' : h < 18 ? 's' : 'd';
 }
 
-const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 function headToday() {
   const t = today(),
     d = viewDay(),

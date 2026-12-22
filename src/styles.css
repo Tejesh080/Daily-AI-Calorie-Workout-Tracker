@@ -301,6 +301,7 @@ details>summary::after{content:"";width:8px;height:8px;border-right:2px solid va
 details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
 details.card>summary{margin:-4px 0}
 details.card>summary>span:first-child{flex:1}
+details.card>summary>small{font-weight:400}
 .macros details{border-top:1px solid var(--line);margin:0 -16px;padding:0 16px}
 .macros details summary{font-size:var(--fs-note);font-weight:400;color:var(--mute)}
 .macros details summary small{margin-left:auto;white-space:nowrap}
@@ -461,9 +462,11 @@ details.card>summary>span:first-child{flex:1}
 .have>.chk,.done>.chk{background:var(--ink);border-color:var(--ink)}
 .have>.chk svg,.done>.chk svg{stroke:var(--onink)}
 .meal{padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
-.meal .mt{display:flex;gap:10px;align-items:flex-start}
-.meal .mt .sw{margin-top:6px}
-.meal p{grid-column:1/-1;font-size:var(--fs-body);color:var(--mute);margin:2px 0 4px}
+.meal .mt{display:flex;gap:10px;align-items:center;min-height:36px}
+.meal .mt h3{margin:0;overflow-wrap:normal}
+.meal p{grid-column:1/-1;font-size:var(--fs-body);color:var(--mute);margin:0 0 6px}
+/* The dish under its meal's name, then what goes into it. */
+.meal .mdish{margin:6px 0 0;color:var(--ink);font-weight:600;line-height:1.25}
 .meal .mn{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap}
 .meal .mn b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .meal .mn .mp{font-size:var(--fs-note);font-weight:400;color:color-mix(in srgb,var(--pro) 75%,var(--ink))}
@@ -483,23 +486,22 @@ details.card>summary>span:first-child{flex:1}
 .hugetext .planopt b{padding-right:0}
 .hugetext .plnow{position:static}
 .hugetext .lift{grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"n n" "v g" "c c"}
-.store{margin-top:18px}
-.store h2{display:flex;align-items:baseline;gap:4px 10px;margin:0 0 8px;flex-wrap:wrap}
-.store h2 small{font-family:var(--ui);font-stretch:100%;font-weight:400;letter-spacing:0}
-.si{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.st{display:flex;flex-direction:column}
+/* Groceries: one card for each kind of food. The amounts to buy stand in one column on the right, with the cost under them. */
+.store{padding:16px 18px 6px}
+.store h2{margin:0 0 4px}
+.sil{list-style:none;margin:0;padding:0}
+.si{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0}
+.si+.si{border-top:1px solid var(--line)}
+.st{display:flex;flex-direction:column;gap:2px}
 .st b{font-weight:600;line-height:1.25}
-.have .st b{text-decoration:line-through;color:var(--mute)}
-.pr{display:flex;flex-direction:column;align-items:flex-end;border:0;background:none;padding:4px 0 4px 8px;min-height:44px;white-space:nowrap}
-.pr b{font-size:var(--fs-title);font-weight:600;border-bottom:1.5px dashed var(--mute)}
-/* At the two largest text sizes the price goes under the name, which has no room beside it. */
+.have .st b,.have .pr b{text-decoration:line-through;color:var(--mute)}
+.pr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;border:0;background:none;padding:4px 0 4px 8px;min-height:44px;font:inherit;color:var(--ink);white-space:nowrap;cursor:pointer}
+.pr b{font-weight:600}
+.pr small{border-bottom:1.5px dashed var(--line);color:var(--ink)}
+.pr small.ask{color:var(--mute)}
+/* At the two largest text sizes the amount and the price go under the name, which has no room beside it. */
 .hugetext .si{grid-template-columns:44px minmax(0,1fr)}
-.hugetext .pr{grid-column:2;justify-self:start;align-items:flex-start;padding-left:0}
-/* Groceries: a line with no price of the person's own asks quietly; one with a price shows it strong. */
-.pr.add b{font-size:var(--fs-note);font-weight:400;color:var(--mute);border-bottom-color:var(--line)}
-.gsum{display:flex;flex-direction:column;gap:6px}
-.gsum .money{font-family:var(--disp);font-stretch:112%;font-size:calc(var(--fs-big) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.gsum .prog{margin:4px 0}
+.hugetext .pr{grid-column:2;justify-self:start;flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:0}
 .edit{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--panel);border-radius:var(--rm);padding:12px;margin:4px 0 8px}
 
 /* ---------- Today: body and habits ---------- */
@@ -526,8 +528,8 @@ button.tile:active{transform:scale(var(--press-l))}
 .tplus{position:relative;width:32px;height:32px;margin:-4px 0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none;transition:transform 160ms var(--out)}
 /* Small controls keep their look; a transparent box centred on them reaches 44 px to tap. */
 /* tap44 */
-.ghost.sm,.btn.sm,.link,.seclink,.wkpill,.tplus,.pill.back,.radd,.twb,.set>.setn,.about-link{position:relative}
-.ghost.sm::after,.btn.sm::after,.link::after,.seclink::after,.wkpill::after,.tplus::after,.pill.back::after,.radd::after,.twb::after,.set>.setn::after,.about-link::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.ghost.sm,.btn.sm,.link,.seclink,.wkpill,.tplus,.pill.back,.radd,.rbtn,.twb,.set>.setn,.about-link{position:relative}
+.ghost.sm::after,.btn.sm::after,.link::after,.seclink::after,.wkpill::after,.tplus::after,.pill.back::after,.radd::after,.rbtn::after,.twb::after,.set>.setn::after,.about-link::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .tplus:active{transform:scale(var(--press-s))}
 .tplus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .tv{display:flex;flex-direction:column;gap:2px}
@@ -572,7 +574,7 @@ button.tile:active{transform:scale(var(--press-l))}
 .stbars.wt i{background:var(--water);opacity:.45}.stbars.wt i.on{opacity:1}
 
 /* ---------- Today: another day, and the food log ---------- */
-.pill.back{border:0;color:var(--ink);cursor:pointer;min-height:38px;height:auto;padding:4px 13px}
+.pill.back{border:0;color:var(--ink);text-decoration:none;cursor:pointer;min-height:38px;height:auto;padding:4px 14px 4px 11px}
 .pill.back svg{stroke:currentColor}
 .seclink{min-height:36px;padding:0 2px;font-size:var(--fs-note)}
 /* What a food or a meal gave, as one line of plain words: "24 g protein, 41 g carbs, 19 g fat". */
@@ -618,10 +620,10 @@ button.tile:active{transform:scale(var(--press-l))}
 .rq{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
 .rq:last-child{border-bottom:0}
 .rq .ri{flex:1;min-width:0;border-bottom:0}
-.radd{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform 160ms var(--out)}
-.radd:active{transform:scale(var(--press-s))}
+.radd,.rbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform 160ms var(--out)}
+.radd:active,.rbtn:active{transform:scale(var(--press-s))}
 .radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:color-mix(in srgb,var(--pro) 80%,var(--ink));font-size:var(--fs-note);font-weight:600;white-space:nowrap}
-.radd svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.radd svg,.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .fadded{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 10px 10px 14px;margin-bottom:10px;border-radius:var(--rm)}
 .fadded>span{flex:1;min-width:120px;display:flex;flex-direction:column;gap:1px}
 .fadded b{font-size:var(--fs-body);font-weight:600}
@@ -680,12 +682,9 @@ input[type=date]{padding:10px 6px;font-size:var(--fs-input)}
 .hgt .hseg{flex:0 0 auto}
 .hgt .hseg button{padding:2px 14px;white-space:nowrap}
 .hgt .row.sb{flex-wrap:wrap;margin-bottom:4px}
-/* Meals: Last week and Next week stay a pair on one line at any text size; the label between them wraps instead. */
-.wknav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
-.wknav small{text-align:center}
-.wknav .link:last-child{text-align:right}
-/* At large text the buttons read Last and Next; "week" is still spoken, so the label between them keeps its room. */
-.bigtext .wknav .wkw{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Meals: the week on show between two arrows, which stay at the ends at any text size; the name wraps instead. */
+.wknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.wknav b{flex:1;min-width:0;font-weight:600;text-align:center}
 .hgt .hcm,.hgt .hfi{margin-top:4px}
 .hgt .hfi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:10px}
 .hgt [hidden]{display:none}
@@ -819,6 +818,8 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 .rmat{overflow-wrap:normal;display:flex;flex-direction:row;align-items:center;gap:10px;margin:0 0 10px;font-size:var(--fs-body);color:var(--mute)}
 .rmat input{width:auto;min-height:44px;padding:8px 12px;font-weight:600;color:var(--ink)}
 .switch:disabled{opacity:.5}
+/* A card that holds nothing but one of these rows is no taller than the row. */
+.card.srows{padding:4px 18px}
 .srow{width:100%;justify-content:space-between;min-height:56px;padding:6px 0;cursor:pointer}
 .srow+.srow{border-top:1px solid var(--rule)}
 .srow span{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -840,7 +841,7 @@ body.resting :is(.set,.rirq,.sfin){scroll-margin-bottom:calc(var(--rest-top) + 1
 .ckmini .ckw{margin:6px 0 12px}
 .ckfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 /* active session: progress card, current and finished exercises, finish summary */
-.sprog{margin-top:12px;padding:16px 18px}
+.sprog{padding:16px 18px}
 .sp1{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .sp1>b{white-space:nowrap;font-size:var(--fs-big);font-family:var(--disp);font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1}
 .sp1>span{white-space:nowrap;color:var(--mute);font-size:var(--fs-body)}
@@ -1215,7 +1216,6 @@ h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
 .sesd summary{min-height:48px}
 .sesd summary>span{flex:1;display:flex;flex-direction:column}
 .sesd summary small{font-weight:400}
-.meal .mt .mthumb{margin-top:2px}
 /* A plan meal already logged today, on the Meals tab: change it or take it off again. */
 .meal .macts{margin-top:0;gap:4px 8px}
 .meal .macts .mpro{display:inline-flex;align-items:center;gap:4px;margin:0 4px 0 0;font-size:var(--fs-note)}
@@ -1331,7 +1331,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .qask small{font-size:var(--fs-note);color:inherit;opacity:.85}
 .qcam{flex:none;width:64px;min-height:64px;border:0;border-radius:var(--r);background:var(--panel2);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform 160ms var(--out)}
 /* The shopping list's card on Meals: one line, the week's cost and how much is bought, and an arrow. */
-.shopln{display:flex;align-items:center;gap:12px;min-height:64px;margin-top:12px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
+.shopln{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
 .shopln:active{transform:scale(var(--press-l))}
 .shopt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .shopt small{font-size:var(--fs-note);color:var(--mute)}

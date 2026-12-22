@@ -67,12 +67,31 @@ describe('Your meals on the Meals tab', () => {
     expect(html).toContain('data-act="ownlog"');
     expect(html).toContain('Log<span class="sr">: Usual lunch</span>');
   });
-  it('puts Your meals after the plan meals when the plan is on', async () => {
+  it('puts Your meals after the plan\'s day when the plan is on, never between its meals and their vitamins', async () => {
     const { vMeals } = await views();
     setup(true, ['Usual lunch']);
     const html = vMeals();
-    expect(html.indexOf('Your meals')).toBeGreaterThan(html.indexOf('class="slots"'));
-    expect(html.indexOf('Your meals')).toBeLessThan(html.indexOf('Vitamins and minerals'));
+    const at = ['class="slots"', 'Vitamins and minerals', 'Show meal plan on Today', 'Your meals', 'General meal ideas'].map((x) => html.indexOf(x));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(at[0]).toBeGreaterThan(0);
+  });
+  it('starts with the groceries and the ideas, and keeps its one setting under them', async () => {
+    const { vMeals } = await views();
+    for (const plan of [true, false]) {
+      setup(plan, ['Usual lunch']);
+      const html = vMeals();
+      expect(html.indexOf('href="#shop"')).toBeLessThan(html.indexOf('data-act="plantoggle"'));
+      expect(html.indexOf('Meal ideas')).toBeLessThan(html.indexOf('data-act="plantoggle"'));
+      // the whole row is the switch, as in Settings
+      expect(html).toMatch(/<button class="switch srow" data-act="plantoggle"/);
+    }
+  });
+  it('says what a meal is under a heading of its own: Breakfast, then the dish', async () => {
+    const { vMeals } = await views();
+    const html = vMeals();
+    expect(html.match(/<h3>(Breakfast|Lunch|Snacks|Dinner)<\/h3>/g)).toHaveLength(4);
+    expect(html.match(/<p class="mdish">[^<]+<\/p>/g)).toHaveLength(4);
+    expect(html).not.toMatch(/<small>(Breakfast|Lunch|Snacks|Dinner)<\/small>/);
   });
   it('shows an empty state with the plan off and leaves the section out with it on', async () => {
     const { vMeals } = await views();
@@ -109,14 +128,13 @@ describe('Meals across the four weeks', () => {
     return m;
   };
   afterEach(() => vi.useRealTimers());
-  const slotNames = (html: string) => [...html.matchAll(/<div class="mt">.*?<b>([^<]+)<\/b><\/div>/g)].map((x) => x[1]);
+  const slotNames = (html: string) => [...html.matchAll(/<p class="mdish">([^<]+)<\/p>/g)].map((x) => x[1]);
 
   it('shows this calendar week\'s plan day, and moves to the next and last plan week', async () => {
     const m = await at('2026-01-14'); // Wednesday of plan week 2
     let html = m.vMeals();
     expect(slotNames(html)).toEqual(INDIAN_PLANS.veg[9].map((x) => x.name));
-    expect(html).toContain('data-act="mweek" data-k="1">Next<span class="wkw"> week</span>');
-    expect(html).toContain('data-act="mweek" data-k="-1">Last<span class="wkw"> week</span>');
+    expect(html).toContain('<b>This week</b>');
     m.shiftMealsWeek(1);
     html = m.vMeals();
     expect(slotNames(html)).toEqual(INDIAN_PLANS.veg[16].map((x) => x.name));
@@ -161,15 +179,28 @@ describe('Meals across the four weeks', () => {
   });
 });
 
-// At large text the week row wrapped and Next week dropped under Last week (audit finding 3 in #237).
+// Three pieces of text in a row (Last week, Week 4 of the plan, Next week) said the same thing three ways and wrapped at
+// large text (audit finding 3 in #237). Now the week is named once, between two arrows.
 describe('the week row', () => {
-  it('keeps Last week and Next week on one line, with the label between them free to wrap', async () => {
+  const rowOf = async (n: number) => {
+    const m = await views();
+    m.resetMealsWeek();
+    m.shiftMealsWeek(n);
+    return m.vMeals().match(/<div class="wknav"[^>]*>.*?<\/div>/s)![0];
+  };
+  it('names the week as people do, however far it is moved', async () => {
+    for (const [n, name] of [[0, 'This week'], [1, 'Next week'], [2, 'In 2 weeks'], [5, 'In 5 weeks'], [-1, 'Last week'], [-3, '3 weeks ago']] as const) expect(await rowOf(n), name).toContain(`<b>${name}</b>`);
+  });
+  it('has an arrow each way that says what it does and which week is on show', async () => {
+    const row = await rowOf(1);
+    expect(row).toContain('data-act="mweek" data-k="-1" aria-label="Earlier week, showing next week"');
+    expect(row).toContain('data-act="mweek" data-k="1" aria-label="Later week, showing next week"');
+    expect(row.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(2);
+  });
+  it('keeps the arrows at the ends with the name free to wrap between them', async () => {
     const css = (await import('node:fs')).readFileSync('src/styles.css', 'utf8');
     const rule = css.match(/\.wknav\{([^}]*)\}/)?.[1] ?? '';
-    expect(rule).toContain('display:grid');
-    expect(rule).toMatch(/grid-template-columns:auto minmax\(0,\s?1fr\) auto/);
-    expect(css).toMatch(/\.wknav small\{[^}]*text-align:center/);
-    // At large text the visible words shorten to Last and Next, and "week" stays in the spoken name.
-    expect(css).toMatch(/\.bigtext \.wknav \.wkw\{position:absolute/);
+    expect(rule).toContain('justify-content:space-between');
+    expect(css).toMatch(/\.wknav b\{[^}]*min-width:0[^}]*text-align:center/);
   });
 });

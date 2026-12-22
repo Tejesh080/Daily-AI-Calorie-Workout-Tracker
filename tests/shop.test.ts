@@ -28,19 +28,35 @@ beforeAll(() => {
 });
 
 describe('Shop text', () => {
-  it('writes the amount and product with a dot, not "from"', async () => {
-    const html = await render([item('plan-paneer')], []);
-    expect(html).toContain('550\u00a0g · Malai paneer, 200\u00a0g packs');
-    expect(html).not.toContain(' from Malai');
+  it('has the amount to buy in a column of its own, and what kind to buy under the name', async () => {
+    const html = await render([item('plan-paneer', { name: 'Paneer' })], []);
+    expect(html).toContain('<b>Paneer</b><small>Malai paneer, 200\u00a0g packs</small>');
+    expect(html).toMatch(/data-act="sedit" data-k="plan-paneer"[^>]*><span class="sr">Change Paneer: <\/span><b class="num">550\u00a0g<\/b>/);
+    expect(html).not.toContain(' · ');
   });
-  it('says how many are got, offers Untick all, and shows no guessed prices', async () => {
+  it('shows what a line costs, not its price for a pack a second time', async () => {
+    const html = await render([item('i-1', { name: 'Soap', qty: '1', product: '', pack: 40, checked: '2026-12-16' })], []);
+    expect(html.match(/₹40/g)).toHaveLength(2); // the week's total and the line
+  });
+  it('is one card for each kind of food, with its name in the card and nothing counted beside it', async () => {
+    const html = await render([item('plan-toor', { name: 'Dal' }), item('plan-veg', { name: 'Vegetables' }), item('plan-fruit', { name: 'Fruit' })], []);
+    expect(html).toMatch(/<div class="card store"><h2>Dal, beans and soya<\/h2><ul class="sil"><li class="si /);
+    // "Fruit" stood over a single line called "Fruit"
+    expect(html.match(/<h2>[^<]+<\/h2>/g)).toEqual(['<h2>Dal, beans and soya</h2>', '<h2>Fruit and vegetables</h2>']);
+  });
+  it('says how many are bought, offers Untick all, and shows no guessed prices', async () => {
     const html = await render([item('plan-a'), item('plan-b')], ['plan-a']);
-    expect(html).toContain('1 of 2 got');
+    expect(html).toContain('<b class="num">1</b><span>of 2 bought</span>');
+    expect(html).toContain('aria-label="Bought plan-a"');
     expect(html).toContain('Untick all');
-    expect(html).toContain("Amounts for this week's meal plan.");
+    // The header says which week it is for; the list needs no second line about it, and starts right away.
+    const { shopSub } = await import('../src/views/shop');
+    expect(shopSub()).toBe('For this week’s plan');
+    expect(html).not.toContain('Amounts for');
+    expect(html.indexOf('data-act="splan"')).toBeGreaterThan(html.lastIndexOf('class="si '));
     expect(html).not.toContain('Typical Nov 2026 prices');
     // the template price of each line is never shown: every row asks for the person's own
-    expect(html.match(/<b>Add price<\/b>/g)).toHaveLength(2);
+    expect(html.match(/<small class="ask">Add price<\/small>/g)).toHaveLength(2);
     expect(html).toContain('Tap Add price on an item to see what your week costs.');
     expect(html).not.toContain('Prices change weekly');
     expect(html).not.toContain('in the bag');
@@ -62,9 +78,9 @@ describe('only the person\'s own prices', () => {
     const html = await render([item('plan-a', { checked: '2026-12-21' }), item('plan-b')], []);
     // plan-a: 100 a pack, 1 a week, priced by the person; plan-b: the template's guess, left out
     expect(html).toContain('About ₹100 a week from the price you added.');
-    expect(html.match(/<b>Add price<\/b>/g)).toHaveLength(1);
+    expect(html.match(/<small class="ask">Add price<\/small>/g)).toHaveLength(1);
     const { shopLine, shopText } = await import('../src/views/shop');
-    expect(shopLine()).toBe('About ₹100 a week · 0 of 2 got');
+    expect(shopLine()).toBe('About ₹100 a week, 0 of 2 bought');
     expect(shopText()).toMatch(/About ₹100 a week$/);
   });
   it('drops the Adelaide-only tables and the starter list reset', async () => {
@@ -149,16 +165,16 @@ describe('Send list', () => {
 });
 
 describe('the shopping list lives in Meals', () => {
-  it('has a Groceries card on Meals with how much is got, and Groceries leads back to Meals', async () => {
+  it('has a Groceries card on Meals with how much is bought, and Groceries leads back to Meals', async () => {
     await render([item('plan-a'), item('plan-b')], ['plan-a']);
     const { shopLine } = await import('../src/views/shop');
-    expect(shopLine()).toBe('2 items · 1 of 2 got');
+    expect(shopLine()).toBe('1 of 2 bought');
     await render([item('plan-a')], ['plan-a']);
-    expect(shopLine()).toBe('1 item · everything got');
+    expect(shopLine()).toBe('All bought');
     await render([item('plan-a')], []);
-    expect(shopLine()).toBe('1 item · 0 of 1 got');
+    expect(shopLine()).toBe('0 of 1 bought');
     await render([], []);
-    expect(shopLine()).toBe('Build it from your meal plan');
+    expect(shopLine()).toBe('Make a list from your meal plan');
     const { readFileSync } = await import('node:fs');
     expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/<a class="card shopln" href="#shop">[^`]*Groceries[^`]*shopLine\(\)/);
     expect(readFileSync('src/views/shop.ts', 'utf8')).toMatch(/extra: `<a class="pill glass back" href="#meals">\$\{backSvg\}Meals<\/a>`/);

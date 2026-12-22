@@ -277,8 +277,7 @@ export const KITCHEN_GROUPS: [string, string[]][] = [
   ['Dal, beans and soya', ['toor', 'chana', 'whole', 'soya', 'soybean']],
   ['Dairy, eggs and tofu', ['paneer', 'curd', 'milk', 'eggs', 'tofu']],
   ['Meat and fish', ['chicken', 'fish', 'mutton']],
-  ['Vegetables', ['veg']],
-  ['Fruit', ['fruit', 'banana']],
+  ['Fruit and vegetables', ['veg', 'fruit', 'banana']],
   ['Nuts, oil and other', ['nuts', 'oil', 'whey']],
 ];
 export const OWN_GROUP = 'Your items';

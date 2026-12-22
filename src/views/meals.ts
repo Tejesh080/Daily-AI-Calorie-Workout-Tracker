@@ -19,9 +19,10 @@ import { startLog } from './food';
 import { openRecipe } from './recipe';
 import { statBlock, statGrid } from './statblock';
 import { shopLine } from './shop';
+import { switchRow } from './remind';
 
 let day = -1;
-/** Plan weeks away from this calendar week's plan: 0 is this week, 1 next week, -1 last week (wrapping round the plan). */
+/** Weeks away from this one: 0 is this week, 1 next week, -1 last week. The plan's four weeks come round again and again. */
 let wkOff = 0;
 const OWN_PAGE = 10;
 let ownAll = false;
@@ -40,16 +41,17 @@ export function resetMealsWeek() {
   day = -1;
   wkOff = 0;
 }
-/** Look at the next (1) or last (-1) week of the plan, wrapping round the four weeks. */
+/** Look at a later (1) or an earlier (-1) week. */
 export function shiftMealsWeek(n: number) {
-  const weeks = planWeeks();
-  wkOff = (((wkOff + n) % weeks) + weeks) % weeks;
+  wkOff += n;
 }
-/** The plan week on show: this calendar week's, moved by the Next week and Last week buttons. */
+/** The plan week on show: this calendar week's, moved by the two arrows, and round again after the plan's last week. */
 const shownWeek = (d: string) => {
   const weeks = planWeeks();
-  return (planWeekFor(d) + wkOff) % weeks;
+  return (((planWeekFor(d) + wkOff) % weeks) + weeks) % weeks;
 };
+/** The week on show in the words people use for it. */
+const weekName = () => (wkOff === 0 ? 'This week' : wkOff === 1 ? 'Next week' : wkOff === -1 ? 'Last week' : wkOff > 0 ? `In ${wkOff} weeks` : `${-wkOff} weeks ago`);
 /** The plan day (0 to 27) on show, for the day chip chosen. */
 const shownPlanDay = (d: string) => shownWeek(d) * 7 + Math.max(0, day);
 
@@ -71,7 +73,7 @@ function ownSection() {
   const rows = shown
     .map((f) => {
       const v = forGrams(f, lastGrams(S.used, f));
-      return `<li class="row sb ownm"><button class="ownn" data-act="ownopen" data-k="${esc(String(f.id))}"><b>${esc(f.name)}</b><small class="num">${fmt(val(v, 'kcal'))}&nbsp;kcal · ${Math.round(val(v, 'protein'))}&nbsp;g protein</small></button><button class="ghost sm" data-act="ownlog" data-k="${esc(String(f.id))}">Log<span class="sr">: ${esc(f.name)}</span></button></li>`;
+      return `<li class="row sb ownm"><button class="ownn" data-act="ownopen" data-k="${esc(String(f.id))}"><b>${esc(f.name)}</b><small class="num">${fmt(val(v, 'kcal'))}&nbsp;kcal, ${Math.round(val(v, 'protein'))}&nbsp;g protein</small></button><button class="ghost sm" data-act="ownlog" data-k="${esc(String(f.id))}">Log<span class="sr">: ${esc(f.name)}</span></button></li>`;
     })
     .join('');
   const more = !ownAll && all.length > OWN_PAGE ? `<button class="ghost wide" data-act="ownall">Show all (${all.length - OWN_PAGE} more)</button>` : '';
@@ -92,29 +94,30 @@ export function mealLogState(d: string, pd: number, i: number): { e?: Entry; aga
   return { again: es.some((x) => x.slot === SLOTS[i]) };
 }
 
-/** The row above the day chips: the plan has four weeks, and these look at the last or the next. */
-function weekNav(weeks: number, wk: number, thisWeek: boolean) {
-  if (weeks < 2) return '';
-  return `<div class="wknav"><button class="link" data-act="mweek" data-k="-1">Last<span class="wkw"> week</span></button><small class="num">${thisWeek ? 'This week' : `Week ${wk + 1} of the plan`}</small><button class="link" data-act="mweek" data-k="1">Next<span class="wkw"> week</span></button></div>`;
+/** The row above the day chips: the week on show, with an arrow to the one before it and the one after. */
+function weekNav() {
+  if (planWeeks() < 2) return '';
+  const name = weekName(),
+    arrow = (n: number, label: string, path: string) =>
+      `<button class="rbtn" data-act="mweek" data-k="${n}" aria-label="${label}, showing ${name.replace(/^./, (c) => c.toLowerCase())}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
+  return `<div class="wknav" role="group" aria-label="Week">${arrow(-1, 'Earlier week', 'm15 6-6 6 6 6')}<b>${name}</b>${arrow(1, 'Later week', 'm9 6 6 6-6 6')}</div>`;
 }
 
 export function vMeals() {
   const d = today(),
     dow = planDayFor(d);
   if (day < 0) day = dow;
-  const weeks = planWeeks(),
-    wk = shownWeek(d),
-    thisWeek = wk === planWeekFor(d);
+  const wk = shownWeek(d),
+    thisWeek = wkOff === 0;
   const week = [0, 1, 2, 3, 4, 5, 6].map((di) => scaledPlanDay(wk * 7 + di));
   const pd = wk * 7 + day;
   const plan = week[day];
   const tot = plan.reduce((a, m) => add(a, m.v), zero());
-  return `<section class="wrap"><div class="card row sb" style="padding:10px 16px">
-  <span style="flex:1;min-width:0"><b>Show meal plan on Today</b></span><button class="switch" aria-label="Show meal plan on Today" data-act="plantoggle" aria-pressed="${S.prefs.plan}"><i></i></button></div>
-  <h2 class="sr">Groceries</h2><a class="card shopln" href="#shop"><span class="shopt"><span class="ct">Groceries</span><small class="num">${esc(shopLine())}</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
+  // First what the tab is for, the groceries and the ideas; its one setting comes after them (it is in Settings too).
+  return `<section class="wrap"><h2 class="sr">Groceries</h2><a class="card shopln" href="#shop"><span class="shopt"><span class="ct">Groceries</span><small class="num">${esc(shopLine())}</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
   ${S.prefs.plan ? '' : ownSection()}
   <div class="sec"><h2>Meal ideas</h2></div>
-  ${weekNav(weeks, wk, thisWeek)}
+  ${weekNav()}
   <div class="chips wrapc wdays" role="group" aria-label="Day">${DAYS.map((n, i) => `<button class="chip" data-act="mday" data-k="${i}" aria-pressed="${i === day}">${thisWeek && i === dow ? 'Today' : n}</button>`).join('')}</div>
   <div class="card">${statGrid([statBlock(fmt(val(tot, 'kcal')), 'kcal', 'calories'), statBlock(String(Math.round(val(tot, 'protein'))), 'g', 'protein'), statBlock(String(Math.round(val(tot, 'fibre'))), 'g', 'fibre'), statBlock(fmt(val(tot, 'sodium')), 'mg', 'sodium')])}</div>
   <div class="slots">${plan
@@ -126,13 +129,15 @@ export function vMeals() {
       const foot = st.e
         ? `<div class="macts"><span class="mpro">${checkSvg}Logged</span><button class="link" data-act="entry" data-k="${esc(st.e.id)}">Change<span class="sr"> today's ${low}</span></button><button class="link" data-act="munlog" data-k="${esc(st.e.id)}">Remove<span class="sr"> it from today's ${low}</span></button></div>`
         : `<div><button class="ghost sm" data-act="mlog" data-k="${i}">${st.again ? 'Log again' : 'Log to today'}<span class="sr">: ${low}, ${esc(m.name)}</span></button></div>`;
-      return `<div class="card meal" data-slot="${slot}"><div class="mt">${thumb(SLOTS[i])}<div><small>${SLOT_NAME[slot]}</small><br><b>${esc(m.name)}</b></div></div>
-    <div class="mn"><b>${fmt(val(m.v, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mp">${Math.round(val(m.v, 'protein'))} g protein</small></div><p>${esc(withUnits(m.text))}</p>
+      return `<div class="card meal" data-slot="${slot}"><div class="mt">${thumb(SLOTS[i])}<h3>${SLOT_NAME[slot]}</h3></div>
+    <div class="mn"><b>${fmt(val(m.v, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mp">${Math.round(val(m.v, 'protein'))} g protein</small></div>
+    <p class="mdish">${esc(m.name)}</p><p>${esc(withUnits(m.text))}</p>
     ${foot}</div>`;
     })
     .join('')}</div>
-  ${S.prefs.plan ? ownSection() : ''}
   ${microCard(tot, false, 'Vitamins and minerals', nutrientGaps(plan))}
+  <div class="card srows">${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}</div>
+  ${S.prefs.plan ? ownSection() : ''}
   <p class="note endnote">General meal ideas, not medical advice. Talk to a doctor or dietitian if you have a medical condition, or if hunger or tiredness gets severe.</p></section>`;
 }
 /** The header says whose plan it is: "Veg plan, 2,240 kcal a day". */

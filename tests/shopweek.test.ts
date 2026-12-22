@@ -8,7 +8,7 @@ import type { Diet } from '../src/nutrients';
 // Monday, last week's ticks stayed on the new week's list, and after a change to Jain it went on asking for chicken.
 const page = standIn();
 const app = await import('../src/app');
-const { vShop, shopLine } = await import('../src/views/shop');
+const { vShop, shopLine, shopSub } = await import('../src/views/shop');
 
 const start = (day: string, prefs: { diet?: Diet; currency?: 'INR' | 'AUD' } = {}) => {
   vi.useFakeTimers({ now: new Date(`${day}T10:00:00`), toFake: ['Date'] });
@@ -27,9 +27,9 @@ beforeEach(() => start(WED));
 describe('the grocery list and its week', () => {
   it('says this week only when it is', () => {
     build();
-    expect(words()).toContain("Amounts for this week's meal plan");
+    expect(shopSub()).toBe('For this week’s plan');
     on(MON);
-    expect(words()).not.toContain("this week's meal plan.");
+    expect(shopSub()).toBe('From your meal plan');
     expect(words()).toContain('This list is for the week of 14 Dec');
     expect(vShop()).toMatch(/<button class="btn" data-act="splan">Update for this week/);
     expect(shopLine()).toBe('New week: update your list');
@@ -37,10 +37,10 @@ describe('the grocery list and its week', () => {
   it('on a Sunday it is for the week ahead, as the prep list is, and still right on Monday', () => {
     on(SUN);
     build();
-    expect(words()).toContain("Amounts for next week's meal plan");
+    expect(shopSub()).toBe('For next week’s plan');
     const sunday = structuredClone(app.S.shop.items);
     on(MON);
-    expect(words()).toContain("Amounts for this week's meal plan");
+    expect(shopSub()).toBe('For this week’s plan');
     build();
     expect(app.S.shop.items).toEqual(sunday);
   });
@@ -52,7 +52,7 @@ describe('the grocery list and its week', () => {
     build();
     expect(app.S.shop.have).toEqual({ 'i-1': 1 });
   });
-  it('updating in the same week keeps what was got', () => {
+  it('updating in the same week keeps what was bought', () => {
     build();
     app.S.shop.have['plan-rice'] = 1;
     build();
@@ -64,7 +64,7 @@ describe('the grocery list and its week', () => {
     app.S.profile!.diet = 'jain';
     expect(words()).toContain('Your plan has changed since this list was made');
     build();
-    expect(words()).toContain("Amounts for this week's meal plan");
+    expect(shopSub()).toBe('For this week’s plan');
     expect(app.S.shop.items.some((i) => /chicken|egg|fish|mutton/i.test(i.name))).toBe(false);
     expect(app.S.shop.have).toEqual({});
     app.S.targets.kcal = 1700;
@@ -128,7 +128,7 @@ describe('a list made by a version that did not note its week', () => {
     expect(shopLine()).toBe('May be from an earlier week');
     expect(words()).toContain('This list may be from an earlier week');
     build();
-    expect(shopLine()).toMatch(/got$/);
+    expect(shopLine()).toMatch(/bought$/);
   });
 });
 

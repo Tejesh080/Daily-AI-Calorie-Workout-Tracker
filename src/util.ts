@@ -128,6 +128,8 @@ export const num = (v: unknown): number | null => {
 };
 
 export const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/** Back to the screen or the day it belongs to: an arrow the way back, not the bent one that means undo. */
+export const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
 export const plusSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 /** A weight change with its sign ("−2.5", "+1.0"), or no sign when it rounds to zero, so it never reads "-0.0". */
