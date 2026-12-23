@@ -286,11 +286,24 @@ describe('dashboard tiles', () => {
     expect(r[3].frac).toBeCloseTo(0.05);
     expect(nutrientRings(zero())[0]).toMatchObject({ text: '0', frac: 0 });
   });
-  it('draws a sparkline through the weigh-ins', async () => {
-    const { sparkPath } = await import('../src/views/todaybits');
-    expect(sparkPath([98, 97, 96], 100, 20)).toBe('M0.0 2.0 L50.0 10.0 L100.0 18.0');
-    expect(sparkPath([96, 96], 100, 20)).toBe('M0.0 10.0 L100.0 10.0');
-    expect(sparkPath([96], 100, 20)).toBe('');
+  it('draws the last weigh-ins as a line, with a ring where the weight is now', async () => {
+    const { weightSpark } = await import('../src/views/todaybits');
+    const s = weightSpark([98, 97, 96], 80)!;
+    expect(s.line).toBe('M0 4L50 18L100 32');
+    expect(s.area).toBe('M0 4L50 18L100 32L100 36L0 36Z');
+    expect(s.end).toEqual([100, 88.9]); // in per cent of the picture, for a ring that is not stretched with it
+    expect(weightSpark([80, 80, 80], 70)!.end).toEqual([100, 50]);
+    expect(weightSpark([96], 80)).toBeNull();
+    expect(weightSpark([], 80)).toBeNull();
+  });
+  it('shows the goal in that line once it is near, and never at a height that would lie', async () => {
+    const { weightSpark } = await import('../src/views/todaybits');
+    expect(weightSpark([86, 85, 84.5], 78)!.goal).toBeNull();
+    const near = weightSpark([79.4, 79, 78.6], 78)!;
+    expect(near.goal!).toBeGreaterThan(near.end[1]);
+    expect(near.goal!).toBeLessThanOrEqual(96);
+    const past = weightSpark([78.6, 78.2, 77.8], 78)!; // under it: the goal lies inside the line's own range
+    expect(past.goal!).toBeLessThan(past.end[1]);
   });
   it('finds the latest weigh-in on or before a day', async () => {
     const { S } = await import('../src/app');
@@ -915,6 +928,16 @@ describe('Today copy', () => {
     // A heading that lists what the three tiles under it are called says everything twice.
     expect(src).not.toContain("'Weight, steps and water'");
     expect(src).not.toContain('Body and habits');
+  });
+  it('puts the line, the goal and the ring in the row, and nothing on a new phone', async () => {
+    const { S } = await import('../src/app');
+    const { habitTiles } = await views();
+    expect(habitTiles(D, D)).not.toContain('class="wsp"');
+    S.weights = { '2026-11-23': 79.2, '2026-11-24': 78.8, [D]: 78.4 };
+    S.profile!.goalKg = 78;
+    const h = habitTiles(D, D);
+    expect(h).toMatch(/<span class="wsp"><svg [^>]*>.*<path class="wsa"[^>]*\/><path class="wsl"[^>]*\/><\/svg><i style="left:100%;top:[\d.]+%"><\/i><\/span>/s);
+    expect(h).toContain('class="wsg"');
   });
   // Three cards of the same shape stood under each other, each with a round + that did what its number did too.
   it('has weight, steps and water in one card, a row each that opens as a whole', async () => {

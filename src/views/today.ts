@@ -18,7 +18,7 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, numEms, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, numEms, ringOff, ringState, stripEnd, trainToday, unhidePlan, weekStrip, weightSpark } from './todaybits';
 import { aboutMinutes, exCount } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
@@ -342,7 +342,7 @@ export function habitTiles(d: string, t: string) {
 
   const es = wEntries(S.weights).filter((e) => e[0] <= d),
     last = latestWeight(d);
-  const spark = sparkPath(es.slice(-14).map((e) => e[1]), 120, 16);
+  const w = weightSpark(es.slice(-14).map((e) => e[1]), pr.goalKg);
   // What is left counts from the weight on the card, or it does not add up (82.3 kg, "6.4 kg to goal" and a goal of 76).
   // The average and the pace are on Progress.
   const toGo = last && !atGoal(last.kg, pr.goalKg) ? last.kg - pr.goalKg : null;
@@ -353,7 +353,9 @@ export function habitTiles(d: string, t: string) {
     rolled('wgn', (last ? last.kg : pr.startKg).toFixed(1)),
     'kg',
     `<small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}`,
-    spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none"><path d="${spark}"/></svg>` : '',
+    w
+      ? `<span class="wsp"><svg viewBox="0 0 100 36" preserveAspectRatio="none"><defs><linearGradient id="wspf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="tg0"/><stop offset="1" class="tg1"/></linearGradient></defs>${w.goal != null ? `<path class="wsg" d="M0 ${((w.goal * 36) / 100).toFixed(1)}H100"/>` : ''}<path class="wsa" d="${w.area}" fill="url(#wspf)"/><path class="wsl" d="${w.line}"/></svg><i style="left:${w.end[0]}%;top:${w.end[1]}%"></i></span>`
+      : '',
   );
 
   const goal = stepGoal(S.prefs),

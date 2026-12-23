@@ -227,19 +227,25 @@ export function nutrientRings(tot: NVec, gaps: ReadonlySet<NKey> = new Set()): R
   ];
 }
 
-/** An SVG path through evenly spaced values, highest at the top. Empty with fewer than two values. */
-export function sparkPath(vals: number[], w: number, h: number, pad = 2): string {
-  if (vals.length < 2) return '';
-  const lo = Math.min(...vals),
-    hi = Math.max(...vals),
-    span = hi - lo;
-  return vals
-    .map((v, i) => {
-      const x = (i / (vals.length - 1)) * w;
-      const y = span ? pad + ((hi - v) / span) * (h - 2 * pad) : h / 2;
-      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(' ');
+/** How near the goal has to be, in kg, to stand in the small weight line; or as near as the line itself is high. */
+const GOAL_NEAR = 1.5;
+/**
+ * The last weigh-ins as a small line in a box of 100 by 36: the line, the area under it, where it ends and the height of
+ * the goal, both in per cent of the box. The goal joins only when it is near: far off, it would either press the line
+ * flat or stand at a height that is not true. Null with fewer than two weigh-ins.
+ */
+export function weightSpark(vals: number[], goal: number): { line: string; area: string; end: [number, number]; goal: number | null } | null {
+  if (vals.length < 2) return null;
+  const min = Math.min(...vals),
+    max = Math.max(...vals),
+    off = goal < min ? min - goal : goal > max ? goal - max : 0,
+    near = off <= Math.max(GOAL_NEAR, max - min),
+    lo = near ? Math.min(min, goal) : min,
+    hi = near ? Math.max(max, goal) : max;
+  const n1 = (x: number) => +x.toFixed(1),
+    y = (v: number) => (hi > lo ? 4 + ((hi - v) / (hi - lo)) * 28 : 18);
+  const line = vals.map((v, i) => `${i ? 'L' : 'M'}${n1((i / (vals.length - 1)) * 100)} ${n1(y(v))}`).join('');
+  return { line, area: `${line}L100 36L0 36Z`, end: [100, n1((y(vals[vals.length - 1]) / 36) * 100)], goal: near ? n1((y(goal) / 36) * 100) : null };
 }
 
 /** The most recent weigh-in on or before a day. */
