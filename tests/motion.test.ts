@@ -37,6 +37,13 @@ describe('motion timing', () => {
     expect(longest + rise).toBeLessThanOrEqual(MAX_MS);
   });
 
+  it('rolls the digits one after the other from the last, like a counter, and is done in time', () => {
+    const all = decls('transition-delay').filter((d) => /\.dstack$/.test(d.sel));
+    expect(all.map((d) => [d.sel.replace(/\/\*[\s\S]*?\*\//g, '').trim(), times(d.v)[0]])).toEqual([['.dcol:nth-last-child(2) .dstack', 18], ['.dcol:nth-last-child(3) .dstack', 36], ['.dcol:nth-last-child(n+4) .dstack', 54]]);
+    const [dur] = times(decls('transition').find((d) => d.sel === '.dstack')!.v);
+    expect(dur + 54).toBeLessThanOrEqual(MAX_MS);
+  });
+
   it('lets only the crossing of the target take longer, on parts that take no tap and are made for it', () => {
     expect(CROSS_MS).toBeLessThanOrEqual(900);
     const long = [...decls('animation'), ...decls('animation-duration')].filter((d) => !/\binfinite\b/.test(d.v) && times(d.v).some((t) => t > MAX_MS));

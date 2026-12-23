@@ -22,7 +22,7 @@ import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneN
 import { aboutMinutes, exCount } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
-import { crossing, playCrossing } from './crossing';
+import { crossing, playCrossing, reached } from './crossing';
 import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
@@ -116,6 +116,9 @@ if (typeof document !== 'undefined')
     }
   });
 
+/** Whether a day has all its protein, by the whole grams on screen. */
+const proteinDone = (d: string) => S.targets.protein > 0 && Math.round(val(dayTotals(d), 'protein')) >= S.targets.protein;
+
 /** Protein, carbs and fat across the foot of the calorie card, each with its thin bar, from the first day on. They open the Macros sheet. */
 function macroCols(d: string) {
   const T = S.targets,
@@ -124,7 +127,7 @@ function macroCols(d: string) {
     const x = val(tot, key),
       ov = macroOver(key, x, max),
       id = `t-${key}`,
-      hit = key === 'protein' && max > 0 && Math.round(x) >= max;
+      hit = key === 'protein' && proteinDone(d);
     return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> <span class="of">/ ${max}&nbsp;g</span></span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
   };
   return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind these numbers</span></button>`;
@@ -143,6 +146,7 @@ export function heroHtml(d: string, isToday: boolean) {
     a = calArcs(k, T.kcal),
     n = fmt(Math.abs(left)),
     was = isToday ? crossing(d, over, { left: n, eaten: fmt(k), eatenArc: a.eaten, leftArc: a.left }) : null;
+  const light = isToday ? reached(d, proteinDone(d), over) : '';
   // Today counts down what is left; another day shows what was eaten.
   const head = isToday
     ? `<span class="hnum num"><span class="big" style="--w:${numEms(n)}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>${was ? `<span class="hnum num hwas" aria-hidden="true"><span class="big" style="--w:${numEms(was.left)}">${stillDigits(was.left)}</span><small> kcal left</small></span>` : ''}
@@ -155,7 +159,7 @@ export function heroHtml(d: string, isToday: boolean) {
   // marker has the card's own colour around it, so it stands clear of the ticks beside it.
   const pip = a.mark ? `<g transform="rotate(-3.75 56 56)"><g class="pip" ${twAttr('rp')} style="${tw('rp', 'transform', `rotate(${a.turn}deg)`, 'rotate(0deg)')}"><path class="pg" d="M91 56h21"/><path d="M92 56h19"/></g></g>` : '';
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/><circle class="tq" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><g transform="rotate(-3.75 56 56)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></g>${pip}</svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
-  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''}><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
+  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}${light}"${was ? ` style="${was.style}"` : ''}><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${macroCols(d)}</section>`;
 }

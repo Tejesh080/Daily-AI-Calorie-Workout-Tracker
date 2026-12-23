@@ -237,7 +237,11 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
    point of "82.3" and the kg hung below the digits. */
 .dcol{position:relative;display:inline-flex;overflow:hidden;overflow:clip;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%)}
 .dcol::before{content:attr(data-d);visibility:hidden}
-.dstack{position:absolute;inset:0 0 auto;display:flex;flex-direction:column;transition:transform 280ms var(--roll)}
+.dstack{position:absolute;inset:0 0 auto;display:flex;flex-direction:column;transition:transform 240ms var(--roll)}
+/* The digits turn one after the other, the last one first, like the drums of a counter. */
+.dcol:nth-last-child(2) .dstack{transition-delay:18ms}
+.dcol:nth-last-child(3) .dstack{transition-delay:36ms}
+.dcol:nth-last-child(n+4) .dstack{transition-delay:54ms}
 .dstack span{display:block;text-align:center}
 .dsep{display:inline-block}
 /* --ts is the phone's text scale (src/textscale.ts): the ring grows only a little, so it stays beside the number, which keeps its normal size. */
@@ -1608,11 +1612,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @supports (corner-shape:superellipse(1.4)){
 :root{--r:32px}
 .card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qfind,.qcam,.sheet-p,.sheet-b{corner-shape:superellipse(1.4)}
-.hhot,.hhot::after,.card::after,.ex::after,.res::after,.rlist::after,.ailist::after,.aklist::after,.skel::after,.sheet-p::before{corner-shape:inherit}
+.hhot,.hhot::after,.hero::before,.card::after,.ex::after,.res::after,.rlist::after,.ailist::after,.aklist::after,.skel::after,.sheet-p::before{corner-shape:inherit}
 }
 /* The calorie card: a thick slab of tinted glass, glossy along the top, with grain in it and weight at the bottom. */
 .hero{background:linear-gradient(180deg,var(--hero-shine),rgba(255,255,255,0) 46%),linear-gradient(var(--hero-film),var(--hero-film)),var(--grain),light-dark(rgba(20,21,19,.9),rgba(241,238,229,.94));background-blend-mode:normal,normal,soft-light;border-color:light-dark(rgba(255,255,255,.08),rgba(0,0,0,.06));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.16),rgba(255,255,255,.9)),inset 0 -16px 30px -22px light-dark(rgba(0,0,0,.6),rgba(60,50,30,.28)),0 18px 40px -18px var(--gl-lift),0 3px 10px -4px var(--gl-lift)}
 .hero::after{background:linear-gradient(135deg,var(--hero-rim),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 64%,var(--hero-rim2))}
+/* The day has its protein: the edge of the card catches the light once, from left to right, in protein's colour (reached() in
+   src/views/crossing.ts). */
+.hero.glint.go::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;background:linear-gradient(100deg,transparent 38%,var(--pro) 50%,transparent 62%) 100% 0/300% 100% no-repeat;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:glint 280ms cubic-bezier(.4,0,.4,1) both}
+@keyframes glint{from{background-position:100% 0}to{background-position:0 0}}
 /* Over the target: a red light behind the ring (--lx, --ly: its middle at every text size), which the edge of the slab nearest to it catches. How strong it is says how far
    over the day is (--tw 'hot', calArcs()). The number and its word are red with it. */
 .hero{isolation:isolate}
