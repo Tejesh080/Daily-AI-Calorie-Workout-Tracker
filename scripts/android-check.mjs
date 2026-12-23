@@ -380,6 +380,9 @@ async function overTheTarget(name) {
   await page.click('[data-act=qsearch]');
   await sleep(1000);
   await hideKeyboard();
+  // At large text the other ways to add are folded into one button, "More ways to add".
+  const fold = page.locator('#sheet .tmore > summary');
+  if (await fold.count()) await fold.click();
   await page.click('#sheet [data-act=fmode][data-k=quick] >> nth=0');
   await sleep(700);
   await page.fill('form[data-form=quick] input[name=name]', 'Wedding buffet');

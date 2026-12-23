@@ -18,11 +18,16 @@ on:
         type: choice
         options: [lavapipe, swangle_indirect, swiftshader_indirect]
         default: lavapipe
+      part:
+        description: 'Which screens: after a fix to one part, only that part has to run again'
+        type: choice
+        options: [both, main, bigtext]
+        default: both
   push:
     branches: ['audit/**']
 
 concurrency:
-  group: android-check-${{ github.ref }}-${{ inputs.gpu }}
+  group: android-check-${{ github.ref }}-${{ inputs.gpu }}-${{ inputs.part }}
   cancel-in-progress: true
 
 jobs:
@@ -34,7 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [35, 36]
-        part: [main, bigtext]
+        part: ${{ fromJSON(inputs.part == 'main' && '["main"]' || inputs.part == 'bigtext' && '["bigtext"]' || '["main","bigtext"]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
