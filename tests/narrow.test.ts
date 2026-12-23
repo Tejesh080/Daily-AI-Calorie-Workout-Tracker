@@ -437,3 +437,13 @@ describe('the rows of Today and of the + menu', () => {
     expect(css).toMatch(/\.lnv\{[^}]*font-size:calc\(var\(--fs-head\) \* min\(var\(--ts,1\),1\.5\) \/ var\(--ts,1\)\)/);
   });
 });
+
+describe('the numbers of the week and of the weigh-ins', () => {
+  it('stand one under the other at the largest text: "workouts" and its tick stuck 13 px out of the card at 320 px', () => {
+    expect(css).toContain('.hugetext .sbg.q{grid-template-columns:minmax(0,1fr)}');
+    expect(css).toContain('.hugetext .sbg.q>.stb{padding:10px 0;border-left:0}');
+    expect(css).toContain('.hugetext .sbg.q>.stb+.stb{border-top:1px solid var(--line)}');
+    // after the rules for two columns, which are as strong
+    expect(css.indexOf('.hugetext .sbg.q>.stb{')).toBeGreaterThan(css.indexOf('.sbg.c2>.stb:nth-child(n+3):nth-child(odd){'));
+  });
+});

@@ -1386,6 +1386,10 @@ h2.wzt.big{font-family:var(--disp);font-size:var(--fs-big);font-weight:600;lette
 /* Numbers read after the one the screen is about: on Progress the weight leads, and the week's four and the two of the
    weigh-ins are at the size of a heading. */
 .sbg.q .stb b{font-size:calc(var(--fs-head) * min(var(--ts,1),1.5) / var(--ts,1));letter-spacing:-.02em;line-height:1.25}
+/* At the largest text they stand one under the other: half a card has no room for "workouts" and its tick. */
+.hugetext .sbg.q{grid-template-columns:minmax(0,1fr)}
+.hugetext .sbg.q>.stb{padding:10px 0;border-left:0}
+.hugetext .sbg.q>.stb+.stb{border-top:1px solid var(--line)}
 /* The unit beside a big number: the small cut, grey, with a clear space before it. The word space in it is as narrow as its
    letters, so "43 g" read "43g". */
 .flsum>div:first-child>b small,.nth b small,.lnum small,.sbu,.tbig>.tu{font-family:var(--ui);font-weight:400;letter-spacing:0;color:var(--mute)}
