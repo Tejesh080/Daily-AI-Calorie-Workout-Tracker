@@ -50,8 +50,8 @@ describe('motion timing', () => {
 
   it('only loops loading indicators', () => {
     const loops = decls('animation').filter((d) => /\binfinite\b/.test(d.v));
-    // the shimmers, and the aura and thinking pill while the AI reads a meal (src/glass.ts)
-    for (const d of loops) expect(d.v, d.sel).toMatch(/^(sweep|aura|flow|dots)\b/);
+    // the shimmers, and while the AI reads a meal the line that passes over it and the three dots of the pill
+    for (const d of loops) expect(d.v, d.sel).toMatch(/^(sweep|scan|scanx|dots)\b/);
   });
 
   it('turns everything off for reduced motion', () => {

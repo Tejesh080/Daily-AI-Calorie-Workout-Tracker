@@ -1,5 +1,4 @@
 import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
-import { aura } from '../glass';
 import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, kindRow, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, type AiRow, type Found } from '../ai';
 import { nameDish, titleFrom } from '../dish';
 import { joinNames } from '../names';
@@ -112,16 +111,21 @@ function photoBody() {
   <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check everything before it’s saved.</p>`;
 }
 
-/** What the AI is doing, in a pill of dark glass with the data colours flowing through it (styles.css). */
+/** What the AI is doing, in a plain dark pill with three dots that move. */
 const pill = (words: string, size = '') => {
   const at = words.lastIndexOf(' ') + 1;
   return `<p class="tpill${size ? ' ' + size : ''}"><span>${words.slice(0, at)}<span class="tdots">${words.slice(at)}<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></p>`;
 };
 
+/** After this long the words change once, so a slow answer does not look like a frozen screen. */
+export const SLOW_MS = 8000;
+/** What the screen says meanwhile: what is being read, later that it still is. The app knows no more than that, so it claims no steps. */
+export const waitWords = (from: 'describe' | 'photo', slow: boolean) => (slow ? 'Still reading' : from === 'photo' ? 'Reading your photo' : 'Reading your meal');
+
 function thinkingBody() {
   return `<div class="aithink" role="status" aria-live="polite">
-  ${A.image ? `<div class="aithumb"><img src="${A.image}" alt=""><i></i></div>` : `<p class="aiquote">“${esc(A.fix.trim() || A.text)}”</p>`}
-  ${pill('Reading your meal')}
+  ${A.image ? `<div class="aithumb"><img src="${A.image}" alt=""><i></i></div>` : `<p class="aiquote">“${esc(A.fix.trim() || A.text)}”<i></i></p>`}
+  <div id="aiwait">${pill(waitWords(A.from, false))}</div>
   ${[72, 54, 64].map((w) => `<div class="skel"><i style="width:44px"></i><span><i style="width:${w}%"></i><i style="width:${w - 22}%"></i></span></div>`).join('')}</div>`;
 }
 
@@ -371,7 +375,6 @@ export function showReview(rows: AiRow[], o: { note?: string; left?: number; slo
 
 /** The AI sheet as it stands: what to describe or snap, the wait, the check screen or what went wrong. */
 export function aiSheet() {
-  aura(A.mode === 'thinking' || A.reading >= 0);
   const sub = leftLine();
   switch (A.mode) {
     case 'photo':
@@ -496,6 +499,10 @@ async function ask() {
   let shown!: () => void;
   const onScreen = new Promise<void>((r) => (shown = r));
   const found: Found = (x) => void onScreen.then(() => here(mine) && pageFound(x));
+  const slow = setTimeout(() => {
+    const el = here(mine) && A.mode === 'thinking' ? document.getElementById('aiwait') : null;
+    if (el) el.innerHTML = pill(waitWords(A.from, true));
+  }, SLOW_MS);
   try {
     const t0 = performance.now(),
       said = fitSaid(text, ...fixes);
@@ -527,6 +534,8 @@ async function ask() {
     if (was.length) return stay(err.message);
     Object.assign(A, { mode: 'error', msg: err.message, code: err.code });
     haptic('warning');
+  } finally {
+    clearTimeout(slow);
   }
   renderSheet();
 }
@@ -620,7 +629,6 @@ act({
   },
   aisearch() {
     run++;
-    aura(false);
     openLog(A.slot, A.date || today());
   },
   aisave() {
@@ -727,7 +735,6 @@ if (typeof document !== 'undefined') {
   });
   sheetClosers.push(() => {
     run++;
-    aura(false); // a closed sheet is not reading anything any more
   });
   // Closed by accident, a meal is one tap from coming back: reading it took a while, and one of today's AI logs.
   sheetClosers.push((closed) => {

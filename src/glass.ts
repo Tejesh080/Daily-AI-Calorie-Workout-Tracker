@@ -1,5 +1,4 @@
-// Liquid glass that needs code: the lens on the floating glass, the drop over the chosen tab, and the glow round the
-// screen while the AI reads.
+// Liquid glass that needs code: the lens on the floating glass and the drop over the chosen tab.
 
 type Nav = { userAgent: string; deviceMemory?: number; userAgentData?: { brands?: { brand: string }[] } };
 
@@ -159,12 +158,4 @@ export function dropMove(tabs: HTMLElement, halves: number) {
   void ind.offsetWidth; // play again, even if it is still playing
   ind.classList.add('go');
   ind.addEventListener('animationend', () => ind.classList.remove('go'), { once: true });
-}
-
-// ---------- while the AI reads ----------
-
-/** The glow round the screen's edges and the pill in the sheet, while the AI reads a meal or a label. */
-export function aura(on: boolean) {
-  if (typeof document === 'undefined') return;
-  document.documentElement.classList.toggle('thinking', on);
 }

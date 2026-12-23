@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aura, canDisperse, canRefract, dropStretch, lensData, lensFilter, lensFor } from '../src/glass';
+import { describe, expect, it } from 'vitest';
+import { canDisperse, canRefract, dropStretch, lensData, lensFilter, lensFor } from '../src/glass';
 
 // Liquid glass, second pass (owner, 21 December 2026: "more liquid glass in a different way, like Apple premium",
 // with Framer's GrainOverlay, Auraframe and ThinkingPill as references): the lens on the floating glass, the glow
@@ -99,70 +99,39 @@ describe('the drop over the chosen tab', () => {
   });
 });
 
+// Until 23 December 2026 the screen's edges glowed in six colours and the pill had the same six flowing through its floor.
+// Three reviewers in a row took it for another company's assistant. Now one line reads what is being read.
 describe('while the AI reads a meal', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  function fakeRoot() {
-    const cls = new Set<string>();
-    vi.stubGlobal('document', { documentElement: { classList: { toggle: (c: string, on: boolean) => (on ? cls.add(c) : cls.delete(c)) } }, addEventListener: () => {} });
-    return cls;
-  }
-  it('lights the edges of the screen, and puts them out again', () => {
-    const cls = fakeRoot();
-    aura(true);
-    expect(cls.has('thinking')).toBe(true);
-    aura(false);
-    expect(cls.has('thinking')).toBe(false);
+  const rule = (sel: string) => new RegExp(`\\n${sel.replace(/[.]/g, '\\.')}\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+  const src = readFileSync('src/views/ai.ts', 'utf8');
+  it('has no glow round the screen and no flowing colours', () => {
+    expect(readFileSync('index.html', 'utf8')).not.toContain('class="aura"');
+    expect(css).not.toMatch(/conic-gradient|@property --aura|\.tpill::before|\.thinking/);
+    expect(src).not.toContain('aura(');
   });
-  it('puts the glow out as soon as the answer is on screen', async () => {
-    const cls = fakeRoot();
-    cls.add('thinking');
-    const { setState } = await import('../src/app');
-    const { defaultState } = await import('../src/state');
-    setState(defaultState());
-    const v = await import('../src/views/ai');
-    const { aiRow } = await import('../src/ai');
-    v.showReview([aiRow({ name: 'Roti', search: 'roti', portion: '2 rotis', grams: 80, kcal: 240, protein: 7, carbs: 40, fat: 6, confidence: 'high' }, [])]);
-    v.aiSheet();
-    expect(cls.has('thinking')).toBe(false);
+  it('passes one thin line in one colour over the photo, or over the words of a described meal', () => {
+    expect(rule('.aithumb i')).toMatch(/border-bottom:1\.5px solid var\(--eaten\)/);
+    expect(rule('.aiquote i')).toMatch(/border-right:1\.5px solid var\(--eaten\)/);
+    expect(rule('.aithumb i')).toMatch(/animation:scan [\d.]+s [^;]*infinite/);
+    expect(rule('.aiquote i')).toMatch(/animation:scanx [\d.]+s [^;]*infinite/);
+    // moved by the phone's graphics chip alone, and never in the way of a finger
+    for (const k of ['scan', 'scanx']) expect(new RegExp(`@keyframes ${k}\\{(?:[^{}]*\\{[^{}]*\\})*\\}`).exec(css)![0]).not.toMatch(/top|left|height|width|background/);
+    expect(css).toMatch(/\.aithumb i,\.aiquote i\{[^}]*pointer-events:none/);
+    // standing still it would be a stray line on the picture
+    expect(css).toMatch(/@media\(prefers-reduced-motion:reduce\)\{\.aithumb i,\.aiquote i\{display:none\}\}/);
   });
-  it('glows while a meal or a label is being read, and goes out when the sheet closes', () => {
-    const src = readFileSync('src/views/ai.ts', 'utf8');
-    expect(src).toContain("aura(A.mode === 'thinking' || A.reading >= 0);");
-    expect(src).toMatch(/sheetClosers\.push\(\(\) => \{\s*run\+\+;\s*aura\(false\);/);
-    // the words are in the pill, the moving dots are not read out
-    expect(src).toContain("${pill('Reading your meal')}");
+  it('says what it is doing in a plain dark pill, the same in both modes', () => {
+    expect(rule('.tpill')).toContain('color-scheme:dark');
+    expect(rule('.tpill')).toContain('background:#0E0F0C');
+    expect(rule('.tpill')).toContain('color:#F2F1EA');
+    expect(css).not.toContain('.tpill::after');
     expect(src).toContain("pill('Reading the label', 'sm')");
-    expect(src).toContain('<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>');
-  });
-  it('draws the glow over everything but messages, never takes a tap, and turns only while it shows', () => {
-    const html = readFileSync('index.html', 'utf8');
-    expect(html).toContain('<div class="aura" aria-hidden="true"></div>');
-    const rule = css.match(/\n\.aura\{([^}]*)\}/)![1];
-    expect(rule).toContain('pointer-events:none');
-    expect(rule).toContain('z-index:70'); // over the sheet (60), under messages (80)
-    expect(rule).toContain('visibility:hidden');
-    // one layer the size of the screen whose colours turn in place, not a large square spinning behind a mask, so a
-    // cheap phone does not hold a huge texture while it waits
-    // With an angle to fall back on: a browser without @property (before Chrome 85) has none half of the time, and the light blinked.
-    expect(rule).toMatch(/background:conic-gradient\(from var\(--aura,0deg\),/);
-    expect(rule).toMatch(/animation:aura [^;]*infinite;animation-play-state:paused/);
-    expect(css).toContain("@property --aura{syntax:'<angle>';inherits:false;initial-value:0deg}");
-    expect(css).toMatch(/\.thinking \.aura\{[^}]*animation-play-state:running\}/);
-    expect(css).not.toMatch(/\.aura::before/);
   });
   it('has its three dots on the line of the words, right after the last one: they hung 8 px under it', () => {
-    expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/<span class="tdots">\$\{words\.slice\(at\)\}<i aria-hidden="true"><\/i>/);
-    const dot = css.match(/\n\.tpill i\{([^}]*)\}/)![1];
+    expect(src).toMatch(/<span class="tdots">\$\{words\.slice\(at\)\}<i aria-hidden="true"><\/i>/);
+    const dot = rule('.tpill i');
     expect(dot).toContain('display:inline-block');
     expect(dot).not.toMatch(/align-self|margin-bottom/);
     expect(css).toContain('.tdots{white-space:nowrap}');
-  });
-  it('keeps the pill dark glass in both modes, so its words keep their contrast over the colours', () => {
-    const rule = css.match(/\n\.tpill\{([^}]*)\}/)![1];
-    expect(rule).toContain('color-scheme:dark');
-    expect(rule).toContain('background:#0E0F0C');
-    expect(rule).toContain('color:#F2F1EA');
-    // the colours flow only through the lower part, under the words
-    expect(css).toMatch(/\.tpill::before\{[^}]*mask:linear-gradient\(180deg,transparent 52%,#000 92%\)/);
   });
 });

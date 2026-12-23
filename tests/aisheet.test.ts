@@ -111,7 +111,7 @@ describe('with the food database read', () => {
       expect(amounts()).toEqual(['3 rotis, 120 g', '250 g']);
       expect(page.byId('aifix')!.value).toBe('It was 2 rotis, not 3');
       expect(page.message()).toContain('offline');
-      expect(document.documentElement.classList.contains('thinking')).toBe(false);
+      expect(page.html()).not.toContain('Reading');
       act('aisave');
       expect(logged()).toEqual(['Roti', 'Dal tadka']);
     });
@@ -286,7 +286,6 @@ describe('with the food database read', () => {
       photo.open();
       await settle();
       expect(sent).toEqual([]);
-      expect(document.documentElement.classList.contains('thinking')).toBe(false);
     });
 
     it('does not close the food opened meanwhile, or what is typed for it', async () => {
@@ -386,16 +385,46 @@ describe('with the food database read', () => {
       expect(names()[1]).toBe('Birthday tiramisu');
     });
 
-    it('stops glowing when the person goes to the food search instead', async () => {
+    it('stops reading when the person goes to the food search instead', async () => {
       await two(() => new Promise(() => {}));
       act('aiopen', '1');
       pick({ dataset: { ailbl: '1' } });
       await settle();
-      const glow = () => document.documentElement.classList.contains('thinking');
-      expect(glow()).toBe(true);
+      expect(page.html()).toContain('Reading the ');
       act('aisearch');
       expect(app.sheet).toBe('food');
-      expect(glow()).toBe(false);
+      expect(page.html()).not.toContain('Reading the ');
+    });
+  });
+
+  describe('the wait', () => {
+    it('says what is being read, and after a while only that it still is: the app knows no more than that', () => {
+      expect(view.waitWords('photo', false)).toBe('Reading your photo');
+      expect(view.waitWords('describe', false)).toBe('Reading your meal');
+      expect(view.waitWords('photo', true)).toBe('Still reading');
+      expect(view.waitWords('describe', true)).toBe('Still reading');
+    });
+    it('changes its words after 8 seconds, and never once the answer is there', async () => {
+      const words = () => page.byId('aiwait')?.innerHTML.replace(/<[^>]+>/g, '');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const reply = gate<AiResult>();
+        ai.setAiTransport(async () => reply.p);
+        view.openAi('describe', 'l');
+        page.type('ait', '3 rotis and dal');
+        act('aiask');
+        expect(page.html()).toContain('Reading your ');
+        await vi.advanceTimersByTimeAsync(7900);
+        expect(words() ?? '').not.toContain('Still');
+        await vi.advanceTimersByTimeAsync(200);
+        expect(words()).toBe('Still reading');
+        reply.open(answer([item(), dal()]));
+        await vi.advanceTimersByTimeAsync(20_000);
+        expect(page.html()).toContain('Roti');
+        expect(page.html()).not.toContain('Still ');
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
