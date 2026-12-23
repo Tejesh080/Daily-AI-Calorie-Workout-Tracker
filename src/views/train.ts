@@ -74,6 +74,7 @@ import { weekMuscleSets } from '../muscles';
 import { isBarbell, plateText, warmupText } from '../plates';
 import { askRestAlerts, haptic, isNative } from '../native';
 import { videoSrc } from '../video';
+import { numEms } from './todaybits';
 
 const openEx = new Set<string>();
 /** Finished exercises opened to full size again, as "workout id|exercise key". Kept in memory only. */
@@ -558,7 +559,7 @@ export function doneSheet(s: Session | null) {
     title: `${esc(sessionName(s))} done`,
     sub: `${t ? `${esc(t)}, ` : ''}${nice(s.date)}`,
     body: `<div class="finart" aria-hidden="true">${finishArt()}</div>
-  <div class="card dstats" style="--n:${stats.length}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>
+  <div class="card dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>
   ${week}${prs}<button class="btn wide" data-act="closesheet">Done</button>`,
   };
 }

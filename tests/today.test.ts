@@ -440,7 +440,7 @@ describe('the chart average on a day in progress', () => {
     S.days = { [today()]: { e: [entry('b', 600, 40)] } };
     try {
       const body = nutritionSheet('m').body;
-      expect(body).toContain('<small>None yet</small>');
+      expect(body).toContain('<small class="nonum">None yet</small>');
       expect(body).not.toMatch(/class="num">0<small>/);
     } finally {
       S.days = keep;

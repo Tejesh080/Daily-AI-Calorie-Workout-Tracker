@@ -18,7 +18,7 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, numEms, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes, exCount } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
@@ -155,9 +155,9 @@ export function heroHtml(d: string, isToday: boolean) {
     was = isToday ? crossing(d, over, { left: n, eaten: fmt(k), eatenArc: a.eaten, leftArc: a.left }) : null;
   // Today counts down what is left; another day shows what was eaten.
   const head = isToday
-    ? `<span class="hnum num"><span class="big" style="--n:${n.length}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>${was ? `<span class="hnum num hwas" aria-hidden="true"><span class="big" style="--n:${was.left.length}">${stillDigits(was.left)}</span><small> kcal left</small></span>` : ''}
+    ? `<span class="hnum num"><span class="big" style="--w:${numEms(n)}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>${was ? `<span class="hnum num hwas" aria-hidden="true"><span class="big" style="--w:${numEms(was.left)}">${stillDigits(was.left)}</span><small> kcal left</small></span>` : ''}
    <small class="num">${fmt(T.kcal)}&nbsp;kcal target</small>`
-    : `<span class="hnum num"><span class="big" style="--n:${fmt(k).length}" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal eaten</small></span>
+    : `<span class="hnum num"><span class="big" style="--w:${numEms(fmt(k))}" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal eaten</small></span>
    <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)}&nbsp;kcal target`}</small>`;
   // The ring says what the number beside it does not: what was eaten today, or how much of the target that was.
   const inRing = isToday ? `<b class="num">${fmt(k)}</b><small>eaten</small>` : `<b class="num">${Math.round((k / (T.kcal || 1)) * 100)}%</b><small>of target</small>`;
@@ -239,7 +239,7 @@ function trendCard(mode: 'm' | 'n') {
   return `<section class="card ntrend" aria-label="${label} over time">
   ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
   ${rangeSeg('nrange', nRange)}
-  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small>${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
+  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
   <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
   <div class="ntaxis${nRange === 7 ? '' : ' ends'}" aria-hidden="true">${axis}</div></section>`;
 }

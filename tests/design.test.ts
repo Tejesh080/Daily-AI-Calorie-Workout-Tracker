@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 // Found in the screen-by-screen check at 360 and 393 px, light and dark, 100%, 130% and 150% text (NEXT.md item 7).
 // Android's text size grows fonts but not px boxes, so text in a fixed box must wrap, or size itself with --ts.
 const css = readFileSync('src/styles.css', 'utf8');
-// The size tokens written out as px, so a rule reads as "calc(17px * min(...))" in the checks below.
-const tokenPx: Record<string, string> = Object.fromEntries([...css.matchAll(/--fs-([a-z]+):(\d+)px/g)].map((m) => [m[1], m[2] + 'px']));
+// The size tokens written out as px, so a rule reads as "calc(20px * min(...))" in the checks below.
+const tokenPx: Record<string, string> = Object.fromEntries([...css.matchAll(/--fs-([a-z]+):([\d.]+)px/g)].map((m) => [m[1], m[2] + 'px']));
 const cssPx = css.replace(/var\(--fs-([a-z]+)\)/g, (_, n) => tokenPx[n]);
 const rule = (sel: string) => {
   const i = cssPx.indexOf(sel + '{');
@@ -48,7 +48,7 @@ describe('large text', () => {
   });
   it('keeps the date in the header in whole words beside the pill, up to twice the text size', () => {
     // At 2 times it read "TUESD / AY, / 22 / DECEM / BER": the pill beside it took two thirds of the row.
-    for (const s of ['.ttl small', 'header .pill']) expect(rule(s), s).toMatch(/font-size:calc\(\d+px \* min\(var\(--ts,1\), ?1\.3\) \/ var\(--ts,1\)\)/);
+    for (const s of ['.ttl small', 'header .pill']) expect(rule(s), s).toMatch(/font-size:calc\([\d.]+px \* min\(var\(--ts,1\), ?1\.3\) \/ var\(--ts,1\)\)/);
     expect(rule('.ttl small')).toContain('overflow-wrap:normal');
   });
   it('keeps the rest bar to three lines of small text beside whole buttons: as high as the buttons and the padding', () => {
@@ -83,8 +83,8 @@ describe('large text', () => {
     expect(rule('.cring')).toMatch(/width:calc\(108px \* min\(var\(--ts,1\), ?1\.15\)\)/);
     expect(rule('.htop')).toContain('grid-template-columns:minmax(0,1fr) auto');
     // and its label grows no more than the ring, so "112%" never reaches the ring itself at 1.8 or 2 times text
-    expect(rule('.cring .c b')).toMatch(/font-size:calc\(17px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
-    expect(rule('.cring .c small')).toMatch(/font-size:calc\(12px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule('.cring .c b')).toMatch(/font-size:calc\(20px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule('.cring .c small')).toMatch(/font-size:calc\(12\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
   });
   it('keeps protein, carbs and fat on one row', () => {
     expect(rule('.nmac')).toContain('grid-template-columns:repeat(3,minmax(0,1fr))');
@@ -92,11 +92,11 @@ describe('large text', () => {
     expect(readFileSync('src/views/today.ts', 'utf8')).toContain('</b> / ${max}&nbsp;g</span>');
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
-    expect(rule('.wk .r')).toMatch(/font-size:calc\(12px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule('.wk .r')).toMatch(/font-size:calc\(12\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     // and never wider than the room beside the pill: "Groceries" was "Grocerie / s" at 320 px. renderHead() counts the
-    // letters into --n. Measured, "Today" takes .67 of its size a letter: with .64 it was "Toda / y" at large text.
-    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(28px \* min\(var\(--ts,1\),1\.3\), 7vw\) \/ var\(--ts,1\)\)/);
-    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .68), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
+    // letters into --n. Measured, "Today" takes .53 of its size a letter, the most of all titles: set by less, it was "Toda / y" at large text.
+    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(32px \* min\(var\(--ts,1\),1\.3\), 9vw\) \/ var\(--ts,1\)\)/);
+    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .54), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
     expect(readFileSync('src/app.ts', 'utf8')).toContain("setProperty('--n', String(h.title.length))");
   });
   it('gives the rest bar label a row of its own at large text, so the exercise is never cut to "Rest, then..."', () => {
@@ -111,14 +111,13 @@ describe('large text', () => {
       expect(m, String(re)).not.toBeNull();
       return Number(m![1]);
     };
-    const lineHeight = px(cssPx, /\nbody\{[^}]*font:\d+px\/([\d.]+)/);
     const v = (n: string) => px(css, new RegExp(`--${n}:(\\d+)px`));
     const bottom = v('tab-h') + v('bar-gap'); // .rest sits on the tab bar (tests/barclear.test.ts checks the rule uses these)
     const pad = 2 * px(rule('.rest'), /padding:(\d+)px/);
-    const clock = px(rule('.rest b'), /font-size:calc\((\d+)px \* min\(var\(--ts,1\), ?1\.15\)/) * 1.15 * lineHeight;
+    const clock = px(rule('.rest b'), /font-size:calc\((\d+)px \* min\(var\(--ts,1\), ?1\.15\)/) * 1.15 * px(rule('.rest b'), /line-height:([\d.]+)/);
     const row = Math.max(clock, px(rule('.rest button'), /min-height:(\d+)px/));
     const rl = rule('.rest .rl');
-    const label = 2 * px(rl, /font-size:calc\((\d+)px \* min\(var\(--ts,1\), ?1\.2\)/) * 1.2 * px(rl, /line-height:([\d.]+)/);
+    const label = 2 * px(rl, /font-size:calc\(([\d.]+)px \* min\(var\(--ts,1\), ?1\.2\)/) * 1.2 * px(rl, /line-height:([\d.]+)/);
     const top = bottom + pad + row; // one row: the label sits beside the clock (144 px up at 1.5 times text)
     const bigTop = top + px(rule('.tight .rest'), /row-gap:(\d+)px/) + label; // two lines of label under the clock (187 px up)
     expect(bigTop).toBeGreaterThan(top + 40);
@@ -233,12 +232,9 @@ describe('toasts', () => {
 describe('the warm paper design system (Juice direction, December 2026)', () => {
   const main = readFileSync('src/main.ts', 'utf8');
   const tokens = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
-  // One family in two widths (Archivo), bundled so the app looks the same offline. The small labels were set in a
-  // code font, in capitals and numbered ("01 / CALORIES"): the look of a generated page, and hard to read.
-  it('bundles Archivo only, so the app looks the same offline and needs no font service', () => {
-    expect(main).toMatch(/@fontsource-variable\/archivo\/wdth\.css/);
-    expect([...main.matchAll(/@fontsource[^'"]*/g)].map((m) => m[0])).toEqual(['@fontsource-variable/archivo/wdth.css']);
-    expect(Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies).filter((d: string) => d.startsWith('@fontsource'))).toEqual(['@fontsource-variable/archivo']);
+  // One family, bundled so the app looks the same offline (tests/type.test.ts says which and how it is set). The small
+  // labels were set in a code font, in capitals and numbered ("01 / CALORIES"): the look of a generated page, and hard to read.
+  it('brings its own type, so the app looks the same offline and needs no font service', () => {
     expect(css).not.toMatch(/"Inter"|JetBrains|monospace|--mono/);
     expect(css).toMatch(/body\{[^}]*font:var\(--fs-body\)\/1\.5 var\(--ui\)/);
     expect(main).not.toMatch(/host-grotesk/);
@@ -378,7 +374,7 @@ describe('one solid button per screen (C2, D8)', () => {
     expect(chosen).not.toMatch(/background:var\(--ink\)/);
     expect(chosen).toContain('background:var(--panel2)');
     expect(chosen).toContain('border:1.5px solid var(--ink)');
-    expect(chosen).toContain('font-weight:600');
+    expect(chosen).toContain('font-weight:500');
     expect(chosen).not.toContain('var(--onink)');
   });
   it('puts a tick before the label of a chosen chip, so the state does not rely on colour', () => {
@@ -439,17 +435,8 @@ describe('the other screens in the warm paper system', () => {
     for (const f of ['today', 'meals']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/<b(?: class="num")?>\$\{fmt\(val\((?:tot|m\.v), 'kcal'\)\)\}<span class="sbu"> kcal<\/span><\/b>/);
     expect(at('.mtot b,.meal .mn b')).toMatch(/font-family:var\(--disp\)/);
   });
-  it('sets the units beside a big number in normal letters, not in the wide ones made for the number', () => {
-    // 46 of them ("kg", "kcal", "g") were thin and wide: they took the width of the number they stand in.
-    const unit = at('.tbig small,.flsum b small,.nth b small,.sbu,.tbig>.tu');
-    expect(unit).toMatch(/font-family:var\(--ui\);font-stretch:100%/);
+  it('gives the unit beside a big number a class of its own, so it is set small and grey (tests/type.test.ts)', () => {
     for (const f of ['today', 'foodlog', 'progress', 'water']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).not.toMatch(/<b class="(?:tbig )?num">(?:(?!<\/b>)[^\n])*<span>/);
-  });
-  it('has every number of 28 px and more in one width', () => {
-    // Today's were wider than those of the food log, Meals and Progress.
-    const big = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*font-family:var\(--disp\)[^{}]*)\}/g)].filter((m) => /font-size:[^;]*(--fs-big|--fs-hero|clamp\(40px)/.test(m[2]));
-    expect(big.length).toBeGreaterThan(7);
-    for (const m of big) expect(m[2], m[1].trim()).toContain('font-stretch:125%');
   });
   it('has one look for the small buttons on Today, in a meal, in a suggestion and in the next meal', () => {
     // "Log breakfast" was a grey pill in thin letters, "Log" above it a white one in bold; "Log it" and "Swap" had the
@@ -532,9 +519,9 @@ describe('contrast and colour as data (audit, December 2026)', () => {
 });
 
 
-// One type scale for the whole app: seven named sizes and nothing else.
+// One type scale for the whole app: nine named sizes and nothing else.
 describe('type scale', () => {
-  const TOKENS = ['label', 'input', 'note', 'body', 'title', 'head', 'big', 'hero'];
+  const TOKENS = ['label', 'input', 'note', 'body', 'title', 'num', 'head', 'big', 'hero'];
   const HEROES = ['calc(clamp(40px,12vw,52px) / var(--ts,1))'];
   const sizes = [...css.matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
   const allowed = (v: string): boolean => {
@@ -543,38 +530,30 @@ describe('type scale', () => {
     const fit = v.match(/^calc\(min\((var\(--fs-[a-z]+\)(?: \* .+)?), [^,]*\d(?:vw|cqi)(?: \/ .+)?\) \/ var\(--ts,1\)\)$/);
     if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
     // The screen's title: as large as its letters leave room for, between two tokens.
-    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .68), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
+    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .54), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
     // The calories left where there is no cqi yet: the room beside the ring, worked out from the page.
-    if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / (var(--n,5) * .7)) / var(--ts,1))') return true;
+    if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1))') return true;
+    // The three numbers of a workout, there too: a third of the card less its padding and gaps.
+    if (v === 'calc(min(var(--fs-big) * min(var(--ts,1), 1.15), (100vw - 68px) / var(--n,3) / var(--w,3.37)) / var(--ts,1))') return true;
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };
   // input is 16px: an iPhone browser zooms the whole page into any box set smaller.
-  it('defines exactly the eight size tokens on :root', () => {
+  it('defines exactly the nine size tokens on :root', () => {
     const root = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
-    const names = [...root.matchAll(/--fs-([a-z]+):\s*(\d+)px/g)].map((m) => m[1]);
+    const names = [...root.matchAll(/--fs-([a-z]+):\s*([\d.]+)px/g)].map((m) => m[1]);
     expect(names).toEqual(TOKENS);
-    expect([...css.matchAll(/--fs-[a-z0-9-]+:/g)].length).toBe(8);
-    expect(root).toContain('--fs-label:12px');
+    expect([...css.matchAll(/--fs-[a-z0-9-]+:/g)].length).toBe(9);
     expect(root).toContain('--fs-input:16px');
   });
   it('uses only the tokens for font-size', () => {
     expect(sizes.filter((v) => !allowed(v))).toEqual([]);
   });
-  // Three weights: 400 for text, 600 for emphasis, 800 for the display face only (Archivo wide, --disp). Each extra
-  // weight would dilute the hierarchy.
-  it('uses only 400 and 600 for text, and 800 for the display face', () => {
-    const w = [...css.matchAll(/font-weight:\s*([^;}]+)/g)].map((m) => m[1].trim());
-    expect(w.filter((v) => !['400', '600', '800', 'inherit', 'normal'].includes(v))).toEqual([]);
-    for (const m of css.matchAll(/\{([^}]*font-weight:800[^}]*)\}/g)) expect(m[1]).toContain('font-family:var(--disp)');
-    // A browser's own <b> is 700, and "bolder" inside a title is 900: neither is one of the three.
-    expect(css).toMatch(/\nb,strong\{font-weight:600\}/);
-  });
-  it('keeps to five line heights and three kinds of tracking', () => {
+  it('keeps to five line heights, and to a tracking that goes with the size', () => {
     const lh = new Set([...css.matchAll(/line-height:\s*([^;}]+)/g)].map((m) => m[1].trim()));
     expect([...lh].sort()).toEqual(['1', '1.1', '1.25', '1.4', '1.5']);
     const ls = new Set([...css.matchAll(/letter-spacing:\s*([^;}]+)/g)].map((m) => m[1].trim()));
-    expect([...ls].sort()).toEqual(['-.01em', '-.02em', '0']);
+    expect([...ls].sort()).toEqual(['-.01em', '-.02em', '-.03em', '-.04em', '0']);
     // headings balance their lines; paragraphs and small print never end on one lone word
     expect(css).toMatch(/h1,h2,h3,\.ct,\.exname\{[^}]*text-wrap:balance/);
     // Only the style: text-wrap:pretty also says "may wrap", which cancels the nowrap of a number around its unit. On the
@@ -658,9 +637,9 @@ describe('headings', () => {
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
     const base = rule('h1,h2,h3,.ct,.exname');
-    for (const d of ['font-family:var(--disp)', 'font-stretch:112%', 'font-weight:800', 'font-size:17px']) expect(base).toContain(d);
-    expect(rule('.sec h2')).toContain('font-size:21px');
-    expect(rule('.sheet-h h2')).toContain('font-size:21px');
+    for (const d of ['font-family:var(--disp)', 'font-weight:600', 'font-size:18px']) expect(base).toContain(d);
+    expect(rule('.sec h2')).toContain('font-size:22px');
+    expect(rule('.sheet-h h2')).toContain('font-size:22px');
     // No heading goes its own way in a rule of its own, and none is set in a template.
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
     expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.ttl h1', '.ttl h1', 'h2.wzt.big']);

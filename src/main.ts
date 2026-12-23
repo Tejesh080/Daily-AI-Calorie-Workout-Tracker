@@ -1,4 +1,5 @@
-import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/red-hat-text/wght.css';
+import '@fontsource-variable/red-hat-display/wght.css';
 import './styles.css';
 import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
 import { bounced } from './bounce';

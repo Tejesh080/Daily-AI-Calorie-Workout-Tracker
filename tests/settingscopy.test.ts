@@ -15,7 +15,7 @@ beforeEach(() => {
 
 describe('Settings text', () => {
   it('uses one name per thing', () => {
-    for (const s of ['Your own targets', 'Type your own numbers, for example from your dietitian.', 'Calories (kcal)', 'Using your own targets.', 'Meals and training', 'Export food log', 'A file for Excel or Google Sheets.', 'Strong, Hevy or MyFitnessPal exports.', 'General fitness information. Not medical advice or a medical device.', 'Plain Indian foods: Indian Food Composition Tables 2017'])
+    for (const s of ['Your own targets', 'Type your own numbers, for example from your dietitian.', 'Calories (kcal)', 'Using your own targets.', 'Meals and training', 'Export food log', 'A file for Excel or Google Sheets.', 'Strong, Hevy or MyFitnessPal exports.', 'General fitness information. Not medical advice or a medical device.', '<dt>Indian food tables</dt><dd>Indian Food Composition Tables 2017'])
       expect(settings, s).toContain(s);
     for (const s of ['Custom daily targets', 'Override the calculated', 'Energy (kcal)', 'using your custom', 'Using your custom', 'Plan and training', 'Food log as a spreadsheet', 'Vibration feedback', 'stored on this device', 'never sent to a server', 'Paneer:', 'Sex (for', 'What do you eat', 'Importing the same file twice'])
       expect(settings, s).not.toContain(s);
@@ -112,9 +112,14 @@ describe('Settings rows', () => {
     expect(settings).toContain("arm('wipe'");
     expect(settings).toContain("isArmed('wipe') ? 'Tap again to delete everything'");
   });
-  it('About credits are note-sized with the version on its own line', () => {
+  it('About has the version on its own line, and each credit is an entry of its own: nine of them ran into one block of text', () => {
     expect(settings).toContain('<p class="note about-v">Cals and Reps ${esc(VERSION)}</p>');
     expect(settings).not.toContain('<p>Cals and Reps ${esc(VERSION)}</p>');
-    expect(settings).toContain('<div class="note about">');
+    const list = settings.match(/<dl class="credits">([\s\S]*?)<\/dl>/)?.[1] ?? '';
+    expect(list.match(/<div><dt>[^<]+<\/dt><dd>/g)).toHaveLength(9);
+    for (const x of ['USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain', 'Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)', 'Indian Food Composition Tables 2017 (ICMR-NIN)', 'ICMR-NIN Nutrient Requirements for Indians, 2020', 'Open Food Facts (Open Database Licence)', 'zxing-wasm', 'Free Exercise DB', 'YouTube', 'Red Hat']) expect(list).toContain(x);
+    expect(settings).not.toContain('<br>');
+    expect(css).toMatch(/\.credits\{display:grid;gap:10px/);
+    expect(css).toMatch(/\.credits dt\{[^}]*color:var\(--ink\)/);
   });
 });

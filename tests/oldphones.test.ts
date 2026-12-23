@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testerTransport } from '../src/ai';
 import { lookupBarcode } from '../src/foods';
 import { checkTester } from '../src/tester';
+import { numEms } from '../src/views/todaybits';
 
 // Phones whose browser part (Android System WebView) was never updated. Found on 22 December 2026 by using the app in
 // Chrome 88 and 104: a long sheet filled the page past the top of the screen, search box and Close with it, and nothing
@@ -99,15 +100,15 @@ describe('what Chrome 80 draws differently without a word', () => {
     }
   });
   it('the calories left fit beside the ring before Chrome 105, which brought cqi: the last digit was cut at 320 px with large text', () => {
-    const size = value('.hero .big', 'font-size').at(-1)!;
-    /** The size in px for a page this wide, at this text size, for a number of this many characters. */
-    const at = (vw: number, ts: number, n: number) =>
-      runInNewContext(size.replace(/^calc/, '').replace(/var\(--fs-hero\)/g, '40').replace(/var\(--ts,1\)/g, `${ts}`).replace(/var\(--n,5\)/g, `${n}`).replace(/([\d.]+)vw/g, (_, x) => `${(+x * vw) / 100}`).replace(/(\d)px/g, '$1'), { min: Math.min }) as number;
-    for (const [vw, ts, n] of [[320, 1, 5], [320, 1.5, 5], [320, 2, 6], [360, 2, 5], [360, 1, 6]]) {
+    const size = value('.hero .big,.wrh .big', 'font-size').at(-1)!; // the welcome's daily target stands beside the same ring
+    /** The size in px for a page this wide, at this text size, for this number. */
+    const at = (vw: number, ts: number, n: string) =>
+      runInNewContext(size.replace(/^calc/, '').replace(/var\(--fs-hero\)/g, '60').replace(/var\(--ts,1\)/g, `${ts}`).replace(/var\(--w,2\.74\)/g, `${numEms(n)}`).replace(/([\d.]+)vw/g, (_, x) => `${(+x * vw) / 100}`).replace(/(\d)px/g, '$1'), { min: Math.min }) as number;
+    for (const [vw, ts, n] of [[320, 1, '1,470'], [320, 1.5, '1,470'], [320, 2, '12,470'], [360, 2, '1,470'], [360, 1, '12,470']] as [number, number, string][]) {
       const room = vw - 32 - 38 - 14 - 108 * Math.min(ts, 1.15); // the page, the card, the space and the ring
-      expect(at(vw, ts, n) * ts * 0.7 * n, `${vw} px, text ${ts}, ${n} characters`).toBeLessThanOrEqual(room + 0.5);
+      expect(at(vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(room + 0.5);
     }
-    expect(at(448, 1, 5)).toBe(40);
+    expect(at(448, 1, '1,470')).toBe(60);
   });
   it('nothing counts on a space that may not be there: the letters of the week slipped under the bars', () => {
     expect(value('.ntaxis', 'margin-top')).toEqual([]);
@@ -312,6 +313,12 @@ describe('the space between things before Chrome 84, which brought it for rows a
     const turned = [...css.matchAll(/([^{}]+)\{([^{}]*(?:flex-direction:row(?=;|$)|flex-flow:row)[^{}]*)\}/g)];
     expect(turned.length).toBeGreaterThan(5);
     for (const [, s, body] of turned) expect(body, s.trim()).toMatch(/display:(?:inline-)?flex[\s\S]*gap:|gap:[\s\S]*display:(?:inline-)?flex/);
+  });
+  it('gives a row that is turned into a column its space as well: "kcal left" touched the number over it', () => {
+    const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const down = [...css.matchAll(/([^{}]+)\{([^{}]*flex-direction:column[^{}]*)\}/g)].filter(([, , body]) => /(?:^|;)(?:row-)?gap:/.test(body));
+    expect(down.length).toBeGreaterThan(20);
+    for (const [, s, body] of down) expect(body, s.trim()).toMatch(/display:(?:inline-)?flex/);
   });
   it('keeps the order of the stylesheet, where the later of two equal rules wins', () => {
     const added = run('80', false, [rule('.row', { display: 'flex', columnGap: '10px' }), rule('.sb', { display: 'flex', columnGap: '4px' })]);

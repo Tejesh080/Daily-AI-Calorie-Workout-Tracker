@@ -215,7 +215,7 @@ describe('welcome look', () => {
   const css = readFileSync('src/styles.css', 'utf8');
   it('keeps "252 g" on one line in the three narrow columns: the calories are the big number, these are smaller', () => {
     // 28 px in a third of a 320 px screen put the g on a line of its own at large text.
-    expect(css).toMatch(/\n\.wmac \.stb b\{font-size:calc\(var\(--fs-head\) \/ var\(--ts,1\)\);font-stretch:112%\}/);
+    expect(css).toMatch(/\n\.wmac \.stb b\{font-size:calc\(var\(--fs-head\) \/ var\(--ts,1\)\)[;}]/);
   });
   it('draws the picture up to 140 px tall, and smaller on a short phone, where Continue was under the screen', () => {
     expect(css).toMatch(/\.wart\{[^}]*height:clamp\(96px,15vh,140px\)/);

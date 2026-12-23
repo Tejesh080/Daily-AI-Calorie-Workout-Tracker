@@ -35,6 +35,12 @@ export const greeting = (h = new Date().getHours()) => (h < 12 ? 'Good morning' 
 /** Ring offset for a circle of circumference `c` filled to `x / of`, clamped to empty and full. */
 export const ringOff = (c: number, x: number, of: number) => (c * (1 - clamp(of > 0 ? x / of : 0, 0, 1))).toFixed(2);
 
+/**
+ * How wide a number is in the big figures of the app, in ems, letter-spacing included: a digit is at most .63 wide, a comma or
+ * a point .22. The calorie card and the welcome make their number as large as this lets it be beside the ring.
+ */
+export const numEms = (n: string) => +[...n].reduce((w, c) => w + (c === ',' || c === '.' ? 0.22 : 0.63), 0).toFixed(2);
+
 /** Circumference of the calorie card's ring (radius 46). */
 export const CAL_C = +(2 * Math.PI * 46).toFixed(2);
 /**

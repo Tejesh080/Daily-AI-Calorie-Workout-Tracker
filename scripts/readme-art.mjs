@@ -15,7 +15,7 @@ const SHOTS = 'docs/screenshots';
 const OUT = 'docs/readme';
 mkdirSync(OUT, { recursive: true });
 const data = (type, path) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
-const FONT = data('font/woff2', 'node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2');
+const font = (cut) => data('font/woff2', `node_modules/@fontsource-variable/red-hat-${cut}/files/red-hat-${cut}-latin-wght-normal.woff2`);
 const mark = readFileSync('public/icons/favicon.svg', 'utf8');
 
 // The page, ink and small text of src/styles.css, the still wash of data colours behind the page, and the phone's frame.
@@ -28,13 +28,14 @@ function page(theme, [left, right]) {
   const c = T[theme];
   const phone = (file, at) => `<div class="ph" style="${at}"><i></i><img hidden src="${data('image/jpeg', `${SHOTS}/${file}.jpg`)}"><canvas></canvas></div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  @font-face{font-family:Archivo;src:url(${FONT}) format('woff2');font-weight:100 900;font-stretch:62% 125%}
+  @font-face{font-family:Text;src:url(${font('text')}) format('woff2');font-weight:300 700}
+  @font-face{font-family:Display;src:url(${font('display')}) format('woff2');font-weight:300 900}
   *{box-sizing:border-box;margin:0}
-  body{width:1280px;height:640px;overflow:hidden;position:relative;z-index:0;color:${c.ink};font-family:Archivo;-webkit-font-smoothing:antialiased;
+  body{width:1280px;height:640px;overflow:hidden;position:relative;z-index:0;color:${c.ink};font-family:Text;-webkit-font-smoothing:antialiased;
     background:radial-gradient(620px 460px at 8% 0,${c.wash[0]},transparent 70%),radial-gradient(680px 520px at 100% 12%,${c.wash[1]},transparent 70%),radial-gradient(620px 420px at 58% 108%,${c.wash[2]},transparent 70%),${c.bg}}
   .l{position:absolute;left:76px;top:0;bottom:0;width:500px;display:flex;flex-direction:column;justify-content:center}
   .l svg{width:60px;height:60px;border-radius:15px;margin-bottom:26px}
-  h1{font-size:56px;line-height:1;font-weight:800;font-stretch:125%;letter-spacing:-.02em;margin-left:-3px;white-space:nowrap}
+  h1{font:600 72px/1 Display;letter-spacing:-.04em;margin-left:-4px;white-space:nowrap}
   .say{font-size:26px;line-height:1.4;margin-top:24px;text-wrap:balance}
   .more{font-size:18px;line-height:1.5;color:${c.mute};margin-top:18px}
   .ph{position:absolute;width:296px;height:592px;border-radius:46px;background:${c.frame};padding:9px;box-shadow:0 44px 80px -36px ${c.shade}}

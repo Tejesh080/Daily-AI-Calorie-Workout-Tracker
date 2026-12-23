@@ -113,9 +113,11 @@ describe('big numbers in a row of three', () => {
   it('grow only a little with the phone text size, so "14,403" fits a third of the sheet', () => {
     // The workout summary (finish sheet and a past workout) puts three numbers side by side and keeps each on one line.
     const rule = css.match(/\.dstats b\{[^}]*\}/)?.[0] ?? '';
-    expect(rule).toMatch(/font-size:calc\(var\(--fs-big\) \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
-    // A long number shrinks to its column: each column is a size container and the number is at most 23% of it, so "11,875" keeps inside it.
-    expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:calc\(min\(var\(--fs-big\)[^;}]*, 23cqi\) \/ var\(--ts,1\)\)\}\}/);
+    expect(rule).toMatch(/font-size:calc\(min\(var\(--fs-big\) \* min\(var\(--ts,1\), ?1\.15\), \(100vw - 68px\) \/ var\(--n,3\) \/ var\(--w,3\.37\)\) \/ var\(--ts,1\)\)/);
+    // The three share one size, as large as the longest of them can be in its column (--w, from numEms()). Set for the longest
+    // number there could be, "19", "42" and "11,875" were all a third smaller than they had to be.
+    expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:calc\(min\(var\(--fs-big\)[^;}]*, 97cqi \/ var\(--w,3\.37\)\) \/ var\(--ts,1\)\)\}\}/);
+    for (const f of ['train', 'progress']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toContain('--w:${Math.max(...stats.map(([, v]) => numEms(v)))}');
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
     // and so does the word under it: "minute / s" at 320 px and the largest text
     expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 28cqi\) \/ var\(--ts,1\)\)\}\}/);

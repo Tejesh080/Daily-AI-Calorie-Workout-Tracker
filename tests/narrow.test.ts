@@ -29,11 +29,14 @@ describe('font sizes that follow the screen', () => {
 describe('the calories left', () => {
   it('are only as big as the room beside the ring, so the last digit is never cut', () => {
     expect(rule('.hero .hl')).toContain('container-type:inline-size');
-    expect(css).toMatch(/@supports \(width:1cqi\)\{\.hero \.big\{font-size:calc\(min\(var\(--fs-hero\), 100cqi \/ \(var\(--n,5\) \* \.7\)\) \/ var\(--ts,1\)\)\}\}/);
-    // How many characters there are comes with the number: "470", "1,470" and "12,470" each get the size that fits.
+    expect(css).toMatch(/@supports \(width:1cqi\)\{\.hero \.big,\.wrh \.big\{font-size:calc\(min\(var\(--fs-hero\), 100cqi \/ var\(--w,2\.74\)\) \/ var\(--ts,1\)\)\}\}/);
+    // How wide it is comes with the number (numEms()): "470", "1,470" and "12,470" each get the size that fits.
     // Today's, another day's, and the one that counts down as today goes over its target.
-    expect(src('views/today.ts').match(/class="big" style="--n:\$\{/g)).toHaveLength(3);
+    expect(src('views/today.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(3);
     expect(src('views/today.ts').match(/class="big"/g)).toHaveLength(3);
+    // The daily target of the welcome stands beside the same ring.
+    expect(rule('.wrh .hl')).toContain('container-type:inline-size');
+    expect(src('views/settings.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(1);
   });
   it('get a row for "Calories" and one for "Food log" at the two largest text sizes', () => {
     expect(rule('.hugetext .htop')).toContain('grid-template-areas:"lab lab" "hl ring" "go go"');
@@ -412,5 +415,11 @@ describe('the water buttons on Today', () => {
   it('put the amount under the word when both do not fit beside each other, instead of running out of the button', () => {
     // At 320 px "500 ml" stood 3 px outside the card.
     expect(rule('.wtile .wbtns>button')).toMatch(/flex-wrap:wrap;[^}]*gap:0 4px/);
+  });
+});
+
+describe('changing a grocery on a tablet', () => {
+  it('has its four boxes in two rows of two: in one row of four "Whole wheat atta" lost its last letter', () => {
+    expect(readFileSync('src/styles.css', 'utf8')).toContain('@media(min-width:600px){.edit{grid-template-columns:1fr 1fr}}');
   });
 });

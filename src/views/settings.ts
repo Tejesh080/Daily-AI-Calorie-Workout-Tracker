@@ -9,7 +9,7 @@ import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } fro
 import { letCrashReports } from '../crash';
 import { welcomeArt } from '../illustrations';
 import { rollDigits, settle, tw, twAttr } from '../motion';
-import { CAL_C } from './todaybits';
+import { CAL_C, numEms } from './todaybits';
 import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { stepGoal } from '../steps';
@@ -242,7 +242,7 @@ export function welcomeReveal(p: Profile) {
   const t = calcTargets(p);
   const arcs = macroArcs(t).map(({ c, len, turn }) => `<circle class="m ${c}" cx="56" cy="56" r="46" transform="rotate(${turn.toFixed(1)} 56 56)" stroke-dasharray="${len.toFixed(2)} ${CAL_C}" ${twAttr('wr' + c)} style="${tw('wr' + c, 'stroke-dashoffset', '0', len.toFixed(2))}"/>`);
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112">${arcs.join('')}</svg></span>`;
-  return `<div class="wrh"><span class="hl"><small>Your daily target</small><span class="hnum num"><span class="big" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small> kcal a day</small></span></span>${ring}</div>
+  return `<div class="wrh"><span class="hl"><small>Your daily target</small><span class="hnum num"><span class="big" style="--w:${numEms(fmt(t.kcal))}" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small> kcal a day</small></span></span>${ring}</div>
   <div class="wmac">${statGrid([statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')], 3)}</div>`;
 }
 
@@ -397,7 +397,16 @@ export function vSettings() {
   <p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
   <p class="note">AI logging is being tested. <button class="link" data-act="pro">${testerOn() ? 'It is on for this phone' : 'Have a tester code?'}</button></p>
   <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p>
-  <div class="note about"><b>Food data and credits</b><br>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain<br>Indian dishes: Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)<br>Plain Indian foods: Indian Food Composition Tables 2017 (ICMR-NIN)<br>Barcodes: Open Food Facts (Open Database Licence)<br>Barcode reader in Safari: zxing-wasm, <a class="about-link" href="licences.html">its licences</a><br>Exercise photos: Free Exercise DB<br>Technique videos: played from YouTube, they belong to their creators<br>Nutrient targets: ICMR-NIN Nutrient Requirements for Indians, 2020</div></div></section>`;
+  <h3 class="credt">Food data and credits</h3>
+  <dl class="credits"><div><dt>US food data</dt><dd>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain</dd></div>
+  <div><dt>Indian recipes</dt><dd>Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)</dd></div>
+  <div><dt>Indian food tables</dt><dd>Indian Food Composition Tables 2017 (ICMR-NIN)</dd></div>
+  <div><dt>Nutrient targets</dt><dd>ICMR-NIN Nutrient Requirements for Indians, 2020</dd></div>
+  <div><dt>Barcodes</dt><dd>Open Food Facts (Open Database Licence)</dd></div>
+  <div><dt>Barcode reader in Safari</dt><dd>zxing-wasm, <a class="about-link" href="licences.html">its licences</a></dd></div>
+  <div><dt>Exercise photos</dt><dd>Free Exercise DB</dd></div>
+  <div><dt>Technique videos</dt><dd>Played from YouTube, they belong to their creators</dd></div>
+  <div><dt>Typefaces</dt><dd>Red Hat, with the rupee sign of Figtree, <a class="about-link" href="licences.html">their licence</a></dd></div></dl></div></section>`;
 }
 /** A profile form kept through a redraw (keepTyped()) still shows its own sex and works out from the targets of now. */
 function keptProfile() {

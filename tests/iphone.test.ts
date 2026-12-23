@@ -100,6 +100,10 @@ describe('an iPhone with an older iOS', () => {
     expect(css).toMatch(/\n\.ri b\{[^}]*line-height:1\.25;font-size:var\(--fs-body\)/);
     expect(css).toMatch(/\n\.ri \.num\{font-size:var\(--fs-body\);line-height:1\.25/);
   });
+  it('keeps the page as wide as the phone behind an open sheet: the date nobody sees in the calendar button stuck out of it', () => {
+    // The box over the button is 42 px wide and its date longer. On iOS 15 the page was 449 px wide on a phone of 390.
+    expect(css).toMatch(/\n\.wkpick input\{[^}]*overflow:hidden/);
+  });
   it('lets the light on the glass fade to a white nobody sees: Safari before 15.4 mixed in the black of `transparent`, a grey band', () => {
     const fades = css.match(/[a-z-]+-gradient\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g)!;
     expect(fades.length).toBeGreaterThan(20);

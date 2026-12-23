@@ -15,6 +15,7 @@ import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice
 import { LIB, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { rangeSeg, statBlock, statGrid } from './statblock';
+import { numEms } from './todaybits';
 import { setsLine } from './train';
 import { switchRow } from './remind';
 import { openWeight } from './weight';
@@ -535,7 +536,7 @@ export function pastSets(s: Session) {
       return done.length ? `<li class="pwx"><b>${esc(exOf(k).n)}</b><span class="num">${setsLine(done, timed)}</span></li>` : '';
     })
     .join('');
-  return `<div class="card dstats" style="--n:${stats.length}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
+  return `<div class="card dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
     <div class="card"><ul class="list pwl">${rows || '<li class="empty">No sets were ticked.</li>'}</ul></div>`;
 }
 

@@ -3,20 +3,24 @@
    Colour is for data: lime for protein and progress, orange-red for calories eaten and today, orange for carbs,
    periwinkle for fat, cyan for water, grey for the other nutrients, a pink-red only past a limit. The accent (--acc) is
    lime with black text in dark mode and black with lime text in light mode: the main button, the + and the chosen day.
-   TYPE: one family, Archivo, in two widths. Wide and heavy (--disp) for numbers and titles, its normal width (--ui) for
-   everything else. Three weights: 400 text, 600 emphasis, 800 for the wide cut only. Labels are written as people write
-   them: no capitals, no letters set apart, no numbers in front of a heading.
+   TYPE: one family, Red Hat, in the two cuts it was drawn in: Display (--disp) for titles and big numbers, Text (--ui) for
+   everything else. Size does the work, not weight: 400 for text, 500 for names and for every number, 600 for titles, the
+   main button and the open tab, and nothing heavier. The larger the letters, the closer they stand. Labels are written as
+   people write them: no capitals, no letters set apart, no numbers in front of a heading.
    CORNERS: one scale. --r 28 px cards and sheets, --rm 18 px pictures, switches and days, --ri 14 px boxes inside a
    card, --rs 8 px small marks; --rp ends a button on one line in a half circle. Cells in a switch follow its corner.
-   HEADINGS: one look in three sizes. 28 px is the screen's title, 21 px a sheet's title or a heading over several cards,
-   17 px the title inside a card. A heading stands over a card only when it names more than that one card.
+   HEADINGS: one look in three sizes. 32 px is the screen's title, 22 px a sheet's title or a heading over several cards,
+   18 px the title inside a card. A heading stands over a card only when it names more than that one card.
    MOTION: springs written as linear() curves, all within 300 ms; everything off under prefers-reduced-motion.
    LAYOUT: phone first, one column, a solid tab bar along the bottom with the round + button above it; wider screens
    centre the column. */
+/* Red Hat has no rupee sign, so each phone put its own in front of a price: this file is that one letter, cut out of
+   Figtree (Copyright 2022 The Figtree Project Authors, SIL Open Font Licence), which has the same height and strokes. */
+@font-face{font-family:Rupee;font-weight:300 900;font-display:swap;src:url(./fonts/rupee.woff2) format("woff2-variations");unicode-range:U+20B9}
 :root{color-scheme:light dark;
---fs-label:12px;--fs-input:16px;--fs-note:13px;--fs-body:15px;--fs-title:17px;--fs-head:21px;--fs-big:28px;--fs-hero:40px;
+--fs-label:12.5px;--fs-input:16px;--fs-note:13.5px;--fs-body:15px;--fs-title:18px;--fs-num:20px;--fs-head:22px;--fs-big:32px;--fs-hero:60px;
 --bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--card2:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--protrack:light-dark(#E7F0CC,#262D12);--glass:light-dark(#FBFAF6,#18191A);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
---blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#FFB23F;--ui:"Archivo Variable","Archivo",system-ui,sans-serif;--disp:"Archivo Variable","Archivo",system-ui,sans-serif;
+--blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#FFB23F;--ui:"Red Hat Text Variable",Rupee,system-ui,sans-serif;--disp:"Red Hat Display Variable",Rupee,system-ui,sans-serif;
 --shadow:none;
 --r:28px;--rm:18px;--ri:14px;--rs:8px;--rp:24px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
 --snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
@@ -51,10 +55,10 @@ body.resting{padding-bottom:calc(var(--rest-top) + var(--safe-b))}
 body.locked{overflow:hidden}
 body[data-tab=welcome] .tabs,body[data-tab=welcome] .gear,body[data-tab=settings] .gear{display:none}
 body[data-tab=welcome]{padding-bottom:28px}
-/* Every heading has one look, the wide cut, at the size of a card's title; the screen's title, a sheet's title and a
+/* Every heading has one look, the display cut, at the size of a card's title; the screen's title, a sheet's title and a
    heading over several cards are larger (.ttl h1, .sheet-h h2, .sec h2). .ct is a card's title where the card is one big
    button, which cannot hold a heading element: an h2 for screen readers stands before the button. */
-h1,h2,h3,.ct,.exname{margin:0;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em;line-height:1.25;text-wrap:balance;overflow-wrap:break-word}
+h1,h2,h3,.ct,.exname{margin:0;font-family:var(--disp);font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em;word-spacing:.06em;line-height:1.25;text-wrap:balance;overflow-wrap:break-word}
 .ct{display:block;color:var(--ink)}
 /* The style only: text-wrap itself would also let the unit inside a nowrap number fall to the next line. */
 p,li,.note,.hint,small,b{text-wrap-style:pretty}
@@ -63,8 +67,9 @@ p,li,.note,.hint,small,b{text-wrap-style:pretty}
 @supports (hanging-punctuation:first){li,small,b{text-wrap-style:auto}.cues li{text-wrap-style:pretty}}
 .num{font-variant-numeric:tabular-nums}
 p{margin:0 0 10px}
-/* A browser's own bold is 700, and 900 inside a title: neither is one of the three weights. */
-b,strong{font-weight:600}
+/* A browser's own bold is 700, and 900 inside a title: neither is one of the three weights. A name or a number in a sentence
+   is one step over the text around it. */
+b,strong{font-weight:500}
 small{font-size:var(--fs-note);color:var(--mute)}
 a{color:var(--okc)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -90,11 +95,11 @@ button{cursor:pointer}
 /* The screen's name, with one quiet line under it (the date, the plan). --n is how many letters the name has: a long one
    ("12 days ago", a workout of the person's own) gets the size that fits on one line, down to that of a heading. It
    grows only a little with the phone's text size, being large already. */
-.ttl h1{font-size:calc(min(var(--fs-big) * min(var(--ts,1),1.3), 7vw) / var(--ts,1));letter-spacing:-.02em;line-height:1.1}
-@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .68), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}
+.ttl h1{font-size:calc(min(var(--fs-big) * min(var(--ts,1),1.3), 9vw) / var(--ts,1));letter-spacing:-.03em;line-height:1.1}
+@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .54), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}
 .ttl small{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1));line-height:1.4;overflow-wrap:normal;color:var(--mute)}
 .ttl small:empty{display:none}
-.pill{min-height:34px;padding:0 12px;border-radius:var(--rp);display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-note);font-weight:600;flex:none;color:var(--ink)}
+.pill{min-height:34px;padding:0 12px;border-radius:var(--rp);display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-note);font-weight:500;flex:none;color:var(--ink)}
 header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1))}
 .pill svg{width:14px;height:14px;fill:none;stroke:var(--eaten);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .wkpill svg{stroke:var(--pro)}
@@ -152,12 +157,15 @@ button:active,a:active,label:active{transition-duration:90ms}
 .btn:active,.ghost:active,.chip:active,.chk:active{transform:scale(var(--press))}
 .btn.wide,.ghost.wide{width:100%}
 .btn:disabled{opacity:.45;cursor:default}
-.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:var(--rp);background:var(--card);font-weight:600;font-size:var(--fs-body);text-decoration:none;color:var(--ink);box-shadow:none;transition:transform 160ms var(--out)}
+.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:var(--rp);background:var(--card);font-weight:500;font-size:var(--fs-body);text-decoration:none;color:var(--ink);box-shadow:none;transition:transform 160ms var(--out)}
 .savebtn{transition:background-color 200ms,color 200ms,border-color 200ms,transform 160ms var(--out)}
 .savebtn.dirty{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .ghost.sm{min-height:38px;padding:0 13px;font-size:var(--fs-note)}
 .ghost svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.link{border:0;background:none;color:var(--ink);font-weight:600;font-size:var(--fs-body);padding:8px 0;min-height:40px;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:4px}
+.link,.about-link{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:4px}
+.link{border:0;background:none;font-size:var(--fs-body);padding:8px 0;min-height:40px}
+/* A button in a sentence keeps to its line: the tap area over it is 48 px all the same. */
+p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .danger{color:color-mix(in srgb,var(--over) 80%,var(--ink))}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .row.sb{justify-content:space-between}
@@ -175,20 +183,20 @@ button:active,a:active,label:active{transition-duration:90ms}
 .wk button:active{transform:scale(var(--press))}
 /* The weekday letter is drawn by CSS so the button's text is only its date number, which its spoken name starts with */
 .wk .wl::before{content:attr(data-l)}
-.wk button.now{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.wk button.now{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:500}
 .wk button.now .r{color:var(--acc-ink)}
 .wk button.now .tr{stroke:color-mix(in srgb,var(--acc-ink) 22%,transparent)}
 .wk button.now .fg,.wk button.now.tdy .fg:not(.over){stroke:var(--acc-ink)}
 /* The date grows only a little with the phone's text size, so two digits stay inside the 36 px ring. */
-.wk .r{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:600}
-.wk button.tdy .r{color:color-mix(in srgb,var(--eaten) 65%,var(--ink));font-weight:600}
+.wk .r{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:500}
+.wk button.tdy .r{color:color-mix(in srgb,var(--eaten) 65%,var(--ink));font-weight:500}
 .wk button.now.tdy .r{color:var(--acc-ink)}
 .wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .wk .tr{fill:none;stroke:var(--track);stroke-width:2.2}
 .wk .tr.miss{stroke:light-dark(rgba(41,40,30,.28),rgba(255,255,255,.28));stroke-dasharray:3 3.3}
 /* The calendar at the end of the week strip opens the phone's own date picker (an invisible date field over it, 44 px to tap). */
 .wkpick{position:relative;align-self:end;justify-self:center;width:36px;height:36px;margin-bottom:6px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);cursor:pointer}
-.wkpick input{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+.wkpick input{position:absolute;inset:-4px;overflow:hidden;width:calc(100% + 8px);height:calc(100% + 8px);margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 .wkpick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .wkpick .wkcal{width:18px;height:18px}
 .wkcal{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -207,18 +215,22 @@ button:active,a:active,label:active{transition-duration:90ms}
 .htop:active{transform:scale(var(--press-l))}
 .htop{position:relative;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab go" "hl ring";column-gap:14px;row-gap:12px;align-items:center;align-content:start}
 .htop .ct{grid-area:lab}
-.hero .hl{grid-area:hl;display:flex;flex-direction:column;gap:4px;min-width:0;container-type:inline-size}
+.hero .hl{grid-area:hl;display:flex;flex-direction:column;gap:2px;min-width:0;container-type:inline-size}
 .hero .hl>small{font-size:var(--fs-note);color:var(--mute)}
 /* "2,100 kcal" always fits in one piece beside the ring, also on the narrowest phone at the largest text. */
 @supports (width:1cqi){.hero .hl>small{font-size:calc(min(var(--fs-note) * var(--ts,1), 21cqi) / var(--ts,1))}}
 .hnum{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
 .hnum>small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;color:var(--mute)}
-.big{display:flex;font-family:var(--disp);font-stretch:125%;font-size:calc(var(--fs-hero) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
-/* The number is as big as the room beside the ring allows: --n is how many characters it has, each .7em wide. At 320 px, and at
-   large text on any phone, its last digit was cut. Before Chrome 105 there is no cqi, and the room is worked out: the page less
+.big{display:flex;font-family:var(--disp);font-size:calc(var(--fs-hero) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1.1}
+/* The calories left, and the daily target of the welcome, have a line of their own, with what they are under them in ink:
+   large against small, not heavy against light. A big figure has a little air at its left, which is taken back. */
+.hero .hnum,.wrh .hnum{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:4px}
+.hero .hnum>small,.wrh .hnum>small{color:var(--ink);font-weight:500;line-height:1.25}
+/* The number is as big as the room beside the ring allows: --w is how wide it is in ems (numEms() in src/views/todaybits.ts).
+   At 320 px, and at large text on any phone, its last digit was cut. Before Chrome 105 there is no cqi, and the room is worked out: the page less
    its edges, the card's and the space between (84 px), and the ring. */
-.hero .big{font-size:calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / (var(--n,5) * .7)) / var(--ts,1))}
-@supports (width:1cqi){.hero .big{font-size:calc(min(var(--fs-hero), 100cqi / (var(--n,5) * .7)) / var(--ts,1))}}
+.hero .big,.wrh .big{font-size:calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1));line-height:1;margin-left:-.03em}
+@supports (width:1cqi){.hero .big,.wrh .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}
 /* Each digit shows one row of a 0 to 9 column. The window takes its size from an invisible copy of the digit, never from
    em lengths: Android's text size setting scales glyphs but not em, which made digits spill out of em-sized windows.
    A flex box, because an inline-block that hides something stands on its bottom edge: in Safari, and in Chrome 104, the
@@ -245,7 +257,7 @@ button:active,a:active,label:active{transition-duration:90ms}
 .cring .o{stroke:var(--over);stroke-width:16}
 .cring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
-.cring .c b{font-family:var(--disp);font-stretch:112%;font-size:calc(var(--fs-title) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.cring .c b{font-family:var(--disp);font-size:calc(var(--fs-num) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.1}
 .cring .c small{line-height:1.25;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1))}
 .hgo{grid-area:go;justify-self:end;display:inline-flex;align-items:center;gap:2px;margin:0;font-size:var(--fs-note);color:var(--mute)}
 .hgo svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -266,9 +278,11 @@ button:active,a:active,label:active{transition-duration:90ms}
 .nmac:active,.nmic:active{transform:scale(var(--press-l))}
 .nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule)}
 .mc{display:flex;flex-direction:column;gap:4px;min-width:0}
-.mc em{font-style:normal;font-size:var(--fs-note);font-weight:600}
-.mc .num{margin-bottom:auto;font-size:var(--fs-label);color:var(--mute)} /* bars line up at the bottom when one number wraps at large text; the column's gap keeps them apart */
-.mc .num b{color:var(--ink);font-weight:800;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-body)}.mc .num b.ov{color:var(--over)}
+.mc em{font-style:normal;font-size:var(--fs-note);font-weight:400;color:var(--mute)}
+.mc .num{margin-bottom:auto;font-size:var(--fs-label);font-variant-numeric:proportional-nums;color:var(--mute)} /* bars line up at the bottom when one number wraps at large text; the column's gap keeps them apart */
+.mc .num b{margin-right:1px;color:var(--ink);font-weight:500;font-family:var(--disp);font-size:var(--fs-num);letter-spacing:-.02em}.mc .num b.ov{color:var(--over)}
+/* On a page 320 px wide a third of the card has no room for "208 / 250 g" in full size: the number gets a little smaller. */
+@supports (width:1cqi){.mc{container-type:inline-size}.mc .num b{font-size:calc(min(var(--fs-num) * var(--ts,1), 22cqi) / var(--ts,1))}.bigtext .mc .num b{font-size:var(--fs-num)}}
 .mc .track{display:block}
 .nmic{display:block;padding:18px;border-radius:var(--r)}
 /* The nutrients in one line: what to watch (orange at or near a limit, red past it, ink when all is within limits),
@@ -276,7 +290,7 @@ button:active,a:active,label:active{transition-duration:90ms}
 .nline{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;text-align:left}
 .nline .ct{grid-column:1}
 .nlt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.nlt b{font-size:var(--fs-body);font-weight:600;line-height:1.25;color:var(--ink)}
+.nlt b{font-size:var(--fs-body);font-weight:500;line-height:1.25;color:var(--ink)}
 .nlt small{font-size:var(--fs-note);color:var(--mute)}
 .nline.near .nlt b{color:color-mix(in srgb,var(--eaten) 65%,var(--ink))}
 .nline.over .nlt b{color:color-mix(in srgb,var(--over) 70%,var(--ink))}
@@ -290,7 +304,7 @@ button:active,a:active,label:active{transition-duration:90ms}
 .nmi{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 0;border:0;border-top:1px solid var(--rule);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
 .nmi:active{opacity:.6}
 .nmt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.nmt b{font-size:var(--fs-body);font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nmt b{font-size:var(--fs-body);font-weight:500;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .bigtext .nmt b{-webkit-line-clamp:5}
 .hugetext .nmi{flex-wrap:wrap}
 .hugetext .nmt{flex-basis:100%}
@@ -300,14 +314,14 @@ button:active,a:active,label:active{transition-duration:90ms}
 .nmor+.nmi{border-top:0;padding-top:6px}
 .nmacts{display:flex;gap:18px;margin:-6px 0 2px}
 .nmacts .link{font-size:var(--fs-note)}
-.nmadd{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border:1px solid var(--line);border-radius:var(--rp);background:var(--panel);font-size:var(--fs-note);font-weight:600}
+.nmadd{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border:1px solid var(--line);border-radius:var(--rp);background:var(--panel);font-size:var(--fs-note);font-weight:500}
 
 /* ---------- macro card ---------- */
 .macros{padding:14px 16px 4px;margin-top:12px}
 .mrow{display:flex;flex-direction:column;gap:7px;padding:2px 0 12px}
 .mrow .mh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}
 .mrow .mh span:first-child{display:flex;align-items:baseline;gap:8px;min-width:0}
-.mrow b{font-size:var(--fs-body);font-weight:600}
+.mrow b{font-size:var(--fs-body);font-weight:500}
 .mrow small{font-size:var(--fs-note)}
 .mrow .of{font-size:var(--fs-note);color:var(--mute);white-space:nowrap;margin-left:auto}
 .mrow .of b{color:var(--ink)}
@@ -319,7 +333,7 @@ button:active,a:active,label:active{transition-duration:90ms}
 .mrow.over .track i{background:var(--over)}
 
 /* details used as an expanding section */
-details summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center;gap:8px;list-style:none}
+details summary{cursor:pointer;font-weight:500;min-height:48px;display:flex;align-items:center;gap:8px;list-style:none}
 details summary::-webkit-details-marker{display:none}
 details>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform 260ms var(--snappy);flex:none;margin:0 4px}
 details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
@@ -356,7 +370,7 @@ details.card>summary{margin:-4px 0}
 .card .mtt h3{margin-top:0;margin-bottom:0;overflow-wrap:normal}
 .mtt small{font-size:var(--fs-note);color:var(--mute)}
 .mtot{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;text-align:right}
-.mtot b,.meal .mn b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mtot b,.meal .mn b{font-family:var(--disp);font-size:var(--fs-title);font-weight:500;letter-spacing:-.01em;font-variant-numeric:proportional-nums;white-space:nowrap}
 .mtot .mpro{margin-top:0}
 .plate{width:44px;height:44px;flex:none;transition:filter 260ms var(--out),opacity 260ms var(--out),transform 300ms var(--bouncy)}
 .plate .pb{fill:var(--card);stroke:var(--line);stroke-width:1.5}.plate .rim{fill:none;stroke:var(--panel2);stroke-width:1}
@@ -379,7 +393,7 @@ details.card>summary{margin:-4px 0}
 .dfoods.opened{animation:rise 240ms var(--out) backwards}
 .dfoods>.ghost.sm{margin:6px 0 2px}
 /* The meal's name is a title, its foods are plain lines under it. */
-.dish>.mfood .mn{font-weight:600}
+.dish>.mfood .mn{font-weight:500}
 .dish>.mfood .mn small{font-weight:400}
 .dfoods .ri b,.dfoods .ri .num{font-weight:400}
 /* The name, with the amount logged under it. */
@@ -391,12 +405,12 @@ details.card>summary{margin:-4px 0}
 .mmore{display:flex;flex-direction:column;padding:4px 18px}
 .mmrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--rule);background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
 .mmrow:first-child{border-top:0}
-.mmrow b{font-size:var(--fs-body);font-weight:600}
+.mmrow b{font-size:var(--fs-body);font-weight:500}
 .mmrow small{font-size:var(--fs-note);color:var(--mute)}
 .mlist .ghost.sm{min-height:34px;padding:0 12px;white-space:nowrap}
 .mlist .ghost.sm svg{width:14px!important;height:14px!important}
 /* Log breakfast on an empty meal: your own logging leads, so it is the filled button, sized like the plain ones. */
-.mlist .btn.sm{min-height:34px;padding:0 14px;font-size:var(--fs-note);font-weight:600;white-space:nowrap}
+.mlist .btn.sm{min-height:34px;padding:0 14px;font-size:var(--fs-note);font-weight:500;white-space:nowrap}
 /* An empty meal: beside each other while the longest name ("Breakfast") and its button fit, else the button goes under the
    name in every row at once. */
 .mhd.tolog>.mtt{flex-basis:clamp(0px,(78px + 170px * var(--ts,1) - 100%) * 99,100% - 44px)}
@@ -415,7 +429,7 @@ details.card>summary{margin:-4px 0}
 .mlist>li.opened{animation:rise 240ms var(--out) both}
 /* The buttons under a meal are quiet text, not pills. */
 .mlist .mfoods,.mlist .macts,.mlist .sug{margin-left:var(--ind)}
-.mlist .macts .ghost.sm{background:none;border-color:transparent;box-shadow:none;padding:0 8px;margin-left:-8px;font-weight:600}
+.mlist .macts .ghost.sm{background:none;border-color:transparent;box-shadow:none;padding:0 8px;margin-left:-8px;font-weight:500}
 .mlist .macts .ghost.sm.more{margin-left:auto;margin-right:-8px}
 .mlist .macts .ghost.sm svg{stroke-width:2.4}
 
@@ -427,7 +441,7 @@ details.card>summary{margin:-4px 0}
 .macts .link.q{padding:0 6px;font-weight:400;color:var(--mute)}
 /* The plan meal as a suggestion under an empty meal: one tap to accept, swap or hide. */
 .sug{margin-top:12px;padding:12px;border-radius:var(--ri);background:var(--panel)}
-.sugtag{display:block;margin-bottom:4px;font-size:var(--fs-note);font-weight:600;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
+.sugtag{display:block;margin-bottom:4px;font-size:var(--fs-note);font-weight:500;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 .sugd{display:flex;align-items:center;gap:10px}
 .sugt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .sugt b{font-size:var(--fs-note);font-weight:400;line-height:1.25}
@@ -438,7 +452,7 @@ details.card>summary{margin:-4px 0}
 .exownf:first-child{margin-top:0}
 /* Yesterday's food offered at the top of the log sheet. */
 .slots{display:grid;gap:12px;margin:12px 0}
-.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border:0;background:none;color:var(--ink);font-weight:600;border-radius:var(--ri)}
+.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border:0;background:none;color:var(--ink);font-weight:500;border-radius:var(--ri)}
 .nudge{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;margin-top:12px}
 .nudge span{flex:1;font-size:var(--fs-body);line-height:1.4}
 .nudge .btn{min-height:44px;padding:0 16px;flex:none;font-size:var(--fs-body)}
@@ -471,7 +485,7 @@ details.card>summary{margin:-4px 0}
 .chip{flex:none;min-height:44px;min-width:52px;padding:0 15px;border-radius:var(--rp);border:1px solid var(--line);background:var(--card);font-weight:400;font-size:var(--fs-body);scroll-snap-align:start;transition:background-color 200ms,color 200ms,transform 160ms var(--out)}
 /* A long portion or exercise name goes on two lines, not out of the side of the sheet. */
 .chips.wrapc>.chip{max-width:100%}
-.chip[aria-pressed=true],.chip.on{background:var(--panel2);border:1.5px solid var(--ink);color:var(--ink);font-weight:600;padding:0 14.5px}
+.chip[aria-pressed=true],.chip.on{background:var(--panel2);border:1.5px solid var(--ink);color:var(--ink);font-weight:500;padding:0 14.5px}
 /* The Activity picks are taller rows: keep their own padding when chosen, less the extra half pixel of border. */
 .picks>.chip[aria-pressed=true]{padding:7.5px 14.5px}
 /* A chosen chip is soft, so the one solid button on a screen is the main action. The tick keeps the choice clear without colour. */
@@ -483,7 +497,7 @@ details.card>summary{margin:-4px 0}
    never narrower than its longest word (the page's own rule breaks words anywhere), so "Today" stays in one piece. */
 .chips.fday,.chips.wrapc[aria-label="Meal"],.chips.wrapc[aria-label="Day"],.chips.fsort{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);gap:3px;padding:3px;margin-bottom:10px;border-radius:var(--rm);background:light-dark(var(--panel2),var(--bg));overflow:visible}
 .chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip{min-width:0;min-height:44px;padding:0 2px;overflow-wrap:normal;border:0;border-radius:calc(var(--rm) - 3px);background:transparent;color:var(--mute);font-size:var(--fs-note);font-weight:400;line-height:1.1;text-align:center;white-space:normal}
-.chips.fday>.chip[aria-pressed=true],.chips.wrapc[aria-label="Meal"]>.chip[aria-pressed=true],.chips.wrapc[aria-label="Day"]>.chip[aria-pressed=true],.chips.fsort>.chip[aria-pressed=true]{padding:0 2px;border:0;background:light-dark(var(--card),var(--panel2));color:var(--ink);font-weight:600}
+.chips.fday>.chip[aria-pressed=true],.chips.wrapc[aria-label="Meal"]>.chip[aria-pressed=true],.chips.wrapc[aria-label="Day"]>.chip[aria-pressed=true],.chips.fsort>.chip[aria-pressed=true]{padding:0 2px;border:0;background:light-dark(var(--card),var(--panel2));color:var(--ink);font-weight:500}
 .chips.fday>.chip::before,.chips.wrapc[aria-label="Meal"]>.chip::before,.chips.wrapc[aria-label="Day"]>.chip::before,.chips.fsort>.chip::before{display:none}
 .bigtext .chips.fday,.bigtext .chips.wrapc[aria-label="Meal"],.bigtext .chips.wrapc[aria-label="Day"],.bigtext .chips.fsort{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
 .bigtext .chips.fday>.chip:last-child:nth-child(odd){grid-column:1/-1} /* "Another day" under both, not half a row alone */
@@ -500,7 +514,9 @@ details.card>summary{margin:-4px 0}
 .chips.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}
 .bigtext .chips.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
 .chips.tools>.chip{min-width:0;min-height:48px;padding:4px;overflow-wrap:normal;font-size:var(--fs-note);line-height:1.1;text-align:center;white-space:normal}
-.chips.fsort{margin:10px 0 0}
+/* Four ways to sort of very different length: each is as wide as its words, so all four stand on one line at 360 px. */
+.chips.fsort{grid-auto-columns:auto;margin:10px 0 0}
+.chips.fsort>.chip{font-size:var(--fs-label)}
 /* Large text with the keyboard up: the first result needs the room more than the order they come in. */
 .bigtext .kbd .chips.fsort{display:none}
 .datechip{position:relative;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:0;color:var(--ink);cursor:pointer}
@@ -523,7 +539,7 @@ details.card>summary{margin:-4px 0}
 /* The whole row: in Chrome 80 the lines above it leave the first column no width, and the button's words stood letter under letter. */
 .meal>div:last-child{grid-column:1/-1}
 /* The dish under its meal's name, then what goes into it. */
-.meal .mdish{margin:6px 0 0;color:var(--ink);font-weight:600;line-height:1.25}
+.meal .mdish{margin:6px 0 0;color:var(--ink);font-weight:500;line-height:1.25}
 .meal .mn{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap}
 .meal .mn .mp{font-size:var(--fs-note);font-weight:400;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 /* Android's two largest text sizes (hugetext, src/textscale.ts): the numbers go under a name instead of beside it, where
@@ -545,16 +561,17 @@ details.card>summary{margin:-4px 0}
 .si{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:8px 0}
 .si+.si{border-top:1px solid var(--line)}
 .st{display:flex;flex-direction:column;gap:2px}
-.st b{font-weight:600;line-height:1.25}
+.st b{font-weight:500;line-height:1.25}
 .have .st b,.have .pr b{text-decoration:line-through;color:var(--mute)}
 .pr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;border:0;background:none;padding:4px 0 4px 8px;min-width:48px;min-height:48px;font:inherit;color:var(--ink);white-space:nowrap;cursor:pointer}
-.pr b{font-weight:600}
+.pr b{font-weight:500}
 .pr small{border-bottom:1.5px dashed var(--line);color:var(--ink)}
 .pr small.ask{color:var(--mute)}
 /* At the two largest text sizes the amount and the price go under the name, which has no room beside it. */
 .hugetext .si{grid-template-columns:32px minmax(0,1fr)}
 .hugetext .pr{grid-column:2;justify-self:start;display:flex;flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:0}
 .edit{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--panel);border-radius:var(--rm);padding:12px;margin:4px 0 8px}
+@media(min-width:600px){.edit{grid-template-columns:1fr 1fr}}
 
 /* ---------- Today: body and habits ---------- */
 /* One card of three rows (weight, steps, water), each its label and + on top, the number on the left and its line or
@@ -588,18 +605,18 @@ button.tile:active{transform:scale(var(--press-l))}
 .tplus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .tv{display:flex;flex-direction:column;gap:2px}
 .tile small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.tile .tbig{font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;font-size:calc(var(--fs-big) / var(--ts,1))}
+.tile .tbig{font-family:var(--disp);font-weight:500;letter-spacing:-.03em;font-size:calc(var(--fs-big) / var(--ts,1))}
 .tile .prog{margin:auto 0 0;height:8px}
 .tsee{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:48px;min-height:48px}
 .tctx svg{width:1em;height:1em;margin-right:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .tile small.stdone,.tile small.tgoal{color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-weight:400}
 .tspark{display:block;width:100%;height:36px;flex:none;overflow:visible;margin-top:auto}
 .tspark path{fill:none;stroke:var(--pro);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.tbig small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;letter-spacing:0;color:var(--mute)}
+.tbig small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1))}
 /* The steps sheet: the day's count beside the last week as bars, with the goal as a line. */
 .stsum{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:16px;margin-top:4px}
 .stsum>div:first-child{flex:1;display:flex;flex-direction:column;gap:2px;min-width:min-content}
-.stsum>div:first-child>b{white-space:nowrap;font-size:calc(min(var(--fs-hero), 11.5vw) / var(--ts,1));font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.stsum>div:first-child>b{white-space:nowrap;font-size:calc(min(var(--fs-hero), 12vw) / var(--ts,1));font-family:var(--disp);font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
 .stsum small{color:var(--mute);font-size:var(--fs-note)}
 /* The small charts of a week (steps, water, the food log): seven days on one ground line, the goal dashed across them, and
    a stub where nothing was logged. No pillar behind a day: seven of them made an empty week look full. */
@@ -611,7 +628,7 @@ button.tile:active{transform:scale(var(--press-l))}
 .stbars>span>span{flex:1;width:12px;display:flex;align-items:flex-end}
 .stbars i{display:block;width:100%;border-radius:var(--rp);background:var(--pro);opacity:.45}
 .stbars i.on{opacity:1}
-.stbars b{color:var(--ink);font-weight:600;font-size:var(--fs-label)}
+.stbars b{color:var(--ink);font-weight:500;font-size:var(--fs-label)}
 .stgoal{display:flex;align-items:flex-end;gap:10px;margin-top:16px}
 .stgoal label{flex:1}
 .stgoal .ghost{min-height:48px}
@@ -657,17 +674,17 @@ button.tile:active{transform:scale(var(--press-l))}
 .shopq input{flex:1 1 10em;width:auto;min-width:0}.shopq .btn{min-height:48px}
 /* The day name is never squeezed under its own width: when the totals do not fit beside it they go to the next line.
    The arrow sits at the right edge whatever wraps, so it never takes a line of its own. */
-.fldh b{flex:1 0 auto;font-size:var(--fs-body);font-weight:600}
+.fldh b{flex:1 0 auto;font-family:var(--disp);font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em;word-spacing:.06em}
 .fldh span{font-size:var(--fs-note);color:var(--mute)}
 .fldh svg{position:absolute;right:2px;top:calc(50% - 7px);width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .flsum{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;padding:14px 16px}
 .flsum>div:first-child{display:flex;flex-direction:column;gap:2px;flex:999 1 0%;min-width:min-content}
-.flsum>div:first-child>b{font-size:calc(var(--fs-hero) / var(--ts,1));font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
-.flsum>div:first-child>b small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;letter-spacing:0}
+.flsum>div:first-child>b{font-size:calc(var(--fs-hero) / var(--ts,1));font-family:var(--disp);font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1.1;white-space:nowrap}
+.flsum>div:first-child>b small{margin-left:3px;font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}
 /* The week's bars: beside the number, or a row of their own on a narrow phone, as wide as the card. */
 .flbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;height:calc(60px + 18px * var(--ts,1));flex:1 0 150px}
 .flbars button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;font-size:var(--fs-label);font-weight:400;line-height:1.25;color:var(--mute);min-width:0}
-.flbars button b{color:var(--ink);font-weight:600}
+.flbars button b{color:var(--ink);font-weight:500}
 .flbars span{flex:1;width:12px;display:flex;align-items:flex-end}
 .flbars i{display:block;width:100%;min-height:0;border-radius:var(--rp);background:var(--eaten)}
 .flbars i.over{background:var(--over)}
@@ -678,11 +695,11 @@ button.tile:active{transform:scale(var(--press-l))}
 .rq .ri{flex:1;min-width:0;border-bottom:0}
 .radd,.rbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform 160ms var(--out)}
 .radd:active,.rbtn:active{transform:scale(var(--press-s))}
-.radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-size:var(--fs-note);font-weight:600;white-space:nowrap}
+.radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-size:var(--fs-note);font-weight:500;white-space:nowrap}
 .radd svg,.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .fadded{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 10px 10px 14px;margin-bottom:10px;border-radius:var(--rm)}
 .fadded>span{flex:1;min-width:120px;display:flex;flex-direction:column;gap:1px}
-.fadded b{font-size:var(--fs-body);font-weight:600}
+.fadded b{font-size:var(--fs-body);font-weight:500}
 .fadded small{font-size:var(--fs-note);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fadded .btn{min-height:40px;padding:0 16px;font-size:var(--fs-body)}
 .fadded .link{min-height:40px;padding:0 2px;font-size:var(--fs-note)}
@@ -698,7 +715,7 @@ button.tile:active{transform:scale(var(--press-l))}
 #fmic{margin-top:10px}
 .eamt{padding-top:4px;margin-bottom:-5px}
 .estep{display:flex;align-items:center;gap:8px}
-.estep input{flex:1;text-align:center;font-size:var(--fs-head);font-weight:600;font-variant-numeric:tabular-nums}
+.estep input{flex:1;text-align:center;font-size:var(--fs-head);font-weight:500;font-variant-numeric:tabular-nums}
 .estep button{width:48px;height:48px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:400;transition:transform 160ms var(--out)}
 /* "2 chapatis" beside the word Amount, so it can come and go without moving the sheet. */
 .famt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:14px 0 5px}
@@ -756,11 +773,11 @@ input[type=date]{padding:10px 6px;font-size:var(--fs-input)}
 .hgt .row.sb{flex-wrap:wrap;margin-bottom:4px}
 /* Meals: the week on show between two arrows, which stay at the ends at any text size; the name wraps instead. */
 .wknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.wknav b{flex:1;min-width:0;font-weight:600;text-align:center}
+.wknav b{flex:1;min-width:0;font-weight:500;text-align:center}
 .hgt .hcm,.hgt .hfi{margin-top:4px}
 .hgt .hfi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:10px}
 .hgt [hidden]{display:none}
-.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{background:var(--card);color:var(--ink);font-weight:600}
+.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{background:var(--card);color:var(--ink);font-weight:500}
 /* For one frame after a tap the new button shows its old look with no transition, then glides (glideFrom() in src/motion.ts). */
 .seg button.wason,.seg button.wasoff{transition:none}
 /* A sheet is the page colour, so in dark a switch on it gets a card track and a lighter chosen pill. */
@@ -802,30 +819,30 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .exh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:flex-start}
 .exh .exw,.exh .exname{flex:1 1 auto;width:min-content;min-width:0}
 .exs{margin:2px 0 0;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.tgt{font-weight:600;color:var(--ink);min-width:min-content;text-align:center;font-size:var(--fs-body);background:var(--panel);padding:4px 10px;border-radius:var(--ri)}
+.tgt{font-weight:500;color:var(--ink);min-width:min-content;text-align:center;font-size:var(--fs-body);background:var(--panel);padding:4px 10px;border-radius:var(--ri)}
 .hint{font-size:var(--fs-note);line-height:1.4;margin:14px 0}
 .hint .chip{display:block;margin-top:10px}
 .hint.lastt{display:grid;gap:2px}
-.aim{font-weight:600}
+.aim{font-weight:500}
 .lastl{font-size:var(--fs-note);color:var(--mute)}
 .dstats+.card{margin-top:12px}
 .pwl{gap:0}
 .pwx{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
 .pwx:first-child{padding-top:0;border-top:0}
 .pwx:last-child{padding-bottom:0}
-.pwx>b{font-size:var(--fs-body);font-weight:600}
+.pwx>b{font-size:var(--fs-body);font-weight:500}
 .pwx>span{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .rirq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:8px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{grid-column:1/-1}.rirq .chip{min-width:0;padding:0 4px}
 .plates{font-size:var(--fs-note);margin:-4px 0 10px;color:var(--mute)}.plates:empty{display:none}
-.plates[data-l]:not([data-l=""])::before{content:attr(data-l);display:inline-block;margin-right:8px;font-weight:600}
+.plates[data-l]:not([data-l=""])::before{content:attr(data-l);display:inline-block;margin-right:8px;font-weight:500}
 .sets{display:grid;gap:6px;margin-top:14px}
 .set{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center}
 .set>.chk{justify-self:end}
-.set input{text-align:center;font-size:calc(var(--fs-input) * min(var(--ts,1), 1.55) / var(--ts,1));font-weight:600;padding:8px 4px;min-height:48px}
+.set input{text-align:center;font-size:calc(var(--fs-input) * min(var(--ts,1), 1.55) / var(--ts,1));font-weight:500;padding:8px 4px;min-height:48px}
 .bigtext .set{gap:6px}
-.set>span{font-size:var(--fs-body);font-weight:600;color:var(--mute);text-align:center}
+.set>span{font-size:var(--fs-body);font-weight:500;color:var(--mute);text-align:center}
 /* A done set's number, with how many more were possible under it once given ("2 more"); a tap asks for them. The label grows only a little, so it stays in its column. */
-.set>.setn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:0;border:0;background:none;font-size:var(--fs-body);font-weight:600;line-height:1;color:var(--mute)}
+.set>.setn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:0;border:0;background:none;font-size:var(--fs-body);font-weight:500;line-height:1;color:var(--mute)}
 .setn small{font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:400;white-space:nowrap}
 /* While the rest bar shows, everything stops clear of that too: the next set after a tick, the question under it, Finish, and what the keyboard is on.
    The page's own scroll-padding already covers the tab bar. */
@@ -872,9 +889,9 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .tw .r.did{border-color:var(--okc);background:var(--okc)}
 .tw .r svg{position:static;transform:none;width:18px;height:18px;fill:none;stroke:var(--onink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .rest{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(var(--tab-h) + var(--bar-gap) + var(--safe-b));z-index:40;border-radius:var(--rp);padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;background:var(--ink);color:var(--onink);box-shadow:0 14px 32px -12px rgba(0,0,0,.5)}
-.rest b{flex:none;font-size:calc(var(--fs-big) * min(var(--ts,1), 1.15) / var(--ts,1));font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;min-width:68px;font-variant-numeric:tabular-nums}
+.rest b{flex:none;font-size:calc(var(--fs-big) * min(var(--ts,1), 1.15) / var(--ts,1));font-family:var(--disp);font-weight:500;letter-spacing:-.03em;line-height:1.1;min-width:68px;font-variant-numeric:tabular-nums}
 .rest .rl{flex:1;min-width:0;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.2) / var(--ts,1));line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rest button{flex:none;min-height:44px;padding:0 14px;border-radius:var(--rp);border:0;background:color-mix(in srgb,var(--onink) 16%,transparent);color:inherit;font-weight:600;font-size:calc(min(var(--fs-body) * min(var(--ts,1), 1.5), 5.6vw) / var(--ts,1))}
+.rest button{flex:none;min-height:44px;padding:0 14px;border-radius:var(--rp);border:0;background:color-mix(in srgb,var(--onink) 16%,transparent);color:inherit;font-weight:500;font-size:calc(min(var(--fs-body) * min(var(--ts,1), 1.5), 5.6vw) / var(--ts,1))}
 .rest.go{background:var(--okc);color:var(--onink)}
 .rest.go button{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .rest{overflow:hidden;isolation:isolate;animation:rise 200ms var(--out) both}
@@ -890,17 +907,17 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .rlist{display:flex;flex-direction:column;padding:0 16px;margin-bottom:10px}
 .ritem{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .ritem:last-child{border-bottom:0}
-.ritem b{display:block;font-size:var(--fs-body);font-weight:600;line-height:1.25}
+.ritem b{display:block;font-size:var(--fs-body);font-weight:500;line-height:1.25}
 .ritem small{font-size:var(--fs-note)}
 .rg{display:flex;flex-direction:row;align-items:center;gap:4px}
-.rg input{width:76px;min-height:48px;text-align:center;font-weight:600;padding:8px 6px}
+.rg input{width:76px;min-height:48px;text-align:center;font-weight:500;padding:8px 6px}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 /* reminders in Settings */
 .rmd{display:flex;flex-direction:column;margin-top:6px}
 .rmrow+.rmrow{border-top:1px solid var(--rule)}
 .rmrow .srow+.srow{border-top:0}
 .rmat{overflow-wrap:normal;display:flex;flex-direction:row;align-items:center;gap:10px;margin:0 0 10px;font-size:var(--fs-body);color:var(--mute)}
-.rmat input{width:auto;min-height:48px;padding:8px 12px;font-weight:600;color:var(--ink)}
+.rmat input{width:auto;min-height:48px;padding:8px 12px;font-weight:500;color:var(--ink)}
 .switch:disabled{opacity:.5}
 /* A card that holds nothing but one of these rows is no taller than the row. */
 .card.srows{padding:4px 18px}
@@ -910,8 +927,10 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .srow b{font-size:var(--fs-body);font-weight:400;color:var(--ink)}
 .srow small{font-size:var(--fs-note);line-height:1.4}
 .about-v{margin:0 0 6px}
-.about{margin-top:12px;line-height:1.5}
-.about b{font-weight:600;color:var(--ink)}
+.credt{margin-top:18px}
+.credits{display:grid;gap:10px;margin:8px 0 0;font-size:var(--fs-note);line-height:1.4}
+.credits dt{color:var(--ink)}
+.credits dd{margin:0;color:var(--mute);text-wrap-style:pretty}
 /* weekly check-in on Progress */
 .ckin{padding:18px}
 .ckin .sbg{margin:12px 0 10px}
@@ -927,9 +946,9 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 /* active session: progress card, current and finished exercises, finish summary */
 .sprog{padding:16px 18px}
 .sp1{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
-.sp1>b{white-space:nowrap;font-size:var(--fs-big);font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1}
+.sp1>b{white-space:nowrap;font-size:var(--fs-big);font-family:var(--disp);font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1}
 .sp1>span{white-space:nowrap;color:var(--mute);font-size:var(--fs-body)}
-.sp1 .spt{margin-left:auto;font-size:var(--fs-note);font-weight:600;color:var(--ink);background:var(--panel);padding:4px 10px;border-radius:var(--ri)}
+.sp1 .spt{margin-left:auto;font-size:var(--fs-note);font-weight:500;color:var(--ink);background:var(--panel);padding:4px 10px;border-radius:var(--ri)}
 .sprog .prog{margin:12px 0 8px}
 .sprog small{display:block}
 .sprog .spfin{margin-top:12px}
@@ -940,10 +959,11 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .tgt.ok svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .dstats{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px;padding:16px 12px;text-align:center}
 .dstats>div{container-type:inline-size;min-width:0}
-/* Three numbers side by side, each on one line: they grow only a little with the phone's text size, and a long
-   one ("14,403") shrinks to its third of the card. Older WebViews without container units keep the first size. */
-.dstats b{display:block;font-size:calc(var(--fs-big) * min(var(--ts,1), 1.15) / var(--ts,1));font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-@supports (width:1cqi){.dstats b{font-size:calc(min(var(--fs-big) * min(var(--ts,1), 1.15), 23cqi) / var(--ts,1))}}
+/* Three numbers side by side, each on one line and all in one size: they grow only a little with the phone's text size,
+   and no more than the longest of them ("14,403") may have in its third of the card (--w: how wide it is, in ems).
+   Older WebViews without container units work the third out from the page. */
+.dstats b{display:block;font-size:calc(min(var(--fs-big) * min(var(--ts,1), 1.15), (100vw - 68px) / var(--n,3) / var(--w,3.37)) / var(--ts,1));font-family:var(--disp);font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
+@supports (width:1cqi){.dstats b{font-size:calc(min(var(--fs-big) * min(var(--ts,1), 1.15), 97cqi / var(--w,3.37)) / var(--ts,1))}}
 .dstats small{font-size:var(--fs-note)}
 @supports (width:1cqi){.dstats small{font-size:calc(min(var(--fs-note) * var(--ts,1), 28cqi) / var(--ts,1))}}
 .prs{margin:12px 0}
@@ -956,7 +976,7 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .prs li b{white-space:nowrap;margin-left:auto}
 .donenote{margin:12px 0 14px}
 /* Held 16px in from both edges and centred with auto margins: left:50% would leave it half the screen to wrap in */
-.toast{pointer-events:none;position:fixed;left:calc(16px + var(--safe-l));right:calc(16px + var(--safe-r));margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--ink);color:var(--onink);padding:11px 18px;border-radius:var(--rp);font-weight:400;font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
+.toast{pointer-events:none;position:fixed;left:calc(16px + var(--safe-l));right:calc(16px + var(--safe-r));margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--ink);color:var(--onink);padding:11px 18px;border-radius:var(--rp);font-weight:400;font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;text-wrap:balance;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
 body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h) + var(--bar-gap) + var(--dock))}
 /* and above the taller rest bar at large text (.tight .rest), unless a sheet is open and the toast is at the top */
 .tight body.resting:not(.locked) .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h-big) + var(--bar-gap) + var(--dock))}
@@ -970,7 +990,7 @@ body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc
 .hugetext .toast.hasundo{flex-wrap:wrap;justify-content:flex-end;gap:0;padding:12px 18px 2px;border-radius:var(--r)}
 .hugetext .toast.hasundo>span:first-child{flex-basis:100%}
 /* The message lets taps through; only its Undo button takes them. */
-.toast-undo{pointer-events:auto;min-height:44px;min-width:44px;white-space:nowrap;padding:0 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:var(--rp)}
+.toast-undo{pointer-events:auto;min-height:44px;min-width:44px;white-space:nowrap;padding:0 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:var(--rp)}
 .toast.out .toast-undo{pointer-events:none}
 @keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
 .toast.out{animation:toastOut 180ms var(--out) both}
@@ -983,8 +1003,8 @@ body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc
 .prog i{display:block;height:100%;background:var(--pro);border-radius:var(--rp);transition:width 300ms var(--gentle)}
 .lift{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;grid-template-areas:"n v g" "c c c";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .lift{width:100%;border-left:0;border-right:0;border-top:0;background:none;font:inherit;color:inherit;text-align:left;min-height:48px;cursor:pointer}
-.lname{grid-area:n;font-size:var(--fs-body);font-weight:600;overflow-wrap:anywhere}
-.lnum{grid-area:v;font-family:var(--disp);font-stretch:112%;font-size:var(--fs-head);font-weight:800;text-align:right}.lnum small{font-family:var(--ui);font-stretch:100%;font-size:var(--fs-note);font-weight:400;color:var(--mute)}
+.lname{grid-area:n;font-size:var(--fs-body);font-weight:500;overflow-wrap:anywhere}
+.lnum{grid-area:v;font-family:var(--disp);font-size:var(--fs-head);font-weight:500;letter-spacing:-.02em;text-align:right}.lnum small{font-size:var(--fs-note)}
 .lift svg{grid-area:g;width:64px;height:24px;overflow:visible}
 .lift svg polyline{fill:none;stroke:var(--pro);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lift .lbase{stroke:var(--line);stroke-width:1}.lift .lend{fill:var(--pro)}
@@ -1022,16 +1042,16 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .res{display:grid;gap:0;margin-top:8px;padding:0 16px}
 .ri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;align-content:center;border:0;background:none;text-align:left;padding:13px 0 11px;border-bottom:1px solid var(--line);min-height:56px;width:100%}
 .ri:last-child{border-bottom:0}
-.ri b{font-weight:600;line-height:1.25;font-size:var(--fs-body)}
+.ri b{font-weight:500;line-height:1.25;font-size:var(--fs-body)}
 .ri small{grid-column:1/-1;align-self:start;font-size:var(--fs-note)}
-.ri small.armed{color:color-mix(in srgb,var(--over) 80%,var(--ink));font-weight:600}
-.ri .num{font-size:var(--fs-body);line-height:1.25;font-weight:600;text-align:right;white-space:nowrap;grid-row:1;grid-column:2}
+.ri small.armed{color:color-mix(in srgb,var(--over) 80%,var(--ink));font-weight:500}
+.ri .num{font-size:var(--fs-body);line-height:1.25;font-weight:500;text-align:right;white-space:nowrap;grid-row:1;grid-column:2}
 .ri .num small{font-weight:400;color:var(--mute)}
 .hugetext .rq .ri{grid-template-columns:minmax(0,1fr)}
 .hugetext .rq .ri .num{grid-row:auto;grid-column:1;text-align:left}
-.tag{display:inline-block;font-size:var(--fs-label);font-weight:600;padding:1px 7px;border-radius:var(--rs);background:var(--panel2);color:var(--mute);margin-right:5px;vertical-align:1px}
+.tag{display:inline-block;font-size:var(--fs-label);font-weight:500;padding:1px 7px;border-radius:var(--rs);background:var(--panel2);color:var(--mute);margin-right:5px;vertical-align:1px}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:var(--fs-note);margin:6px 0}
-.kv span:nth-child(even){text-align:right;font-weight:600;white-space:nowrap}
+.kv span:nth-child(even){text-align:right;font-weight:500;white-space:nowrap}
 video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;object-fit:cover}
 
 /* ---------- Quick add ---------- */
@@ -1044,7 +1064,7 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 @keyframes tileIn{from{opacity:0;transform:translateY(12px) scale(.97)}}
 .qt .qi{display:flex}
 .qt .qi svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.qt b{display:block;font-size:calc(min(var(--fs-body) * var(--ts,1), 8.2vw) / var(--ts,1));font-weight:600;line-height:1.25}
+.qt b{display:block;font-size:calc(min(var(--fs-body) * var(--ts,1), 8.2vw) / var(--ts,1));font-weight:500;line-height:1.25}
 .qt small{display:block;font-size:var(--fs-note);line-height:1.25}
 
 /* ---------- AI logging ---------- */
@@ -1055,7 +1075,7 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 .aishot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:200px;border-radius:var(--rm);border:1.5px dashed light-dark(rgba(41,40,30,.18),rgba(255,255,255,.2));background:var(--card);color:var(--ink);text-align:center;cursor:pointer;margin-top:4px;position:relative;overflow:hidden}
 .aishot .qi{display:flex;margin-bottom:4px}
 .aishot .qi svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.aishot b{font-size:var(--fs-body);font-weight:600}
+.aishot b{font-size:var(--fs-body);font-weight:500}
 .aishot small{padding:0 20px;max-width:34ch;text-wrap:balance}
 .aishot.has{border:0;min-height:0;aspect-ratio:4/3;background:#000}
 .aishot.has img{width:100%;height:100%;object-fit:cover}
@@ -1090,7 +1110,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .airow.off{opacity:.45}.airow.off .aih b{text-decoration:line-through}
 .aih{display:flex;align-items:flex-start;gap:10px}
 .aih>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.aih b{font-size:var(--fs-body);font-weight:600}
+.aih b{font-size:var(--fs-body);font-weight:500}
 .aih small{font-size:var(--fs-note);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .x.sm{width:36px;height:36px}.x.sm svg{width:15px;height:15px}
 .aiq{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
@@ -1098,12 +1118,12 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .stepper button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:400;transition:transform 160ms var(--out)}
 .stepper button:active{transform:scale(var(--press-s))}.stepper button:disabled{opacity:.4}
 .stepper span{display:flex;flex-direction:column;align-items:center;min-width:84px;padding:0 6px;line-height:1.25}
-.stepper b{font-size:var(--fs-body);font-weight:600}.stepper small{font-size:var(--fs-label);white-space:nowrap}
+.stepper b{font-size:var(--fs-body);font-weight:500}.stepper small{font-size:var(--fs-label);white-space:nowrap}
 .aik{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
-.aik b{font-size:var(--fs-title);font-weight:600}.aik small{font-size:var(--fs-label);white-space:nowrap}
+.aik b{font-size:var(--fs-title);font-weight:500}.aik small{font-size:var(--fs-label);white-space:nowrap}
 .aierr{padding-top:4px}
 /* the check screen: every item can be renamed, given exact grams and exact numbers */
-.ainame{flex:1;min-width:0;min-height:40px;padding:6px 10px;margin:-2px 0 0 -10px;border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-body);font-weight:600;line-height:1.25;resize:none;field-sizing:content;overflow:hidden}
+.ainame{flex:1;min-width:0;min-height:40px;padding:6px 10px;margin:-2px 0 0 -10px;border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-body);font-weight:500;line-height:1.25;resize:none;field-sizing:content;overflow:hidden}
 .ainame:focus{border-color:var(--line);background:var(--card)}
 .airow.off .ainame{text-decoration:line-through}
 .aiq .estep{flex:1;max-width:220px;gap:6px}
@@ -1119,7 +1139,6 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .ailbl small{flex-basis:100%;color:var(--mute);font-size:var(--fs-note)}
 .ailbl.busy{color:var(--mute);font-size:var(--fs-body);gap:8px}
 .ailblhint{margin-top:10px;line-height:1.5}
-.ailblhint .link{font-size:inherit;min-height:0;padding:4px 2px;vertical-align:baseline}
 .aitime{margin-top:6px;font-size:var(--fs-label)}
 
 /* ---------- AI: check your meal ---------- */
@@ -1142,7 +1161,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akafter.over{color:var(--over)}
 .akimg{width:64px;height:64px;flex:none;border-radius:var(--rm);object-fit:cover}
 .akmacl{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:var(--fs-note);color:var(--mute)}
-.akmacl b{color:var(--ink);font-weight:600}
+.akmacl b{color:var(--ink);font-weight:500}
 .aknote{margin:12px 0 0;line-height:1.5}
 .akslot{margin-top:18px}
 .aklist{list-style:none;margin:12px 0 0;padding:0 16px}
@@ -1153,17 +1172,17 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akhd:active{transform:scale(var(--press-l))}
 .akhd:focus-visible{outline-offset:-2px;border-radius:var(--ri)}
 .akn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:2px}
-.akn b{font-size:var(--fs-body);font-weight:600;line-height:1.25}
+.akn b{font-size:var(--fs-body);font-weight:500;line-height:1.25}
 .akn small{font-size:var(--fs-note);color:var(--mute);line-height:1.4}
 .akrow.off .akn b,.akrow.off .akk>b,.akrow.off .akk>small{opacity:.45}
 .akrow.off .akn b{text-decoration:line-through}
 .akk{display:flex;align-items:baseline;gap:4px;flex:none;margin-left:auto}
-.akk b{font-weight:600;font-size:var(--fs-body);line-height:1.25}
+.akk b{font-weight:500;font-size:var(--fs-body);line-height:1.25}
 .akk small{font-size:var(--fs-note);color:var(--mute)}
 .akch{display:grid;place-items:center;align-self:center;width:20px;margin-left:8px;flex:none;color:var(--mute);transition:transform 200ms var(--out)}
 .akch svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .akhd[aria-expanded=true] .akch{transform:rotate(180deg)}
-.akflag{font-weight:600;color:color-mix(in srgb,var(--amber) 70%,var(--ink))}
+.akflag{font-weight:500;color:color-mix(in srgb,var(--amber) 70%,var(--ink))}
 /* An item opened: what can be changed, in the order people change it. */
 .akpanel{padding:2px 0 16px}
 /* A food by itself: its boxes stand on the sheet, as in Edit food. */
@@ -1194,7 +1213,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 /* The sheet's padding is taken back so Add sits on the sheet's edge, over the list as it scrolls past. */
 /* The number goes under the words when both do not fit, never into two lines itself. */
 .akadd{flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:8px 24px;text-align:left}
-.akadd .num{font-weight:600;white-space:nowrap;opacity:.78}
+.akadd .num{font-weight:500;white-space:nowrap;opacity:.78}
 .akadd:disabled{justify-content:center}
 .akfoot{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:1;margin:16px -16px calc(-20px - var(--safe-b));padding:14px 16px calc(14px + var(--safe-b));background:linear-gradient(to bottom,transparent,var(--sheet) 14px)}
 
@@ -1217,20 +1236,19 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 /* The first welcome line: an h2 under the header h1, sized like the old h1. */
 .wartbox{display:flex;justify-content:center}
 .wart{height:clamp(96px,15vh,140px);width:auto;max-width:100%;flex:none}
-h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
+h2.wzt.big{font-family:var(--disp);font-size:var(--fs-big);font-weight:600;letter-spacing:-.03em}
 /* A step takes the focus itself when it opens, so nothing in it looks chosen; it needs no ring of its own. */
 .ws:focus,.ws:focus-visible{outline:0}
 /* Step 2: the target as a small calorie card, then protein, carbs and fat in their data colours; the ring shows how much
    of the day comes from each. */
 .wrh{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
-.wrh .hl{grid-area:auto;display:flex;flex-direction:column;gap:4px;min-width:0}
+.wrh .hl{grid-area:auto;display:flex;flex-direction:column;gap:4px;min-width:0;container-type:inline-size}
 .wrh .hl>small{font-size:var(--fs-note);color:var(--mute)}
-.wrh .big{font-size:calc(var(--fs-hero) / var(--ts,1))}
 .wrh .cring{grid-area:auto;width:calc(88px * min(var(--ts,1), 1.15))}
 .cring .m{stroke-linecap:butt;transition:stroke-dashoffset 300ms var(--gentle)}
 .cring .m.pro{stroke:var(--pro)}.cring .m.carb{stroke:var(--carb)}.cring .m.fat{stroke:var(--fat)}
 .wmac .sbg{margin:8px 0 4px}
-.wmac .stb b{font-size:calc(var(--fs-head) / var(--ts,1));font-stretch:112%}
+.wmac .stb b{font-size:calc(var(--fs-head) / var(--ts,1));letter-spacing:-.02em}
 .wmac .stb:nth-child(1) b{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 .wmac .stb:nth-child(2) b{color:color-mix(in srgb,var(--carb) 70%,var(--ink))}
 .wmac .stb:nth-child(3) b{color:color-mix(in srgb,var(--fat) 70%,var(--ink))}
@@ -1241,8 +1259,8 @@ h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
 .trend{padding-bottom:14px}
 .thead{display:flex;flex-direction:column;gap:2px;margin:14px 0 2px}
 /* Android's text size makes a size in vw or cqi bigger too, so it is taken back out here as everywhere (--ts). */
-.tbig{font-size:calc(clamp(40px,12vw,52px) / var(--ts,1));font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.tbig>.tu{font-size:var(--fs-body);font-weight:400;letter-spacing:0;color:var(--mute);margin-left:6px}
+.tbig{font-size:calc(clamp(40px,12vw,52px) / var(--ts,1));font-family:var(--disp);font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
+.tbig>.tu{font-size:var(--fs-body);margin-left:6px}
 .tfig{min-height:200px;margin:4px -8px 0}
 .tfig svg{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
 .tfig:focus-visible{outline:2px solid var(--pro);outline-offset:2px;border-radius:var(--ri)}
@@ -1281,7 +1299,7 @@ h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
 .tday{display:flex;align-items:center;gap:12px;font-size:var(--fs-note);line-height:1.4;color:var(--mute);min-height:max(40px,calc(var(--fs-note) * 2.8 * var(--ts,1)));margin:2px 0 0}
 .tday>span{min-width:0;text-wrap:balance}
 .tday .link{flex:none;margin-left:auto;font-size:var(--fs-note)}
-.tday b{color:var(--ink);font-weight:600}
+.tday b{color:var(--ink);font-weight:500}
 
 /* ---------- Training and Meals ---------- */
 /* The next workout is what this screen is for, so its title is a size up. */
@@ -1316,9 +1334,12 @@ h2.wzt.big{font-size:var(--fs-big);letter-spacing:-.02em}
 .sbg.c2>.stb:nth-child(n+3){border-top:1px solid var(--line)}
 .sbg.c2>.stb:nth-child(n+3):nth-child(odd){border-left:0}
 .sbg.c3>.stb:first-child,.sbg.c4>.stb:first-child{padding-left:0;border-left:0}
-.stb b{font-size:calc(min(var(--fs-big), 7.8vw) / var(--ts,1));font-family:var(--disp);font-stretch:125%;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tbig small,.flsum b small,.nth b small,.sbu,.tbig>.tu{font-family:var(--ui);font-stretch:100%}
-.sbu{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;color:var(--mute);letter-spacing:0;white-space:nowrap}
+.stb b{font-size:calc(min(var(--fs-big), 9vw) / var(--ts,1));font-family:var(--disp);font-weight:500;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
+/* The unit beside a big number: the small cut, grey, with a clear space before it. The word space in it is as narrow as its
+   letters, so "43 g" read "43g". */
+.tbig small,.flsum>div:first-child>b small,.nth b small,.lnum small,.sbu,.tbig>.tu{font-family:var(--ui);font-weight:400;letter-spacing:0;color:var(--mute)}
+.sbu,.tbig small,.nth b small{margin-left:2px}
+.sbu{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));color:var(--mute);white-space:nowrap}
 .sbl{display:block;margin-top:2px;font-size:var(--fs-note);color:var(--mute)}
 .sbl svg{width:1em;height:1em;vertical-align:-.12em;fill:none;stroke:var(--okc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 
@@ -1364,7 +1385,7 @@ form.protester{flex-direction:column;align-items:stretch}
 .ghost:disabled{opacity:.45;cursor:default}
 .pex{padding:13px 0;border-bottom:1px solid var(--line)}
 .pexh{display:flex;align-items:center;gap:8px}
-.pexh b{flex:1;font-size:var(--fs-body);font-weight:600;line-height:1.25;min-width:0}
+.pexh b{flex:1;font-size:var(--fs-body);font-weight:500;line-height:1.25;min-width:0}
 .rbtn:disabled{opacity:.35;cursor:default}
 .pexf{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.56fr) minmax(0,.72fr);gap:8px;margin:10px 0 4px}
 .pexf label{font-size:var(--fs-note);gap:4px}
@@ -1373,7 +1394,7 @@ form.protester{flex-direction:column;align-items:stretch}
 .pexa{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:8px}
 .pexa .ghost{flex:none}
 .pexa .sslink{flex:1 1 150px;min-width:min-content;text-align:left;font-size:var(--fs-note)}.pex.ss{border-bottom-style:dashed}
-.ssl{margin:12px 0 0;font-size:var(--fs-note);line-height:1.4;font-weight:600}
+.ssl{margin:12px 0 0;font-size:var(--fs-note);line-height:1.4;font-weight:500}
 
 /* Another activity on the Train tab, and past workouts as rows that open. */
 .actcard{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;padding:14px 18px}
@@ -1388,7 +1409,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* Settings: Back up and sync. Who is signed in and how sync is going, then its buttons. */
 .synccard .btn{margin-top:12px}
 .syncwho{display:flex;flex-direction:column;gap:2px;margin:0 0 12px}
-.syncwho b{font-weight:600;overflow-wrap:anywhere}
+.syncwho b{font-weight:500;overflow-wrap:anywhere}
 .syncwho small{font-size:var(--fs-note);color:var(--mute)}
 /* Train: the plan the person is on (one tap to choose another), the chooser, and walking as a plan. */
 .planc{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:16px 18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
@@ -1398,14 +1419,14 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .planc svg.go{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .plans{display:flex;flex-direction:column;gap:10px}
 .planopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px 18px;border:1.5px solid transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
-.planopt b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800;padding-right:76px}
+.planopt b{font-family:var(--disp);font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em;word-spacing:.06em;padding-right:76px}
 .planopt small{font-size:var(--fs-note);color:var(--mute)}
 /* Drawn outside the card, like the ring of the exercise to do now: on its border the light edge of the glass paints over it. */
 .planopt.on{box-shadow:0 0 0 1.5px var(--ink)}
-.plnow{position:absolute;top:16px;right:16px;padding:2px 10px;border-radius:var(--rs);background:var(--acc);color:var(--acc-ink);font-size:var(--fs-label);font-weight:600}
+.plnow{position:absolute;top:16px;right:16px;padding:2px 10px;border-radius:var(--rs);background:var(--acc);color:var(--acc-ink);font-size:var(--fs-label);font-weight:500}
 .walkc{display:flex;flex-direction:column;gap:8px}
 .wkn{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.wkn b{font-family:var(--disp);font-stretch:125%;font-size:calc(var(--fs-big) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.wkn b{font-family:var(--disp);font-size:calc(var(--fs-big) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
 .wkn span{font-size:var(--fs-body);color:var(--mute)}
 .walkc small{font-size:var(--fs-note);color:var(--mute)}
 .walkc .note{margin:4px 0 0}
@@ -1416,10 +1437,10 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .qask .qi{display:grid;place-items:center;flex:none}
 .qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
-.qask b{font-family:var(--disp);font-stretch:112%;font-size:var(--fs-title);font-weight:800}
+.qask b{font-family:var(--disp);font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em;word-spacing:.06em}
 .qask small{font-size:var(--fs-note);color:inherit;opacity:.85}
 .qcam{flex:none;min-width:84px;min-height:64px;padding:10px 12px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform 160ms var(--out)}
-.qcam b{font-size:var(--fs-body);font-weight:600;line-height:1.1}
+.qcam b{font-size:var(--fs-body);font-weight:500;line-height:1.1}
 /* At the largest text the two are one above the other, or "keyboard’s" breaks in the narrow one. */
 .hugetext .qai{flex-direction:column}
 .hugetext .qcam{display:flex;flex-direction:row;gap:10px}
@@ -1435,8 +1456,9 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .mnote .note{margin:0 0 4px}
 .nth{display:flex;flex-direction:column;gap:2px}
 .nth small{color:var(--mute);font-size:var(--fs-note)}
-.nth b{font-family:var(--disp);font-stretch:125%;font-size:calc(var(--fs-big) / var(--ts,1));font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.nth b small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;letter-spacing:0}
+.nth b{font-family:var(--disp);font-size:calc(var(--fs-big) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
+.nth b small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}
+.nth b small.nonum{margin-left:0}
 .ntbars{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;--h:110px;height:var(--h)}
 .ntbars.d30{grid-template-columns:repeat(30,minmax(0,1fr));gap:2px}
 .ntbars.wk13{grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}
@@ -1447,7 +1469,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .ntb i.over{background:var(--over)}
 /* The letter of each day under its bar; a month or three months say where they begin and end. */
 .ntaxis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;position:relative;top:-6px;margin-bottom:-6px;font-size:var(--fs-label);color:var(--mute);text-align:center}
-.ntaxis b{color:var(--ink);font-weight:600}
+.ntaxis b{color:var(--ink);font-weight:500}
 .ntaxis.ends{display:flex;justify-content:space-between}
 /* Four words in one row: a little less padding and a smaller cap on large text keeps "Calories" inside its button. */
 .ntrend .seg button{padding:2px;min-width:min-content;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1))}
@@ -1476,10 +1498,10 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 
 /* A day in a lift's history: the day, then what was lifted, which goes under the day when both do not fit. */
 .lh{gap:0 12px;flex-wrap:wrap}
-.lhd{flex:none;font-weight:600;white-space:nowrap}
+.lhd{flex:none;font-weight:500;white-space:nowrap}
 .lhe{display:inline-flex;align-items:center;gap:8px;flex:none;margin-left:auto;white-space:nowrap}
 .lhs{color:var(--mute);font-size:var(--fs-note)}
-.lhd .best{margin-left:4px;font-size:var(--fs-label);font-weight:600;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
+.lhd .best{margin-left:4px;font-size:var(--fs-label);font-weight:500;color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 /* A finished exercise folded to one button: name, Done and its sets. */
 .ex.fold{padding-bottom:12px}
 .exb{width:100%;text-align:left;background:none;border:0;padding:6px 0 0;color:inherit;font:inherit;min-height:48px;display:grid;gap:2px}
@@ -1634,7 +1656,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .aura{position:fixed;inset:0;z-index:70;pointer-events:none;color-scheme:dark;background:conic-gradient(from var(--aura),var(--eaten),var(--carb),var(--pro),var(--water),var(--fat),var(--over),var(--eaten));animation:aura 5s linear infinite;animation-play-state:paused;opacity:0;visibility:hidden;transition:opacity 260ms var(--out),visibility 0s 260ms;-webkit-mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000);mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000)}
 .thinking .aura{opacity:1;visibility:visible;transition:opacity 260ms var(--out);animation-play-state:running}
 @keyframes aura{to{--aura:1turn}}
-.tpill{position:relative;isolation:isolate;overflow:hidden;color-scheme:dark;display:flex;align-items:center;justify-content:center;width:fit-content;min-width:min(250px,100%);max-width:100%;min-height:52px;margin:6px auto 14px;padding:8px 28px 10px;border-radius:99px;background:#0E0F0C;color:#F2F1EA;font-weight:600;font-size:var(--fs-body);line-height:1.25;text-align:center;text-shadow:0 0 .5em rgba(14,15,12,.9),0 1px 2px rgba(14,15,12,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -8px 14px -8px rgba(255,255,255,.45),0 14px 30px -14px rgba(0,0,0,.55)}
+.tpill{position:relative;isolation:isolate;overflow:hidden;color-scheme:dark;display:flex;align-items:center;justify-content:center;width:fit-content;min-width:min(250px,100%);max-width:100%;min-height:52px;margin:6px auto 14px;padding:8px 28px 10px;border-radius:99px;background:#0E0F0C;color:#F2F1EA;font-weight:500;font-size:var(--fs-body);line-height:1.25;text-align:center;text-shadow:0 0 .5em rgba(14,15,12,.9),0 1px 2px rgba(14,15,12,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -8px 14px -8px rgba(255,255,255,.45),0 14px 30px -14px rgba(0,0,0,.55)}
 .tpill::before{content:"";position:absolute;z-index:-1;top:-20%;bottom:-20%;left:-100%;width:300%;background:linear-gradient(90deg,var(--eaten),var(--carb),var(--pro),var(--water),var(--fat),var(--over),var(--eaten)) 0 0/33.3333% 100%;filter:blur(9px);-webkit-mask:linear-gradient(180deg,transparent 52%,#000 92%);mask:linear-gradient(180deg,transparent 52%,#000 92%);animation:flow 7s linear infinite}
 .tpill::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 34%,rgba(255,255,255,0) 70%,rgba(236,234,226,.3))}
 .tpill i{display:inline-block;width:4px;height:4px;margin-left:3px;border-radius:50%;background:currentColor;animation:dots 1.2s var(--gentle) infinite}
