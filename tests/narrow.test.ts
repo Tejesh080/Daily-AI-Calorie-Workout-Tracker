@@ -81,7 +81,7 @@ describe('a name with something beside it', () => {
 describe('a meal with nothing logged yet', () => {
   /** Whether a row `w` px wide inside puts the button under the name, from the rule's own clamp(). */
   const under = (css: string, w: number, ts: number) => {
-    const [, px, perText] = css.match(/clamp\(0px,\((\d+)px \+ (\d+)px \* var\(--ts,1\) - 100%\) \* 99,100% - 44px\)/)!.map(Number);
+    const [, px, perText] = css.match(/clamp\(0px,\((\d+)px \+ (\d+)px \* var\(--ts,1\) - 100%\) \* 99,100% - 36px\)/)!.map(Number);
     return px + perText * ts > w;
   };
   it('open: the button goes under "Breakfast" when both do not fit, and fills the row there', () => {
@@ -94,17 +94,17 @@ describe('a meal with nothing logged yet', () => {
   });
   it('the buttons go under the names in every row at once, before "Breakfast" is broken in two', () => {
     const css = rule('.mhd.tolog>.mtt');
-    // Measured: the picture 36 px, "Breakfast" 92, "Log breakfast" 78 and 26 of button around it, 8 between the three.
-    const need = (ts: number) => 36 + (92 + 78) * ts + 26 + 2 * 8;
+    // Measured: the drawing 26 px, "Breakfast" 92, "Log breakfast" 78 and 26 of button around it, 10 between the three.
+    const need = (ts: number) => 26 + (92 + 78) * ts + 26 + 2 * 10;
     for (const w of [250, 274, 290, 322, 342]) for (const ts of [1, 1.15, 1.3, 1.5, 1.8, 2]) if (need(ts) > w) expect(under(css, w, ts), `${w} px at ${ts}`).toBe(true);
     for (const [w, ts] of [[250, 1], [274, 1.15], [322, 1.3], [342, 1.5]]) expect(under(css, w, ts), `${w} px at ${ts}`).toBe(false);
   });
   it('what is under a meal lines up with its name only while there is room for that', () => {
     // Measured: "Log it", "Swap" and "Hide" with the card around them take 100 px and 91 more for each step of the text size.
-    // With 44 px less, "Hide" stood alone on a second line at 320 px.
-    const [, px, perText] = css.match(/--ind:clamp\(0px,\(100% - (\d+)px - (\d+)px \* var\(--ts,1\)\) \* 99,44px\)/)!.map(Number);
-    const ind = (w: number, ts: number) => Math.max(0, Math.min(44, (w - px - perText * ts) * 99));
-    for (const w of [250, 274, 290, 323, 342, 530]) for (const ts of [1, 1.15, 1.3, 1.5, 1.8, 2]) expect(ind(w, ts), `${w} px at ${ts}`).toBe(100 + 91 * ts + 44 <= w ? 44 : 0);
+    // With the 36 px of the drawing and its gap less, "Hide" stood alone on a second line at 320 px.
+    const [, px, perText] = css.match(/--ind:clamp\(0px,\(100% - (\d+)px - (\d+)px \* var\(--ts,1\)\) \* 99,36px\)/)!.map(Number);
+    const ind = (w: number, ts: number) => Math.max(0, Math.min(36, (w - px - perText * ts) * 99));
+    for (const w of [250, 274, 290, 323, 342, 530]) for (const ts of [1, 1.15, 1.3, 1.5, 1.8, 2]) expect(ind(w, ts), `${w} px at ${ts}`).toBe(100 + 91 * ts + 36 <= w ? 36 : 0);
     expect(css).toContain('.mlist .mfoods,.mlist .macts,.mlist .sug{margin-left:var(--ind)}');
   });
 });

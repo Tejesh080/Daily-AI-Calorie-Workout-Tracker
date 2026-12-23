@@ -161,7 +161,7 @@ describe('Today before the first meal is logged', () => {
     const h = today.vToday();
     expect(h).not.toContain('class="quiet"');
     const list = h.match(/<ul class="card mlist"[\s\S]*?<\/ul>/)![0];
-    expect([...list.matchAll(/class="mthumb"/g)]).toHaveLength(4);
+    expect([...list.matchAll(/class="mmk"/g)]).toHaveLength(4);
     expect(read(list)).toMatch(/^Nothing logged yet\. Start with dinner\. /);
   });
   it('says it only on the very first day', () => {

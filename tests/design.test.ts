@@ -338,15 +338,28 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
 
 describe('Today in the warm paper layout', () => {
   const src = readFileSync('src/views/today.ts', 'utf8');
-  // The plate drawings keep their food colours; everything else on Today takes the theme's tokens.
-  const rest = src.replace(/const PLATES[\s\S]*?\n};/, '');
-  it('uses no colour of its own outside the plate drawings', () => {
-    expect(rest).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
-    expect(rest).not.toMatch(/light-dark\(/);
+  // Four small coloured plates of food on grey squares were the last of an older look (Kimi, 23 December 2026).
+  it('uses no colour of its own', () => {
+    expect(src).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
+    expect(src).not.toMatch(/light-dark\(/);
   });
-  it('draws the plate itself in theme colours so it sits right in dark mode', () => {
-    const plate = src.match(/export const plate = [^\n]*\n[^\n]*/)![0];
-    expect(plate).not.toMatch(/#[0-9A-Fa-f]{6}/);
+  it('gives each meal a line drawing of its own, in the strokes of the tab icons and without a box', async () => {
+    const { mealMark } = await import('../src/illustrations');
+    const all = (['b', 'l', 's', 'd'] as const).map(mealMark);
+    expect(new Set(all).size).toBe(4);
+    for (const m of all) {
+      expect(m).toMatch(/^<span class="mmk"><svg viewBox="0 0 24 24" aria-hidden="true">/);
+      expect(m).not.toMatch(/fill="(?!none)|#[0-9A-Fa-f]{3}|stroke-width/);
+    }
+    // Two bowls side by side over a line made a face of the lunch plate: no two of its rounds stand at one height.
+    const at = [...mealMark('l').matchAll(/cy="([\d.]+)" r="([\d.]+)"/g)].filter((m) => +m[2] < 9).map((m) => m[1]);
+    expect(at.length).toBeGreaterThan(1);
+    expect(new Set(at).size).toBe(at.length);
+    const box = rule('.mmk'),
+      line = rule('.mmk svg');
+    expect(box).not.toMatch(/background|border|box-shadow/);
+    expect(line).toContain('stroke:currentColor');
+    expect(line).toContain('stroke-width:1.8');
   });
 });
 
@@ -359,12 +372,6 @@ describe("Today's meals card (audit, December 2026)", () => {
   it('shows the amount logged on every food, without opening it', () => {
     const row = src.match(/const g = amountText\(e\);\s*return `<button class="mfood"[^\n]*/)?.[0] ?? '';
     expect(row).toContain('<span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : \'\'}</span>');
-  });
-  it('draws the whole plate inside its square, never cut off at the edges', () => {
-    const box = rule('.mthumb'),
-      plate = rule('.mthumb .plate');
-    expect(px(plate, 'width')).toBeLessThanOrEqual(px(box, 'width'));
-    expect(px(plate, 'height')).toBeLessThanOrEqual(px(box, 'height'));
   });
   it('keeps a tick off the protein line, so it never reads as a target met', () => {
     expect(src).not.toMatch(/class="mpro[^"]*">\$\{checkSvg\}/);
@@ -475,8 +482,9 @@ describe('the other screens in the warm paper system', () => {
     expect(css).not.toContain('.mbars{');
     expect(css).not.toContain('.musc .mbar');
   });
-  it('shows meal plan meals with the same square plate picture as Today', () => {
-    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/thumb\(SLOTS\[i\]\)/);
+  it('shows meal plan meals with the same drawing as Today', () => {
+    expect(readFileSync('src/views/meals.ts', 'utf8')).toContain('<div class="mt">${mealMark(SLOTS[i])}<h3>');
+    expect(readFileSync('src/views/today.ts', 'utf8').match(/\$\{mealMark\(slot\)\}/g)).toHaveLength(2);
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');

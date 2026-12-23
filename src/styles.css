@@ -365,28 +365,24 @@ details.card>summary{margin:-4px 0}
 .mi.ok i b{background:var(--pro)}.mi.near i b{background:var(--eaten)}.mi.over i b{background:var(--over)}.mi.part i b{opacity:.5}
 
 /* ---------- meal list ---------- */
-/* Every meal in one card: its name and time, the calories on the right, then its foods beside a small plate picture. */
+/* Every meal in one card: its name and time, the calories on the right, then its foods. A small line drawing stands before the name. */
 .mlist{list-style:none;margin:12px 0 0;padding:4px 18px}
 .mlist>li{padding:14px 0;border-top:1px solid var(--rule)}
 .mlist>li:first-child{border-top:0}
-/* What is under a meal's name lines up with it (the 36 px plate and its 8 px gap) while there is room for that. */
-.mlist{--ind:clamp(0px,(100% - 144px - 91px * var(--ts,1)) * 99,44px)}
+/* What is under a meal's name lines up with it (the 26 px drawing and its 10 px gap) while there is room for that. */
+.mlist{--ind:clamp(0px,(100% - 136px - 91px * var(--ts,1)) * 99,36px)}
+/* A meal's drawing (src/illustrations.ts): the strokes of the tab icons, by itself, never on a square of its own. */
+.mmk{display:flex;flex:none;color:var(--ink)}
+.mmk svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* The button of an empty meal goes under the name when both do not fit, and fills the row there. */
-.mhd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:36px}
+.mhd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:36px}
 .mhd>button{flex:1 0 auto}
-.mhd .mthumb{width:36px;height:36px}
-.mhd .mthumb .plate{width:36px;height:36px}
 .mtt{flex:999 1 auto;width:min-content;min-width:min-content;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
 .card .mtt h3{margin-top:0;margin-bottom:0;overflow-wrap:normal}
 .mtt small{font-size:var(--fs-note);color:var(--mute)}
 .mtot{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;text-align:right}
 .mtot b,.meal .mn b{font-family:var(--disp);font-size:var(--fs-title);font-weight:500;letter-spacing:-.01em;font-variant-numeric:proportional-nums;white-space:nowrap}
 .mtot .mpro{margin-top:0}
-.plate{width:44px;height:44px;flex:none;transition:filter 260ms var(--out),opacity 260ms var(--out),transform 300ms var(--bouncy)}
-.plate .pb{fill:var(--card);stroke:var(--line);stroke-width:1.5}.plate .rim{fill:none;stroke:var(--panel2);stroke-width:1}
-.plate.off{filter:grayscale(.9);opacity:.5;transform:scale(.92)}
-.mthumb{width:34px;height:34px;border-radius:var(--rs);background:var(--panel2);display:grid;place-items:center;flex:none;overflow:hidden}
-.mthumb .plate{width:34px;height:34px}
 .mfoods{display:flex;flex-direction:column;margin-top:4px}
 /* A name beside a number (.mfood, .exh, .akhd, .exl li): the name starts as wide as its longest word and grows, so when that word
    and the number do not fit side by side the number goes under the name, and no word is broken in two. A word longer than the
@@ -423,7 +419,7 @@ details.card>summary{margin:-4px 0}
 .mlist .btn.sm{min-height:34px;padding:0 14px;font-size:var(--fs-note);font-weight:500;white-space:nowrap}
 /* An empty meal: beside each other while the longest name ("Breakfast") and its button fit, else the button goes under the
    name in every row at once. */
-.mhd.tolog>.mtt{flex-basis:clamp(0px,(78px + 170px * var(--ts,1) - 100%) * 99,100% - 44px)}
+.mhd.tolog>.mtt{flex-basis:clamp(0px,(72px + 170px * var(--ts,1) - 100%) * 99,100% - 36px)}
 /* A folded meal has the plan's dish in grey under its name; a tap on the dish opens the meal. */
 .mlist>li.mfold{padding-bottom:14px}
 .mfrow{display:flex;align-items:center;gap:10px;width:calc(100% - var(--ind));position:relative;min-height:26px;margin-left:var(--ind);padding:4px 0;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.4;text-align:left;color:var(--mute);cursor:pointer;transition:opacity 160ms var(--out)}

@@ -1,4 +1,4 @@
-import { emptyState } from '../illustrations';
+import { emptyState, mealMark } from '../illustrations';
 import { isBigText } from '../textscale';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
 import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDates, trainedLine, wEntries } from '../logic';
@@ -34,16 +34,6 @@ import { NO_BAR, rangeSeg, seg } from './statblock';
 
 // ---------- drawing ----------
 
-const PLATES: Record<Slot, string> = {
-  b: '<circle cx="25" cy="28" r="10" fill="#E9C46A"/><circle cx="22" cy="25" r="1.4" fill="#C99A3F"/><circle cx="34" cy="35" r="10" fill="#EDCB76" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="36" cy="32" r="1.3" fill="#C99A3F"/><circle cx="44" cy="22" r="7" fill="#FBFAF6" stroke="#E2DDD2" stroke-width="1.2"/><path d="M14 40c3 6 9 9 15 8" fill="none" stroke="#F2D35B" stroke-width="4" stroke-linecap="round"/>',
-  l: '<circle cx="22" cy="24" r="11" fill="#E7C79A"/><circle cx="26" cy="30" r="11" fill="#EBCDA3" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="42" cy="25" r="9" fill="#9C5A2C"/><circle cx="40" cy="23" r="1.6" fill="#C98A52"/><circle cx="44" cy="27" r="1.6" fill="#C98A52"/><circle cx="41" cy="42" r="6.5" fill="#FBFAF6" stroke="#E2DDD2" stroke-width="1.2"/><circle cx="25" cy="44" r="3.2" fill="#8DBF5A"/><circle cx="30" cy="46" r="2.8" fill="#A6CE73"/>',
-  s: '<circle cx="25" cy="27" r="11" fill="#F6F1E4" stroke="#E2DACB" stroke-width="1.4"/><circle cx="25" cy="27" r="7.5" fill="#FBF7EC"/><path d="M33 38c4-6 11-7 15-3-4 1-6 4-7 9-3-1-6-3-8-6Z" fill="#F28C38"/><path d="M28 44c4-3 10-3 13 1-4 0-6 2-8 5-2-1-4-3-5-6Z" fill="#F39A4E"/>',
-  d: '<circle cx="23" cy="35" r="11" fill="#FBF8F1" stroke="#ECE6DA" stroke-width="1"/><circle cx="41" cy="24" r="9" fill="#E8A93A"/><circle cx="39" cy="22" r="2" fill="#F2C266"/><circle cx="40" cy="42" r="8" fill="#B8743A"/><circle cx="38" cy="40" r="1.8" fill="#79B04A"/><circle cx="42" cy="43" r="1.8" fill="#79B04A"/>',
-};
-export const plate = (s: Slot, on: boolean) =>
-  `<svg class="plate${on ? '' : ' off'}" viewBox="0 0 64 64" aria-hidden="true"><circle class="pb" cx="32" cy="31" r="28"/><circle class="rim" cx="32" cy="31" r="22"/>${PLATES[s]}</svg>`;
-/** A meal's picture: its plate on a small square, like a photo thumbnail. */
-export const thumb = (s: Slot, on = true) => `<span class="mthumb">${plate(s, on)}</span>`;
 const tick = (cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`.replace('<svg', `<svg class="${cls}"`);
 const plus = plusSvg.replace('<svg', '<svg style="width:18px;height:18px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round"');
 
@@ -436,7 +426,7 @@ export function mealRow(d: string, slot: Slot, i: number, bare = false) {
     const foods = mealLines(es)
       .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<small class="num">${dishCount(l.es)}</small></span>${kcal(val(totals(l.es), 'kcal'))}`, food) : food(l.es[0])))
       .join('');
-    return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
+    return `<li><div class="mhd">${mealMark(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
     <div class="mfoods">${foods}</div>
     <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food<span class="sr"> to ${low}</span></button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
   }
@@ -457,7 +447,7 @@ export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx=
 
 /** The top of a meal with nothing in it: its picture and name, and the button that logs it. */
 function emptyHead(slot: Slot, main: boolean) {
-  return `<div class="mhd tolog">${thumb(slot)}<div class="mtt"><h3>${SLOT_NAME[slot]}</h3></div><button class="${main ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${SLOT_NAME[slot].toLowerCase()}</button></div>`;
+  return `<div class="mhd tolog">${mealMark(slot)}<div class="mtt"><h3>${SLOT_NAME[slot]}</h3></div><button class="${main ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${SLOT_NAME[slot].toLowerCase()}</button></div>`;
 }
 /** A meal folded away on a quiet day: its name and Log button like any empty meal, and the plan's dish in grey; a tap on the dish opens it. */
 export function foldedRow(d: string, slot: Slot, i: number) {
