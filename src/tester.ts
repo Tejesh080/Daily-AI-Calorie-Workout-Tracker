@@ -14,7 +14,11 @@ export const testerOn = () => on;
 
 function apply(code: string) {
   on = !!code;
-  if (code) setAiTransport(testerTransport(AI_FN, SUPABASE_ANON, code));
+  if (code) {
+    const ask = testerTransport(AI_FN, SUPABASE_ANON, code);
+    // An empty meal wakes the server: it is refused before it counts for anything (as in checkTester() below).
+    setAiTransport(ask, () => ask({}).catch(() => {}));
+  }
   else resetAiTransport();
 }
 

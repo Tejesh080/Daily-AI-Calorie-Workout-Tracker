@@ -1158,6 +1158,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akmeta{margin:0;font-size:var(--fs-note);color:var(--mute);line-height:1.5}
 .akmeta b{color:var(--ink);font-weight:600}
 .aksrc{margin:0;font-size:var(--fs-note);color:var(--mute)}
+.aksrc .link{font-size:inherit}
 .akpanel .ailbl{margin-top:0}
 .akmore summary{min-height:48px;font-size:var(--fs-note)}
 .akmore .evals{padding-top:4px}

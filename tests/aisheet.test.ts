@@ -509,7 +509,8 @@ describe('a tester code the server does not take any more', () => {
     why = TESTER_REFUSED.wrong;
     vi.stubGlobal('fetch', async (_url: string, o: RequestInit) => {
       const c = (o.headers as Record<string, string>)['x-tester-code'];
-      sent.push(`${c}: ${JSON.parse(String(o.body)).text}`);
+      const { text } = JSON.parse(String(o.body));
+      if (text) sent.push(`${c}: ${text}`); // without one it only wakes the server
       return c === 'a-new-code-2027' ? new Response(JSON.stringify(answer([item(), dal()]))) : new Response(JSON.stringify({ error: 'signin', message: why }), { status: 401 });
     });
     await tester.setTester('open-sesame-4821');
@@ -549,5 +550,58 @@ describe('a tester code the server does not take any more', () => {
     await saving;
     expect(app.sheet).toBe(null);
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe('a packaged food looked up online while the meal is checked', () => {
+  const url = 'https://www.aldi.com.au/product/food-envy-tiramisu',
+    online = () => pack({ from: 'web', url, grams: 500, kcal: 1340, confidence: 'high', per100: label().per100 });
+  let tell: import('../src/ai').Found;
+  const start = async () => {
+    ai.setAiTransport(async (_i, found) => ((tell = found!), answer([item(), pack()], { web: [1] })));
+    view.openAi('describe', 'l');
+    page.type('ait', '3 rotis and Aldi tiramisu');
+    act('aiask');
+    await settle();
+  };
+  it('shows the estimate at once and says that it is looking', async () => {
+    await start();
+    expect(title()).toBe('Check your meal');
+    expect(kcals()[1]).toBe('540');
+    expect(amounts()[1]).toContain('Looking up its numbers online…');
+    expect(amounts()[0]).not.toContain('online');
+  });
+  it('then shows the numbers of the page, with a link to it', async () => {
+    await start();
+    tell({ i: 1, item: online() });
+    await settle();
+    expect(kcals()[1]).toBe('1,340');
+    act('aiopen', '1');
+    expect(page.html()).toContain(`<a class="link" href="${url}" target="_blank" rel="noopener">aldi.com.au</a>`);
+    expect(amounts()[1]).not.toContain('Looking');
+  });
+  it('stops saying so when nothing was found', async () => {
+    await start();
+    tell(null);
+    await settle();
+    expect([kcals()[1], page.html().includes('Looking up')]).toEqual(['540', false]);
+  });
+  it('changes nothing once the meal was added or the sheet closed', async () => {
+    await start();
+    act('aisave');
+    const saved = logged();
+    tell({ i: 1, item: online() });
+    await settle();
+    expect(logged()).toEqual(saved);
+  });
+});
+
+describe('the server', () => {
+  it('is woken when the sheet opens, once, and not again right after', () => {
+    const wake = vi.fn();
+    ai.setAiTransport(async () => answer([]), wake);
+    view.openAi('describe', 'l');
+    view.openAi('photo', 'l');
+    expect(wake).toHaveBeenCalledTimes(1);
   });
 });

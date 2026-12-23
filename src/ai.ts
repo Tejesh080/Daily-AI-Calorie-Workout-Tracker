@@ -12,6 +12,7 @@ export type { AiItem } from '../supabase/functions/ai-food/sanitize';
 export interface AiResult extends AiReply {
   left?: number; // AI logs left today
   sample?: boolean; // a built-in sample answer, not a real one
+  web?: number[]; // the items still being looked up online
 }
 export class AiError extends Error {
   constructor(
@@ -21,7 +22,10 @@ export class AiError extends Error {
     super(message);
   }
 }
-export type AiTransport = (input: { text?: string; image?: string }) => Promise<AiResult>;
+/** Told of each item whose page was found online after the meal came, and with null once there is nothing more to come. */
+export type Found = (x: { i: number; item: AiItem } | null) => void;
+/** Sends a meal. With `found`, packaged foods are looked up online too, while the meal is already being checked. */
+export type AiTransport = (input: { text?: string; image?: string }, found?: Found) => Promise<AiResult>;
 
 /**
  * The words sent with a meal: the description, then everything the person said was wrong, the newest last. What they
@@ -42,17 +46,62 @@ export function fitSaid(text: string, ...fixes: string[]): string {
 export const AI_DEMO = (import.meta.env?.VITE_AI_DEMO as string | undefined) === '1';
 let transport: AiTransport | null = AI_DEMO ? demoTransport : null;
 /** Sign-in and Play Billing set this once they exist; until then AI logging stays off (or in demo mode). */
-export const setAiTransport = (t: AiTransport | null) => {
+export const setAiTransport = (t: AiTransport | null, wakeUp: (() => unknown) | null = null) => {
   transport = t;
+  waker = wakeUp;
+  usedAt = 0;
 };
+let waker: (() => unknown) | null = null,
+  usedAt = 0;
+/** The server sleeps after about a minute without a request, and waking up takes it seconds. */
+const AWAKE_MS = 45_000;
+/** Wakes the server while the person is still typing or taking the photo. Costs nothing and counts for nothing. */
+export function wakeAi() {
+  if (!waker || Date.now() - usedAt < AWAKE_MS) return;
+  usedAt = Date.now();
+  waker();
+}
 /** Back to how the app was built: off, or sample answers in a demo build. */
-export const resetAiTransport = () => {
-  transport = AI_DEMO ? demoTransport : null;
-};
+export const resetAiTransport = () => setAiTransport(AI_DEMO ? demoTransport : null);
 export const aiReady = () => transport !== null;
-export async function askAi(input: { text?: string; image?: string }): Promise<AiResult> {
+export async function askAi(input: { text?: string; image?: string }, found?: Found): Promise<AiResult> {
   if (!transport) throw new AiError('off', 'AI logging is not on for this phone');
-  return transport(input);
+  usedAt = Date.now();
+  return transport(input, found);
+}
+
+/**
+ * Reads an answer that comes in parts, "data: {...}" each: gives the first, the meal, as soon as it is there, and passes
+ * the foods found online on as they come. One that breaks off half-way only ends the search: the estimates stay.
+ */
+async function inParts(res: Response, found: Found): Promise<unknown> {
+  const reader = res.body!.getReader(),
+    dec = new TextDecoder();
+  let buf = '';
+  const next = async (): Promise<unknown> => {
+    for (;;) {
+      const at = buf.indexOf('\n\n');
+      if (at >= 0) {
+        const part = buf.slice(0, at);
+        buf = buf.slice(at + 2);
+        return JSON.parse(part.replace(/^data: /, ''));
+      }
+      const { done, value } = await reader.read();
+      if (done) return null;
+      buf += dec.decode(value, { stream: true });
+    }
+  };
+  const rest = async () => {
+    for (let x; (x = (await next()) as { i?: unknown; item?: unknown } | null); ) {
+      const item = sanitizeReply({ items: [x.item] })?.items[0];
+      if (item?.from === 'web' && typeof x.i === 'number') found({ i: x.i, item });
+    }
+  };
+  const meal = await next();
+  void rest()
+    .catch(() => {})
+    .then(() => found(null));
+  return meal;
 }
 
 /** When the answer says nothing a person could use: a platform's own error, or one nobody thought of. */
@@ -61,16 +110,17 @@ export const NO_ANSWER = 'The AI didn’t answer. Try again, or search instead.'
 const REASONS = ['signin', 'pro', 'limit', 'off', 'input', 'provider', 'server'] as const;
 
 /** One request to the ai-food Edge Function with the given headers, turned into a result or a clear error. */
-async function post(fnUrl: string, headers: Record<string, string>, input: { text?: string; image?: string }, fetcher: typeof fetch): Promise<AiResult> {
+async function post(fnUrl: string, headers: Record<string, string>, input: { text?: string; image?: string }, fetcher: typeof fetch, found?: Found): Promise<AiResult> {
   let res: Response;
   try {
-    // A little over the server's slowest answer (a meal and its lookups online), so a stalled connection ends.
-    res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(input), signal: timeLimit(70_000) });
+    // Over the server's slowest answer (25 s for a meal, then 30 s for what it looks up), so a stalled connection ends.
+    res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(found ? { ...input, web: true } : input), signal: timeLimit(70_000) });
   } catch (e) {
     if (timedOut(e)) throw new AiError('provider', 'The AI took too long to answer. Try again, or search instead.');
     throw new AiError('network', 'You’re offline. Search works without a connection.');
   }
-  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  const parts = found && res.ok && res.headers.get('Content-Type')?.startsWith('text/event-stream');
+  const body = (await (parts ? inParts(res, found) : res.json()).catch(() => null)) as Record<string, unknown> | null;
   if (!res.ok) {
     // Anything else comes from the hosting platform ("Function failed due to not having enough compute resources"),
     // in words for developers.
@@ -81,15 +131,15 @@ async function post(fnUrl: string, headers: Record<string, string>, input: { tex
   }
   const clean = sanitizeReply(body);
   if (!clean) throw new AiError('provider', 'Couldn’t read that meal right now. Try again, or search instead.');
-  return { ...clean, note: printed(clean.note), left: typeof body?.left === 'number' ? body.left : undefined };
+  return { ...clean, note: printed(clean.note), left: typeof body?.left === 'number' ? body.left : undefined, ...(parts && Array.isArray(body?.web) ? { web: body.web as number[] } : {}) };
 }
 
 /** Talks to the ai-food Edge Function. `token` gives the signed-in user's access token. */
 export function httpTransport(fnUrl: string, token: () => Promise<string | null>, fetcher: typeof fetch = fetch): AiTransport {
-  return async (input) => {
+  return async (input, found) => {
     const t = await token();
     if (!t) throw new AiError('signin', 'Sign in to use AI logging');
-    return post(fnUrl, { Authorization: `Bearer ${t}` }, input, fetcher);
+    return post(fnUrl, { Authorization: `Bearer ${t}` }, input, fetcher, found);
   };
 }
 
@@ -98,7 +148,7 @@ export function httpTransport(fnUrl: string, token: () => Promise<string | null>
  * request through the gateway and the tester code, checked on the server, stands in for a signed-in Pro user.
  */
 export function testerTransport(fnUrl: string, anonKey: string, code: string, fetcher: typeof fetch = fetch): AiTransport {
-  return (input) => post(fnUrl, { Authorization: `Bearer ${anonKey}`, apikey: anonKey, 'x-tester-code': code }, input, fetcher);
+  return (input, found) => post(fnUrl, { Authorization: `Bearer ${anonKey}`, apikey: anonKey, 'x-tester-code': code }, input, fetcher, found);
 }
 
 // ---------- matching to our database ----------
@@ -331,6 +381,18 @@ export async function labelFor(r: AiRow, image: string, extra: Food[] = []): Pro
   // Read last: the person may have taken the food off, or typed its name or amount, while the label was read.
   return { row: { ...row, g: r.g, keep: r.keep, name: namedByHand(r) ? r.name : row.name, meal: mealItem(r) }, left: res.left };
 }
+
+// ---------- a product's page ----------
+/**
+ * The row once the product's page was found online: the page's numbers in place of the estimate. What the person set
+ * meanwhile stays: their amount, their name, taken off. Null when there is no estimate to replace any more, because they
+ * typed the numbers or photographed the label.
+ */
+export function webRow(r: AiRow, it: AiItem, extra: Food[] = []): AiRow | null {
+  if ((r.it.from ?? 'estimate') !== 'estimate' || r.own) return null;
+  const row = aiRow(it, extra);
+  return { ...row, g: r.g === r.it.grams ? it.grams : r.g, keep: r.keep, name: namedByHand(r) ? r.name : row.name };
+}
 const namedByHand = (r: AiRow) => r.name !== r.it.name && !!r.name.trim();
 
 // ---------- after a correction ----------
@@ -341,7 +403,8 @@ const wordsOf = (text: string) =>
 /**
  * The rows for the answer to a correction. The AI reads the whole meal again, so what the person set by hand is put back
  * for every food the correction was not about: one taken off stays off, and their amount, name and numbers stay. The
- * numbers off a pack's label stay in any case, since they are exact: only the amount follows the correction.
+ * numbers off a pack's label stay in any case, since they are exact: only the amount follows the correction. Those off a
+ * product's page stay unless the correction names the food.
  */
 export function carryOver(rows: AiRow[], was: AiRow[], fix: string): AiRow[] {
   const told = new Set(wordsOf(fix)),
@@ -363,7 +426,8 @@ export function carryOver(rows: AiRow[], was: AiRow[], fix: string): AiRow[] {
     // The AI's amount for the same food drifts a little from one answer to the next. A bigger change, or any change to a
     // food the person named, is what the correction was about.
     const meant = moved > (named ? 0.01 : 0.25);
-    const label = w.it.from === 'label' && r.it.from !== 'label';
+    // A page found online is only right for the product it was found for: words about this food may name another.
+    const label = (w.it.from === 'label' && r.it.from !== 'label') || (w.it.from === 'web' && r.it.from === 'estimate' && !named);
     const out: AiRow = label ? { ...w, meal: r.it, g: r.it.grams, keep: true } : { ...r };
     if (!meant && w.g !== old.grams) out.g = w.g;
     if (!w.keep && !named && !meant) out.keep = false;

@@ -12,32 +12,45 @@ const js = ts.transpileModule(source.replace(/^import .*$/gm, ''), { compilerOpt
 const CODE = 'open-sesame-4821';
 type Handler = (r: Request) => Promise<Response>;
 
-let env: Record<string, string>, user: { id: string } | null, used: number, asked: Record<string, unknown>[], sent: { url: string; auth: string | null }[], service: () => Promise<Response>, logs: string[];
+let env: Record<string, string>, user: { id: string } | null, used: number, asked: Record<string, unknown>[], sent: { url: string; auth: string | null }[], service: () => Promise<Response>, page: () => Promise<Response>, lookups: Record<string, unknown>[], dbDown: boolean, logs: string[], notes: string[];
 
 /** The function started afresh, with the secrets as they are now. */
 function start(): Handler {
   let handler!: Handler;
-  const rpc = async (name: string, a: { p_cap?: number } = {}) => {
-    // As it goes over HTTP: a cap that is not a number arrives as null, and nothing is under null.
-    const cap = JSON.parse(JSON.stringify({ c: a.p_cap ?? null })).c as number | null;
-    if (name.startsWith('ai_refund')) return { data: (used = Math.max(0, used - 1)), error: null };
-    if (used && !(cap != null && used < cap)) return { data: -2, error: null };
-    return { data: ++used, error: null };
+  const rpc = (name: string, a: { p_cap?: number }): number | null => {
+    const cap = a.p_cap ?? null; // a cap that is not a number arrives as null, and nothing is under null
+    if (name.startsWith('ai_refund')) {
+      used = Math.max(0, used - 1);
+      return null;
+    }
+    if (used && !(cap != null && used < cap)) return -2;
+    return ++used;
   };
-  const createClient = () => ({ rpc, auth: { getUser: async () => ({ data: { user } }) } });
   const fetcher = async (url: string, init: RequestInit) => {
+    const auth = new Headers(init.headers).get('Authorization');
+    if (url.startsWith('http://db/')) {
+      if (dbDown) return new Response('{"message":"down"}', { status: 503 });
+      if (url === 'http://db/auth/v1/user') return user && auth === 'Bearer jwt' ? new Response(JSON.stringify(user)) : new Response('{}', { status: 401 });
+      if (auth !== 'Bearer service') return new Response('{}', { status: 401 });
+      const n = rpc(url.replace('http://db/rest/v1/rpc/', ''), JSON.parse(String(init.body)));
+      return n == null ? new Response(null, { status: 204 }) : new Response(String(n));
+    }
     if (url.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'gpt-a' }, { id: 'gpt-b' }] }));
+    if (url.endsWith('/responses')) {
+      lookups.push(JSON.parse(String(init.body)));
+      return page();
+    }
     asked.push(JSON.parse(String(init.body)));
-    sent.push({ url, auth: new Headers(init.headers).get('Authorization') });
+    sent.push({ url, auth });
     return service();
   };
-  const args = { Deno: { env: { get: (k: string) => env[k] }, serve: (h: Handler) => (handler = h) }, createClient, fetch: fetcher, console: { error: (...x: unknown[]) => logs.push(x.join(' ')) }, ...shared };
+  const args = { Deno: { env: { get: (k: string) => env[k] }, serve: (h: Handler) => (handler = h) }, fetch: fetcher, console: { error: (...x: unknown[]) => logs.push(x.join(' ')), log: (...x: unknown[]) => notes.push(x.join(' ')) }, ...shared };
   compileFunction(js, Object.keys(args))(...Object.values(args));
   return handler;
 }
 const says = (content: string) => async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }));
 const post = (h: Handler, body: unknown, code: string | null = CODE) =>
-  h(new Request('https://x/ai-food', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code ? { 'x-tester-code': code } : {}) }, body: JSON.stringify(body) }));
+  h(new Request('https://x/ai-food', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code ? { 'x-tester-code': code } : { Authorization: 'Bearer jwt' }) }, body: JSON.stringify(body) }));
 const times = async (n: number, body: unknown) => {
   const h = start(),
     out: number[] = [];
@@ -46,8 +59,9 @@ const times = async (n: number, body: unknown) => {
 };
 
 beforeEach(() => {
-  env = { SUPABASE_URL: 'http://db', AI_TESTER_CODE: CODE, ELEVENVOICE_API_KEY_FOR_GPT: 'k', ELEVENVOICE_BASE_URL: 'https://ai.example/v1', AI_TESTER_DAILY_CAP: '3' };
-  [used, asked, sent, logs, user] = [0, [], [], [], null];
+  env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', AI_TESTER_CODE: CODE, ELEVENVOICE_API_KEY_FOR_GPT: 'k', ELEVENVOICE_BASE_URL: 'https://ai.example/v1', AI_TESTER_DAILY_CAP: '3' };
+  [used, asked, sent, logs, user, lookups, notes, dbDown] = [0, [], [], [], null, [], [], false];
+  page = async () => new Response('{}', { status: 404 });
   service = says(JSON.stringify({ items: [{ name: 'Roti', grams: 80, kcal: 240 }], note: '' }));
 });
 
@@ -155,16 +169,100 @@ describe('the AI service', () => {
     env.ELEVENVOICE_BASE_URL = 'http://ai.example/v1';
     expect([(await post(start(), { text: 'dal' })).status, sent.length]).toEqual([503, 0]);
   });
-  it('gets the plain request when it does not know one of the options', async () => {
-    service = async () => (asked.length === 1 ? new Response('{"error":{"code":"unsupported_parameter"}}', { status: 400 }) : says('{"items":[{"name":"Roti","grams":80,"kcal":240}],"note":""}')());
+  // Without a word about thinking, these models think at length before they answer: a meal then takes many seconds.
+  it('is asked for only a little thinking when it cannot do without, and for no option at all only after that', async () => {
+    const no = () => new Response('{"error":{"code":"unsupported_value","param":"reasoning_effort","message":"my secret dal"}}', { status: 400 });
+    service = async () => (asked.length < 3 ? no() : says('{"items":[{"name":"Roti","grams":80,"kcal":240}],"note":""}')());
     expect((await post(start(), { text: 'dal' })).status).toBe(200);
-    expect(Object.keys(asked[1]).sort()).toEqual(['messages', 'model']);
+    expect(asked.map((x) => x.reasoning_effort)).toEqual(['none', 'low', undefined]);
+    expect(asked[1]).toMatchObject({ response_format: { type: 'json_object' }, max_completion_tokens: 4000 });
+    expect(Object.keys(asked[2]).sort()).toEqual(['messages', 'model']);
     expect(used).toBe(1);
+    expect(notes[0]).toContain('refused=reasoning_effort,reasoning_effort');
+    expect(notes[0]).not.toContain('secret');
   });
   it('is asked once for a meal, also with packaged foods in it', async () => {
     service = says('{"items":[{"name":"Tiramisu","grams":200,"kcal":620,"packaged":true},{"name":"Coke","grams":330,"kcal":139,"packaged":true}],"note":""}');
     expect((await post(start(), { text: 'Aldi tiramisu and a Coke' })).status).toBe(200);
     expect(asked).toHaveLength(1);
+  });
+});
+
+// Found on 23 December 2026: a typed meal took 16 s, almost 4 of them before the function had started.
+describe('how long it takes', () => {
+  it('starts without loading a library, and the browser asks for permission once a day', async () => {
+    expect(source).not.toMatch(/from '(npm|jsr|https?):/);
+    const r = await start()(new Request('https://x/ai-food', { method: 'OPTIONS' }));
+    expect([r.status, r.headers.get('Access-Control-Max-Age')]).toEqual([200, '86400']);
+  });
+  it('can be woken before the meal is typed, which counts for nothing and asks nobody', async () => {
+    expect((await post(start(), {})).status).toBe(400);
+    expect([used, asked.length]).toEqual([0, 0]);
+  });
+  it('writes where the time went into the log, and nothing about the meal', async () => {
+    service = async () => new Response(JSON.stringify({ model: 'gpt-b', choices: [{ message: { content: '{"items":[{"name":"Roti","grams":80,"kcal":240}],"note":""}' } }], usage: { prompt_tokens: 900, completion_tokens: 120, completion_tokens_details: { reasoning_tokens: 40 } } }));
+    await post(start(), { text: 'my secret roti' });
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatch(/^ai-food ms take=\d+ ai=\d+ model=gpt-b in=900 out=120 think=40$/);
+  });
+  it('says so when the count of the day cannot be reached', async () => {
+    dbDown = true;
+    const r = await post(start(), { text: 'dal' });
+    expect([r.status, (await r.json()).error, asked.length]).toEqual([500, 'server', 0]);
+  });
+});
+
+describe('packaged foods, looked up online', () => {
+  const PAGE = { found: true, name: 'Food Envy Tiramisu', per100: { kcal: 268, protein: 3.9, carbs: 34, fat: 11, satfat: 9.6, sugar: 25, fibre: null, sodium: 70 }, pack: 500, grams: 500, url: 'https://www.aldi.com.au/product/food-envy-tiramisu' };
+  const pack = (name: string) => ({ name, grams: 200, kcal: 620, packaged: true });
+  const wrote = (o: unknown) => async () => new Response(JSON.stringify({ output: [{ type: 'web_search_call' }, { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(o) }] }] }));
+  const lines = async (r: Response) => (await r.text()).trim().split('\n\n').map((x) => JSON.parse(x.replace(/^data: /, '')));
+  beforeEach(() => {
+    service = says(JSON.stringify({ items: [{ name: 'Roti', grams: 80, kcal: 240 }, pack('Tiramisu')], note: '' }));
+    page = wrote(PAGE);
+  });
+  it('come after the meal, which does not wait for them', async () => {
+    let open!: () => void;
+    const search = new Promise<void>((r) => (open = r));
+    page = async () => (await search, wrote(PAGE)());
+    const r = await post(start(), { text: 'roti and Aldi tiramisu', web: true }),
+      reader = r.body!.getReader();
+    const first = new TextDecoder().decode((await reader.read()).value);
+    expect(JSON.parse(first.replace(/^data: /, ''))).toMatchObject({ web: [1], left: 2, items: [{ name: 'Roti' }, { name: 'Tiramisu', kcal: 620, from: 'estimate' }] });
+    open();
+    const next = JSON.parse(new TextDecoder().decode((await reader.read()).value).replace(/^data: /, ''));
+    expect(next).toMatchObject({ i: 1, item: { name: 'Tiramisu', from: 'web', grams: 500, kcal: 1340, per100: { kcal: 268 }, url: PAGE.url } });
+    expect((await reader.read()).done).toBe(true);
+    expect([r.headers.get('Content-Type'), used]).toEqual(['text/event-stream', 1]);
+  });
+  it('are asked for with a web search, and the service is told to keep nothing', async () => {
+    await lines(await post(start(), { text: 'Aldi tiramisu', web: true }));
+    expect(lookups).toHaveLength(1);
+    expect(lookups[0]).toMatchObject({ model: 'gpt-6-luna', store: false, tools: [{ type: 'web_search', search_context_size: 'low' }], reasoning: { effort: 'low' } });
+    expect(lookups[0].input).toContain('Product: Tiramisu');
+  });
+  it('keep the estimate when nothing is found, when the service cannot search, and when it breaks', async () => {
+    for (const p of [wrote({ found: false }), async () => new Response('no such page', { status: 404 }), async () => Promise.reject(new Error('gone'))]) {
+      page = p;
+      used = 0;
+      const out = await lines(await post(start(), { text: 'Aldi tiramisu', web: true }));
+      expect(out).toHaveLength(1);
+      expect(out[0].items[1].kcal).toBe(620);
+    }
+    expect(notes.filter((x) => x.includes('lookup')).map((x) => x.replace(/ms=\d+/, 'ms'))).toEqual(['ai-food lookup ms 200 not found', 'ai-food lookup ms 404', 'ai-food lookup ms Error']);
+  });
+  it('are at most three for a meal: a search costs far more than the meal', async () => {
+    service = says(JSON.stringify({ items: ['A', 'B', 'C', 'D', 'E'].map(pack), note: '' }));
+    const out = await lines(await post(start(), { text: 'five packs', web: true }));
+    expect([out[0].web, lookups.length]).toEqual([[0, 1, 2], 3]);
+  });
+  it('are not looked up for an app that does not ask, nor for a meal without any, nor when the label was read', async () => {
+    const r = await post(start(), { text: 'Aldi tiramisu' });
+    expect(await r.json()).toMatchObject({ items: [{}, { kcal: 620 }] });
+    service = says('{"items":[{"name":"Roti","grams":80,"kcal":240},{"name":"Tiramisu","grams":200,"kcal":536,"packaged":true,"from":"label"}],"note":""}');
+    const plain = await post(start(), { text: 'roti', web: true });
+    expect(plain.headers.get('Content-Type')).toBe('application/json');
+    expect(lookups).toHaveLength(0);
   });
 });
 

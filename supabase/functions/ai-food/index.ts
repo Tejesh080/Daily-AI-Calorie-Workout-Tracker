@@ -5,8 +5,8 @@
 // address of a service that answers as OpenAI's chat completions do. Optional: AI_MODEL, AI_DAILY_CAP (default 30).
 // Until sign-in and billing exist, a tester can be let in with a code: set the AI_TESTER_CODE secret (12 characters
 // or more) and enter the same code in the app. Testers share one daily allowance, AI_TESTER_DAILY_CAP (default 40).
-import { createClient } from 'npm:@supabase/supabase-js@2';
-import { MODEL, TESTER_REFUSED, checkInput, cleanCode, readMeal, testerCheck, type AiBody } from './sanitize.ts';
+// Nothing is loaded from outside: with supabase-js for three small calls, the first meal in a while waited seconds more.
+import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readMeal, sanitizeLookup, testerCheck, toLookUp, withPage, type AiBody, type AiItem } from './sanitize.ts';
 
 const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
 const TESTER_CAP = Number(Deno.env.get('AI_TESTER_DAILY_CAP') ?? 40);
@@ -14,6 +14,8 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-tester-code',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  // The browser asks before the first request, and then not again for as long as it keeps the answer.
+  'Access-Control-Max-Age': '86400',
 };
 /** The AI service said no. `why` is for the owner, when only the owner can put it right; empty when it may pass. */
 class Refused extends Error {
@@ -34,11 +36,17 @@ const whyRefused = (status: number, code: string, model: string) =>
       : status === 401 || status === 403
         ? 'The AI service does not accept the key saved in Supabase. Search works meanwhile.'
         : '';
-/** The service's own short code for a refusal, such as insufficient_quota. Its sentences are left out: they may quote the meal. */
-async function refusalCode(res: Response): Promise<string> {
-  const code = (await res.json().catch(() => null))?.error?.code;
-  return typeof code === 'string' && /^\w{1,60}$/.test(code) ? code : '';
+/** The service's own short words for a refusal: its code, such as insufficient_quota, and the option it is about. Its sentences are left out: they may quote the meal. */
+async function refusal(res: Response): Promise<{ code: string; about: string }> {
+  const e = (await res.json().catch(() => null))?.error,
+    word = (x: unknown) => (typeof x === 'string' && /^\w{1,60}$/.test(x) ? x : '');
+  return { code: word(e?.code), about: word(e?.param) || word(e?.code) || '?' };
 }
+/**
+ * The same request for a model that does not take every option. Without a word about thinking these models think at length
+ * before they answer, so a little of it is asked for before the options are left out altogether.
+ */
+const plainer = (b: AiBody): AiBody[] => [b, { ...b, reasoning_effort: 'low' }, { model: b.model, messages: b.messages }];
 /** Writes the names of the models the service has into the log, for the owner to choose from. Asking for them is free. */
 async function logModels(base: string, headers: Record<string, string>) {
   try {
@@ -50,11 +58,44 @@ async function logModels(base: string, headers: Record<string, string>) {
 }
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
+/** One call to this project's own database functions, with the key only the server has. */
+async function rpc(name: string, args: object = {}): Promise<unknown> {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  if (!res.ok) throw new Error(`database ${res.status}`);
+  return res.json().catch(() => null);
+}
+/** The id of the signed-in person a request comes from, or null. */
+async function whoAsks(auth: string): Promise<string | null> {
+  const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: Deno.env.get('SUPABASE_ANON_KEY')!, Authorization: auth } }).catch(() => null);
+  return res?.ok ? ((await res.json().catch(() => null))?.id ?? null) : null;
+}
+
+/**
+ * An answer in parts, "data: {...}" each: the meal at once, then every packaged food as its page is found. The person
+ * checks the meal meanwhile, and one that is not found keeps its estimate.
+ */
+function inParts(meal: object, more: Promise<object | null>[]): Response {
+  const enc = new TextEncoder(),
+    part = (x: object) => enc.encode(`data: ${JSON.stringify(x)}\n\n`);
+  const body = new ReadableStream({
+    async start(c) {
+      try {
+        c.enqueue(part(meal));
+        await Promise.all(more.map((m) => m.then((x) => x && c.enqueue(part(x)))));
+        c.close();
+      } catch {
+        /* the app has gone */
+      }
+    },
+  });
+  return new Response(body, { headers: { ...CORS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform' } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply(405, { error: 'method' });
 
-  const url = Deno.env.get('SUPABASE_URL')!;
   const auth = req.headers.get('Authorization') ?? '';
   // A tester code stands in for a signed-in Pro user. A code that is sent but wrong is refused outright.
   // The reason is given so the owner can tell a missing or short secret from a mistyped code; it reveals only
@@ -65,10 +106,8 @@ Deno.serve(async (req) => {
   if (check && check !== 'ok') return reply(401, { error: 'signin', message: TESTER_REFUSED[check] });
   let userId: string | null = null;
   if (!tester) {
-    const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } });
-    const { data: who } = await userClient.auth.getUser();
-    if (!who?.user) return reply(401, { error: 'signin', message: 'Sign in to use AI logging' });
-    userId = who.user.id;
+    userId = await whoAsks(auth);
+    if (!userId) return reply(401, { error: 'signin', message: 'Sign in to use AI logging' });
   }
   const cap = tester ? TESTER_CAP : CAP;
 
@@ -80,14 +119,20 @@ Deno.serve(async (req) => {
   }
   const bad = checkInput(body);
   if (bad) return reply(400, { error: 'input', message: bad });
-  const { text, image } = body as { text?: string | null; image?: string | null };
+  const { text, image, web } = body as { text?: string | null; image?: string | null; web?: unknown };
   // A cap of 0 (or one that is not a number) switches AI logging off: ai_take() lets the first use of a day through
   // whatever the cap is, so it is refused here.
   if (!(cap > 0)) return reply(503, { error: 'off', message: 'AI logging is switched off for now' });
 
-  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const { data: used, error } = tester ? await admin.rpc('ai_take_tester', { p_cap: cap }) : await admin.rpc('ai_take', { p_user: userId, p_cap: cap });
-  if (error) return reply(500, { error: 'server', message: 'The AI didn’t answer. Try again, or search instead.' });
+  const t0 = Date.now();
+  let used: number;
+  try {
+    used = Number(await (tester ? rpc('ai_take_tester', { p_cap: cap }) : rpc('ai_take', { p_user: userId, p_cap: cap })));
+  } catch (e) {
+    console.error('ai-food', String(e).slice(0, 200));
+    return reply(500, { error: 'server', message: 'The AI didn’t answer. Try again, or search instead.' });
+  }
+  const t1 = Date.now();
   if (used === -1) return reply(402, { error: 'pro', message: 'AI logging is part of Cals and Reps Pro' });
   if (used === -2) return reply(429, { error: 'limit', message: `You’ve used today’s ${cap} AI log${cap === 1 ? '' : 's'}. They reset at midnight.`, left: 0 });
 
@@ -95,7 +140,7 @@ Deno.serve(async (req) => {
   const base = cleanCode(Deno.env.get('ELEVENVOICE_BASE_URL')).replace(/\/+$/, '');
   const model = cleanCode(Deno.env.get('AI_MODEL')) || MODEL;
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` };
-  const refund = () => (tester ? admin.rpc('ai_refund_tester') : admin.rpc('ai_refund', { p_user: userId }));
+  const refund = () => (tester ? rpc('ai_refund_tester') : rpc('ai_refund', { p_user: userId })).catch(() => {});
   if (!key || !base.startsWith('https://')) {
     await refund();
     return reply(503, { error: 'off', message: 'AI logging is not switched on yet' });
@@ -103,6 +148,8 @@ Deno.serve(async (req) => {
   // Whether the AI wrote an answer. It is paid for whatever is in it, so it counts: words made to bring back an answer
   // that cannot be read would otherwise get past the daily limit.
   let paid = false;
+  // Where the time went, for the log: numbers and short words only, never the meal.
+  let took = '';
   try {
     // One request, cut off after 25 s.
     const call = async (body: AiBody) => {
@@ -110,15 +157,21 @@ Deno.serve(async (req) => {
       const timer = setTimeout(() => ctl.abort(), 25_000);
       const ask = (b: object) => fetch(`${base}/chat/completions`, { method: 'POST', signal: ctl.signal, headers, body: JSON.stringify(b) });
       try {
-        let res = await ask(body);
-        // Another model may not know one of the options (no thinking, JSON only). It can do without: the prompt asks for JSON too.
-        if (res.status === 400) res = await ask({ model: body.model, messages: body.messages });
-        if (!res.ok) {
-          const code = await refusalCode(res);
-          throw new Refused(res.status, code, whyRefused(res.status, code, model));
+        let res!: Response, no = { code: '', about: '' };
+        const refused: string[] = [];
+        for (const b of plainer(body)) {
+          res = await ask(b);
+          if (res.ok) break;
+          no = await refusal(res);
+          if (res.status !== 400) break;
+          refused.push(no.about);
         }
+        if (!res.ok) throw new Refused(res.status, no.code, whyRefused(res.status, no.code, model));
         paid = true;
-        const out = await res.json();
+        const out = await res.json(),
+          u = out?.usage;
+        const name = /^[\w.:/-]{1,60}$/.test(out?.model) ? out.model : model;
+        took = `model=${name} in=${Number(u?.prompt_tokens ?? 0)} out=${Number(u?.completion_tokens ?? 0)} think=${Number(u?.completion_tokens_details?.reasoning_tokens ?? 0)}${refused.length ? ` refused=${refused.join()}` : ''}`;
         return String(out?.choices?.[0]?.message?.content ?? '');
       } catch (e) {
         if ((e as Error).name === 'AbortError') paid = true; // cut off while it was writing
@@ -129,7 +182,27 @@ Deno.serve(async (req) => {
     };
     const clean = await readMeal(text?.trim() ?? '', image ?? undefined, call, model);
     if (!clean) throw new Error('unreadable answer');
-    return reply(200, { ...clean, left: Math.max(0, cap - Number(used)) });
+    console.log(`ai-food ms take=${t1 - t0} ai=${Date.now() - t1} ${took}`);
+    const meal = { ...clean, left: Math.max(0, cap - used) },
+      find = web === true ? toLookUp(clean.items) : [];
+    if (!find.length) return reply(200, meal);
+    // The page of one food, from the service's own web search. Whatever goes wrong, the estimate stays.
+    const lookUp = async (i: number): Promise<{ i: number; item: AiItem } | null> => {
+      const it = clean.items[i],
+        from = Date.now();
+      let page: ReturnType<typeof sanitizeLookup> = null,
+        how: string;
+      try {
+        const res = await fetch(`${base}/responses`, { method: 'POST', headers, body: JSON.stringify(lookupBody(it, text?.trim() ?? '', model)), signal: AbortSignal.timeout(30_000) });
+        if (res.ok) page = sanitizeLookup(extractJson(lookupText(await res.json())));
+        how = res.ok ? `200 ${page ? 'found' : 'not found'}` : String(res.status);
+      } catch (e) {
+        how = (e as Error).name;
+      }
+      console.log(`ai-food lookup ms=${Date.now() - from} ${how}`);
+      return page && { i, item: withPage(it, page) };
+    };
+    return inParts({ ...meal, web: find }, find.map(lookUp));
   } catch (e) {
     if (!paid) await refund();
     console.error('ai-food', String(e).slice(0, 200));

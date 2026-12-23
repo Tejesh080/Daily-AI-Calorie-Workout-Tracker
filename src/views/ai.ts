@@ -1,6 +1,6 @@
 import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { aura } from '../glass';
-import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
+import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, type AiRow, type Found } from '../ai';
 import { dbReady, loadDB, stepAmount } from '../foods';
 import { dayKcal, dayTotals, logFood } from '../logic';
 import { I, add, val, zero, type NKey, type NVec } from '../nutrients';
@@ -10,7 +10,7 @@ import { logged, refuse } from '../feedback';
 import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, typedGrams, whereLabel } from '../foodlog';
 import { SHORT_CODE, codeBox, setTester, testerOn } from '../tester';
 import { haptic } from '../native';
-import { scrollBehavior } from '../motion';
+import { flashLater, scrollBehavior } from '../motion';
 import { TESTER_REFUSED, cleanCode, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { openLog } from './food';
 
@@ -46,6 +46,8 @@ const A = {
   code: '' as AiError['code'] | '',
   /** The row whose label photo is being read, or -1. */
   reading: -1,
+  /** The rows whose product is still being looked up online. */
+  web: new Set<number>(),
 };
 let run = 0;
 /** Whether what was started as `mine` still has its screen to go to: the sheet was not closed, or asked again. */
@@ -56,8 +58,9 @@ const cam = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6
 const EXAMPLES = ['2 rotis, dal tadka and cucumber raita', '3 idli with sambar and coconut chutney', '1 plate chicken biryani and a glass of chaas', 'Poha with peanuts and a cup of chai'];
 
 export function openAi(from: 'describe' | 'photo', slot: Slot, date = today()) {
-  Object.assign(A, { mode: from, from, slot, date, text: '', image: '', opening: false, rows: [], fix: '', fixes: [], open: new Set(), row: -1, note: '', msg: '', code: '', sample: false, reading: -1 });
+  Object.assign(A, { mode: from, from, slot, date, text: '', image: '', opening: false, rows: [], fix: '', fixes: [], open: new Set(), row: -1, note: '', msg: '', code: '', sample: false, reading: -1, web: new Set() });
   openSheet('ai');
+  wakeAi();
   if (from === 'describe') setTimeout(() => $<HTMLTextAreaElement>('#ait')?.focus(), 120);
   if (!dbReady()) loadDB().catch(() => {});
 }
@@ -195,8 +198,9 @@ const amountHtml = (r: AiRow) => {
     asSaid = Math.round(r.g) === Math.round(m.grams),
     portion = asSaid ? portionSaid(m) : '',
     about = asSaid && m.confidence !== 'high' && !r.own && !gramsSaid(r.g) ? 'about ' : '',
-    unsure = m.confidence === 'low' && r.it.from !== 'label' && r.it.from !== 'web' && !r.own ? '. <span class="akflag">Not sure this is right</span>' : '';
-  return `${portion ? `${esc(portion)}, ` : ''}${about}${fmt(Math.round(r.g * 10) / 10)}&nbsp;g${unsure}`;
+    unsure = m.confidence === 'low' && r.it.from !== 'label' && r.it.from !== 'web' && !r.own ? '. <span class="akflag">Not sure this is right</span>' : '',
+    web = A.web.has(A.rows.indexOf(r)) ? '. Looking up its numbers online…' : '';
+  return `${portion ? `${esc(portion)}, ` : ''}${about}${fmt(Math.round(r.g * 10) / 10)}&nbsp;g${unsure}${web}`;
 };
 
 /** Protein, carbs and fat, in one line. Fibre, sugar and the rest are under "Change name or numbers". */
@@ -205,8 +209,8 @@ const macrosHtml = (v: NVec) => factLine(macroFacts(v));
 /** Said only when the numbers are exact: read off the pack, or found on the product's own page. */
 function exactHtml(r: AiRow) {
   if (r.it.from === 'label') return 'From the pack’s label';
-  // The site is named so the person can judge it. Not a link, so the app never leaves itself.
-  if (r.it.from === 'web') return `From the product’s page on ${esc(siteOf(r.it.url))}`;
+  // The site is named so the person can judge it, and a link so they can look (it opens in the browser, over the app).
+  if (r.it.from === 'web') return `From the product’s page on <a class="link" href="${esc(r.it.url ?? '')}" target="_blank" rel="noopener">${esc(siteOf(r.it.url))}</a>`;
   return '';
 }
 
@@ -313,7 +317,7 @@ function errorBody() {
 
 /** Puts an answer on the check screen without asking the AI: for tests and the screenshot script. */
 export function showReview(rows: AiRow[], o: { note?: string; left?: number; slot?: Slot; date?: string; image?: string; row?: number } = {}) {
-  Object.assign(A, { mode: 'review', from: o.image ? 'photo' : 'describe', rows, note: '', left: undefined, leftOn: indiaDay(), fix: '', fixes: [], image: '', open: new Set(), row: rows.length === 1 ? 0 : -1, sample: false, date: today(), slot: 'l', ...o });
+  Object.assign(A, { mode: 'review', from: o.image ? 'photo' : 'describe', rows, note: '', left: undefined, leftOn: indiaDay(), fix: '', fixes: [], image: '', open: new Set(), row: rows.length === 1 ? 0 : -1, sample: false, date: today(), slot: 'l', web: new Set(), ...o });
 }
 
 /** The AI sheet as it stands: what to describe or snap, the wait, the check screen or what went wrong. */
@@ -361,6 +365,7 @@ async function openPhoto(file: Blob) {
     before = A.image,
     t0 = performance.now();
   Object.assign(A, { image: '', opening: true });
+  wakeAi();
   redraw('.aishot,.aipick,.aigo');
   const image = await photoToDataUrl(file).catch(() => '');
   if (!here(mine)) return;
@@ -400,6 +405,26 @@ async function readLabel(i: number, file: Blob) {
   toast('Numbers from the label');
 }
 
+/** Puts the numbers of a page found online in place of an estimate, while the meal is being checked. */
+function pageFound(x: Parameters<Found>[0]) {
+  if (!x) {
+    const left = [...A.web].map((i) => `#aic${i}`);
+    A.web.clear();
+    return left.length ? redraw(left.join()) : undefined;
+  }
+  const { i, item } = x,
+    r = A.rows[i],
+    row = r && webRow(r, item, S.myFoods);
+  A.web.delete(i);
+  if (!row) return redraw(`#aic${i}`);
+  A.rows[i] = row;
+  if (!A.rows.some((y) => wantsLabel(y.it))) A.note = withoutLabelHint(A.note);
+  redraw(`#aisum,#ainote,#air${i},#aiadd`);
+  if (!row.keep) return;
+  flashLater(() => [document.getElementById(`air${i}`)]);
+  toast(`Found ${row.name} on ${siteOf(item.url)}`);
+}
+
 async function ask() {
   const text = A.text.trim();
   if (A.from === 'describe' && text.length < 3) return refuse('Describe what you ate first');
@@ -409,7 +434,7 @@ async function ask() {
     fix = A.fix,
     // What the person says is wrong goes with the photo or description, after what they said before.
     fixes = [...A.fixes, fix].filter((x) => x.trim());
-  Object.assign(A, { reading: -1, mode: 'thinking' }); // a label being read for the last answer no longer matters
+  Object.assign(A, { reading: -1, web: new Set(), mode: 'thinking' }); // what was still coming for the last answer no longer matters
   haptic('tap');
   renderSheet();
   /** A correction that came to nothing: the meal stays as it was checked, and the words can be changed. */
@@ -418,10 +443,14 @@ async function ask() {
     renderSheet();
     refuse(why);
   };
+  // A page can be found before the meal is on the screen, while the food database is still being read.
+  let shown!: () => void;
+  const onScreen = new Promise<void>((r) => (shown = r));
+  const found: Found = (x) => void onScreen.then(() => here(mine) && pageFound(x));
   try {
     const t0 = performance.now(),
       said = fitSaid(text, ...fixes);
-    const r = await askAi(A.from === 'photo' ? { text: said, image: A.image } : { text: said });
+    const r = await askAi(A.from === 'photo' ? { text: said, image: A.image } : { text: said }, found);
     const t1 = performance.now();
     setLeft(r.left); // counted even when the sheet was closed meanwhile
     if (here(mine) && !dbReady()) await loadDB().catch(() => {});
@@ -435,7 +464,8 @@ async function ask() {
     A.ms.ai = t1 - t0;
     A.ms.match = performance.now() - t1;
     codeTyped = '';
-    Object.assign(A, { note: r.note, sample: !!r.sample, mode: 'review', fix: '', fixes, open: new Set(), row: r.items.length === 1 ? 0 : -1 });
+    Object.assign(A, { note: r.note, sample: !!r.sample, mode: 'review', fix: '', fixes, open: new Set(), row: r.items.length === 1 ? 0 : -1, web: new Set(r.web) });
+    shown();
     haptic('success');
   } catch (e) {
     if (!here(mine)) return;
@@ -557,7 +587,7 @@ act({
         // The meal is back on the check screen, as before Add: reading it took a while, and one of today's AI logs.
         onUndo() {
           if (sheet) return; // something else was opened meanwhile
-          Object.assign(A, was, { left: A.left, leftOn: A.leftOn, reading: -1, opening: false });
+          Object.assign(A, was, { left: A.left, leftOn: A.leftOn, reading: -1, opening: false, web: new Set() });
           openSheet('ai');
         },
       },
@@ -610,6 +640,7 @@ if (typeof document !== 'undefined') {
   });
   // The examples stand in a row that goes off the side of the screen. The browser leaves one that shows a little where it is.
   document.addEventListener('focusin', (e) => {
+    if ((e.target as Element).id === 'aifix') wakeAi();
     (e.target as Element).closest?.('.aiex .chip')?.scrollIntoView({ block: 'nearest', inline: 'start', behavior: scrollBehavior() });
   });
   // The nutrient boxes stay open or closed when the screen is drawn again.
@@ -638,7 +669,7 @@ if (typeof document !== 'undefined') {
   // Closed by accident, a meal is one tap from coming back: reading it took a while, and one of today's AI logs.
   sheetClosers.push((closed) => {
     if (closed !== 'ai') return;
-    Object.assign(A, { reading: -1, opening: false, mode: A.rows.length ? 'review' : A.from });
+    Object.assign(A, { reading: -1, opening: false, web: new Set(), mode: A.rows.length ? 'review' : A.from });
     if (A.rows.length ? A.rows.some((r) => r.keep) : A.text.trim() || A.image) toast('Your meal was not added', { undo: () => openSheet('ai'), button: 'Open again' });
   });
 }
