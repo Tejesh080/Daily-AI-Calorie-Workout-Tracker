@@ -1,6 +1,6 @@
 # Typography
 
-Status: asked for by the owner on 23 December 2026: "Focus on improvising fonts and typography wherever it feels bad, look for ideas in framer community or anywhere that makes the app look ultra premium." The owner likes the design otherwise, so nothing but the type changed: no feature, no colour, no place of a button.
+Status: asked for by the owner on 23 December 2026: "Focus on improvising fonts and typography wherever it feels bad, look for ideas in framer community or anywhere that makes the app look ultra premium." The owner likes the design otherwise, so nothing but the type changed: no feature, no colour, no place of a button. The owner saw it beside Geist and Wix Madefor the same day and chose Red Hat.
 
 ## What felt bad
 

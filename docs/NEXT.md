@@ -10,7 +10,7 @@ The owner asked to improve "fonts and typography wherever it feels bad", with id
 
 Looked at on 68 screens at 320, 360 and 412 px, on a tablet and held sideways, at 100% to 200% text, light and dark, in Chrome 80 to today's and in Safari's engine as of iOS 15, 17 and 26: no broken words, no cut text. Found on the way: on iOS 15 the page was wider than the phone behind an open sheet, and the grocery editor cut "Whole wheat atta" on a tablet.
 
-Still in the old type: the pictures of the README and of the store listing. `scripts/screenshots.mjs` (also with `--india`) and `scripts/readme-art.mjs` take them again once the owner has settled on the look.
+The owner chose Red Hat from three typefaces drawn on the same screen (Red Hat, Geist, Wix Madefor). The pictures of the README and of the store listing were taken again in it the same day.
 
 ## Four changes after a day of real use, 23 December 2026
 

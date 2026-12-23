@@ -38,7 +38,7 @@ Cals and Reps gives general fitness information, not medical advice. If you are 
 - Tags: calorie counter, diet plan, weight loss, workout tracker, nutrition
 
 ## Screenshots (phone, 9:16, at least 1080 px wide)
-The screens are in `docs/screenshots/india/` (1080 x 2160, made by `scripts/screenshots.mjs --india` with a sample veg account on Indian food, retaken on 22 December 2026). They still need framing with a caption before the upload; the set framed on 26 November shows the old look. In order:
+The screens are in `docs/screenshots/india/` (1080 x 2160, made by `scripts/screenshots.mjs --india` with a sample veg account on Indian food, retaken on 23 December 2026). They still need framing with a caption before the upload; the set framed on 26 November shows the old look. In order:
 1. “What you’ve eaten, and what’s left” (`01-today`)
 2. “Indian food with its vitamins and minerals” (`04-food-detail`)
 3. “Meal ideas for veg, egg, non-veg and Jain” (`08-meals`)
