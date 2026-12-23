@@ -2,6 +2,8 @@
 
 Status: asked for by the owner on 14 December 2026, from two reference screenshots of a dark "instrument panel" dashboard, with a dark and a light version. It replaces the Warm Paper theme (`2026-12-09-warm-paper-theme-design.md`) and changes no features. It is rolled out one section at a time, and the owner approves each section before the next starts.
 
+Changed since: the type is Red Hat (`2026-12-23-typography-design.md`), and lime is no fill for buttons any more, the glass is calmer and rows stand in one card (`../plans/2026-12-23-quieter-instrument.md`). `AGENTS.md` describes the look as it is now.
+
 ## Taken from the reference
 
 - Dark first: a charcoal page (#0E0F0C), near-black cards (#18191A), and one card in the other colour for the calories: cream (#F1EEE5) in dark mode. Light mode mirrors it: a stone page (#E8E6DE), cream cards (#FBFAF6) and a black calorie card (#141513).

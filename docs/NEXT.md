@@ -1,8 +1,21 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 23 December 2026, after the fixes from an outside review. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 23 December 2026, after the quieter look. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## A quieter instrument, 23 December 2026
+
+The owner passed on three design reviews (by Kimi, ChatGPT and Gemini) and asked for a plan made of them, to be worked through step by step. The plan is `docs/superpowers/plans/2026-12-23-quieter-instrument.md`: it says what was taken from each and what was left out, and why. All three said the same: the app had its own face already, but rainbow, lime, haze and glass were laid over it. What changed for the person using the app:
+
+- **Colour.** In dark mode the main button and the chosen day are cream, like the calorie card. Lime is left for the +, for progress and for what is reached. Workout days, ticked sets and things bought are rings with a tick. Buttons have no gloss, the page has half the colour behind it, and the glass bends only at its rim.
+- **Today.** The ring reads like a dial: long ticks at the quarters and a marker where the day stands. Weight, steps and water are three rows of one card, and the weight line shows the goal once it is near. The four meals have small line drawings.
+- **The + menu.** One thing leads, the food search or "What did you eat?", with the barcode beside it. The rest is a list that says what the day has already.
+- **A workout.** The plates for the next set are drawn on the bar. The exercise to do now stands out by its tone and the word Now, the next set by its ring, and the rest bar is as low as its buttons.
+- **Progress.** The weight is the one large number, and how far back a chart looks is three quiet words beside its title.
+- **While the AI reads** one line goes over the photo or the words, in place of a glow of six colours.
+
+Left out on purpose: a coloured stripe down the current exercise, pages that slide sideways, the page shrinking behind a sheet, a background that changes with the time of day, and steps like "Checking amounts" that the app cannot know. Looked at from 320 px to a tablet and held sideways, at 100% to 200% text, light and dark, in Chrome 80, 84, 88, 104 and today's and in Safari's engine as of iOS 15, 17 and 26. Found on the way and put right: on iOS 15 a button cut off the line under its own word, a date broke before its year, the AI's waiting screen could open scrolled past its words, and at twice the text "workouts" stuck out of its card. The pictures of the README and of the store listing are of the new look.
 
 ## An outside review, 23 December 2026
 
