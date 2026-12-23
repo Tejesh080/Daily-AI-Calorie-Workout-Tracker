@@ -43,6 +43,24 @@ describe('an exercise in a workout', () => {
     expect(read(train.progressCard(app.S.lifts.now))).toContain('Up next: Barbell back squat, exercise 1 of 5');
     expect(h.match(/<h2 id="[^"]+"><span class="sr">Now: <\/span>/g)).toHaveLength(1);
   });
+  // A hard frame of 1.5 px stood round the exercise to do now, on soft glass (three reviewers, 23 December 2026).
+  it('says Now on the one to do now, where a finished one says Done, and once to a screen reader', () => {
+    const h = workout(plan);
+    expect(h.match(/<span class="tgt now" aria-hidden="true">Now<\/span>/g)).toHaveLength(1);
+    expect(card(h, 'squat')).toContain('class="tgt now"');
+    // done, it says Done, and the word goes on to the next
+    for (const x of app.S.lifts.now.ex.squat) x.ok = 1;
+    const after = train.vSession(app.S.lifts.now);
+    expect(card(after, 'squat')).not.toContain('class="tgt now"');
+    expect(card(after, 'bss')).toContain('class="tgt now"');
+  });
+  it('marks the set that comes next, in the exercise to do now and nowhere else', () => {
+    workout(plan);
+    app.S.lifts.now.ex.squat[0].ok = 1;
+    const h = train.vSession(app.S.lifts.now);
+    expect(h.match(/<div class="set next">/g)).toHaveLength(1);
+    expect(card(h, 'squat').split('<div class="set ').map((x) => x.split('"')[0]).slice(1)).toEqual(['seth', 'done', 'next', '', '']);
+  });
   it('gives the tip for a first time once, on the one to do now, in words anyone knows', () => {
     const h = workout(plan);
     expect(h.match(/First time:/g)).toHaveLength(1);
@@ -104,7 +122,7 @@ describe('sets that were done, in words', () => {
 describe('two exercises done together', () => {
   it('say in one short line each what comes after a set, and never both a rest and no rest', () => {
     const h = workout([['bench', 3, '5-8', 180, 1], ['row', 3, '6-10', 120], ['curl', 2, '10-15', 60]]);
-    expect(read(card(h, 'bench'))).toContain('3 sets of 5–8 reps No rest: go straight to Bent over barbell row');
+    expect(read(card(h, 'bench'))).toContain('3 sets of 5–8 reps Now No rest: go straight to Bent over barbell row');
     expect(read(card(h, 'bench'))).not.toContain('3 min');
     expect(read(card(h, 'row'))).toContain('3 sets of 6–10 reps, rest 2 min Then back to Barbell bench press');
     expect(read(card(h, 'curl'))).not.toMatch(/No rest|Then back/);

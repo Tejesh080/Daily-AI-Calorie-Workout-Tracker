@@ -86,8 +86,12 @@ describe('a button that is not the main one', () => {
 describe('a circle to tick', () => {
   it('is empty until it is ticked: with a grey tick in it, a set still to do looked done', () => {
     expect(said('.chk svg')).toMatch(/stroke:transparent/);
-    expect(said('.done>.chk svg')).toMatch(/stroke:var\(--onink\)/);
-    expect(said('.have>.chk svg')).toMatch(/stroke:var\(--onink\)/);
+    // A ring and a tick in the colour of what is reached, as a workout day has: a full disc outweighed the set still to do.
+    for (const s of ['.done>.chk', '.have>.chk']) {
+      expect(said(s), s).toMatch(/border-color:var\(--okc\)/);
+      expect(said(s), s).not.toMatch(/background/);
+      expect(said(`${s} svg`), s).toMatch(/stroke:var\(--okc\)/);
+    }
   });
   it('has a ring that can be seen, 3 to 1 on its card in both modes', () => {
     const [light, dark] = pair(said('.chk').match(/border:1\.5px solid (light-dark\([^;]+\))/)?.[1] ?? '');

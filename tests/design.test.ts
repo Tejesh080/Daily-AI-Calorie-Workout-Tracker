@@ -638,10 +638,23 @@ describe('tab bar and header show where you are', () => {
 describe('cards around what was done', () => {
   // Found on 22 December 2026 in the pictures of a finished workout.
   it('the ring of a chosen card is drawn outside it, where the light edge of the glass does not paint over it', () => {
-    for (const sel of ['.ex.cur', '.planopt.on']) {
-      expect(rule(sel), sel).toContain('box-shadow:0 0 0 1.5px var(--ink)');
-      expect(rule(sel), sel).not.toContain('border');
-    }
+    expect(rule('.planopt.on')).toContain('box-shadow:0 0 0 1.5px var(--ink)');
+    expect(rule('.planopt.on')).not.toContain('border');
+  });
+  it('the exercise to do now stands higher than the others, without a frame', () => {
+    expect(rule('.ex.cur')).toContain('background:var(--up)');
+    expect(rule('.ex.cur')).not.toMatch(/border|0 0 0 [\d.]+px/);
+    expect(css).toContain('--up:light-dark(#FFFFFF,#232527)');
+    expect(css.match(/--up:#FFFFFF/g)).toHaveLength(1);
+    expect(css.match(/--up:#232527/g)).toHaveLength(2);
+  });
+  it('lets a set that is done step back, and the next one stand out', () => {
+    expect(rule('.set.done input')).toContain('color:var(--mute)');
+    expect(rule('.set.next>.chk')).toMatch(/border-color:var\(--ink\)/);
+  });
+  it('draws the tick with one stroke when a set is ticked, in time', () => {
+    expect(css).toMatch(/\.chk\.just svg path\{stroke-dasharray:20;animation:tickDraw 220ms/);
+    expect(css).toMatch(/@keyframes tickDraw\{from\{stroke-dashoffset:20\}\}/);
   });
   it('a card that is to look different says so in a rule that wins: "Leave without saving?" had lost its red edge', () => {
     // The rule every box shares stands late in the stylesheet, so one that names only the card's own class comes to nothing.
