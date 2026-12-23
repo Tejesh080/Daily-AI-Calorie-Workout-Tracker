@@ -151,10 +151,11 @@ Deno.serve(async (req) => {
   // Where the time went, for the log: numbers and short words only, never the meal.
   let took = '';
   try {
-    // One request, cut off after 25 s.
+    // One request, cut off after 40 s: photos have taken 24 s, and an answer that is cut off is still paid for. With
+    // the 30 s of a lookup after it this stays within the 70 s the app waits (src/ai.ts).
     const call = async (body: AiBody) => {
       const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 25_000);
+      const timer = setTimeout(() => ctl.abort(), 40_000);
       const ask = (b: object) => fetch(`${base}/chat/completions`, { method: 'POST', signal: ctl.signal, headers, body: JSON.stringify(b) });
       try {
         let res!: Response, no = { code: '', about: '' };
@@ -170,8 +171,11 @@ Deno.serve(async (req) => {
         paid = true;
         const out = await res.json(),
           u = out?.usage;
-        const name = /^[\w.:/-]{1,60}$/.test(out?.model) ? out.model : model;
-        took = `model=${name} in=${Number(u?.prompt_tokens ?? 0)} out=${Number(u?.completion_tokens ?? 0)} think=${Number(u?.completion_tokens_details?.reasoning_tokens ?? 0)}${refused.length ? ` refused=${refused.join()}` : ''}`;
+        const name = /^[\w.:/-]{1,60}$/.test(out?.model ?? '') ? out.model : model;
+        // `api` is the service's own clock, when it tells: the rest of `ai` was spent waiting. An answer that does not
+        // say what it used came another way, so the names of its parts are written down.
+        const holds = u ? '' : ` holds=${Object.keys(out ?? {}).filter((k) => /^\w{1,30}$/.test(k)).join()}`;
+        took = `photo=${Math.round((image?.length ?? 0) / 1024)} api=${Number(res.headers.get('openai-processing-ms') ?? 0)} model=${name} in=${Number(u?.prompt_tokens ?? 0)} out=${Number(u?.completion_tokens ?? 0)} think=${Number(u?.completion_tokens_details?.reasoning_tokens ?? 0)}${refused.length ? ` refused=${refused.join()}` : ''}${holds}`;
         return String(out?.choices?.[0]?.message?.content ?? '');
       } catch (e) {
         if ((e as Error).name === 'AbortError') paid = true; // cut off while it was writing

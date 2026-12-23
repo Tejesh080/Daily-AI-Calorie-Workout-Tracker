@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { compileFunction } from 'node:vm';
 import ts from 'typescript';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as shared from '../supabase/functions/ai-food/sanitize';
 
 // The ai-food Edge Function as it is, run here with stand-ins for Supabase and the AI service: nothing leaves this machine.
@@ -42,7 +42,8 @@ function start(): Handler {
     }
     asked.push(JSON.parse(String(init.body)));
     sent.push({ url, auth });
-    return service();
+    // As a real fetch does, it ends when the function gives up.
+    return Promise.race([service(), new Promise<Response>((_, no) => init.signal?.addEventListener('abort', () => no(new DOMException('The signal has been aborted', 'AbortError'))))]);
   };
   const args = { Deno: { env: { get: (k: string) => env[k] }, serve: (h: Handler) => (handler = h) }, fetch: fetcher, console: { error: (...x: unknown[]) => logs.push(x.join(' ')), log: (...x: unknown[]) => notes.push(x.join(' ')) }, ...shared };
   compileFunction(js, Object.keys(args))(...Object.values(args));
@@ -190,6 +191,24 @@ describe('the AI service', () => {
 
 // Found on 23 December 2026: a typed meal took 16 s, almost 4 of them before the function had started.
 describe('how long it takes', () => {
+  afterEach(() => void vi.useRealTimers());
+  // Found on 23 December 2026: two photos of a biryani took the AI 23.3 and 24.5 s, and the function gave up at 25.
+  const after = (ms: number) => () => new Promise<Response>((yes) => setTimeout(() => void says('{"items":[{"name":"Biryani","grams":350,"kcal":600}]}')().then(yes), ms));
+  it.each([
+    [35, 200],
+    [60, 502],
+  ])('an answer after %i s', async (s, status) => {
+    vi.useFakeTimers();
+    service = after(s * 1000);
+    const res = post(start(), { text: 'biryani' });
+    await vi.advanceTimersByTimeAsync(s * 1000);
+    expect((await res).status).toBe(status);
+  });
+  it('says how large the photo was, how long the AI service worked by its own clock, and what an answer without a count holds', async () => {
+    service = async () => new Response(JSON.stringify({ id: 'x', choices: [{ message: { content: '{"items":[{"name":"Biryani","grams":350,"kcal":600}]}' } }], 'my secret meal': 1 }), { headers: { 'openai-processing-ms': '2100' } });
+    await post(start(), { image: `data:image/jpeg;base64,${'A'.repeat(10_217)}` });
+    expect(notes[0]).toMatch(/^ai-food ms take=\d+ ai=\d+ photo=10 api=2100 model=\S+ in=0 out=0 think=0 holds=id,choices$/);
+  });
   it('starts without loading a library, and the browser asks for permission once a day', async () => {
     expect(source).not.toMatch(/from '(npm|jsr|https?):/);
     const r = await start()(new Request('https://x/ai-food', { method: 'OPTIONS' }));
@@ -203,7 +222,7 @@ describe('how long it takes', () => {
     service = async () => new Response(JSON.stringify({ model: 'gpt-b', choices: [{ message: { content: '{"items":[{"name":"Roti","grams":80,"kcal":240}],"note":""}' } }], usage: { prompt_tokens: 900, completion_tokens: 120, completion_tokens_details: { reasoning_tokens: 40 } } }));
     await post(start(), { text: 'my secret roti' });
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatch(/^ai-food ms take=\d+ ai=\d+ model=gpt-b in=900 out=120 think=40$/);
+    expect(notes[0]).toMatch(/^ai-food ms take=\d+ ai=\d+ photo=0 api=0 model=gpt-b in=900 out=120 think=40$/);
   });
   it('says so when the count of the day cannot be reached', async () => {
     dbDown = true;

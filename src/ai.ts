@@ -113,7 +113,7 @@ const REASONS = ['signin', 'pro', 'limit', 'off', 'input', 'provider', 'server']
 async function post(fnUrl: string, headers: Record<string, string>, input: { text?: string; image?: string }, fetcher: typeof fetch, found?: Found): Promise<AiResult> {
   let res: Response;
   try {
-    // Over the server's slowest answer (25 s for a meal, then 30 s for what it looks up), so a stalled connection ends.
+    // Over the server's slowest answer (40 s for a meal, then 30 s for what it looks up), so a stalled connection ends.
     res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(found ? { ...input, web: true } : input), signal: timeLimit(70_000) });
   } catch (e) {
     if (timedOut(e)) throw new AiError('provider', 'The AI took too long to answer. Try again, or search instead.');
