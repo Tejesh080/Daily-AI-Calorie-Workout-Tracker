@@ -1,8 +1,23 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 23 December 2026, after the new typeface. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 23 December 2026, after the fixes from an outside review. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## An outside review, 23 December 2026
+
+The owner had the code read by another AI tool (Factory AI) and gave its 33 points over. Each was checked against the code before anything was changed: nearly all were true, some smaller or larger than written. Every fix got a test that failed first, and the rules that came of it are in `AGENTS.md`. What changed for the person using the app:
+
+- **Logging.** After a search the amount box of a food was scrolled out of sight; now every screen of the log sheet opens at its top. What is changed on a food while its label is being read stays.
+- **Nothing lost.** Two windows of the website no longer write over each other. The person's own targets, a half-written recipe and the tester code go only after a second tap, and "Open again" on a message asks before it closes something that is not saved. Steps typed by hand stay when the phone's own count comes in. A workout finished the next morning keeps its own day. A new start weight in Settings no longer writes over an older weigh-in.
+- **Numbers.** Protein, carbs and fat that weigh more than the food, more than 10 litres of water a day and a daily target far out of reach are refused with words. "Eat less" takes as many weigh-ins as "eat more".
+- **Forms.** Every form answers in the app's own words, with the cursor in the box that is meant. 21 forms and the welcome had left that to the browser.
+- **Vibration.** Every choice gives the same light tap, everything saved the same answer, and looking around gives none.
+- **Large text.** "Hamstrings", the calorie card and the exercises of the next workout are whole at up to twice the size.
+- **Sync, before Google sign-in goes live.** Old days that leave a signed-out phone are not taken for deletions, an older target cannot go up over a newer one, a deletion reaches a phone that is changing the same food, and signing out names what is too large for the account.
+- **Cleaner.** The website keeps the files of its last two releases on the phone instead of all of them, and styles nothing used are gone.
+
+Not taken over, because it was there already: a limit for the numbers of an AI reply, and half of what was said about large text. All 63 screens and sheets were measured for cut and broken words at 320 and 360 px, at 100% to 200% text, light and dark. What changed was also walked through in Chrome 80, 84 and 104 and in Safari's engine as of iOS 15, 17 and 26.
 
 ## Typography, 23 December 2026
 
