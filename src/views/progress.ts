@@ -48,7 +48,7 @@ export function weightCard() {
   let stats = '';
   if (es.length) {
     const cur = avg7(es, es[es.length - 1][0])!;
-    stats = `${statGrid([statBlock(signedKg(cur - p.startKg), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`)])}<p class="wpace num">${paceWords(es, p.goalKg)}</p>`;
+    stats = `${statGrid([statBlock(signedKg(cur - p.startKg), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`)], 2, true)}<p class="wpace num">${paceWords(es, p.goalKg)}</p>`;
   }
   return `<div class="card"><h2>Weigh-ins</h2>
   <form data-form="weigh" class="wform" novalidate><label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label><label>Weight (kg)<input name="kg" ${KG_BOX} required placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn">Log</button></form>

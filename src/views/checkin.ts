@@ -82,7 +82,7 @@ export function checkinCard(c: CheckIn) {
     c.planned
       ? tile(String(c.workouts), `of ${c.planned}`, 'workouts', c.workouts >= c.planned)
       : tile(String(c.workouts), '', moveOf(S.prefs) === 'walk' ? `day${c.workouts === 1 ? '' : 's'} with a walk or sport` : `workout${c.workouts === 1 ? '' : 's'}`, false),
-  ])}
+  ], 2, true)}
   ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}
   <div class="ckadv">${adviceHtml(c.advice, c)}</div></div>`;
 }

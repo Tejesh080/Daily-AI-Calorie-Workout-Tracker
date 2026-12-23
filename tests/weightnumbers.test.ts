@@ -275,6 +275,8 @@ describe('how far back a chart looks', () => {
     // the chosen one is told by a line under it, not by its colour alone
     expect(css).toMatch(/\.rng button\[aria-pressed=true\]\{[^}]*color:var\(--ink\)[^}]*text-decoration:underline/);
     expect(css).toMatch(/\/\* tap48 \*\/\n[^{]*\.rng button/);
+    // no higher than their words: 32 px high they pushed "Trends" 4 px lower than every other card's title
+    expect(css).toMatch(/\.rng button\{min-height:0;/);
   });
   it('lets the other days step back while one is picked', () => {
     expect(progress.barClass('k', 2000, 2100, false)).toBe('tbar');

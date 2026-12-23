@@ -21,8 +21,11 @@ export function statBlock(num: string, unit: string, label: string, o: StatOpts 
   return `<div class="stb${o.hit ? ' hit' : ''}"><b class="num">${num}</b>${unit ? `<span class="sbu"> ${unit}</span>` : ''}<small class="sbl">${words}</small></div>`;
 }
 
-/** Stat blocks in 2, 3 or 4 columns, split by hairlines. Four across only where each number is short. */
-export const statGrid = (blocks: string[], cols: 2 | 3 | 4 = 2): string => `<div class="sbg c${cols}">${blocks.join('')}</div>`;
+/**
+ * Stat blocks in 2, 3 or 4 columns, split by hairlines. Four across only where each number is short. `quiet` is for numbers
+ * that are read after the one a screen is about (on Progress, the weight): they are smaller.
+ */
+export const statGrid = (blocks: string[], cols: 2 | 3 | 4 = 2, quiet = false): string => `<div class="sbg c${cols}${quiet ? ' q' : ''}">${blocks.join('')}</div>`;
 
 /** A row of choices, one of them on: `act` is what a tap does, with the choice's key. The labels are put in as given. */
 export const seg = (act: string, items: [string, string][], on: string, name: string): string =>

@@ -1296,7 +1296,7 @@ h2.wzt.big{font-family:var(--disp);font-size:var(--fs-big);font-weight:600;lette
 .card .trow h2{margin-bottom:0}
 .trow+.seg{margin-top:12px}
 .rng{display:flex;gap:16px}
-.rng button{min-height:32px;padding:0;border:0;background:none;color:var(--mute);font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1));white-space:nowrap}
+.rng button{min-height:0;padding:0;border:0;background:none;color:var(--mute);font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1));white-space:nowrap}
 .rng button[aria-pressed=true]{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .trend{padding-bottom:14px}
 .thead{display:flex;flex-direction:column;gap:2px;margin:14px 0 2px}
@@ -1379,6 +1379,9 @@ h2.wzt.big{font-family:var(--disp);font-size:var(--fs-big);font-weight:600;lette
 .sbg.c2>.stb:nth-child(n+3):nth-child(odd){border-left:0}
 .sbg.c3>.stb:first-child,.sbg.c4>.stb:first-child{padding-left:0;border-left:0}
 .stb b{font-size:calc(min(var(--fs-big), 9vw) / var(--ts,1));font-family:var(--disp);font-weight:500;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
+/* Numbers read after the one the screen is about: on Progress the weight leads, and the week's four and the two of the
+   weigh-ins are at the size of a heading. */
+.sbg.q .stb b{font-size:calc(var(--fs-head) * min(var(--ts,1),1.5) / var(--ts,1));letter-spacing:-.02em;line-height:1.25}
 /* The unit beside a big number: the small cut, grey, with a clear space before it. The word space in it is as narrow as its
    letters, so "43 g" read "43g". */
 .flsum>div:first-child>b small,.nth b small,.lnum small,.sbu,.tbig>.tu{font-family:var(--ui);font-weight:400;letter-spacing:0;color:var(--mute)}
