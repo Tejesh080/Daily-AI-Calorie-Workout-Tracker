@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SyncRunner, type SyncStatus } from '../src/sync/runner';
 
 /** A runner whose sync() results are scripted per call; records every call, status and save. */
-function setup(results: (number | Error | Promise<number>)[] = []) {
+function setup(results: (number | Error | Promise<number> | { full: true; pulled: number })[] = []) {
   const log: string[] = [];
   const statuses: SyncStatus[] = [];
   let online = true;
@@ -16,7 +16,7 @@ function setup(results: (number | Error | Promise<number>)[] = []) {
       try {
         const r = results.length ? await results.shift()! : 0;
         if (r instanceof Error) throw r;
-        return { pushed: 0, pulled: r };
+        return typeof r === 'number' ? { pushed: 0, pulled: r } : { pushed: 0, ...r };
       } finally {
         active--;
       }
@@ -100,6 +100,40 @@ describe('when to sync', () => {
       waits.push(waited);
     }
     expect(waits).toEqual([2000, 4000, 8000, 16000, 32000, 64000, 128000, 256000, 300000, 300000]);
+  });
+
+  // A full account stays full: asking it again every few seconds helps nobody.
+  it('says that the account is full, and asks it again every 5 minutes, never sooner', async () => {
+    const full = { full: true as const, pulled: 0 };
+    const t = setup([full, full, 0]);
+    await t.runner.syncNow();
+    expect(t.log).toEqual(['sync', 'persist']);
+    expect(t.statuses).toEqual([{ state: 'syncing' }, { state: 'full' }]);
+    t.runner.changed(); // something logged meanwhile waits for that
+    await vi.advanceTimersByTimeAsync(299_999);
+    expect(t.syncs()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(t.syncs()).toBe(2);
+    expect(t.statuses.at(-1)).toEqual({ state: 'full' });
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(t.syncs()).toBe(3);
+    expect(t.statuses.at(-1)).toEqual({ state: 'synced', at: 1000 });
+  });
+
+  it('asks a full account at once when the app is opened again or "Sync now" is tapped', async () => {
+    const t = setup([{ full: true, pulled: 0 }, 0]);
+    await t.runner.syncNow();
+    await t.runner.syncNow();
+    expect(t.syncs()).toBe(2);
+    expect(t.statuses.at(-1)).toEqual({ state: 'synced', at: 1000 });
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(t.syncs()).toBe(2); // the wait of the full account is over with it
+  });
+
+  it('shows what came down from a full account', async () => {
+    const t = setup([{ full: true, pulled: 2 }]);
+    await t.runner.syncNow();
+    expect(t.log).toEqual(['sync', 'persist', 'pulled']);
   });
 
   it('starts the waits again from 2 s after a successful sync', async () => {

@@ -65,6 +65,7 @@ export function statusLine(s: SyncStatus | null, now = Date.now()): string {
   if (s.state === 'syncing') return 'Syncing';
   if (s.state === 'offline') return 'You’re offline. Your data syncs when you’re back.';
   if (s.state === 'error') return 'Couldn’t sync. It tries again by itself.';
+  if (s.state === 'full') return 'Your account is full. What you log from now on stays on this phone only. Save a backup under Your data to keep a second copy.';
   const min = Math.floor((now - s.at) / 60000);
   return min < 1 ? 'Synced just now' : min < 60 ? `Synced ${min} min ago` : `Synced ${Math.floor(min / 60)} h ago`;
 }

@@ -37,6 +37,8 @@ export interface SyncMeta {
 export const emptyMeta = (): SyncMeta => ({ cursor: 0, outbox: [], base: {}, started: false });
 
 export const PUSH_BATCH = 500;
+/** The server's word for an account that has no room for what was sent (sync_push in supabase/migrations). */
+export const ACCOUNT_FULL = 'account full';
 /** The room a record may take in the database (sync_records_size). One over it would have the whole batch refused, every time. */
 const MAX_ROOM = 65_536;
 const up4 = (n: number) => Math.ceil(n / 4) * 4;
@@ -90,6 +92,8 @@ export class SyncEngine {
   private mine = new Set<string>();
   /** Records the account cannot take (see MAX_ID, MAX_ROOM): they live on this phone only. */
   private held: Rec[] = [];
+  /** Whether the account had no room for what this phone sent at the last round. It waits here, and `unsent()` stays true. */
+  full = false;
 
   constructor(o: { server: SyncServer; meta: SyncMeta; getState: () => State; pageSize?: number }) {
     this.server = o.server;
@@ -98,8 +102,12 @@ export class SyncEngine {
     this.pageSize = o.pageSize ?? 500;
   }
 
-  /** One full round: (first time only) download, then record local changes, upload them, download others'. */
-  async sync(): Promise<{ pushed: number; pulled: number }> {
+  /**
+   * One full round: (first time only) download, then record local changes, upload them, download others'. `full`: the
+   * account had no room for what was sent. That is no error: the rest of the round is done, so what other phones
+   * changed still comes down, and what could not go up waits on this phone.
+   */
+  async sync(): Promise<{ pushed: number; pulled: number; full: boolean }> {
     let pulled = 0;
     if (!this.meta.started) {
       // A new phone takes the account's copy first, so its empty defaults never overwrite real data.
@@ -107,9 +115,10 @@ export class SyncEngine {
       this.meta.started = true;
     }
     this.capture();
-    const { pushed, gone } = await this.pushAll();
+    const { pushed, gone, full } = await this.pushAll();
     pulled += gone + (await this.pullAll());
-    return { pushed, pulled };
+    this.full = full;
+    return { pushed, pulled, full };
   }
 
   /**
@@ -162,13 +171,22 @@ export class SyncEngine {
     else this.meta.outbox.push(op);
   }
 
-  /** Uploads what is waiting. `gone`: how many records left this phone because they had been deleted on another. */
-  private async pushAll(): Promise<{ pushed: number; gone: number }> {
+  /**
+   * Uploads what is waiting. `gone`: how many records left this phone because they had been deleted on another.
+   * `full`: the account refused a batch for want of room; it stays in the outbox with everything after it.
+   */
+  private async pushAll(): Promise<{ pushed: number; gone: number; full: boolean }> {
     let pushed = 0,
       gone = 0;
     while (this.meta.outbox.length) {
       const batch = this.meta.outbox.slice(0, PUSH_BATCH);
-      const res = await this.server.push(batch);
+      let res: PushedRow[];
+      try {
+        res = await this.server.push(batch);
+      } catch (e) {
+        if (e instanceof Error && e.message === ACCOUNT_FULL) return { pushed, gone, full: true };
+        throw e;
+      }
       const sent = new Map(batch.map((op) => [recKey(op.kind, op.id), op]));
       for (const r of res) this.mine.add(stamp(r));
       // Remove only the ops that were sent; a newer change queued meanwhile stays.
@@ -178,7 +196,7 @@ export class SyncEngine {
       gone += this.applyRows(res.filter((r) => r.deleted && !sent.get(recKey(r.kind, r.id))?.deleted).map((r) => ({ ...r, data: null })), false);
       pushed += res.length;
     }
-    return { pushed, gone };
+    return { pushed, gone, full: false };
   }
 
   /** Downloads what is new, page by page; returns how many records changed here. `first`: the first download on this phone. */

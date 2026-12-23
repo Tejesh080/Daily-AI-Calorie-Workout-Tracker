@@ -67,6 +67,24 @@ describe('server adapter', () => {
     await expect(server.pull(0, 10)).rejects.toThrow(/permission denied/);
   });
 
+  // The words the database refuses with are the ones the phone goes by: checked here with the real function.
+  it('tells the phone that the account has no room left, and the phone keeps what waits', async () => {
+    const s = defaultState();
+    const engine = new SyncEngine({ server: rpcServer(client(A)), meta: emptyMeta(), getState: () => s });
+    await engine.sync();
+    const held = (await db.query<{ n: number }>('select count(*)::int as n from public.sync_records')).rows[0].n;
+    await db.exec(`create or replace function public.sync_room() returns table (max_records integer, max_bytes bigint)
+      language sql stable set search_path = '' as $$ select ${held}, 1000000::bigint $$`);
+    s.weights['2026-12-23'] = 84.6;
+    expect(await engine.sync()).toMatchObject({ full: true, pushed: 0 });
+    expect(engine.unsent()).toBe(true);
+    expect(s.weights['2026-12-23']).toBe(84.6);
+    await db.exec(`create or replace function public.sync_room() returns table (max_records integer, max_bytes bigint)
+      language sql stable set search_path = '' as $$ select ${held + 1}, 1000000::bigint $$`);
+    expect(await engine.sync()).toMatchObject({ full: false, pushed: 1 });
+    expect(engine.unsent()).toBe(false);
+  });
+
   it('refuses a reply that is not a list of rows', async () => {
     const odd: RpcClient = { rpc: async () => ({ data: { rows: 1 }, error: null }) };
     await expect(rpcServer(odd).pull(0, 10)).rejects.toThrow(/unexpected reply/i);

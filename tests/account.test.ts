@@ -13,6 +13,8 @@ const net = vi.hoisted(() => ({
   rows: new Map<string, { kind: string; id: string; data: unknown; rev: number; deleted: boolean }>(),
   rev: 0,
   signedOut: [] as unknown[],
+  /** No room left in the account: a batch with something new is refused, as sync_push refuses it. */
+  full: false,
 }));
 const user = { id: 'u1', email: 'person@example.com' };
 vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client' }));
@@ -36,6 +38,7 @@ vi.mock('@supabase/supabase-js', () => ({
     rpc: async (fn: string, a: { ops?: Op[]; after_rev?: number }) => {
       if (!net.online) return { data: null, error: { message: 'fetch failed' } };
       if (fn === 'delete_my_account') return (net.rows.clear(), { data: null, error: null });
+      if (fn === 'sync_push' && net.full && a.ops!.some((op) => !net.rows.has(`${op.kind}/${op.id}`))) return { data: null, error: { message: 'account full', code: 'P0001' } };
       if (fn === 'sync_push')
         return {
           error: null,
@@ -77,7 +80,7 @@ const inAccount = (k: string) => (net.rows.get(k)?.deleted === false ? net.rows.
 const profile = { sex: 'm' as const, age: 30, heightCm: 178, startKg: 90, goalKg: 80, activity: 1.55, pace: 0.5, diet: 'veg' as const };
 
 beforeEach(() => {
-  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [] });
+  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false });
   ls.clear();
   globalThis.indexedDB = new IDBFactory();
   vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) });
@@ -161,6 +164,63 @@ describe('signing out', () => {
 
 // Signed out, the app starts without the sync code, and old food logs leave the phone all the same. At the next sign-in
 // the account was told that they had been deleted.
+describe('an account with no room left', () => {
+  it('says so, keeps what is logged on the phone, and sends it once there is room', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.full = true;
+    p.app.S.weights[today()] = 84.6;
+    await p.hook.syncNow();
+    expect(p.hook.syncStatus()).toEqual({ state: 'full' });
+    expect(p.app.S.weights[today()]).toBe(84.6);
+    expect(inAccount(`weight/${today()}`)).toBeUndefined();
+    net.full = false;
+    await p.hook.syncNow();
+    expect(p.hook.syncStatus()?.state).toBe('synced');
+    expect(inAccount(`weight/${today()}`)).toEqual({ kg: 84.6 });
+  });
+
+  it('never has this phone\'s data removed at sign-out, and says why', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.full = true;
+    p.app.S.weights[today()] = 84.6;
+    expect(await p.account.signOut(true)).toBe('Your account is full, so it does not hold everything on this phone. Sign out and keep your data here.');
+    expect(p.app.S.weights[today()]).toBe(84.6);
+    expect(p.hook.syncRunning()).toBe(true);
+    expect(await p.account.signOut(false)).toBe('ok');
+    expect(p.app.S.weights[today()]).toBe(84.6);
+  });
+
+  // A food log leaves the phone 13 months later, "once the account has it". One that only waits to go up is not there yet.
+  it('keeps old food logs on the phone for as long as they could not go up', async () => {
+    const old = new Date(Date.now() - 500 * 864e5).toLocaleDateString('en-CA');
+    const p = await open((d) => {
+      d.profile = profile;
+      for (let i = 0; i < 400; i++) d.days[new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA')] = { e: [], w: 250 };
+    });
+    await p.account.signIn();
+    net.full = true;
+    p.app.S.days[old] = { e: [{ id: 'old1', slot: 'b', name: 'Dal', fid: null, g: null, v: [300], t: 1 }], w: 500 };
+    await p.hook.syncNow();
+    await p.app.flushSave();
+    expect(inAccount('entry/old1')).toBeUndefined();
+    const again = await open();
+    await again.account.resumeSync();
+    expect(again.app.S.days[old]?.e.map((e) => e.id)).toEqual(['old1']);
+    expect(again.hook.syncStatus()).toEqual({ state: 'full' });
+    net.full = false;
+    await again.hook.syncNow();
+    expect(inAccount('entry/old1')).toBeTruthy();
+    // now the account has it, so it may leave the phone at the next start
+    await again.app.flushSave();
+    const later = await open();
+    await later.account.resumeSync();
+    expect(later.app.S.days[old]).toBeUndefined();
+    expect(inAccount('entry/old1')).toBeTruthy();
+  });
+});
+
 describe('old food logs leaving a phone that is signed out', () => {
   const old = new Date(Date.now() - 500 * 864e5).toLocaleDateString('en-CA');
   const signedOut = async () => {

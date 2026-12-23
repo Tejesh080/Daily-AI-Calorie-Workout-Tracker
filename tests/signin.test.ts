@@ -50,6 +50,7 @@ describe('the sync hook that loads with the app', () => {
     expect(statusLine({ state: 'syncing' }, now)).toBe('Syncing');
     expect(statusLine({ state: 'offline' }, now)).toBe('You’re offline. Your data syncs when you’re back.');
     expect(statusLine({ state: 'error', error: 'x' }, now)).toBe('Couldn’t sync. It tries again by itself.');
+    expect(statusLine({ state: 'full' }, now)).toBe('Your account is full. What you log from now on stays on this phone only. Save a backup under Your data to keep a second copy.');
     expect(statusLine({ state: 'synced', at: now - 20_000 }, now)).toBe('Synced just now');
     expect(statusLine({ state: 'synced', at: now - 5 * 60_000 }, now)).toBe('Synced 5 min ago');
     expect(statusLine({ state: 'synced', at: now - 3 * 3600_000 }, now)).toBe('Synced 3 h ago');

@@ -15,6 +15,8 @@ class FakeServer implements SyncServer {
   failNext = 0;
   failPull = false;
   pushCalls = 0;
+  /** How many records the account has room for (sync_room() in the migrations): a batch that takes it past that is refused whole. */
+  room = Infinity;
   async push(ops: Op[]): Promise<PushedRow[]> {
     this.pushCalls++;
     if (this.failNext > 0) {
@@ -22,6 +24,8 @@ class FakeServer implements SyncServer {
       throw new Error('network down');
     }
     if (ops.length > 500) throw new Error('at most 500 changes per batch');
+    const added = ops.filter((op) => !this.rows.has(`${op.kind}/${op.id}`)).length;
+    if (added && this.rows.size + added > this.room) throw new Error('account full');
     return ops.map((op) => {
       const key = `${op.kind}/${op.id}`;
       const old = this.rows.get(key);
@@ -338,6 +342,67 @@ describe('nothing is lost on the way to the account', () => {
     expect(b.s.weights).toEqual({ '2026-12-20': 85 });
     expect(b.s.days['2026-12-20'].e.map((e) => e.id)).toEqual(['ok']);
     expect(a.engine.unsent()).toBe(true); // so sign-out never removes the only copy of them
+  });
+});
+
+// 23 December 2026: an account has room for 50,000 records and 25 MB (supabase/migrations/20261223000000_sync_limit.sql).
+describe('an account with no room left', () => {
+  it('keeps what cannot go up on the phone, and sends it once there is room', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    a.s.days['2026-12-20'] = { e: [entry('e1', 300)] };
+    await a.engine.sync();
+    server.room = server.rows.size;
+    a.s.days['2026-12-21'] = { e: [entry('e2', 200)] };
+    expect(await a.engine.sync()).toMatchObject({ full: true, pushed: 0 });
+    expect(a.engine.full).toBe(true);
+    expect(a.engine.unsent()).toBe(true); // so nothing is removed from the phone
+    expect(a.s.days['2026-12-21'].e.map((e) => e.id)).toEqual(['e2']);
+    expect(server.live().map((r) => r.id)).not.toContain('e2');
+    server.room = Infinity;
+    expect((await a.engine.sync()).full).toBeFalsy();
+    expect(a.engine.full).toBe(false);
+    expect(a.engine.unsent()).toBe(false);
+    expect(server.live().map((r) => r.id)).toContain('e2');
+  });
+
+  it('still brings down what another phone changed', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    a.s.days['2026-12-20'] = { e: [entry('e1', 300)] };
+    await a.engine.sync();
+    const b = phone(server);
+    await b.engine.sync();
+    server.room = server.rows.size;
+    b.s.days['2026-12-21'] = { e: [entry('e2', 200)] };
+    expect((await b.engine.sync()).full).toBe(true);
+    a.s.days['2026-12-20'].e = [entry('e1', 450)]; // a change of something the account has takes no new room
+    expect((await a.engine.sync()).full).toBeFalsy();
+    expect(await b.engine.sync()).toMatchObject({ full: true, pulled: 1 });
+    expect(b.s.days['2026-12-20'].e[0].v[0]).toBe(450);
+    expect(b.s.days['2026-12-21'].e.map((e) => e.id)).toEqual(['e2']);
+  });
+
+  it('lets a new phone take the account\'s data, though its own cannot go up', async () => {
+    const server = new FakeServer();
+    const a = phone(server, sampleState());
+    await a.engine.sync();
+    server.room = server.rows.size;
+    const b = phone(server);
+    b.s.weights['2026-12-22'] = 70.9; // weighed before signing in
+    expect((await b.engine.sync()).full).toBe(true);
+    expect(b.s.weights).toEqual({ ...a.s.weights, '2026-12-22': 70.9 });
+    expect(Object.keys(b.s.days).sort()).toEqual(Object.keys(a.s.days).sort());
+    expect(b.engine.unsent()).toBe(true);
+  });
+
+  it('is still an error when the account refuses for any other reason', async () => {
+    const server = new FakeServer();
+    const a = phone(server);
+    a.s.weights['2026-12-20'] = 85;
+    server.failNext = 1;
+    await expect(a.engine.sync()).rejects.toThrow('network down');
+    expect(a.engine.full).toBe(false);
   });
 });
 

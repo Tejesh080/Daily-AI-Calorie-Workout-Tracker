@@ -7,7 +7,7 @@ import { clearPhone } from '../clear';
 import { prune } from '../logic';
 import { today } from '../util';
 import { SyncEngine, emptyMeta, type SyncMeta } from './engine';
-import { recName } from './records';
+import { recKey, recName } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
 import { loadBackup, loadMeta, saveBackup, saveMeta } from './store';
@@ -92,8 +92,10 @@ async function startSync(first: boolean) {
   if (m.user && user.id && m.user !== user.id) m = emptyMeta();
   if (user.id) m.user = user.id;
   // Old food logs leave the phone once the account has them, and are forgotten here first, so that going from this
-  // phone is never taken for a deletion.
-  const gone = prune(today(), (record) => record in m.base);
+  // phone is never taken for a deletion. One that still waits to go up is not in the account yet: the account may have
+  // no room for it, for months.
+  const waiting = new Set(m.outbox.map((o) => recKey(o.kind, o.id)));
+  const gone = prune(today(), (record) => record in m.base && !waiting.has(record));
   if (gone.length) {
     for (const k of gone) delete m.base[k];
     await saveMeta(m);
@@ -137,6 +139,7 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
   await runner?.syncNow();
   if (removeLocal && (!engine || engine.unsent())) {
     const big = engine?.stuck();
+    if (engine?.full) return 'Your account is full, so it does not hold everything on this phone. Sign out and keep your data here.';
     return big ? `${recName(big)} is too large for your account. Shorten or delete it, then sign out again.` : 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
   }
   const m = meta;
