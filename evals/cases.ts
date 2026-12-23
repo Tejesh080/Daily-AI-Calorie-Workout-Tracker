@@ -62,6 +62,20 @@ export const CASES: Case[] = [
     source: 'Same My Muscle Chef label',
   },
   {
+    id: 'typed-numero-uno-said',
+    // The owner, 23 December 2026: logged from a description, "they are not accurate from the product description I told".
+    text: 'Numero Uno pizza, 900 calories and 40 g protein',
+    want: { kcal: 900, tol: 0.01, protein: 40 },
+    hard: true,
+    source: 'The numbers in the description: they are right, whatever the AI thinks',
+  },
+  {
+    id: 'typed-numero-uno-410g',
+    text: 'Numero Uno margherita pizza, the whole 410 g pizza',
+    want: { kcal: 849, tol: 0.2, protein: 41 },
+    source: 'Italpizza La Numero Uno Margherita: 207 kcal and 10 g protein per 100 g (Open Food Facts 8015673028352)',
+  },
+  {
     id: 'typed-amul-butter-10g',
     text: '10 g Amul butter',
     want: { kcal: 72, tol: 0.12 },

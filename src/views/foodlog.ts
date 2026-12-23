@@ -2,7 +2,9 @@ import { emptyState } from '../illustrations';
 import { S, act, closeSheet, go, renderSheet, sheetView, showMore } from '../app';
 import { entryName } from '../foods';
 import { byMeal, factLine, logDays, macroFacts, weekSummary, type Fact, type LogDay } from '../foodlog';
-import { peekDay } from '../logic';
+import { peekDay, totals } from '../logic';
+import { mealLines, type MealLine } from '../dish';
+import { dishBox, dishCount } from './dish';
 import { val, type NVec } from '../nutrients';
 import { SLOT_NAME, type Entry } from '../state';
 import { DAYS, addDays, clock12, dayLabel, dowOf, esc, fmt, today } from '../util';
@@ -22,16 +24,32 @@ const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"
 /** A food eaten this much later than its meal began says its own time. */
 const LATER = 30 * 60000;
 
+const own = (t: number, began: number) => (Math.abs(t - began) >= LATER ? clock12(t) : '');
+/** The calories at the end of a row, and under them a line with what it gave, if there is one. */
+const rowEnd = (v: NVec, line: string) => `<span class="num">${fmt(val(v, 'kcal'))}<small>&nbsp;kcal</small></span>${line ? `<span class="facts">${line}</span>` : ''}`;
+
 /** One logged food as a row that opens it for editing: name and amount, calories, and a line with what it gave. */
 const entryRow = (e: Entry, line: string, began: number) => {
-  const small = [amountText(e), Math.abs(e.t - began) >= LATER ? clock12(e.t) : ''].filter(Boolean).join(', ');
-  return `<button class="ri fle" data-act="entry" data-k="${esc(e.id)}"><b><span class="sr">Edit: </span>${esc(entryName(e))}${small ? ` <small>${small}</small>` : ''}</b><span class="num">${fmt(val(e.v, 'kcal'))}<small>&nbsp;kcal</small></span><span class="facts">${line}</span></button>`;
+  const small = [amountText(e), own(e.t, began)].filter(Boolean).join(', ');
+  return `<button class="ri fle" data-act="entry" data-k="${esc(e.id)}"><b><span class="sr">Edit: </span>${esc(entryName(e))}${small ? ` <small>${small}</small>` : ''}</b>${rowEnd(e.v, line)}</button>`;
 };
 
-/** A day's foods by meal: the meal and its time are said once, over its foods. `facts` picks what is told about each. */
-export const mealRows = (es: readonly Entry[], facts: (v: NVec) => Fact[] = macroFacts) =>
+/**
+ * A day's foods by meal: the meal and its time are said once, over its foods, and a meal read as one is one row that opens
+ * to them. `facts` picks what is told about each; `inside` tells it about the foods of an opened meal too, where the sheet
+ * is about that and not about what was eaten.
+ */
+export const mealRows = (es: readonly Entry[], facts: (v: NVec) => Fact[] = macroFacts, inside = false) =>
   byMeal(es)
-    .map((m) => `<div class="flm"><p>${SLOT_NAME[m.slot]}, ${clock12(m.t).replace(' ', '&nbsp;')}</p>${m.es.map((e) => entryRow(e, factLine(facts(e.v)), m.t)).join('')}</div>`)
+    .map((m) => {
+      const line = ({ dish, es }: MealLine) => {
+        if (!dish) return entryRow(es[0], factLine(facts(es[0].v)), m.t);
+        const v = totals(es),
+          t = own(es[0].t, m.t);
+        return dishBox(dish, es, 'log', 'ri fle', `<b>${esc(dish.n)} <small>${dishCount(es, t && `, ${t}`)}</small></b>${rowEnd(v, factLine(facts(v)))}`, (e) => entryRow(e, inside ? factLine(facts(e.v)) : '', es[0].t));
+      };
+      return `<div class="flm"><p>${SLOT_NAME[m.slot]}, ${clock12(m.t).replace(' ', '&nbsp;')}</p>${mealLines(m.es).map(line).join('')}</div>`;
+    })
     .join('');
 
 function dayHtml(d: LogDay, t: string) {

@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import type { AiItem, AiResult } from '../src/ai';
 import { defaultState } from '../src/state';
-import { TESTER_REFUSED } from '../supabase/functions/ai-food/sanitize';
+import { TESTER_REFUSED, withPage, type Page } from '../supabase/functions/ai-food/sanitize';
 
 // AI logging, followed from tap to tap. Found on 22 December 2026: a correction that failed threw the checked meal away,
 // a second correction undid the first, a photo or an answer that came late landed in whatever was open by then, and a
@@ -55,9 +55,14 @@ async function correct(words: string) {
   await settle();
 }
 const all = (re: RegExp, html = page.html()) => [...html.matchAll(re)].map((m) => m[1]);
-const names = () => all(/id="akb\d+">([^<]*)</g);
+/** The names on the check screen: in the list, or in the box of a food by itself. */
+const names = () => [...all(/id="akb\d+">([^<]*)</g), ...(openRows().length ? [] : all(/data-ai="name"[^>]*>([^<]*)<\/textarea>/g))];
 const amounts = () => all(/id="aic\d+">(.*?)<\/small>/g).map((t) => t.replace(/&nbsp;/g, ' '));
 const kcals = () => all(/id="aik\d+">([\d,]+)</g);
+/** The name of the whole meal as it stands in its box. */
+const mealTitle = () => page.html().match(/id="aititle"[^>]*>([^<]*)<\/textarea>/)?.[1];
+/** What the foods of the day were logged as part of. */
+const dishes = () => Object.values(app.S.days).flatMap((d) => d.e.map((e) => e.dish?.n));
 const title = () => page.html().match(/id="sheet-t">([^<]*)</)?.[1];
 const openRows = () => all(/data-act="aiopen" data-k="(\d+)" aria-expanded="true"/g);
 const logged = () => Object.values(app.S.days).flatMap((d) => d.e.map((e) => e.name));
@@ -357,7 +362,7 @@ describe('with the food database read', () => {
     it('is not called a guess', async () => {
       for (const said of ['200 g tiramisu', '200g tiramisu', 'tiramisu, 200 grams', 'tiramisu 200gm']) {
         await meal(said, () => answer([pack(200)]));
-        expect(amounts(), said).toEqual(['200 g']);
+        expect(amounts(), said).toEqual(['']); // it is in the Amount box, and nothing more is said about it
       }
       for (const said of ['tiramisu', '1200 g tiramisu', '2 tiramisu, 200 calories', '1.200 g tiramisu']) {
         await meal(said, () => answer([pack(200)]));
@@ -367,7 +372,64 @@ describe('with the food database read', () => {
     it('nor one given in a correction', async () => {
       await meal('tiramisu', (_i, n) => answer([pack(n === 1 ? 200 : 150)]));
       await correct('It was 150 g');
-      expect(amounts()).toEqual(['150 g']);
+      expect(amounts()).toEqual(['']);
+    });
+  });
+
+  describe('the name of the whole meal', () => {
+    // The owner, 23 December 2026, on a lunch of seven rows: "it has one name as a whole. It's called mixed kebab with rice".
+    const kebab = () => answer([item({ name: 'Basmati rice', search: 'basmati rice', grams: 300, kcal: 387 }), item({ name: 'Seekh kebab', search: 'seekh kebab', grams: 140, kcal: 360 })], { title: 'Mixed kebab with rice' });
+    it('comes with the answer, and is what its foods are logged under', async () => {
+      await meal('kebabs and rice', kebab);
+      expect(mealTitle()).toBe('Mixed kebab with rice');
+      act('aisave');
+      expect(logged()).toEqual(['Basmati rice', 'Seekh kebab']);
+      expect(dishes()).toEqual(['Mixed kebab with rice', 'Mixed kebab with rice']);
+      const [a, b] = Object.values(app.S.days)[0].e;
+      expect(a.dish!.id).toBe(b.dish!.id);
+      expect(page.message()).toContain('Added Mixed kebab with rice to lunch');
+    });
+    it('typed by hand is used as typed, and a correction leaves it alone', async () => {
+      await meal('kebabs and rice', kebab);
+      page.type({ data: { ai: 'title' } }, 'Kebab plate at Ali’s');
+      await correct('The rice was 200 g');
+      expect(mealTitle()).toBe('Kebab plate at Ali’s');
+      act('aisave');
+      expect(dishes()[0]).toBe('Kebab plate at Ali’s');
+    });
+    it('is made from the foods when the AI gives none, or the box was emptied', async () => {
+      await meal('rotis and dal', () => answer([item(), dal()]));
+      expect(mealTitle()).toBe('');
+      expect(page.html()).toContain('placeholder="Roti and dal tadka"');
+      act('aisave');
+      expect(dishes()).toEqual(['Roti and dal tadka', 'Roti and dal tadka']);
+    });
+    it('goes with the meal, not with one food of it: a food by itself has only its own name', async () => {
+      await meal('kebabs and rice', kebab);
+      act('aidrop', '0');
+      expect(page.html()).not.toContain('aititle');
+      act('aisave');
+      expect(logged()).toEqual(['Seekh kebab']);
+      expect(dishes()).toEqual([undefined]);
+      expect(page.message()).toContain('Added Seekh kebab to lunch');
+    });
+    it('is back in its box when the meal is taken out again with Undo', async () => {
+      await meal('kebabs and rice', kebab);
+      page.type({ data: { ai: 'title' } }, 'Kebab plate');
+      act('aisave');
+      app.ACT.undo('', {} as HTMLElement, {} as Event);
+      expect(mealTitle()).toBe('Kebab plate');
+    });
+  });
+
+  describe('a food by itself', () => {
+    it('is there again when it was taken off a meal and a correction leaves nothing else', async () => {
+      await meal('rotis and dal', (_i, n) => (n === 1 ? answer([item(), dal()]) : answer([dal()])));
+      act('aidrop', '1');
+      await correct('There was no roti');
+      expect(page.html()).toContain('id="aiadd" data-act="aisave" >');
+      act('aisave');
+      expect(logged()).toEqual(['Dal tadka']);
     });
   });
 
@@ -381,7 +443,7 @@ describe('with the food database read', () => {
       act('aisave');
       expect(logged()).toEqual(['Roti', 'Dal tadka']);
       expect(app.sheet).toBeNull();
-      expect(page.message()).toContain('data-act="undo">Undo<span class="sr">: Added 2 foods to lunch</span>');
+      expect(page.message()).toContain('data-act="undo">Undo<span class="sr">: Added Roti and dal tadka to lunch</span>');
       undo();
       expect(logged()).toEqual([]);
       expect(app.S.used).toEqual({});
@@ -418,7 +480,7 @@ describe('with the food database read', () => {
       expect(page.byId('aifix')!.value).toBe('It was 2 ro');
       act('aisave');
       expect(logged()).toEqual(['Roti', 'Dal tadka']);
-      expect(page.message()).toContain('Added 2 foods');
+      expect(page.message()).toContain('Added Roti and dal tadka to lunch');
     });
     it('brings back the words when the meal was still being read, or described, or had failed', async () => {
       const sent: string[] = [];
@@ -588,6 +650,70 @@ describe('a packaged food looked up online while the meal is checked', () => {
     tell(null);
     await settle();
     expect([kcals()[1], page.html().includes('Looking up')]).toEqual(['540', false]);
+  });
+  // The owner, 23 December 2026: "they are not accurate from the product description I told". The AI had guessed the
+  // pizza, both searches had found nothing, and the screen said nothing of either.
+  describe('by itself', () => {
+    const pizza = (o: Partial<AiItem> = {}) => item({ name: 'Numero Uno Pizza', search: 'numero uno pizza', portion: '1 pizza', grams: 350, kcal: 800, protein: 36, carbs: 96, fat: 28, packaged: true, confidence: 'medium', ...o }),
+      kind = (name: string, kcal: number, grams: number): Page => ({ name: `La Numero Uno ${name}`, kind: name, per100: { kcal, protein: 10, carbs: 24, fat: 7.5, satfat: 3.7, sugar: 1.6, fibre: 1.6, sodium: 368 }, url: `https://world.openfoodfacts.org/product/80156730${kcal}`, grams }),
+      KINDS = [kind('Margherita', 207, 410), kind('Salamino', 245, 440)],
+      source = () => page.html().match(/id="ais0">(.*?)<\/p>/)?.[1],
+      box = (k: string) => page.html().match(new RegExp(`data-nk="${k}"[^>]*value="([^"]*)"`))?.[1],
+      amount = () => page.html().match(/id="aig0"[^>]*value="([^"]*)"/)?.[1],
+      chips = () => [...page.html().matchAll(/data-act="aikind" data-k="([^"]+)" aria-pressed="(\w+)">([^<]*)</g)].map((m) => [m[1], m[2] === 'true', m[3]]);
+    const ask = async (o: Partial<AiItem> = {}, text = 'Numero Uno pizza') => {
+      ai.setAiTransport(async (_i, found) => ((tell = found!), answer([pizza(o)], o.said ? {} : { web: [0], note: 'A photo of the label gives the exact numbers.' })));
+      view.openAi('describe', 'l');
+      page.type('ait', text);
+      act('aiask');
+      await settle();
+    };
+    it('says what was found, where, and asks which one it was', async () => {
+      await ask();
+      expect([source(), chips()]).toEqual(['Looking up its numbers online…', []]);
+      tell({ i: 0, item: { ...withPage(pizza(), KINDS[0]), kinds: KINDS } });
+      await settle();
+      expect(source()).toBe(`From La Numero Uno Margherita on <a class="link" href="${KINDS[0].url}" target="_blank" rel="noopener">openfoodfacts.org</a>`);
+      expect([amount(), box('kcal'), box('protein')]).toEqual(['410', '849', '41']);
+      expect(page.html()).toMatch(/role="group" aria-labelledby="aiw0"><small id="aiw0">Which one was it\?<\/small>/);
+      expect(chips()).toEqual([['0|0', true, 'Margherita'], ['0|1', false, 'Salamino']]);
+      expect(page.message()).toContain('Found La Numero Uno Margherita on openfoodfacts.org');
+      expect(page.html()).not.toContain('Photo of the label');
+    });
+    it('takes the numbers and the pack of the one that is tapped, and logs them', async () => {
+      await ask();
+      tell({ i: 0, item: { ...withPage(pizza(), KINDS[0]), kinds: KINDS } });
+      await settle();
+      act('aikind', '0|1');
+      expect([amount(), box('kcal'), chips().map((c) => c[1])]).toEqual(['440', '1078', [false, true]]);
+      expect(source()).toContain('From La Numero Uno Salamino on ');
+      expect(page.html()).toContain('<span class="big">1,078</span>');
+      act('aisave');
+      const e = Object.values(app.S.days)[0].e[0];
+      expect([e.name, e.g, Math.round(e.v[0]!)]).toEqual(['Numero Uno Pizza', 440, 1078]);
+    });
+    it('asks nothing when there is only one', async () => {
+      await ask();
+      tell({ i: 0, item: withPage(pizza(), KINDS[0]) });
+      await settle();
+      expect(page.html()).not.toContain('Which one was it');
+    });
+    it('says plainly that the numbers are a guess when nothing was found, until the person sets them', async () => {
+      await ask();
+      tell(null);
+      await settle();
+      expect(source()).toBe('Not found online, so these numbers are a guess');
+      expect(page.html()).toContain('Photo of the label');
+      page.type({ data: { ai: 'nk', i: '0', nk: 'kcal' } }, '900');
+      app.renderSheet();
+      expect(source()).toBe('');
+    });
+    it('says whose numbers they are when the person gave some', async () => {
+      await ask({ kcal: 900, protein: 40, said: ['kcal', 'protein'] }, 'Numero Uno pizza 900 calories 40 g protein');
+      expect(source()).toBe('With the calories and protein you gave, the rest is estimated');
+      await ask({ kcal: 900, said: ['kcal', 'protein', 'carbs', 'fat'] });
+      expect(source()).toBe('With the numbers you gave');
+    });
   });
   it('changes nothing once the meal was added or the sheet closed', async () => {
     await start();

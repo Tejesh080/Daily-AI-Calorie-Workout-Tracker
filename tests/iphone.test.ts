@@ -98,6 +98,16 @@ describe('an iPhone with an older iOS', () => {
     // "8.2 g fibre, 1.1 g sugar, 2.4 g saturated fat" ran past the edge of the Nutrients sheet.
     for (const line of ['small', '.facts']) expect(css).toMatch(new RegExp(`\\n\\.ri ${line.replace('.', '\\.')}\\{grid-column:1/-1;align-self:start`)); // prettier-ignore
   });
+  it('stands no name of a grid on a baseline: drawn a second time, iOS 15 let it run into the calories beside it', () => {
+    // Found on 23 December 2026: opening a meal in the food log drew "Chocolate Flavoured Coconut Water 1,0450 kcal".
+    // At the top of the row, with lines of the same height, name and number stand on one line all the same.
+    const grids = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*display:grid[^{}]*)\}/g)];
+    expect(grids.length).toBeGreaterThan(30);
+    expect(grids.filter((m) => /align-(items|content|self):[^;]*baseline/.test(m[2])).map((m) => m[1].trim())).toEqual([]);
+    expect(css).toMatch(/\n\.ri\{[^}]*align-items:start/);
+    expect(css).toMatch(/\n\.ri b\{[^}]*line-height:1\.25;font-size:var\(--fs-body\)/);
+    expect(css).toMatch(/\n\.ri \.num\{font-size:var\(--fs-body\);line-height:1\.25/);
+  });
   it('lets the light on the glass fade to a white nobody sees: Safari before 15.4 mixed in the black of `transparent`, a grey band', () => {
     const fades = css.match(/[a-z-]+-gradient\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g)!;
     expect(fades.length).toBeGreaterThan(20);

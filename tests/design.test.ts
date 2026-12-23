@@ -260,8 +260,9 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(card).toContain('background:var(--gl-card)');
     expect(card).toMatch(/box-shadow:inset 0 1px 0 var\(--gl-rim\)/);
     expect(card).not.toMatch(/backdrop-filter/);
-    // the wash of data colours lives only behind everything, fixed and untouchable
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['body::before']);
+    // the wash of data colours lives only behind everything, fixed and untouchable; the one light in a card is the red
+    // one of a day over its target (the owner, 23 December 2026)
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['body::before', '.hhot', '.hhot::after']);
     expect(bare).toMatch(/body::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);

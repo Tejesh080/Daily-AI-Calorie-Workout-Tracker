@@ -75,10 +75,10 @@ export function typedGrams(text: string): number {
 export const MOST_GRAMS = 5000;
 /** The same for the calories of one food typed by hand. */
 export const MOST_KCAL = 10000;
-/** What is wrong with an amount, or '' when it can be logged. */
-export const gramsIssue = (g: number | null): string => (!(g && g > 0) ? 'Enter an amount' : g > MOST_GRAMS ? 'That is more than 5 kg. Check the amount.' : '');
+/** What is wrong with an amount, or '' when it can be logged. `of` names the food where it is one of several. */
+export const gramsIssue = (g: number | null, of = ''): string => (!(g && g > 0) ? 'Enter an amount' : g > MOST_GRAMS ? `That is more than 5 kg${of && ` of ${of}`}. Check the amount.` : '');
 /** What is wrong with calories typed by hand, or ''. */
-export const kcalIssue = (x: number | null): string => (x == null || x < 0 ? 'Enter the calories' : x > MOST_KCAL ? 'That is more than 10,000 calories. Check the number.' : '');
+export const kcalIssue = (x: number | null, of = ''): string => (x == null || x < 0 ? 'Enter the calories' : x > MOST_KCAL ? `That is more than 10,000 calories${of && ` of ${of}`}. Check the number.` : '');
 
 /** Where a food went, for the message after logging: "lunch", "yesterday's lunch" or "lunch on Mon 23 Nov". */
 export function whereLabel(slot: Slot, date: string, todayIso: string): string {

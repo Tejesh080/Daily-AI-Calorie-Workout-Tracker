@@ -1,8 +1,21 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 22 December 2026, after the bug hunt and the design and wording pass. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 23 December 2026, after the four changes the owner asked for once a day of food had been logged with the AI. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Four changes after a day of real use, 23 December 2026
+
+The owner logged a day of food with the AI and sent three screenshots. What was asked for, and what the app does now:
+
+- **"They are not accurate from the product description I told."** A packaged pizza, described by its name, was estimated as 350 g and 800 calories; as a margherita the real one weighs 410 g and has about 849. Both look-ups on the web had found no page, and nothing on the screen said so. Now the numbers a person gives with a food are used exactly, a product is looked for in Open Food Facts first, which is free, then on the web, the check screen asks "Which one was it?" where a name fits several products, and it says "Not found online, so these numbers are a guess" when there was nothing. The function's log says what each search did.
+- **"A subtle animation and color change to red when the calories are crossed over the limit."** The calorie card on Today turns red over the target, with a second lap on the ring for how far over, and the moment it happens is played once, in 0.9 seconds. Ideas came from components of the Framer community (ticks that light up one after another, digits that run up, a thin bright edge); no code was copied.
+- **"It should also show all the nutrition right away on that screen instead of tapping button."** On "Check your meal" a food stands open: its name, its amount and every number of a label, each in a box that can be changed. Of several foods, one tap opens each.
+- **"So it has one name as a whole."** A meal of several foods that was read together is one line with one name in the food log, on Today and in the lists of the Macros and Nutrients sheets. A tap opens its foods with their weights and calories. Edit meal changes its name and the amount of everything in it, copies, moves or deletes it. Meals from before get a title made of their two biggest foods, until the person gives them a name.
+
+Looked at from 320 px to a tablet, at 100% to 200% text, light and dark, in Chrome 80 to today's and in Safari's engine as of iOS 15, 17 and 26. Found on the way: in iOS 15 the name of a food ran into its calories when a list was drawn a second time (`tests/iphone.test.ts`).
+
+Not tried yet: the search in Open Food Facts against the real service. It was built from its published rules and tested with stand-ins, because the machine it was built on may not reach it. The next packaged food writes `ai-food product ms=… 200 of=… fit=…` into the function's log: `of` is how many products came, `fit` how many were believed.
 
 ## Bug hunt, 22 December 2026
 
@@ -69,7 +82,8 @@ The owner had also forgotten the tester code. Nobody but Supabase has it, and Su
 - Apply `supabase/migrations/20261222000000_sync_readd.sql` to the live database. It must be there before Google sign-in goes live.
 - Name the AI service in the privacy policy. AI logging left DeepSeek on 23 December 2026 for the service whose key and address the owner saved in Supabase as `ELEVENVOICE_API_KEY_FOR_GPT` and `ELEVENVOICE_BASE_URL`. The policy says "an outside AI service" until the owner says who runs it and in which country.
 - The AI test set has not run with the new service. It needs the same two secrets in GitHub, and skips itself until then.
-- Packaged foods are looked up online after the estimate shows (AGENTS.md, AI logging). Not yet seen working with the real service: read `ai-food lookup` in the function's log after a packaged food was logged. `404` or `400` there means the service offers no web search. At OpenAI’s price a search is 1 US cent plus what it reads, many times what a meal costs: count that in with the ₹30 tier.
+- Packaged foods are looked up online after the estimate shows (AGENTS.md, AI logging): in Open Food Facts first, which costs nothing, then with the AI service's own web search. Whether that one works is still not known: the service answered the two look-ups it has had (23 December) with "not found". Since then the log says how often it searched: `ai-food lookup … searches=0`, `400` or `404` means that the service offers no web search. At OpenAI’s price a search is 1 US cent plus what it reads, many times what a meal costs: count that in with the ₹30 tier.
+- Before many people use AI logging: Open Food Facts allows about 10 searches a minute from one address, and all of the app's come from the server's. Past that it refuses, and the app falls back to the web search, which costs money. `ai-food product … 429` in the function's log says that it happens; the way out is a copy of its data on our own server (read its licence first, the Open Database Licence).
 - Android's own backup (`android:allowBackup="true"`) may copy the app's data to the person's Google account, and the privacy policy does not say so. Either switch it off or say it.
 
 ## Done

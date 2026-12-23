@@ -262,3 +262,52 @@ describe('moving or copying a meal', () => {
     expect(d.time).toBe('13:00');
   });
 });
+
+describe('Edit food closed with changes in it', () => {
+  it('asks first, keeps what was typed, and leaves the saved food alone when it is left', () => {
+    const { id } = logFood(T, 'b', poha, 158);
+    edit.openEntry(id);
+    app.closeSheet();
+    expect(app.sheet).toBeNull(); // nothing changed, nothing to ask
+
+    edit.openEntry(id);
+    act('escale', '2');
+    app.closeSheet();
+    expect(app.sheet).toBe('edit');
+    expect(page.html()).toContain('Leave without saving?');
+    expect(page.html()).toContain('Your changes to this food aren’t saved yet.');
+    act('ekeep');
+    expect(page.html()).not.toContain('Leave without saving?');
+    expect(box('eg')).toBe('316');
+    app.closeSheet();
+    app.closeSheet(); // closing it once more is no yes: the question goes, the sheet stays
+    expect(app.sheet).toBe('edit');
+    expect(page.html()).not.toContain('Leave without saving?');
+    app.closeSheet();
+    act('ediscard');
+    expect(app.sheet).toBeNull();
+    expect(findEntry(id)!.e.g).toBe(158);
+  });
+  it('puts the cursor back into the box it was in, though closing had left that box', () => {
+    const { id } = logFood(T, 'b', poha, 158);
+    edit.openEntry(id);
+    page.type('eg', '200');
+    page.doc.activeElement = { tagName: 'INPUT', id: 'eg', dataset: {}, closest: (q: string) => (q === '#sheet' ? {} : null), blur: () => (page.doc.activeElement = page.doc.body) };
+    app.closeSheet();
+    expect(page.doc.activeElement).toBe(page.doc.body);
+    act('ekeep');
+    expect(page.byId('eg')!.calls).toContain('focus');
+    page.doc.activeElement = null;
+  });
+  it('does not ask again the next time when it was saved with the question on screen', () => {
+    const { id } = logFood(T, 'b', poha, 158);
+    edit.openEntry(id);
+    act('escale', '2');
+    app.closeSheet();
+    save();
+    expect(app.sheet).toBeNull();
+    expect(findEntry(id)!.e.g).toBe(316);
+    edit.openEntry(id);
+    expect(page.html()).not.toContain('Leave without saving?');
+  });
+});

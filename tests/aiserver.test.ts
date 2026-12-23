@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { compileFunction } from 'node:vm';
 import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as product from '../supabase/functions/ai-food/product';
 import * as shared from '../supabase/functions/ai-food/sanitize';
 
 // The ai-food Edge Function as it is, run here with stand-ins for Supabase and the AI service: nothing leaves this machine.
@@ -12,7 +13,7 @@ const js = ts.transpileModule(source.replace(/^import .*$/gm, ''), { compilerOpt
 const CODE = 'open-sesame-4821';
 type Handler = (r: Request) => Promise<Response>;
 
-let env: Record<string, string>, user: { id: string } | null, used: number, asked: Record<string, unknown>[], sent: { url: string; auth: string | null }[], service: () => Promise<Response>, page: () => Promise<Response>, lookups: Record<string, unknown>[], dbDown: boolean, logs: string[], notes: string[], opened: string[];
+let env: Record<string, string>, user: { id: string } | null, used: number, asked: Record<string, unknown>[], sent: { url: string; auth: string | null }[], service: () => Promise<Response>, page: () => Promise<Response>, lookups: Record<string, unknown>[], dbDown: boolean, logs: string[], notes: string[], opened: string[], shelf: () => Promise<Response>, shelves: { q: string; headers: Record<string, string> }[];
 
 /** The function started afresh, with the secrets as they are now. */
 function start(): Handler {
@@ -41,6 +42,11 @@ function start(): Handler {
       const n = rpc(url.replace('http://db/rest/v1/rpc/', ''), JSON.parse(String(init.body)));
       return n == null ? new Response(null, { status: 204 }) : new Response(String(n));
     }
+    if (url.startsWith('https://world.openfoodfacts.org/')) {
+      expect([init.method, init.body]).toEqual([undefined, undefined]);
+      shelves.push({ q: new URL(url).searchParams.get('search_terms')!, headers: Object.fromEntries(new Headers(init.headers)) });
+      return Promise.race([shelf(), new Promise<Response>((_, no) => init.signal?.addEventListener('abort', () => no(new DOMException('timed out', 'TimeoutError'))))]);
+    }
     if (url.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'gpt-a' }, { id: 'gpt-b' }] }));
     if (url.endsWith('/responses')) {
       lookups.push(JSON.parse(String(init.body)));
@@ -51,7 +57,7 @@ function start(): Handler {
     // As a real fetch does, it ends when the function gives up.
     return Promise.race([service(), new Promise<Response>((_, no) => init.signal?.addEventListener('abort', () => no(new DOMException('The signal has been aborted', 'AbortError'))))]);
   };
-  const args = { Deno: { env: { get: (k: string) => env[k] }, serve: (h: Handler) => (handler = h) }, fetch: fetcher, console: { error: (...x: unknown[]) => logs.push(x.join(' ')), log: (...x: unknown[]) => notes.push(x.join(' ')) }, ...shared };
+  const args = { Deno: { env: { get: (k: string) => env[k] }, serve: (h: Handler) => (handler = h) }, fetch: fetcher, console: { error: (...x: unknown[]) => logs.push(x.join(' ')), log: (...x: unknown[]) => notes.push(x.join(' ')) }, ...shared, ...product };
   compileFunction(js, Object.keys(args))(...Object.values(args));
   return handler;
 }
@@ -67,7 +73,8 @@ const times = async (n: number, body: unknown) => {
 
 beforeEach(() => {
   env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', AI_TESTER_CODE: CODE, ELEVENVOICE_API_KEY_FOR_GPT: 'k', ELEVENVOICE_BASE_URL: 'https://ai.example/v1', AI_TESTER_DAILY_CAP: '3' };
-  [used, asked, sent, logs, user, lookups, notes, dbDown, opened] = [0, [], [], [], null, [], [], false, []];
+  [used, asked, sent, logs, user, lookups, notes, dbDown, opened, shelves] = [0, [], [], [], null, [], [], false, [], []];
+  shelf = async () => new Response('{"count":0,"products":[]}');
   page = async () => new Response('{}', { status: 404 });
   service = says(JSON.stringify({ items: [{ name: 'Roti', grams: 80, kcal: 240 }], note: '' }));
 });
@@ -279,8 +286,28 @@ describe('packaged foods, looked up online', () => {
   it('are asked for with a web search, and the service is told to keep nothing', async () => {
     await lines(await post(start(), { text: 'Aldi tiramisu', web: true }));
     expect(lookups).toHaveLength(1);
-    expect(lookups[0]).toMatchObject({ model: 'gpt-6-luna', store: false, tools: [{ type: 'web_search', search_context_size: 'low' }], reasoning: { effort: 'low' } });
+    // Without tool_choice it may answer from memory: both searches for the owner's pizza were over in 3 to 4 s and found nothing.
+    expect(lookups[0]).toMatchObject({ model: 'gpt-6-luna', store: false, tools: [{ type: 'web_search', search_context_size: 'low' }], tool_choice: 'required', reasoning: { effort: 'low' } });
     expect(lookups[0].input).toContain('Product: Tiramisu');
+  });
+  it('are looked for in the shops of the country the request comes from, and nothing nearer than that is told', async () => {
+    await start()(new Request('https://x/ai-food', { method: 'POST', headers: { 'x-tester-code': CODE, 'cf-ipcountry': 'AU' }, body: JSON.stringify({ text: 'Aldi tiramisu', web: true }) })).then(lines);
+    expect((lookups[0].tools as object[])[0]).toMatchObject({ user_location: { type: 'approximate', country: 'AU' } });
+    for (const odd of ['XX', 'T1', 'nowhere']) await start()(new Request('https://x/ai-food', { method: 'POST', headers: { 'x-tester-code': CODE, 'cf-ipcountry': odd }, body: JSON.stringify({ text: 'Aldi tiramisu', web: true }) })).then((r) => r.text());
+    expect(JSON.stringify(lookups.slice(1))).not.toContain('user_location');
+  });
+  it('are asked for once more in fewer words when the service does not take all of them', async () => {
+    page = async () => (lookups.length === 1 ? new Response('{"error":{}}', { status: 400 }) : wrote(PAGE)());
+    const out = await lines(await post(start(), { text: 'Aldi tiramisu', web: true }));
+    expect(out[1].item.from).toBe('web');
+    expect(lookups).toHaveLength(2);
+    expect(lookups[1].tool_choice).toBeUndefined();
+    expect(lookups[1].tools).toEqual([{ type: 'web_search', search_context_size: 'low' }]);
+  });
+  it('are not believed when the service made no search for its answer', async () => {
+    page = async () => new Response(JSON.stringify({ output: [{ type: 'message', content: [{ text: JSON.stringify(PAGE) }] }] }));
+    expect(await lines(await post(start(), { text: 'Aldi tiramisu', web: true }))).toHaveLength(1);
+    expect(notes.at(-1)).toMatch(/^ai-food lookup ms=\d+ 200 not found searches=0 in=0 out=0$/);
   });
   it('keep the estimate when nothing is found, when the service cannot search, and when it breaks', async () => {
     for (const p of [wrote({ found: false }), async () => new Response('no such page', { status: 404 }), async () => Promise.reject(new Error('gone'))]) {
@@ -290,7 +317,7 @@ describe('packaged foods, looked up online', () => {
       expect(out).toHaveLength(1);
       expect(out[0].items[1].kcal).toBe(620);
     }
-    expect(notes.filter((x) => x.includes('lookup')).map((x) => x.replace(/ms=\d+/, 'ms'))).toEqual(['ai-food lookup ms 200 not found', 'ai-food lookup ms 404', 'ai-food lookup ms Error']);
+    expect(notes.filter((x) => x.includes('lookup')).map((x) => x.replace(/ms=\d+/, 'ms'))).toEqual(['ai-food lookup ms 200 not found searches=1 in=0 out=0', 'ai-food lookup ms 404', 'ai-food lookup ms Error']);
   });
   it('are at most three for a meal: a search costs far more than the meal', async () => {
     service = says(JSON.stringify({ items: ['A', 'B', 'C', 'D', 'E'].map(pack), note: '' }));
@@ -304,6 +331,67 @@ describe('packaged foods, looked up online', () => {
     const plain = await post(start(), { text: 'roti', web: true });
     expect(plain.headers.get('Content-Type')).toBe('application/json');
     expect(lookups).toHaveLength(0);
+  });
+});
+
+// Found on 23 December 2026: the owner's "Numero Uno pizza" was guessed at 350 g and 800 calories, and both web searches
+// found nothing. Open Food Facts has it in six kinds, 410 g and up to 1,029 calories, and costs nothing to ask.
+describe('a packaged food with a brand', () => {
+  const lines = async (r: Response) => (await r.text()).trim().split('\n\n').map((x) => JSON.parse(x.replace(/^data: /, '')));
+  const pizza = (code: string, product_name: string, kcal: number, carbs: number, scans: number) => ({ code, product_name, brands: 'Italpizza', categories_tags: ['en:pizzas'], product_quantity: '410', unique_scans_n: scans, nutriments: { 'energy-kcal_100g': kcal, proteins_100g: 10, carbohydrates_100g: carbs, fat_100g: 7.5, salt_100g: 0.92 } });
+  const PIZZA = { name: 'Numero Uno Pizza', grams: 350, kcal: 800, protein: 36, carbs: 96, fat: 28, portion: '1 pizza', packaged: true, brand: 'Numero Uno', packs: 1 };
+  const ask = async (text = 'Numero Uno pizza') => lines(await post(start(), { text, web: true }));
+  beforeEach(() => {
+    service = says(JSON.stringify({ items: [PIZZA], note: '' }));
+    shelf = async () => new Response(JSON.stringify({ count: 2, products: [pizza('8015673029885', 'La Numero Uno Salamino', 245, 29, 9), pizza('8015673028352', 'La Numero Uno Margherita', 207, 24, 40)] }));
+  });
+  it('gets the numbers of its pack from Open Food Facts, without a search that costs money', async () => {
+    const out = await ask();
+    expect(out[1]).toMatchObject({ i: 0, item: { name: 'Numero Uno Pizza', from: 'web', grams: 410, kcal: 848.7, protein: 41, product: 'Italpizza La Numero Uno Margherita', url: 'https://world.openfoodfacts.org/product/8015673028352', kinds: [{ kind: 'Margherita' }, { kind: 'Salamino' }] } });
+    expect(lookups).toHaveLength(0);
+    expect(notes.at(-1)).toMatch(/^ai-food product ms=\d+ 200 of=2 fit=2$/);
+  });
+  it('is named there by its brand and name only, by a program that does not say whose it is', async () => {
+    await ask('Numero Uno pizza at my mother’s place');
+    expect(shelves).toEqual([{ q: 'numero uno pizza', headers: { 'user-agent': 'food-log/1.0' } }]);
+  });
+  it('is looked for on the web when it is not there, or Open Food Facts does not answer', async () => {
+    for (const s of [async () => new Response('{"products":[]}'), async () => new Response('busy', { status: 503 }), async () => new Response('<html>'), async () => Promise.reject(new TypeError('gone'))]) {
+      shelf = s;
+      [used, lookups] = [0, []];
+      expect(await ask()).toHaveLength(1);
+      expect(lookups).toHaveLength(1);
+    }
+    expect(notes.filter((x) => x.includes('product')).map((x) => x.replace(/ms=\d+/, 'ms'))).toEqual(['ai-food product ms 200 of=0 fit=0', 'ai-food product ms 503', 'ai-food product ms SyntaxError', 'ai-food product ms TypeError']);
+  });
+  it('does not wait for it longer than 5 s', async () => {
+    vi.useFakeTimers();
+    // The real one keeps its own time, which a test cannot move on.
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const c = new AbortController();
+      setTimeout(() => c.abort(), ms);
+      return c.signal;
+    });
+    try {
+      shelf = () => new Promise(() => {});
+      const res = post(start(), { text: 'Numero Uno pizza', web: true }).then(lines);
+      await vi.advanceTimersByTimeAsync(4900);
+      expect(lookups).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(lookups).toHaveLength(1);
+      expect(await res).toHaveLength(1);
+    } finally {
+      limit.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+  it('is not looked for at all without a brand, or when the person gave its calories', async () => {
+    service = says(JSON.stringify({ items: [{ ...PIZZA, name: 'Frozen pizza', brand: '' }], note: '' }));
+    expect((await post(start(), { text: 'frozen pizza', web: true })).headers.get('Content-Type')).toBe('application/json');
+    service = says(JSON.stringify({ items: [PIZZA], note: '' }));
+    const r = await (await post(start(), { text: 'Numero Uno pizza 900 calories 40 g protein', web: true })).json();
+    expect(r.items[0]).toMatchObject({ kcal: 900, protein: 40, said: ['kcal', 'protein'], from: 'estimate' });
+    expect([shelves.length, lookups.length]).toEqual([0, 0]);
   });
 });
 

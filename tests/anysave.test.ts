@@ -69,6 +69,8 @@ async function load() {
     s.days[day(k)] = {
       e: [
         { id: `a${k}`, slot: 'b', name: 'Poha', fid: 9000002, g: 150, v: vec(250), t: NOW + k * 864e5 - 36e6 },
+        // two foods read as one meal, on the day on screen
+        ...(k ? [] : ['Rajma', 'Rice'].map((name, i) => ({ id: `c${i}`, slot: 's', name, fid: `ai-${i}`, g: 150, v: vec(200), dish: { id: 'd0', n: 'Rajma chawal' }, t: NOW - 1e7 + i }))),
         { id: `b${k}`, slot: 'l', name: 'Plan lunch', fid: null, g: 400, v: vec(600, 40), x: ['iron'], plan: '2-1', items: [[9000012, 200], [2708402, 120]], est: { from: 'Dal', k: ['zinc'] }, t: NOW + k * 864e5 - 2e7 },
       ],
       st: 7000,
@@ -126,6 +128,7 @@ async function load() {
       tap('pastw', 'done1');
       tap('lifthist', 'bench');
       for (const a of ['h2oopen', 'stopen', 'wopen', 'foodlog']) tap(a);
+      for (const a of ['dish', 'dishedit']) tap(a, 'd0');
       for (const a of ['mealmore', 'mealmove', 'savemeal']) tap(a, 'l');
       tap('nutri', 'n');
       tap('exchg', 'squat');

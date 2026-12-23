@@ -11,15 +11,16 @@ import { refuse } from '../feedback';
 // One sheet to move or copy a whole meal: every food in it goes to another meal, day or time together, instead of
 // opening each food in turn. Copy leaves the meal where it is and adds the same foods at the chosen place.
 
-/** from: the meal's own time. typed: the Time box was typed in, so changing the meal keeps that time. */
-const M = { date: '', slot: 'l' as Slot, toDate: '', toSlot: 'l' as Slot, time: '', from: '', typed: false, copy: false };
-const entries = () => (peekDay(M.date)?.e ?? []).filter((e) => e.slot === M.slot);
+/** only: the foods it is about, when that is one dish of the meal (src/dish.ts). from: the meal's own time. typed: the Time box was typed in, so changing the meal keeps that time. */
+const M = { date: '', slot: 'l' as Slot, only: undefined as ReadonlySet<string> | undefined, toDate: '', toSlot: 'l' as Slot, time: '', from: '', typed: false, copy: false };
+const entries = () => (peekDay(M.date)?.e ?? []).filter((e) => e.slot === M.slot && (!M.only || M.only.has(e.id)));
 
-export function openMealMove(date: string, slot: Slot) {
-  const es = (peekDay(date)?.e ?? []).filter((e) => e.slot === slot);
+/** Moves or copies a whole meal, or only the foods of `ids`. */
+export function openMealMove(date: string, slot: Slot, ids?: readonly string[]) {
+  Object.assign(M, { date, slot, only: ids && new Set(ids), toDate: date, toSlot: slot, typed: false, copy: false });
+  const es = entries();
   if (!es.length) return;
-  const time = clockOf(Math.min(...es.map((e) => e.t)));
-  Object.assign(M, { date, slot, toDate: date, toSlot: slot, time, from: time, typed: false, copy: false });
+  M.time = M.from = clockOf(Math.min(...es.map((e) => e.t)));
   openSheet('mealmove');
 }
 
@@ -48,7 +49,7 @@ sheetView('mealmove', () => {
     n = entries().length,
     c = dayChoice(M.toDate, t),
     back = addDays(t, -EDIT_DAYS_BACK);
-  const meal = SLOT_NAME[M.slot].toLowerCase();
+  const meal = M.only ? 'meal' : SLOT_NAME[M.slot].toLowerCase();
   const foods = `${fmt(n)} food${n === 1 ? '' : 's'}`;
   return {
     title: `${M.copy ? 'Copy' : 'Move'} ${meal}`,
@@ -104,7 +105,7 @@ forms({
       time = M.typed || shown !== M.time || M.toSlot !== M.slot ? shown : undefined,
       same = date === M.date && M.toSlot === M.slot;
     if (M.copy) {
-      const n = copyMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t);
+      const n = copyMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t, Date.now(), M.only);
       if (typeof n === 'string') return refuse(n);
       const doubled = same && (!time || time === M.from);
       closeSheet();
@@ -121,7 +122,7 @@ forms({
       toast('Nothing changed');
       return;
     }
-    const moved = moveMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t);
+    const moved = moveMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t, Date.now(), M.only);
     if (typeof moved === 'string') return refuse(moved);
     save();
     closeSheet();

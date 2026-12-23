@@ -43,6 +43,23 @@ describe('cleaning the AI answer', () => {
   });
 });
 
+describe('the name of a whole meal', () => {
+  const two = [{ name: 'Rice', grams: 300, kcal: 387 }, { name: 'Seekh kebab', grams: 140, kcal: 360 }];
+  it('is asked for in the words the person would use, and only for several foods', () => {
+    // the example has one food, so its title is empty, as the rule says
+    expect(SYSTEM_PROMPT).toContain('}],"title":"","note":""}');
+    expect(SYSTEM_PROMPT).toMatch(/- title: for two or more foods, what the user would call the whole meal.*Mixed kebab with rice.*"" for one food\./);
+  });
+  it('comes through cleaned, with a capital, and never too long for a line', () => {
+    expect(sanitizeReply({ items: two, title: ' mixed kebab <b>with</b> rice ' })!.title).toBe('Mixed kebab b with /b rice');
+    expect(sanitizeReply({ items: two, title: 'x'.repeat(200) })!.title).toHaveLength(60);
+  });
+  it('is empty for one food, and when an older server or the model gives none', () => {
+    expect(sanitizeReply({ items: two.slice(0, 1), title: 'Plate of rice' })!.title).toBe('');
+    for (const title of [undefined, null, 7, {}]) expect(sanitizeReply({ items: two, title })!.title).toBe('');
+  });
+});
+
 describe('what reaches the AI provider', () => {
   it('rejects empty, oversized or non-image input', () => {
     expect(checkInput({})).toMatch(/description or a photo/);

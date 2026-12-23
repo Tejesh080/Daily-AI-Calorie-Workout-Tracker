@@ -233,12 +233,16 @@ button:active,a:active,label:active{transition-duration:90ms}
 .cring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
 .cring circle{fill:none;stroke-width:12}
 .cring .t{stroke:var(--track)}
-/* Thin cuts in the card colour turn the ring into a gauge of 48 ticks. */
-.cring .tk{stroke:var(--card);stroke-width:14;stroke-dasharray:1.9 4.12}
-.cring .l,.cring .e{stroke-linecap:butt;stroke-dasharray:289.03;transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms}
+/* The arcs are seen through 48 ticks, so the ring is a gauge and what lies behind it shows between them. */
+.cring .tk{stroke:#fff;stroke-width:16;stroke-dasharray:4.12 1.9;stroke-dashoffset:-1.9}
+.cring .l,.cring .e,.cring .o,.cring .s{stroke-linecap:butt;stroke-dasharray:289.03}
+.cring .l,.cring .e,.cring .o{transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms,stroke-opacity 300ms}
 /* Only what was eaten is coloured; what is left is the dim ticks of a dial. */
 .cring .l{stroke:color-mix(in srgb,var(--ink) 16%,transparent)}
-.cring .e{stroke:var(--eaten)}.cring .e.over{stroke:var(--over)}
+.cring .e{stroke:var(--eaten)}
+/* Over the target the full circle is a softer red, and a second, thicker lap in full red shows how far over. */
+.cring .e.over{stroke:var(--over);stroke-opacity:.62}
+.cring .o{stroke:var(--over);stroke-width:16}
 .cring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
 .cring .c b{font-family:var(--disp);font-stretch:112%;font-size:calc(var(--fs-title) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:800;letter-spacing:-.01em;line-height:1.1}
@@ -369,6 +373,17 @@ details.card>summary{margin:-4px 0}
 .mfood:active{opacity:.6}
 .mfood .num{flex:none;font-size:var(--fs-body)}
 .mfood>.num{margin-left:auto}
+/* A meal read as one (src/views/dish.ts): its row says how many foods it has beside a small arrow, and opens to them. They
+   stand behind a line, one step in, so what belongs to the meal is seen at once. */
+.dch{width:1.15em;height:1.15em;margin-left:.2em;vertical-align:-.28em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[aria-expanded=true] .dch{transform:rotate(180deg)}
+.dfoods{margin:2px 0 8px;padding-left:14px;border-left:2px solid var(--rule)}
+.dfoods.opened{animation:rise 240ms var(--out) backwards}
+.dfoods>.ghost.sm{margin:6px 0 2px}
+/* The meal's name is a title, its foods are plain lines under it. */
+.dish>.mfood .mn{font-weight:600}
+.dish>.mfood .mn small{font-weight:400}
+.dfoods .ri b,.dfoods .ri .num{font-weight:400}
 /* The name, with the amount logged under it. */
 .mfood .mn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:1px}
 .mfood .mn small{font-size:var(--fs-note);color:var(--mute)}
@@ -628,7 +643,7 @@ button.tile:active{transform:scale(var(--press-l))}
 .flm{padding:14px 0 6px}
 .flm+.flm{border-top:1px solid var(--line)}
 .flm>p{margin:0;font-size:var(--fs-note);color:var(--mute)}
-.ri.fle{min-height:48px;padding:7px 0;gap:1px 12px;border-bottom:0}
+.ri.fle{min-height:48px;padding:9px 0 7px;gap:3px 12px;border-bottom:0}
 .ri.fle small{font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
 .ri.fle>b small{white-space:nowrap}
 .ri .facts{grid-column:1/-1;align-self:start}
@@ -674,7 +689,7 @@ button.tile:active{transform:scale(var(--press-l))}
 .fadded .link{min-height:40px;padding:0 2px;font-size:var(--fs-note)}
 
 /* ---------- edit a logged food ---------- */
-.ef{display:flex;flex-direction:column;gap:10px}
+.ef,.akform{display:flex;flex-direction:column;gap:10px}
 .ef .aitot{margin:0}
 .ef .chips{padding-bottom:2px}
 .chips.amt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
@@ -998,12 +1013,12 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .sheet-b{flex:1 1 auto;min-height:0;overflow-y:auto;scroll-padding:12px 0;padding:6px 16px calc(20px + var(--safe-b));overscroll-behavior:contain}
 .res{display:grid;gap:0;margin-top:8px;padding:0 16px}
-.ri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;align-content:center;border:0;background:none;text-align:left;padding:11px 0;border-bottom:1px solid var(--line);min-height:56px;width:100%}
+.ri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;align-content:center;border:0;background:none;text-align:left;padding:13px 0 11px;border-bottom:1px solid var(--line);min-height:56px;width:100%}
 .ri:last-child{border-bottom:0}
 .ri b{font-weight:600;line-height:1.25;font-size:var(--fs-body)}
 .ri small{grid-column:1/-1;align-self:start;font-size:var(--fs-note)}
 .ri small.armed{color:color-mix(in srgb,var(--over) 80%,var(--ink));font-weight:600}
-.ri .num{font-size:var(--fs-body);font-weight:600;text-align:right;white-space:nowrap;grid-row:1;grid-column:2}
+.ri .num{font-size:var(--fs-body);line-height:1.25;font-weight:600;text-align:right;white-space:nowrap;grid-row:1;grid-column:2}
 .ri .num small{font-weight:400;color:var(--mute)}
 .hugetext .rq .ri{grid-template-columns:minmax(0,1fr)}
 .hugetext .rq .ri .num{grid-row:auto;grid-column:1;text-align:left}
@@ -1088,8 +1103,6 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .aiq .estep input{min-height:48px;font-size:var(--fs-title);padding:6px 8px}
 .aiq .estep button{width:44px;height:44px}
 .aik small{white-space:normal;text-align:right;max-width:9em}
-.aimore{margin-top:10px}
-.aimore .evals{padding-top:8px}
 /* A photo of a pack's label, for the exact numbers of a packaged food the AI only estimated. */
 .ailbl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px}
 .ailbl .ghost{display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer}
@@ -1111,13 +1124,13 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akt small{font-size:var(--fs-note);color:var(--mute)}
 .akmain{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:8px}
 .akmain .hnum{margin:0}
-/* The day with this meal in it: what was eaten before in dim ink, this meal in the eaten colour, a hairline between. */
+/* The day with this meal in it: what was eaten before in dim ink, this meal in the eaten colour and what of it is over the target in red, a hairline between. */
 .akday{display:flex;height:6px;margin-top:14px;border-radius:var(--rp);overflow:hidden;background:var(--track)}
 .akday i{display:block;height:100%;flex:none}
 .akday .b{background:color-mix(in srgb,var(--ink) 30%,transparent)}
 .akday .m{background:var(--eaten)}
-.akday .b+.m{border-left:2px solid var(--card)}
-.akday.over .m{background:var(--over)}
+.akday .o{background:var(--over)}
+.akday i+i{border-left:2px solid var(--card)}
 .akafter{display:block;margin-top:8px;font-size:var(--fs-note);color:var(--mute)}
 .akafter.over{color:var(--over)}
 .akimg{width:64px;height:64px;flex:none;border-radius:var(--rm);object-fit:cover}
@@ -1145,23 +1158,22 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akhd[aria-expanded=true] .akch{transform:rotate(180deg)}
 .akflag{font-weight:600;color:color-mix(in srgb,var(--amber) 70%,var(--ink))}
 /* An item opened: what can be changed, in the order people change it. */
-.akpanel{padding:2px 0 14px;display:flex;flex-direction:column;gap:12px}
-.akname{display:block;margin-top:4px;font-size:var(--fs-note);color:var(--mute)}
-.akname .ainame{margin:4px 0 12px;min-height:48px;padding:12px;border-color:var(--line);background:var(--card)}
+.akpanel{padding:2px 0 16px}
+/* A food by itself: its boxes stand on the sheet, as in Edit food. */
+.akone,.akbill~.akname{margin-top:14px}
+.akname .ainame{margin:0;min-height:48px;padding:13px 14px;border-color:var(--field);background:var(--card);font-weight:400}
+.akform .famt{margin:4px 0 -5px}
+.akform .eh{padding-top:6px;margin:0 0 -4px}
 .akq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
-.akq .estep{flex:none;gap:6px}
-.akq .estep button{width:44px;height:44px}
-.akg{position:relative;display:block}
-.akg input{width:min(96px,28vw);min-height:48px;padding:6px 26px 6px 10px;font-size:var(--fs-input);font-weight:600}
-.akg::after{content:"g";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:var(--fs-note);color:var(--mute);pointer-events:none}
+.akq .estep{flex:none}
+.akq .estep input{flex:none;width:calc(min(96px,28vw) * min(var(--ts,1),1.55))}
 .akx{margin-left:auto;min-height:44px;white-space:nowrap;font-size:var(--fs-note);font-weight:400;color:var(--mute)}
-.akmeta{margin:0;font-size:var(--fs-note);color:var(--mute);line-height:1.5}
-.akmeta b{color:var(--ink);font-weight:600}
+.akn .akmeta b{font:inherit;color:inherit}
 .aksrc{margin:0;font-size:var(--fs-note);color:var(--mute)}
+.aksrc:empty,.akl:empty{display:none}
+.akwhich>small{display:block;margin-bottom:6px;font-size:var(--fs-note);color:var(--mute)}
 .aksrc .link{font-size:inherit}
-.akpanel .ailbl{margin-top:0}
-.akmore summary{min-height:48px;font-size:var(--fs-note)}
-.akmore .evals{padding-top:4px}
+.akl .ailbl{margin-top:2px}
 /* Telling the AI what to change: one rounded field, like a message, with its send button inside. */
 .akfix{margin-top:22px}
 .akfix>label{display:block;margin:0 0 6px;font-size:var(--fs-note);color:var(--mute)}
@@ -1491,7 +1503,7 @@ body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-
    translucent fill over the still wash, the rim and a soft shadow. The calorie card is a thick, glossy slab. Text
    keeps its contrast: the fills are light enough in light mode and dark enough in dark mode, and with Reduce
    transparency (or no backdrop-filter) everything turns solid. */
-:root{--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.95),rgba(20,21,22,.93));--gl-card:light-dark(rgba(255,255,255,.62),rgba(30,31,33,.66));--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--btn-edge:light-dark(rgba(20,21,19,.17),rgba(255,255,255,.17));--field:light-dark(rgba(41,40,30,.5),rgba(255,255,255,.34));--sheet:light-dark(rgb(240,238,231),rgb(20,21,22));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(240,238,231,.9),rgba(14,15,12,.88));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.34));--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--hero-track:light-dark(#2A2B2D,#DCD8CC);--hero-shine:light-dark(rgba(255,255,255,.12),rgba(255,255,255,.72));--hero-film:light-dark(rgba(20,21,19,.6),rgba(241,238,229,.3));--hero-rim:light-dark(rgba(255,255,255,.5),#FFFFFF);--hero-rim2:light-dark(rgba(255,255,255,.14),rgba(255,255,255,.75));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.5 0 0 0 -.25 1.5 0 0 0 -.25 1.5 0 0 0 -.25 0 0 0 0 .55'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E")}
+:root{--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.95),rgba(20,21,22,.93));--gl-card:light-dark(rgba(255,255,255,.62),rgba(30,31,33,.66));--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--btn-edge:light-dark(rgba(20,21,19,.17),rgba(255,255,255,.17));--field:light-dark(rgba(41,40,30,.5),rgba(255,255,255,.34));--sheet:light-dark(rgb(240,238,231),rgb(20,21,22));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(240,238,231,.9),rgba(14,15,12,.88));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.34));--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--hero-track:light-dark(#2A2B2D,#DCD8CC);--hero-shine:light-dark(rgba(255,255,255,.12),rgba(255,255,255,.72));--hero-film:light-dark(rgba(20,21,19,.6),rgba(241,238,229,.3));--hero-rim:light-dark(rgba(255,255,255,.5),#FFFFFF);--hero-rim2:light-dark(rgba(255,255,255,.14),rgba(255,255,255,.75));--hero-hot:light-dark(rgba(255,60,80,.5),rgba(214,22,34,.38));--hero-cool:light-dark(rgba(255,60,80,0),rgba(214,22,34,0));--hero-edge:light-dark(rgba(255,77,106,.95),rgba(200,20,60,.8));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.5 0 0 0 -.25 1.5 0 0 0 -.25 1.5 0 0 0 -.25 0 0 0 0 .55'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E")}
 /* The wash the glass shows through: the data colours, faint and still, behind everything, under a fine grain. */
 body{background:transparent}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--grain),radial-gradient(60% 40% at 0% 0%,color-mix(in srgb,var(--eaten) 14%,transparent),transparent 70%),radial-gradient(55% 45% at 100% 10%,color-mix(in srgb,var(--fat) 14%,transparent),transparent 70%),radial-gradient(70% 45% at 50% 100%,color-mix(in srgb,var(--pro) 12%,transparent),transparent 70%),var(--bg);background-blend-mode:soft-light,normal,normal,normal}
@@ -1505,11 +1517,55 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @supports (corner-shape:superellipse(1.4)){
 :root{--r:32px}
 .card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b,.tiles>.tile{corner-shape:superellipse(1.4)}
-.card::after,.ex::after,.res::after,.rlist::after,.ailist::after,.aklist::after,.skel::after,.sheet-p::before{corner-shape:inherit}
+.hhot,.hhot::after,.card::after,.ex::after,.res::after,.rlist::after,.ailist::after,.aklist::after,.skel::after,.sheet-p::before{corner-shape:inherit}
 }
 /* The calorie card: a thick slab of tinted glass, glossy along the top, with grain in it and weight at the bottom. */
 @supports (color:light-dark(#000,#fff)){.hero{background:linear-gradient(180deg,var(--hero-shine),rgba(255,255,255,0) 46%),linear-gradient(var(--hero-film),var(--hero-film)),var(--grain),light-dark(rgba(20,21,19,.9),rgba(241,238,229,.94));background-blend-mode:normal,normal,soft-light;border-color:light-dark(rgba(255,255,255,.08),rgba(0,0,0,.06));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.16),rgba(255,255,255,.9)),inset 0 -16px 30px -22px light-dark(rgba(0,0,0,.6),rgba(60,50,30,.28)),0 18px 40px -18px var(--gl-lift),0 3px 10px -4px var(--gl-lift)}
 .hero::after{background:linear-gradient(135deg,var(--hero-rim),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 64%,var(--hero-rim2))}}
+/* Over the target: a red light behind the ring (--lx, --ly: its middle at every text size), which the edge of the slab nearest to it catches. How strong it is says how far
+   over the day is (--tw 'hot', calArcs()). The number and its word are red with it. */
+.hero{isolation:isolate}
+.hhot{--lx:calc(100% - 19px - min(62px,54px * var(--ts,1)));--ly:calc(61px + 47px * var(--ts,1));position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--lx) var(--ly),var(--hero-hot),var(--hero-cool) 180px);transition:opacity 300ms}
+.hhot::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:radial-gradient(circle at var(--lx) var(--ly),var(--hero-edge) 60px,var(--hero-cool) 300px);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* Where the card keeps the page's colours (above, at .hero), it is light on a light page: the light of the two cards changes places. */
+@supports not (color:light-dark(#000,#fff)){:root{--hero-hot:light-dark(rgba(214,22,34,.38),rgba(255,60,80,.5));--hero-cool:light-dark(rgba(214,22,34,0),rgba(255,60,80,0));--hero-edge:light-dark(rgba(200,20,60,.8),rgba(255,77,106,.95))}}
+.hero.over .hnum:not(.hwas){color:var(--over)}
+/* The light takes contrast from the words on it: the grey ones get nearer to the ink, small red ones have ink mixed in. */
+.hero.over{--mute:color-mix(in srgb,var(--ink) 76%,transparent)}
+.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:color-mix(in srgb,var(--over) 72%,var(--ink))}
+/* The moment today goes over (src/views/crossing.ts), at most CROSS_MS long: what the card said before lies on top (.hwas) and
+   counts down to nothing while the ring fills; at 320 ms it is gone, the new number runs up in red, the ticks turn red one
+   after the other from the top, a ring of light leaves the gauge and the red light comes up; then the ring dims to its lap.
+   --t is how long it has been playing, as a delay below zero, so a card drawn again meanwhile goes on where it was. */
+.hero .hl{position:relative}
+.hwas{pointer-events:none}
+.hnum.hwas{position:absolute;top:0;left:0;right:0}
+.cring .s{stroke:var(--over);opacity:0}
+.cross .hwas{animation:hgone 320ms linear var(--t) both}
+.cross .hwas .dstack{animation:hdown 320ms cubic-bezier(.5,0,.8,.6) var(--t) both}
+.cross .hnum:not(.hwas),.cross .c:not(.hwas){animation:hcome 320ms linear var(--t) backwards}
+.cross .hnum:not(.hwas) .dstack{animation:hup 420ms cubic-bezier(.2,.8,.2,1) calc(320ms + var(--t)) backwards}
+.cross .hnum:not(.hwas) .dcol:nth-last-child(2) .dstack{animation-duration:500ms}
+.cross .hnum:not(.hwas) .dcol:last-child .dstack{animation-duration:580ms}
+.cross .cring .l{animation:hrest 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards}
+.cross .cring .e{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards,hkeep 760ms linear var(--t) backwards}
+.cross .cring .o{animation:hlate 760ms linear var(--t) backwards}
+.cross .cring .s{animation:hsweep 420ms cubic-bezier(.3,0,.2,1) calc(320ms + var(--t)) backwards,hcool 160ms ease-out calc(740ms + var(--t)) backwards}
+.cross .cring::before{content:"";position:absolute;inset:0;border:2px solid var(--over);border-radius:50%;opacity:0;pointer-events:none;animation:hpulse 460ms cubic-bezier(.2,.7,.2,1) calc(320ms + var(--t))}
+.cross .hhot{animation:hbloom 580ms cubic-bezier(.2,.7,.3,1) calc(320ms + var(--t)) backwards}
+.cross:not(.go) *,.cross:not(.go) *::before{animation-play-state:paused!important}
+@keyframes hgone{0%,99%{visibility:visible}to{visibility:hidden}}
+@keyframes hcome{0%,99%{visibility:hidden}}
+@keyframes hlate{0%,99%{opacity:0}}
+@keyframes hdown{to{transform:translateY(0)}}
+@keyframes hup{from{transform:translateY(0)}}
+@keyframes hrest{from{stroke-dashoffset:var(--l0)}}
+@keyframes hfill{from{stroke-dashoffset:var(--e0)}}
+@keyframes hkeep{0%,99%{stroke:var(--eaten);stroke-opacity:1}}
+@keyframes hsweep{from{stroke-dashoffset:289.03}}
+@keyframes hcool{from{opacity:1}}
+@keyframes hpulse{from{opacity:.8;transform:scale(.98)}to{opacity:0;transform:scale(1.3)}}
+@keyframes hbloom{from{opacity:0}40%{opacity:1}}
 /* The glass material, for everything that floats. */
 .glass,.tabs,.top.scrolled,.toast,.rest,.gear{-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
 .glass,.gear{position:relative;background:var(--gl-fill);border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 6px 18px -10px var(--gl-lift)}
@@ -1583,7 +1639,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
    the words around them, which reads fine, but a button that deletes stays red (the mix, worked out); a ring, a bar or a
    button's ground would not be drawn at all, so these step in. */
 @supports not (color:color-mix(in srgb,red,blue)){
-.danger{color:light-dark(#AB1D3B,#FC6E84)}
+.danger,.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:light-dark(#AB1D3B,#FC6E84)}
 .wk button.now .tr,.cring .l{stroke:rgba(127,127,127,.4)}
 .wk .fg{stroke:var(--mute)}
 .ptick{stroke:currentColor}

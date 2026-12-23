@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_MS, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
+import { CROSS_MS, MAX_MS, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
-// MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off.
+// MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
+// take up to CROSS_MS, as the owner asked on 23 December 2026: today goes over its calorie target (.cross).
 const css = readFileSync('src/styles.css', 'utf8');
 
 const ms = (t: string) => (t.endsWith('ms') ? parseFloat(t) : parseFloat(t) * 1000);
@@ -24,13 +25,27 @@ describe('motion timing', () => {
   it('ends every animation within the limit, its delay included, apart from loading loops', () => {
     for (const d of decls('animation')) {
       if (/\binfinite\b/.test(d.v) || /^\s*none/.test(d.v)) continue;
-      const [dur = 0, delay = 0] = times(d.v);
-      expect(dur + delay, `${d.sel} { animation:${d.v} }`).toBeLessThanOrEqual(MAX_MS);
+      // Several on one element are each looked at by themselves; a curve's own commas do not part them.
+      for (const one of d.v.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, (x) => x.replace(/,/g, ';')).split(',')) {
+        const [dur = 0, delay = 0] = times(one);
+        expect(dur + delay, `${d.sel} { animation:${one} }`).toBeLessThanOrEqual(d.sel.startsWith('.cross ') ? CROSS_MS : MAX_MS);
+      }
     }
     const longest = Math.max(...decls('animation-delay').flatMap((d) => times(d.v)));
     // the staggered screen entry: last child's delay plus the rise itself
     const rise = times(decls('animation').find((d) => d.v.startsWith('rise'))!.v)[0];
     expect(longest + rise).toBeLessThanOrEqual(MAX_MS);
+  });
+
+  it('lets only the crossing of the target take longer, on parts that take no tap and are made for it', () => {
+    expect(CROSS_MS).toBeLessThanOrEqual(900);
+    const long = [...decls('animation'), ...decls('animation-duration')].filter((d) => !/\binfinite\b/.test(d.v) && times(d.v).some((t) => t > MAX_MS));
+    expect(long.length).toBeGreaterThan(0);
+    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross /);
+    for (const s of ['.hhot', '.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
+    // The last digits run a little longer than the others: they too have to be done in time.
+    const start = 320;
+    for (const d of decls('animation-duration').filter((x) => x.sel.startsWith('.cross '))) for (const t of times(d.v)) expect(start + t, d.sel).toBeLessThanOrEqual(CROSS_MS);
   });
 
   it('only loops loading indicators', () => {

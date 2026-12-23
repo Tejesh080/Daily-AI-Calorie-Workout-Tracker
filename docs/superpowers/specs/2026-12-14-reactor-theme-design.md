@@ -24,4 +24,4 @@ Status: asked for by the owner on 14 December 2026, from two reference screensho
 1b. Today and the Nutrients and Macros sheets organised (15 December 2026): one spacing scale, nutrient cells instead of grey rings (lime met, orange at or near a limit, red past it, always with words), the Nutrients sheet in three groups (Keep low, Below target, At target), every amount "26 of 30 g", weight, steps and water as one card of rows, carbs amber.
 2. Then, one at a time once the owner approves: the log and edit sheets, Meals, Train and the workout, Progress, Shop, Settings and welcome, the Android widget, and the store screenshots.
 
-The rules of the app stay: motion within 300 ms, WCAG AA contrast (`scripts/axe.mjs` 0 rule failures in light and dark), large-text rules, the docked +.
+The rules of the app stay: motion within 300 ms (one exception since 23 December 2026, the moment a day goes over its calorie target, see Motion in `AGENTS.md`), WCAG AA contrast (`scripts/axe.mjs` 0 rule failures in light and dark), large-text rules, the docked +.

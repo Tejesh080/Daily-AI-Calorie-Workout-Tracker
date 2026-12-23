@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
 import { val } from '../src/nutrients';
-import { AiError, aiRow, carryOver, rowVec, setRowGrams, setRowValue, testerTransport, wantsLabel, webRow, type AiItem, type Found } from '../src/ai';
+import { AiError, aiRow, carryOver, kindRow, rowVec, setRowGrams, setRowValue, testerTransport, wantsLabel, webRow, type AiItem, type Found } from '../src/ai';
 import { sanitizeLookup, sanitizeReply } from '../supabase/functions/ai-food/sanitize';
 
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
@@ -26,6 +26,7 @@ describe('where online numbers came from', () => {
   it('names the site, not the whole address', async () => {
     const { siteOf } = await import('../src/ai');
     expect(siteOf('https://www.aldi.com.au/product/food-envy-tiramisu')).toBe('aldi.com.au');
+    expect(siteOf('https://world.openfoodfacts.org/product/8015673028352')).toBe('openfoodfacts.org');
     expect(siteOf('not a url')).toBe('the web');
   });
 });
@@ -63,6 +64,33 @@ describe('the numbers from the page, once they arrive', () => {
     const was = [webRow(aiRow(estimate()), found())!];
     expect(carryOver([aiRow(estimate())], was, 'the chai had no sugar')[0].it.from).toBe('web');
     expect(carryOver([aiRow(estimate())], was, 'it was a tiramisu from Coles')[0].it.from).toBe('estimate');
+  });
+});
+
+// "Numero Uno pizza" is sold in several kinds, up to a quarter apart in calories: one tap says which it was.
+describe('a product that comes in several kinds', () => {
+  const page = (kind: string, kcal: number, grams: number | null, more: object = {}) => ({ name: `La Numero Uno ${kind}`, kind, per100: { ...ENVY, kcal }, url: `https://world.openfoodfacts.org/product/80156730${kcal}`, grams, ...more });
+  const KINDS = [page('Margherita', 207, 410), page('Salamino', 245, 440), page('Tonno', 203, null)];
+  const three = () => webRow(aiRow(estimate()), found({ product: KINDS[0].name, url: KINDS[0].url, per100: KINDS[0].per100, grams: 410, kinds: KINDS }))!;
+  it('keeps them through the cleaning, without those that cannot be true, and never a single one', () => {
+    expect(three().it).toMatchObject({ product: 'La Numero Uno Margherita', kinds: [{ kind: 'Margherita', grams: 410 }, { kind: 'Salamino' }, { kind: 'Tonno', grams: null }] });
+    expect(found({ kinds: [KINDS[0], page('x', 4000, 1), page('y', 200, 1, { url: 'http://x' })] }).kinds).toBeUndefined();
+    expect(estimate({ kinds: KINDS }).kinds).toBeUndefined();
+  });
+  it('takes the numbers and the pack of the one that was tapped', () => {
+    const r = kindRow(three(), 1)!;
+    expect([r.g, Math.round(val(rowVec(r), 'kcal')), r.it.product, r.it.url]).toEqual([440, 1078, KINDS[1].name, KINDS[1].url]);
+    expect(kindRow(r, 2)!.g).toBe(440); // this one does not say what its pack holds
+    expect(kindRow(r, 0)!.g).toBe(410); // and back
+    expect(kindRow(r, 7)).toBeNull();
+  });
+  it('leaves the amount and the name the person set, and takes the place of numbers they had typed', () => {
+    const was = three();
+    setRowGrams(was, 205);
+    was.name = 'Pizza night';
+    setRowValue(was, 'kcal', 1);
+    const r = kindRow(was, 1)!;
+    expect([r.g, r.name, Math.round(val(rowVec(r), 'kcal'))]).toEqual([205, 'Pizza night', 502]);
   });
 });
 

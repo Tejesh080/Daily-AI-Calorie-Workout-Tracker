@@ -428,9 +428,9 @@ export function setBehindInert(on: boolean, doc: Document = document) {
 }
 
 /** Asked before the open sheet closes, by any route (X, background, Escape, back button): false keeps it open. */
-let closeGuard: (() => boolean) | null = null;
+let closeGuard: ((left: HTMLElement | null) => boolean) | null = null;
 /** Lets a sheet question its own closing. Cleared whenever a sheet opens or closes, so it never reaches another sheet. */
-export function setCloseGuard(fn: (() => boolean) | null) {
+export function setCloseGuard(fn: typeof closeGuard) {
   closeGuard = fn;
 }
 
@@ -494,7 +494,7 @@ export function closeSheet() {
   // box that goes with its sheet never says that it changed.
   const box = document.activeElement as HTMLElement | null;
   if (typing() && box?.closest('#sheet')) box.blur();
-  if (closeGuard && !closeGuard()) return;
+  if (closeGuard && !closeGuard(box)) return;
   closeGuard = null;
   const closed = sheet;
   sheet = null;

@@ -1,0 +1,189 @@
+import { act, arm, closeSheet, disarm, drawSheet, forms, isArmed, keepFocus, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetClosers, sheetView, toast } from '../app';
+import { isMade, nameDish } from '../dish';
+import { againFrom, applyDraft, draftOf, scaleDraft, type Draft } from '../entryedit';
+import { factLine, gramsIssue, kcalIssue, macroFacts } from '../foodlog';
+import { findDish, removeEntry, totals } from '../logic';
+import { haptic } from '../native';
+import { refuse } from '../feedback';
+import { reduced } from '../motion';
+import { lower } from '../names';
+import { I, val } from '../nutrients';
+import { DISH_NAME, SLOT_NAME, type Dish, type Entry } from '../state';
+import { clock12, dayWord, esc, fmt, grams, sum, today } from '../util';
+import { openMealMove } from './mealmove';
+import { openAsking, unsavedHtml } from './unsaved';
+
+// A meal of several foods in the lists (src/dish.ts): one row with its name that opens to its foods, and the sheet that
+// changes the meal as a whole, the way Edit food changes one food.
+
+/** What is open: on Today, and in the sheets (the food log, Macros, Nutrients) until they close. */
+const open = { day: new Set<string>(), log: new Set<string>() };
+type Place = keyof typeof open;
+export function closeDishes() {
+  open.day.clear();
+  open.log.clear();
+}
+sheetClosers.push(() => open.log.clear());
+
+const down = '<svg class="dch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+/** What stands with the name of a dish: how many foods are in it, `more` about it, and the arrow that says it opens. */
+export const dishCount = (es: readonly Entry[], more = '') => `${es.length}&nbsp;foods${more}${down}`;
+
+/** A dish in a list: a button of class `cls` with `head` in it, and once it is open its foods, each drawn by `food`. */
+export function dishBox(d: Dish, es: readonly Entry[], place: Place, cls: string, head: string, food: (e: Entry) => string): string {
+  const id = esc(d.id),
+    on = open[place].has(d.id);
+  const foods = on
+    ? `<div class="dfoods">${es.map(food).join('')}<button class="ghost sm" data-act="dishedit" data-k="${id}">Edit meal<span class="sr">: ${esc(d.n)}</span></button></div>`
+    : '';
+  return `<div class="dish"><button class="${cls}" data-act="dish" data-k="${id}" aria-expanded="${on}">${head}</button>${foods}</div>`;
+}
+
+// ---------- the sheet ----------
+
+/** The dish being changed, its name as typed and as it was, how much of the meal is meant (× the amounts logged), and the sheet to go back to. */
+const D = { id: '', name: '', was: '', f: 1, back: null as string | null };
+const changed = () => !!findDish(D.id) && (D.f !== 1 || D.name.trim() !== D.was);
+
+function openDish(id: string) {
+  const hit = findDish(id);
+  // A title made here is only a suggestion: it stands in the box as a hint, not as something to delete first.
+  const name = hit && !isMade(hit.line.dish!) ? hit.line.dish!.n : '';
+  Object.assign(D, { id, name, was: name, f: 1, back: sheet && sheet !== 'dish' ? sheet : null });
+  disarm('dishdel');
+  openAsking('dish', changed, done);
+}
+/** Back to the list it was opened from, or to the page. */
+function done() {
+  setCloseGuard(null);
+  if (D.back) openSheet(D.back, true);
+  else closeSheet();
+  render(true);
+}
+
+/** The foods as they are on screen: the amounts logged, times what was chosen. */
+const drafts = (date: string, es: readonly Entry[], f = D.f): Draft[] =>
+  es.map((e) => {
+    const d = draftOf(date, e);
+    if (f !== 1) scaleDraft(d, f);
+    return d;
+  });
+/** What is wrong with one of these foods, or '': the most of a food is the same here as when it is logged by itself. */
+const tooMuch = (ds: readonly Draft[]) =>
+  ds.map((d) => (d.g && !d.items && gramsIssue(d.g, lower(d.name))) || (d.v[I.kcal] != null && kcalIssue(d.v[I.kcal], lower(d.name))) || '').find(Boolean) ?? '';
+
+const PARTS: [number, string][] = [[0.5, '× ½'], [0.75, '× ¾'], [1.5, '× 1½'], [2, '× 2']];
+
+sheetView('dish', () => {
+  const hit = findDish(D.id);
+  if (!hit) return { title: 'Edit meal', body: '<p class="empty">This meal no longer exists.</p>' };
+  const { date, slot, line } = hit,
+    ds = drafts(date, line.es),
+    v = totals(ds),
+    g = sum(ds, (d) => d.g ?? 0),
+    dish = line.dish!;
+  return {
+    title: 'Edit meal',
+    sub: `${SLOT_NAME[slot]}, ${clock12(line.es[0].t)}`,
+    body: `${unsavedHtml('meal')}<form data-form="dishsave" class="ef" novalidate>
+  <div class="card aitot"><small class="num">${esc([`${ds.length} foods`, g ? grams(g) : '', dayWord(date, today())].filter(Boolean).join(', '))}</small><p class="hnum num"><span class="big">${fmt(val(v, 'kcal'))}</span><small> kcal</small></p><p class="akmacl num">${factLine(macroFacts(v))}</p></div>
+  <label>Name<input id="dname" maxlength="${DISH_NAME}" autocomplete="off" value="${esc(D.name)}" placeholder="${esc(isMade(dish) ? dish.n : 'e.g. Rajma chawal')}"></label>
+  <p class="note eamt">Amount of everything in it</p>
+  <div class="chips amt" role="group" aria-label="Change the amount of the whole meal">${PARTS.map(([f, l]) => `<button type="button" class="chip" data-act="dishscale" data-k="${f}">${l}</button>`).join('')}</div>
+  <div class="esave"><button class="btn wide">Save changes</button></div>
+  <div class="row eacts"><button type="button" class="ghost" data-act="dishagain">Log again today</button><button type="button" class="ghost" data-act="dishmove">Move or copy</button></div>
+  <div class="row del"><button type="button" class="ghost danger" data-act="dishdel">${isArmed('dishdel') ? 'Tap again to delete' : 'Delete'}</button></div>
+  </form>`,
+  };
+});
+
+if (typeof document !== 'undefined')
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.id === 'dname') D.name = t.value;
+  });
+
+/** The meal on screen with the name it is to have, or null after saying what is missing. */
+function ready() {
+  const hit = findDish(D.id);
+  if (!hit) return closeSheet(), null;
+  const name = D.name.trim();
+  // Nothing typed for a meal that never had a name: it keeps the title made for it.
+  if (!name && !isMade(hit.line.dish!)) return refuse('Give the meal a name'), null;
+  return { ...hit, name };
+}
+
+act({
+  dish(k) {
+    const set = open[sheet ? 'log' : 'day'],
+      on = !set.delete(k);
+    if (on) set.add(k);
+    if (sheet) keepFocus(() => renderSheet());
+    else render(true);
+    if (!on || reduced()) return;
+    const row = document.querySelector(`${sheet ? '#sheet' : '#view'} [data-act="dish"][data-k="${CSS.escape(k)}"]`);
+    row?.nextElementSibling?.classList.add('opened');
+  },
+  dishedit: (k) => openDish(k),
+  dishscale(k) {
+    const f = D.f * (+k || 1),
+      hit = findDish(D.id),
+      wrong = hit && f > D.f && tooMuch(drafts(hit.date, hit.line.es, f));
+    if (wrong) return refuse(wrong);
+    D.f = f;
+    disarm('dishdel');
+    haptic('tap');
+    keepFocus(() => renderSheet());
+  },
+  dishmove() {
+    const hit = findDish(D.id);
+    if (changed()) return refuse('Save your changes first');
+    if (hit) openMealMove(hit.date, hit.slot, hit.line.es.map((e) => e.id));
+  },
+  dishagain() {
+    const m = ready();
+    if (!m) return;
+    const t = today(),
+      ds = drafts(m.date, m.line.es),
+      wrong = tooMuch(ds);
+    if (wrong) return refuse(wrong);
+    const es = ds.map((d) => againFrom(d, t)).filter((e): e is Entry => !!e);
+    // A copy is a meal of its own, under the name on screen.
+    nameDish(es, m.name || m.line.dish!.n);
+    haptic('success');
+    save();
+    done();
+    toast('Logged again today');
+  },
+  dishdel() {
+    const hit = findDish(D.id);
+    if (!hit || !arm('dishdel', drawSheet('dish', '[data-act="dishdel"]'))) return;
+    hit.line.es.forEach((e) => removeEntry(e.id));
+    save();
+    done();
+    toast('Deleted');
+  },
+});
+
+forms({
+  dishsave() {
+    const m = ready();
+    if (!m) return;
+    if (D.f !== 1)
+      for (const d of drafts(m.date, m.line.es)) {
+        const err = applyDraft(d, today());
+        if (err) return refuse(err);
+      }
+    if (m.name) {
+      const es = m.line.es;
+      nameDish(es, m.name);
+      // A meal that gets its first name gets an id of its own with it, and stays open where it was.
+      const id = es[0].dish!.id;
+      for (const set of Object.values(open)) if (set.has(D.id)) set.add(id);
+    }
+    haptic('success');
+    save();
+    done();
+    toast('Saved');
+  },
+});

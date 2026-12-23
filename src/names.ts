@@ -185,7 +185,7 @@ const KIND = new Set(
 
 /** Only a plain word loses its capital in the middle of a name: "Cooked bean sprouts", but "Cooked Brussels sprouts". */
 const PROPER = /^(?:Brussels|English|French|Danish|Irish|Italian|Mexican|Chinese|Japanese|Korean|Thai|Greek|Swiss|Boston|Caesar|Cobb|Polish|German|Indian|Jerusalem|Swedish|Vienna|Worcestershire|[A-Z]\S*[A-Z'])/;
-const lower = (s: string) => (PROPER.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+export const lower = (s: string) => (PROPER.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 
 /** The data names these in the plural, which nobody says of one kind: "Vanilla ice cream". */
 const ONE: Record<string, string> = { 'Ice creams': 'ice cream', Syrups: 'syrup', Sugars: 'sugar', Puddings: 'pudding' };
@@ -314,8 +314,10 @@ export const shownName = (f: { name: string; id: number | string }) => plainName
 /** Just the food, for a line that names several: "Greek yogurt" of "Greek yogurt, low fat, plain". */
 export const shortName = (name: string) => name.replace(/\s*\([^()]*\)/g, '').split(', ')[0].trim() || name;
 
-/** Foods in one line, as people list them: "Dal tadka, roti and cucumber raita". */
-export function listNames(names: string[]): string {
-  const n = [...new Set(names.map(shortName))].map((x, i) => (i ? lower(x) : x));
+/** Names in one line, as people list them: "Dal tadka, roti and cucumber raita". */
+export function joinNames(names: string[]): string {
+  const n = [...new Set(names)].map((x, i) => (i ? lower(x) : x));
   return n.length < 2 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
 }
+/** The same for foods, each by its short name. */
+export const listNames = (names: string[]) => joinNames(names.map(shortName));

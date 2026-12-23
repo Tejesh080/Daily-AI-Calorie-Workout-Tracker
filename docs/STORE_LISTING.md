@@ -59,7 +59,7 @@ Once Pro is live, add “Describe a meal or take a photo” (the AI check screen
 | Encrypted in transit | Yes |
 | Users can request deletion | Yes: Settings, Delete all my data (on device). Crash reports expire in Sentry after 90 days. |
 
-Update this table when sign-in and sync ship (account email, health and fitness data stored on Supabase in Mumbai) and when AI logging ships (meal text and photos sent to the AI service for processing, not stored).
+Update this table when sign-in and sync ship (account email, health and fitness data stored on Supabase in Mumbai) and when AI logging ships (meal text and photos sent to the AI service for processing, not stored; for a packaged product its name and brand sent to Open Food Facts by the server, and the country it was asked from, not stored).
 
 ## Content rating
 Answer the IARC questionnaire as a Health & Fitness reference app: no violence, no user-to-user communication, no gambling, no ads. Expected rating: Everyone / 3+. The app is intended for adults 18 and over, which onboarding enforces.

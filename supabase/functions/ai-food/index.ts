@@ -1,12 +1,15 @@
 // ai-food: turns a meal description or photo into food items with portions.
 // Checks the caller is signed in and has Pro, takes one use from today's allowance, then asks the AI service.
-// Only the description or photo is sent there: never the user's name, email, id or body data.
+// Only the description or photo is sent there: never the user's name, email, id or body data. For a packaged product the
+// AI had to guess, its name goes to Open Food Facts (product.ts), and if it is not there to the AI service's web search
+// with the country the request comes from.
 // Secrets (set in Supabase, never in the app): ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL, the key and the
 // address of a service that answers as OpenAI's chat completions do. Optional: AI_MODEL, AI_DAILY_CAP (default 30).
 // Until sign-in and billing exist, a tester can be let in with a code: set the AI_TESTER_CODE secret (12 characters
 // or more) and enter the same code in the app. Testers share one daily allowance, AI_TESTER_DAILY_CAP (default 40).
 // Nothing is loaded from outside: with supabase-js for three small calls, the first meal in a while waited seconds more.
-import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readMeal, sanitizeLookup, testerCheck, toLookUp, withPage, type AiBody, type AiItem } from './sanitize.ts';
+import { findProducts, productUrl } from './product.ts';
+import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readMeal, sanitizeLookup, searchesIn, testerCheck, toLookUp, withPage, type AiBody, type AiItem, type Page } from './sanitize.ts';
 
 const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
 const TESTER_CAP = Number(Deno.env.get('AI_TESTER_DAILY_CAP') ?? 40);
@@ -82,6 +85,31 @@ async function openUp() {
 async function whoAsks(auth: string): Promise<string | null> {
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: Deno.env.get('SUPABASE_ANON_KEY')!, Authorization: auth } }).catch(() => null);
   return res?.ok ? ((await res.json().catch(() => null))?.id ?? null) : null;
+}
+
+/** The country a request comes from, in two letters, as the network in front of the function writes it. Empty when it does not know. */
+const countryOf = (req: Request) => (/^(?!XX|T1)[A-Z]{2}$/.exec(req.headers.get('cf-ipcountry') ?? '') ?? [''])[0];
+
+/** The products of Open Food Facts a food can be. Asking is free, and whatever goes wrong there are none. */
+async function onTheShelf(it: AiItem, country: string): Promise<Page[]> {
+  const url = productUrl(it),
+    from = Date.now();
+  if (!url) return [];
+  let kinds: Page[] = [],
+    how: string;
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': 'food-log/1.0' }, signal: AbortSignal.timeout(5000) });
+    how = String(res.status);
+    if (res.ok) {
+      const found = findProducts(await res.json(), it, country);
+      kinds = found.kinds;
+      how += ` of=${found.of} fit=${found.fit}`;
+    }
+  } catch (e) {
+    how = (e as Error).name;
+  }
+  console.log(`ai-food product ms=${Date.now() - from} ${how}`);
+  return kinds;
 }
 
 /**
@@ -168,7 +196,7 @@ Deno.serve(async (req) => {
   let took = '';
   try {
     // One request, cut off after 40 s: photos have taken 24 s, and an answer that is cut off is still paid for. With
-    // the 30 s of a lookup after it this stays within the 70 s the app waits (src/ai.ts).
+    // the 5 and 24 s of looking a food up after it this stays within the 70 s the app waits (src/ai.ts).
     const call = async (body: AiBody) => {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 40_000);
@@ -206,21 +234,41 @@ Deno.serve(async (req) => {
     const meal = { ...clean, left: Math.max(0, cap - used) },
       find = web === true ? toLookUp(clean.items) : [];
     if (!find.length) return reply(200, meal);
-    // The page of one food, from the service's own web search. Whatever goes wrong, the estimate stays.
-    const lookUp = async (i: number): Promise<{ i: number; item: AiItem } | null> => {
-      const it = clean.items[i],
-        from = Date.now();
-      let page: ReturnType<typeof sanitizeLookup> = null,
+    const country = countryOf(req);
+    /** The page of one food, from the service's own web search. */
+    const onTheWeb = async (it: AiItem): Promise<Page | null> => {
+      const from = Date.now(),
+        signal = AbortSignal.timeout(24_000),
+        full = lookupBody(it, text?.trim() ?? '', model, country);
+      let page: Page | null = null,
         how: string;
       try {
-        const res = await fetch(`${base}/responses`, { method: 'POST', headers, body: JSON.stringify(lookupBody(it, text?.trim() ?? '', model)), signal: AbortSignal.timeout(30_000) });
-        if (res.ok) page = sanitizeLookup(extractJson(lookupText(await res.json())));
-        how = res.ok ? `200 ${page ? 'found' : 'not found'}` : String(res.status);
+        let res!: Response;
+        // A service that does not take every option is asked again with what every one takes.
+        for (const b of [full, { ...full, tools: [{ type: 'web_search', search_context_size: 'low' }], tool_choice: undefined }]) {
+          res = await fetch(`${base}/responses`, { method: 'POST', headers, body: JSON.stringify(b), signal });
+          if (res.status !== 400) break;
+        }
+        how = String(res.status);
+        if (res.ok) {
+          const out = await res.json(),
+            searches = searchesIn(out);
+          // An answer without a search came out of the model's memory: no page was read, whatever address it names.
+          if (searches) page = sanitizeLookup(extractJson(lookupText(out)));
+          how += ` ${page ? 'found' : 'not found'} searches=${searches} in=${Number(out?.usage?.input_tokens ?? 0)} out=${Number(out?.usage?.output_tokens ?? 0)}`;
+        }
       } catch (e) {
         how = (e as Error).name;
       }
       console.log(`ai-food lookup ms=${Date.now() - from} ${how}`);
-      return page && { i, item: withPage(it, page) };
+      return page;
+    };
+    // One food: the shelf first, which is free, then the web. Whatever goes wrong, the estimate stays.
+    const lookUp = async (i: number): Promise<{ i: number; item: AiItem } | null> => {
+      const it = clean.items[i],
+        kinds = await onTheShelf(it, country),
+        page = kinds[0] ?? (await onTheWeb(it));
+      return page && { i, item: { ...withPage(it, page), ...(kinds.length > 1 ? { kinds } : {}) } };
     };
     return inParts({ ...meal, web: find }, find.map(lookUp));
   } catch (e) {

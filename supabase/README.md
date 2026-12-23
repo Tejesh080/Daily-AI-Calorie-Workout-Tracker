@@ -23,6 +23,8 @@ Two choices differ from the first draft of the design (section 6), for simpler a
 
 `migrations/20261126000000_ai.sql` adds `entitlements` (who has Pro, written only by billing), `ai_usage` (AI logs per user per day) and the service-role-only functions `ai_take(user, cap)` and `ai_refund(user)`. `functions/ai-food/` is the Edge Function that checks Pro and the daily cap, then asks the AI service. Design: `docs/superpowers/specs/2026-11-26-ai-food-logging-design.md`. Applied and deployed on 26 November 2026 (see below). The service answers as OpenAI's chat completions do. Its key and address are the Supabase secrets `ELEVENVOICE_API_KEY_FOR_GPT` and `ELEVENVOICE_BASE_URL` (with its `/v1`, without `/chat/completions`), never in the app; `AI_MODEL` names another model than `MODEL` in `sanitize.ts`. Until key and address are there the function answers "not switched on yet" and gives the use back.
 
+The function is three files, and all three are deployed together: `index.ts` (the request, the daily cap, the look-ups), `sanitize.ts` (what is asked of the AI and how its answer is cleaned, shared with the app) and `product.ts` (which products of Open Food Facts a described food can be). A packaged product with a brand is looked for in Open Food Facts first, which is free, and only then with the AI service’s web search. Open Food Facts allows about 10 searches a minute from one address, so watch the `ai-food product` lines of the log (`429`, `503`) once many people use it.
+
 ## Security
 
 - Row level security is on. Signed-in users can select only their own rows. Signed-out requests can do nothing.

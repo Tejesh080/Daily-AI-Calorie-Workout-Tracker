@@ -31,7 +31,9 @@ describe('the calories left', () => {
     expect(rule('.hero .hl')).toContain('container-type:inline-size');
     expect(css).toMatch(/@supports \(width:1cqi\)\{\.hero \.big\{font-size:calc\(min\(var\(--fs-hero\), 100cqi \/ \(var\(--n,5\) \* \.7\)\) \/ var\(--ts,1\)\)\}\}/);
     // How many characters there are comes with the number: "470", "1,470" and "12,470" each get the size that fits.
-    expect(src('views/today.ts').match(/class="big" style="--n:\$\{/g)).toHaveLength(2);
+    // Today's, another day's, and the one that counts down as today goes over its target.
+    expect(src('views/today.ts').match(/class="big" style="--n:\$\{/g)).toHaveLength(3);
+    expect(src('views/today.ts').match(/class="big"/g)).toHaveLength(3);
   });
   it('get a row for "Calories" and one for "Food log" at the two largest text sizes', () => {
     expect(rule('.hugetext .htop')).toContain('grid-template-areas:"lab lab" "hl ring" "go go"');
@@ -189,7 +191,8 @@ describe('the numbers of a food', () => {
 
 describe('boxes to type in', () => {
   it('the amount of a food the AI found leaves room for "Remove" at 320 px', () => {
-    expect(rule('.akg input')).toContain('width:min(96px,28vw)');
+    // It grows with the text, or "140" is cut off at twice the size; at 320 px wide, minus, the box and plus still fit in one row.
+    expect(rule('.akq .estep input')).toContain('width:calc(min(96px,28vw) * min(var(--ts,1),1.55))');
   });
   it('end a hint that does not fit with dots, not in the middle of a letter', () => {
     expect(rule('input:placeholder-shown')).toContain('text-overflow:ellipsis');

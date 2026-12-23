@@ -105,7 +105,7 @@ describe('the amount on the check screen', () => {
   it('is said once when the AI’s words are only the grams', () => {
     for (const [portion, want] of [['200 g', '200 g'], ['200g', '200 g'], ['about 200 grams', '200 g'], ['1 bowl (200 g)', '1 bowl, 200 g'], ['200 ml', '200 ml, 200 g'], ['200 g pack', '200 g pack, 200 g']]) {
       const r = aiRow(item({ name: 'Dal', portion, grams: 200, kcal: 230 }));
-      view.showReview([r]);
+      view.showReview([r, aiRow(item())]);
       expect(amount(), portion).toBe(want);
       // and the food logged from it has no portion called "200 g" either
       expect(rowFood({ ...r, use: 'ai' }, 'ai-1').portions[0], portion).toEqual([want === '200 g' ? '1 serving' : want.split(', ')[0], 200]);
@@ -116,7 +116,9 @@ describe('the amount on the check screen', () => {
     view.showReview([web('medium')]);
     expect(amount()).toBe('1 slice, about 120 g');
     view.showReview([web('high')]);
-    expect(amount()).toBe('1 slice, 120 g');
+    expect(amount()).toBe('1 slice'); // the grams stand in the box beside it, once
+    view.showReview([web('high'), aiRow(item())]);
+    expect(amount()).toBe('1 slice, 120 g'); // a list has no box
   });
   it('over 5 kg is refused in words, and the number that counts comes back', () => {
     const r = aiRow(item());

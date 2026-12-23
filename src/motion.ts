@@ -47,24 +47,28 @@ export const resetTweens = () => {
   pending.clear();
 };
 
+const DIGITS = [...'0123456789'].map((d) => `<span>${d}</span>`).join('');
+/** One digit as a window on a column of 0 to 9. `at` is what moves the column to its digit. */
+const digit = (ch: string, at: string) => (ch < '0' || ch > '9' ? `<span class="dsep">${ch}</span>` : `<span class="dcol" data-d="${ch}"><span class="dstack" ${at}>${DIGITS}</span></span>`);
+const rowOf = (ch: string) => `translateY(${-Number(ch) * 10}%)`;
+
 /** The rolling digit columns for a formatted number such as "1,385". */
 export function rollDigits(id: string, text: string) {
   const chars = [...text];
-  return chars
-    .map((ch, i) => {
-      if (ch < '0' || ch > '9') return `<span class="dsep">${ch}</span>`;
-      // Key each column by its place from the right so 999 to 1,000 rolls each place, not a shifted one.
-      const key = `${id}-${chars.length - i}`;
-      return `<span class="dcol" data-d="${ch}"><span class="dstack" ${twAttr(key)} style="${tw(key, 'transform', `translateY(${-Number(ch) * 10}%)`, 'translateY(0%)')}">${'0123456789'
-        .split('')
-        .map((d) => `<span>${d}</span>`)
-        .join('')}</span></span>`;
-    })
-    .join('');
+  // Key each column by its place from the right so 999 to 1,000 rolls each place, not a shifted one.
+  const key = (i: number) => `${id}-${chars.length - i}`;
+  return chars.map((ch, i) => digit(ch, ch < '0' || ch > '9' ? '' : `${twAttr(key(i))} style="${tw(key(i), 'transform', rowOf(ch), 'translateY(0%)')}"`)).join('');
 }
+/** The same columns standing still, for a number that is about to go. */
+export const stillDigits = (text: string) => [...text].map((ch) => digit(ch, `style="transform:${rowOf(ch)}"`)).join('');
 
 /** The longest any transition or animation may run, delays included. Motion must never make a tap wait. */
 export const MAX_MS = 300;
+/**
+ * The one longer moment, asked for by the owner on 23 December 2026: the day goes over its calorie target and the
+ * calorie card turns red (`.hero.cross`, src/views/crossing.ts). It plays once and nothing waits for it.
+ */
+export const CROSS_MS = 900;
 
 /** True when the phone asks for less motion (Android: Remove animations). */
 export const reduced = () =>

@@ -3,23 +3,26 @@ import { isBigText } from '../textscale';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
 import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDates, trainedLine, wEntries } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
-import { SLOTS, SLOT_NAME, moveOf, type Slot } from '../state';
+import { SLOTS, SLOT_NAME, moveOf, type Entry, type Slot } from '../state';
 import { DAYS, LOCALE, addDays, backSvg, clamp, clock12, dayLabel, daysBetween, dowOf, esc, fmt, nice, onDay, plusSvg, today } from '../util';
 import { openLog, openSwap } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
 import { mealRows } from './foodlog';
+import { dishBox, dishCount } from './dish';
+import { mealLines } from '../dish';
 import { EDIT_DAYS_BACK } from '../entryedit';
-import { nutrientFacts, nutrientSeries, pickedDay } from '../foodlog';
+import { macroFacts, nutrientFacts, nutrientSeries, pickedDay } from '../foodlog';
 import { openEntry } from './edit';
 import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
-import { reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
+import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
 import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes, exCount } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
+import { crossing, playCrossing } from './crossing';
 import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
@@ -137,24 +140,29 @@ function macroCols(d: string) {
   return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind these numbers</span></button>`;
 }
 
-/** The calorie card: what is left, the ring of what was eaten, then protein, carbs and fat. It opens the food log. */
+/**
+ * The calorie card: what is left, the ring of what was eaten, then protein, carbs and fat. It opens the food log. Over
+ * the target it is red, and the moment today goes over it is shown once (src/views/crossing.ts): what the card said
+ * before (`.hwas`) lies on top of what it says now.
+ */
 export function heroHtml(d: string, isToday: boolean) {
   const T = S.targets,
     k = dayKcal(d),
     left = T.kcal - k,
     over = left < 0,
     a = calArcs(k, T.kcal),
-    n = fmt(Math.abs(left));
+    n = fmt(Math.abs(left)),
+    was = isToday ? crossing(d, over, { left: n, eaten: fmt(k), eatenArc: a.eaten, leftArc: a.left }) : null;
   // Today counts down what is left; another day shows what was eaten.
   const head = isToday
-    ? `<span class="hnum num"><span class="big" style="--n:${n.length}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>
+    ? `<span class="hnum num"><span class="big" style="--n:${n.length}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>${was ? `<span class="hnum num hwas" aria-hidden="true"><span class="big" style="--n:${was.left.length}">${stillDigits(was.left)}</span><small> kcal left</small></span>` : ''}
    <small class="num">${fmt(T.kcal)}&nbsp;kcal target</small>`
     : `<span class="hnum num"><span class="big" style="--n:${fmt(k).length}" aria-hidden="true">${rollDigits('kc', fmt(k))}</span><span class="sr">${fmt(k)}</span><small> kcal eaten</small></span>
    <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)}&nbsp;kcal target`}</small>`;
   // The ring says what the number beside it does not: what was eaten today, or how much of the target that was.
   const inRing = isToday ? `<b class="num">${fmt(k)}</b><small>eaten</small>` : `<b class="num">${Math.round((k / (T.kcal || 1)) * 100)}%</b><small>of target</small>`;
-  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/><circle class="tk" cx="56" cy="56" r="46"/></svg><span class="c">${inRing}</span></span>`;
-  return `<section class="card hero"><h2 class="sr">Calories</h2>
+  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
+  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''}><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${quietDay(d) ? targetsLine() : macroCols(d)}</section>`;
 }
@@ -255,7 +263,7 @@ export function nutritionSheet(mode: 'm' | 'n') {
   const top = n ? '' : `<section class="card macros nsum" aria-label="Protein, carbs and fat">${macroRows(d)}</section>`;
   const food = `<div class="sec"><h3>${isToday ? 'Food today' : 'Food that day'}</h3><button class="link seclink" data-act="nutriadd">Add food</button></div>${
     es.length
-      ? `<div class="res flms">${n ? mealRows(es, nutrientFacts) : mealRows(es)}</div>`
+      ? `<div class="res flms">${mealRows(es, n ? nutrientFacts : macroFacts, true)}</div>`
       : emptyState('food', `Nothing logged ${isToday ? 'yet today' : 'on this day'}.`)
   }`;
   // Vitamins and minerals in three groups, each only when it has rows: what to keep low, what is below target (the
@@ -314,7 +322,7 @@ export function nextMealCard(d: string, slot: Slot | null) {
   const ideas = mealIdeas(d, slot, b, 28, 2, 2);
   if (!ideas.length) return '';
   const rows = ideas
-    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(listNames(m.names))}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>`)
+    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>`)
     .join('');
   const had = ideas.length > 1 ? 'You’ve had these before, and they fit.' : 'You’ve had this before, and it fits.';
   const low = SLOT_NAME[slot].toLowerCase(),
@@ -407,12 +415,14 @@ export function mealRow(d: string, slot: Slot, i: number, bare = false) {
   if (es.length) {
     const tot = totals(es);
     // Every food is its own button, one tap from being changed, with the amount logged under its name and
-    // its calories on the right.
-    const foods = es
-      .map((e) => {
-        const g = amountText(e);
-        return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : ''}</span><span class="num">${fmt(val(e.v, 'kcal'))}<span class="sr"> calories</span></span></button>`;
-      })
+    // its calories on the right. A meal read as one is one row that opens to its foods.
+    const kcal = (x: number) => `<span class="num">${fmt(x)}<span class="sr"> calories</span></span>`;
+    const food = (e: Entry) => {
+      const g = amountText(e);
+      return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : ''}</span>${kcal(val(e.v, 'kcal'))}</button>`;
+    };
+    const foods = mealLines(es)
+      .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<small class="num">${dishCount(l.es)}</small></span>${kcal(val(totals(l.es), 'kcal'))}`, food) : food(l.es[0])))
       .join('');
     return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(es[0].t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
     <div class="mfoods">${foods}</div>
@@ -545,7 +555,7 @@ export function headToday() {
   return { sub, title: 'Today', extra: pill };
 }
 
-view('today', vToday, undefined, headToday);
+view('today', vToday, playCrossing, headToday);
 
 function logPlan(slot: Slot) {
   const d = viewDay(),

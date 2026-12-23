@@ -1,13 +1,14 @@
 import { S } from './app';
 import { forGrams, type Food } from './foods';
 import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nutrients';
-import { moveOf, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
+import { SLOTS, moveOf, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
 import { OLD_NAMES, PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
+import { freshDishes, mealLines, type MealLine } from './dish';
 
 export { programme };
 
@@ -15,7 +16,7 @@ export { programme };
 export const dayLog = (d: string): DayLog => (S.days[d] ??= { e: [] });
 export const peekDay = (d: string): DayLog | undefined => S.days[d];
 
-export function totals(entries: Entry[]): NVec {
+export function totals(entries: readonly { v: NVec }[]): NVec {
   return entries.reduce((acc, e) => add(acc, e.v), zero());
 }
 export const dayTotals = (d: string) => totals(S.days[d]?.e ?? []);
@@ -99,7 +100,8 @@ export function logQuick(date: string, slot: Slot, name: string, kcal: number, p
 export function copyEntries(from: string, to: string, slot?: Slot, now = Date.now()): number {
   const src = (S.days[from]?.e ?? []).filter((e) => !slot || e.slot === slot);
   if (!src.length || from === to) return 0;
-  const day = parseDate(to);
+  const day = parseDate(to),
+    dish = freshDishes();
   for (const e of src) {
     const was = new Date(e.t);
     const at = new Date(day);
@@ -107,6 +109,7 @@ export function copyEntries(from: string, to: string, slot?: Slot, now = Date.no
     const copy: Entry = { ...e, v: [...e.v], id: uid(), t: Math.min(at.getTime(), now) };
     if (e.x) copy.x = [...e.x];
     if (e.items) copy.items = e.items.map(([id, g]): [number | string, number] => [id, g]);
+    if (e.dish) copy.dish = dish(e.dish);
     dayLog(to).e.push(copy);
     if (e.fid != null && e.g) noteUse(S.used, e.fid, e.g, now);
   }
@@ -119,6 +122,15 @@ export function findEntry(id: string): { date: string; e: Entry } | null {
     const e = d.e.find((x) => x.id === id);
     if (e) return { date, e };
   }
+  return null;
+}
+/** A meal of several foods by the id of its dish (src/dish.ts): the day and the meal it is in, and its foods. */
+export function findDish(id: string): { date: string; slot: Slot; line: MealLine } | null {
+  for (const [date, d] of Object.entries(S.days))
+    for (const slot of SLOTS) {
+      const line = mealLines(d.e.filter((e) => e.slot === slot)).find((l) => l.dish?.id === id);
+      if (line) return { date, slot, line };
+    }
   return null;
 }
 export function removeEntry(id: string) {

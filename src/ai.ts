@@ -2,7 +2,7 @@ import { fillFrom } from './estimate';
 import { search, forGrams, type Food } from './foods';
 import { I, NKEYS, val, type NKey, type NVec } from './nutrients';
 import { cut, printed, timedOut, timeLimit } from './util';
-import { MAX_GRAMS, MAX_TEXT, sanitizeReply, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
+import { MAX_GRAMS, MAX_TEXT, sanitizeReply, withPage, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
 
 // AI food logging, app side. The AI names the foods and portions. Numbers read off a nutrition label are used as
 // read. For a plate it estimated, nutrients come from our own food database when a close match exists (so the
@@ -131,7 +131,7 @@ async function post(fnUrl: string, headers: Record<string, string>, input: { tex
   }
   const clean = sanitizeReply(body);
   if (!clean) throw new AiError('provider', 'Couldn’t read that meal right now. Try again, or search instead.');
-  return { ...clean, note: printed(clean.note), left: typeof body?.left === 'number' ? body.left : undefined, ...(parts && Array.isArray(body?.web) ? { web: body.web as number[] } : {}) };
+  return { ...clean, title: printed(clean.title ?? ''), note: printed(clean.note), left: typeof body?.left === 'number' ? body.left : undefined, ...(parts && Array.isArray(body?.web) ? { web: body.web as number[] } : {}) };
 }
 
 /** Talks to the ai-food Edge Function. `token` gives the signed-in user's access token. */
@@ -302,7 +302,8 @@ export function portionSaid(it: AiItem): string {
  * A new row for an AI item. Numbers read from a label are never swapped for a database food. A database match is
  * used first only when it is close to what the AI saw, and never for a packaged food: the database holds generic
  * and home or restaurant versions (USDA tiramisu is 353 kcal per 100 g, a supermarket pack nearer 270), so the
- * AI's pack estimate comes first. Otherwise the AI's numbers come first and the match is offered.
+ * AI's pack estimate comes first. Nor for one the person gave a number for. Otherwise the AI's numbers come first and
+ * the match is offered.
  */
 export function aiRow(it: AiItem, extra: Food[] = []): AiRow {
   const exact = it.from === 'label' || it.from === 'web';
@@ -312,7 +313,7 @@ export function aiRow(it: AiItem, extra: Food[] = []): AiRow {
   let like = food;
   if (food && !lends(food, extra)) like = matchFood(it, extra.filter((f) => lends(f, extra)));
   like ??= kcal > 0 ? closestFood([it.search, it.name], kcal, extra) : null;
-  return { it, food, use: food && !it.packaged && close(food, it) ? 'food' : 'ai', g: it.grams, keep: true, name: it.name, own: null, like };
+  return { it, food, use: food && !it.packaged && !it.said && close(food, it) ? 'food' : 'ai', g: it.grams, keep: true, name: it.name, own: null, like };
 }
 /** The row's numbers per 100 g: typed ones first, then the chosen source. */
 export const rowPer100 = (r: AiRow): NVec => r.own ?? (r.use === 'food' && r.food ? r.food.v : aiPer100(r.it));
@@ -394,6 +395,13 @@ export function webRow(r: AiRow, it: AiItem, extra: Food[] = []): AiRow | null {
   return { ...row, g: r.g === r.it.grams ? it.grams : r.g, keep: r.keep, name: namedByHand(r) ? r.name : row.name };
 }
 const namedByHand = (r: AiRow) => r.name !== r.it.name && !!r.name.trim();
+/** The row with the numbers of another of the products its name fits, tapped by the person. Their amount and name stay. */
+export function kindRow(r: AiRow, i: number, extra: Food[] = []): AiRow | null {
+  const page = r.it.kinds?.[i];
+  if (!page) return null;
+  const row = aiRow(withPage(r.it, page), extra);
+  return { ...row, g: r.g === r.it.grams ? row.it.grams : r.g, keep: r.keep, name: r.name, meal: r.meal };
+}
 
 // ---------- after a correction ----------
 /** The words that can name a food, without a plural ending: "2 rotis, not 3" gives roti and not. */
@@ -437,10 +445,10 @@ export function carryOver(rows: AiRow[], was: AiRow[], fix: string): AiRow[] {
   });
 }
 
-/** The site of a web address, without www: "aldi.com.au". */
+/** The site of a web address as people know it, without what stands in front: "aldi.com.au", "openfoodfacts.org". */
 export const siteOf = (url?: string) => {
   try {
-    return new URL(url ?? '').hostname.replace(/^www\./, '');
+    return new URL(url ?? '').hostname.replace(/^(www|world)\./, '');
   } catch {
     return 'the web';
   }

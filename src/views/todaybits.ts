@@ -1,4 +1,5 @@
 import { S } from '../app';
+import { mealName } from '../dish';
 import { entryName } from '../foods';
 import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions } from '../logic';
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
@@ -38,13 +39,23 @@ export const ringOff = (c: number, x: number, of: number) => (c * (1 - clamp(of 
 export const CAL_C = +(2 * Math.PI * 46).toFixed(2);
 /**
  * The calorie card's ring: an eaten arc from the top, and the rest of the circle as what is left, stopping a
- * little short so the two read as separate pieces. Over the target, the eaten arc closes the circle.
+ * little short so the two read as separate pieces. Over the target, the eaten arc closes the circle, and `more` is a
+ * second lap for what is over it: one tick of the 48 at least. `light` is how strongly the card glows red: half at
+ * first, in full from a fifth over the target.
  */
 export function calArcs(eaten: number, target: number) {
   const r = target > 0 ? clamp(eaten / target, 0, 1) : 0,
     e = r * CAL_C,
-    l = Math.max(0, (1 - r) * CAL_C - 8);
-  return { eaten: (CAL_C - e).toFixed(2), left: (l > 0 ? CAL_C - e - l : CAL_C).toFixed(2), over: target > 0 && eaten > target };
+    l = Math.max(0, (1 - r) * CAL_C - 8),
+    over = target > 0 && eaten > target,
+    past = over ? eaten / target - 1 : 0;
+  return {
+    eaten: (CAL_C - e).toFixed(2),
+    left: (l > 0 ? CAL_C - e - l : CAL_C).toFixed(2),
+    over,
+    more: (CAL_C * (1 - (over ? clamp(past, 1 / 48, 1) : 0))).toFixed(2),
+    light: over ? String(+(0.5 + 0.5 * Math.min(1, past / 0.2)).toFixed(2)) : '0',
+  };
 }
 
 export interface WeekDay {
@@ -268,7 +279,9 @@ export interface MealIdea {
   /** The day it was eaten, and the meal: one tap copies it to the day on screen (copyEntries() in src/logic.ts). */
   date: string;
   slot: Slot;
+  /** Its foods, and what the meal is called: the name it was given, or its foods in one line. */
   names: string[];
+  name: string;
   kcal: number;
   protein: number;
 }
@@ -293,7 +306,7 @@ export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein
     const kcal = Math.round(es.reduce((a, e) => a + val(e.v, 'kcal'), 0)),
       protein = Math.round(es.reduce((a, e) => a + val(e.v, 'protein'), 0));
     if (kcal <= 0 || kcal > budget.kcal * 1.1) continue;
-    out.push({ date, slot, names, kcal, protein });
+    out.push({ date, slot, names, name: mealName(es), kcal, protein });
   }
   // A meal that uses at least half of what is left comes before a light one: with 1,470 calories to go, 209 is no dinner.
   // Then the most protein for the calories; between equals, the most recent (the order they were found in).

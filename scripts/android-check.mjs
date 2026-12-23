@@ -355,6 +355,55 @@ const bottom = async () => {
   await sleep(700);
 };
 
+// A meal of several foods is one line with one name: a tap opens its foods, and Edit meal changes all of it.
+async function mealInOneLine(name) {
+  await go('today');
+  const row = '#view [data-act=dish] >> nth=0';
+  await page.click(row);
+  await sleep(700);
+  await page.locator('#view .dfoods').first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await shot(`${name}-meal-open`);
+  await whole(`${name} meal open`);
+  await page.click('#view [data-act=dishedit] >> nth=0');
+  await sleep(900);
+  await shot(`${name}-edit-meal`);
+  await whole(`${name} edit meal`);
+  await back();
+  if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close Edit meal, though nothing was changed');
+  await page.click(row);
+}
+// The day goes over its calorie target: the card turns red before the person's eyes, once, and stays red.
+async function overTheTarget(name) {
+  await go('today');
+  await page.click('[data-act=quickadd]');
+  await sleep(700);
+  await page.click('[data-act=qsearch]');
+  await sleep(1000);
+  await hideKeyboard();
+  await page.click('#sheet [data-act=fmode][data-k=quick] >> nth=0');
+  await sleep(700);
+  await page.fill('form[data-form=quick] input[name=name]', 'Wedding buffet');
+  await page.fill('form[data-form=quick] input[name=kcal]', '2600');
+  await page.evaluate(() => {
+    window.__card = [];
+    let last = '';
+    const t0 = performance.now();
+    const look = () => {
+      const c = document.querySelector('.hero')?.className ?? 'no card';
+      if (c !== last) window.__card.push(`${Math.round(performance.now() - t0)} ms ${(last = c)}`);
+      if (performance.now() - t0 < 12000) requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.click('form[data-form=quick] button.btn');
+  await sleep(5000);
+  note(`over the target, ${name}: the card was ${await page.evaluate(() => window.__card.join(' > '))}`);
+  const card = await page.evaluate(() => ({ cls: document.querySelector('.hero')?.className ?? '', old: document.querySelectorAll('.hero .hwas').length, says: document.querySelector('.hero')?.innerText.replace(/\s+/g, ' ').slice(0, 120) }));
+  await shot(`${name}-over-target`);
+  await whole(`${name} over the target`);
+  if (!/\bover\b/.test(card.cls) || /\bcross\b/.test(card.cls) || card.old) throw new Error(`the card did not settle in red: ${JSON.stringify(card)}`);
+}
+
 // ---------- 1. First launch, light mode, onboarding ----------
 await launch('light-first');
 await shot('light-welcome');
@@ -465,7 +514,12 @@ await step('seed', async () => {
       if (i % 9 !== 4) s.days[k] = { e: base.map((e, j) => ({ ...e, id: k + j, v: e.v.map((x) => (x == null ? x : x * (0.86 + ((i * 17) % 9) / 60))) })), steps: i % 3 ? 1 : 0 };
       if (i % 4 !== 2) s.weights[k] = Math.round((98 - (45 - i) * 0.075 + Math.sin(i * 1.3) * 0.35) * 10) / 10;
     }
-    s.days[iso(t)].e = base.filter((e) => e.slot === 'b' || e.slot === 'l');
+    // With lunch, a small meal of three foods that was read as one: one line on Today, with one name.
+    const kebab = [['Basmati rice', 120, 0.3], ['Seekh kebab', 60, 0.4], ['Naan', 40, 0.25]].map(([name, g, part], i) => ({
+      id: `seed-kebab-${i}`, slot: 'l', name, fid: `ai-seed-${i}`, g, t: t.getTime() - 60000 + i, dish: { id: 'seed-dish', n: 'Mixed kebab with rice' },
+      v: base[0].v.map((x) => (x == null ? x : x * part)),
+    }));
+    s.days[iso(t)].e = [...base.filter((e) => e.slot === 'b' || e.slot === 'l'), ...kebab];
     await new Promise((res) => {
       const tx = db.transaction('kv', 'readwrite');
       tx.objectStore('kv').put(s, 'state');
@@ -508,6 +562,7 @@ await step('edit a logged food', async () => {
   else note('the edit sheet had already closed');
   await sleep(900);
 });
+await step('a meal in one line', () => mealInOneLine('light'));
 await step('another day and the food log', async () => {
   await go('today');
   await page.click('.wk button >> nth=3');
@@ -669,6 +724,9 @@ await step('backup share sheet', async () => {
   await back();
 });
 
+// Last in light mode, so that the pictures of Today in the dark show the red card too.
+await step('over the target', () => overTheTarget('light'));
+
 await seen('light tabs, session, settings');
 
 // ---------- 9. Dark mode: switched while open, then a fresh start ----------
@@ -778,6 +836,7 @@ await step('narrow sheets', async () => {
     await back();
   }
 });
+await step('narrow meal in one line', () => mealInOneLine('narrow'));
 await step('narrow workout', async () => {
   // Allowed beforehand, or the question about notifications covers the rest bar.
   await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
@@ -855,6 +914,8 @@ await step('bigtext session', async () => {
   await shot('bigtext-session');
   await whole('bigtext workout');
 });
+await step('bigtext meal in one line', () => mealInOneLine('bigtext'));
+await step('bigtext over the target', () => overTheTarget('bigtext'));
 await step('bigtext onboarding', async () => {
   await sh(`pm clear ${PKG}`);
   await launch('bigtext-fresh');

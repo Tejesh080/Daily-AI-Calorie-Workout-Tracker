@@ -19,6 +19,13 @@ export const workoutDays = (p: { move?: Move; gymDays: number[] }): number[] => 
 export const SLOTS: Slot[] = ['b', 'l', 's', 'd'];
 export const SLOT_NAME: Record<Slot, string> = { b: 'Breakfast', l: 'Lunch', s: 'Snacks', d: 'Dinner' };
 
+/** The meal a food was part of, when several foods were read together: the same id and name on every one of them (src/dish.ts). */
+export interface Dish {
+  id: string;
+  n: string;
+}
+/** The longest name of such a meal. */
+export const DISH_NAME = 80;
 export interface Entry {
   id: string;
   slot: Slot;
@@ -30,6 +37,7 @@ export interface Entry {
   plan?: string; // "day-slotIndex" when logged from the meal plan
   items?: [number | string, number][]; // what a plan meal was made of, as [plan food id, grams], so each item can be changed later
   est?: Est; // nutrients estimated from a similar database food (src/estimate.ts)
+  dish?: Dish; // the meal it was part of: "Mixed kebab with rice"
   t: number;
 }
 /** st: steps counted or typed for the day. steps: the old yes or no tick from before counts existed. w: water in ml. */
@@ -165,7 +173,15 @@ export function cleanEntry(x: unknown, date: string): Entry | null {
   const items = Array.isArray(x.items) ? x.items : [];
   const whole = items.length > 0 && items.every((i) => Array.isArray(i) && foodId(i[0]) !== undefined && num(i[1]) !== undefined);
   put(e, 'items', whole ? items.map((i): [number | string, number] => [i[0], num(i[1])!]) : undefined);
+  put(e, 'dish', cleanDish(x.dish));
   return e;
+}
+/** The meal a food says it was part of; undefined without an id or a name, and the food then stands by itself. */
+function cleanDish(x: unknown): Dish | undefined {
+  if (!isObj(x)) return undefined;
+  const id = shortId(text(x.id) ?? ''),
+    n = cut((text(x.n) ?? '').trim(), DISH_NAME);
+  return id && n ? { id, n } : undefined;
 }
 
 /** A food of the person's own, or a recent one, made safe for the lists and the amount screen; null when it has no id or no numbers. */

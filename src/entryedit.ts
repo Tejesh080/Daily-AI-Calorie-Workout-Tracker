@@ -1,3 +1,4 @@
+import { freshDishes } from './dish';
 import type { Est } from './estimate';
 import { S } from './app';
 import { entryName } from './foods';
@@ -255,14 +256,17 @@ export function applyDraft(d: Draft, todayIso: string): string | null {
   return null;
 }
 
+/** The foods of one meal in the order they were eaten, or only those of `only`: the foods of one dish (src/dish.ts). */
+const foodsOf = (from: { date: string; slot: Slot }, only?: ReadonlySet<string>) => (peekDay(from.date)?.e ?? []).filter((e) => e.slot === from.slot && (!only || only.has(e.id))).sort((a, b) => a.t - b.t);
+
 /**
- * Moves every food of one meal on one day to another meal, another day or another time in one go. Each food
- * goes through a draft, so the same rules apply as when one food is changed. With a time, every food takes it
- * and they keep their order; without one, each keeps its own clock time, never later than now. Returns how many foods
- * moved, or a message when nothing could be moved.
+ * Moves every food of one meal on one day to another meal, another day or another time in one go (`only`: just these of
+ * its foods). Each food goes through a draft, so the same rules apply as when one food is changed. With a time, every
+ * food takes it and they keep their order; without one, each keeps its own clock time, never later than now. Returns how
+ * many foods moved, or a message when nothing could be moved.
  */
-export function moveMeal(from: { date: string; slot: Slot }, to: { date: string; slot: Slot; time?: string }, todayIso: string, now = Date.now()): number | string {
-  const es = (peekDay(from.date)?.e ?? []).filter((e) => e.slot === from.slot).sort((a, b) => a.t - b.t);
+export function moveMeal(from: { date: string; slot: Slot }, to: { date: string; slot: Slot; time?: string }, todayIso: string, now = Date.now(), only?: ReadonlySet<string>): number | string {
+  const es = foodsOf(from, only);
   if (!es.length) return 'There is nothing in that meal to move';
   for (const e of es) {
     const d = draftOf(from.date, e);
@@ -286,14 +290,16 @@ export function moveMeal(from: { date: string; slot: Slot }, to: { date: string;
 }
 
 /**
- * Copies every food of one meal on one day to another meal, day or time, leaving the originals where they are.
- * The copies are new entries (new ids) with the same amounts, nutrients, plan items and estimates. With a time,
+ * Copies every food of one meal on one day to another meal, day or time, leaving the originals where they are (`only`:
+ * just these of its foods). The copies are new entries (new ids) with the same amounts, nutrients, plan items and
+ * estimates, and foods that shared a name still do. With a time,
  * every copy takes it and they keep their order; without one, each keeps its own clock time, never later than now.
  * Copying onto the same day, meal and time doubles the meal. Returns how many foods were copied, or a message when
  * none could be.
  */
-export function copyMeal(from: { date: string; slot: Slot }, to: { date: string; slot: Slot; time?: string }, todayIso: string, now = Date.now()): number | string {
-  const es = (peekDay(from.date)?.e ?? []).filter((e) => e.slot === from.slot).sort((a, b) => a.t - b.t);
+export function copyMeal(from: { date: string; slot: Slot }, to: { date: string; slot: Slot; time?: string }, todayIso: string, now = Date.now(), only?: ReadonlySet<string>): number | string {
+  const es = foodsOf(from, only),
+    dish = freshDishes();
   if (!es.length) return 'There is nothing in that meal to copy';
   const err = dayIssue(from.date, to.date, todayIso);
   if (err) return err;
@@ -303,6 +309,7 @@ export function copyMeal(from: { date: string; slot: Slot }, to: { date: string;
     if (e.x) c.x = [...e.x];
     if (e.est) c.est = { from: e.est.from, k: [...e.est.k] };
     if (e.items) c.items = copyItems(e.items);
+    if (e.dish) c.dish = dish(e.dish);
     return c;
   });
   // Each copy sits at least a millisecond after the last, all after any food already eaten at that minute, so they keep their order.

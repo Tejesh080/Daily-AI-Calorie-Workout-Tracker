@@ -10,6 +10,7 @@ import { PLAN_FOODS } from '../data/plan';
 import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
+import { openAsking, unsavedHtml } from './unsaved';
 
 // The sheet for changing a food after it was logged: its name, how much, what was in a plan meal,
 // calories and macros, which meal, and the day and time. Nothing is saved until "Save changes".
@@ -23,46 +24,18 @@ let noAmount = false;
 let back: string | null = null;
 /** The draft as it was when the sheet opened, to tell whether anything changed. */
 let start: Draft | null = null;
-/** The "Discard changes?" panel is showing. */
-let asking = false;
-/** What had focus when the panel opened, to go back to. */
-let wasFocus = '';
 
-/** Asked when the sheet is about to close: with changes, shows the question instead of closing. */
-function allowClose(): boolean {
-  // A food that is gone (an Undo, or sync) leaves nothing to ask about, and the question's buttons are not drawn.
-  if (!D || !start || !findEntry(D.id) || !draftChanged(start, D)) return true;
-  if (asking) keepEditing();
-  else {
-    const el = document.activeElement as HTMLElement | null;
-    wasFocus = el?.id ? `#${el.id}` : el?.dataset?.nk ? `[data-nk="${el.dataset.nk}"]` : el?.getAttribute?.('name') ? `[name="${el.getAttribute('name')}"]` : '';
-    asking = true;
-    renderSheet();
-    const b = $('.sheet-b');
-    if (b) b.scrollTop = 0;
-    $<HTMLElement>('[data-act="ekeep"]')?.focus({ preventScroll: true });
-  }
-  return false;
-}
-function keepEditing() {
-  asking = false;
-  renderSheet();
-  if (wasFocus) $<HTMLElement>(wasFocus)?.focus({ preventScroll: true });
-}
-function leave() {
-  start = null; // nothing left to ask about
-  done();
-}
+/** Whether there is anything to ask about. A food that is gone (an Undo, or sync) leaves nothing, and the question is not drawn. */
+const changed = () => !!D && !!start && !!findEntry(D.id) && draftChanged(start, D);
 
 export function openEntry(id: string) {
   const hit = findEntry(id);
   D = hit ? draftOf(hit.date, hit.e) : null;
   disarm('edel');
-  timeTouched = noAmount = asking = false;
+  timeTouched = noAmount = false;
   start = D && snapshotDraft(D);
   back = sheet && sheet !== 'edit' ? sheet : null;
-  openSheet('edit');
-  setCloseGuard(allowClose);
+  openAsking('edit', changed, done);
 }
 /** Leaves the edit sheet after a change: back to the food log if it came from there, otherwise closed. */
 function done() {
@@ -150,10 +123,7 @@ function body() {
   const hit = d && findEntry(d.id);
   if (!d || !hit) return '<p class="empty">This food no longer exists.</p>';
   const t = today();
-  const ask = asking
-    ? `<div class="card ediscard" role="group" aria-labelledby="edq"><b id="edq">Leave without saving?</b><span class="note">Your changes to this food aren’t saved yet.</span><div class="row"><button type="button" class="ghost" data-act="ekeep">Keep editing</button><button type="button" class="ghost danger" data-act="ediscard">Leave</button></div></div>`
-    : '';
-  return `${ask}<form data-form="esave" class="ef" novalidate>
+  return `${unsavedHtml('food')}<form data-form="esave" class="ef" novalidate>
   <div class="card aitot" id="esum">${sumHtml(d)}</div>
   <label>Name<input name="name" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>
   ${amountHtml(d, hit.e.fid)}
@@ -239,8 +209,6 @@ function change(fn: (d: Draft) => void, amount = true) {
 }
 
 act({
-  ekeep: () => keepEditing(),
-  ediscard: () => leave(),
   // The step is worked out from the amount at the tap: one typed in since the sheet was drawn has a step of its own.
   estep: (k) => change((d) => setGrams(d, stepAmount({ portions: [] }, d.g ?? 0, +k))),
   epor: (k) => change((d) => setGrams(d, +k)),

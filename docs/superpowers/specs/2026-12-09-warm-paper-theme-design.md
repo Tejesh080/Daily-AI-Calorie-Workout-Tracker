@@ -14,7 +14,7 @@ One design of the Today screen from Juice, a design model, briefed with the scre
 - **Type:** Inter (bundled with `@fontsource/inter`, so it works offline), 400 to 700. Numbers are bold and tightly tracked (-0.035em) instead of light. Screen titles 21 px bold; section headings are small uppercase labels (12 px, 0.06em tracking, grey).
 - **Shell:** the header sits on the page colour; the days-logged pill and settings button are white with a hairline border. The tab bar is solid white along the bottom with a hairline top border, active tab in ink and bold; the round ink + button is docked in the middle of the bar, between Meals and Train, raised above it (D9; the pill skips it).
 - **Icons:** quiet, ink on a soft tile, not coloured chips.
-- **Motion and accessibility:** the app's own rules stay: every animation within 300 ms (Juice's page used up to 800 ms), reduced motion turns it off, WCAG AA contrast (`scripts/axe.mjs` reports 0 failures in light and dark).
+- **Motion and accessibility:** the app's own rules stay: every animation within 300 ms (Juice's page used up to 800 ms; since 23 December 2026 there is one exception, the moment a day goes over its calorie target, see Motion in `AGENTS.md`), reduced motion turns it off, WCAG AA contrast (`scripts/axe.mjs` reports 0 failures in light and dark).
 - **Pictures:** Juice's page used food photographs of the sample dishes. The app keeps its own drawn plate icons and figures (`src/illustrations.ts`), because a photo of one dish cannot stand for whatever the person logged.
 
 ## Today

@@ -31,7 +31,7 @@ describe('tap targets', () => {
   });
   it('makes everything else, which has no room for a hidden area, 48 px tall', () => {
     // A box to type in cannot have an ::after, and the one of a list that opens is its arrow.
-    for (const n of ['details summary', '.set input', '.rg input', '.rmat input', '.pexf input', '.akg input', '.aiq .estep input', '.fldh', '.pr', '.nmac.qtgt', '.tsee', '.switch']) expect(minH(n), n).toBeGreaterThanOrEqual(48);
+    for (const n of ['details summary', '.set input', '.rg input', '.rmat input', '.pexf input', '\ninput,select,textarea', '.aiq .estep input', '.fldh', '.pr', '.nmac.qtgt', '.tsee', '.switch']) expect(minH(n), n).toBeGreaterThanOrEqual(48);
   });
   it('gives the privacy policy link in Settings the same', () => {
     expect(readFileSync('src/views/settings.ts', 'utf8')).toMatch(/<a class="about-link" href="privacy.html">Privacy policy<\/a>/);

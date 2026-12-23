@@ -1,5 +1,5 @@
 import { S, render, renderSheet, save, sheet, toast } from './app';
-import { dayTotals, peekDay } from './logic';
+import { dayTotals, findEntry, peekDay } from './logic';
 import { val } from './nutrients';
 import { haptic } from './native';
 import { flashLater } from './motion';
@@ -18,15 +18,21 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
   const had = new Set((peekDay(date)?.e ?? []).map((e) => e.id));
   fn();
   const added = (peekDay(date)?.e ?? []).filter((e) => !had.has(e.id)).map((e) => e.id);
-  // Show where the food landed: the running total in the log sheet, or the meal on Today.
-  flashLater(() => [
-    document.querySelector('.fadded'),
-    ...added.map((id) => {
-      const el = document.querySelector(`#view [data-act="entry"][data-k="${CSS.escape(id)}"]`);
+  // Show where the food landed: the running total in the log sheet, or the meal on Today. The foods of a meal that was
+  // read as one are folded under its row.
+  const rowOf = (id: string) => {
+    const at = (act: string, k: string) => document.querySelector(`#view [data-act="${act}"][data-k="${CSS.escape(k)}"]`),
+      dish = findEntry(id)?.e.dish;
+    return at('entry', id) ?? (dish ? at('dish', dish.id) : null);
+  };
+  flashLater(() => {
+    const rows = new Set(added.map(rowOf));
+    return [
+      document.querySelector('.fadded'),
       // One food among several lights up on its own; a meal's only food lights up the whole meal.
-      return el && el.parentElement && el.parentElement.querySelectorAll('.mfood').length > 1 ? el : el?.closest('li');
-    }),
-  ]);
+      ...[...rows].map((el) => (el && el.closest('.mfoods') && el.closest('.mfoods')!.querySelectorAll('.mfood').length > 1 ? el : el?.closest('li'))),
+    ];
+  });
   const after = val(dayTotals(date), 'protein');
   const t = S.targets.protein;
   // One success buzz per log, whatever the message. Callers of logged() never buzz themselves.

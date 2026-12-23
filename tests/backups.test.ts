@@ -13,6 +13,7 @@ import { draftOf } from '../src/entryedit';
 import { applyRecord, toRecords } from '../src/sync/records';
 import { logDays, weekSummary } from '../src/foodlog';
 import { lastGrams } from '../src/usage';
+import { mealLines } from '../src/dish';
 import { INDIAN_PLANS } from '../src/data/plan';
 import { dietOf } from '../src/nutrients';
 
@@ -256,6 +257,33 @@ describe('estimated nutrients (Entry.est, added 29 November)', () => {
     expect(b.est).toBeUndefined();
     const back = [...toRecords(s).values()].find((r) => r.id === 'e10')!;
     expect(back.data.est).toEqual({ from: 'Butter chicken', k: ['iron', 'zinc'] });
+  });
+});
+
+describe('a meal read as one (Entry.dish, added 23 December)', () => {
+  const two = () => ['Rajma', 'Rice'].map((name, i) => ({ id: `d${i}`, slot: 'l', name, fid: 9000002 + i, g: 150, v: v(200), dish: { id: 'm1', n: 'Rajma chawal' }, t: Date.parse('2026-11-25T14:00') + i }));
+  const withMeal = () => {
+    const raw = nov25() as { days: Record<string, { e: unknown[] }> };
+    raw.days['2026-11-25'].e.push(...two());
+    return raw;
+  };
+  it('is not in an old backup, whose foods stay lines of their own', () => {
+    const s = load(nov25());
+    expect(Object.values(s.days).flatMap((d) => mealLines(d.e)).map((l) => l.dish)).toEqual([null, null]);
+  });
+  it('loads and travels through sync', () => {
+    const s = load(withMeal());
+    expect(mealLines(s.days['2026-11-25'].e).map((l) => l.dish?.n)).toEqual([undefined, 'Rajma chawal']);
+    const other = migrate({ days: {} });
+    for (const r of toRecords(s).values()) applyRecord(other, r.kind, r.id, JSON.parse(JSON.stringify(r.data)));
+    expect(other.days['2026-11-25'].e.map((e) => e.dish)).toEqual(s.days['2026-11-25'].e.map((e) => e.dish));
+  });
+  it('is dropped when it cannot be read, and the food is kept', () => {
+    const raw = withMeal();
+    Object.assign(raw.days['2026-11-25'].e[1] as object, { dish: { id: {}, n: 3 } });
+    const s = load(raw);
+    expect(s.days['2026-11-25'].e.map((e) => e.name)).toEqual(['Plan lunch', 'Rajma', 'Rice']);
+    expect(s.days['2026-11-25'].e[1]).not.toHaveProperty('dish');
   });
 });
 
