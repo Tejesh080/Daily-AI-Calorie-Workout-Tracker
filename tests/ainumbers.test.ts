@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import type { AiItem } from '../src/ai';
 import type { Food } from '../src/foods';
@@ -168,6 +168,25 @@ describe('vitamins and minerals', () => {
     // with nothing to go by there is nothing to show
     r.like = null;
     expect(box('fibre')).toContain('placeholder="–"');
+  });
+  it('are looked for only once they are needed: that search held the answer back for half a second on a slow phone', () => {
+    const lender = (r: object) => Object.getOwnPropertyDescriptor(r, 'like')!.get;
+    // The AI gave every number of a label, so the check screen shows them without a look at the database.
+    const full = aiRow(item({ name: 'Zzqx bar', search: 'zzqx chicken bar', grams: 60, kcal: 240, satfat: 3, sugar: 9, fibre: 4, sodium: 120, packaged: true }));
+    const looked = vi.fn(lender(full));
+    Object.defineProperty(full, 'like', { get: looked });
+    view.showReview([full]);
+    expect(box('kcal')).toContain('value="240"');
+    view.aiSheet();
+    expect(looked).not.toHaveBeenCalled();
+    act('aisave');
+    expect(looked).toHaveBeenCalled();
+    expect(Object.values(app.S.days)[0].e[0].est!.k).toContain('iron');
+    // With one missing it stands in its box as the estimate it will be saved with, looked up once.
+    const part = aiRow(item({ name: 'Zzqx bar', search: 'zzqx chicken bar', grams: 60, kcal: 240, satfat: 3, sugar: 9, sodium: 120, packaged: true }));
+    view.showReview([part]);
+    expect(box('fibre')).toMatch(/placeholder="[\d.]+"/);
+    expect(part.like).toBe(part.like);
   });
   it('of the person’s own food stay marked when one other number is typed over', () => {
     const mine = own({ kcal: 150, protein: 6, carbs: 18, fat: 6, iron: 1.2, calcium: 20 }, { est: { from: 'Rajma curry', k: ['iron'] }, x: ['calcium', 'protein'] });

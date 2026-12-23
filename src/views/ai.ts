@@ -1,5 +1,5 @@
 import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
-import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, kindRow, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, worthSaying, type AiRow, type Found } from '../ai';
+import { AiError, LABEL_KEYS, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, kindRow, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowPer100, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, worthSaying, type AiRow, type Found } from '../ai';
 import { nameDish, titleFrom } from '../dish';
 import { joinNames } from '../names';
 import { dbReady, loadDB, stepAmount } from '../foods';
@@ -142,7 +142,11 @@ function thinkingBody() {
 
 const kept = () => A.rows.filter((r) => r.keep);
 /** What a food will be saved with for its amount on screen: its own numbers, and estimates where it has none. */
-const savedVec = (r: AiRow) => scale(rowFood(r, '').v, r.g / 100);
+const savedVec = (r: AiRow) => {
+  const own = rowPer100(r);
+  // Estimates are for what is missing: with every number of a label there, nothing has to be looked up to show them.
+  return scale(LABEL_KEYS.every((k) => own[I[k]] != null) ? own : rowFood(r, '').v, r.g / 100);
+};
 /** Everything in the items still kept, for the card at the top. What no food has a number for stays unknown. */
 const totals = () => (kept().length ? kept().map(savedVec).reduce(add) : zero());
 /** What the meal is called when the AI gave it no name: from its foods. */

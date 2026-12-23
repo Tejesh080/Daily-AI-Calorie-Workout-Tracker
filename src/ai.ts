@@ -252,7 +252,8 @@ export function closestFood(queries: string[], kcal100: number | null = null, ex
 
 const scale = (v: NVec, f: number): NVec => v.map((x) => (x == null ? null : x * f));
 
-const LABEL_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium'] as const;
+/** The eight numbers of a nutrition label. */
+export const LABEL_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium'] as const;
 /** Whether a food has vitamins and minerals to lend: every database food, and one of the person's own with at least 8. */
 const lends = (f: Food, own: Food[]) => !own.includes(f) || f.v.filter((x, i) => x != null && !(LABEL_KEYS as readonly NKey[]).includes(NKEYS[i])).length >= 8;
 
@@ -293,6 +294,7 @@ export interface AiRow {
   /**
    * The closest database food, for the vitamins and minerals the item's own numbers lack: the match when there is
    * one, else (for a label or a product page) the nearest food by name and energy. Never replaces a given number.
+   * Looked for when it is first read (aiRow()).
    */
   like: Food | null;
   /** What the AI said of this food in the meal, once the numbers off its label have taken the place of that. */
@@ -317,11 +319,29 @@ export function aiRow(it: AiItem, extra: Food[] = []): AiRow {
   const exact = it.from === 'label' || it.from === 'web';
   const food = exact ? null : matchFood(it, extra),
     kcal = val(aiPer100(it), 'kcal');
-  // A food of the person's own that matched may have come from a label, with no vitamins to lend: then the next match.
-  let like = food;
-  if (food && !lends(food, extra)) like = matchFood(it, extra.filter((f) => lends(f, extra)));
-  like ??= kcal > 0 ? closestFood([it.search, it.name], kcal, extra) : null;
-  return { it, food, use: food && !it.packaged && !it.said && close(food, it) ? 'food' : 'ai', g: it.grams, keep: true, name: it.name, own: null, like };
+  // The food to borrow vitamins from is looked for once it is needed, mostly when the meal is logged. For a name the
+  // database does not know that takes many searches, which held the answer back for half a second on a slow phone.
+  let like: Food | null | undefined;
+  const lender = () => {
+    // A food of the person's own that matched may have come from a label, with no vitamins to lend: then the next match.
+    const near = food && !lends(food, extra) ? matchFood(it, extra.filter((f) => lends(f, extra))) : food;
+    return near ?? (kcal > 0 ? closestFood([it.search, it.name], kcal, extra) : null);
+  };
+  return {
+    it,
+    food,
+    use: food && !it.packaged && !it.said && close(food, it) ? 'food' : 'ai',
+    g: it.grams,
+    keep: true,
+    name: it.name,
+    own: null,
+    get like() {
+      return like === undefined ? (like = lender()) : like;
+    },
+    set like(f) {
+      like = f;
+    },
+  };
 }
 /** The row's numbers per 100 g: typed ones first, then the chosen source. */
 export const rowPer100 = (r: AiRow): NVec => r.own ?? (r.use === 'food' && r.food ? r.food.v : aiPer100(r.it));
