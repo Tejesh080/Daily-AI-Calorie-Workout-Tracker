@@ -450,7 +450,8 @@ describe('the + menu with AI logging on', () => {
     expect(said('.qcam')).not.toMatch(/background|border:0/); // the card's own
     expect(said('.qask')).toContain('box-shadow:inset 0 1px 0');
     // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two
-    expect(said('.hugetext .qai')).toContain('flex-direction:column');
+    expect(said('.qtop')).toContain('grid-template-columns:minmax(0,1fr) auto');
+    expect(said('.hugetext .qtop')).toContain('grid-template-columns:minmax(0,1fr)');
   });
 });
 
@@ -519,5 +520,20 @@ describe('gaps', () => {
   });
   it('begin every tab at the same height: the check-in on Progress stood 12 px lower than the first card of Meals', () => {
     expect(readFileSync('src/views/checkin.ts', 'utf8')).not.toMatch(/class="card ckin" style/);
+  });
+});
+
+// A designer who had never seen the app looked at its pictures on 23 December 2026.
+describe('what a fresh pair of eyes saw', () => {
+  it('starts and ends every line of a card at its edge: the minutes of a workout stood 10 px short of it', () => {
+    expect(said('.sp1 .spt')).not.toMatch(/background|padding/);
+    expect(said('.sp1 .spt')).toContain('margin-left:auto');
+  });
+  it('leaves room between the main button of the welcome and the line under it', () => {
+    expect(said('.wzn+.note')).toMatch(/margin-top:1[2-6]px/);
+  });
+  it('lets a done set step back: its ring is fainter than its tick, and than the ring of the set to do next', () => {
+    expect(said('.set.done>.chk')).toMatch(/border-color:color-mix\(in srgb,var\(--okc\) \d\d%,transparent\)/);
+    expect(css).toMatch(/@supports not \(color:color-mix\(in srgb,red,blue\)\)\{[\s\S]*\.set\.done>\.chk\{border-color:var\(--okc\)\}/);
   });
 });

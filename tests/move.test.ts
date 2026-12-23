@@ -102,6 +102,9 @@ describe('the + menu', () => {
   it('puts the barcode beside the search, and the rest in one card under them', () => {
     const h = quick.quickSheet().body;
     expect(h).toMatch(/<div class="qtop">.*data-act="qsearch".*data-act="qscan".*<\/div><div class="card led qlist">/s);
+    // With the AI on, both rows are parted at one place: they stood 26 px apart, the camera narrower than the barcode.
+    ai.setAiTransport(async () => ({ items: [], note: '' }) as never);
+    expect(quick.quickSheet().body).toMatch(/^<div class="qtop">(?:(?!<\/div>).)*data-act="qdescribe".*data-act="qsnap".*data-act="qsearch".*data-act="qscan"(?:(?!<\/div>).)*<\/div><div class="card led qlist">/s);
     expect(h.split('class="card led qlist">')[1].match(/<div class="lrow"><button class="lgo" data-act="(\w+)"/g)).toHaveLength(5);
   });
   it('says beside each what the day has of it already, and nothing where it has none', async () => {

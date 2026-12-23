@@ -205,8 +205,11 @@ export function niceStep(raw: number) {
 /** Whether the three dates under the chart fit beside each other in `width` at text scale `ts`: without room the middle one goes. */
 export const datesFit = (dates: string[], width: number, ts: number) => dates.join('').length * 6.4 * ts + 16 <= width;
 
-/** Width of the chart's left margin: room for the longest axis label at 11 px and text scale `ts`, never under 30. */
+/**
+ * Width of the chart's left margin at text scale `ts`, never under 30: the longest axis label, 6 px between it and the lines,
+ * and the 8 px the chart stands outside the text of its card, so that "3,000" begins where the words over it do.
+ */
 export function axisLeft(labels: string[], ts: number) {
   const longest = Math.max(0, ...labels.map((l) => l.length));
-  return Math.max(30, Math.ceil(longest * 6.4 * ts) + 8);
+  return Math.max(30, Math.ceil(longest * 7.1 * ts) + 14);
 }

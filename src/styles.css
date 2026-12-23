@@ -20,7 +20,7 @@
 @font-face{font-family:Rupee;font-weight:300 900;font-display:swap;src:url(./fonts/rupee.woff2) format("woff2-variations");unicode-range:U+20B9}
 :root{color-scheme:light dark;--lime:#D4FF3A;
 --fs-label:12.5px;--fs-input:16px;--fs-note:13.5px;--fs-body:15px;--fs-title:18px;--fs-num:20px;--fs-head:22px;--fs-big:32px;--fs-hero:60px;
---bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--up:light-dark(#FFFFFF,#232527);--plate:light-dark(#2F312C,#D9D6CB);--plate-ink:light-dark(#F2F1EA,#141513);--metal:light-dark(#8A897F,#74746F);--metal2:light-dark(#BDBBB0,#9A9A93);--metal-ink:#141513;--track:light-dark(#E2E0D6,#2A2B2D);--btn:light-dark(#141513,#F1EEE5);--btn-ink:light-dark(#D4FF3A,#141513);--btn-lit:light-dark(rgba(255,255,255,.2),rgba(255,255,255,.75));--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
+--bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--up:light-dark(#FFFFFF,#232527);--plate:light-dark(#2F312C,#D9D6CB);--metal:light-dark(#8A897F,#74746F);--metal2:light-dark(#BDBBB0,#9A9A93);--track:light-dark(#E2E0D6,#2A2B2D);--btn:light-dark(#141513,#F1EEE5);--btn-ink:light-dark(#D4FF3A,#141513);--btn-lit:light-dark(rgba(255,255,255,.2),rgba(255,255,255,.75));--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
 --ui:"Red Hat Text Variable",Rupee,system-ui,sans-serif;--disp:"Red Hat Display Variable",Rupee,system-ui,sans-serif;
 --r:28px;--rm:18px;--ri:14px;--rs:8px;--rp:24px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:66px;--rest-h:54px;--rest-h-big:104px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
 --snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
@@ -33,9 +33,9 @@
    line before it does not step in, and a long sheet grew past the top of the screen. */
 @supports (height:100dvh){:root{--vh:100dvh}}
 @supports not (color:light-dark(#000,#fff)){
- :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--up:#FFFFFF;--plate:#2F312C;--plate-ink:#F2F1EA;--metal:#8A897F;--metal2:#BDBBB0;--metal-ink:#141513;--track:#E2E0D6;--btn:#141513;--btn-ink:#D4FF3A;--btn-lit:rgba(255,255,255,.2);--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent}
- @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--up:#232527;--plate:#D9D6CB;--plate-ink:#141513;--metal:#74746F;--metal2:#9A9A93;--metal-ink:#141513;--track:#2A2B2D;--btn:#F1EEE5;--btn-ink:#141513;--btn-lit:rgba(255,255,255,.75);--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
- :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--up:#232527;--plate:#D9D6CB;--plate-ink:#141513;--metal:#74746F;--metal2:#9A9A93;--metal-ink:#141513;--track:#2A2B2D;--btn:#F1EEE5;--btn-ink:#141513;--btn-lit:rgba(255,255,255,.75);--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
+ :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--up:#FFFFFF;--plate:#2F312C;--metal:#8A897F;--metal2:#BDBBB0;--track:#E2E0D6;--btn:#141513;--btn-ink:#D4FF3A;--btn-lit:rgba(255,255,255,.2);--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent}
+ @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--up:#232527;--plate:#D9D6CB;--metal:#74746F;--metal2:#9A9A93;--track:#2A2B2D;--btn:#F1EEE5;--btn-ink:#141513;--btn-lit:rgba(255,255,255,.75);--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
+ :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--up:#232527;--plate:#D9D6CB;--metal:#74746F;--metal2:#9A9A93;--track:#2A2B2D;--btn:#F1EEE5;--btn-ink:#141513;--btn-lit:rgba(255,255,255,.75);--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Before light-dark() (Chrome 123), a rule that uses it with var() is dropped once values are filled in, so keep the old look there. */
 @supports not (color:light-dark(#000,#fff)){:root .seg{background:var(--panel2)}:root .sheet-p{box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35)}}
@@ -835,17 +835,19 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rirq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:8px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{grid-column:1/-1}.rirq .chip{min-width:0;padding:0 4px;color:var(--ink)}
 /* The end of the bar with the plates for the next set. It is there with no weight too, and always as high, so typing one never
    moves the box under the finger. The plates grow a little with the text size, as the numbers on them do. */
-.pbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:calc(56px * min(var(--ts,1),1.4));margin:2px 0 10px}
-.pbar>small{flex:1 1 8em;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.bart{flex:none;display:flex;align-items:center;max-width:100%}
+.pbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:60px;margin:2px 0 10px}
+.btx{flex:1 1 9em;min-width:0;display:flex;flex-direction:column;gap:1px}
+.btx>b{font-size:var(--fs-body);font-weight:500;line-height:1.25}
+.btx>small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
+.bart{flex:none;display:flex;align-items:center;min-width:96px;max-width:100%}
 .bart i{display:block;flex:none}
 .bshaft,.bend{height:7px;background:linear-gradient(180deg,var(--metal2),var(--metal))}
-.bshaft{width:20px}
-.bstop{width:6px;height:18px;border-radius:2px;background:var(--metal)}
-.bend{width:18px;height:10px;border-radius:0 3px 3px 0}
-.pl{position:relative;width:calc(20px * min(var(--ts,1),1.4));height:calc(var(--h) * min(var(--ts,1),1.4));margin-left:1px;border-radius:4px;background:var(--plate);color:var(--plate-ink);font-style:normal}
-.pl.sm{background:var(--metal2);color:var(--metal-ink)}
-.pl b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl;transform:rotate(180deg);font-size:calc(var(--fs-label) * min(var(--ts,1),1.4) / var(--ts,1));font-weight:500;line-height:1;white-space:nowrap}
+.bshaft{width:14px}
+.bstop{width:5px;height:18px;border-radius:2px;background:var(--metal)}
+.bend{height:10px;border-radius:0 3px 3px 0}
+.bart .bend{flex:1 0 12px}
+.pl{width:var(--t);height:var(--h);margin-left:1px;border-radius:3px;background:var(--plate)}
+.pl.sm{background:var(--metal2)}
 .pl.new{animation:plateOn 180ms var(--out)}
 @keyframes plateOn{from{opacity:0;transform:translateX(22px)}}
 .warm{font-size:var(--fs-note);margin:-2px 0 10px;color:var(--mute)}.warm:empty{display:none}
@@ -977,7 +979,7 @@ h2[tabindex]:focus{outline:0}
 .sp1{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .sp1>b{white-space:nowrap;font-size:var(--fs-big);font-family:var(--disp);font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1}
 .sp1>span{white-space:nowrap;color:var(--mute);font-size:var(--fs-body)}
-.sp1 .spt{margin-left:auto;font-size:var(--fs-note);font-weight:500;color:var(--ink);background:var(--panel);padding:4px 10px;border-radius:var(--ri)}
+.sp1 .spt{margin-left:auto;font-size:var(--fs-note);font-weight:500;color:var(--ink)}
 .sprog .prog{margin:12px 0 8px}
 .sprog small{display:block}
 .sprog .spfin{margin-top:12px}
@@ -988,6 +990,7 @@ h2[tabindex]:focus{outline:0}
 .tgt.now{margin-top:-4px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .set.done input{color:var(--mute)}
 .set.next>.chk{border-width:2px;border-color:var(--ink)}
+.set.done>.chk{border-color:color-mix(in srgb,var(--okc) 45%,transparent)}
 /* Lifted by its own padding, so the word stands level with the exercise's name. */
 .tgt.ok{display:inline-flex;align-items:center;gap:4px;margin-top:-4px;color:color-mix(in srgb,var(--okc) 75%,var(--ink));background:color-mix(in srgb,var(--okc) 13%,transparent)}
 .tgt.ok svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -1092,8 +1095,8 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 /* ---------- The + menu ---------- */
 /* The search with the barcode beside it, then one card with everything else, a row each (the rows of weight, steps and water
    on Today: .lrow, .lgo). What the day has of it already stands at the right, and under the name at large text. */
-.qtop{display:flex;gap:8px;margin:4px 0 12px}
-.qfind{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.qtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:4px 0 12px}
+.qfind{min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .qfind b{font-size:var(--fs-body);font-weight:500;line-height:1.25}
 .qlist{margin-top:0}
 .qlist .lgo{gap:14px;min-height:56px;padding-top:6px;padding-bottom:6px}
@@ -1292,6 +1295,7 @@ h2.wzt.big{font-family:var(--disp);font-size:var(--fs-big);font-weight:600;lette
 .wmac .stb:nth-child(3) b{color:color-mix(in srgb,var(--fat) 70%,var(--ink))}
 .ws>.kc{margin:0 0 14px}
 .wzn{margin-top:16px;flex-wrap:nowrap}
+.wzn+.note{margin-top:14px}
 
 /* ---------- Trends ---------- */
 /* A chart's title with how far back it looks beside it, or under it where both do not fit. The three words are no switch:
@@ -1488,20 +1492,18 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .wkn span{font-size:var(--fs-body);color:var(--mute)}
 .walkc small{font-size:var(--fs-note);color:var(--mute)}
 .walkc .note{margin:4px 0 0}
-/* The + menu with AI logging on: "What did you eat?" leads, with a camera button beside it. */
-.qai{display:flex;gap:8px;margin:4px 0 12px}
-.qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--btn);color:var(--btn-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+/* The + menu with AI logging on: "What did you eat?" leads, with a camera button beside it, over the search and the barcode. */
+.qask{min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--btn);color:var(--btn-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .qask:active,.qfind:active,.qcam:active{transform:scale(var(--press))}
 .qask .qi{display:grid;place-items:center;flex:none}
 .qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .qask b{font-family:var(--disp);font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em;word-spacing:.06em}
 .qask small{font-size:var(--fs-note);color:inherit;opacity:.85}
-.qcam{flex:none;min-width:84px;min-height:64px;padding:10px 12px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform 160ms var(--out)}
-.qcam b{font-size:var(--fs-body);font-weight:500;line-height:1.1}
-.qtop .qcam b{font-size:var(--fs-note);line-height:1.25;text-align:center}
+.qcam{min-width:84px;min-height:64px;padding:10px 12px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform 160ms var(--out)}
+.qcam b{font-size:var(--fs-note);font-weight:500;line-height:1.25;text-align:center}
 /* At the largest text the two are one above the other, or "keyboard’s" breaks in the narrow one. */
-.hugetext .qai,.hugetext .qtop{flex-direction:column}
+.hugetext .qtop{grid-template-columns:minmax(0,1fr)}
 .hugetext .qcam{display:flex;flex-direction:row;gap:10px}
 /* The shopping list's card on Meals: one line, the week's cost and how much is bought, and an arrow. */
 .shopln{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
@@ -1674,11 +1676,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 /* In the Android app the floating glass bends the edge of what is behind it, as a lens does: each piece has a lens of
    its own size (--lens, built by lensUp() in src/glass.ts). */
 .refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:blur(5px) var(--lens,) saturate(115%);backdrop-filter:blur(5px) var(--lens,) saturate(115%)}
-/* Clearer glass there, as Apple's is: the lens and what moves behind it show, and the words stay readable, also with the
-   calorie card under them (black in light mode, cream in dark mode): they are near full ink, as on Apple's own bar. */
-.refract .tabs{background:light-dark(rgba(251,250,246,.76),rgba(32,33,35,.84))}
-/* The tab bar floats as a capsule of glass, off the screen's edges, with the + seated in its middle. */
-.tabs{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--dock));max-width:520px;margin-inline:auto;padding:6px;border-radius:99px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
+/* The tab bar floats as a capsule of glass, off the screen's edges, with the + seated in its middle. Its glass is denser than
+   the pills': at .76 a dark photo under it was a grey patch behind "Today", like a second chosen tab. */
+.tabs{position:fixed;background:light-dark(rgba(251,250,246,.94),rgba(32,33,35,.86));left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--dock));max-width:520px;margin-inline:auto;padding:6px;border-radius:99px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
 body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
 /* The chosen tab sits under a drop of clearer glass, glossy along its top; its icon and word go to full ink. */
 .tabs .ind{background:linear-gradient(180deg,var(--gl-sheen),rgba(255,255,255,0) 70%),light-dark(rgba(20,21,19,.07),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-edge)}
@@ -1713,13 +1713,13 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{background:linear-gradient(180deg,var(--gl-sheen),rgba(255,255,255,0) 70%),light-dark(rgba(255,255,255,.92),rgba(255,255,255,.14));box-shadow:inset 0 1px 0 var(--gl-rim),0 3px 10px -4px var(--gl-lift)}
 
 /* ---------- While the AI reads a meal ----------
-   One thin line in the colour of calories goes down the photo, or across the words of a described meal, and a plain dark
-   pill says what is happening. It was a glow of six colours round the whole screen until 23 December 2026, which three
+   One thin line in the colour of progress goes down the photo, or across the words of a described meal, and a plain dark
+   pill says what is happening. In the red of calories the line looked as if something was wrong with the words. It was a glow of six colours round the whole screen until 23 December 2026, which three
    reviewers took for another company's assistant. The line and the three dots are loading indicators: with the shimmers
    they are the only loops, and Reduce motion takes the line away. The pill is dark in both modes, like the rest bar. */
 .aithumb i,.aiquote i{position:absolute;inset:0;pointer-events:none}
-.aithumb i{border-bottom:1.5px solid var(--eaten);background:linear-gradient(0deg,color-mix(in srgb,var(--eaten) 26%,transparent),rgba(255,90,31,0) 64px);animation:scan 2.2s cubic-bezier(.45,0,.4,1) infinite}
-.aiquote i{border-right:1.5px solid var(--eaten);background:linear-gradient(270deg,color-mix(in srgb,var(--eaten) 20%,transparent),rgba(255,90,31,0) 72px);animation:scanx 2.2s cubic-bezier(.45,0,.4,1) infinite}
+.aithumb i{border-bottom:1.5px solid var(--lime);background:linear-gradient(0deg,color-mix(in srgb,var(--lime) 26%,transparent),transparent 64px);animation:scan 2.2s cubic-bezier(.45,0,.4,1) infinite}
+.aiquote i{border-right:1.5px solid var(--pro);background:linear-gradient(270deg,color-mix(in srgb,var(--pro) 20%,transparent),transparent 72px);animation:scanx 2.2s cubic-bezier(.45,0,.4,1) infinite}
 @keyframes scan{from{transform:translateY(-100%)}82%{transform:none;opacity:1}to{transform:none;opacity:0}}
 @keyframes scanx{from{transform:translateX(-100%)}82%{transform:none;opacity:1}to{transform:none;opacity:0}}
 @media(prefers-reduced-motion:reduce){.aithumb i,.aiquote i{display:none}}
@@ -1750,6 +1750,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .musc .msbar i{background:var(--pro)}.musc .msbar i:not(.ok){opacity:.5}
 body::before{background:var(--bg)}
 .aithumb i,.aiquote i{background:none}
+.set.done>.chk{border-color:var(--okc)}
 }
 
 /* Before Chrome 83 a button is no grid (selector() came with that version), and its parts stood one under the other: the calories

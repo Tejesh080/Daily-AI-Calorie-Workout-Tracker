@@ -35,8 +35,10 @@ describe('Today header', () => {
     expect(greeting(23)).toBe('Good evening');
   });
   it('keeps the date on one line on a narrow phone, where the longer ones broke in two beside the pill', () => {
-    expect(headDate('2026-12-22', 412)).toBe('Tuesday, 22\u00a0December');
-    expect(headDate('2026-12-22', 393)).toBe('Tuesday, 22\u00a0December');
+    // On a 412 px phone only Wednesday had no room beside "6 of 7 days logged", so one day a week the header was a line higher.
+    expect(headDate('2026-12-23', 412)).toBe('Wed, 23\u00a0December');
+    expect(headDate('2026-12-22', 412)).toBe('Tue, 22\u00a0December');
+    expect(headDate('2026-12-23', 428)).toBe('Wednesday, 23\u00a0December');
     expect(headDate('2026-12-22', 360)).toBe('Tue, 22\u00a0December');
     expect(headDate('2026-09-23', 384)).toBe('Wed, 23\u00a0September');
     expect(headDate('2026-05-02', 360)).toBe('Sat, 2\u00a0May'); // the same style every day
@@ -888,8 +890,23 @@ describe('Today copy', () => {
     expect(card).not.toContain('data-k="m"');
     expect(card).not.toContain('nmac');
     expect(card).toContain('data-act="nutri" data-k="n"');
-    expect(card).toMatch(/<b>(Too much [a-z ]+|Close to the limit: [a-z ]+|Nothing too high)<\/b>/);
+    expect(card).toMatch(/<b>(Too much [a-z ]+|(?:Close to|At) the limit: [a-z ]+|Nothing too high)<\/b>/);
     expect(card).toMatch(/\d+ of \d+ nutrients reached/);
+  });
+  it('says "at the limit" where the day has all that a limit allows: "close to" stood there at 25 of 25 g', async () => {
+    const { S } = await import('../src/app');
+    const { nutritionCard } = await views();
+    const { NKEYS, microTargets } = await import('../src/nutrients');
+    const max = Math.round(microTargets(S.profile!, S.targets).find((m) => m.key === 'satfat')!.v);
+    const says = (g: number) => {
+      const e = entry('l', 500, 20);
+      e.v[NKEYS.indexOf('satfat')] = g;
+      S.days[D] = { e: [e] };
+      return /<b>([^<]+)<\/b>/.exec(nutritionCard(D))![1];
+    };
+    expect(says(max * 0.93)).toBe('Close to the limit: saturated fat');
+    expect(says(max)).toBe('At the limit: saturated fat');
+    expect(says(max + 2)).toBe('Too much saturated fat');
   });
   it('marks protein reached with a tick beside its label, not a black note', async () => {
     const { S } = await import('../src/app');

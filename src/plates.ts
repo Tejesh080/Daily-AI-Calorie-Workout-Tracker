@@ -26,50 +26,45 @@ export function plates(total: number, bar = BAR): { side: number[]; left: number
 
 const kg = (n: number) => String(n);
 
-/** The line under a barbell exercise: "Plates each side: 25 + 15 (20 kg bar)". */
-export function plateText(total: number, bar = BAR): string {
-  const p = plates(total, bar);
-  if (!p) return `Less than the ${bar} kg bar`;
-  if (!p.side.length && !p.left) return 'Just the bar';
-  const each = p.side.length ? `Plates each side: ${p.side.map(kg).join(' + ')} (${bar} kg bar)` : 'Just the bar';
-  return p.left ? `${each}, plus ${kg(p.left)} kg the plates can’t make` : each;
-}
-
 // ---------- the bar, drawn ----------
-/** How high each plate is drawn, in px: heavier is higher, and the smallest is still high enough for its number. */
-const HIGH: Record<number, number> = { 25: 54, 20: 50, 15: 45, 10: 40, 5: 35, 2.5: 31, 1.25: 28 };
-/** More plates than this on a side do not fit beside their words on a narrow phone. */
-const MAX_ART = 7;
+/** How high and how thick each plate is drawn, in px: a heavier one is higher. */
+const DRAWN: Record<number, [number, number]> = { 25: [54, 10], 20: [50, 10], 15: [44, 9], 10: [37, 8], 5: [29, 7], 2.5: [23, 6], 1.25: [18, 5] };
+/** As many as are drawn on a side; a real bar hardly holds more. The words beside it name them all. */
+const MAX_ART = 10;
 
 /**
- * The plates of one side, the biggest nearest to the middle, each with its weight on it. Those that were not there
- * before slide on (`new`); with no `before` nothing moves.
+ * The plates of one side, the biggest nearest to the middle. Those that were not there before slide on (`new`); with no
+ * `before` nothing moves.
  */
 export function plateArt(side: number[], before?: number[]): string {
   const had = [...(before ?? side)];
   return side
+    .slice(0, MAX_ART)
     .map((p) => {
       const i = had.indexOf(p);
       if (i >= 0) had.splice(i, 1);
-      return `<i class="pl${p < 10 ? ' sm' : ''}${i < 0 ? ' new' : ''}" style="--h:${HIGH[p]}px"><b>${kg(p)}</b></i>`;
+      return `<i class="pl${p < 10 ? ' sm' : ''}${i < 0 ? ' new' : ''}" style="--h:${DRAWN[p][0]}px;--t:${DRAWN[p][1]}px"></i>`;
     })
     .join('');
 }
 
-/**
- * The end of the bar with the plates for a weight, over the sets of a barbell exercise: null while there is no weight.
- * The numbers stand on the plates, so the words beside it say only where they go and what they cannot make; a screen
- * reader hears the whole sum. With nothing on the bar it is still drawn, so that typing a weight moves nothing below it.
- */
-export function barView(total: number | null, before?: number[]): string {
-  const p = total == null ? null : plates(total),
-    side = p && p.side.length <= MAX_ART ? p.side : [],
-    text = total == null ? 'Type a weight to see its plates' : plateText(total);
-  const say = side.length
-    ? `<span class="sr">${text}</span><small aria-hidden="true">On each side of the ${BAR}&nbsp;kg bar${p!.left ? `, plus ${kg(p!.left)}&nbsp;kg the plates can’t make` : ''}</small>`
-    : `<small>${text}</small>`;
-  return `<span class="bart" aria-hidden="true"><i class="bshaft"></i><i class="bstop"></i>${plateArt(side, before)}<i class="bend"></i></span>${say}`;
+/** What goes on the bar for a weight, in words: "20 + 1.25 kg on each side of the 20 kg bar". */
+function barWords(total: number | null): string {
+  if (total == null) return '<small>Type a weight to see its plates</small>';
+  const p = plates(total);
+  if (!p) return `<small>Less than the ${BAR}&nbsp;kg bar</small>`;
+  const not = p.left ? `, not&nbsp;${kg(total)}` : '';
+  if (!p.side.length) return `<b>Just the bar</b><small>It weighs ${BAR}&nbsp;kg${not}</small>`;
+  const makes = p.left ? `, which makes ${kg(Math.round((total - p.left) * 1000) / 1000)}&nbsp;kg${not}` : '';
+  return `<b class="num">${p.side.map(kg).join(' + ')}&nbsp;kg</b><small>on each side of the ${BAR}&nbsp;kg bar${makes}</small>`;
 }
+
+/**
+ * The end of the bar with the plates for a weight, over the sets of a barbell exercise, and what they are in words beside
+ * it: null while there is no weight. With nothing on it the bar is still drawn, so that typing a weight moves nothing.
+ */
+export const barView = (total: number | null, before?: number[]): string =>
+  `<span class="bart" aria-hidden="true"><i class="bshaft"></i><i class="bstop"></i>${plateArt((total == null ? null : plates(total))?.side ?? [], before)}<i class="bend"></i></span><span class="btx">${barWords(total)}</span>`;
 
 const RAMP: [number, number][] = [
   [0.4, 5],

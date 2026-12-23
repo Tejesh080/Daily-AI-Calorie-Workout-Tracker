@@ -65,11 +65,11 @@ export function quickLines(d: string): QuickLine[] {
  * the menu never offers something that cannot be used yet.
  */
 const aiFirst = () =>
-  `<div class="qai"><button class="qask" data-act="qdescribe">${qi(PENCIL)}<span><b>What did you eat?</b><small>Type it, or say it with your keyboard’s mic</small></span></button><button class="card qcam" data-act="qsnap">${CAMERA}<b>Photo</b><span class="sr"> of your meal</span></button></div>`;
+  `<button class="qask" data-act="qdescribe">${qi(PENCIL)}<span><b>What did you eat?</b><small>Type it, or say it with your keyboard’s mic</small></span></button><button class="card qcam" data-act="qsnap">${CAMERA}<b>Photo</b><span class="sr"> of your meal</span></button>`;
 
 /** The search, and the barcode beside it (Safari on an old phone cannot scan one, only take it typed: barcodeWay()). */
 const findFood = (leads: boolean) =>
-  `<div class="qtop">${leads ? `<button class="qask" data-act="qsearch">${qi(SEARCH)}<span><b>Search food</b></span></button>` : `<button class="card qfind" data-act="qsearch">${qi(SEARCH)}<b>Search food</b></button>`}<button class="card qcam" data-act="qscan">${BARCODE}<b>${barcodeWay()}</b></button></div>`;
+  `${leads ? `<button class="qask" data-act="qsearch">${qi(SEARCH)}<span><b>Search food</b></span></button>` : `<button class="card qfind" data-act="qsearch">${qi(SEARCH)}<b>Search food</b></button>`}<button class="card qcam" data-act="qscan">${BARCODE}<b>${barcodeWay()}</b></button>`;
 
 const chev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
@@ -77,7 +77,7 @@ export const quickSheet = () => ({
   title: 'Add',
   // On a day other than today, say so before anything is logged.
   sub: esc(forDayLabel(logDay(), today())) || undefined,
-  body: `${aiReady() ? aiFirst() : ''}${findFood(!aiReady())}<div class="card led qlist">${quickLines(logDay())
+  body: `<div class="qtop">${aiReady() ? aiFirst() : ''}${findFood(!aiReady())}</div><div class="card led qlist">${quickLines(logDay())
     .map((l) => `<div class="lrow"><button class="lgo" data-act="${l.act}">${qi(LINE_ICON[l.act])}<span class="qn"><b>${l.name}</b>${l.value ? ` <span class="qv num">${esc(l.value)}</span>` : ''}</span>${chev}</button></div>`)
     .join('')}</div>`,
 });

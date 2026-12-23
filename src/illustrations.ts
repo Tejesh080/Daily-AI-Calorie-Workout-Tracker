@@ -688,12 +688,15 @@ export const emptyArt = (k: EmptyKind) =>
   `<svg class="art" viewBox="0 0 120 90" aria-hidden="true" focusable="false">${EMPTY_DRAW[k]()}</svg>`;
 
 /**
- * The drawing on the first welcome step: the plate from the empty food state with the dumbbell from the empty
- * workout state resting beside it, on one floor line. Decorative.
+ * The drawing on the first welcome step, over "your dal, roti and chai": a plate with a roti and two bowls, a glass of chai,
+ * and the dumbbell from the empty workout state, on one floor line. Decorative.
  */
 export const welcomeArt = () =>
-  `<svg class="art wart" viewBox="0 0 190 90" aria-hidden="true" focusable="false"><path class="g" d="M8 82H182"/><g transform="translate(0 4)">${EMPTY_DRAW.food()}</g>` +
-  `<g transform="translate(112 30) scale(.7)">${EMPTY_DRAW.workout().replace('<path class="g" d="M8 76H112"/>', '')}</g></svg>`;
+  `<svg class="art wart" viewBox="0 0 190 90" aria-hidden="true" focusable="false"><path class="g" d="M8 82H182"/>` +
+  `<circle class="tr" cx="46" cy="44" r="36"/><circle class="ln" cx="46" cy="44" r="36"/><circle class="ln" cx="36" cy="53" r="15"/><path class="ln" d="M29 49.5h.01M36.5 45.5h.01M43 51h.01M33 57.5h.01M40.5 60h.01"/>` +
+  `<circle class="ln" cx="51" cy="24" r="9.5"/><circle class="ln" cx="66" cy="44" r="9.5"/><path class="ln" d="M46.5 24.5q2.2-2 4.5 0t4.5 0M61.5 44.5q2.2-2 4.5 0t4.5 0"/>` +
+  `<g transform="translate(92 0)"><path class="tr" d="M0 42h23l-2.8 40H2.8Z"/><path class="ln" d="M0 42h23l-2.8 40H2.8ZM.8 53h21.4M7.5 34c-2.6-3.4 2.6-5.6 0-9.5M15.5 34c-2.6-3.4 2.6-5.6 0-9.5"/></g>` +
+  `<g transform="translate(112 30) scale(.68)">${EMPTY_DRAW.workout().replace('<path class="g" d="M8 76H112"/>', '')}</g></svg>`;
 
 /** An empty state: the drawing, then the message (already escaped HTML), then optionally one button for the obvious next step (`main`: the screen's main button). */
 export const emptyState = (k: EmptyKind, html: string, action?: { label: string; act: string; k?: string; main?: boolean }) =>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barView, isBarbell, plateArt, plateText, plates, warmupText, warmups } from '../src/plates';
+import { barView, isBarbell, plateArt, plates, warmupText, warmups } from '../src/plates';
 
 describe('plate maths', () => {
   it('splits the weight over the bar into plates for each side, biggest first', () => {
@@ -13,13 +13,6 @@ describe('plate maths', () => {
   it('gives nothing for less than the bar', () => {
     expect(plates(15)).toBeNull();
   });
-  it('writes the line shown under the exercise', () => {
-    expect(plateText(100)).toBe('Plates each side: 25 + 15 (20 kg bar)');
-    expect(plateText(20)).toBe('Just the bar');
-    expect(plateText(61)).toBe('Plates each side: 20 (20 kg bar), plus 1 kg the plates can’t make');
-    expect(plateText(21)).toBe('Just the bar, plus 1 kg the plates can’t make');
-    expect(plateText(15)).toBe('Less than the 20 kg bar');
-  });
   it('knows which exercises use a barbell', () => {
     expect(isBarbell('bench', 'Barbell bench press')).toBe(true);
     expect(isBarbell('deadlift', 'Deadlift')).toBe(true);
@@ -28,21 +21,24 @@ describe('plate maths', () => {
   });
 });
 
-// Three reviewers, 23 December 2026: "20 + 1.25 (20 kg bar)" was a sum to work out in a gym. Now it is the end of the bar.
+// Three reviewers, 23 December 2026: "20 + 1.25 (20 kg bar)" was a sum to work out in a gym. Now the end of the bar is drawn.
+// The numbers stood on the plates at first, small and on their side; a fresh reader had to turn their head.
 describe('the plates drawn on the bar', () => {
-  const words = (h: string) => h.replace(/<i[^>]*>.*?<\/i>/g, '').replace(/<span class="sr">.*?<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
-  const count = (h: string) => (h.match(/<i class="pl[ "]/g) ?? []).length;
-  it('has one for each plate of a side, the biggest nearest to the middle, with its weight on it', () => {
-    const h = plateArt([20, 1.25]);
-    expect(count(h)).toBe(2);
-    expect(h).toMatch(/>20<.*>1\.25</s);
+  const words = (h: string) => h.replace(/<i[^>]*>.*?<\/i>/g, '').replace(/<\/b>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/ {2,}/g, ' ').trim();
+  const drawn = (h: string) => [...h.matchAll(/<i class="pl[^"]*" style="--h:(\d+)px;--t:(\d+)px"><\/i>/g)].map((m) => [+m[1], +m[2]]);
+  it('has one for each plate of a side, the biggest nearest to the middle', () => {
+    const [big, small, ...more] = drawn(plateArt([20, 1.25]));
+    expect(more).toEqual([]);
+    expect(big[0]).toBeGreaterThan(small[0]);
   });
-  it('draws a heavier plate higher, and every one high enough for its number', () => {
-    const high = [25, 20, 15, 10, 5, 2.5, 1.25].map((p) => +/--h:(\d+)px/.exec(plateArt([p]))![1]);
+  it('draws a heavier plate higher, and never thinner', () => {
+    const all = [25, 20, 15, 10, 5, 2.5, 1.25].map((p) => drawn(plateArt([p]))[0]),
+      high = all.map((x) => x[0]),
+      thick = all.map((x) => x[1]);
     expect(high).toEqual([...high].sort((a, b) => b - a));
     expect(new Set(high).size).toBe(7);
-    expect(Math.min(...high)).toBeGreaterThanOrEqual(28);
     expect(Math.max(...high)).toBeLessThanOrEqual(54);
+    expect(thick).toEqual([...thick].sort((a, b) => b - a));
   });
   it('slides on only the plates that were not there before', () => {
     expect(plateArt([20, 2.5], [20]).match(/class="pl[^"]* new"/g)).toHaveLength(1);
@@ -50,25 +46,31 @@ describe('the plates drawn on the bar', () => {
     expect(plateArt([20], [20, 2.5])).not.toContain(' new"');
     expect(plateArt([20, 1.25])).not.toContain(' new"'); // the first time it is drawn nothing moves
   });
-  it('says the sum once to a screen reader, and shows words only for what the plates do not say', () => {
+  it('says which plates go on each side beside the drawing, once, for eyes and for a screen reader', () => {
     const h = barView(62.5);
-    expect(h).toContain('<span class="sr">Plates each side: 20 + 1.25 (20 kg bar)</span>');
+    expect(h).toContain('<b class="num">20 + 1.25&nbsp;kg</b>');
+    expect(words(h)).toBe('20 + 1.25 kg on each side of the 20 kg bar');
     expect(h).toMatch(/<span class="bart" aria-hidden="true">/);
-    expect(words(h)).toBe('On each side of the 20 kg bar');
-    expect(words(barView(61))).toBe('On each side of the 20 kg bar, plus 1 kg the plates can’t make');
+    expect(h).not.toContain('class="sr"');
+    expect(words(barView(100))).toBe('25 + 15 kg on each side of the 20 kg bar');
+  });
+  it('says what the plates make where they cannot make the weight', () => {
+    expect(words(barView(61))).toBe('20 kg on each side of the 20 kg bar, which makes 60 kg, not 61');
+    expect(words(barView(61.25))).toBe('20 kg on each side of the 20 kg bar, which makes 60 kg, not 61.25');
+    expect(words(barView(21))).toBe('Just the bar It weighs 20 kg, not 21');
   });
   it('shows the empty bar when nothing goes on it, and says why', () => {
-    for (const [kg, say] of [[null, 'Type a weight to see its plates'], [20, 'Just the bar'], [21, 'Just the bar, plus 1 kg the plates can’t make'], [15, 'Less than the 20 kg bar']] as const) {
-      expect(count(barView(kg)), String(kg)).toBe(0);
+    for (const [kg, say] of [[null, 'Type a weight to see its plates'], [20, 'Just the bar It weighs 20 kg'], [15, 'Less than the 20 kg bar']] as const) {
+      expect(drawn(barView(kg)), String(kg)).toEqual([]);
       expect(words(barView(kg)), String(kg)).toBe(say);
       expect(barView(kg), String(kg)).toContain('class="bart"');
     }
   });
-  it('goes back to words where a side has more plates than fit: 400 kg', () => {
-    expect(plates(400)!.side.length).toBeGreaterThan(7);
-    expect(count(barView(300))).toBe(plates(300)!.side.length);
-    expect(count(barView(400))).toBe(0);
-    expect(words(barView(400))).toBe(plateText(400));
+  it('draws a full bar where a side has more plates than it holds, and still says them all', () => {
+    expect(drawn(barView(400))).toHaveLength(plates(400)!.side.length);
+    expect(plates(1000)!.side.length).toBeGreaterThan(10);
+    expect(drawn(barView(1000))).toHaveLength(10);
+    expect(words(barView(1000)).match(/25/g)).toHaveLength(19);
   });
 });
 

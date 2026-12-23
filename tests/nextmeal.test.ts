@@ -87,10 +87,10 @@ describe('Today with the next meal card and one nutrients line', () => {
     expect(html).not.toContain('Dal rice');
     expect(html).toContain('<h2>Next: dinner</h2>');
     // it says where the meals come from: they are the person's own
-    expect(html).toMatch(/About [\d,]+ calories and \d+&nbsp;g protein left for it\. You’ve had this before, and it fits\.<\/p>/);
+    expect(html).toMatch(/About [\d,]+ calories and \d+&nbsp;g protein left for it\. You’ve had this before, and it fits your calories\.<\/p>/);
     expect(html).toContain('<small class="num">400&nbsp;kcal, 30&nbsp;g&nbsp;protein</small>');
     food(addDays(d, -3), 'd', 'Rajma', 420, 25);
-    expect(nextMealCard(d, 'd')).toContain('left for it. You’ve had these before, and they fit.</p>');
+    expect(nextMealCard(d, 'd')).toContain('left for it. You’ve had these before, and they fit your calories.</p>'); // not every limit of the day
     expect(html).toContain(`data-act="idea" data-k="${addDays(d, -2)}|d"`);
     expect(html).toContain('Paneer bhurji');
     // the button's spoken name holds its visible words

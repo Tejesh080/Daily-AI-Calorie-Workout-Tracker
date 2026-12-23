@@ -40,7 +40,8 @@ describe('an exercise in a workout', () => {
   it('has nothing above its name, and says which one is next once, at the top', () => {
     const h = workout(plan);
     expect(h).not.toContain('class="exn"');
-    expect(read(train.progressCard(app.S.lifts.now))).toContain('Up next: Barbell back squat, exercise 1 of 5');
+    // "Up next" here, "Now" on its card and "Next" in the rest bar were three words for one exercise.
+    expect(read(train.progressCard(app.S.lifts.now))).toContain('Exercise 1 of 5: Barbell back squat');
     expect(h.match(/<h2 id="[^"]+"><span class="sr">Now: <\/span>/g)).toHaveLength(1);
   });
   // A hard frame of 1.5 px stood round the exercise to do now, on soft glass (three reviewers, 23 December 2026).

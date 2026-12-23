@@ -74,6 +74,9 @@ describe('the rest bar', () => {
     buzz.mockClear();
     vi.advanceTimersByTime(150_500);
     expect(bar.innerHTML).toContain('Rest over. Next: Barbell bench press.');
+    // The clock stays, at nothing: a big "Go" on a lime bar looked like the button, and did nothing when tapped.
+    expect(bar.innerHTML).toContain('<b>0:00</b>');
+    expect(bar.innerHTML.match(/<button/g)).toHaveLength(1);
     vi.advanceTimersByTime(10_000);
     expect(buzz.mock.calls).toEqual([['alert']]);
     vi.advanceTimersByTime(12_000);

@@ -74,7 +74,11 @@ describe('the lens, built for the size of each piece of glass (after Framer\'s L
     expect(css).not.toMatch(/brightness\(/);
   });
   it('is thick enough under the tabs for their words, and faint behind the page', () => {
-    expect(css).toContain('.refract .tabs{background:light-dark(rgba(251,250,246,.76),rgba(32,33,35,.84))}');
+    // At .76 a dark photo under the light bar was a grey patch behind "Today", like a second chosen tab.
+    const [light, dark] = [...css.matchAll(/\n(?:\.refract )?\.tabs\{[^}]*?background:light-dark\(rgba\(251,250,246,(\.\d+)\),rgba\(32,33,35,(\.\d+)\)\)/g)].map((m) => [+m[1], +m[2]])[0];
+    expect(css.match(/\n(?:\.refract )?\.tabs\{[^}]*background/g)).toHaveLength(1); // one bar, with the lens or without
+    expect(light).toBeGreaterThanOrEqual(0.94);
+    expect(dark).toBeGreaterThanOrEqual(0.84);
     const wash = [...css.match(/\nbody::before\{([^}]*)\}/)![1].matchAll(/var\(--(?:eaten|fat|pro)\) (\d+)%/g)].map((m) => +m[1]);
     expect(wash).toHaveLength(3);
     expect(Math.max(...wash)).toBeLessThanOrEqual(7);
@@ -128,8 +132,10 @@ describe('while the AI reads a meal', () => {
     expect(src).not.toContain('aura(');
   });
   it('passes one thin line in one colour over the photo, or over the words of a described meal', () => {
-    expect(rule('.aithumb i')).toMatch(/border-bottom:1\.5px solid var\(--eaten\)/);
-    expect(rule('.aiquote i')).toMatch(/border-right:1\.5px solid var\(--eaten\)/);
+    // In the colour of progress. In the red of calories it looked as if something was wrong with the words under it.
+    expect(rule('.aithumb i')).toMatch(/border-bottom:1\.5px solid var\(--lime\)/); // a photo is the same in both modes
+    expect(rule('.aiquote i')).toMatch(/border-right:1\.5px solid var\(--pro\)/);
+    for (const s of ['.aithumb i', '.aiquote i']) expect(rule(s)).not.toMatch(/eaten|255,90,31/);
     expect(rule('.aithumb i')).toMatch(/animation:scan [\d.]+s [^;]*infinite/);
     expect(rule('.aiquote i')).toMatch(/animation:scanx [\d.]+s [^;]*infinite/);
     // moved by the phone's graphics chip alone, and never in the way of a finger

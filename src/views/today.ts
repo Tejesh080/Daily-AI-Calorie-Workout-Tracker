@@ -290,7 +290,7 @@ export function nutritionCard(d: string) {
   const limits = rings.filter((r) => r.limit),
     blank = (r: (typeof rings)[number]) => r.gap && r.key !== 'vitamins' && !val(tot, r.key),
     unknown = limits.every(blank);
-  const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Nothing too high, as far as known' : 'Nothing too high';
+  const head = over.length ? `Too much ${names(over)}` : near.length ? `${near.every((r) => r.frac >= 1) ? 'At' : 'Close to'} the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Nothing too high, as far as known' : 'Nothing too high';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
   const sub = unknown && !vit?.on ? 'Foods from the search list have these numbers' : [fib && !blank(fib) ? `Fibre ${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} nutrients reached` : ''].filter(Boolean).join(', ');
   return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
@@ -314,7 +314,7 @@ export function nextMealCard(d: string, slot: Slot | null) {
   const rows = ideas
     .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>`)
     .join('');
-  const had = ideas.length > 1 ? 'You’ve had these before, and they fit.' : 'You’ve had this before, and it fits.';
+  const had = ideas.length > 1 ? 'You’ve had these before, and they fit your calories.' : 'You’ve had this before, and it fits your calories.';
   const low = SLOT_NAME[slot].toLowerCase(),
     m = planDish(d, slot);
   const plan = m

@@ -249,12 +249,12 @@ export function progressCard(s: Session) {
     mins = s.done ? tookMinutes(s) : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
     plan = planOf(s),
     at = plan.findIndex((x) => x[0] === g.current),
-    next = g.current ? `${esc(exOf(g.current).n)}${plan.length > 1 ? `, exercise ${at + 1} of ${plan.length}` : ''}` : gymPlan() ? 'the uphill walk' : 'finishing',
+    now = g.current ? `${plan.length > 1 ? `Exercise ${at + 1} of ${plan.length}: ` : ''}${esc(exOf(g.current).n)}` : `Up next: ${gymPlan() ? 'the uphill walk' : 'finishing'}`,
     all = g.total > 0 && g.done === g.total;
   return `<div class="card sprog">
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
   <div class="prog" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}"><i ${twAttr('sprog')} style="${tw('sprog', 'width', pct.toFixed(1) + '%', '0%')}"></i></div>
-  <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
+  <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : now}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
@@ -500,7 +500,7 @@ function drawRest() {
     same = says === restSays;
   restSays = says;
   if (left <= 0) {
-    if (!same) el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
+    if (!same) el.innerHTML = `<div class="rest go" role="status"><b>0:00</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
     if (!rest.done) haptic('alert'); // a long buzz you feel with the phone in a pocket, as before; it follows the haptics setting
     rest.done = true;
     return;

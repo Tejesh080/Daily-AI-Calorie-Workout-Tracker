@@ -19,8 +19,12 @@ const step = (html: string, n: number) => html.slice(html.indexOf(`class="ws s${
 const pressedSex = (h: string) => [...h.matchAll(/data-act="psex" data-k="([^"]*)" aria-pressed="(true|false)"/g)].filter((x) => x[2] === 'true').map((x) => x[1]);
 
 describe('welcome step 1', () => {
-  it('opens with the plate and dumbbell drawing, hidden from screen readers, and says what the app shows you', () => {
+  it('opens with a drawing of the food it names, hidden from screen readers, and says what the app shows you', () => {
     const s1 = step(m.vWelcome(), 1);
+    // It was an empty plate with a fork over "your dal, roti and chai". Now: a roti and two bowls on the plate, a glass of chai.
+    const art = s1.slice(s1.indexOf('<svg class="art wart"'), s1.indexOf('</svg>', s1.indexOf('<svg class="art wart"')));
+    expect(art.match(/<circle class="ln"/g)!.length).toBeGreaterThanOrEqual(4);
+    expect(art).not.toContain('M14 24V42M10 24V34Q10 40 14 40Q18 40 18 34V24M14 42V78'); // the fork
     expect(s1).toContain('class="art wart"');
     expect(s1).toMatch(/<svg class="art wart"[^>]*aria-hidden="true"/);
     // What this app is for, in food its users eat. It was "Food, training and weight in one place." and a row of three

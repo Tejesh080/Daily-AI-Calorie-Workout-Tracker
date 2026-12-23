@@ -49,6 +49,9 @@ describe('chart axis', () => {
     expect(axisLeft(['0', '1,000', '2,000', '3,000'], 1.5)).toBeGreaterThanOrEqual(46);
     expect(axisLeft(['84', '86'], 1)).toBeLessThanOrEqual(36);
     expect(axisLeft([], 1)).toBe(30);
+    // The chart stands 8 px outside the text of its card and a label 6 px from it, and "3,000" is 35 px wide: it hung out at the left.
+    expect(axisLeft(['0', '1,000', '2,000', '3,000'], 1)).toBeGreaterThanOrEqual(8 + 35 + 6);
+    expect(axisLeft(['5,000', '10,000'], 1)).toBeGreaterThanOrEqual(8 + 41 + 6);
   });
   it('says where the weight change starts', () => {
     const W2: Record<string, number> = {};

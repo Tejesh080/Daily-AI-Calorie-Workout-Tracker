@@ -747,7 +747,7 @@ describe('one scale of corners and one feel of a press', () => {
     const all = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) => [...m[2].matchAll(/border-radius:([^;}]+)/g)].map((v) => ({ sel: m[1].trim(), v: v[1] })));
     expect(all.length).toBeGreaterThan(80);
     // The square of the vegetarian mark is the one drawing with a corner of its own.
-    expect(all.filter((x) => !ok.test(x.v))).toEqual([{ sel: '.bstop', v: '2px' }, { sel: '.bend', v: '0 3px 3px 0' }, { sel: '.pl', v: '4px' }, { sel: '.diet', v: '2px' }]) /* the bar with its plates, and the veg mark, are drawings */;
+    expect(all.filter((x) => !ok.test(x.v))).toEqual([{ sel: '.bstop', v: '2px' }, { sel: '.bend', v: '0 3px 3px 0' }, { sel: '.pl', v: '3px' }, { sel: '.diet', v: '2px' }]) /* the bar with its plates, and the veg mark, are drawings */;
   });
   it('is bigger for a bigger thing', () => {
     const px = (t: string) => Number(css.match(new RegExp(`--${t}:(\\d+)px`))![1]);
