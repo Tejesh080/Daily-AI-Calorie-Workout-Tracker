@@ -330,6 +330,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .hugetext .nmi{flex-wrap:wrap}
 .hugetext .nmt{flex-basis:100%}
 .nmt small{font-size:var(--fs-note);color:var(--mute)}
+.nmt small.nmw{color:color-mix(in srgb,var(--eaten) 65%,var(--ink))}
 /* The meal plan's dish under the person's own meals: said to be from the plan, with its Swap and Hide. */
 .nmor{margin:0;padding:12px 0 0;border-top:1px solid var(--rule);font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .nmor+.nmi{border-top:0;padding-top:6px}

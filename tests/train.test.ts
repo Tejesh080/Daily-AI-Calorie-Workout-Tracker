@@ -256,15 +256,16 @@ describe('the Train screen between workouts', () => {
     const { vTrain } = await import('../src/views/train');
     const { sessionMinutes } = await import('../src/session');
     const { defaultProgramme } = await import('../src/data/workouts');
+    S.prefs.gymDays = [0, 1, 2, 3, 4, 5, 6]; // on a rest day it says so instead (tests/agrees.test.ts)
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('Chest and back, heavier, 7 exercises, about 50 min</p>');
+    expect(html).toContain('Chest and back, heavier, about 50 min</p>'); // how many exercises, the list under it says
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     const empty = vTrain();
-    expect(empty).toContain('Chest and back, heavier, 0 exercises</p>');
+    expect(empty).toContain('Chest and back, heavier</p>');
     expect(empty).not.toContain('about 0 min');
   });
 });

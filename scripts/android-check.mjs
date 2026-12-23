@@ -351,7 +351,7 @@ async function metrics(label) {
       envTop: ps.paddingTop,
       envBottom: ps.paddingBottom,
       bg: getComputedStyle(document.body).backgroundColor,
-      fontSize: getComputedStyle(document.body).fontSize,
+      fontSize: `${cs.fontSize} root, ${getComputedStyle(document.body).fontSize} text`,
       overflowX: document.documentElement.scrollWidth > innerWidth,
     };
     probe.remove();

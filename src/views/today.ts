@@ -18,7 +18,7 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, numEms, ringOff, ringState, stripEnd, trainToday, unhidePlan, weekStrip, weightSpark } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, limitWords, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, numEms, pastLimits, ringOff, ringState, stripEnd, trainToday, unhidePlan, weekStrip, weightSpark } from './todaybits';
 import { aboutMinutes, exCount } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
@@ -280,8 +280,7 @@ export function nutritionCard(d: string) {
     rings = nutrientRings(tot, dayGaps(d));
   if (!rings.length) return '';
   const watch = rings.filter((r) => r.limit && ringState(r));
-  const fib = rings.find((r) => r.key === 'fibre'),
-    vit = rings.find((r) => r.key === 'vitamins');
+  const fib = rings.find((r) => r.key === 'fibre');
   // Past a limit says too much; near one says so; the full names, never "Sat fat".
   const over = watch.filter((r) => r.over),
     near = watch.filter((r) => !r.over),
@@ -292,8 +291,9 @@ export function nutritionCard(d: string) {
     unknown = limits.every(blank);
   const head = over.length ? `Too much ${names(over)}` : near.length ? `${near.every((r) => r.frac >= 1) ? 'At' : 'Close to'} the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Nothing too high, as far as known' : 'Nothing too high';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  const sub = unknown && !vit?.on ? 'Foods from the search list have these numbers' : [fib && !blank(fib) ? `Fibre ${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} nutrients reached` : ''].filter(Boolean).join(', ');
-  return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
+  // One number under it. How many vitamins and minerals are reached is in the list this opens: "6 of 20" said nothing here.
+  const sub = fib && !blank(fib) ? `Fibre ${fib.text} of ${fmt(fib.target)}&nbsp;g` : unknown ? 'Foods from the search list have these numbers' : '';
+  return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b>${sub ? `<small class="num">${sub}</small>` : ''}</span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
 /** The meal plan's dish for a meal, while the plan is on and the dish is not hidden for that day. */
@@ -311,17 +311,21 @@ export function nextMealCard(d: string, slot: Slot | null) {
   // From the day before yesterday: yesterday's meal is already one tap away in the meal's own row ("Same as yesterday").
   const ideas = mealIdeas(d, slot, b, 28, 2, 2);
   if (!ideas.length) return '';
-  const rows = ideas
-    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>`)
-    .join('');
-  const had = ideas.length > 1 ? 'You’ve had these before, and they fit your calories.' : 'You’ve had this before, and it fits your calories.';
   const low = SLOT_NAME[slot].toLowerCase(),
     m = planDish(d, slot);
+  // A limit that every one of them goes past is said once, in the line over them; else under those that do.
+  const pasts = [...ideas.map((x) => x.past), ...(m ? [pastLimits(d, m.v)] : [])],
+    all = pasts.every((p) => p.length && p.join() === pasts[0].join()) ? pasts[0] : [];
+  const warn = (past: NKey[]) => (past.length && !all.length ? `<small class="nmw">Over ${limitWords(past)}</small>` : '');
+  const rows = ideas
+    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small>${warn(m.past)}</span><span class="nmadd">Log</span></button>`)
+    .join('');
+  const had = `You’ve had ${ideas.length > 1 ? 'these' : 'this'} before.${all.length ? ` ${pasts.length > 1 ? 'All of them go' : 'It goes'} over ${limitWords(all)}.` : ''}`;
   const plan = m
-    ? `<p class="nmor">Or from your meal plan</p><button class="nmi" data-act="plate" data-k="${slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>
+    ? `<p class="nmor">Or from your meal plan</p><button class="nmi" data-act="plate" data-k="${slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g&nbsp;protein</small>${warn(pastLimits(d, m.v))}</span><span class="nmadd">Log</span></button>
   <div class="nmacts"><button class="link" data-act="plswap" data-k="${slot}">Swap<span class="sr"> the plan ${low}</span></button><button class="link" data-act="plhide" data-k="${slot}">Hide<span class="sr"> the plan ${low} for this day</span></button></div>`
     : '';
-  return `<section class="card nextm"><h2>Next: ${low}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it. ${had}</p><div class="nmis">${rows}${plan}</div></section>`;
+  return `<section class="card nextm"><h2>Next: ${low}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left. ${had}</p><div class="nmis">${rows}${plan}</div></section>`;
 }
 
 /**

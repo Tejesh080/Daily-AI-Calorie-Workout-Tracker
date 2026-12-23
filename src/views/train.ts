@@ -74,7 +74,7 @@ import { weekMuscleSets } from '../muscles';
 import { barView, isBarbell, plates, warmupText } from '../plates';
 import { askRestAlerts, haptic, isNative } from '../native';
 import { videoSrc } from '../video';
-import { numEms } from './todaybits';
+import { numEms, trainToday } from './todaybits';
 
 const openEx = new Set<string>();
 /** Finished exercises opened to full size again, as "workout id|exercise key". Kept in memory only. */
@@ -204,13 +204,15 @@ export function vTrain() {
       : '<p class="note">No exercises yet.</p>';
   // An empty session cannot be started: the button edits it instead. The next session's is the screen's main button.
   const goBtn = (k: string, main: boolean) => {
-    const cls = main ? 'class="btn" style="flex:1 1 auto"' : 'class="ghost"';
+    const cls = main ? `class="${kind === 'gym' ? 'btn' : 'ghost'}" style="flex:1 1 auto"` : 'class="ghost"';
     return p.s[k].x.length
       ? `<button ${cls} data-act="start" data-k="${esc(k)}">Start ${esc(p.s[k].n)}</button>`
       : `<button ${cls} data-act="progedit" data-k="${esc(k)}">Add exercises</button>`;
   };
   const next = p.s[nd],
     est = aboutMinutes(next.x);
+  // Today's Training card and this one tell the same: on a day to train the button leads, on any other it is there, quietly.
+  const kind = trainToday(d).kind;
   const walker = moveOf(S.prefs) === 'walk';
   // How many workouts those days hold is the line under the screen's title.
   const strip = `<h2 class="sr">Last 7 days</h2>
@@ -227,7 +229,7 @@ export function vTrain() {
   if (walker)
     return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
   return `<section class="wrap">${strip}${planCard(false)}
-  <div class="card nextup"><h2>Next: ${esc(next.n)}</h2><p class="note" style="margin:0">${esc(next.t)}, ${exCount(next.x.length)}${est ? `, ${est}` : ''}</p>
+  <div class="card nextup"><h2>Next: ${esc(next.n)}</h2><p class="note" style="margin:0">${kind === 'rest' ? `Rest day today. ${esc(next.t)}` : [esc(next.t), est].filter(Boolean).join(', ')}</p>
   ${exl(nd)}<div class="row" style="margin-top:10px">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
   <div class="card actcard"><h2>Other activity</h2><button class="ghost" data-act="actopen">Log a walk or sport</button></div>
   ${muscleCard(d)}
@@ -445,13 +447,13 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   ${open && e.c.length ? `<p class="note">Works your ${worksWords(e.m)}.</p>${e.v ? player(k) : exVisual(k, e.n, e.m)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : !(k in EX) ? '' : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
 }
 
-/** The header: the tab's name and the last seven days, or the open workout's name and when it started. */
+/** The header: the tab's name and the last seven days, or the open workout's name and what it trains. */
 export function trainHead() {
   const s = S.active ? S.lifts[S.active] : null;
   if (!s) return { title: 'Train', sub: trainedLine(today()) };
-  const t = programme().s[s.day]?.t,
-    at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
-  return { title: sessionName(s), sub: [t, s.date === today() ? '' : nice(s.date), `started ${at}`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) };
+  // The minutes so far stand in the card under it, so the time it began is said only where there is nothing else to say.
+  const sub = [programme().s[s.day]?.t, s.date === today() ? '' : nice(s.date)].filter(Boolean).join(', ');
+  return { title: sessionName(s), sub: sub || `Started ${new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}` };
 }
 view('train', vTrain, undefined, trainHead);
 

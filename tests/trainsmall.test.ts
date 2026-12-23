@@ -117,8 +117,7 @@ describe('the programme', () => {
     progAddExercise(k, 'curl');
     expect(train.vTrain()).toContain('1 exercise<');
     for (const d of ['UA', 'LA', 'UB', 'LB']) progRemoveSession(d);
-    expect(train.vTrain()).toContain('1 exercise,');
-    expect(train.vTrain()).not.toContain('1 exercises');
+    expect(train.vTrain()).not.toContain('1 exercise'); // the card of the next workout lists them, and does not count them too
     app.S.prefs.gymDays = [0, 1, 2, 3, 4, 5, 6];
     expect(tod.trainCard(t)).toContain('1 exercise,');
   });

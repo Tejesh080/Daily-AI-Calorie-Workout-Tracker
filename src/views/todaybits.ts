@@ -1,7 +1,7 @@
 import { S } from '../app';
 import { mealName } from '../dish';
 import { entryName } from '../foods';
-import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions } from '../logic';
+import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions, totals } from '../logic';
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
 import { tookMinutes } from '../session';
 import { SLOTS, workoutDays, type Entry, type Session, type Slot } from '../state';
@@ -294,6 +294,26 @@ export function nextMealBudget(d: string, slot: Slot): { kcal: number; protein: 
   return { kcal: Math.round((kcal * share) / 10) * 10, protein: Math.round(protein * share) };
 }
 
+/**
+ * The limits of the day `d` (saturated fat, sodium) that a meal would take it past, by the rounded numbers on screen. A day
+ * that is past one already goes further past it only with a meal that brings a tenth of the limit or more: dal with a
+ * spoon of oil is a good dinner then, not one more thing that is too much.
+ */
+export function pastLimits(d: string, v: NVec): NKey[] {
+  if (!S.profile) return [];
+  const tot = dayTotals(d),
+    list = microTargets(S.profile, S.targets);
+  return (['satfat', 'sodium'] as const).filter((k) => {
+    const max = list.find((m) => m.key === k)?.v ?? Infinity,
+      had = val(tot, k),
+      adds = val(v, k),
+      shown = (x: number) => shownAmount(x, META[k].unit);
+    return shown(had + adds) > shown(max) && (shown(had) <= shown(max) || adds >= max / 10);
+  });
+}
+/** Those limits in words: "your saturated fat limit", "your saturated fat and sodium limits". */
+export const limitWords = (past: NKey[]) => `your ${past.map((k) => META[k].label.toLowerCase()).join(' and ')} limit${past.length > 1 ? 's' : ''}`;
+
 export interface MealIdea {
   /** The day it was eaten, and the meal: one tap copies it to the day on screen (copyEntries() in src/logic.ts). */
   date: string;
@@ -303,6 +323,8 @@ export interface MealIdea {
   name: string;
   kcal: number;
   protein: number;
+  /** The limits of the day it would go past (pastLimits()). */
+  past: NKey[];
 }
 
 /**
@@ -325,14 +347,15 @@ export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein
     const kcal = Math.round(es.reduce((a, e) => a + val(e.v, 'kcal'), 0)),
       protein = Math.round(es.reduce((a, e) => a + val(e.v, 'protein'), 0));
     if (kcal <= 0 || kcal > budget.kcal * 1.1) continue;
-    out.push({ date, slot, names, name: mealName(es), kcal, protein });
+    out.push({ date, slot, names, name: mealName(es), kcal, protein, past: pastLimits(d, totals(es)) });
   }
   // A meal that uses at least half of what is left comes before a light one: with 1,470 calories to go, 209 is no dinner.
-  // Then the most protein for the calories; between equals, the most recent (the order they were found in).
+  // Then one that keeps the day within its limits, then the most protein for the calories; between equals, the most
+  // recent (the order they were found in).
   const fills = (m: MealIdea) => +(m.kcal >= budget.kcal / 2);
   return out
     .map((m, i) => ({ m, i }))
-    .sort((a, b) => fills(b.m) - fills(a.m) || b.m.protein / b.m.kcal - a.m.protein / a.m.kcal || a.i - b.i)
+    .sort((a, b) => fills(b.m) - fills(a.m) || a.m.past.length - b.m.past.length || b.m.protein / b.m.kcal - a.m.protein / a.m.kcal || a.i - b.i)
     .slice(0, max)
     .map(({ m }) => m);
 }

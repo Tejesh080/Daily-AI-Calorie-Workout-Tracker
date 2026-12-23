@@ -886,13 +886,13 @@ describe('Today copy', () => {
     // the Food log link moved into the card, so it is the only one
     expect(hero).toContain('data-act="foodlog"');
     expect(hero).toContain('Food log');
-    // the second card is the nutrients in one line: what to watch, then fibre and the vitamins at target
+    // the second card is the nutrients in one line: what to watch, then fibre
     const card = nutritionCard(D);
     expect(card).not.toContain('data-k="m"');
     expect(card).not.toContain('nmac');
     expect(card).toContain('data-act="nutri" data-k="n"');
     expect(card).toMatch(/<b>(Too much [a-z ]+|(?:Close to|At) the limit: [a-z ]+|Nothing too high)<\/b>/);
-    expect(card).toMatch(/\d+ of \d+ nutrients reached/);
+    expect(card).toMatch(/Fibre \d+ of \d+&nbsp;g/);
   });
   it('says "at the limit" where the day has all that a limit allows: "close to" stood there at 25 of 25 g', async () => {
     const { S } = await import('../src/app');

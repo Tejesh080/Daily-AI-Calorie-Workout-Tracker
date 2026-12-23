@@ -136,7 +136,7 @@ describe('what is not known is not said', () => {
     expect(card).toContain('Not known for what you logged');
     expect(card).not.toMatch(/too high|Fibre|nutrients reached/i);
     logFood(T, 'b', search('Banana, raw', [], [], 5)[0], 120);
-    expect(read(today.nutritionCard(T))).toMatch(/Nothing too high, as far as known Fibre \d+ of 30 g, \d+ of \d+ nutrients reached/);
+    expect(read(today.nutritionCard(T))).toMatch(/Nothing too high, as far as known Fibre \d+ of 30 g/);
   });
   it('still says when a limit is passed', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30);
