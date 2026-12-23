@@ -105,7 +105,10 @@ describe('a message with a button at the largest text', () => {
   it('has its button under the words: beside them it stood 409 px tall on a 320 px phone, and "added" broke in two', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).toContain('.toast.hasundo>span:first-child{flex:1;overflow-wrap:break-word}');
-    expect(css).toMatch(/\.hugetext \.toast\.hasundo\{[^}]*flex-wrap:wrap;justify-content:flex-end/);
+    // It stands on the left. Over an open sheet the right is where the sheet's Close button is, and at 320 px Undo lay
+    // exactly on it: closing the sheet took the food back out.
+    expect(css).toMatch(/\.hugetext \.toast\.hasundo\{[^}]*flex-wrap:wrap;(?!justify-content)/);
+    expect(css).toMatch(/\.hugetext \.toast-undo\{margin-left:-12px\}/); // its words begin where the message does
     expect(css).toContain('.hugetext .toast.hasundo>span:first-child{flex-basis:100%}');
     expect(css).toMatch(/\.toast-undo\{[^}]*white-space:nowrap/);
   });

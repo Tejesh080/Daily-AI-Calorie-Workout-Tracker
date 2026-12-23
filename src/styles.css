@@ -986,9 +986,11 @@ body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 .toast.hasundo{display:flex;align-items:center;gap:6px;text-align:start;padding-block:2px;padding-inline:18px 6px}
 .toast.hasundo>span:first-child{flex:1;overflow-wrap:break-word}
-/* At the largest text the button goes under the words: beside them it left a column of one or two words a line. */
-.hugetext .toast.hasundo{flex-wrap:wrap;justify-content:flex-end;gap:0;padding:12px 18px 2px;border-radius:var(--r)}
+/* At the largest text the button goes under the words: beside them it left a column of one or two words a line. On the
+   left, because over an open sheet the right is where its Close button is: closing it took the food back out. */
+.hugetext .toast.hasundo{flex-wrap:wrap;gap:0;padding:12px 18px 2px;border-radius:var(--r)}
 .hugetext .toast.hasundo>span:first-child{flex-basis:100%}
+.hugetext .toast-undo{margin-left:-12px}
 /* The message lets taps through; only its Undo button takes them. */
 .toast-undo{pointer-events:auto;min-height:44px;min-width:44px;white-space:nowrap;padding:0 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:var(--rp)}
 .toast.out .toast-undo{pointer-events:none}
