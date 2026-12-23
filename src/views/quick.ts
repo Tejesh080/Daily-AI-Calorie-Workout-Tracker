@@ -8,7 +8,7 @@ import { openWeight } from './weight';
 import { openWater } from './water';
 import { openSteps } from './steps';
 import { inProgress, nextDay, peekDay, programme, sessionName } from '../logic';
-import { stepsOf } from '../steps';
+import { stepGoal, stepsShown } from '../steps';
 import { mlText, waterOf } from '../water';
 import { esc, fmt, today } from '../util';
 import { forDayLabel } from '../foodlog';
@@ -47,7 +47,7 @@ export interface QuickLine {
 export function quickLines(d: string): QuickLine[] {
   const L = peekDay(d),
     kg = S.weights[d],
-    steps = stepsOf(L),
+    steps = stepsShown(L, stepGoal(S.prefs)), // as Today says it, for a day that was only ticked too
     open = inProgress();
   const lines: QuickLine[] = [
     { act: 'qweight', name: 'Log weight', value: Number.isFinite(kg) ? `${kg.toFixed(1)} kg` : '' },

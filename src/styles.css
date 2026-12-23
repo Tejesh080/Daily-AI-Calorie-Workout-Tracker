@@ -833,8 +833,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pwx>b{font-size:var(--fs-body);font-weight:500}
 .pwx>span{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .rirq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:8px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{grid-column:1/-1}.rirq .chip{min-width:0;padding:0 4px;color:var(--ink)}
-/* The end of the bar with the plates for the next set. It is there with no weight too, and always as high, so typing one never
-   moves the box under the finger. The plates grow a little with the text size, as the numbers on them do. */
+/* The end of the bar with the plates for the next set. It is there with no weight too, and always as high, or typing one
+   would move the box under the finger. */
 .pbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:60px;margin:2px 0 10px}
 .btx{flex:1 1 9em;min-width:0;display:flex;flex-direction:column;gap:1px}
 .btx>b{font-size:var(--fs-body);font-weight:500;line-height:1.25}
@@ -1517,6 +1517,8 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .mnote>summary{min-height:48px;font-size:var(--fs-note);font-weight:400;color:var(--mute)}
 .mnote .note{margin:0 0 4px}
 .nth{display:flex;flex-direction:column;gap:2px}
+/* Where the words that say how far back do not fit beside the label they go over it: under it they came between it and its number. */
+.nth .trow{flex-wrap:wrap-reverse;row-gap:8px}
 .nth small{color:var(--mute);font-size:var(--fs-note)}
 .nth b{font-family:var(--disp);font-size:calc(var(--fs-big) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
 .nth b small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}

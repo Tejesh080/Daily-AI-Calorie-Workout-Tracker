@@ -7,7 +7,7 @@ import { today } from '../src/util';
 // The training words, read by someone who has never been to a gym. Until 22 December 2026 an exercise read
 // "Now · 1 of 6", "4 × 5-8", "Quads, glutes, adductors · rest 3 min", with the same first-time tip on every card,
 // and the workouts were "Squat focus", "Volume" and "Hinge focus".
-standIn();
+const page = standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
 const progress = await import('../src/views/progress');
@@ -86,7 +86,7 @@ describe('an exercise in a workout', () => {
 
 describe('the bar over the sets of a barbell exercise', () => {
   const plan: Prescription[] = [['squat', 3, '5-8', 180], ['curl', 3, '10-12', 60]];
-  it('shows the plates for the next set to do, and stands there from the start, so that typing moves nothing', () => {
+  it('shows the plates for the next set to do, and stands there from the start', () => {
     let h = workout(plan);
     expect(card(h, 'squat')).toMatch(/<div class="pbar" aria-live="polite" data-p="">/);
     expect(read(card(h, 'squat'))).toContain('Type a weight to see its plates');
@@ -96,6 +96,32 @@ describe('the bar over the sets of a barbell exercise', () => {
     sets[0].ok = 1;
     h = train.vSession(app.S.lifts.now);
     expect(card(h, 'squat')).toContain('data-p="20,1.25"');
+  });
+  // The drawing for the weight that is being typed, and for the one that later sets take over from a done one.
+  it('follows a weight while it is typed, and one that is carried on to the next set', () => {
+    workout(plan);
+    const bar = { innerHTML: '', dataset: {} as Record<string, string> },
+      find = page.doc.querySelector,
+      box = { dataset: { set: 'squat|0|kg' }, value: '', closest: () => null };
+    page.doc.querySelector = (q: string) => (q === '#ex-squat .pbar' ? (bar as never) : find(q));
+    try {
+      const type = (v: string) => ((box.value = v), page.fire('input', { target: box }), read(bar.innerHTML));
+      expect(type('6')).toBe('Less than the 20 kg bar');
+      expect(type('62.5')).toBe('20 + 1.25 kg on each side of the 20 kg bar');
+      expect(bar.dataset.p).toBe('20,1.25');
+      expect(bar.innerHTML.match(/class="pl[^"]* new"/g)).toHaveLength(2);
+      // The first set is done with 60 kg, and is put right to 65: the sets after it follow, and the bar is for the next one.
+      const sets = app.S.lifts.now.ex.squat;
+      sets.forEach((x) => (x.kg = 60));
+      sets[0].ok = 1;
+      page.fire('focusin', { target: { ...box, value: '60' } });
+      expect(type('65')).toBe('20 kg on each side of the 20 kg bar');
+      page.fire('change', { target: box });
+      expect(sets.map((x) => x.kg)).toEqual([65, 65, 65]);
+      expect(read(bar.innerHTML)).toBe('20 + 2.5 kg on each side of the 20 kg bar');
+    } finally {
+      page.doc.querySelector = find;
+    }
   });
   it('keeps a warm-up set in one piece: "110" stood at the end of a line and "× 3" on the next', () => {
     workout(plan);

@@ -332,7 +332,7 @@ export function habitTiles(d: string, t: string) {
   const pr = S.profile!,
     L = peekDay(d);
   const row = (act: string, name: string, num: string, unit: string, ctx: string, art: string, under = '') =>
-    `<div class="lrow"><h2 class="sr">${name}</h2><button class="lgo" data-act="${act}"><span class="ltx"><span class="lnm">${name}</span><b class="lnv num">${num}${unit ? `<small> ${unit}</small>` : ''}</b>${ctx}</span><span class="lart" aria-hidden="true">${art}</span>${chev}<span class="sr">. Log or change it</span></button>${under}</div>`;
+    `<div class="lrow"><h2 class="sr">${name}</h2><button class="lgo" data-act="${act}"><span class="ltx"><span class="lnm">${name}</span><b class="lnv num">${num}${unit ? `<small> ${unit}</small>` : ''}</b>${ctx}<span class="sr">. Log or change it</span></span><span class="lart" aria-hidden="true">${art}</span>${chev}</button>${under}</div>`;
   const rolled = (id: string, n: string) => `<span aria-hidden="true">${rollDigits(id, n)}</span><span class="sr">${n}</span>`;
   const bar = (id: string, frac: number) => `<span class="prog"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span>`;
 

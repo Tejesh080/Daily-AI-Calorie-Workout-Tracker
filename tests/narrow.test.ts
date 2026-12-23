@@ -430,6 +430,12 @@ describe('the rows of Today and of the + menu', () => {
     expect(rule('.qn>b')).toMatch(/flex:1 0 auto;max-width:100%/);
     expect(rule('.qv')).not.toMatch(/margin-left:auto/);
   });
+  it('keep the arrow last in its row, with the hidden hint before it: Chrome 80 put it on a line of its own at 130% text', async () => {
+    // Before Chrome 84 every part of a row but the last gets a margin (public/old.js), and the last was the hidden hint.
+    const row = /<button class="lgo" data-act="\$\{act\}">.*?<\/button>/.exec(src('views/today.ts'))![0];
+    expect(row).toMatch(/<span class="sr">\. Log or change it<\/span><\/span><span class="lart"/);
+    expect(row).toMatch(/\$\{chev\}<\/button>$/);
+  });
   it('keep the arrow at the end of the row at large text', () => {
     expect(css).toContain('.bigtext .qlist .lgo{flex-wrap:nowrap}');
   });
@@ -445,5 +451,12 @@ describe('the numbers of the week and of the weigh-ins', () => {
     expect(css).toContain('.hugetext .sbg.q>.stb+.stb{border-top:1px solid var(--line)}');
     // after the rules for two columns, which are as strong
     expect(css.indexOf('.hugetext .sbg.q>.stb{')).toBeGreaterThan(css.indexOf('.sbg.c2>.stb:nth-child(n+3):nth-child(odd){'));
+  });
+});
+
+describe('the head of a chart in the Macros and Nutrients sheets', () => {
+  it('keeps the number right under what it is: at 360 px "1 week, 1 month, 3 months" came between "Daily average, protein" and "123 g"', () => {
+    // The words that say how far back go over the label when both do not fit in one line, never under it.
+    expect(rule('.nth .trow')).toContain('flex-wrap:wrap-reverse');
   });
 });

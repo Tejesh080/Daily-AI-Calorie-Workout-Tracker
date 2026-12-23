@@ -120,7 +120,25 @@ describe('the + menu', () => {
     expect(say(T)[4]).toEqual(['qactivity', 'Walk, run or sport']);
     // The menu logs for the day that is looked at, so its numbers are that day's.
     expect(say(Y).slice(0, 3)).toEqual([['qweight', ''], ['qwater', ''], ['qsteps', '']]);
+    // A day ticked before there were counts reads as on Today: the goal, reached.
+    S.days[Y] = { e: [], steps: 1 } as never;
+    expect(say(Y)[2]).toEqual(['qsteps', '10,000']);
     S.weights = {};
+    S.days = {};
+  });
+  it('opens with the numbers of the day on screen, not of today', async () => {
+    const { S } = await import('../src/app');
+    const { showDay } = await import('../src/views/today');
+    const { addDays, today } = await import('../src/util');
+    const T = today(), Y = addDays(T, -1);
+    S.days[T] = { e: [], st: 7820 };
+    S.days[Y] = { e: [], st: 3410 };
+    showDay(Y);
+    const then = quick.quickSheet().body;
+    showDay(null);
+    expect(then).toContain('3,410');
+    expect(then).not.toContain('7,820');
+    expect(quick.quickSheet().body).toContain('7,820');
     S.days = {};
   });
 });
