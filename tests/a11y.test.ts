@@ -129,7 +129,10 @@ describe('contrast', () => {
   it('keeps every coloured text readable on the page itself, not only on a card, which is lighter', () => {
     // Today's date in the week strip was orange on the page's grey, 4.3 to 1; the wash behind it took it to 4.1.
     // Not the three big numbers of the welcome's target: 21 px in the heaviest weight is large text, which needs 3 to 1.
-    const texts = [...css.matchAll(/\n([^{}\n]*)\{[^{}]*?(?<!-)color:(color-mix\(in srgb,var\(--\w+\) \d+%,var\(--ink\)\))/g)].map((m) => [m[1].trim(), m[2]]).filter(([sel]) => !sel.startsWith('.wmac'));
+    const texts = [...css.matchAll(/\n([^{}\n]*)\{[^{}]*?(?<!-)color:(color-mix\(in srgb,var\(--\w+\) \d+%,var\(--ink\)\))/g)].map((m) => [m[1].trim(), m[2]]).filter(([sel]) => !sel.startsWith('.wmac'))
+      // the names of the numbers on a label take the colour of their number: calories, protein, carbs or fat
+      .flatMap(([sel, c]) => (c.includes('var(--c)') ? ['eaten', 'pro', 'carb', 'fat'].map((k) => [`${sel} (${k})`, c.replace('var(--c)', `var(--${k})`)]) : [[sel, c]]));
+    expect(css).toMatch(/\.evals em\{[^}]*color:color-mix\(in srgb,var\(--c,var\(--mute\)\) 62%,var\(--ink\)\)/); // the same mix
     expect(texts.length).toBeGreaterThan(12);
     const low: string[] = [];
     for (const [sel, color] of texts)

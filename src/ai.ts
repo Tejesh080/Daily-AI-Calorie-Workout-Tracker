@@ -9,6 +9,14 @@ import { MAX_GRAMS, MAX_TEXT, sanitizeReply, withPage, type AiItem, type AiReply
 // vitamins come too), else from the AI. The person can switch between the two, type any amount and any number.
 
 export type { AiItem } from '../supabase/functions/ai-food/sanitize';
+
+/** Words of a sentence that only says how the AI came to its numbers. */
+const GUESSED = /\b(?:estimat|assum|typical|approximat|average|standard|guess|unclear|might|hard to (?:see|judge|tell)|may (?:vary|be|have))/i;
+/**
+ * What of the AI's note a person has to know: a food it left out, or something about a label. That a portion was
+ * estimated goes without saying on a screen where every number can be changed, and it was one more line to read.
+ */
+export const worthSaying = (note: string) => (note.match(/\S.*?(?:[.!?](?=\s|$)|$)/gs) ?? []).filter((x) => /\blabel\b/i.test(x) || !GUESSED.test(x)).join(' ');
 export interface AiResult extends AiReply {
   left?: number; // AI logs left today
   sample?: boolean; // a built-in sample answer, not a real one

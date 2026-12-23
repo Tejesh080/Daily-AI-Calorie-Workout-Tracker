@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canDisperse, canRefract, dropStretch, lensData, lensFilter, lensFor } from '../src/glass';
 
 // Liquid glass, second pass (owner, 21 December 2026: "more liquid glass in a different way, like Apple premium",
@@ -121,41 +121,88 @@ describe('the drop over the chosen tab', () => {
   });
 });
 
-// Until 23 December 2026 the screen's edges glowed in six colours and the pill had the same six flowing through its floor.
-// Three reviewers in a row took it for another company's assistant. Now one line reads what is being read.
+// The owner, 24 December 2026, with a picture of the glow in six colours that the first version had: "stylish and subtle
+// lights instead of ours it feels bit exaggerating and don't just copy ios siri lights just inspire and create one for our
+// app uniquely but in this aesthetics for our app colours". Two thin threads of light run round the rim of the phone.
 describe('while the AI reads a meal', () => {
-  const rule = (sel: string) => new RegExp(`\\n${sel.replace(/[.]/g, '\\.')}\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+  const rule = (sel: string) => new RegExp(`\\n${sel.replace(/[.+]/g, '\\$&')}\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
   const src = readFileSync('src/views/ai.ts', 'utf8');
-  it('has no glow round the screen and no flowing colours', () => {
-    expect(readFileSync('index.html', 'utf8')).not.toContain('class="aura"');
-    expect(css).not.toMatch(/conic-gradient|@property --aura|\.tpill::before|\.thinking/);
-    expect(src).not.toContain('aura(');
+  it('the light has the colours of the app: lime ahead, cream in its middle, the orange of calories behind', () => {
+    const r = rule('.rim');
+    expect(r).toContain('--l0:light-dark(rgba(255,112,32,.95),#FFF7E4)');
+    expect(r).toContain('--l1:light-dark(rgba(150,196,0,.85),rgba(208,250,70,.85))');
+    expect(r).toContain('--l2:light-dark(rgba(240,86,28,.85),rgba(255,138,66,.9))');
+    // no ring of many colours, which three reviewers took for another company's assistant
+    expect(css).not.toMatch(/conic-gradient|@property --aura/);
+    for (const s of ['.rv', '.rh']) expect(new Set([...rule(s).matchAll(/var\(--(l\d)/g)].map((m) => m[1])).size, s).toBe(3);
   });
-  it('passes one thin line in one colour over the photo, or over the words of a described meal', () => {
-    // In the colour of progress. In the red of calories it looked as if something was wrong with the words under it.
-    expect(rule('.aithumb i')).toMatch(/border-bottom:1\.5px solid var\(--lime\)/); // a photo is the same in both modes
-    expect(rule('.aiquote i')).toMatch(/border-right:1\.5px solid var\(--pro\)/);
-    for (const s of ['.aithumb i', '.aiquote i']) expect(rule(s)).not.toMatch(/eaten|255,90,31/);
-    expect(rule('.aithumb i')).toMatch(/animation:scan [\d.]+s [^;]*infinite/);
-    expect(rule('.aiquote i')).toMatch(/animation:scanx [\d.]+s [^;]*infinite/);
-    // moved by the phone's graphics chip alone, and never in the way of a finger
-    for (const k of ['scan', 'scanx']) expect(new RegExp(`@keyframes ${k}\\{(?:[^{}]*\\{[^{}]*\\})*\\}`).exec(css)![0]).not.toMatch(/top|left|height|width|background/);
-    expect(css).toMatch(/\.aithumb i,\.aiquote i\{[^}]*pointer-events:none/);
-    // standing still it would be a stray line on the picture
-    expect(css).toMatch(/@media\(prefers-reduced-motion:reduce\)\{\.aithumb i,\.aiquote i\{display:none\}\}/);
+  it('is thin: bright for 3 px at the edge, and nothing is left of it 40 px in', () => {
+    expect(rule('.rv')).toContain('width:40px');
+    expect(rule('.rh')).toContain('height:40px');
+    expect(rule('.rv')).toContain('radial-gradient(2.4px 36% at 0 48%,var(--l0)');
   });
-  it('says what it is doing in a plain dark pill, the same in both modes', () => {
+  it('lies over everything, takes no tap, and is moved by the graphics chip alone', () => {
+    for (const x of ['position:fixed', 'inset:0', 'pointer-events:none', 'z-index:90']) expect(rule('.rim')).toContain(x);
+    for (const k of ['rimup', 'rimalong']) expect(new RegExp(`@keyframes ${k}\\{(?:[^{}]*\\{[^{}]*\\})*\\}`).exec(css)![0]).not.toMatch(/top|left|height|width|background|filter/);
+    expect(readFileSync('src/rim.ts', 'utf8')).toContain("el.setAttribute('aria-hidden', 'true')");
+  });
+  it('comes on when a meal is sent, and goes with the answer or with the sheet', () => {
+    expect(src).toMatch(/renderSheet\(\);\n {2}rim\(true\);/);
+    expect(src).toMatch(/clearTimeout\(slow\);\n {4}if \(mine === run\) rim\(false\);/);
+    expect(src).toMatch(/sheetClosers\.push\(\(\) => \{\n {4}run\+\+;\n {4}rim\(false\);/);
+  });
+  it('says what it is doing in the glass the calories will stand in, and in a small dark pill where a label is read', () => {
+    expect(src).toContain('<p class="pwait" id="aiwait" role="status" aria-live="polite">${dots(waitWords(A.from, false))}</p>');
     expect(rule('.tpill')).toContain('color-scheme:dark');
     expect(rule('.tpill')).toContain('background:#0E0F0C');
-    expect(rule('.tpill')).toContain('color:#F2F1EA');
-    expect(css).not.toContain('.tpill::after');
-    expect(src).toContain("pill('Reading the label', 'sm')");
+    expect(src).toContain("pill('Reading the label')");
   });
-  it('has its three dots on the line of the words, right after the last one: they hung 8 px under it', () => {
+  it('has its three dots on the line of the words, right after the last one, and as large as the words', () => {
     expect(src).toMatch(/<span class="tdots">\$\{words\.slice\(at\)\}<i aria-hidden="true"><\/i>/);
-    const dot = rule('.tpill i');
+    const dot = rule('.tdots i');
     expect(dot).toContain('display:inline-block');
-    expect(dot).not.toMatch(/align-self|margin-bottom/);
+    expect(dot).toMatch(/width:\.\d+em;height:\.\d+em/);
     expect(css).toContain('.tdots{white-space:nowrap}');
+  });
+});
+
+describe('the light, on and off', () => {
+  afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
+  /** A page that keeps what is put at its end. */
+  function page(calm: boolean) {
+    const at: { className: string; on: boolean }[] = [];
+    vi.stubGlobal('matchMedia', () => ({ matches: calm }));
+    vi.stubGlobal('document', {
+      createElement: () => {
+        const e = { className: '', innerHTML: '', on: false, offsetWidth: 1, setAttribute() {}, remove: () => void at.splice(at.indexOf(e), 1), classList: { add: () => (e.on = true), remove: () => (e.on = false) } };
+        return e;
+      },
+      body: { append: (e: (typeof at)[0]) => at.push(e) },
+    });
+    return at;
+  }
+  it('fades and is then taken out of the page; sent again before that, the same light stays', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    const at = page(false),
+      { rim } = await import('../src/rim');
+    rim(true);
+    expect(at.map((e) => [e.className, e.on])).toEqual([['rim', true]]);
+    rim(false);
+    expect(at[0].on).toBe(false);
+    rim(true);
+    vi.advanceTimersByTime(1000);
+    expect(at.map((e) => e.on)).toEqual([true]);
+    rim(false);
+    vi.advanceTimersByTime(400);
+    expect(at).toEqual([]);
+    rim(false); // nothing to put out
+  });
+  it('is not shown at all with Reduce motion: standing still it would be a stray line', async () => {
+    vi.resetModules();
+    const at = page(true),
+      { rim } = await import('../src/rim');
+    rim(true);
+    expect(at).toEqual([]);
   });
 });

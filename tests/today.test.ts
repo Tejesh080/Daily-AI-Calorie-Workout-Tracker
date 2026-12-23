@@ -38,7 +38,8 @@ describe('Today header', () => {
     // On a 412 px phone only Wednesday had no room beside "6 of 7 days logged", so one day a week the header was a line higher.
     expect(headDate('2026-12-23', 412)).toBe('Wed, 23\u00a0December');
     expect(headDate('2026-12-22', 412)).toBe('Tue, 22\u00a0December');
-    expect(headDate('2026-12-23', 428)).toBe('Wednesday, 23\u00a0December');
+    expect(headDate('2026-12-23', 448)).toBe('Wed, 23\u00a0December');
+    expect(headDate('2026-12-23', 600)).toBe('Wednesday, 23\u00a0December');
     expect(headDate('2026-12-22', 360)).toBe('Tue, 22\u00a0December');
     expect(headDate('2026-09-23', 384)).toBe('Wed, 23\u00a0September');
     expect(headDate('2026-05-02', 360)).toBe('Sat, 2\u00a0May'); // the same style every day

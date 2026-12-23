@@ -414,7 +414,8 @@ export function toast(msg: string, opts?: { undo: () => void; what?: string; but
 }
 
 // ---------- bottom sheet ----------
-type SheetFn = () => { title: string; body: string; sub?: string };
+/** What a sheet shows. `head` stands in the title's place, for a title that can be typed in; the title is then only read out. */
+type SheetFn = () => { title: string; body: string; sub?: string; head?: string };
 const sheets: Record<string, SheetFn> = {};
 export const sheetView = (k: string, fn: SheetFn) => (sheets[k] = fn);
 export let sheet: string | null = null;
@@ -470,9 +471,11 @@ export function renderSheet(fresh = false) {
     throw e;
   }
   const sub = s.sub ? `<p>${s.sub}</p>` : '';
-  const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0;
+  const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0,
+    top = fresh ? 0 : topOf(el.querySelector('.sheet-p'));
+  const head = s.head ? `<h2 class="sr" id="sheet-t">${s.title}</h2>${s.head}` : `<h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>`;
   el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
-  <div class="sheet-h"><div><div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div><button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
+  <div class="sheet-h${s.head ? ' tall' : ''}"><div><div style="flex:1;min-width:0">${head}${sub}</div><button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
   <div class="sheet-b">${s.body}</div></div></div>`;
   if (!fresh) {
     const b = el.querySelector('.sheet-b');
@@ -485,7 +488,18 @@ export function renderSheet(fresh = false) {
   const p = el.querySelector<HTMLElement>('.sheet-p')!;
   p.tabIndex = -1;
   if (!el.contains(document.activeElement)) p.focus({ preventScroll: true });
+  if (!fresh) rise(p, top - topOf(p));
   settle(el);
+}
+const topOf = (p: Element | null) => p?.getBoundingClientRect?.().top ?? 0;
+/** A sheet that has become taller rises from where it stood instead of jumping up. */
+function rise(p: HTMLElement, by: number) {
+  if (!(by > 8) || reduced()) return;
+  p.style.transition = 'none';
+  p.style.transform = `translateY(${by.toFixed(0)}px)`;
+  void p.offsetWidth; // painted where it was, then let go
+  p.style.transition = `transform ${MAX_MS}ms var(--drawer)`;
+  p.style.transform = '';
 }
 /** Run when any sheet closes, however it was closed (the camera must stop, for example), with the name of that sheet. */
 export const sheetClosers: ((closed: string) => void)[] = [];
@@ -640,7 +654,7 @@ if (typeof document !== 'undefined') {
   let drag: { y: number; t: number; dy: number; p: HTMLElement } | null = null;
   document.addEventListener('pointerdown', (e) => {
     const h = (e.target as HTMLElement).closest?.('.sheet-h');
-    if (!h || (e.target as HTMLElement).closest('button,a,input')) return;
+    if (!h || (e.target as HTMLElement).closest('button,a,input,textarea,label')) return;
     const p = h.closest<HTMLElement>('.sheet-p')!;
     drag = { y: e.clientY, t: Date.now(), dy: 0, p };
     p.style.transition = 'none';

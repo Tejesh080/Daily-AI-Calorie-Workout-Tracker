@@ -223,7 +223,7 @@ It works today for testers only. It will come with an optional ₹30 a month tie
 - **Vanilla TypeScript** (strict) with **Vite 8**. No UI framework: each screen is a function that returns HTML, with one delegated click handler.
 - **Capacitor 8** wraps the same build as the Android app (target API 36, Android 8 and up).
 - **IndexedDB** on the device, with old saves always migrated forward.
-- **Red Hat Display** for titles and big numbers and **Red Hat Text** for everything else, one family drawn in two cuts. Size does the work, not weight, and colour is only for data.
+- **Google Sans Flex**, with its rounded ends, for every word, and the figures of **Red Hat Display** for big numbers. Size does the work, not weight, and colour is only for data.
 - **Vitest**, with about 2,000 tests, including guards for the wording, design tokens, animation length, accessibility, start-up speed, the content security policy and loading old backups.
 - **CI** on every pull request: lint, tests, type check, build, dependency audit and an Android build.
 - An **Android device check** drives every screen on Android 15 and 16 emulators in light, dark and large text.
@@ -329,7 +329,7 @@ Ideas and bug reports are welcome as issues. Before a pull request, read [CONTRI
 - **Barcode reader**, in browsers without one of their own: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache 2.0), licences in [public/licences.html](public/licences.html).
 - **Nutrient targets:** ICMR-NIN Nutrient Requirements for Indians, 2020.
 - **Exercise photos:** [Free Exercise DB](https://github.com/yuhonas/free-exercise-db). Technique videos play from YouTube and belong to their creators.
-- **Type:** [Red Hat Display and Red Hat Text](https://github.com/RedHatOfficial/RedHatFont), and the rupee sign of [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font Licence, in [public/licences.html](public/licences.html)).
+- **Type:** [Google Sans Flex](https://github.com/googlefonts/googlesans-flex), the figures of [Red Hat Display](https://github.com/RedHatOfficial/RedHatFont) and the rupee sign of [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font Licence, in [public/licences.html](public/licences.html)).
 - Exercise figures, empty-state drawings and the icons in this README are original drawings.
 
 ## Licence

@@ -18,6 +18,15 @@ export function tw(id: string, prop: string, to: string, from = to): string {
   else last.set(id, to);
   return `${prop}:${start}`;
 }
+/** Says where a tweened value stands when something else than settle() has moved it, so the next draw starts from there. */
+export function keepAt(id: string, to: string) {
+  last.set(id, to);
+  want.set(id, to);
+}
+/** Forgets where some tweened values stood, so the next time they start from their beginning: a new meal counts up from 0. */
+export function forget(...ids: string[]) {
+  for (const m of [last, want, pending]) for (const id of [...m.keys()]) if (ids.some((x) => id === x || id.startsWith(`${x}-`))) m.delete(id);
+}
 /** The attribute that lets settle() find the element again. */
 export const twAttr = (id: string) => `data-tw="${id}"`;
 
@@ -69,6 +78,11 @@ export const MAX_MS = 300;
  * calorie card turns red (`.hero.cross`, src/views/crossing.ts). It plays once and nothing waits for it.
  */
 export const CROSS_MS = 900;
+/**
+ * And how long the glass on the check screen of a meal may take to come to rest once something is poured in (`.pour`,
+ * src/views/pour.ts): the owner asked on 24 December 2026 for an app that feels liquid. Nothing waits for it either.
+ */
+export const POUR_MS = 1200;
 
 /** True when the phone asks for less motion (Android: Remove animations). */
 export const reduced = () =>

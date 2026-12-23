@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROSS_MS, MAX_MS, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
+import { CROSS_MS, MAX_MS, POUR_MS, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
@@ -18,7 +18,7 @@ describe('motion timing', () => {
   it('keeps every transition within the limit', () => {
     expect(MAX_MS).toBeLessThanOrEqual(300);
     for (const d of decls('transition')) {
-      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(MAX_MS);
+      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(d.sel.trim() === '.plv' ? POUR_MS : MAX_MS);
     }
   });
 
@@ -28,7 +28,8 @@ describe('motion timing', () => {
       // Several on one element are each looked at by themselves; a curve's own commas do not part them.
       for (const one of d.v.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, (x) => x.replace(/,/g, ';')).split(',')) {
         const [dur = 0, delay = 0] = times(one);
-        expect(dur + delay, `${d.sel} { animation:${one} }`).toBeLessThanOrEqual(d.sel.startsWith('.cross ') ? CROSS_MS : MAX_MS);
+        const sel = d.sel.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+        expect(dur + delay, `${sel} { animation:${one} }`).toBeLessThanOrEqual(sel.startsWith('.cross ') ? CROSS_MS : sel.startsWith('.pour.go ') ? POUR_MS : MAX_MS);
       }
     }
     const longest = Math.max(...decls('animation-delay').flatMap((d) => times(d.v)));
@@ -44,12 +45,13 @@ describe('motion timing', () => {
     expect(dur + 54).toBeLessThanOrEqual(MAX_MS);
   });
 
-  it('lets only the crossing of the target take longer, on parts that take no tap and are made for it', () => {
+  it('lets only the crossing of the target and the liquid in the glass take longer, on parts that take no tap and are made for it', () => {
     expect(CROSS_MS).toBeLessThanOrEqual(900);
+    expect(POUR_MS).toBeLessThanOrEqual(1200);
     const long = [...decls('animation'), ...decls('animation-duration')].filter((d) => !/\binfinite\b/.test(d.v) && times(d.v).some((t) => t > MAX_MS));
     expect(long.length).toBeGreaterThan(0);
-    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross /);
-    for (const s of ['.hhot', '.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
+    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.(?:cross|pour\.go) /);
+    for (const s of ['.hhot', '.hwas', '.cross .cring::before', '.plv']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
     // The last digits run a little longer than the others: they too have to be done in time.
     const start = 320;
     for (const d of decls('animation-duration').filter((x) => x.sel.startsWith('.cross '))) for (const t of times(d.v)) expect(start + t, d.sel).toBeLessThanOrEqual(CROSS_MS);
@@ -57,8 +59,8 @@ describe('motion timing', () => {
 
   it('only loops loading indicators', () => {
     const loops = decls('animation').filter((d) => /\binfinite\b/.test(d.v));
-    // the shimmers, and while the AI reads a meal the line that passes over it and the three dots of the pill
-    for (const d of loops) expect(d.v, d.sel).toMatch(/^(sweep|scan|scanx|dots)\b/);
+    // the shimmers, and while the AI reads a meal the three dots, the drifting surface of the glass and the light round the phone
+    for (const d of loops) expect(d.v, d.sel).toMatch(/^(sweep|dots|drift|rimup|rimalong)\b/);
   });
 
   it('turns everything off for reduced motion', () => {

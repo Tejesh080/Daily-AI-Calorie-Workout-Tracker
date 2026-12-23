@@ -75,7 +75,7 @@ describe('page end clears the fixed bars', () => {
   });
   it('nor does the button at the foot of a sheet hide what the keyboard is on', () => {
     const foot = css.match(/\.ef input,\.ef button,\.ef summary,[^{]*\{scroll-margin-bottom:calc\((\d+)px \+ var\(--safe-b\)\)\}/)!;
-    expect(foot[0]).toMatch(/\.akfix input,\.akfix button,\.aklist button,\.aklist input,\.aklist textarea,\.aklinks button,\.akslot button/);
+    expect(foot[0]).toMatch(/\.akfix input,\.akfix button,\.aklist button,\.aklist input,\.aklist textarea,\.evals input,\.estep input,\.estep button,\.ailbl input,\.akslot button/);
     // 48 of button, 22 and 28 of room around it; the sheet's own scroll-padding adds 12
     expect(+foot[1] + 12).toBeGreaterThanOrEqual(48 + 28);
   });

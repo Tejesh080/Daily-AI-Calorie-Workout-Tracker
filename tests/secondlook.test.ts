@@ -272,7 +272,7 @@ describe('Estimate calories without a photo', () => {
   it('is not greyed out: a tap says what is missing', () => {
     ai.openAi('photo', 'd');
     const { body } = ai.aiSheet();
-    expect(body).toMatch(/<button class="btn wide aigo" data-act="aiask" style/);
+    expect(body).toContain('<button class="btn wide aigo" data-act="aiask">Estimate calories</button>');
     const src = readFileSync('src/views/ai.ts', 'utf8');
     expect(src).toContain('Take a photo first, or choose one from your phone');
   });
@@ -284,7 +284,6 @@ describe('edges that line up', () => {
   });
   it('starts the switches and labels in a card where its text starts', () => {
     expect(said('.trend .seg')).not.toMatch(/margin:0 -4px/);
-    expect(said('.akfix>label')).toMatch(/margin:0 0 6px/);
   });
   it('lights every main button the same', () => {
     expect(css).not.toMatch(/\.btn\.blue/);
@@ -334,10 +333,6 @@ describe('the ring around what the keyboard is on', () => {
   });
   it('is not cut off by the edge of what scrolls', () => {
     expect(said('.sheet-b')).toMatch(/scroll-padding:\d+px 0/);
-    expect(said('.aiex')).toMatch(/padding:4px 16px 8px/);
-  });
-  it('brings an example that is half off the side of the screen into it: the browser leaves one that shows a little where it is', () => {
-    expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/addEventListener\('focusin', \(e\) => \{[^}]*closest[^}]*'\.aiex \.chip'[^}]*scrollIntoView\(\{ block: 'nearest', inline: 'start', behavior: scrollBehavior\(\) \}\)/);
   });
 });
 

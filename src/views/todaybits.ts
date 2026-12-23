@@ -17,7 +17,7 @@ export const amountText = (e: Pick<Entry, 'g'>) => (e.g != null && e.g >= 0.05 ?
 
 const MON_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** Up to this width the longest dates have no room beside "6 of 7 days logged" in the header ("Wednesday, 23 September"). */
-const NARROW = 424;
+const NARROW = 480;
 /** And up to this width not even "Wed, 23 September" fits: a phone with Android's display size made larger is 320 px wide. */
 const NARROWEST = 355;
 /**
@@ -40,6 +40,11 @@ export const ringOff = (c: number, x: number, of: number) => (c * (1 - clamp(of 
  * a point .22. The calorie card and the welcome make their number as large as this lets it be beside the ring.
  */
 export const numEms = (n: string) => +[...n].reduce((w, c) => w + (c === ',' || c === '.' ? 0.22 : 0.63), 0).toFixed(2);
+
+/** How wide each figure really is, in ems, measured in the font (Red Hat Display at 500), with letters .02 em closer. */
+const FIG: Record<string, number> = { 0: 0.646, 1: 0.28, 4: 0.609, 9: 0.596, ',': 0.23, '.': 0.23, '–': 0.53 };
+/** The width of a number as it is drawn, for a box that has its unit right behind the last figure: a 1 is half a 0. */
+export const figEms = (n: string) => +[...n].reduce((w, c) => w + (FIG[c] ?? 0.58), 0).toFixed(3);
 
 /** Circumference of the calorie card's ring (radius 46). */
 export const CAL_C = +(2 * Math.PI * 46).toFixed(2);

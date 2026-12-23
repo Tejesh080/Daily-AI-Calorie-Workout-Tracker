@@ -97,11 +97,11 @@ describe('the small sheets', () => {
 
   it('AI sheets: one example, a shorter privacy line, no tin size', () => {
     const s = read('ai');
-    expect(s).toContain('placeholder="What did you eat?"');
+    expect(s).toContain("EXAMPLE = '2 rotis, dal tadka and cucumber raita'");
+    expect(s).toContain("WORDS_TITLE = 'What did you eat?'"); // the question is the title, so the box can show an example
     expect(s).not.toContain('For example: 2 rotis, a bowl');
     expect(s).toContain('Only your words go to the AI, never your name or weight.');
     expect(s).not.toContain('Only what you type is sent');
-    expect(s).toContain('e.g. It was 2 rotis, not 3');
     expect(s).not.toContain('415 g');
     // the check screen says "about 180 g" for a guessed amount instead of a warning line under everything
     expect(s).not.toContain('AI can be off on oil and portions');

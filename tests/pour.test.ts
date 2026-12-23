@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { BRIM, level, standsAt } from '../src/views/pour';
+import { POUR_MS } from '../src/motion';
+
+// The glass of the day on the check screen of a meal (24 December 2026). The owner could not read the bar it replaces: two
+// colours on a thin line, with nothing to say what they were. A glass that fills up to a line named "Target" needs no key.
+const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const rule = (sel: string) => new RegExp(`(?:^|[}\\n])${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+
+describe('how full the glass is', () => {
+  it('goes from empty to the line of the target, in step with what was eaten', () => {
+    expect([0, 500, 1000, 2000].map((x) => level(x, 2000))).toEqual([0, 0.25, 0.5, 1]);
+    expect(standsAt(0)).toBe('translateY(100.0%)');
+    expect(standsAt(1)).toBe('translateY(0.0%)');
+  });
+  it('stands clearly over the line as soon as the day is over, a little higher the further it is, and never reaches the number', () => {
+    const over = [2010, 2200, 2400, 2500, 9000].map((x) => level(x, 2000));
+    expect(over[0]).toBeGreaterThanOrEqual(1.06);
+    expect(over).toEqual([...over].sort((a, b) => a - b));
+    expect(over[4]).toBe(1 + BRIM);
+    expect(BRIM).toBeLessThanOrEqual(0.16);
+  });
+  it('is empty with no target, and for a number that makes no sense', () => {
+    expect([level(500, 0), level(-20, 2000), level(NaN, 2000)]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('how the liquid moves', () => {
+  it('rises and settles by moving whole layers, which costs a cheap phone nothing', () => {
+    expect(rule('.plv')).toMatch(/transition:transform \d+ms/);
+    for (const k of ['slosh', 'drift']) {
+      const frames = new RegExp(`@keyframes ${k}\\{(?:[^{}]*\\{[^{}]*\\})*\\}`).exec(css)?.[0] ?? '';
+      expect(frames, k).toContain('transform');
+      expect(frames, k).not.toMatch(/top|left|height|width|background|filter/);
+    }
+  });
+  it('takes no tap and is not read out', () => {
+    expect(rule('.plv')).toContain('pointer-events:none');
+    expect(readFileSync('src/views/pour.ts', 'utf8')).toMatch(/<span class="plv" aria-hidden="true"/);
+  });
+  it('settles within the time a pour may take', () => {
+    expect(POUR_MS).toBeLessThanOrEqual(1200);
+  });
+});

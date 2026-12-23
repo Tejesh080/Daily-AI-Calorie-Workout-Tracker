@@ -2,13 +2,16 @@
 // even em lengths stay put. The app reads how much text has grown and puts it in the --ts CSS variable, so the few
 // fixed-size pieces (the protein ring) can grow with it and the hero number can stay its normal size.
 
-/** The body is styled at this size; anything larger means the phone scaled text up. */
-const BODY_PX = 15;
+/**
+ * The root is given this size and nothing uses it (src/styles.css): anything larger means the phone scaled text up. The
+ * text itself says nothing about that any more, because it is a little larger on a wider page.
+ */
+const ROOT_PX = 16;
 
-/** How much the phone scaled text, from the body's computed font size: 1 to 2, rounded to hundredths. */
-export function textScaleFrom(bodyFontPx: number): number {
-  if (!Number.isFinite(bodyFontPx) || bodyFontPx <= 0) return 1;
-  const s = Math.round((bodyFontPx / BODY_PX) * 100) / 100;
+/** How much the phone scaled text, from the root's computed font size: 1 to 2, rounded to hundredths. */
+export function textScaleFrom(rootFontPx: number): number {
+  if (!Number.isFinite(rootFontPx) || rootFontPx <= 0) return 1;
+  const s = Math.round((rootFontPx / ROOT_PX) * 100) / 100;
   return Math.min(2, Math.max(1, s));
 }
 
@@ -39,7 +42,7 @@ export const isBigText = () => typeof document !== 'undefined' && !!document.doc
 /** Measures the text scale and stores it in --ts on the root element. Cheap enough to call on every resume and resize. */
 export function applyTextScale() {
   if (typeof document === 'undefined' || !document.body) return;
-  const s = textScaleFrom(parseFloat(getComputedStyle(document.body).fontSize));
+  const s = textScaleFrom(parseFloat(getComputedStyle(document.documentElement).fontSize));
   document.documentElement.style.setProperty('--ts', String(s));
   const w = typeof innerWidth === 'number' && innerWidth > 0 ? innerWidth : USUAL_W,
     on = document.documentElement.classList,
