@@ -325,6 +325,7 @@ Ideas and bug reports are welcome as issues. Before a pull request, read [CONTRI
 - **Indian dishes:** [Indian Nutrient Databank](https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-) (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024).
 - **Paneer:** Indian Food Composition Tables 2017 (ICMR-NIN).
 - **Barcode data:** [Open Food Facts](https://world.openfoodfacts.org/) (Open Database Licence).
+- **Barcode reader**, in browsers without one of their own: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache 2.0), licences in [public/licences.html](public/licences.html).
 - **Nutrient targets:** ICMR-NIN Nutrient Requirements for Indians, 2020.
 - **Exercise photos:** [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (public domain). Technique videos play from YouTube and belong to their creators.
 - **Type:** [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type (SIL Open Font Licence).
@@ -332,7 +333,7 @@ Ideas and bug reports are welcome as issues. Before a pull request, read [CONTRI
 
 ## Licence
 
-The code is open source under the [MIT licence](LICENSE): use it, change it and share it, keeping the copyright notice. The food data, exercise photos and font listed under Credits keep their own terms.
+The code is open source under the [MIT licence](LICENSE): use it, change it and share it, keeping the copyright notice. The food data, exercise photos, font and barcode reader listed under Credits keep their own terms.
 
 ---
 

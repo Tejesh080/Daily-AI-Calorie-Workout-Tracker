@@ -46,6 +46,7 @@
     "@fontsource-variable/archivo": "^5.3.1",
     "@sentry/browser": "^11.18.0",
     "@supabase/supabase-js": "^2.120.1",
-    "@vercel/analytics": "^2.0.1"
+    "@vercel/analytics": "^2.0.1",
+    "zxing-wasm": "3.1.9"
   }
 }

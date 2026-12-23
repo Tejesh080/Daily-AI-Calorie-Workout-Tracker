@@ -93,6 +93,7 @@ Phone behaviour
 The website on an iPhone (not part of the Play release)
 - [ ] Open the website in Safari, add it to the Home Screen, open it from its icon and fill in the welcome there.
 - [ ] Settings, About, "Have a tester code?": log a meal by text, by the camera and by a photo from the library.
+- [ ] The +, Scan barcode: a packet is read from a hand's length away, in Safari and from the Home Screen, on a Pro iPhone too (its main camera sees nothing sharp from near). The light of the camera goes out when the sheet is closed.
 - [ ] Settings, Save backup opens the share sheet; Save to Files; delete the app from the Home Screen, add it again and restore the backup on the welcome.
 - [ ] A button goes down a little under the finger, the keyboard does not cover the search box, and the date and time in Edit food stay inside their boxes.
 - [ ] With the app open, switch the phone to dark mode and back: every card changes with it.

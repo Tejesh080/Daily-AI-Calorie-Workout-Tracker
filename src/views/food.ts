@@ -261,8 +261,18 @@ export function quickBody() {
   <div class="full">${slotChips()}</div><button class="btn wide full">Add</button></form>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
-/** Whether the camera can read a barcode here. Chrome on Android and the app can, Safari cannot. */
-const canScan = () => typeof window !== 'undefined' && 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+/** Chrome on Android and the app have a barcode reader of their own. Safari has none and gets ours (src/scan.ts). */
+const builtIn = () => 'BarcodeDetector' in window;
+/** Whether this browser runs code like our reader. An iPhone in Lockdown Mode does not. */
+function runsOurs() {
+  try {
+    return !!new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); // the smallest there is, empty
+  } catch {
+    return false;
+  }
+}
+/** Whether the camera can read a barcode here. */
+const canScan = () => typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && (builtIn() || runsOurs());
 /** What the way to a barcode is called: nothing says "Scan" where the number has to be typed. */
 export const barcodeWay = () => (canScan() ? 'Scan barcode' : 'Type barcode');
 export function scanBody() {
@@ -642,14 +652,43 @@ export async function findBarcode(code: string) {
   }
 }
 
-// Camera scanning (Chrome on Android and the app's WebView have BarcodeDetector). It starts when the scan screen opens
-// or the app comes back to it, never because the screen is drawn.
+// Camera scanning, with the browser's own barcode reader where it has one (Chrome on Android, the app's WebView). It
+// starts when the scan screen opens or the app comes back to it, never because the screen is drawn.
+type Read = (video: HTMLVideoElement) => Promise<string | undefined>;
+/** Our own reader, for the other browsers. It is a part of its own, loaded when a scan begins. */
+export const scanner = { from: () => import('../scan') };
+const ours = async (): Promise<Read> => {
+  const m = await scanner.from();
+  await m.prepare();
+  return m.read;
+};
+const itsOwn = async (): Promise<Read> => {
+  // @ts-expect-error BarcodeDetector is not in the TS DOM lib yet
+  const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+  return async (video) => (await det.detect(video))[0]?.rawValue as string | undefined;
+};
+/**
+ * The newest iPhones see nothing sharp closer than a hand's length, where a barcode is small in the picture. Twice as
+ * large it fills it (Safari can zoom since iOS 17).
+ */
+function zoomIn(s: MediaStream) {
+  const track = s.getVideoTracks()[0],
+    most = (track?.getCapabilities?.() as { zoom?: { max?: number } } | undefined)?.zoom?.max ?? 1;
+  if (most >= 2) track.applyConstraints({ advanced: [{ zoom: 2 } as MediaTrackConstraintSet] }).catch(() => {});
+}
 let stream: MediaStream | null = null;
 let scanTimer: number | undefined;
 /** Why the camera is off, or '' while it may run. */
 let camOff = '';
 const camHtml = () =>
-  camOff ? `<p class="note">${camOff}</p>` : canScan() ? '<video id="scanv" class="scan" playsinline muted></video><p class="note">Point the camera at the barcode.</p>' : '';
+  camOff ? `<p class="note">${camOff}</p>` : canScan() ? `<video id="scanv" class="scan" playsinline muted></video><p class="note" id="scansay">${builtIn() ? 'Point the camera at the barcode.' : 'Getting the scanner ready…'}</p>` : '';
+/** Puts the reason the camera is off in its place. */
+function noCamera(why: string) {
+  stopScan();
+  camOff = why;
+  const now = $('#scanbox');
+  if (now) now.innerHTML = camHtml();
+}
 /** How long a pack must be out of view before the same one is looked up again. */
 const AWAY_MS = 2000;
 async function startScan() {
@@ -660,22 +699,28 @@ async function startScan() {
     camOff = '';
     box.innerHTML = camHtml();
   }
+  const own = builtIn(),
+    reader = (own ? itsOwn() : ours()).catch(() => null); // loads while the phone asks about the camera
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    // Without a size an iPhone gives 640 by 480, too coarse for the bars from a hand's length away.
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', ...(own ? {} : { width: { ideal: 1920 }, height: { ideal: 1080 } }) } });
     const video = $<HTMLVideoElement>('#scanv');
     // The sheet was closed, or left for another screen, while the camera was starting.
     if (mine !== cam || !video) return s.getTracks().forEach((t) => t.stop());
     stream = s;
     video.srcObject = s;
+    if (!own) zoomIn(s);
     await video.play();
+    const read = await reader;
     if (mine !== cam) return;
-    // @ts-expect-error BarcodeDetector is not in the TS DOM lib yet
-    const det = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+    if (!read) return noCamera('The scanner couldn’t be loaded. Check your connection, or type the number under the barcode instead.');
+    const tip = $('#scansay');
+    if (!own && tip) tip.textContent = 'Hold the barcode a hand’s length away.'; // one line at 320 px, or the box below moves
     let last = '',
       at = 0;
     const tick = async () => {
       try {
-        const code = (await det.detect(video))[0]?.rawValue as string | undefined;
+        const code = await read(video);
         if (mine !== cam) return;
         const now = performance.now();
         if (now - at > AWAY_MS) last = '';
@@ -693,10 +738,7 @@ async function startScan() {
     void tick();
   } catch (e) {
     if (mine !== cam) return;
-    stopScan();
-    camOff = `${(e as Error)?.name === 'NotAllowedError' ? 'The camera is off for this app.' : 'The camera didn’t start.'} You can type the number under the barcode instead.`;
-    const now = $('#scanbox');
-    if (now) now.innerHTML = camHtml();
+    noCamera(`${(e as Error)?.name === 'NotAllowedError' ? 'The camera is off for this app.' : 'The camera didn’t start.'} You can type the number under the barcode instead.`);
   }
 }
 function stopScan() {

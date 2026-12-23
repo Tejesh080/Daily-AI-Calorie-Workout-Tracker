@@ -39,11 +39,11 @@ The owner asked why AI logging cannot be seen on the website, to use the app on 
 - On iOS 16.3 and older the app did not start at all and said "This browser is too old". Three search patterns, new since the food search was improved the same day, are unreadable there.
 - Saving a backup from the Home Screen would have opened the file over the app with no way back. It goes to the share sheet now, with "Save to Files" in it.
 - What is logged in Safari does not go along to the Home Screen, and nothing said so. The welcome says to add the app first, Settings says how to move, and a backup can be restored on the welcome.
-- Reminders, Vibration and "Scan barcode" were offered, and none of them works in Safari.
+- Reminders, Vibration and "Scan barcode" were offered, and none of them worked in Safari. Scanning does since 23 December, with a reader the app brings along (`src/scan.ts`).
 - No button moved under the finger.
 - On iOS 17 the calorie card kept its light colours when the phone turned dark, with text nobody could read, and the title stood apart from its date. On iOS 15 what a food gives ran out of its card.
 
-Not checked on a real iPhone; the list is in `docs/RELEASE_CHECKLIST.md`, section 6. Open: opening AI logging to everyone on the website needs sign-in first, so that each person's logs can be counted, and iPhone users cannot pay through Google Play, so the paid tier needs its own way to pay there. Scanning a barcode in Safari would need a library.
+Not checked on a real iPhone; the list is in `docs/RELEASE_CHECKLIST.md`, section 6. Open: opening AI logging to everyone on the website needs sign-in first, so that each person's logs can be counted, and iPhone users cannot pay through Google Play, so the paid tier needs its own way to pay there.
 
 ## Two old reviews checked again, 22 December 2026
 

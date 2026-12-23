@@ -232,8 +232,8 @@ describe('only what this phone can do', () => {
       expect(settings.vSettings()).not.toContain('<h2>Reminders</h2>');
     }
   });
-  it('says "Type barcode" where the camera cannot read one', () => {
-    on(iphone);
+  it('says "Type barcode" where no camera can read one', () => {
+    on(iphone); // without mediaDevices; with a camera it scans with a reader of ours (ownscanner.test.ts)
     expect(quick.quickSheet().body).toContain('Type barcode');
     expect(quick.quickSheet().body).not.toContain('Scan barcode');
     food.setQuery('');

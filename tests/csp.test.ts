@@ -19,7 +19,8 @@ const allows = (sources: string[], url: string) => {
 describe('the security policy', () => {
   it('is in the page itself, so the Android app has one', () => {
     expect(meta).toMatch(/default-src 'self'/);
-    expect(directive(meta, 'script-src')).toEqual(["'self'"]); // no inline or outside scripts
+    // No inline or outside scripts. The barcode reader of src/scan.ts is WebAssembly, which has to be allowed by name.
+    for (const csp of [meta, header]) expect(directive(csp, 'script-src')).toEqual(["'self'", "'wasm-unsafe-eval'"]);
     expect(directive(meta, 'object-src')).toEqual(["'none'"]);
   });
 
