@@ -213,3 +213,8 @@ export function axisLeft(labels: string[], ts: number) {
   const longest = Math.max(0, ...labels.map((l) => l.length));
   return Math.max(30, Math.ceil(longest * 7.1 * ts) + 14);
 }
+/**
+ * The room a chart keeps over and under itself at text scale `ts`, and how far under its line the feet of a number stand: its
+ * figures are 9 px high at 1, so the highest number is never cut and the dates stay clear of the lowest.
+ */
+export const axisRoom = (ts: number) => ({ top: Math.max(12, Math.ceil(4.4 * ts)), bottom: Math.round(13 + 9 * ts), drop: 4.4 * ts });
