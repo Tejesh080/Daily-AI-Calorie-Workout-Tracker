@@ -1,8 +1,23 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 23 December 2026, after the quieter look. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 24 December 2026, after the new meal check and the larger type. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## A meal check that reads at a glance, and larger type, 24 December 2026
+
+The owner sent three screenshots of the live app: the section for AI logging "looks bland ... makes the app feel its poor", the fonts are "thin ... and very small too", the chart is "not understandable for me", and "the whole app should feel its smooth and liquidy". What changed:
+
+- **The meal check.** The name of the meal is the title. Under it stands a glass: the liquid is what has been eaten today with this meal, the line is the target, and past the line it turns red. Then protein, carbs, fat and four more numbers, one line for each food, one field to tell the AI what is wrong, and "Add to dinner". About half of the words went.
+- **While it reads,** the glass stands there already, and two thin threads of light run round the rim of the phone in the colours of the app, lime and warm orange. The idea of a softer light at the edge is that of the newest iOS; the drawing and the colours are our own.
+- **Type.** Google Sans Flex with round ends for every word, stronger and 1 to 2 px larger everywhere, growing with the width of the phone. The big figures stay as they were, because the owner likes them (`docs/superpowers/specs/2026-12-23-typography-design.md`).
+- **Movement.** What is chosen slides over from the old choice, buttons spring back, a sheet that grows rises from where it stood, the liquid pours in and comes to rest.
+- **Edit food and the food sheet** have the same amount control and the same tiles for the eight numbers, all in view.
+- **Screens that agree.** Meals offered for dinner respect the limits for saturated fat and sodium, Train has a quiet Start button on a rest day, as Today says it is one, and several lines got shorter.
+
+Looked at from 320 px on, at 100% to 200% text, light and dark, in Chrome 80, 84, 104 and today's and in Safari's engine as of iOS 15, 17 and 26. Found on the way: a grey band over the Add button and faint lines over the liquid on iPhones, and "Saturated" broken in two in its tile.
+
+**Waiting for the owner:** two versions each of the open workout, Today and Meals, drawn on the real app. Once one of each is chosen they are built, and the pictures of the README and of the store listing are taken again.
 
 ## A quieter instrument, 23 December 2026
 
