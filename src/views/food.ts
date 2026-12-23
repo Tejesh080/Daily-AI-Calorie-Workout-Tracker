@@ -19,6 +19,7 @@ import { $, addDays, cut, dayLabel, esc, fmt, num, plusSvg, sig, today, uid, wit
 import { haptic } from '../native';
 import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
+import { numBox } from './numbox';
 import { showDay, viewDay } from './today';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan' | 'swap';
@@ -229,8 +230,8 @@ function detailBody() {
   const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions.filter(([l]) => recipe || l !== '100 g')]
     .map(([l, g]) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${chipText(l, g)}</button>`)
     .join('');
-  return `<div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
-  <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
+  return `<div class="famt"><label for="fg">How much</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
+  <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><label class="estv">${numBox('id="fg"', String(Math.round(F.grams * 10) / 10), 'g')}</label><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
   <div class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions">${chips}</div>
   <div id="fprev">${foodTotal(forGrams(f, F.grams))}</div>
   ${slotChips()}

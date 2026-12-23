@@ -46,10 +46,10 @@
 [hidden]{display:none!important}
 /* Marked text, the cursor and the phone's own date and time boxes in the app's colours, not the browser's blue. */
 ::selection{background:var(--acc);color:var(--acc-ink)}
-html{accent-color:var(--pro)}
+html{font-size:16px;accent-color:var(--pro)}
 input,textarea{caret-color:var(--pro)}
 /* What is scrolled into view, by a tick or by the keyboard, stops clear of the header and of the tab bar that float over the page. */
-html{font-size:16px;scroll-padding:80px 0 calc(var(--tab-h) + 26px + var(--safe-b));-webkit-text-size-adjust:100%;background:var(--bg)}
+html{scroll-padding:80px 0 calc(var(--tab-h) + 26px + var(--safe-b));-webkit-text-size-adjust:100%;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--wt) var(--fs-body)/1.5 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:clip;overflow-wrap:anywhere;padding-bottom:calc(var(--tab-h) + 44px + var(--safe-b));-webkit-tap-highlight-color:transparent}
 body.resting{padding-bottom:calc(var(--rest-top) + var(--safe-b))}
 /* Large text and a narrow phone give the rest bar's label a row of its own (.tight .rest), so the bar is up to two lines taller: the end of the page clears it too. */
@@ -105,7 +105,7 @@ button{cursor:pointer}
 header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1))}
 .pill svg{width:14px;height:14px;fill:none;stroke:var(--eaten);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .wkpill svg{stroke:var(--pro)}
-.gear{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);background:var(--card);border:1px solid var(--line);flex:none;transition:transform 160ms var(--out)}
+.gear{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);background:var(--card);border:1px solid var(--line);flex:none;transition:transform 280ms var(--bouncy)}
 .gear:active{transform:scale(var(--press-s))}
 .gear svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 
@@ -123,7 +123,7 @@ header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1)
 .tabs a[aria-current=page] svg,.tabs a[aria-current=true] svg{stroke-width:2.2;color:var(--acc-ink)}
 .tabs.noind a[aria-current=page] svg{color:inherit}
 /* The + is seated in the bar, in its middle slot: not raised over the bar, no ring cut out around it. */
-.tabs .add{position:relative;top:0;justify-self:center;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;transition:transform 160ms var(--out)}
+.tabs .add{position:relative;top:0;justify-self:center;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;transition:transform 280ms var(--bouncy)}
 .tabs .add:active{transform:scale(var(--press-s))}
 .tabs .add svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round}
 
@@ -152,15 +152,20 @@ section.wrap>.card+.card{margin-top:12px}
 .sec small{font-size:var(--fs-note)}
 
 /* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:var(--rp);background:var(--btn);color:var(--btn-ink);font-weight:var(--wb);font-size:var(--fs-body);text-decoration:none;transition:transform 160ms var(--out),opacity 200ms}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:var(--rp);background:var(--btn);color:var(--btn-ink);font-weight:var(--wb);font-size:var(--fs-body);text-decoration:none;transition:transform 280ms var(--bouncy),opacity 200ms}
 /* Pressing goes down fast and comes back a little slower, by one of three depths: a button (--press), a small round one
    (--press-s), a whole card (--press-l). */
 button:active,a:active,label:active{transition-duration:90ms}
+/* The ground of what is chosen, on its way from the old choice to the new one (slideFrom() in src/motion.ts). */
+.sliding{position:relative;isolation:isolate}
+.sliding button{transition:none!important}
+.sliding [aria-pressed=true]{background:none!important;border-color:transparent!important;box-shadow:none!important}
+.sld{position:absolute;z-index:-1;pointer-events:none}
 .btn:active,.ghost:active,.chip:active,.chk:active{transform:scale(var(--press))}
 .btn.wide,.ghost.wide{width:100%}
 .btn:disabled{opacity:.45;cursor:default}
-.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:var(--rp);background:var(--card);font-weight:var(--wm);font-size:var(--fs-body);text-decoration:none;color:var(--ink);box-shadow:none;transition:transform 160ms var(--out)}
-.savebtn{transition:background-color 200ms,color 200ms,border-color 200ms,transform 160ms var(--out)}
+.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:var(--rp);background:var(--card);font-weight:var(--wm);font-size:var(--fs-body);text-decoration:none;color:var(--ink);box-shadow:none;transition:transform 280ms var(--bouncy)}
+.savebtn{transition:background-color 200ms,color 200ms,border-color 200ms,transform 280ms var(--bouncy)}
 .savebtn.dirty{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
 .ghost.sm{min-height:38px;padding:0 13px;font-size:var(--fs-note)}
 .ghost svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -181,7 +186,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 /* ---------- Today: week strip ---------- */
 /* Each day is its weekday letter over a 36 px circle with the date inside (the same anatomy as Train's strip); the day on screen sits on a white card. */
 .wk{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 40px;gap:2px;margin:4px 0 16px}
-.wk button{border:1px solid transparent;background:transparent;border-radius:var(--rm);padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);transition:transform 160ms var(--out),background-color 160ms var(--out)}
+.wk button{border:1px solid transparent;background:transparent;border-radius:var(--rm);padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);transition:transform 280ms var(--bouncy),background-color 160ms var(--out)}
 .wk button:active{transform:scale(var(--press))}
 /* The weekday letter is drawn by CSS so the button's text is only its date number, which its spoken name starts with */
 .wk .wl::before{content:attr(data-l)}
@@ -215,7 +220,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
    Its rows start at the top: iOS 17 stretched them to a height measured before the ring had its size, and the number stood
    over the card below. */
 .htop:active{transform:scale(var(--press-l))}
-.htop{position:relative;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab go" "hl ring";column-gap:14px;row-gap:12px;align-items:center;align-content:start}
+.htop{position:relative;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 280ms var(--bouncy);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab go" "hl ring";column-gap:14px;row-gap:12px;align-items:center;align-content:start}
 .htop .ct{grid-area:lab}
 .hero .hl{grid-area:hl;display:flex;flex-direction:column;gap:2px;min-width:0;container-type:inline-size}
 .hero .hl>small{font-size:var(--fs-note);color:var(--mute)}
@@ -287,7 +292,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 /* The macro columns (protein, carbs, fat) inside the calorie card, and the vitamin count button; each opens the food behind it. */
 .nut{padding:0;margin-top:12px}
 .ptick{width:13px;height:13px;margin-left:5px;vertical-align:-1px;fill:none;stroke:color-mix(in srgb,var(--pro) 70%,var(--ink));stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.nmac,.nmic{width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.nmac,.nmic{width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 280ms var(--bouncy)}
 .nmac:active,.nmic:active{transform:scale(var(--press-l))}
 .nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule)}
 .mc{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -492,7 +497,7 @@ details.card>summary{margin:-4px 0}
 .seg.moves button{padding:2px 4px;flex-basis:clamp(0%,(30px + 10.8 * var(--fs-body) * min(var(--ts,1),1.5) - 100%) * 99,100%)}
 .picks{display:flex;flex-direction:column;gap:8px}
 .picks>button{width:100%;text-align:left;border-radius:var(--rm);padding:8px 15px;line-height:1.25}
-.chip{flex:none;min-height:44px;min-width:52px;padding:0 15px;border-radius:var(--rp);border:1px solid var(--line);background:var(--card);font-weight:var(--wt);font-size:var(--fs-body);scroll-snap-align:start;transition:background-color 200ms,color 200ms,transform 160ms var(--out)}
+.chip{flex:none;min-height:44px;min-width:52px;padding:0 15px;border-radius:var(--rp);border:1px solid var(--line);background:var(--card);font-weight:var(--wt);font-size:var(--fs-body);scroll-snap-align:start;transition:background-color 200ms,color 200ms,transform 280ms var(--bouncy)}
 /* A long portion or exercise name goes on two lines, not out of the side of the sheet. */
 .chips.wrapc>.chip{max-width:100%}
 .chip[aria-pressed=true],.chip.on{background:var(--panel2);border:1.5px solid var(--ink);color:var(--ink);font-weight:var(--wm);padding:0 14.5px}
@@ -589,7 +594,7 @@ details.card>summary{margin:-4px 0}
    then the arrow. Large text puts the line or the bar under the words. */
 .led{margin-top:12px;padding-top:2px;padding-bottom:2px}
 .lrow+.lrow{border-top:1px solid var(--line)}
-.lgo{display:flex;align-items:center;gap:16px;min-height:64px;width:calc(100% + 16px);margin:0 -8px;padding:14px 8px;border:0;border-radius:var(--ri);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.lgo{display:flex;align-items:center;gap:16px;min-height:64px;width:calc(100% + 16px);margin:0 -8px;padding:14px 8px;border:0;border-radius:var(--ri);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 280ms var(--bouncy)}
 .lgo:active{transform:scale(var(--press-l))}
 .ltx{flex:1 1 auto;display:flex;flex-direction:column;gap:1px;min-width:0}
 .lnm{font-size:var(--fs-body);line-height:1.4}
@@ -694,7 +699,7 @@ details.card>summary{margin:-4px 0}
 .rq{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
 .rq:last-child{border-bottom:0}
 .rq .ri{flex:1;min-width:0;border-bottom:0}
-.radd,.rbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform 160ms var(--out)}
+.radd,.rbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform 280ms var(--bouncy)}
 .radd:active,.rbtn:active{transform:scale(var(--press-s))}
 .radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-size:var(--fs-note);font-weight:var(--wm);white-space:nowrap}
 .radd svg,.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -718,7 +723,7 @@ details.card>summary{margin:-4px 0}
 /* The amount: one capsule, its number in the middle with the unit behind it, less and more at its ends. Its edge is 3 to 1, as
    the edge of every box to type in. */
 .estep{display:flex;align-items:center;padding:4px;border-radius:99px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--field)}
-.estep button{width:52px;height:52px;flex:none;border:0;border-radius:50%;background:var(--knob);box-shadow:var(--knob-in);color:var(--ink);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:var(--wt);transition:transform 160ms var(--out)}
+.estep button{width:52px;height:52px;flex:none;border:0;border-radius:50%;background:var(--knob);box-shadow:var(--knob-in);color:var(--ink);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:var(--wt);transition:transform 280ms var(--bouncy)}
 .estv{flex:1;display:flex;flex-direction:row;gap:0;justify-content:center;align-items:center;min-height:52px;color:var(--ink);cursor:text}
 .estv .nbx{font-size:calc(var(--fs-big) * min(var(--ts,1),1.15) / var(--ts,1))}
 .estep:focus-within{box-shadow:inset 0 0 0 2px var(--pro)}
@@ -731,6 +736,7 @@ details.card>summary{margin:-4px 0}
 .nbx[data-none] input:placeholder-shown+small{display:none}
 /* "2 chapatis" beside the word Amount, so it can come and go without moving the sheet. */
 .famt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:10px 2px -2px}
+.sheet-b>.famt{margin-bottom:8px}
 .famt>label,.famt>h3{font-size:var(--fs-body);font-weight:var(--wm);letter-spacing:0;color:var(--ink)}
 .estep button:active{transform:scale(var(--press-s))}.estep button:disabled{opacity:.4}
 /* The numbers of a label, each a tile that is a box to type in: its name, in the colour it has everywhere, and its number on
@@ -741,10 +747,6 @@ details.card>summary{margin:-4px 0}
 .evals .nbx{width:100%;padding-bottom:5px;border-bottom:1.5px solid var(--field);font-size:calc(var(--fs-num) * min(var(--ts,1),1.5) / var(--ts,1))}
 .evals>label:focus-within{box-shadow:inset 0 0 0 2px var(--pro)}
 .evals>label:focus-within .nbx{border-color:transparent}
-.emore summary{font-size:var(--fs-body);font-weight:var(--wt);color:var(--mute)}
-.emore summary::before{content:"";flex:1;order:1}
-.emore>summary::after{order:2}
-.emore .evals{padding:2px 0 6px}
 /* Date and time side by side, or one under the other when large text would cut the time's am or pm. */
 .ewhen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(130px * var(--ts,1))),1fr));gap:10px;margin-top:2px}
 .ewhen input{font-size:var(--fs-input);padding:10px 12px}
@@ -1115,7 +1117,7 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 /* The search with the barcode beside it, then one card with everything else, a row each (the rows of weight, steps and water
    on Today: .lrow, .lgo). What the day has of it already stands at the right, and under the name at large text. */
 .qtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:4px 0 12px}
-.qfind{min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.qfind{min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 280ms var(--bouncy)}
 .qfind b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
 .qlist{margin-top:0}
 .qlist .lgo{gap:14px;min-height:56px;padding-top:6px;padding-bottom:6px}
@@ -1145,7 +1147,7 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 .aishot.has img{width:100%;height:100%;object-fit:cover}
 /* "Retake" lies on the photo itself, the same in light and dark. Written with both classes, or the rules every small
    button shares (.ghost.sm, .ghost) win: it then hung half under the photo, and dark on dark in dark mode. */
-.aishot .ghost.aire{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);color:#111214;border:0;cursor:pointer}
+.aishot .ghost.aire{position:absolute;right:10px;bottom:10px;background:rgba(17,18,20,.8);color:#F8F6EF;border:0;cursor:pointer}
 /* A photo already on the phone: under the camera box, which on Android opens the camera and nothing else. */
 .aipick{display:flex;justify-content:center;margin:4px 0}
 .aipick .link{position:relative;display:inline-flex;align-items:center;min-height:44px;text-align:center;text-wrap:balance;cursor:pointer}
@@ -1176,7 +1178,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .x.sm{width:36px;height:36px}.x.sm svg{width:15px;height:15px}
 .aiq{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .stepper{display:flex;align-items:center;background:var(--panel);border-radius:var(--rp);padding:3px}
-.stepper button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:var(--wt);transition:transform 160ms var(--out)}
+.stepper button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:var(--wt);transition:transform 280ms var(--bouncy)}
 .stepper button:active{transform:scale(var(--press-s))}.stepper button:disabled{opacity:.4}
 .stepper span{display:flex;flex-direction:column;align-items:center;min-width:84px;padding:0 6px;line-height:1.25}
 .stepper b{font-size:var(--fs-body);font-weight:var(--wm)}.stepper small{font-size:var(--fs-label);white-space:nowrap}
@@ -1223,10 +1225,11 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .pbd{left:0;right:0;top:6px;height:calc(100% + 24px);background:radial-gradient(46% 24px at 27% 28px,var(--q5),rgba(255,206,170,0)),linear-gradient(180deg,var(--q1),var(--q2) 24px,var(--q3) 60px,var(--q4))}
 /* Something was poured in: the surface sways and comes to rest. While the AI reads, it drifts. */
 .pour.go .pwf,.pour.go .pln{animation:slosh 1200ms cubic-bezier(.2,.6,.3,1)}
-.pour.go .pwb{animation:slosh 1200ms cubic-bezier(.2,.6,.3,1) reverse}
+.pour.go .pwb{animation:sloshback 1200ms cubic-bezier(.2,.6,.3,1)}
 .pour.wait .pwf,.pour.wait .pln{animation:drift 2.6s linear infinite}
 .pour.wait .pwb{animation:drift 3.8s linear infinite reverse}
 @keyframes slosh{0%{transform:translateX(-210px) scaleY(1.9)}30%{transform:translateX(70px) scaleY(1.55)}58%{transform:translateX(-26px) scaleY(1.2)}80%{transform:translateX(8px) scaleY(1.06)}to{transform:none}}
+@keyframes sloshback{0%{transform:translateX(170px) scaleY(1.6)}35%{transform:translateX(-60px) scaleY(1.4)}64%{transform:translateX(22px) scaleY(1.15)}84%{transform:translateX(-7px) scaleY(1.04)}to{transform:none}}
 @keyframes drift{from{transform:translateX(-300px)}to{transform:none}}
 .ptop{position:absolute;inset:0 20px 50%;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-top:calc(var(--ph) * .06)}
 .ptop p{margin:0}
@@ -1242,8 +1245,8 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .pwait{font-size:calc(var(--fs-head) * min(var(--ts,1),1.4) / var(--ts,1));font-weight:var(--wb);line-height:1.25;letter-spacing:-.02em}
 /* A photo of the meal lies behind the glass, under a shade that keeps the words on it readable, the same in both modes. */
 .pour.pic{--gi:#F8F6EF;--gm:#E4E2D8;--gt:rgba(246,244,236,.85);color-scheme:dark}
-.ppic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pour.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,12,.74),rgba(14,15,12,.6) 50%,rgba(14,15,12,.2))}
+.ppic{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover}
+.pour.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,12,.82),rgba(14,15,12,.7) 50%,rgba(14,15,12,.16))}
 /* The meal's numbers, where it is several foods: three large, in their colours, four small under them. */
 .aknut{padding:16px 20px 15px;margin-top:12px}
 .ak3{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(64px * var(--ts,1)),1fr));gap:12px}
@@ -1261,7 +1264,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akrow{border-top:1px solid var(--rule)}
 .akrow:first-child{border-top:0}
 /* A food folded: one line, the whole of it a button that opens it. */
-.akhd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:calc(100% + 16px);margin:0 -8px;padding:12px 8px;min-height:72px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.akhd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:calc(100% + 16px);margin:0 -8px;padding:12px 8px;min-height:72px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 280ms var(--bouncy)}
 .akhd:active{transform:scale(var(--press-l))}
 .akhd:focus-visible{outline-offset:-2px;border-radius:var(--ri)}
 .akn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:2px}
@@ -1290,7 +1293,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akfix{margin-top:14px}
 .akask{position:relative}
 .akask input{min-height:56px;padding:8px 62px 8px 20px;border-radius:var(--rp)}
-.akgo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--tile);box-shadow:var(--tile-in);color:var(--ink);cursor:pointer;transition:transform 160ms var(--out)}
+.akgo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--tile);box-shadow:var(--tile-in);color:var(--ink);cursor:pointer;transition:transform 280ms var(--bouncy)}
 .akgo:active{transform:translateY(-50%) scale(var(--press-s))}
 .akgo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .akask input:not(:placeholder-shown)+.akgo{background:var(--btn);color:var(--btn-ink)}
@@ -1514,13 +1517,13 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .syncwho b{font-weight:var(--wm);overflow-wrap:anywhere}
 .syncwho small{font-size:var(--fs-note);color:var(--mute)}
 /* Train: the plan the person is on (one tap to choose another), the chooser, and walking as a plan. */
-.planc{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:16px 18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.planc{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:16px 18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 280ms var(--bouncy)}
 .planc:active,.planopt:active{transform:scale(var(--press-l))}
 .planc>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .planc small{font-size:var(--fs-note);color:var(--mute)}
 .planc svg.go{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .plans{display:flex;flex-direction:column;gap:10px}
-.planopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px 18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.planopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px 18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 280ms var(--bouncy)}
 .planopt b{font-family:var(--ui);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.01em;padding-right:76px}
 .planopt small{font-size:var(--fs-note);color:var(--mute)}
 /* Drawn outside the card, like the ring of the exercise to do now: on its border the light edge of the glass paints over it. */
@@ -1533,21 +1536,21 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .walkc small{font-size:var(--fs-note);color:var(--mute)}
 .walkc .note{margin:4px 0 0}
 /* The + menu with AI logging on: "What did you eat?" leads, with a camera button beside it, over the search and the barcode. */
-.qask{min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--btn);color:var(--btn-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.qask{min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--btn);color:var(--btn-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 280ms var(--bouncy)}
 .qask:active,.qfind:active,.qcam:active{transform:scale(var(--press))}
 .qask .qi{display:grid;place-items:center;flex:none}
 .qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .qask b{font-family:var(--ui);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.01em;}
 .qask small{font-size:var(--fs-note);color:inherit;opacity:.85}
-.qcam{min-width:84px;overflow-wrap:normal;min-height:64px;padding:10px 12px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform 160ms var(--out)}
+.qcam{min-width:84px;overflow-wrap:normal;min-height:64px;padding:10px 12px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform 280ms var(--bouncy)}
 .qcam b{font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25;text-align:center}
 /* At large text "Scan barcode" goes on two lines, and at the largest all four are one above the other, or "keyboard’s" breaks. */
 .bigtext .qtop{grid-template-columns:minmax(0,1fr) minmax(84px,min-content)}
 .hugetext .qtop{grid-template-columns:minmax(0,1fr)}
 .hugetext .qcam{display:flex;flex-direction:row;gap:10px}
 /* The shopping list's card on Meals: one line, the week's cost and how much is bought, and an arrow. */
-.shopln{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
+.shopln{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 280ms var(--bouncy)}
 .shopln:active{transform:scale(var(--press-l))}
 .shopt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .shopt small{font-size:var(--fs-note);color:var(--mute)}

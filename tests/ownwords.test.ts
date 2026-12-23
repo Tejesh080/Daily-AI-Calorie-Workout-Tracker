@@ -121,6 +121,24 @@ describe('every form', () => {
     submitForm(form(box({ type: 'date', valueAsNumber: -6e13 })), save); // the year 26: its handler asks for all 4 digits
     expect(save).toHaveBeenCalledOnce();
   });
+  it('and the same in a box for a number that is a text box to the browser, which lets anything in', () => {
+    // The tiles of Edit food: "12a" would be saved as 12, and "abc" as a number nobody knows.
+    const typed = (value: string) => box({ type: 'text', inputMode: 'decimal', value } as never);
+    for (const bad of ['abc', '12a', '1 .2.', '-']) {
+      const save = vi.fn();
+      page.clear();
+      submitForm(form(typed(bad)), save);
+      expect(save, bad).not.toHaveBeenCalled();
+      expect(page.message(), bad).toContain('Use digits only, like 62.5');
+    }
+    page.clear();
+    const save = vi.fn();
+    submitForm(form(typed('-5')), save);
+    expect(page.message()).toContain('No number here can be below 0');
+    expect(save).not.toHaveBeenCalled();
+    for (const fine of ['', '62,5', '1,250', ' 62.5 ', '0']) submitForm(form(typed(fine)), save);
+    expect(save).toHaveBeenCalledTimes(5);
+  });
   it('puts the cursor in the box that is empty or out of range, once its handler refused', async () => {
     const { refuse } = await import('../src/feedback');
     const fine = box(),

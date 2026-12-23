@@ -84,11 +84,11 @@ describe('the small sheets', () => {
     expect(s).not.toContain('Save as a meal');
   });
 
-  it('Edit food: times chips, More nutrients, short notes', () => {
+  it('Edit food: times chips, every number of a label at once, short notes', () => {
     const s = read('edit');
     for (const c of ['× ½', '× ¾', '× 1½', '× 2']) expect(s).toContain(`'${c}'`);
     for (const old of ["'Half'", "'1½ times'", "'Double'"]) expect(s).not.toContain(old);
-    expect(s).toContain('More nutrients');
+    expect(s).not.toContain('<details'); // the owner, 23 December 2026: "show all the nutrition right away ... instead of tapping button"
     expect(s).toContain('Logged without a weight');
     expect(s).toContain('These update when you change a food above.');
     expect(s).not.toContain('recounts');

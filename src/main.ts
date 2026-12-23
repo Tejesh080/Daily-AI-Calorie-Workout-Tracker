@@ -10,7 +10,7 @@ import { crashWanted, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
 import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
-import { glideFrom } from './motion';
+import { glideFrom, slideFrom } from './motion';
 
 declare const __APP_VERSION__: string;
 import { pruneSignedOut } from './clear';
@@ -51,7 +51,7 @@ document.addEventListener('click', (e) => {
   const fn = actionFor(el.dataset.act);
   if (!fn) return;
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
-  const glide = glideFrom(el);
+  const glide = slideFrom(el) ?? glideFrom(el);
   fn(el.dataset.k ?? '', el, e);
   glide?.();
 });

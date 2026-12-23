@@ -151,7 +151,7 @@ describe('the words on the log sheet', () => {
   it('labels the amount box the same for a new food and in Edit food, and heads the list More nutrients', () => {
     const detail = (f: Food) => (mod.showFood(f), mod.foodSheet().body);
     const dtl = detail(food('i1', 'Dal tadka', 'i'));
-    expect(dtl).toContain('>Amount (g)<');
+    expect(dtl).toContain('<label for="fg">How much</label>');
     expect(dtl).not.toContain('Amount in grams');
     expect(dtl).toContain('More nutrients');
     expect(dtl).not.toContain('>Vitamins and minerals<');

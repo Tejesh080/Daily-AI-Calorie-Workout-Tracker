@@ -3,7 +3,7 @@ import { dayTotals, findEntry, peekDay } from './logic';
 import { val } from './nutrients';
 import { haptic } from './native';
 import { flashLater } from './motion';
-import { copyOf } from './util';
+import { copyOf, num } from './util';
 
 // The same words as the note under Today's calorie card, and no praise: the number is the good news.
 const HIT = 'Protein target reached';
@@ -55,8 +55,12 @@ export function refuse(msg: string) {
  */
 export function submitForm(f: HTMLFormElement, fn: (f: HTMLFormElement) => void) {
   const before = refusals,
-    odd = [...f.querySelectorAll('input')].find((b) => b.validity.badInput || (b.type === 'number' && b.valueAsNumber < 0));
-  if (odd) refuse(odd.type !== 'number' ? 'That date isn’t complete' : odd.validity.badInput ? 'Use digits only, like 62.5' : 'No number here can be below 0');
+    // A box for a number is a text box to the browser where it is as wide as its figures (src/views/numbox.ts).
+    typed = (b: HTMLInputElement) => b.type === 'text' && b.inputMode === 'decimal' && !!b.value.trim(),
+    noNumber = (b: HTMLInputElement) => (b.type === 'number' && b.validity.badInput) || (typed(b) && !/^-?(?:\d[\d,]*)?(?:[.,]\d*)?$/.test(b.value.trim())) || (typed(b) && num(b.value) == null),
+    below = (b: HTMLInputElement) => (b.type === 'number' && b.valueAsNumber < 0) || (typed(b) && num(b.value)! < 0),
+    odd = [...f.querySelectorAll('input')].find((b) => b.validity.badInput || noNumber(b) || below(b));
+  if (odd) refuse(noNumber(odd) ? 'Use digits only, like 62.5' : below(odd) ? 'No number here can be below 0' : 'That date isn’t complete');
   else send(f, fn);
   if (refusals > before && f.isConnected) toWrongBox(f, odd);
 }

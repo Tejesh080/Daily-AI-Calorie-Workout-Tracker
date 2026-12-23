@@ -26,14 +26,32 @@ describe('how full the glass is', () => {
   });
 });
 
+describe('a photo behind the glass', () => {
+  it('lies under a shade dark enough for the words on it, whatever is in the photo', () => {
+    // The shade stood under the photo at first, and "351" on a printed label could not be read.
+    expect(rule('.ppic')).toContain('z-index:-1');
+    const shade = /\.pour\.pic::before\{[^}]*linear-gradient\(180deg,rgba\(14,15,12,(\.\d+)\),rgba\(14,15,12,(\.\d+)\) 50%/.exec(css)!;
+    const lum = (c: number[]) => c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const small = lum([0xe4, 0xe2, 0xd8]); // "left today" and the target
+    for (const a of [+shade[1], +shade[2]]) {
+      const white = lum([14, 15, 12].map((v) => v * a + 255 * (1 - a))); // a white plate behind it
+      expect((small + 0.05) / (white + 0.05), String(a)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
 describe('how the liquid moves', () => {
   it('rises and settles by moving whole layers, which costs a cheap phone nothing', () => {
     expect(rule('.plv')).toMatch(/transition:transform \d+ms/);
-    for (const k of ['slosh', 'drift']) {
+    for (const k of ['slosh', 'sloshback', 'drift']) {
       const frames = new RegExp(`@keyframes ${k}\\{(?:[^{}]*\\{[^{}]*\\})*\\}`).exec(css)?.[0] ?? '';
       expect(frames, k).toContain('transform');
       expect(frames, k).not.toMatch(/top|left|height|width|background|filter/);
     }
+  });
+  it('comes to rest where it stands, so nothing jumps when the swaying is over', () => {
+    for (const k of ['slosh', 'sloshback']) expect(new RegExp(`@keyframes ${k}\\{(?:[^{}]*\\{[^{}]*\\})*\\}`).exec(css)![0], k).toMatch(/to\{transform:none\}\}$/);
+    expect(css).not.toMatch(/animation:slosh[^;}]*reverse/); // played backwards it ended at its wildest
   });
   it('takes no tap and is not read out', () => {
     expect(rule('.plv')).toContain('pointer-events:none');

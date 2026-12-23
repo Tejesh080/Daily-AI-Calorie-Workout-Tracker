@@ -10,7 +10,7 @@ import { figEms } from './todaybits';
 export const numBox = (attrs: string, value: string, unit = '', hint = '–') =>
   `<span class="nbx"${hint === '–' ? ' data-none' : ''}><input ${attrs} type="text" inputmode="decimal" autocomplete="off" value="${value}" placeholder="${hint}" style="--w:${figEms(value || hint)}">${unit ? `<small aria-hidden="true">${unit}</small>` : ''}</span>`;
 /** After a number was typed or set: the box takes its new width. */
-export const fitNum = (el: HTMLInputElement) => el.style.setProperty('--w', String(figEms(el.value || el.placeholder)));
+export const fitNum = (el: HTMLInputElement) => el.style.setProperty('--w', String(figEms(el.value || el.placeholder || '–')));
 
 /** A name in a box that grows with it. The words stand once more behind the box, unseen, and give it its height. */
 export const growBox = (attrs: string, value: string, hint = '') =>
@@ -21,5 +21,7 @@ if (typeof document !== 'undefined')
     const t = e.target as HTMLInputElement;
     if (t.closest?.('.nbx')) fitNum(t);
     const g = t.closest?.<HTMLElement>('.grow');
-    if (g) g.dataset.v = t.value || t.placeholder;
+    if (!g) return;
+    if (t.value.includes('\n')) t.value = t.value.replace(/\n+/g, ' '); // a name is one line, whatever the Enter key puts in
+    g.dataset.v = t.value || t.placeholder;
   });

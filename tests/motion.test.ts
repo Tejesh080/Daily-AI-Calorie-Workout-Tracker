@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROSS_MS, MAX_MS, POUR_MS, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
+import { CROSS_MS, MAX_MS, POUR_MS, SLIDES, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, slideFrom, startsAt, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
@@ -261,3 +261,67 @@ describe('controls that glide', () => {
   });
 });
 
+
+// The owner, 24 December 2026: "the whole app should feel its smooth and liquidy". The ground of a chosen day, meal or
+// measure went out in one place and came up in another. Now the same drop slides over, as the one in the tab bar does.
+describe('the ground of what is chosen', () => {
+  it('starts where the old choice was, in its size', () => {
+    expect(startsAt({ x: 3, y: 3, w: 80, h: 44 }, { x: 170, y: 3, w: 100, h: 44 })).toBe('translate(-167px,0px) scale(0.8,1)');
+    expect(startsAt({ x: 3, y: 50, w: 100, h: 44 }, { x: 3, y: 3, w: 100, h: 44 })).toBe('translate(0px,47px) scale(1,1)');
+  });
+  /** A group of buttons on a page, `at` of them chosen, that is drawn anew by the tap. */
+  function page(at: number) {
+    const log: { from: string; ms: number }[] = [];
+    const group = (chosen: number) => {
+      const g = { isConnected: true, kids: [] as unknown[], cls: new Set<string>(), getBoundingClientRect: () => ({ left: 10, top: 20 }), prepend: (x: unknown) => void g.kids.unshift(x), querySelector: () => null, classList: { add: (c: string) => g.cls.add(c), remove: (c: string) => g.cls.delete(c) }, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0 } as Record<string, unknown> & { kids: unknown[]; cls: Set<string>; isConnected: boolean };
+      const btn = (i: number) => ({ dataset: { act: 'day', k: String(i) }, animate() {}, getAttribute: () => String(i === chosen), closest: (q: string) => (q === SLIDES ? g : null), getBoundingClientRect: () => ({ left: 10 + i * 50, top: 20, width: 48, height: 40 }) });
+      g.all = [0, 1, 2].map(btn);
+      g.querySelectorAll = () => (g.all as { getAttribute(): string }[]).filter((b) => b.getAttribute() === 'true');
+      return g;
+    };
+    let now = group(at);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('getComputedStyle', () => ({}));
+    vi.stubGlobal('document', {
+      querySelectorAll: () => [now],
+      createElement: () => ({ style: {}, setAttribute() {}, remove() {}, animate: (f: { transform: string }[], o: { duration: number }) => (log.push({ from: f[0].transform, ms: o.duration }), {}) }),
+    });
+    return { log, now: () => now as never as { all: HTMLElement[]; kids: unknown[]; isConnected: boolean }, draw: (i: number) => ((now.isConnected = false), (now = group(i))) };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+  it('slides over to the new choice once the screen is drawn again, in time', () => {
+    const p = page(0),
+      go = slideFrom(p.now().all[2])!;
+    p.draw(2);
+    go();
+    expect(p.log).toEqual([{ from: 'translate(-100px,0px) scale(1,1)', ms: expect.any(Number) }]);
+    expect(p.log[0].ms).toBeLessThanOrEqual(MAX_MS);
+    expect(p.now().kids).toHaveLength(1);
+  });
+  it('stays where it is when the choice did not change, or nothing was chosen before', () => {
+    const p = page(1),
+      go = slideFrom(p.now().all[1])!;
+    p.draw(1);
+    go();
+    expect(p.log).toEqual([]);
+    expect(slideFrom(page(-1).now().all[0])).toBeNull();
+  });
+  it('does not move at all with Reduce motion', () => {
+    const p = page(0);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(slideFrom(p.now().all[2])).toBeNull();
+  });
+  it('takes no tap, and gives way to the button it belongs to when it has arrived', () => {
+    expect(css).toMatch(/\.sld\{[^}]*pointer-events:none/);
+    expect(css).toContain('.sliding button{transition:none!important}\n.sliding [aria-pressed=true]{background:none!important;border-color:transparent!important;box-shadow:none!important}');
+    expect(readFileSync('src/main.ts', 'utf8')).toContain('const glide = slideFrom(el) ?? glideFrom(el);');
+  });
+});
+
+describe('a press', () => {
+  it('goes down at once and springs back, on every button alike', () => {
+    expect(css).toContain('button:active,a:active,label:active{transition-duration:90ms}');
+    expect(css).not.toMatch(/transition:[^;}]*transform 160ms var\(--out\)/);
+    expect((css.match(/transform 280ms var\(--bouncy\)/g) ?? []).length).toBeGreaterThan(15);
+  });
+});

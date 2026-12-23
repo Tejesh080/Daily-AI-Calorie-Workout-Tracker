@@ -184,3 +184,61 @@ export function glideFrom(el: HTMLElement): (() => void) | null {
   };
 }
 
+/** The groups whose chosen one has a ground of its own: switches, the choices drawn as one row, and the days of the week. */
+export const SLIDES = '.seg,.wk,.chips.fday,.chips.fsort,.chips.wrapc[aria-label="Meal"],.chips.wrapc[aria-label="Day"]';
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const n2 = (x: number) => Math.round(x * 100) / 100;
+/** How a ground that lies at `to` has to be moved to lie over `from`. */
+export const startsAt = (from: Box, to: Box) => `translate(${n2(from.x - to.x)}px,${n2(from.y - to.y)}px) scale(${n2(from.w / to.w)},${n2(from.h / to.h)})`;
+/**
+ * The ground of what is chosen slides from the old choice to the new one, like the drop in the tab bar. Call before the
+ * tap's action, which draws the group again; what it returns, called after that, lets the ground go from where it was. It
+ * is a box of its own only while it moves: then the button has its ground back. Null where nothing was chosen before, for
+ * anything that is no such group, and with reduced motion.
+ */
+export function slideFrom(el: HTMLElement): (() => void) | null {
+  const act = el.dataset.act;
+  if (typeof document === 'undefined' || reduced() || !act || typeof el.animate !== 'function') return null;
+  const chosen = (g: ParentNode) => {
+    const all = [...g.querySelectorAll<HTMLElement>(`[data-act="${act}"][aria-pressed="true"]`)];
+    return all.length === 1 ? all[0] : null;
+  };
+  const boxIn = (g: HTMLElement, b: HTMLElement): Box => {
+    const r = b.getBoundingClientRect(),
+      o = g.getBoundingClientRect();
+    return { x: r.left - o.left - g.clientLeft + g.scrollLeft, y: r.top - o.top - g.clientTop + g.scrollTop, w: r.width, h: r.height };
+  };
+  const old = el.closest<HTMLElement>(SLIDES),
+    was = old && chosen(old);
+  if (!old || !was) return null;
+  const from = boxIn(old, was),
+    k = was.dataset.k;
+  return () => {
+    const g = old.isConnected ? old : [...document.querySelectorAll<HTMLElement>(SLIDES)].find(chosen),
+      now = g && chosen(g);
+    if (!g || !now || now.dataset.k === k) return;
+    const to = boxIn(g, now);
+    if (!to.w || !to.h || !from.w) return;
+    const look = getComputedStyle(now),
+      i = document.createElement('i');
+    g.querySelector('.sld')?.remove();
+    i.className = 'sld';
+    i.setAttribute('aria-hidden', 'true');
+    Object.assign(i.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px`, backgroundColor: look.backgroundColor, backgroundImage: look.backgroundImage, boxShadow: look.boxShadow, borderRadius: look.borderRadius });
+    g.prepend(i);
+    g.classList.add('sliding');
+    const move = i.animate([{ transform: startsAt(from, to) }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,1.3,.45,1)' });
+    move.onfinish = move.oncancel = () => {
+      i.remove();
+      now.style.transition = 'none'; // its own ground is back at once, not faded in: that was a blink
+      g.classList.remove('sliding');
+      void now.offsetWidth;
+      now.style.transition = '';
+    };
+  };
+}

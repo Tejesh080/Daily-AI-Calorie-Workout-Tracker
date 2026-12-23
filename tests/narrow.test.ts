@@ -154,8 +154,8 @@ describe('the card on top of Edit food', () => {
     expect(rule('.big')).toContain('font-size:calc(var(--fs-hero) / var(--ts,1))');
     expect(rule('.big')).toContain('display:flex');
   });
-  it('puts the protein, carbs and fat in one line of words under them, never "29 g / carbs"', () => {
-    expect(src('views/edit.ts')).toContain('factLine(macroFacts(d.v))');
+  it('says the protein, carbs and fat once, in their boxes under it', () => {
+    expect(src('views/edit.ts')).not.toContain('macroFacts');
     expect(src('foodlog.ts')).toContain("n.replace(' ', '&nbsp;')");
   });
 });
