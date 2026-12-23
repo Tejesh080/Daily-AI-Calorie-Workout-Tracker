@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import type { AiItem, AiResult } from '../src/ai';
 import { defaultState } from '../src/state';
+import { TESTER_REFUSED } from '../supabase/functions/ai-food/sanitize';
 
 // AI logging, followed from tap to tap. Found on 22 December 2026: a correction that failed threw the checked meal away,
 // a second correction undid the first, a photo or an answer that came late landed in whatever was open by then, and a
@@ -497,6 +498,7 @@ describe('with the food database read', () => {
 // the old one, "Try again" sent it once more, and nothing on the screen said where to change it.
 describe('a tester code the server does not take any more', () => {
   const sent: string[] = [];
+  let why = '';
   const code = async (v: string) => {
     vi.stubGlobal('FormData', class { get = () => v }); // prettier-ignore
     await app.FORMS.aicode({} as HTMLFormElement);
@@ -504,10 +506,11 @@ describe('a tester code the server does not take any more', () => {
   };
   beforeEach(async () => {
     sent.length = 0;
+    why = TESTER_REFUSED.wrong;
     vi.stubGlobal('fetch', async (_url: string, o: RequestInit) => {
       const c = (o.headers as Record<string, string>)['x-tester-code'];
       sent.push(`${c}: ${JSON.parse(String(o.body)).text}`);
-      return c === 'a-new-code-2027' ? new Response(JSON.stringify(answer([item(), dal()]))) : new Response(JSON.stringify({ error: 'signin', message: 'That tester code is not right' }), { status: 401 });
+      return c === 'a-new-code-2027' ? new Response(JSON.stringify(answer([item(), dal()]))) : new Response(JSON.stringify({ error: 'signin', message: why }), { status: 401 });
     });
     await tester.setTester('open-sesame-4821');
     view.openAi('describe', 'l');
@@ -531,6 +534,14 @@ describe('a tester code the server does not take any more', () => {
     expect(page.message()).toContain('too short');
     expect(sent).toHaveLength(2);
     expect(tester.testerOn()).toBe(true);
+  });
+  it.each(['none', 'short'] as const)('is not asked for while the one saved on the server is at fault (%s)', async (k) => {
+    why = TESTER_REFUSED[k];
+    act('aiask');
+    await settle();
+    expect(page.html()).toContain(why);
+    expect(page.html()).not.toContain('data-form="aicode"'); // no code typed here would help
+    expect(page.html()).toContain('data-act="aiask">Try again');
   });
   it('goes nowhere once the sheet was closed', async () => {
     const saving = code('a-new-code-2027');

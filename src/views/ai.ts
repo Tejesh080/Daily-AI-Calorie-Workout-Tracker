@@ -11,7 +11,7 @@ import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, t
 import { setTester, testerOn } from '../tester';
 import { haptic } from '../native';
 import { scrollBehavior } from '../motion';
-import { cleanCode, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
+import { TESTER_REFUSED, cleanCode, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { openLog } from './food';
 import { SHORT_CODE, codeBox } from './pro';
 
@@ -304,8 +304,9 @@ let codeTyped = '';
 
 function errorBody() {
   const offline = A.code === 'network';
-  // The code this phone has is not the server's any more: sent once more it would be refused once more.
-  if (A.code === 'signin' && testerOn())
+  // The code this phone has is not the server's any more: sent once more it would be refused once more. While the
+  // server has none, or one that is too short, no code typed here would help, and "Try again" is right.
+  if (A.code === 'signin' && testerOn() && A.msg !== TESTER_REFUSED.none && A.msg !== TESTER_REFUSED.short)
     return `<form data-form="aicode" class="form aierr"><p class="warn full" role="alert">${esc(A.msg)}</p>${codeBox(codeTyped)}<div class="row full"><button class="btn">Use this code</button><button type="button" class="ghost" data-act="aisearch">Search instead</button></div></form>`;
   return `<div class="aierr"><p class="warn" role="alert">${esc(A.msg)}</p>
   <div class="row" style="margin-top:12px">${A.code === 'limit' || A.code === 'pro' || A.code === 'off' ? '' : '<button class="btn" data-act="aiask">Try again</button>'}<button class="ghost" data-act="aisearch">${offline ? 'Search foods' : 'Search instead'}</button></div></div>`;
