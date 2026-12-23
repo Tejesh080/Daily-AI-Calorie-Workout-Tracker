@@ -138,7 +138,8 @@ describe('the goal and its date', () => {
     expect(card()).toContain('Your last weigh-in was on Tue 1 Dec. Log a new one to see your pace.');
     app.S.weights = {};
     weigh(80, 0.5, 20, 3);
-    expect(tile()).toMatch(/75&nbsp;kg around \d+ \w+ 2027/);
+    // the date in one piece: "78 kg around 21 Feb" stood over a lone "2027"
+    expect(habitTiles(T, T)).toMatch(/75&nbsp;kg around \d+\u00a0\w+\u00a02027/);
     expect(card()).toMatch(/Losing about 0\.5&nbsp;kg a week\. At this pace you reach 75&nbsp;kg around \d+ \w+ 2027\./);
   });
   it('does not say "not trending down" beside a steady loss', () => {
@@ -275,7 +276,7 @@ describe('how far back a chart looks', () => {
     // the chosen one is told by a line under it, not by its colour alone
     expect(css).toMatch(/\.rng button\[aria-pressed=true\]\{[^}]*color:var\(--ink\)[^}]*text-decoration:underline/);
     expect(css).toMatch(/\/\* tap48 \*\/\n[^{]*\.rng button/);
-    // no higher than their words: 32 px high they pushed "Trends" 4 px lower than every other card's title
+    // no higher than their words for what stands around them: 32 px high they pushed "Trends" 4 px lower than every other card's title
     expect(css).toMatch(/\.rng button\{min-height:0;/);
   });
   it('lets the other days step back while one is picked', () => {

@@ -250,3 +250,12 @@ describe('only what this phone can do', () => {
     expect(food.foodSheet().body).toContain('>Scan barcode</button>');
   });
 });
+
+describe('a button that is only a word, on iOS 15', () => {
+  // Safari cuts what a button holds off at the button's edge. The words for how far back a chart looks were buttons no
+  // higher than their text, and the line under the chosen one, 6 px below it, was not there (23 December 2026).
+  it('is high enough for the line under it, without pushing the title beside it down', () => {
+    const r = /\n\.rng button\{([^}]*)\}/.exec(readFileSync('src/styles.css', 'utf8'))![1];
+    expect(r).toContain('padding:10px 0;margin:-10px 0');
+  });
+});
