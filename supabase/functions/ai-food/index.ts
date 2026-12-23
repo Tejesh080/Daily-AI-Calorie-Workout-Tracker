@@ -65,6 +65,19 @@ async function rpc(name: string, args: object = {}): Promise<unknown> {
   if (!res.ok) throw new Error(`database ${res.status}`);
   return res.json().catch(() => null);
 }
+/** The address of the AI service. */
+const aiBase = () => cleanCode(Deno.env.get('ELEVENVOICE_BASE_URL')).replace(/\/+$/, '');
+/**
+ * Opens the connections a meal needs, for when the app wakes the function before the meal is there (wakeAi() in
+ * src/ai.ts). The function runs near the person and the database is in Mumbai: from Australia the first call took 1.7 s
+ * and the next one 0.45 s. It reads one number and changes nothing; the AI service is only greeted, without the key.
+ */
+async function openUp() {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    signal = AbortSignal.timeout(4000);
+  const db = async () => (await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/ai_tester_usage?select=n&limit=1`, { signal, headers: { apikey: key, Authorization: `Bearer ${key}` } })).text();
+  await Promise.allSettled([db(), ...(aiBase().startsWith('https://') ? [fetch(aiBase(), { method: 'HEAD', signal })] : [])]);
+}
 /** The id of the signed-in person a request comes from, or null. */
 async function whoAsks(auth: string): Promise<string | null> {
   const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: Deno.env.get('SUPABASE_ANON_KEY')!, Authorization: auth } }).catch(() => null);
@@ -118,7 +131,10 @@ Deno.serve(async (req) => {
     return reply(400, { error: 'input', message: 'Send a description or a photo' });
   }
   const bad = checkInput(body);
-  if (bad) return reply(400, { error: 'input', message: bad });
+  if (bad) {
+    if (body && typeof body === 'object' && !Object.keys(body).length) await openUp();
+    return reply(400, { error: 'input', message: bad });
+  }
   const { text, image, web } = body as { text?: string | null; image?: string | null; web?: unknown };
   // A cap of 0 (or one that is not a number) switches AI logging off: ai_take() lets the first use of a day through
   // whatever the cap is, so it is refused here.
@@ -137,7 +153,7 @@ Deno.serve(async (req) => {
   if (used === -2) return reply(429, { error: 'limit', message: `You’ve used today’s ${cap} AI log${cap === 1 ? '' : 's'}. They reset at midnight.`, left: 0 });
 
   const key = cleanCode(Deno.env.get('ELEVENVOICE_API_KEY_FOR_GPT'));
-  const base = cleanCode(Deno.env.get('ELEVENVOICE_BASE_URL')).replace(/\/+$/, '');
+  const base = aiBase();
   const model = cleanCode(Deno.env.get('AI_MODEL')) || MODEL;
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` };
   const refund = () => (tester ? rpc('ai_refund_tester') : rpc('ai_refund', { p_user: userId })).catch(() => {});

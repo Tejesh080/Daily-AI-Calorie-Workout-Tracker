@@ -12,7 +12,7 @@ const js = ts.transpileModule(source.replace(/^import .*$/gm, ''), { compilerOpt
 const CODE = 'open-sesame-4821';
 type Handler = (r: Request) => Promise<Response>;
 
-let env: Record<string, string>, user: { id: string } | null, used: number, asked: Record<string, unknown>[], sent: { url: string; auth: string | null }[], service: () => Promise<Response>, page: () => Promise<Response>, lookups: Record<string, unknown>[], dbDown: boolean, logs: string[], notes: string[];
+let env: Record<string, string>, user: { id: string } | null, used: number, asked: Record<string, unknown>[], sent: { url: string; auth: string | null }[], service: () => Promise<Response>, page: () => Promise<Response>, lookups: Record<string, unknown>[], dbDown: boolean, logs: string[], notes: string[], opened: string[];
 
 /** The function started afresh, with the secrets as they are now. */
 function start(): Handler {
@@ -28,6 +28,12 @@ function start(): Handler {
   };
   const fetcher = async (url: string, init: RequestInit) => {
     const auth = new Headers(init.headers).get('Authorization');
+    if (url.startsWith('http://db/rest/v1/ai_tester_usage') || init.method === 'HEAD') {
+      opened.push(`${init.method ?? 'GET'} ${url}`);
+      expect(auth).toBe(init.method === 'HEAD' ? null : 'Bearer service');
+      if (dbDown) throw new TypeError('unreachable');
+      return new Response(init.method === 'HEAD' ? null : '[]', { status: init.method === 'HEAD' ? 404 : 200 });
+    }
     if (url.startsWith('http://db/')) {
       if (dbDown) return new Response('{"message":"down"}', { status: 503 });
       if (url === 'http://db/auth/v1/user') return user && auth === 'Bearer jwt' ? new Response(JSON.stringify(user)) : new Response('{}', { status: 401 });
@@ -61,7 +67,7 @@ const times = async (n: number, body: unknown) => {
 
 beforeEach(() => {
   env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', AI_TESTER_CODE: CODE, ELEVENVOICE_API_KEY_FOR_GPT: 'k', ELEVENVOICE_BASE_URL: 'https://ai.example/v1', AI_TESTER_DAILY_CAP: '3' };
-  [used, asked, sent, logs, user, lookups, notes, dbDown] = [0, [], [], [], null, [], [], false];
+  [used, asked, sent, logs, user, lookups, notes, dbDown, opened] = [0, [], [], [], null, [], [], false, []];
   page = async () => new Response('{}', { status: 404 });
   service = says(JSON.stringify({ items: [{ name: 'Roti', grams: 80, kcal: 240 }], note: '' }));
 });
@@ -217,6 +223,22 @@ describe('how long it takes', () => {
   it('can be woken before the meal is typed, which counts for nothing and asks nobody', async () => {
     expect((await post(start(), {})).status).toBe(400);
     expect([used, asked.length]).toEqual([0, 0]);
+  });
+  // Found the same day: the function runs near the person and the database is in Mumbai, so from Australia the first
+  // count took 1.7 s and the next one 0.45 s. The wake-up opens both connections, and the meal finds them open.
+  it('opens its connections to the database and the AI service when it is woken, without the key and only for a right code', async () => {
+    await post(start(), {});
+    expect(opened).toEqual(['GET http://db/rest/v1/ai_tester_usage?select=n&limit=1', 'HEAD https://ai.example/v1']);
+    opened = [];
+    expect((await post(start(), {}, 'open-sesame-4822')).status).toBe(401);
+    await post(start(), { text: 'dal' });
+    expect(opened).toEqual([]);
+  });
+  it('is still woken when neither answers', async () => {
+    dbDown = true;
+    delete env.ELEVENVOICE_BASE_URL;
+    const r = await post(start(), {});
+    expect([r.status, (await r.json()).error]).toEqual([400, 'input']);
   });
   it('writes where the time went into the log, and nothing about the meal', async () => {
     service = async () => new Response(JSON.stringify({ model: 'gpt-b', choices: [{ message: { content: '{"items":[{"name":"Roti","grams":80,"kcal":240}],"note":""}' } }], usage: { prompt_tokens: 900, completion_tokens: 120, completion_tokens_details: { reasoning_tokens: 40 } } }));
