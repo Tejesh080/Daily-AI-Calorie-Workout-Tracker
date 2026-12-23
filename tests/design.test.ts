@@ -420,15 +420,15 @@ describe('one solid button per screen (C2, D8)', () => {
 describe('the other screens in the warm paper system', () => {
   // Each starts at a newline, so `.x` never matches a longer selector that ends in it.
   const at = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
-  it('makes every box of the one card material: lists, exercises, meal ideas and the tiles of the + menu', () => {
+  it('makes every box of the one card material: lists, exercises, meal ideas and the + menu', () => {
     const all = ['.card', '.ex', '.res', '.rlist', '.ailist', '.aklist', '.skel'];
     // In dark mode the exercises of a workout and the lists in sheets had no edge at all, beside cards that did.
     expect(css).toContain(`${all.join(',')}{background:var(--card);border:1px solid var(--edge);border-radius:var(--r)}`);
     expect(css).toContain(`${all.join(',')}{position:relative;background:var(--gl-card);`);
     for (const sel of all) expect(css, sel).toMatch(new RegExp(`\\${sel}::after[^{}]*\\{content:""`));
-    for (const sel of [...all.slice(1), '.meal', '.qt']) expect(at(sel), sel).not.toMatch(/background|border|box-shadow/);
+    for (const sel of [...all.slice(1), '.meal', '.qfind', '.qcam']) expect(at(sel), sel).not.toMatch(/background|border|box-shadow/);
     expect(readFileSync('src/views/meals.ts', 'utf8')).toContain('class="card meal"');
-    expect(readFileSync('src/views/quick.ts', 'utf8')).toContain('class="card qt"');
+    expect(readFileSync('src/views/quick.ts', 'utf8')).toContain('class="card led qlist"');
     expect(at('.ghost'), '.ghost').not.toMatch(/box-shadow:(?!none)/);
   });
   it('colours data the same everywhere: calories amber, steps and progress sage, other nutrients grey', () => {
@@ -544,7 +544,7 @@ describe('contrast and colour as data (audit, December 2026)', () => {
   });
   // A tinted square behind every icon and a sparkle on anything clever are what every generated app has.
   it('draws icons by themselves: no tinted square behind one, no sparkle', () => {
-    for (const sel of ['.qt .qi', '.aishot .qi', '.qask .qi']) expect(rule(sel), sel).not.toMatch(/background|border-radius/);
+    for (const sel of ['.qlist .qi', '.aishot .qi', '.qask .qi']) expect(rule(sel), sel).not.toMatch(/background|border-radius/);
     const views = readdirSync('src/views').map((f) => readFileSync(`src/views/${f}`, 'utf8')).join('\n');
     expect(views).not.toMatch(/M12 3\.5 13\.6 8/); // the four-pointed star
     expect(views).not.toMatch(/✨|⭐|🤖/u);

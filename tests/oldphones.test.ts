@@ -140,7 +140,7 @@ describe('a rule a browser cannot read, which it leaves out whole', () => {
     expect(value('section.wrap>.card+.card', 'margin-top')).toEqual(['12px']);
   });
   it('and :has(), from Chrome 105, only sets what the screen can do without', () => {
-    expect(all.filter((r) => r.sel.includes(':has(')).map((r) => r.sel)).toEqual(['.qgrid:has(.qt:last-child:nth-child(odd))', 'label:has(>input[type=file]:focus-visible)']);
+    expect(all.filter((r) => r.sel.includes(':has(')).map((r) => r.sel)).toEqual(['label:has(>input[type=file]:focus-visible)']);
   });
 });
 

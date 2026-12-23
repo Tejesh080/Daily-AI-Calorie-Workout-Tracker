@@ -423,3 +423,17 @@ describe('changing a grocery on a tablet', () => {
     expect(readFileSync('src/styles.css', 'utf8')).toContain('@media(min-width:600px){.edit{grid-template-columns:1fr 1fr}}');
   });
 });
+
+// 23 December 2026: weight, steps and water in one card, and the + menu as a list, at 320 px and with text twice as large.
+describe('the rows of Today and of the + menu', () => {
+  it('put the value under the name when the line is too short for both, never a name in two halves beside it', () => {
+    expect(rule('.qn>b')).toMatch(/flex:1 0 auto;max-width:100%/);
+    expect(rule('.qv')).not.toMatch(/margin-left:auto/);
+  });
+  it('keep the arrow at the end of the row at large text', () => {
+    expect(css).toContain('.bigtext .qlist .lgo{flex-wrap:nowrap}');
+  });
+  it('let the number grow with the words around it: at twice the text it stood smaller than its own name', () => {
+    expect(css).toMatch(/\.lnv\{[^}]*font-size:calc\(var\(--fs-head\) \* min\(var\(--ts,1\),1\.5\) \/ var\(--ts,1\)\)/);
+  });
+});

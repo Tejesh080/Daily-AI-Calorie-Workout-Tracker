@@ -584,7 +584,7 @@ details.card>summary{margin:-4px 0}
 .lgo:active{transform:scale(var(--press-l))}
 .ltx{flex:1 1 auto;display:flex;flex-direction:column;gap:1px;min-width:0}
 .lnm{font-size:var(--fs-body);line-height:1.4}
-.lnv{font-family:var(--disp);font-size:calc(var(--fs-head) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.25}
+.lnv{font-family:var(--disp);font-size:calc(var(--fs-head) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.25}
 .lnv small{margin-left:2px;font-family:var(--ui);font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;letter-spacing:0;color:var(--mute)}
 .ltx>small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .lart{flex:0 1 38%;min-width:0}
@@ -1054,18 +1054,22 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .kv span:nth-child(even){text-align:right;font-weight:500;white-space:nowrap}
 video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;object-fit:cover}
 
-/* ---------- Quick add ---------- */
-.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;padding-top:4px}
-.qt{min-height:96px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;color:var(--ink);animation:tileIn 240ms var(--bouncy) backwards;transition:transform 160ms var(--out)}
-.qt:active{transform:scale(var(--press))}
-.qgrid:has(.qt:last-child:nth-child(odd)){grid-auto-rows:auto}
-.qt:last-child:nth-child(odd){grid-column:1/-1;min-height:68px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
-.qt:nth-child(2){animation-delay:12ms}.qt:nth-child(3){animation-delay:24ms}.qt:nth-child(4){animation-delay:36ms}.qt:nth-child(5){animation-delay:48ms}.qt:nth-child(6){animation-delay:60ms}
-@keyframes tileIn{from{opacity:0;transform:translateY(12px) scale(.97)}}
-.qt .qi{display:flex}
-.qt .qi svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.qt b{display:block;font-size:calc(min(var(--fs-body) * var(--ts,1), 8.2vw) / var(--ts,1));font-weight:500;line-height:1.25}
-.qt small{display:block;font-size:var(--fs-note);line-height:1.25}
+/* ---------- The + menu ---------- */
+/* The search with the barcode beside it, then one card with everything else, a row each (the rows of weight, steps and water
+   on Today: .lrow, .lgo). What the day has of it already stands at the right, and under the name at large text. */
+.qtop{display:flex;gap:8px;margin:4px 0 12px}
+.qfind{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.qfind b{font-size:var(--fs-body);font-weight:500;line-height:1.25}
+.qlist{margin-top:0}
+.qlist .lgo{gap:14px;min-height:56px;padding-top:6px;padding-bottom:6px}
+.qi{flex:none}
+.qlist .qi{display:flex}
+.qfind .qi{display:flex}
+.qlist .qi svg,.qfind svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.qn{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
+.qn>b{flex:1 0 auto;max-width:100%;overflow-wrap:break-word;font-size:var(--fs-body);line-height:1.4}
+.qv{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
+.bigtext .qlist .lgo{flex-wrap:nowrap}
 
 /* ---------- AI logging ---------- */
 .aitext{min-height:112px;border-radius:var(--rm);line-height:1.4;resize:none;margin-top:4px}
@@ -1432,7 +1436,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* The + menu with AI logging on: "What did you eat?" leads, with a camera button beside it. */
 .qai{display:flex;gap:8px;margin:4px 0 12px}
 .qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--btn);color:var(--btn-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
-.qask:active,.qcam:active{transform:scale(var(--press))}
+.qask:active,.qfind:active,.qcam:active{transform:scale(var(--press))}
 .qask .qi{display:grid;place-items:center;flex:none}
 .qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -1440,8 +1444,9 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .qask small{font-size:var(--fs-note);color:inherit;opacity:.85}
 .qcam{flex:none;min-width:84px;min-height:64px;padding:10px 12px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform 160ms var(--out)}
 .qcam b{font-size:var(--fs-body);font-weight:500;line-height:1.1}
+.qtop .qcam b{font-size:var(--fs-note);line-height:1.25;text-align:center}
 /* At the largest text the two are one above the other, or "keyboard’s" breaks in the narrow one. */
-.hugetext .qai{flex-direction:column}
+.hugetext .qai,.hugetext .qtop{flex-direction:column}
 .hugetext .qcam{display:flex;flex-direction:row;gap:10px}
 /* The shopping list's card on Meals: one line, the week's cost and how much is bought, and an arrow. */
 .shopln{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
@@ -1556,7 +1561,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
    is flatter, so the size goes up a little to look the same. Everything else keeps the plain round corner. */
 @supports (corner-shape:superellipse(1.4)){
 :root{--r:32px}
-.card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b{corner-shape:superellipse(1.4)}
+.card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qfind,.qcam,.sheet-p,.sheet-b{corner-shape:superellipse(1.4)}
 .hhot,.hhot::after,.card::after,.ex::after,.res::after,.rlist::after,.ailist::after,.aklist::after,.skel::after,.sheet-p::before{corner-shape:inherit}
 }
 /* The calorie card: a thick slab of tinted glass, glossy along the top, with grain in it and weight at the bottom. */
