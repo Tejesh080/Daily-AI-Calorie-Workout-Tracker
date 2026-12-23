@@ -302,9 +302,18 @@ const back = async () => {
   await sh('input keyevent 4');
   await sleep(1000);
 };
+// Puts the keyboard away with Back, as a person does. mInputShown turns true as soon as the keyboard is asked for. On a
+// slow emulator it is still on its way then, so Back found nothing to put away and went to the app, which closed its
+// sheet. So first wait until the page has made room for the keyboard (body.kbd, src/keyboard.ts).
 const hideKeyboard = async () => {
-  const on = (await sh('dumpsys input_method | grep -m1 mInputShown')).includes('true');
-  if (on) await back();
+  if (!(await sh('dumpsys input_method | grep -m1 mInputShown')).includes('true')) return;
+  const up = () => page.evaluate(() => document.body.classList.contains('kbd'));
+  for (let i = 0; i < 25 && !(await up()); i++) await sleep(200);
+  if (!(await up())) note('the keyboard was asked for, but the page did not make room for it in 5 s');
+  const sheetOpen = async () => (await page.locator('#sheet .sheet-p').count()) > 0;
+  const open = await sheetOpen();
+  await back();
+  if (open && !(await sheetOpen())) throw new Error('Back closed the sheet, not only the keyboard');
 };
 async function metrics(label) {
   const m = await page.evaluate(() => {
