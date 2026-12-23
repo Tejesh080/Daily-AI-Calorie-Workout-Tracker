@@ -55,8 +55,10 @@ describe('the plates drawn on the bar', () => {
     expect(words(barView(100))).toBe('25 + 15 kg on each side of the 20 kg bar');
   });
   it('says what the plates make where they cannot make the weight', () => {
-    expect(words(barView(61))).toBe('20 kg on each side of the 20 kg bar, which makes 60 kg, not 61');
-    expect(words(barView(61.25))).toBe('20 kg on each side of the 20 kg bar, which makes 60 kg, not 61.25');
+    expect(words(barView(61))).toBe('20 kg on each side makes 60 kg, not 61');
+    expect(words(barView(61.25))).toBe('20 kg on each side makes 60 kg, not 61.25');
+    // Typing 62.5 passes 62: the words for it are no longer than the others by more than a word, or the box being typed in jumps.
+    expect(words(barView(62)).length - words(barView(62.5)).length).toBeLessThanOrEqual(2);
     expect(words(barView(21))).toBe('Just the bar It weighs 20 kg, not 21');
   });
   it('shows the empty bar when nothing goes on it, and says why', () => {

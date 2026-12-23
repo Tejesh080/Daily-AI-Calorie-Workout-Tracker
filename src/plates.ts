@@ -55,13 +55,14 @@ function barWords(total: number | null): string {
   if (!p) return `<small>Less than the ${BAR}&nbsp;kg bar</small>`;
   const not = p.left ? `, not&nbsp;${kg(total)}` : '';
   if (!p.side.length) return `<b>Just the bar</b><small>It weighs ${BAR}&nbsp;kg${not}</small>`;
-  const makes = p.left ? `, which makes ${kg(Math.round((total - p.left) * 1000) / 1000)}&nbsp;kg${not}` : '';
-  return `<b class="num">${p.side.map(kg).join(' + ')}&nbsp;kg</b><small>on each side of the ${BAR}&nbsp;kg bar${makes}</small>`;
+  // Short in both cases: 62 is on the way to 62.5, and a third line would move the box that is being typed in.
+  const where = p.left ? `makes ${kg(Math.round((total - p.left) * 1000) / 1000)}&nbsp;kg${not}` : `of the ${BAR}&nbsp;kg bar`;
+  return `<b class="num">${p.side.map(kg).join(' + ')}&nbsp;kg</b><small>on each side ${where}</small>`;
 }
 
 /**
  * The end of the bar with the plates for a weight, over the sets of a barbell exercise, and what they are in words beside
- * it: null while there is no weight. With nothing on it the bar is still drawn, so that typing a weight moves nothing.
+ * it: null while there is no weight. With nothing on it the bar is still drawn, and as high, or typing a weight would move the box.
  */
 export const barView = (total: number | null, before?: number[]): string =>
   `<span class="bart" aria-hidden="true"><i class="bshaft"></i><i class="bstop"></i>${plateArt((total == null ? null : plates(total))?.side ?? [], before)}<i class="bend"></i></span><span class="btx">${barWords(total)}</span>`;
