@@ -370,20 +370,41 @@ describe('dashboard tiles', () => {
 });
 
 describe('the calorie card', () => {
-  it('splits its ring into what was eaten and what is left, with a small gap where the two meet', async () => {
+  it('splits its ring into what was eaten and what is left, and all 48 ticks of the dial are there', async () => {
     const { calArcs, CAL_C } = await import('../src/views/todaybits');
     expect(CAL_C).toBeCloseTo(2 * Math.PI * 46, 1);
-    // 1,430 of 2,240 kcal: the eaten arc covers 64%, the rest of the circle is left, less an 8-unit gap.
+    // 1,430 of 2,240 kcal: the eaten arc covers 64%, the rest of the circle is left. A gap of one tick stood at the top.
     const a = calArcs(1430, 2240);
     expect(+a.eaten).toBeCloseTo(CAL_C * (1 - 1430 / 2240), 1);
-    expect(+a.left).toBeCloseTo(8, 1);
+    expect(+a.left).toBeCloseTo(0, 1);
     expect(a.over).toBe(false);
     // Nothing eaten: the whole ring is what is left.
-    expect(calArcs(0, 2240)).toMatchObject({ eaten: CAL_C.toFixed(2), left: '8.00', over: false });
+    expect(calArcs(0, 2240)).toMatchObject({ eaten: CAL_C.toFixed(2), left: '0.00', over: false });
     // Over the target: the eaten arc closes the circle and nothing is left.
     expect(calArcs(2500, 2240)).toMatchObject({ eaten: '0.00', left: CAL_C.toFixed(2), over: true });
     // A target of zero (an unreadable save) draws an empty ring rather than dividing by zero.
     expect(calArcs(100, 0)).toMatchObject({ eaten: CAL_C.toFixed(2), over: false });
+  });
+  // Three reviewers, 23 December 2026: the 48 ticks are the app's own mark, so they should be read like a dial.
+  it('has a marker where the day stands: none before the first food, none once it is over', async () => {
+    const { calArcs } = await import('../src/views/todaybits');
+    expect(calArcs(1120, 2240)).toMatchObject({ turn: '180.0', mark: true });
+    expect(calArcs(560, 2240)).toMatchObject({ turn: '90.0', mark: true });
+    expect(calArcs(0, 2240)).toMatchObject({ turn: '0.0', mark: false });
+    expect(calArcs(2300, 2240).mark).toBe(false);
+    expect(calArcs(2240, 2240).mark).toBe(false); // full: the marker would stand on the long tick at the top
+    expect(calArcs(100, 0).mark).toBe(false);
+  });
+  it('has a longer tick at every quarter, the first at 12 o’clock, and its marker keeps time with the ring', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    const tk = /\.cring \.tk\{([^}]*)\}/.exec(css)![1],
+      tq = /\.cring \.tq\{([^}]*)\}/.exec(css)![1];
+    expect(tk).toContain('stroke-dasharray:4.12 1.9;stroke-dashoffset:2.06'); // half a tick back: one stands in the middle of the top
+    expect(tq).toContain('stroke-dasharray:4.12 68.14;stroke-dashoffset:2.06');
+    const w = (r: string) => +/stroke-width:(\d+)/.exec(r)![1];
+    expect(w(tq)).toBeGreaterThan(w(tk) + 4);
+    expect(css).toMatch(/\.cring \.l,\.cring \.e,\.cring \.o\{transition:stroke-dashoffset 300ms var\(--gentle\)/);
+    expect(css).toMatch(/\.pip\{[^}]*transition:transform 300ms var\(--gentle\)/);
   });
   it('names the nutrients in full for the rows under the macros, and counts vitamins at target', async () => {
     const { nutrientRings } = await import('../src/views/todaybits');
@@ -928,6 +949,17 @@ describe('Today copy', () => {
     // A heading that lists what the three tiles under it are called says everything twice.
     expect(src).not.toContain("'Weight, steps and water'");
     expect(src).not.toContain('Body and habits');
+  });
+  it('draws the marker of the gauge only on a day within its target that has food', async () => {
+    const { S } = await import('../src/app');
+    const { heroHtml } = await views();
+    S.targets.kcal = 2000;
+    S.days[D] = { e: [entry('b', 500, 10)] };
+    expect(heroHtml(D, true)).toMatch(/<g class="pip" data-tw="rp" style="transform:rotate\([\d.]+deg\)">/);
+    S.days[D] = { e: [] };
+    expect(heroHtml(D, true)).not.toContain('class="pip"');
+    S.days[D] = { e: [entry('b', 2600, 10)] };
+    expect(heroHtml(D, true)).not.toContain('class="pip"');
   });
   it('puts the line, the goal and the ring in the row, and nothing on a new phone', async () => {
     const { S } = await import('../src/app');

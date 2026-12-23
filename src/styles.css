@@ -244,17 +244,24 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .cring{grid-area:ring;position:relative;width:calc(108px * min(var(--ts,1), 1.15));aspect-ratio:1;flex:none;margin-left:auto}
 .cring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
 .cring circle{fill:none;stroke-width:12}
+.htop .cring circle:not(.tk){stroke-width:19}
 .cring .t{stroke:var(--track)}
-/* The arcs are seen through 48 ticks, so the ring is a gauge and what lies behind it shows between them. */
-.cring .tk{stroke:#fff;stroke-width:16;stroke-dasharray:4.12 1.9;stroke-dashoffset:-1.9}
+/* The arcs are seen through 48 ticks, so the ring is a dial and what lies behind it shows between them. One tick stands in the
+   middle of the top, and every twelfth, a quarter of the day's calories, is longer. The arcs are as wide as the long ones. */
+.cring .tk{stroke:#fff;stroke-width:12;stroke-dasharray:4.12 1.9;stroke-dashoffset:2.06}
+.cring .tq{stroke:#fff;stroke-width:19;stroke-dasharray:4.12 68.14;stroke-dashoffset:2.06}
+/* The marker where the day stands now moves with the ring. */
+.pip{transform-origin:56px 56px;transition:transform 300ms var(--gentle)}
+.pip path{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.pip .pg{stroke:var(--card);stroke-width:7;stroke-linecap:butt}
 .cring .l,.cring .e,.cring .o,.cring .s{stroke-linecap:butt;stroke-dasharray:289.03}
 .cring .l,.cring .e,.cring .o{transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms,stroke-opacity 300ms}
 /* Only what was eaten is coloured; what is left is the dim ticks of a dial. */
 .cring .l{stroke:color-mix(in srgb,var(--ink) 16%,transparent)}
 .cring .e{stroke:var(--eaten)}
-/* Over the target the full circle is a softer red, and a second, thicker lap in full red shows how far over. */
+/* Over the target the full circle is a softer red, and a second lap in full red shows how far over. */
 .cring .e.over{stroke:var(--over);stroke-opacity:.62}
-.cring .o{stroke:var(--over);stroke-width:16}
+.cring .o{stroke:var(--over)}
 .cring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
 .cring .c b{font-family:var(--disp);font-size:calc(var(--fs-num) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.1}
