@@ -5,7 +5,7 @@ import type { AiItem } from '../src/ai';
 import type { Food } from '../src/foods';
 import { NKEYS, val, type NKey } from '../src/nutrients';
 import { defaultState } from '../src/state';
-import { MAX_GRAMS, readMeal, sanitizeLookup, sanitizeReply, type AiBody } from '../supabase/functions/ai-food/sanitize';
+import { MAX_GRAMS, sanitizeReply } from '../supabase/functions/ai-food/sanitize';
 
 // The numbers of AI logging, found on 22 December 2026: a glass of water got the calories of a watermelon, a food with
 // no weight became 1 g holding all of its calories, "Less" made 2 g of ghee 5 g, and the same breakfast on ten mornings
@@ -75,7 +75,6 @@ describe('a weight the AI got wrong', () => {
   it('is not cut without a word until the most the app takes', () => {
     expect(MAX_GRAMS).toBe(5000);
     expect(clean({ name: 'Watermelon', grams: 2250, kcal: 675 }).items[0].grams).toBe(2250);
-    expect(sanitizeLookup({ found: true, name: 'Juice', per100: ENVY, grams: 2250, url: 'https://a.in/x' })!.grams).toBe(2250);
   });
   it('is 100 g, said as a guess, for a label that was read without an amount', () => {
     const r = clean({ name: 'Tiramisu', from: 'label', per100: ENVY, confidence: 'high' }).items[0];
@@ -83,18 +82,6 @@ describe('a weight the AI got wrong', () => {
     // calories given for the pack and grams for a serving: the column decides, so nothing is left out
     const row = aiRow(clean({ name: 'Tiramisu', from: 'label', grams: 30, kcal: 1340, per100: ENVY }).items[0]);
     expect(Math.round(val(rowVec(row), 'kcal'))).toBe(80);
-  });
-  it('from a product page that gives none leaves the amount the person typed', async () => {
-    const guess = { ...item(), name: 'Tiramisu', search: 'tiramisu', portion: '200 g', grams: 200, kcal: 620, packaged: true, confidence: 'medium' };
-    const found = { found: true, name: 'Food Envy Tiramisu', per100: ENVY, grams: 0, url: 'https://www.aldi.com.au/x' };
-    const r = (await readMeal('Aldi tiramisu 200 g', undefined, async (b: AiBody) => JSON.stringify(b.tools ? found : { items: [guess], note: '' })))!;
-    expect(r.items[0]).toMatchObject({ grams: 200, kcal: 536 });
-  });
-  it('is still said when the hint to photograph the label is no longer needed', async () => {
-    const guess = { ...item(), name: 'Tiramisu', grams: 200, kcal: 620, packaged: true, confidence: 'medium' };
-    const found = { found: true, name: 'Food Envy Tiramisu', per100: ENVY, grams: 200, url: 'https://www.aldi.com.au/x' };
-    const r = (await readMeal('x', undefined, async (b: AiBody) => JSON.stringify(b.tools ? found : { items: [guess, { name: 'Chai', grams: 0, kcal: 90 }], note: 'A photo of the label gives the exact numbers.' })))!;
-    expect(r.note).toBe('Left out: Chai. The AI could not work out how much it was. Tell it below.');
   });
 });
 

@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 22 December 2026
+Last updated: 23 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information stays on your device.
 
@@ -18,9 +18,7 @@ If you allow error reports (you are asked once when you set up the app, and they
 
 ## AI food logging
 
-AI food logging is optional and only runs when you use it. When you describe a meal or take a photo for it, the text you typed or the photo is sent over an encrypted connection to the app's server (Supabase), which passes it to DeepSeek (deepseek.com, servers in China) to work out the foods and their nutrition. Your name, email, weight, profile and food log are never sent. The server does not keep your text or photo; it keeps only a count of how many AI logs were used today, to apply the daily limit. DeepSeek's own privacy policy applies to the text or photo it receives.
-
-For a packaged food, DeepSeek may also search the web for that product's nutrition panel, using the food's name and the words you typed. The websites it reads see a request from DeepSeek, not from your phone. The check screen names the website the numbers came from.
+AI food logging is optional and only runs when you use it. When you describe a meal or take a photo for it, the text you typed or the photo is sent over an encrypted connection to the app's server (Supabase), which passes it to an outside AI service to work out the foods and their nutrition. Your name, email, weight, profile and food log are never sent. The server does not keep your text or photo; it keeps only a count of how many AI logs were used today, to apply the daily limit. That service's own privacy policy applies to the text or photo it receives.
 
 Nothing is saved to your log until you check it and tap Add.
 

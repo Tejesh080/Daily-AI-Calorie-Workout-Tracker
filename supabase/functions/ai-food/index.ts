@@ -1,11 +1,12 @@
 // ai-food: turns a meal description or photo into food items with portions.
-// Checks the caller is signed in and has Pro, takes one use from today's allowance, then asks DeepSeek.
-// Only the description or photo is sent to DeepSeek: never the user's name, email, id or body data.
-// Secrets (set in Supabase, never in the app): DEEPSEEK_API_KEY. Optional: AI_DAILY_CAP (default 30).
+// Checks the caller is signed in and has Pro, takes one use from today's allowance, then asks the AI service.
+// Only the description or photo is sent there: never the user's name, email, id or body data.
+// Secrets (set in Supabase, never in the app): ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL, the key and the
+// address of a service that answers as OpenAI's chat completions do. Optional: AI_MODEL, AI_DAILY_CAP (default 30).
 // Until sign-in and billing exist, a tester can be let in with a code: set the AI_TESTER_CODE secret (12 characters
 // or more) and enter the same code in the app. Testers share one daily allowance, AI_TESTER_DAILY_CAP (default 40).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { TESTER_REFUSED, checkInput, readMeal, testerCheck, type AiBody } from './sanitize.ts';
+import { MODEL, TESTER_REFUSED, checkInput, cleanCode, readMeal, testerCheck, type AiBody } from './sanitize.ts';
 
 const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
 const TESTER_CAP = Number(Deno.env.get('AI_TESTER_DAILY_CAP') ?? 40);
@@ -14,11 +15,39 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-tester-code',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-/** What DeepSeek refuses until the owner does something, whoever asks. */
-const REFUSED: Record<string, string> = {
-  'provider 402': 'The DeepSeek account has run out of credit. Add some there. Search works meanwhile.',
-  'provider 401': 'DeepSeek does not accept the key saved in Supabase. Search works meanwhile.',
-};
+/** The AI service said no. `why` is for the owner, when only the owner can put it right; empty when it may pass. */
+class Refused extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly why: string,
+  ) {
+    super(`provider ${status}${code ? ` ${code}` : ''}`);
+  }
+}
+const unknownModel = (status: number, code: string) => status === 404 || code === 'model_not_found';
+const whyRefused = (status: number, code: string, model: string) =>
+  status === 402 || /insufficient\w*quota/.test(code)
+    ? 'The AI account has run out of credit. Add some there. Search works meanwhile.'
+    : unknownModel(status, code)
+      ? `The AI service has no model called ${model}. Save the name of one it has in Supabase as AI_MODEL. Search works meanwhile.`
+      : status === 401 || status === 403
+        ? 'The AI service does not accept the key saved in Supabase. Search works meanwhile.'
+        : '';
+/** The service's own short code for a refusal, such as insufficient_quota. Its sentences are left out: they may quote the meal. */
+async function refusalCode(res: Response): Promise<string> {
+  const code = (await res.json().catch(() => null))?.error?.code;
+  return typeof code === 'string' && /^\w{1,60}$/.test(code) ? code : '';
+}
+/** Writes the names of the models the service has into the log, for the owner to choose from. Asking for them is free. */
+async function logModels(base: string, headers: Record<string, string>) {
+  try {
+    const out = await (await fetch(`${base}/models`, { headers, signal: AbortSignal.timeout(5000) })).json();
+    console.error('ai-food models:', out.data.map((m: { id: string }) => m.id).join(' ').slice(0, 2000));
+  } catch {
+    /* it does not say */
+  }
+}
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
@@ -62,28 +91,32 @@ Deno.serve(async (req) => {
   if (used === -1) return reply(402, { error: 'pro', message: 'AI logging is part of Cals and Reps Pro' });
   if (used === -2) return reply(429, { error: 'limit', message: `You’ve used today’s ${cap} AI log${cap === 1 ? '' : 's'}. They reset at midnight.`, left: 0 });
 
-  const key = Deno.env.get('DEEPSEEK_API_KEY');
+  const key = cleanCode(Deno.env.get('ELEVENVOICE_API_KEY_FOR_GPT'));
+  const base = cleanCode(Deno.env.get('ELEVENVOICE_BASE_URL')).replace(/\/+$/, '');
+  const model = cleanCode(Deno.env.get('AI_MODEL')) || MODEL;
+  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` };
   const refund = () => (tester ? admin.rpc('ai_refund_tester') : admin.rpc('ai_refund', { p_user: userId }));
-  if (!key) {
+  if (!key || !base.startsWith('https://')) {
     await refund();
     return reply(503, { error: 'off', message: 'AI logging is not switched on yet' });
   }
-  // Whether DeepSeek wrote an answer. It is paid for whatever is in it, so it counts: words made to bring back an answer
+  // Whether the AI wrote an answer. It is paid for whatever is in it, so it counts: words made to bring back an answer
   // that cannot be read would otherwise get past the daily limit.
   let paid = false;
   try {
-    // One request to DeepSeek, cut off after a while: 25 s for the meal, up to 35 s more for a lookup online.
+    // One request, cut off after 25 s.
     const call = async (body: AiBody) => {
       const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), body.tools ? 35_000 : 25_000);
+      const timer = setTimeout(() => ctl.abort(), 25_000);
+      const ask = (b: object) => fetch(`${base}/chat/completions`, { method: 'POST', signal: ctl.signal, headers, body: JSON.stringify(b) });
       try {
-        const res = await fetch('https://api.deepseek.com/chat/completions', {
-          method: 'POST',
-          signal: ctl.signal,
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-          body: JSON.stringify(body),
-        });
-        if (!res.ok) throw new Error(`provider ${res.status}`);
+        let res = await ask(body);
+        // Another model may not know one of the options (no thinking, JSON only). It can do without: the prompt asks for JSON too.
+        if (res.status === 400) res = await ask({ model: body.model, messages: body.messages });
+        if (!res.ok) {
+          const code = await refusalCode(res);
+          throw new Refused(res.status, code, whyRefused(res.status, code, model));
+        }
         paid = true;
         const out = await res.json();
         return String(out?.choices?.[0]?.message?.content ?? '');
@@ -94,16 +127,18 @@ Deno.serve(async (req) => {
         clearTimeout(timer);
       }
     };
-    const clean = await readMeal(text?.trim() ?? '', image ?? undefined, call);
+    const clean = await readMeal(text?.trim() ?? '', image ?? undefined, call, model);
     if (!clean) throw new Error('unreadable answer');
     return reply(200, { ...clean, left: Math.max(0, cap - Number(used)) });
   } catch (e) {
     if (!paid) await refund();
     console.error('ai-food', String(e).slice(0, 200));
-    // No credit left on the DeepSeek account, or a key it does not take: "Try again" could never help, so the app is told
+    // No credit left, a key it does not take, a model it does not have: "Try again" could never help, so the app is told
     // that AI logging is off. A tester hears why, because only the owner can put it right; anyone else need not know.
-    const why = REFUSED[(e as Error).message];
-    if (why) return reply(503, { error: 'off', message: tester ? why : 'AI logging is off for now. Search works as usual.' });
+    if (e instanceof Refused && e.why) {
+      if (unknownModel(e.status, e.code)) await logModels(base, headers);
+      return reply(503, { error: 'off', message: tester ? e.why : 'AI logging is off for now. Search works as usual.' });
+    }
     return reply(502, { error: 'provider', message: 'Couldn’t read that meal right now. Try again, or search instead.' });
   }
 });

@@ -41,11 +41,10 @@ describe('the gate for a pull request', () => {
 
 describe('what the server sends to the AI provider', () => {
   it('is one shared request, so the test set checks exactly what the app gets', () => {
-    expect(providerBody('2 rotis')).toMatchObject({ model: MODEL, temperature: 0.2, max_tokens: 4000, response_format: { type: 'json_object' } });
-    // Thinking is on by default and took about 40 s for a typed meal: the meal request switches it off, photo or text.
-    expect(providerBody('2 rotis')).toMatchObject({ thinking: { type: 'disabled' } });
-    expect(providerBody('', 'data:image/jpeg;base64,AAAA')).toMatchObject({ thinking: { type: 'disabled' } });
-    expect(providerBody('', 'data:image/jpeg;base64,AAAA')).not.toHaveProperty('response_format'); // JSON mode is not offered with images
+    const photo = 'data:image/jpeg;base64,AAAA';
+    // Thinking is on by default and took about 40 s for a typed meal with an earlier model: it is off, photo or text.
+    for (const b of [providerBody('2 rotis'), providerBody('', photo)]) expect(b).toMatchObject({ model: MODEL, reasoning_effort: 'none', max_completion_tokens: 4000, response_format: { type: 'json_object' } });
+    expect(providerBody('2 rotis', undefined, 'gpt-b').model).toBe('gpt-b');
     expect(providerBody('2 rotis').messages[1]).toEqual({ role: 'user', content: 'Meal: 2 rotis' });
   });
 });

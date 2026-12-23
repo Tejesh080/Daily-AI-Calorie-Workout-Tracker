@@ -21,7 +21,7 @@ Two choices differ from the first draft of the design (section 6), for simpler a
 
 ## AI food logging (not live yet)
 
-`migrations/20261126000000_ai.sql` adds `entitlements` (who has Pro, written only by billing), `ai_usage` (AI logs per user per day) and the service-role-only functions `ai_take(user, cap)` and `ai_refund(user)`. `functions/ai-food/` is the Edge Function that checks Pro and the daily cap, then asks DeepSeek. Design: `docs/superpowers/specs/2026-11-26-ai-food-logging-design.md`. Applied and deployed on 26 November 2026 (see below). The DeepSeek key goes in Supabase secrets as `DEEPSEEK_API_KEY`, never in the app; until it is added the function answers "not switched on yet" and gives the use back.
+`migrations/20261126000000_ai.sql` adds `entitlements` (who has Pro, written only by billing), `ai_usage` (AI logs per user per day) and the service-role-only functions `ai_take(user, cap)` and `ai_refund(user)`. `functions/ai-food/` is the Edge Function that checks Pro and the daily cap, then asks the AI service. Design: `docs/superpowers/specs/2026-11-26-ai-food-logging-design.md`. Applied and deployed on 26 November 2026 (see below). The service answers as OpenAI's chat completions do. Its key and address are the Supabase secrets `ELEVENVOICE_API_KEY_FOR_GPT` and `ELEVENVOICE_BASE_URL` (with its `/v1`, without `/chat/completions`), never in the app; `AI_MODEL` names another model than `MODEL` in `sanitize.ts`. Until key and address are there the function answers "not switched on yet" and gives the use back.
 
 ## Security
 

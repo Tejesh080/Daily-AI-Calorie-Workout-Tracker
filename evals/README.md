@@ -5,10 +5,10 @@ makes, and scored on what the app would show (`score.ts`, `ai.eval.ts`).
 
 - Runs on every pull request that changes the AI prompt, the app's AI sums or the food database, and from the
   Actions tab (AI test set). The result and a table of every case are on the run's summary page.
-- Needs the `DEEPSEEK_API_KEY` secret in GitHub (Settings > Secrets and variables > Actions). Use a key kept only for
+- Needs the secrets `ELEVENVOICE_API_KEY_FOR_GPT` and `ELEVENVOICE_BASE_URL` (and `AI_MODEL`, if Supabase has it) in GitHub (Settings > Secrets and variables > Actions). Use a key kept only for
   testing. Without it the run is skipped.
 - A pull request may go in when every hard case passes (labels: one right answer) and at least 70% of all cases do.
-- Locally: `DEEPSEEK_API_KEY=... npm run eval`. The report is written to `evals/report.md`.
+- Locally: `ELEVENVOICE_API_KEY_FOR_GPT=... ELEVENVOICE_BASE_URL=... npm run eval`. The report is written to `evals/report.md`.
 
 To add a case, put the photo in `images/` (shrunk to 1024 px on the long side, as the app sends it), write down the
 right numbers and where they came from, and add it to `cases.ts`.

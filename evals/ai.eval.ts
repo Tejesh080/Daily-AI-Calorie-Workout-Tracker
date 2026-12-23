@@ -1,18 +1,17 @@
 // Runs the AI test set (evals/cases.ts) against the real AI, the way the app uses it: the same request as the
-// Edge Function, the same cleaning of the answer, and the app's own sums for what it would show. Needs
-// DEEPSEEK_API_KEY (a GitHub Actions secret); without it every case is skipped. Run with `npm run eval`.
+// Edge Function, the same cleaning of the answer, and the app's own sums for what it would show. Needs the key and the
+// address of the AI service, named as in Supabase; without them every case is skipped. Run with `npm run eval`.
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
 import { val } from '../src/nutrients';
 import { aiRow, rowVec } from '../src/ai';
-import { LOOKUP_PROMPT, SYSTEM_PROMPT, readMeal, type AiBody, type AiReply } from '../supabase/functions/ai-food/sanitize';
+import { SYSTEM_PROMPT, readMeal, type AiBody, type AiReply } from '../supabase/functions/ai-food/sanitize';
 import { CASES, type Case } from './cases';
 import { gate, score, type Got } from './score';
 
-const KEY = process.env.DEEPSEEK_API_KEY ?? '';
-// DEEPSEEK_URL is only for trying the runner against a stand-in server.
-const URL_AI = process.env.DEEPSEEK_URL ?? 'https://api.deepseek.com/chat/completions';
+const BASE = (process.env.ELEVENVOICE_BASE_URL ?? '').replace(/\/+$/, '');
+const KEY = BASE && (process.env.ELEVENVOICE_API_KEY_FOR_GPT ?? '');
 
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 
@@ -25,11 +24,11 @@ interface Talk { ask: string; reply: string; s: number }
 async function send(body: AiBody, log: Talk[]): Promise<string> {
   const t0 = performance.now();
   const user = body.messages[body.messages.length - 1].content;
-  const ask = `${body.tools ? 'ONLINE LOOKUP: ' : ''}${typeof user === 'string' ? user : `${(user as { text?: string }[])[0]?.text ?? ''} [with the photo]`}`;
+  const ask = `${typeof user === 'string' ? user : `${(user as { text?: string }[])[0]?.text ?? ''} [with the photo]`}`;
   let last = '';
   for (let tries = 0; tries < 2; tries++) {
     try {
-      const res = await fetch(URL_AI, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
+      const res = await fetch(`${BASE}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
       if (!res.ok) {
         last = `provider ${res.status}: ${(await res.text()).slice(0, 200)}`;
         continue;
@@ -54,20 +53,20 @@ function shown(reply: AiReply): Got {
   return { kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'), sodium: sum('sodium'), label: rows.length > 0 && rows.every((r) => r.it.from === 'label'), items: rows.length };
 }
 
-interface Result { c: Case; pass: boolean; hard: boolean; got: Got | null; why: string[]; s: number; log: Talk[]; web: number }
+interface Result { c: Case; pass: boolean; hard: boolean; got: Got | null; why: string[]; s: number; log: Talk[] }
 
 async function run(c: Case): Promise<Result> {
   const log: Talk[] = [];
   const t0 = performance.now();
   const secs = () => (performance.now() - t0) / 1000;
   try {
-    const reply = await readMeal(c.text.trim(), c.image ? dataUrl(c.image) : undefined, (b) => send(b, log));
-    if (!reply) return { c, pass: false, hard: !!c.hard, got: null, why: ['answer could not be read'], s: secs(), log, web: 0 };
+    const reply = await readMeal(c.text.trim(), c.image ? dataUrl(c.image) : undefined, (b) => send(b, log), process.env.AI_MODEL || undefined);
+    if (!reply) return { c, pass: false, hard: !!c.hard, got: null, why: ['answer could not be read'], s: secs(), log };
     const got = shown(reply);
     const r = score(got, c.want);
-    return { c, pass: r.pass, hard: !!c.hard, got, why: r.why, s: secs(), log, web: reply.items.filter((it) => it.from === 'web').length };
+    return { c, pass: r.pass, hard: !!c.hard, got, why: r.why, s: secs(), log };
   } catch (e) {
-    return { c, pass: false, hard: !!c.hard, got: null, why: [`no answer: ${String(e).slice(0, 80)}`], s: secs(), log, web: 0 };
+    return { c, pass: false, hard: !!c.hard, got: null, why: [`no answer: ${String(e).slice(0, 80)}`], s: secs(), log };
   }
 }
 
@@ -89,21 +88,20 @@ async function all(cases: Case[], at = 4): Promise<Result[]> {
 function report(results: Result[]) {
   const g = gate(results);
   const row = (r: Result) =>
-    `| ${r.pass ? 'pass' : 'FAIL'}${r.hard ? ' (hard)' : ''} | ${r.c.id} | ${r.got ? Math.round(r.got.kcal) : '-'} | ${r.c.want.kcal} | ${r.web ? 'yes' : ''} | ${r.s.toFixed(1)} s | ${r.why.join('; ') || ''} |`;
+    `| ${r.pass ? 'pass' : 'FAIL'}${r.hard ? ' (hard)' : ''} | ${r.c.id} | ${r.got ? Math.round(r.got.kcal) : '-'} | ${r.c.want.kcal} | ${r.s.toFixed(1)} s | ${r.why.join('; ') || ''} |`;
   const fence = (t: string) => `\n\`\`\`\n${t.replace(/```/g, "'''")}\n\`\`\`\n`;
   const talk = (r: Result) =>
     `<details><summary>${r.pass ? 'pass' : 'FAIL'}: ${r.c.id}</summary>\n\nRight answer: ${r.c.want.kcal} kcal (${r.c.source})\n${r.log.map((t, i) => `\n**${i + 1}. Sent** (${t.s.toFixed(1)} s):${fence(t.ask)}**Reply:**${fence(t.reply)}`).join('')}\n</details>`;
   const md = [
     `## AI test set: ${g.passed} of ${g.total} right${g.hardFails ? `, ${g.hardFails} hard case${g.hardFails === 1 ? '' : 's'} failed` : ''}: ${g.ok ? 'OK to merge' : 'NOT OK to merge'}`,
     '',
-    '| Result | Case | kcal shown | kcal right | Found online | Time | What was off |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    '| Result | Case | kcal shown | kcal right | Time | What was off |',
+    '| --- | --- | --- | --- | --- | --- |',
     ...results.map(row),
     '',
     '### What the AI was sent and what it replied',
     '',
     `The instructions sent with every meal (SYSTEM_PROMPT in supabase/functions/ai-food/sanitize.ts):${fence(SYSTEM_PROMPT)}`,
-    `The instructions sent with every online lookup (LOOKUP_PROMPT):${fence(LOOKUP_PROMPT)}`,
     ...results.map(talk),
     '',
   ].join('\n');

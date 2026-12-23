@@ -1,6 +1,6 @@
 name: AI test set
 # Runs evals/cases.ts against the real AI whenever the AI prompt, its cleaning, the app's AI sums or the food
-# database change, and on demand from the Actions tab. Needs the DEEPSEEK_API_KEY secret (a key kept for testing,
+# database change, and on demand from the Actions tab. Needs the secrets ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL (a key kept for testing,
 # added by the owner in Settings > Secrets and variables > Actions); until then it says so and passes.
 on:
   pull_request:
@@ -30,11 +30,13 @@ jobs:
       - run: npm ci
       - name: Run the AI test set
         env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          ELEVENVOICE_API_KEY_FOR_GPT: ${{ secrets.ELEVENVOICE_API_KEY_FOR_GPT }}
+          ELEVENVOICE_BASE_URL: ${{ secrets.ELEVENVOICE_BASE_URL }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
         run: |
-          if [ -z "$DEEPSEEK_API_KEY" ]; then
-            echo "::notice::The AI test set was skipped: add a DEEPSEEK_API_KEY secret in Settings > Secrets and variables > Actions."
-            echo "The AI test set was skipped: no DEEPSEEK_API_KEY secret yet." >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$ELEVENVOICE_API_KEY_FOR_GPT" ] || [ -z "$ELEVENVOICE_BASE_URL" ]; then
+            echo "::notice::The AI test set was skipped: add the secrets ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL in Settings > Secrets and variables > Actions."
+            echo "The AI test set was skipped: no key and address for the AI service yet." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           npm run eval

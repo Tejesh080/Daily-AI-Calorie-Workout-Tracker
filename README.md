@@ -124,7 +124,7 @@ Your food, weight, workouts and profile stay on your phone. The app talks to oth
 | Open Food Facts | You scan or type a barcode | The barcode number |
 | YouTube (privacy-enhanced mode) | You play a technique video | The video request |
 | Sentry | Something in the app fails (you can turn this off) | An error report with personal data removed |
-| AI meal logging (testers only today) | You describe or photograph a meal | The text or photo, through the app’s server (Supabase) to DeepSeek |
+| AI meal logging (testers only today) | You describe or photograph a meal | The text or photo, through the app’s server (Supabase) to an outside AI service |
 | Vercel Web Analytics | You use the website (not the Android app) | Page views: the screen name, page address, referring site, and the browser, operating system, device type and country worked out from the request, with no cookies |
 
 The website is hosted on Vercel, which, like any web host, sees standard request details. In the Android app a technique video plays through a small page on that website, so Vercel also sees which video was asked for. The full privacy policy is in [docs/PRIVACY.md](docs/PRIVACY.md), and [SECURITY.md](SECURITY.md) explains how to report a security problem.
