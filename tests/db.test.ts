@@ -117,6 +117,18 @@ describe('sync database', () => {
   });
 });
 
+// The account can be deleted on the website or on another phone while this phone is still signed in: its session is
+// good for up to an hour more. The phone knows what happened by these words (GONE in src/sync/account.ts).
+describe('an account that was deleted', () => {
+  it('takes nothing more from a phone that is still signed in', async () => {
+    await as(A, () => push([entry('e1', 100)]));
+    await as(A, () => db.query('select public.delete_my_account()'));
+    await expect(as(A, () => push([entry('e2', 200)]))).rejects.toThrow(/sync_records_user_id_fkey/);
+    expect(await as(A, () => pull())).toEqual([]);
+    expect((await db.query<{ n: number }>('select count(*)::int as n from public.sync_records')).rows[0].n).toBe(0);
+  });
+});
+
 // An account has room for many years of logging every day, and no more (23 December 2026).
 describe('room for one account', () => {
   /** A smaller room than the real one, so that a test fills it with a few records. */

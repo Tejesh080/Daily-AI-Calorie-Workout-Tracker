@@ -24,6 +24,7 @@ vi.mock('@supabase/supabase-js', () => ({
       signInWithIdToken: async (o: unknown) => (calls.idToken.push(o), { error: null }),
       getSession: async () => ({ data: { session } }),
       signOut: async () => (calls.signOut++, { error: null }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
     },
     rpc: async (fn: string) => {
       calls.rpc.push(fn);

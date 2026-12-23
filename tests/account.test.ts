@@ -15,7 +15,18 @@ const net = vi.hoisted(() => ({
   signedOut: [] as unknown[],
   /** No room left in the account: a batch with something new is refused, as sync_push refuses it. */
   full: false,
+  /** The account was deleted on the website or on another phone. This phone's session is good for up to an hour more. */
+  gone: false,
+  /** What the library tells the app about the session (onAuthStateChange). */
+  heard: [] as ((event: string) => void)[],
+  /** The saved session cannot be renewed any more (the account is gone): the library finds out when it is asked. */
+  revoked: false,
 }));
+/** The library found that the session cannot be renewed, and has taken it off the phone. */
+function sessionEnded() {
+  localStorage.removeItem('calsandreps-auth');
+  net.heard.forEach((f) => f('SIGNED_OUT'));
+}
 const user = { id: 'u1', email: 'person@example.com' };
 vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client' }));
 vi.mock('@capacitor/core', async (orig) => {
@@ -27,17 +38,22 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: {
       signInWithIdToken: async () => (localStorage.setItem('calsandreps-auth', JSON.stringify({ user })), { error: null }),
-      getSession: async () => (!localStorage.getItem('calsandreps-auth') || (net.expired && !net.online) ? { data: { session: null }, error: net.expired ? new Error('fetch failed') : null } : { data: { session: { user } }, error: null }),
+      getSession: async () => (net.revoked && localStorage.getItem('calsandreps-auth') && sessionEnded(), !localStorage.getItem('calsandreps-auth') || (net.expired && !net.online) ? { data: { session: null }, error: net.expired ? new Error('fetch failed') : null } : { data: { session: { user } }, error: null }),
       // As the real library does: only "local" is sure to sign this phone out with no network.
       signOut: async (o?: { scope?: string }) => {
         net.signedOut.push(o);
-        if (net.online || o?.scope === 'local') localStorage.removeItem('calsandreps-auth');
+        if (net.online || o?.scope === 'local') {
+          localStorage.removeItem('calsandreps-auth');
+          net.heard.forEach((f) => f('SIGNED_OUT'));
+        }
         return { error: net.online ? null : new Error('fetch failed') };
       },
+      onAuthStateChange: (f: (event: string) => void) => (net.heard.push(f), { data: { subscription: { unsubscribe: () => {} } } }),
     },
     rpc: async (fn: string, a: { ops?: Op[]; after_rev?: number }) => {
       if (!net.online) return { data: null, error: { message: 'fetch failed' } };
       if (fn === 'delete_my_account') return (net.rows.clear(), { data: null, error: null });
+      if (net.gone) return fn === 'sync_push' ? { data: null, error: { message: 'insert or update on table "sync_records" violates foreign key constraint "sync_records_user_id_fkey"', code: '23503' } } : { data: [], error: null };
       if (fn === 'sync_push' && net.full && a.ops!.some((op) => !net.rows.has(`${op.kind}/${op.id}`))) return { data: null, error: { message: 'account full', code: 'P0001' } };
       if (fn === 'sync_push')
         return {
@@ -78,13 +94,17 @@ async function open(s?: (d: ReturnType<typeof import('../src/state').defaultStat
 const other = (kind: string, id: string, data: unknown) => net.rows.set(`${kind}/${id}`, { kind, id, data, rev: ++net.rev, deleted: data === null });
 const inAccount = (k: string) => (net.rows.get(k)?.deleted === false ? net.rows.get(k)!.data : undefined);
 const profile = { sex: 'm' as const, age: 30, heightCm: 178, startKg: 90, goalKg: 80, activity: 1.55, pace: 0.5, diet: 'veg' as const };
+/** What every lookup in the page answers with: a message is the last thing written into it. */
+let page: { innerHTML: string };
+const said = () => page.innerHTML.replace(/<[^>]+>/g, '');
 
 beforeEach(() => {
-  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false });
+  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false, gone: false, heard: [], revoked: false });
   ls.clear();
   globalThis.indexedDB = new IDBFactory();
   vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) });
   const el = { classList: { toggle: () => {}, contains: () => false, add: () => {}, remove: () => {} }, dataset: {}, style: { setProperty: () => {} }, innerHTML: '', querySelector: () => null };
+  page = el;
   vi.stubGlobal('document', { addEventListener: on, removeEventListener: (e: string, f: () => void) => listeners[e]?.delete(f), getElementById: () => null, querySelector: () => el, querySelectorAll: () => [], activeElement: null, body: el, documentElement: el, visibilityState: 'visible' });
   vi.stubGlobal('window', { setTimeout, scrollTo: () => {}, scrollY: 0 });
   vi.stubGlobal('location', { hash: '#today', search: '', hostname: 'localhost' });
@@ -218,6 +238,104 @@ describe('an account with no room left', () => {
     await later.account.resumeSync();
     expect(later.app.S.days[old]).toBeUndefined();
     expect(inAccount('entry/old1')).toBeTruthy();
+  });
+});
+
+// 23 December 2026, with the web page for deleting an account: the phone used to say "Couldn’t sync. It tries again by
+// itself." for ever, with the deleted account's email still on the card.
+describe('an account that was deleted somewhere else', () => {
+  afterEach(() => void vi.useRealTimers());
+  it('signs this phone out at the next upload, keeps everything on it, and says so', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.gone = true;
+    p.app.S.weights[today()] = 84.6;
+    await p.hook.syncNow();
+    expect(p.hook.syncRunning()).toBe(false);
+    await vi.waitFor(() => expect(p.hook.signedInHere()).toBe(false));
+    expect(p.app.S.weights[today()]).toBe(84.6);
+    expect(p.app.S.profile).toEqual(profile);
+    expect(said()).toBe('Your account was deleted, so this phone is signed out. Everything you logged is still on this phone.');
+    // nothing is taken to be in an account any more: with one made later, everything goes up again
+    const { loadMeta } = await import('../src/sync/store');
+    await vi.waitFor(async () => expect(await loadMeta()).toEqual({ cursor: 0, outbox: [], base: {}, started: false }));
+    // and the next time the app is opened it is simply signed out
+    await p.app.flushSave();
+    const again = await open();
+    await again.account.resumeSync();
+    expect(again.hook.syncRunning()).toBe(false);
+    expect(again.app.S.weights[today()]).toBe(84.6);
+  });
+
+  it('signs this phone out when its session can no longer be renewed, and keeps everything on it', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    p.app.S.weights[today()] = 84.6;
+    vi.useFakeTimers();
+    sessionEnded();
+    await vi.advanceTimersByTimeAsync(3000);
+    vi.useRealTimers();
+    expect(p.hook.syncRunning()).toBe(false);
+    expect(p.app.S.weights[today()]).toBe(84.6);
+    expect(said()).toBe('This phone was signed out of your account. Everything you logged is still on this phone.');
+  });
+
+  // The likeliest way: the account is deleted on the website, and the app on the phone is opened the next day.
+  it('says so when the app is opened after its session ended while it was closed', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    p.app.S.weights[today()] = 84.6;
+    await p.app.flushSave();
+    net.revoked = true;
+    const again = await open();
+    page.innerHTML = '';
+    await again.account.resumeSync();
+    expect(again.hook.syncRunning()).toBe(false);
+    expect(again.hook.signedInHere()).toBe(false);
+    expect(again.app.S.weights[today()]).toBe(84.6);
+    expect(said()).toBe('This phone was signed out of your account. Everything you logged is still on this phone.');
+  });
+
+  it('says nothing at the start of a phone that is signed out, or one whose session only waits for a network', async () => {
+    const p = await open((d) => (d.profile = profile));
+    page.innerHTML = '';
+    await p.account.resumeSync();
+    expect(said()).toBe('');
+    await p.account.signIn();
+    await p.app.flushSave();
+    Object.assign(net, { expired: true, online: false });
+    const again = await open();
+    page.innerHTML = '';
+    await again.account.resumeSync();
+    expect(said()).not.toContain('signed out');
+    expect(again.hook.syncRunning()).toBe(true);
+  });
+
+  // Two windows of the website: "Sign out and remove it from this phone" in one ends the session of both, and then
+  // empties the phone. The other window must not say meanwhile that everything is still there.
+  it('does not say that everything is still here when another window took it off the phone', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    page.innerHTML = '';
+    vi.useFakeTimers();
+    sessionEnded();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(p.hook.syncRunning()).toBe(false);
+    expect(said()).not.toContain('still on this phone');
+    p.app.setState((await import('../src/state')).defaultState()); // what the other window saved arrives
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(said()).not.toContain('signed out of your account');
+  });
+
+  it('is not what signing out on this phone looks like', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    page.innerHTML = '';
+    expect(await p.account.signOut(false)).toBe('ok');
+    expect(said()).toBe('');
+    await p.account.signIn();
+    expect(await p.account.deleteAccount()).toBe('ok');
+    expect(said()).toBe('');
   });
 });
 

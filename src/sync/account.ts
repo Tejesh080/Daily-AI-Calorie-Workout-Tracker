@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
-import { S, flushSave, followPrefs, render, route, save } from '../app';
+import { S, flushSave, followPrefs, render, route, save, toast } from '../app';
 import { clearPhone } from '../clear';
 import { prune } from '../logic';
 import { today } from '../util';
@@ -19,13 +19,27 @@ import { AUTH_KEY, savedUser, setSync, setSyncStatus, signedInHere } from './hoo
 // ID token; the website uses Supabase's Google redirect. Nothing local is deleted before the server holds a copy.
 
 let client: SupabaseClient | null = null;
+/** This phone is signing out by itself, so the end of its session is no news. */
+let leaving = false;
 function sb(): SupabaseClient {
-  client ??= createClient(SUPABASE_URL, SUPABASE_ANON, {
+  if (client) return client;
+  client = createClient(SUPABASE_URL, SUPABASE_ANON, {
     // PKCE: the website comes back with ?code=, never tokens in the address, which the app's #routes would break.
     auth: { storageKey: AUTH_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: !Capacitor.isNativePlatform(), flowType: 'pkce' },
   });
+  // A session can end without this phone asking: the account was deleted on the website or on another phone, and the
+  // library finds that it can no longer be renewed. Not from inside its own call, which holds the session's lock.
+  client.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT' && !leaving) setTimeout(() => endedElsewhere(SIGNED_OUT, SAY_MS), 0);
+  });
   return client;
 }
+/**
+ * How long the words wait when the library reports the end of a session. A second window of the website hears it
+ * too when the first signs out, and "remove it from this phone" there empties the phone a moment later.
+ */
+const SAY_MS = 1500;
+const SIGNED_OUT = 'This phone was signed out of your account. Everything you logged is still on this phone.';
 
 async function sha256Hex(s: string): Promise<string> {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -76,6 +90,41 @@ function showPulled() {
 }
 
 /**
+ * The database's words when the person signed in has no account any more: every record belongs to one
+ * (`sync_records_user_id_fkey`, tests/db.test.ts). A session is good for up to an hour after its account was deleted.
+ */
+const GONE = /sync_records_user_id_fkey/;
+
+/**
+ * The account, or this phone's session, ended somewhere else. Syncing stops and the phone says why; nothing on it is
+ * touched. It used to say "Couldn’t sync. It tries again by itself." for ever, under the deleted account's email.
+ */
+function endedElsewhere(msg: string, wait = 0) {
+  if (!runner) return;
+  stopSync();
+  if (S.profile) render();
+  const say = () => {
+    if (S.profile) toast(msg);
+  };
+  if (wait) setTimeout(say, wait);
+  else say();
+}
+
+/** The account was deleted on the website or on another phone: this phone's session goes too. */
+function accountGone() {
+  endedElsewhere('Your account was deleted, so this phone is signed out. Everything you logged is still on this phone.');
+  // Nothing is in an account any more: with one made later, everything on this phone goes up again.
+  void saveMeta(emptyMeta()).catch(() => {});
+  leaving = true;
+  void sb()
+    .auth.signOut({ scope: 'local' })
+    .catch(() => {})
+    .then(() => {
+      leaving = false;
+    });
+}
+
+/**
  * Starts syncing. The first time on this phone, a full copy of its data is kept first (`backup-before-sync`), and the
  * engine downloads the account's data before uploading the phone's, so the two are combined and nothing is lost.
  * Signed in but with no way to renew the session (no network), it starts all the same and tries until it can.
@@ -112,7 +161,10 @@ async function startSync(first: boolean) {
       if ((await flushSave()) && meta === m) await saveMeta(m);
     },
     onPulled: showPulled,
-    onStatus: setSyncStatus,
+    onStatus: (s) => {
+      setSyncStatus(s);
+      if (s.state === 'error' && GONE.test(s.error)) accountGone();
+    },
     isOnline: () => navigator.onLine,
   });
   runner = r;
@@ -124,11 +176,25 @@ async function startSync(first: boolean) {
 
 /** At start-up on a phone with a saved session, or back from Google on the website: carry on syncing. */
 export async function resumeSync(): Promise<void> {
+  const was = signedInHere();
   const { data } = await sb().auth.getSession();
   // Back from Google on the website: the one-time code has been used, so take it out of the address.
   if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
   // No session can also mean it ran out and there is no network to renew it: the person is still signed in.
   if (data.session || signedInHere()) await startSync(!(await loadBackup()));
+  // The saved session could not be renewed, and the library took it off the phone: the account was deleted on the
+  // website or on another phone while the app was closed.
+  else if (was && S.profile) toast(SIGNED_OUT);
+}
+
+/** Takes this phone's session away. Asked for here, so it is not taken for one that ended somewhere else. */
+async function leave() {
+  leaving = true;
+  try {
+    await sb().auth.signOut({ scope: 'local' });
+  } finally {
+    leaving = false;
+  }
 }
 
 /**
@@ -143,7 +209,7 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
     return big ? `${recName(big)} is too large for your account. Shorten or delete it, then sign out again.` : 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
   }
   const m = meta;
-  await sb().auth.signOut({ scope: 'local' });
+  await leave();
   stopSync();
   if (removeLocal) await clearPhone();
   // Kept on this phone, the data also keeps its place in the account for the next time this person signs in.
@@ -155,7 +221,7 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
 export async function deleteAccount(): Promise<'ok' | string> {
   const { error } = await sb().rpc('delete_my_account', {});
   if (error) return 'Couldn’t delete the account. Check your connection and try again.';
-  await sb().auth.signOut({ scope: 'local' });
+  await leave();
   stopSync();
   await saveMeta(emptyMeta());
   return 'ok';

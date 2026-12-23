@@ -185,6 +185,28 @@ describe('when to sync', () => {
     expect(t.syncs()).toBe(1);
   });
 
+  // The account was deleted somewhere else: the app stops the runner from inside the report of the error.
+  it('asks nothing more once it is stopped from inside its own report', async () => {
+    const timers = vi.getTimerCount();
+    let syncs = 0;
+    const runner: SyncRunner = new SyncRunner({
+      sync: async () => {
+        syncs++;
+        throw new Error('gone');
+      },
+      persist: async () => {},
+      onPulled: () => {},
+      onStatus: (s) => {
+        if (s.state === 'error') runner.stop();
+      },
+      isOnline: () => true,
+    });
+    await runner.syncNow();
+    expect(vi.getTimerCount()).toBe(timers);
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(syncs).toBe(1);
+  });
+
   it('reports a failed save as an error', async () => {
     const t = setup();
     const runner = new SyncRunner({

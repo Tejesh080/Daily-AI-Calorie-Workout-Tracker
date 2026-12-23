@@ -117,6 +117,8 @@ export class SyncRunner {
       this.failures++;
       this.o.onStatus({ state: 'error', error: err instanceof Error ? err.message : String(err) });
     }
+    // Stopped by whoever was told just now (the account is gone): nothing more is asked.
+    if (this.stopped) return;
     // A full account stays full: it is asked again at the longest wait, not every few seconds.
     const wait = err === null ? MAX_RETRY_MS : Math.min(FIRST_RETRY_MS * 2 ** (this.failures - 1), MAX_RETRY_MS);
     this.retryTimer = setTimeout(() => {
