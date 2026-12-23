@@ -503,6 +503,7 @@ function drawRest() {
   if (live) {
     live.querySelector('b')!.textContent = clock;
     live.style.setProperty('--f', frac.toFixed(3));
+    live.classList.toggle('last', left <= 5);
     return;
   }
   el.innerHTML = `<div class="rest" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Next: ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;

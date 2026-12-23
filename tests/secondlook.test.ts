@@ -468,6 +468,23 @@ describe('the rest bar', () => {
     expect(said('.rest .rl')).toContain('-webkit-line-clamp:3');
     expect(readFileSync('src/views/train.ts', 'utf8')).toContain('<span class="rl">Next: ${esc(rest.name)}</span>');
   });
+  // 23 December 2026: a tall dark pill with a cloud filling it and two more pills in it, over the pill of the tabs.
+  it('is as low as its buttons, with the time running out along its top edge', () => {
+    expect(css).toMatch(/--rest-h:54px;/);
+    expect(said('.rbar')).toMatch(/top:0;left:0;right:0;height:2px;background:var\(--lime\)/);
+    // The bar is dark in both modes, and the green of light mode could not be seen on it.
+    expect(css).toContain('--lime:#D4FF3A;');
+  });
+  it('has two buttons in cells of their own, parted by a line, not pills in a pill', () => {
+    expect(said('.rest button')).toMatch(/min-height:48px/);
+    expect(said('.rest button')).toMatch(/border-left:1px solid/);
+    expect(said('.rest button')).toMatch(/background:none/);
+  });
+  it('turns the clock lime for the last five seconds, and does not beat', () => {
+    expect(said('.rest.last b')).toBe('color:var(--lime)');
+    const src = readFileSync('src/views/train.ts', 'utf8');
+    expect(src).toContain("live.classList.toggle('last', left <= 5);");
+  });
 });
 
 describe('a button that deletes, again', () => {

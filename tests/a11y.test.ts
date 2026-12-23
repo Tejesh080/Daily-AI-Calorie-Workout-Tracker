@@ -98,15 +98,14 @@ describe('contrast', () => {
   const prop = (r: string, p: string) => r.match(new RegExp(`(?:^|;)${p}:([^;]+)`))?.[1];
 
   it('makes the rest over bar readable from across the gym, in light and dark, with no raw white', () => {
-    const go = rule('.rest.go'),
-      btn = rule('.rest.go button');
+    const go = rule('.rest.go');
     expect(go).not.toMatch(/#fff/i);
     for (const t of MODES) {
       const bg = paint(prop(go, 'background') ?? '', t, hex(t.bg)),
         fg = paint(prop(go, 'color') ?? '', t, bg);
       expect(ratio(fg, bg), 'the bar').toBeGreaterThanOrEqual(4.5);
-      // Close sits on its own tint of the bar and keeps the bar's text colour.
-      expect(ratio(fg, paint(prop(btn, 'background') ?? '', t, bg)), 'its Close button').toBeGreaterThanOrEqual(4.5);
+      // Close stands on the bar itself, in the bar's own text colour.
+      expect(rule('.rest button')).toMatch(/background:none;color:inherit/);
     }
   });
 
