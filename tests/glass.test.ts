@@ -61,6 +61,24 @@ describe('the lens, built for the size of each piece of glass (after Framer\'s L
     expect(lensFor(200).scale).toBeLessThanOrEqual(100);
     expect(lensFor(34).bezel).toBeLessThan(34 / 2);
   });
+  // 23 December 2026: the rim took 24 px above and 24 below of a bar 66 px high, so the words lay in the bend, and the
+  // colours behind it were doubled until green and orange ran through the bar.
+  it('keeps the bend to the rim, so the words of a bar lie on a calm patch', () => {
+    expect(lensFor(66)).toEqual({ bezel: 15, scale: 53 });
+    for (const h of [34, 44, 66, 120]) expect(lensFor(h).bezel, String(h)).toBeLessThanOrEqual(Math.min(16, h / 4));
+  });
+  it('lets the colours behind the glass through as they are, not louder', () => {
+    const all = [...css.matchAll(/saturate\((\d+)%\)/g)].map((m) => +m[1]);
+    expect(all.length).toBeGreaterThan(3);
+    expect(Math.max(...all)).toBeLessThanOrEqual(130);
+    expect(css).not.toMatch(/brightness\(/);
+  });
+  it('is thick enough under the tabs for their words, and faint behind the page', () => {
+    expect(css).toContain('.refract .tabs{background:light-dark(rgba(251,250,246,.76),rgba(32,33,35,.84))}');
+    const wash = [...css.match(/\nbody::before\{([^}]*)\}/)![1].matchAll(/var\(--(?:eaten|fat|pro)\) (\d+)%/g)].map((m) => +m[1]);
+    expect(wash).toHaveLength(3);
+    expect(Math.max(...wash)).toBeLessThanOrEqual(7);
+  });
   it('draws the lens in the size of the glass itself', () => {
     const f = lensFilter('lens1', 370, 64, 'data:image/png;base64,AA', 96);
     expect(f).toContain('<filter id="lens1" x="0" y="0" width="370" height="64" filterUnits="userSpaceOnUse"');

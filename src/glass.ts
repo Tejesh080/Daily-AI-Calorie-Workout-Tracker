@@ -77,8 +77,8 @@ export function lensData(w: number, h: number, radius: number, bezel: number): U
   return out;
 }
 
-/** How hard a piece of glass of this height bends, and over how wide a rim: a bar more than a small pill. */
-export const lensFor = (h: number) => ({ bezel: Math.round(Math.min(24, h * 0.4)), scale: Math.round(Math.min(100, h * 1.5)) });
+/** How hard a piece of glass of this height bends, and over how wide a rim: a bar more than a small pill. Only the rim, so its words lie on a calm patch. */
+export const lensFor = (h: number) => ({ bezel: Math.round(Math.min(16, h * 0.23)), scale: Math.round(Math.min(60, h * 0.8)) });
 
 /** The SVG filter that bends what is behind a w × h piece of glass with the lens map `map` (a data URL). */
 export function lensFilter(id: string, w: number, h: number, map: string, scale: number, spread = 0): string {
