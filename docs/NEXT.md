@@ -68,7 +68,6 @@ The owner had also forgotten the tester code. Nobody but Supabase has it, and Su
 
 - Apply `supabase/migrations/20261222000000_sync_readd.sql` to the live database. It must be there before Google sign-in goes live.
 - Name the AI service in the privacy policy. AI logging left DeepSeek on 23 December 2026 for the service whose key and address the owner saved in Supabase as `ELEVENVOICE_API_KEY_FOR_GPT` and `ELEVENVOICE_BASE_URL`. The policy says "an outside AI service" until the owner says who runs it and in which country.
-- Delete the Edge Function `super-processor`, the owner's test of that key. It passes any message to any model, and the key it asks for is the public one of the website.
 - The AI test set has not run with the new service. It needs the same two secrets in GitHub, and skips itself until then.
 - Packaged foods are looked up online after the estimate shows (AGENTS.md, AI logging). Not yet seen working with the real service: read `ai-food lookup` in the function's log after a packaged food was logged. `404` or `400` there means the service offers no web search. At OpenAI’s price a search is 1 US cent plus what it reads, many times what a meal costs: count that in with the ₹30 tier.
 - Android's own backup (`android:allowBackup="true"`) may copy the app's data to the person's Google account, and the privacy policy does not say so. Either switch it off or say it.
