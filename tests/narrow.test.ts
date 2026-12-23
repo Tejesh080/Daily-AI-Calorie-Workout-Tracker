@@ -179,16 +179,28 @@ describe('a line of the grocery list', () => {
 });
 
 describe('the numbers of a label, as tiles', () => {
-  // A tile is as wide as a quarter of the row, or half of it once a quarter is under 70 px: never three and one below.
+  // A tile is as wide as a quarter of the row, or half of it once a quarter is under 75 px: never three and one below.
   const cols = (row: number, ts = 1) => {
     const [, px, gaps] = css.match(/\.evals\{[^}]*minmax\(clamp\(calc\(25% - 6px\),calc\(\((\d+)px \* var\(--ts,1\) \* 4 \+ (\d+)px - 100%\) \* 999\),calc\(50% - 4px\)\),1fr\)\)/)!.map(Number);
     const least = Math.min(Math.max(row / 4 - 6, (px * ts * 4 + gaps - row) * 999), row / 2 - 4);
     return Math.floor((row + 8) / (least + 8));
   };
   it('stand four in a row on a phone, and two by two where the page is narrow or the text large', () => {
-    expect([416, 328, 308].map((w) => cols(w))).toEqual([4, 4, 4]);
-    expect(cols(288)).toBe(2); // a 320 px page
+    expect([416, 328].map((w) => cols(w))).toEqual([4, 4]);
+    expect([cols(308), cols(288)]).toEqual([2, 2]); // pages of 340 and 320 px
     expect([cols(328, 1.3), cols(416, 1.5), cols(328, 2)]).toEqual([2, 2, 2]);
+  });
+  it('have room for the word "Saturated" at every width: an older Safari broke it in two ("Saturate / d fat")', () => {
+    const [, least, base, vw, most] = css.match(/--fs-label:clamp\(([\d.]+)px,([\d.]+)px \+ ([\d.]+)vw,([\d.]+)px\)/)!.map(Number);
+    const [, , right, , left] = rule('.evals>label').match(/padding:(\d+)px (\d+)px (\d+)px (\d+)px/)!.map(Number);
+    for (let page = 356; page <= 480; page += 4) {
+      const tile = (page - 32 - 24) / 4;
+      if (cols(page - 32) < 4) continue;
+      const word = 4.66 * Math.min(Math.max(least, base + (vw * page) / 100), most); // ems, as measured
+      expect(tile - left - word, `${page} px`).toBeGreaterThanOrEqual(2); // and never at the very edge of its tile
+    }
+    // What stands under it keeps the same distance on both sides.
+    expect(rule('.evals .nbx')).toContain(`margin-right:${left - right}px`);
   });
   it('have their names at the top and their numbers in one line at the bottom, whatever takes two lines', () => {
     expect(rule('.evals>label')).toContain('justify-content:space-between');
@@ -196,8 +208,8 @@ describe('the numbers of a label, as tiles', () => {
   });
   it('have room for the longest number: milligrams stand in the label, not beside "1800"', () => {
     expect(src('views/ai.ts')).toContain("['sodium', 'Sodium (mg)', '']");
-    // 70 px less 11 at both sides; four figures at the size a 360 px page gives them
-    expect(figEms('1800') * 21).toBeLessThanOrEqual(70 - 22 + 6);
+    // 76 px less 10 at both sides; four figures at the size a 360 px page gives them
+    expect(figEms('1800') * 21).toBeLessThanOrEqual(76 - 20);
   });
   it('give each figure the room it is drawn in, so the unit stands right behind the last one', () => {
     // With every figure counted alike there was a hole behind the 7 of "17 g".
@@ -303,7 +315,8 @@ describe("the date under Today's title", () => {
   it('has a short month too on the narrowest phones', () => {
     expect(headDate('2026-12-22', 320)).toBe('Tue, 22\u00a0Dec');
     expect(headDate('2026-09-23', 344)).toBe('Wed, 23\u00a0Sep');
-    expect(headDate('2026-09-23', 360)).toBe('Wed, 23\u00a0September');
+    expect(headDate('2026-09-23', 360)).toBe('Wed, 23\u00a0Sep');
+    expect(headDate('2026-09-23', 448)).toBe('Wed, 23\u00a0September');
   });
   it('and at large text, where "Tue, 22 December" broke in two beside the pill', () => {
     // At 320 px and twice the text size it went on two lines between the day and the month: "Tue, 22" and "Dec".

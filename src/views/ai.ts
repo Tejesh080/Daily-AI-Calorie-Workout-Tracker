@@ -236,7 +236,7 @@ function sourceHtml(r: AiRow) {
 /** The products a name fits, "Numero Uno pizza" in its kinds: which one it was is one tap, and its numbers and pack follow. */
 function kindsHtml(r: AiRow, i: number) {
   if (!r.it.kinds) return '';
-  return `<div class="akwhich" role="group" aria-labelledby="aiw${i}"><small id="aiw${i}">Which one was it?</small><div class="chips wrapc">${r.it.kinds.map((k, j) => `<button type="button" class="chip" data-act="aikind" data-k="${i}|${j}" aria-pressed="${k.url === r.it.url}">${esc(k.kind || k.name || siteOf(k.url))}</button>`).join('')}</div></div>`;
+  return `<div class="akwhich" role="group" aria-labelledby="aiw${i}"><div class="famt"><h3 id="aiw${i}">Which one was it?</h3></div><div class="chips wrapc">${r.it.kinds.map((k, j) => `<button type="button" class="chip" data-act="aikind" data-k="${i}|${j}" aria-pressed="${k.url === r.it.url}">${esc(k.kind || k.name || siteOf(k.url))}</button>`).join('')}</div></div>`;
 }
 
 /**
@@ -253,7 +253,7 @@ function labelHtml(r: AiRow, i: number) {
   const off = A.reading >= 0,
     box = (extra: string) => `<input type="file" accept="image/*"${extra} class="sr" data-ailbl="${i}"${off ? ' disabled' : ''}>`,
     dis = off ? ' aria-disabled="true"' : '';
-  return `<div class="ailbl"><label class="ghost"${dis}>${cam}Exact numbers from the label${box(' capture="environment"')}</label><label class="ghost ailpick"${dis}>${gallery}<span class="sr">Choose a photo of the label</span>${box('')}</label></div>`;
+  return `<div class="ailbl"><label class="ghost"${dis}>${cam}Photo of the label${box(' capture="environment"')}</label><label class="ghost ailpick"${dis}>${gallery}<span class="sr">Choose a photo of the label</span>${box('')}</label></div>`;
 }
 
 const chevSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -272,16 +272,19 @@ function reviewHead(): string | undefined {
   return box('Name of the meal', `id="aititle" data-ai="title" maxlength="${DISH_NAME}"`, A.title.trim() || madeTitle(), madeTitle());
 }
 
-/** Everything that can be changed about one food, open at once: how much, then every number on a label. In a list its name is there too. */
+/**
+ * Everything that can be changed about one food, open at once: how much, then every number on a label. In a list its name is
+ * there too. Which product it was is asked first, because the answer brings an amount and numbers of its own.
+ */
 function boxesHtml(r: AiRow, i: number) {
   const v = rowVec(r),
     hint = boxHint(r),
     step = (act: string, label: string, sign: string) => `<button type="button" data-act="${act}" data-k="${i}" aria-label="${label}">${sign}</button>`;
   return `${single() ? '' : `<label class="akname"><em>Name</em>${growBox(`data-ai="name" data-i="${i}" maxlength="80"`, esc(r.name), esc(r.it.name))}</label>`}
+  ${kindsHtml(r, i)}
   <div class="famt"><label for="aig${i}">How much</label>${single() ? `<small id="aic${i}">${amountHtml(r)}</small>` : `<button type="button" class="link akx" data-act="aidrop" data-k="${i}">Remove<span class="sr"> ${esc(r.name)}</span></button>`}</div>
   <div class="estep">${step('aiminus', 'Less', '−')}<label class="estv">${numBox(`id="aig${i}" data-ai="g" data-i="${i}"`, String(Math.round(r.g * 10) / 10), 'g')}</label>${step('aiplus', 'More', '+')}</div>
   <div class="famt"><h3>Nutrition</h3><p class="aksrc" id="ais${i}">${sourceHtml(r)}</p></div>
-  ${kindsHtml(r, i)}
   <div class="evals">${FIELDS.map(([k, l, unit, c]) => `<label${c ? ` style="--c:var(--${c})"` : ''}><em>${l}</em>${numBox(`data-ai="nk" data-i="${i}" data-nk="${k}"`, boxVal(v, k), unit, hint(k))}</label>`).join('')}</div>
   <div class="akl" id="ail${i}">${labelHtml(r, i)}</div>`;
 }

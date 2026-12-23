@@ -18,11 +18,11 @@ export const amountText = (e: Pick<Entry, 'g'>) => (e.g != null && e.g >= 0.05 ?
 const MON_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** Up to this width the longest dates have no room beside "6 of 7 days logged" in the header ("Wednesday, 23 September"). */
 const NARROW = 480;
-/** And up to this width not even "Wed, 23 September" fits: a phone with Android's display size made larger is 320 px wide. */
-const NARROWEST = 355;
+/** And up to this width not even "Mon, 20 September" does, which is most phones: they say "Mon, 20 Sep". */
+const NARROWEST = 430;
 /**
- * The date under Today's title: "Tuesday, 22 December". On a narrow phone the weekday is short, on every day alike: one day
- * in four broke in two there and moved the whole screen down a line. On the narrowest the month is short too.
+ * The date under Today's title: "Tuesday, 22 December". On a phone the weekday is short, on every day alike: one day in four
+ * broke in two there and moved the whole screen down a line. On all but the widest the month is short too.
  */
 export function headDate(d: string, width: number): string {
   const dt = parseDate(d);

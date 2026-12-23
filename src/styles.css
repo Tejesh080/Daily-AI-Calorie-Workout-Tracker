@@ -737,21 +737,22 @@ details.card>summary{margin:-4px 0}
 .nbx[data-none] input:placeholder-shown+small{display:none}
 /* "2 chapatis" beside the word Amount, so it can come and go without moving the sheet. */
 .famt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:10px 2px -2px}
-.sheet-b>.famt{margin-bottom:8px}
+.sheet-b>.famt,.akwhich>.famt{margin-bottom:8px}
 .famt>label,.famt>h3{font-size:var(--fs-body);font-weight:var(--wm);letter-spacing:0;color:var(--ink)}
 .estep button:active{transform:scale(var(--press-s))}.estep button:disabled{opacity:.4}
 /* The numbers of a label, each a tile that is a box to type in: its name, in the colour it has everywhere, and its number on
    a line that says it can be changed. Four in a row where they fit, else two. */
-.evals{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(calc(25% - 6px),calc((70px * var(--ts,1) * 4 + 24px - 100%) * 999),calc(50% - 4px)),1fr));gap:8px}
-.evals>label{justify-content:space-between;gap:8px;min-height:86px;padding:12px 11px 10px;border-radius:var(--rm);background:var(--tile);box-shadow:var(--tile-in);cursor:text}
+.evals{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(calc(25% - 6px),calc((75px * var(--ts,1) * 4 + 24px - 100%) * 999),calc(50% - 4px)),1fr));gap:8px}
+/* The name has almost the whole tile, for "Saturated"; the number under it keeps the same distance on both sides. */
+.evals>label{justify-content:space-between;gap:8px;min-height:86px;padding:12px 3px 10px 10px;border-radius:var(--rm);background:var(--tile);box-shadow:var(--tile-in);cursor:text}
 .evals em{font-style:normal;font-size:var(--fs-label);font-weight:var(--wm);line-height:1.1;overflow-wrap:normal;color:color-mix(in srgb,var(--c,var(--mute)) 62%,var(--ink))}
-.evals .nbx{width:100%;padding-bottom:5px;border-bottom:1.5px solid var(--field);font-size:calc(var(--fs-num) * min(var(--ts,1),1.5) / var(--ts,1))}
+.evals .nbx{align-self:stretch;margin-right:7px;padding-bottom:5px;border-bottom:1.5px solid var(--field);font-size:calc(var(--fs-num) * min(var(--ts,1),1.5) / var(--ts,1))}
 .evals>label:focus-within{box-shadow:inset 0 0 0 2px var(--pro)}
 .evals>label:focus-within .nbx{border-color:transparent}
 /* Date and time side by side, or one under the other when large text would cut the time's am or pm. */
 .ewhen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(130px * var(--ts,1))),1fr));gap:10px;margin-top:2px}
 .ewhen input{font-size:var(--fs-input);padding:10px 12px}
-.esave{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:2;margin:6px -16px 0;padding:12px 16px calc(10px + var(--safe-b));background:linear-gradient(to bottom,transparent,var(--sheet) 14px)}
+.esave{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:2;margin:6px -16px 0;padding:12px 16px calc(10px + var(--safe-b));background:linear-gradient(to bottom,var(--sheet0),var(--sheet) 14px)}
 .eacts{justify-content:space-between;margin-top:-2px}
 /* The "Discard changes?" question at the top of the Edit food sheet. */
 .ediscard{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
@@ -1219,10 +1220,11 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .plv{position:absolute;left:0;right:0;bottom:0;z-index:1;height:50%;pointer-events:none;will-change:transform;transition:transform 900ms var(--pour)}
 .plv i{position:absolute;display:block}
 .pup{left:-10%;right:-10%;bottom:100%;height:100px;background:radial-gradient(58% 100% at 50% 100%,var(--qg),rgba(255,96,36,0))}
+/* No colour in their first 2 px, where no wave reaches: Safari draws the edge of a masked box as a faint line. */
 .pwb,.pwf,.pln{left:-300px;right:-300px;height:16px;transform-origin:50% 100%;-webkit-mask:var(--wave) 0 0/300px 16px repeat-x;mask:var(--wave) 0 0/300px 16px repeat-x}
-.pwb{--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 26' preserveAspectRatio='none'%3E%3Cpath d='M0 9C50 2 100 2 150 9S250 16 300 9V26H0Z'/%3E%3C/svg%3E");top:-13px;height:26px;margin-left:-128px;-webkit-mask-size:300px 26px;mask-size:300px 26px;background:var(--q1);opacity:.55}
-.pwf{--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E%3Cpath d='M0 9C50 2 100 2 150 9S250 16 300 9V16H0Z'/%3E%3C/svg%3E");top:-9px;background:var(--q1)}
-.pln{--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E%3Cpath d='M0 9C50 2 100 2 150 9S250 16 300 9' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");top:-9px;background:linear-gradient(90deg,rgba(255,240,228,.4),#FFF4EA 25%,rgba(255,240,228,.55) 50%,#FFF4EA 75%,rgba(255,240,228,.4))}
+.pwb{--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 26' preserveAspectRatio='none'%3E%3Cpath d='M0 9C50 2 100 2 150 9S250 16 300 9V26H0Z'/%3E%3C/svg%3E");top:-13px;height:26px;margin-left:-128px;-webkit-mask-size:300px 26px;mask-size:300px 26px;background:linear-gradient(var(--q1),var(--q1)) 0 100%/100% calc(100% - 2px) no-repeat;opacity:.55}
+.pwf{--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E%3Cpath d='M0 9C50 2 100 2 150 9S250 16 300 9V16H0Z'/%3E%3C/svg%3E");top:-9px;background:linear-gradient(var(--q1),var(--q1)) 0 100%/100% calc(100% - 2px) no-repeat}
+.pln{--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E%3Cpath d='M0 9C50 2 100 2 150 9S250 16 300 9' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E");top:-9px;background:linear-gradient(90deg,rgba(255,240,228,.4),#FFF4EA 25%,rgba(255,240,228,.55) 50%,#FFF4EA 75%,rgba(255,240,228,.4)) 0 100%/100% calc(100% - 2px) no-repeat}
 .pbd{left:0;right:0;top:6px;height:calc(100% + 24px);background:radial-gradient(46% 24px at 27% 28px,var(--q5),rgba(255,206,170,0)),linear-gradient(180deg,var(--q1),var(--q2) 24px,var(--q3) 60px,var(--q4))}
 /* Something was poured in: the surface sways and comes to rest. While the AI reads, it drifts. */
 .pour.go .pwf,.pour.go .pln{animation:slosh 1200ms cubic-bezier(.2,.6,.3,1)}
@@ -1246,7 +1248,8 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .pwait{font-size:calc(var(--fs-head) * min(var(--ts,1),1.4) / var(--ts,1));font-weight:var(--wb);line-height:1.25;letter-spacing:-.02em}
 /* A photo of the meal lies behind the glass, under a shade that keeps the words on it readable, the same in both modes. */
 .pour.pic{--gi:#F8F6EF;--gm:#E4E2D8;--gt:rgba(246,244,236,.85);color-scheme:dark}
-.ppic{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover}
+.ppic{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;filter:blur(7px);transform:scale(1.1)}
+.pour.wait .ppic{filter:blur(2px)}
 .pour.pic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,15,12,.82),rgba(14,15,12,.7) 50%,rgba(14,15,12,.16))}
 /* The meal's numbers, where it is several foods: three large, in their colours, four small under them. */
 .aknut{padding:16px 20px 15px;margin-top:12px}
@@ -1288,7 +1291,6 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akx{white-space:nowrap;font-size:var(--fs-note)}
 .aksrc{margin:0;font-size:var(--fs-note);color:var(--mute)}
 .aksrc:empty,.akl:empty{display:none}
-.akwhich>small{display:block;margin-bottom:6px;font-size:var(--fs-note);color:var(--mute)}
 .aksrc .link{font-size:inherit}
 /* Telling the AI what to change: one rounded field, like a message, with its words and its send button inside. */
 .akfix{margin-top:14px}
@@ -1300,7 +1302,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akask input:not(:placeholder-shown)+.akgo{background:var(--btn);color:var(--btn-ink)}
 /* The sheet's padding is taken back so Add sits on the sheet's edge, over the list as it scrolls past. */
 .akadd{min-height:58px;border-radius:var(--rp);font-size:var(--fs-title);letter-spacing:-.01em}
-.akfoot{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:1;margin:16px -16px calc(-20px - var(--safe-b));padding:14px 16px calc(14px + var(--safe-b));background:linear-gradient(to bottom,transparent,var(--sheet) 14px)}
+.akfoot{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:1;margin:16px -16px calc(-20px - var(--safe-b));padding:14px 16px calc(14px + var(--safe-b));background:linear-gradient(to bottom,var(--sheet0),var(--sheet) 14px)}
 
 /* ---------- Pro ---------- */
 .prodemo{padding:14px 16px;margin-top:2px}

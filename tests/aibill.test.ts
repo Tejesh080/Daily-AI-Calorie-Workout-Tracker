@@ -178,7 +178,7 @@ describe('the check screen', () => {
     const pack = () => aiRow(item({ name: 'Numero Uno Pizza', search: 'numero uno pizza', packaged: true, confidence: 'medium' }), []);
     const hint = 'A photo of the label gives the exact numbers.';
     expect(said(hint, [pack()])).toBe('');
-    expect(v.aiSheet().body).toContain('Exact numbers from the label');
+    expect(v.aiSheet().body).toContain('Photo of the label');
     expect(said(hint, [pack(), roti()])).toBe(hint);
   });
 

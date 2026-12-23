@@ -761,10 +761,11 @@ describe('a packaged food looked up online while the meal is checked', () => {
       await settle();
       expect(source()).toBe(`From La Numero Uno Margherita on <a class="link" href="${KINDS[0].url}" target="_blank" rel="noopener">openfoodfacts.org</a>`);
       expect([amount(), box('kcal'), box('protein')]).toEqual(['410', '849', '41']);
-      expect(page.html()).toMatch(/role="group" aria-labelledby="aiw0"><small id="aiw0">Which one was it\?<\/small>/);
+      expect(page.html()).toMatch(/role="group" aria-labelledby="aiw0"><div class="famt"><h3 id="aiw0">Which one was it\?<\/h3>/);
+      expect(page.html().indexOf('Which one was it?')).toBeLessThan(page.html().indexOf('How much')); // the answer brings an amount of its own
       expect(chips()).toEqual([['0|0', true, 'Margherita'], ['0|1', false, 'Salamino']]);
       expect(page.message()).toContain('Found La Numero Uno Margherita on openfoodfacts.org');
-      expect(page.html()).not.toContain('Exact numbers from the label');
+      expect(page.html()).not.toContain('Photo of the label');
     });
     it('takes the numbers and the pack of the one that is tapped, and logs them', async () => {
       await ask();
@@ -789,7 +790,7 @@ describe('a packaged food looked up online while the meal is checked', () => {
       tell(null);
       await settle();
       expect(source()).toBe('A guess, not found online');
-      expect(page.html()).toContain('Exact numbers from the label');
+      expect(page.html()).toContain('Photo of the label');
       page.type({ data: { ai: 'nk', i: '0', nk: 'kcal' } }, '900');
       app.renderSheet();
       expect(source()).toBe('');

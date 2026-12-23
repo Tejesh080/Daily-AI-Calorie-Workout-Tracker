@@ -30,6 +30,7 @@ describe('a photo behind the glass', () => {
   it('lies under a shade dark enough for the words on it, whatever is in the photo', () => {
     // The shade stood under the photo at first, and "351" on a printed label could not be read.
     expect(rule('.ppic')).toContain('z-index:-1');
+    expect(rule('.ppic')).toContain('filter:blur(7px)'); // the print of a label under the numbers made one more text of it
     const shade = /\.pour\.pic::before\{[^}]*linear-gradient\(180deg,rgba\(14,15,12,(\.\d+)\),rgba\(14,15,12,(\.\d+)\) 50%/.exec(css)!;
     const lum = (c: number[]) => c.map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
     const small = lum([0xe4, 0xe2, 0xd8]); // "left today" and the target
@@ -41,6 +42,9 @@ describe('a photo behind the glass', () => {
 });
 
 describe('how the liquid moves', () => {
+  it('has no colour in the first pixels of a wave: Safari drew the edge of its box as a faint line over the liquid', () => {
+    for (const w of ['.pwb', '.pwf', '.pln']) expect(rule(w), w).toMatch(/background:linear-gradient\([^;]*\) 0 100%\/100% calc\(100% - 2px\) no-repeat/);
+  });
   it('rises and settles by moving whole layers, which costs a cheap phone nothing', () => {
     expect(rule('.plv')).toMatch(/transition:transform \d+ms/);
     for (const k of ['slosh', 'sloshback', 'drift']) {

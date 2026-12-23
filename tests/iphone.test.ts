@@ -104,6 +104,11 @@ describe('an iPhone with an older iOS', () => {
     // The box over the button is 42 px wide and its date longer. On iOS 15 the page was 449 px wide on a phone of 390.
     expect(css).toMatch(/\n\.wkpick input\{[^}]*overflow:hidden/);
   });
+  it('lets the foot of a sheet fade in from the colour of the sheet: from `transparent` a grey band stood over "Add to dinner"', () => {
+    expect(css).toMatch(/\.akfoot\{[^}]*background:linear-gradient\(to bottom,var\(--sheet0\),var\(--sheet\) 14px\)/);
+    expect(css).not.toMatch(/linear-gradient\([^,]*,?transparent,var\(--sheet\)/); // Edit food has such a foot too
+    expect(css).toMatch(/--sheet0:light-dark\(rgba\(\d+,\d+,\d+,0\),rgba\(\d+,\d+,\d+,0\)\)/);
+  });
   it('lets the light on the glass fade to a white nobody sees: Safari before 15.4 mixed in the black of `transparent`, a grey band', () => {
     const fades = css.match(/[a-z-]+-gradient\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g)!;
     expect(fades.length).toBeGreaterThan(20);
