@@ -1,5 +1,5 @@
 // Offline support for the website: the app shell and food database are cached on first visit.
-// Bump VERSION on each release so old caches are cleared.
+// The name of the store. A release needs no new one: sweep() takes out the files that older releases leave behind.
 const VERSION = 'c90-3.0.0';
 const CORE = ['./foods.json', './manifest.webmanifest', './icons/icon-192.png', './old.js'];
 /** How long a page may take to arrive before the stored one is shown: a weak signal can keep a browser waiting for minutes. */
@@ -26,7 +26,26 @@ async function keepPage(c, res) {
       await c.put(u, file);
     }),
   );
+  const before = await c.match('./index.html', { ignoreVary: true }),
+    old = before ? await before.text() : '';
   await c.put('./index.html', res);
+  if (old !== html) await sweep(c, [html, old]).catch(() => {}); // the next release tries again
+}
+
+/**
+ * Takes out the files of all releases but the two whose pages it is given: the new one, and the one before it, which
+ * another tab may still be running. A page names only what it begins with. The code names what it loads later (the AI
+ * sheet, the barcode reader), and the styles their fonts, so what a kept file names is kept as well.
+ */
+async function sweep(c, texts) {
+  const text = async (r) => (await c.match(r, { ignoreVary: true })).text();
+  let rest = (await c.keys()).filter((r) => r.url.includes('/assets/'));
+  while (texts.length) {
+    const named = rest.filter((r) => texts.some((t) => t.includes(r.url.split('/').pop())));
+    rest = rest.filter((r) => !named.includes(r));
+    texts = await Promise.all(named.filter((r) => /\.(js|css)$/.test(r.url)).map(text));
+  }
+  await Promise.all(rest.map((r) => c.delete(r, { ignoreVary: true })));
 }
 
 self.addEventListener('install', (e) => {

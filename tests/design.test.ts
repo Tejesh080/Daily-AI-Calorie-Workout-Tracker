@@ -89,7 +89,7 @@ describe('large text', () => {
   it('keeps protein, carbs and fat on one row', () => {
     expect(rule('.nmac')).toContain('grid-template-columns:repeat(3,minmax(0,1fr))');
     // in a narrow column the unit wraps with its number, never alone
-    expect(readFileSync('src/views/today.ts', 'utf8')).toContain('</b> / ${max}&nbsp;g</span>');
+    expect(readFileSync('src/views/today.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
     expect(rule('.wk .r')).toMatch(/font-size:calc\(12\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
@@ -274,6 +274,20 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(bare).toMatch(/\.refract \.tabs,\.refract \.glass,\.refract \.gear\{[^}]*backdrop-filter:blur\(\d+px\) var\(--lens,\) saturate/);
     // Reduce transparency turns the lens off too
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*\.refract \.tabs,\.refract \.glass,\.refract \.gear\{-webkit-backdrop-filter:none;backdrop-filter:none\}/);
+  });
+  // The review of 23 December 2026: the tab bar and the label on a photo stayed as they were.
+  it('leaves nothing see-through for someone who asked their phone for less of that', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
+      at = bare.indexOf('@media (prefers-reduced-transparency:reduce)'),
+      block = bare.slice(at, bare.indexOf('\n', at)),
+      sels = (re: RegExp, s: string) => [...s.matchAll(re)].flatMap((m) => m[1].split(',').map((x) => x.trim()));
+    const glassy = sels(/([^{}]+)\{[^{}]*[;{]backdrop-filter:(?!none)[^{}]*\}/g, bare.slice(0, at).replace(/\{/g, '{;')),
+      off = sels(/([^{}]+)\{-webkit-backdrop-filter:none;backdrop-filter:none\}/g, block),
+      ground = sels(/([^{}]+)\{background:(?:var\(--(?:card|bg|ink)\)|#[\dA-F]{6})[;}]/g, block.replace(/(\{background:[^;}]*)\}/g, '$1;}'));
+    expect(glassy).toContain('.tabs');
+    expect(glassy.filter((s) => !off.includes(s))).toEqual([]);
+    // Solid as well as clear of blur. A rule for the glass that bends light is the stronger one, so its bar is named with it.
+    expect(['.glass', '.gear', '.sheet-p', '.rest', '.toast', '.top.scrolled', '.refract .tabs', '.ph'].filter((s) => !ground.includes(s))).toEqual([]);
   });
   it('lights the edge of every card and every piece of glass, and puts a fine grain under the page', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -599,6 +613,21 @@ describe('cards around what was done', () => {
       expect(rule(sel), sel).toContain('box-shadow:0 0 0 1.5px var(--ink)');
       expect(rule(sel), sel).not.toContain('border');
     }
+  });
+  it('a card that is to look different says so in a rule that wins: "Leave without saving?" had lost its red edge', () => {
+    // The rule every box shares stands late in the stylesheet, so one that names only the card's own class comes to nothing.
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
+      shared = bare.lastIndexOf('.card,.ex,.res,.rlist,.ailist,.aklist,.skel{position:relative;background:var(--gl-card);border:'),
+      files = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(`src/${f}`, 'utf8')),
+      own = new Set(files.flatMap((s) => [...s.matchAll(/class="card([^"]*)"/g)].flatMap((m) => m[1].match(/[a-z]\w+/g) ?? [])));
+    expect(shared).toBeGreaterThan(0);
+    expect(own).toContain('ediscard');
+    const lost = [...bare.slice(0, shared).matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sel, body]) => sel.split(',').filter((s) => own.has(s.trim().slice(1)) && s.trim()[0] === '.' && /(^|;)(border|box-shadow)(-color)?:/.test(body)));
+    expect(lost).toEqual([]);
+    expect(rule('.card.ediscard')).toContain('border-color:var(--over)');
+  });
+  it('writes the choices under a done set in ink: grey, as the question over them, they looked switched off', () => {
+    expect(rule('.rirq .chip')).toContain('color:var(--ink)');
   });
   it('two cards never touch, and a list inside a card has lines, not boxes in a box', () => {
     expect(rule('.dstats+.card')).toContain('margin-top:12px');

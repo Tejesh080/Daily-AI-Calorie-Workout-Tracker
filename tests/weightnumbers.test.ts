@@ -55,9 +55,9 @@ describe('the lightest and the heaviest weight', () => {
     const read = () => settings.readProfile({ dataset: { form: 'welcome' } } as never);
     expect(read()).toMatchObject({ startKg: 34, goalKg: 32 });
     v.start = '29.9';
-    expect(read()).toBe('Enter your current and goal weight in kg');
+    expect(read()).toBe('Enter your current weight, between 30 and 300 kg');
     v.start = '3000';
-    expect(read()).toBe('Enter your current and goal weight in kg');
+    expect(read()).toBe('Enter your current weight, between 30 and 300 kg');
   });
 });
 

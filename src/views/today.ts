@@ -135,7 +135,7 @@ function macroCols(d: string) {
       ov = macroOver(key, x, max),
       id = `t-${key}`,
       hit = key === 'protein' && max > 0 && Math.round(x) >= max;
-    return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> / ${max}&nbsp;g</span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
+    return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> <span class="of">/ ${max}&nbsp;g</span></span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
   };
   return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind these numbers</span></button>`;
 }

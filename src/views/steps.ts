@@ -90,8 +90,8 @@ export function stepsSheet() {
     title: 'Steps',
     sub: d === today() ? '' : esc(dayLabel(d)),
     body: `<div class="card stsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${fmt(stepsShown(L, goal))}</b><small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div>${weekBars(d, goal)}</div>
-    <form data-form="stepsave" class="form" style="margin-top:14px"><label class="full">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${hint ? `<p class="note full" style="margin:0">${hint}</p>` : ''}</form>
-    <form data-form="stepgoal" class="form stgoal"><label>Daily goal<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="${goal}"></label><button class="ghost">Set goal</button></form>
+    <form data-form="stepsave" class="form" style="margin-top:14px" novalidate><label class="full">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${hint ? `<p class="note full" style="margin:0">${hint}</p>` : ''}</form>
+    <form data-form="stepgoal" class="form stgoal" novalidate><label>Daily goal<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="${goal}"></label><button class="ghost">Set goal</button></form>
     ${healthCard()}`,
   };
 }

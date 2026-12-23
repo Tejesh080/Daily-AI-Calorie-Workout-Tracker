@@ -46,7 +46,7 @@ let testerTyped = '';
 function testerHtml() {
   if (testerOn()) return `<div class="card protester"><span><b>AI logging is on for this phone</b><small>Turned on with a tester code.</small></span><button class="link" data-act="protesteroff">${isArmed('protesteroff') ? 'Tap again to turn it off' : 'Turn off'}</button></div>`;
   if (!testerOpen) return `<div class="row" style="justify-content:center"><button class="link" data-act="protester">Have a tester code?</button></div>`;
-  return `<form data-form="tester" class="form card protester">${codeBox(testerTyped)}<button class="btn wide"${testerBusy ? ' disabled' : ''}>${testerBusy ? 'Checking…' : 'Turn on AI logging'}</button></form>`;
+  return `<form data-form="tester" class="form card protester" novalidate>${codeBox(testerTyped)}<button class="btn wide"${testerBusy ? ' disabled' : ''}>${testerBusy ? 'Checking…' : 'Turn on AI logging'}</button></form>`;
 }
 
 export const openPro = () => {

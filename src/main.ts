@@ -1,9 +1,9 @@
 import '@fontsource-variable/red-hat-text/wght.css';
 import '@fontsource-variable/red-hat-display/wght.css';
 import './styles.css';
-import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, send, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
+import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
 import { bounced } from './bounce';
-import { warnOnInvalid } from './feedback';
+import { submitForm } from './feedback';
 import { pushWidget } from './widget';
 import { signedInHere, syncChanged } from './sync/hook';
 import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
@@ -57,13 +57,12 @@ document.addEventListener('click', (e) => {
   fn(el.dataset.k ?? '', el, e);
   glide?.();
 });
-warnOnInvalid(document);
 document.addEventListener('submit', (e) => {
   const f = e.target as HTMLFormElement;
   const fn = FORMS[f.dataset.form ?? ''];
   if (!fn) return;
   e.preventDefault();
-  send(f, fn);
+  submitForm(f, fn);
 });
 document.addEventListener('keydown', (e) => {
   const el = e.target as HTMLElement;

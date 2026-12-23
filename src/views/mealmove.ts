@@ -54,7 +54,7 @@ sheetView('mealmove', () => {
   return {
     title: `${M.copy ? 'Copy' : 'Move'} ${meal}`,
     sub: M.copy ? `Copies ${foods}. The meal stays where it is.` : `${foods} ${n === 1 ? 'in this meal' : 'move together'}`,
-    body: `<form data-form="mealmove" class="form">
+    body: `<form data-form="mealmove" class="form" novalidate>
     <div class="seg full" role="group" aria-label="Move or copy"><button type="button" data-act="mmcopy" data-k="0" aria-pressed="${!M.copy}">Move</button><button type="button" data-act="mmcopy" data-k="1" aria-pressed="${M.copy}">Copy</button></div>
     <div class="chips wrapc full" role="group" aria-label="Meal">${SLOTS.map((s) => `<button type="button" class="chip" data-act="mmslot" data-k="${s}" aria-pressed="${s === M.toSlot}">${SLOT_NAME[s]}</button>`).join('')}</div>
     <div class="chips wrapc full" role="group" aria-label="Day"><button type="button" class="chip" data-act="mmday" data-k="${t}" aria-pressed="${c === 'today'}">Today</button><button type="button" class="chip" data-act="mmday" data-k="${addDays(t, -1)}" aria-pressed="${c === 'yesterday'}">Yesterday</button></div>
@@ -104,8 +104,9 @@ forms({
     if (!date) return refuse('Pick a day in the last year, up to today');
     // Every food takes the time in the box only when it was typed or the meal is another one now. Otherwise the box shows
     // when the meal started, and each food keeps its own time.
-    const shown = String(d.get('time') || ''),
-      time = M.typed || shown !== M.time || M.toSlot !== M.slot ? shown : undefined,
+    const shown = String(d.get('time') || '');
+    if (!shown) return refuse('Type a time');
+    const time = M.typed || shown !== M.time || M.toSlot !== M.slot ? shown : undefined,
       same = date === M.date && M.toSlot === M.slot;
     if (M.copy) {
       const n = copyMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t, Date.now(), M.only);

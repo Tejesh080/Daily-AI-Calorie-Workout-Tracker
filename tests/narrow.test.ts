@@ -341,7 +341,7 @@ describe('a number and its unit', () => {
     expect(src('views/checkin.ts').match(/<p class="ckw">\$\{withUnits\(w\)\}<\/p>/g)).toHaveLength(2);
   });
   it("also in the targets of the three bars, yesterday's meal and the finisher", () => {
-    expect(src('views/today.ts')).toContain('</b> / ${max}&nbsp;g</span>');
+    expect(src('views/today.ts')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
     expect(src('views/today.ts')).toMatch(/Same as \$\{[^}]*\} \(\$\{[^}]*\}&nbsp;kcal\)/);
     expect(src('views/train.ts')).toContain('about 5&nbsp;km/h');
   });

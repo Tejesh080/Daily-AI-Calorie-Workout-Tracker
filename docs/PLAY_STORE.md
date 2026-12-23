@@ -57,7 +57,7 @@ Personal developer accounts created after 13 November 2023 must run a **closed t
 ## 6. Release and update
 
 - Promote the closed-test release to production once approved.
-- Day-to-day updates: deploy the website and bump `VERSION` in `public/sw.js` so phones pick up the new files.
+- Day-to-day updates: deploy the website. Phones pick up the new version the next time the app is opened, and the offline copy keeps the files of the last two versions only (`public/sw.js`).
 - Rebuild the `.aab` only when the wrapper changes (new icon or name, a new target API level each year, new Android permissions).
 
 ## Making it stand out ("elite" checklist)

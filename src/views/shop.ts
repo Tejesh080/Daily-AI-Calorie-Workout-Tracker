@@ -42,7 +42,7 @@ function editor(it: ShopItem) {
   const mixed = it.pack == null;
   const cs = currencySymbol();
   const per = (it.unit || '').replace('/', '') || 'pack';
-  return `<form class="edit" data-form="shopitem" data-k="${esc(v.id)}">
+  return `<form class="edit" data-form="shopitem" data-k="${esc(v.id)}" novalidate>
   <label>Item<input name="name" required maxlength="60" value="${esc(v.name)}"></label>
   <input type="hidden" name="store" value="${esc(v.store)}">
   <label>Product or pack<input name="product" maxlength="80" value="${esc(v.product)}"></label>
@@ -123,7 +123,7 @@ export function vShop() {
   return `<section class="wrap">${summary}
   ${planCard()}
   ${groups}
-  <form class="wform shopq" data-form="shopquick" style="margin-top:14px"><label class="sr" for="shopq">Add an item</label><input id="shopq" name="name" maxlength="60" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
+  <form class="wform shopq" data-form="shopquick" style="margin-top:14px" novalidate><label class="sr" for="shopq">Add an item</label><input id="shopq" name="name" maxlength="60" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
   <div class="row" style="margin-top:10px">${items.length ? '<button class="ghost" data-act="sshare">Send list</button>' : ''}${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${planState() === 'now' ? '<button class="ghost" data-act="splan">Update from plan</button>' : ''}</div></section>`;
 }
 /** The shopping list in one line for its card on Meals: the week's cost and how much is bought. */
@@ -234,7 +234,7 @@ export function quickAdd(raw: string) {
 
 forms({
   shopquick(f) {
-    quickAdd(String(new FormData(f).get('name') || ''));
+    if (!quickAdd(String(new FormData(f).get('name') || ''))) refuse('Type an item to add');
   },
   shopitem(f) {
     const d = new FormData(f);

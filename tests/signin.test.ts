@@ -55,7 +55,8 @@ describe('the sync hook that loads with the app', () => {
     expect(statusLine({ state: 'synced', at: now - 3 * 3600_000 }, now)).toBe('Synced 3 h ago');
   });
   it('never loads the Supabase library or the Google plugin with the app: only the account module does', () => {
-    const files = readdirSync('src', { recursive: true }).map(String).filter((f) => f.endsWith('.ts'));
+    const files = readdirSync('src', { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.ts')); // Windows writes sync\account.ts
+    expect(files).toContain('sync/account.ts');
     for (const f of files) {
       if (f === 'sync/account.ts') continue;
       const src = readFileSync(`src/${f}`, 'utf8');

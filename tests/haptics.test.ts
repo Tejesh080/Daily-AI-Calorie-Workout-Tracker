@@ -4,7 +4,7 @@ import { ARM_MIN_MS, S, arm, disarm, setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { NKEYS } from '../src/nutrients';
 import { logFood } from '../src/logic';
-import { logged, refuse, warnOnInvalid } from '../src/feedback';
+import { logged, refuse } from '../src/feedback';
 import type { Food } from '../src/foods';
 
 const buzz = vi.hoisted(() => vi.fn());
@@ -42,14 +42,6 @@ describe('haptics', () => {
     logged(D, () => logFood(D, 'b', oats, 40), 'Oats logged', { undo: true });
     expect(buzz.mock.calls).toEqual([['success']]);
     expect(S.days[D].e).toHaveLength(2);
-  });
-  it('a browser-blocked form (several bad fields) buzzes one warning', () => {
-    let fire: () => void = () => {};
-    warnOnInvalid({ addEventListener: (_t: string, f: unknown) => (fire = f as () => void) });
-    fire();
-    fire();
-    fire();
-    expect(buzz.mock.calls).toEqual([['warning']]);
   });
   it('no view shows a rejection toast without a warning', () => {
     for (const f of readdirSync('src/views')) {

@@ -112,6 +112,56 @@ describe('the website offline', () => {
     expect(await get('assets/app-2.css')).toBe('css 2');
   });
 
+  // The review of 23 December 2026: every release has files of its own, 2.3 MB of them, and none was ever removed.
+  describe('after many releases', () => {
+    const LATER = (n: number) => [`ai-${n}.js`, `reader-${n}.wasm`, 'font-A.woff2'],
+      build = (n: number) => [`ai-${n}.js`, `app-${n}.css`, `app-${n}.js`, `reader-${n}.wasm`];
+    /** Puts a release on the server as the build makes it: the page names its code and styles, the code names what it loads later, the styles their font. */
+    const publish = (n: number) => {
+      for (const f of build(n - 1)) delete net.pages[`${BASE}assets/${f}`]; // the server has only the newest
+      version(n);
+      const text: Record<string, string> = { [`app-${n}.js`]: `js ${n};import("./ai-${n}.js")`, [`app-${n}.css`]: `css ${n} url(./font-A.woff2)`, [`ai-${n}.js`]: `ai ${n};new URL("reader-${n}.wasm",import.meta.url)`, [`reader-${n}.wasm`]: `wasm ${n}`, 'font-A.woff2': 'font' };
+      for (const [f, t] of Object.entries(text)) net.pages[`${BASE}assets/${f}`] = page(t);
+    };
+    /** The app is opened, and loads the rest of its files while nobody waits for them. */
+    const open = async (n: number) => {
+      expect(await shown()).toBe(`APP ${n}`);
+      for (const f of LATER(n)) await get(`assets/${f}`);
+    };
+    const kept = () => [...store.keys()].filter((u) => u.includes('/assets/')).map((u) => u.split('/').pop()).sort();
+    beforeEach(async () => {
+      publish(1);
+      await run('install');
+      await open(1);
+    });
+
+    it('has the files of the last two and no older ones, whoever named them', async () => {
+      for (let n = 2; n <= 9; n++) {
+        publish(n);
+        await open(n);
+      }
+      expect(kept()).toEqual([...build(8), ...build(9), 'font-A.woff2'].sort());
+      expect(store.has(`${BASE}foods.json`) && store.has(`${BASE}icons/icon-192.png`)).toBe(true);
+      net.online = false;
+      expect(await shown()).toBe('APP 9');
+      for (const f of build(9)) expect(await get(`assets/${f}`), f).toMatch(/ 9/);
+    });
+    it('lets a tab that still runs the version before load the rest of it', async () => {
+      publish(2);
+      await open(2);
+      await open(2); // the same page again is no new release
+      expect(await get('assets/ai-1.js')).toContain('ai 1');
+      expect(await get('assets/reader-1.wasm')).toBe('wasm 1');
+    });
+    it('takes nothing away while the new version is not whole', async () => {
+      publish(2);
+      await open(2);
+      version(3, false);
+      expect(await shown()).toBe('APP 3');
+      expect(kept()).toEqual([...build(1), ...build(2), 'font-A.woff2'].sort());
+    });
+  });
+
   it('a new worker is not taken in without the files its page names, so the one before stays', async () => {
     version(1);
     await run('install');

@@ -16,6 +16,7 @@ import { LIB, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { rangeSeg, statBlock, statGrid } from './statblock';
 import { numEms } from './todaybits';
+import { showDay } from './today';
 import { setsLine } from './train';
 import { switchRow } from './remind';
 import { openWeight } from './weight';
@@ -50,7 +51,7 @@ export function weightCard() {
     stats = `${statGrid([statBlock(signedKg(cur - p.startKg), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`)])}<p class="wpace num">${paceWords(es, p.goalKg)}</p>`;
   }
   return `<div class="card"><h2>Weigh-ins</h2>
-  <form data-form="weigh" class="wform"><label>Date<input name="date" type="date" value="${today()}" max="${today()}"></label><label>Weight (kg)<input name="kg" ${KG_BOX} placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn">Log</button></form>
+  <form data-form="weigh" class="wform" novalidate><label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label><label>Weight (kg)<input name="kg" ${KG_BOX} required placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn">Log</button></form>
   ${es.length ? stats : emptyState('weight', 'No weigh-ins yet. Log one above to start your trend.')}
   ${weighList()}</div>`;
 }
@@ -449,9 +450,7 @@ function setSel(i: number, s: SVGSVGElement) {
 }
 
 act({
-  async tdday(k) {
-    // Today is loaded when the button is tapped; it is already part of the app, so this is instant.
-    const { showDay } = await import('./today');
+  tdday(k) {
     showDay(k);
     go('today');
   },
@@ -490,8 +489,9 @@ act({
 forms({
   weigh(f) {
     const d = new FormData(f);
-    const date = String(d.get('date') || today());
+    const date = String(d.get('date') || '');
     const v = num(d.get('kg'));
+    if (!date) return refuse('Pick the day you weighed yourself');
     if (date > today()) return refuse('That date is in the future');
     // "20/12/26" typed into the browser's date box is the year 26.
     if (date < '2000') return refuse('Check the year. It needs all 4 digits, like 2026.');
@@ -512,7 +512,7 @@ let pastShown = PAST_STEP;
 /** A logged activity can be fixed in place: what it was, for how long and on which day. */
 function activityForm(s: Session) {
   const t = today();
-  return `<form data-form="actedit" class="form"><label class="full">What did you do?<input name="name" maxlength="40" required autocomplete="off" value="${esc(s.name ?? '')}"></label>
+  return `<form data-form="actedit" class="form" novalidate><label class="full">What did you do?<input name="name" maxlength="40" required autocomplete="off" value="${esc(s.name ?? '')}"></label>
   <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" value="${s.min ?? ''}"></label>
   <label>Day<input name="date" type="date" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(s.date)}" required></label>
   <button class="btn wide full">Save changes</button></form>`;

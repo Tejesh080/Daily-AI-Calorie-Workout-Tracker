@@ -16,7 +16,7 @@ import { stepGoal } from '../steps';
 import { $, DAYS, addDays, backSvg, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
-import { refuse } from '../feedback';
+import { refuse, toWrongBox } from '../feedback';
 import { planForMove } from '../logic';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
 import { GOOGLE_WEB_CLIENT_ID } from '../config';
@@ -94,21 +94,34 @@ function atNow(p: Profile): Profile {
 /** The profile fields, for tests. */
 export const profileFormHtml = profileFields;
 
+/** What is missing or cannot be right in the boxes about the person, in the order they stand in, or ''. */
+function bodyIssue(d: FormData, weight: string): string {
+  const age = num(d.get('age')),
+    h = num(d.get('height'));
+  if (!sexPick) return sexMissing()!;
+  if (age == null) return 'Enter your age';
+  if (age < 18) return 'Cals and Reps is for adults aged 18 and over.';
+  if (age > 100) return 'Enter your age in years, up to 100';
+  const kg = kgIssue(num(d.get('start')), `your ${weight} weight,`);
+  if (kg) return kg;
+  if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm, between 120 and 230';
+  return '';
+}
+
 /** The profile in a form, or the reason it isn't complete. The diet is left to the caller (targets don't depend on it). */
 export function readProfile(f: HTMLFormElement, preview = false): Profile | string {
   const d = new FormData(f),
     from = f.dataset.form === 'welcome' ? 'current' : 'start';
-  const age = num(d.get('age')),
-    h = num(d.get('height')),
-    s = num(d.get('start')),
+  const age = num(d.get('age'))!,
+    h = num(d.get('height'))!,
+    s = num(d.get('start'))!,
     g = num(d.get('goal')),
-    activity = num(d.get('activity'));
-  if (!sexPick) return sexMissing()!;
-  if (age == null || age < 18) return 'Cals and Reps is for adults aged 18 and over.';
-  if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm';
+    activity = num(d.get('activity')),
+    missing = bodyIssue(d, from);
+  if (missing || !sexPick) return missing;
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
-  if (preview && g == null && !kgIssue(s)) return activity == null ? 'Enter a goal weight and choose your normal week to see your daily target' : 'Enter a goal weight to see your daily target';
-  if (s == null || g == null || kgIssue(s) || kgIssue(g)) return `Enter your ${from} and goal weight in kg`;
+  if (preview && g == null) return activity == null ? 'Enter a goal weight and choose your normal week to see your daily target' : 'Enter a goal weight to see your daily target';
+  if (g == null || kgIssue(g)) return kgIssue(g, 'a goal weight');
   if (g >= s) return `Set a goal weight below your ${from} weight`;
   if (g / (h / 100) ** 2 < 18.5) return 'That goal is below a healthy weight for your height. Choose a higher one.';
   if (activity == null) return preview ? 'Choose your normal week to see your daily target' : 'Choose your normal week, from mostly sitting to hard workouts';
@@ -267,14 +280,10 @@ export function wizardStep(f: HTMLFormElement, n: number) {
 function toStep(f: HTMLFormElement, to: number) {
   const from = wStep;
   if (to > from) {
-    const noSex = from === 1 ? sexMissing() : null;
-    if (noSex) return refuse(noSex);
-    // Check this step's fields before moving on; the browser explains what is wrong.
-    const fields = [...f.querySelectorAll<HTMLInputElement>(`.s${from} input:not([type=hidden]), .s${from} select`)];
-    if (!fields.every((i) => i.reportValidity())) return; // the browser's invalid events buzz once (warnOnInvalid)
-    if (from === 2) {
-      const p = readProfile(f);
-      if (typeof p === 'string') return refuse(p);
+    const why = from === 1 ? bodyIssue(new FormData(f), 'current') : readProfile(f);
+    if (why && typeof why === 'string') {
+      refuse(why);
+      return sexPick ? toWrongBox(f.querySelector(`.s${from}`)) : undefined; // male or female has no box to type in
     }
   }
   wizardStep(f, to);
@@ -369,7 +378,7 @@ export function vSettings() {
     T = S.targets;
   return `<section class="wrap">
   ${syncCard()}
-  <form data-form="profile" class="card form"><h2 class="full">Profile and targets</h2>${profileFields(p)}
+  <form data-form="profile" class="card form" novalidate><h2 class="full">Profile and targets</h2>${profileFields(p)}
   <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>
   <form data-form="targets" class="card form" novalidate><h2 class="full">Your own targets</h2>
   <p class="note full">Type your own numbers, for example from your dietitian.</p>

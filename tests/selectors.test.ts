@@ -19,6 +19,24 @@ const markup = page + src.map(([, s]) => s.replace(/(?:querySelector(?:All)?|clo
 const plain = (sel: string) => sel.replace(/\$\{[^}]*\}/g, '').replace(/\[[^\]]*\]/g, '').replace(/:(?!not|is|where)[\w-]+(\([^)]*\))?/g, '');
 const word = (w: string) => new RegExp(`(?<![\\w-])${w}(?![\\w-])`);
 
+// The review of 23 December 2026: 11 colours and two classes that nothing had used for weeks.
+describe('what the stylesheet names', () => {
+  const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''),
+    all = page + src.map(([, s]) => s).join('\n') + readFileSync('public/old.js', 'utf8');
+  it('is a value that something uses', () => {
+    const uses = css.replace(/--[a-z][\w-]*\s*:/g, '') + all,
+      named = [...new Set([...css.matchAll(/(--[a-z][\w-]*)\s*:/g)].map((m) => m[1]))];
+    expect(named.length).toBeGreaterThan(50);
+    expect(named.filter((n) => !new RegExp(`${n}(?![\\w-])`).test(uses))).toEqual([]);
+  });
+  it('is a class that some screen has', () => {
+    const BUILT = ['c2', 'c3', 'c4', 's1', 's3', 'dn', 'dv'], // put together from a letter and a number or a kind
+      named = [...new Set([...css.replace(/\{[^{}]*\}/g, '{}').replace(/url\([^)]*\)/g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]))];
+    expect(named.length).toBeGreaterThan(200);
+    expect(named.filter((n) => !BUILT.includes(n) && !word(n).test(all))).toEqual([]);
+  });
+});
+
 describe('what the code looks up in the page', () => {
   it('finds enough lookups to mean something', () => {
     expect(lookups.length).toBeGreaterThan(80);

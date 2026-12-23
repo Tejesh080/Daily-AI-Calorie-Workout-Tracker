@@ -293,15 +293,6 @@ if (typeof document !== 'undefined') {
     const f = (e.target as HTMLElement).closest?.<HTMLFormElement>('#view form[data-form]');
     if (f) f.dataset.typed = '';
   });
-  // A box that stops a form ("More nutrients" has some) says why only when it can be seen.
-  document.addEventListener(
-    'invalid',
-    (e) => {
-      const d = (e.target as HTMLElement).closest?.<HTMLDetailsElement>('details:not([open])');
-      if (d) d.open = true;
-    },
-    true,
-  );
 }
 
 // ---------- a new day ----------
@@ -519,7 +510,9 @@ export function closeSheet() {
     bg.style.pointerEvents = 'none';
     outTimer = window.setTimeout(() => !sheet && (el.innerHTML = ''), 260);
   } else el.innerHTML = '';
-  lastFocus?.focus?.({ preventScroll: true });
+  // What opened it may have been drawn again meanwhile: a food logged with + changes Today behind the sheet.
+  const back = lastFocus?.isConnected === false ? twinOf(lastFocus, $('#view')!) : lastFocus;
+  back?.focus?.({ preventScroll: true });
 }
 
 // ---------- two-tap buttons ----------
@@ -549,15 +542,15 @@ export const sheetTyped = () => (typing() && !!document.activeElement?.closest('
  */
 export function keepFocus(redraw: () => void) {
   const was = document.activeElement as HTMLElement | null;
-  const act = was?.dataset?.act;
-  const k = was?.dataset?.k;
   redraw();
-  if (!act || was?.isConnected) return;
+  if (!was?.dataset?.act || was.isConnected) return;
   const now = document.activeElement as HTMLElement | null;
   if (now && now !== document.body && !now.classList?.contains('sheet-p')) return;
-  const root = (sheet && $('#sheet')) || document;
-  const twin = [...root.querySelectorAll<HTMLElement>('[data-act]')].find((el) => el.dataset.act === act && el.dataset.k === k);
-  twin?.focus({ preventScroll: true });
+  twinOf(was, (sheet && $('#sheet')) || document)?.focus({ preventScroll: true });
+}
+/** The button that does now what `was` did before it was drawn again: the same action for the same thing. */
+function twinOf({ dataset: { act, k } }: HTMLElement, root: ParentNode) {
+  return act ? [...root.querySelectorAll<HTMLElement>('[data-act]')].find((el) => el.dataset.act === act && el.dataset.k === k) : undefined;
 }
 
 /**

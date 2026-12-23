@@ -76,7 +76,7 @@ describe('ticks go by the number on the screen', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 900, protein: 149.6 })], w: 1998 };
     const hero = today.heroHtml(T, true),
       water = today.habitTiles(T, T).split('wtile')[1];
-    expect(hero).toMatch(/<b>150<\/b> \/ 150/);
+    expect(hero).toMatch(/<b>150<\/b> <span class="of">\/ 150&nbsp;g/);
     expect(hero).toContain('ptick');
     expect(read(`<i ${water}`)).toContain('2 L of 2 L');
     expect(water).toContain('stdone');

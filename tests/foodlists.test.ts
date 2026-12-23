@@ -138,9 +138,4 @@ describe('the page', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css.match(/\nbody\{[^}]*\}/)![0]).toContain('overflow-wrap:anywhere');
   });
-  it('opens a closed part of a form when a box in it stops the form', () => {
-    const open = { open: false };
-    page.fire('invalid', { target: { closest: (q: string) => (q === 'details:not([open])' ? open : null) } });
-    expect(open.open).toBe(true);
-  });
 });

@@ -249,7 +249,7 @@ function detailBody() {
 
 const field = (name: string, label: string, opt = '') => `<label>${label}<input name="${name}" type="number" inputmode="decimal" step="any" min="0" ${opt}></label>`;
 export function customBody() {
-  return `<form data-form="customfood" class="form" data-keep>
+  return `<form data-form="customfood" class="form" data-keep novalidate>
   <label class="full">Food name<input name="name" required maxlength="80" value="${esc(F.q)}" placeholder="e.g. Amul paneer"></label>
   <div class="full"><small id="cbasisl">Numbers on the pack are</small><div class="seg" role="group" aria-labelledby="cbasisl" style="margin-top:4px"><button type="button" data-act="cbasis" data-k="100" aria-pressed="true">Per 100 g</button><button type="button" data-act="cbasis" data-k="serv" aria-pressed="false">Per serving</button></div></div>
   <label id="servwrap" hidden>Serving size (g)<input name="serv" type="number" inputmode="decimal" step="any" min="1" disabled></label>
@@ -261,7 +261,7 @@ export function customBody() {
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
 export function quickBody() {
-  return `<form data-form="quick" class="form two" data-keep><label class="full">Name (optional)<input name="name" maxlength="60" value="${esc(cut(F.q.trim(), 60))}" placeholder="e.g. Samosa"></label>
+  return `<form data-form="quick" class="form two" data-keep novalidate><label class="full">Name (optional)<input name="name" maxlength="60" value="${esc(cut(F.q.trim(), 60))}" placeholder="e.g. Samosa"></label>
   <p class="note full" style="margin:-6px 0 0">Name a food to estimate its vitamins</p>
   ${field('kcal', 'Calories (kcal)', 'required')}${field('protein', 'Protein (g)')}${field('carbs', 'Carbs (g)')}${field('fat', 'Fat (g)')}
   <div class="full">${slotChips()}</div><button class="btn wide full">Add</button></form>
@@ -283,7 +283,7 @@ const canScan = () => typeof window !== 'undefined' && !!navigator.mediaDevices?
 export const barcodeWay = () => (canScan() ? 'Scan barcode' : 'Type barcode');
 export function scanBody() {
   return `<div id="scanbox" role="status">${camHtml()}</div>
-  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px"><label style="flex:1">${canScan() ? 'Barcode number' : 'Number under the barcode'}<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn">Look up</button></form>
+  <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px" novalidate><label style="flex:1">${canScan() ? 'Barcode number' : 'Number under the barcode'}<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn">Look up</button></form>
   <div id="fmsg" role="status">${msgHtml()}</div>
   <p class="note" style="margin-top:12px">Product data: Open Food Facts.</p>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Food label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
@@ -351,41 +351,43 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
 }
 
 // ---------- live search and amount preview ----------
-document.addEventListener('change', (e) => {
-  const t = e.target as HTMLInputElement;
-  if (t?.name === 'fdate' && t.value) setDay(pickedDay(t.value, today()));
-});
-// The keyboard's Search key closes the keyboard, so the results are not left behind it.
-document.addEventListener('keydown', (e) => {
-  const t = e.target as HTMLElement;
-  if (closesKeyboardOn(e.key, t?.id, e.isComposing)) {
-    e.preventDefault();
-    t.blur();
-  }
-});
 let qTimer: number | undefined;
-document.addEventListener('input', (e) => {
-  const t = e.target as HTMLInputElement;
-  if (t.id === 'fq') {
-    F.q = t.value;
-    clearTimeout(qTimer);
-    qTimer = window.setTimeout(() => {
-      updateResults();
-      if (F.q.trim()) boxToTop(t);
-      else toTop();
-    }, 120);
-  } else if (t.id === 'fg' && F.sel) {
-    // An emptied box means no amount: Add then asks for one, and never logs the amount that was there before.
-    const g = (F.grams = typedGrams(t.value));
-    if (g > 0) {
-      const v = forGrams(F.sel, g);
-      $('#fprev')!.innerHTML = foodTotal(v);
-      $('#fmic')!.innerHTML = nutriKv(v);
-      $('#fpieces')!.innerHTML = piecesText(F.sel, g);
-      document.querySelectorAll('[data-act=fpor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.01)));
+if (typeof document !== 'undefined') {
+  document.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t?.name === 'fdate' && t.value) setDay(pickedDay(t.value, today()));
+  });
+  // The keyboard's Search key closes the keyboard, so the results are not left behind it.
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (closesKeyboardOn(e.key, t?.id, e.isComposing)) {
+      e.preventDefault();
+      t.blur();
     }
-  }
-});
+  });
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.id === 'fq') {
+      F.q = t.value;
+      clearTimeout(qTimer);
+      qTimer = window.setTimeout(() => {
+        updateResults();
+        if (F.q.trim()) boxToTop(t);
+        else toTop();
+      }, 120);
+    } else if (t.id === 'fg' && F.sel) {
+      // An emptied box means no amount: Add then asks for one, and never logs the amount that was there before.
+      const g = (F.grams = typedGrams(t.value));
+      if (g > 0) {
+        const v = forGrams(F.sel, g);
+        $('#fprev')!.innerHTML = foodTotal(v);
+        $('#fmic')!.innerHTML = nutriKv(v);
+        $('#fpieces')!.innerHTML = piecesText(F.sel, g);
+        document.querySelectorAll('[data-act=fpor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.01)));
+      }
+    }
+  });
+}
 
 export function pick(f: Food) {
   disarm('fforget');
@@ -624,7 +626,9 @@ forms({
     render(true);
   },
   async barcode(f) {
-    await findBarcode(String(new FormData(f).get('code') || ''));
+    const code = String(new FormData(f).get('code') || '');
+    if (code.replace(/\D/g, '').length < 6) return refuse('Type the number under the barcode');
+    await findBarcode(code);
   },
 });
 
@@ -761,4 +765,4 @@ function stopScan() {
   stream = null;
 }
 sheetClosers.push(stopScan);
-document.addEventListener('visibilitychange', () => (document.hidden ? stopScan() : void startScan()));
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => (document.hidden ? stopScan() : void startScan()));

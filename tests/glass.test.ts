@@ -143,7 +143,8 @@ describe('while the AI reads a meal', () => {
     expect(rule).toContain('visibility:hidden');
     // one layer the size of the screen whose colours turn in place, not a large square spinning behind a mask, so a
     // cheap phone does not hold a huge texture while it waits
-    expect(rule).toMatch(/background:conic-gradient\(from var\(--aura\),/);
+    // With an angle to fall back on: a browser without @property (before Chrome 85) has none half of the time, and the light blinked.
+    expect(rule).toMatch(/background:conic-gradient\(from var\(--aura,0deg\),/);
     expect(rule).toMatch(/animation:aura [^;]*infinite;animation-play-state:paused/);
     expect(css).toContain("@property --aura{syntax:'<angle>';inherits:false;initial-value:0deg}");
     expect(css).toMatch(/\.thinking \.aura\{[^}]*animation-play-state:running\}/);

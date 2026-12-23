@@ -327,7 +327,7 @@ function reviewBody() {
 const sendSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 /** "Not right?": one field, like a message, with its send button inside it. A form, so the keyboard's send key presses the button. */
 const fixHtml = () =>
-  `<form class="akfix"><label for="aifix">Not right? Tell the AI what to change</label><div class="akask"><input id="aifix" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="e.g. It was 2 rotis, not 3" value="${esc(A.fix)}"><button class="akgo" data-act="aiagain" aria-label="Ask again">${sendSvg}</button></div></form>`;
+  `<form class="akfix" novalidate><label for="aifix">Not right? Tell the AI what to change</label><div class="akask"><input id="aifix" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="e.g. It was 2 rotis, not 3" value="${esc(A.fix)}"><button class="akgo" data-act="aiagain" aria-label="Ask again">${sendSvg}</button></div></form>`;
 
 /** After typing: bring one item's numbers and the totals up to date without redrawing the box being typed in. */
 function patch(i: number, skip?: Element | null) {
@@ -359,7 +359,7 @@ function errorBody() {
   // The code this phone has is not the server's any more: sent once more it would be refused once more. While the
   // server has none, or one that is too short, no code typed here would help, and "Try again" is right.
   if (A.code === 'signin' && testerOn() && A.msg !== TESTER_REFUSED.none && A.msg !== TESTER_REFUSED.short)
-    return `<form data-form="aicode" class="form aierr"><p class="warn full" role="alert">${esc(A.msg)}</p>${codeBox(codeTyped)}<div class="row full"><button class="btn">Use this code</button><button type="button" class="ghost" data-act="aisearch">Search instead</button></div></form>`;
+    return `<form data-form="aicode" class="form aierr" novalidate><p class="warn full" role="alert">${esc(A.msg)}</p>${codeBox(codeTyped)}<div class="row full"><button class="btn">Use this code</button><button type="button" class="ghost" data-act="aisearch">Search instead</button></div></form>`;
   return `<div class="aierr"><p class="warn" role="alert">${esc(A.msg)}</p>
   <div class="row" style="margin-top:12px">${A.code === 'limit' || A.code === 'pro' || A.code === 'off' ? '' : '<button class="btn" data-act="aiask">Try again</button>'}<button class="ghost" data-act="aisearch">${offline ? 'Search foods' : 'Search instead'}</button></div></div>`;
 }

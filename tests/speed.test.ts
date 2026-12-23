@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildDB, dbReady, getFood, search, setDB } from '../src/foods';
 
@@ -52,6 +53,14 @@ describe('code the first screen does not need', () => {
   ];
   it.each(LAZY)('%s loads them only when needed', (file, re) => {
     expect(readFileSync(file, 'utf8')).not.toMatch(re);
+  });
+  it('loads later only what nothing has at the start: the build warned that an import() of the Today screen did nothing', () => {
+    const files = readdirSync('src', { recursive: true }).map((f) => `src/${String(f).replace(/\\/g, '/')}`).filter((f) => f.endsWith('.ts')),
+      named = (re: RegExp) => files.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(re)].map((m) => [f, posix.join(posix.dirname(f), m[1])]));
+    const start = new Set(named(/^import (?!type )[^;]*? from '(\.[^']+)';/gm).map(([, to]) => to)),
+      later = named(/(?<!typeof )import\('(\.[^']+)'\)/g);
+    expect(later.length).toBeGreaterThan(8);
+    expect(later.filter(([, to]) => start.has(to))).toEqual([]);
   });
   it('fetches them in idle time after start', () => {
     const main = readFileSync('src/main.ts', 'utf8');

@@ -1,4 +1,4 @@
-import { S, render, renderSheet, save, sheet, toast } from './app';
+import { S, render, renderSheet, save, sheet, toast, send } from './app';
 import { dayTotals, findEntry, peekDay } from './logic';
 import { val } from './nutrients';
 import { haptic } from './native';
@@ -40,29 +40,33 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
   toast(!before && reached() ? HIT : msg, snap && undoOf(date, snap, added, opts, msg));
 }
 
-/**
- * The browser stops a form with a field that is out of range or missing before any of our code runs, and says so with
- * an "invalid" event on each field (they do not bubble, so this listens while they travel down). One warning buzz per
- * attempt, however many fields are wrong.
- */
-export function warnOnInvalid(doc: Pick<Document, 'addEventListener'>) {
-  let at = -Infinity;
-  doc.addEventListener(
-    'invalid',
-    () => {
-      const now = performance.now();
-      if (now - at < 300) return;
-      at = now;
-      haptic('warning');
-    },
-    true,
-  );
-}
-
+let refusals = 0;
 /** A form or tap that cannot go ahead: one warning buzz and the reason. Use it for every "Enter ..." message. */
 export function refuse(msg: string) {
+  refusals++;
   haptic('warning');
   toast(msg);
+}
+
+/**
+ * Sends a form to its handler. No form is checked by the browser (`novalidate`): it would answer with a bubble in its own
+ * words and language. The handler says what is missing, and the cursor goes to the box it is about. What is no number or
+ * no date reads as an empty box to a handler, which would leave out what was typed, so that is refused here.
+ */
+export function submitForm(f: HTMLFormElement, fn: (f: HTMLFormElement) => void) {
+  const before = refusals,
+    odd = [...f.querySelectorAll('input')].find((b) => b.validity.badInput || (b.type === 'number' && b.valueAsNumber < 0));
+  if (odd) refuse(odd.type !== 'number' ? 'That date isn’t complete' : odd.validity.badInput ? 'Use digits only, like 62.5' : 'No number here can be below 0');
+  else send(f, fn);
+  if (refusals > before && f.isConnected) toWrongBox(f, odd);
+}
+/** Puts the cursor in a box, or in the first one that is empty though it is asked for, or out of its range. */
+export function toWrongBox(at: Element | null, box?: HTMLInputElement) {
+  const b = box ?? [...(at?.querySelectorAll('input') ?? [])].find(({ validity: v }) => v.valueMissing || v.rangeUnderflow || v.rangeOverflow);
+  if (!b) return;
+  const closed = b.closest('details'); // "More nutrients" has some
+  if (closed) closed.open = true;
+  b.focus();
 }
 
 export type UndoOpts = {

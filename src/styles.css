@@ -19,9 +19,8 @@
 @font-face{font-family:Rupee;font-weight:300 900;font-display:swap;src:url(./fonts/rupee.woff2) format("woff2-variations");unicode-range:U+20B9}
 :root{color-scheme:light dark;
 --fs-label:12.5px;--fs-input:16px;--fs-note:13.5px;--fs-body:15px;--fs-title:18px;--fs-num:20px;--fs-head:22px;--fs-big:32px;--fs-hero:60px;
---bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--card2:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--protrack:light-dark(#E7F0CC,#262D12);--glass:light-dark(#FBFAF6,#18191A);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
---blue:var(--pro);--red:var(--over);--grn:var(--fib);--band:var(--ink);--redbg:var(--over);--grnbg:var(--fib);--yel:#FFB23F;--ui:"Red Hat Text Variable",Rupee,system-ui,sans-serif;--disp:"Red Hat Display Variable",Rupee,system-ui,sans-serif;
---shadow:none;
+--bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
+--ui:"Red Hat Text Variable",Rupee,system-ui,sans-serif;--disp:"Red Hat Display Variable",Rupee,system-ui,sans-serif;
 --r:28px;--rm:18px;--ri:14px;--rs:8px;--rp:24px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
 --snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
 --bouncy:linear(0,.059,.205,.387,.575,.749,.899,1.008,1.081,1.122,1.138,1.133,1.115,1.091,1.064,1.04,1.019,1.002,.991,.984,.981,.981,.983,.987,.99,.994,.997,.999,1.001,1.002,1.003,1.003,1.002,1.002,1.001,1.001,1);
@@ -33,9 +32,9 @@
    line before it does not step in, and a long sheet grew past the top of the screen. */
 @supports (height:100dvh){:root{--vh:100dvh}}
 @supports not (color:light-dark(#000,#fff)){
- :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--card2:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--protrack:#E7F0CC;--glass:#FBFAF6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent;--shadow:none}
- @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
- :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--card2:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--protrack:#262D12;--glass:#18191A;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent;--shadow:none}}
+ :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent}
+ @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
+ :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Before light-dark() (Chrome 123), a rule that uses it with var() is dropped once values are filled in, so keep the old look there. */
 @supports not (color:light-dark(#000,#fff)){:root .seg{background:var(--panel2)}:root .sheet-p{box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35)}}
@@ -283,6 +282,9 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .mc .num b{margin-right:1px;color:var(--ink);font-weight:500;font-family:var(--disp);font-size:var(--fs-num);letter-spacing:-.02em}.mc .num b.ov{color:var(--over)}
 /* On a page 320 px wide a third of the card has no room for "208 / 250 g" in full size: the number gets a little smaller. */
 @supports (width:1cqi){.mc{container-type:inline-size}.mc .num b{font-size:calc(min(var(--fs-num) * var(--ts,1), 22cqi) / var(--ts,1))}.bigtext .mc .num b{font-size:var(--fs-num)}}
+/* What it is out of stays whole, and from 1.3 times on stands under all three: beside two of them the line ended in "48 /". */
+.mc .of{white-space:nowrap}
+.bigtext .mc .of{display:block}
 .mc .track{display:block}
 .nmic{display:block;padding:18px;border-radius:var(--r)}
 /* The nutrients in one line: what to watch (orange at or near a limit, red past it, ink when all is within limits),
@@ -424,8 +426,6 @@ details.card>summary{margin:-4px 0}
 .mfrow svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg)}
 /* The first day: where to start, as the first line of the card. */
 .mlist>.mhello{padding:14px 0 12px;font-size:var(--fs-body);line-height:1.4;color:var(--mute)}
-/* The dish wraps rather than being cut off at large text; its calories stay together. */
-.mfrow .fk{white-space:nowrap}
 .mlist>li.opened{animation:rise 240ms var(--out) both}
 /* The buttons under a meal are quiet text, not pills. */
 .mlist .mfoods,.mlist .macts,.mlist .sug{margin-left:var(--ind)}
@@ -547,7 +547,7 @@ details.card>summary{margin:-4px 0}
 .hugetext .meal{grid-template-columns:minmax(0,1fr)}
 .hugetext .meal .mn{display:flex;flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:44px;text-align:left}
 .hugetext .exh .exw{flex:1 1 60%}
-.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}
+.bigtext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}
 .hugetext .htop{grid-template-areas:"lab lab" "hl ring" "go go"}
 .hugetext .hgo{justify-self:start}
 .hugetext .nmac{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(44px * var(--ts,1))),1fr))}
@@ -733,7 +733,8 @@ button.tile:active{transform:scale(var(--press-l))}
 .esave{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:2;margin:6px -16px 0;padding:12px 16px calc(10px + var(--safe-b));background:linear-gradient(to bottom,transparent,var(--sheet) 14px)}
 .eacts{justify-content:space-between;margin-top:-2px}
 /* The "Discard changes?" question at the top of the Edit food sheet. */
-.ediscard{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px;border:1px solid var(--over)}
+.ediscard{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.card.ediscard{border-color:var(--over)} /* both classes, or the edge every card has wins */
 .ediscard .row{flex-wrap:wrap;gap:8px;margin-top:4px}
 .ediscard .ghost{flex:1 1 calc(140px * var(--ts,1));text-align:center}
 
@@ -832,7 +833,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pwx:last-child{padding-bottom:0}
 .pwx>b{font-size:var(--fs-body);font-weight:500}
 .pwx>span{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.rirq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:8px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{grid-column:1/-1}.rirq .chip{min-width:0;padding:0 4px}
+.rirq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:8px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{grid-column:1/-1}.rirq .chip{min-width:0;padding:0 4px;color:var(--ink)}
 .plates{font-size:var(--fs-note);margin:-4px 0 10px;color:var(--mute)}.plates:empty{display:none}
 .plates[data-l]:not([data-l=""])::before{content:attr(data-l);display:inline-block;margin-right:8px;font-weight:500}
 .sets{display:grid;gap:6px;margin-top:14px}
@@ -974,7 +975,6 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .prs li:first-child{border-top:0}
 .prs li span{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word}
 .prs li b{white-space:nowrap;margin-left:auto}
-.donenote{margin:12px 0 14px}
 /* Held 16px in from both edges and centred with auto margins: left:50% would leave it half the screen to wrap in */
 .toast{pointer-events:none;position:fixed;left:calc(16px + var(--safe-l));right:calc(16px + var(--safe-r));margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--ink);color:var(--onink);padding:11px 18px;border-radius:var(--rp);font-weight:400;font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;text-wrap:balance;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
 body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h) + var(--bar-gap) + var(--dock))}
@@ -1418,7 +1418,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .planc small{font-size:var(--fs-note);color:var(--mute)}
 .planc svg.go{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .plans{display:flex;flex-direction:column;gap:10px}
-.planopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px 18px;border:1.5px solid transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.planopt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px 18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .planopt b{font-family:var(--disp);font-size:var(--fs-title);font-weight:600;letter-spacing:-.01em;word-spacing:.06em;padding-right:76px}
 .planopt small{font-size:var(--fs-note);color:var(--mute)}
 /* Drawn outside the card, like the ring of the exercise to do now: on its border the light edge of the glass paints over it. */
@@ -1475,12 +1475,15 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .ntrend .seg button{padding:2px;min-width:min-content;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1))}
 /* Sets per muscle this week on the Train tab */
 .musc ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.musc li{display:grid;grid-template-columns:minmax(0,min(7.5em,38%)) minmax(72px,1fr) auto;align-items:center;gap:10px;font-size:var(--fs-body)}
+/* The first column holds the longest name (Hamstrings, 5.07em) at every text size, so all the bars start at one edge. */
+.musc li{display:grid;grid-template-columns:clamp(5.2em,38%,7.5em) minmax(48px,1fr) auto;align-items:center;gap:10px;font-size:var(--fs-body)}
 .musc .msbar{position:relative;display:block;height:8px;border-radius:var(--rp);background:var(--track);overflow:hidden}
 .musc .msbar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--card)}
 .musc .msbar i{display:block;height:100%;border-radius:var(--rp);background:color-mix(in srgb,var(--pro) 50%,var(--track))}
 .musc .msbar i.ok{background:var(--pro)}
 .musc b{min-width:2.4em;text-align:right}
+.hugetext .musc li{grid-template-columns:minmax(0,1fr) auto}
+.hugetext .musc .msbar{grid-column:1/-1;grid-row:2}
 
 /* ---------- finish sheet ---------- */
 .finart{width:120px;height:90px;margin:0 auto 6px}
@@ -1653,7 +1656,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
    loops besides the shimmers, they stop the moment the answer is in (aura() in src/glass.ts) and Reduce motion
    holds them still. The pill is dark glass in both modes, like the rest bar, so its words keep their contrast. */
 @property --aura{syntax:'<angle>';inherits:false;initial-value:0deg}
-.aura{position:fixed;inset:0;z-index:70;pointer-events:none;color-scheme:dark;background:conic-gradient(from var(--aura),var(--eaten),var(--carb),var(--pro),var(--water),var(--fat),var(--over),var(--eaten));animation:aura 5s linear infinite;animation-play-state:paused;opacity:0;visibility:hidden;transition:opacity 260ms var(--out),visibility 0s 260ms;-webkit-mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000);mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000)}
+.aura{position:fixed;inset:0;z-index:70;pointer-events:none;color-scheme:dark;background:conic-gradient(from var(--aura,0deg),var(--eaten),var(--carb),var(--pro),var(--water),var(--fat),var(--over),var(--eaten));animation:aura 5s linear infinite;animation-play-state:paused;opacity:0;visibility:hidden;transition:opacity 260ms var(--out),visibility 0s 260ms;-webkit-mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000);mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000)}
 .thinking .aura{opacity:1;visibility:visible;transition:opacity 260ms var(--out);animation-play-state:running}
 @keyframes aura{to{--aura:1turn}}
 .tpill{position:relative;isolation:isolate;overflow:hidden;color-scheme:dark;display:flex;align-items:center;justify-content:center;width:fit-content;min-width:min(250px,100%);max-width:100%;min-height:52px;margin:6px auto 14px;padding:8px 28px 10px;border-radius:99px;background:#0E0F0C;color:#F2F1EA;font-weight:500;font-size:var(--fs-body);line-height:1.25;text-align:center;text-shadow:0 0 .5em rgba(14,15,12,.9),0 1px 2px rgba(14,15,12,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -8px 14px -8px rgba(255,255,255,.45),0 14px 30px -14px rgba(0,0,0,.55)}
@@ -1667,7 +1670,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 @keyframes dots{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 
 /* Reduce transparency, or no glass at all: solid surfaces, the same layout. */
-@media (prefers-reduced-transparency:reduce){:root{--sheet:var(--bg)}body::before{background:var(--bg)}.card,.ex,.res,.rlist,.ailist,.aklist,.skel{background:var(--card)}.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p,.gear,.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce){:root{--sheet:var(--bg)}body::before{background:var(--bg)}.card,.ex,.res,.rlist,.ailist,.aklist,.skel{background:var(--card)}.glass,.gear,.top.scrolled,.refract .tabs{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.ph{background:#0A0C10}.ph,.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p,.gear,.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--sheet:var(--bg)}.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}}
 
 /* Before color-mix() (Chrome 111) a line that uses it is dropped once its values are filled in. Words keep the colour of

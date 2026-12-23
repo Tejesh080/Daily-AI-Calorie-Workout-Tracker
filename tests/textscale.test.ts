@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { applyTextScale, textScaleFrom } from '../src/textscale';
+import { GROUPS } from '../src/muscles';
 
 describe('text scale from the phone setting', () => {
   it('is 1 at the normal size', () => {
@@ -41,7 +42,7 @@ describe('the large text mark on the page', () => {
     expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.mtt h3{margin-top:0;margin-bottom:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.mtt h3{margin-top:0;margin-bottom:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.bigtext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(15).classes.has('bigtext')).toBe(false);
@@ -57,6 +58,25 @@ describe('the unit beside a big number', () => {
     expect(css.match(/[^{}]*\{[^{}]*calc\(var\(--fs-(?:label|note|body)\) \/ var\(--ts,1\)\)[^{}]*\}/g)).toBeNull();
     for (const r of ['.hnum>small', '.tbig small', '.flsum>div:first-child>b small', '.sbu', '.nth b small'])
       expect(css, r).toMatch(new RegExp(`\\n${r.replace(/[.>:]/g, '\\$&')}\\{[^}]*\\* min\\(var\\(--ts,1\\), ?1\\.5\\) \\/ var\\(--ts,1\\)\\)`));
+  });
+});
+
+// The review of 23 December 2026, at 150% on a 360 px phone.
+describe('names and numbers at 1.3 times and more', () => {
+  const css = readFileSync('src/styles.css', 'utf8');
+  it('gives the muscles a column their longest name fits in: "Hamstring / s"', () => {
+    const [, least, bar] = css.match(/\n\.musc li\{[^}]*grid-template-columns:clamp\(([\d.]+)em,[^)]*\) minmax\((\d+)px,1fr\) auto/)!;
+    expect(Math.max(...GROUPS.map((g) => g.length))).toBe('Hamstrings'.length); // 5.0 em wide in Red Hat Text
+    expect(+least).toBeGreaterThanOrEqual(5.1);
+    // Name, bar, number and the two gaps beside each other on a card 250 px wide (a 320 px phone), up to where hugetext begins.
+    const px = 15 * 1.46;
+    expect(+least * px + +bar + 2.4 * px + 20).toBeLessThanOrEqual(250);
+    expect(css).toMatch(/\.hugetext \.musc li\{grid-template-columns:minmax\(0,1fr\) auto\}/);
+  });
+  it('puts a target on a line of its own under each of the three numbers: "48 / ⏎ 140 g"', () => {
+    expect(readFileSync('src/views/today.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
+    expect(css).toMatch(/\n\.mc \.of\{white-space:nowrap\}/);
+    expect(css).toMatch(/\n\.bigtext \.mc \.of\{display:block\}/);
   });
 });
 

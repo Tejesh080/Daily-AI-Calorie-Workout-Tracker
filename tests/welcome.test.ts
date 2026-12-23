@@ -38,6 +38,7 @@ describe('welcome step 1', () => {
     const f = { dataset: { step: '1' }, querySelectorAll: () => [] as never[], querySelector: () => null };
     const el = { closest: () => f };
     expect(m.sexMissing()).toBe('Choose male or female');
+    vi.stubGlobal('FormData', class { get = () => ''; });
     ACT.wstep!('2', el as never, new Event('click'));
     expect(f.dataset.step).toBe('1');
     const attrs: string[] = [];

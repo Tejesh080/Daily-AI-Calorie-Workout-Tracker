@@ -238,7 +238,7 @@ describe('the plan editor', () => {
     // said aloud with the name, as before
     expect(first).toMatch(/aria-label="Move down: [^"]+ later"/);
     // the name of the workout has its button beside it, like every other box with one
-    expect(body).toMatch(/<form data-form="prename" class="form stgoal">/);
+    expect(body).toMatch(/<form data-form="prename" class="form stgoal" novalidate>/);
   });
 });
 
