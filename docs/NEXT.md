@@ -62,11 +62,14 @@ The owner sent two reviews of the app by other AIs, from the weeks before, and a
 
 Found while checking them: a long line of the vitamins list ran out of its card at 150% text, and two buttons had lost the space between their words in Chrome 80.
 
+The owner had also forgotten the tester code. Nobody but Supabase has it, and Supabase shows it to nobody, so the way out is a new one (12 characters or more, the secret `AI_TESTER_CODE`). A phone with the old code is asked for the new one on the screen that refuses it, and the meal goes on; before, its only button sent the old code again.
+
 ## Waiting on the owner
 
 - Apply `supabase/migrations/20261222000000_sync_readd.sql` to the live database. It must be there before Google sign-in goes live.
 - Redeploy the Edge Function `ai-food`. The server half of the AI fixes reaches testers only then.
 - Android's own backup (`android:allowBackup="true"`) may copy the app's data to the person's Google account, and the privacy policy does not say so. Either switch it off or say it.
+- One AI log can become up to 13 paid requests: the meal, and one lookup online for each packaged food in it (at most 12). A lower limit is possible.
 
 ## Done
 
