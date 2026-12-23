@@ -340,7 +340,7 @@ function paintPlates(el: HTMLElement, sets: SetRow[]) {
 }
 
 /** The warm-up line in two parts: its "Warm up: " is a small label drawn from `data-l`, so a line typed over keeps it. */
-const warmParts = (text: string): [string, string] => (text.startsWith('Warm up: ') ? ['Warm up', text.slice(9).replace(/ (×|kg) ?/g, '\u00a0$1\u00a0').replace(/\u00a0{2}/g, '\u00a0')] : ['', text]);
+const warmParts = (text: string): [string, string] => (text.startsWith('Warm up: ') ? ['Warm up', text.slice(9).replace(/ (?=×|kg)/g, '\u00a0').replace(/× /g, '×\u00a0')] : ['', text]);
 function paintWarm(el: HTMLElement, text: string) {
   const [l, v] = warmParts(text);
   el.dataset.l = l;
