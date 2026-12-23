@@ -333,15 +333,15 @@ export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
 const account = () => import('../sync/account');
 
 /**
- * The Back up and sync card: signed out, what signing in uploads and the Google button (signing in is agreeing to
- * that); signed in, the account, how sync is going, and sign-out and account deletion. Hidden until the owner has set
+ * The Back up and sync card: signed out, what an account is for and the Google button, which opens signInSheet();
+ * signed in, the account, how sync is going, and sign-out and account deletion. Hidden until the owner has set
  * Google sign-in up (GOOGLE_WEB_CLIENT_ID).
  */
 export function syncCard() {
   if (!GOOGLE_WEB_CLIENT_ID) return '';
   const head = '<h2>Back up and sync</h2>';
   if (!syncRunning())
-    return `<div class="card synccard">${head}<p class="note">Sign in with Google to keep a copy of your food, weight, workouts and settings in your account, and use them on another phone. Your name and email are stored with them, in Mumbai. Everything stays on this phone too.</p><button class="btn" data-act="signin">Sign in with Google</button></div>`;
+    return `<div class="card synccard">${head}<p class="note">Sign in with Google to keep a copy of your data in an account. You can then use it on another phone, or get it back if you lose this one.</p><button class="btn" data-act="signin">Sign in with Google</button></div>`;
   return `<div class="card synccard">${head}<p class="syncwho"><b>${esc(syncEmail()) || 'Signed in'}</b><small id="syncst">${statusLine(syncStatus())}</small></p>
   <div class="row"><button class="ghost" data-act="syncnow">Sync now</button><button class="ghost" data-act="signout">Sign out</button></div>
   <div class="row" style="margin-top:8px"><button class="ghost danger" data-act="delacct">${isArmed('delacct') ? 'Tap again to delete your account' : 'Delete account'}</button></div>
@@ -352,6 +352,22 @@ onSyncStatus(() => {
   const el = typeof document !== 'undefined' ? document.getElementById('syncst') : null;
   if (el) el.textContent = statusLine(syncStatus());
 });
+
+/**
+ * Before Google opens: what goes into the account, where it is kept, why and how to stop, and a button that agrees to
+ * it (asked for by Google Play, and by India's data law from 2027). It comes before every sign-in, not only the first
+ * on a phone, because a family may share one. The policy says the same at length (docs/privacy-policy.md).
+ */
+export const signInSheet = () => ({
+  title: 'Before you sign in',
+  body: `<p class="note">Your account keeps a copy of what is in the app, and updates it as you log:</p>
+  <ul class="plist"><li>Your food log, weight, workouts, water and steps</li><li>Your profile, targets, settings, own foods, training plan and shopping list</li><li>Your name, email address and profile picture, from Google</li></ul>
+  <p class="note">It is kept on our server in Mumbai, only to back up your data and bring it to your other phones. No ads, and nothing is sold.</p>
+  <p class="note" style="margin-top:10px">You can stop at any time in Settings. Sign out, or delete your account with everything in it.</p>
+  <p class="note" style="margin-top:10px"><a class="about-link" href="privacy.html">Privacy policy</a></p>
+  <div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signinok">Agree and sign in</button><button class="ghost wide" data-act="closesheet">Not now</button></div>`,
+});
+sheetView('signin', signInSheet);
 
 /** Signing out asks what to do with this phone's data, keeping it by default (shared family phones are common). */
 sheetView('signout', () => ({
@@ -372,6 +388,14 @@ async function doSignOut(removeLocal: boolean) {
 /** One of the person's own targets, with the limits it is checked by. */
 const targetBox = (k: keyof typeof TARGET_RANGE, label: string) =>
   `<label>${label}<input name="${k}" type="number" inputmode="numeric" min="${k === 'kcal' ? kcalFloor(S.profile?.sex ?? 'm') : TARGET_RANGE[k][0]}" max="${TARGET_RANGE[k][1]}" value="${S.targets[k]}"></label>`;
+
+/** Where the person's data is. Signed in, there is a copy in the account, so nothing has to be backed up by hand. */
+export const dataNote = () =>
+  `<p class="note">${
+    syncRunning()
+      ? 'Your log, weight and workouts are on this phone, with a copy in your account.'
+      : `Your log, weight and workouts stay on this phone. ${isNative() ? 'Back up before you change phones or uninstall.' : `Back up before you change phones or ${onIos() && !iosTab() ? 'delete the app' : 'clear browser data'}.`}`
+  }${isNative() ? '' : ' The website counts anonymous page views, nothing from your log.'}</p>`;
 
 export function vSettings() {
   const p = S.profile!,
@@ -397,7 +421,7 @@ export function vSettings() {
   ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send error reports', 'Only the error, never your log or weight')}</div>
   ${onIos() ? '' : remindCard()}
   <div class="card"><h2>Your data</h2>
-  <p class="note">Your log, weight and workouts stay on this phone. ${isNative() ? 'Back up before you change phones or uninstall.' : `Back up before you change phones or ${onIos() && !iosTab() ? 'delete the app' : 'clear browser data'}. The website counts anonymous page views, nothing from your log.`}</p>
+  ${dataNote()}
   ${iosTab() ? homeMove() : ''}
   <div class="row"><button class="ghost" data-act="export">${isNative() || onIos() ? 'Save backup' : 'Download backup'}</button>${pickBackup('ghost', 'Restore backup')}</div>
   <div class="row" style="margin-top:10px"><button class="ghost" data-act="exportcsv">Export food log</button></div>
@@ -523,7 +547,11 @@ act({
     save();
     toast(`Your meal plan is now ${d.v === 'jain' ? d.label : d.label.toLowerCase()}`);
   },
-  async signin() {
+  signin() {
+    openSheet('signin');
+  },
+  async signinok() {
+    closeSheet();
     toast('Opening Google');
     const r = await (await account()).signIn();
     if (r === 'redirect') return;

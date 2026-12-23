@@ -102,12 +102,11 @@ The owner had also forgotten the tester code. Nobody but Supabase has it, and Su
 
 ## Waiting on the owner
 
-- Apply `supabase/migrations/20261222000000_sync_readd.sql` to the live database. It must be there before Google sign-in goes live.
+- Before Google sign-in goes live: `docs/RELEASE_CHECKLIST.md`, section 2b. Built on 23 December 2026 and waiting for it: room for one account (50,000 records, 25 MB), the web page for deleting an account, the policy with accounts, the data safety answers and the sheet that asks before Google opens. Three migrations wait to be applied.
 - Name the AI service in the privacy policy. AI logging left DeepSeek on 23 December 2026 for the service whose key and address the owner saved in Supabase as `ELEVENVOICE_API_KEY_FOR_GPT` and `ELEVENVOICE_BASE_URL`. The policy says "an outside AI service" until the owner says who runs it and in which country.
 - The AI test set has not run with the new service. It needs the same two secrets in GitHub, and skips itself until then.
 - Packaged foods are looked up online after the estimate shows (AGENTS.md, AI logging): in Open Food Facts first, which costs nothing, then with the AI service's own web search. Whether that one works is still not known: the service answered the two look-ups it has had (23 December) with "not found". Since then the log says how often it searched: `ai-food lookup … searches=0`, `400` or `404` means that the service offers no web search. At OpenAI’s price a search is 1 US cent plus what it reads, many times what a meal costs: count that in with the ₹30 tier.
 - Before many people use AI logging: Open Food Facts allows about 10 searches a minute from one address, and all of the app's come from the server's. Past that it refuses, and the app falls back to the web search, which costs money. `ai-food product … 429` in the function's log says that it happens; the way out is a copy of its data on our own server (read its licence first, the Open Database Licence).
-- Android's own backup (`android:allowBackup="true"`) may copy the app's data to the person's Google account, and the privacy policy does not say so. Either switch it off or say it.
 
 ## Done
 

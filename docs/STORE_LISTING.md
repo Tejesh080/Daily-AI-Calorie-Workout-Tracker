@@ -59,7 +59,26 @@ Once Pro is live, add “Describe a meal or take a photo” (the AI check screen
 | Encrypted in transit | Yes |
 | Users can request deletion | Yes: Settings, Delete all my data (on device). Crash reports expire in Sentry after 90 days. |
 
-Update this table when sign-in and sync ship (account email, health and fitness data stored on Supabase in Mumbai) and when AI logging ships (meal text and photos sent to the AI service for processing, not stored; for a packaged product its name and brand sent to Open Food Facts by the server, and the country it was asked from, not stored).
+## Data safety form (once Google sign-in is on)
+Use these answers with the build that has `GOOGLE_WEB_CLIENT_ID` set, never before: the form, the privacy policy and the app must say the same. Play counts everything that leaves the phone as collected. A company that only processes data for the developer (Supabase, Sentry, the AI service) is a service provider, and passing data to it is not sharing. The definitions were read through a web search on 23 December 2026, not on the form itself, so compare each line with the words Play Console shows.
+
+| Question | Answer |
+|---|---|
+| Does the app collect or share user data? | Yes, collects. Nothing is shared. |
+| Personal info: Name, Email address, User IDs | Collected, optional (only with an account), not processed ephemerally. Purpose: account management, app functionality. The link to the Google profile picture comes with them. |
+| Health and fitness: Health info | Collected, optional. Weight, food log, water, age, height. Purpose: app functionality. |
+| Health and fitness: Fitness info | Collected, optional. Workouts and steps, those from Health Connect included. Purpose: app functionality. |
+| App activity: Other user-generated content | Collected, optional. Names the person gives to foods, recipes, meals and workouts, and the shopping list. Purpose: app functionality. |
+| App info and performance: Crash logs, Diagnostics | As in the table above. |
+| Encrypted in transit | Yes |
+| Can users create an account? | Yes, with Google (OAuth). The app works without one. |
+| Delete account URL | `https://cut-to-90.vercel.app/delete-account.html`. In the app: Settings, Delete account. |
+| Can users delete some of their data without deleting the account? | Yes, in the app: each entry, or Settings, Delete all my data. |
+| How long is anything kept after deletion? | Backups, 7 days at most. |
+
+When AI logging is opened to everyone, add, each processed ephemerally: **Photos** (the meal or label photo), **Other user-generated content** (the typed meal) and **Approximate location** (the country, worked out from the connection to find a packaged product). Not settled: whether the AI service keeps what it is sent. Ask it, or read its terms, before calling this ephemeral.
+
+For the full description, replace the paragraph YOUR DATA with: "You don’t need an account. Your food log and weight stay on your phone, and the app works without internet. If you want a copy for your next phone, sign in with Google. You can delete the account and everything in it at any time."
 
 ## Content rating
 Answer the IARC questionnaire as a Health & Fitness reference app: no violence, no user-to-user communication, no gambling, no ads. Expected rating: Everyone / 3+. The app is intended for adults 18 and over, which onboarding enforces.

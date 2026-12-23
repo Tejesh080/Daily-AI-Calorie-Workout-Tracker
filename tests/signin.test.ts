@@ -142,10 +142,42 @@ describe('the Back up and sync card', () => {
     setSync(null);
     const out = syncCard();
     expect(out).toContain('Sign in with Google');
-    expect(out).toContain('in Mumbai');
     setSync({ changed: () => {}, now: async () => {} }, 'person@example.com');
     const inn = syncCard();
     for (const w of ['person@example.com', 'data-act="syncnow"', 'data-act="signout"', 'data-act="delacct"', 'within 7 days']) expect(inn, w).toContain(w);
+    setSync(null);
+  });
+});
+
+// Google Play and India's data law ask for the same: say what is collected before it is, and let the person agree to
+// it with a tap of their own. A tap beside the sheet, Back or "Not now" is not a yes.
+describe('agreeing before Google opens', () => {
+  const src = () => readFileSync('src/views/settings.ts', 'utf8');
+  it('the button on the card opens the sheet and signs nobody in', () => {
+    expect(src()).toMatch(/\n {2}signin\(\) \{\n {4}openSheet\('signin'\);\n {2}\},/);
+  });
+  it('is the only way to sign in', () => {
+    expect(src().match(/\.signIn\(\)/g)).toHaveLength(1);
+    expect(src()).toMatch(/async signinok\(\) \{[^}]*\.signIn\(\)/);
+  });
+  it('says what goes into the account, where it is kept, why, and how to stop', async () => {
+    const { signInSheet } = await import('../src/views/settings');
+    const { title, body } = signInSheet();
+    expect(title).toBe('Before you sign in');
+    for (const s of ['food log', 'weight', 'workouts', 'water and steps', 'profile', 'shopping list', 'name, email address and profile picture', 'in Mumbai', 'No ads', 'Sign out', 'delete your account', 'href="privacy.html"', 'data-act="signinok"', 'Agree and sign in', 'data-act="closesheet"', 'Not now'])
+      expect(body, s).toContain(s);
+  });
+});
+
+describe('Your data in Settings', () => {
+  it('says that a copy is in the account while signed in, and that all stays on the phone otherwise', async () => {
+    const { dataNote } = await import('../src/views/settings');
+    const { setSync } = await import('../src/sync/hook');
+    setSync(null);
+    expect(dataNote()).toContain('Your log, weight and workouts stay on this phone.');
+    setSync({ changed: () => {}, now: async () => {} }, 'person@example.com');
+    expect(dataNote()).toContain('Your log, weight and workouts are on this phone, with a copy in your account.');
+    expect(dataNote()).not.toContain('stay on this phone');
     setSync(null);
   });
 });

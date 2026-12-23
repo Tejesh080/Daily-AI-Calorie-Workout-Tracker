@@ -49,7 +49,7 @@ All three must pass. Continuous integration runs them again, along with the Andr
   edit the file by hand.
 - **Privacy:** a new outside service must be added to the Content-Security-Policy in `index.html` and `vercel.json`
   (and to the list in `tests/csp-helpers.ts`, so `tests/csp.test.ts` checks that both allow it), to both copies of
-  the privacy policy, `docs/PRIVACY.md` and `public/privacy.html`, and to the services table in `README.md`.
+  the privacy policy, `docs/privacy-policy.md` (then `npm run privacy`), and to the services table in `README.md`.
 - **Secrets:** never commit `.env` files, keystores, API keys or `android/local.properties`.
 
 ## Reporting bugs and ideas

@@ -20,6 +20,17 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [ ] Register the app's package name in Play Console. Google now requires Play apps to be registered there under Android developer verification (announced June 2026).
 - [ ] Payments profile, only needed later for the paid tier.
 
+## 2b. Switching Google sign-in on (in this order)
+
+- [ ] Apply the waiting migrations to the live database, in filename order (`supabase/README.md`). (Owner says yes, Claude applies)
+- [ ] In Supabase Auth, switch Google on and allow the addresses `https://cut-to-90.vercel.app/` and `https://cut-to-90.vercel.app/delete-account.html` as redirects; without the second, the page for deleting an account sends people to the app instead. (Owner)
+- [ ] Supabase Pro. The app, the policy and the deletion page all say that backups are gone within 7 days, which is how long Pro keeps them. Check how long it keeps logs too: the policy says “a short time”. (Owner)
+- [ ] Read the policy with accounts: `node scripts/privacy.mjs --accounts`. (Owner, and a lawyer if possible: India’s data protection rules on notice and consent apply from about May 2027, and also ask for the notice in Indian languages on request)
+- [ ] Put a contact email into `docs/privacy-policy.md` if the store listing is not live yet. (Owner)
+- [ ] Set `GOOGLE_WEB_CLIENT_ID`, change the date in `docs/privacy-policy.md`, run `npm run privacy`. A test fails until the published policy is the one with accounts. (Claude)
+- [ ] The two-phone test of the sign-in design, section 12, plus: delete the account on the web page while a phone is still signed in, and see that phone sign itself out and say so. (Owner)
+- [ ] Send the data safety answers for sign-in with that build (`docs/STORE_LISTING.md`). (Owner)
+
 ## 3. Build and signing
 
 - [x] Targets Android 16 (API level 36). Required for new apps from 31 August 2026. (`android/variables.gradle`)
@@ -44,7 +55,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 
 - [ ] **Privacy policy** in the listing and inside the app (in the app already, under Settings).
 - [ ] **Data safety form**. Today the developer collects no personal data: everything stays on the phone; barcode numbers go to Open Food Facts and videos load from YouTube. This changes completely once sign-in ships (see `docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md`, section 11). Crash reports (Sentry, asked once at set-up and off unless turned on, switch in Settings) mean declaring **App info and performance: Crash logs and Diagnostics**, collected, not shared, not linked to the user, used for app functionality and analytics; data is encrypted in transit. In Sentry, turn on Project settings, Security and privacy, **Prevent storing of IP addresses**. For readable stack traces, create a Sentry organization token (Settings, Developer settings, Organization tokens) and add it as `SENTRY_AUTH_TOKEN` in Vercel (Project, Settings, Environment variables, Production) and in GitHub (Settings, Secrets and variables, Actions). Builds then upload source maps to Sentry and delete them, so they are never published.
-- [ ] **Account deletion questions**. Today: the app has no accounts. Once sign-in ships, deletion must be possible inside the app and through a web link given in the form.
+- [ ] **Account deletion questions**. Today: the app has no accounts. Once sign-in is on, the web link is `https://cut-to-90.vercel.app/delete-account.html`; the answers are in `docs/STORE_LISTING.md`.
 - [ ] **Health apps declaration**. Every app must complete it. Select "Nutrition and weight management" and "Activity and fitness". The app reads steps from Health Connect, so also answer the Health Connect questions: data type Steps, read only, used to show the daily step count against the user's goal. No Health Connect access.
 - [ ] **Content rating** questionnaire.
 - [ ] **Target audience**: 18 and over (onboarding already blocks under-18s).
@@ -121,8 +132,8 @@ The website on an iPhone (not part of the Play release)
 | Play Console account | Not created | Owner |
 | Upload key and GitHub secrets | Not created | Owner |
 | Testers | Not recruited | Owner |
-| Sign-in and sync | Design in review; not built | Claude after the Supabase decision |
-| Privacy policy and Data safety for sign-in | Waits for sign-in | Claude drafts |
+| Sign-in and sync | Built, switched off; see “Switching Google sign-in on” | Owner sets Google up, Claude switches on |
+| Privacy policy and Data safety for sign-in | Drafted; published with sign-in | Owner reads them, a lawyer if possible |
 
 ## Roadmap change (25 November 2026)
 
