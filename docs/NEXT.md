@@ -106,6 +106,10 @@ Then the Warm Paper restyle the owner asked for on 9 December, from one Juice de
 
 Then the repo's front page: the README rewritten with a banner, the screens, common foods from around the world and a contributing guide (#129), stale docs fixed (#130), the meal plan subtitle only saying "scaled" when the plan is (#131), and the privacy policy naming the page the Android app plays videos through (#132). The banner and social preview are made by `scripts/readme-art.mjs`; retake them with the screenshots.
 
+Then what a new iPhone showed that the owner's phone did not (23 December 2026): nothing logged, Home workouts chosen, light mode. The three bars of the calorie card from the first day, a technique video and the large picture for the seven home exercises, no hard line under the clock, a finer grain, the tab bar nearer to the edge, and gym photos no longer stretched.
+
+**Before Google Play: new exercise photos.** The 22 photos in `public/demos/` have to be replaced, because where they first came from cannot be shown, and the 7 home exercises (`HOME_EX`) have none. The owner decided on pictures made by an AI image model, start and end of each movement, one style for all 29, and will make the key; it goes in through the secure form, never into the repo or the chat. First a trial of push-up and squat for the owner to see, then the rest, each checked for right form. Never give the old photos to the model. A photo is `public/demos/<key>.jpg`, 960 by 320, two moments beside each other, with its entry in `FACE` (`src/illustrations.ts`); `player()` and `exThumb()` ask `k in EX` whether there is one, so that test has to change with the first home photo.
+
 ## Next, in this order
 
 Do one item per pull request.

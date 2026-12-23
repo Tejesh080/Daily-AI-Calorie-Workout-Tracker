@@ -33,17 +33,19 @@ describe('the built-in plans', () => {
     edited.s.HA.n = 'My home day';
     expect(planIdOf(edited)).toBeNull();
   });
-  it('use only exercises the app knows, and home ones count in sets per muscle and have a drawing, not a photo', () => {
+  it('use only exercises the app knows, and home ones count in sets per muscle and have a drawing and a video', () => {
     for (const id of ['gym3', 'home'] as const)
       for (const s of Object.values(planProgramme(id).s)) for (const [k] of s.x) expect(EX[k] ?? HOME_EX[k], k).toBeTruthy();
     for (const [k, e] of Object.entries(HOME_EX)) {
       expect(k in EX, k).toBe(false);
-      expect(e.v, `${k} has no made-up video`).toBe('');
+      expect(e.v, `${k} has a video, as the gym exercises do`).toMatch(/^[A-Za-z0-9_-]{11}$/);
       expect(e.c.length, k).toBeGreaterThan(1);
       expect(Object.keys(muscleGroups(e.m)).length, `${k}: ${e.m}`).toBeGreaterThan(0);
       expect(exOf(k).n).toBe(e.n);
       expect(exVisual(k, e.n, e.m)).toContain('class="exart"');
     }
+    const ids = Object.values({ ...EX, ...HOME_EX }).map((e) => e.v);
+    expect(new Set(ids).size, 'each exercise has a video of its own').toBe(ids.length);
   });
 });
 

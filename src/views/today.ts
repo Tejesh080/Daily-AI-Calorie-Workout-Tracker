@@ -126,7 +126,7 @@ if (typeof document !== 'undefined')
     }
   });
 
-/** Protein, carbs and fat across the foot of the calorie card, each with its thin bar. They open the Macros sheet. */
+/** Protein, carbs and fat across the foot of the calorie card, each with its thin bar, from the first day on. They open the Macros sheet. */
 function macroCols(d: string) {
   const T = S.targets,
     tot = dayTotals(d);
@@ -164,13 +164,7 @@ export function heroHtml(d: string, isToday: boolean) {
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
   return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''}><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
-  ${quietDay(d) ? targetsLine() : macroCols(d)}</section>`;
-}
-
-/** On a day with nothing logged the bars would all be empty, so the card says what the targets are. */
-function targetsLine() {
-  const T = S.targets;
-  return `<button class="nmac qtgt" data-act="nutri" data-k="m"><span class="num">Targets: ${T.protein}&nbsp;g&nbsp;protein, ${T.carbs}&nbsp;g&nbsp;carbs, ${T.fat}&nbsp;g&nbsp;fat</span><span class="sr">. Open the food behind these numbers</span></button>`;
+  ${macroCols(d)}</section>`;
 }
 
 /**

@@ -55,6 +55,21 @@ describe('a phone whose browser part was never updated', () => {
   });
 });
 
+// 23 December 2026, after the owner asked why the app looked different on a friend's phone.
+describe('the same look on a phone with an older browser', () => {
+  it('the calorie card is in the other colour, black on a light page and cream on a dark one', () => {
+    // It was kept plain before light-dark() (Chrome 123, iOS 17.5), though the build translates it for older browsers.
+    expect(css).not.toContain('@supports (color:light-dark(');
+    expect(value('.hero', '--card')).toEqual(['light-dark(#141513,#F1EEE5)']);
+    expect(value('.hero', '--ink')).toEqual(['light-dark(#F2F1EA,#141513)']);
+  });
+  it('the picture and the video of an exercise have a height before Chrome 88 and iOS 15, which brought aspect-ratio', () => {
+    // Everything in the box is laid over it, so without that line it was 0 px high and nothing of it showed.
+    expect(value('.player', 'aspect-ratio')).toEqual(['16/9']);
+    expect(value('.player::before', 'padding-top', '@supports not (aspect-ratio:1)')).toEqual(['56.25%']);
+  });
+});
+
 // Found on 22 December 2026 by walking through the app in Chrome 80: it reported no error, and drew this wrong.
 describe('what Chrome 80 draws differently without a word', () => {
   it('the chart on Progress watches its frame: the size of an empty picture is that of what is in it, so it was never drawn', () => {

@@ -78,20 +78,12 @@ describe('an iPhone with an older iOS', () => {
   it('turns the calorie card dark or light with the phone', () => {
     // iOS 17 keeps the first colours of a gradient that has light-dark() in it: black letters stood on a dark grey card until
     // the app was opened again. The build writes light-dark() out as colours that change with the phone, but not inside
-    // `@supports (color:light-dark(…))`, so what a gradient in there needs comes from `:root`.
-    const fades = css.match(/[a-z-]+-gradient\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g)!;
-    const only = css.split('@supports (color:light-dark(#000,#fff)){').slice(1).map((b) => {
-      let deep = 1, i = 0; // prettier-ignore
-      for (; deep; i++) deep += b[i] === '{' ? 1 : b[i] === '}' ? -1 : 0;
-      return b.slice(0, i - 1);
-    });
-    expect(only).toHaveLength(2);
-    expect(only.join('')).toMatch(/-gradient\(/);
-    expect(fades.filter((g) => only.some((b) => b.includes(g)) && g.includes('light-dark('))).toEqual([]);
+    // `@supports (color:light-dark(…))`, so nothing may stand in one.
+    expect(css).not.toMatch(/@supports \(color:light-dark\([^)]*\)\)\{/);
+    expect(css).toMatch(/\n\.hero\{background:linear-gradient\(180deg,var\(--hero-shine\)/);
     // The bars of the card are striped with its own `--track`.
     expect(css).toMatch(/\.track\{[^}]*repeating-linear-gradient\([^;]*var\(--track\)/);
-    expect(only.join('')).toContain('--track:var(--hero-track)');
-    expect(only.join('')).not.toMatch(/--track:light-dark/);
+    expect(css).toMatch(/\n\.hero\{--card:[^}]*--track:var\(--hero-track\)/);
   });
   it('keeps what a food gives inside its card', () => {
     // On iOS 15 a line across a whole row was measured as if it never wrapped when it stood on the baseline of that row:

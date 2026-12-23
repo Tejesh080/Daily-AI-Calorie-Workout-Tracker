@@ -20,7 +20,7 @@ Search more than 13,000 foods, with 957 Indian dishes from the Indian Nutrient D
 You see calories, protein, carbs, fat and fibre, and your vitamins and minerals beside the official Indian recommendations (ICMR-NIN 2020). If you want ideas, there is a meal plan for veg, veg and egg, non-veg or Jain, sized to your calories.
 
 WORKOUTS
-Pick a gym plan for 3 or 4 days a week, or a home plan that needs no equipment. Gym exercises come with a photo and a video. Tick off your sets, rest with the timer, and see what to try next time. If you like walking, set a step goal instead.
+Pick a gym plan for 3 or 4 days a week, or a home plan that needs no equipment. Every exercise comes with a video, and the gym ones with a photo too. Tick off your sets, rest with the timer, and see what to try next time. If you like walking, set a step goal instead.
 
 WEIGHT
 Weigh in each morning and follow the average of 7 days, so one salty dinner doesn’t worry you. After about two weeks, the app works out around when you reach your goal.

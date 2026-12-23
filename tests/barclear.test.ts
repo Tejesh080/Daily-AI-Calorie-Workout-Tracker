@@ -46,7 +46,7 @@ describe('page end clears the fixed bars', () => {
     const all = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((s) => s.trim() === sel));
     const value = all.map((m) => m[2].match(new RegExp(`(?:^|;)${prop}:([^;]+)`))?.[1]).filter(Boolean).pop();
     expect(value, `${sel} ${prop}`).toMatch(/^calc\([^*/]*\)$/);
-    return [...value!.matchAll(/var\(--([\w-]+)\)|(\d+)px/g)].reduce((n, m) => n + (m[2] ? +m[2] : m[1].startsWith('safe-') ? 0 : px(m[1])), 0);
+    return [...value!.matchAll(/var\(--([\w-]+)\)|(\d+)px/g)].reduce((n, m) => n + (m[2] ? +m[2] : m[1].startsWith('safe-') || m[1] === 'dock' ? 0 : px(m[1])), 0);
   };
   it('a message during a rest stands clear of the rest bar', () => {
     // Found on 22 December 2026: the bar had moved up 10 px with the floating tab bar and the messages had not, so
@@ -55,6 +55,17 @@ describe('page end clears the fixed bars', () => {
     expect(bar).toBe(86); // 66 of tab bar, which floats 10 over the edge, and 10 between the two
     expect(lastPx('body.resting .toast', 'bottom') - (bar + px('rest-h'))).toBeGreaterThanOrEqual(8);
     expect(lastPx('.tight body.resting:not(.locked) .toast', 'bottom') - (bar + px('rest-h-big'))).toBeGreaterThanOrEqual(8);
+  });
+  it('on an iPhone the tab bar, the rest bar and the messages stand nearer to the edge together, and the page keeps its room', () => {
+    // An iPhone gives 34 px to its home bar. On top of all of it, half a line of text showed under the tab bar.
+    expect(css.indexOf('--dock:var(--safe-b);'), 'the usual place comes before the one for iPhones').toBeGreaterThan(-1);
+    expect(css.indexOf('--dock:max(')).toBeGreaterThan(css.indexOf('--dock:var(--safe-b);'));
+    expect(css).toMatch(/@supports \(hanging-punctuation:first\)\{:root\{--dock:max\(0px,var\(--safe-b\) - 20px\)\}\}/);
+    for (const sel of ['.tabs', '.rest', 'body.resting .toast', '.tight body.resting:not(.locked) .toast']) {
+      const last = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((s) => s.trim() === sel) && /(?:^|;)bottom:/.test(m[2])).pop()!;
+      expect(last[2], sel).toMatch(/(?:^|;)bottom:calc\([^;]*var\(--dock\)\)/);
+    }
+    expect(css).toContain('body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}');
   });
   it('the rest bar keeps its buttons beside the clock, so it is never higher than that', () => {
     // Found on 22 December 2026: at 200% text the buttons were as large as 30 px. On a page 320 px wide "Skip" went to

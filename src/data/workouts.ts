@@ -132,18 +132,19 @@ export const e1rm = (kg: number, reps: number) => (reps === 1 ? kg : kg * (1 + r
 // ---------- built-in plans for everyone (product plan, Phase 4) ----------
 
 /**
- * Exercises for the home plan: no equipment, your own weight. They have no demo photo or video (no video link is
- * made up), so the workout card shows their drawing from the kind of movement (exVisual() in src/illustrations.ts)
- * with these cues. Muscles use the words src/muscles.ts knows, so they count in sets per muscle.
+ * Exercises for the home plan: no equipment, your own weight. Each has a real technique video (checked on 23 December
+ * 2026: it may be shown in other apps, and plays in India and Australia) but no photo yet, so their drawing
+ * (src/illustrations.ts) stands where the gym exercises have theirs. Muscles use the words src/muscles.ts knows, so
+ * they count in sets per muscle.
  */
 export const HOME_EX: Record<string, Exercise> = {
-  pushup: { n: 'Push-up', m: 'Chest, triceps, shoulders', v: '', c: ['Hands a little wider than your shoulders', 'Keep your body in one straight line and squeeze your bottom', 'Lower your chest until it is a fist away from the floor, then press up', 'Too hard? Put your hands on a bed or table'] },
-  bwsquat: { n: 'Bodyweight squat', m: 'Thighs, hips', v: '', c: ['Feet as wide as your shoulders, toes slightly out', 'Sit back and down, knees over your toes', 'Go as low as you can with a flat back, then stand tall'] },
-  revlunge: { n: 'Reverse lunge', m: 'Thighs, hips', v: '', c: ['Step one foot back and drop the back knee towards the floor', 'Keep your front shin upright', 'Push through the front heel to stand, and hold a wall if you need balance'] },
-  bridge: { n: 'Hip bridge', m: 'Hips, hamstrings', v: '', c: ['Lie on your back, knees bent, feet flat', 'Push through your heels and lift your hips until your body is straight', 'Squeeze your bottom for 1 second at the top'] },
-  chairdip: { n: 'Chair dip', m: 'Triceps, chest', v: '', c: ['Hands on the edge of a steady chair, fingers forward', 'Lower until your elbows are at about 90 degrees', 'Press back up. Bend your knees to make it easier'] },
-  superman: { n: 'Superman', m: 'Lower back, hips', v: '', c: ['Lie face down, arms reaching forward', 'Lift arms, chest and legs a little off the floor', 'Hold for 2 seconds, then lower slowly'] },
-  wallsit: { n: 'Wall sit', m: 'Thighs, hips', v: '', c: ['Back flat against a wall', 'Slide down until your knees are at about 90 degrees', 'Keep breathing, and stand up when you can’t keep the position'] },
+  pushup: { n: 'Push-up', m: 'Chest, triceps, shoulders', v: 'IODxDxX7oi4', c: ['Hands a little wider than your shoulders', 'Keep your body in one straight line and squeeze your bottom', 'Lower your chest until it is a fist away from the floor, then press up', 'Too hard? Put your hands on a bed or table'] },
+  bwsquat: { n: 'Bodyweight squat', m: 'Thighs, hips', v: 'l83R5PblSMA', c: ['Feet as wide as your shoulders, toes slightly out', 'Sit back and down, knees over your toes', 'Go as low as you can with a flat back, then stand tall'] },
+  revlunge: { n: 'Reverse lunge', m: 'Thighs, hips', v: 'xrPteyQLGAo', c: ['Step one foot back and drop the back knee towards the floor', 'Keep your front shin upright', 'Push through the front heel to stand, and hold a wall if you need balance'] },
+  bridge: { n: 'Hip bridge', m: 'Hips, hamstrings', v: 'OUgsJ8-Vi0E', c: ['Lie on your back, knees bent, feet flat', 'Push through your heels and lift your hips until your body is straight', 'Squeeze your bottom for 1 second at the top'] },
+  chairdip: { n: 'Chair dip', m: 'Triceps, chest', v: 'rjdpMVtMehw', c: ['Hands on the edge of a steady chair, fingers forward', 'Lower until your elbows are at about 90 degrees', 'Press back up. Bend your knees to make it easier'] },
+  superman: { n: 'Superman', m: 'Lower back, hips', v: 'z6PJMT2y8GQ', c: ['Lie face down, arms reaching forward', 'Lift arms, chest and legs a little off the floor', 'Hold for 2 seconds, then lower slowly'] },
+  wallsit: { n: 'Wall sit', m: 'Thighs, hips', v: 'JaZNYM3zAP0', c: ['Back flat against a wall', 'Slide down until your knees are at about 90 degrees', 'Keep breathing, and stand up when you can’t keep the position'] },
 };
 
 /** Every exercise the app knows, for picking one, matching a name and finding others for the same muscles. */

@@ -1223,12 +1223,10 @@ describe('A quiet morning', () => {
     expect(count(html, /class="mfold"/g)).toBe(2);
     expect(count(html, /data-act="plswap"/g)).toBe(2);
   });
-  it('shows a line of targets instead of the macro bars and rings', async () => {
-    const { S } = await import('../src/app');
+  it('shows the three macro bars, empty, and no rings yet', async () => {
     const { vToday } = await views();
     const html = vToday();
-    expect(html).toContain(`${S.targets.protein}&nbsp;g&nbsp;protein, ${S.targets.carbs}&nbsp;g&nbsp;carbs, ${S.targets.fat}&nbsp;g&nbsp;fat`);
-    expect(html).not.toContain('class="track"');
+    expect(html.match(/class="track"/g)).toHaveLength(3);
     expect(html).not.toContain('trings');
   });
   it('draws the plate with a first message only when nothing is logged on any day', async () => {

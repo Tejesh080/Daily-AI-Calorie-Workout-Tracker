@@ -46,8 +46,12 @@ describe('the calorie card of a past day', () => {
     expect(h).toContain('630 eaten');
     expect(h).not.toContain('%');
   });
-  it('says that the grams on an empty day are targets, not food', () => {
-    expect(read(today.heroHtml(T, true))).toContain('Targets: 150 g protein, 220 g carbs, 60 g fat');
+  it('has its three bars from the first day: a line of targets in their place looked like another app (23 December 2026)', () => {
+    const h = today.heroHtml(T, true);
+    expect(read(h)).toMatch(/Protein ?0 \/ 150 g ?Carbs ?0 \/ 220 g ?Fat ?0 \/ 60 g/);
+    expect(h.match(/class="track"/g)).toHaveLength(3);
+    expect(read(h)).not.toContain('Targets:');
+    expect(today.heroHtml(Y, false).match(/class="track"/g)).toHaveLength(3);
   });
 });
 
@@ -84,12 +88,12 @@ describe('a home exercise', () => {
     app.S.active = 'now';
     return train.vSession(s);
   };
-  it('has its drawing once, and a large one with How to', () => {
+  it('has its drawing once, and a large one to play with How to', () => {
     const k = plan[1][0];
-    expect(draw()).not.toContain('class="exart"');
+    expect(draw()).not.toContain('class="player');
     expect(draw().match(/class="exthumb"/g)).toHaveLength(2);
     app.ACT.form(k, {} as HTMLElement, {} as Event);
-    expect(draw().match(/class="exart"/g)).toHaveLength(1);
+    expect(draw().match(/class="player draw"/g)).toHaveLength(1);
     app.ACT.form(k, {} as HTMLElement, {} as Event);
   });
 });

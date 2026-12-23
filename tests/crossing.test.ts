@@ -111,18 +111,15 @@ describe('over the target', () => {
     expect(css).toMatch(/\.hhot\{[^}]*--lx:calc\(100% - 19px - min\(62px,54px \* var\(--ts,1\)\)\);--ly:calc\(61px \+ 47px \* var\(--ts,1\)\)/);
     expect(css.match(/radial-gradient\(circle at var\(--lx\) var\(--ly\),/g)).toHaveLength(2);
   });
-  it('is red in the browsers of old phones too, where the card has the page’s colours and no colours can be mixed', () => {
-    // Before Chrome 123 the card is light on a light page, so the light of the two cards changes places.
+  it('is red in the browsers of old phones too, where no colours can be mixed', () => {
+    // The card is black on a light page and cream on a dark one there too, so there is one light for each and no exception.
     const both = (k: string) => [...css.matchAll(new RegExp(`--${k}:light-dark\\((rgba\\([^)]*\\)),(rgba\\([^)]*\\))\\)`, 'g'))].map((m) => [m[1], m[2]]);
     for (const k of ['hero-hot', 'hero-cool', 'hero-edge']) {
-      const [now, old, ...more] = both(k);
-      expect(old, k).toEqual([...now].reverse());
-      expect(more).toEqual([]);
+      expect(both(k), k).toHaveLength(1);
     }
-    expect(css).toMatch(/@supports not \(color:light-dark\(#000,#fff\)\)\{:root\{--hero-hot:/);
     // Before Chrome 111 the small red numbers would take the ink of the words around them and look within the target again.
     const none = css.slice(css.indexOf('@supports not (color:color-mix(in srgb,red,blue)){'));
-    expect(none.slice(0, none.indexOf('\n}'))).toMatch(/\.danger,\.hero\.over \.hnum:not\(\.hwas\)>small,\.hero\.over \.nmac \.ov\{color:light-dark\(/);
+    expect(none.slice(0, none.indexOf('\n}'))).toContain('\n.danger{color:light-dark(#AB1D3B,#FC6E84)}\n.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:light-dark(#FC6E84,#AB1D3B)}');
   });
   it('another day that went over is red as well, and nothing plays', () => {
     day(2600, Y);

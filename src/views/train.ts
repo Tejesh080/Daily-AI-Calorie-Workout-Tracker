@@ -63,7 +63,7 @@ import {
   tookMinutes,
 } from '../session';
 import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
-import { exThumb, exVisual, finishArt } from '../illustrations';
+import { exThumb, exVisual, finishArt, movementOf, poseArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, downSvg, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
 import { EX, HOME_EX, LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
@@ -275,9 +275,9 @@ export function vSession(s: Session) {
 }
 
 /** The words on the demo button, and what a screen reader hears after them, so its spoken name starts with what is shown. */
-export function playerText(name: string, photo: boolean, online: boolean) {
+export function playerText(name: string, photo: boolean, online: boolean, hasPhotos = true) {
   if (photo) return { shown: 'Start position', sr: `. Photos of ${name}, tap to hide them` };
-  return { shown: online ? 'Play video' : 'Offline: tap for photos', sr: `: ${name}` };
+  return { shown: online ? 'Play video' : hasPhotos ? 'Offline: tap for photos' : 'Offline: no video now', sr: `: ${name}` };
 }
 
 function player(k: string) {
@@ -285,9 +285,15 @@ function player(k: string) {
   const src = videoSrc(e.v, isNative());
   if (videoOn.has(k) && src)
     return `<div class="player"><iframe src="${src}" title="${esc(e.n)} technique video" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+  const pb = '<span class="pb"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></span>';
+  // No photo of it (a home exercise): the same picture to press, with its drawing.
+  if (!(k in EX)) {
+    const t = playerText(e.n, false, navigator.onLine, false);
+    return `<button class="player draw" data-act="vplay" data-k="${esc(k)}">${poseArt(movementOf(e.n, e.m))}<span class="ph">${t.shown}</span><span class="sr">${esc(t.sr)}</span>${pb}</button>`;
+  }
   const photo = photoOn.has(k);
   const t = playerText(e.n, photo, navigator.onLine);
-  return `<button class="player ${photo ? 'photo' : ''}" data-act="vplay" data-k="${esc(k)}"><i class="f0" style="background-image:url(demos/${esc(k)}.jpg)"></i><i class="f1" style="background-image:url(demos/${esc(k)}.jpg)"></i><span class="ph">${t.shown}</span><span class="sr">${esc(t.sr)}</span>${photo ? '' : '<span class="pb"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></span>'}</button>`;
+  return `<button class="player ${photo ? 'photo' : ''}" data-act="vplay" data-k="${esc(k)}"><i class="f0" style="background-image:url(demos/${esc(k)}.jpg)"></i><i class="f1" style="background-image:url(demos/${esc(k)}.jpg)"></i><span class="ph">${t.shown}</span><span class="sr">${esc(t.sr)}</span>${photo ? '' : pb}</button>`;
 }
 
 /** Working sets per muscle group this week, against the 10 to 20 a week most people grow well on. */
@@ -427,7 +433,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">How to${of('do')}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set${of('to')}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
-  ${open && e.c.length ? `<p class="note">Works your ${worksWords(e.m)}.</p>${k in EX ? player(k) : exVisual(k, e.n, e.m)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${!(k in EX) ? '' : videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
+  ${open && e.c.length ? `<p class="note">Works your ${worksWords(e.m)}.</p>${e.v ? player(k) : exVisual(k, e.n, e.m)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : !(k in EX) ? '' : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
 }
 
 /** The header: the tab's name and the last seven days, or the open workout's name and when it started. */
@@ -1023,6 +1029,7 @@ act({
   vplay(k) {
     if (photoOn.has(k)) photoOn.delete(k);
     else if (navigator.onLine) videoOn.add(k);
+    else if (!(k in EX)) return refuse('You’re offline. The video plays once you have a connection');
     else photoOn.add(k);
     render(true);
   },

@@ -62,3 +62,35 @@ describe('a technique video that is playing', () => {
     expect(shows()).toBe('video');
   });
 });
+
+// A friend's iPhone, 23 December 2026: "There are no prop images or videos". Home workouts was chosen there, and its seven
+// exercises had a small drawing and nothing to play.
+describe('an exercise without a photo', () => {
+  beforeEach(() => {
+    const s = app.S.lifts[app.S.active!];
+    s.plan = [['bwsquat', 3, '10-20', 60]];
+    s.ex = { bwsquat: [{ kg: '', r: '', ok: 0 }] };
+    if (shows() === 'nothing') press('form', 'bwsquat');
+    if (shows() === 'video') press('vstop', 'bwsquat');
+  });
+  it('has the same large picture with a video to play, on its drawing', () => {
+    const h = vTrain();
+    expect(shows()).toBe('button');
+    expect(h).toMatch(/<button class="player draw"[^>]*data-k="bwsquat"[^>]*><svg class="art"/);
+    expect(h).toContain('Play video');
+    expect(h).not.toContain('demos/bwsquat.jpg');
+    expect(h).not.toContain('Show photos instead');
+    press('vplay', 'bwsquat');
+    expect(shows()).toBe('video');
+    expect(vTrain()).toContain('/embed/l83R5PblSMA?');
+    expect(vTrain()).toContain('Close video');
+  });
+  it('never promises photos it does not have when there is no connection', () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(vTrain()).toContain('Offline: no video now');
+    expect(vTrain()).not.toContain('photos');
+    press('vplay', 'bwsquat');
+    expect(shows()).toBe('button');
+    vi.stubGlobal('navigator', { onLine: true });
+  });
+});

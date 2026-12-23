@@ -253,12 +253,10 @@ button:active,a:active,label:active{transition-duration:90ms}
 .pastw svg.go{width:14px;height:14px;margin-left:6px;flex:none;vertical-align:-2px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
 /* The calorie card is the one card in the other colour: black on the light page, cream on the dark one. Its tokens are
-   swapped here, so everything in it (ring, bars, text) follows. Only where light-dark() works; before that it keeps the page's colours.
-   What a gradient needs (`--hero-…`) stands in `:root`: in here the build leaves light-dark() as it is, and iOS 17 never
-   repaints a gradient that holds one when the phone turns dark. */
-@supports (color:light-dark(#000,#fff)){
- .hero{--card:light-dark(#141513,#F1EEE5);--ink:light-dark(#F2F1EA,#141513);--mute:light-dark(#A4A49C,#5D5C55);--track:var(--hero-track);--panel:light-dark(#202123,#E6E2D7);--panel2:light-dark(#2A2B2D,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FFB23F,#B87A10);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0E0F0C,#D4FF3A);background:var(--card);color:var(--ink)}
-}
+   swapped here, so everything in it (ring, bars, text) follows, on every phone: the build writes light-dark() out for browsers
+   that do not have it. Never inside `@supports (color:light-dark(…))`, where it leaves it as it is: older phones then had a
+   plain card, and iOS 17 never repainted a gradient that holds one when the phone turned dark. */
+.hero{--card:light-dark(#141513,#F1EEE5);--ink:light-dark(#F2F1EA,#141513);--mute:light-dark(#A4A49C,#5D5C55);--track:var(--hero-track);--panel:light-dark(#202123,#E6E2D7);--panel2:light-dark(#2A2B2D,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FFB23F,#B87A10);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0E0F0C,#D4FF3A);background:var(--card);color:var(--ink)}
 
 /* ---------- Today: macros and nutrients ---------- */
 /* The macro columns (protein, carbs, fat) inside the calorie card, and the vitamin count button; each opens the food behind it. */
@@ -403,8 +401,10 @@ details.card>summary{margin:-4px 0}
    name in every row at once. */
 .mhd.tolog>.mtt{flex-basis:clamp(0px,(78px + 170px * var(--ts,1) - 100%) * 99,100% - 44px)}
 /* A folded meal has the plan's dish in grey under its name; a tap on the dish opens the meal. */
-.mlist>li.mfold{padding-bottom:6px}
-.mfrow{display:flex;align-items:center;gap:10px;width:calc(100% - var(--ind));min-height:48px;margin-left:var(--ind);padding:4px 0;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.4;text-align:left;color:var(--mute);cursor:pointer;transition:opacity 160ms var(--out)}
+.mlist>li.mfold{padding-bottom:14px}
+.mfrow{display:flex;align-items:center;gap:10px;width:calc(100% - var(--ind));position:relative;min-height:26px;margin-left:var(--ind);padding:4px 0;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.4;text-align:left;color:var(--mute);cursor:pointer;transition:opacity 160ms var(--out)}
+/* A dish of one line stood lower under its meal than one of two. The row is as high as its text, and 48 px to tap. */
+.mfrow::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-14px}
 .mfrow:active{opacity:.6}
 .mfrow>span{flex:1;min-width:0}
 .mfrow svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg)}
@@ -419,7 +419,6 @@ details.card>summary{margin:-4px 0}
 .mlist .macts .ghost.sm.more{margin-left:auto;margin-right:-8px}
 .mlist .macts .ghost.sm svg{stroke-width:2.4}
 
-.nmac.qtgt{display:block;min-height:48px;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .macts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px}
 .bigtext .macts{row-gap:10px}
 /* A meal's total gets a line of its own under the name, in line with the foods, instead of running into it. */
@@ -837,7 +836,9 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 /* The words over the boxes (kg, Reps, Seconds): written on the spans, or .set>span makes them as big and bold as the sets. */
 .seth>span{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.35) / var(--ts,1));color:var(--mute);font-weight:400}
 .player{position:relative;aspect-ratio:16/9;margin-top:12px;border-radius:var(--rm);overflow:hidden;background:#0b0d10;cursor:pointer;border:0;padding:0;width:100%;display:block}
-.player i{position:absolute;inset:0;background-size:200% 100%;background-repeat:no-repeat;background-position:0 50%}
+/* Everything in it is laid over it, so without aspect-ratio (Chrome 88, iOS 15) it was 0 px high. */
+@supports not (aspect-ratio:1){.player::before{content:"";display:block;padding-top:56.25%}}
+.player i{position:absolute;inset:0;background-size:200% auto;background-repeat:no-repeat;background-position:0 50%}
 /* Built-in photos are shown in warm black and white. One rule, so it is easy to undo; the video iframe is never filtered. */
 .player i,.exthumb i{filter:grayscale(1) contrast(1.05) sepia(.08)}
 .exthumb i{display:block;width:100%;height:100%;background-repeat:no-repeat}
@@ -845,6 +846,12 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .exthumb svg{width:100%;height:100%}
 .player i.f1{background-position:100% 50%;opacity:0;transition:opacity 300ms}
 .player.alt i.f1{opacity:1}
+/* An exercise without a photo: its drawing on the same screen, with the button in the corner, clear of the figure. */
+.player.draw{background:var(--panel)}
+.player.draw .art{position:absolute;left:0;right:0;top:5%;margin:auto;height:90%;width:auto;max-width:100%}
+.bigtext .player.draw .art{top:0;height:72%}
+.player.draw .pb{inset:auto 10px 10px auto;display:block;background:none}
+.player.draw .pb svg{display:block;width:48px;height:48px;padding:13px 11px 13px 15px;fill:var(--acc-ink);background:var(--acc);box-shadow:none}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ph{position:absolute;left:10px;bottom:10px;background:rgba(10,12,16,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:var(--fs-note);font-weight:400;padding:4px 10px;border-radius:var(--rs)}
 .pb{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,12,16,.18)}
@@ -950,9 +957,9 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .donenote{margin:12px 0 14px}
 /* Held 16px in from both edges and centred with auto margins: left:50% would leave it half the screen to wrap in */
 .toast{pointer-events:none;position:fixed;left:calc(16px + var(--safe-l));right:calc(16px + var(--safe-r));margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--ink);color:var(--onink);padding:11px 18px;border-radius:var(--rp);font-weight:400;font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
-body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h) + var(--bar-gap) + var(--safe-b))}
+body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h) + var(--bar-gap) + var(--dock))}
 /* and above the taller rest bar at large text (.tight .rest), unless a sheet is open and the toast is at the top */
-.tight body.resting:not(.locked) .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h-big) + var(--bar-gap) + var(--safe-b))}
+.tight body.resting:not(.locked) .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h-big) + var(--bar-gap) + var(--dock))}
 /* With a sheet open the toast would sit over it (the search box, the buttons): show it at the top instead */
 body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 /* With the keyboard up the bottom of the screen is the keyboard: show it at the top too, so a message with Undo stays visible */
@@ -1503,10 +1510,18 @@ body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-
    translucent fill over the still wash, the rim and a soft shadow. The calorie card is a thick, glossy slab. Text
    keeps its contrast: the fills are light enough in light mode and dark enough in dark mode, and with Reduce
    transparency (or no backdrop-filter) everything turns solid. */
-:root{--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.95),rgba(20,21,22,.93));--gl-card:light-dark(rgba(255,255,255,.62),rgba(30,31,33,.66));--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--btn-edge:light-dark(rgba(20,21,19,.17),rgba(255,255,255,.17));--field:light-dark(rgba(41,40,30,.5),rgba(255,255,255,.34));--sheet:light-dark(rgb(240,238,231),rgb(20,21,22));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(240,238,231,.9),rgba(14,15,12,.88));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.34));--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--hero-track:light-dark(#2A2B2D,#DCD8CC);--hero-shine:light-dark(rgba(255,255,255,.12),rgba(255,255,255,.72));--hero-film:light-dark(rgba(20,21,19,.6),rgba(241,238,229,.3));--hero-rim:light-dark(rgba(255,255,255,.5),#FFFFFF);--hero-rim2:light-dark(rgba(255,255,255,.14),rgba(255,255,255,.75));--hero-hot:light-dark(rgba(255,60,80,.5),rgba(214,22,34,.38));--hero-cool:light-dark(rgba(255,60,80,0),rgba(214,22,34,0));--hero-edge:light-dark(rgba(255,77,106,.95),rgba(200,20,60,.8));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.5 0 0 0 -.25 1.5 0 0 0 -.25 1.5 0 0 0 -.25 0 0 0 0 .55'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E")}
+:root{--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.95),rgba(20,21,22,.93));--gl-card:light-dark(rgba(255,255,255,.62),rgba(30,31,33,.66));--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--btn-edge:light-dark(rgba(20,21,19,.17),rgba(255,255,255,.17));--field:light-dark(rgba(41,40,30,.5),rgba(255,255,255,.34));--sheet:light-dark(rgb(240,238,231),rgb(20,21,22));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(240,238,231,.9),rgba(14,15,12,.88));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.34));--bg0:light-dark(rgba(232,230,222,0),rgba(14,15,12,0));--fade:max(0px,96px - 9*var(--safe-t));--dock:var(--safe-b);--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--hero-track:light-dark(#2A2B2D,#DCD8CC);--hero-shine:light-dark(rgba(255,255,255,.12),rgba(255,255,255,.72));--hero-film:light-dark(rgba(20,21,19,.6),rgba(241,238,229,.3));--hero-rim:light-dark(rgba(255,255,255,.5),#FFFFFF);--hero-rim2:light-dark(rgba(255,255,255,.14),rgba(255,255,255,.75));--hero-hot:light-dark(rgba(255,60,80,.5),rgba(214,22,34,.38));--hero-cool:light-dark(rgba(255,60,80,0),rgba(214,22,34,0));--hero-edge:light-dark(rgba(255,77,106,.95),rgba(200,20,60,.8));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.5 0 0 0 -.25 1.5 0 0 0 -.25 1.5 0 0 0 -.25 0 0 0 0 .55'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E")}
+/* An iPhone keeps 34 px free over its home bar, and the tab bar stood on top of that with half a line of text showing under it.
+   Apple's own floating bars stand 21 to 25 px from the edge. */
+@supports (hanging-punctuation:first){:root{--dock:max(0px,var(--safe-b) - 20px)}}
+/* An iPhone draws the grain at a third of its sharpness, in spots you can see: leather. There it is fainter. */
+@supports (hanging-punctuation:first){:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.5 0 0 0 -.25 1.5 0 0 0 -.25 1.5 0 0 0 -.25 0 0 0 0 .24'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E")}}
 /* The wash the glass shows through: the data colours, faint and still, behind everything, under a fine grain. */
 body{background:transparent}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--grain),radial-gradient(60% 40% at 0% 0%,color-mix(in srgb,var(--eaten) 14%,transparent),transparent 70%),radial-gradient(55% 45% at 100% 10%,color-mix(in srgb,var(--fat) 14%,transparent),transparent 70%),radial-gradient(70% 45% at 50% 100%,color-mix(in srgb,var(--pro) 12%,transparent),transparent 70%),var(--bg);background-blend-mode:soft-light,normal,normal,normal}
+/* On the website the phone paints the strip behind its clock in the plain page colour, and the page began under it with a hard
+   line, in another tone. There the wash comes up from the page's colour (--fade); in the Android app, where the page itself
+   runs under the clock (--safe-t), it starts at the top as before. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--bg),var(--bg0) var(--fade)),var(--grain),radial-gradient(60% 40% at 0% 0%,color-mix(in srgb,var(--eaten) 14%,transparent),transparent 70%),radial-gradient(55% 45% at 100% 10%,color-mix(in srgb,var(--fat) 14%,transparent),transparent 70%),radial-gradient(70% 45% at 50% 100%,color-mix(in srgb,var(--pro) 12%,transparent),transparent 70%),var(--bg);background-blend-mode:normal,soft-light,normal,normal,normal}
 /* Frosted cards: the content layer. */
 .card,.ex,.res,.rlist,.ailist,.aklist,.skel{position:relative;background:var(--gl-card);border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 10px 28px -18px var(--gl-lift)}
 /* The rim of light, drawn on the edge itself: bright where it faces the light, a fainter catch at the far corner. */
@@ -1520,15 +1535,13 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .hhot,.hhot::after,.card::after,.ex::after,.res::after,.rlist::after,.ailist::after,.aklist::after,.skel::after,.sheet-p::before{corner-shape:inherit}
 }
 /* The calorie card: a thick slab of tinted glass, glossy along the top, with grain in it and weight at the bottom. */
-@supports (color:light-dark(#000,#fff)){.hero{background:linear-gradient(180deg,var(--hero-shine),rgba(255,255,255,0) 46%),linear-gradient(var(--hero-film),var(--hero-film)),var(--grain),light-dark(rgba(20,21,19,.9),rgba(241,238,229,.94));background-blend-mode:normal,normal,soft-light;border-color:light-dark(rgba(255,255,255,.08),rgba(0,0,0,.06));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.16),rgba(255,255,255,.9)),inset 0 -16px 30px -22px light-dark(rgba(0,0,0,.6),rgba(60,50,30,.28)),0 18px 40px -18px var(--gl-lift),0 3px 10px -4px var(--gl-lift)}
-.hero::after{background:linear-gradient(135deg,var(--hero-rim),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 64%,var(--hero-rim2))}}
+.hero{background:linear-gradient(180deg,var(--hero-shine),rgba(255,255,255,0) 46%),linear-gradient(var(--hero-film),var(--hero-film)),var(--grain),light-dark(rgba(20,21,19,.9),rgba(241,238,229,.94));background-blend-mode:normal,normal,soft-light;border-color:light-dark(rgba(255,255,255,.08),rgba(0,0,0,.06));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.16),rgba(255,255,255,.9)),inset 0 -16px 30px -22px light-dark(rgba(0,0,0,.6),rgba(60,50,30,.28)),0 18px 40px -18px var(--gl-lift),0 3px 10px -4px var(--gl-lift)}
+.hero::after{background:linear-gradient(135deg,var(--hero-rim),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 64%,var(--hero-rim2))}
 /* Over the target: a red light behind the ring (--lx, --ly: its middle at every text size), which the edge of the slab nearest to it catches. How strong it is says how far
    over the day is (--tw 'hot', calArcs()). The number and its word are red with it. */
 .hero{isolation:isolate}
 .hhot{--lx:calc(100% - 19px - min(62px,54px * var(--ts,1)));--ly:calc(61px + 47px * var(--ts,1));position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--lx) var(--ly),var(--hero-hot),var(--hero-cool) 180px);transition:opacity 300ms}
 .hhot::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:radial-gradient(circle at var(--lx) var(--ly),var(--hero-edge) 60px,var(--hero-cool) 300px);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-/* Where the card keeps the page's colours (above, at .hero), it is light on a light page: the light of the two cards changes places. */
-@supports not (color:light-dark(#000,#fff)){:root{--hero-hot:light-dark(rgba(214,22,34,.38),rgba(255,60,80,.5));--hero-cool:light-dark(rgba(214,22,34,0),rgba(255,60,80,0));--hero-edge:light-dark(rgba(200,20,60,.8),rgba(255,77,106,.95))}}
 .hero.over .hnum:not(.hwas){color:var(--over)}
 /* The light takes contrast from the words on it: the grey ones get nearer to the ink, small red ones have ink mixed in. */
 .hero.over{--mute:color-mix(in srgb,var(--ink) 76%,transparent)}
@@ -1576,7 +1589,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
    calorie card under them (black in light mode, cream in dark mode): they are near full ink, as on Apple's own bar. */
 .refract .tabs{background:light-dark(rgba(251,250,246,.6),rgba(38,39,41,.72))}
 /* The tab bar floats as a capsule of glass, off the screen's edges, with the + seated in its middle. */
-.tabs{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--safe-b));max-width:520px;margin-inline:auto;padding:6px;border-radius:99px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
+.tabs{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--dock));max-width:520px;margin-inline:auto;padding:6px;border-radius:99px;box-shadow:inset 0 1px 0 var(--gl-rim),0 16px 36px -14px var(--gl-lift),0 2px 6px -2px var(--gl-lift)}
 body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
 /* The chosen tab sits under a drop of clearer glass, glossy along its top; its icon and word go to full ink. */
 .tabs .ind{background:linear-gradient(180deg,var(--gl-sheen),rgba(255,255,255,0) 70%),light-dark(rgba(20,21,19,.07),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-edge)}
@@ -1592,13 +1605,13 @@ body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
 .wk button.now{box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.26),rgba(255,255,255,.7)),0 8px 18px -10px light-dark(rgba(20,21,19,.55),color-mix(in srgb,var(--acc) 60%,transparent))}
 /* The header is clear at the top and turns to glass once the content runs under it. */
 .top{background:transparent;transition:background-color 200ms var(--out)}
-.top.scrolled{background:var(--gl-head)}
+.top.scrolled{background:linear-gradient(var(--bg),var(--bg0) calc(var(--fade)*.6)),var(--gl-head)}
 .top.scrolled::after{background:var(--gl-edge)}
 /* Sheets: thick glass over the dimmed page, lit along the top edge. */
 .sheet-p{background:var(--gl-sheet);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 var(--gl-rim),0 -18px 40px -16px light-dark(rgba(41,40,30,.35),rgba(0,0,0,.7))}
 /* The rest bar and messages: dark glass, light text, in both modes. */
 .rest,.toast{background:var(--gl-dark);color:#F2F1EA;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.05),0 14px 30px -12px rgba(0,0,0,.45)}
-.rest{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--safe-b))}
+.rest{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--dock))}
 .rest button{background:rgba(255,255,255,.12)}
 body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .tight body.resting{padding-bottom:calc(var(--rest-top-big) + 10px + var(--safe-b))}
@@ -1639,7 +1652,8 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
    the words around them, which reads fine, but a button that deletes stays red (the mix, worked out); a ring, a bar or a
    button's ground would not be drawn at all, so these step in. */
 @supports not (color:color-mix(in srgb,red,blue)){
-.danger,.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:light-dark(#AB1D3B,#FC6E84)}
+.danger{color:light-dark(#AB1D3B,#FC6E84)}
+.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:light-dark(#FC6E84,#AB1D3B)}
 .wk button.now .tr,.cring .l{stroke:rgba(127,127,127,.4)}
 .wk .fg{stroke:var(--mute)}
 .ptick{stroke:currentColor}

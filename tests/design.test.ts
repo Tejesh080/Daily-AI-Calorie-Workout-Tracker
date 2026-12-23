@@ -284,14 +284,14 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(bare).toMatch(/\.card::after,[^{}]*\.skel::after,\.glass::before,\.gear::before,\.sheet-p::before\{[^}]*pointer-events:none;background:linear-gradient\(135deg,var\(--gl-spec\)[^}]*mask-composite:exclude\}/);
     // drawn at 160 and shown at 90: at its own size a sharp phone screen made leather of it, behind small print too
     expect(bare).toMatch(/--grain:url\("data:image\/svg\+xml,[^"]*width='90' height='90' viewBox='0 0 160 160'[^"]*feTurbulence/);
-    expect(bare).toMatch(/body::before\{[^}]*background:var\(--grain\),[^}]*background-blend-mode:soft-light,normal,normal,normal\}/);
+    expect(bare).toMatch(/body::before\{[^}]*,var\(--grain\),radial-gradient[^}]*background-blend-mode:normal,soft-light,normal,normal,normal\}/);
     // the pills keep their ::after for the larger tap area, so glass draws its rim on ::before
     expect(bare).toMatch(/\.pill::after/);
   });
   it('floats the tab bar as a capsule of glass off the screen edges, with the page padded for it', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const tabs = [...bare.matchAll(/\n\.tabs\{([^}]*)\}/g)].pop()![1];
-    expect(tabs).toContain('left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--safe-b))');
+    expect(tabs).toContain('left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--dock))');
     expect(tabs).toContain('border-radius:99px');
     expect(bare).toContain('body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}');
   });
@@ -479,7 +479,7 @@ describe('the other screens in the warm paper system', () => {
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
@@ -708,5 +708,24 @@ describe('one scale of corners and one feel of a press', () => {
   it("does not draw a chip's rim in the corners of a switch", () => {
     const cells = bare.slice(bare.indexOf('.chip,.ghost,.nmadd{'));
     expect(cells).toMatch(/\.chips\.fsort>\.chip\{background:none;box-shadow:none\}/);
+  });
+  it('begins the page in the colour of the strip behind an iPhone’s clock, and keeps photos in proportion', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
+      strip = readFileSync('index.html', 'utf8').match(/theme-color" content="(#\w+)"[^>]*light|light[^>]*theme-color[^>]*content="(#\w+)"/);
+    // The page's own colour is what the phone paints there; the wash comes up from it, except under the clock of the Android app.
+    expect(bare).toContain('--bg:light-dark(#E8E6DE,#0E0F0C)');
+    expect(strip?.[1] ?? strip?.[2]).toBe('#E8E6DE');
+    expect(bare).toMatch(/--fade:max\(0px,96px - 9\*var\(--safe-t\)\)/);
+    expect(bare).toMatch(/body::before\{[^}]*background:linear-gradient\(var\(--bg\),var\(--bg0\) var\(--fade\)\),var\(--grain\)/);
+    expect(bare).toMatch(/\.top\.scrolled\{background:linear-gradient\(var\(--bg\),/);
+    expect(bare).toMatch(/\.player i\{[^}]*background-size:200% auto/);
+  });
+  it('sets a folded dish of one line as close under its meal as one of two, and still gives it 48 px to tap', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
+      row = bare.match(/\.mfrow\{([^}]*)\}/)![1],
+      tap = bare.match(/\.mfrow::after\{[^}]*top:-(\d+)px;bottom:-(\d+)px\}/)!;
+    expect(row).toContain('position:relative');
+    expect(+row.match(/min-height:(\d+)px/)![1]).toBeLessThanOrEqual(27); // one line of 13 px at 1.4, and its 4 px above and below
+    expect(26 + +tap[1] + +tap[2]).toBeGreaterThanOrEqual(48);
   });
 });
