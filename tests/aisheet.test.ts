@@ -1,3 +1,6 @@
+// The app saves a moment after a meal was added. With nowhere to save to, its warning came up over the message of a later
+// test, one run in ten on a busy machine.
+import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
