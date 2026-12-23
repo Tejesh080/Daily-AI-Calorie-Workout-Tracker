@@ -53,6 +53,8 @@ function adviceHtml(a: Advice, c: CheckIn, solid = true) {
       return `<p>${seen(a.up)}. Weigh your rice and oil for a few days, or eat ${fmt(T - a.to)} calories less.</p><button class="${solid ? 'btn' : 'ghost'} wide" data-act="ckset" data-k="${a.to}">Lower target to ${fmt(a.to)} calories</button>`;
     case 'floor':
       return `<p>${seen(a.up)}, and your target is already the lowest Cals and Reps suggests. Walk more rather than eat less.</p>`;
+    case 'few':
+      return `<p>There are too few weigh-ins to see whether your target is right. Once a week is enough.</p>`;
     default:
       if (a.k === 'ok' && a.goal) return `<p>You’re at your goal weight. To stay there, eat a little more: raise your target in Settings.</p>`;
       if (c.wNow == null) return `<p>Weigh in this week to see whether your target is right.</p>`;

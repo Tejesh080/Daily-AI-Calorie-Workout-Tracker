@@ -109,17 +109,6 @@ export function nutrientFacts(v: NVec): Fact[] {
   return all.flatMap(([k, w]): Fact[] => (v[I[k]] == null ? [] : [[k === 'sodium' ? `${fmt(Math.round(v[I[k]]!))} mg` : `${g(v[I[k]]!)} g`, w]]));
 }
 
-/** A day's foods put together by meal, in the order the meals were eaten. `t` is when the meal began. */
-export function byMeal(es: readonly Entry[]): { slot: Slot; t: number; es: Entry[] }[] {
-  const out: { slot: Slot; t: number; es: Entry[] }[] = [];
-  for (const e of [...es].sort((a, b) => a.t - b.t)) {
-    const m = out.find((x) => x.slot === e.slot);
-    if (m) m.es.push(e);
-    else out.push({ slot: e.slot, t: e.t, es: [e] });
-  }
-  return out;
-}
-
 // ---------- a nutrient over time, for the chart on the detail pages ----------
 
 export interface SeriesPt {

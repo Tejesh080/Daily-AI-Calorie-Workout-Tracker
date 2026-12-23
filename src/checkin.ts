@@ -35,6 +35,8 @@ export type Advice =
   /** `up`: the weight went up, rather than staying the same. */
   | { k: 'lower'; to: number; up?: true }
   | { k: 'floor'; up?: true }
+  /** No loss to see, but too few weigh-ins to ask anyone to eat less. */
+  | { k: 'few' }
   | { k: 'ok'; goal?: true };
 
 export interface CheckIn {
@@ -86,6 +88,8 @@ function advise(o: CheckInInput, es: WEntry[], logged: number, avgKcal: number |
   if (o.goalKg != null && atGoal(now, o.goalKg)) return { k: 'ok', goal: true };
   const st = stalled(es);
   if (st) {
+    // Eating less takes the same weigh-ins as eating more: one light and one heavy morning are no three weeks without a loss.
+    if (rate == null) return { k: 'few' };
     const up = st.to > st.from + 0.2 ? { up: true as const } : {};
     return o.T.kcal > floor ? { k: 'lower', to: Math.max(floor, o.T.kcal - STEP), ...up } : { k: 'floor', ...up };
   }

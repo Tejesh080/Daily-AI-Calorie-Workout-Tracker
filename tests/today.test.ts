@@ -464,6 +464,50 @@ describe('reaching the protein target', () => {
     }
     expect(box.innerHTML).toContain('Protein target reached');
   });
+  // 164.6 g of a target of 165 is "165" with a tick on Today, but the message only said "Dinner logged".
+  it('says it by the number on screen, together with the tick, and only once', async () => {
+    const { S } = await import('../src/app');
+    const { logged } = await import('../src/feedback');
+    const { heroHtml } = await views();
+    const T = S.targets.protein,
+      box = { innerHTML: '', firstElementChild: null };
+    const log = (before: number, more: number) => {
+      S.days['2026-11-26'] = { e: [entry('b', 600, before)] };
+      vi.stubGlobal('document', { querySelector: (q: string) => (q === '#toastbox' ? box : null) });
+      vi.stubGlobal('window', { setTimeout: () => 0 });
+      vi.stubGlobal('CSS', { escape: (x: string) => x });
+      try {
+        logged('2026-11-26', () => S.days['2026-11-26'].e.push(entry('d', 600, more)), 'Dinner logged');
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      return [box.innerHTML.includes('Protein target reached'), heroHtml('2026-11-26', false).includes('ptick')];
+    };
+    expect(log(T - 10, 9.6)).toEqual([true, true]);
+    expect(log(T - 10, 9.4)).toEqual([false, false]);
+    expect(log(T - 0.4, 20)).toEqual([false, true]); // it had its tick already
+  });
+});
+
+// A meal's time was that of the food logged first. Lunch at 1:15 with a coffee whose time was put back to 12:30 still said
+// 1:15 on Today, and 12:30 in the food log.
+describe('the time of a meal on Today', () => {
+  it('is when its first food was eaten, and its foods come in that order, as in the food log', async () => {
+    const { S } = await import('../src/app');
+    const { mealRow } = await views();
+    const { mealRows } = await import('../src/views/foodlog');
+    const at = (h: number, m: number) => new Date(2026, 10, 26, h, m).getTime();
+    const es = [
+      { ...entry('l', 600, 30), id: 'thali', name: 'Thali', t: at(13, 15) },
+      { ...entry('l', 60, 2), id: 'coffee', name: 'Coffee', t: at(12, 30) },
+    ];
+    S.days['2026-11-26'] = { e: es };
+    const row = mealRow('2026-11-26', 'l', 1);
+    expect(row).toContain('<small class="num">12:30 pm</small>');
+    expect(row.indexOf('Coffee')).toBeLessThan(row.indexOf('Thali'));
+    expect(mealRows(es)).toContain('Lunch, 12:30&nbsp;pm');
+    expect(S.days['2026-11-26'].e.map((e) => e.id)).toEqual(['thali', 'coffee']); // what is saved stays as it was
+  });
 });
 
 describe('the Nutrients sheet', () => {

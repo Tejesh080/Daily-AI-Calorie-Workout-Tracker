@@ -1,14 +1,14 @@
 import { S } from './app';
 import { forGrams, type Food } from './foods';
 import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nutrients';
-import { SLOTS, moveOf, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
+import { moveOf, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, sum, uid, weekStart } from './util';
 import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
 import { OLD_NAMES, PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
-import { freshDishes, mealLines, type MealLine } from './dish';
+import { byMeal, freshDishes, mealLines, type MealLine } from './dish';
 
 export { programme };
 
@@ -127,8 +127,8 @@ export function findEntry(id: string): { date: string; e: Entry } | null {
 /** A meal of several foods by the id of its dish (src/dish.ts): the day and the meal it is in, and its foods. */
 export function findDish(id: string): { date: string; slot: Slot; line: MealLine } | null {
   for (const [date, d] of Object.entries(S.days))
-    for (const slot of SLOTS) {
-      const line = mealLines(d.e.filter((e) => e.slot === slot)).find((l) => l.dish?.id === id);
+    for (const { slot, es } of byMeal(d.e)) {
+      const line = mealLines(es).find((l) => l.dish?.id === id);
       if (line) return { date, slot, line };
     }
   return null;

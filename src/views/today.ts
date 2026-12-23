@@ -10,7 +10,7 @@ import { entryName } from '../foods';
 import { listNames } from '../names';
 import { mealRows } from './foodlog';
 import { dishBox, dishCount } from './dish';
-import { mealLines } from '../dish';
+import { byMeal, mealLines } from '../dish';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { macroFacts, nutrientFacts, nutrientSeries, pickedDay } from '../foodlog';
 import { openEntry } from './edit';
@@ -401,7 +401,8 @@ sheetView('mealmore', mealMoreSheet);
 /** One meal of the list. `bare`: the next meal card above suggests what to have, so this row only logs. */
 export function mealRow(d: string, slot: Slot, i: number, bare = false) {
   const L = peekDay(d);
-  const es = (L?.e ?? []).filter((e) => e.slot === slot);
+  // The foods in the order they were eaten, and the time of the first: the same as in the food log.
+  const { es, t } = byMeal(L?.e ?? []).find((m) => m.slot === slot) ?? { es: [], t: 0 };
   const name = SLOT_NAME[slot],
     low = name.toLowerCase();
   const y = peekDay(addDays(d, -1))?.e.filter((e) => e.slot === slot) ?? [];
@@ -418,7 +419,7 @@ export function mealRow(d: string, slot: Slot, i: number, bare = false) {
     const foods = mealLines(es)
       .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<small class="num">${dishCount(l.es)}</small></span>${kcal(val(totals(l.es), 'kcal'))}`, food) : food(l.es[0])))
       .join('');
-    return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(es[0].t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
+    return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
     <div class="mfoods">${foods}</div>
     <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food<span class="sr"> to ${low}</span></button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
   }

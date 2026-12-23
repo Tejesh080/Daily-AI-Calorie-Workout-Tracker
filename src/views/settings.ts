@@ -13,7 +13,7 @@ import { CAL_C, numEms } from './todaybits';
 import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { stepGoal } from '../steps';
-import { $, DAYS, backSvg, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
+import { $, DAYS, addDays, backSvg, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { refuse } from '../feedback';
@@ -299,10 +299,14 @@ function showPreview(el: HTMLElement, f: HTMLFormElement) {
   settle(el);
 }
 
-/** Saves the profile form. The diet is saved on its own tap. The welcome logs the start weight as the first weigh-in, so putting a mistyped one right corrects both. */
+/**
+ * Saves the profile form. The diet is saved on its own tap. The welcome logs the start weight as the first weigh-in, so
+ * putting a mistyped one right in the first week corrects both. Later, or beside other weigh-ins, what was weighed that
+ * day stays: a new start weight says nothing about it.
+ */
 function keepProfile(p: Profile) {
-  const first = wEntries(S.weights)[0];
-  if (first && first[1] === S.profile?.startKg) S.weights[first[0]] = p.startKg;
+  const [first, more] = wEntries(S.weights);
+  if (first && !more && first[1] === S.profile?.startKg && first[0] >= addDays(today(), -7)) S.weights[first[0]] = p.startKg;
   S.profile = { ...p, diet: S.profile?.diet };
 }
 

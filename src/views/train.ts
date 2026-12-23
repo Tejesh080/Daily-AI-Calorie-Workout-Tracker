@@ -1144,7 +1144,6 @@ act({
       if (slip) return refuse(`${exOf(k).n}: ${slip[0].toLowerCase()}${slip.slice(1)}`);
     }
     // Reps typed into a set are a set that was done: the tick is easy to forget, and the reps would be lost.
-    restartIfStale(s);
     for (const [ex, rows] of Object.entries(s.ex)) rows.forEach((x, i) => !x.ok && +x.r > 0 && !unticked.has(`${s.id}|${ex}|${i}`) && (x.ok = 1));
     // With nothing done it is no workout: it would count for the week and move the plan on.
     if (!Object.values(s.ex).some((rows) => rows.some((x) => x.ok)))
@@ -1199,9 +1198,10 @@ function setField(t: HTMLInputElement) {
   const [ex, i, f] = cut(t.dataset.set!, 2);
   const s = cur();
   const row = s?.ex[ex]?.[+i];
-  if (!row) return null;
+  if (!s || !row) return null;
   const v = num(t.value),
     n = v == null || v < 0 ? '' : v;
+  if (f !== 'kg' && +n >= 0.5) restartIfStale(s);
   if (f === 'kg') row.kg = n === '' ? '' : Math.round(n * 100) / 100;
   else row.r = n === '' ? '' : Math.round(n);
   return s;

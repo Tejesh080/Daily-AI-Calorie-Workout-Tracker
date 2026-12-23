@@ -242,6 +242,18 @@ describe('Edit meal', () => {
     expect(app.sheet).toBeNull();
   });
 
+  // The lists show a meal's foods by their time, so the sheet has to look for it the same way.
+  it('finds a meal whose foods are saved in another order than they were eaten', () => {
+    const late = lunch();
+    app.S.days[T] = { e: [...late.slice(3), ...late.slice(0, 3)] };
+    const id = today.mealRow(T, 'l', 1).match(/data-act="dish" data-k="([^"]+)"/)![1];
+    open(id);
+    expect(read(page.html())).toContain('Edit meal Lunch, 2:30 pm');
+    app.S.days[T] = { e: copy(named).map((e, i) => (i === 2 ? { ...e, t: at(13, 45) } : e)) };
+    open();
+    expect(read(page.html())).toContain('Edit meal Lunch, 1:45 pm');
+  });
+
   it('names a meal from before, which stays open where it was opened', () => {
     app.S.days[T] = { e: lunch() };
     act('dish', 'old-rice');

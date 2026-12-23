@@ -60,6 +60,11 @@ export function openSwap(slot: Slot, date = today()) {
   openSheet('food');
 }
 const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.focus(), 60);
+const toTop = () => {
+  const b = $('.sheet-b');
+  if (b) b.scrollTop = 0;
+};
+/** Another screen in the sheet. It opens at its top: a redraw keeps the place, and a search had moved the last screen down. */
 function setMode(m: Mode) {
   stopScan();
   F.mode = m;
@@ -67,6 +72,7 @@ function setMode(m: Mode) {
   look++; // a lookup still under way belongs to the screen being left
   looking = false;
   renderSheet();
+  toTop();
   if (m === 'scan') void startScan();
 }
 
@@ -407,11 +413,6 @@ export function backToSearch() {
   toTop();
   if (wantsSearchFocus('back', F.q)) focusSoon('#fq');
 }
-// Switching from another sheet keeps its scroll position; a different screen should start at the top.
-const toTop = () => {
-  const b = $('.sheet-b');
-  if (b) b.scrollTop = 0;
-};
 
 act({
   fday: (k) => setDay(pickedDay(k, today())),
@@ -459,7 +460,9 @@ act({
   },
   fmode(k) {
     setMode(k as Mode);
-    if (k === 'search') focusSoon('#fq');
+    if (k !== 'search') return;
+    if (F.q.trim()) boxToTop($('#fq')); // back to the results, where they were left
+    focusSoon('#fq');
   },
   fpick(k) {
     const f = results[+k];
@@ -506,7 +509,6 @@ act({
     const typed = wantsSearchFocus('more', F.q);
     F.q = '';
     setMode('search');
-    toTop();
     if (typed) focusSoon('#fq');
   },
   /** The + on a search row: adds the usual portion without leaving the list. */

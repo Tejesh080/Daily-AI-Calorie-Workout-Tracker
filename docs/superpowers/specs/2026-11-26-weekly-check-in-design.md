@@ -20,10 +20,10 @@ A card at the top of Progress once there is at least a week of history (a food l
   5. no weigh-in in the week checked: keep the target and weigh in. Old weigh-ins never change it
   6. losing faster than 1.2 kg a week: offer to raise the target by 150 kcal
   7. at the goal weight: say so, never offer less
-  8. 7-day average not at least 0.2 kg lower than 3 weeks ago: offer to lower the target by 150 kcal, never under the floor; at the floor, suggest more walking and weighing portions instead. A gain is called a gain, not "no real change"
+  8. 7-day average not at least 0.2 kg lower than 3 weeks ago: offer to lower the target by 150 kcal, never under the floor; at the floor, suggest more walking and weighing portions instead. A gain is called a gain, not "no real change". It takes as many weigh-ins as rule 6 does (four over three weeks, or five over ten days); with fewer, say that there are too few and that once a week is enough
   9. otherwise: on track
 
-  Rules 2, 5 and 7 and the exceptions in 3, 4 and 8 were added on 22 December 2026, after the first version cut targets again and again on old weigh-ins and told people at their goal to eat less.
+  Rules 2, 5 and 7 and the exceptions in 3, 4 and 8 were added on 22 December 2026, after the first version cut targets again and again on old weigh-ins and told people at their goal to eat less. The number of weigh-ins in rule 8 was added on 23 December 2026: two of them, three weeks apart, had been enough to be told to eat less.
 - "Not now" on Today puts the card away for 7 days
 
 ## Constraints

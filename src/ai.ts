@@ -367,9 +367,10 @@ export const wantsLabel = (it: AiItem) => !!it.packaged && (it.from ?? 'estimate
 /**
  * Reads the label of one item from a photo. Only the food's name and the amount on screen go with the photo. The
  * label's numbers replace the estimate under the label's name, keeping the amount the person has on screen.
+ * `now` is the row as it stands when the label has been read: a page found online meanwhile puts another in its place.
  * Returns the new row and the AI logs left, or what to tell the person.
  */
-export async function labelFor(r: AiRow, image: string, extra: Food[] = []): Promise<{ row: AiRow; left?: number } | string> {
+export async function labelFor(r: AiRow, image: string, extra: Food[] = [], now: () => AiRow | undefined = () => r): Promise<{ row: AiRow; left?: number } | string> {
   let res: AiResult;
   try {
     res = await askAi({ text: `Nutrition label of ${r.name.trim() || r.it.name}. I ate ${Math.round(r.g * 10) / 10} g.`, image });
@@ -378,9 +379,9 @@ export async function labelFor(r: AiRow, image: string, extra: Food[] = []): Pro
   }
   const it = res.items.find((x) => x.from === 'label');
   if (!it) return 'Couldn’t read a nutrition label in that photo. Try a closer, sharper one.';
-  const row = aiRow(it, extra);
-  // Read last: the person may have taken the food off, or typed its name or amount, while the label was read.
-  return { row: { ...row, g: r.g, keep: r.keep, name: namedByHand(r) ? r.name : row.name, meal: mealItem(r) }, left: res.left };
+  const row = aiRow(it, extra),
+    at = now() ?? r; // read last: the person may have taken the food off, or typed its name or amount, while the label was read
+  return { row: { ...row, g: at.g, keep: at.keep, name: namedByHand(at) ? at.name : row.name, meal: mealItem(at) }, left: res.left };
 }
 
 // ---------- a product's page ----------

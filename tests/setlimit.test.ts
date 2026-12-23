@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ACT as ActMap } from '../src/app';
 import { defaultState, type Session, type SetRow } from '../src/state';
-import { today } from '../src/util';
+import { iso, today } from '../src/util';
 
 const said: string[] = [];
 vi.mock('../src/feedback', async (orig) => ({ ...(await orig<Record<string, unknown>>()), refuse: (m: string) => void said.push(m) }));
@@ -67,5 +67,31 @@ describe('numbers of a set that can only be a slip of the finger', () => {
     tap('tickset', 'plank|0');
     expect(said).toEqual([]);
     expect(Object.values(s.ex).flat().map((x) => x.ok)).toEqual([1, 1, 1]);
+  });
+});
+
+// Every set typed in the evening and none of them ticked, then "Finish workout" the next morning: it was filed under that
+// morning, one minute long.
+describe('the day of a workout that was typed in, not ticked', () => {
+  const H = 3600e3;
+  /** A workout opened this long ago, its sets still empty. */
+  const opened = (hours: number) => Object.assign(open({ bench: [set(60, ''), set(60, '')] }), { t0: Date.now() - hours * H, date: iso(new Date(Date.now() - hours * H)) });
+  const reps = (box: string, value: string) => heard.input.forEach((f) => f({ target: { dataset: { set: box }, value } } as unknown as Event));
+  it('is the day it was opened, when it is finished the morning after', () => {
+    const s = opened(14),
+      was = [s.date, s.t0];
+    Object.assign(s.ex.bench[0], { r: 8 });
+    tap('finish');
+    expect([s.date, s.t0]).toEqual(was);
+    expect([s.done, s.ex.bench[0].ok]).toEqual([1, 1]);
+  });
+  it('is the day of its first reps, when it had been opened by mistake days before', () => {
+    const s = opened(72);
+    reps('bench|0|kg', '70'); // the weight alone is no set yet
+    expect(s.date).not.toBe(today());
+    reps('bench|0|r', '8');
+    expect(s.date).toBe(today());
+    tap('finish');
+    expect([s.date, s.done]).toEqual([today(), 1]);
   });
 });

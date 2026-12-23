@@ -84,11 +84,12 @@ export function tookMinutes(s: Session): number | null {
 }
 
 /**
- * A workout opened by mistake, or hours before it was done, starts when its first set is ticked: its day and its
- * clock move to now. Called before a set is ticked; does nothing once one was, or within MAX_MIN of the start.
+ * A workout opened by mistake, or hours before it was done, starts with its first set: its day and its clock move to
+ * now. Called before a set is ticked or its reps are typed; does nothing once one was, or within MAX_MIN of the start.
+ * Finishing it moves nothing: typed in the evening and finished the next morning, it was done in the evening.
  */
 export function restartIfStale(s: Session, now = Date.now()) {
-  if (s.done || now - s.t0 <= MAX_MIN * 60000 || Object.values(s.ex).some((sets) => sets.some((x) => x.ok))) return;
+  if (s.done || now - s.t0 <= MAX_MIN * 60000 || Object.values(s.ex).some((sets) => sets.some((x) => x.ok || +x.r > 0))) return;
   s.date = iso(new Date(now));
   s.t0 = now;
 }

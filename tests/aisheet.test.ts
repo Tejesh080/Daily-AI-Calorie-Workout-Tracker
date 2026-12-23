@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
-import type { AiItem, AiResult } from '../src/ai';
+import type { AiItem, AiResult, Found } from '../src/ai';
 import { defaultState } from '../src/state';
 import { TESTER_REFUSED, withPage, type Page } from '../supabase/functions/ai-food/sanitize';
 
@@ -333,6 +333,48 @@ describe('with the food database read', () => {
       expect(amounts()[1]).toBe('Removed');
       act('aisave');
       expect(logged()).toEqual(['Roti']);
+    });
+
+    describe('while its page is found online', () => {
+      const per100 = { kcal: 268, protein: 3.9, carbs: 34, fat: 11, satfat: 9.6, sugar: 25, fibre: null, sodium: 70 };
+      const web = () => pack({ name: 'Food Envy tiramisu', from: 'web', per100, url: 'https://www.aldi.com.au/product/food-envy-tiramisu', product: 'Food Envy tiramisu', kcal: 536 });
+      /** The label of the tiramisu is being read when its page arrives, which puts another row in its place. */
+      async function both() {
+        const reply = gate<AiResult>();
+        let arrives!: Found;
+        ai.setAiTransport(async (i, found) => (i.image ? reply.p : ((arrives = found!), answer([item(), pack()], { web: [1] }))));
+        view.openAi('describe', 'l');
+        page.type('ait', '3 rotis and tiramisu');
+        act('aiask');
+        await settle();
+        act('aiopen', '1');
+        pick({ dataset: { ailbl: '1' } });
+        await settle();
+        arrives({ i: 1, item: web() });
+        await settle();
+        return async () => (reply.open(answer([label()])), settle());
+      }
+      it('stays out when it is removed after that', async () => {
+        const read = await both();
+        act('aidrop', '1');
+        await read();
+        act('aisave');
+        expect(logged()).toEqual(['Roti']);
+      });
+      it('keeps the amount typed after that', async () => {
+        const read = await both();
+        page.type({ data: { ai: 'g', i: '1' } }, '95');
+        await read();
+        act('aisave');
+        expect(Object.values(app.S.days).flatMap((d) => d.e.map((e) => e.g))).toEqual([120, 95]);
+      });
+    });
+
+    it('is dropped without a sound when another meal was begun meanwhile', async () => {
+      const row = ai.aiRow(pack());
+      ai.setAiTransport(async () => answer([label()]));
+      const out = await ai.labelFor(row, 'data:image/jpeg;base64,AAAA', [], () => undefined);
+      expect(typeof out).toBe('object');
     });
 
     it('keeps a name typed by hand', async () => {

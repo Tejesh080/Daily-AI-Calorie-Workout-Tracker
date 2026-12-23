@@ -62,6 +62,16 @@ describe('the profile in Settings', () => {
     expect(app.S.weights).toEqual({ '2026-12-21': 90 });
     expect(app.S.targets.kcal).toBe(calcTargets({ ...profile, startKg: 90 }).kcal);
   });
+  // Someone who had lost 18 kg typed the weight of now into Start weight, and the first weigh-in became 82 kg with it.
+  it('leaves the first weigh-in alone once there are others, or once it is more than a week old', () => {
+    save({ start: '82' });
+    expect(app.S.weights['2026-08-01']).toBe(100);
+    app.S.profile = { ...profile };
+    app.S.weights = { '2026-12-14': 100 };
+    save({ start: '82' });
+    expect(app.S.weights).toEqual({ '2026-12-14': 100 });
+    expect(app.S.profile!.startKg).toBe(82);
+  });
   it('leaves other weigh-ins alone, and the loss since the start with them', () => {
     save({ age: '31' });
     expect(app.S.weights).toEqual({ '2026-08-01': 100, '2026-12-16': 82.4, '2026-12-19': 82, '2026-12-21': 81.6 });

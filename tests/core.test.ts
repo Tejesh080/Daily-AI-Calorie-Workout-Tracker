@@ -263,6 +263,12 @@ describe('weight trend', () => {
     const flat = wEntries(Object.fromEntries(Array.from({ length: 28 }, (_, i) => [addDays(start, i), 95 + (i % 2) * 0.3])));
     expect(stalled(flat)).not.toBeNull();
   });
+  it('does not call exactly 0.2 kg lost a stall, whatever the weight was', () => {
+    const lost = (from: number, by: number) => stalled([[addDays(start, 0), from], [addDays(start, 21), +(from - by).toFixed(2)]]);
+    const called = Array.from({ length: 1000 }, (_, i) => +(50 + i * 0.1).toFixed(1)).filter((kg) => lost(kg, 0.2));
+    expect(called).toEqual([]);
+    expect(lost(80, 0.1)).not.toBeNull();
+  });
 });
 
 describe('state', () => {

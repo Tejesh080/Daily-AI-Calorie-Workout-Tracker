@@ -1,9 +1,9 @@
 import { emptyState } from '../illustrations';
 import { S, act, closeSheet, go, renderSheet, sheetView, showMore } from '../app';
 import { entryName } from '../foods';
-import { byMeal, factLine, logDays, macroFacts, weekSummary, type Fact, type LogDay } from '../foodlog';
+import { factLine, logDays, macroFacts, weekSummary, type Fact, type LogDay } from '../foodlog';
 import { peekDay, totals } from '../logic';
-import { mealLines, type MealLine } from '../dish';
+import { byMeal, mealLines, type MealLine } from '../dish';
 import { dishBox, dishCount } from './dish';
 import { val, type NVec } from '../nutrients';
 import { SLOT_NAME, type Entry } from '../state';

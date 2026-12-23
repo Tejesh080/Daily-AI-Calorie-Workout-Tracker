@@ -435,7 +435,7 @@ async function readLabel(i: number, file: Blob) {
   redraw('.ailbl');
   const image = await photoToDataUrl(file).catch(() => '');
   if (!here(mine)) return;
-  const out = image ? await labelFor(r, image, S.myFoods) : 'Couldn’t open that photo. Try another one.';
+  const out = image ? await labelFor(r, image, S.myFoods, () => A.rows[i]) : 'Couldn’t open that photo. Try another one.';
   if (typeof out !== 'string') setLeft(out.left);
   if (!here(mine)) return;
   A.reading = -1;

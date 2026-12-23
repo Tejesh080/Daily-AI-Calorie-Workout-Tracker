@@ -1,7 +1,7 @@
 import { entryName } from './foods';
 import { joinNames, listNames, shortName } from './names';
 import { val } from './nutrients';
-import { DISH_NAME, type Dish, type Entry } from './state';
+import { DISH_NAME, type Dish, type Entry, type Slot } from './state';
 import { cut, uid } from './util';
 
 // A meal of several foods that was read together (a photo or a description, src/views/ai.ts) is one line in the lists
@@ -27,6 +27,17 @@ export function titleFrom(foods: readonly { name: string; kcal: number }[]): str
   return listNames(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names);
 }
 export const madeName = (es: readonly Entry[]) => titleFrom(es.map((e) => ({ name: entryName(e), kcal: val(e.v, 'kcal') })));
+
+/** A day's foods put together by meal, in the order the meals were eaten. `t` is when the meal began. */
+export function byMeal(es: readonly Entry[]): { slot: Slot; t: number; es: Entry[] }[] {
+  const out: { slot: Slot; t: number; es: Entry[] }[] = [];
+  for (const e of [...es].sort((a, b) => a.t - b.t)) {
+    const m = out.find((x) => x.slot === e.slot);
+    if (m) m.es.push(e);
+    else out.push({ slot: e.slot, t: e.t, es: [e] });
+  }
+  return out;
+}
 
 /** The foods of one meal of one day as the lines to show, each where its first food stands. */
 export function mealLines(es: readonly Entry[]): MealLine[] {

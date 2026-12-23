@@ -14,7 +14,9 @@ const HIT = 'Protein target reached';
  */
 export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts = {}) {
   const snap = opts.undo ? snapshot(date) : null;
-  const before = val(dayTotals(date), 'protein');
+  // By the number on screen, as the tick beside it on Today.
+  const reached = () => Math.round(val(dayTotals(date), 'protein')) >= S.targets.protein,
+    before = reached();
   const had = new Set((peekDay(date)?.e ?? []).map((e) => e.id));
   fn();
   const added = (peekDay(date)?.e ?? []).filter((e) => !had.has(e.id)).map((e) => e.id);
@@ -33,11 +35,9 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
       ...[...rows].map((el) => (el && el.closest('.mfoods') && el.closest('.mfoods')!.querySelectorAll('.mfood').length > 1 ? el : el?.closest('li'))),
     ];
   });
-  const after = val(dayTotals(date), 'protein');
-  const t = S.targets.protein;
   // One success buzz per log, whatever the message. Callers of logged() never buzz themselves.
   haptic('success');
-  toast(before < t && after >= t ? HIT : msg, snap && undoOf(date, snap, added, opts, msg));
+  toast(!before && reached() ? HIT : msg, snap && undoOf(date, snap, added, opts, msg));
 }
 
 /**

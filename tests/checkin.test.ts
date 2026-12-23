@@ -101,6 +101,13 @@ describe('weekly check-in advice that has to be right', () => {
     expect(weekCheckIn(input({ es: weights(35, 80, 1), T: { ...T, kcal: 1500 }, eaten: () => ({ kcal: 1500, protein: 170, n: 2 }) })).advice).toEqual({ k: 'floor', up: true });
     expect(weekCheckIn(input({ es: weights(35, 80, 0.05) })).advice).toEqual({ k: 'lower', to: 2050 });
   });
+  // Two weigh-ins three weeks apart were enough to be told to eat less, while eating more took four.
+  it('does not ask anyone to eat less from two or three weigh-ins', () => {
+    const on = (...days: number[]) => weekCheckIn(input({ es: days.map((d) => [addDays(END, -d), 100] as WEntry) })).advice;
+    expect(on(22, 1)).toEqual({ k: 'few' });
+    expect(on(22, 8, 1)).toEqual({ k: 'few' });
+    expect(on(22, 15, 8, 1)).toEqual({ k: 'lower', to: 2050 }); // once a week is enough
+  });
   it('does not judge last week by a target set since', () => {
     const c = (adjusted: string) => weekCheckIn(input({ T: { ...T, kcal: 1850 }, eaten: () => ({ kcal: 2100, protein: 170, n: 2 }), es: weights(35, 100, 0), adjusted })).advice;
     expect(c(END)).toEqual({ k: 'wait', until: addDays(END, 14) });

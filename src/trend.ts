@@ -65,7 +65,7 @@ export function goalDate(es: WEntry[], goalKg: number, now: string): GoalDate {
   return date < now ? { kind: 'old' } : { kind: 'date', date };
 }
 
-/** True when the 7-day average moved less than 0.2 kg over the last 3 weeks. */
+/** The 7-day averages of now and of 3 weeks ago when less than 0.2 kg was lost between them. Exactly 0.2 is a loss (80 less 79.8 comes out a hair under it). */
 export function stalled(es: WEntry[]): { from: number; to: number } | null {
   if (!es.length) return null;
   const last = es[es.length - 1][0];
@@ -73,9 +73,8 @@ export function stalled(es: WEntry[]): { from: number; to: number } | null {
   const to = avg7(es, last);
   const from = avg7(es, addDays(last, -21));
   if (to == null || from == null) return null;
-  return to > from - 0.2 ? { from, to } : null;
+  return from - to < 0.2 - 1e-9 ? { from, to } : null;
 }
-
 
 // ---------- Trends chart ----------
 /** Weight, calories, protein, steps or water (h for hydration). */

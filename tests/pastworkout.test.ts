@@ -119,7 +119,7 @@ describe('a workout that was opened and left, saved by an older version', () => 
 
 describe('a workout started by mistake, or long before it was done', () => {
   const NOW = Date.parse('2026-12-21T18:00:00');
-  const open = (t0: number, ok: 0 | 1 = 0): Session => ({ id: 'w', day: 'UA', date: '2026-12-18', ex: { bench: [{ kg: 60, r: 8, ok }] }, t0, done: 0 });
+  const open = (t0: number, ok: 0 | 1 = 0): Session => ({ id: 'w', day: 'UA', date: '2026-12-18', ex: { bench: [{ kg: 60, r: ok ? 8 : '', ok }] }, t0, done: 0 });
   it('starts when its first set is ticked', () => {
     const w = open(NOW - 3 * 864e5);
     restartIfStale(w, NOW);
@@ -135,6 +135,15 @@ describe('a workout started by mistake, or long before it was done', () => {
     const done = { ...open(NOW - 3 * 864e5), done: 1 as const };
     restartIfStale(done, NOW);
     expect(done.date).toBe('2026-12-18');
+  });
+  // Reps typed without a tick are a set that was done, so the workout has begun with them.
+  it('has begun once the reps of a set were typed, ticked or not', () => {
+    const typed: Session = { ...open(NOW - 14 * 3600e3), date: '2026-12-21', ex: { bench: [{ kg: 60, r: 8, ok: 0 }] } };
+    restartIfStale(typed, NOW);
+    expect([typed.date, typed.t0]).toEqual(['2026-12-21', NOW - 14 * 3600e3]);
+    const only: Session = { ...open(NOW - 14 * 3600e3), ex: { bench: [{ kg: 60, r: '', ok: 0 }] } }; // the weight is filled in from last time
+    restartIfStale(only, NOW);
+    expect(only.t0).toBe(NOW);
   });
   it('says which day it was opened on Today', () => {
     S.lifts.now = past('now', 3, 60, { done: 0, t1: undefined });
