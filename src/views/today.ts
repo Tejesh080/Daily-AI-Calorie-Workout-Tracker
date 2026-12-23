@@ -328,10 +328,18 @@ export function nextMealCard(d: string, slot: Slot | null) {
   return `<section class="card nextm"><h2>Next: ${low}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it. ${had}</p><div class="nmis">${rows}${plan}</div></section>`;
 }
 
-/** Weight, steps and water for the day being looked at. */
+/**
+ * Weight, steps and water for the day being looked at: one card, a row each. The whole row is the way in: its name, the
+ * number, one line of context, and the weight line or a bar at the right. Water has its glass and bottle under its row.
+ */
 export function habitTiles(d: string, t: string) {
   const pr = S.profile!,
     L = peekDay(d);
+  const row = (act: string, name: string, num: string, unit: string, ctx: string, art: string, under = '') =>
+    `<div class="lrow"><h2 class="sr">${name}</h2><button class="lgo" data-act="${act}"><span class="ltx"><span class="lnm">${name}</span><b class="lnv num">${num}${unit ? `<small> ${unit}</small>` : ''}</b>${ctx}</span><span class="lart" aria-hidden="true">${art}</span>${chev}<span class="sr">. Log or change it</span></button>${under}</div>`;
+  const rolled = (id: string, n: string) => `<span aria-hidden="true">${rollDigits(id, n)}</span><span class="sr">${n}</span>`;
+  const bar = (id: string, frac: number) => `<span class="prog"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span>`;
+
   const es = wEntries(S.weights).filter((e) => e[0] <= d),
     last = latestWeight(d);
   const spark = sparkPath(es.slice(-14).map((e) => e[1]), 120, 16);
@@ -339,32 +347,37 @@ export function habitTiles(d: string, t: string) {
   // The average and the pace are on Progress.
   const toGo = last && !atGoal(last.kg, pr.goalKg) ? last.kg - pr.goalKg : null;
   const gd = goalDate(es, pr.goalKg, t);
-  // The same anatomy for all three: a label and a round + on top, the number with its unit, one line of context,
-  // and a thin bar (or the weight sparkline) along the bottom.
-  const weight = `<div class="card tile"><div class="th"><h2>Weight</h2><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></div>
-   <button class="tv tsee" data-act="wopen"><span class="sr">Log or change weight. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
-   <small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</button>
-   ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
+  const weight = row(
+    'wopen',
+    'Weight',
+    rolled('wgn', (last ? last.kg : pr.startKg).toFixed(1)),
+    'kg',
+    `<small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}`,
+    spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none"><path d="${spark}"/></svg>` : '',
+  );
+
   const goal = stepGoal(S.prefs),
     count = stepsOf(L),
     done = stepsDone(L, goal);
   // A day ticked before counts existed has no number: it shows as the goal reached.
-  const big = fmt(stepsShown(L, goal));
-  const frac = count != null ? clamp(count / goal, 0, 1) : done ? 1 : 0;
-  const steps = `<div class="card tile"><div class="th"><h2>Steps</h2><button class="tplus" data-act="stopen" aria-label="Log steps">${plusSvg}</button></div>
-   <button class="tv tsee" data-act="stopen"><span class="sr">Log or change steps. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('stn', big)}</span><span class="sr">${big}</span></b><small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small></button>
-   <span class="prog" aria-hidden="true"><i ${twAttr('stp')} style="${tw('stp', 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
+  const steps = row('stopen', 'Steps', rolled('stn', fmt(stepsShown(L, goal))), '', `<small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small>`, bar('stp', count != null ? clamp(count / goal, 0, 1) : done ? 1 : 0));
+
   // Water: a glass in one tap, without opening anything; the sheet has any amount, the week and the goal.
   setWaterDay(d);
   const wg = waterGoal(S.prefs),
     wml = waterOf(L),
     wdone = waterDone(wml, wg);
   const [wnum, wunit] = wml < 1000 ? [String(wml), 'ml'] : [String(Number((wml / 1000).toFixed(2))), 'L'];
-  const water = `<div class="card tile wtile"><div class="th"><h2>Water</h2><button class="tplus" data-act="h2oopen" aria-label="Water: open for another amount, the week and your goal">${plusSvg}</button></div>
-   <span class="wrow"><button class="tv tsee wth" data-act="h2oopen"><span class="sr">Water, open for another amount, the week and your goal. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wtn', wnum)}</span><span class="sr">${wnum}</span><small> ${wunit}</small></b><small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small></button>
-   <span class="wbtns"><button class="ghost" data-act="h2osub"${wml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="ghost" data-act="h2oadd" data-k="${GLASS}"><span>+ Glass</span> <small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500"><span>+ Bottle</span> <small>500 ml</small></button></span></span>
-   <span class="prog" aria-hidden="true"><i ${twAttr('wtr')} style="${tw('wtr', 'width', (clamp(wml / wg, 0, 1) * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
-  return `<div class="tiles">${weight}${steps}${water}</div>`;
+  const water = row(
+    'h2oopen',
+    'Water',
+    rolled('wtn', wnum),
+    wunit,
+    `<small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small>`,
+    bar('wtr', clamp(wml / wg, 0, 1)).replace('class="prog"', 'class="prog wt"'),
+    `<div class="wbtns"><button class="ghost" data-act="h2osub"${wml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="ghost" data-act="h2oadd" data-k="${GLASS}"><span>+ Glass</span> <small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500"><span>+ Bottle</span> <small>500 ml</small></button></div>`,
+  );
+  return `<section class="card led" aria-label="Weight, steps and water">${weight}${steps}${water}</section>`;
 }
 
 /** The meal to log next, by the clock: the first empty one from the time of day on (today), else the first empty one. None when later meals are all logged. */

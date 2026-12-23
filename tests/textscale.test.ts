@@ -56,7 +56,7 @@ describe('the unit beside a big number', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     // Big numbers may stay as they are, being large already. Small text may not be frozen.
     expect(css.match(/[^{}]*\{[^{}]*calc\(var\(--fs-(?:label|note|body)\) \/ var\(--ts,1\)\)[^{}]*\}/g)).toBeNull();
-    for (const r of ['.hnum>small', '.tbig small', '.flsum>div:first-child>b small', '.sbu', '.nth b small'])
+    for (const r of ['.hnum>small', '.lnv small', '.flsum>div:first-child>b small', '.sbu', '.nth b small'])
       expect(css, r).toMatch(new RegExp(`\\n${r.replace(/[.>:]/g, '\\$&')}\\{[^}]*\\* min\\(var\\(--ts,1\\), ?1\\.5\\) \\/ var\\(--ts,1\\)\\)`));
   });
 });

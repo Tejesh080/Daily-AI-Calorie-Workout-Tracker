@@ -414,7 +414,7 @@ describe('four short choices', () => {
 describe('the water buttons on Today', () => {
   it('put the amount under the word when both do not fit beside each other, instead of running out of the button', () => {
     // At 320 px "500 ml" stood 3 px outside the card.
-    expect(rule('.wtile .wbtns>button')).toMatch(/flex-wrap:wrap;[^}]*gap:0 4px/);
+    expect(rule('.led .wbtns>button')).toMatch(/flex-wrap:wrap;[^}]*gap:0 4px/);
   });
 });
 

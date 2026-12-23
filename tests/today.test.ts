@@ -880,7 +880,7 @@ describe('Today copy', () => {
     const html = vToday();
     const meals = html.indexOf('class="card mlist"');
     const train = html.search(/<h2>(Gym day|Rest day)/);
-    const habits = html.indexOf('<div class="card tile');
+    const habits = html.indexOf('<section class="card led"');
     expect(meals).toBeGreaterThan(-1);
     expect(train).toBeGreaterThan(meals);
     expect(habits).toBeGreaterThan(train);
@@ -901,7 +901,7 @@ describe('Today copy', () => {
     expect(html).toMatch(/Lunch and dinner from your plan add \d+&nbsp;g of protein/);
     expect(html).toMatch(/of protein(, which reaches your \d+&nbsp;g)?<\/span>/);
   });
-  it('dates the weigh-in, and lets the three tiles speak for themselves', async () => {
+  it('dates the weigh-in, and lets the three rows speak for themselves', async () => {
     const { S } = await import('../src/app');
     const { habitTiles } = await views();
     let html = habitTiles(D, D);
@@ -916,35 +916,33 @@ describe('Today copy', () => {
     expect(src).not.toContain("'Weight, steps and water'");
     expect(src).not.toContain('Body and habits');
   });
-  it('builds weight, steps and water on one pattern', async () => {
+  // Three cards of the same shape stood under each other, each with a round + that did what its number did too.
+  it('has weight, steps and water in one card, a row each that opens as a whole', async () => {
     const { habitTiles } = await views();
     const html = habitTiles(D, D);
-    const tiles = html.split('<div class="card tile').slice(1);
-    expect(tiles).toHaveLength(3);
-    // Each has its label, a round + that names the action, a big number and one line of context.
-    const labels = ['Weight', 'Steps', 'Water'];
-    tiles.forEach((t, i) => {
-      expect(t).toContain(`<h2>${labels[i]}</h2>`);
-      expect(t).toMatch(/class="tplus" data-act="\w+" aria-label="[A-Z]/);
-      expect(t).toContain('class="tbig num"');
-      expect(t).toContain('class="tctx');
+    expect(html.match(/<section class="card led"/g)).toHaveLength(1);
+    const rows = html.split('<div class="lrow">').slice(1);
+    expect(rows).toHaveLength(3);
+    const want: [string, string][] = [['Weight', 'wopen'], ['Steps', 'stopen'], ['Water', 'h2oopen']];
+    rows.forEach((r, i) => {
+      const [name, a] = want[i];
+      expect(html.split(`data-act="${a}"`)).toHaveLength(2); // one way in, not two beside each other
+      const b = /<button class="lgo" data-act="(\w+)">(.*?)<\/button>/s.exec(r)!;
+      expect(b[1]).toBe(a);
+      expect(b[2]).toContain(`<span class="lnm">${name}</span>`);
+      expect(b[2]).toContain('class="lnv num"');
+      expect(b[2]).toContain('class="tctx');
+      expect(b[2]).toMatch(/<svg class="go"/);
     });
-    expect(tiles[0]).toContain('aria-label="Log weight"');
-    expect(tiles[1]).toContain('aria-label="Log steps"');
-    expect(tiles[2]).toMatch(/aria-label="Water: open/);
-    expect(tiles[0]).toContain(' kg</small>');
-    expect(tiles[2]).toMatch(/ ml<\/small>|<small> L<\/small>/);
-    // Steps and water carry the thin bar; the percentage in the corner is gone.
-    expect(tiles[1]).toContain('class="prog"');
-    expect(tiles[2]).toContain('class="prog"');
-    expect(html).not.toContain('tpc');
-    // Water stays full width with its one-tap buttons.
-    expect(tiles[2]).toContain('wtile');
-    expect(tiles[2]).toContain('+ Glass');
-    expect(tiles[2]).toContain('+ Bottle');
+    expect(html).not.toContain('tplus');
+    expect(rows[0]).toContain(' kg</small>');
+    expect(rows[1]).toContain('class="prog"');
+    expect(rows[2]).toContain('class="prog wt"'); // in the colour of water
+    expect(rows[2]).toMatch(/data-act="h2osub".*data-act="h2oadd" data-k="250".*data-act="h2oadd" data-k="500"/s);
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/\.tile \.tbig\{[^}]*font-size:calc\(var\(--fs-big\)/);
-    expect(css).toMatch(/\.tile \.prog\{margin:auto 0 0;height:8px\}/);
+    expect(css).toContain('.lrow+.lrow{border-top:1px solid var(--line)}');
+    expect(css).toMatch(/\.lnv\{[^}]*font-size:calc\(var\(--fs-head\)/); // quieter than the calories, the one leading number here
+    expect(css).toMatch(/\.bigtext \.lart\{[^}]*flex-basis:100%/);
   });
   it('flashes the whole meal row when a single food lands in it', () => {
     const css = readFileSync('src/styles.css', 'utf8');

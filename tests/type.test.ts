@@ -69,7 +69,7 @@ describe('weight', () => {
   });
   it('sets big numbers in a light hand: size makes them lead', () => {
     const big = rules.filter((r) => !/\bh[123]\b/.test(r.sel) && /font-family:var\(--disp\)/.test(r.body) && /font-size:[^;]*(--fs-(?:num|big|hero)|clamp\(40px)/.test(r.body));
-    expect(big.map((r) => r.sel).sort()).toEqual(['.big', '.cring .c b', '.dstats b', '.flsum>div:first-child>b', '.mc .num b', '.nth b', '.rest b', '.sp1>b', '.stb b', '.stsum>div:first-child>b', '.tbig', '.tile .tbig', '.wkn b']);
+    expect(big.map((r) => r.sel).sort()).toEqual(['.big', '.cring .c b', '.dstats b', '.flsum>div:first-child>b', '.mc .num b', '.nth b', '.rest b', '.sp1>b', '.stb b', '.stsum>div:first-child>b', '.tbig', '.wkn b']);
     for (const r of big) expect(r.body, r.sel).toContain('font-weight:500');
   });
 });
@@ -120,8 +120,8 @@ describe('numbers', () => {
   });
   it('have a clear space before their unit, which is small and grey', () => {
     // "43g", "7of 7": the space was as narrow as the small letters it was set in, beside a number three times their size.
-    for (const s of ['.sbu', '.tbig small', '.nth b small', '.flsum>div:first-child>b small']) expect(said(s), s).toMatch(/margin-left:[23]px/);
-    for (const s of ['.sbu', '.tbig small', '.nth b small', '.flsum>div:first-child>b small', '.tbig>.tu', '.lnum small']) {
+    for (const s of ['.sbu', '.lnv small', '.nth b small', '.flsum>div:first-child>b small']) expect(said(s), s).toMatch(/margin-left:[23]px/);
+    for (const s of ['.sbu', '.lnv small', '.nth b small', '.flsum>div:first-child>b small', '.tbig>.tu', '.lnum small']) {
       expect(said(s), s).toContain('font-family:var(--ui)');
       expect(said(s), s).toContain('font-weight:400');
       expect(said(s), s).toContain('color:var(--mute)');

@@ -75,10 +75,10 @@ describe('ticks go by the number on the screen', () => {
   it('for protein and water', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 900, protein: 149.6 })], w: 1998 };
     const hero = today.heroHtml(T, true),
-      water = today.habitTiles(T, T).split('wtile')[1];
+      water = today.habitTiles(T, T).split('<div class="lrow">')[3];
     expect(hero).toMatch(/<b>150<\/b> <span class="of">\/ 150&nbsp;g/);
     expect(hero).toContain('ptick');
-    expect(read(`<i ${water}`)).toContain('2 L of 2 L');
+    expect(read(water)).toContain('2 L of 2 L');
     expect(water).toContain('stdone');
     app.S.days[T].e[0].v[NKEYS.indexOf('protein')] = 149.4;
     app.S.days[T].w = 1990;
@@ -121,12 +121,9 @@ describe('weight, steps and water', () => {
   // Found on 22 December 2026: the weight opened only from its small +, the other two also from their number.
   it('each open from their number too, which says so to a screen reader', () => {
     app.S.weights[T] = 80.4;
-    const tiles = today.habitTiles(T, T).split('<div class="card tile').slice(1);
-    const opens = tiles.map((h) => h.match(/<button class="tv tsee[^"]*" data-act="(\w+)"><span class="sr">([^<]*)<\/span>/)?.slice(1) ?? null);
-    expect(opens[0]).toEqual(['wopen', 'Log or change weight. ']);
-    expect(opens[1]?.[0]).toBe('stopen');
-    expect(opens[2]?.[0]).toBe('h2oopen');
-    expect(read(tiles[0].slice(tiles[0].indexOf('<button class="tv')))).toContain('80.4 kg Today, 5.4 kg to goal');
+    const rows = today.habitTiles(T, T).split('<div class="lrow">').slice(1).map(read);
+    expect(rows[0]).toMatch(/Weight 80\.4 80\.4 kg Today, 5\.4 kg to goal|Weight .*80\.4 kg Today, 5\.4 kg to goal/);
+    for (const r of rows) expect(r).toMatch(/\. Log or change it/);
   });
 });
 

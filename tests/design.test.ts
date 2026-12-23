@@ -458,10 +458,10 @@ describe('the other screens in the warm paper system', () => {
     expect(at('.sug')).toContain('background:var(--panel)');
     expect(at('.mlist .ghost.sm')).not.toMatch(/background|border|font-weight/);
     expect(css).not.toContain('.suga .ghost');
-    expect(css).not.toContain('.wtile .wbtns .ghost'); // − + Glass + Bottle were flat grey and thin
+    expect(css).not.toContain('.led .wbtns .ghost'); // − + Glass + Bottle were flat grey and thin
     // The buttons under a meal are words only: without this a thin line of light stands over "+ Add food".
     expect(at('.mlist .macts .ghost.sm')).toMatch(/background:none;border-color:transparent;box-shadow:none/);
-    expect(at('.wtile .wbtns>button')).not.toMatch(/font-weight:400|box-shadow:none/);
+    expect(at('.led .wbtns>button')).not.toMatch(/font-weight:400|box-shadow:none/);
   });
   it('breaks a centred sentence into even lines', () => {
     expect(at('.emptyart .empty')).toContain('text-wrap:balance');

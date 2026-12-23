@@ -575,45 +575,34 @@ details.card>summary{margin:-4px 0}
 @media(min-width:600px){.edit{grid-template-columns:1fr 1fr}}
 
 /* ---------- Today: body and habits ---------- */
-/* One card of three rows (weight, steps, water), each its label and + on top, the number on the left and its line or
-   bar on the right. Large text puts the line or bar under the number. */
-.tiles{display:flex;flex-direction:column;gap:3px;margin-top:12px}
-.tiles>.tile{border-radius:var(--rs)}
-.tiles>.tile:first-child{border-radius:var(--r) var(--r) var(--rs) var(--rs)}
-.tiles>.tile:last-child{border-radius:var(--rs) var(--rs) var(--r) var(--r)}
-.tile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);column-gap:16px;row-gap:6px;align-items:end;padding:16px 18px;text-align:left;color:var(--ink);min-width:0}
-.tile>*{grid-column:1}
-.tile>.th{grid-column:1/-1}
-.tiles .tile>.tspark,.tiles .tile>.prog{grid-column:2;grid-row:2;align-self:center;margin:0}
-.tiles .wtile>.wrow{grid-column:1/-1}
-.tiles .wtile>.prog{grid-column:1/-1;grid-row:auto;margin-top:8px}
-.bigtext .tile{grid-template-columns:minmax(0,1fr)}
-.bigtext .tiles .tile>.tspark,.bigtext .tiles .tile>.prog{grid-column:1;grid-row:auto;margin-top:6px}
-button.tile{font:inherit;cursor:pointer;transition:transform 160ms var(--out)}
-button.tile:active{transform:scale(var(--press-l))}
-/* Older Android WebViews do not stretch a button's children, so the tile's rows are given their width. */
-.tile>*{align-self:stretch;max-width:100%}
-.th{display:flex;align-items:center;gap:6px;min-height:24px;width:100%}
-.card .th h2{flex:1;margin-top:0;margin-bottom:0}
-.tplus{position:relative;width:32px;height:32px;margin:-4px 0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none;transition:transform 160ms var(--out)}
+/* Weight, steps and water: one card of three rows, parted by hairlines. A row is one button, 8 px wider than its text on both
+   sides so that the keyboard's ring keeps clear of it: the name, the number and its context, then the weight line or a bar,
+   then the arrow. Large text puts the line or the bar under the words. */
+.led{margin-top:12px;padding-top:2px;padding-bottom:2px}
+.lrow+.lrow{border-top:1px solid var(--line)}
+.lgo{display:flex;align-items:center;gap:16px;min-height:64px;width:calc(100% + 16px);margin:0 -8px;padding:14px 8px;border:0;border-radius:var(--ri);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.lgo:active{transform:scale(var(--press-l))}
+.ltx{flex:1 1 auto;display:flex;flex-direction:column;gap:1px;min-width:0}
+.lnm{font-size:var(--fs-body);line-height:1.4}
+.lnv{font-family:var(--disp);font-size:calc(var(--fs-head) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.25}
+.lnv small{margin-left:2px;font-family:var(--ui);font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:400;letter-spacing:0;color:var(--mute)}
+.ltx>small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
+.lart{flex:0 1 38%;min-width:0}
+.lart .prog{display:block;margin:0}
+.led svg.go{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bigtext .lgo{flex-wrap:wrap;row-gap:8px}
+.bigtext .ltx{flex-basis:calc(100% - 40px)}
+.bigtext .lart{flex-basis:100%;order:3}
 /* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
 /* tap48 */
-.ghost,.btn,.chip,.link,.seclink,.pill,.tplus,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
-.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.tplus::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+.ghost,.btn,.chip,.link,.seclink,.pill,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
+.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
 /* A link right under a main button is only as tall as its word, so its tap area reached over the button's lower edge: the button keeps its own. */
 .btn{z-index:1}
-.tplus:active{transform:scale(var(--press-s))}
-.tplus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-.tv{display:flex;flex-direction:column;gap:2px}
-.tile small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.tile .tbig{font-family:var(--disp);font-weight:500;letter-spacing:-.03em;font-size:calc(var(--fs-big) / var(--ts,1))}
-.tile .prog{margin:auto 0 0;height:8px}
-.tsee{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:48px;min-height:48px}
 .tctx svg{width:1em;height:1em;margin-right:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.tile small.stdone,.tile small.tgoal{color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-weight:400}
-.tspark{display:block;width:100%;height:36px;flex:none;overflow:visible;margin-top:auto}
+.ltx>small.stdone,.ltx>small.tgoal{color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-weight:400}
+.tspark{display:block;width:100%;height:36px;overflow:visible}
 .tspark path{fill:none;stroke:var(--pro);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.tbig small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1))}
 /* The steps sheet: the day's count beside the last week as bars, with the goal as a line. */
 .stsum{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:16px;margin-top:4px}
 .stsum>div:first-child{flex:1;display:flex;flex-direction:column;gap:2px;min-width:min-content}
@@ -633,20 +622,17 @@ button.tile:active{transform:scale(var(--press-l))}
 .stgoal{display:flex;align-items:flex-end;gap:10px;margin-top:16px}
 .stgoal label{flex:1}
 .stgoal .ghost{min-height:48px}
-/* Water: a full-width card on Today with one-tap glass and bottle buttons; the sheet reuses the steps layout. */
-.wtile{grid-column:1/-1}
-.wtile .prog i{background:var(--water)}
-.wrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.wth{flex:none;width:auto}
+/* Water: a glass or a bottle in one tap under its row on Today; the sheet reuses the steps layout. */
 .prog.wt{display:block}.prog.wt i{background:var(--water)}
+.led .wbtns{margin:0 0 14px}
 .wbtns{display:flex;gap:8px;flex:1 1 100%;justify-content:flex-end;flex-wrap:nowrap}
 .bigtext .wbtns{flex-wrap:wrap}
 .wbtns>button{flex:1 1 0;min-width:calc(64px * var(--ts,1));min-height:48px;padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
 .wbtns>button:first-child{flex:0 0 auto;min-width:48px;font-size:var(--fs-head)}
 .wbtns small{font-size:var(--fs-label);font-weight:400;color:inherit;opacity:.75}
-.wtile .wbtns>button{flex:1 1 auto;min-width:min-content;display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;gap:0 4px;min-height:44px;padding:4px 8px;font-size:var(--fs-note);white-space:nowrap}
-.wtile .wbtns>button:first-child{flex:0 0 auto;min-width:44px;padding:0;font-size:var(--fs-title)}
-.wtile .wbtns small{font-size:var(--fs-note);opacity:.7}
+.led .wbtns>button{flex:1 1 auto;min-width:min-content;display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;gap:0 4px;min-height:44px;padding:4px 8px;font-size:var(--fs-note);white-space:nowrap}
+.led .wbtns>button:first-child{flex:0 0 auto;min-width:44px;padding:0;font-size:var(--fs-title)}
+.led .wbtns small{font-size:var(--fs-note);opacity:.7}
 .stbars.wt i:not(.none){background:var(--water);opacity:.45}.stbars.wt i.on{opacity:1}
 
 /* ---------- Today: another day, and the food log ---------- */
@@ -1345,8 +1331,8 @@ h2.wzt.big{font-family:var(--disp);font-size:var(--fs-big);font-weight:600;lette
 .stb b{font-size:calc(min(var(--fs-big), 9vw) / var(--ts,1));font-family:var(--disp);font-weight:500;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
 /* The unit beside a big number: the small cut, grey, with a clear space before it. The word space in it is as narrow as its
    letters, so "43 g" read "43g". */
-.tbig small,.flsum>div:first-child>b small,.nth b small,.lnum small,.sbu,.tbig>.tu{font-family:var(--ui);font-weight:400;letter-spacing:0;color:var(--mute)}
-.sbu,.tbig small,.nth b small{margin-left:2px}
+.flsum>div:first-child>b small,.nth b small,.lnum small,.sbu,.tbig>.tu{font-family:var(--ui);font-weight:400;letter-spacing:0;color:var(--mute)}
+.sbu,.nth b small{margin-left:2px}
 .sbu{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));color:var(--mute);white-space:nowrap}
 .sbl{display:block;margin-top:2px;font-size:var(--fs-note);color:var(--mute)}
 .sbl svg{width:1em;height:1em;vertical-align:-.12em;fill:none;stroke:var(--okc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -1565,7 +1551,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
    is flatter, so the size goes up a little to look the same. Everything else keeps the plain round corner. */
 @supports (corner-shape:superellipse(1.4)){
 :root{--r:32px}
-.card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b,.tiles>.tile{corner-shape:superellipse(1.4)}
+.card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b{corner-shape:superellipse(1.4)}
 .hhot,.hhot::after,.card::after,.ex::after,.res::after,.rlist::after,.ailist::after,.aklist::after,.skel::after,.sheet-p::before{corner-shape:inherit}
 }
 /* The calorie card: a thick slab of tinted glass, glossy along the top, with grain in it and weight at the bottom. */
