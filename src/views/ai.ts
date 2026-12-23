@@ -8,12 +8,11 @@ import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, clamp, esc, fmt, num, today, uid } from '../util';
 import { logged, refuse } from '../feedback';
 import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, typedGrams, whereLabel } from '../foodlog';
-import { setTester, testerOn } from '../tester';
+import { SHORT_CODE, codeBox, setTester, testerOn } from '../tester';
 import { haptic } from '../native';
 import { scrollBehavior } from '../motion';
 import { TESTER_REFUSED, cleanCode, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { openLog } from './food';
-import { SHORT_CODE, codeBox } from './pro';
 
 // AI food logging: describe a meal or snap a photo, check what the AI found, then save.
 

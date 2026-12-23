@@ -1,9 +1,8 @@
 import { act, drawSheet, forms, openSheet, renderSheet, sheet, sheetView, toast } from '../app';
-import { checkTester, setTester, testerOn } from '../tester';
+import { SHORT_CODE, checkTester, codeBox, setTester, testerOn } from '../tester';
 import { aiReady } from '../ai';
 import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
-import { esc } from '../util';
 import { cleanCode } from '../../supabase/functions/ai-food/sanitize';
 
 /** The AI sheet's code loads the first time it is opened, not with the app (it is fetched in idle time after start). */
@@ -38,14 +37,11 @@ sheetView('pro', () => ({
   ${testerHtml()}`,
 }));
 
-export const SHORT_CODE = 'That code is too short. Check it and try again.';
 // Testers can turn AI logging on with a code while sign-in and billing are still being built.
 let testerOpen = false;
 let testerBusy = false;
 /** The code as typed, so it is still in the box when it was wrong by one letter. */
 let testerTyped = '';
-/** The box for a tester code, with what was typed in it. */
-export const codeBox = (typed: string) => `<label class="full">Tester code<input name="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" value="${esc(typed)}" required></label>`;
 function testerHtml() {
   if (testerOn()) return `<div class="card protester"><span><b>AI logging is on for this phone</b><small>Turned on with a tester code.</small></span><button class="link" data-act="protesteroff">Turn off</button></div>`;
   if (!testerOpen) return `<div class="row" style="justify-content:center"><button class="link" data-act="protester">Have a tester code?</button></div>`;

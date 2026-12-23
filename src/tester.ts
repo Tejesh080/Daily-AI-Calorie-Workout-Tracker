@@ -1,7 +1,7 @@
 import { resetAiTransport, setAiTransport, testerTransport } from './ai';
 import { AI_FN, SUPABASE_ANON } from './config';
 import { kvGet, kvPut, within } from './state';
-import { timedOut, timeLimit } from './util';
+import { esc, timedOut, timeLimit } from './util';
 import { TESTER_REFUSED } from '../supabase/functions/ai-food/sanitize';
 
 // A tester code turns on AI logging on this phone before sign-in and billing exist. The code is checked by the
@@ -53,5 +53,8 @@ export async function setTester(code: string) {
   apply(code);
   await kvPut(KEY, code).catch(() => {});
 }
+/** The box for a tester code, with what was typed in it: in Settings, and where the server refuses the one this phone has. */
+export const codeBox = (typed: string) => `<label class="full">Tester code<input name="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" value="${esc(typed)}" required></label>`;
+export const SHORT_CODE = 'That code is too short. Check it and try again.';
 /** Turns AI logging off without touching what is stored (clearPhone() empties that). */
 export const forgetTester = () => apply('');
