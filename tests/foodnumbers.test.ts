@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
-import { I, NKEYS, val, type NKey } from '../src/nutrients';
+import { I, NKEYS, macroIssue, val, type NKey } from '../src/nutrients';
 import { defaultState } from '../src/state';
 import { amountSaid, forGrams, fromOFF, search, setDB, stepAmount, type Food } from '../src/foods';
 import { buildRecipe, mealFromEntries, recipeIssue, recipeServing } from '../src/recipe';
@@ -14,6 +14,7 @@ const page = standIn();
 const app = await import('../src/app');
 const food = await import('../src/views/food');
 await import('../src/views/recipe');
+const { openEntry } = await import('../src/views/edit');
 const { logFood } = await import('../src/logic');
 setDB(JSON.parse(readFileSync('public/foods.json', 'utf8')));
 
@@ -112,6 +113,52 @@ describe('numbers nobody means', () => {
     expect(page.message()).toContain('Enter the calories');
     expect(app.S.days[T]?.e ?? []).toEqual([]);
     expect(recipeIssue('Dal', [{ f: own(100), g: 300000 }], 4, null)).toMatch(/Biryani.*100 kg/);
+  });
+  // 100 calories with 100,000 g of protein were saved, and the day then showed them (the review of 23 December 2026).
+  it('like more protein than the calories hold, or than the food weighs', () => {
+    const holds = 'That much protein, carbs and fat comes to about 1,000 calories. Check the numbers.',
+      weighs = 'Protein, carbs and fat weigh more than the food itself. Check the numbers.';
+    food.openLog('l', T);
+    act('fmode', 'quick');
+    submit('quick', { kcal: '100', protein: '250' });
+    expect(page.message()).toContain(holds);
+    act('fmode', 'custom');
+    for (const v of [{ kcal: '450', protein: '60', carbs: '55' }, { kcal: '390', protein: '400' }] as Record<string, string>[]) {
+      page.clear();
+      submit('customfood', { name: 'Bar', ...v });
+      expect(page.message()).toContain(weighs);
+    }
+    expect([app.S.days[T]?.e ?? [], app.S.myFoods]).toEqual([[], []]);
+    // a meal typed roughly, and a sweetener that is all carbs and no calories, are taken
+    submit('customfood', { name: 'Stevia', kcal: '0', protein: '0', carbs: '100' });
+    act('fmode', 'quick');
+    submit('quick', { kcal: '450', protein: '30', carbs: '70', fat: '20' });
+    expect([app.S.days[T].e.length, app.S.myFoods.length]).toEqual([1, 1]);
+  });
+  it('in Edit food too, once one of them was typed', () => {
+    const e = logFood(T, 'l', own(204.4), 200);
+    openEntry(e.id);
+    page.type({ data: { nk: 'protein' } }, '1740');
+    submit('esave', {});
+    expect(page.message()).toContain('weigh more than the food itself');
+    expect(app.S.days[T].e[0].v[I.protein]).toBe(17.4);
+    // a food that was logged with such numbers can still be moved to another meal
+    const old = { ...e, id: 'old', v: at({ kcal: 100, protein: 900 }) };
+    app.S.days[T].e.push(old);
+    app.closeSheet();
+    openEntry('old');
+    act('emeal', 'd');
+    submit('esave', {});
+    expect(app.S.days[T].e.find((x) => x.id === 'old')!.slot).toBe('d');
+  });
+  it('but every food of the database is taken', () => {
+    const { f } = JSON.parse(readFileSync('public/foods.json', 'utf8')) as { f: [number, string, string, (number | null)[]][] };
+    expect(f.filter((x) => macroIssue(x[3], 100)).map((x) => x[1])).toEqual([]);
+  });
+  it('from a barcode are not shown: its numbers are typed in by anyone', () => {
+    const pack = (o: object) => fromOFF('123456', { product_name: 'Whey', nutriments: { 'energy-kcal_100g': 400, proteins_100g: 80, ...o } });
+    expect(pack({ carbohydrates_100g: 8 })).not.toBeNull();
+    expect(pack({ carbohydrates_100g: 800 })).toBeNull();
   });
   it('like the kilojoules of a pack typed as calories', () => {
     food.openLog('l', T);

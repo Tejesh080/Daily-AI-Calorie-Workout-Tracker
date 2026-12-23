@@ -13,7 +13,7 @@ import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, pe
 import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
 import { addedSummary, dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
-import { META, NKEYS, fmtAmount, microAmount, val, type NKey, type NVec } from '../nutrients';
+import { META, NKEYS, fmtAmount, macroIssue, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, cut, dayLabel, esc, fmt, num, plusSvg, sig, today, uid, withUnits } from '../util';
 import { haptic } from '../native';
@@ -415,7 +415,10 @@ export function backToSearch() {
 }
 
 act({
-  fday: (k) => setDay(pickedDay(k, today())),
+  fday(k) {
+    haptic('tap');
+    setDay(pickedDay(k, today()));
+  },
   fsort(k) {
     sortBy = SORTS.find((o) => o.k === k)?.k ?? 'best';
     updateResults();
@@ -450,6 +453,7 @@ act({
   },
   fslot(k) {
     F.slot = k as Slot;
+    haptic('tap');
     quick.reset();
     // What is typed in Calories only is kept nowhere but in its boxes, so there too only the chips change.
     if (F.mode !== 'search' && F.mode !== 'quick') return renderSheet();
@@ -481,10 +485,12 @@ act({
     if (!F.sel) return;
     // Re-worked from the amount now in the box, so a typed amount steps by its own size.
     F.grams = stepAmount(F.sel, F.grams, +k);
+    haptic('tap');
     renderSheet();
   },
   fpor(k) {
     F.grams = +k;
+    haptic('tap');
     renderSheet();
   },
   fadd() {
@@ -553,6 +559,7 @@ act({
     toast('Removed');
   },
   cbasis(k) {
+    haptic('tap');
     document.querySelectorAll('[data-act=cbasis]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.k === k)));
     const w = $('#servwrap')!;
     w.hidden = k !== 'serv';
@@ -590,17 +597,21 @@ forms({
     if (!name || v[0] == null || v[1] == null) return refuse('Enter a name, the calories and the protein');
     // Pure fat has 900 calories in 100 g, so more is a slip, or a pack in kilojoules.
     if (v[0] > 950) return refuse('No food has that many calories for its weight. If the pack says kJ, divide by 4.2.');
+    const wrong = macroIssue(v, 100);
+    if (wrong) return refuse(wrong);
     const food: Food = { id: 'u-' + uid(), name, src: 'u', v, portions: serv ? [['1 serving', serv]] : [] };
     S.myFoods.unshift(food);
     quick.reset();
     save();
+    haptic('success');
     toast('Saved to your foods');
     pick(food);
   },
   quick(f) {
     const d = new FormData(f);
     const kcal = num(d.get('kcal')),
-      wrong = kcalIssue(kcal);
+      [protein, carbs, fat] = ['protein', 'carbs', 'fat'].map((k) => num(d.get(k)) ?? 0),
+      wrong = kcalIssue(kcal) || macroIssue([kcal, protein, carbs, fat]);
     if (kcal == null || wrong) return refuse(wrong);
     const { date, slot } = F;
     closeSheet();
@@ -608,7 +619,7 @@ forms({
     const name = String(d.get('name') || '').trim();
     // With a name the database knows, vitamins and minerals are estimated from that food (src/estimate.ts).
     const like = name && dbReady() ? closestFood([name], null, S.myFoods, false) : null;
-    logged(date, () => logQuick(date, slot, name, kcal, num(d.get('protein')) ?? 0, num(d.get('carbs')) ?? 0, num(d.get('fat')) ?? 0, like), `Added to ${where()}`);
+    logged(date, () => logQuick(date, slot, name, kcal, protein, carbs, fat, like), `Added to ${where()}`);
     save();
     render(true);
   },

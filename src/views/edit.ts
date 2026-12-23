@@ -4,7 +4,7 @@ import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraf
 import { chipText, getFood, stepAmount } from '../foods';
 import { findEntry, removeEntry } from '../logic';
 import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, typedGrams } from '../foodlog';
-import { I, META, val, type NKey } from '../nutrients';
+import { I, META, macroIssue, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS } from '../data/plan';
 import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today } from '../util';
@@ -20,6 +20,8 @@ let D: Draft | null = null;
 let timeTouched = false;
 /** The Amount box was emptied: there is no amount to save until one is typed or a button sets it. */
 let noAmount = false;
+/** Calories, protein, carbs or fat were typed, so they are checked. A food that came with odd numbers can still be moved. */
+let typedMain = false;
 /** The sheet this one was opened from (the food log), to go back to when done. */
 let back: string | null = null;
 /** The draft as it was when the sheet opened, to tell whether anything changed. */
@@ -32,7 +34,7 @@ export function openEntry(id: string) {
   const hit = findEntry(id);
   D = hit ? draftOf(hit.date, hit.e) : null;
   disarm('edel');
-  timeTouched = noAmount = false;
+  timeTouched = noAmount = typedMain = false;
   start = D && snapshotDraft(D);
   back = sheet && sheet !== 'edit' ? sheet : null;
   openAsking('edit', changed, done);
@@ -185,6 +187,7 @@ if (typeof document !== 'undefined') {
     } else if (t.dataset.nk) {
       // An emptied box is a number that is not known; the calories have to be there to save.
       setValue(D, t.dataset.nk as NKey, num(t.value));
+      typedMain ||= MAIN.includes(t.dataset.nk as NKey);
       refresh(t);
     }
   };
@@ -195,7 +198,7 @@ if (typeof document !== 'undefined') {
 /** What is wrong with the numbers on screen, or ''. A food that never had calories does not need them now. */
 function issue(d: Draft): string {
   const kcal = d.v[I.kcal];
-  return (d.g && !d.items && gramsIssue(noAmount ? null : d.g)) || (start?.v[I.kcal] != null || kcal != null ? kcalIssue(kcal) : '');
+  return (d.g && !d.items && gramsIssue(noAmount ? null : d.g)) || (start?.v[I.kcal] != null || kcal != null ? kcalIssue(kcal) : '') || (typedMain ? macroIssue(d.v, d.g) : '');
 }
 
 /** Runs a change on the draft, then redraws the sheet. An emptied amount stays empty unless the change is the amount. */

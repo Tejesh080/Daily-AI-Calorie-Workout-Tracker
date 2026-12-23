@@ -60,6 +60,12 @@ describe('importing from other apps', () => {
     expect(b.e.v.slice(0, 4)).toEqual([420, 20, 55, 12]);
     expect(r.entries[1].e.slot).toBe('s');
   });
+  it('leaves out protein, carbs and fat that cannot be, and keeps the calories', () => {
+    const [head, ...rows] = MFP.split('\n');
+    const r = readImport([head, rows[0].replace(',10,20,', ',10,20000,'), ...rows.slice(1)].join('\n'))!;
+    expect(r.entries[0].e.v.slice(0, 4)).toEqual([420, null, null, null]);
+    expect(r.entries[1].e.v[1]).not.toBeNull();
+  });
   it('says nothing for a file it does not know', () => {
     expect(readImport('foo,bar\n1,2')).toBeNull();
   });

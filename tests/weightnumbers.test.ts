@@ -61,6 +61,18 @@ describe('the lightest and the heaviest weight', () => {
   });
 });
 
+describe('the boxes of the person’s own targets', () => {
+  it('have the limits the app checks them by', async () => {
+    const { TARGET_RANGE } = await import('../src/nutrients');
+    const { vSettings } = await import('../src/views/settings');
+    const h = vSettings();
+    for (const [k, [lo, hi]] of Object.entries(TARGET_RANGE)) {
+      const low = k === 'kcal' ? 1500 : lo; // the lowest for a man
+      expect(h, k).toMatch(new RegExp(`<input name="${k}"[^>]* min="${low}" max="${hi}"`));
+    }
+  });
+});
+
 describe('one average, wherever it is shown', () => {
   it('is the 7 days up to the last weigh-in, and says which; a tile with one weigh-in counts from that', () => {
     [81, 80.8, 80.6, 80.4, 80.2, 80, 79.8].forEach((kg, i) => (app.S.weights[addDays('2026-12-10', i)] = kg));

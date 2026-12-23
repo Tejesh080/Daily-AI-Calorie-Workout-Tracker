@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { State } from '../src/state';
+import { standIn } from './page';
 
 // The person's data must outlive a database that fails to open, a phone that is full, and a second tab (bug hunt,
 // 21 December 2026). Each case below lost everything, or the newest part of it, before.
@@ -195,6 +196,96 @@ describe('a second tab of the website', () => {
     two.app.S.weights['2026-12-22'] = 84.4;
     expect(await two.app.takeNewer()).toBe(false);
     expect(two.app.S.weights).toEqual({ '2026-12-22': 84.4 });
+  });
+});
+
+// Side by side neither window is ever hidden, so neither looked again, and the second to save wrote its older data over
+// the first one's.
+describe('two windows of the website side by side', () => {
+  const food = (id: string, kcal = 300, o = {}) => ({ id, slot: 'l' as const, name: id, fid: null, g: 100, v: [kcal], t: 1, ...o });
+  const D = '2026-12-22';
+  /** Two windows that both opened with the same data. */
+  const both = async (s: Partial<State> = {}) => {
+    standIn();
+    const one = await start();
+    await one.writeState({ ...one.defaultState(), profile, ...s });
+    one.app.setState(await one.loadState());
+    one.app.markSaved();
+    const two = await start();
+    two.app.setState(await two.loadState());
+    two.app.markSaved();
+    return [one.app, two.app] as const;
+  };
+  const stored = async () => (await start()).loadState();
+
+  it('keep what was logged in either of them, on the same day too', async () => {
+    const [one, two] = await both({ days: { [D]: { e: [food('dal'), food('roti'), food('rice')] } } });
+    one.S.days[D].e.push(food('curd'));
+    one.S.days[D].e.splice(0, 1); // the dal is taken out
+    one.S.weights[D] = 84.6;
+    await one.flushSave();
+    two.S.days[D].e.push(food('papad'));
+    two.S.days[D].w = 250;
+    two.S.days[D].e[1].g = 150;
+    expect(await two.flushSave()).toBe(true);
+    const end = await stored();
+    expect(end.days[D].e.map((e) => `${e.id} ${e.g}`).sort()).toEqual(['curd 100', 'papad 100', 'rice 100', 'roti 150']);
+    expect([end.weights[D], end.days[D].w]).toEqual([84.6, 250]);
+    // the second window has it all, and the first once it looks again
+    expect(two.S.days[D].e).toHaveLength(4);
+    expect(await one.takeNewer()).toBe(true);
+    expect(one.S.days[D].e).toHaveLength(4);
+  });
+
+  it('keep the workout one of them is in, and the settings changed in the other', async () => {
+    const [one, two] = await both();
+    one.S.lifts.w = { id: 'w', day: 'UA', date: D, ex: { bench: [{ kg: 60, r: 8, ok: 1 }] }, t0: 5, done: 0 };
+    one.S.active = 'w';
+    await one.flushSave();
+    two.S.prefs.currency = 'AUD';
+    two.S.targets = { ...two.S.targets, kcal: 1900 };
+    await two.flushSave();
+    const end = await stored();
+    expect([end.active, end.lifts.w.ex.bench[0].r, end.prefs.currency, end.targets.kcal]).toEqual(['w', 8, 'AUD', 1900]);
+  });
+
+  it('go on when they saved many times, one after the other', async () => {
+    const [one, two] = await both();
+    for (let i = 1; i <= 6; i++) {
+      const w = i % 2 ? one : two;
+      w.S.weights[`2026-12-0${i}`] = 80 + i;
+      await w.flushSave();
+    }
+    expect(Object.keys((await stored()).weights)).toHaveLength(6);
+  });
+
+  it('go on when one of them saves twice at once, as when it is hidden right after a tap', async () => {
+    const [one, two] = await both();
+    one.S.weights[D] = 84.6;
+    await one.flushSave();
+    two.S.prefs.currency = 'AUD';
+    const first = two.flushSave();
+    two.S.prefs.waterGoal = 3000;
+    await Promise.all([first, two.flushSave()]);
+    const end = await stored();
+    expect([end.weights[D], end.prefs.currency, end.prefs.waterGoal]).toEqual([84.6, 'AUD', 3000]);
+  });
+
+  it('can save again when the database has a number and no data to go with it', async () => {
+    const a = await start();
+    await a.kvPut('stateRev', 7);
+    a.app.setState(await a.loadState());
+    a.app.markSaved();
+    a.app.S.weights[D] = 84.6;
+    expect(await a.app.flushSave()).toBe(true);
+    expect((await stored()).weights).toEqual({ [D]: 84.6 });
+  });
+
+  it('tell each other at once, with no need to be hidden first', () => {
+    const main = readFileSync('src/main.ts', 'utf8');
+    expect(main).toMatch(/new BroadcastChannel\(/);
+    expect(main).toMatch(/onmessage = lookAgain/);
+    expect(main.slice(main.indexOf('setAfterSave(('))).toMatch(/^[^}]*postMessage\(/);
   });
 });
 

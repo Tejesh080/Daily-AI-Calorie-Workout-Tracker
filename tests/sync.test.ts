@@ -93,6 +93,24 @@ describe('sync records', () => {
     expect(copy.days['2026-11-28'].w).toBeUndefined();
   });
 
+  it('takes no harm from a record with a made-up name or value: it reads as nothing', () => {
+    const s = sampleState();
+    const before = JSON.stringify(s);
+    for (const id of ['__proto__', 'constructor', 'x']) {
+      applyRecord(s, 'day', id, { st: 100, w: 250, hide: { b: 1 } });
+      applyRecord(s, 'weight', id, { kg: 80 });
+      applyRecord(s, 'entry', 'e1', { ...entry('e1', 100), day: id });
+    }
+    applyRecord(s, 'session', '__proto__', { day: 'other', date: '2026-12-20', ex: {}, done: 1, t0: 1 });
+    applyRecord(s, 'prep', '__proto__', { done: { 0: 1 } });
+    applyRecord(s, 'prep', '2026-12-21', { done: 5 });
+    expect(JSON.stringify(s)).toBe(before);
+    expect(({} as { st?: number }).st).toBeUndefined();
+    expect([Object.getPrototypeOf(s.lifts), Object.getPrototypeOf(s.prep)]).toEqual([Object.prototype, Object.prototype]);
+    applyRecord(s, 'day', '2026-12-20', { steps: 'x', st: -5, typed: 1, w: 'x', hide: 3 });
+    expect(s.days['2026-12-20']).toEqual({ e: [] });
+  });
+
   it('keeps the workout in progress and recent foods on this phone only', () => {
     const keys = [...toRecords(sampleState()).keys()];
     expect(keys).toContain('session/w1');

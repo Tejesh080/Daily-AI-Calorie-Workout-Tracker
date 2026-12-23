@@ -1,6 +1,6 @@
-import { cleanEntry, cleanFood, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, type DayLog, type State } from '../state';
+import { cleanDay, cleanEntry, cleanFood, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
-import { cut, nice } from '../util';
+import { canName, cut, nice } from '../util';
 
 // The app's save, split into small records for sync. Each record matches one row in
 // public.sync_records (see supabase/migrations). Kept on this phone only: recent foods and
@@ -39,7 +39,7 @@ export function toRecords(s: State): RecMap {
   if (s.prog && !sameAsDefault(s.prog)) put('profile', 'programme', { value: s.prog });
   for (const [day, log] of Object.entries(s.days)) {
     for (const e of log.e) put('entry', e.id, { ...e, day });
-    if (log.steps != null || log.st != null || log.w != null || log.hide) put('day', day, { steps: log.steps ?? null, st: log.st ?? null, w: log.w ?? null, hide: log.hide ?? null });
+    if (log.steps != null || log.st != null || log.w != null || log.hide) put('day', day, { steps: log.steps ?? null, st: log.st ?? null, ...(log.typed && { typed: 1 }), w: log.w ?? null, hide: log.hide ?? null });
   }
   for (const [day, kg] of Object.entries(s.weights)) put('weight', day, { kg });
   for (const [id, session] of Object.entries(s.lifts)) if (session.done) put('session', id, { ...session });
@@ -94,28 +94,19 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
         const { day, ...raw } = data as RecData & { day: string };
         // A record from a phone on an older version is made whole, as a backup would be.
         const e = cleanEntry(raw, day);
-        if (!e || typeof day !== 'string') return;
+        if (!e || !isDate(day)) return;
         const log = dayLog(s, day);
         log.e.push(e);
         log.e.sort((a, b) => a.t - b.t);
       }
       return;
     }
-    case 'day': {
-      const log = dayLog(s, id);
-      if (data?.steps != null) log.steps = data.steps as 0 | 1;
-      else delete log.steps;
-      if (typeof data?.st === 'number') log.st = data.st;
-      else delete log.st;
-      if (typeof data?.w === 'number' && data.w > 0) log.w = data.w;
-      else delete log.w;
-      if (data?.hide) log.hide = data.hide as DayLog['hide'];
-      else delete log.hide;
+    case 'day':
+      if (isDate(id)) s.days[id] = cleanDay(data ?? {}, dayLog(s, id).e);
       return;
-    }
     case 'weight':
       if (!data) delete s.weights[id];
-      else if (typeof data.kg === 'number' && data.kg > 0) s.weights[id] = data.kg;
+      else if (isDate(id) && typeof data.kg === 'number' && data.kg > 0) s.weights[id] = data.kg;
       return;
     case 'session':
       if (data) {
@@ -137,8 +128,8 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       if (data) s.shop = cleanShop(data);
       return;
     case 'prep':
-      if (data) s.prep[id] = data.done as State['prep'][string];
-      else delete s.prep[id];
+      if (!data) delete s.prep[id];
+      else if (canName(id) && isObj(data.done)) s.prep[id] = data.done;
       return;
   }
 }
@@ -161,7 +152,7 @@ export function diffRecords(prev: RecMap, next: RecMap): Op[] {
 export function mergeFirst(s: State, kind: Kind, id: string, data: RecData): RecData {
   if (kind === 'day') {
     const here = s.days[id];
-    const own: RecData = { steps: here?.steps ?? null, st: here?.st ?? null, w: here?.w ?? null, hide: here?.hide ?? null };
+    const own: RecData = { steps: here?.steps ?? null, st: here?.st ?? null, w: here?.w ?? null, hide: here?.hide ?? null, ...(here?.typed && data.st == null && { typed: 1 }) };
     return Object.fromEntries(Object.entries({ ...own, ...data }).map(([k, v]) => [k, v ?? own[k] ?? null]));
   }
   if (kind === 'shop') {

@@ -2,7 +2,7 @@ import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save
 import { dayLog, peekDay } from '../logic';
 import { haptic } from '../native';
 import { undoable, refuse } from '../feedback';
-import { GLASS, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterDone, waterGoal, waterOf, waterWeek } from '../water';
+import { GLASS, MAX_DAY, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterDone, waterGoal, waterOf, waterWeek } from '../water';
 import { DAYS, dayLabel, dayWord, dowOf, esc, onDay, today } from '../util';
 import { NO_BAR } from './statblock';
 
@@ -24,9 +24,10 @@ export function openWater(d = today()) {
 export function logWater(d: string, ml: number) {
   const before = waterOf(peekDay(d));
   if (ml < 0 && !before) return;
+  if (ml > 0 && before >= MAX_DAY) return refuse(`${mlText(MAX_DAY)} is the most for one day`);
   const where = onDay(d);
   let n = 0;
-  const msg = () => (ml > 0 ? `Added ${mlText(ml)}. ${mlText(n)} ${where}` : `Took away ${mlText(before - n)}. ${mlText(n)} ${where}`);
+  const msg = () => (ml > 0 ? `Added ${mlText(n - before)}. ${mlText(n)} ${where}` : `Took away ${mlText(before - n)}. ${mlText(n)} ${where}`);
   // Adding offers Undo; taking water away is itself the fix, so it stays a plain message.
   if (ml > 0) undoable(d, () => (n = addWater(dayLog(d), ml)), msg);
   else {
@@ -36,7 +37,7 @@ export function logWater(d: string, ml: number) {
   save();
   render(true);
   if (sheet === 'water') renderSheet();
-  haptic(ml > 0 ? 'press' : 'tap');
+  haptic(ml > 0 ? 'success' : 'tap');
 }
 
 /** Seven bars for the week ending on the day, each as tall as its share of the goal. */

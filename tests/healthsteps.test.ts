@@ -54,3 +54,55 @@ describe('steps from Health Connect', () => {
     expect(page.html()).toContain('data-act="sthcon">Connect');
   });
 });
+
+// The card said "You can still type a day yourself", and the next look put the phone's count over it.
+describe('a count typed by hand', () => {
+  const type = (n: string) => {
+    vi.stubGlobal('FormData', class { get = () => n; }); // prettier-ignore
+    app.FORMS.stepsave({} as never);
+  };
+  const read = () => new Promise((r) => setTimeout(r, 10));
+  it('stays, and gives way to the phone’s once the box is emptied', async () => {
+    steps.openSteps();
+    await read();
+    type('12000');
+    await steps.syncSteps();
+    expect(app.S.days[today()].st).toBe(12000);
+    steps.openSteps();
+    expect(page.html()).toContain('You typed this count. Empty the box and save to go back to the phone’s.');
+    type('');
+    await read();
+    expect(app.S.days[today()]).toEqual({ e: [], st: 4000 });
+    steps.openSteps();
+    expect(page.html()).not.toContain('You typed this count');
+  });
+  it('stays also when Health Connect is connected after it', async () => {
+    delete app.S.prefs.health;
+    steps.openSteps();
+    type('12000');
+    steps.openSteps();
+    expect(page.html()).not.toContain('You typed this count'); // there is no other count to go back to
+    app.S.prefs.health = true;
+    await steps.syncSteps();
+    expect(app.S.days[today()].st).toBe(12000);
+  });
+  it('is still known as typed after a restart, in a backup and on another phone', async () => {
+    const { migrate } = await import('../src/state');
+    const { applyRecord, mergeFirst, toRecords } = await import('../src/sync/records');
+    steps.openSteps();
+    type('12000');
+    const day = today(),
+      saved = app.S.days[day];
+    expect(migrate(JSON.parse(JSON.stringify(app.S))).days[day]).toEqual(saved);
+    expect(migrate({ days: { [day]: { e: [], typed: 1 } } }).days[day]).toEqual({ e: [] }); // typed, but no count
+    const other = defaultState(),
+      rec = toRecords(app.S).get(`day/${day}`)!;
+    applyRecord(other, 'day', day, rec.data);
+    expect(other.days[day]).toEqual(saved);
+    // signing in for the first time: a count the account has already is not the one typed here
+    expect(mergeFirst(app.S, 'day', day, { steps: null, st: 5000, w: null, hide: null })).not.toHaveProperty('typed');
+    expect(mergeFirst(app.S, 'day', day, { steps: null, st: null, w: 250, hide: null })).toMatchObject({ st: 12000, typed: 1, w: 250 });
+    applyRecord(other, 'day', day, { steps: null, st: 5000, w: null, hide: null });
+    expect(other.days[day]).toEqual({ e: [], st: 5000 });
+  });
+});

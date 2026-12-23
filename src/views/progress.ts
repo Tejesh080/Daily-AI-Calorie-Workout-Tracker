@@ -460,13 +460,11 @@ act({
   tmetric(k) {
     metric = k as Metric;
     sel = -1;
-    haptic('tap');
     render(true);
   },
   trange(k) {
     range = +k;
     sel = -1;
-    haptic('tap');
     render(true);
   },
 });

@@ -1,4 +1,4 @@
-import { S, act, openSheet, renderSheet, replaced, save, sheetView, toast } from '../app';
+import { S, act, arm, drawSheet, isArmed, openSheet, renderSheet, replaced, save, sheetView, toast } from '../app';
 import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, search, type Food } from '../foods';
 import { shownName } from '../names';
 import { val } from '../nutrients';
@@ -88,10 +88,13 @@ const refreshTotals = () => {
   if (el) el.innerHTML = totHtml();
 };
 
+/** What "Start again" says: it throws away what was typed, so it takes a second tap. */
+const rresetText = () => (R.editId != null ? (isArmed('rreset') ? 'Tap again to lose your changes' : 'Go back to the saved one') : isArmed('rreset') ? 'Tap again to empty it' : 'Start again');
+
 sheetView('recipe', () => ({
   title: R.editId != null ? 'Edit recipe' : 'Home recipe',
   sub: R.editId != null ? 'Meals you already logged keep their values' : 'Add what goes in the pot, then log a serving',
-  body: `${R.kept ? `<div class="card rkept"><span>Not saved yet. This is where you left it.</span><button class="link" data-act="rreset">${R.editId != null ? 'Go back to the saved one' : 'Start again'}</button></div>` : ''}<label>Recipe name<input id="rname" maxlength="60" autocomplete="off" placeholder="e.g. Mum’s dal tadka" value="${esc(R.name)}"></label>
+  body: `${R.kept ? `<div class="card rkept"><span>Not saved yet. This is where you left it.</span><button class="link" data-act="rreset">${rresetText()}</button></div>` : ''}<label>Recipe name<input id="rname" maxlength="60" autocomplete="off" placeholder="e.g. Mum’s dal tadka" value="${esc(R.name)}"></label>
   <div class="sec2"><h3>Ingredients</h3><small>weighed before cooking</small></div>
   <div id="ritems">${itemsHtml()}</div>
   <input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ingredients" aria-label="Search ingredients" value="${esc(R.q)}">
@@ -142,6 +145,7 @@ export function openRecipe(id: Food['id']) {
 act({
   recipe: () => write(null),
   rreset() {
+    if (!arm('rreset', drawSheet('recipe', '[data-act="rreset"]'))) return;
     writing.delete(R.editId);
     write(R.editId);
   },
@@ -158,6 +162,7 @@ act({
   },
   rdel(k) {
     R.items.splice(+k, 1);
+    haptic('tap');
     renderSheet();
   },
   redit() {

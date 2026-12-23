@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ACTIVITY, calcTargets, microTargets, bmr, I, checkCustomTargets, kcalFloor, dietOf, expectedLoss, profileTargets, slowAtFloor, type Profile } from '../src/nutrients';
+import { ACTIVITY, PACES, calcTargets, microTargets, bmr, I, checkCustomTargets, kcalFloor, dietOf, expectedLoss, profileTargets, slowAtFloor, type Profile } from '../src/nutrients';
 import { retarget } from '../src/checkin';
 import { setDB, search, forGrams, fromOFF, tokens, getFood, defaultGrams } from '../src/foods';
 import { avg7, weeklyRate, stalled, wEntries } from '../src/trend';
@@ -61,13 +61,33 @@ describe('targets', () => {
   });
   it('custom targets respect the calorie floor', () => {
     const ok = { kcal: 1500, protein: 150, carbs: 120, fat: 50, fibre: 30 };
-    expect(checkCustomTargets({ ...ok, kcal: 1000 }, 'm')).toContain('1500');
+    expect(checkCustomTargets({ ...ok, kcal: 1000 }, 'm')).toBe('For safety, your target can’t go below 1,500 calories a day');
     expect(checkCustomTargets(ok, 'm')).toBeNull();
-    expect(checkCustomTargets({ ...ok, kcal: 1100 }, 'f')).toContain('1200');
+    expect(checkCustomTargets({ ...ok, kcal: 1100 }, 'f')).toContain('1,200');
     expect(checkCustomTargets({ ...ok, kcal: 1200, protein: 120, carbs: 100 }, 'f')).toBeNull();
     expect(checkCustomTargets({ ...ok, protein: null }, 'm')).not.toBeNull();
     expect(kcalFloor('m')).toBe(1500);
     expect(kcalFloor('f')).toBe(1200);
+  });
+  // Someone of 260 kg could not save the numbers the app had worked out for them (the review of 23 December 2026).
+  it('custom targets can be every target the app works out itself, up to 300 kg', () => {
+    const refused = new Set<string>();
+    for (const sex of ['m', 'f'] as const)
+      for (const age of [18, 45, 100])
+        for (const heightCm of [120, 160, 190, 230])
+          for (const startKg of [30.1, 60, 120, 200, 260, 300])
+            for (const goalKg of [30, 55, 110, 210, 299.9])
+              for (const { v: activity } of ACTIVITY)
+                for (const pace of PACES) {
+                  if (goalKg >= startKg || goalKg / (heightCm / 100) ** 2 < 18.5) continue; // the profile form takes neither
+                  const no = checkCustomTargets(calcTargets({ sex, age, heightCm, startKg, goalKg, activity, pace }), sex);
+                  if (no) refused.add(no);
+                }
+    expect([...refused]).toEqual([]);
+    // A slip is still caught.
+    const ok = { kcal: 2000, protein: 150, carbs: 220, fat: 60, fibre: 30 };
+    expect(checkCustomTargets({ ...ok, kcal: 20000 }, 'm')).toBe('Calories must be between 1,500 and 8,000');
+    expect(checkCustomTargets({ ...ok, protein: 1500 }, 'm')).toBe('Protein must be between 30 and 600');
   });
   it('uses ICMR-NIN 2020 values for Indian adults', () => {
     const t = (p: Pick<Profile, 'sex' | 'age'>, k: string) => microTargets(p, { kcal: 2000, fibre: 30 }).find((m) => m.key === k)!.v;

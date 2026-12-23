@@ -1,4 +1,5 @@
-import { loadState, savedElsewhere, writeState, type State } from './state';
+import { merge } from './merge';
+import { loadState, migrate, savedElsewhere, writeState, type State } from './state';
 import { $, esc, setCurrency, today } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { dropMove, lensUp } from './glass';
@@ -52,14 +53,23 @@ let saved = '';
 export const markSaved = () => {
   saved = JSON.stringify(S);
 };
-async function persist() {
+async function persist(): Promise<boolean> {
   // The phone can hide the app before the saved data has been read. There is nothing to save yet, and writing
   // then would fail on an empty state.
   if (!S) return true;
   const json = JSON.stringify(S);
   // Hiding the app saves too. A tab of the website that was only looked at must not write its older data back.
   if (json === saved) return true;
-  const ok = await writeState(S, json);
+  const wrote = await writeState(S, json),
+    ok = wrote === true;
+  // Another window of the website saved in the same moment: what was changed here goes into its data, not over it.
+  const theirs = wrote === 'newer' ? await loadState([]).catch(() => null) : null;
+  if (theirs) {
+    setState(migrate(merge(saved ? JSON.parse(saved) : null, S, theirs)));
+    saved = JSON.stringify(theirs);
+    render();
+    return persist();
+  }
   if (ok) {
     saved = json;
     afterSave?.(S);

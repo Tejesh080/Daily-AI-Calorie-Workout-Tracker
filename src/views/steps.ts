@@ -3,7 +3,7 @@ import { askSteps, canReadSteps, healthAvailable, openHealthSettings, readSteps 
 import { dayLog, peekDay } from '../logic';
 import { haptic, isNative } from '../native';
 import { STEP_GOAL_HELP, applySteps, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
-import { DAYS, dayLabel, dowOf, esc, fmt, today } from '../util';
+import { DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
 import { NO_BAR } from './statblock';
 import { refuse } from '../feedback';
 
@@ -60,7 +60,7 @@ const redraw = () => void (sheet === 'steps' && !sheetTyped() && renderSheet());
 function healthCard() {
   if (!isNative()) return '';
   if (S.prefs.health)
-    return `<div class="card sthc"><span><b>Steps come from Health Connect</b><small>They update when you open the app. You can still type a day yourself.</small></span><button class="link" data-act="sthcoff">Stop</button></div>`;
+    return `<div class="card sthc"><span><b>Steps come from Health Connect</b><small>They update when you open the app. A day you type yourself stays as you typed it.</small></span><button class="link" data-act="sthcoff">Stop</button></div>`;
   if (avail === false) return `<p class="note" style="margin-top:10px">Health Connect can fill in your steps, but it’s not set up on this phone.</p>`;
   return `<div class="card sthc"><span><b>Fill in steps automatically</b><small>From Health Connect. Cals and Reps reads your step count and nothing else.</small></span><button class="btn" data-act="sthcon"${avail ? '' : ' disabled'}>Connect</button></div>`;
 }
@@ -82,12 +82,15 @@ export function stepsSheet() {
     goal = stepGoal(S.prefs),
     L = peekDay(d),
     n = stepsOf(L),
-    ticked = n == null && stepsDone(L, goal); // done before counts existed: no number was ever typed
+    ticked = n == null && stepsDone(L, goal), // done before counts existed: no number was ever typed
+    // The phone knows the last two weeks (readSteps()).
+    typed = !!L?.typed && !!S.prefs.health && isNative() && d > addDays(today(), -14),
+    hint = ticked ? 'Ticked as done, without a number. Type one to replace the tick.' : typed ? 'You typed this count. Empty the box and save to go back to the phone’s.' : '';
   return {
     title: 'Steps',
     sub: d === today() ? '' : esc(dayLabel(d)),
     body: `<div class="card stsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${fmt(stepsShown(L, goal))}</b><small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div>${weekBars(d, goal)}</div>
-    <form data-form="stepsave" class="form" style="margin-top:14px"><label class="full">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${ticked ? '<p class="note full" style="margin:0">Ticked as done, without a number. Type one to replace the tick.</p>' : ''}</form>
+    <form data-form="stepsave" class="form" style="margin-top:14px"><label class="full">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${hint ? `<p class="note full" style="margin:0">${hint}</p>` : ''}</form>
     <form data-form="stepgoal" class="form stgoal"><label>Daily goal<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="${goal}"></label><button class="ghost">Set goal</button></form>
     ${healthCard()}`,
   };
@@ -105,6 +108,7 @@ forms({
       if (n == null) return refuse('Enter a whole number of steps, like 7500');
       const L = dayLog(d);
       L.st = n;
+      L.typed = 1;
       delete L.steps; // a real count replaces an old tick
     }
     save();
@@ -112,6 +116,7 @@ forms({
     render(true);
     haptic('success');
     toast(raw ? 'Steps saved' : 'Steps cleared');
+    if (!raw) void syncSteps(); // the phone's own count comes back
   },
   stepgoal(f) {
     const n = parseStepGoal(String(new FormData(f).get('goal') || ''));

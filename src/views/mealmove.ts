@@ -67,11 +67,13 @@ act({
   mmcopy(k, el) {
     keepTyped(el);
     M.copy = k === '1';
+    haptic('tap');
     renderSheet();
   },
   mmslot(k, el) {
     keepTyped(el);
     M.toSlot = k as Slot;
+    haptic('tap');
     // The meal takes the time of the meal it goes to, or its own again when it goes back, until a time is typed.
     if (!M.typed) M.time = mealTime();
     renderSheet();
@@ -79,6 +81,7 @@ act({
   mmday(k, el) {
     keepTyped(el);
     toDay(k);
+    haptic('tap');
     renderSheet();
   },
 });

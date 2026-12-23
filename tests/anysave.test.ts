@@ -71,9 +71,10 @@ async function load() {
         { id: `a${k}`, slot: 'b', name: 'Poha', fid: 9000002, g: 150, v: vec(250), t: NOW + k * 864e5 - 36e6 },
         // two foods read as one meal, on the day on screen
         ...(k ? [] : ['Rajma', 'Rice'].map((name, i) => ({ id: `c${i}`, slot: 's', name, fid: `ai-${i}`, g: 150, v: vec(200), dish: { id: 'd0', n: 'Rajma chawal' }, t: NOW - 1e7 + i }))),
-        { id: `b${k}`, slot: 'l', name: 'Plan lunch', fid: null, g: 400, v: vec(600, 40), x: ['iron'], plan: '2-1', items: [[9000012, 200], [2708402, 120]], est: { from: 'Dal', k: ['zinc'] }, t: NOW + k * 864e5 - 2e7 },
+        { id: `b${k}`, slot: 'l', name: 'Plan lunch', fid: null, g: 400, v: vec(600, 40), x: ['iron'], plan: '2-1', items: [['i-BFP047', 200], [169138, 120]], est: { from: 'Dal', k: ['zinc'] }, t: NOW + k * 864e5 - 2e7 },
       ],
       st: 7000,
+      typed: 1,
       w: 1500,
       steps: 1,
       hide: { s: 1 },
@@ -120,7 +121,8 @@ async function load() {
         out.push(`${name}: ${(e as Error).message}`);
       }
     };
-    app.setState(migrate(raw));
+    run('restoring it', () => void app.setState(migrate(raw)));
+    if (out.length) return out;
     const st = app.S;
     if (st.profile) {
       tap('logslot', 'l');
@@ -139,6 +141,8 @@ async function load() {
         if (v.head) run(`${k} header`, v.head);
       }
       for (const [k, f] of Object.entries(reg.sheets)) run(`${k} sheet`, f);
+      tap('entry', `b0`); // a meal of the plan, with its own foods to change
+      run('edit sheet of a plan meal', reg.sheets.edit);
       run('widget', () => widgetData(st, day(0)));
     }
     run('export', () => foodLogCsv(st.days));
@@ -155,7 +159,8 @@ describe('every screen draws, whatever one value in the save is', () => {
     const out: (string | number)[][] = [];
     const walk = (x: any, p: (string | number)[]) => {
       if (p.length) out.push(p);
-      if (Array.isArray(x)) x.slice(0, 1).forEach((y, i) => walk(y, [...p, i]));
+      // The first of a list; of a day's foods the last as well, a meal of the plan.
+      if (Array.isArray(x)) x.forEach((y, i) => (i === 0 || (p[0] === 'days' && p[p.length - 1] === 'e' && i === x.length - 1)) && walk(y, [...p, i]));
       else if (x && typeof x === 'object') {
         let ks = Object.keys(x);
         if (p.length === 1 && (p[0] === 'days' || p[0] === 'weights')) ks = ks.slice(-1);
@@ -182,10 +187,29 @@ describe('every screen draws, whatever one value in the save is', () => {
     expect(wrong(JSON.parse(JSON.stringify(s)))).toEqual([]);
   });
 
-  for (const [what, v] of [['missing', undefined], ['null', null], ['text', 'x'], ['a negative number', -1], ['an object', {}]] as [string, unknown][])
+  for (const [what, v] of [['missing', undefined], ['null', null], ['text', 'x'], ['a negative number', -1], ['an object', {}], ['a name every object has', 'constructor']] as [string, unknown][])
     it(`${what} where something else belongs`, async () => {
       const { s, wrong } = await load();
       const found = places(s).flatMap((p) => wrong(set(s, p, v)).map((w) => `${p.join('.')} is ${what}: ${w}`));
+      expect(found.slice(0, 12)).toEqual([]);
+    }, 60_000);
+
+  // An exercise, a workout or a food called "constructor": every look-up by name found JavaScript's own, and restoring
+  // the backup failed, or a screen did (the review of 23 December 2026).
+  for (const name of ['constructor', '__proto__'])
+    it(`a list whose first name is ${name}`, async () => {
+      const { s, wrong } = await load();
+      const found = places(s)
+        .filter((p) => typeof p[p.length - 1] === 'string')
+        .flatMap((p) => {
+          const c = JSON.parse(JSON.stringify(s));
+          let o = c;
+          for (const k of p.slice(0, -1)) o = o[k];
+          const k = p[p.length - 1];
+          // Written as JSON, because in code "__proto__" is no ordinary name.
+          const renamed = JSON.parse(`{${Object.entries(o).map(([n, v]) => `${JSON.stringify(n === k ? name : n)}:${JSON.stringify(v)}`).join()}}`);
+          return wrong(p.length > 1 ? set(s, p.slice(0, -1), renamed) : renamed).map((w) => `${p.join('.')} is called ${name}: ${w}`);
+        });
       expect(found.slice(0, 12)).toEqual([]);
     }, 60_000);
 });

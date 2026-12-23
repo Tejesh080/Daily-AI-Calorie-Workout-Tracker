@@ -174,13 +174,26 @@ describe('a recipe being written', () => {
   beforeAll(async () => {
     // The recipe sheet listens on the page for what is typed: take those listeners.
     vi.resetModules();
-    vi.stubGlobal('document', { ...page, addEventListener: (k: string, f: (e: unknown) => void) => k === 'input' && inputs.push(f) });
+    vi.stubGlobal('document', {
+      ...page,
+      addEventListener: (k: string, f: (e: unknown) => void) => k === 'input' && inputs.push(f),
+      createElement: () => ({ content: { querySelectorAll: () => [0] } }), // a part is never drawn on its own here
+    });
     app = await import('../src/app');
     food = await import('../src/views/food');
     await import('../src/views/meals');
     await import('../src/views/recipe');
     await import('../src/views/edit');
   });
+  /** A button that asks for a second tap: the second one comes a moment after the first. */
+  const twice = (a: string) => {
+    const t = performance.now(),
+      clock = vi.spyOn(performance, 'now').mockReturnValue(t);
+    tap(a);
+    clock.mockReturnValue(t + 1000);
+    tap(a);
+    clock.mockRestore();
+  };
   const add = (word: string) => {
     type('rq', word);
     app.renderSheet();
@@ -198,7 +211,7 @@ describe('a recipe being written', () => {
     expect(html).toContain('value="Dal tadka"');
     expect(html).toContain('Grams of Dal');
     expect(html).toContain('Not saved yet');
-    tap('rreset');
+    twice('rreset');
     expect(html).toContain('value=""');
     expect(html).toContain('Add your first ingredient');
     expect(html).not.toContain('Not saved yet');
@@ -211,7 +224,7 @@ describe('a recipe being written', () => {
     tap('ownopen', 'u-lunch');
     expect(html).toMatch(/data-ri="0" value="400"/);
     expect(html).toContain('Not saved yet');
-    tap('rreset');
+    twice('rreset');
     expect(html).toMatch(/data-ri="0" value="272"/);
     app.closeSheet();
     tap('ownopen', 'u-lunch');

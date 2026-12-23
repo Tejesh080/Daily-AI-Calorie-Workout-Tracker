@@ -6,7 +6,7 @@ import { OLD_NAMES, OLD_WORDS, PROG, defaultProgramme, sameAsDefault, type Presc
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
 import { plainPortions } from './portions';
-import { cut, iso, parseDate, portionName, shortId, whole } from './util';
+import { canName, cut, iso, parseDate, portionName, shortId, whole } from './util';
 
 export type Slot = 'b' | 'l' | 's' | 'd';
 /** How the person likes to move, asked on the welcome's last step (product plan, 21 December 2026). Missing means gym: everyone had the gym programme before. */
@@ -40,8 +40,8 @@ export interface Entry {
   dish?: Dish; // the meal it was part of: "Mixed kebab with rice"
   t: number;
 }
-/** st: steps counted or typed for the day. steps: the old yes or no tick from before counts existed. w: water in ml. */
-export interface DayLog { e: Entry[]; st?: number; steps?: 0 | 1; w?: number; hide?: Partial<Record<Slot, 1>> }
+/** st: steps counted or typed for the day. typed: they were typed, so the phone's count leaves them. steps: the old yes or no tick from before counts existed. w: water in ml. */
+export interface DayLog { e: Entry[]; st?: number; typed?: 1; steps?: 0 | 1; w?: number; hide?: Partial<Record<Slot, 1>> }
 /** rir: reps the person could still have done (0 to 3, 3 meaning 3 or more), asked after a set is ticked; optional. */
 export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: number }
 /** plan: this workout's own exercises as [exercise, sets, reps, rest seconds], given when the workout starts so
@@ -87,7 +87,7 @@ export const defaultState = (): State => ({
 function cleanRows(rows: unknown, maxSets: number): Prescription[] {
   const out: Prescription[] = [];
   for (const row of Array.isArray(rows) ? rows : []) {
-    if (!Array.isArray(row) || typeof row[0] !== 'string' || !row[0]) continue;
+    if (!Array.isArray(row) || typeof row[0] !== 'string' || !canName(row[0])) continue;
     const reps = typeof row[2] === 'string' || typeof row[2] === 'number' ? cut(String(row[2]), 20) : '';
     const rx: Prescription = [row[0], clampInt(row[1], 1, maxSets, 3), reps || '8-12', clampInt(row[3], 0, 600, 90)];
     if (row[4] === 1) rx.push(1);
@@ -107,12 +107,12 @@ export function cleanProgramme(p: unknown): Programme | undefined {
   if (!Array.isArray(r.order) || !r.s || typeof r.s !== 'object') return undefined;
   const s: Record<string, ProgSession> = {};
   for (const [k, v] of Object.entries(r.s)) {
-    if (!k || !v || typeof v !== 'object') continue;
+    if (!canName(k) || !v || typeof v !== 'object') continue;
     const t = cut(text(v.t) ?? '', 40),
       n = cut(text(v.n) ?? '', 40) || 'Workout';
     s[k] = { n: (OLD_WORDS.has(t) && OLD_NAMES.get(n)) || n, t: OLD_WORDS.get(t) ?? t, x: cleanRows(v.x, 20) };
   }
-  const order = r.order.filter((k): k is string => typeof k === 'string' && !!s[k]);
+  const order = r.order.filter((k): k is string => typeof k === 'string' && canName(k) && !!s[k]);
   if (!order.length) return undefined;
   return { order, s: Object.fromEntries(order.map((k) => [k, s[k]])) };
 }
@@ -126,14 +126,14 @@ const clampInt = (v: unknown, lo: number, hi: number, dflt: number) => {
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt;
 };
 
-const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
+export const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
 /** A number from a save, also when a hand-edited backup holds it as text. Undefined when it is not a usable number. */
 const num = (x: unknown, min = 0): number | undefined => {
   const n = typeof x === 'string' && x.trim() ? Number(x) : x;
   return typeof n === 'number' && Number.isFinite(n) && n >= min ? n : undefined;
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const isDate = (x: unknown): x is string => typeof x === 'string' && DATE.test(x);
+export const isDate = (x: unknown): x is string => typeof x === 'string' && DATE.test(x);
 /** A row of nutrient numbers: a value that is not a number becomes null (no data); a short row reads as 0 for what it lacks (val()). */
 const cleanVec = (v: unknown): NVec => {
   const a = Array.isArray(v) ? v : [];
@@ -171,7 +171,7 @@ export function cleanEntry(x: unknown, date: string): Entry | null {
   put(e, 'plan', text(x.plan));
   // What a plan meal was made of: usable only when every item is, because the meal's numbers are their sum.
   const items = Array.isArray(x.items) ? x.items : [];
-  const whole = items.length > 0 && items.every((i) => Array.isArray(i) && foodId(i[0]) !== undefined && num(i[1]) !== undefined);
+  const whole = items.length > 0 && items.every((i) => Array.isArray(i) && foodId(i[0]) !== undefined && canName(String(i[0])) && num(i[1]) !== undefined);
   put(e, 'items', whole ? items.map((i): [number | string, number] => [i[0], num(i[1])!]) : undefined);
   put(e, 'dish', cleanDish(x.dish));
   return e;
@@ -273,16 +273,16 @@ export function cleanShop(x: unknown, dflt: State['shop'] = defaultState().shop)
  * programme later never changes what a past workout shows.
  */
 export function cleanSession(id: string, x: unknown): Session | null {
-  if (!isObj(x) || typeof x.day !== 'string') return null;
+  if (!canName(id) || !isObj(x) || typeof x.day !== 'string') return null;
   const t0 = num(x.t0);
   // A start time from this century says which day it was when the date itself cannot be read.
   const date = isDate(x.date) ? x.date : t0 && t0 > 946684800000 ? iso(new Date(t0)) : null;
   if (!date) return null;
   const ex: Record<string, SetRow[]> = {};
   for (const [k, sets] of Object.entries(isObj(x.ex) ? x.ex : {}))
-    if (Array.isArray(sets)) ex[k] = sets.filter(isObj).map((r) => ({ ...r, kg: num(r.kg) ?? '', r: num(r.r) ?? '', ok: r.ok ? 1 : 0 }) as SetRow);
+    if (canName(k) && Array.isArray(sets)) ex[k] = sets.filter(isObj).map((r) => ({ ...r, kg: num(r.kg) ?? '', r: num(r.r) ?? '', ok: r.ok ? 1 : 0 }) as SetRow);
   // One with an end was finished. Until 22 December 2026 opening it to fix it took that away until it was saved again.
-  const s = { ...x, id, date, ex, t0: t0 ?? parseDate(date).getTime(), done: x.done || num(x.t1) != null ? 1 : 0 } as Session;
+  const s = { ...x, id, date, ex, day: canName(x.day) ? x.day : 'import', t0: t0 ?? parseDate(date).getTime(), done: x.done || num(x.t1) != null ? 1 : 0 } as Session;
   put(s, 'plan', Array.isArray(x.plan) ? cleanRows(x.plan, 99) : undefined);
   put(s, 'name', text(x.name));
   put(s, 'min', num(x.min));
@@ -307,19 +307,21 @@ function cleanDays(raw: unknown): Record<string, DayLog> {
   if (!isObj(raw)) return out;
   for (const [date, L] of Object.entries(raw)) {
     if (!isDate(date) || !isObj(L)) continue;
-    const e = (Array.isArray(L.e) ? L.e : []).map((x) => cleanEntry(x, date)).filter((x): x is Entry => !!x);
-    const day: DayLog = { ...L, e } as DayLog;
-    const st = num(L.st);
-    if (st != null) day.st = Math.round(st);
-    else delete day.st;
-    const w = num(L.w);
-    if (w != null && w > 0) day.w = Math.round(w);
-    else delete day.w;
-    if (L.steps !== 0 && L.steps !== 1) delete day.steps;
-    if (!isObj(L.hide)) delete day.hide;
-    out[date] = day;
+    out[date] = cleanDay(L, (Array.isArray(L.e) ? L.e : []).map((x) => cleanEntry(x, date)).filter((x): x is Entry => !!x));
   }
   return out;
+}
+/** A day with these foods, and its steps, water and hidden meals made safe. */
+export function cleanDay(L: Record<string, unknown>, e: Entry[]): DayLog {
+  const day = { ...L, e } as DayLog,
+    st = num(L.st),
+    w = num(L.w);
+  put(day, 'st', st === undefined ? undefined : Math.round(st));
+  put(day, 'typed', st !== undefined && L.typed === 1 ? 1 : undefined);
+  put(day, 'steps', L.steps === 0 || L.steps === 1 ? L.steps : undefined);
+  put(day, 'w', w ? Math.round(w) : undefined);
+  put(day, 'hide', isObj(L.hide) ? L.hide : undefined);
+  return day;
 }
 
 /** Workouts made safe; a workout that cannot be read is left out. */
@@ -348,7 +350,7 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (out.health !== true) delete out.health;
   for (const k of ['stepGoal', 'waterGoal'] as const) put(out, k, num(out[k], 1));
   // The lifts shown under Strength: exercise keys, at most 8 (missing means the built-in lifts that have data).
-  if (Array.isArray(out.lifts)) out.lifts = [...new Set(out.lifts.filter((k): k is string => typeof k === 'string' && k !== ''))].slice(0, MAX_LIFTS);
+  if (Array.isArray(out.lifts)) out.lifts = [...new Set(out.lifts.filter((k): k is string => typeof k === 'string' && canName(k)))].slice(0, MAX_LIFTS);
   else delete out.lifts;
   for (const k of ['ckSeen', 'adjusted'] as const) if (!isDate(out[k])) delete out[k];
   if (out.heightUnit !== 'cm' && out.heightUnit !== 'ftin') delete out.heightUnit;
@@ -372,7 +374,7 @@ export function migrate(raw: unknown): State {
   const prog = ownProgramme(r.prog);
   // The workout in progress must exist and not be finished, or Train would show a workout that is not there. One from
   // before a workout carried its own list gets it now, so choosing another plan never empties it.
-  const active = typeof r.active === 'string' && lifts[r.active] && !lifts[r.active].done ? r.active : null;
+  const active = typeof r.active === 'string' && canName(r.active) && lifts[r.active] && !lifts[r.active].done ? r.active : null;
   if (active) put(lifts[active], 'plan', lifts[active].plan ?? (prog ?? defaultProgramme()).s[lifts[active].day]?.x.map((x): Prescription => [...x]));
   return {
     ...d,
@@ -406,6 +408,8 @@ const LS_KEY = 'cutto90.state';
 const REV = 'stateRev';
 const LS_FALLBACK = 'cutto90.fallback';
 let rev = 0;
+/** The number this window last read or wrote in the database. A higher one there is another window's save. */
+let seen = 0;
 
 /**
  * The phone's database would not open or could not be read. The data is most likely still in it, so the app must not
@@ -514,14 +518,12 @@ export async function loadState(retries = [150, 500, 1500], timeout = 8000): Pro
   }
   const { fallback, old } = readLocal();
   const inDb = typeof db === 'object' && db.v ? db : null;
+  if (typeof db === 'object') rev = Math.max(rev, (seen = db.rev));
   if (fallback && fallback.rev > (inDb?.rev ?? 0)) {
-    rev = fallback.rev;
+    rev = Math.max(rev, fallback.rev);
     return migrate(fallback.v);
   }
-  if (inDb) {
-    rev = inDb.rev;
-    return migrate(inDb.v);
-  }
+  if (inDb) return migrate(inDb.v);
   if (db === 'failed' || db === 'stuck') throw new StoreError(`The database ${db === 'stuck' ? 'did not answer' : 'could not be read'}`);
   return migrate(old);
 }
@@ -529,16 +531,27 @@ export async function loadState(retries = [150, 500, 1500], timeout = 8000): Pro
 /**
  * Saves the state. Resolves false only when neither IndexedDB nor localStorage could store it. A database that has not
  * answered within `timeout` counts as one that could not; should it still finish later, both copies are the same.
+ * 'newer', with nothing written: another window of the website has saved since this one last read the data.
  */
-export async function writeState(s: State, json = JSON.stringify(s), timeout = 8000): Promise<boolean> {
-  const n = ++rev;
+export async function writeState(s: State, json = JSON.stringify(s), timeout = 8000): Promise<boolean | 'newer'> {
+  const n = ++rev,
+    before = seen,
+    v = JSON.parse(json) as State;
+  let newer = false;
   try {
     const write = withStore('readwrite', (kv) => {
-      kv.put(JSON.parse(json), KEY);
-      kv.put(n, REV);
+      const at = kv.get(REV);
+      at.onsuccess = () => {
+        newer = (Number(at.result) || 0) > seen;
+        if (newer) return;
+        seen = n;
+        kv.put(v, KEY);
+        kv.put(n, REV);
+      };
       return () => undefined;
     });
     await within(write, timeout);
+    if (newer) return 'newer';
     // The database holds the newest data again, so no other copy is needed.
     try {
       localStorage.removeItem(LS_FALLBACK);
@@ -548,7 +561,7 @@ export async function writeState(s: State, json = JSON.stringify(s), timeout = 8
     }
     return true;
   } catch {
-    /* fall back */
+    if (seen === n) seen = before; // it was refused after all
   }
   try {
     localStorage.setItem(LS_FALLBACK, `{"rev":${n},"v":${json}}`);
@@ -561,7 +574,7 @@ export async function writeState(s: State, json = JSON.stringify(s), timeout = 8
 /** Whether something else, another tab of the website, has saved since this page last read or wrote the data. */
 export async function savedElsewhere(): Promise<boolean> {
   try {
-    return (Number(await kvGet(REV)) || 0) > rev;
+    return (Number(await kvGet(REV)) || 0) > seen;
   } catch {
     return false;
   }

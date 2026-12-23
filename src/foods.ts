@@ -1,4 +1,4 @@
-import { NKEYS, type NKey, type NVec } from './nutrients';
+import { NKEYS, macroIssue, type NKey, type NVec } from './nutrients';
 import { plainPortions, severalOf } from './portions';
 import { cut, esc, grams, portionName, sig, timeLimit, withUnits } from './util';
 import { plainName, shownName } from './names';
@@ -696,6 +696,7 @@ export function fromOFF(code: string, p: Record<string, any>): Food | null {
     if (x != null && Number.isFinite(+x)) v[NKEYS.indexOf(key)] = sig(+x * mul);
   }
   if (v[NKEYS.indexOf('sodium')] == null && n['salt_100g'] != null) v[NKEYS.indexOf('sodium')] = sig(+n['salt_100g'] * 400);
+  if (macroIssue(v, 100)) return null; // typed in wrong there: the pack's own label is the way to log it
   const portions: [string, number][] = [];
   const sq = +p.serving_quantity;
   if (sq > 0) portions.push([`1 serving${p.serving_size ? ' (' + cut(String(p.serving_size), 20) + ')' : ''}`, sq]);

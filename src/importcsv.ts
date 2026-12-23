@@ -5,7 +5,7 @@
 import type { Entry, Session, SetRow, Slot, State } from './state';
 import type { Prescription } from './data/workouts';
 import { exerciseKey } from './exercises';
-import { I, NKEYS, type NVec } from './nutrients';
+import { I, NKEYS, macroIssue, type NVec } from './nutrients';
 import { logTime, oldDays } from './logic';
 import { cut, hash, iso, num, parseDate, shortId } from './util';
 
@@ -237,6 +237,7 @@ function meals(body: string[][], h: string[], n: Num): { date: string; e: Entry 
     v[I.protein] = at(r, /^protein/);
     v[I.carbs] = at(r, /^carbohydrates/);
     v[I.fat] = at(r, /^fat/);
+    if (macroIssue(v)) v[I.protein] = v[I.carbs] = v[I.fat] = null; // a damaged number says nothing about the meal
     v[I.satfat] = at(r, /^saturated fat/);
     v[I.sugar] = at(r, /^sugar/);
     v[I.fibre] = at(r, /^fib(er|re)/);

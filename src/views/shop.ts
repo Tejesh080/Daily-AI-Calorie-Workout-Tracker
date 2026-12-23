@@ -182,6 +182,7 @@ act({
   have(k) {
     if (S.shop.have[k]) delete S.shop.have[k];
     else S.shop.have[k] = 1;
+    haptic('tap');
     save();
     render(true);
   },
@@ -194,6 +195,7 @@ act({
     S.shop.items = S.shop.items.filter((i) => i.id !== k);
     delete S.shop.have[k];
     editing = null;
+    haptic('tap');
     save();
     render(true);
     toast('Removed from the list', back);
@@ -202,6 +204,7 @@ act({
   sclear() {
     const back = shopUndo('All unticked');
     S.shop.have = {};
+    haptic('tap');
     save();
     render(true);
     toast('All unticked', back);
@@ -212,7 +215,7 @@ act({
 export async function sendList(): Promise<void> {
   const r = await shareText('Groceries', shopText());
   if (r === 'copied') toast('List copied');
-  else if (r === 'failed') toast('Couldn’t copy the list');
+  else if (r === 'failed') refuse('Couldn’t copy the list');
 }
 
 /** Puts a bare item (name only, no price) on the list in the first store. False when the name is blank. */
@@ -221,6 +224,7 @@ export function quickAdd(raw: string) {
   if (!name) return false;
   const id = 'i-' + uid();
   S.shop.items.push({ id, name, store: storesFor(S.prefs.currency)[0], product: '', qty: '', pack: 0, use: 1 });
+  haptic('tap');
   save();
   render(true);
   flashLater(() => [document.querySelector(`[data-si="${CSS.escape(id)}"]`)]);
@@ -255,6 +259,7 @@ forms({
     editing = null;
     save();
     render(true);
+    haptic('success');
     toast('Saved');
   },
 });

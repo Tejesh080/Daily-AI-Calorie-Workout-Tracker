@@ -841,6 +841,7 @@ forms({
     save();
     renderSheet(); // the sheet's title shows the new name
     render(true); // and so does the card behind it
+    haptic('success');
     toast('Workout renamed');
   },
   pexown(f) {
@@ -979,6 +980,7 @@ act({
     const f = el.closest('form');
     const name = f?.querySelector<HTMLInputElement>('input[name=name]');
     if (name) name.value = k;
+    haptic('tap');
     f?.querySelectorAll('[data-act=actpick]').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.k === k)));
     f?.querySelector<HTMLInputElement>('input[name=min]')?.focus();
   },

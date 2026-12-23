@@ -178,3 +178,9 @@ export function hash(str: string): string {
 export const MAX_ID = 64;
 /** An id the account can take: a longer one keeps its start and ends in a code of the whole, the same every time. */
 export const shortId = (id: string) => (id.length <= MAX_ID ? whole(id) : `${cut(id, 50)}-${hash(id)}`);
+
+/**
+ * Whether a word can name something in a saved list. "constructor" and "__proto__" cannot: every object in JavaScript has
+ * them already, so a look-up finds those instead of nothing.
+ */
+export const canName = (k: string) => !!k && !(k in {});

@@ -142,6 +142,18 @@ describe('the amount on the check screen', () => {
   });
 });
 
+describe('a number typed over the AI’s', () => {
+  it('that weighs more than the food stops the meal from being added, and the food opens on its numbers', () => {
+    view.showReview([aiRow(item()), aiRow(item({ name: 'Dal' }))]);
+    app.openSheet('ai');
+    page.fire('input', { target: { dataset: { ai: 'nk', i: '1', nk: 'protein' }, value: '1100' } });
+    act('aisave');
+    expect(app.S.days).toEqual({});
+    expect(page.message()).toContain('Protein, carbs and fat weigh more than the food itself');
+    expect(view.aiSheet().body).toContain('data-act="aiopen" data-k="1" aria-expanded="true"');
+  });
+});
+
 describe('vitamins and minerals', () => {
   it('that will be saved as estimates are shown as such, not as "Not known"', () => {
     const r = aiRow(PASTA);

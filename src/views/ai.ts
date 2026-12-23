@@ -5,7 +5,7 @@ import { nameDish, titleFrom } from '../dish';
 import { joinNames } from '../names';
 import { dbReady, loadDB, stepAmount } from '../foods';
 import { dayKcal, dayTotals, logFood } from '../logic';
-import { I, add, scale, val, zero, type NKey, type NVec } from '../nutrients';
+import { I, add, macroIssue, scale, val, zero, type NKey, type NVec } from '../nutrients';
 import { DISH_NAME, SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, clamp, esc, fmt, num, today, uid } from '../util';
 import { logged, refuse } from '../feedback';
@@ -627,11 +627,12 @@ act({
     const keep = kept();
     if (!keep.length) return;
     // A slip of the finger in a box: the item opens on its numbers instead of being saved with them.
-    const bad = keep.find((r) => kcalIssue(val(rowVec(r), 'kcal')));
+    const wrong = (r: AiRow) => kcalIssue(val(rowVec(r), 'kcal')) || (r.own ? macroIssue(rowVec(r), r.g) : '');
+    const bad = keep.find(wrong);
     if (bad) {
       A.row = A.rows.indexOf(bad);
       renderSheet();
-      return refuse(kcalIssue(val(rowVec(bad), 'kcal')));
+      return refuse(wrong(bad));
     }
     const d = A.date || today(),
       slot = A.slot,
@@ -661,6 +662,16 @@ act({
     render(true);
   },
 });
+
+/** The way back to a meal whose sheet was closed. Another sheet may be open by then: with something unsaved in it, it asks first and stays. */
+function offerAgain() {
+  const undo = () => {
+    closeSheet();
+    if (sheet) offerAgain();
+    else openSheet('ai');
+  };
+  toast('Your meal was not added', { undo, button: 'Open again' });
+}
 
 if (typeof document !== 'undefined') {
   document.addEventListener('input', (e) => {
@@ -722,6 +733,6 @@ if (typeof document !== 'undefined') {
   sheetClosers.push((closed) => {
     if (closed !== 'ai') return;
     Object.assign(A, { reading: -1, opening: false, web: new Set(), mode: A.rows.length ? 'review' : A.from });
-    if (A.rows.length ? A.rows.some((r) => r.keep) : A.text.trim() || A.image) toast('Your meal was not added', { undo: () => openSheet('ai'), button: 'Open again' });
+    if (A.rows.length ? A.rows.some((r) => r.keep) : A.text.trim() || A.image) offerAgain();
   });
 }

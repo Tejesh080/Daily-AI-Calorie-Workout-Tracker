@@ -180,6 +180,7 @@ act({
   },
   plantoggle() {
     S.prefs.plan = !S.prefs.plan;
+    haptic('tap');
     save();
     render(true);
     toast(S.prefs.plan ? 'Meal plan shown on Today' : 'Meal plan taken off Today');

@@ -49,6 +49,7 @@ export function stepsShown(L: DayLog | undefined, goal: number): number {
 export function clearSteps(L: DayLog | undefined): void {
   if (!L) return;
   delete L.st;
+  delete L.typed;
   delete L.steps;
 }
 
@@ -76,15 +77,15 @@ export function stepsByDay(samples: { startDate: string; value: number }[]): Rec
 }
 
 /**
- * Puts the phone's counts into the saved days. A day the phone has a count for takes it (replacing a typed count
- * or an old tick); a day it has nothing for is left alone. Returns how many days changed.
+ * Puts the phone's counts into the saved days. A day the phone has a count for takes it (replacing an older count or
+ * tick), unless the person typed one; a day it has nothing for is left alone. Returns how many days changed.
  */
 export function applySteps(days: Record<string, DayLog>, byDay: Record<string, number>): number {
   let changed = 0;
   for (const [day, n] of Object.entries(byDay)) {
     if (!(n > 0)) continue;
     const L = (days[day] ??= { e: [] });
-    if (L.st === n && L.steps == null) continue;
+    if (L.typed || (L.st === n && L.steps == null)) continue;
     L.st = n;
     delete L.steps;
     changed++;

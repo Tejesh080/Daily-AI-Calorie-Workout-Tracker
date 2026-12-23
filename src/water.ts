@@ -7,7 +7,8 @@ export const WATER_GOAL = 2000;
 export const GLASS = 250;
 const MIN_GOAL = 500;
 const MAX_GOAL = 6000;
-const MAX_DAY = 10000;
+/** The most a day holds, in ml. */
+export const MAX_DAY = 10000;
 
 /** The daily goal: the person's own if set, kept within sensible limits, else 2,000 ml. */
 export function waterGoal(prefs: Pick<State['prefs'], 'waterGoal'>): number {

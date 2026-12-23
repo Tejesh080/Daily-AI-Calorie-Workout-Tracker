@@ -78,8 +78,8 @@ act({
         return;
       }
       cur[kind] = DEFAULT_TIMES[kind];
-      haptic('tap');
     }
+    haptic('tap');
     S.prefs.remind = cur;
     save();
     render(true);

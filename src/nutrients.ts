@@ -1,3 +1,5 @@
+import { fmt } from './util';
+
 // Nutrient keys match the column order in public/foods.json (see scripts/build_foods.py).
 export const NKEYS = [
   'kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium', 'potassium', 'calcium',
@@ -30,6 +32,21 @@ export function scale(v: NVec, f: number): NVec {
   return v.map((x) => (x == null ? null : x * f));
 }
 export const val = (v: NVec, k: NKey) => v[I[k]] ?? 0;
+
+/**
+ * What is wrong with the protein, carbs and fat typed for a food, or ''. They cannot weigh more than the food (`grams`,
+ * where that is known), nor hold far more energy than its calories. Far more, because fibre and the sweeteners in carbs
+ * hold less than carbs do: every food of the database passes (tests/foodnumbers.test.ts).
+ */
+export function macroIssue(v: NVec, grams: number | null = null): string {
+  const p = val(v, 'protein'),
+    c = val(v, 'carbs'),
+    f = val(v, 'fat'),
+    energy = 4 * p + 4 * c + 9 * f;
+  if (grams && p + c + f > grams * 1.05 + 1) return 'Protein, carbs and fat weigh more than the food itself. Check the numbers.';
+  if (energy > 2 * (v[I.kcal] ?? 10_000) + 400) return `That much protein, carbs and fat comes to about ${fmt(energy)} calories. Check the numbers.`;
+  return '';
+}
 
 /**
  * Nutrients whose total is only a lower bound: some item has no value for them (null),
@@ -93,22 +110,24 @@ export interface Targets { kcal: number; protein: number; carbs: number; fat: nu
 export const kcalFloor = (sex: Sex) => (sex === 'm' ? 1500 : 1200);
 
 type MaybeTargets = Record<'kcal' | 'protein' | 'carbs' | 'fat' | 'fibre', number | null>;
+/**
+ * The least and the most a typed target can be, for the check and for the boxes. The most is what the app itself works
+ * out for the largest person it takes (300 kg, 230 cm), so only a slip is refused. Calories start at kcalFloor().
+ */
+export const TARGET_RANGE = { kcal: [1200, 8000], protein: [30, 600], carbs: [0, 1200], fat: [20, 300], fibre: [10, 80] } as const;
+const TARGET_NAME = { kcal: 'Calories', protein: 'Protein', carbs: 'Carbs', fat: 'Fat', fibre: 'Fibre' } as const;
 /** Validates targets typed in by the user. Returns a message to show, or null when they are fine. */
 export function checkCustomTargets(t: MaybeTargets, sex: Sex): string | null {
-  const ranges: [keyof MaybeTargets, string, number, number][] = [
-    ['kcal', 'Calories', kcalFloor(sex), 6000],
-    ['protein', 'Protein', 30, 400],
-    ['carbs', 'Carbs', 0, 900],
-    ['fat', 'Fat', 20, 300],
-    ['fibre', 'Fibre', 10, 80],
-  ];
-  for (const [k, label, lo, hi] of ranges) {
-    const v = t[k];
+  for (const k of Object.keys(TARGET_RANGE) as (keyof MaybeTargets)[]) {
+    const label = TARGET_NAME[k],
+      [least, hi] = TARGET_RANGE[k],
+      lo = k === 'kcal' ? kcalFloor(sex) : least,
+      v = t[k];
     if (v == null || !Number.isFinite(v)) return `Enter a number for ${label.toLowerCase()}`;
     if (v < lo || v > hi) {
       return k === 'kcal' && v < lo
-        ? `For safety, your target can’t go below ${lo} calories a day`
-        : `${label} must be between ${lo} and ${hi}`;
+        ? `For safety, your target can’t go below ${fmt(lo)} calories a day`
+        : `${label} must be between ${fmt(lo)} and ${fmt(hi)}`;
     }
   }
   return null;

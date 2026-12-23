@@ -1,7 +1,7 @@
 import { remindCard, switchRow } from './remind';
 import { S, act, arm, beforeSettings, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, replaceState, reportError, save, sheetClosers, sheetView, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
-import { ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
+import { ACTIVITY, DIETS, PACES, TARGET_RANGE, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, type BackupSummary, type Move, type State } from '../state';
 import { testerOn } from '../tester';
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
@@ -45,6 +45,7 @@ const sexSeg = (why = false) =>
     .join('')}</div>${why ? '<small class="note" style="display:block;margin-top:4px">Your calorie target depends on it</small>' : ''}</div>`;
 /** Presses one choice of a group and lets the others go. A question not answered yet (`open`) becomes a switch then. */
 function pressOnly(el: HTMLElement, k: string) {
+  haptic('tap');
   const g = el.parentElement!;
   g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
   g.classList.remove('open');
@@ -133,7 +134,7 @@ export function targetPreview(form: Profile | string, inUse: Targets) {
       ? `<b class="inuse">Saving your profile changes them to ${these}</b>`
       : '';
   return `${now}${saving ? `<p class="note">${saving}</p>` : ''}${targetNote(p, `At ${+p.startKg.toFixed(1)} kg, your`)}${
-    kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">Use ${fmt(t.kcal)} calories from my profile</button>` : ''
+    kept ? `<button type="button" class="ghost wide" data-act="userecalc" style="margin-top:12px">${isArmed('userecalc') ? 'Tap again to replace your own targets' : `Use ${fmt(t.kcal)} calories from my profile`}</button>` : ''
   }`;
 }
 /**
@@ -276,7 +277,6 @@ function toStep(f: HTMLFormElement, to: number) {
       if (typeof p === 'string') return refuse(p);
     }
   }
-  haptic('tap');
   wizardStep(f, to);
 }
 /** Which step of the welcome is showing. */
@@ -360,6 +360,10 @@ async function doSignOut(removeLocal: boolean) {
 }
 
 // ---------- settings ----------
+/** One of the person's own targets, with the limits it is checked by. */
+const targetBox = (k: keyof typeof TARGET_RANGE, label: string) =>
+  `<label>${label}<input name="${k}" type="number" inputmode="numeric" min="${k === 'kcal' ? kcalFloor(S.profile?.sex ?? 'm') : TARGET_RANGE[k][0]}" max="${TARGET_RANGE[k][1]}" value="${S.targets[k]}"></label>`;
+
 export function vSettings() {
   const p = S.profile!,
     T = S.targets;
@@ -367,13 +371,9 @@ export function vSettings() {
   ${syncCard()}
   <form data-form="profile" class="card form"><h2 class="full">Profile and targets</h2>${profileFields(p)}
   <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>
-  <form data-form="targets" class="card form"><h2 class="full">Your own targets</h2>
+  <form data-form="targets" class="card form" novalidate><h2 class="full">Your own targets</h2>
   <p class="note full">Type your own numbers, for example from your dietitian.</p>
-  <label>Calories (kcal)<input name="kcal" type="number" inputmode="numeric" min="${kcalFloor(S.profile?.sex ?? 'm')}" max="6000" value="${T.kcal}"></label>
-  <label>Protein (g)<input name="protein" type="number" inputmode="numeric" min="30" max="400" value="${T.protein}"></label>
-  <label>Carbs (g)<input name="carbs" type="number" inputmode="numeric" min="0" max="900" value="${T.carbs}"></label>
-  <label>Fat (g)<input name="fat" type="number" inputmode="numeric" min="20" max="300" value="${T.fat}"></label>
-  <label>Fibre (g)<input name="fibre" type="number" inputmode="numeric" min="10" max="80" value="${T.fibre}"></label>
+  ${targetBox('kcal', 'Calories (kcal)')}${targetBox('protein', 'Protein (g)')}${targetBox('carbs', 'Carbs (g)')}${targetBox('fat', 'Fat (g)')}${targetBox('fibre', 'Fibre (g)')}
   <button class="ghost savebtn full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>
   <form data-form="goals" class="card form" novalidate><h2 class="full">Daily goals</h2>
   <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${waterBox(S.prefs)}"></label>
@@ -493,6 +493,7 @@ document.addEventListener('input', (e) => {
 function pickPlan(el: HTMLElement, name: string, k: string) {
   const f = el.closest('form');
   if (!f) return;
+  haptic('tap');
   el.parentElement!.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
   const h = f.querySelector<HTMLInputElement>(`input[type=hidden][name=${name}]`);
   if (h) h.value = k;
@@ -600,6 +601,8 @@ act({
     if (!f) return;
     const p = readProfile(f);
     if (typeof p === 'string') return refuse(p);
+    const box = $('#tprev');
+    if (!arm('userecalc', () => box && showPreview(box, f))) return;
     keepProfile(p);
     setTargets(S, calculatedTargets(atNow(p)), today());
     delete f.dataset.typed; // saved
@@ -610,10 +613,12 @@ act({
   wstep: (k, el) => toStep(el.closest('form') as HTMLFormElement, +k),
   wcrash(_k, el) {
     wCrash = !wCrash;
+    haptic('tap');
     el.setAttribute('aria-pressed', String(wCrash));
   },
   wplan(_k, el) {
     wPlan = !wPlan;
+    haptic('tap');
     el.setAttribute('aria-pressed', String(wPlan));
   },
   tday(k, el) {
@@ -623,11 +628,13 @@ act({
     else list.push(+k);
     list.sort();
     el.setAttribute('aria-pressed', String(i < 0));
+    haptic('tap');
     if (S.profile) save();
   },
   crashtoggle() {
     S.prefs.crash = S.prefs.crash === false;
     letCrashReports(S.prefs.crash);
+    haptic('tap');
     save();
     render(true);
   },
@@ -674,6 +681,7 @@ act({
     else delete next.prefs.health;
     replaceState(next);
     await flushSave();
+    haptic('success');
     toast('Backup restored');
     go('today');
   },
@@ -710,6 +718,7 @@ async function importFile(text: string, unit?: 'kg' | 'lb') {
   };
   // Food logs are kept for 13 months, so older meals would go at the next start: they are left out, and said to be.
   const left = old ? `. ${old} more than 13 months old left out` : '';
+  if (added) haptic('success');
   if (added) toast(`Imported ${added} ${what}${added === 1 ? '' : 's'} from ${r.kind}${skipped ? `, ${skipped} already here` : ''}${left}`, { undo });
   else toast(`Nothing new: ${skipped} ${what}${skipped === 1 ? ' was' : 's were'} already here`);
 }
@@ -765,6 +774,7 @@ forms({
     applyWelcome(p, dietPick, wCrash);
     letCrashReports(wCrash);
     save();
+    haptic('success');
     toast('You’re set. Log your first meal.');
     go('today');
   },
@@ -776,6 +786,7 @@ forms({
     setTargets(S, profileTargets(before, atNow(p)), today()); // your own targets (typed in or from a check-in) stay
     save();
     render(true);
+    haptic('success');
     toast(S.targets.custom ? 'Profile saved. Your own targets are kept.' : S.targets.kcal !== before.kcal ? `Profile saved. Your target is now ${fmt(S.targets.kcal)} calories.` : S.targets.protein !== before.protein ? `Profile saved. Your protein target is now ${fmt(S.targets.protein)} g.` : 'Profile saved');
   },
   targets(f) {
@@ -790,6 +801,7 @@ forms({
     setTargets(S, { kcal: t.kcal!, protein: t.protein!, carbs: t.carbs!, fat: t.fat!, fibre: t.fibre!, custom: true }, today());
     save();
     render(true);
+    haptic('success');
     toast('Targets saved');
   },
   goals(f) {
@@ -798,6 +810,7 @@ forms({
     if (problem) return refuse(problem);
     save();
     render(true);
+    haptic('success');
     toast('Daily goals saved');
   },
 });

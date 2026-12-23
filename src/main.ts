@@ -116,6 +116,11 @@ function dayCheck() {
   pushWidget(S, day);
 }
 dayCheck();
+/** Another window of the website has saved: show that, and never save older data over it. */
+const lookAgain = () => void takeNewer().then((got) => got && render());
+// Two windows side by side are never hidden, so each tells the others when it has saved.
+const windows = isNative() || typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('cutto90');
+if (windows) windows.onmessage = lookAgain;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     void flushSave();
@@ -123,11 +128,7 @@ document.addEventListener('visibilitychange', () => {
   }
   applyTextScale(); // the phone's text size may have changed while the app was in the background
   void syncSteps(); // pick up the steps walked since the app was last open
-  // On the website another tab may have logged something meanwhile: show that, and never save older data over it.
-  if (!isNative())
-    void takeNewer().then((got) => {
-      if (got) render();
-    });
+  if (!isNative()) lookAgain(); // another tab may have logged something meanwhile
   dayCheck();
 });
 window.addEventListener('pagehide', () => void flushSave());
@@ -173,6 +174,7 @@ setGlass();
   setAfterSave((st) => {
     pushWidget(st, today());
     syncChanged();
+    windows?.postMessage('saved');
   });
   pushWidget(S, today());
   void initNative({

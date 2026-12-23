@@ -1,8 +1,9 @@
-import { act, drawSheet, forms, openSheet, renderSheet, sheet, sheetView, toast } from '../app';
+import { act, arm, drawSheet, forms, isArmed, openSheet, renderSheet, sheet, sheetView, toast } from '../app';
 import { SHORT_CODE, checkTester, codeBox, setTester, testerOn } from '../tester';
 import { aiReady } from '../ai';
 import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
+import { haptic } from '../native';
 import { cleanCode } from '../../supabase/functions/ai-food/sanitize';
 
 /** The AI sheet's code loads the first time it is opened, not with the app (it is fetched in idle time after start). */
@@ -43,7 +44,7 @@ let testerBusy = false;
 /** The code as typed, so it is still in the box when it was wrong by one letter. */
 let testerTyped = '';
 function testerHtml() {
-  if (testerOn()) return `<div class="card protester"><span><b>AI logging is on for this phone</b><small>Turned on with a tester code.</small></span><button class="link" data-act="protesteroff">Turn off</button></div>`;
+  if (testerOn()) return `<div class="card protester"><span><b>AI logging is on for this phone</b><small>Turned on with a tester code.</small></span><button class="link" data-act="protesteroff">${isArmed('protesteroff') ? 'Tap again to turn it off' : 'Turn off'}</button></div>`;
   if (!testerOpen) return `<div class="row" style="justify-content:center"><button class="link" data-act="protester">Have a tester code?</button></div>`;
   return `<form data-form="tester" class="form card protester">${codeBox(testerTyped)}<button class="btn wide"${testerBusy ? ' disabled' : ''}>${testerBusy ? 'Checking…' : 'Turn on AI logging'}</button></form>`;
 }
@@ -71,6 +72,7 @@ forms({
     await setTester(code);
     testerOpen = false;
     testerTyped = '';
+    haptic('success');
     toast('AI logging is on for this phone');
     if (sheet === 'pro') renderSheet();
   },
@@ -81,7 +83,9 @@ act({
     testerOpen = true;
     renderSheet();
   },
+  // It forgets the code, which has to be typed again to turn AI logging back on.
   async protesteroff() {
+    if (!arm('protesteroff', drawSheet('pro', '[data-act="protesteroff"]'))) return;
     await setTester('');
     toast('AI logging is off for this phone');
     if (sheet === 'pro') renderSheet();
