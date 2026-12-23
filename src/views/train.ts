@@ -71,7 +71,7 @@ import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
-import { isBarbell, plateText, warmupText } from '../plates';
+import { barView, isBarbell, plates, warmupText } from '../plates';
 import { askRestAlerts, haptic, isNative } from '../native';
 import { videoSrc } from '../video';
 import { numEms } from './todaybits';
@@ -320,28 +320,35 @@ function ssLine(s: Session, k: string) {
 /** Sets that were done as a line of HTML ("62.5 kg × 8, 8, 7"); a weight never parts from its unit or its reps. */
 export const setsLine = (sets: SetRow[], timed: boolean) => withUnits(esc(setsText(sets, timed))).replace(/ × /g, '&nbsp;×&nbsp;').replace(/\u00a0/g, '&nbsp;');
 
-/** The plates line for a barbell lift: for the next set not yet done, or the last set with a weight. */
-function plateLine(k: string, sets: SetRow[]) {
-  if (!isBarbell(k, exOf(k).n)) return '';
+/** The weight whose plates are drawn over a barbell exercise: the next set's not yet done, or the last set with one. Null while there is none. */
+function plateKg(sets: SetRow[]) {
   const w = sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0);
-  return w ? plateText(+w.kg) : '';
+  return w ? +w.kg : null;
+}
+const sideOf = (total: number | null) => (total == null ? [] : (plates(total)?.side ?? []));
+/** The bar with its plates. It is a live region: typing another weight says the new plates. */
+const plateBar = (sets: SetRow[]) => {
+  const w = plateKg(sets);
+  return `<div class="pbar" aria-live="polite" data-p="${sideOf(w).join(',')}">${barView(w)}</div>`;
+};
+/** Follows a weight being typed: only the plates that are new slide on. */
+function paintPlates(el: HTMLElement, sets: SetRow[]) {
+  const w = plateKg(sets),
+    before = el.dataset.p ? el.dataset.p.split(',').map(Number) : [];
+  el.innerHTML = barView(w, before);
+  el.dataset.p = sideOf(w).join(',');
 }
 
-/** A quiet row's small label and its words: the "Plates each side: " and "Warm up: " the text starts with move to the label. */
-function lineParts(text: string, prefix: string, label: string): [string, string] {
-  return text.startsWith(prefix) ? [label, text.slice(prefix.length)] : ['', text];
-}
-/** Puts a plates or warm-up line in its row, with the label drawn from `data-l`, so a line typed over keeps its label. */
-function paintLine(el: Element, text: string, prefix: string, label: string) {
-  const [l, v] = lineParts(text, prefix, label);
-  (el as HTMLElement).dataset.l = l;
+/** The warm-up line in two parts: its "Warm up: " is a small label drawn from `data-l`, so a line typed over keeps it. */
+const warmParts = (text: string): [string, string] => (text.startsWith('Warm up: ') ? ['Warm up', text.slice(9).replace(/ (×|kg) ?/g, '\u00a0$1\u00a0').replace(/\u00a0{2}/g, '\u00a0')] : ['', text]);
+function paintWarm(el: HTMLElement, text: string) {
+  const [l, v] = warmParts(text);
+  el.dataset.l = l;
   el.textContent = v;
 }
-const paintPlates = (el: Element, text: string) => paintLine(el, text, 'Plates each side: ', 'Plates per side');
-const paintWarm = (el: Element, text: string) => paintLine(el, text, 'Warm up: ', 'Warm up');
-const lineRow = (cls: string, text: string, prefix: string, label: string, live = false) => {
-  const [l, v] = lineParts(text, prefix, label);
-  return `<p class="plates ${cls} num"${live ? ' aria-live="polite"' : ''} data-l="${l}">${esc(v)}</p>`;
+const warmRow = (text: string) => {
+  const [l, v] = warmParts(text);
+  return `<p class="warm num" data-l="${l}">${esc(v)}</p>`;
 };
 
 /**
@@ -431,7 +438,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   // Read aloud, a card is a group with the exercise's name, and its buttons say whose they are.
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m, drawnIn(s))}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : isCur ? '<span class="tgt now" aria-hidden="true">Now</span>' : ''}</div>
-  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
+  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${plateBar(sets)}${warmRow(warmLine(k, sets))}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : i === next ? 'next' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">How to${of('do')}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set${of('to')}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
@@ -1216,11 +1223,11 @@ if (typeof document !== 'undefined') {
     if (!t.dataset?.set) return;
     const s = setField(t);
     if (s) unticked.delete(`${s.id}|${t.dataset.set.slice(0, t.dataset.set.lastIndexOf('|'))}`); // a number typed again counts again
-    // Keep the plates line in step with the weight being typed.
+    // Keep the bar and its plates in step with the weight being typed.
     const [k] = cut(t.dataset.set, 2);
-    const pl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .plates`) : null;
-    if (pl && s) paintPlates(pl, plateLine(k, s.ex[k] ?? []));
-    const wl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .warm`) : null;
+    const pl = s ? document.querySelector<HTMLElement>(`#${CSS.escape(exDomId(k))} .pbar`) : null;
+    if (pl && s) paintPlates(pl, s.ex[k] ?? []);
+    const wl = s ? document.querySelector<HTMLElement>(`#${CSS.escape(exDomId(k))} .warm`) : null;
     if (wl && s) paintWarm(wl, warmLine(k, s.ex[k] ?? []));
   });
   // The weight a set had when its box took focus. Typing changes the set as it goes, so this is what tells the
@@ -1262,9 +1269,9 @@ if (typeof document !== 'undefined') {
         const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${j}|kg`)}"]`);
         if (el) el.value = String(rows[j].kg);
       }
-      // The plates line follows the next set to do, which may be one that just took the new weight.
-      const pl = moved.length ? document.querySelector(`#${CSS.escape(exDomId(ex))} .plates`) : null;
-      if (pl) paintPlates(pl, plateLine(ex, rows));
+      // The bar follows the next set to do, which may be one that just took the new weight.
+      const pl = moved.length ? document.querySelector<HTMLElement>(`#${CSS.escape(exDomId(ex))} .pbar`) : null;
+      if (pl) paintPlates(pl, rows);
       kgWas = { key: t.dataset.set, kg: rows[+i].kg }; // a second change in the same box carries from here
     }
     save();

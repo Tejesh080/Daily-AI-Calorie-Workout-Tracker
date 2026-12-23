@@ -83,6 +83,26 @@ describe('an exercise in a workout', () => {
   });
 });
 
+describe('the bar over the sets of a barbell exercise', () => {
+  const plan: Prescription[] = [['squat', 3, '5-8', 180], ['curl', 3, '10-12', 60]];
+  it('shows the plates for the next set to do, and stands there from the start, so that typing moves nothing', () => {
+    let h = workout(plan);
+    expect(card(h, 'squat')).toMatch(/<div class="pbar" aria-live="polite" data-p="">/);
+    expect(read(card(h, 'squat'))).toContain('Type a weight to see its plates');
+    expect(card(h, 'curl')).not.toContain('class="pbar"');
+    const sets = app.S.lifts.now.ex.squat;
+    sets.forEach((x, i) => (x.kg = i ? 62.5 : 60));
+    sets[0].ok = 1;
+    h = train.vSession(app.S.lifts.now);
+    expect(card(h, 'squat')).toContain('data-p="20,1.25"');
+  });
+  it('keeps a warm-up set in one piece: "110" stood at the end of a line and "× 3" on the next', () => {
+    workout(plan);
+    app.S.lifts.now.ex.squat.forEach((x) => (x.kg = 100));
+    expect(card(train.vSession(app.S.lifts.now), 'squat')).toContain('<p class="warm num" data-l="Warm up">20\u00a0kg\u00a0×\u00a010, 40\u00a0×\u00a05, 60\u00a0×\u00a03, 80\u00a0×\u00a02</p>');
+  });
+});
+
 describe('sets that were done, in words', () => {
   const row = (kg: number | '', r: number | '', rir?: number): SetRow => ({ kg, r, ok: 1, ...(rir == null ? {} : { rir }) }) as SetRow;
   it('say the weight once for sets in a row that had it, and never "0 left" beside a number', () => {

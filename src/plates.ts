@@ -35,6 +35,42 @@ export function plateText(total: number, bar = BAR): string {
   return p.left ? `${each}, plus ${kg(p.left)} kg the plates can’t make` : each;
 }
 
+// ---------- the bar, drawn ----------
+/** How high each plate is drawn, in px: heavier is higher, and the smallest is still high enough for its number. */
+const HIGH: Record<number, number> = { 25: 54, 20: 50, 15: 45, 10: 40, 5: 35, 2.5: 31, 1.25: 28 };
+/** More plates than this on a side do not fit beside their words on a narrow phone. */
+const MAX_ART = 7;
+
+/**
+ * The plates of one side, the biggest nearest to the middle, each with its weight on it. Those that were not there
+ * before slide on (`new`); with no `before` nothing moves.
+ */
+export function plateArt(side: number[], before?: number[]): string {
+  const had = [...(before ?? side)];
+  return side
+    .map((p) => {
+      const i = had.indexOf(p);
+      if (i >= 0) had.splice(i, 1);
+      return `<i class="pl${p < 10 ? ' sm' : ''}${i < 0 ? ' new' : ''}" style="--h:${HIGH[p]}px"><b>${kg(p)}</b></i>`;
+    })
+    .join('');
+}
+
+/**
+ * The end of the bar with the plates for a weight, over the sets of a barbell exercise: null while there is no weight.
+ * The numbers stand on the plates, so the words beside it say only where they go and what they cannot make; a screen
+ * reader hears the whole sum. With nothing on the bar it is still drawn, so that typing a weight moves nothing below it.
+ */
+export function barView(total: number | null, before?: number[]): string {
+  const p = total == null ? null : plates(total),
+    side = p && p.side.length <= MAX_ART ? p.side : [],
+    text = total == null ? 'Type a weight to see its plates' : plateText(total);
+  const say = side.length
+    ? `<span class="sr">${text}</span><small aria-hidden="true">On each side of the ${BAR}&nbsp;kg bar${p!.left ? `, plus ${kg(p!.left)}&nbsp;kg the plates can’t make` : ''}</small>`
+    : `<small>${text}</small>`;
+  return `<span class="bart" aria-hidden="true"><i class="bshaft"></i><i class="bstop"></i>${plateArt(side, before)}<i class="bend"></i></span>${say}`;
+}
+
 const RAMP: [number, number][] = [
   [0.4, 5],
   [0.6, 3],
