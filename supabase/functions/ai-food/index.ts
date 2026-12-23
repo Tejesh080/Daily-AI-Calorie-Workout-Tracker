@@ -14,6 +14,11 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-tester-code',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+/** What DeepSeek refuses until the owner does something, whoever asks. */
+const REFUSED: Record<string, string> = {
+  'provider 402': 'The DeepSeek account has run out of credit. Add some there. Search works meanwhile.',
+  'provider 401': 'DeepSeek does not accept the key saved in Supabase. Search works meanwhile.',
+};
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
@@ -95,6 +100,10 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (!paid) await refund();
     console.error('ai-food', String(e).slice(0, 200));
+    // No credit left on the DeepSeek account, or a key it does not take: "Try again" could never help, so the app is told
+    // that AI logging is off. A tester hears why, because only the owner can put it right; anyone else need not know.
+    const why = REFUSED[(e as Error).message];
+    if (why) return reply(503, { error: 'off', message: tester ? why : 'AI logging is off for now. Search works as usual.' });
     return reply(502, { error: 'provider', message: 'Couldn’t read that meal right now. Try again, or search instead.' });
   }
 });

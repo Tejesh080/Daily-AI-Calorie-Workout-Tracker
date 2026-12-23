@@ -12,7 +12,7 @@ const js = ts.transpileModule(source.replace(/^import .*$/gm, ''), { compilerOpt
 const CODE = 'open-sesame-4821';
 type Handler = (r: Request) => Promise<Response>;
 
-let env: Record<string, string>, used: number, asked: Record<string, unknown>[], deepseek: () => Promise<Response>, logs: string[];
+let env: Record<string, string>, user: { id: string } | null, used: number, asked: Record<string, unknown>[], deepseek: () => Promise<Response>, logs: string[];
 
 /** The function started afresh, with the secrets as they are now. */
 function start(): Handler {
@@ -24,7 +24,7 @@ function start(): Handler {
     if (used && !(cap != null && used < cap)) return { data: -2, error: null };
     return { data: ++used, error: null };
   };
-  const createClient = () => ({ rpc, auth: { getUser: async () => ({ data: { user: null } }) } });
+  const createClient = () => ({ rpc, auth: { getUser: async () => ({ data: { user } }) } });
   const fetcher = async (_url: string, init: RequestInit) => {
     asked.push(JSON.parse(String(init.body)));
     return deepseek();
@@ -45,7 +45,7 @@ const times = async (n: number, body: unknown) => {
 
 beforeEach(() => {
   env = { SUPABASE_URL: 'http://db', AI_TESTER_CODE: CODE, DEEPSEEK_API_KEY: 'k', AI_TESTER_DAILY_CAP: '3' };
-  [used, asked, logs] = [0, [], []];
+  [used, asked, logs, user] = [0, [], [], null];
   deepseek = says(JSON.stringify({ items: [{ name: 'Roti', grams: 80, kcal: 240 }], note: '' }));
 });
 
@@ -89,6 +89,29 @@ describe('the daily limit', () => {
     expect(r.status).toBe(503);
     expect(await r.json()).toMatchObject({ error: 'off', message: 'AI logging is switched off for now' });
     expect([asked.length, used]).toEqual([0, 0]);
+  });
+});
+
+// Found on 23 December 2026: the DeepSeek account had run out of credit, and for a day every meal answered "Try again",
+// which could never help. Nothing on the screen said why.
+describe('a DeepSeek account that cannot be used', () => {
+  it.each([
+    [402, 'The DeepSeek account has run out of credit. Add some there. Search works meanwhile.'],
+    [401, 'DeepSeek does not accept the key saved in Supabase. Search works meanwhile.'],
+  ])('tells a tester what is wrong (%i), and nothing is counted', async (status, message) => {
+    deepseek = async () => new Response('{"error":{}}', { status });
+    const r = await post(start(), { text: 'dal' });
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: 'off', message }); // "off" has no "Try again" in the app
+    expect(used).toBe(0);
+    expect(logs).toEqual([`ai-food Error: provider ${status}`]);
+  });
+  it('tells anyone else only that AI logging is off for now', async () => {
+    user = { id: 'u1' };
+    deepseek = async () => new Response('{"error":{}}', { status: 402 });
+    const r = await post(start(), { text: 'dal' }, null);
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: 'off', message: 'AI logging is off for now. Search works as usual.' });
   });
 });
 

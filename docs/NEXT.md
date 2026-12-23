@@ -67,7 +67,8 @@ The owner had also forgotten the tester code. Nobody but Supabase has it, and Su
 ## Waiting on the owner
 
 - Apply `supabase/migrations/20261222000000_sync_readd.sql` to the live database. It must be there before Google sign-in goes live.
-- Redeploy the Edge Function `ai-food`. The server half of the AI fixes reaches testers only then.
+- Add credit to the DeepSeek account. It ran out on 22 December 2026 at the latest (`provider 402` in the log of `ai-food`), and until then no AI log works anywhere.
+- Redeploy the Edge Function `ai-food`. The server half of the AI fixes reaches testers only then, with the message that says when the credit has run out.
 - Android's own backup (`android:allowBackup="true"`) may copy the app's data to the person's Google account, and the privacy policy does not say so. Either switch it off or say it.
 - One AI log can become up to 13 paid requests: the meal, and one lookup online for each packaged food in it (at most 12). A lower limit is possible.
 
