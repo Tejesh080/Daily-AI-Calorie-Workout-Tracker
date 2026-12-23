@@ -60,7 +60,7 @@ export function openSwap(slot: Slot, date = today()) {
   openSheet('food');
 }
 const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.focus(), 60);
-const toTop = () => {
+export const toTop = () => {
   const b = $('.sheet-b');
   if (b) b.scrollTop = 0;
 };

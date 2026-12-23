@@ -13,7 +13,7 @@ import { SHORT_CODE, codeBox, setTester, testerOn } from '../tester';
 import { haptic } from '../native';
 import { flashLater, scrollBehavior } from '../motion';
 import { TESTER_REFUSED, cleanCode, saysGrams, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
-import { openLog } from './food';
+import { openLog, toTop } from './food';
 
 // AI food logging: describe a meal or snap a photo, check what the AI found, then save.
 
@@ -489,6 +489,7 @@ async function ask() {
   Object.assign(A, { reading: -1, web: new Set(), missed: new Set(), mode: 'thinking' }); // what was still coming for the last answer no longer matters
   haptic('tap');
   renderSheet();
+  toTop(); // what it is doing stands at the top, and so does what it found
   /** A correction that came to nothing: the meal stays as it was checked, and the words can be changed. */
   const stay = (why: string) => {
     A.mode = 'review';
@@ -538,6 +539,7 @@ async function ask() {
     clearTimeout(slow);
   }
   renderSheet();
+  toTop();
 }
 
 /** The id a row's food is saved under: the same as last time for a food of that name, so ten breakfasts are one recent food. */

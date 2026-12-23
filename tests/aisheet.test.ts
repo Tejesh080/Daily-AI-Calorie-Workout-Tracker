@@ -404,6 +404,21 @@ describe('with the food database read', () => {
       expect(view.waitWords('photo', true)).toBe('Still reading');
       expect(view.waitWords('describe', true)).toBe('Still reading');
     });
+    it('begins at the top of the sheet, and so does what was found: held sideways only grey bars were in sight', async () => {
+      const reply = gate<AiResult>(),
+        body = () => page.doc.querySelector('.sheet-b')!;
+      ai.setAiTransport(async () => reply.p);
+      view.openAi('describe', 'l');
+      page.type('ait', '3 rotis and dal');
+      body().scrollTop = 300;
+      act('aiask');
+      expect(body().scrollTop).toBe(0);
+      body().scrollTop = 200;
+      reply.open(answer([item(), dal()]));
+      await settle();
+      expect(page.html()).toContain('Roti');
+      expect(body().scrollTop).toBe(0);
+    });
     it('changes its words after 8 seconds, and never once the answer is there', async () => {
       const words = () => page.byId('aiwait')?.innerHTML.replace(/<[^>]+>/g, '');
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
