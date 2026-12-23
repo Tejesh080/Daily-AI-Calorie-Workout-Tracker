@@ -451,7 +451,11 @@ describe('the + menu with AI logging on', () => {
     expect(said('.qask')).toContain('box-shadow:inset 0 1px 0');
     // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two
     expect(said('.qtop')).toContain('grid-template-columns:minmax(0,1fr) auto');
+    // At 130% on a 320 px screen "Scan barcode" in one line took so much room that it broke there too: it goes on two.
+    expect(said('.bigtext .qtop')).toContain('grid-template-columns:minmax(0,1fr) minmax(84px,min-content)');
+    expect(said('.qcam')).toContain('overflow-wrap:normal'); // or its narrowest is one letter, and "barcode" broke in two
     expect(said('.hugetext .qtop')).toContain('grid-template-columns:minmax(0,1fr)');
+    expect(css.indexOf('.hugetext .qtop{')).toBeGreaterThan(css.indexOf('.bigtext .qtop{')); // a huge text is a big one as well
   });
 });
 
