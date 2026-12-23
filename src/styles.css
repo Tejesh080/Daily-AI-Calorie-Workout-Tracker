@@ -1,8 +1,9 @@
 /* REACTOR (14 December 2026, replacing Warm Paper): an instrument panel. Dark: a charcoal page with near-black cards and
    one cream card for the calories. Light: a stone page with cream cards and one black card for the calories.
    Colour is for data: lime for protein and progress, orange-red for calories eaten and today, orange for carbs,
-   periwinkle for fat, cyan for water, grey for the other nutrients, a pink-red only past a limit. The accent (--acc) is
-   lime with black text in dark mode and black with lime text in light mode: the main button, the + and the chosen day.
+   periwinkle for fat, cyan for water, grey for the other nutrients, a pink-red only past a limit. Lime is a signal, not
+   a surface: the + (--acc) is lime in dark mode and black in light mode; the main button and the chosen day (--btn) are
+   black with lime words in light mode and cream, like the calorie card, in dark mode.
    TYPE: one family, Red Hat, in the two cuts it was drawn in: Display (--disp) for titles and big numbers, Text (--ui) for
    everything else. Size does the work, not weight: 400 for text, 500 for names and for every number, 600 for titles, the
    main button and the open tab, and nothing heavier. The larger the letters, the closer they stand. Labels are written as
@@ -19,7 +20,7 @@
 @font-face{font-family:Rupee;font-weight:300 900;font-display:swap;src:url(./fonts/rupee.woff2) format("woff2-variations");unicode-range:U+20B9}
 :root{color-scheme:light dark;
 --fs-label:12.5px;--fs-input:16px;--fs-note:13.5px;--fs-body:15px;--fs-title:18px;--fs-num:20px;--fs-head:22px;--fs-big:32px;--fs-hero:60px;
---bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
+--bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#5D5C55,#A4A49C);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--btn:light-dark(#141513,#F1EEE5);--btn-ink:light-dark(#D4FF3A,#141513);--btn-lit:light-dark(rgba(255,255,255,.2),rgba(255,255,255,.75));--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
 --ui:"Red Hat Text Variable",Rupee,system-ui,sans-serif;--disp:"Red Hat Display Variable",Rupee,system-ui,sans-serif;
 --r:28px;--rm:18px;--ri:14px;--rs:8px;--rp:24px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
 --snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
@@ -32,9 +33,9 @@
    line before it does not step in, and a long sheet grew past the top of the screen. */
 @supports (height:100dvh){:root{--vh:100dvh}}
 @supports not (color:light-dark(#000,#fff)){
- :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent}
- @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
- :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
+ :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#5D5C55;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--btn:#141513;--btn-ink:#D4FF3A;--btn-lit:rgba(255,255,255,.2);--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent}
+ @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--btn:#F1EEE5;--btn-ink:#141513;--btn-lit:rgba(255,255,255,.75);--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
+ :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#A4A49C;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--btn:#F1EEE5;--btn-ink:#141513;--btn-lit:rgba(255,255,255,.75);--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Before light-dark() (Chrome 123), a rule that uses it with var() is dropped once values are filled in, so keep the old look there. */
 @supports not (color:light-dark(#000,#fff)){:root .seg{background:var(--panel2)}:root .sheet-p{box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35)}}
@@ -149,7 +150,7 @@ section.wrap>.card+.card{margin-top:12px}
 .sec small{font-size:var(--fs-note)}
 
 /* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:var(--rp);background:var(--acc);color:var(--acc-ink);font-weight:600;font-size:var(--fs-body);text-decoration:none;transition:transform 160ms var(--out),opacity 200ms}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:var(--rp);background:var(--btn);color:var(--btn-ink);font-weight:600;font-size:var(--fs-body);text-decoration:none;transition:transform 160ms var(--out),opacity 200ms}
 /* Pressing goes down fast and comes back a little slower, by one of three depths: a button (--press), a small round one
    (--press-s), a whole card (--press-l). */
 button:active,a:active,label:active{transition-duration:90ms}
@@ -158,7 +159,7 @@ button:active,a:active,label:active{transition-duration:90ms}
 .btn:disabled{opacity:.45;cursor:default}
 .ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:var(--rp);background:var(--card);font-weight:500;font-size:var(--fs-body);text-decoration:none;color:var(--ink);box-shadow:none;transition:transform 160ms var(--out)}
 .savebtn{transition:background-color 200ms,color 200ms,border-color 200ms,transform 160ms var(--out)}
-.savebtn.dirty{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.savebtn.dirty{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
 .ghost.sm{min-height:38px;padding:0 13px;font-size:var(--fs-note)}
 .ghost svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .link,.about-link{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:4px}
@@ -182,14 +183,14 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .wk button:active{transform:scale(var(--press))}
 /* The weekday letter is drawn by CSS so the button's text is only its date number, which its spoken name starts with */
 .wk .wl::before{content:attr(data-l)}
-.wk button.now{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:500}
-.wk button.now .r{color:var(--acc-ink)}
-.wk button.now .tr{stroke:color-mix(in srgb,var(--acc-ink) 22%,transparent)}
-.wk button.now .fg,.wk button.now.tdy .fg:not(.over){stroke:var(--acc-ink)}
+.wk button.now{background:var(--btn);border-color:var(--btn);color:var(--btn-ink);font-weight:500}
+.wk button.now .r{color:var(--btn-ink)}
+.wk button.now .tr{stroke:color-mix(in srgb,var(--btn-ink) 22%,transparent)}
+.wk button.now .fg,.wk button.now.tdy .fg:not(.over){stroke:var(--btn-ink)}
 /* The date grows only a little with the phone's text size, so two digits stay inside the 36 px ring. */
 .wk .r{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:500}
 .wk button.tdy .r{color:color-mix(in srgb,var(--eaten) 65%,var(--ink));font-weight:500}
-.wk button.now.tdy .r{color:var(--acc-ink)}
+.wk button.now.tdy .r{color:var(--btn-ink)}
 .wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .wk .tr{fill:none;stroke:var(--track);stroke-width:2.2}
 .wk .tr.miss{stroke:light-dark(rgba(41,40,30,.28),rgba(255,255,255,.28));stroke-dasharray:3 3.3}
@@ -869,7 +870,7 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .player.draw .art{position:absolute;left:0;right:0;top:5%;margin:auto;height:90%;width:auto;max-width:100%}
 .bigtext .player.draw .art{top:0;height:72%}
 .player.draw .pb{inset:auto 10px 10px auto;display:block;background:none}
-.player.draw .pb svg{display:block;width:48px;height:48px;padding:13px 11px 13px 15px;fill:var(--acc-ink);background:var(--acc);box-shadow:none}
+.player.draw .pb svg{display:block;width:48px;height:48px;padding:13px 11px 13px 15px;fill:var(--btn-ink);background:var(--btn);box-shadow:none}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .ph{position:absolute;left:10px;bottom:10px;background:rgba(10,12,16,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:var(--fs-note);font-weight:400;padding:4px 10px;border-radius:var(--rs)}
 .pb{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,12,16,.18)}
@@ -893,8 +894,8 @@ h2[tabindex]:focus{outline:0}
 .tw .r{border-radius:50%;border:2.5px solid var(--track);color:var(--mute)}
 .tw .r.gym{border-color:var(--ink);color:var(--ink)}
 .tw .r.miss{border-style:dashed;border-color:light-dark(rgba(41,40,30,.35),rgba(255,255,255,.35))}
-.tw .r.did{border-color:var(--okc);background:var(--okc)}
-.tw .r svg{position:static;transform:none;width:18px;height:18px;fill:none;stroke:var(--onink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tw .r.did{border-color:var(--okc)}
+.tw .r svg{position:static;transform:none;width:18px;height:18px;fill:none;stroke:var(--okc);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .rest{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(var(--tab-h) + var(--bar-gap) + var(--safe-b));z-index:40;border-radius:var(--rp);padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;background:var(--ink);color:var(--onink);box-shadow:0 14px 32px -12px rgba(0,0,0,.5)}
 .rest b{flex:none;font-size:calc(var(--fs-big) * min(var(--ts,1), 1.15) / var(--ts,1));font-family:var(--disp);font-weight:500;letter-spacing:-.03em;line-height:1.1;min-width:68px;font-variant-numeric:tabular-nums}
 .rest .rl{flex:1;min-width:0;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.2) / var(--ts,1));line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -1212,7 +1213,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akfix>label{display:block;margin:0 0 6px;font-size:var(--fs-note);color:var(--mute)}
 .akask{position:relative}
 .akask input{min-height:56px;padding:8px 62px 8px 18px;border-radius:var(--rp)}
-.akgo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--acc);color:var(--acc-ink);cursor:pointer;transition:transform 160ms var(--out)}
+.akgo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--btn);color:var(--btn-ink);cursor:pointer;transition:transform 160ms var(--out)}
 .akgo:active{transform:translateY(-50%) scale(var(--press-s))}
 .akgo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .aklinks{display:flex;justify-content:center;gap:24px;margin-top:8px}
@@ -1430,7 +1431,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .planopt small{font-size:var(--fs-note);color:var(--mute)}
 /* Drawn outside the card, like the ring of the exercise to do now: on its border the light edge of the glass paints over it. */
 .planopt.on{box-shadow:0 0 0 1.5px var(--ink)}
-.plnow{position:absolute;top:16px;right:16px;padding:2px 10px;border-radius:var(--rs);background:var(--acc);color:var(--acc-ink);font-size:var(--fs-label);font-weight:500}
+.plnow{position:absolute;top:16px;right:16px;padding:2px 10px;border-radius:var(--rs);color:color-mix(in srgb,var(--okc) 75%,var(--ink));background:color-mix(in srgb,var(--okc) 13%,transparent);font-size:var(--fs-label);font-weight:500}
 .walkc{display:flex;flex-direction:column;gap:8px}
 .wkn{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .wkn b{font-family:var(--disp);font-size:calc(var(--fs-big) / var(--ts,1));font-weight:500;font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
@@ -1439,7 +1440,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .walkc .note{margin:4px 0 0}
 /* The + menu with AI logging on: "What did you eat?" leads, with a camera button beside it. */
 .qai{display:flex;gap:8px;margin:4px 0 12px}
-.qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--acc);color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--btn);color:var(--btn-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .qask:active,.qcam:active{transform:scale(var(--press))}
 .qask .qi{display:grid;place-items:center;flex:none}
 .qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -1631,10 +1632,10 @@ body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
 .tabs .ind.go{animation:drop 280ms var(--out)}
 @keyframes drop{35%{scale:var(--sx,1.2) .86}}
 .tabs a[aria-current=page] svg,.tabs a[aria-current=true] svg{color:var(--ink)}
-/* The +, the chosen day and the main buttons: a drop of the accent, lit along the top, glowing a little below. */
-.tabs .add,.wk button.now,.btn,.qask{background-image:linear-gradient(180deg,light-dark(rgba(255,255,255,.22),rgba(255,255,255,.5)),rgba(255,255,255,0) 55%)}
-.tabs .add{box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.3),rgba(255,255,255,.75)),inset 0 -2px 4px light-dark(rgba(0,0,0,.4),rgba(60,80,0,.25)),0 8px 20px -8px light-dark(rgba(20,21,19,.6),color-mix(in srgb,var(--acc) 70%,transparent))}
-.wk button.now{box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.26),rgba(255,255,255,.7)),0 8px 18px -10px light-dark(rgba(20,21,19,.55),color-mix(in srgb,var(--acc) 60%,transparent))}
+/* The +, the chosen day and the main buttons are flat, with a line of light along the top edge and a small shadow right
+   under them. A gloss over the upper half made them look like sweets (23 December 2026). */
+.btn,.qask,.wk button.now{box-shadow:inset 0 1px 0 var(--btn-lit),0 3px 8px -4px var(--gl-lift)}
+.tabs .add{box-shadow:inset 0 1px 0 var(--btn-lit),0 4px 9px -4px var(--gl-lift)}
 /* The header is clear at the top and turns to glass once the content runs under it. */
 .top{background:transparent;transition:background-color 200ms var(--out)}
 .top.scrolled{background:linear-gradient(var(--bg),var(--bg0) calc(var(--fade)*.6)),var(--gl-head)}
@@ -1655,7 +1656,6 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .chips.fday>.chip[aria-pressed=true],.chips.wrapc[aria-label="Meal"]>.chip[aria-pressed=true],.chips.wrapc[aria-label="Day"]>.chip[aria-pressed=true],.chips.fsort>.chip[aria-pressed=true]{background:linear-gradient(180deg,var(--gl-sheen),rgba(255,255,255,0) 70%),light-dark(rgba(255,255,255,.92),rgba(255,255,255,.14));box-shadow:inset 0 1px 0 var(--gl-rim),0 3px 10px -4px var(--gl-lift)}
 .seg{background:light-dark(rgba(20,21,19,.06),rgba(255,255,255,.07))}
 .seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{background:linear-gradient(180deg,var(--gl-sheen),rgba(255,255,255,0) 70%),light-dark(rgba(255,255,255,.92),rgba(255,255,255,.14));box-shadow:inset 0 1px 0 var(--gl-rim),0 3px 10px -4px var(--gl-lift)}
-.btn,.qask{box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.2),rgba(255,255,255,.55)),0 8px 18px -10px var(--gl-lift)}
 
 /* ---------- While the AI reads a meal ----------
    One thin line in the colour of calories goes down the photo, or across the words of a described meal, and a plain dark
@@ -1690,7 +1690,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .ptick{stroke:currentColor}
 .track,.prog{background:var(--track)}
 .mi i b{background:var(--mute)}
-.tgt.ok{background:var(--panel)}
+.tgt.ok,.plnow{background:var(--panel)}
 .rest button,.rest.go button,.rbar{background:rgba(127,127,127,.3)}
 .akday .b{background:rgba(127,127,127,.5)}
 .musc .msbar i{background:var(--pro)}.musc .msbar i:not(.ok){opacity:.5}

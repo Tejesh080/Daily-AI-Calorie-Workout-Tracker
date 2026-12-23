@@ -404,8 +404,8 @@ describe('one solid button per screen (C2, D8)', () => {
     const settings = readFileSync('src/views/settings.ts', 'utf8');
     for (const t of ['Save profile', 'Save targets', 'Save goals']) expect(settings).toContain(`class="ghost savebtn full">${t}`);
     expect(settings).not.toMatch(/class="btn blue full">Save/);
-    expect(rule('.savebtn.dirty')).toContain('background:var(--acc)');
-    expect(rule('.savebtn.dirty')).toContain('color:var(--acc-ink)');
+    expect(rule('.savebtn.dirty')).toContain('background:var(--btn)');
+    expect(rule('.savebtn.dirty')).toContain('color:var(--btn-ink)');
     expect(rule('.savebtn')).not.toContain('background:var(--ink)');
   });
   it('gives only the next meal by the clock the solid Log button', () => {
@@ -480,7 +480,7 @@ describe('the other screens in the warm paper system', () => {
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask,.wk button.now', '.glass,.gear', '.tpill'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
@@ -488,6 +488,35 @@ describe('the other screens in the warm paper system', () => {
   it('puts today on a hairline card in the training week, as Today does', () => {
     expect(at('.tw>div.now')).toMatch(/background:var\(--card\)/);
     expect(at('.tw>div.now')).toMatch(/border-color:var\(--line\)/);
+  });
+});
+
+// Three reviewers, 23 December 2026: in dark mode every button, the chosen day, the workout days and the + were the same
+// bright lime, so nothing was a signal any more. The main button has the calorie card's cream there; lime is left for
+// the +, for progress and for what is reached.
+describe('lime is a signal, not a surface', () => {
+  const all = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) => m[1].split(',').map((s) => ({ s: s.trim(), b: m[2] })));
+  const has = (sel: string, re: RegExp) => all.some((r) => r.s === sel && re.test(r.b));
+  it('gives every main button, the chosen day and the round go button one colour of their own', () => {
+    for (const s of ['.btn', '.savebtn.dirty', '.qask', '.akgo', '.wk button.now', '.player.draw .pb svg']) {
+      expect(has(s, /background:var\(--btn\)/), s).toBe(true);
+      expect(has(s, /var\(--acc\)/), s).toBe(false);
+    }
+    expect(has('.tabs .add', /background:var\(--acc\)/)).toBe(true);
+  });
+  it('has it in every place the colours are written down, so an older phone looks the same', () => {
+    expect(css).toContain('--btn:light-dark(#141513,#F1EEE5);--btn-ink:light-dark(#D4FF3A,#141513)');
+    expect(css.match(/--btn:#141513;--btn-ink:#D4FF3A/g)).toHaveLength(1);
+    expect(css.match(/--btn:#F1EEE5;--btn-ink:#141513/g)).toHaveLength(2);
+  });
+  it('marks a workout day with a ring and a tick, not with a full disc', () => {
+    expect(has('.tw .r.did', /border-color:var\(--okc\)/)).toBe(true);
+    expect(has('.tw .r.did', /background:var\(--okc\)/)).toBe(false);
+    expect(has('.tw .r svg', /stroke:var\(--okc\)/)).toBe(true);
+  });
+  it('has no gloss: a flat face, a line of light along its top edge and a small shadow', () => {
+    for (const s of ['.btn', '.qask', '.tabs .add', '.wk button.now']) expect(has(s, /background-image:linear-gradient/), s).toBe(false);
+    for (const s of ['.btn', '.qask', '.tabs .add', '.wk button.now']) expect(has(s, /box-shadow:inset 0 1px 0 var\(--btn-lit\),0 \dpx \dpx -\dpx var\(--gl-lift\)/), s).toBe(true);
   });
 });
 
