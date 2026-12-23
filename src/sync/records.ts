@@ -1,5 +1,6 @@
 import { cleanEntry, cleanFood, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
+import { cut, nice } from '../util';
 
 // The app's save, split into small records for sync. Each record matches one row in
 // public.sync_records (see supabase/migrations). Kept on this phone only: recent foods and
@@ -48,6 +49,15 @@ export function toRecords(s: State): RecMap {
   return out;
 }
 
+/** What a person calls a record: a food's name, the workout of a day, their shopping list. */
+export function recName(r: Rec): string {
+  const { name, date } = r.data;
+  if (r.kind === 'session' && typeof date === 'string') return `The workout of ${nice(date, true)}`;
+  if (r.kind === 'shop') return 'Your shopping list';
+  if (r.kind === 'profile') return 'Your training plan';
+  return typeof name === 'string' && name ? cut(name, 40) : 'Something you saved';
+}
+
 const dayLog = (s: State, day: string): DayLog => (s.days[day] ??= { e: [] });
 
 /**
@@ -60,6 +70,8 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       if (id === 'profile') {
         const p = data && cleanProfile(data.value);
         if (p || !data) s.profile = p;
+        // The lowest calories go by the person's sex, whichever of the two records comes first.
+        if (p) s.targets = cleanTargets(s.targets, p.sex);
       } else if (data && id === 'targets') s.targets = cleanTargets(data.value, s.profile?.sex);
       else if (data && id === 'prefs') {
         const { health: _otherPhone, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);

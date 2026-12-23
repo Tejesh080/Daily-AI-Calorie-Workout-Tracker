@@ -105,6 +105,23 @@ describe('signing out', () => {
     expect(inAccount(`weight/${today()}`)).toEqual({ kg: 84.6 });
   });
 
+  // "Connect to the internet, then sign out again" was the answer every time, with a connection.
+  it('and removing the data names what is too large for the account, and goes on once that is gone', async () => {
+    const p = await open((d) => {
+      d.profile = profile;
+      d.myFoods = [{ id: 'u-1', name: 'Mum\'s poha', src: 'u', v: [180], portions: [['x'.repeat(70_000), 100]] }];
+    });
+    await p.account.signIn();
+    expect(await p.account.signOut(true)).toBe('Mum\'s poha is too large for your account. Shorten or delete it, then sign out again.');
+    expect(p.app.S.myFoods).toHaveLength(1);
+    net.online = false;
+    p.app.S.weights[today()] = 84.6;
+    expect(await p.account.signOut(true)).toMatch(/Connect to the internet/);
+    net.online = true;
+    p.app.S.myFoods = [];
+    expect(await p.account.signOut(true)).toBe('ok');
+  });
+
   it('signs out this phone only, also with no network', async () => {
     const p = await open((d) => (d.profile = profile));
     await p.account.signIn();
@@ -139,6 +156,50 @@ describe('signing out', () => {
     expect(inAccount('weight/2026-12-20')).toEqual({ kg: 84 });
     expect(p.app.S.days['2026-12-20'].e).toEqual([]);
     expect(inAccount('entry/x1')).toBeUndefined();
+  });
+});
+
+// Signed out, the app starts without the sync code, and old food logs leave the phone all the same. At the next sign-in
+// the account was told that they had been deleted.
+describe('old food logs leaving a phone that is signed out', () => {
+  const old = new Date(Date.now() - 500 * 864e5).toLocaleDateString('en-CA');
+  const signedOut = async () => {
+    const p = await open((d) => {
+      d.profile = profile;
+      d.days[old] = { e: [{ id: 'old1', slot: 'b', name: 'Dal', fid: null, g: null, v: [300], t: 1 }], w: 500 };
+      for (let i = 0; i < 400; i++) d.days[new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA')] = { e: [], w: 250 };
+    });
+    await p.account.signIn();
+    await p.account.signOut(false);
+    const again = await open();
+    return { ...again, clear: await import('../src/clear') };
+  };
+  it('stay in the account when the same person signs in again', async () => {
+    const p = await signedOut();
+    await p.clear.pruneSignedOut();
+    expect(p.app.S.days[old]).toBeUndefined();
+    await p.app.flushSave();
+    await p.account.signIn();
+    await p.hook.syncNow();
+    expect(inAccount('entry/old1')).toBeTruthy();
+    expect(inAccount(`day/${old}`)).toBeTruthy();
+  });
+  it('stay on the phone for now when that cannot be noted', async () => {
+    const p = await signedOut();
+    const works = globalThis.indexedDB;
+    vi.stubGlobal('indexedDB', { open: () => { throw new Error('refused'); } });
+    await p.clear.pruneSignedOut();
+    vi.stubGlobal('indexedDB', works);
+    expect(p.app.S.days[old].e).toHaveLength(1);
+  });
+  it('leave a phone that never signed in as before', async () => {
+    const p = await open((d) => {
+      d.days[old] = { e: [], w: 500 };
+      for (let i = 0; i < 400; i++) d.days[new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA')] = { e: [], w: 250 };
+    });
+    await (await import('../src/clear')).pruneSignedOut();
+    expect(p.app.S.days[old]).toBeUndefined();
+    expect(Object.keys(p.app.S.days)).toHaveLength(400);
   });
 });
 

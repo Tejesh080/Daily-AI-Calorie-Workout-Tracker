@@ -20,7 +20,7 @@ import { refuse } from '../feedback';
 import { planForMove } from '../logic';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
 import { GOOGLE_WEB_CLIENT_ID } from '../config';
-import { onSyncStatus, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
+import { onSyncStatus, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -451,7 +451,7 @@ sheetView('restore', () => {
     fresh = !S.profile;
   return {
     title: 'Restore this backup?',
-    body: `<p>${esc(backupLine(b))}${fresh ? '' : ` Restoring it replaces everything on this phone${b.lastDay ? ', including anything logged since then' : ''}.`}</p>
+    body: `<p>${esc(backupLine(b))}${fresh ? '' : ` Restoring it replaces everything on this phone${b.lastDay ? ', including anything logged since then' : ''}.`}</p>${signedInHere() ? '<p class="warn">You’re signed in, so it also replaces everything in your account and on your other phones.</p>' : ''}
     <div class="row" style="margin-top:16px"><button class="btn" data-act="restoreok">Restore backup</button><button class="ghost" data-act="closesheet">${fresh ? 'Not now' : 'Keep what I have'}</button></div>`,
   };
 });

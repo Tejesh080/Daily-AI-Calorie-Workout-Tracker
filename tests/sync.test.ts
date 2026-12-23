@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultState, type State } from '../src/state';
+import { retarget, setTargets } from '../src/checkin';
+import { defaultState, migrate, type State } from '../src/state';
 import { applyRecord, diffRecords, toRecords, type Op } from '../src/sync/records';
 import { SyncEngine, emptyMeta, type PulledRow, type PushedRow, type SyncServer } from '../src/sync/engine';
 
@@ -322,6 +323,72 @@ describe('nothing is lost on the way to the account', () => {
   });
 });
 
+describe('two phones used one after the other', () => {
+  /** The phone is closed and opened again: the save is read as at every start. */
+  const again = (server: SyncServer, p: { s: State; meta: ReturnType<typeof emptyMeta> }) => {
+    const s = migrate(JSON.parse(JSON.stringify(p.s)));
+    return { s, meta: p.meta, engine: new SyncEngine({ server, meta: p.meta, getState: () => s }) };
+  };
+
+  // The check-in writes a target with its numbers in another order than a start reads them, which looked like a change.
+  it('an old target does not come back over a newer one because the app was opened again', async () => {
+    const server = new FakeServer();
+    const a = phone(server, sampleState());
+    await a.engine.sync();
+    setTargets(a.s, retarget({ ...a.s.targets, kcal: 1800 }, 1650), '2026-12-01');
+    await a.engine.sync();
+    const b = phone(server);
+    await b.engine.sync();
+    b.s.targets = { ...b.s.targets, kcal: 1700 };
+    await b.engine.sync();
+    const a2 = again(server, a);
+    await a2.engine.sync();
+    await b.engine.sync();
+    expect([a2.s.targets.kcal, b.s.targets.kcal]).toEqual([1700, 1700]);
+  });
+
+  it('opening the app again sends nothing that did not change', async () => {
+    const server = new FakeServer();
+    const s = sampleState();
+    // everything a save holds, its names in the opposite order
+    const turned = <T,>(x: T): T => JSON.parse(JSON.stringify(x), (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).reverse()) : v));
+    const a = phone(server, s);
+    await a.engine.sync();
+    Object.assign(s, turned(s));
+    expect(a.engine.unsent()).toBe(false);
+    s.days['2026-11-24'].e[0].v[0] = 301;
+    expect(a.engine.unsent()).toBe(true);
+  });
+
+  // The deletion came while the same food was being changed, so it was put off for the upload; the account kept the food
+  // deleted, and nothing ever told this phone again.
+  it('a deletion reaches a phone where the same food was being changed at that moment', async () => {
+    const server = new FakeServer();
+    const a = phone(server, sampleState());
+    await a.engine.sync();
+    const b = phone(server);
+    await b.engine.sync();
+    a.s.days['2026-11-24'].e.shift();
+    await a.engine.sync();
+    const realPull = server.pull.bind(server);
+    server.pull = async (after, limit) => {
+      const rows = await realPull(after, limit);
+      const mine = b.s.days['2026-11-24'].e.find((e) => e.id === 'a1');
+      if (mine) mine.g = 150;
+      return rows;
+    };
+    await b.engine.sync();
+    server.pull = realPull;
+    expect((await b.engine.sync()).pulled).toBe(1); // the screen is drawn again
+    expect(b.s.days['2026-11-24'].e.map((e) => e.id)).toEqual(['a2']);
+    expect(b.engine.unsent()).toBe(false);
+    b.s.days['2026-11-24'].e.push(entry('a3', 90));
+    await b.engine.sync();
+    await a.engine.sync();
+    expect(a.s.days['2026-11-24'].e.map((e) => e.id)).toEqual(['a2', 'a3']);
+  });
+});
+
 describe('the first sign-in on a phone that already has data', () => {
   it('keeps this phone\'s weigh-in, water and shopping list beside the account\'s, whatever the account once deleted', async () => {
     const server = new FakeServer();
@@ -372,5 +439,17 @@ describe('records from another phone are made safe like a backup', () => {
     expect(s.shop.items.map((i) => i.id)).toEqual(['a']);
     applyRecord(s, 'weight', '2026-12-21', { kg: 'heavy' });
     expect(s.weights['2026-12-21']).toBeUndefined();
+  });
+  it('keeps the calorie floor when the person\'s details change on another phone, in whatever order they come', () => {
+    const man = { ...sampleState().profile!, sex: 'm' as const };
+    const s = sampleState();
+    applyRecord(s, 'profile', 'targets', { value: { ...s.targets, kcal: 1250 } });
+    expect(s.targets.kcal).toBe(1250);
+    applyRecord(s, 'profile', 'profile', { value: man });
+    expect(s.targets.kcal).toBe(1500);
+    const fresh = defaultState();
+    applyRecord(fresh, 'profile', 'targets', { value: { ...s.targets, kcal: 1250 } });
+    applyRecord(fresh, 'profile', 'profile', { value: man });
+    expect(fresh.targets.kcal).toBe(1500);
   });
 });

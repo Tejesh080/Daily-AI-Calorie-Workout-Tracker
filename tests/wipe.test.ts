@@ -102,6 +102,21 @@ const restore = async (s: State) => {
   await settled();
 };
 
+describe('the question before a backup is restored', () => {
+  const ask = async () => {
+    page.fire('change', { target: { id: 'importf', files: [{ size: 10, text: async () => JSON.stringify(migrate(person())) }], value: '' } });
+    await settled();
+    return page.html();
+  };
+  // Restored on one phone, an old backup replaced what was newer in the account and on every other phone, unannounced.
+  it('says that the account and the other phones change too, for someone signed in', async () => {
+    m.app.setState(person());
+    expect(await ask()).not.toContain('account');
+    localStorage.setItem('calsandreps-auth', JSON.stringify({ user: { id: 'u1' } }));
+    expect(await ask()).toContain('You’re signed in, so it also replaces everything in your account and on your other phones.');
+  });
+});
+
 describe('Delete all my data', () => {
   it('takes everything the app put on the phone', async () => {
     m.app.setState(person({ currency: 'AUD', remind: { log: '20:30' } }));

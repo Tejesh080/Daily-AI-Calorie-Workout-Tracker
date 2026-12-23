@@ -15,7 +15,7 @@ import { initKeyboard } from './keyboard';
 import { glideFrom } from './motion';
 
 declare const __APP_VERSION__: string;
-import { prune } from './logic';
+import { pruneSignedOut } from './clear';
 import { loadDB } from './foods';
 import { syncReminders } from './views/remind';
 import { loadState, requestPersist, type State } from './state';
@@ -158,8 +158,7 @@ setGlass();
   }
   setState(data);
   await loadTester();
-  // Signed in, the sync code does this, so old logs leave the phone but stay in the account (startSync()).
-  if (!signedInHere()) prune(today());
+  if (!signedInHere()) await pruneSignedOut();
   markSaved();
   // The splash screen never hides by itself (capacitor.config.ts), so it goes even if the first screen fails to draw.
   try {

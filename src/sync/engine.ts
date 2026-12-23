@@ -1,6 +1,6 @@
 import type { State } from '../state';
 import { MAX_ID, hash } from '../util';
-import { applyRecord, mergeFirst, recKey, toRecords, type Kind, type Op, type RecData } from './records';
+import { applyRecord, mergeFirst, recKey, toRecords, type Kind, type Op, type Rec, type RecData } from './records';
 
 // Phone-side sync. Local changes are found by comparing the save with what was last synced
 // (a small hash per record), queued in an outbox, pushed in batches, and only removed from the
@@ -63,7 +63,21 @@ const sound = (json: string) => (/\\u(?:0000|d)/.test(json) ? json.replace(/\\(?
 /** Records named after a day or a setting, which every phone can have made for itself, rather than by an id of their own. */
 const SHARED_ID = new Set<Kind>(['profile', 'day', 'weight', 'prep', 'shop']);
 
-const hashData = (data: RecData) => hash(JSON.stringify(data));
+const isObj = (x: unknown): x is RecData => !!x && typeof x === 'object';
+/** The same value with the names of every object in one order. */
+function inOrder(x: unknown): unknown {
+  if (!isObj(x)) return x;
+  if (Array.isArray(x)) return x.some(isObj) ? x.map(inOrder) : x;
+  const out: RecData = {};
+  for (const k of Object.keys(x).sort()) out[k] = inOrder(x[k]);
+  return out;
+}
+/**
+ * A record as text. The same record read again at the next start can have its names in another order, which is no change:
+ * taken for one, an old target went up over a newer one from another phone.
+ */
+const text = (data: RecData) => JSON.stringify(inOrder(data));
+const hashData = (data: RecData) => hash(text(data));
 /** The record a change came from: its key and where it stands in the server's order. */
 const stamp = (r: PushedRow) => `${recKey(r.kind, r.id)}@${r.rev}`;
 
@@ -75,7 +89,7 @@ export class SyncEngine {
   /** What this phone uploaded, as the server numbered it, so its own changes are known when they come back down. */
   private mine = new Set<string>();
   /** Records the account cannot take (see MAX_ID, MAX_ROOM): they live on this phone only. */
-  private held = 0;
+  private held: Rec[] = [];
 
   constructor(o: { server: SyncServer; meta: SyncMeta; getState: () => State; pageSize?: number }) {
     this.server = o.server;
@@ -93,8 +107,8 @@ export class SyncEngine {
       this.meta.started = true;
     }
     this.capture();
-    const pushed = await this.pushAll();
-    pulled += await this.pullAll();
+    const { pushed, gone } = await this.pushAll();
+    pulled += gone + (await this.pullAll());
     return { pushed, pulled };
   }
 
@@ -105,18 +119,23 @@ export class SyncEngine {
   unsent(): boolean {
     if (!this.meta.started) return true;
     this.capture();
-    return this.meta.outbox.length > 0 || this.held > 0;
+    return this.meta.outbox.length > 0 || this.held.length > 0;
+  }
+
+  /** The record that keeps `unsent()` true whatever the network does: too large for the account, with nothing else waiting. */
+  stuck(): Rec | undefined {
+    return this.meta.outbox.length ? undefined : this.held[0];
   }
 
   /** Queue every record that changed since it was last synced or captured. */
   capture(): void {
     const recs = toRecords(this.getState());
     const base = this.meta.base;
-    this.held = 0;
+    this.held = [];
     for (const [key, rec] of recs) {
-      const json = JSON.stringify(rec.data);
+      const json = text(rec.data);
       if (rec.id.length < 1 || rec.id.length > MAX_ID || !fits(rec.data, json)) {
-        this.held++;
+        this.held.push(rec);
         continue;
       }
       const h = hash(json);
@@ -143,19 +162,23 @@ export class SyncEngine {
     else this.meta.outbox.push(op);
   }
 
-  private async pushAll(): Promise<number> {
-    let pushed = 0;
+  /** Uploads what is waiting. `gone`: how many records left this phone because they had been deleted on another. */
+  private async pushAll(): Promise<{ pushed: number; gone: number }> {
+    let pushed = 0,
+      gone = 0;
     while (this.meta.outbox.length) {
       const batch = this.meta.outbox.slice(0, PUSH_BATCH);
       const res = await this.server.push(batch);
       const sent = new Map(batch.map((op) => [recKey(op.kind, op.id), op]));
-      for (const r of res) if (!!sent.get(recKey(r.kind, r.id))?.deleted === r.deleted) this.mine.add(stamp(r));
-      // Remove only the ops that were sent; a newer change queued meanwhile stays. If the server
-      // kept a record deleted, the pull that always follows applies that deletion here.
+      for (const r of res) this.mine.add(stamp(r));
+      // Remove only the ops that were sent; a newer change queued meanwhile stays.
       this.meta.outbox = this.meta.outbox.filter((op) => !batch.includes(op));
+      // The account keeps deleted what another phone deleted, whatever was changed here. It is taken out at once: the
+      // deletion may have come down already, while the change was being made, and would not come again.
+      gone += this.applyRows(res.filter((r) => r.deleted && !sent.get(recKey(r.kind, r.id))?.deleted).map((r) => ({ ...r, data: null })), false);
       pushed += res.length;
     }
-    return pushed;
+    return { pushed, gone };
   }
 
   /** Downloads what is new, page by page; returns how many records changed here. `first`: the first download on this phone. */

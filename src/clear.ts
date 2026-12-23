@@ -1,8 +1,10 @@
-import { flushSave, replaceState } from './app';
+import { S, flushSave, replaceState } from './app';
+import { prune } from './logic';
 import { dropFiles } from './native';
-import { defaultState, kvClear } from './state';
+import { defaultState, kvClear, kvGet, kvPut } from './state';
 import { META_KEY, syncRunning } from './sync/hook';
 import { forgetTester } from './tester';
+import { today } from './util';
 
 /**
  * "Delete all my data" and "Sign out and remove it from this phone": everything the app keeps on this phone goes, as
@@ -16,4 +18,24 @@ export async function clearPhone() {
   forgetTester();
   await flushSave();
   await Promise.allSettled([kvClear(syncRunning() ? [META_KEY] : []), dropFiles()]);
+}
+
+/**
+ * Old food logs leave the phone at start-up (prune()). Signed in, startSync() does it, once the account has them. Signed
+ * out, what sync noted of them goes too, or signing in with the same account again would take them for deleted and
+ * delete them there as well. If that cannot be noted, they stay until another start.
+ */
+export async function pruneSignedOut() {
+  const days = { ...S.days },
+    gone = prune(today());
+  if (!gone.length) return;
+  try {
+    const notes = (await kvGet(META_KEY)) as { base?: Record<string, string> } | undefined;
+    if (!notes?.base) return;
+    const base = { ...notes.base };
+    for (const record of gone) delete base[record];
+    await kvPut(META_KEY, { ...notes, base });
+  } catch {
+    S.days = days;
+  }
 }

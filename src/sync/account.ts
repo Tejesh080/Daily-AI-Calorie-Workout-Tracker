@@ -7,6 +7,7 @@ import { clearPhone } from '../clear';
 import { prune } from '../logic';
 import { today } from '../util';
 import { SyncEngine, emptyMeta, type SyncMeta } from './engine';
+import { recName } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
 import { loadBackup, loadMeta, saveBackup, saveMeta } from './store';
@@ -134,7 +135,10 @@ export async function resumeSync(): Promise<void> {
  */
 export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
   await runner?.syncNow();
-  if (removeLocal && (!engine || engine.unsent())) return 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
+  if (removeLocal && (!engine || engine.unsent())) {
+    const big = engine?.stuck();
+    return big ? `${recName(big)} is too large for your account. Shorten or delete it, then sign out again.` : 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
+  }
   const m = meta;
   await sb().auth.signOut({ scope: 'local' });
   stopSync();
