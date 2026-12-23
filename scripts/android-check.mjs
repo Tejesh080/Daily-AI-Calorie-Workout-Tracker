@@ -14,11 +14,24 @@ const PKG = 'com.calsandreps.app';
 const main = process.env.PART !== 'bigtext';
 mkdirSync(OUT, { recursive: true });
 const lines = [];
+let lastNote = Date.now();
 const note = (s) => {
   lines.push(s);
+  lastNote = Date.now();
   console.log(s);
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// On 23 December 2026 an Android 16 emulator stopped answering after the display size was changed, and the check
+// waited 36 minutes without a word, until the job's time limit. A run that works is never silent for more than about
+// 75 seconds, and waiting for the emulator to settle takes 4 minutes at most, so 6 minutes of silence means nothing
+// more will come: say what was going on and stop.
+const QUIET_MIN = 6;
+let doing = 'starting';
+setInterval(() => {
+  if (Date.now() - lastNote < QUIET_MIN * 60 * 1000) return;
+  console.log(`NOTHING HAPPENED FOR ${QUIET_MIN} MINUTES while ${doing}. The emulator or the app's page stopped answering. That is the test machine, not the app, unless the same step stops every time.`);
+  process.exit(2);
+}, 15000).unref();
 
 const [device] = await android.devices({ omitDriverInstall: true });
 device.setDefaultTimeout(45000);
@@ -47,7 +60,8 @@ async function shot(name, fast = false) {
   if (!main && name.startsWith('light-')) return; // setup for large text, already shown by the main part
   const f = `${OUT}/${String(++n).padStart(2, '0')}-${name}.png`;
   // The emulator draws in software and lags behind the page; wait for the page to paint a fresh frame first.
-  if (page && !fast) await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50))))).catch(() => {});
+  // With a time limit: a page that has stopped drawing never answers, and the picture then shows that it has.
+  if (page && !fast) await Promise.race([page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50))))), sleep(4000)]).catch(() => {});
   if (!fast) await sleep(1500);
   await device.screenshot({ path: f }).catch((e) => {
     stopIfGone(e);
@@ -56,6 +70,7 @@ async function shot(name, fast = false) {
   note(`shot ${f}`);
 }
 async function step(name, fn) {
+  doing = `on the step "${name}"`;
   try {
     await fn();
   } catch (e) {
@@ -224,6 +239,7 @@ async function reattach() {
   return freshWebView(false);
 }
 async function launch(label) {
+  doing = `starting the app (${label})`;
   await sh(`am force-stop ${PKG}`);
   await sleep(800);
   await sh(`am start -n ${PKG}/.MainActivity`);
