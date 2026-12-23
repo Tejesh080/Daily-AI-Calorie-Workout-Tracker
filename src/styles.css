@@ -876,6 +876,12 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .pb svg{width:64px;height:64px;fill:#111214;background:rgba(255,255,255,.88);border-radius:50%;padding:18px 15px 18px 21px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .cues{margin:10px 0 0;padding-left:20px;font-size:var(--fs-body)}
 .cues li{margin-bottom:4px}
+/* The same list between two paragraphs: what the page for deleting an account takes away (src/pages/). */
+.plist{margin:0 0 10px;padding-left:20px}
+.plist li{margin-bottom:4px}
+.plist+.note{margin-bottom:0}
+/* A heading there takes the focus when the page changes by itself, so it is read out. It needs no ring of its own. */
+h2[tabindex]:focus{outline:0}
 /* Training: this week's gym days, in the same shape as Today's strip */
 .tw{margin-top:10px}
 .tw>div{border:1px solid transparent;border-radius:var(--rm);padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);font-weight:400}

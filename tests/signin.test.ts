@@ -26,9 +26,10 @@ vi.mock('@supabase/supabase-js', () => ({
       signOut: async () => (calls.signOut++, { error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
     },
-    rpc: async (fn: string) => {
-      calls.rpc.push(fn);
-      return { data: [], error: null };
+    // As the real library: a request can be given a signal that ends it.
+    rpc: (fn: string) => {
+      const b = { abortSignal: () => b, then: (ok: (v: unknown) => unknown) => Promise.resolve((calls.rpc.push(fn), { data: [], error: null })).then(ok) };
+      return b;
     },
   }),
 }));
@@ -66,6 +67,8 @@ describe('the sync hook that loads with the app', () => {
       expect(src, f).not.toMatch(/from '\.{1,2}\/(sync\/)?account'/);
     }
     expect(readFileSync('src/main.ts', 'utf8')).toContain("import('./sync/account')");
+    // The page for deleting an account is not the app. It gets the library the same way, when it is needed.
+    expect(readFileSync('src/pages/deleteaccount.ts', 'utf8')).toContain("await import('@supabase/supabase-js')");
   });
 });
 

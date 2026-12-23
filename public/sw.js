@@ -94,11 +94,12 @@ self.addEventListener('fetch', (e) => {
   if (!ours(url)) return; // YouTube and Open Food Facts go straight to the network
 
   if (req.mode === 'navigate') {
-    // Network first for a page, so updates arrive. Only the app's own page, and only a good answer, becomes the one it
-    // opens with offline: never the privacy policy, a video in a frame or an error page.
-    const app = isApp(url);
+    // Another page here (the privacy policy, the page for deleting an account, a video in its frame) comes from the
+    // network or not at all. The app in its place would run under that page's address, or inside the video's frame.
+    if (!isApp(url)) return e.respondWith(fetch(req));
+    // Network first for the app's page, so updates arrive. Only a good answer becomes the one it opens with offline,
+    // never an error page.
     const net = fetch(req).then(async (res) => {
-      if (!app) return res;
       if (res.ok) {
         const copy = res.clone();
         e.waitUntil(caches.open(VERSION).then((c) => keepPage(c, copy)).catch(() => {}));
@@ -107,8 +108,7 @@ self.addEventListener('fetch', (e) => {
       // The server is in trouble. The app needs nothing from it, so the stored one opens instead.
       return (res.status >= 500 && (await stored('./index.html'))) || res;
     });
-    const answer = net.catch(() => stored(app ? './index.html' : req).then((hit) => hit || stored('./index.html')));
-    if (!app) return e.respondWith(answer);
+    const answer = net.catch(() => stored('./index.html'));
     e.waitUntil(answer); // a slow answer is still stored for next time
     const slow = new Promise((r) => setTimeout(r, SLOW_MS)).then(() => stored('./index.html'));
     e.respondWith(Promise.race([answer, slow.then((hit) => hit || answer)]));

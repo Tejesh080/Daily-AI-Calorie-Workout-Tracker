@@ -21,7 +21,8 @@ const sentry = process.env.SENTRY_AUTH_TOKEN
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { target: 'es2020', assetsInlineLimit: 0, sourcemap: sentry ? 'hidden' : false },
+  // Two pages: the app, and the page where an account is deleted without it (Google Play asks for one).
+  build: { target: 'es2020', assetsInlineLimit: 0, sourcemap: sentry ? 'hidden' : false, rolldownOptions: { input: ['index.html', 'delete-account.html'] } },
   plugins: sentry ? [sentry] : [],
   test: { environment: 'node' },
 });

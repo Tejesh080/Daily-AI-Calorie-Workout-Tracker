@@ -14,6 +14,13 @@
     var card = function (title, text) {
       return '<div class="card" style="margin:0 16px"><h2 style="letter-spacing:0">' + title + '</h2>' + text + '</div>';
     };
+    // A page that is not the app (the one for deleting an account) says in its own words what it needs.
+    var own = view.getAttribute('data-old');
+    if (own) {
+      view.innerHTML = card('This browser is too old', '<p></p>');
+      view.getElementsByTagName('p')[0].textContent = own;
+      return;
+    }
     view.innerHTML = phone
       ? card('This phone needs an update first',
           '<p>The part of Android that shows this app is too old on this phone. ' + (chrome ? 'It comes with Chrome. Update Chrome' : 'It is called Android System WebView. Update it') +

@@ -21,6 +21,8 @@ const net = vi.hoisted(() => ({
   heard: [] as ((event: string) => void)[],
   /** The saved session cannot be renewed any more (the account is gone): the library finds out when it is asked. */
   revoked: false,
+  /** The connection stalls: a request to delete the account gets no answer until it is given up. */
+  stalled: false,
 }));
 /** The library found that the session cannot be renewed, and has taken it off the phone. */
 function sessionEnded() {
@@ -50,7 +52,24 @@ vi.mock('@supabase/supabase-js', () => ({
       },
       onAuthStateChange: (f: (event: string) => void) => (net.heard.push(f), { data: { subscription: { unsubscribe: () => {} } } }),
     },
-    rpc: async (fn: string, a: { ops?: Op[]; after_rev?: number }) => {
+    // As the real library: a request can be given a signal that ends it, and an ended one answers with an error.
+    rpc: (fn: string, a: { ops?: Op[]; after_rev?: number }) => {
+      let signal: AbortSignal | undefined;
+      const b = {
+        abortSignal: (s: AbortSignal) => ((signal = s), b),
+        then: (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) =>
+          (fn === 'delete_my_account' && net.stalled
+            ? new Promise((res) => signal?.addEventListener('abort', () => res({ data: null, error: { message: 'AbortError: signal is aborted without reason' } })))
+            : answer(fn, a)
+          ).then(ok, no),
+      };
+      return b;
+    },
+  }),
+}));
+const answer = vi.hoisted(
+  () =>
+    async function answer(fn: string, a: { ops?: Op[]; after_rev?: number }) {
       if (!net.online) return { data: null, error: { message: 'fetch failed' } };
       if (fn === 'delete_my_account') return (net.rows.clear(), { data: null, error: null });
       if (net.gone) return fn === 'sync_push' ? { data: null, error: { message: 'insert or update on table "sync_records" violates foreign key constraint "sync_records_user_id_fkey"', code: '23503' } } : { data: [], error: null };
@@ -68,8 +87,7 @@ vi.mock('@supabase/supabase-js', () => ({
         };
       return { error: null, data: [...net.rows.values()].filter((r) => r.rev > a.after_rev!).sort((x, y) => x.rev - y.rev).map((r) => structuredClone(r)) };
     },
-  }),
-}));
+);
 
 const ls = new Map<string, string>();
 const listeners: Record<string, Set<() => void>> = {};
@@ -99,7 +117,7 @@ let page: { innerHTML: string };
 const said = () => page.innerHTML.replace(/<[^>]+>/g, '');
 
 beforeEach(() => {
-  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false, gone: false, heard: [], revoked: false });
+  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false, gone: false, heard: [], revoked: false, stalled: false });
   ls.clear();
   globalThis.indexedDB = new IDBFactory();
   vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) });
@@ -431,5 +449,33 @@ describe('opening the app signed in', () => {
     await again.hook.syncNow();
     expect(inAccount('entry/old1')).toBeTruthy();
     expect(inAccount(`day/${old}`)).toBeTruthy();
+  });
+});
+
+// Found while reading the page for deleting an account (23 December 2026): the request had no time limit, so on a
+// connection that stalls the button said nothing for minutes.
+describe('deleting the account on a connection that stalls', () => {
+  const timeout = AbortSignal.timeout;
+  afterEach(() => {
+    AbortSignal.timeout = timeout;
+    vi.useRealTimers();
+  });
+  it('gives up after 20 seconds, says so, and leaves the phone signed in', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.stalled = true;
+    (AbortSignal as { timeout?: unknown }).timeout = undefined; // as a phone before Chrome 103 does it, with a clock the test can turn
+    vi.useFakeTimers();
+    let answer: string | undefined;
+    void p.account.deleteAccount().then((r) => (answer = r));
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answer).toBe('Couldn’t delete the account. Check your connection and try again.');
+    expect(p.hook.syncRunning()).toBe(true);
+    vi.useRealTimers();
+    net.stalled = false;
+    expect(await p.account.deleteAccount()).toBe('ok');
+    expect(p.hook.syncRunning()).toBe(false);
   });
 });

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#E8E6DE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0F0C" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Delete your Cals and Reps account and everything that is saved in it.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<!-- The same policy as the app's page (index.html) and the website's header (vercel.json): only this app's own code
+     runs here, and it talks only to the app's own server. tests/deletepage.test.ts keeps the two the same. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org https://yqgvnqeexiytedrwjkzw.supabase.co https://*.ingest.us.sentry.io; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://cut-to-90.vercel.app; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Delete your account, Cals and Reps</title>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/red-hat-text/files/red-hat-text-latin-wght-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/red-hat-display/files/red-hat-display-latin-wght-normal.woff2">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+</head>
+<!-- The page where an account is deleted without the app, which Google Play asks for. It is drawn with the app's own
+     styles, as a screen without tabs, by src/pages/deleteaccount.ts. -->
+<body data-tab="welcome">
+<header class="top"><div class="wrap">
+  <div class="ttl"><h1>Delete your account</h1><small>Cals and Reps</small></div>
+</div></header>
+<main id="view" data-old="This browser is too old to show this page. Update it, or open the page on another phone or on a computer."><p class="boot">Loading…</p></main>
+<noscript>This page needs JavaScript. Switch it on in your browser, then load the page again.</noscript>
+<script src="/old.js"></script>
+<script type="module" src="/src/pages/delete.ts"></script>
+</body>
+</html>

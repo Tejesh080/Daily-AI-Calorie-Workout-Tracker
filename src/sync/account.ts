@@ -5,7 +5,7 @@ import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
 import { S, flushSave, followPrefs, render, route, save, toast } from '../app';
 import { clearPhone } from '../clear';
 import { prune } from '../logic';
-import { today } from '../util';
+import { timeLimit, today } from '../util';
 import { SyncEngine, emptyMeta, type SyncMeta } from './engine';
 import { recKey, recName } from './records';
 import { SyncRunner } from './runner';
@@ -218,8 +218,11 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
 }
 
 /** Deletes the account and everything in it on the server. This phone keeps its own copy of the data. */
+/** How long deleting the account waits for an answer. On a connection that stalls, the button then says something. */
+const GIVE_UP_MS = 20_000;
+
 export async function deleteAccount(): Promise<'ok' | string> {
-  const { error } = await sb().rpc('delete_my_account', {});
+  const { error } = await sb().rpc('delete_my_account', {}).abortSignal(timeLimit(GIVE_UP_MS));
   if (error) return 'Couldn’t delete the account. Check your connection and try again.';
   await leave();
   stopSync();

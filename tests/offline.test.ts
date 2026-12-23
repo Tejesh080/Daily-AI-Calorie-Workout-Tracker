@@ -68,6 +68,18 @@ describe('the website offline', () => {
     expect(await visit('index.html')).toBe('APP');
   });
 
+  // 23 December 2026, with the page for deleting an account: without a network it opened as the app, which then ran
+  // under that page's address. A page that is not the app is itself or nothing, and so is a video in its frame.
+  it('never opens the app in the place of another page', async () => {
+    net.pages[`${BASE}delete-account.html`] = page('DELETE');
+    await run('install');
+    expect(await visit('./')).toBe('APP');
+    expect(await visit('delete-account.html')).toBe('DELETE');
+    net.online = false;
+    expect(await visit('./')).toBe('APP');
+    for (const other of ['delete-account.html', 'privacy.html', 'yt.html?v=abc']) expect(await visit(other), other).toBeUndefined();
+  });
+
   it('has the code and styles the page loaded before the worker was there, after one visit', async () => {
     await run('install');
     // what src/main.ts sends once the worker is ready; another site's file is none of our business

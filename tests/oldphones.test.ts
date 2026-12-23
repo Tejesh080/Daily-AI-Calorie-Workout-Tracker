@@ -197,10 +197,11 @@ describe('what phone browsers learned later than Chrome 80, the oldest the app i
 describe('a phone whose browser part cannot read the app at all', () => {
   const src = () => readFileSync('public/old.js', 'utf8');
   /** Runs the script in a stand-in page and says what happened. */
-  const page = (o: { native?: boolean; modules?: boolean; android?: string; iphone?: boolean } = {}) => {
+  const page = (o: { native?: boolean; modules?: boolean; android?: string; iphone?: boolean; own?: string } = {}) => {
     const heard: ((e: { message: string }) => void)[] = [];
     const native: string[] = [];
-    const view = { innerHTML: '<p class="boot">Loading…</p>' };
+    const said = { textContent: '' };
+    const view = { innerHTML: '<p class="boot">Loading…</p>', getAttribute: (k: string) => (k === 'data-old' ? (o.own ?? null) : null), getElementsByTagName: (k: string) => (k === 'p' ? [said] : []) };
     const body = { attrs: {} as Record<string, string>, setAttribute(k: string, v: string) { this.attrs[k] = v; } };
     const doc = {
       body,
@@ -213,7 +214,7 @@ describe('a phone whose browser part cannot read the app at all', () => {
       ...(o.native ? { Capacitor: { nativePromise: (p: string, m: string) => (native.push(`${p}.${m}`), Promise.resolve()) } } : {}),
     };
     runInNewContext(src(), { window: win, document: doc, navigator: o.iphone ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 12_5 like Mac OS X)', standalone: false } : { userAgent: `Mozilla/5.0 (Linux; Android ${o.android ?? '10'}; K)` } });
-    return { view, body, native, fail: (message: string) => heard.forEach((f) => f({ message })) };
+    return { view, body, native, said, fail: (message: string) => heard.forEach((f) => f({ message })) };
   };
 
   it('says what to update, and takes the logo away', () => {
@@ -248,6 +249,19 @@ describe('a phone whose browser part cannot read the app at all', () => {
     expect(p.view.innerHTML).toContain('Settings, General, Software Update');
     expect(p.view.innerHTML).toContain('Nothing you logged is lost');
     expect(p.view.innerHTML).not.toMatch(/Android|Chrome|Play Store|browser/);
+  });
+
+  // The page for deleting an account is no app: "open Cals and Reps again" and "nothing you logged is lost" say nothing there.
+  it('says a page’s own words where the page is not the app, as text and never as code', () => {
+    const own = 'This browser is too old to show this page. <b>Update it</b>, or open the page on another phone.';
+    const p = page({ own });
+    p.fail('Uncaught SyntaxError: Unexpected token ?');
+    expect(p.view.innerHTML).toContain('This browser is too old');
+    expect(p.view.innerHTML).not.toContain('Nothing you logged is lost');
+    expect(p.view.innerHTML).not.toContain('<b>');
+    expect(p.said.textContent).toBe(own);
+    expect(readFileSync('delete-account.html', 'utf8')).toMatch(/<main id="view" data-old="[^"<>]+">/);
+    expect(readFileSync('delete-account.html', 'utf8')).toMatch(/<script src="\/old\.js"><\/script>\s*<script type="module"/);
   });
 
   it('stays out of the way of an app that runs', () => {
