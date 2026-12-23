@@ -365,6 +365,7 @@ function patch(i: number, skip?: Element | null) {
     if (el) el.innerHTML = html;
   };
   pourAgain();
+  syncHead(); // a name made of its foods begins with the biggest, which may be another one now
   set(`aic${i}`, amountHtml(r));
   set(`aik${i}`, fmt(Math.round(val(v, 'kcal'))));
   const hint = boxHint(r);
@@ -389,8 +390,15 @@ function errorBody() {
   <div class="row" style="margin-top:12px">${A.code === 'limit' || A.code === 'pro' || A.code === 'off' ? '' : '<button class="btn" data-act="aiask">Try again</button>'}<button class="ghost" data-act="aisearch">${offline ? 'Search foods' : 'Search instead'}</button></div></div>`;
 }
 
+/**
+ * A box that was left with an amount or calories nobody can take. The number before it is put back at once, and Add, tapped
+ * by the same touch, must not log that one as if it had been typed. It holds until the next touch.
+ */
+let slip: { i: number; kcal: boolean; typed: string; says: string } | null = null;
+
 /** Puts an answer on the check screen without asking the AI: for tests and the screenshot script. */
 export function showReview(rows: AiRow[], o: { note?: string; left?: number; slot?: Slot; date?: string; image?: string; row?: number; title?: string } = {}) {
+  slip = null;
   Object.assign(A, { mode: 'review', from: o.image ? 'photo' : 'describe', rows, note: '', left: undefined, leftOn: indiaDay(), title: '', named: false, fix: '', fixes: [], image: '', row: rows.length === 1 ? 0 : -1, sample: false, date: today(), slot: 'l', web: new Set(), missed: new Set(), ...o });
 }
 
@@ -414,6 +422,8 @@ export function aiSheet() {
 }
 sheetView('ai', aiSheet);
 
+/** What shows the whole meal: the glass, and the numbers of all its foods under it. They change together. */
+const WHOLE = '#aisum,#ainut';
 /**
  * Draws parts of this sheet again while it is open, and leaves the rest as it is. A box being typed in stays the same
  * box, with its cursor and what is in it, even when its item is drawn again around it.
@@ -436,10 +446,13 @@ function redraw(parts: string) {
   delete box.dataset.back;
 }
 
-/** The title is no part of what is drawn again: once a label or a page gave a food another name, it says that one. */
+/**
+ * The title is no part of what is drawn again: once a label or a page gave a food another name, it says that one, the one
+ * the meal is logged under. A box that was emptied to type a new name is left alone.
+ */
 function syncHead() {
   const box = document.querySelector<HTMLTextAreaElement>('#sheet .akhead textarea');
-  if (!box || box === document.activeElement || !A.rows.length) return;
+  if (!box || (box === document.activeElement && !box.value.trim()) || !A.rows.length) return;
   const name = single() ? A.rows[0].name || A.rows[0].it.name : A.title.trim() || madeTitle();
   if (box.value === name) return;
   box.value = name;
@@ -483,7 +496,7 @@ async function readLabel(i: number, file: Blob) {
   A.note = withoutLabelHint(A.note);
   // The numbers are shown, unless the person has moved on to another item meanwhile.
   if (A.row < 0 && out.row.keep) A.row = i;
-  redraw(`#aisum,#ainote,#air${i},.akrow:not(#air${i}) .ailbl,#aiadd`);
+  redraw(`${WHOLE},#ainote,#air${i},.akrow:not(#air${i}) .ailbl,#aiadd`);
   if (!out.row.keep) return;
   haptic('success');
   toast('Numbers from the label');
@@ -504,7 +517,7 @@ function pageFound(x: Parameters<Found>[0]) {
   if (!row) return redraw(`#aic${i},#ais${i}`);
   A.rows[i] = row;
   if (!A.rows.some((y) => wantsLabel(y.it))) A.note = withoutLabelHint(A.note);
-  redraw(`#aisum,#ainote,#air${i},#aiadd`);
+  redraw(`${WHOLE},#ainote,#air${i},#aiadd`);
   if (!row.keep) return;
   flashLater(() => [document.getElementById(`air${i}`)]);
   toast(`Found ${item.product || row.name} on ${siteOf(item.url)}`);
@@ -545,6 +558,7 @@ async function ask() {
     if (here(mine) && !dbReady()) await loadDB().catch(() => {});
     if (!here(mine)) return;
     if (!r.items.length && was.length) return stay('The AI found no food in that, so your meal is as it was.');
+    slip = null;
     A.rows = carryOver(
       r.items.map((it) => aiRow(it, S.myFoods)),
       was,
@@ -635,7 +649,7 @@ act({
     if (!row) return;
     A.rows[i] = row;
     haptic('tap');
-    redraw(`#aisum,#air${i},#aiadd`);
+    redraw(`${WHOLE},#air${i},#aiadd`);
     document.querySelector<HTMLElement>(`[data-act="aikind"][data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
   },
   aiopen(k) {
@@ -662,6 +676,18 @@ act({
   aisave() {
     const keep = kept();
     if (!keep.length) return;
+    if (slip) {
+      // The tap that left a box with nothing usable in it: what was typed comes back to be mended, and nothing is added.
+      const { i, kcal, typed, says } = slip,
+        box = kcal ? document.querySelector<HTMLInputElement>(`#air${i} [data-nk="kcal"]`) : $<HTMLInputElement>(`#aig${i}`);
+      slip = null;
+      if (box) {
+        box.value = typed;
+        fitNum(box);
+        box.focus();
+      }
+      return refuse(says);
+    }
     // A slip of the finger in a box: the item opens on its numbers instead of being saved with them.
     const wrong = (r: AiRow) => kcalIssue(val(rowVec(r), 'kcal')) || (r.own ? macroIssue(rowVec(r), r.g) : '');
     const bad = keep.find(wrong);
@@ -717,8 +743,6 @@ if (typeof document !== 'undefined') {
     else if (t.dataset?.ai) {
       const i = Number(t.dataset.i),
         r = A.rows[i];
-      // A name is one line: a new line from the keyboard's Enter key is taken out.
-      if (/^(name|title)$/.test(t.dataset.ai) && t.value.includes('\n')) t.value = t.value.replace(/\n+/g, ' ');
       if (t.dataset.ai === 'title') return void Object.assign(A, { title: t.value, named: true });
       if (!r) return;
       if (t.dataset.ai === 'name') {
@@ -751,10 +775,16 @@ if (typeof document !== 'undefined') {
       setTimeout(syncHead); // once the focus has left it
     }
     if (t.dataset?.ai !== 'g' && t.dataset?.ai !== 'nk') return;
-    const g = t.dataset.ai === 'g' ? typedGrams(t.value) : 0;
-    if (g > MOST_GRAMS) refuse(gramsIssue(g));
+    const kcal = t.dataset.nk === 'kcal',
+      g = t.dataset.ai === 'g' ? typedGrams(t.value) : 0,
+      n = num(t.value),
+      says = t.dataset.ai === 'g' ? gramsIssue(g || null) : kcal && (n == null || n < 0) ? kcalIssue(null) : '';
+    slip = says ? { i: Number(t.dataset.i), kcal, typed: t.value, says } : null;
+    if (g > MOST_GRAMS) refuse(says);
     patch(Number(t.dataset.i));
   });
+  // The next tap finds the number that counts back in its box, for everyone to see.
+  document.addEventListener('pointerdown', () => void (slip = null), true);
   document.addEventListener('focusin', (e) => {
     if ((e.target as Element).id === 'aifix') wakeAi();
   });

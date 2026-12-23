@@ -224,6 +224,9 @@ export function slideFrom(el: HTMLElement): (() => void) | null {
     if (!g || !now || now.dataset.k === k) return;
     const to = boxIn(g, now);
     if (!to.w || !to.h || !from.w) return;
+    // Its ground as it will be: where the button was changed in place, its own fade has only just begun, and there is
+    // nothing to see of it yet.
+    now.style.transition = 'none';
     const look = getComputedStyle(now),
       i = document.createElement('i');
     g.querySelector('.sld')?.remove();
@@ -235,8 +238,7 @@ export function slideFrom(el: HTMLElement): (() => void) | null {
     const move = i.animate([{ transform: startsAt(from, to) }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,1.3,.45,1)' });
     move.onfinish = move.oncancel = () => {
       i.remove();
-      now.style.transition = 'none'; // its own ground is back at once, not faded in: that was a blink
-      g.classList.remove('sliding');
+      g.classList.remove('sliding'); // its own ground is back at once, not faded in: that was a blink
       void now.offsetWidth;
       now.style.transition = '';
     };

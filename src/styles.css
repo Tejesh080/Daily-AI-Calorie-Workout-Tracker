@@ -1197,7 +1197,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 /* The name of the meal is the title: a box that looks like words until it is tapped, with a pen beside it. */
 .akhead{display:flex;flex-direction:row;align-items:flex-start;gap:8px;margin:0;color:var(--ink);font-size:calc(var(--fs-head) * min(var(--ts,1),1.4) / var(--ts,1));font-weight:var(--wb);line-height:1.25;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:break-word;cursor:text}
 .akhead.said{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25;letter-spacing:-.01em;text-wrap:wrap;cursor:inherit}
-.akhead .grow{flex:0 1 auto}
+.akhead .grow{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 .akhead svg{flex:none;width:20px;height:20px;margin-top:.22em;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .akhead:focus-within svg{visibility:hidden}
 /* What scrolls under the title of a sheet fades out there instead of being cut off by a line that is not to be seen. */

@@ -14,14 +14,30 @@ export const fitNum = (el: HTMLInputElement) => el.style.setProperty('--w', Stri
 
 /** A name in a box that grows with it. The words stand once more behind the box, unseen, and give it its height. */
 export const growBox = (attrs: string, value: string, hint = '') =>
-  `<span class="grow" data-v="${value || hint}"><textarea ${attrs} rows="1" autocomplete="off"${hint ? ` placeholder="${hint}"` : ''}>${value}</textarea></span>`;
+  `<span class="grow" data-v="${value || hint}"><textarea ${attrs} rows="1" autocomplete="off" enterkeyhint="done"${hint ? ` placeholder="${hint}"` : ''}>${value}</textarea></span>`;
 
-if (typeof document !== 'undefined')
+if (typeof document !== 'undefined') {
   document.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.closest?.('.nbx')) fitNum(t);
     const g = t.closest?.<HTMLElement>('.grow');
     if (!g) return;
-    if (t.value.includes('\n')) t.value = t.value.replace(/\n+/g, ' '); // a name is one line, whatever the Enter key puts in
+    if (t.value.includes('\n')) {
+      // Lines that were pasted in: a name is one line. The cursor stays where it was, or it would jump to the end.
+      const at = t.selectionStart ?? t.value.length;
+      t.value = t.value.replace(/\n/g, ' ');
+      t.setSelectionRange?.(at, at);
+    }
     g.dataset.v = t.value || t.placeholder;
   });
+  // The Enter key puts no new line into a name: it sends the form the name is in, as from a box of one line, else it is
+  // done with the name and the keyboard goes.
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLTextAreaElement;
+    if (e.key !== 'Enter' || e.isComposing || t.tagName !== 'TEXTAREA' || !t.closest?.('.grow')) return;
+    e.preventDefault();
+    const send = t.closest('form')?.querySelector<HTMLElement>('button:not([type=button])');
+    if (send) send.click();
+    else t.blur();
+  });
+}

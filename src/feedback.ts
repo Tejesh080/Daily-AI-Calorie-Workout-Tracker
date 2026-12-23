@@ -55,8 +55,9 @@ export function refuse(msg: string) {
  */
 export function submitForm(f: HTMLFormElement, fn: (f: HTMLFormElement) => void) {
   const before = refusals,
-    // A box for a number is a text box to the browser where it is as wide as its figures (src/views/numbox.ts).
-    typed = (b: HTMLInputElement) => b.type === 'text' && b.inputMode === 'decimal' && !!b.value.trim(),
+    // A box for a number is a text box to the browser where it is as wide as its figures (src/views/numbox.ts). Another
+    // text box with the number pad may take a unit, as the one for water does ("330 ml"): its handler reads that.
+    typed = (b: HTMLInputElement) => b.type === 'text' && !!b.closest('.nbx') && !!b.value.trim(),
     noNumber = (b: HTMLInputElement) => (b.type === 'number' && b.validity.badInput) || (typed(b) && !/^-?(?:\d[\d,]*)?(?:[.,]\d*)?$/.test(b.value.trim())) || (typed(b) && num(b.value) == null),
     below = (b: HTMLInputElement) => (b.type === 'number' && b.valueAsNumber < 0) || (typed(b) && num(b.value)! < 0),
     odd = [...f.querySelectorAll('input')].find((b) => b.validity.badInput || noNumber(b) || below(b));

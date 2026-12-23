@@ -274,7 +274,7 @@ describe('the ground of what is chosen', () => {
     const log: { from: string; ms: number }[] = [];
     const group = (chosen: number) => {
       const g = { isConnected: true, kids: [] as unknown[], cls: new Set<string>(), getBoundingClientRect: () => ({ left: 10, top: 20 }), prepend: (x: unknown) => void g.kids.unshift(x), querySelector: () => null, classList: { add: (c: string) => g.cls.add(c), remove: (c: string) => g.cls.delete(c) }, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0 } as Record<string, unknown> & { kids: unknown[]; cls: Set<string>; isConnected: boolean };
-      const btn = (i: number) => ({ dataset: { act: 'day', k: String(i) }, animate() {}, getAttribute: () => String(i === chosen), closest: (q: string) => (q === SLIDES ? g : null), getBoundingClientRect: () => ({ left: 10 + i * 50, top: 20, width: 48, height: 40 }) });
+      const btn = (i: number) => ({ dataset: { act: 'day', k: String(i) }, style: {}, animate() {}, getAttribute: () => String(i === chosen), closest: (q: string) => (q === SLIDES ? g : null), getBoundingClientRect: () => ({ left: 10 + i * 50, top: 20, width: 48, height: 40 }) });
       g.all = [0, 1, 2].map(btn);
       g.querySelectorAll = () => (g.all as { getAttribute(): string }[]).filter((b) => b.getAttribute() === 'true');
       return g;

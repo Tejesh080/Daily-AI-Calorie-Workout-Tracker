@@ -123,7 +123,7 @@ describe('every form', () => {
   });
   it('and the same in a box for a number that is a text box to the browser, which lets anything in', () => {
     // The tiles of Edit food: "12a" would be saved as 12, and "abc" as a number nobody knows.
-    const typed = (value: string) => box({ type: 'text', inputMode: 'decimal', value } as never);
+    const typed = (value: string) => box({ type: 'text', inputMode: 'decimal', value, closest: (q: string) => (q === '.nbx' ? {} : null) } as never);
     for (const bad of ['abc', '12a', '1 .2.', '-']) {
       const save = vi.fn();
       page.clear();

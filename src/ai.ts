@@ -10,13 +10,19 @@ import { MAX_GRAMS, MAX_TEXT, sanitizeReply, withPage, type AiItem, type AiReply
 
 export type { AiItem } from '../supabase/functions/ai-food/sanitize';
 
-/** Words of a sentence that only says how the AI came to its numbers. */
-const GUESSED = /\b(?:estimat|assum|typical|approximat|average|standard|guess|unclear|might|hard to (?:see|judge|tell)|may (?:vary|be|have))/i;
+/** Words of a sentence that says how the AI came to its numbers. */
+const GUESSED = /\b(?:estimat|assum|typical|approximat|average|standard|guess|unclear|might|hard to (?:see|judge|tell)|(?:may|could) (?:vary|be|have))/i;
+/** A label, a food that was left out, or a food that may be something else or have something in it. */
+const TO_CHECK = /\blabel\b|\b(?:left|leave|leaving)\b.{0,40}\bout\b|\bnot (?:included|counted|added)\b/i,
+  MAY_BE = /\b(?:might|may|could) (?:also )?(?:be|have|contain|include)\b/i,
+  HOW_MUCH = /\b(?:portion|size|amount|weigh|gram|recipe|variet|more|less|high|low|larg|small|big|estimat|assum|typical|average|standard|approximat)/i;
 /**
- * What of the AI's note a person has to know: a food it left out, or something about a label. That a portion was
- * estimated goes without saying on a screen where every number can be changed, and it was one more line to read.
+ * What of the AI's note a person has to know: a food it left out, something about a label, or what a food may be or have
+ * in it ("There might be egg in the fried rice"). That an amount was estimated goes without saying on a screen where every
+ * number can be changed, and it was one more line to read.
  */
-export const worthSaying = (note: string) => (note.match(/\S.*?(?:[.!?](?=\s|$)|$)/gs) ?? []).filter((x) => /\blabel\b/i.test(x) || !GUESSED.test(x)).join(' ');
+export const worthSaying = (note: string) =>
+  (note.match(/\S.*?(?:[.!?](?=\s|$)|$)/gs) ?? []).filter((x) => TO_CHECK.test(x) || !GUESSED.test(x) || (MAY_BE.test(x) && !HOW_MUCH.test(x))).join(' ');
 export interface AiResult extends AiReply {
   left?: number; // AI logs left today
   sample?: boolean; // a built-in sample answer, not a real one

@@ -651,19 +651,31 @@ if (typeof document !== 'undefined') {
     if (e.key === 'Escape' && sheet) closeSheet();
   });
   // Drag the sheet's header down to close it; a short drag springs back.
-  let drag: { y: number; t: number; dy: number; p: HTMLElement } | null = null;
+  let drag: { y: number; t: number; dy: number; p: HTMLElement; h: HTMLElement; id: number; on: boolean } | null = null;
+  const grab = (d: NonNullable<typeof drag>) => {
+    d.on = true;
+    d.p.style.transition = 'none';
+    d.p.style.animation = 'none';
+    d.h.setPointerCapture?.(d.id);
+  };
   document.addEventListener('pointerdown', (e) => {
-    const h = (e.target as HTMLElement).closest?.('.sheet-h');
-    if (!h || (e.target as HTMLElement).closest('button,a,input,textarea,label')) return;
-    const p = h.closest<HTMLElement>('.sheet-p')!;
-    drag = { y: e.clientY, t: Date.now(), dy: 0, p };
-    p.style.transition = 'none';
-    p.style.animation = 'none';
-    (h as HTMLElement).setPointerCapture?.(e.pointerId);
+    const at = e.target as HTMLElement,
+      h = at.closest?.<HTMLElement>('.sheet-h');
+    if (!h || at.closest('button,a,input')) return;
+    // The title can be a box to type in (the name of a meal). A finger pulls the sheet down by it all the same, once it
+    // has moved: a tap is for typing. A mouse marks words there, and so does a finger while the name is being typed.
+    const box = !!at.closest('textarea,label');
+    if (box && (e.pointerType === 'mouse' || document.activeElement?.closest?.('.sheet-h') === h)) return;
+    drag = { y: e.clientY, t: Date.now(), dy: 0, p: h.closest<HTMLElement>('.sheet-p')!, h, id: e.pointerId, on: false };
+    if (!box) grab(drag);
   });
   document.addEventListener('pointermove', (e) => {
     if (!drag) return;
     const raw = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(raw) < 8) return;
+      grab(drag);
+    }
     drag.dy = raw > 0 ? raw : raw / 6;
     drag.p.style.transform = `translateY(${drag.dy.toFixed(1)}px)`;
   });
@@ -671,6 +683,7 @@ if (typeof document !== 'undefined') {
     if (!drag) return;
     const d = drag;
     drag = null;
+    if (!d.on) return;
     const speed = d.dy / Math.max(1, Date.now() - d.t);
     d.p.style.transition = `transform ${MAX_MS}ms var(--drawer)`;
     if (d.dy > 80 || (d.dy > 24 && speed > 0.5)) {
