@@ -595,8 +595,8 @@ details.card>summary{margin:-4px 0}
 .bigtext .lart{flex-basis:100%;order:3}
 /* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
 /* tap48 */
-.ghost,.btn,.chip,.link,.seclink,.pill,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
-.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+.ghost,.btn,.chip,.link,.seclink,.pill,.twb,.x,.gear,.chk,.seg button,.rng button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
+.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.rng button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
 /* A link right under a main button is only as tall as its word, so its tap area reached over the button's lower edge: the button keeps its own. */
 .btn{z-index:1}
 .tctx svg{width:1em;height:1em;margin-right:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
@@ -1259,6 +1259,14 @@ h2.wzt.big{font-family:var(--disp);font-size:var(--fs-big);font-weight:600;lette
 .wzn{margin-top:16px;flex-wrap:nowrap}
 
 /* ---------- Trends ---------- */
+/* A chart's title with how far back it looks beside it, or under it where both do not fit. The three words are no switch:
+   the chosen one is in ink and underlined, the others grey. */
+.trow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}
+.card .trow h2{margin-bottom:0}
+.trow+.seg{margin-top:12px}
+.rng{display:flex;gap:16px}
+.rng button{min-height:32px;padding:0;border:0;background:none;color:var(--mute);font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1));white-space:nowrap}
+.rng button[aria-pressed=true]{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .trend{padding-bottom:14px}
 .thead{display:flex;flex-direction:column;gap:2px;margin:14px 0 2px}
 /* Android's text size makes a size in vw or cqi bigger too, so it is taken back out here as everywhere (--ts). */
@@ -1287,9 +1295,11 @@ h2.wzt.big{font-family:var(--disp);font-size:var(--fs-big);font-weight:600;lette
 .tdot{fill:var(--mute);opacity:.55}
 .tbar{fill:var(--eaten)}.tbar.over{fill:var(--over)}.tbar.pro{fill:var(--pro)}.tbar.st{fill:var(--pro)}.tbar.wt{fill:var(--water)}
 /* Five measures on Trends: two rows of buttons when they do not fit on one, so no name is cut (see #pacegrp). */
-.trend .thead+.seg{margin-top:12px}
 .tseg{flex-wrap:wrap}
 .tseg button{flex:1 1 auto;padding:2px 5px;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.5) / var(--ts,1));min-width:clamp(0%,(62px + 200px * min(var(--ts,1),1.5) - 100%) * 99,30%)}
+/* While a day is picked the others step back, at once: the finger is on the chart. */
+.picked .tbar:not(.on){opacity:.38}
+.picked .tdot{opacity:.3}
 .tmiss{fill:var(--track)}
 .ttarget{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:4 4}
 .tguide{stroke:var(--ink);stroke-width:1;opacity:.35}

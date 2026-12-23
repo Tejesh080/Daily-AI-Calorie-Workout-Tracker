@@ -238,8 +238,7 @@ function trendCard(mode: 'm' | 'n') {
   const axis = nRange === 7 ? s.pts.map((p) => (p.d === t ? `<b>${DAYS[dowOf(p.d)][0]}</b>` : `<span>${DAYS[dowOf(p.d)][0]}</span>`)).join('') : `<span>${nice(ends[0])}</span><span>${weekly || ends[1] === t ? 'Today' : nice(ends[1])}</span>`;
   return `<section class="card ntrend" aria-label="${label} over time">
   ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
-  ${rangeSeg('nrange', nRange)}
-  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
+  <div class="nth"><div class="trow"><small>Daily average, ${name}</small>${rangeSeg('nrange', nRange)}</div><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
   <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
   <div class="ntaxis${nRange === 7 ? '' : ' ends'}" aria-hidden="true">${axis}</div></section>`;
 }

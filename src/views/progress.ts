@@ -109,10 +109,9 @@ function trendCard() {
   }
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
   const segs = (['w', 'k', 'p', 's', 'h'] as Metric[]).map((m) => `<button data-act="tmetric" data-k="${m}" aria-pressed="${m === metric}">${METRIC[m]}</button>`).join('');
-  return `<section class="card trend"><h2>Trends</h2>
+  return `<section class="card trend"><div class="trow"><h2>Trends</h2>${rangeSeg('trange', range)}</div>
   <div class="seg tseg" role="group" aria-label="What to show">${segs}</div>
   <div class="thead">${head}</div>
-  ${rangeSeg('trange', range)}
   ${firstOnly ? `<div class="tfirst">${emptyState('trend', 'Your trend starts with your second weigh-in.')}</div>` : `<div class="fig tfig" id="tfig" role="slider" tabindex="0" aria-label="${METRIC[metric]}, last ${range} days" aria-valuemin="0" aria-valuemax="${range - 1}" aria-valuenow="${sel < 0 ? range - 1 : sel}" aria-valuetext="${esc(spoken(pts))}"><svg id="tchart" aria-hidden="true"></svg></div>
   ${chartKey(pts)}
   <p id="tday" class="tday num">${dayLine(pts)}</p>`}</section>`;
@@ -169,6 +168,9 @@ export { niceStep };
 /** Left margin of the chart as last drawn, so a touch is mapped to the same day the eye sees. */
 let chartL = 36;
 
+/** The classes of a day's bar: its colour, red past the target for calories, and `on` for the day that is picked (the others step back, styles.css). */
+export const barClass = (m: Metric, v: number, T: number, on: boolean) => `tbar${m === 'k' ? (v > T * OVER ? ' over' : '') : m === 'p' ? ' pro' : m === 's' ? ' st' : ' wt'}${on ? ' on' : ''}`;
+
 function drawTrend(s: SVGSVGElement) {
   const W = s.clientWidth,
     H = s.clientHeight;
@@ -224,9 +226,8 @@ function drawTrend(s: SVGSVGElement) {
     body += pts
       .map((p, i) => {
         if (p.v == null) return `<rect class="tmiss" x="${(x(i) - w / 2).toFixed(1)}" y="${(Tp + ch - 3).toFixed(1)}" width="${w.toFixed(1)}" height="3" rx="1.5"/>`;
-        const top = y(p.v),
-          cls = metric === 'k' ? (p.v > T! * OVER ? 'tbar over' : 'tbar') : metric === 'p' ? 'tbar pro' : metric === 's' ? 'tbar st' : 'tbar wt';
-        return `<rect class="${cls}" x="${(x(i) - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, Tp + ch - top).toFixed(1)}" rx="${Math.min(4, w / 2).toFixed(1)}"/>`;
+        const top = y(p.v);
+        return `<rect class="${barClass(metric, p.v, T!, i === sel)}" x="${(x(i) - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, Tp + ch - top).toFixed(1)}" rx="${Math.min(4, w / 2).toFixed(1)}"/>`;
       })
       .join('');
     body += `<line class="ttarget" x1="${L}" x2="${W - R}" y1="${y(T!).toFixed(1)}" y2="${y(T!).toFixed(1)}"/>`;
@@ -251,6 +252,7 @@ function drawTrend(s: SVGSVGElement) {
   const key = `${W}x${H}${metric}${range}${sel}`;
   if (s.dataset.k === key) return;
   s.classList.toggle('draw', !s.dataset.k);
+  s.classList.toggle('picked', sel >= 0 && sel < n);
   s.dataset.k = key;
   s.innerHTML = g + body + xl + cur;
 }

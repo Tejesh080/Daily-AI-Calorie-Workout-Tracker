@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import { defaultState, type Entry } from '../src/state';
@@ -262,7 +263,28 @@ describe('how far back a chart looks', () => {
     expect(words(progress.vProgress())).toBe('>1 week<>1 month<>3 months<');
     expect(words(rangeSeg('nrange', 7))).toBe('>1 week<>1 month<>3 months<');
     expect(progress.vProgress()).toContain(rangeSeg('trange', 30));
-    expect(rangeSeg('trange', 30)).toMatch(/<div class="seg" role="group" aria-label="How far back">.*data-k="30" aria-pressed="true"/);
+    expect(rangeSeg('trange', 30)).toMatch(/<div class="rng" role="group" aria-label="How far back">.*data-k="30" aria-pressed="true"/);
+    expect(rangeSeg('trange', 30).match(/aria-pressed="true"/g)).toHaveLength(1);
+  });
+  // Two grey switches stood over one chart, 23 December 2026: what it shows, and how far back. The second is three words now.
+  it('is three quiet words beside the title of the chart, not a second switch over it', async () => {
+    const { nutritionSheet } = await import('../src/views/today');
+    expect(progress.vProgress()).toMatch(/<div class="trow"><h2>Trends<\/h2><div class="rng"/);
+    expect(nutritionSheet('m').body).toMatch(/<div class="trow"><small>Daily average, [a-z ]+<\/small><div class="rng"/);
+    const css = readFileSync('src/styles.css', 'utf8');
+    // the chosen one is told by a line under it, not by its colour alone
+    expect(css).toMatch(/\.rng button\[aria-pressed=true\]\{[^}]*color:var\(--ink\)[^}]*text-decoration:underline/);
+    expect(css).toMatch(/\/\* tap48 \*\/\n[^{]*\.rng button/);
+  });
+  it('lets the other days step back while one is picked', () => {
+    expect(progress.barClass('k', 2000, 2100, false)).toBe('tbar');
+    expect(progress.barClass('k', 2400, 2100, true)).toBe('tbar over on');
+    expect(progress.barClass('p', 100, 150, true)).toBe('tbar pro on');
+    expect(progress.barClass('s', 100, 150, false)).toBe('tbar st');
+    expect(progress.barClass('h', 100, 150, false)).toBe('tbar wt');
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toContain('.picked .tbar:not(.on){opacity:.38}');
+    expect(readFileSync('src/views/progress.ts', 'utf8')).toMatch(/classList\.toggle\('picked', sel >= 0 && sel < n\)/);
   });
 });
 

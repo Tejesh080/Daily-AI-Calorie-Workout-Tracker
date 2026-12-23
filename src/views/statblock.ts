@@ -28,7 +28,11 @@ export const statGrid = (blocks: string[], cols: 2 | 3 | 4 = 2): string => `<div
 export const seg = (act: string, items: [string, string][], on: string, name: string): string =>
   `<div class="seg" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
 
-/** How far back a chart looks. One control in one set of words, for every chart in the app. */
-export const rangeSeg = (act: string, days: number): string => seg(act, [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(days), 'How far back');
+/**
+ * How far back a chart looks: three quiet words beside its title, the chosen one underlined. One control in one set of
+ * words, for every chart in the app. What a chart shows is the switch over it (`seg`); two switches outweighed the chart.
+ */
+export const rangeSeg = (act: string, days: number): string =>
+  `<div class="rng" role="group" aria-label="How far back">${[['7', '1 week'], ['30', '1 month'], ['90', '3 months']].map(([k, l]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === String(days)}">${l}</button>`).join('')}</div>`;
 /** In a small chart of days: nothing was logged on this one. A stub on the ground, where a full-height pillar made an empty week look full. */
 export const NO_BAR = '<i class="none"></i>';

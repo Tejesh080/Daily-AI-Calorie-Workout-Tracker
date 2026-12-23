@@ -96,7 +96,8 @@ describe('ticks go by the number on the screen', () => {
 
 describe('the average over a nutrient chart', () => {
   // Found on 22 December 2026: today had a bar in the chart, but the average beside it leaves today out and did not say so.
-  const over = () => read(today.nutritionSheet('m').body.match(/<div class="nth">[\s\S]*?<\/div>/)![0]);
+  // without the three words of how far back it looks, which stand beside its first line
+  const over = () => read(today.nutritionSheet('m').body.match(/<div class="nth">[\s\S]*?(?=<div class="ntbars)/)![0].replace(/<div class="rng"[\s\S]*?<\/div>/, ''));
   it('says that today is not in it, once something is logged today', () => {
     tap('nutri', 'm');
     tap('nkey', 'protein');
