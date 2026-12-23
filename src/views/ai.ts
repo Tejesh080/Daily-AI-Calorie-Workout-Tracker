@@ -1,4 +1,4 @@
-import { S, act, closeSheet, drawSheet, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
+import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { aura } from '../glass';
 import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wantsLabel, type AiRow } from '../ai';
 import { dbReady, loadDB, stepAmount } from '../foods';
@@ -8,11 +8,12 @@ import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, clamp, esc, fmt, num, today, uid } from '../util';
 import { logged, refuse } from '../feedback';
 import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, typedGrams, whereLabel } from '../foodlog';
-import { testerOn } from '../tester';
+import { setTester, testerOn } from '../tester';
 import { haptic } from '../native';
 import { scrollBehavior } from '../motion';
-import { withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
+import { cleanCode, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { openLog } from './food';
+import { SHORT_CODE, codeBox } from './pro';
 
 // AI food logging: describe a meal or snap a photo, check what the AI found, then save.
 
@@ -298,8 +299,14 @@ function patch(i: number, skip?: Element | null) {
   });
 }
 
+/** The tester code typed on the error screen, so it is still in the box when it was wrong by one letter. */
+let codeTyped = '';
+
 function errorBody() {
   const offline = A.code === 'network';
+  // The code this phone has is not the server's any more: sent once more it would be refused once more.
+  if (A.code === 'signin' && testerOn())
+    return `<form data-form="aicode" class="form aierr"><p class="warn full" role="alert">${esc(A.msg)}</p>${codeBox(codeTyped)}<div class="row full"><button class="btn">Use this code</button><button type="button" class="ghost" data-act="aisearch">Search instead</button></div></form>`;
   return `<div class="aierr"><p class="warn" role="alert">${esc(A.msg)}</p>
   <div class="row" style="margin-top:12px">${A.code === 'limit' || A.code === 'pro' || A.code === 'off' ? '' : '<button class="btn" data-act="aiask">Try again</button>'}<button class="ghost" data-act="aisearch">${offline ? 'Search foods' : 'Search instead'}</button></div></div>`;
 }
@@ -427,6 +434,7 @@ async function ask() {
     );
     A.ms.ai = t1 - t0;
     A.ms.match = performance.now() - t1;
+    codeTyped = '';
     Object.assign(A, { note: r.note, sample: !!r.sample, mode: 'review', fix: '', fixes, open: new Set(), row: r.items.length === 1 ? 0 : -1 });
     haptic('success');
   } catch (e) {
@@ -446,6 +454,17 @@ function foodId(r: AiRow) {
     old = S.recent.find((f) => String(f.id).startsWith('ai-') && key(f.name) === key(r.name || r.it.name));
   return String(old?.id ?? `ai-${uid()}`);
 }
+
+forms({
+  /** A new tester code, typed where the old one was refused: the meal goes on with it. */
+  async aicode(f) {
+    codeTyped = String(new FormData(f).get('code') || '');
+    const code = cleanCode(codeTyped);
+    if (code.length < 12) return refuse(SHORT_CODE);
+    await setTester(code);
+    if (sheet === 'ai' && A.mode === 'error') void ask();
+  },
+});
 
 act({
   aislot(k) {

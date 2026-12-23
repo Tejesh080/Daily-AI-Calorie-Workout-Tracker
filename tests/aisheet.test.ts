@@ -13,6 +13,7 @@ const ai = await import('../src/ai');
 const foods = await import('../src/foods');
 const view = await import('../src/views/ai');
 const { openWeight } = await import('../src/views/weight');
+const tester = await import('../src/tester');
 
 type Ask = { text?: string; image?: string };
 const FOODS = readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8');
@@ -489,5 +490,53 @@ describe('with the food database read', () => {
       expect(title()).toBe('That didn’t work');
       expect(view.aiSheet().sub).toBe('0 AI logs left today');
     });
+  });
+});
+
+// Found on 23 December 2026, when the owner had forgotten the code and was about to set a new one: the phone still had
+// the old one, "Try again" sent it once more, and nothing on the screen said where to change it.
+describe('a tester code the server does not take any more', () => {
+  const sent: string[] = [];
+  const code = async (v: string) => {
+    vi.stubGlobal('FormData', class { get = () => v }); // prettier-ignore
+    await app.FORMS.aicode({} as HTMLFormElement);
+    await settle();
+  };
+  beforeEach(async () => {
+    sent.length = 0;
+    vi.stubGlobal('fetch', async (_url: string, o: RequestInit) => {
+      const c = (o.headers as Record<string, string>)['x-tester-code'];
+      sent.push(`${c}: ${JSON.parse(String(o.body)).text}`);
+      return c === 'a-new-code-2027' ? new Response(JSON.stringify(answer([item(), dal()]))) : new Response(JSON.stringify({ error: 'signin', message: 'That tester code is not right' }), { status: 401 });
+    });
+    await tester.setTester('open-sesame-4821');
+    view.openAi('describe', 'l');
+    page.type('ait', '2 rotis and dal');
+    act('aiask');
+    await settle();
+  });
+  it('is asked for where it was refused, and the meal goes on with the new one', async () => {
+    expect(page.html()).toContain('That tester code is not right');
+    expect(page.html()).toMatch(/<form data-form="aicode"[^>]*>.*<label class="full">Tester code<input name="code"/s);
+    expect(page.html()).not.toContain('Try again'); // the same code would be refused again
+    await code(' a-new-code-2027 ');
+    expect(names()).toEqual(['Roti', 'Dal tadka']);
+    expect(sent).toEqual(['open-sesame-4821: 2 rotis and dal', 'a-new-code-2027: 2 rotis and dal']);
+  });
+  it('stays in its box when it is refused again, and one that is too short is not sent', async () => {
+    await code('a-new-code-2026');
+    expect(page.html()).toContain('That tester code is not right');
+    expect(page.html()).toContain('value="a-new-code-2026"');
+    await code('short');
+    expect(page.message()).toContain('too short');
+    expect(sent).toHaveLength(2);
+    expect(tester.testerOn()).toBe(true);
+  });
+  it('goes nowhere once the sheet was closed', async () => {
+    const saving = code('a-new-code-2027');
+    app.closeSheet();
+    await saving;
+    expect(app.sheet).toBe(null);
+    expect(sent).toHaveLength(1);
   });
 });
