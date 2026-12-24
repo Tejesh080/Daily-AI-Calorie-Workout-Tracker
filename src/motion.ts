@@ -18,15 +18,6 @@ export function tw(id: string, prop: string, to: string, from = to): string {
   else last.set(id, to);
   return `${prop}:${start}`;
 }
-/** Says where a tweened value stands when something else than settle() has moved it, so the next draw starts from there. */
-export function keepAt(id: string, to: string) {
-  last.set(id, to);
-  want.set(id, to);
-}
-/** Forgets where some tweened values stood, so the next time they start from their beginning: a new meal counts up from 0. */
-export function forget(...ids: string[]) {
-  for (const m of [last, want, pending]) for (const id of [...m.keys()]) if (ids.some((x) => id === x || id.startsWith(`${x}-`))) m.delete(id);
-}
 /** The attribute that lets settle() find the element again. */
 export const twAttr = (id: string) => `data-tw="${id}"`;
 
@@ -78,11 +69,6 @@ export const MAX_MS = 300;
  * calorie card turns red (`.hero.cross`, src/views/crossing.ts). It plays once and nothing waits for it.
  */
 export const CROSS_MS = 900;
-/**
- * And how long the glass on the check screen of a meal may take to come to rest once something is poured in (`.pour`,
- * src/views/pour.ts): the owner asked on 24 December 2026 for an app that feels liquid. Nothing waits for it either.
- */
-export const POUR_MS = 1200;
 
 /** True when the phone asks for less motion (Android: Remove animations). */
 export const reduced = () =>
@@ -184,63 +170,3 @@ export function glideFrom(el: HTMLElement): (() => void) | null {
   };
 }
 
-/** The groups whose chosen one has a ground of its own: switches, the choices drawn as one row, and the days of the week. */
-export const SLIDES = '.seg,.wk,.chips.fday,.chips.fsort,.chips.wrapc[aria-label="Meal"],.chips.wrapc[aria-label="Day"]';
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-const n2 = (x: number) => Math.round(x * 100) / 100;
-/** How a ground that lies at `to` has to be moved to lie over `from`. */
-export const startsAt = (from: Box, to: Box) => `translate(${n2(from.x - to.x)}px,${n2(from.y - to.y)}px) scale(${n2(from.w / to.w)},${n2(from.h / to.h)})`;
-/**
- * The ground of what is chosen slides from the old choice to the new one, like the drop in the tab bar. Call before the
- * tap's action, which draws the group again; what it returns, called after that, lets the ground go from where it was. It
- * is a box of its own only while it moves: then the button has its ground back. Null where nothing was chosen before, for
- * anything that is no such group, and with reduced motion.
- */
-export function slideFrom(el: HTMLElement): (() => void) | null {
-  const act = el.dataset.act;
-  if (typeof document === 'undefined' || reduced() || !act || typeof el.animate !== 'function') return null;
-  const chosen = (g: ParentNode) => {
-    const all = [...g.querySelectorAll<HTMLElement>(`[data-act="${act}"][aria-pressed="true"]`)];
-    return all.length === 1 ? all[0] : null;
-  };
-  const boxIn = (g: HTMLElement, b: HTMLElement): Box => {
-    const r = b.getBoundingClientRect(),
-      o = g.getBoundingClientRect();
-    return { x: r.left - o.left - g.clientLeft + g.scrollLeft, y: r.top - o.top - g.clientTop + g.scrollTop, w: r.width, h: r.height };
-  };
-  const old = el.closest<HTMLElement>(SLIDES),
-    was = old && chosen(old);
-  if (!old || !was) return null;
-  const from = boxIn(old, was),
-    k = was.dataset.k;
-  return () => {
-    const g = old.isConnected ? old : [...document.querySelectorAll<HTMLElement>(SLIDES)].find(chosen),
-      now = g && chosen(g);
-    if (!g || !now || now.dataset.k === k) return;
-    const to = boxIn(g, now);
-    if (!to.w || !to.h || !from.w) return;
-    // Its ground as it will be: where the button was changed in place, its own fade has only just begun, and there is
-    // nothing to see of it yet.
-    now.style.transition = 'none';
-    const look = getComputedStyle(now),
-      i = document.createElement('i');
-    g.querySelector('.sld')?.remove();
-    i.className = 'sld';
-    i.setAttribute('aria-hidden', 'true');
-    Object.assign(i.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px`, backgroundColor: look.backgroundColor, backgroundImage: look.backgroundImage, boxShadow: look.boxShadow, borderRadius: look.borderRadius });
-    g.prepend(i);
-    g.classList.add('sliding');
-    const move = i.animate([{ transform: startsAt(from, to) }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,1.3,.45,1)' });
-    move.onfinish = move.oncancel = () => {
-      i.remove();
-      g.classList.remove('sliding'); // its own ground is back at once, not faded in: that was a blink
-      void now.offsetWidth;
-      now.style.transition = '';
-    };
-  };
-}

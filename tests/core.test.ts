@@ -386,7 +386,7 @@ describe('day and time labels', () => {
     expect(dayLabel('2026-11-25', '2026-11-26')).toBe('Yesterday');
     // The day and its month never part at the end of a line: at 320 px it read "Goal around 9", then "Apr 2027".
     expect(dayLabel('2026-11-24', '2026-11-26')).toBe('Tue 24\u00a0Nov');
-    expect(dayLabel('2025-12-31', '2026-11-26')).toBe('Wed 31\u00a0Dec\u00a02025');
+    expect(dayLabel('2025-12-31', '2026-11-26')).toBe('Wed 31\u00a0Dec 2025');
   });
   it('shows clock times the 12-hour way', async () => {
     const { timeLabel, clock12 } = await import('../src/util');

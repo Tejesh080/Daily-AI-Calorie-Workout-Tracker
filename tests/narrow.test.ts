@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { chipText } from '../src/foods';
 import { applyTextScale } from '../src/textscale';
-import { figEms, headDate } from '../src/views/todaybits';
+import { headDate } from '../src/views/todaybits';
 import { datesFit } from '../src/trend';
 import { withUnits } from '../src/util';
 
@@ -63,13 +63,12 @@ describe('a name with something beside it', () => {
     expect(rule('.lhe')).toContain('margin-left:auto');
   });
   it('the arrow of a food the AI found stays beside its calories', () => {
-    expect(src('views/ai.ts')).toMatch(/<span class="akk"><b id="aik\$\{i\}">[^\n]*<\/b><span class="sr"> calories<\/span><i class="akch">/);
-    expect(rule('.akk')).toContain('flex:none');
+    expect(src('views/ai.ts')).toMatch(/<small>kcal<\/small><i class="akch">/);
   });
   it('the number of steps, "Remove" and "Ingredients" are never broken either', () => {
     expect(rule('.stsum>div:first-child>b')).toContain('white-space:nowrap');
     expect(rule('.stsum')).toContain('flex-wrap:wrap');
-    expect(rule('.famt')).toContain('flex-wrap:wrap');
+    expect(rule('.akq')).toContain('flex-wrap:wrap');
     expect(rule('.akx')).toContain('white-space:nowrap');
     expect(rule('.sec2')).toContain('flex-wrap:wrap');
     // "1 / 9 of 19 sets" at the largest text on a 360 px phone
@@ -82,7 +81,7 @@ describe('a name with something beside it', () => {
 describe('a meal with nothing logged yet', () => {
   /** Whether a row `w` px wide inside puts the button under the name, from the rule's own clamp(). */
   const under = (css: string, w: number, ts: number) => {
-    const [, px, perText] = css.match(/clamp\(0px,\((\d+)px \+ (\d+)px \* var\(--ts,1\) - 100%\) \* 99,100% - 36px\)/)!.map(Number);
+    const [, px, perText] = css.match(/clamp\(0px,\((\d+)px \+ (\d+)px \* var\(--ts,1\) - 100%\) \* 99,100% - 44px\)/)!.map(Number);
     return px + perText * ts > w;
   };
   it('open: the button goes under "Breakfast" when both do not fit, and fills the row there', () => {
@@ -95,17 +94,17 @@ describe('a meal with nothing logged yet', () => {
   });
   it('the buttons go under the names in every row at once, before "Breakfast" is broken in two', () => {
     const css = rule('.mhd.tolog>.mtt');
-    // Measured: the drawing 26 px, "Breakfast" 92, "Log breakfast" 78 and 26 of button around it, 10 between the three.
-    const need = (ts: number) => 26 + (92 + 78) * ts + 26 + 2 * 10;
+    // Measured: the picture 36 px, "Breakfast" 92, "Log breakfast" 78 and 26 of button around it, 8 between the three.
+    const need = (ts: number) => 36 + (92 + 78) * ts + 26 + 2 * 8;
     for (const w of [250, 274, 290, 322, 342]) for (const ts of [1, 1.15, 1.3, 1.5, 1.8, 2]) if (need(ts) > w) expect(under(css, w, ts), `${w} px at ${ts}`).toBe(true);
     for (const [w, ts] of [[250, 1], [274, 1.15], [322, 1.3], [342, 1.5]]) expect(under(css, w, ts), `${w} px at ${ts}`).toBe(false);
   });
   it('what is under a meal lines up with its name only while there is room for that', () => {
     // Measured: "Log it", "Swap" and "Hide" with the card around them take 100 px and 91 more for each step of the text size.
-    // With the 36 px of the drawing and its gap less, "Hide" stood alone on a second line at 320 px.
-    const [, px, perText] = css.match(/--ind:clamp\(0px,\(100% - (\d+)px - (\d+)px \* var\(--ts,1\)\) \* 99,36px\)/)!.map(Number);
-    const ind = (w: number, ts: number) => Math.max(0, Math.min(36, (w - px - perText * ts) * 99));
-    for (const w of [250, 274, 290, 323, 342, 530]) for (const ts of [1, 1.15, 1.3, 1.5, 1.8, 2]) expect(ind(w, ts), `${w} px at ${ts}`).toBe(100 + 91 * ts + 36 <= w ? 36 : 0);
+    // With 44 px less, "Hide" stood alone on a second line at 320 px.
+    const [, px, perText] = css.match(/--ind:clamp\(0px,\(100% - (\d+)px - (\d+)px \* var\(--ts,1\)\) \* 99,44px\)/)!.map(Number);
+    const ind = (w: number, ts: number) => Math.max(0, Math.min(44, (w - px - perText * ts) * 99));
+    for (const w of [250, 274, 290, 323, 342, 530]) for (const ts of [1, 1.15, 1.3, 1.5, 1.8, 2]) expect(ind(w, ts), `${w} px at ${ts}`).toBe(100 + 91 * ts + 44 <= w ? 44 : 0);
     expect(css).toContain('.mlist .mfoods,.mlist .macts,.mlist .sug{margin-left:var(--ind)}');
   });
 });
@@ -154,8 +153,8 @@ describe('the card on top of Edit food', () => {
     expect(rule('.big')).toContain('font-size:calc(var(--fs-hero) / var(--ts,1))');
     expect(rule('.big')).toContain('display:flex');
   });
-  it('says the protein, carbs and fat once, in their boxes under it', () => {
-    expect(src('views/edit.ts')).not.toContain('macroFacts');
+  it('puts the protein, carbs and fat in one line of words under them, never "29 g / carbs"', () => {
+    expect(src('views/edit.ts')).toContain('factLine(macroFacts(d.v))');
     expect(src('foodlog.ts')).toContain("n.replace(' ', '&nbsp;')");
   });
 });
@@ -163,14 +162,17 @@ describe('the card on top of Edit food', () => {
 describe('two boxes beside each other', () => {
   it('stay level when the label over one of them takes two lines', () => {
     // "Servings" and "Cooked / weight (g)" at large text: the second box stood lower than the first.
-    for (const g of ['.form', '.rgrid', '.edit', '.pexf']) expect(css, g).toMatch(new RegExp(`(^|,)\\${g}>label[,{][^}]*justify-content:flex-end`, 'm'));
+    for (const g of ['.form', '.rgrid', '.evals', '.edit', '.pexf']) expect(css, g).toMatch(new RegExp(`(^|,)\\${g}>label[,{][^}]*justify-content:flex-end`, 'm'));
   });
 });
 
 describe('a line of the grocery list', () => {
   it('has its price under the name at the two largest text sizes, not beside "Vegetable / s"', () => {
-    expect(rule('.hugetext .si')).toContain('grid-template-columns:32px minmax(0,1fr)');
-    expect(rule('.hugetext .pr')).toContain('grid-column:2');
+    expect(rule('.bigtext .si')).toContain('grid-template-columns:32px minmax(0,1fr)');
+    expect(rule('.bigtext .pr')).toContain('grid-column:2');
+    // The larger letters of 24 December broke these in two beside each other: "workouts", "carbs", "Saturated", "minutes".
+    for (const r of ['.hugetext .sbg', '.hugetext .evals']) expect(rule(r), r).toContain('grid-template-columns:minmax(0,1fr)');
+    expect(css).toContain('.dstats small{font-size:calc(min(var(--fs-note) * var(--ts,1), 25cqi) / var(--ts,1))}');
   });
   it('keeps "200 g packs" and "1 L pouches" together', () => {
     expect(src('views/shop.ts')).toMatch(/<small>\$\{esc\(withUnits\(/);
@@ -178,43 +180,10 @@ describe('a line of the grocery list', () => {
   });
 });
 
-describe('the numbers of a label, as tiles', () => {
-  // A tile is as wide as a quarter of the row, or half of it once a quarter is under 75 px: never three and one below.
-  const cols = (row: number, ts = 1) => {
-    const [, px, gaps] = css.match(/\.evals\{[^}]*minmax\(clamp\(calc\(25% - 6px\),calc\(\((\d+)px \* var\(--ts,1\) \* 4 \+ (\d+)px - 100%\) \* 999\),calc\(50% - 4px\)\),1fr\)\)/)!.map(Number);
-    const least = Math.min(Math.max(row / 4 - 6, (px * ts * 4 + gaps - row) * 999), row / 2 - 4);
-    return Math.floor((row + 8) / (least + 8));
-  };
-  it('stand four in a row on a phone, and two by two where the page is narrow or the text large', () => {
-    expect([416, 328].map((w) => cols(w))).toEqual([4, 4]);
-    expect([cols(308), cols(288)]).toEqual([2, 2]); // pages of 340 and 320 px
-    expect([cols(328, 1.3), cols(416, 1.5), cols(328, 2)]).toEqual([2, 2, 2]);
-  });
-  it('have room for the word "Saturated" at every width: an older Safari broke it in two ("Saturate / d fat")', () => {
-    const [, least, base, vw, most] = css.match(/--fs-label:clamp\(([\d.]+)px,([\d.]+)px \+ ([\d.]+)vw,([\d.]+)px\)/)!.map(Number);
-    const [, , right, , left] = rule('.evals>label').match(/padding:(\d+)px (\d+)px (\d+)px (\d+)px/)!.map(Number);
-    for (let page = 356; page <= 480; page += 4) {
-      const tile = (page - 32 - 24) / 4;
-      if (cols(page - 32) < 4) continue;
-      const word = 4.66 * Math.min(Math.max(least, base + (vw * page) / 100), most); // ems, as measured
-      expect(tile - left - word, `${page} px`).toBeGreaterThanOrEqual(2); // and never at the very edge of its tile
-    }
-    // What stands under it keeps the same distance on both sides.
-    expect(rule('.evals .nbx')).toContain(`margin-right:${left - right}px`);
-  });
-  it('have their names at the top and their numbers in one line at the bottom, whatever takes two lines', () => {
-    expect(rule('.evals>label')).toContain('justify-content:space-between');
-    expect(rule('.evals em')).toContain('overflow-wrap:normal');
-  });
-  it('have room for the longest number: milligrams stand in the label, not beside "1800"', () => {
-    expect(src('views/ai.ts')).toContain("['sodium', 'Sodium (mg)', '']");
-    // 76 px less 10 at both sides; four figures at the size a 360 px page gives them
-    expect(figEms('1800') * 21).toBeLessThanOrEqual(76 - 20);
-  });
-  it('give each figure the room it is drawn in, so the unit stands right behind the last one', () => {
-    // With every figure counted alike there was a hole behind the 7 of "17 g".
-    expect(figEms('17')).toBeLessThan(figEms('28') - 0.25);
-    expect(figEms('10')).toBeLessThan(figEms('20'));
+describe('the button that adds what the AI found', () => {
+  it('keeps "1,613 kcal" whole, on a line of its own if it must', () => {
+    expect(rule('.akadd')).toContain('flex-wrap:wrap');
+    expect(rule('.akadd .num')).toContain('white-space:nowrap');
   });
 });
 
@@ -227,10 +196,9 @@ describe('the numbers of a food', () => {
 });
 
 describe('boxes to type in', () => {
-  it('the amount of a food is one capsule as wide as the sheet, and "Remove" stands over it, beside "How much"', () => {
-    // Beside it there was no room for both at 320 px, and "140" was cut off at twice the text size.
-    expect(rule('.estv')).toContain('flex:1');
-    expect(src('views/ai.ts')).toMatch(/<div class="famt"><label for="aig\$\{i\}">How much<\/label>[^\n]*data-act="aidrop"/);
+  it('the amount of a food the AI found leaves room for "Remove" at 320 px', () => {
+    // It grows with the text, or "140" is cut off at twice the size; at 320 px wide, minus, the box and plus still fit in one row.
+    expect(rule('.akq .estep input')).toContain('width:calc(min(96px,28vw) * min(var(--ts,1),1.55))');
   });
   it('end a hint that does not fit with dots, not in the middle of a letter', () => {
     expect(rule('input:placeholder-shown')).toContain('text-overflow:ellipsis');
@@ -395,6 +363,7 @@ describe('a number and its unit', () => {
     expect(src('views/train.ts')).toContain('Use ${kg}&nbsp;kg for');
     expect(src('views/today.ts')).toContain("${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></span>");
     expect(src('views/recipe.ts')).toMatch(/return withUnits\(`\$\{fmt\(val\(v, 'kcal'\)\)\} kcal, /); // also written as plain text, so never &nbsp;
+    expect(src('views/ai.ts').match(/toFixed\(1\)\}&nbsp;s/g)).toHaveLength(3);
     expect(rule('.chip small')).toContain('white-space:nowrap');
     // The buttons of a food's amounts, in both sheets.
     for (const f of ['food', 'edit']) expect(src(`views/${f}.ts`), f).toContain('${chipText(l, g)}</button>');
@@ -454,49 +423,12 @@ describe('four short choices', () => {
 describe('the water buttons on Today', () => {
   it('put the amount under the word when both do not fit beside each other, instead of running out of the button', () => {
     // At 320 px "500 ml" stood 3 px outside the card.
-    expect(rule('.led .wbtns>button')).toMatch(/flex-wrap:wrap;[^}]*gap:0 4px/);
+    expect(rule('.wtile .wbtns>button')).toMatch(/flex-wrap:wrap;[^}]*gap:0 4px/);
   });
 });
 
 describe('changing a grocery on a tablet', () => {
   it('has its four boxes in two rows of two: in one row of four "Whole wheat atta" lost its last letter', () => {
     expect(readFileSync('src/styles.css', 'utf8')).toContain('@media(min-width:600px){.edit{grid-template-columns:1fr 1fr}}');
-  });
-});
-
-// 23 December 2026: weight, steps and water in one card, and the + menu as a list, at 320 px and with text twice as large.
-describe('the rows of Today and of the + menu', () => {
-  it('put the value under the name when the line is too short for both, never a name in two halves beside it', () => {
-    expect(rule('.qn>b')).toMatch(/flex:1 0 auto;max-width:100%/);
-    expect(rule('.qv')).not.toMatch(/margin-left:auto/);
-  });
-  it('keep the arrow last in its row, with the hidden hint before it: Chrome 80 put it on a line of its own at 130% text', async () => {
-    // Before Chrome 84 every part of a row but the last gets a margin (public/old.js), and the last was the hidden hint.
-    const row = /<button class="lgo" data-act="\$\{act\}">.*?<\/button>/.exec(src('views/today.ts'))![0];
-    expect(row).toMatch(/<span class="sr">\. Log or change it<\/span><\/span><span class="lart"/);
-    expect(row).toMatch(/\$\{chev\}<\/button>$/);
-  });
-  it('keep the arrow at the end of the row at large text', () => {
-    expect(css).toContain('.bigtext .qlist .lgo{flex-wrap:nowrap}');
-  });
-  it('let the number grow with the words around it: at twice the text it stood smaller than its own name', () => {
-    expect(css).toMatch(/\.lnv\{[^}]*font-size:calc\(var\(--fs-head\) \* min\(var\(--ts,1\),1\.5\) \/ var\(--ts,1\)\)/);
-  });
-});
-
-describe('the numbers of the week and of the weigh-ins', () => {
-  it('stand one under the other at the largest text: "workouts" and its tick stuck 13 px out of the card at 320 px', () => {
-    expect(css).toContain('.hugetext .sbg.q{grid-template-columns:minmax(0,1fr)}');
-    expect(css).toContain('.hugetext .sbg.q>.stb{padding:10px 0;border-left:0}');
-    expect(css).toContain('.hugetext .sbg.q>.stb+.stb{border-top:1px solid var(--line)}');
-    // after the rules for two columns, which are as strong
-    expect(css.indexOf('.hugetext .sbg.q>.stb{')).toBeGreaterThan(css.indexOf('.sbg.c2>.stb:nth-child(n+3):nth-child(odd){'));
-  });
-});
-
-describe('the head of a chart in the Macros and Nutrients sheets', () => {
-  it('keeps the number right under what it is: at 360 px "1 week, 1 month, 3 months" came between "Daily average, protein" and "123 g"', () => {
-    // The words that say how far back go over the label when both do not fit in one line, never under it.
-    expect(rule('.nth .trow')).toContain('flex-wrap:wrap-reverse');
   });
 });

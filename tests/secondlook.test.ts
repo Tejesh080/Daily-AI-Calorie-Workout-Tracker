@@ -86,12 +86,8 @@ describe('a button that is not the main one', () => {
 describe('a circle to tick', () => {
   it('is empty until it is ticked: with a grey tick in it, a set still to do looked done', () => {
     expect(said('.chk svg')).toMatch(/stroke:transparent/);
-    // A ring and a tick in the colour of what is reached, as a workout day has: a full disc outweighed the set still to do.
-    for (const s of ['.done>.chk', '.have>.chk']) {
-      expect(said(s), s).toMatch(/border-color:var\(--okc\)/);
-      expect(said(s), s).not.toMatch(/background/);
-      expect(said(`${s} svg`), s).toMatch(/stroke:var\(--okc\)/);
-    }
+    expect(said('.done>.chk svg')).toMatch(/stroke:var\(--onink\)/);
+    expect(said('.have>.chk svg')).toMatch(/stroke:var\(--onink\)/);
   });
   it('has a ring that can be seen, 3 to 1 on its card in both modes', () => {
     const [light, dark] = pair(said('.chk').match(/border:1\.5px solid (light-dark\([^;]+\))/)?.[1] ?? '');
@@ -161,7 +157,7 @@ describe('Today before the first meal is logged', () => {
     const h = today.vToday();
     expect(h).not.toContain('class="quiet"');
     const list = h.match(/<ul class="card mlist"[\s\S]*?<\/ul>/)![0];
-    expect([...list.matchAll(/class="mmk"/g)]).toHaveLength(4);
+    expect([...list.matchAll(/class="mthumb"/g)]).toHaveLength(4);
     expect(read(list)).toMatch(/^Nothing logged yet\. Start with dinner\. /);
   });
   it('says it only on the very first day', () => {
@@ -272,7 +268,7 @@ describe('Estimate calories without a photo', () => {
   it('is not greyed out: a tap says what is missing', () => {
     ai.openAi('photo', 'd');
     const { body } = ai.aiSheet();
-    expect(body).toContain('<button class="btn wide aigo" data-act="aiask">Estimate calories</button>');
+    expect(body).toMatch(/<button class="btn wide aigo" data-act="aiask" style/);
     const src = readFileSync('src/views/ai.ts', 'utf8');
     expect(src).toContain('Take a photo first, or choose one from your phone');
   });
@@ -284,6 +280,7 @@ describe('edges that line up', () => {
   });
   it('starts the switches and labels in a card where its text starts', () => {
     expect(said('.trend .seg')).not.toMatch(/margin:0 -4px/);
+    expect(said('.akfix>label')).toMatch(/margin:0 0 6px/);
   });
   it('lights every main button the same', () => {
     expect(css).not.toMatch(/\.btn\.blue/);
@@ -333,6 +330,10 @@ describe('the ring around what the keyboard is on', () => {
   });
   it('is not cut off by the edge of what scrolls', () => {
     expect(said('.sheet-b')).toMatch(/scroll-padding:\d+px 0/);
+    expect(said('.aiex')).toMatch(/padding:4px 16px 8px/);
+  });
+  it('brings an example that is half off the side of the screen into it: the browser leaves one that shows a little where it is', () => {
+    expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/addEventListener\('focusin', \(e\) => \{[^}]*closest[^}]*'\.aiex \.chip'[^}]*scrollIntoView\(\{ block: 'nearest', inline: 'start', behavior: scrollBehavior\(\) \}\)/);
   });
 });
 
@@ -445,12 +446,7 @@ describe('the + menu with AI logging on', () => {
     expect(said('.qcam')).not.toMatch(/background|border:0/); // the card's own
     expect(said('.qask')).toContain('box-shadow:inset 0 1px 0');
     // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two
-    expect(said('.qtop')).toContain('grid-template-columns:minmax(0,1fr) auto');
-    // At 130% on a 320 px screen "Scan barcode" in one line took so much room that it broke there too: it goes on two.
-    expect(said('.bigtext .qtop')).toContain('grid-template-columns:minmax(0,1fr) minmax(84px,min-content)');
-    expect(said('.qcam')).toContain('overflow-wrap:normal'); // or its narrowest is one letter, and "barcode" broke in two
-    expect(said('.hugetext .qtop')).toContain('grid-template-columns:minmax(0,1fr)');
-    expect(css.indexOf('.hugetext .qtop{')).toBeGreaterThan(css.indexOf('.bigtext .qtop{')); // a huge text is a big one as well
+    expect(said('.hugetext .qai')).toContain('flex-direction:column');
   });
 });
 
@@ -467,23 +463,6 @@ describe('the rest bar', () => {
   it('names the next exercise whole, in up to three lines beside the clock', () => {
     expect(said('.rest .rl')).toContain('-webkit-line-clamp:3');
     expect(readFileSync('src/views/train.ts', 'utf8')).toContain('<span class="rl">Next: ${esc(rest.name)}</span>');
-  });
-  // 23 December 2026: a tall dark pill with a cloud filling it and two more pills in it, over the pill of the tabs.
-  it('is as low as its buttons, with the time running out along its top edge', () => {
-    expect(css).toMatch(/--rest-h:54px;/);
-    expect(said('.rbar')).toMatch(/top:0;left:0;right:0;height:2px;background:var\(--lime\)/);
-    // The bar is dark in both modes, and the green of light mode could not be seen on it.
-    expect(css).toContain('--lime:#D4FF3A;');
-  });
-  it('has two buttons in cells of their own, parted by a line, not pills in a pill', () => {
-    expect(said('.rest button')).toMatch(/min-height:48px/);
-    expect(said('.rest button')).toMatch(/border-left:1px solid/);
-    expect(said('.rest button')).toMatch(/background:none/);
-  });
-  it('turns the clock lime for the last five seconds, and does not beat', () => {
-    expect(said('.rest.last b')).toBe('color:var(--lime)');
-    const src = readFileSync('src/views/train.ts', 'utf8');
-    expect(src).toContain("live.classList.toggle('last', left <= 5);");
   });
 });
 
@@ -519,20 +498,5 @@ describe('gaps', () => {
   });
   it('begin every tab at the same height: the check-in on Progress stood 12 px lower than the first card of Meals', () => {
     expect(readFileSync('src/views/checkin.ts', 'utf8')).not.toMatch(/class="card ckin" style/);
-  });
-});
-
-// A designer who had never seen the app looked at its pictures on 23 December 2026.
-describe('what a fresh pair of eyes saw', () => {
-  it('starts and ends every line of a card at its edge: the minutes of a workout stood 10 px short of it', () => {
-    expect(said('.sp1 .spt')).not.toMatch(/background|padding/);
-    expect(said('.sp1 .spt')).toContain('margin-left:auto');
-  });
-  it('leaves room between the main button of the welcome and the line under it', () => {
-    expect(said('.wzn+.note')).toMatch(/margin-top:1[2-6]px/);
-  });
-  it('lets a done set step back: its ring is fainter than its tick, and than the ring of the set to do next', () => {
-    expect(said('.set.done>.chk')).toMatch(/border-color:color-mix\(in srgb,var\(--okc\) \d\d%,transparent\)/);
-    expect(css).toMatch(/@supports not \(color:color-mix\(in srgb,red,blue\)\)\{[\s\S]*\.set\.done>\.chk\{border-color:var\(--okc\)\}/);
   });
 });

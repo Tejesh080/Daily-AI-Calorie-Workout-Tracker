@@ -9,20 +9,6 @@ import { MAX_GRAMS, MAX_TEXT, sanitizeReply, withPage, type AiItem, type AiReply
 // vitamins come too), else from the AI. The person can switch between the two, type any amount and any number.
 
 export type { AiItem } from '../supabase/functions/ai-food/sanitize';
-
-/** Words of a sentence that says how the AI came to its numbers. */
-const GUESSED = /\b(?:estimat|assum|typical|approximat|average|standard|guess|unclear|might|hard to (?:see|judge|tell)|(?:may|could) (?:vary|be|have))/i;
-/** A label, a food that was left out, or a food that may be something else or have something in it. */
-const TO_CHECK = /\blabel\b|\b(?:left|leave|leaving)\b.{0,40}\bout\b|\bnot (?:included|counted|added)\b/i,
-  MAY_BE = /\b(?:might|may|could) (?:also )?(?:be|have|contain|include)\b/i,
-  HOW_MUCH = /\b(?:portion|size|amount|weigh|gram|recipe|variet|more|less|high|low|larg|small|big|estimat|assum|typical|average|standard|approximat)/i;
-/**
- * What of the AI's note a person has to know: a food it left out, something about a label, or what a food may be or have
- * in it ("There might be egg in the fried rice"). That an amount was estimated goes without saying on a screen where every
- * number can be changed, and it was one more line to read.
- */
-export const worthSaying = (note: string) =>
-  (note.match(/\S.*?(?:[.!?](?=\s|$)|$)/gs) ?? []).filter((x) => TO_CHECK.test(x) || !GUESSED.test(x) || (MAY_BE.test(x) && !HOW_MUCH.test(x))).join(' ');
 export interface AiResult extends AiReply {
   left?: number; // AI logs left today
   sample?: boolean; // a built-in sample answer, not a real one
@@ -258,8 +244,7 @@ export function closestFood(queries: string[], kcal100: number | null = null, ex
 
 const scale = (v: NVec, f: number): NVec => v.map((x) => (x == null ? null : x * f));
 
-/** The eight numbers of a nutrition label. */
-export const LABEL_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium'] as const;
+const LABEL_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium'] as const;
 /** Whether a food has vitamins and minerals to lend: every database food, and one of the person's own with at least 8. */
 const lends = (f: Food, own: Food[]) => !own.includes(f) || f.v.filter((x, i) => x != null && !(LABEL_KEYS as readonly NKey[]).includes(NKEYS[i])).length >= 8;
 
@@ -300,7 +285,6 @@ export interface AiRow {
   /**
    * The closest database food, for the vitamins and minerals the item's own numbers lack: the match when there is
    * one, else (for a label or a product page) the nearest food by name and energy. Never replaces a given number.
-   * Looked for when it is first read (aiRow()).
    */
   like: Food | null;
   /** What the AI said of this food in the meal, once the numbers off its label have taken the place of that. */
@@ -325,29 +309,11 @@ export function aiRow(it: AiItem, extra: Food[] = []): AiRow {
   const exact = it.from === 'label' || it.from === 'web';
   const food = exact ? null : matchFood(it, extra),
     kcal = val(aiPer100(it), 'kcal');
-  // The food to borrow vitamins from is looked for once it is needed, mostly when the meal is logged. For a name the
-  // database does not know that takes many searches, which held the answer back for half a second on a slow phone.
-  let like: Food | null | undefined;
-  const lender = () => {
-    // A food of the person's own that matched may have come from a label, with no vitamins to lend: then the next match.
-    const near = food && !lends(food, extra) ? matchFood(it, extra.filter((f) => lends(f, extra))) : food;
-    return near ?? (kcal > 0 ? closestFood([it.search, it.name], kcal, extra) : null);
-  };
-  return {
-    it,
-    food,
-    use: food && !it.packaged && !it.said && close(food, it) ? 'food' : 'ai',
-    g: it.grams,
-    keep: true,
-    name: it.name,
-    own: null,
-    get like() {
-      return like === undefined ? (like = lender()) : like;
-    },
-    set like(f) {
-      like = f;
-    },
-  };
+  // A food of the person's own that matched may have come from a label, with no vitamins to lend: then the next match.
+  let like = food;
+  if (food && !lends(food, extra)) like = matchFood(it, extra.filter((f) => lends(f, extra)));
+  like ??= kcal > 0 ? closestFood([it.search, it.name], kcal, extra) : null;
+  return { it, food, use: food && !it.packaged && !it.said && close(food, it) ? 'food' : 'ai', g: it.grams, keep: true, name: it.name, own: null, like };
 }
 /** The row's numbers per 100 g: typed ones first, then the chosen source. */
 export const rowPer100 = (r: AiRow): NVec => r.own ?? (r.use === 'food' && r.food ? r.food.v : aiPer100(r.it));

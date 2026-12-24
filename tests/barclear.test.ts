@@ -26,7 +26,7 @@ describe('page end clears the fixed bars', () => {
     expect(rule('.rest')).toContain('bottom:calc(var(--tab-h) +');
   });
   /** What the page keeps free at the bottom when something is scrolled into view, over the tab bar's height and the phone's own bar. */
-  const free = +css.match(/html\{scroll-padding:80px 0 calc\(var\(--tab-h\) \+ (\d+)px \+ var\(--safe-b\)\)/)![1];
+  const free = +css.match(/html\{[^}]*?scroll-padding:80px 0 calc\(var\(--tab-h\) \+ (\d+)px \+ var\(--safe-b\)\)/)![1];
   it('whatever is scrolled into view, by a tick or by the keyboard, stops clear of the tab bar', () => {
     // The capsule floats 10 px off the edge, and a focus ring reaches 4 px out of its control.
     expect(css).toMatch(/\n\.tabs\{[^}]*bottom:calc\(10px/);
@@ -75,7 +75,7 @@ describe('page end clears the fixed bars', () => {
   });
   it('nor does the button at the foot of a sheet hide what the keyboard is on', () => {
     const foot = css.match(/\.ef input,\.ef button,\.ef summary,[^{]*\{scroll-margin-bottom:calc\((\d+)px \+ var\(--safe-b\)\)\}/)!;
-    expect(foot[0]).toMatch(/\.akfix input,\.akfix button,\.aklist button,\.aklist input,\.aklist textarea,\.evals input,\.estep input,\.estep button,\.ailbl input,\.akslot button/);
+    expect(foot[0]).toMatch(/\.akfix input,\.akfix button,\.aklist button,\.aklist input,\.aklist textarea,\.aklinks button,\.akslot button/);
     // 48 of button, 22 and 28 of room around it; the sheet's own scroll-padding adds 12
     expect(+foot[1] + 12).toBeGreaterThanOrEqual(48 + 28);
   });

@@ -1,6 +1,6 @@
 import { addDays } from '../src/util';
 import { describe, expect, it } from 'vitest';
-import { axisLeft, axisNum, axisRoom, niceStep, trendSeries, trendSummary } from '../src/trend';
+import { axisLeft, axisNum, niceStep, trendSeries, trendSummary } from '../src/trend';
 
 const W = { '2026-11-20': 100, '2026-11-22': 99.6, '2026-11-26': 99.0 };
 const eaten = (d: string) => (d === '2026-11-25' ? { kcal: 2100, protein: 150 } : d === '2026-11-26' ? { kcal: 1900, protein: 130 } : { kcal: 0, protein: 0 });
@@ -49,20 +49,6 @@ describe('chart axis', () => {
     expect(axisLeft(['0', '1,000', '2,000', '3,000'], 1.5)).toBeGreaterThanOrEqual(46);
     expect(axisLeft(['84', '86'], 1)).toBeLessThanOrEqual(36);
     expect(axisLeft([], 1)).toBe(30);
-    // The chart stands 8 px outside the text of its card and a label 6 px from it, and "3,000" is 35 px wide: it hung out at the left.
-    expect(axisLeft(['0', '1,000', '2,000', '3,000'], 1)).toBeGreaterThanOrEqual(8 + 35 + 6);
-    expect(axisLeft(['5,000', '10,000'], 1)).toBeGreaterThanOrEqual(8 + 41 + 6);
-  });
-  it('leaves the highest number whole and the dates clear of the lowest one at any text size', () => {
-    // At twice the text size the top of "3,000" was cut off, and "0" stood in one line with "24 Nov".
-    for (const ts of [1, 1.3, 1.5, 2]) {
-      const { top, bottom, drop } = axisRoom(ts),
-        digit = 8.8 * ts; // how high a figure is
-      expect(top + drop - digit, `top at ${ts}`).toBeGreaterThanOrEqual(0);
-      expect(drop, `middle at ${ts}`).toBeCloseTo(digit / 2, 0); // the number stands on both sides of its line alike
-      expect(bottom - 5 - digit, `dates at ${ts}`).toBeGreaterThanOrEqual(7);
-    }
-    expect(axisRoom(1)).toEqual({ top: 12, bottom: 22, drop: 4.4 });
   });
   it('says where the weight change starts', () => {
     const W2: Record<string, number> = {};

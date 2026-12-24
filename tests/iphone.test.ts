@@ -104,11 +104,6 @@ describe('an iPhone with an older iOS', () => {
     // The box over the button is 42 px wide and its date longer. On iOS 15 the page was 449 px wide on a phone of 390.
     expect(css).toMatch(/\n\.wkpick input\{[^}]*overflow:hidden/);
   });
-  it('lets the foot of a sheet fade in from the colour of the sheet: from `transparent` a grey band stood over "Add to dinner"', () => {
-    expect(css).toMatch(/\.akfoot\{[^}]*background:linear-gradient\(to bottom,var\(--sheet0\),var\(--sheet\) 14px\)/);
-    expect(css).not.toMatch(/linear-gradient\([^,]*,?transparent,var\(--sheet\)/); // Edit food has such a foot too
-    expect(css).toMatch(/--sheet0:light-dark\(rgba\(\d+,\d+,\d+,0\),rgba\(\d+,\d+,\d+,0\)\)/);
-  });
   it('lets the light on the glass fade to a white nobody sees: Safari before 15.4 mixed in the black of `transparent`, a grey band', () => {
     const fades = css.match(/[a-z-]+-gradient\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g)!;
     expect(fades.length).toBeGreaterThan(20);
@@ -253,14 +248,5 @@ describe('only what this phone can do', () => {
     on({ ...android, mediaDevices: { getUserMedia() {} } });
     expect(quick.quickSheet().body).toContain('Scan barcode');
     expect(food.foodSheet().body).toContain('>Scan barcode</button>');
-  });
-});
-
-describe('a button that is only a word, on iOS 15', () => {
-  // Safari cuts what a button holds off at the button's edge. The words for how far back a chart looks were buttons no
-  // higher than their text, and the line under the chosen one, 6 px below it, was not there (23 December 2026).
-  it('is high enough for the line under it, without pushing the title beside it down', () => {
-    const r = /\n\.rng button\{([^}]*)\}/.exec(readFileSync('src/styles.css', 'utf8'))![1];
-    expect(r).toContain('padding:10px 0;margin:-10px 0');
   });
 });

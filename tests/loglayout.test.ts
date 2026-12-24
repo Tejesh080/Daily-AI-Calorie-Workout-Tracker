@@ -71,10 +71,17 @@ describe('the words on the log sheet', () => {
     const s = q.quickSheet();
     expect(s.title).toBe('Add');
     expect(s.sub).toBeFalsy();
-    // AI logging is not here: without it nothing about it shows, with it the menu leads with "What did you eat?".
-    expect(q.quickLines(today()).map((l) => l.name)).toEqual(['Log weight', 'Log water', 'Log steps', 'Start workout', 'Log an activity']);
-    expect(s.body).not.toContain('Snap a meal');
-    expect(s.body).not.toContain('Describe meal');
+    const subs = Object.fromEntries(q.QUICK.map((t) => [t.name, t.sub]));
+    expect(subs['Search food']).toBe('');
+    expect(subs['Scan barcode']).toBe('');
+    expect(subs['Log weight']).toBe('');
+    expect(subs['Log water']).toBe('');
+    expect(subs['Log steps']).toBe('');
+    expect(subs['Start workout']).toBe('');
+    expect(subs['Log an activity']).toBe('Walk, run or sport');
+    // AI logging is not a tile: without it nothing about it shows, with it the menu leads with "What did you eat?".
+    expect(subs['Snap a meal']).toBeUndefined();
+    expect(subs['Describe meal']).toBeUndefined();
     expect(s.body).not.toContain('Indian foods, recents');
     expect(s.body).not.toContain('training plan');
   });
@@ -151,7 +158,7 @@ describe('the words on the log sheet', () => {
   it('labels the amount box the same for a new food and in Edit food, and heads the list More nutrients', () => {
     const detail = (f: Food) => (mod.showFood(f), mod.foodSheet().body);
     const dtl = detail(food('i1', 'Dal tadka', 'i'));
-    expect(dtl).toContain('<label for="fg">How much</label>');
+    expect(dtl).toContain('>Amount (g)<');
     expect(dtl).not.toContain('Amount in grams');
     expect(dtl).toContain('More nutrients');
     expect(dtl).not.toContain('>Vitamins and minerals<');

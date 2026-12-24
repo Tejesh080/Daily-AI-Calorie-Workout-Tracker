@@ -21,21 +21,14 @@ export function statBlock(num: string, unit: string, label: string, o: StatOpts 
   return `<div class="stb${o.hit ? ' hit' : ''}"><b class="num">${num}</b>${unit ? `<span class="sbu"> ${unit}</span>` : ''}<small class="sbl">${words}</small></div>`;
 }
 
-/**
- * Stat blocks in 2, 3 or 4 columns, split by hairlines. Four across only where each number is short. `quiet` is for numbers
- * that are read after the one a screen is about (on Progress, the weight): they are smaller.
- */
-export const statGrid = (blocks: string[], cols: 2 | 3 | 4 = 2, quiet = false): string => `<div class="sbg c${cols}${quiet ? ' q' : ''}">${blocks.join('')}</div>`;
+/** Stat blocks in 2, 3 or 4 columns, split by hairlines. Four across only where each number is short. */
+export const statGrid = (blocks: string[], cols: 2 | 3 | 4 = 2): string => `<div class="sbg c${cols}">${blocks.join('')}</div>`;
 
 /** A row of choices, one of them on: `act` is what a tap does, with the choice's key. The labels are put in as given. */
 export const seg = (act: string, items: [string, string][], on: string, name: string): string =>
   `<div class="seg" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
 
-/**
- * How far back a chart looks: three quiet words beside its title, the chosen one underlined. One control in one set of
- * words, for every chart in the app. What a chart shows is the switch over it (`seg`); two switches outweighed the chart.
- */
-export const rangeSeg = (act: string, days: number): string =>
-  `<div class="rng" role="group" aria-label="How far back">${[['7', '1 week'], ['30', '1 month'], ['90', '3 months']].map(([k, l]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === String(days)}">${l}</button>`).join('')}</div>`;
+/** How far back a chart looks. One control in one set of words, for every chart in the app. */
+export const rangeSeg = (act: string, days: number): string => seg(act, [['7', '1 week'], ['30', '1 month'], ['90', '3 months']], String(days), 'How far back');
 /** In a small chart of days: nothing was logged on this one. A stub on the ground, where a full-height pillar made an empty week look full. */
 export const NO_BAR = '<i class="none"></i>';

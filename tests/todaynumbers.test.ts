@@ -1,4 +1,3 @@
-import { element, spoken } from './spoken';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
@@ -53,7 +52,7 @@ describe('eaten and left', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 97.3 })] };
     const it: AiItem = { name: 'Zzz soup', search: 'zzz', portion: '1 bowl', grams: 100, kcal: 60.4, protein: 2, carbs: 8, fat: 2, confidence: 'high' };
     ai.showReview([aiRow(it, [])], { slot: 'l', date: T });
-    expect(spoken(element(ai.aiSheet().body, 'aitop'))).toBe('60 kcal 1,842 left today'); // 157.7 eaten: 158, as Today says once it is added
+    expect(read(ai.aiSheet().body)).toContain('Leaves 1,842 calories for today'); // 157.7 eaten: 158, as Today says once it is added
   });
 });
 
@@ -76,10 +75,10 @@ describe('ticks go by the number on the screen', () => {
   it('for protein and water', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 900, protein: 149.6 })], w: 1998 };
     const hero = today.heroHtml(T, true),
-      water = today.habitTiles(T, T).split('<div class="lrow">')[3];
+      water = today.habitTiles(T, T).split('wtile')[1];
     expect(hero).toMatch(/<b>150<\/b> <span class="of">\/ 150&nbsp;g/);
     expect(hero).toContain('ptick');
-    expect(read(water)).toContain('2 L of 2 L');
+    expect(read(`<i ${water}`)).toContain('2 L of 2 L');
     expect(water).toContain('stdone');
     app.S.days[T].e[0].v[NKEYS.indexOf('protein')] = 149.4;
     app.S.days[T].w = 1990;
@@ -97,8 +96,7 @@ describe('ticks go by the number on the screen', () => {
 
 describe('the average over a nutrient chart', () => {
   // Found on 22 December 2026: today had a bar in the chart, but the average beside it leaves today out and did not say so.
-  // without the three words of how far back it looks, which stand beside its first line
-  const over = () => read(today.nutritionSheet('m').body.match(/<div class="nth">[\s\S]*?(?=<div class="ntbars)/)![0].replace(/<div class="rng"[\s\S]*?<\/div>/, ''));
+  const over = () => read(today.nutritionSheet('m').body.match(/<div class="nth">[\s\S]*?<\/div>/)![0]);
   it('says that today is not in it, once something is logged today', () => {
     tap('nutri', 'm');
     tap('nkey', 'protein');
@@ -123,9 +121,12 @@ describe('weight, steps and water', () => {
   // Found on 22 December 2026: the weight opened only from its small +, the other two also from their number.
   it('each open from their number too, which says so to a screen reader', () => {
     app.S.weights[T] = 80.4;
-    const rows = today.habitTiles(T, T).split('<div class="lrow">').slice(1).map(read);
-    expect(rows[0]).toMatch(/Weight 80\.4 80\.4 kg Today, 5\.4 kg to goal|Weight .*80\.4 kg Today, 5\.4 kg to goal/);
-    for (const r of rows) expect(r).toMatch(/\. Log or change it/);
+    const tiles = today.habitTiles(T, T).split('<div class="card tile').slice(1);
+    const opens = tiles.map((h) => h.match(/<button class="tv tsee[^"]*" data-act="(\w+)"><span class="sr">([^<]*)<\/span>/)?.slice(1) ?? null);
+    expect(opens[0]).toEqual(['wopen', 'Log or change weight. ']);
+    expect(opens[1]?.[0]).toBe('stopen');
+    expect(opens[2]?.[0]).toBe('h2oopen');
+    expect(read(tiles[0].slice(tiles[0].indexOf('<button class="tv')))).toContain('80.4 kg Today, 5.4 kg to goal');
   });
 });
 
@@ -136,7 +137,7 @@ describe('what is not known is not said', () => {
     expect(card).toContain('Not known for what you logged');
     expect(card).not.toMatch(/too high|Fibre|nutrients reached/i);
     logFood(T, 'b', search('Banana, raw', [], [], 5)[0], 120);
-    expect(read(today.nutritionCard(T))).toMatch(/Nothing too high, as far as known Fibre \d+ of 30 g/);
+    expect(read(today.nutritionCard(T))).toMatch(/Nothing too high, as far as known Fibre \d+ of 30 g, \d+ of \d+ nutrients reached/);
   });
   it('still says when a limit is passed', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30);

@@ -3,8 +3,7 @@ import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, 
 import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraft, snapshotDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
 import { chipText, getFood, stepAmount } from '../foods';
 import { findEntry, removeEntry } from '../logic';
-import { gramsIssue, kcalIssue, movedLabel, typedGrams } from '../foodlog';
-import { fitNum, growBox, numBox } from './numbox';
+import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, typedGrams } from '../foodlog';
 import { I, META, macroIssue, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS } from '../data/plan';
@@ -49,7 +48,7 @@ function done() {
 }
 
 const MAIN: NKey[] = ['kcal', 'protein', 'carbs', 'fat'];
-const BOXES: NKey[] = [...MAIN, 'fibre', 'sugar', 'satfat', 'sodium'];
+const MORE: NKey[] = ['fibre', 'sugar', 'satfat', 'sodium'];
 const FRACTIONS: [number, string][] = [
   [0.5, '× ½'],
   [0.75, '× ¾'],
@@ -67,17 +66,15 @@ function shown(d: Draft, k: NKey): string {
 
 function sumHtml(d: Draft) {
   const when = d.date ? `${SLOT_NAME[d.slot]}, ${dayWord(d.date, today())}` : SLOT_NAME[d.slot];
-  // With the amount box empty there is no amount yet, so there are no numbers either. The others stand in their boxes below.
-  return `<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>${noAmount ? '<p class="note">Type the amount to see what is in it</p>' : ''}`;
+  // With the amount box empty there is no amount yet, so there are no numbers either.
+  return `<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
+  <p class="akmacl num">${noAmount ? 'Type the amount to see what is in it' : factLine(macroFacts(d.v))}</p>`;
 }
 
-/** The colour of a number's name, for the four that have one everywhere in the app. */
-const TINT: Partial<Record<NKey, string>> = { kcal: 'eaten', protein: 'pro', carbs: 'carb', fat: 'fat' };
-/** A number of the label as a tile to type in, as on the check screen of an AI meal: grams behind the number, milligrams in the name. */
 function field(d: Draft, k: NKey) {
-  const unit = META[k].unit,
-    grams = k !== 'kcal' && unit === 'g';
-  return `<label${TINT[k] ? ` style="--c:var(--${TINT[k]})"` : ''}><em>${k === 'kcal' ? 'Calories' : `${META[k].label}${grams ? '' : ` (${unit})`}`}</em>${numBox(`data-nk="${k}"`, shown(d, k), grams ? unit : '')}</label>`;
+  const unit = META[k].unit;
+  const label = k === 'kcal' ? 'Calories' : `${META[k].label} (${unit})`;
+  return `<label>${label}<input data-nk="${k}" type="number" inputmode="decimal" step="any" min="0" value="${shown(d, k)}" ${d.v[I[k]] == null ? 'placeholder="No data"' : ''}></label>`;
 }
 
 /** Portions of the food this entry came from, when the app still knows it (recent foods, your foods, the database). */
@@ -116,8 +113,8 @@ function amountHtml(d: Draft, fid: number | string | null) {
     const chips = por.length
       ? `<div class="chips wrapc" role="group" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${chipText(l, g)}</button>`).join('')}</div>`
       : '';
-    return `<div class="famt"><label for="eg">How much</label></div>
-    <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><label class="estv">${numBox('id="eg"', noAmount ? '' : String(d.g), 'g')}</label><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
+    return `<label class="eamt" for="eg">Amount (g)</label>
+    <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
     ${chips}${fractions}`;
   }
   return `<p class="note" style="margin:12px 0 4px">Logged without a weight${d.serv !== 1 ? `, and now counted ${d.serv} times` : ''}. Choose how much of it you had, or type the numbers.</p>${fractions}`;
@@ -130,10 +127,11 @@ function body() {
   const t = today();
   return `${unsavedHtml('food')}<form data-form="esave" class="ef" novalidate>
   <div class="card aitot" id="esum">${sumHtml(d)}</div>
-  <label class="akname"><em>Name</em>${growBox('name="name" maxlength="80"', esc(d.name))}</label>
+  <label>Name<input name="name" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>
   ${amountHtml(d, hit.e.fid)}
   <h3 class="eh">Nutrition</h3>
-  <div class="evals">${BOXES.map((k) => field(d, k)).join('')}</div>
+  <div class="evals">${MAIN.map((k) => field(d, k)).join('')}</div>
+  <details class="emore"><summary>More nutrients</summary><div class="evals">${MORE.map((k) => field(d, k)).join('')}</div></details>
   ${d.items ? '<p class="note" style="margin-top:6px">These update when you change a food above.</p>' : ''}
   ${d.est ? `<p class="note" style="margin-top:6px">${esc(estNote(d.est))}</p>` : ''}
   <h3 class="eh">Meal</h3>
@@ -159,9 +157,7 @@ function refresh(skip?: Element | null) {
   const sum = $('#esum');
   if (sum) sum.innerHTML = sumHtml(d);
   document.querySelectorAll<HTMLInputElement>('.ef [data-nk]').forEach((el) => {
-    if (el === skip) return;
-    el.value = shown(d, el.dataset.nk as NKey);
-    fitNum(el);
+    if (el !== skip) el.value = shown(d, el.dataset.nk as NKey);
   });
 }
 

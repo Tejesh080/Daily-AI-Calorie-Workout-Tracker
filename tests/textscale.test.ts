@@ -66,7 +66,7 @@ describe('the unit beside a big number', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     // Big numbers may stay as they are, being large already. Small text may not be frozen.
     expect(css.match(/[^{}]*\{[^{}]*calc\(var\(--fs-(?:label|note|body)\) \/ var\(--ts,1\)\)[^{}]*\}/g)).toBeNull();
-    for (const r of ['.hnum>small', '.lnv small', '.flsum>div:first-child>b small', '.sbu', '.nth b small'])
+    for (const r of ['.hnum>small', '.tbig small', '.flsum>div:first-child>b small', '.sbu', '.nth b small'])
       expect(css, r).toMatch(new RegExp(`\\n${r.replace(/[.>:]/g, '\\$&')}\\{[^}]*\\* min\\(var\\(--ts,1\\), ?1\\.5\\) \\/ var\\(--ts,1\\)\\)`));
   });
 });
@@ -153,6 +153,6 @@ describe('big numbers in a row of three', () => {
     for (const f of ['train', 'progress']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toContain('--w:${Math.max(...stats.map(([, v]) => numEms(v)))}');
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
     // and so does the word under it: "minute / s" at 320 px and the largest text
-    expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 28cqi\) \/ var\(--ts,1\)\)\}\}/);
+    expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 25cqi\) \/ var\(--ts,1\)\)\}\}/);
   });
 });

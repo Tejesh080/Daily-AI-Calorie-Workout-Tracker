@@ -1,5 +1,5 @@
 import { sheet, sheetClosers } from '../app';
-import { CROSS_MS, MAX_MS, reduced } from '../motion';
+import { CROSS_MS, reduced } from '../motion';
 
 // The moment the day goes over its calorie target. Today's calorie card counts down to nothing left, then everything on
 // it turns red: the number runs up again, the ring's ticks turn one after the other, and a light comes up behind it
@@ -31,26 +31,21 @@ export function crossing(d: string, over: boolean, now: Shown): (Shown & { cls: 
   return { ...before, cls: from === null ? ' cross' : ' cross go', style: `--t:${-Math.round(at)}ms;--e0:${before.eatenArc};--l0:${before.leftArc}` };
 }
 
-/** The day whose protein was still short of its target when its card was drawn, until the light has gone over the card. */
-let short: string | null = null;
-
-/**
- * The class for today's card once its protein has reached the target: the edge of the card catches the light, once, when
- * it can be seen. Not for a day that had it when it was first looked at, and not while the day is over its calories:
- * going over has a moment of its own.
- */
-export function reached(d: string, hit: boolean, over: boolean): string {
-  if (!hit) short = d;
-  else if (short !== d || over || reduced()) short = null;
-  return hit && short ? ' glint' : '';
-}
-
-/** Runs `play` as soon as the card can be seen: no sheet still sliding off it, and half of it in view. */
-function whenSeen(card: HTMLElement, play: () => void) {
+/** Plays the change as soon as the card can be seen. Called whenever Today was drawn and a sheet closed. */
+export function playCrossing() {
+  const card = document.querySelector<HTMLElement>('.hero.cross');
+  watch?.disconnect();
+  if (!card || from !== null || sheet) return;
+  const go = () => {
+    if (from !== null || sheet || !card.isConnected) return;
+    const at = (from = performance.now());
+    card.classList.add('go');
+    setTimeout(() => from === at && done(), CROSS_MS + 50);
+  };
   const seen = () => {
     const wait = closedAt + SHEET_MS - performance.now();
-    if (wait > 0) setTimeout(play, wait);
-    else play();
+    if (wait > 0) setTimeout(go, wait);
+    else go();
   };
   if (typeof IntersectionObserver !== 'function') return seen();
   watch = new IntersectionObserver((all) => {
@@ -59,30 +54,6 @@ function whenSeen(card: HTMLElement, play: () => void) {
     seen();
   }, { threshold: 0.5 }); // prettier-ignore
   watch.observe(card);
-}
-
-/** Plays what waits to be seen on today's card. Called whenever Today was drawn and a sheet closed. */
-export function playCrossing() {
-  watch?.disconnect();
-  if (sheet) return;
-  const card = document.querySelector<HTMLElement>('.hero.cross');
-  if (card) {
-    if (from !== null) return;
-    return whenSeen(card, () => {
-      if (from !== null || sheet || !card.isConnected) return;
-      const at = (from = performance.now());
-      card.classList.add('go');
-      setTimeout(() => from === at && done(), CROSS_MS + 50);
-    });
-  }
-  const lit = document.querySelector<HTMLElement>('.hero.glint');
-  if (!lit) return;
-  whenSeen(lit, () => {
-    if (!short || sheet || !lit.isConnected) return;
-    short = null; // seen: a card drawn from now on has no light
-    lit.classList.add('go');
-    setTimeout(() => lit.classList.remove('glint', 'go'), MAX_MS + 50);
-  });
 }
 
 /** Leaves the red card as any later drawing of it would be. */

@@ -8,7 +8,7 @@ import { MAX_LIFTS, moveOf, type Session } from '../state';
 import { exOf, planOf, sessionSummary, timedIn, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
-import { KG_BOX, axisLeft, axisNum, axisRoom, datesFit, goalDate, kgIssue, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt, type WEntry } from '../trend';
+import { KG_BOX, axisLeft, axisNum, datesFit, goalDate, kgIssue, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt, type WEntry } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, num, onDay, parseDate, signedKg, today } from '../util';
@@ -48,7 +48,7 @@ export function weightCard() {
   let stats = '';
   if (es.length) {
     const cur = avg7(es, es[es.length - 1][0])!;
-    stats = `${statGrid([statBlock(signedKg(cur - p.startKg), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`)], 2, true)}<p class="wpace num">${paceWords(es, p.goalKg)}</p>`;
+    stats = `${statGrid([statBlock(signedKg(cur - p.startKg), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`)])}<p class="wpace num">${paceWords(es, p.goalKg)}</p>`;
   }
   return `<div class="card"><h2>Weigh-ins</h2>
   <form data-form="weigh" class="wform" novalidate><label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label><label>Weight (kg)<input name="kg" ${KG_BOX} required placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn">Log</button></form>
@@ -109,9 +109,10 @@ function trendCard() {
   }
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
   const segs = (['w', 'k', 'p', 's', 'h'] as Metric[]).map((m) => `<button data-act="tmetric" data-k="${m}" aria-pressed="${m === metric}">${METRIC[m]}</button>`).join('');
-  return `<section class="card trend"><div class="trow"><h2>Trends</h2>${rangeSeg('trange', range)}</div>
+  return `<section class="card trend"><h2>Trends</h2>
   <div class="seg tseg" role="group" aria-label="What to show">${segs}</div>
   <div class="thead">${head}</div>
+  ${rangeSeg('trange', range)}
   ${firstOnly ? `<div class="tfirst">${emptyState('trend', 'Your trend starts with your second weigh-in.')}</div>` : `<div class="fig tfig" id="tfig" role="slider" tabindex="0" aria-label="${METRIC[metric]}, last ${range} days" aria-valuemin="0" aria-valuemax="${range - 1}" aria-valuenow="${sel < 0 ? range - 1 : sel}" aria-valuetext="${esc(spoken(pts))}"><svg id="tchart" aria-hidden="true"></svg></div>
   ${chartKey(pts)}
   <p id="tday" class="tday num">${dayLine(pts)}</p>`}</section>`;
@@ -168,9 +169,6 @@ export { niceStep };
 /** Left margin of the chart as last drawn, so a touch is mapped to the same day the eye sees. */
 let chartL = 36;
 
-/** The classes of a day's bar: its colour, red past the target for calories, and `on` for the day that is picked (the others step back, styles.css). */
-export const barClass = (m: Metric, v: number, T: number, on: boolean) => `tbar${m === 'k' ? (v > T * OVER ? ' over' : '') : m === 'p' ? ' pro' : m === 's' ? ' st' : ' wt'}${on ? ' on' : ''}`;
-
 function drawTrend(s: SVGSVGElement) {
   const W = s.clientWidth,
     H = s.clientHeight;
@@ -178,9 +176,9 @@ function drawTrend(s: SVGSVGElement) {
   const pts = series(),
     T = target(),
     n = pts.length;
-  const ts = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1,
-    R = 8,
-    { top: Tp, bottom: B, drop } = axisRoom(ts);
+  const R = 8,
+    Tp = 12,
+    B = 22;
   const vals = pts.flatMap((p) => [p.v, p.a]).filter((v): v is number => v != null);
   if (!vals.length) {
     s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="axis" style="font-size:var(--fs-note)">${EMPTY[metric]}</text>`;
@@ -194,6 +192,7 @@ function drawTrend(s: SVGSVGElement) {
   const ticks: number[] = [];
   for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v);
   const labels = ticks.map((v) => axisNum(v, step, hi));
+  const ts = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1;
   const L = axisLeft(labels, ts),
     cw = W - L - R,
     ch = H - Tp - B;
@@ -204,7 +203,7 @@ function drawTrend(s: SVGSVGElement) {
   // grid: 4 lines with labels
   let g = '';
   ticks.forEach((v, i) => {
-    g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="axis" x="${L - 6}" y="${(y(v) + drop).toFixed(1)}" text-anchor="end">${labels[i]}</text>`;
+    g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="axis" x="${L - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${labels[i]}</text>`;
   });
   const lab = (i: number, anchor: string) => `<text class="axis" x="${x(i).toFixed(1)}" y="${H - 5}" text-anchor="${anchor}">${esc(nice(pts[i].d))}</text>`;
   const mid = Math.floor((n - 1) / 2);
@@ -225,8 +224,9 @@ function drawTrend(s: SVGSVGElement) {
     body += pts
       .map((p, i) => {
         if (p.v == null) return `<rect class="tmiss" x="${(x(i) - w / 2).toFixed(1)}" y="${(Tp + ch - 3).toFixed(1)}" width="${w.toFixed(1)}" height="3" rx="1.5"/>`;
-        const top = y(p.v);
-        return `<rect class="${barClass(metric, p.v, T!, i === sel)}" x="${(x(i) - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, Tp + ch - top).toFixed(1)}" rx="${Math.min(4, w / 2).toFixed(1)}"/>`;
+        const top = y(p.v),
+          cls = metric === 'k' ? (p.v > T! * OVER ? 'tbar over' : 'tbar') : metric === 'p' ? 'tbar pro' : metric === 's' ? 'tbar st' : 'tbar wt';
+        return `<rect class="${cls}" x="${(x(i) - w / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1, Tp + ch - top).toFixed(1)}" rx="${Math.min(4, w / 2).toFixed(1)}"/>`;
       })
       .join('');
     body += `<line class="ttarget" x1="${L}" x2="${W - R}" y1="${y(T!).toFixed(1)}" y2="${y(T!).toFixed(1)}"/>`;
@@ -251,7 +251,6 @@ function drawTrend(s: SVGSVGElement) {
   const key = `${W}x${H}${metric}${range}${sel}`;
   if (s.dataset.k === key) return;
   s.classList.toggle('draw', !s.dataset.k);
-  s.classList.toggle('picked', sel >= 0 && sel < n);
   s.dataset.k = key;
   s.innerHTML = g + body + xl + cur;
 }

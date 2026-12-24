@@ -1,7 +1,7 @@
 import { S } from '../app';
 import { mealName } from '../dish';
 import { entryName } from '../foods';
-import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions, totals } from '../logic';
+import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions } from '../logic';
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
 import { tookMinutes } from '../session';
 import { SLOTS, workoutDays, type Entry, type Session, type Slot } from '../state';
@@ -41,31 +41,24 @@ export const ringOff = (c: number, x: number, of: number) => (c * (1 - clamp(of 
  */
 export const numEms = (n: string) => +[...n].reduce((w, c) => w + (c === ',' || c === '.' ? 0.22 : 0.63), 0).toFixed(2);
 
-/** How wide each figure really is, in ems, measured in the font (Red Hat Display at 500), with letters .02 em closer. */
-const FIG: Record<string, number> = { 0: 0.646, 1: 0.28, 4: 0.609, 9: 0.596, ',': 0.23, '.': 0.23, '–': 0.53 };
-/** The width of a number as it is drawn, for a box that has its unit right behind the last figure: a 1 is half a 0. */
-export const figEms = (n: string) => +[...n].reduce((w, c) => w + (FIG[c] ?? 0.58), 0).toFixed(3);
-
 /** Circumference of the calorie card's ring (radius 46). */
 export const CAL_C = +(2 * Math.PI * 46).toFixed(2);
 /**
- * The calorie card's ring: an eaten arc from the top, and the rest of the circle as what is left. `turn` is how far round
- * the day is, in degrees, for the marker that stands there (`mark`: not before the first food, and not once the ring is
- * full). Over the target, the eaten arc closes the circle, and `more` is a second lap for what is over it: one tick of
- * the 48 at least. `light` is how strongly the card glows red: half at first, in full from a fifth over the target.
+ * The calorie card's ring: an eaten arc from the top, and the rest of the circle as what is left, stopping a
+ * little short so the two read as separate pieces. Over the target, the eaten arc closes the circle, and `more` is a
+ * second lap for what is over it: one tick of the 48 at least. `light` is how strongly the card glows red: half at
+ * first, in full from a fifth over the target.
  */
 export function calArcs(eaten: number, target: number) {
   const r = target > 0 ? clamp(eaten / target, 0, 1) : 0,
     e = r * CAL_C,
-    l = (1 - r) * CAL_C,
+    l = Math.max(0, (1 - r) * CAL_C - 8),
     over = target > 0 && eaten > target,
     past = over ? eaten / target - 1 : 0;
   return {
     eaten: (CAL_C - e).toFixed(2),
     left: (l > 0 ? CAL_C - e - l : CAL_C).toFixed(2),
     over,
-    turn: (r * 360).toFixed(1),
-    mark: r > 0 && r < 1,
     more: (CAL_C * (1 - (over ? clamp(past, 1 / 48, 1) : 0))).toFixed(2),
     light: over ? String(+(0.5 + 0.5 * Math.min(1, past / 0.2)).toFixed(2)) : '0',
   };
@@ -234,25 +227,19 @@ export function nutrientRings(tot: NVec, gaps: ReadonlySet<NKey> = new Set()): R
   ];
 }
 
-/** How near the goal has to be, in kg, to stand in the small weight line; or as near as the line itself is high. */
-const GOAL_NEAR = 1.5;
-/**
- * The last weigh-ins as a small line in a box of 100 by 36: the line, the area under it, where it ends and the height of
- * the goal, both in per cent of the box. The goal joins only when it is near: far off, it would either press the line
- * flat or stand at a height that is not true. Null with fewer than two weigh-ins.
- */
-export function weightSpark(vals: number[], goal: number): { line: string; area: string; end: [number, number]; goal: number | null } | null {
-  if (vals.length < 2) return null;
-  const min = Math.min(...vals),
-    max = Math.max(...vals),
-    off = goal < min ? min - goal : goal > max ? goal - max : 0,
-    near = off <= Math.max(GOAL_NEAR, max - min),
-    lo = near ? Math.min(min, goal) : min,
-    hi = near ? Math.max(max, goal) : max;
-  const n1 = (x: number) => +x.toFixed(1),
-    y = (v: number) => (hi > lo ? 4 + ((hi - v) / (hi - lo)) * 28 : 18);
-  const line = vals.map((v, i) => `${i ? 'L' : 'M'}${n1((i / (vals.length - 1)) * 100)} ${n1(y(v))}`).join('');
-  return { line, area: `${line}L100 36L0 36Z`, end: [100, n1((y(vals[vals.length - 1]) / 36) * 100)], goal: near ? n1((y(goal) / 36) * 100) : null };
+/** An SVG path through evenly spaced values, highest at the top. Empty with fewer than two values. */
+export function sparkPath(vals: number[], w: number, h: number, pad = 2): string {
+  if (vals.length < 2) return '';
+  const lo = Math.min(...vals),
+    hi = Math.max(...vals),
+    span = hi - lo;
+  return vals
+    .map((v, i) => {
+      const x = (i / (vals.length - 1)) * w;
+      const y = span ? pad + ((hi - v) / span) * (h - 2 * pad) : h / 2;
+      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
 }
 
 /** The most recent weigh-in on or before a day. */
@@ -294,26 +281,6 @@ export function nextMealBudget(d: string, slot: Slot): { kcal: number; protein: 
   return { kcal: Math.round((kcal * share) / 10) * 10, protein: Math.round(protein * share) };
 }
 
-/**
- * The limits of the day `d` (saturated fat, sodium) that a meal would take it past, by the rounded numbers on screen. A day
- * that is past one already goes further past it only with a meal that brings a tenth of the limit or more: dal with a
- * spoon of oil is a good dinner then, not one more thing that is too much.
- */
-export function pastLimits(d: string, v: NVec): NKey[] {
-  if (!S.profile) return [];
-  const tot = dayTotals(d),
-    list = microTargets(S.profile, S.targets);
-  return (['satfat', 'sodium'] as const).filter((k) => {
-    const max = list.find((m) => m.key === k)?.v ?? Infinity,
-      had = val(tot, k),
-      adds = val(v, k),
-      shown = (x: number) => shownAmount(x, META[k].unit);
-    return shown(had + adds) > shown(max) && (shown(had) <= shown(max) || adds >= max / 10);
-  });
-}
-/** Those limits in words: "your saturated fat limit", "your saturated fat and sodium limits". */
-export const limitWords = (past: NKey[]) => `your ${past.map((k) => META[k].label.toLowerCase()).join(' and ')} limit${past.length > 1 ? 's' : ''}`;
-
 export interface MealIdea {
   /** The day it was eaten, and the meal: one tap copies it to the day on screen (copyEntries() in src/logic.ts). */
   date: string;
@@ -323,8 +290,6 @@ export interface MealIdea {
   name: string;
   kcal: number;
   protein: number;
-  /** The limits of the day it would go past (pastLimits()). */
-  past: NKey[];
 }
 
 /**
@@ -347,15 +312,14 @@ export function mealIdeas(d: string, slot: Slot, budget: { kcal: number; protein
     const kcal = Math.round(es.reduce((a, e) => a + val(e.v, 'kcal'), 0)),
       protein = Math.round(es.reduce((a, e) => a + val(e.v, 'protein'), 0));
     if (kcal <= 0 || kcal > budget.kcal * 1.1) continue;
-    out.push({ date, slot, names, name: mealName(es), kcal, protein, past: pastLimits(d, totals(es)) });
+    out.push({ date, slot, names, name: mealName(es), kcal, protein });
   }
   // A meal that uses at least half of what is left comes before a light one: with 1,470 calories to go, 209 is no dinner.
-  // Then one that keeps the day within its limits, then the most protein for the calories; between equals, the most
-  // recent (the order they were found in).
+  // Then the most protein for the calories; between equals, the most recent (the order they were found in).
   const fills = (m: MealIdea) => +(m.kcal >= budget.kcal / 2);
   return out
     .map((m, i) => ({ m, i }))
-    .sort((a, b) => fills(b.m) - fills(a.m) || a.m.past.length - b.m.past.length || b.m.protein / b.m.kcal - a.m.protein / a.m.kcal || a.i - b.i)
+    .sort((a, b) => fills(b.m) - fills(a.m) || b.m.protein / b.m.kcal - a.m.protein / a.m.kcal || a.i - b.i)
     .slice(0, max)
     .map(({ m }) => m);
 }

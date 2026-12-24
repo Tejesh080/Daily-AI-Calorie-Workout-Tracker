@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROSS_MS, MAX_MS, POUR_MS, SLIDES, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, slideFrom, startsAt, tw } from '../src/motion';
+import { CROSS_MS, MAX_MS, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
@@ -18,7 +18,7 @@ describe('motion timing', () => {
   it('keeps every transition within the limit', () => {
     expect(MAX_MS).toBeLessThanOrEqual(300);
     for (const d of decls('transition')) {
-      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(d.sel.trim() === '.plv' ? POUR_MS : MAX_MS);
+      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(MAX_MS);
     }
   });
 
@@ -28,8 +28,7 @@ describe('motion timing', () => {
       // Several on one element are each looked at by themselves; a curve's own commas do not part them.
       for (const one of d.v.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, (x) => x.replace(/,/g, ';')).split(',')) {
         const [dur = 0, delay = 0] = times(one);
-        const sel = d.sel.replace(/\/\*[\s\S]*?\*\//g, '').trim();
-        expect(dur + delay, `${sel} { animation:${one} }`).toBeLessThanOrEqual(sel.startsWith('.cross ') ? CROSS_MS : sel.startsWith('.pour.go ') ? POUR_MS : MAX_MS);
+        expect(dur + delay, `${d.sel} { animation:${one} }`).toBeLessThanOrEqual(d.sel.startsWith('.cross ') ? CROSS_MS : MAX_MS);
       }
     }
     const longest = Math.max(...decls('animation-delay').flatMap((d) => times(d.v)));
@@ -38,20 +37,12 @@ describe('motion timing', () => {
     expect(longest + rise).toBeLessThanOrEqual(MAX_MS);
   });
 
-  it('rolls the digits one after the other from the last, like a counter, and is done in time', () => {
-    const all = decls('transition-delay').filter((d) => /\.dstack$/.test(d.sel));
-    expect(all.map((d) => [d.sel.replace(/\/\*[\s\S]*?\*\//g, '').trim(), times(d.v)[0]])).toEqual([['.dcol:nth-last-child(2) .dstack', 18], ['.dcol:nth-last-child(3) .dstack', 36], ['.dcol:nth-last-child(n+4) .dstack', 54]]);
-    const [dur] = times(decls('transition').find((d) => d.sel === '.dstack')!.v);
-    expect(dur + 54).toBeLessThanOrEqual(MAX_MS);
-  });
-
-  it('lets only the crossing of the target and the liquid in the glass take longer, on parts that take no tap and are made for it', () => {
+  it('lets only the crossing of the target take longer, on parts that take no tap and are made for it', () => {
     expect(CROSS_MS).toBeLessThanOrEqual(900);
-    expect(POUR_MS).toBeLessThanOrEqual(1200);
     const long = [...decls('animation'), ...decls('animation-duration')].filter((d) => !/\binfinite\b/.test(d.v) && times(d.v).some((t) => t > MAX_MS));
     expect(long.length).toBeGreaterThan(0);
-    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.(?:cross|pour\.go) /);
-    for (const s of ['.hhot', '.hwas', '.cross .cring::before', '.plv']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
+    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross /);
+    for (const s of ['.hhot', '.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
     // The last digits run a little longer than the others: they too have to be done in time.
     const start = 320;
     for (const d of decls('animation-duration').filter((x) => x.sel.startsWith('.cross '))) for (const t of times(d.v)) expect(start + t, d.sel).toBeLessThanOrEqual(CROSS_MS);
@@ -59,8 +50,8 @@ describe('motion timing', () => {
 
   it('only loops loading indicators', () => {
     const loops = decls('animation').filter((d) => /\binfinite\b/.test(d.v));
-    // the shimmers, and while the AI reads a meal the three dots, the drifting surface of the glass and the light round the phone
-    for (const d of loops) expect(d.v, d.sel).toMatch(/^(sweep|dots|drift|rimup|rimalong)\b/);
+    // the shimmers, and the aura and thinking pill while the AI reads a meal (src/glass.ts)
+    for (const d of loops) expect(d.v, d.sel).toMatch(/^(sweep|aura|flow|dots)\b/);
   });
 
   it('turns everything off for reduced motion', () => {
@@ -261,67 +252,3 @@ describe('controls that glide', () => {
   });
 });
 
-
-// The owner, 24 December 2026: "the whole app should feel its smooth and liquidy". The ground of a chosen day, meal or
-// measure went out in one place and came up in another. Now the same drop slides over, as the one in the tab bar does.
-describe('the ground of what is chosen', () => {
-  it('starts where the old choice was, in its size', () => {
-    expect(startsAt({ x: 3, y: 3, w: 80, h: 44 }, { x: 170, y: 3, w: 100, h: 44 })).toBe('translate(-167px,0px) scale(0.8,1)');
-    expect(startsAt({ x: 3, y: 50, w: 100, h: 44 }, { x: 3, y: 3, w: 100, h: 44 })).toBe('translate(0px,47px) scale(1,1)');
-  });
-  /** A group of buttons on a page, `at` of them chosen, that is drawn anew by the tap. */
-  function page(at: number) {
-    const log: { from: string; ms: number }[] = [];
-    const group = (chosen: number) => {
-      const g = { isConnected: true, kids: [] as unknown[], cls: new Set<string>(), getBoundingClientRect: () => ({ left: 10, top: 20 }), prepend: (x: unknown) => void g.kids.unshift(x), querySelector: () => null, classList: { add: (c: string) => g.cls.add(c), remove: (c: string) => g.cls.delete(c) }, clientLeft: 0, clientTop: 0, scrollLeft: 0, scrollTop: 0 } as Record<string, unknown> & { kids: unknown[]; cls: Set<string>; isConnected: boolean };
-      const btn = (i: number) => ({ dataset: { act: 'day', k: String(i) }, style: {}, animate() {}, getAttribute: () => String(i === chosen), closest: (q: string) => (q === SLIDES ? g : null), getBoundingClientRect: () => ({ left: 10 + i * 50, top: 20, width: 48, height: 40 }) });
-      g.all = [0, 1, 2].map(btn);
-      g.querySelectorAll = () => (g.all as { getAttribute(): string }[]).filter((b) => b.getAttribute() === 'true');
-      return g;
-    };
-    let now = group(at);
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    vi.stubGlobal('getComputedStyle', () => ({}));
-    vi.stubGlobal('document', {
-      querySelectorAll: () => [now],
-      createElement: () => ({ style: {}, setAttribute() {}, remove() {}, animate: (f: { transform: string }[], o: { duration: number }) => (log.push({ from: f[0].transform, ms: o.duration }), {}) }),
-    });
-    return { log, now: () => now as never as { all: HTMLElement[]; kids: unknown[]; isConnected: boolean }, draw: (i: number) => ((now.isConnected = false), (now = group(i))) };
-  }
-  afterEach(() => vi.unstubAllGlobals());
-  it('slides over to the new choice once the screen is drawn again, in time', () => {
-    const p = page(0),
-      go = slideFrom(p.now().all[2])!;
-    p.draw(2);
-    go();
-    expect(p.log).toEqual([{ from: 'translate(-100px,0px) scale(1,1)', ms: expect.any(Number) }]);
-    expect(p.log[0].ms).toBeLessThanOrEqual(MAX_MS);
-    expect(p.now().kids).toHaveLength(1);
-  });
-  it('stays where it is when the choice did not change, or nothing was chosen before', () => {
-    const p = page(1),
-      go = slideFrom(p.now().all[1])!;
-    p.draw(1);
-    go();
-    expect(p.log).toEqual([]);
-    expect(slideFrom(page(-1).now().all[0])).toBeNull();
-  });
-  it('does not move at all with Reduce motion', () => {
-    const p = page(0);
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    expect(slideFrom(p.now().all[2])).toBeNull();
-  });
-  it('takes no tap, and gives way to the button it belongs to when it has arrived', () => {
-    expect(css).toMatch(/\.sld\{[^}]*pointer-events:none/);
-    expect(css).toContain('.sliding button{transition:none!important}\n.sliding [aria-pressed=true]{background:none!important;border-color:transparent!important;box-shadow:none!important}');
-    expect(readFileSync('src/main.ts', 'utf8')).toContain('const glide = slideFrom(el) ?? glideFrom(el);');
-  });
-});
-
-describe('a press', () => {
-  it('goes down at once and springs back, on every button alike', () => {
-    expect(css).toContain('button:active,a:active,label:active{transition-duration:90ms}');
-    expect(css).not.toMatch(/transition:[^;}]*transform 160ms var\(--out\)/);
-    expect((css.match(/transform 280ms var\(--bouncy\)/g) ?? []).length).toBeGreaterThan(15);
-  });
-});

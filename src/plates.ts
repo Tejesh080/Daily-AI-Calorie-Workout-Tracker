@@ -26,46 +26,14 @@ export function plates(total: number, bar = BAR): { side: number[]; left: number
 
 const kg = (n: number) => String(n);
 
-// ---------- the bar, drawn ----------
-/** How high and how thick each plate is drawn, in px: a heavier one is higher. */
-const DRAWN: Record<number, [number, number]> = { 25: [54, 10], 20: [50, 10], 15: [44, 9], 10: [37, 8], 5: [29, 7], 2.5: [23, 6], 1.25: [18, 5] };
-/** As many as are drawn on a side; a real bar hardly holds more. The words beside it name them all. */
-const MAX_ART = 10;
-
-/**
- * The plates of one side, the biggest nearest to the middle. Those that were not there before slide on (`new`); with no
- * `before` nothing moves.
- */
-export function plateArt(side: number[], before?: number[]): string {
-  const had = [...(before ?? side)];
-  return side
-    .slice(0, MAX_ART)
-    .map((p) => {
-      const i = had.indexOf(p);
-      if (i >= 0) had.splice(i, 1);
-      return `<i class="pl${p < 10 ? ' sm' : ''}${i < 0 ? ' new' : ''}" style="--h:${DRAWN[p][0]}px;--t:${DRAWN[p][1]}px"></i>`;
-    })
-    .join('');
+/** The line under a barbell exercise: "Plates each side: 25 + 15 (20 kg bar)". */
+export function plateText(total: number, bar = BAR): string {
+  const p = plates(total, bar);
+  if (!p) return `Less than the ${bar} kg bar`;
+  if (!p.side.length && !p.left) return 'Just the bar';
+  const each = p.side.length ? `Plates each side: ${p.side.map(kg).join(' + ')} (${bar} kg bar)` : 'Just the bar';
+  return p.left ? `${each}, plus ${kg(p.left)} kg the plates can’t make` : each;
 }
-
-/** What goes on the bar for a weight, in words: "20 + 1.25 kg on each side of the 20 kg bar". */
-function barWords(total: number | null): string {
-  if (total == null) return '<small>Type a weight to see its plates</small>';
-  const p = plates(total);
-  if (!p) return `<small>Less than the ${BAR}&nbsp;kg bar</small>`;
-  const not = p.left ? `, not&nbsp;${kg(total)}` : '';
-  if (!p.side.length) return `<b>Just the bar</b><small>It weighs ${BAR}&nbsp;kg${not}</small>`;
-  // Short in both cases: 62 is on the way to 62.5, and a third line would move the box that is being typed in.
-  const where = p.left ? `makes ${kg(Math.round((total - p.left) * 1000) / 1000)}&nbsp;kg${not}` : `of the ${BAR}&nbsp;kg bar`;
-  return `<b class="num">${p.side.map(kg).join(' + ')}&nbsp;kg</b><small>on each side ${where}</small>`;
-}
-
-/**
- * The end of the bar with the plates for a weight, over the sets of a barbell exercise, and what they are in words beside
- * it: null while there is no weight. With nothing on it the bar is still drawn, and as high, or typing a weight would move the box.
- */
-export const barView = (total: number | null, before?: number[]): string =>
-  `<span class="bart" aria-hidden="true"><i class="bshaft"></i><i class="bstop"></i>${plateArt((total == null ? null : plates(total))?.side ?? [], before)}<i class="bend"></i></span><span class="btx">${barWords(total)}</span>`;
 
 const RAMP: [number, number][] = [
   [0.4, 5],
@@ -87,8 +55,8 @@ export function warmups(work: number, bar = BAR): [number, number][] {
   return out;
 }
 
-/** "Warm up: 20 kg × 10, 40 × 5, 60 × 3, 80 × 2", or nothing when no warm-up is needed. */
+/** "Warm up: 20 kg × 10, 40 × 5, 60 × 3, 80 × 2", each weight joined to its reps, or nothing when no warm-up is needed. */
 export function warmupText(work: number, bar = BAR): string {
   const w = warmups(work, bar);
-  return w.length ? `Warm up: ${w.map(([kg, r], i) => (i ? `${kg} × ${r}` : `${kg} kg × ${r}`)).join(', ')}` : '';
+  return w.length ? `Warm up: ${w.map(([kg, r], i) => (i ? `${kg}\u00a0×\u00a0${r}` : `${kg}\u00a0kg\u00a0×\u00a0${r}`)).join(', ')}` : '';
 }

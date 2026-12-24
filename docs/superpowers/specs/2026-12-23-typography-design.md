@@ -6,7 +6,7 @@ Status: asked for by the owner on 23 December 2026: "Focus on improvising fonts 
 
 The owner saw it on the phone: "change that thin ass and small looking fonts to something exquisite and easy to read ... The big number font is looking fine, but the other fonts are looking too dull and hard to read, and smaller, very small too." So the figures stay and the words changed:
 
-- **Words: Google Sans Flex** (Google, SIL Open Font License), a new family with an axis for round ends, which is set to its full value here. Its letters are open and wide, so they read well at 14 px, and the round ends fit the pills and the liquid. The build (`scripts/build_fonts.py`) keeps the Latin letters and the weights 400 to 700: 43 KB.
+- **Words: Google Sans Flex** (Google, SIL Open Font License), a new family with an axis for round ends, which is set to its full value here. Its letters are open and wide, so they read well at 14 px, and the round ends fit the pills. The build (`scripts/build_fonts.py`) keeps the Latin letters and the weights 400 to 700: 43 KB.
 - **Big numbers: the figures of Red Hat Display**, as before, in a file of 4 KB with nothing but figures.
 - **Weights** between the usual ones: 450 for text, 480 for small print, 570 for names, 500 for big numbers, 650 for titles. At 400 light words on a dark card looked thin and grey.
 - **Sizes** one to two pixels larger, and they grow with the page from 320 to 448 px, so a large phone does not get the text of a small one.

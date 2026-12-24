@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ACT as ActMap } from '../src/app';
 import { choosePlan, progAddExercise, progAddSession, progRemoveSession, programme } from '../src/logic';
-import { plates } from '../src/plates';
+import { plates, plateText } from '../src/plates';
 import { defaultState, type Session, type SetRow } from '../src/state';
 import { addDays, today } from '../src/util';
 
@@ -117,7 +117,8 @@ describe('the programme', () => {
     progAddExercise(k, 'curl');
     expect(train.vTrain()).toContain('1 exercise<');
     for (const d of ['UA', 'LA', 'UB', 'LB']) progRemoveSession(d);
-    expect(train.vTrain()).not.toContain('1 exercise'); // the card of the next workout lists them, and does not count them too
+    expect(train.vTrain()).toContain('1 exercise,');
+    expect(train.vTrain()).not.toContain('1 exercises');
     app.S.prefs.gymDays = [0, 1, 2, 3, 4, 5, 6];
     expect(tod.trainCard(t)).toContain('1 exercise,');
   });
@@ -144,6 +145,7 @@ describe('the programme', () => {
 describe('plates', () => {
   it('for a quarter kilo leave exactly what they cannot make', () => {
     expect(plates(61.25)).toEqual({ side: [20], left: 1.25 });
+    expect(plateText(61.25)).toBe('Plates each side: 20 (20 kg bar), plus 1.25 kg the plates can’t make');
     for (let kg = 20; kg <= 250; kg += 0.25) {
       const p = plates(kg)!;
       expect(20 + 2 * p.side.reduce((a, x) => a + x, 0) + p.left, String(kg)).toBeCloseTo(kg, 6);

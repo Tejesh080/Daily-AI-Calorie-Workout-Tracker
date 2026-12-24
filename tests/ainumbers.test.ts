@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { standIn } from './page';
 import type { AiItem } from '../src/ai';
 import type { Food } from '../src/foods';
@@ -113,12 +113,12 @@ describe('the amount on the check screen', () => {
   });
   it('reads "about" until someone said how much it was, also with numbers from a product page', () => {
     const web = (confidence: AiItem['confidence']) => aiRow(item({ name: 'Tiramisu', portion: '1 slice', grams: 120, from: 'web', url: 'https://cals.com.au/x', per100: ENVY, packaged: true, confidence }));
-    view.showReview([web('medium'), aiRow(item())]);
-    expect(amount()).toBe('1 slice, about 120 g');
-    view.showReview([web('high'), aiRow(item())]);
-    expect(amount()).toBe('1 slice, 120 g');
     view.showReview([web('medium')]);
-    expect(amount()).toBe('1 slice'); // by itself its grams stand in the box right under it, once
+    expect(amount()).toBe('1 slice, about 120 g');
+    view.showReview([web('high')]);
+    expect(amount()).toBe('1 slice'); // the grams stand in the box beside it, once
+    view.showReview([web('high'), aiRow(item())]);
+    expect(amount()).toBe('1 slice, 120 g'); // a list has no box
   });
   it('over 5 kg is refused in words, and the number that counts comes back', () => {
     const r = aiRow(item());
@@ -155,38 +155,19 @@ describe('a number typed over the AI’s', () => {
 });
 
 describe('vitamins and minerals', () => {
-  it('that will be saved as estimates stand in their boxes in grey, not as numbers somebody gave', () => {
+  it('that will be saved as estimates are shown as such, not as "Not known"', () => {
     const r = aiRow(PASTA);
     view.showReview([r]);
     const saved = logFood(D, 'l', rowFood(r, 'ai-1'), r.g, r.name);
     expect(saved.est!.k).toContain('fibre');
     const fibre = Math.round(val(saved.v, 'fibre') * 10) / 10;
-    expect(box('fibre')).toContain(`value="" placeholder="${fibre}"`);
+    expect(box('fibre')).toContain(`value="" placeholder="about ${fibre}"`);
     // and they follow the amount, as they will when it is saved
     setRowGrams(r, 830);
-    expect(box('fibre')).toContain(`placeholder="${Math.round(val(saved.v, 'fibre') * 20) / 10}"`);
+    expect(box('fibre')).toContain(`placeholder="about ${Math.round(val(saved.v, 'fibre') * 20) / 10}"`);
     // with nothing to go by there is nothing to show
     r.like = null;
-    expect(box('fibre')).toContain('placeholder="–"');
-  });
-  it('are looked for only once they are needed: that search held the answer back for half a second on a slow phone', () => {
-    const lender = (r: object) => Object.getOwnPropertyDescriptor(r, 'like')!.get;
-    // The AI gave every number of a label, so the check screen shows them without a look at the database.
-    const full = aiRow(item({ name: 'Zzqx bar', search: 'zzqx chicken bar', grams: 60, kcal: 240, satfat: 3, sugar: 9, fibre: 4, sodium: 120, packaged: true }));
-    const looked = vi.fn(lender(full));
-    Object.defineProperty(full, 'like', { get: looked });
-    view.showReview([full]);
-    expect(box('kcal')).toContain('value="240"');
-    view.aiSheet();
-    expect(looked).not.toHaveBeenCalled();
-    act('aisave');
-    expect(looked).toHaveBeenCalled();
-    expect(Object.values(app.S.days)[0].e[0].est!.k).toContain('iron');
-    // With one missing it stands in its box as the estimate it will be saved with, looked up once.
-    const part = aiRow(item({ name: 'Zzqx bar', search: 'zzqx chicken bar', grams: 60, kcal: 240, satfat: 3, sugar: 9, sodium: 120, packaged: true }));
-    view.showReview([part]);
-    expect(box('fibre')).toMatch(/placeholder="[\d.]+"/);
-    expect(part.like).toBe(part.like);
+    expect(box('fibre')).toContain('placeholder="Not known"');
   });
   it('of the person’s own food stay marked when one other number is typed over', () => {
     const mine = own({ kcal: 150, protein: 6, carbs: 18, fat: 6, iron: 1.2, calcium: 20 }, { est: { from: 'Rajma curry', k: ['iron'] }, x: ['calcium', 'protein'] });

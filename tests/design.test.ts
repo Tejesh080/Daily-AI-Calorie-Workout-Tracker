@@ -260,7 +260,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(card).not.toMatch(/backdrop-filter/);
     // the wash of data colours lives only behind everything, fixed and untouchable; the one light in a card is the red
     // one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim()).sort()).toEqual(['.hhot', '.hhot::after', '.pbd', '.pup', '.rh', '.rv', 'body::before']); // and in the glass of a meal, and the light that runs round the phone while it is read
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['body::before', '.hhot', '.hhot::after']);
     expect(bare).toMatch(/body::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
@@ -340,28 +340,15 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
 
 describe('Today in the warm paper layout', () => {
   const src = readFileSync('src/views/today.ts', 'utf8');
-  // Four small coloured plates of food on grey squares were the last of an older look (Kimi, 23 December 2026).
-  it('uses no colour of its own', () => {
-    expect(src).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
-    expect(src).not.toMatch(/light-dark\(/);
+  // The plate drawings keep their food colours; everything else on Today takes the theme's tokens.
+  const rest = src.replace(/const PLATES[\s\S]*?\n};/, '');
+  it('uses no colour of its own outside the plate drawings', () => {
+    expect(rest).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
+    expect(rest).not.toMatch(/light-dark\(/);
   });
-  it('gives each meal a line drawing of its own, in the strokes of the tab icons and without a box', async () => {
-    const { mealMark } = await import('../src/illustrations');
-    const all = (['b', 'l', 's', 'd'] as const).map(mealMark);
-    expect(new Set(all).size).toBe(4);
-    for (const m of all) {
-      expect(m).toMatch(/^<span class="mmk"><svg viewBox="0 0 24 24" aria-hidden="true">/);
-      expect(m).not.toMatch(/fill="(?!none)|#[0-9A-Fa-f]{3}|stroke-width/);
-    }
-    // Two bowls side by side over a line made a face of the lunch plate: no two of its rounds stand at one height.
-    const at = [...mealMark('l').matchAll(/cy="([\d.]+)" r="([\d.]+)"/g)].filter((m) => +m[2] < 9).map((m) => m[1]);
-    expect(at.length).toBeGreaterThan(1);
-    expect(new Set(at).size).toBe(at.length);
-    const box = rule('.mmk'),
-      line = rule('.mmk svg');
-    expect(box).not.toMatch(/background|border|box-shadow/);
-    expect(line).toContain('stroke:currentColor');
-    expect(line).toContain('stroke-width:1.8');
+  it('draws the plate itself in theme colours so it sits right in dark mode', () => {
+    const plate = src.match(/export const plate = [^\n]*\n[^\n]*/)![0];
+    expect(plate).not.toMatch(/#[0-9A-Fa-f]{6}/);
   });
 });
 
@@ -374,6 +361,12 @@ describe("Today's meals card (audit, December 2026)", () => {
   it('shows the amount logged on every food, without opening it', () => {
     const row = src.match(/const g = amountText\(e\);\s*return `<button class="mfood"[^\n]*/)?.[0] ?? '';
     expect(row).toContain('<span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : \'\'}</span>');
+  });
+  it('draws the whole plate inside its square, never cut off at the edges', () => {
+    const box = rule('.mthumb'),
+      plate = rule('.mthumb .plate');
+    expect(px(plate, 'width')).toBeLessThanOrEqual(px(box, 'width'));
+    expect(px(plate, 'height')).toBeLessThanOrEqual(px(box, 'height'));
   });
   it('keeps a tick off the protein line, so it never reads as a target met', () => {
     expect(src).not.toMatch(/class="mpro[^"]*">\$\{checkSvg\}/);
@@ -413,8 +406,8 @@ describe('one solid button per screen (C2, D8)', () => {
     const settings = readFileSync('src/views/settings.ts', 'utf8');
     for (const t of ['Save profile', 'Save targets', 'Save goals']) expect(settings).toContain(`class="ghost savebtn full">${t}`);
     expect(settings).not.toMatch(/class="btn blue full">Save/);
-    expect(rule('.savebtn.dirty')).toContain('background:var(--btn)');
-    expect(rule('.savebtn.dirty')).toContain('color:var(--btn-ink)');
+    expect(rule('.savebtn.dirty')).toContain('background:var(--acc)');
+    expect(rule('.savebtn.dirty')).toContain('color:var(--acc-ink)');
     expect(rule('.savebtn')).not.toContain('background:var(--ink)');
   });
   it('gives only the next meal by the clock the solid Log button', () => {
@@ -429,15 +422,15 @@ describe('one solid button per screen (C2, D8)', () => {
 describe('the other screens in the warm paper system', () => {
   // Each starts at a newline, so `.x` never matches a longer selector that ends in it.
   const at = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
-  it('makes every box of the one card material: lists, exercises, meal ideas and the + menu', () => {
+  it('makes every box of the one card material: lists, exercises, meal ideas and the tiles of the + menu', () => {
     const all = ['.card', '.ex', '.res', '.rlist', '.ailist', '.aklist', '.skel'];
     // In dark mode the exercises of a workout and the lists in sheets had no edge at all, beside cards that did.
     expect(css).toContain(`${all.join(',')}{background:var(--card);border:1px solid var(--edge);border-radius:var(--r)}`);
     expect(css).toContain(`${all.join(',')}{position:relative;background:var(--gl-card);`);
     for (const sel of all) expect(css, sel).toMatch(new RegExp(`\\${sel}::after[^{}]*\\{content:""`));
-    for (const sel of [...all.slice(1), '.meal', '.qfind', '.qcam']) expect(at(sel), sel).not.toMatch(/background|border|box-shadow/);
+    for (const sel of [...all.slice(1), '.meal', '.qt']) expect(at(sel), sel).not.toMatch(/background|border|box-shadow/);
     expect(readFileSync('src/views/meals.ts', 'utf8')).toContain('class="card meal"');
-    expect(readFileSync('src/views/quick.ts', 'utf8')).toContain('class="card led qlist"');
+    expect(readFileSync('src/views/quick.ts', 'utf8')).toContain('class="card qt"');
     expect(at('.ghost'), '.ghost').not.toMatch(/box-shadow:(?!none)/);
   });
   it('colours data the same everywhere: calories amber, steps and progress sage, other nutrients grey', () => {
@@ -467,10 +460,10 @@ describe('the other screens in the warm paper system', () => {
     expect(at('.sug')).toContain('background:var(--panel)');
     expect(at('.mlist .ghost.sm')).not.toMatch(/background|border|font-weight/);
     expect(css).not.toContain('.suga .ghost');
-    expect(css).not.toContain('.led .wbtns .ghost'); // − + Glass + Bottle were flat grey and thin
+    expect(css).not.toContain('.wtile .wbtns .ghost'); // − + Glass + Bottle were flat grey and thin
     // The buttons under a meal are words only: without this a thin line of light stands over "+ Add food".
     expect(at('.mlist .macts .ghost.sm')).toMatch(/background:none;border-color:transparent;box-shadow:none/);
-    expect(at('.led .wbtns>button')).not.toMatch(/font-weight:400|box-shadow:none/);
+    expect(at('.wtile .wbtns>button')).not.toMatch(/font-weight:400|box-shadow:none/);
   });
   it('breaks a centred sentence into even lines', () => {
     expect(at('.emptyart .empty')).toContain('text-wrap:balance');
@@ -484,52 +477,19 @@ describe('the other screens in the warm paper system', () => {
     expect(css).not.toContain('.mbars{');
     expect(css).not.toContain('.musc .mbar');
   });
-  it('shows meal plan meals with the same drawing as Today', () => {
-    expect(readFileSync('src/views/meals.ts', 'utf8')).toContain('<div class="mt">${mealMark(SLOTS[i])}<h3>');
-    expect(readFileSync('src/views/today.ts', 'utf8').match(/\$\{mealMark\(slot\)\}/g)).toHaveLength(2);
+  it('shows meal plan meals with the same square plate picture as Today', () => {
+    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/thumb\(SLOTS\[i\]\)/);
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask,.wk button.now', '.glass,.gear', '.tpill'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
-    // The boxes to type in on the meal check are tiles: an edge and a line of light, from tokens, no shadow of their own.
-    const edge = new Set([...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?:var\(--(?:tile|knob)-in\)|inset 0 0 0 [12]px var\(--(?:field|pro)\)|0 2px 0 var\(--pro\))(?=[;}])/g)].map((m) => m[1].trim()));
-    const GLASS = ['.pour::after', '.rim', '.aishot', '.aibox:focus-within'];
-    expect(shadowed.filter((s) => !FLOATS.includes(s) && !edge.has(s) && !GLASS.includes(s))).toEqual([]);
+    expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
   });
   it('puts today on a hairline card in the training week, as Today does', () => {
     expect(at('.tw>div.now')).toMatch(/background:var\(--card\)/);
     expect(at('.tw>div.now')).toMatch(/border-color:var\(--line\)/);
-  });
-});
-
-// Three reviewers, 23 December 2026: in dark mode every button, the chosen day, the workout days and the + were the same
-// bright lime, so nothing was a signal any more. The main button has the calorie card's cream there; lime is left for
-// the +, for progress and for what is reached.
-describe('lime is a signal, not a surface', () => {
-  const all = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) => m[1].split(',').map((s) => ({ s: s.trim(), b: m[2] })));
-  const has = (sel: string, re: RegExp) => all.some((r) => r.s === sel && re.test(r.b));
-  it('gives every main button, the chosen day and the round go button one colour of their own', () => {
-    for (const s of ['.btn', '.savebtn.dirty', '.qask', '.akask input:not(:placeholder-shown)+.akgo', '.wk button.now', '.player.draw .pb svg']) {
-      expect(has(s, /background:var\(--btn\)/), s).toBe(true);
-      expect(has(s, /var\(--acc\)/), s).toBe(false);
-    }
-    expect(has('.tabs .add', /background:var\(--acc\)/)).toBe(true);
-  });
-  it('has it in every place the colours are written down, so an older phone looks the same', () => {
-    expect(css).toContain('--btn:light-dark(#141513,#F1EEE5);--btn-ink:light-dark(#D4FF3A,#141513)');
-    expect(css.match(/--btn:#141513;--btn-ink:#D4FF3A/g)).toHaveLength(1);
-    expect(css.match(/--btn:#F1EEE5;--btn-ink:#141513/g)).toHaveLength(2);
-  });
-  it('marks a workout day with a ring and a tick, not with a full disc', () => {
-    expect(has('.tw .r.did', /border-color:var\(--okc\)/)).toBe(true);
-    expect(has('.tw .r.did', /background:var\(--okc\)/)).toBe(false);
-    expect(has('.tw .r svg', /stroke:var\(--okc\)/)).toBe(true);
-  });
-  it('has no gloss: a flat face, a line of light along its top edge and a small shadow', () => {
-    for (const s of ['.btn', '.qask', '.tabs .add', '.wk button.now']) expect(has(s, /background-image:linear-gradient/), s).toBe(false);
-    for (const s of ['.btn', '.qask', '.tabs .add', '.wk button.now']) expect(has(s, /box-shadow:inset 0 1px 0 var\(--btn-lit\),0 \dpx \dpx -\dpx var\(--gl-lift\)/), s).toBe(true);
   });
 });
 
@@ -557,7 +517,7 @@ describe('contrast and colour as data (audit, December 2026)', () => {
   });
   // A tinted square behind every icon and a sparkle on anything clever are what every generated app has.
   it('draws icons by themselves: no tinted square behind one, no sparkle', () => {
-    for (const sel of ['.qlist .qi', '.aishot .qi', '.qask .qi']) expect(rule(sel), sel).not.toMatch(/background|border-radius/);
+    for (const sel of ['.qt .qi', '.aishot .qi', '.qask .qi']) expect(rule(sel), sel).not.toMatch(/background|border-radius/);
     const views = readdirSync('src/views').map((f) => readFileSync(`src/views/${f}`, 'utf8')).join('\n');
     expect(views).not.toMatch(/M12 3\.5 13\.6 8/); // the four-pointed star
     expect(views).not.toMatch(/✨|⭐|🤖/u);
@@ -579,7 +539,8 @@ describe('contrast and colour as data (audit, December 2026)', () => {
 describe('type scale', () => {
   const TOKENS = ['label', 'input', 'note', 'body', 'title', 'num', 'head', 'big', 'hero'];
   const HEROES = ['calc(clamp(40px,12vw,52px) / var(--ts,1))'];
-  const sizes = [...css.matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
+  // The root keeps 16 px, which nothing uses: only the phone's own text size is read from it (src/textscale.ts).
+  const sizes = [...css.replace('\nhtml{font-size:16px;', '\nhtml{').matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
   const allowed = (v: string): boolean => {
     if (v === 'inherit' || HEROES.includes(v)) return true;
     // A token size that may also shrink to fit the screen (vw) or its box (cqi), the phone's text size taken out of both.
@@ -589,11 +550,8 @@ describe('type scale', () => {
     if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .61), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
     // The calories left where there is no cqi yet: the room beside the ring, worked out from the page.
     if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1))') return true;
-    // The calories in the glass of the meal check, beside what is left of the day.
-    if (v === 'calc(min(var(--fs-hero), (100vw - 104px - 88px * min(var(--ts,1),1.5)) / var(--w,1.9)) / var(--ts,1))') return true;
     // The three numbers of a workout, there too: a third of the card less its padding and gaps.
     if (v === 'calc(min(var(--fs-big) * min(var(--ts,1), 1.15), (100vw - 68px) / var(--n,3) / var(--w,3.37)) / var(--ts,1))') return true;
-    if (v === '16px') return css.includes('\nhtml{font-size:16px;'); // the root's, which only tells how much the phone enlarges text
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };
@@ -654,23 +612,10 @@ describe('tab bar and header show where you are', () => {
 describe('cards around what was done', () => {
   // Found on 22 December 2026 in the pictures of a finished workout.
   it('the ring of a chosen card is drawn outside it, where the light edge of the glass does not paint over it', () => {
-    expect(rule('.planopt.on')).toContain('box-shadow:0 0 0 1.5px var(--ink)');
-    expect(rule('.planopt.on')).not.toContain('border');
-  });
-  it('the exercise to do now stands higher than the others, without a frame', () => {
-    expect(rule('.ex.cur')).toContain('background:var(--up)');
-    expect(rule('.ex.cur')).not.toMatch(/border|0 0 0 [\d.]+px/);
-    expect(css).toContain('--up:light-dark(#FFFFFF,#232527)');
-    expect(css.match(/--up:#FFFFFF/g)).toHaveLength(1);
-    expect(css.match(/--up:#232527/g)).toHaveLength(2);
-  });
-  it('lets a set that is done step back, and the next one stand out', () => {
-    expect(rule('.set.done input')).toContain('color:var(--mute)');
-    expect(rule('.set.next>.chk')).toMatch(/border-color:var\(--ink\)/);
-  });
-  it('draws the tick with one stroke when a set is ticked, in time', () => {
-    expect(css).toMatch(/\.chk\.just svg path\{stroke-dasharray:20;animation:tickDraw 220ms/);
-    expect(css).toMatch(/@keyframes tickDraw\{from\{stroke-dashoffset:20\}\}/);
+    for (const sel of ['.ex.cur', '.planopt.on']) {
+      expect(rule(sel), sel).toContain('box-shadow:0 0 0 1.5px var(--ink)');
+      expect(rule(sel), sel).not.toContain('border');
+    }
   });
   it('a card that is to look different says so in a rule that wins: "Leave without saving?" had lost its red edge', () => {
     // The rule every box shares stands late in the stylesheet, so one that names only the card's own class comes to nothing.
@@ -727,12 +672,9 @@ describe('headings', () => {
     for (const d of ['font-family:var(--ui)', 'font-weight:var(--wb)', 'font-size:19px']) expect(base).toContain(d);
     expect(rule('.sec h2')).toContain('font-size:23.5px');
     expect(rule('.sheet-h h2')).toContain('font-size:23.5px');
-    // the name of a meal, where it is the title of its sheet, looks like one
-    expect(rule('.akhead')).toMatch(/font-size:calc\(23\.5px \* min\(var\(--ts,1\),1\.4\) \/ var\(--ts,1\)\)/);
-    expect(rule('.akhead')).toContain('font-weight:var(--wb)');
     // No heading goes its own way in a rule of its own, and none is set in a template.
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
-    expect(sizes.sort()).toEqual(['.card.nextup h2', '.famt>label,.famt>h3' /* "How much" and "Nutrition" over the boxes of a food are of one kind */, '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.ttl h1', '.ttl h1', 'h2.wzt.big']);
+    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.ttl h1', '.ttl h1', 'h2.wzt.big']);
     for (const f of readdirSync('src/views')) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/<h[1-6][^>]*style="[^"]*font/);
   });
   it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {
@@ -758,7 +700,7 @@ describe('one scale of corners and one feel of a press', () => {
     const all = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) => [...m[2].matchAll(/border-radius:([^;}]+)/g)].map((v) => ({ sel: m[1].trim(), v: v[1] })));
     expect(all.length).toBeGreaterThan(80);
     // The square of the vegetarian mark is the one drawing with a corner of its own.
-    expect(all.filter((x) => !ok.test(x.v))).toEqual([{ sel: '.bstop', v: '2px' }, { sel: '.bend', v: '0 3px 3px 0' }, { sel: '.pl', v: '3px' }, { sel: '.diet', v: '2px' }, { sel: '.rim', v: 'var(--screen-r,44px)' }]) /* the bar with its plates and the veg mark are drawings, and the light runs round the corners of the phone itself */;
+    expect(all.filter((x) => !ok.test(x.v))).toEqual([{ sel: '.diet', v: '2px' }]);
   });
   it('is bigger for a bigger thing', () => {
     const px = (t: string) => Number(css.match(new RegExp(`--${t}:(\\d+)px`))![1]);

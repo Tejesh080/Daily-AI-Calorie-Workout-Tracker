@@ -1,4 +1,5 @@
-// Liquid glass that needs code: the lens on the floating glass and the drop over the chosen tab.
+// Liquid glass that needs code: the lens on the floating glass, the drop over the chosen tab, and the glow round the
+// screen while the AI reads.
 
 type Nav = { userAgent: string; deviceMemory?: number; userAgentData?: { brands?: { brand: string }[] } };
 
@@ -77,8 +78,8 @@ export function lensData(w: number, h: number, radius: number, bezel: number): U
   return out;
 }
 
-/** How hard a piece of glass of this height bends, and over how wide a rim: a bar more than a small pill. Only the rim, so its words lie on a calm patch. */
-export const lensFor = (h: number) => ({ bezel: Math.round(Math.min(16, h * 0.23)), scale: Math.round(Math.min(60, h * 0.8)) });
+/** How hard a piece of glass of this height bends, and over how wide a rim: a bar more than a small pill. */
+export const lensFor = (h: number) => ({ bezel: Math.round(Math.min(24, h * 0.4)), scale: Math.round(Math.min(100, h * 1.5)) });
 
 /** The SVG filter that bends what is behind a w × h piece of glass with the lens map `map` (a data URL). */
 export function lensFilter(id: string, w: number, h: number, map: string, scale: number, spread = 0): string {
@@ -158,4 +159,12 @@ export function dropMove(tabs: HTMLElement, halves: number) {
   void ind.offsetWidth; // play again, even if it is still playing
   ind.classList.add('go');
   ind.addEventListener('animationend', () => ind.classList.remove('go'), { once: true });
+}
+
+// ---------- while the AI reads ----------
+
+/** The glow round the screen's edges and the pill in the sheet, while the AI reads a meal or a label. */
+export function aura(on: boolean) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.classList.toggle('thinking', on);
 }

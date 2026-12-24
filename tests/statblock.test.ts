@@ -21,16 +21,6 @@ describe('the stat block', () => {
     expect(statGrid(['<div></div>'], 2)).toContain('class="sbg c2"');
     expect(statGrid([], 4)).toContain('class="sbg c4"');
   });
-  // On Progress ten numbers were as large as each other, and the weight, which the screen is about, was one of them
-  // (two reviewers, 23 December 2026).
-  it('has a quieter size for numbers that are read after the one the screen is about', () => {
-    expect(statGrid(['x'], 2, true)).toBe('<div class="sbg c2 q">x</div>');
-    expect(css).toMatch(/\n\.sbg\.q \.stb b\{font-size:calc\(var\(--fs-head\) \* min\(var\(--ts,1\),1\.5\) \/ var\(--ts,1\)\);letter-spacing:-\.02em/);
-    expect(read('src/views/checkin.ts').match(/\], 2, true\)\}/g)).toHaveLength(1);
-    expect(read('src/views/progress.ts').match(/statGrid\(\[.*\], 2, true\)/g)).toHaveLength(1);
-    // Where the numbers are what the card is for, they stay large.
-    for (const f of ['meals', 'settings']) expect(read(`src/views/${f}.ts`), f).not.toMatch(/, 2, true\)/);
-  });
   it('has one rule set: a big number, a small grey unit and label, hairlines, no box', () => {
     const at = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]>+()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
     expect(at('.stb b')).toMatch(/font-size:calc\(min\(var\(--fs-big\), 9vw\) \/ var\(--ts,1\)\)/); // 32 px, a little less on a 320 px page

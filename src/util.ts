@@ -27,7 +27,7 @@ export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const DAYN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const nice = (s: string, year = false) => {
   const d = parseDate(s);
-  return `${d.getDate()}\u00a0${MON[d.getMonth()]}${year ? '\u00a0' + d.getFullYear() : ''}`;
+  return `${d.getDate()}\u00a0${MON[d.getMonth()]}${year ? ' ' + d.getFullYear() : ''}`;
 };
 
 /** "Today", "Yesterday", or the day and date ("Tue 24 Nov"), with the year once it is not this year. */

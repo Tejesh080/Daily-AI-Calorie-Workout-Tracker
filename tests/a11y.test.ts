@@ -98,14 +98,15 @@ describe('contrast', () => {
   const prop = (r: string, p: string) => r.match(new RegExp(`(?:^|;)${p}:([^;]+)`))?.[1];
 
   it('makes the rest over bar readable from across the gym, in light and dark, with no raw white', () => {
-    const go = rule('.rest.go');
+    const go = rule('.rest.go'),
+      btn = rule('.rest.go button');
     expect(go).not.toMatch(/#fff/i);
     for (const t of MODES) {
       const bg = paint(prop(go, 'background') ?? '', t, hex(t.bg)),
         fg = paint(prop(go, 'color') ?? '', t, bg);
       expect(ratio(fg, bg), 'the bar').toBeGreaterThanOrEqual(4.5);
-      // Close stands on the bar itself, in the bar's own text colour.
-      expect(rule('.rest button')).toMatch(/background:none;color:inherit/);
+      // Close sits on its own tint of the bar and keeps the bar's text colour.
+      expect(ratio(fg, paint(prop(btn, 'background') ?? '', t, bg)), 'its Close button').toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -114,8 +115,9 @@ describe('contrast', () => {
     // it is under the bar with the phone held sideways, and at large text on a small phone.
     const words = prop(rule('.tabs a'), 'color') ?? '';
     const pair = (v: string) => [...v.matchAll(/rgba\((\d+),(\d+),(\d+),([.\d]+)\)/g)].map((m) => m.slice(1).map(Number));
-    const bar = pair(/\n\.tabs\{[^}]*?background:([^;}]+)/.exec(css)![1]);
-    for (const [name, fills] of Object.entries({ bar })) {
+    const web = pair(root.match(/--gl-fill:([^;}]+)/)?.[1] ?? css.match(/--gl-fill:([^;}]+)/)![1]),
+      app = pair(prop(rule('.refract .tabs'), 'background') ?? '');
+    for (const [name, fills] of Object.entries({ web, app })) {
       expect(fills.length, name).toBe(2);
       MODES.forEach((t, m) => {
         const [r, g, b, a] = fills[m],
@@ -129,10 +131,7 @@ describe('contrast', () => {
   it('keeps every coloured text readable on the page itself, not only on a card, which is lighter', () => {
     // Today's date in the week strip was orange on the page's grey, 4.3 to 1; the wash behind it took it to 4.1.
     // Not the three big numbers of the welcome's target: 21 px in the heaviest weight is large text, which needs 3 to 1.
-    const texts = [...css.matchAll(/\n([^{}\n]*)\{[^{}]*?(?<!-)color:(color-mix\(in srgb,var\(--\w+\) \d+%,var\(--ink\)\))/g)].map((m) => [m[1].trim(), m[2]]).filter(([sel]) => !sel.startsWith('.wmac'))
-      // the names of the numbers on a label take the colour of their number: calories, protein, carbs or fat
-      .flatMap(([sel, c]) => (c.includes('var(--c)') ? ['eaten', 'pro', 'carb', 'fat'].map((k) => [`${sel} (${k})`, c.replace('var(--c)', `var(--${k})`)]) : [[sel, c]]));
-    expect(css).toMatch(/\.evals em\{[^}]*color:color-mix\(in srgb,var\(--c,var\(--mute\)\) 62%,var\(--ink\)\)/); // the same mix
+    const texts = [...css.matchAll(/\n([^{}\n]*)\{[^{}]*?(?<!-)color:(color-mix\(in srgb,var\(--\w+\) \d+%,var\(--ink\)\))/g)].map((m) => [m[1].trim(), m[2]]).filter(([sel]) => !sel.startsWith('.wmac'));
     expect(texts.length).toBeGreaterThan(12);
     const low: string[] = [];
     for (const [sel, color] of texts)

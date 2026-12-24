@@ -7,7 +7,7 @@ import { today } from '../src/util';
 // The training words, read by someone who has never been to a gym. Until 22 December 2026 an exercise read
 // "Now · 1 of 6", "4 × 5-8", "Quads, glutes, adductors · rest 3 min", with the same first-time tip on every card,
 // and the workouts were "Squat focus", "Volume" and "Hinge focus".
-const page = standIn();
+standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
 const progress = await import('../src/views/progress');
@@ -40,27 +40,8 @@ describe('an exercise in a workout', () => {
   it('has nothing above its name, and says which one is next once, at the top', () => {
     const h = workout(plan);
     expect(h).not.toContain('class="exn"');
-    // "Up next" here, "Now" on its card and "Next" in the rest bar were three words for one exercise.
-    expect(read(train.progressCard(app.S.lifts.now))).toContain('Exercise 1 of 5: Barbell back squat');
+    expect(read(train.progressCard(app.S.lifts.now))).toContain('Up next: Barbell back squat, exercise 1 of 5');
     expect(h.match(/<h2 id="[^"]+"><span class="sr">Now: <\/span>/g)).toHaveLength(1);
-  });
-  // A hard frame of 1.5 px stood round the exercise to do now, on soft glass (three reviewers, 23 December 2026).
-  it('says Now on the one to do now, where a finished one says Done, and once to a screen reader', () => {
-    const h = workout(plan);
-    expect(h.match(/<span class="tgt now" aria-hidden="true">Now<\/span>/g)).toHaveLength(1);
-    expect(card(h, 'squat')).toContain('class="tgt now"');
-    // done, it says Done, and the word goes on to the next
-    for (const x of app.S.lifts.now.ex.squat) x.ok = 1;
-    const after = train.vSession(app.S.lifts.now);
-    expect(card(after, 'squat')).not.toContain('class="tgt now"');
-    expect(card(after, 'bss')).toContain('class="tgt now"');
-  });
-  it('marks the set that comes next, in the exercise to do now and nowhere else', () => {
-    workout(plan);
-    app.S.lifts.now.ex.squat[0].ok = 1;
-    const h = train.vSession(app.S.lifts.now);
-    expect(h.match(/<div class="set next">/g)).toHaveLength(1);
-    expect(card(h, 'squat').split('<div class="set ').map((x) => x.split('"')[0]).slice(1)).toEqual(['seth', 'done', 'next', '', '']);
   });
   it('gives the tip for a first time once, on the one to do now, in words anyone knows', () => {
     const h = workout(plan);
@@ -81,52 +62,6 @@ describe('an exercise in a workout', () => {
     const h = workout(plan);
     expect(h).not.toContain('placeholder="kg"');
     expect(read(card(h, 'squat'))).toContain('kg Reps');
-  });
-});
-
-describe('the bar over the sets of a barbell exercise', () => {
-  const plan: Prescription[] = [['squat', 3, '5-8', 180], ['curl', 3, '10-12', 60]];
-  it('shows the plates for the next set to do, and stands there from the start', () => {
-    let h = workout(plan);
-    expect(card(h, 'squat')).toMatch(/<div class="pbar" aria-live="polite" data-p="">/);
-    expect(read(card(h, 'squat'))).toContain('Type a weight to see its plates');
-    expect(card(h, 'curl')).not.toContain('class="pbar"');
-    const sets = app.S.lifts.now.ex.squat;
-    sets.forEach((x, i) => (x.kg = i ? 62.5 : 60));
-    sets[0].ok = 1;
-    h = train.vSession(app.S.lifts.now);
-    expect(card(h, 'squat')).toContain('data-p="20,1.25"');
-  });
-  // The drawing for the weight that is being typed, and for the one that later sets take over from a done one.
-  it('follows a weight while it is typed, and one that is carried on to the next set', () => {
-    workout(plan);
-    const bar = { innerHTML: '', dataset: {} as Record<string, string> },
-      find = page.doc.querySelector,
-      box = { dataset: { set: 'squat|0|kg' }, value: '', closest: () => null };
-    page.doc.querySelector = (q: string) => (q === '#ex-squat .pbar' ? (bar as never) : find(q));
-    try {
-      const type = (v: string) => ((box.value = v), page.fire('input', { target: box }), read(bar.innerHTML));
-      expect(type('6')).toBe('Less than the 20 kg bar');
-      expect(type('62.5')).toBe('20 + 1.25 kg on each side of the 20 kg bar');
-      expect(bar.dataset.p).toBe('20,1.25');
-      expect(bar.innerHTML.match(/class="pl[^"]* new"/g)).toHaveLength(2);
-      // The first set is done with 60 kg, and is put right to 65: the sets after it follow, and the bar is for the next one.
-      const sets = app.S.lifts.now.ex.squat;
-      sets.forEach((x) => (x.kg = 60));
-      sets[0].ok = 1;
-      page.fire('focusin', { target: { ...box, value: '60' } });
-      expect(type('65')).toBe('20 kg on each side of the 20 kg bar');
-      page.fire('change', { target: box });
-      expect(sets.map((x) => x.kg)).toEqual([65, 65, 65]);
-      expect(read(bar.innerHTML)).toBe('20 + 2.5 kg on each side of the 20 kg bar');
-    } finally {
-      page.doc.querySelector = find;
-    }
-  });
-  it('keeps a warm-up set in one piece: "110" stood at the end of a line and "× 3" on the next', () => {
-    workout(plan);
-    app.S.lifts.now.ex.squat.forEach((x) => (x.kg = 100));
-    expect(card(train.vSession(app.S.lifts.now), 'squat')).toContain('<p class="warm num" data-l="Warm up">20\u00a0kg\u00a0×\u00a010, 40\u00a0×\u00a05, 60\u00a0×\u00a03, 80\u00a0×\u00a02</p>');
   });
 });
 
@@ -169,7 +104,7 @@ describe('sets that were done, in words', () => {
 describe('two exercises done together', () => {
   it('say in one short line each what comes after a set, and never both a rest and no rest', () => {
     const h = workout([['bench', 3, '5-8', 180, 1], ['row', 3, '6-10', 120], ['curl', 2, '10-15', 60]]);
-    expect(read(card(h, 'bench'))).toContain('3 sets of 5–8 reps Now No rest: go straight to Bent over barbell row');
+    expect(read(card(h, 'bench'))).toContain('3 sets of 5–8 reps No rest: go straight to Bent over barbell row');
     expect(read(card(h, 'bench'))).not.toContain('3 min');
     expect(read(card(h, 'row'))).toContain('3 sets of 6–10 reps, rest 2 min Then back to Barbell bench press');
     expect(read(card(h, 'curl'))).not.toMatch(/No rest|Then back/);

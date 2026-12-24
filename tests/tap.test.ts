@@ -21,7 +21,7 @@ describe('tap targets', () => {
     expect(how).toMatch(/height:max\(100%,48px\)/);
     const names = on.split(',').map((x) => x.trim());
     expect(after.split(',').map((x) => x.trim())).toEqual(names.map((n) => `${n}::after`));
-    for (const n of ['.ghost', '.btn', '.chip', '.link', '.seclink', '.pill', '.twb', '.x', '.gear', '.chk', '.seg button', '.stepper button', '.estep button', '.radd', '.rbtn', '.about-link', '.rest button', '.toast-undo']) expect(names, n).toContain(n);
+    for (const n of ['.ghost', '.btn', '.chip', '.link', '.seclink', '.pill', '.tplus', '.twb', '.x', '.gear', '.chk', '.seg button', '.stepper button', '.estep button', '.radd', '.rbtn', '.about-link', '.rest button', '.toast-undo']) expect(names, n).toContain(n);
   });
   it('never takes the arrow of a list that opens for its tap area: that drew a box around "More ways to add"', () => {
     const names = list![1].split(',').map((x) => x.trim()).filter((x) => /^\.[\w-]+$/.test(x)).map((x) => x.slice(1));
@@ -31,7 +31,7 @@ describe('tap targets', () => {
   });
   it('makes everything else, which has no room for a hidden area, 48 px tall', () => {
     // A box to type in cannot have an ::after, and the one of a list that opens is its arrow.
-    for (const n of ['details summary', '.set input', '.rg input', '.rmat input', '.pexf input', '\ninput,select,textarea', '.estv', '.evals>label', '.fldh', '.pr', '.lgo', '.switch']) expect(minH(n), n).toBeGreaterThanOrEqual(48);
+    for (const n of ['details summary', '.set input', '.rg input', '.rmat input', '.pexf input', '\ninput,select,textarea', '.aiq .estep input', '.fldh', '.pr', '.tsee', '.switch']) expect(minH(n), n).toBeGreaterThanOrEqual(48);
   });
   it('gives the privacy policy link in Settings the same', () => {
     expect(readFileSync('src/views/settings.ts', 'utf8')).toMatch(/<a class="about-link" href="privacy.html">Privacy policy<\/a>/);

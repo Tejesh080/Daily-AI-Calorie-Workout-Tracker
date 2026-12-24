@@ -209,7 +209,7 @@ describe('one word for one thing', () => {
   it('logs what was eaten, drunk or walked', () => {
     const h = read(quickSheet().body);
     expect(h).toContain('Log weight Log water Log steps');
-    expect(read(today.habitTiles(T, T))).toMatch(/Steps .*Log or change it/);
+    expect(today.habitTiles(T, T)).toContain('aria-label="Log steps"');
     expect(food.foodSheet().title).toMatch(/^Log (breakfast|lunch|snacks|dinner)$/);
   });
   it('asks for the steps, and says where to find them, over their own box', () => {

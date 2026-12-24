@@ -86,60 +86,10 @@ describe('the + menu', () => {
   it('leads with "What did you eat?" when AI logging is on, and offers snap and describe only there', () => {
     ai.setAiTransport(async () => ({ items: [], note: '' }) as never);
     const h = quick.quickSheet().body;
-    expect(h.indexOf('What did you eat?')).toBeLessThan(h.indexOf('data-act="qsearch"'));
+    expect(h.indexOf('What did you eat?')).toBeLessThan(h.indexOf('class="qgrid"'));
     expect(h.match(/data-act="qsnap"/g)).toHaveLength(1);
     expect(h.match(/data-act="qdescribe"/g)).toHaveLength(1);
     expect(h).toContain('data-act="qsearch"');
-  });
-  // It was seven tiles of one size, so nothing was the thing to tap, and none said anything about the day.
-  it('has one filled button: the search, or "What did you eat?" where the AI can read a meal', () => {
-    const filled = () => [...quick.quickSheet().body.matchAll(/<button class="qask" data-act="(\w+)"/g)].map((m) => m[1]);
-    expect(filled()).toEqual(['qsearch']);
-    ai.setAiTransport(async () => ({ items: [], note: '' }) as never);
-    expect(filled()).toEqual(['qdescribe']);
-    expect(quick.quickSheet().body).toMatch(/<button class="card qfind" data-act="qsearch"/);
-  });
-  it('puts the barcode beside the search, and the rest in one card under them', () => {
-    const h = quick.quickSheet().body;
-    expect(h).toMatch(/<div class="qtop">.*data-act="qsearch".*data-act="qscan".*<\/div><div class="card led qlist">/s);
-    // With the AI on, both rows are parted at one place: they stood 26 px apart, the camera narrower than the barcode.
-    ai.setAiTransport(async () => ({ items: [], note: '' }) as never);
-    expect(quick.quickSheet().body).toMatch(/^<div class="qtop">(?:(?!<\/div>).)*data-act="qdescribe".*data-act="qsnap".*data-act="qsearch".*data-act="qscan"(?:(?!<\/div>).)*<\/div><div class="card led qlist">/s);
-    expect(h.split('class="card led qlist">')[1].match(/<div class="lrow"><button class="lgo" data-act="(\w+)"/g)).toHaveLength(5);
-  });
-  it('says beside each what the day has of it already, and nothing where it has none', async () => {
-    const { S } = await import('../src/app');
-    const { addDays, today } = await import('../src/util');
-    const T = today(), Y = addDays(T, -1);
-    S.weights[T] = 84.5;
-    S.days[T] = { e: [], w: 1750, st: 7820 };
-    delete S.days[Y];
-    const say = (d: string) => quick.quickLines(d).map((l) => [l.act, l.value]);
-    expect(say(T).slice(0, 3)).toEqual([['qweight', '84.5 kg'], ['qwater', '1.75 L'], ['qsteps', '7,820']]);
-    expect(say(T)[3]).toEqual(['qtrain', 'Upper body A']);
-    expect(say(T)[4]).toEqual(['qactivity', 'Walk, run or sport']);
-    // The menu logs for the day that is looked at, so its numbers are that day's.
-    expect(say(Y).slice(0, 3)).toEqual([['qweight', ''], ['qwater', ''], ['qsteps', '']]);
-    // A day ticked before there were counts reads as on Today: the goal, reached.
-    S.days[Y] = { e: [], steps: 1 } as never;
-    expect(say(Y)[2]).toEqual(['qsteps', '10,000']);
-    S.weights = {};
-    S.days = {};
-  });
-  it('opens with the numbers of the day on screen, not of today', async () => {
-    const { S } = await import('../src/app');
-    const { showDay } = await import('../src/views/today');
-    const { addDays, today } = await import('../src/util');
-    const T = today(), Y = addDays(T, -1);
-    S.days[T] = { e: [], st: 7820 };
-    S.days[Y] = { e: [], st: 3410 };
-    showDay(Y);
-    const then = quick.quickSheet().body;
-    showDay(null);
-    expect(then).toContain('3,410');
-    expect(then).not.toContain('7,820');
-    expect(quick.quickSheet().body).toContain('7,820');
-    S.days = {};
   });
 });
 

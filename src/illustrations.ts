@@ -5,7 +5,6 @@
 // Every figure is drawn from joint points by fig(), so all poses share one line weight and one look.
 
 import { EX } from "./data/workouts";
-import type { Slot } from "./state";
 import { esc } from "./util";
 
 type P = [number, number];
@@ -688,15 +687,12 @@ export const emptyArt = (k: EmptyKind) =>
   `<svg class="art" viewBox="0 0 120 90" aria-hidden="true" focusable="false">${EMPTY_DRAW[k]()}</svg>`;
 
 /**
- * The drawing on the first welcome step, over "your dal, roti and chai": a plate with a roti and two bowls, a glass of chai,
- * and the dumbbell from the empty workout state, on one floor line. Decorative.
+ * The drawing on the first welcome step: the plate from the empty food state with the dumbbell from the empty
+ * workout state resting beside it, on one floor line. Decorative.
  */
 export const welcomeArt = () =>
-  `<svg class="art wart" viewBox="0 0 190 90" aria-hidden="true" focusable="false"><path class="g" d="M8 82H182"/>` +
-  `<circle class="tr" cx="46" cy="44" r="36"/><circle class="ln" cx="46" cy="44" r="36"/><circle class="ln" cx="36" cy="53" r="15"/><path class="ln" d="M29 49.5h.01M36.5 45.5h.01M43 51h.01M33 57.5h.01M40.5 60h.01"/>` +
-  `<circle class="ln" cx="51" cy="24" r="9.5"/><circle class="ln" cx="66" cy="44" r="9.5"/><path class="ln" d="M46.5 24.5q2.2-2 4.5 0t4.5 0M61.5 44.5q2.2-2 4.5 0t4.5 0"/>` +
-  `<g transform="translate(92 0)"><path class="tr" d="M0 42h23l-2.8 40H2.8Z"/><path class="ln" d="M0 42h23l-2.8 40H2.8ZM.8 53h21.4M7.5 34c-2.6-3.4 2.6-5.6 0-9.5M15.5 34c-2.6-3.4 2.6-5.6 0-9.5"/></g>` +
-  `<g transform="translate(112 30) scale(.68)">${EMPTY_DRAW.workout().replace('<path class="g" d="M8 76H112"/>', '')}</g></svg>`;
+  `<svg class="art wart" viewBox="0 0 190 90" aria-hidden="true" focusable="false"><path class="g" d="M8 82H182"/><g transform="translate(0 4)">${EMPTY_DRAW.food()}</g>` +
+  `<g transform="translate(112 30) scale(.7)">${EMPTY_DRAW.workout().replace('<path class="g" d="M8 76H112"/>', '')}</g></svg>`;
 
 /** An empty state: the drawing, then the message (already escaped HTML), then optionally one button for the obvious next step (`main`: the screen's main button). */
 export const emptyState = (k: EmptyKind, html: string, action?: { label: string; act: string; k?: string; main?: boolean }) =>
@@ -725,14 +721,3 @@ export const finishArt = () =>
     legs: standLegs(56),
   }) +
   `<g class="fok"><circle cx="98" cy="62" r="13"/><path d="M91 62.5l5 5 10-11"/></g></svg>`;
-
-// ---------- the four meals ----------
-/** A glass of chai, a plate with a roti and two bowls, a samosa and a handi with its lid, in the strokes of the tab icons. */
-const MEAL_MARK: Record<Slot, string> = {
-  b: '<path d="M7 9.5h10l-1.2 10.7H8.2Z"/><path d="M7.4 13.3h9.2"/><path d="M10.2 6.6c-1-1.1.9-1.9 0-3.1M13.8 6.6c-1-1.1.9-1.9 0-3.1"/>',
-  l: '<circle cx="12" cy="12" r="9"/><circle cx="9.4" cy="13.6" r="3.7"/><circle cx="14.6" cy="7.9" r="1.8"/><circle cx="17" cy="12.6" r="1.8"/>',
-  s: '<path d="M10.6 4.9 3.7 15.4c-.9 1.4 0 3.2 1.6 3.4 4.4.7 9 .7 13.4 0 1.6-.2 2.5-2 1.6-3.4L13.4 4.9a1.7 1.7 0 0 0-2.8 0Z"/><path d="M7.2 19v-2.2M10.4 19.3v-2.4M13.6 19.3v-2.4M16.8 19v-2.2"/>',
-  d: '<path d="M3.5 11.5h17M5.2 11.5c-.5 5 2 8.7 6.8 8.7s7.3-3.7 6.8-8.7"/><path d="M6.6 11.5c.4-2.7 2.5-4.3 5.4-4.3s5 1.6 5.4 4.3M12 7.2V4.6"/>',
-};
-/** The drawing beside a meal's name, on Today and on Meals. The name says what it is, so it is not read out. */
-export const mealMark = (s: Slot) => `<span class="mmk"><svg viewBox="0 0 24 24" aria-hidden="true">${MEAL_MARK[s]}</svg></span>`;

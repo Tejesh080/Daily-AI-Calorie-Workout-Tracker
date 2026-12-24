@@ -75,7 +75,7 @@ describe('weight', () => {
   });
   it('keeps the heaviest for titles, the main button and the tab that is open', () => {
     const heavy = rules.filter((r) => /font-weight:var\(--wb\)/.test(r.body)).flatMap((r) => r.sel.split(',').map((x) => x.trim()));
-    expect(heavy.sort()).toEqual(['.akhead', '.btn', '.ct', '.exname', '.fldh b', '.planopt b', '.pwait', '.qask b', '.tabs a[aria-current=page]', '.tabs a[aria-current=true]', 'h1', 'h2', 'h2.wzt.big', 'h3']);
+    expect(heavy.sort()).toEqual(['.btn', '.ct', '.exname', '.fldh b', '.planopt b', '.qask b', '.tabs a[aria-current=page]', '.tabs a[aria-current=true]', 'h1', 'h2', 'h2.wzt.big', 'h3']);
   });
   it('sets big numbers in a light hand: size makes them lead', () => {
     const big = rules.filter((r) => /font-family:var\(--disp\)/.test(r.body));
@@ -109,7 +109,7 @@ describe('the scale', () => {
     expect(at('.ttl h1')).toBe('-.03em'); // 33 px
     for (const s of ['.tbig', '.stb b', '.flsum>div:first-child>b', '.nth b', '.dstats b', '.sp1>b', '.wkn b']) expect(at(s), s).toMatch(/^-\.0[34]em$/);
     expect(at('.big')).toBe('-.04em'); // 62 px
-    for (const r of rules) if (/letter-spacing:-/.test(r.body)) expect(r.body.includes('var(--disp)') || /\bh[123]\b|\.(?:stb|fldh|planopt|qask) b$|^\.(?:akhead|akhead\.said|pwait|akadd|ak4 b)$/.test(r.sel), r.sel).toBe(true);
+    for (const r of rules) if (/letter-spacing:-/.test(r.body)) expect(r.body.includes('var(--disp)') || /\bh[123]\b|\.(?:stb|fldh|planopt|qask) b$/.test(r.sel), r.sel).toBe(true);
   });
 });
 
@@ -141,8 +141,8 @@ describe('numbers', () => {
   });
   it('have a clear space before their unit, which is small and grey', () => {
     // "43g", "7of 7": the space was as narrow as the small letters it was set in, beside a number three times their size.
-    for (const s of ['.sbu', '.lnv small', '.nth b small', '.flsum>div:first-child>b small']) expect(said(s), s).toMatch(/margin-left:[23]px/);
-    for (const s of ['.sbu', '.lnv small', '.nth b small', '.flsum>div:first-child>b small', '.tbig>.tu', '.lnum small']) {
+    for (const s of ['.sbu', '.tbig small', '.nth b small', '.flsum>div:first-child>b small']) expect(said(s), s).toMatch(/margin-left:[23]px/);
+    for (const s of ['.sbu', '.tbig small', '.nth b small', '.flsum>div:first-child>b small', '.tbig>.tu', '.lnum small']) {
       expect(said(s), s).toContain('font-family:var(--ui)');
       expect(said(s), s).toMatch(/font-weight:var\(--w[ts]\)/);
       expect(said(s), s).toContain('color:var(--mute)');

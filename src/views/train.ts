@@ -71,10 +71,10 @@ import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
-import { barView, isBarbell, plates, warmupText } from '../plates';
+import { isBarbell, plateText, warmupText } from '../plates';
 import { askRestAlerts, haptic, isNative } from '../native';
 import { videoSrc } from '../video';
-import { numEms, trainToday } from './todaybits';
+import { numEms } from './todaybits';
 
 const openEx = new Set<string>();
 /** Finished exercises opened to full size again, as "workout id|exercise key". Kept in memory only. */
@@ -204,15 +204,13 @@ export function vTrain() {
       : '<p class="note">No exercises yet.</p>';
   // An empty session cannot be started: the button edits it instead. The next session's is the screen's main button.
   const goBtn = (k: string, main: boolean) => {
-    const cls = main ? `class="${kind === 'gym' ? 'btn' : 'ghost'}" style="flex:1 1 auto"` : 'class="ghost"';
+    const cls = main ? 'class="btn" style="flex:1 1 auto"' : 'class="ghost"';
     return p.s[k].x.length
       ? `<button ${cls} data-act="start" data-k="${esc(k)}">Start ${esc(p.s[k].n)}</button>`
       : `<button ${cls} data-act="progedit" data-k="${esc(k)}">Add exercises</button>`;
   };
   const next = p.s[nd],
     est = aboutMinutes(next.x);
-  // Today's Training card and this one tell the same: on a day to train the button leads, on any other it is there, quietly.
-  const kind = trainToday(d).kind;
   const walker = moveOf(S.prefs) === 'walk';
   // How many workouts those days hold is the line under the screen's title.
   const strip = `<h2 class="sr">Last 7 days</h2>
@@ -229,7 +227,7 @@ export function vTrain() {
   if (walker)
     return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
   return `<section class="wrap">${strip}${planCard(false)}
-  <div class="card nextup"><h2>Next: ${esc(next.n)}</h2><p class="note" style="margin:0">${kind === 'rest' ? `Rest day today. ${esc(next.t)}` : [esc(next.t), est].filter(Boolean).join(', ')}</p>
+  <div class="card nextup"><h2>Next: ${esc(next.n)}</h2><p class="note" style="margin:0">${esc(next.t)}, ${exCount(next.x.length)}${est ? `, ${est}` : ''}</p>
   ${exl(nd)}<div class="row" style="margin-top:10px">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
   <div class="card actcard"><h2>Other activity</h2><button class="ghost" data-act="actopen">Log a walk or sport</button></div>
   ${muscleCard(d)}
@@ -251,12 +249,12 @@ export function progressCard(s: Session) {
     mins = s.done ? tookMinutes(s) : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
     plan = planOf(s),
     at = plan.findIndex((x) => x[0] === g.current),
-    now = g.current ? `${plan.length > 1 ? `Exercise ${at + 1} of ${plan.length}: ` : ''}${esc(exOf(g.current).n)}` : `Up next: ${gymPlan() ? 'the uphill walk' : 'finishing'}`,
+    next = g.current ? `${esc(exOf(g.current).n)}${plan.length > 1 ? `, exercise ${at + 1} of ${plan.length}` : ''}` : gymPlan() ? 'the uphill walk' : 'finishing',
     all = g.total > 0 && g.done === g.total;
   return `<div class="card sprog">
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
   <div class="prog" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}"><i ${twAttr('sprog')} style="${tw('sprog', 'width', pct.toFixed(1) + '%', '0%')}"></i></div>
-  <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : now}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
+  <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
@@ -322,35 +320,28 @@ function ssLine(s: Session, k: string) {
 /** Sets that were done as a line of HTML ("62.5 kg × 8, 8, 7"); a weight never parts from its unit or its reps. */
 export const setsLine = (sets: SetRow[], timed: boolean) => withUnits(esc(setsText(sets, timed))).replace(/ × /g, '&nbsp;×&nbsp;').replace(/\u00a0/g, '&nbsp;');
 
-/** The weight whose plates are drawn over a barbell exercise: the next set's not yet done, or the last set with one. Null while there is none. */
-function plateKg(sets: SetRow[]) {
+/** The plates line for a barbell lift: for the next set not yet done, or the last set with a weight. */
+function plateLine(k: string, sets: SetRow[]) {
+  if (!isBarbell(k, exOf(k).n)) return '';
   const w = sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0);
-  return w ? +w.kg : null;
-}
-const sideOf = (total: number | null) => (total == null ? [] : (plates(total)?.side ?? []));
-/** The bar with its plates. It is a live region: typing another weight says the new plates. */
-const plateBar = (sets: SetRow[]) => {
-  const w = plateKg(sets);
-  return `<div class="pbar" aria-live="polite" data-p="${sideOf(w).join(',')}">${barView(w)}</div>`;
-};
-/** Follows a weight being typed: only the plates that are new slide on. */
-function paintPlates(el: HTMLElement, sets: SetRow[]) {
-  const w = plateKg(sets),
-    before = el.dataset.p ? el.dataset.p.split(',').map(Number) : [];
-  el.innerHTML = barView(w, before);
-  el.dataset.p = sideOf(w).join(',');
+  return w ? plateText(+w.kg) : '';
 }
 
-/** The warm-up line in two parts: its "Warm up: " is a small label drawn from `data-l`, so a line typed over keeps it. */
-const warmParts = (text: string): [string, string] => (text.startsWith('Warm up: ') ? ['Warm up', text.slice(9).replace(/ (?=×|kg)/g, '\u00a0').replace(/× /g, '×\u00a0')] : ['', text]);
-function paintWarm(el: HTMLElement, text: string) {
-  const [l, v] = warmParts(text);
-  el.dataset.l = l;
+/** A quiet row's small label and its words: the "Plates each side: " and "Warm up: " the text starts with move to the label. */
+function lineParts(text: string, prefix: string, label: string): [string, string] {
+  return text.startsWith(prefix) ? [label, text.slice(prefix.length)] : ['', text];
+}
+/** Puts a plates or warm-up line in its row, with the label drawn from `data-l`, so a line typed over keeps its label. */
+function paintLine(el: Element, text: string, prefix: string, label: string) {
+  const [l, v] = lineParts(text, prefix, label);
+  (el as HTMLElement).dataset.l = l;
   el.textContent = v;
 }
-const warmRow = (text: string) => {
-  const [l, v] = warmParts(text);
-  return `<p class="warm num" data-l="${l}">${esc(v)}</p>`;
+const paintPlates = (el: Element, text: string) => paintLine(el, text, 'Plates each side: ', 'Plates per side');
+const paintWarm = (el: Element, text: string) => paintLine(el, text, 'Warm up: ', 'Warm up');
+const lineRow = (cls: string, text: string, prefix: string, label: string, live = false) => {
+  const [l, v] = lineParts(text, prefix, label);
+  return `<p class="plates ${cls} num"${live ? ' aria-live="polite"' : ''} data-l="${l}">${esc(v)}</p>`;
 };
 
 /**
@@ -430,8 +421,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   }
   const open = openEx.has(k),
     q = asked(s),
-    fin = sets.length > 0 && sets.every((x) => x.ok),
-    next = isCur ? sets.findIndex((x) => !x.ok) : -1;
+    fin = sets.length > 0 && sets.every((x) => x.ok);
   // A finished exercise folds to its name and sets, in one button that opens it again. While its reps left question
   // is waiting for an answer it stays open, so the question is not hidden; it folds once that is answered or left.
   const opened = openFin.has(`${s.id}|${k}`);
@@ -439,21 +429,21 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}"><button class="exb" data-act="exopen" data-k="${ek}"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span><span class="exs num">${setsLine(sets, sec)}</span><span class="sr">. Open to change</span></button></div>`;
   // Read aloud, a card is a group with the exercise's name, and its buttons say whose they are.
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
-  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m, drawnIn(s))}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : isCur ? '<span class="tgt now" aria-hidden="true">Now</span>' : ''}</div>
-  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${plateBar(sets)}${warmRow(warmLine(k, sets))}` : ''}
+  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m, drawnIn(s))}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
+  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
-  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : i === next ? 'next' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
+  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">How to${of('do')}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set${of('to')}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
   ${open && e.c.length ? `<p class="note">Works your ${worksWords(e.m)}.</p>${e.v ? player(k) : exVisual(k, e.n, e.m)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : !(k in EX) ? '' : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
 }
 
-/** The header: the tab's name and the last seven days, or the open workout's name and what it trains. */
+/** The header: the tab's name and the last seven days, or the open workout's name and when it started. */
 export function trainHead() {
   const s = S.active ? S.lifts[S.active] : null;
   if (!s) return { title: 'Train', sub: trainedLine(today()) };
-  // The minutes so far stand in the card under it, so the time it began is said only where there is nothing else to say.
-  const sub = [programme().s[s.day]?.t, s.date === today() ? '' : nice(s.date)].filter(Boolean).join(', ');
-  return { title: sessionName(s), sub: sub || `Started ${new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}` };
+  const t = programme().s[s.day]?.t,
+    at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
+  return { title: sessionName(s), sub: [t, s.date === today() ? '' : nice(s.date), `started ${at}`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) };
 }
 view('train', vTrain, undefined, trainHead);
 
@@ -502,7 +492,7 @@ function drawRest() {
     same = says === restSays;
   restSays = says;
   if (left <= 0) {
-    if (!same) el.innerHTML = `<div class="rest go" role="status"><b>0:00</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
+    if (!same) el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
     if (!rest.done) haptic('alert'); // a long buzz you feel with the phone in a pocket, as before; it follows the haptics setting
     rest.done = true;
     return;
@@ -512,7 +502,6 @@ function drawRest() {
   if (live) {
     live.querySelector('b')!.textContent = clock;
     live.style.setProperty('--f', frac.toFixed(3));
-    live.classList.toggle('last', left <= 5);
     return;
   }
   el.innerHTML = `<div class="rest" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Next: ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;
@@ -1225,11 +1214,11 @@ if (typeof document !== 'undefined') {
     if (!t.dataset?.set) return;
     const s = setField(t);
     if (s) unticked.delete(`${s.id}|${t.dataset.set.slice(0, t.dataset.set.lastIndexOf('|'))}`); // a number typed again counts again
-    // Keep the bar and its plates in step with the weight being typed.
+    // Keep the plates line in step with the weight being typed.
     const [k] = cut(t.dataset.set, 2);
-    const pl = s ? document.querySelector<HTMLElement>(`#${CSS.escape(exDomId(k))} .pbar`) : null;
-    if (pl && s) paintPlates(pl, s.ex[k] ?? []);
-    const wl = s ? document.querySelector<HTMLElement>(`#${CSS.escape(exDomId(k))} .warm`) : null;
+    const pl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .plates`) : null;
+    if (pl && s) paintPlates(pl, plateLine(k, s.ex[k] ?? []));
+    const wl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .warm`) : null;
     if (wl && s) paintWarm(wl, warmLine(k, s.ex[k] ?? []));
   });
   // The weight a set had when its box took focus. Typing changes the set as it goes, so this is what tells the
@@ -1271,9 +1260,9 @@ if (typeof document !== 'undefined') {
         const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${j}|kg`)}"]`);
         if (el) el.value = String(rows[j].kg);
       }
-      // The bar follows the next set to do, which may be one that just took the new weight.
-      const pl = moved.length ? document.querySelector<HTMLElement>(`#${CSS.escape(exDomId(ex))} .pbar`) : null;
-      if (pl) paintPlates(pl, rows);
+      // The plates line follows the next set to do, which may be one that just took the new weight.
+      const pl = moved.length ? document.querySelector(`#${CSS.escape(exDomId(ex))} .plates`) : null;
+      if (pl) paintPlates(pl, plateLine(ex, rows));
       kgWas = { key: t.dataset.set, kg: rows[+i].kg }; // a second change in the same box carries from here
     }
     save();

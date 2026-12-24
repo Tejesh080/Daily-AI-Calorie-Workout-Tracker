@@ -289,24 +289,11 @@ describe('dashboard tiles', () => {
     expect(r[3].frac).toBeCloseTo(0.05);
     expect(nutrientRings(zero())[0]).toMatchObject({ text: '0', frac: 0 });
   });
-  it('draws the last weigh-ins as a line, with a ring where the weight is now', async () => {
-    const { weightSpark } = await import('../src/views/todaybits');
-    const s = weightSpark([98, 97, 96], 80)!;
-    expect(s.line).toBe('M0 4L50 18L100 32');
-    expect(s.area).toBe('M0 4L50 18L100 32L100 36L0 36Z');
-    expect(s.end).toEqual([100, 88.9]); // in per cent of the picture, for a ring that is not stretched with it
-    expect(weightSpark([80, 80, 80], 70)!.end).toEqual([100, 50]);
-    expect(weightSpark([96], 80)).toBeNull();
-    expect(weightSpark([], 80)).toBeNull();
-  });
-  it('shows the goal in that line once it is near, and never at a height that would lie', async () => {
-    const { weightSpark } = await import('../src/views/todaybits');
-    expect(weightSpark([86, 85, 84.5], 78)!.goal).toBeNull();
-    const near = weightSpark([79.4, 79, 78.6], 78)!;
-    expect(near.goal!).toBeGreaterThan(near.end[1]);
-    expect(near.goal!).toBeLessThanOrEqual(96);
-    const past = weightSpark([78.6, 78.2, 77.8], 78)!; // under it: the goal lies inside the line's own range
-    expect(past.goal!).toBeLessThan(past.end[1]);
+  it('draws a sparkline through the weigh-ins', async () => {
+    const { sparkPath } = await import('../src/views/todaybits');
+    expect(sparkPath([98, 97, 96], 100, 20)).toBe('M0.0 2.0 L50.0 10.0 L100.0 18.0');
+    expect(sparkPath([96, 96], 100, 20)).toBe('M0.0 10.0 L100.0 10.0');
+    expect(sparkPath([96], 100, 20)).toBe('');
   });
   it('finds the latest weigh-in on or before a day', async () => {
     const { S } = await import('../src/app');
@@ -373,41 +360,20 @@ describe('dashboard tiles', () => {
 });
 
 describe('the calorie card', () => {
-  it('splits its ring into what was eaten and what is left, and all 48 ticks of the dial are there', async () => {
+  it('splits its ring into what was eaten and what is left, with a small gap where the two meet', async () => {
     const { calArcs, CAL_C } = await import('../src/views/todaybits');
     expect(CAL_C).toBeCloseTo(2 * Math.PI * 46, 1);
-    // 1,430 of 2,240 kcal: the eaten arc covers 64%, the rest of the circle is left. A gap of one tick stood at the top.
+    // 1,430 of 2,240 kcal: the eaten arc covers 64%, the rest of the circle is left, less an 8-unit gap.
     const a = calArcs(1430, 2240);
     expect(+a.eaten).toBeCloseTo(CAL_C * (1 - 1430 / 2240), 1);
-    expect(+a.left).toBeCloseTo(0, 1);
+    expect(+a.left).toBeCloseTo(8, 1);
     expect(a.over).toBe(false);
     // Nothing eaten: the whole ring is what is left.
-    expect(calArcs(0, 2240)).toMatchObject({ eaten: CAL_C.toFixed(2), left: '0.00', over: false });
+    expect(calArcs(0, 2240)).toMatchObject({ eaten: CAL_C.toFixed(2), left: '8.00', over: false });
     // Over the target: the eaten arc closes the circle and nothing is left.
     expect(calArcs(2500, 2240)).toMatchObject({ eaten: '0.00', left: CAL_C.toFixed(2), over: true });
     // A target of zero (an unreadable save) draws an empty ring rather than dividing by zero.
     expect(calArcs(100, 0)).toMatchObject({ eaten: CAL_C.toFixed(2), over: false });
-  });
-  // Three reviewers, 23 December 2026: the 48 ticks are the app's own mark, so they should be read like a dial.
-  it('has a marker where the day stands: none before the first food, none once it is over', async () => {
-    const { calArcs } = await import('../src/views/todaybits');
-    expect(calArcs(1120, 2240)).toMatchObject({ turn: '180.0', mark: true });
-    expect(calArcs(560, 2240)).toMatchObject({ turn: '90.0', mark: true });
-    expect(calArcs(0, 2240)).toMatchObject({ turn: '0.0', mark: false });
-    expect(calArcs(2300, 2240).mark).toBe(false);
-    expect(calArcs(2240, 2240).mark).toBe(false); // full: the marker would stand on the long tick at the top
-    expect(calArcs(100, 0).mark).toBe(false);
-  });
-  it('has a longer tick at every quarter, the first at 12 o’clock, and its marker keeps time with the ring', () => {
-    const css = readFileSync('src/styles.css', 'utf8');
-    const tk = /\.cring \.tk\{([^}]*)\}/.exec(css)![1],
-      tq = /\.cring \.tq\{([^}]*)\}/.exec(css)![1];
-    expect(tk).toContain('stroke-dasharray:4.12 1.9;stroke-dashoffset:2.06'); // half a tick back: one stands in the middle of the top
-    expect(tq).toContain('stroke-dasharray:4.12 68.14;stroke-dashoffset:2.06');
-    const w = (r: string) => +/stroke-width:(\d+)/.exec(r)![1];
-    expect(w(tq)).toBeGreaterThan(w(tk) + 4);
-    expect(css).toMatch(/\.cring \.l,\.cring \.e,\.cring \.o\{transition:stroke-dashoffset 300ms var\(--gentle\)/);
-    expect(css).toMatch(/\.pip\{[^}]*transition:transform 300ms var\(--gentle\)/);
   });
   it('names the nutrients in full for the rows under the macros, and counts vitamins at target', async () => {
     const { nutrientRings } = await import('../src/views/todaybits');
@@ -831,7 +797,7 @@ describe('Today copy', () => {
     S.days[D] = { e: [entry('b', 300, 10), entry('b', 100, 5)] };
     const html = mealRow(D, 'b', 0);
     const head = html.slice(html.indexOf('<div class="mhd">'), html.indexOf('data-act="entry"'));
-    expect(head).toContain('class="mmk"');
+    expect(head).toContain('class="mthumb"');
     expect(head).toContain('400<span class="sbu"> kcal</span>');
     expect(head).toContain('15 g protein');
     expect(html.match(/<button class="mfood" data-act="entry" data-k="[^"]+">/g)).toHaveLength(2);
@@ -886,28 +852,13 @@ describe('Today copy', () => {
     // the Food log link moved into the card, so it is the only one
     expect(hero).toContain('data-act="foodlog"');
     expect(hero).toContain('Food log');
-    // the second card is the nutrients in one line: what to watch, then fibre
+    // the second card is the nutrients in one line: what to watch, then fibre and the vitamins at target
     const card = nutritionCard(D);
     expect(card).not.toContain('data-k="m"');
     expect(card).not.toContain('nmac');
     expect(card).toContain('data-act="nutri" data-k="n"');
-    expect(card).toMatch(/<b>(Too much [a-z ]+|(?:Close to|At) the limit: [a-z ]+|Nothing too high)<\/b>/);
-    expect(card).toMatch(/Fibre \d+ of \d+&nbsp;g/);
-  });
-  it('says "at the limit" where the day has all that a limit allows: "close to" stood there at 25 of 25 g', async () => {
-    const { S } = await import('../src/app');
-    const { nutritionCard } = await views();
-    const { NKEYS, microTargets } = await import('../src/nutrients');
-    const max = Math.round(microTargets(S.profile!, S.targets).find((m) => m.key === 'satfat')!.v);
-    const says = (g: number) => {
-      const e = entry('l', 500, 20);
-      e.v[NKEYS.indexOf('satfat')] = g;
-      S.days[D] = { e: [e] };
-      return /<b>([^<]+)<\/b>/.exec(nutritionCard(D))![1];
-    };
-    expect(says(max * 0.93)).toBe('Close to the limit: saturated fat');
-    expect(says(max)).toBe('At the limit: saturated fat');
-    expect(says(max + 2)).toBe('Too much saturated fat');
+    expect(card).toMatch(/<b>(Too much [a-z ]+|Close to the limit: [a-z ]+|Nothing too high)<\/b>/);
+    expect(card).toMatch(/\d+ of \d+ nutrients reached/);
   });
   it('marks protein reached with a tick beside its label, not a black note', async () => {
     const { S } = await import('../src/app');
@@ -932,7 +883,7 @@ describe('Today copy', () => {
     const html = vToday();
     const meals = html.indexOf('class="card mlist"');
     const train = html.search(/<h2>(Gym day|Rest day)/);
-    const habits = html.indexOf('<section class="card led"');
+    const habits = html.indexOf('<div class="card tile');
     expect(meals).toBeGreaterThan(-1);
     expect(train).toBeGreaterThan(meals);
     expect(habits).toBeGreaterThan(train);
@@ -953,7 +904,7 @@ describe('Today copy', () => {
     expect(html).toMatch(/Lunch and dinner from your plan add \d+&nbsp;g of protein/);
     expect(html).toMatch(/of protein(, which reaches your \d+&nbsp;g)?<\/span>/);
   });
-  it('dates the weigh-in, and lets the three rows speak for themselves', async () => {
+  it('dates the weigh-in, and lets the three tiles speak for themselves', async () => {
     const { S } = await import('../src/app');
     const { habitTiles } = await views();
     let html = habitTiles(D, D);
@@ -968,54 +919,35 @@ describe('Today copy', () => {
     expect(src).not.toContain("'Weight, steps and water'");
     expect(src).not.toContain('Body and habits');
   });
-  it('draws the marker of the gauge only on a day within its target that has food', async () => {
-    const { S } = await import('../src/app');
-    const { heroHtml } = await views();
-    S.targets.kcal = 2000;
-    S.days[D] = { e: [entry('b', 500, 10)] };
-    expect(heroHtml(D, true)).toMatch(/<g class="pip" data-tw="rp" style="transform:rotate\([\d.]+deg\)">/);
-    S.days[D] = { e: [] };
-    expect(heroHtml(D, true)).not.toContain('class="pip"');
-    S.days[D] = { e: [entry('b', 2600, 10)] };
-    expect(heroHtml(D, true)).not.toContain('class="pip"');
-  });
-  it('puts the line, the goal and the ring in the row, and nothing on a new phone', async () => {
-    const { S } = await import('../src/app');
-    const { habitTiles } = await views();
-    expect(habitTiles(D, D)).not.toContain('class="wsp"');
-    S.weights = { '2026-11-23': 79.2, '2026-11-24': 78.8, [D]: 78.4 };
-    S.profile!.goalKg = 78;
-    const h = habitTiles(D, D);
-    expect(h).toMatch(/<span class="wsp"><svg [^>]*>.*<path class="wsa"[^>]*\/><path class="wsl"[^>]*\/><\/svg><i style="left:100%;top:[\d.]+%"><\/i><\/span>/s);
-    expect(h).toContain('class="wsg"');
-  });
-  // Three cards of the same shape stood under each other, each with a round + that did what its number did too.
-  it('has weight, steps and water in one card, a row each that opens as a whole', async () => {
+  it('builds weight, steps and water on one pattern', async () => {
     const { habitTiles } = await views();
     const html = habitTiles(D, D);
-    expect(html.match(/<section class="card led"/g)).toHaveLength(1);
-    const rows = html.split('<div class="lrow">').slice(1);
-    expect(rows).toHaveLength(3);
-    const want: [string, string][] = [['Weight', 'wopen'], ['Steps', 'stopen'], ['Water', 'h2oopen']];
-    rows.forEach((r, i) => {
-      const [name, a] = want[i];
-      expect(html.split(`data-act="${a}"`)).toHaveLength(2); // one way in, not two beside each other
-      const b = /<button class="lgo" data-act="(\w+)">(.*?)<\/button>/s.exec(r)!;
-      expect(b[1]).toBe(a);
-      expect(b[2]).toContain(`<span class="lnm">${name}</span>`);
-      expect(b[2]).toContain('class="lnv num"');
-      expect(b[2]).toContain('class="tctx');
-      expect(b[2]).toMatch(/<svg class="go"/);
+    const tiles = html.split('<div class="card tile').slice(1);
+    expect(tiles).toHaveLength(3);
+    // Each has its label, a round + that names the action, a big number and one line of context.
+    const labels = ['Weight', 'Steps', 'Water'];
+    tiles.forEach((t, i) => {
+      expect(t).toContain(`<h2>${labels[i]}</h2>`);
+      expect(t).toMatch(/class="tplus" data-act="\w+" aria-label="[A-Z]/);
+      expect(t).toContain('class="tbig num"');
+      expect(t).toContain('class="tctx');
     });
-    expect(html).not.toContain('tplus');
-    expect(rows[0]).toContain(' kg</small>');
-    expect(rows[1]).toContain('class="prog"');
-    expect(rows[2]).toContain('class="prog wt"'); // in the colour of water
-    expect(rows[2]).toMatch(/data-act="h2osub".*data-act="h2oadd" data-k="250".*data-act="h2oadd" data-k="500"/s);
+    expect(tiles[0]).toContain('aria-label="Log weight"');
+    expect(tiles[1]).toContain('aria-label="Log steps"');
+    expect(tiles[2]).toMatch(/aria-label="Water: open/);
+    expect(tiles[0]).toContain(' kg</small>');
+    expect(tiles[2]).toMatch(/ ml<\/small>|<small> L<\/small>/);
+    // Steps and water carry the thin bar; the percentage in the corner is gone.
+    expect(tiles[1]).toContain('class="prog"');
+    expect(tiles[2]).toContain('class="prog"');
+    expect(html).not.toContain('tpc');
+    // Water stays full width with its one-tap buttons.
+    expect(tiles[2]).toContain('wtile');
+    expect(tiles[2]).toContain('+ Glass');
+    expect(tiles[2]).toContain('+ Bottle');
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toContain('.lrow+.lrow{border-top:1px solid var(--line)}');
-    expect(css).toMatch(/\.lnv\{[^}]*font-size:calc\(var\(--fs-head\)/); // quieter than the calories, the one leading number here
-    expect(css).toMatch(/\.bigtext \.lart\{[^}]*flex-basis:100%/);
+    expect(css).toMatch(/\.tile \.tbig\{[^}]*font-size:calc\(var\(--fs-big\)/);
+    expect(css).toMatch(/\.tile \.prog\{margin:auto 0 0;height:8px\}/);
   });
   it('flashes the whole meal row when a single food lands in it', () => {
     const css = readFileSync('src/styles.css', 'utf8');

@@ -1,4 +1,4 @@
-import { emptyState, mealMark } from '../illustrations';
+import { emptyState } from '../illustrations';
 import { isBigText } from '../textscale';
 import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
 import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDates, trainedLine, wEntries } from '../logic';
@@ -18,11 +18,11 @@ import { microRows } from './micro';
 import { logged, undoable } from '../feedback';
 import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, limitWords, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, numEms, pastLimits, ringOff, ringState, stripEnd, trainToday, unhidePlan, weekStrip, weightSpark } from './todaybits';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, numEms, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
 import { aboutMinutes, exCount } from '../session';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, checkinMini, todayCheckIn } from './checkin';
-import { crossing, playCrossing, reached } from './crossing';
+import { crossing, playCrossing } from './crossing';
 import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
@@ -34,6 +34,16 @@ import { NO_BAR, rangeSeg, seg } from './statblock';
 
 // ---------- drawing ----------
 
+const PLATES: Record<Slot, string> = {
+  b: '<circle cx="25" cy="28" r="10" fill="#E9C46A"/><circle cx="22" cy="25" r="1.4" fill="#C99A3F"/><circle cx="34" cy="35" r="10" fill="#EDCB76" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="36" cy="32" r="1.3" fill="#C99A3F"/><circle cx="44" cy="22" r="7" fill="#FBFAF6" stroke="#E2DDD2" stroke-width="1.2"/><path d="M14 40c3 6 9 9 15 8" fill="none" stroke="#F2D35B" stroke-width="4" stroke-linecap="round"/>',
+  l: '<circle cx="22" cy="24" r="11" fill="#E7C79A"/><circle cx="26" cy="30" r="11" fill="#EBCDA3" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="42" cy="25" r="9" fill="#9C5A2C"/><circle cx="40" cy="23" r="1.6" fill="#C98A52"/><circle cx="44" cy="27" r="1.6" fill="#C98A52"/><circle cx="41" cy="42" r="6.5" fill="#FBFAF6" stroke="#E2DDD2" stroke-width="1.2"/><circle cx="25" cy="44" r="3.2" fill="#8DBF5A"/><circle cx="30" cy="46" r="2.8" fill="#A6CE73"/>',
+  s: '<circle cx="25" cy="27" r="11" fill="#F6F1E4" stroke="#E2DACB" stroke-width="1.4"/><circle cx="25" cy="27" r="7.5" fill="#FBF7EC"/><path d="M33 38c4-6 11-7 15-3-4 1-6 4-7 9-3-1-6-3-8-6Z" fill="#F28C38"/><path d="M28 44c4-3 10-3 13 1-4 0-6 2-8 5-2-1-4-3-5-6Z" fill="#F39A4E"/>',
+  d: '<circle cx="23" cy="35" r="11" fill="#FBF8F1" stroke="#ECE6DA" stroke-width="1"/><circle cx="41" cy="24" r="9" fill="#E8A93A"/><circle cx="39" cy="22" r="2" fill="#F2C266"/><circle cx="40" cy="42" r="8" fill="#B8743A"/><circle cx="38" cy="40" r="1.8" fill="#79B04A"/><circle cx="42" cy="43" r="1.8" fill="#79B04A"/>',
+};
+export const plate = (s: Slot, on: boolean) =>
+  `<svg class="plate${on ? '' : ' off'}" viewBox="0 0 64 64" aria-hidden="true"><circle class="pb" cx="32" cy="31" r="28"/><circle class="rim" cx="32" cy="31" r="22"/>${PLATES[s]}</svg>`;
+/** A meal's picture: its plate on a small square, like a photo thumbnail. */
+export const thumb = (s: Slot, on = true) => `<span class="mthumb">${plate(s, on)}</span>`;
 const tick = (cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`.replace('<svg', `<svg class="${cls}"`);
 const plus = plusSvg.replace('<svg', '<svg style="width:18px;height:18px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round"');
 
@@ -116,9 +126,6 @@ if (typeof document !== 'undefined')
     }
   });
 
-/** Whether a day has all its protein, by the whole grams on screen. */
-const proteinDone = (d: string) => S.targets.protein > 0 && Math.round(val(dayTotals(d), 'protein')) >= S.targets.protein;
-
 /** Protein, carbs and fat across the foot of the calorie card, each with its thin bar, from the first day on. They open the Macros sheet. */
 function macroCols(d: string) {
   const T = S.targets,
@@ -127,7 +134,7 @@ function macroCols(d: string) {
     const x = val(tot, key),
       ov = macroOver(key, x, max),
       id = `t-${key}`,
-      hit = key === 'protein' && proteinDone(d);
+      hit = key === 'protein' && max > 0 && Math.round(x) >= max;
     return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> <span class="of">/ ${max}&nbsp;g</span></span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
   };
   return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind these numbers</span></button>`;
@@ -146,7 +153,6 @@ export function heroHtml(d: string, isToday: boolean) {
     a = calArcs(k, T.kcal),
     n = fmt(Math.abs(left)),
     was = isToday ? crossing(d, over, { left: n, eaten: fmt(k), eatenArc: a.eaten, leftArc: a.left }) : null;
-  const light = isToday ? reached(d, proteinDone(d), over) : '';
   // Today counts down what is left; another day shows what was eaten.
   const head = isToday
     ? `<span class="hnum num"><span class="big" style="--w:${numEms(n)}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>${was ? `<span class="hnum num hwas" aria-hidden="true"><span class="big" style="--w:${numEms(was.left)}">${stillDigits(was.left)}</span><small> kcal left</small></span>` : ''}
@@ -155,11 +161,8 @@ export function heroHtml(d: string, isToday: boolean) {
    <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)}&nbsp;kcal target`}</small>`;
   // The ring says what the number beside it does not: what was eaten today, or how much of the target that was.
   const inRing = isToday ? `<b class="num">${fmt(k)}</b><small>eaten</small>` : `<b class="num">${Math.round((k / (T.kcal || 1)) * 100)}%</b><small>of target</small>`;
-  // The arcs begin half a tick before the top, where one tick stands in the middle, so each ends between two ticks. The
-  // marker has the card's own colour around it, so it stands clear of the ticks beside it.
-  const pip = a.mark ? `<g transform="rotate(-3.75 56 56)"><g class="pip" ${twAttr('rp')} style="${tw('rp', 'transform', `rotate(${a.turn}deg)`, 'rotate(0deg)')}"><path class="pg" d="M91 56h21"/><path d="M92 56h19"/></g></g>` : '';
-  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/><circle class="tq" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><g transform="rotate(-3.75 56 56)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></g>${pip}</svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
-  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}${light}"${was ? ` style="${was.style}"` : ''}><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
+  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
+  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''}><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${macroCols(d)}</section>`;
 }
@@ -235,7 +238,8 @@ function trendCard(mode: 'm' | 'n') {
   const axis = nRange === 7 ? s.pts.map((p) => (p.d === t ? `<b>${DAYS[dowOf(p.d)][0]}</b>` : `<span>${DAYS[dowOf(p.d)][0]}</span>`)).join('') : `<span>${nice(ends[0])}</span><span>${weekly || ends[1] === t ? 'Today' : nice(ends[1])}</span>`;
   return `<section class="card ntrend" aria-label="${label} over time">
   ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
-  <div class="nth"><div class="trow"><small>Daily average, ${name}</small>${rangeSeg('nrange', nRange)}</div><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
+  ${rangeSeg('nrange', nRange)}
+  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
   <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
   <div class="ntaxis${nRange === 7 ? '' : ' ends'}" aria-hidden="true">${axis}</div></section>`;
 }
@@ -280,7 +284,8 @@ export function nutritionCard(d: string) {
     rings = nutrientRings(tot, dayGaps(d));
   if (!rings.length) return '';
   const watch = rings.filter((r) => r.limit && ringState(r));
-  const fib = rings.find((r) => r.key === 'fibre');
+  const fib = rings.find((r) => r.key === 'fibre'),
+    vit = rings.find((r) => r.key === 'vitamins');
   // Past a limit says too much; near one says so; the full names, never "Sat fat".
   const over = watch.filter((r) => r.over),
     near = watch.filter((r) => !r.over),
@@ -289,11 +294,10 @@ export function nutritionCard(d: string) {
   const limits = rings.filter((r) => r.limit),
     blank = (r: (typeof rings)[number]) => r.gap && r.key !== 'vitamins' && !val(tot, r.key),
     unknown = limits.every(blank);
-  const head = over.length ? `Too much ${names(over)}` : near.length ? `${near.every((r) => r.frac >= 1) ? 'At' : 'Close to'} the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Nothing too high, as far as known' : 'Nothing too high';
+  const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Nothing too high, as far as known' : 'Nothing too high';
   const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  // One number under it. How many vitamins and minerals are reached is in the list this opens: "6 of 20" said nothing here.
-  const sub = fib && !blank(fib) ? `Fibre ${fib.text} of ${fmt(fib.target)}&nbsp;g` : unknown ? 'Foods from the search list have these numbers' : '';
-  return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b>${sub ? `<small class="num">${sub}</small>` : ''}</span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
+  const sub = unknown && !vit?.on ? 'Foods from the search list have these numbers' : [fib && !blank(fib) ? `Fibre ${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} nutrients reached` : ''].filter(Boolean).join(', ');
+  return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
 }
 
 /** The meal plan's dish for a meal, while the plan is on and the dish is not hidden for that day. */
@@ -311,75 +315,56 @@ export function nextMealCard(d: string, slot: Slot | null) {
   // From the day before yesterday: yesterday's meal is already one tap away in the meal's own row ("Same as yesterday").
   const ideas = mealIdeas(d, slot, b, 28, 2, 2);
   if (!ideas.length) return '';
+  const rows = ideas
+    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>`)
+    .join('');
+  const had = ideas.length > 1 ? 'You’ve had these before, and they fit.' : 'You’ve had this before, and it fits.';
   const low = SLOT_NAME[slot].toLowerCase(),
     m = planDish(d, slot);
-  // A limit that every one of them goes past is said once, in the line over them; else under those that do.
-  const pasts = [...ideas.map((x) => x.past), ...(m ? [pastLimits(d, m.v)] : [])],
-    all = pasts.every((p) => p.length && p.join() === pasts[0].join()) ? pasts[0] : [];
-  const warn = (past: NKey[]) => (past.length && !all.length ? `<small class="nmw">Over ${limitWords(past)}</small>` : '');
-  const rows = ideas
-    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small>${warn(m.past)}</span><span class="nmadd">Log</span></button>`)
-    .join('');
-  const had = `You’ve had ${ideas.length > 1 ? 'these' : 'this'} before.${all.length ? ` ${pasts.length > 1 ? 'All of them go' : 'It goes'} over ${limitWords(all)}.` : ''}`;
   const plan = m
-    ? `<p class="nmor">Or from your meal plan</p><button class="nmi" data-act="plate" data-k="${slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g&nbsp;protein</small>${warn(pastLimits(d, m.v))}</span><span class="nmadd">Log</span></button>
+    ? `<p class="nmor">Or from your meal plan</p><button class="nmi" data-act="plate" data-k="${slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>
   <div class="nmacts"><button class="link" data-act="plswap" data-k="${slot}">Swap<span class="sr"> the plan ${low}</span></button><button class="link" data-act="plhide" data-k="${slot}">Hide<span class="sr"> the plan ${low} for this day</span></button></div>`
     : '';
-  return `<section class="card nextm"><h2>Next: ${low}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left. ${had}</p><div class="nmis">${rows}${plan}</div></section>`;
+  return `<section class="card nextm"><h2>Next: ${low}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it. ${had}</p><div class="nmis">${rows}${plan}</div></section>`;
 }
 
-/**
- * Weight, steps and water for the day being looked at: one card, a row each. The whole row is the way in: its name, the
- * number, one line of context, and the weight line or a bar at the right. Water has its glass and bottle under its row.
- */
+/** Weight, steps and water for the day being looked at. */
 export function habitTiles(d: string, t: string) {
   const pr = S.profile!,
     L = peekDay(d);
-  const row = (act: string, name: string, num: string, unit: string, ctx: string, art: string, under = '') =>
-    `<div class="lrow"><h2 class="sr">${name}</h2><button class="lgo" data-act="${act}"><span class="ltx"><span class="lnm">${name}</span><b class="lnv num">${num}${unit ? `<small> ${unit}</small>` : ''}</b>${ctx}<span class="sr">. Log or change it</span></span><span class="lart" aria-hidden="true">${art}</span>${chev}</button>${under}</div>`;
-  const rolled = (id: string, n: string) => `<span aria-hidden="true">${rollDigits(id, n)}</span><span class="sr">${n}</span>`;
-  const bar = (id: string, frac: number) => `<span class="prog"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span>`;
-
   const es = wEntries(S.weights).filter((e) => e[0] <= d),
     last = latestWeight(d);
-  const w = weightSpark(es.slice(-14).map((e) => e[1]), pr.goalKg);
+  const spark = sparkPath(es.slice(-14).map((e) => e[1]), 120, 16);
   // What is left counts from the weight on the card, or it does not add up (82.3 kg, "6.4 kg to goal" and a goal of 76).
   // The average and the pace are on Progress.
   const toGo = last && !atGoal(last.kg, pr.goalKg) ? last.kg - pr.goalKg : null;
   const gd = goalDate(es, pr.goalKg, t);
-  const weight = row(
-    'wopen',
-    'Weight',
-    rolled('wgn', (last ? last.kg : pr.startKg).toFixed(1)),
-    'kg',
-    `<small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}`,
-    w
-      ? `<span class="wsp"><svg viewBox="0 0 100 36" preserveAspectRatio="none"><defs><linearGradient id="wspf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="tg0"/><stop offset="1" class="tg1"/></linearGradient></defs>${w.goal != null ? `<path class="wsg" d="M0 ${((w.goal * 36) / 100).toFixed(1)}H100"/>` : ''}<path class="wsa" d="${w.area}" fill="url(#wspf)"/><path class="wsl" d="${w.line}"/></svg><i style="left:${w.end[0]}%;top:${w.end[1]}%"></i></span>`
-      : '',
-  );
-
+  // The same anatomy for all three: a label and a round + on top, the number with its unit, one line of context,
+  // and a thin bar (or the weight sparkline) along the bottom.
+  const weight = `<div class="card tile"><div class="th"><h2>Weight</h2><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></div>
+   <button class="tv tsee" data-act="wopen"><span class="sr">Log or change weight. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
+   <small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</button>
+   ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
   const goal = stepGoal(S.prefs),
     count = stepsOf(L),
     done = stepsDone(L, goal);
   // A day ticked before counts existed has no number: it shows as the goal reached.
-  const steps = row('stopen', 'Steps', rolled('stn', fmt(stepsShown(L, goal))), '', `<small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small>`, bar('stp', count != null ? clamp(count / goal, 0, 1) : done ? 1 : 0));
-
+  const big = fmt(stepsShown(L, goal));
+  const frac = count != null ? clamp(count / goal, 0, 1) : done ? 1 : 0;
+  const steps = `<div class="card tile"><div class="th"><h2>Steps</h2><button class="tplus" data-act="stopen" aria-label="Log steps">${plusSvg}</button></div>
+   <button class="tv tsee" data-act="stopen"><span class="sr">Log or change steps. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('stn', big)}</span><span class="sr">${big}</span></b><small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small></button>
+   <span class="prog" aria-hidden="true"><i ${twAttr('stp')} style="${tw('stp', 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
   // Water: a glass in one tap, without opening anything; the sheet has any amount, the week and the goal.
   setWaterDay(d);
   const wg = waterGoal(S.prefs),
     wml = waterOf(L),
     wdone = waterDone(wml, wg);
   const [wnum, wunit] = wml < 1000 ? [String(wml), 'ml'] : [String(Number((wml / 1000).toFixed(2))), 'L'];
-  const water = row(
-    'h2oopen',
-    'Water',
-    rolled('wtn', wnum),
-    wunit,
-    `<small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small>`,
-    bar('wtr', clamp(wml / wg, 0, 1)).replace('class="prog"', 'class="prog wt"'),
-    `<div class="wbtns"><button class="ghost" data-act="h2osub"${wml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="ghost" data-act="h2oadd" data-k="${GLASS}"><span>+ Glass</span> <small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500"><span>+ Bottle</span> <small>500 ml</small></button></div>`,
-  );
-  return `<section class="card led" aria-label="Weight, steps and water">${weight}${steps}${water}</section>`;
+  const water = `<div class="card tile wtile"><div class="th"><h2>Water</h2><button class="tplus" data-act="h2oopen" aria-label="Water: open for another amount, the week and your goal">${plusSvg}</button></div>
+   <span class="wrow"><button class="tv tsee wth" data-act="h2oopen"><span class="sr">Water, open for another amount, the week and your goal. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wtn', wnum)}</span><span class="sr">${wnum}</span><small> ${wunit}</small></b><small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small></button>
+   <span class="wbtns"><button class="ghost" data-act="h2osub"${wml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="ghost" data-act="h2oadd" data-k="${GLASS}"><span>+ Glass</span> <small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500"><span>+ Bottle</span> <small>500 ml</small></button></span></span>
+   <span class="prog" aria-hidden="true"><i ${twAttr('wtr')} style="${tw('wtr', 'width', (clamp(wml / wg, 0, 1) * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
+  return `<div class="tiles">${weight}${steps}${water}</div>`;
 }
 
 /** The meal to log next, by the clock: the first empty one from the time of day on (today), else the first empty one. None when later meals are all logged. */
@@ -434,7 +419,7 @@ export function mealRow(d: string, slot: Slot, i: number, bare = false) {
     const foods = mealLines(es)
       .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<small class="num">${dishCount(l.es)}</small></span>${kcal(val(totals(l.es), 'kcal'))}`, food) : food(l.es[0])))
       .join('');
-    return `<li><div class="mhd">${mealMark(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
+    return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
     <div class="mfoods">${foods}</div>
     <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food<span class="sr"> to ${low}</span></button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
   }
@@ -455,7 +440,7 @@ export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx=
 
 /** The top of a meal with nothing in it: its picture and name, and the button that logs it. */
 function emptyHead(slot: Slot, main: boolean) {
-  return `<div class="mhd tolog">${mealMark(slot)}<div class="mtt"><h3>${SLOT_NAME[slot]}</h3></div><button class="${main ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${SLOT_NAME[slot].toLowerCase()}</button></div>`;
+  return `<div class="mhd tolog">${thumb(slot)}<div class="mtt"><h3>${SLOT_NAME[slot]}</h3></div><button class="${main ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${SLOT_NAME[slot].toLowerCase()}</button></div>`;
 }
 /** A meal folded away on a quiet day: its name and Log button like any empty meal, and the plan's dish in grey; a tap on the dish opens it. */
 export function foldedRow(d: string, slot: Slot, i: number) {
