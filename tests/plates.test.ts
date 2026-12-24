@@ -41,7 +41,8 @@ describe('warm-up sets', () => {
     expect(warmups(0)).toEqual([]);
   });
   it('writes the line shown before the first set', () => {
-    expect(warmupText(100)).toBe('Warm up: 20 kg × 10, 40 × 5, 60 × 3, 80 × 2');
+    // A weight stays with its reps: in the larger letters of 24 December a line ended in "50 ×", with the 2 alone on the next.
+    expect(warmupText(100)).toBe('Warm up: 20\u00a0kg\u00a0×\u00a010, 40\u00a0×\u00a05, 60\u00a0×\u00a03, 80\u00a0×\u00a02');
     expect(warmupText(30)).toBe('');
   });
 });

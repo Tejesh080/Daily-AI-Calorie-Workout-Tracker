@@ -35,10 +35,13 @@ describe('Today header', () => {
     expect(greeting(23)).toBe('Good evening');
   });
   it('keeps the date on one line on a narrow phone, where the longer ones broke in two beside the pill', () => {
-    expect(headDate('2026-12-22', 412)).toBe('Tuesday, 22\u00a0December');
-    expect(headDate('2026-12-22', 393)).toBe('Tuesday, 22\u00a0December');
-    expect(headDate('2026-12-22', 360)).toBe('Tue, 22\u00a0December');
-    expect(headDate('2026-09-23', 384)).toBe('Wed, 23\u00a0September');
+    // On a 412 px phone only Wednesday had no room beside "6 of 7 days logged", so one day a week the header was a line higher.
+    expect(headDate('2026-12-23', 412)).toBe('Wed, 23\u00a0Dec'); // "Mon, 20 September" is 137 px wide there, and has 139
+    expect(headDate('2026-12-22', 412)).toBe('Tue, 22\u00a0Dec');
+    expect(headDate('2026-12-23', 448)).toBe('Wed, 23\u00a0December');
+    expect(headDate('2026-12-23', 600)).toBe('Wednesday, 23\u00a0December');
+    expect(headDate('2026-12-22', 360)).toBe('Tue, 22\u00a0Dec');
+    expect(headDate('2026-09-23', 384)).toBe('Wed, 23\u00a0Sep');
     expect(headDate('2026-05-02', 360)).toBe('Sat, 2\u00a0May'); // the same style every day
   });
   it('counts days logged in the last 7, so one missed day costs one, not everything', () => {

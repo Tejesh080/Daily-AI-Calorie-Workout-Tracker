@@ -1,8 +1,16 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 23 December 2026, after the fixes from an outside review. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 24 December 2026, after the new typeface. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## The new typeface, and what the owner decided, 24 December 2026
+
+The owner found the words of the app "thin", "dull and hard to read" and too small, and liked only the big numbers. So the big numbers stay as they were, and every word is now set in Google Sans Flex, one to two pixels larger, a step stronger, with brighter greys (`docs/superpowers/specs/2026-12-23-typography-design.md`, its first section). Nothing else of the look changed: no layout, no colour of a card or a button, no drawing.
+
+A quieter look, a new "Check your meal" with a glass that fills, and other layouts for Today, Meals and a workout were built or drawn on the same days. The owner looked at two versions of each layout and wants none of them: "I just liked the current dashboard ... Don't touch anything else." They are kept in the history of the work branch (commit cdf34c1) and are not part of the app. Do not bring any of it back without asking, one piece at a time.
+
+Decided for later, not started: the food suggestions and the Meals section go completely, and a **Diets** section takes their place, where people browse diets and choose the meals they want.
 
 ## An outside review, 23 December 2026
 

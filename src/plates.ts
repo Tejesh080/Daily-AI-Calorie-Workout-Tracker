@@ -55,8 +55,8 @@ export function warmups(work: number, bar = BAR): [number, number][] {
   return out;
 }
 
-/** "Warm up: 20 kg × 10, 40 × 5, 60 × 3, 80 × 2", or nothing when no warm-up is needed. */
+/** "Warm up: 20 kg × 10, 40 × 5, 60 × 3, 80 × 2", each weight joined to its reps, or nothing when no warm-up is needed. */
 export function warmupText(work: number, bar = BAR): string {
   const w = warmups(work, bar);
-  return w.length ? `Warm up: ${w.map(([kg, r], i) => (i ? `${kg} × ${r}` : `${kg} kg × ${r}`)).join(', ')}` : '';
+  return w.length ? `Warm up: ${w.map(([kg, r], i) => (i ? `${kg}\u00a0×\u00a0${r}` : `${kg}\u00a0kg\u00a0×\u00a0${r}`)).join(', ')}` : '';
 }

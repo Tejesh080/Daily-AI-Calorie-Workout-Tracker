@@ -5,15 +5,25 @@ import { GROUPS } from '../src/muscles';
 
 describe('text scale from the phone setting', () => {
   it('is 1 at the normal size', () => {
-    expect(textScaleFrom(15)).toBe(1);
+    expect(textScaleFrom(16)).toBe(1);
   });
-  it('reads larger system text from the body font size', () => {
-    expect(textScaleFrom(19.5)).toBe(1.3);
-    expect(textScaleFrom(17.25)).toBe(1.15);
+  it('reads larger system text from a size that is the same on every page', () => {
+    expect(textScaleFrom(20.8)).toBe(1.3);
+    expect(textScaleFrom(18.4)).toBe(1.15);
   });
   it('never goes below 1 or above 2', () => {
-    expect(textScaleFrom(12.75)).toBe(1);
-    expect(textScaleFrom(45)).toBe(2);
+    expect(textScaleFrom(13.6)).toBe(1);
+    expect(textScaleFrom(48)).toBe(2);
+  });
+  it('does not go by the text of the page, which is larger on a wider phone: every phone looked set to large text', () => {
+    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/\nhtml\{font-size:16px;/);
+    const asked: unknown[] = [],
+      root = { style: { setProperty() {} }, classList: { toggle() {} } };
+    vi.stubGlobal('document', { body: {}, documentElement: root });
+    vi.stubGlobal('getComputedStyle', (el: unknown) => (asked.push(el), { fontSize: '16px' }));
+    applyTextScale();
+    vi.unstubAllGlobals();
+    expect(asked).toEqual([root]);
   });
   it('falls back to 1 when the size is unknown', () => {
     expect(textScaleFrom(NaN)).toBe(1);
@@ -23,7 +33,7 @@ describe('text scale from the phone setting', () => {
 
 describe('the large text mark on the page', () => {
   afterEach(() => vi.unstubAllGlobals());
-  /** Runs applyTextScale() on a stand-in page whose body font is `px`, and returns the root's --ts and classes. */
+  /** Runs applyTextScale() on a stand-in page where 16 px come out as `px`, and returns the root's --ts and classes. */
   function apply(px: number, classes = new Set<string>()) {
     const props: Record<string, string> = {};
     const root = { style: { setProperty: (k: string, v: string) => (props[k] = v) }, classList: { toggle: (c: string, on: boolean) => (on ? classes.add(c) : classes.delete(c)) } };
@@ -33,21 +43,21 @@ describe('the large text mark on the page', () => {
     return { ts: props['--ts'], classes };
   }
   it('marks text at 1.3 times and more, so a fixed bar can give its label a row of its own', () => {
-    expect(apply(22.5)).toEqual({ ts: '1.5', classes: new Set(['tight', 'bigtext']) });
-    expect(apply(19.5).classes.has('bigtext')).toBe(true);
+    expect(apply(24)).toEqual({ ts: '1.5', classes: new Set(['tight', 'bigtext']) });
+    expect(apply(20.8).classes.has('bigtext')).toBe(true);
   });
   it('marks the two largest sizes of Android 14 (180% and 200%) once more, so numbers can go under a name', () => {
-    expect(apply(27).classes).toEqual(new Set(['tight', 'bigtext', 'hugetext']));
-    expect(apply(30).classes).toEqual(new Set(['tight', 'bigtext', 'hugetext']));
-    expect(apply(22.5, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
+    expect(apply(28.8).classes).toEqual(new Set(['tight', 'bigtext', 'hugetext']));
+    expect(apply(32).classes).toEqual(new Set(['tight', 'bigtext', 'hugetext']));
+    expect(apply(24, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
     for (const r of ['.mtt h3{margin-top:0;margin-bottom:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.bigtext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
-    expect(apply(15).classes.has('bigtext')).toBe(false);
-    expect(apply(17.25).classes.has('bigtext')).toBe(false);
-    expect(apply(15, new Set(['bigtext'])).classes.has('bigtext')).toBe(false);
+    expect(apply(16).classes.has('bigtext')).toBe(false);
+    expect(apply(18.4).classes.has('bigtext')).toBe(false);
+    expect(apply(16, new Set(['bigtext'])).classes.has('bigtext')).toBe(false);
   });
 });
 
@@ -66,7 +76,7 @@ describe('names and numbers at 1.3 times and more', () => {
   const css = readFileSync('src/styles.css', 'utf8');
   it('gives the muscles a column their longest name fits in: "Hamstring / s"', () => {
     const [, least, bar] = css.match(/\n\.musc li\{[^}]*grid-template-columns:clamp\(([\d.]+)em,[^)]*\) minmax\((\d+)px,1fr\) auto/)!;
-    expect(Math.max(...GROUPS.map((g) => g.length))).toBe('Hamstrings'.length); // 5.0 em wide in Red Hat Text
+    expect(Math.max(...GROUPS.map((g) => g.length))).toBe('Hamstrings'.length); // 5.0 em wide
     expect(+least).toBeGreaterThanOrEqual(5.1);
     // Name, bar, number and the two gaps beside each other on a card 250 px wide (a 320 px phone), up to where hugetext begins.
     const px = 15 * 1.46;
@@ -143,6 +153,6 @@ describe('big numbers in a row of three', () => {
     for (const f of ['train', 'progress']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toContain('--w:${Math.max(...stats.map(([, v]) => numEms(v)))}');
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
     // and so does the word under it: "minute / s" at 320 px and the largest text
-    expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 28cqi\) \/ var\(--ts,1\)\)\}\}/);
+    expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 25cqi\) \/ var\(--ts,1\)\)\}\}/);
   });
 });

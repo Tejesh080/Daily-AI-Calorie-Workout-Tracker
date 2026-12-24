@@ -130,7 +130,7 @@ describe('a food in the search and quick lists', () => {
 describe('the line under the calories', () => {
   it('is made smaller where "2,100 kcal" does not fit beside the ring (it broke as "2,100 kc / al target")', () => {
     expect(rule('.hero .hl>small')).toContain('font-size:var(--fs-note)'); // for a browser that does not know cqi
-    expect(css).toContain('@supports (width:1cqi){.hero .hl>small{font-size:calc(min(var(--fs-note) * var(--ts,1), 21cqi) / var(--ts,1))}}');
+    expect(css).toContain('@supports (width:1cqi){.hero .hl>small{font-size:calc(min(var(--fs-note) * var(--ts,1), 19cqi) / var(--ts,1))}}');
   });
 });
 
@@ -168,8 +168,11 @@ describe('two boxes beside each other', () => {
 
 describe('a line of the grocery list', () => {
   it('has its price under the name at the two largest text sizes, not beside "Vegetable / s"', () => {
-    expect(rule('.hugetext .si')).toContain('grid-template-columns:32px minmax(0,1fr)');
-    expect(rule('.hugetext .pr')).toContain('grid-column:2');
+    expect(rule('.bigtext .si')).toContain('grid-template-columns:32px minmax(0,1fr)');
+    expect(rule('.bigtext .pr')).toContain('grid-column:2');
+    // The larger letters of 24 December broke these in two beside each other: "workouts", "carbs", "Saturated", "minutes".
+    for (const r of ['.hugetext .sbg', '.hugetext .evals']) expect(rule(r), r).toContain('grid-template-columns:minmax(0,1fr)');
+    expect(css).toContain('.dstats small{font-size:calc(min(var(--fs-note) * var(--ts,1), 25cqi) / var(--ts,1))}');
   });
   it('keeps "200 g packs" and "1 L pouches" together', () => {
     expect(src('views/shop.ts')).toMatch(/<small>\$\{esc\(withUnits\(/);
@@ -203,51 +206,56 @@ describe('boxes to type in', () => {
 });
 
 describe('a group of choices on two rows', () => {
-  /** What the rule's clamp() comes to in px for a group `w` px wide inside: nothing while all fit, else a share of the row. */
-  const share = (css: string, w: number, ts: number) => {
-    const [, px, perText, pct] = css.match(/clamp\(0%,\((\d+)px \+ (\d+)px \* min\(var\(--ts,1\),1\.5\) - 100%\) \* 99,(\d+)%\)/)!.map(Number);
-    return Math.max(0, Math.min((px + perText * Math.min(ts, 1.5) - w) * 99, (w * pct) / 100));
+  /** A size of the app's on a page `page` px wide: they grow a little with it. */
+  const size = (token: string, page: number) => {
+    const [, a, b, c, d] = css.match(new RegExp(`--fs-${token}:clamp\\(([\\d.]+)px,([\\d.]+)px \\+ ([\\d.]+)vw,([\\d.]+)px\\)`))!.map(Number);
+    return Math.min(Math.max(a, b + (c * page) / 100), d);
   };
-  /** How many choices land on each row. `words`: their widths in px at normal text, the chosen one bold. */
-  const rows = (css: string, words: number[], w: number, ts: number) => {
-    const pad = +css.match(/padding:2px (\d+)px/)![1],
-      min = share(css, w, ts);
+  /**
+   * How many choices land on each row, by the rule's clamp(): nothing while all fit, else a share of the row. `words`: how
+   * wide they are in ems, measured in the font, the chosen one bold. `off` is what the page is wider than the group inside.
+   */
+  const rows = (rule: string, words: number[], page: number, off: number, ts: number, gap = 3) => {
+    const [, px, ems, token, pct] = rule.match(/clamp\(0%,\((\d+)px \+ ([\d.]+) \* var\(--fs-(\w+)\) \* min\(var\(--ts,1\),1\.5\) - 100%\) \* 99,(\d+)%\)/)!,
+      w = page - off,
+      letters = size(token, page) * Math.min(ts, 1.5),
+      least = Math.max(0, Math.min((+px + +ems * letters - w) * 99, (w * +pct) / 100)),
+      pad = +rule.match(/padding:2px (\d+)px/)![1];
     const out: number[] = [];
     let used = Infinity;
     for (const x of words) {
-      const size = Math.max(min, x * Math.min(ts, 1.5) + 2 * pad);
-      if (used + 3 + size > w) [used] = [size, out.push(0)];
-      else used += 3 + size;
+      const wide = Math.max(least, x * letters + 2 * pad);
+      if (used + gap + wide > w) [used] = [wide, out.push(0)];
+      else used += gap + wide;
       out[out.length - 1]++;
     }
     return out;
   };
+  const each = (at: [number, number][], css: string, words: number[], off: number, want: number[], gap = 3) => {
+    for (const [page, ts] of at) expect(rows(css, words, page, off, ts, gap), `${page} px at ${ts}`).toEqual(want);
+  };
   it('the measures on Trends are 5 or 3 and 2, never 4 and "Water" on its own', () => {
-    const css = rule('.tseg button'),
-      words = [39.9, 50, 41.5, 33.7, 33.8];
-    // phones of 344, 360, 393 and 412 px
-    for (const [w, ts] of [[276, 1], [292, 1], [292, 1.15], [325, 1.3]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([5]);
-    // 320 px, a 360 px phone with large text, and the largest text
-    for (const [w, ts] of [[252, 1], [292, 1.3], [252, 1.5], [252, 2], [292, 2], [344, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([3, 2]);
+    const words = [3.43, 3.9, 3.46, 2.67, 2.93]; // Weight, Calories, Protein, Steps, Water
+    each([[360, 1], [375, 1], [393, 1], [448, 1], [448, 1.15]], rule('.tseg button'), words, 78, [5], 2);
+    each([[320, 1], [344, 1], [360, 1.3], [412, 1.3]], rule('.tseg button'), words, 78, [3, 2], 2);
+    each([[320, 1.5], [320, 2]], rule('.tseg button'), words, 78, [2, 3], 2);
+    expect(rule('.tseg')).toContain('gap:2px');
   });
   it('the pace in Settings is 4 or 2 and 2, never 3 and "1 kg" on its own', () => {
-    const css = rule('#pacegrp button'),
-      words = [49, 41.8, 48.8, 27];
-    for (const [w, ts] of [[244, 1], [284, 1], [284, 1.3]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([4]);
-    for (const [w, ts] of [[244, 1.15], [244, 1.5], [284, 1.5], [284, 2], [244, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([2, 2]);
+    const words = [3.45, 2.9, 3.41, 1.8]; // 0.25 kg, 0.5 kg, 0.75 kg, 1 kg
+    each([[320, 1], [360, 1], [448, 1.3]], rule('#pacegrp button'), words, 76, [4]);
+    each([[320, 1.15], [360, 1.3], [360, 1.5], [360, 2], [320, 2]], rule('#pacegrp button'), words, 76, [2, 2]);
   });
   it('the diet is 4 or 2 and 2, never "Jain" on its own', () => {
-    const css = rule('.seg.eats button'),
-      words = [26.6, 66.2, 57.1, 28.4];
-    for (const [w, ts] of [[246, 1], [286, 1], [286, 1.15]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([4]);
-    for (const [w, ts] of [[246, 1.15], [246, 1.5], [286, 1.3], [286, 1.5], [286, 2], [246, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([2, 2]);
+    const words = [1.87, 4.72, 4.02, 1.98]; // Veg, Veg + egg, Non-veg, Jain
+    each([[344, 1], [360, 1], [412, 1.15]], rule('.seg.eats button'), words, 74, [4]);
+    each([[320, 1], [360, 1.15], [360, 1.5], [360, 2], [320, 2]], rule('.seg.eats button'), words, 74, [2, 2]);
   });
   it('the way of moving is 3 in a row, or one under the other, never "Gym" on its own', () => {
     // "Home workouts" may take two lines, so "workouts" is its longest word.
-    const css = rule('.seg.moves button'),
-      words = [55.2, 60.6, 32.4];
-    for (const [w, ts] of [[246, 1], [246, 1.3], [286, 1.5], [286, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([3]);
-    for (const [w, ts] of [[246, 1.5], [246, 2]]) expect(rows(css, words, w, ts), `${w} px at ${ts}`).toEqual([1, 1, 1]);
+    const words = [3.83, 4.65, 2.26];
+    each([[320, 1], [360, 1.3], [448, 1.5]], rule('.seg.moves button'), words, 74, [3]);
+    each([[320, 1.5], [320, 2], [360, 1.5]], rule('.seg.moves button'), words, 74, [1, 1, 1]);
   });
   it('the days someone trains are 4 and 3 in equal cells, so Sunday is never alone and a tick moves nothing', () => {
     expect(src('views/settings.ts')).toContain('class="chips wrapc tdays" role="group" aria-label="Days you train"');
@@ -275,7 +283,8 @@ describe("the date under Today's title", () => {
   it('has a short month too on the narrowest phones', () => {
     expect(headDate('2026-12-22', 320)).toBe('Tue, 22\u00a0Dec');
     expect(headDate('2026-09-23', 344)).toBe('Wed, 23\u00a0Sep');
-    expect(headDate('2026-09-23', 360)).toBe('Wed, 23\u00a0September');
+    expect(headDate('2026-09-23', 360)).toBe('Wed, 23\u00a0Sep');
+    expect(headDate('2026-09-23', 448)).toBe('Wed, 23\u00a0September');
   });
   it('and at large text, where "Tue, 22 December" broke in two beside the pill', () => {
     // At 320 px and twice the text size it went on two lines between the day and the month: "Tue, 22" and "Dec".
@@ -295,22 +304,22 @@ describe('what counts as large text', () => {
     return [...on].sort().join(' ');
   }
   it('depends on the room as well: 1.5 times on 320 px is as tight as 1.7 on 360', () => {
-    expect(marks(22.5, 320)).toBe('bigtext hugetext tight');
-    expect(marks(22.5, 360)).toBe('bigtext tight');
-    expect(marks(22.5, 412)).toBe('bigtext tight');
+    expect(marks(24, 320)).toBe('bigtext hugetext tight');
+    expect(marks(24, 360)).toBe('bigtext tight');
+    expect(marks(24, 412)).toBe('bigtext tight');
   });
   it('is never set at the normal text size, however narrow the phone', () => {
-    expect(marks(15, 320)).not.toContain('big');
-    expect(marks(15, 280)).not.toContain('big');
+    expect(marks(16, 320)).not.toContain('big');
+    expect(marks(16, 280)).not.toContain('big');
   });
   it('gives the rest bar two rows where one hides what comes next ("Rest, then…")', () => {
     // Beside the clock and the two buttons the label had 47 px at 320 px, and 29 px with slightly larger text.
-    expect(marks(15, 320)).toBe('tight');
-    expect(marks(17.25, 360)).toBe('tight');
-    expect(marks(15, 360)).toBe('');
+    expect(marks(16, 320)).toBe('tight');
+    expect(marks(18.4, 360)).toBe('tight');
+    expect(marks(16, 360)).toBe('');
     // a wide phone, or one held sideways, has room for it in one row
-    expect(marks(17.25, 412)).toBe('');
-    expect(marks(19.5, 800)).toBe('bigtext');
+    expect(marks(18.4, 412)).toBe('');
+    expect(marks(20.8, 800)).toBe('bigtext');
   });
   it('is worked out again when the screen turns or is split in two', () => {
     expect(src('main.ts')).toContain("window.addEventListener('resize', applyTextScale)");

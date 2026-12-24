@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 // Android's text size grows fonts but not px boxes, so text in a fixed box must wrap, or size itself with --ts.
 const css = readFileSync('src/styles.css', 'utf8');
 // The size tokens written out as px, so a rule reads as "calc(20px * min(...))" in the checks below.
-const tokenPx: Record<string, string> = Object.fromEntries([...css.matchAll(/--fs-([a-z]+):([\d.]+)px/g)].map((m) => [m[1], m[2] + 'px']));
+/** The sizes on a page 360 px wide, the most common in India: they grow a little with the width of the page. */
+const tokenPx: Record<string, string> = Object.fromEntries([...css.matchAll(/--fs-([a-z]+):clamp\(([\d.]+)px,([\d.]+)px \+ ([\d.]+)vw,([\d.]+)px\)/g)].map((m) => [m[1], Math.round(Math.min(Math.max(+m[2], +m[3] + +m[4] * 3.6), +m[5]) * 2) / 2 + 'px']));
 const cssPx = css.replace(/var\(--fs-([a-z]+)\)/g, (_, n) => tokenPx[n]);
 const rule = (sel: string) => {
   const i = cssPx.indexOf(sel + '{');
@@ -44,7 +45,8 @@ describe('wide screens', () => {
 
 describe('large text', () => {
   it('keeps the tab bar labels apart: they grow only a little with the text size', () => {
-    expect(rule('.tabs a')).toMatch(/font-size:calc\(\d+(\.\d+)?px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    // and never more than a slot has room for: "Progress" touched the end of the bar at 320 px
+    expect(rule('.tabs a')).toMatch(/font-size:calc\(min\(\d+(\.\d+)?px \* min\(var\(--ts,1\), ?1\.15\), 4vw\) \/ var\(--ts,1\)\)/);
   });
   it('keeps the date in the header in whole words beside the pill, up to twice the text size', () => {
     // At 2 times it read "TUESD / AY, / 22 / DECEM / BER": the pill beside it took two thirds of the row.
@@ -83,8 +85,8 @@ describe('large text', () => {
     expect(rule('.cring')).toMatch(/width:calc\(108px \* min\(var\(--ts,1\), ?1\.15\)\)/);
     expect(rule('.htop')).toContain('grid-template-columns:minmax(0,1fr) auto');
     // and its label grows no more than the ring, so "112%" never reaches the ring itself at 1.8 or 2 times text
-    expect(rule('.cring .c b')).toMatch(/font-size:calc\(20px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
-    expect(rule('.cring .c small')).toMatch(/font-size:calc\(12\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule('.cring .c b')).toMatch(/font-size:calc\(21px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule('.cring .c small')).toMatch(/font-size:calc\(13\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
   });
   it('keeps protein, carbs and fat on one row', () => {
     expect(rule('.nmac')).toContain('grid-template-columns:repeat(3,minmax(0,1fr))');
@@ -92,11 +94,11 @@ describe('large text', () => {
     expect(readFileSync('src/views/today.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
-    expect(rule('.wk .r')).toMatch(/font-size:calc\(12\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
+    expect(rule('.wk .r')).toMatch(/font-size:calc\(13\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     // and never wider than the room beside the pill: "Groceries" was "Grocerie / s" at 320 px. renderHead() counts the
-    // letters into --n. Measured, "Today" takes .53 of its size a letter, the most of all titles: set by less, it was "Toda / y" at large text.
-    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(32px \* min\(var\(--ts,1\),1\.3\), 9vw\) \/ var\(--ts,1\)\)/);
-    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .54), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
+    // letters into --n. Measured, "Home A" takes .60 of its size a letter and "Today" .57, the most of all titles: set by less, it was "Toda / y" at large text.
+    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(33px \* min\(var\(--ts,1\),1\.3\), 9vw\) \/ var\(--ts,1\)\)/);
+    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .61), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
     expect(readFileSync('src/app.ts', 'utf8')).toContain("setProperty('--n', String(h.title.length))");
   });
   it('gives the rest bar label a row of its own at large text, so the exercise is never cut to "Rest, then..."', () => {
@@ -236,7 +238,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
   // labels were set in a code font, in capitals and numbered ("01 / CALORIES"): the look of a generated page, and hard to read.
   it('brings its own type, so the app looks the same offline and needs no font service', () => {
     expect(css).not.toMatch(/"Inter"|JetBrains|monospace|--mono/);
-    expect(css).toMatch(/body\{[^}]*font:var\(--fs-body\)\/1\.5 var\(--ui\)/);
+    expect(css).toMatch(/body\{[^}]*font:var\(--wt\) var\(--fs-body\)\/1\.5 var\(--ui\)/);
     expect(main).not.toMatch(/host-grotesk/);
     expect(readFileSync('index.html', 'utf8')).not.toMatch(/fonts\.googleapis/);
   });
@@ -388,7 +390,7 @@ describe('one solid button per screen (C2, D8)', () => {
     expect(chosen).not.toMatch(/background:var\(--ink\)/);
     expect(chosen).toContain('background:var(--panel2)');
     expect(chosen).toContain('border:1.5px solid var(--ink)');
-    expect(chosen).toContain('font-weight:500');
+    expect(chosen).toContain('font-weight:var(--wm)');
     expect(chosen).not.toContain('var(--onink)');
   });
   it('puts a tick before the label of a chosen chip, so the state does not rely on colour', () => {
@@ -537,14 +539,15 @@ describe('contrast and colour as data (audit, December 2026)', () => {
 describe('type scale', () => {
   const TOKENS = ['label', 'input', 'note', 'body', 'title', 'num', 'head', 'big', 'hero'];
   const HEROES = ['calc(clamp(40px,12vw,52px) / var(--ts,1))'];
-  const sizes = [...css.matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
+  // The root keeps 16 px, which nothing uses: only the phone's own text size is read from it (src/textscale.ts).
+  const sizes = [...css.replace('\nhtml{font-size:16px;', '\nhtml{').matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
   const allowed = (v: string): boolean => {
     if (v === 'inherit' || HEROES.includes(v)) return true;
     // A token size that may also shrink to fit the screen (vw) or its box (cqi), the phone's text size taken out of both.
     const fit = v.match(/^calc\(min\((var\(--fs-[a-z]+\)(?: \* .+)?), [^,]*\d(?:vw|cqi)(?: \/ .+)?\) \/ var\(--ts,1\)\)$/);
     if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
     // The screen's title: as large as its letters leave room for, between two tokens.
-    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .54), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
+    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .61), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
     // The calories left where there is no cqi yet: the room beside the ring, worked out from the page.
     if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1))') return true;
     // The three numbers of a workout, there too: a third of the card less its padding and gaps.
@@ -555,10 +558,10 @@ describe('type scale', () => {
   // input is 16px: an iPhone browser zooms the whole page into any box set smaller.
   it('defines exactly the nine size tokens on :root', () => {
     const root = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
-    const names = [...root.matchAll(/--fs-([a-z]+):\s*([\d.]+)px/g)].map((m) => m[1]);
+    const names = [...root.matchAll(/--fs-([a-z]+):clamp\([\d.]+px,/g)].map((m) => m[1]);
     expect(names).toEqual(TOKENS);
     expect([...css.matchAll(/--fs-[a-z0-9-]+:/g)].length).toBe(9);
-    expect(root).toContain('--fs-input:16px');
+    expect(root).toContain('--fs-input:clamp(16px,'); // never smaller, or an iPhone zooms into the box
   });
   it('uses only the tokens for font-size', () => {
     expect(sizes.filter((v) => !allowed(v))).toEqual([]);
@@ -566,7 +569,7 @@ describe('type scale', () => {
   it('keeps to five line heights, and to a tracking that goes with the size', () => {
     const lh = new Set([...css.matchAll(/line-height:\s*([^;}]+)/g)].map((m) => m[1].trim()));
     expect([...lh].sort()).toEqual(['1', '1.1', '1.25', '1.4', '1.5']);
-    const ls = new Set([...css.matchAll(/letter-spacing:\s*([^;}]+)/g)].map((m) => m[1].trim()));
+    const ls = new Set([...css.matchAll(/letter-spacing:\s*([^;}]+)/g)].map((m) => m[1].trim()).filter((x) => x !== 'inherit'));
     expect([...ls].sort()).toEqual(['-.01em', '-.02em', '-.03em', '-.04em', '0']);
     // headings balance their lines; paragraphs and small print never end on one lone word
     expect(css).toMatch(/h1,h2,h3,\.ct,\.exname\{[^}]*text-wrap:balance/);
@@ -666,9 +669,9 @@ describe('headings', () => {
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
     const base = rule('h1,h2,h3,.ct,.exname');
-    for (const d of ['font-family:var(--disp)', 'font-weight:600', 'font-size:18px']) expect(base).toContain(d);
-    expect(rule('.sec h2')).toContain('font-size:22px');
-    expect(rule('.sheet-h h2')).toContain('font-size:22px');
+    for (const d of ['font-family:var(--ui)', 'font-weight:var(--wb)', 'font-size:19px']) expect(base).toContain(d);
+    expect(rule('.sec h2')).toContain('font-size:23.5px');
+    expect(rule('.sheet-h h2')).toContain('font-size:23.5px');
     // No heading goes its own way in a rule of its own, and none is set in a template.
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
     expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.ttl h1', '.ttl h1', 'h2.wzt.big']);

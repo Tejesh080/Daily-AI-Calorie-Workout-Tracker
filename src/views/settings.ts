@@ -443,7 +443,7 @@ export function vSettings() {
   <div><dt>Barcode reader in Safari</dt><dd>zxing-wasm, <a class="about-link" href="licences.html">its licences</a></dd></div>
   <div><dt>Exercise photos</dt><dd>Free Exercise DB</dd></div>
   <div><dt>Technique videos</dt><dd>Played from YouTube, they belong to their creators</dd></div>
-  <div><dt>Typefaces</dt><dd>Red Hat, with the rupee sign of Figtree, <a class="about-link" href="licences.html">their licence</a></dd></div></dl></div></section>`;
+  <div><dt>Typefaces</dt><dd>Google Sans Flex, the figures of Red Hat Display and the rupee sign of Figtree, <a class="about-link" href="licences.html">their licence</a></dd></div></dl></div></section>`;
 }
 /** A profile form kept through a redraw (keepTyped()) still shows its own sex and works out from the targets of now. */
 function keptProfile() {

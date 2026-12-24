@@ -114,7 +114,8 @@ describe('the page itself', () => {
   });
   it('is drawn with the app’s own styles and type, with no tab bar', () => {
     const entry = readFileSync('src/pages/delete.ts', 'utf8');
-    for (const css of ['@fontsource-variable/red-hat-text/wght.css', '@fontsource-variable/red-hat-display/wght.css', '../styles.css']) expect(entry).toContain(`import '${css}';`);
+    expect(entry).toContain("import '../styles.css';"); // which brings the type along
+    expect(html).toContain('href="/src/fonts/text.woff2"');
     expect(html).toContain('<body data-tab="welcome">');
     expect(html).toMatch(/<meta name="color-scheme" content="light dark">/);
     expect(html).toMatch(/<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">/);

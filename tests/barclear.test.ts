@@ -26,7 +26,7 @@ describe('page end clears the fixed bars', () => {
     expect(rule('.rest')).toContain('bottom:calc(var(--tab-h) +');
   });
   /** What the page keeps free at the bottom when something is scrolled into view, over the tab bar's height and the phone's own bar. */
-  const free = +css.match(/html\{scroll-padding:80px 0 calc\(var\(--tab-h\) \+ (\d+)px \+ var\(--safe-b\)\)/)![1];
+  const free = +css.match(/html\{[^}]*?scroll-padding:80px 0 calc\(var\(--tab-h\) \+ (\d+)px \+ var\(--safe-b\)\)/)![1];
   it('whatever is scrolled into view, by a tick or by the keyboard, stops clear of the tab bar', () => {
     // The capsule floats 10 px off the edge, and a focus ring reaches 4 px out of its control.
     expect(css).toMatch(/\n\.tabs\{[^}]*bottom:calc\(10px/);
