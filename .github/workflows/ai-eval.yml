@@ -1,7 +1,7 @@
 name: AI test set
 # Runs evals/cases.ts against the real AI whenever the AI prompt, its cleaning, the app's AI sums or the food
 # database change, and on demand from the Actions tab. Needs the secrets ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL (a key kept for testing,
-# added by the owner in Settings > Secrets and variables > Actions); until then it says so and passes.
+# added by the owner in Settings > Secrets and variables > Actions); until then it says so and passes, or fails when it was started by hand.
 on:
   pull_request:
     paths:
@@ -37,6 +37,8 @@ jobs:
           if [ -z "$ELEVENVOICE_API_KEY_FOR_GPT" ] || [ -z "$ELEVENVOICE_BASE_URL" ]; then
             echo "::notice::The AI test set was skipped: add the secrets ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL in Settings > Secrets and variables > Actions."
             echo "The AI test set was skipped: no key and address for the AI service yet." >> "$GITHUB_STEP_SUMMARY"
+            # Started by hand, somebody waits for the result: a green tick for nothing tested is wrong (25 December 2026).
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then exit 1; fi
             exit 0
           fi
           npm run eval
