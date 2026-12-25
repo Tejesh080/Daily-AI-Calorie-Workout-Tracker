@@ -4,7 +4,7 @@
 /** The AI that reads meals, unless the AI_MODEL secret names another. OpenAI's cheapest that also takes photos. */
 export const MODEL = 'gpt-6-luna';
 export const MAX_TEXT = 500;
-/** Base64 data URL limit, about 1.5 MB of image. The app resizes photos to 1024 px first. */
+/** Base64 data URL limit, about 1.5 MB of image. The app resizes photos to 1536 px first. */
 export const MAX_IMAGE = 2_000_000;
 export const MAX_ITEMS = 12;
 /** The most of its last answer that is told to the model with a correction. */
@@ -478,7 +478,9 @@ export function labelReply(raw: unknown, text: string): AiReply | null {
     one = printedOne ?? (printed ? null : weight(Math.max(holds, Number(/\. I ate ([\d.]+) g\.$/.exec(text)?.[1] ?? 0)))),
     worked = columnOf(o.serving, one),
     same = printed && worked && Math.abs(printed.kcal - worked.kcal) <= printed.kcal * 0.12 + 5,
-    per100 = !printed || (worked && !same && !adds(printed) && adds(worked)) ? worked : same ? agreed(printed, worked, one!) : printed;
+    // Calories taken for kilojoules, though the serving beside them has as many: the other numbers were the wrong ones.
+    twice = !!printed && !!worked && Math.abs(printed.kcal * 4.184 - worked.kcal) <= worked.kcal * 0.05,
+    per100 = !printed || (worked && !same && (twice || !adds(printed)) && adds(worked)) ? worked : same ? agreed(printed, worked, one!) : printed;
   if (o.found === false || !per100) return { items: [], title: '', note: '' };
   const grams = one ?? 100,
     at = (x: number | null) => (x == null ? null : (x * grams) / 100),

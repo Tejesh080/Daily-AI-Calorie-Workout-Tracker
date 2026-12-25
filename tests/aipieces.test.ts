@@ -119,6 +119,7 @@ describe('the panel on the box', () => {
     ['kilojoules copied as calories', { ...PANEL, per100: { ...PANEL.per100, kcal: 1540 }, serving: { ...PANEL.serving, kcal: 1160 } }, 368],
     ['only kilojoules, which the code works out and not the model', { ...PANEL, per100: { ...PANEL.per100, kcal: null, kj: 1540 }, serving: null }, 368],
     ['calories worked out wrong from kilojoules in one column', { ...PANEL, per100: { ...PANEL.per100, kcal: 340 } }, 368],
+    ['every number of the column per 100 g one line too low, which then looks like kilojoules', { ...PANEL, serving: { ...PANEL.serving }, per100: { kcal: 368, protein: 3.3, carbs: 9, fat: 3.3, satfat: 26.4, sugar: 17.5, sodium: 25 } }, 368],
     ['a number misread in the column per 100 g', { ...PANEL, per100: { ...PANEL.per100, kcal: 168 } }, 368],
     ['a number misread in the column per serving', { ...PANEL, serving: { ...PANEL.serving, kcal: 27 } }, 368],
   ])('is read right with %s', (_what, raw, kcal) => {
