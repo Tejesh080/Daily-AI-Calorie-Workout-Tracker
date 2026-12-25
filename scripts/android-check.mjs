@@ -702,6 +702,10 @@ await step('log sheet day chips, date picker and calorie card', async () => {
   await sleep(1200);
   await hideKeyboard();
   await shot('light-log-sheet-days');
+  // The day and the meal open from the line under the title.
+  await tap('#sheet [data-act=fwhen]');
+  await sleep(700);
+  await shot('light-log-sheet-day-and-meal');
   // "Another day" is a label over an invisible date box: a real tap on it must open Android's own date picker.
   await tap('#sheet .datechip'); // Today has its own Pick a day chip behind the sheet
   await sleep(1500);

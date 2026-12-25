@@ -25,7 +25,8 @@ import { fitting } from '../fits';
 import { goSvg } from './menudish';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
-const F = { mode: 'search' as Mode, slot: 'b' as Slot, date: '', q: '', sel: null as Food | null, grams: 100, msg: '', added: [] as string[], marks: {} as Record<string, number>, markOf: {} as Record<string, string>, wasUsed: {} as Record<string, Used[string] | undefined> };
+/** `when`: the day and the meal are open to be changed. They are one line under the title until then, so the search and the foods come first. */
+const F = { when: false, mode: 'search' as Mode, slot: 'b' as Slot, date: '', q: '', sel: null as Food | null, grams: 100, msg: '', added: [] as string[], marks: {} as Record<string, number>, markOf: {} as Record<string, string>, wasUsed: {} as Record<string, Used[string] | undefined> };
 let results: Food[] = [];
 /** How the search results are ordered. Kept only while the sheet is open. */
 let sortBy: SortKey = 'best';
@@ -35,7 +36,7 @@ let dbError = false;
 
 /** Points the food sheet at a meal and a day, with nothing left over from the last time it was open. */
 export function startLog(slot: Slot, date = today()) {
-  Object.assign(F, { mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {}, wasUsed: {} });
+  Object.assign(F, { when: false, mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {}, wasUsed: {} });
   sortBy = 'best';
   quick.reset();
   again = null;
@@ -73,6 +74,7 @@ const toTop = () => {
 function setMode(m: Mode) {
   stopScan();
   F.mode = m;
+  F.when = false;
   F.msg = camOff = '';
   look++; // a lookup still under way belongs to the screen being left
   looking = false;
@@ -351,10 +353,11 @@ export function scanBody() {
 }
 /** Says which day the food is going to, whenever that is not today. */
 const forDay = () => (F.date ? forDayLabel(F.date, today()) : '') || undefined;
-// Search shows the day as chips, so the line under the title is only needed on the other screens.
+/** The day the food goes to, under "Log dinner", and the way to another day or meal. */
+const whenLine = () => `${esc(dayLabel(F.date, today()))}. <button class="link" data-act="fwhen" aria-expanded="${F.when}">Change day or meal</button>`;
 sheetView('food', () => {
   const s = foodSheet();
-  return { ...s, sub: F.mode === 'search' ? undefined : (s.sub ?? forDay()) };
+  return { ...s, sub: s.sub ?? forDay() };
 });
 /** Where the numbers of a food come from, under its name. */
 const SRC_LINE: Partial<Record<Food['src'], string>> = { u: 'Your own food', o: 'From its barcode' };
@@ -383,7 +386,8 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
       const more = isBigText() ? `<details class="tmore"><summary>More ways to add</summary>${tools}</details>` : tools;
       return {
         title: `Log ${where}`,
-        body: `${addedHtml()}${dayChips()}${slotChips()}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${isBigText() ? 'Search foods' : 'Search 13,000+ foods'}" aria-label="Search foods" value="${esc(F.q)}">
+        sub: whenLine(),
+        body: `${addedHtml()}${F.when ? `<div class="fwhen">${dayChips()}${slotChips()}</div>` : ''}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${isBigText() ? 'Search foods' : 'Search 13,000+ foods'}" aria-label="Search foods" value="${esc(F.q)}">
         <div id="fmore"${F.q.trim() ? ' hidden' : ''}>${more}</div><div id="fres">${resultsHtml()}</div>`,
       };
     }
@@ -458,6 +462,11 @@ export function backToSearch() {
 }
 
 act({
+  fwhen() {
+    F.when = !F.when;
+    renderSheet();
+    if (F.when) toTop();
+  },
   fday(k) {
     haptic('tap');
     setDay(pickedDay(k, today()));

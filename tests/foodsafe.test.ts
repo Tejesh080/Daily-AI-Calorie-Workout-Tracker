@@ -80,7 +80,7 @@ describe('a saved meal opened from Meals', () => {
     app.closeSheet();
     tap('ownopen', 'u-lunch');
     tap('rback');
-    expect(food.foodSheet().body).toContain(`data-k="${t}" aria-pressed="true"`);
+    expect(food.foodSheet().sub).toMatch(/^Today\. /);
   });
 });
 

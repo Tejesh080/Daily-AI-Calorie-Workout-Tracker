@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { S, setState } from '../src/app';
+import { ACT, S, setState } from '../src/app';
 import { defaultState, type Entry } from '../src/state';
 import { addDays, today } from '../src/util';
 import { NKEYS } from '../src/nutrients';
@@ -52,6 +52,41 @@ describe('the log sheet', () => {
     mod.setQuery('paneer');
     expect(mod.foodSheet().body).toMatch(/<div id="fmore" hidden>/);
     mod.setQuery('');
+  });
+
+  // The owner, 25 December 2026, on idea 2: "search first". The first food started halfway down the screen, under a row for the
+  // day and one for the meal that are right already nearly every time.
+  it('says the day in one line under its title and starts with the search; the day and the meal open from that line', () => {
+    const y = addDays(today(), -1);
+    mod.openLog('d');
+    const read = (h = '') => h.replace(/<[^>]+>/g, '');
+    expect(mod.foodSheet().title).toBe('Log dinner');
+    expect(read(mod.foodSheet().sub)).toBe('Today. Change day or meal');
+    expect(mod.foodSheet().sub).toContain('data-act="fwhen" aria-expanded="false"');
+    expect(mod.foodSheet().body.trimStart()).toMatch(/^<input id="fq"/);
+    expect(mod.foodSheet().body).not.toMatch(/aria-label="(?:Day|Meal)"/);
+    const tap = (a: string, k = '') => {
+      try {
+        ACT[a](k, {} as never, {} as never);
+      } catch {
+        /* drawing the sheet needs a page */
+      }
+    };
+    tap('fwhen');
+    expect(mod.foodSheet().sub).toContain('aria-expanded="true"');
+    expect(mod.foodSheet().body).toMatch(/^<div class="fwhen"><div class="chips fday" role="group" aria-label="Day">[\s\S]*aria-label="Meal"[\s\S]*<input id="fq"/);
+    // They stay open for both to be changed, and what was chosen is what the lines say.
+    tap('fday', y);
+    tap('fslot', 'l');
+    expect(mod.foodSheet().title).toBe('Log lunch');
+    expect(read(mod.foodSheet().sub)).toBe('Yesterday. Change day or meal');
+    expect(mod.foodSheet().body).toContain('class="fwhen"');
+    // A second tap, or the sheet opened anew, puts them away.
+    tap('fwhen');
+    expect(mod.foodSheet().body).not.toContain('class="fwhen"');
+    tap('fwhen');
+    mod.openLog('b', y);
+    expect(mod.foodSheet().body).not.toContain('class="fwhen"');
   });
 
   it('closes the keyboard on the Search key in the food and ingredient boxes only', () => {

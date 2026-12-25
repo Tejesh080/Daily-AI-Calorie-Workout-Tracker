@@ -653,6 +653,8 @@ details.card>summary{margin:-4px 0}
 /* A chosen chip is soft, so the one solid button on a screen is the main action. The tick keeps the choice clear without colour. */
 .chip[aria-pressed=true]::before,.chip.on::before{content:"";display:inline-block;flex:none;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);margin:0 9px 0 3px}
 /* The day chips in the log sheet. "Another day" is a label over an invisible date field, so one tap opens the phone's own date picker. */
+/* The day and the meal, opened from the line under the title of the log sheet. */
+.fwhen{animation:rise 220ms var(--out) backwards}
 .fday{margin-bottom:8px;flex-wrap:wrap;overflow:visible} /* three chips: wrap at large text instead of scrolling one out of sight */
 /* Day and meal choices in the log, edit, move and AI sheets: one row of equal cells, like a segmented switch, so
    "Dinner" never sits on a line of its own. Large text lets them wrap onto two rows instead of squeezing. A cell is
@@ -1193,6 +1195,7 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 /* A food's full name can be long: from about two lines of it (LONG_TITLE in src/app.ts) it goes by a card's size. */
 .sheet-h h2.long{font-size:var(--fs-title);letter-spacing:-.01em}
 .sheet-h p{margin:1px 0 0;font-size:var(--fs-note);color:var(--mute)}
+.sheet-h p .link{text-align:left}
 .x{width:44px;height:44px;border-radius:50%;border:0;background:light-dark(rgba(41,40,30,.06),rgba(255,255,255,.08));display:grid;place-items:center;padding:0;flex:none;cursor:pointer}
 .x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .sheet-b{flex:1 1 auto;min-height:0;overflow-y:auto;scroll-padding:12px 0;padding:6px 16px calc(20px + var(--safe-b));overscroll-behavior:contain}
