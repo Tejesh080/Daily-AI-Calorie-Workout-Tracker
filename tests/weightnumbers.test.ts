@@ -3,6 +3,7 @@ import { standIn } from './page';
 import { defaultState, type Entry } from '../src/state';
 import { NKEYS, type NKey } from '../src/nutrients';
 import { addDays } from '../src/util';
+import { progressAll } from './progressall';
 
 // The weight numbers on Progress and Today, found wrong or at odds with each other on 22 December 2026: 79.8 kg as the
 // average on one card and 80.4 on the next, "Average of the last 7 days" beside "No weigh-ins this week", a goal date
@@ -20,7 +21,7 @@ const food = (kcal: number, protein = 20): Entry => ({ id: `e${kcal}${protein}`,
 /** What a person reads: tags, pictures and the rolling digits' copies taken out. */
 const read = (h: string) => h.replace(/<span aria-hidden="true">[\s\S]*?<\/span><span class="sr">/g, '<span class="sr">').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const tap = (a: string, k = '') => app.ACT[a](k, {} as HTMLElement, {} as Event);
-const trends = () => read(progress.vProgress()).split('Trends ')[1].split(' Weigh-ins ')[0];
+const trends = () => read(progress.vProgress()).split(/(?:Weight|Trends|Steps) (?=Average|Daily|No |Nothing|Today so|Calories)/)[1].split(' Weigh-ins ')[0];
 const card = () => read(progress.weightCard());
 const tile = (d = T) => read(habits(d).split('<div class="hab">')[2]);
 /** Weigh-ins on `n` days, `every` days apart, the newest `last` days ago: `kg` on it, `perWeek` more for each week back. */
@@ -87,7 +88,7 @@ describe('one average, wherever it is shown', () => {
   it('does not call an old average the last 7 days', () => {
     weigh(80, 0.7, 10, 26);
     app.S.days[addDays(T, -20)] = { e: [food(500)] };
-    const p = read(progress.vProgress());
+    const p = read(progressAll(progress));
     expect(p).toContain('No weigh-ins this week.');
     expect(p).not.toContain('Average of the last 7 days');
   });
@@ -251,9 +252,9 @@ describe('what the marks in the chart mean', () => {
 describe('how far back a chart looks', () => {
   it('is one control in the same words on Progress and on the Nutrients sheet', async () => {
     const { rangeSeg } = await import('../src/views/statblock');
-    const words = (h: string) => h.match(/>(1 week|1 month|3 months)</g)?.join('');
-    expect(words(progress.vProgress())).toBe('>1 week<>1 month<>3 months<');
-    expect(words(rangeSeg('nrange', 7))).toBe('>1 week<>1 month<>3 months<');
+    const words = (h: string) => h.match(/>(Week|Month|3 months)</g)?.join('');
+    expect(words(progress.vProgress())).toBe('>Week<>Month<>3 months<');
+    expect(words(rangeSeg('nrange', 7))).toBe('>Week<>Month<>3 months<');
     expect(progress.vProgress()).toContain(rangeSeg('trange', 30));
     expect(rangeSeg('trange', 30)).toMatch(/<div class="seg" role="group" aria-label="How far back">.*data-k="30" aria-pressed="true"/);
   });

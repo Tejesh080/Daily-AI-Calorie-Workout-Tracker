@@ -91,6 +91,8 @@ export interface TrendPt {
   d: string;
   v: number | null;
   a: number | null;
+  /** For a bar that stands for a week: on how many of its days something was logged. */
+  n?: number;
 }
 
 /**
@@ -110,6 +112,18 @@ export function trendSeries(m: Metric, n: number, end: string, weights: Record<s
     if (m === 'h') return { d, v: t.water != null && t.water > 0 ? t.water : null, a: null };
     const v = m === 'k' ? t.kcal : t.protein;
     return { d, v: t.kcal > 0 ? v : null, a: null };
+  });
+}
+
+/**
+ * Past three months a bar stands for a week, or there would be a hundred too thin to see: the average of its days with
+ * something logged, without today, which is still being lived. `d` is the first day of the week.
+ */
+export function weeksOf(pts: TrendPt[], todayIso: string = today()): TrendPt[] {
+  return Array.from({ length: Math.floor(pts.length / 7) }, (_, w) => {
+    const week = pts.slice(w * 7, w * 7 + 7),
+      has = week.filter((p) => p.v != null && p.d !== todayIso);
+    return { d: week[0].d, v: has.length ? sum(has, (p) => p.v!) / has.length : null, a: null, n: has.length };
   });
 }
 
@@ -205,8 +219,8 @@ export function niceStep(raw: number) {
 /** Whether the three dates under the chart fit beside each other in `width` at text scale `ts`: without room the middle one goes. */
 export const datesFit = (dates: string[], width: number, ts: number) => dates.join('').length * 6.4 * ts + 16 <= width;
 
-/** Width of the chart's left margin: room for the longest axis label at 11 px and text scale `ts`, never under 30. */
+/** Width of the chart's left margin: room for the longest axis label at its largest size (14.5 px) and text scale `ts`, never under 30. */
 export function axisLeft(labels: string[], ts: number) {
   const longest = Math.max(0, ...labels.map((l) => l.length));
-  return Math.max(30, Math.ceil(longest * 6.4 * ts) + 8);
+  return Math.max(30, Math.ceil(longest * 8.2 * ts) + 8);
 }

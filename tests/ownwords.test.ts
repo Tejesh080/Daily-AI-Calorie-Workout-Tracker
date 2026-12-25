@@ -59,6 +59,7 @@ describe('a form with nothing in it', () => {
     ['h2ogoal', () => tap('h2oopen', D), 'Set a goal'],
     ['wsheet', () => tap('wopen', D), 'Enter a weight between 30 and 300 kg'],
     ['weigh', () => {}, 'Pick the day you weighed yourself'],
+    ['tape', () => tap('tapeopen'), 'Pick a day'],
     ['actsave', () => {}, 'Pick a day'],
     ['prename', () => tap('prog', programme().order[0]), 'Type a name for this workout'],
     ['savemeal', () => tap('savemeal', 'l'), 'Give the meal a name'],

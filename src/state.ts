@@ -4,6 +4,7 @@ import { ACTIVITY, DIETS, NKEYS, kcalFloor, type Diet, type NKey, type NVec, typ
 import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
 import { OLD_NAMES, OLD_WORDS, PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import { cleanOut } from './leaveout';
+import { cleanTape, type Tape } from './tape';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
 import { plainPortions } from './portions';
@@ -65,9 +66,10 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[] }; // out: foods left out of the app's dishes (src/leaveout.ts). crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in' }; // tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
   days: Record<string, DayLog>;
   weights: Record<string, number>;
+  tape?: Record<string, Tape>; // body measurements in cm, by the day (src/tape.ts); undefined means none
   myFoods: Food[];
   recent: Food[];
   /** `plan`: the week (its Monday), diet and calories the plan's lines are for, and `own` for what the person had changed in it. `kept`: plan lines the person filled in that are not in this week's plan. */
@@ -393,10 +395,17 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (!MOVES.includes(out.move as Move)) delete out.move;
   if (!['explore', 'plan', 'saved'].includes(out.meals!)) delete out.meals; // the part of Meals used last
   put(out, 'out', cleanOut(out.out));
+  if (out.tape !== 'cm' && out.tape !== 'in') delete out.tape;
   // Reminder times: "HH:MM" each; anything else is off.
   if (isObj(out.remind)) out.remind = Object.fromEntries(Object.entries(out.remind).filter(([, t]) => typeof t === 'string' && validTime(t))) as RemindPrefs;
   else delete out.remind;
   return out;
+}
+
+/** The measurements of every day, without what cannot be read; undefined for none. */
+function cleanTapes(raw: unknown): State['tape'] {
+  const days = Object.entries(isObj(raw) ? raw : {}).flatMap(([d, x]) => (isDate(d) && cleanTape(x) ? [[d, cleanTape(x)!] as const] : []));
+  return days.length ? Object.fromEntries(days) : undefined;
 }
 
 /** Fill any missing keys so older or partial saves keep working. */
@@ -424,6 +433,7 @@ export function migrate(raw: unknown): State {
     shop: cleanShop(r.shop, shop),
     days: cleanDays(r.days),
     weights: Object.fromEntries(Object.entries(isObj(r.weights) ? r.weights : {}).flatMap(([k, kg]) => (isDate(k) && num(kg, 1) != null ? [[k, num(kg, 1)!]] : []))),
+    tape: cleanTapes(r.tape),
     myFoods: cleanFoods(r.myFoods),
     recent: cleanFoods(r.recent),
     lifts,

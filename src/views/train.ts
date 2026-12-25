@@ -1,3 +1,4 @@
+import { openProgress } from './progress';
 import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse } from '../feedback';
 import {
@@ -1156,7 +1157,7 @@ act({
     save();
     haptic('success');
     if (again) {
-      go('progress');
+      openProgress('activity');
       toast('Workout updated');
       return;
     }
@@ -1173,7 +1174,7 @@ act({
     videoOn.clear();
     save();
     if (again) {
-      go('progress');
+      openProgress('activity');
       toast('Workout deleted');
       return;
     }

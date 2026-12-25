@@ -6,7 +6,7 @@ Cals and Reps is a fitness and nutrition tracker. It is built so that your infor
 
 ## What the app stores
 
-Your profile (sex, age, height, weights), daily targets, food log, custom foods, meal plan, workout log, weigh-ins and shopping list are stored **only on your device**, in your browser's or app's local storage. There are no accounts and no advertising. The developer runs no server that receives this data.
+Your profile (sex, age, height, weights), daily targets, food log, custom foods, meal plan, workout log, weigh-ins, body measurements and shopping list are stored **only on your device**, in your browser's or app's local storage. There are no accounts and no advertising. The developer runs no server that receives this data.
 
 Your phone's own backup can hold a copy too. If backup is switched on in Android's settings, Android may save the app's data in your own Google Drive, and an iPhone may include it in its iCloud backup. You control that copy in your phone's settings. We can't see it.
 

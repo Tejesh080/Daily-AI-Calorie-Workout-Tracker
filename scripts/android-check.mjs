@@ -461,6 +461,28 @@ async function mealsParts(name) {
   await page.waitForSelector('.si', { timeout: 8000 });
   await look('groceries');
 }
+// The four parts of Progress and the sheet for measurements, logged once and taken out again.
+async function progressParts(name) {
+  await go('progress');
+  for (const k of ['over', 'body', 'food', 'activity']) {
+    await page.click(`[data-act=pgpart][data-k=${k}]`);
+    await sleep(700);
+    await shot(`${name}-progress-${k}`);
+    await whole(`${name} progress ${k}`);
+    await bottom();
+    await shot(`${name}-progress-${k}-bottom`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+  await page.click('[data-act=pgpart][data-k=body]');
+  await page.click('[data-act=tapeopen] >> nth=0');
+  await sleep(600);
+  await shot(`${name}-measurements`);
+  await whole(`${name} measurements`);
+  await page.fill('form[data-form=tape] input[name=waist]', '92.5');
+  await page.click('form[data-form=tape] button.btn');
+  await page.waitForSelector('.tprows .lift', { timeout: 8000 });
+  await whole(`${name} progress body, measured`);
+}
 // The day goes over its calorie target: the card turns red before the person's eyes, once, and stays red.
 async function overTheTarget(name) {
   await go('today');
@@ -725,6 +747,7 @@ await step('steps sheet and the Health Connect permission screen', async () => {
 });
 await step('progress weight keyboard', async () => {
   await go('progress');
+  await page.click('[data-act=pgpart][data-k=body]');
   await tap('form[data-form=weigh] input[name=kg]');
   await shot('light-progress-weigh-keyboard');
   await hideKeyboard();
@@ -737,6 +760,7 @@ await step('shop list', async () => {
   await shot('light-shop-list');
 });
 await step('meals', () => mealsParts('light'));
+await step('progress', () => progressParts('light'));
 
 // ---------- 6. Training session and rest timer ----------
 await step('session', async () => {
@@ -982,6 +1006,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
   });
 }
 await step('bigtext meals', () => mealsParts('bigtext'));
+await step('bigtext progress', () => progressParts('bigtext'));
 await step('bigtext sheets', async () => {
   await go('today');
   await openMeal('l');

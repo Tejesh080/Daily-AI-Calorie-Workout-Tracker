@@ -1,10 +1,12 @@
-import { S, act, go, render, save, toast } from '../app';
+import { S, act, render, save, toast } from '../app';
 import { retarget, setTargets, weekCheckIn, type Advice, type CheckIn } from '../checkin';
 import { dayTotals, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
 import { moveOf, workoutDays } from '../state';
 import { daysBetween, fmt, nice, parseDate, today, withUnits } from '../util';
+import { focusHtml } from './patterns';
+import { openProgress } from './progress';
 import { statBlock, statGrid } from './statblock';
 
 // The weekly check-in card at the top of Progress. It appears once there is at least a week of history.
@@ -70,9 +72,21 @@ const tile = (num: string, unit: string, label: string, hit: boolean) => statBlo
  */
 const weightWords = (c: CheckIn) => (c.wChange == null ? '' : Math.abs(c.wChange) < 0.05 ? 'Weight the same as last week.' : `Weight ${c.wChange < 0 ? 'down' : 'up'} ${Math.abs(c.wChange).toFixed(1)} kg since last week.`);
 
+/** The food of the week against the week before, in one sentence. */
+function foodWords(c: CheckIn) {
+  if (!c.vs) return '';
+  const by = (x: number, unit: string, of: string) => `${fmt(Math.abs(x))} ${unit}${of} ${x < 0 ? 'less' : 'more'}`,
+    k = Math.round(c.vs.kcal / 10) * 10,
+    p = Math.round(c.vs.protein);
+  const said = [Math.abs(k) >= 50 && by(k, 'calories', ''), Math.abs(p) >= 5 && by(p, 'g', ' protein')].filter(Boolean);
+  return said.length ? `${said.join(' and ')} a day than the week before.` : 'You ate about the same as the week before.';
+}
+/** Where the target needs nothing from them, there is room for one thing about the food. */
+const QUIET = ['ok', 'few', 'wait'];
+
 export function checkinCard(c: CheckIn) {
   const T = S.targets,
-    w = c.wNow == null ? 'No weigh-ins this week.' : weightWords(c);
+    w = [c.wNow == null ? 'No weigh-ins this week.' : weightWords(c), foodWords(c)].filter(Boolean).join(' ');
   return `<div class="card ckin">
   <div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
   ${statGrid([
@@ -84,7 +98,7 @@ export function checkinCard(c: CheckIn) {
       : tile(String(c.workouts), '', moveOf(S.prefs) === 'walk' ? `day${c.workouts === 1 ? '' : 's'} with a walk or sport` : `workout${c.workouts === 1 ? '' : 's'}`, false),
   ])}
   ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}
-  <div class="ckadv">${adviceHtml(c.advice, c)}</div></div>`;
+  <div class="ckadv">${adviceHtml(c.advice, c)}</div>${QUIET.includes(c.advice.k) ? focusHtml() : ''}</div>`;
 }
 
 /** Today shows the check-in only when it asks for something, and not again for 7 days once it was put away. */
@@ -104,7 +118,7 @@ act({
       S.prefs.ckSeen = c.to;
       save();
     }
-    go('progress');
+    openProgress('over');
   },
   ckset(k) {
     const p = S.profile;

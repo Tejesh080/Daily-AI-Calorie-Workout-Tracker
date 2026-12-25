@@ -66,7 +66,8 @@ async function load() {
   const s: any = defaultState();
   const food = { id: 9000002, name: 'Poha', src: 'i', v: vec(170), portions: [['1 plate', 200]] };
   s.profile = { sex: 'm', age: 29, heightCm: 175, startKg: 88, goalKg: 78, activity: 1.55, pace: 0.5, diet: 'veg' };
-  s.prefs = { ...s.prefs, adjusted: day(-20), ckSeen: day(-9), remind: { log: '20:30', weigh: '07:30', gym: '17:30' }, stepGoal: 9000, waterGoal: 2500, health: true, heightUnit: 'cm', lifts: ['bench', 'squat'], move: 'gym', crash: true, meals: 'saved', out: ['mushroom', 'curd'] };
+  s.prefs = { ...s.prefs, adjusted: day(-20), ckSeen: day(-9), remind: { log: '20:30', weigh: '07:30', gym: '17:30' }, stepGoal: 9000, waterGoal: 2500, health: true, heightUnit: 'cm', lifts: ['bench', 'squat'], move: 'gym', crash: true, meals: 'saved', out: ['mushroom', 'curd'], tape: 'in' };
+  s.tape = { [day(-40)]: { waist: 96, hips: 104, arm: 33 }, [day(-2)]: { waist: 92.5, chest: 101 } };
   for (let k = -20; k <= 0; k++)
     s.days[day(k)] = {
       e: [

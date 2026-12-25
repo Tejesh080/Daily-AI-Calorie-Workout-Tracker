@@ -8,13 +8,16 @@ import { MAX_LIFTS, moveOf, type Session } from '../state';
 import { exOf, planOf, sessionSummary, timedIn, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
-import { KG_BOX, axisLeft, axisNum, datesFit, goalDate, kgIssue, niceStep, peakOf, smoothPath, trendSeries, trendSummary, type Metric, type TrendPt, type WEntry } from '../trend';
+import { KG_BOX, atGoal, axisLeft, axisNum, datesFit, goalDate, kgIssue, niceStep, peakOf, smoothPath, trendSeries, trendSummary, weeksOf, type Metric, type TrendPt, type WEntry } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, num, onDay, parseDate, signedKg, today } from '../util';
 import { LIB, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
-import { rangeSeg, statBlock, statGrid } from './statblock';
+import { mealsCard, trained30, weekdayCard } from './patterns';
+import { sparkRow } from './sparkrow';
+import { rangeSeg, seg, statBlock, statGrid } from './statblock';
+import { tapeCard } from './tape';
 import { numEms } from './todaybits';
 import { showDay } from './today';
 import { setsLine } from './train';
@@ -22,6 +25,29 @@ import { switchRow } from './remind';
 import { openWeight } from './weight';
 import { openSteps } from './steps';
 import { refuse } from '../feedback';
+
+// Progress in four parts, each with one question: Overview (is it working?), Body (is my weight moving?), Food (how do I
+// eat?) and Activity (what did I do?). See docs/superpowers/specs/2026-12-25-progress-design.md.
+const PARTS = [['over', 'Overview'], ['body', 'Body'], ['food', 'Food'], ['activity', 'Activity']] as const;
+export type ProgressPart = (typeof PARTS)[number][0];
+let part: ProgressPart = 'over';
+/** The part a chart stands in. */
+const PART_OF: Record<Metric, ProgressPart> = { w: 'body', k: 'food', p: 'food', h: 'food', s: 'activity' };
+/** What the chart of the food part shows. The other two have one chart each. */
+let foodMetric: Metric = 'k';
+/** Puts a part on show, with its own chart. */
+export function showPart(p: ProgressPart) {
+  part = p;
+  metric = p === 'body' ? 'w' : p === 'activity' ? 's' : foodMetric;
+  sel = -1;
+}
+export const partOnShow = () => part;
+/** Opens Progress at a part, from another screen. */
+export function openProgress(p: ProgressPart) {
+  showPart(p);
+  go('progress');
+  render(true);
+}
 
 /** "0.4 kg", and "0.07 kg" for less than a tenth, never "0.0 kg". */
 const kgWords = (x: number) => `${x.toFixed(x < 0.1 ? 2 : 1)}&nbsp;kg`;
@@ -70,7 +96,7 @@ export function weighList(open = wOpen) {
   return `<details${open ? ' open' : ''}><summary>All weigh-ins (${es.length})</summary><ul class="list">${rows}</ul>${more}</details>`;
 }
 
-// ---------- Trends: one chart for weight, calories or protein ----------
+// ---------- the chart: weight, calories, protein, water or steps ----------
 let metric: Metric = 'w';
 let range = 30;
 let sel = -1;
@@ -80,7 +106,19 @@ const eaten = (d: string) => {
   const L = S.days[d];
   return { kcal: val(t, 'kcal'), protein: val(t, 'protein'), steps: stepsShown(L, stepGoal(S.prefs)), water: waterOf(L) };
 };
-const series = () => trendSeries(metric, range, today(), S.weights, eaten);
+/** Past three months a bar is a week. The line of the weight stays by the day. */
+const DAILY_MAX = 90;
+const weekly = () => metric !== 'w' && range > DAILY_MAX;
+const series = () => {
+  const pts = trendSeries(metric, range, today(), S.weights, eaten);
+  return weekly() ? weeksOf(pts) : pts;
+};
+/** What the chart on the screen shows, so that a finger dragged over a year of days does not add them all up at every step. */
+let drawnPts: TrendPt[] = [];
+/** Whether there is more than three months to look back on: until then half a year would be an empty chart. */
+const farBack = () => daysBetween(firstDay(today()), today()) > DAILY_MAX;
+/** A range in words, for "in 30 days" and "last 30 days". */
+const spanWords = () => (range === 182 ? '6 months' : range === 364 ? '12 months' : `${range} days`);
 /** A day counts as over its calorie target from 5% above it, as everywhere in the app. */
 const OVER = 1.05;
 const UNIT: Record<Metric, string> = { w: 'kg', k: 'kcal', p: 'g', s: 'steps', h: 'ml' };
@@ -91,8 +129,11 @@ const goalWord = (m = metric) => (m === 's' || m === 'h' ? 'Goal' : 'Target');
 const goalLine = (T: number) => `${goalWord()} ${fmt(T)}&nbsp;${unit()}`;
 const EMPTY: Record<Metric, string> = { w: 'Log a weigh-in to start your trend.', k: 'Log food to see it here.', p: 'Log food to see it here.', s: 'Log steps to see them here.', h: 'Log water to see it here.' };
 
+const CHART: Record<ProgressPart, string> = { over: '', body: 'Weight', food: 'Trends', activity: 'Steps' };
 function trendCard() {
-  const pts = series(),
+  const far = farBack();
+  if (!far && range > DAILY_MAX) range = DAILY_MAX;
+  const pts = (drawnPts = series()),
     // The average is of whole days: the last 7, 30 or 90 before today, as in the food log and the check-in.
     sum0 = trendSummary(metric, metric === 'w' ? pts : trendSeries(metric, range, addDays(today(), -1), S.weights, eaten)),
     T = target(),
@@ -103,24 +144,24 @@ function trendCard() {
     head = `<small>Today so far</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(now.v))}</span><span class="sr">${fmt(now.v)}</span><span class="tu">${unit()}</span></b><small class="num">${goalLine(T!)}. Your average starts tomorrow.</small>`;
   else if (sum0.now == null) head = `<small>${metric === 'w' ? 'No weigh-ins in this range yet' : 'Nothing logged in this range yet'}</small><b class="tbig num">–</b>`;
   else if (metric === 'w')
-    head = `<small>${sum0.to === now.d ? 'Average of the last 7 days' : `Average of the 7 days to ${esc(dayWord(sum0.to!))}`}</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span class="tu">kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from! > pts[0].d || sum0.to! < now.d ? `since ${esc(nice(sum0.from!))}` : `in ${range} days`}`}</small>`;
+    head = `<small>${sum0.to === now.d ? 'Average of the last 7 days' : `Average of the 7 days to ${esc(dayWord(sum0.to!))}`}</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pgw', sum0.now.toFixed(1))}</span><span class="sr">${sum0.now.toFixed(1)}</span><span class="tu">kg</span></b><small>${sum0.change == null ? `<span class="num">${sum0.days}</span> weigh-in${sum0.days === 1 ? '' : 's'}` : `<span class="num">${signedKg(sum0.change)}</span> kg ${sum0.from! > pts[0].d || sum0.to! < now.d ? `since ${esc(nice(sum0.from!))}` : `in ${spanWords()}`}`}</small>`;
   else {
     head = `<small>Daily average</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span class="tu">${unit()}</span></b><small class="num">${goalLine(T!)}, logged ${sum0.days} of ${range} days</small>${now.v != null ? '<small>Today is not counted yet.</small>' : ''}`;
   }
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
-  const segs = (['w', 'k', 'p', 's', 'h'] as Metric[]).map((m) => `<button data-act="tmetric" data-k="${m}" aria-pressed="${m === metric}">${METRIC[m]}</button>`).join('');
-  return `<section class="card trend"><h2>Trends</h2>
-  <div class="seg tseg" role="group" aria-label="What to show">${segs}</div>
+  const pick = part === 'food' ? seg('tmetric', (['k', 'p', 'h'] as Metric[]).map((m) => [m, METRIC[m]]), metric, 'What to show') : '';
+  return `<section class="card trend"><h2>${CHART[part]}</h2>
+  ${pick}
   <div class="thead">${head}</div>
-  ${rangeSeg('trange', range)}
-  ${firstOnly ? `<div class="tfirst">${emptyState('trend', 'Your trend starts with your second weigh-in.')}</div>` : `<div class="fig tfig" id="tfig" role="slider" tabindex="0" aria-label="${METRIC[metric]}, last ${range} days" aria-valuemin="0" aria-valuemax="${range - 1}" aria-valuenow="${sel < 0 ? range - 1 : sel}" aria-valuetext="${esc(spoken(pts))}"><svg id="tchart" aria-hidden="true"></svg></div>
+  ${rangeSeg('trange', range, far)}
+  ${firstOnly ? `<div class="tfirst">${emptyState('trend', 'Your trend starts with your second weigh-in.')}</div>` : `<div class="fig tfig" id="tfig" role="slider" tabindex="0" aria-label="${METRIC[metric]}, last ${spanWords()}" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${sel < 0 ? pts.length - 1 : sel}" aria-valuetext="${esc(spoken(pts))}"><svg id="tchart" aria-hidden="true"></svg></div>
   ${chartKey(pts)}
   <p id="tday" class="tday num">${dayLine(pts)}</p>`}</section>`;
 }
 
-/** The small button at the end of the picked day's line: opens that day where its numbers can be seen or changed. Nothing for a day with nothing logged. */
+/** The small button at the end of the picked day's line: opens that day where its numbers can be seen or changed. Nothing for a day with nothing logged, or for a week. */
 export function dayButton(m: Metric, p: TrendPt) {
-  if (p.v == null) return '';
+  if (p.v == null || p.n != null) return '';
   const say = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).format(parseDate(p.d));
   const [act, text, what] = m === 'w' ? ['tdweight', 'Change', ' the weigh-in of'] : m === 's' ? ['tdsteps', 'Change', ' the steps of'] : ['tdday', 'Open day', ':'];
   return ` <button class="link" data-act="${act}" data-k="${esc(p.d)}">${text}<span class="sr">${what} ${say}</span></button>`;
@@ -129,6 +170,7 @@ export function dayButton(m: Metric, p: TrendPt) {
 /** The day with a ring in the chart (peakOf() in src/trend.ts), named: "Lowest average: 82.4 kg today". */
 function ringed(pts: TrendPt[]) {
   const p = pts[peakOf(metric, pts)];
+  if (p?.n != null) return `Best week: ${fmt(p.v!)}&nbsp;${unit()} a day, from ${nice(p.d)}`;
   return p ? `${metric === 'w' ? 'Lowest average' : 'Best day'}: ${metric === 'w' ? p.a!.toFixed(1) : fmt(p.v!)}&nbsp;${unit()} ${onDay(p.d)}` : '';
 }
 
@@ -138,7 +180,7 @@ function chartKey(pts: TrendPt[]) {
     line = (c: string) => `<path class="${c}" d="M1.5 6h15"/>`,
     marks: [string, string][] = [];
   if (metric === 'w') {
-    if (has((p) => p.v != null)) marks.push(['<circle class="tdot" cx="9" cy="6" r="3.4"/>', 'Weigh-in']);
+    if (pts.length <= DOTS_MAX && has((p) => p.v != null)) marks.push(['<circle class="tdot" cx="9" cy="6" r="3.4"/>', 'Weigh-in']);
     if (pts.filter((p) => p.a != null).length > 1) marks.push([line('tline'), '7-day average']);
   } else if (has((p) => p.v != null)) {
     marks.push([line('ttarget'), goalWord()]);
@@ -150,8 +192,11 @@ function chartKey(pts: TrendPt[]) {
   return marks.length ? `<ul class="tkey num" aria-hidden="true">${marks.map(([m, w]) => `<li><svg viewBox="0 0 18 12">${m}</svg><span>${w}</span></li>`).join('')}</ul>` : '';
 }
 
+/** More weigh-ins than this are a grey band, not dots: the line alone says more. */
+const DOTS_MAX = 120;
 /** One day of the chart in words: "Tue 8 Dec, 83.0 kg, average 83.3 kg". */
 export function dayText(m: Metric, p: TrendPt) {
+  if (p.n != null) return `<b>Week of ${nice(p.d)},</b> ${p.v == null ? 'nothing logged' : `${fmt(p.v)}&nbsp;${UNIT[m]} a day, logged ${p.n} of 7 days`}`;
   const day = `<b>${DAYS[dowOf(p.d)]} ${nice(p.d)},</b>`;
   if (m === 'w') return `${day} ${p.v != null ? `${p.v.toFixed(1)}&nbsp;kg` : 'no weigh-in'}${p.a != null ? `, average ${p.a.toFixed(1)}&nbsp;kg` : ''}`;
   if (p.v == null) return `${day} nothing logged`;
@@ -162,7 +207,7 @@ export function dayText(m: Metric, p: TrendPt) {
 const spoken = (pts: TrendPt[]) => (pts[sel] ? dayText(metric, pts[sel]) : ringed(pts) || 'No day picked').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ');
 
 /** The line under the chart. It keeps its height and its button keeps its place, so nothing moves under a finger that drags. */
-export const dayLine = (pts: TrendPt[]) => (pts[sel] ? `<span>${dayText(metric, pts[sel])}</span>${dayButton(metric, pts[sel])}` : 'Drag across the chart to see a day.');
+export const dayLine = (pts: TrendPt[]) => (pts[sel] ? `<span>${dayText(metric, pts[sel])}</span>${dayButton(metric, pts[sel])}` : `Drag across the chart to see a ${weekly() ? 'week' : 'day'}.`);
 
 export { niceStep };
 
@@ -173,7 +218,7 @@ function drawTrend(s: SVGSVGElement) {
   const W = s.clientWidth,
     H = s.clientHeight;
   if (!W || !H) return;
-  const pts = series(),
+  const pts = drawnPts.length ? drawnPts : series(),
     T = target(),
     n = pts.length;
   const R = 8,
@@ -218,7 +263,7 @@ function drawTrend(s: SVGSVGElement) {
       body += `<defs><linearGradient id="tglowfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="tg0"/><stop offset="1" class="tg1"/></linearGradient></defs>`;
       body += `<path class="tarea" d="${d}L${av[av.length - 1][0].toFixed(1)},${base}L${av[0][0].toFixed(1)},${base}Z" fill="url(#tglowfill)"/><path class="tglow" d="${d}"/><path class="tline" d="${d}" pathLength="1"/>`;
     }
-    body += pts.map((p, i) => (p.v != null ? `<circle class="tdot" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${n > 40 ? 2.4 : 3.4}"/>` : '')).join('');
+    if (n <= DOTS_MAX) body += pts.map((p, i) => (p.v != null ? `<circle class="tdot" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${n > 40 ? 2.4 : 3.4}"/>` : '')).join('');
   } else {
     const w = Math.max(2, Math.min(18, bw * 0.62));
     body += pts
@@ -248,7 +293,7 @@ function drawTrend(s: SVGSVGElement) {
     if (v != null) cur += `<circle class="tsel" cx="${cx}" cy="${y(v).toFixed(1)}" r="5.5"/>`;
   }
   // Drawn once for each new chart, with the line drawing in and the bars growing; a drag or a resize redraws it still.
-  const key = `${W}x${H}${metric}${range}${sel}`;
+  const key = `${W}x${H}${metric}${range}${sel}`; // the days themselves only change with a new drawing of the card
   if (s.dataset.k === key) return;
   s.classList.toggle('draw', !s.dataset.k);
   s.dataset.k = key;
@@ -265,16 +310,15 @@ export function liftRow(name: string, pts: LiftPt[], k = ''): string {
     flat = Math.abs(diff) < 0.05,
     weeks = Math.max(1, Math.round((parseDate(pts[pts.length - 1].date).getTime() - parseDate(pts[0].date).getTime()) / 6048e5));
   const change = flat || pts.length < 2 ? 'steady' : `${signedKg(diff)} kg in ${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
-  const tone = flat || pts.length < 2 ? 'flat' : diff > 0 ? 'up' : 'down';
-  const vs = pts.map((p) => p.v),
-    mn = Math.min(...vs),
-    rg = Math.max(...vs) - mn;
-  const xy = vs.map((v, i) => [vs.length === 1 ? 32 : 3 + (i / (vs.length - 1)) * 58, rg ? 21 - ((v - mn) / rg) * 18 : 12]);
-  const end = xy[xy.length - 1];
-  const line = xy.length > 1 ? `<polyline points="${xy.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>` : '';
-  const open = k ? ` data-act="lifthist" data-k="${esc(k)}"` : '',
-    more = k ? '<span class="sr">. See history</span>' : '';
-  return `<${k ? 'button' : 'div'} class="lift"${open}><span class="lname">${esc(name)}</span><span class="lnum num">${b.toFixed(0)} <small>kg</small></span><svg viewBox="0 0 64 24" aria-hidden="true"><line class="lbase" x1="0" x2="64" y1="23" y2="23"/>${line}<circle class="lend" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3"/></svg><span class="lchg ${tone}">${change}</span>${more}</${k ? 'button' : 'div'}>`;
+  return sparkRow({
+    name,
+    num: b.toFixed(0),
+    unit: 'kg',
+    vs: pts.map((p) => p.v),
+    note: change,
+    tone: flat || pts.length < 2 ? 'flat' : diff > 0 ? 'up' : 'down',
+    ...(k && { act: 'lifthist', k, more: 'See history' }),
+  });
 }
 
 /** One finished workout of a lift: its best set (by estimated 1-rep max), that estimate, and whether it is the best ever. */
@@ -372,7 +416,8 @@ sheetClosers.push(() => {
   drawTab('progress', '#liftrows')();
 });
 
-export function vProgress() {
+/** Strength and every workout: the activity part. */
+function workouts() {
   const done = sessions().filter((s) => s.done);
   const lifts = shownLifts()
     .map((k) => {
@@ -386,19 +431,49 @@ export function vProgress() {
   const strength = any || moveOf(S.prefs) === 'gym'
     ? `<div class="card"><h2>Strength</h2><p class="note" style="margin:0 0 6px">Heaviest you could lift once</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : none)}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>`
     : '';
-  const ck = checkIn();
-  return `<section class="wrap">
-  ${ck ? checkinCard(ck) : ''}
-  ${trendCard()}
-  ${weightCard()}
-  ${strength}
+  return `${strength}
   <div class="card"><h2>Workouts</h2>${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {
     const sets = Object.values(s.ex).flat().filter((x) => x.ok).length,
       mins = tookMinutes(s);
     // How long it took says more than a total of kilos, and a bodyweight workout has none.
     const right = isGymSession(s) ? `${sets} set${sets === 1 ? '' : 's'}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>Activity</small>`;
     return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}"><span><b>${esc(sessionName(s))}</b><br><small>${dayLabel(s.date)}</small></span><span class="pwr"><span>${right}</span>${wchev}</span><span class="sr">. See or fix it</span></button></li>`;
-  }).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts and activities you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div></section>`;
+  }).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts and activities you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div>`;
+}
+
+/** The last 30 days in a row each, with the part behind it one tap away. Only what there is something of. */
+function monthCard() {
+  const t = today(),
+    p = S.profile,
+    rows: string[] = [];
+  const w = trendSeries('w', 30, t, S.weights, eaten).filter((x) => x.a != null);
+  if (w.length) {
+    const now = w[w.length - 1].a!,
+      by = now - w[0].a!,
+      still = Math.abs(by) < 0.05;
+    const good = !still && !!p && (atGoal(now, p.goalKg) || by < 0 === p.goalKg < w[0].a!);
+    rows.push(sparkRow({ name: 'Weight', num: now.toFixed(1), unit: 'kg', vs: w.map((x) => x.a!), note: w.length < 2 ? '7-day average' : still ? 'Steady, as a 7-day average' : `${signedKg(by)}&nbsp;kg, as a 7-day average`, tone: good ? 'up' : 'flat', act: 'pgopen', k: 'w', more: 'See your weight' }));
+  }
+  const avg = (m: Metric, name: string, more: string) => {
+    const vs = trendSeries(m, 30, addDays(t, -1), S.weights, eaten).flatMap((x) => (x.v == null ? [] : [x.v]));
+    if (vs.length) rows.push(sparkRow({ name, num: fmt(vs.reduce((a, b) => a + b, 0) / vs.length), unit: UNIT[m] === 'steps' ? '' : UNIT[m], vs, note: `Average a day, ${goalWord(m).toLowerCase()} ${fmt(target(m)!)}`, act: 'pgopen', k: m, more }));
+  };
+  avg('k', 'Calories', 'See your calories');
+  avg('p', 'Protein', 'See your protein');
+  avg('s', 'Steps', 'See your steps');
+  const tr = trained30(t);
+  if (tr.n) rows.push(sparkRow({ name: moveOf(S.prefs) === 'walk' ? 'Walks and sport' : 'Workouts', num: String(tr.n), unit: tr.n === 1 ? 'day' : 'days', vs: tr.weeks, note: 'The line is week by week', act: 'pgopen', k: 'x', more: 'See them' }));
+  return rows.length ? `<div class="card"><h2>Last 30 days</h2><div class="lrows">${rows.join('')}</div></div>` : '';
+}
+function overview() {
+  const ck = checkIn();
+  return `${ck ? checkinCard(ck) : `<div class="card"><h2>Your week</h2><p class="note">Once you have used the app for a week, this says how it went and what to change, if anything.</p></div>`}
+  ${monthCard()}`;
+}
+
+export function vProgress() {
+  const html = { over: overview, body: () => `${trendCard()}${weightCard()}${tapeCard()}`, food: () => `${trendCard()}${weekdayCard()}${mealsCard()}`, activity: () => `${trendCard()}${workouts()}` }[part]();
+  return `<section class="wrap pg">${seg('pgpart', PARTS.map(([k, l]) => [k, l]), part, 'Part of Progress')}${html}</section>`;
 }
 
 // ---------- chart events ----------
@@ -412,7 +487,7 @@ function hookChart() {
   ro.observe($('#tfig')!);
   const pick = (clientX: number) => {
     const r = s.getBoundingClientRect(),
-      n = range,
+      n = drawnPts.length,
       L = chartL,
       cw = r.width - L - 8;
     const f = (clientX - r.left - L) / cw;
@@ -429,12 +504,13 @@ function hookChart() {
   s.addEventListener('pointerup', () => (down = false));
   s.addEventListener('pointercancel', () => (down = false));
   // A screen reader's swipe up and down on a slider arrives as these keys too.
-  const STEP: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7, Home: -range, End: range };
+  const STEP: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -7, PageUp: 7, Home: -999, End: 999 };
   $('#tfig')?.addEventListener('keydown', (e) => {
     const by = STEP[e.key];
     if (!by) return;
     e.preventDefault();
-    setSel(sel < 0 ? range - 1 : Math.max(0, Math.min(range - 1, sel + by)), s);
+    const last = drawnPts.length - 1;
+    setSel(sel < 0 ? last : Math.max(0, Math.min(last, sel + by)), s);
   });
 }
 function setSel(i: number, s: SVGSVGElement) {
@@ -443,7 +519,7 @@ function setSel(i: number, s: SVGSVGElement) {
   drawTrend(s);
   const t = $('#tday'),
     f = $('#tfig'),
-    pts = series();
+    pts = drawnPts;
   if (t) t.innerHTML = dayLine(pts);
   f?.setAttribute('aria-valuenow', String(i));
   f?.setAttribute('aria-valuetext', spoken(pts));
@@ -456,10 +532,26 @@ act({
   },
   tdsteps: (k) => openSteps(k),
   tdweight: (k) => openWeight(k),
+  /** Another measure of the food part, or the chart of another part. */
   tmetric(k) {
-    metric = k as Metric;
-    sel = -1;
+    const m = k as Metric;
+    if (!PART_OF[m]) return;
+    if (PART_OF[m] === 'food') foodMetric = m;
+    showPart(PART_OF[m]);
     render(true);
+  },
+  pgpart(k) {
+    const p = PARTS.find(([x]) => x === k)?.[0];
+    if (!p) return;
+    showPart(p);
+    render(true);
+  },
+  /** From a row of the last 30 days to the part behind it, at its top. */
+  pgopen(k) {
+    if (PART_OF[k as Metric] === 'food') foodMetric = k as Metric;
+    showPart(PART_OF[k as Metric] ?? 'activity');
+    render(true);
+    window.scrollTo?.(0, 0);
   },
   trange(k) {
     range = +k;

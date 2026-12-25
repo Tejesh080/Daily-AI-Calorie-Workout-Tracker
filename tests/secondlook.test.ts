@@ -5,6 +5,7 @@ import { NKEYS, calculatedTargets, type NKey } from '../src/nutrients';
 import { defaultState, type Entry, type Session, type Slot } from '../src/state';
 import { PROG } from '../src/data/workouts';
 import { addDays } from '../src/util';
+import { progressAll } from './progressall';
 
 // What a designer who had never seen the app stumbled on, looking at pictures of every screen on 22 December 2026:
 // buttons as white as the card they stand on, ticks in circles nobody had ticked, choices that looked switched off
@@ -340,8 +341,8 @@ describe('a row that opens or chooses something', () => {
     const { logActivity } = await import('../src/logic');
     app.setState({ ...app.S, active: null, lifts: {} });
     logActivity(T, 'Walk', 40);
-    const { vProgress } = await import('../src/views/progress');
-    expect(vProgress()).toMatch(/data-act="pastw"[^>]*>(?:(?!<\/button>)[\s\S])*<svg class="go"/);
+    const progress = await import('../src/views/progress');
+    expect(progressAll(progress)).toMatch(/data-act="pastw"[^>]*>(?:(?!<\/button>)[\s\S])*<svg class="go"/);
   });
 });
 

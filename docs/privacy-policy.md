@@ -10,9 +10,9 @@ It works without an account. If you choose to sign in with Google, a copy of wha
 ## What the app stores
 
 {no accounts}
-Your profile (sex, age, height, weights), daily targets, food log, custom foods, meal plan, workout log, weigh-ins and shopping list are stored **only on your device**, in your browser's or app's local storage. There are no accounts and no advertising. The developer runs no server that receives this data.
+Your profile (sex, age, height, weights), daily targets, food log, custom foods, meal plan, workout log, weigh-ins, body measurements and shopping list are stored **only on your device**, in your browser's or app's local storage. There are no accounts and no advertising. The developer runs no server that receives this data.
 {accounts}
-Your profile (sex, age, height, weights), daily targets, food log, custom foods, meal plan, workout log, weigh-ins and shopping list are stored on your device, in your browser's or app's local storage. Unless you sign in, they are kept nowhere else by us. There is no advertising.
+Your profile (sex, age, height, weights), daily targets, food log, custom foods, meal plan, workout log, weigh-ins, body measurements and shopping list are stored on your device, in your browser's or app's local storage. Unless you sign in, they are kept nowhere else by us. There is no advertising.
 {end}
 
 Your phone's own backup can hold a copy too. If backup is switched on in Android's settings, Android may save the app's data in your own Google Drive, and an iPhone may include it in its iCloud backup. You control that copy in your phone's settings. We can't see it.
@@ -23,7 +23,7 @@ Your phone's own backup can hold a copy too. If backup is switched on in Android
 Signing in is optional. If you sign in with Google to back up and sync, a copy of your data is kept in your account, so that you still have it if you lose your phone and can use it on another one.
 
 - **From Google:** your name, your email address, a link to your profile picture, and the number Google uses for your account. We never see your Google password.
-- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods and recipes, meal plan, water and steps, weigh-ins, finished workouts, training plan and shopping list. Steps include those read from Health Connect, if you connected it.
+- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods and recipes, meal plan, water and steps, weigh-ins, body measurements, finished workouts, training plan and shopping list. Steps include those read from Health Connect, if you connected it.
 - **From the connection:** when you signed in, your IP address, and the kind of browser or phone, as sign-in systems note to keep accounts safe. The server's logs hold the same about each request, for a short time.
 - **Where it is kept:** in a database in Mumbai, India, run for us by Supabase. It travels there over an encrypted connection.
 - **What it is for:** only to keep your copy and to bring it to the phones you sign in on. It is not used for advertising and is not sold.

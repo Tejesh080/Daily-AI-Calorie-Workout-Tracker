@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EX } from '../src/data/workouts';
 import { today } from '../src/util';
 import { EMPTY_KINDS, POSES, emptyArt, emptyState, exVisual, movementOf, poseArt } from '../src/illustrations';
+import { progressAll } from './progressall';
 
 /** Drawn in the app's style: theme colours only (so light and dark both work), hidden from screen readers, nothing fetched. */
 function expectOwnSvg(svg: string) {
@@ -113,8 +114,8 @@ describe('empty states', () => {
     const { foodLogSheet } = await import('../src/views/foodlog');
     const fl = foodLogSheet().body;
     expect(fl).toContain('<button class="ghost" data-act="fllog">Log food</button>');
-    const { vProgress } = await import('../src/views/progress');
-    const pr = vProgress();
+    const progress = await import('../src/views/progress');
+    const pr = progressAll(progress);
     expect(pr).toContain('<button class="ghost" data-act="goTrain">Go to Train</button>');
     expect(pr).toContain('<button class="ghost" data-act="actopen">Log a walk or sport</button>');
   });
@@ -141,15 +142,16 @@ describe('empty states', () => {
     expect(shop).toContain('data-act="splan"');
     expect(shop).toContain('A week of groceries for your veg plan');
 
-    const { vProgress } = await import('../src/views/progress');
-    const pr = vProgress();
+    const progress = await import('../src/views/progress');
+    const pr = progressAll(progress);
     expect(pr).toContain('Finish a workout to start tracking your main lifts.');
     expect(pr).toMatch(/class="emptyart">[^]*?Finish a workout to start tracking/);
 
     s.weights = { [today()]: 88 };
     setState(s);
-    const one = vProgress();
+    const one = progressAll(progress);
     expect(one).toContain('Your trend starts with your second weigh-in');
-    expect(one).not.toContain('id="tchart"');
+    // the chart of the weight is not drawn from one weigh-in; those of food and steps say what they wait for
+    expect(one.slice(one.indexOf('<h2>Weight</h2>'), one.indexOf('<h2>Weigh-ins</h2>'))).not.toContain('id="tchart"');
   });
 });

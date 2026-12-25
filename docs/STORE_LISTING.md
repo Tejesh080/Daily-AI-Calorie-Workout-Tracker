@@ -66,7 +66,7 @@ Use these answers with the build that has `GOOGLE_WEB_CLIENT_ID` set, never befo
 |---|---|
 | Does the app collect or share user data? | Yes, collects. Nothing is shared. |
 | Personal info: Name, Email address, User IDs | Collected, optional (only with an account), not processed ephemerally. Purpose: account management, app functionality. The link to the Google profile picture comes with them. |
-| Health and fitness: Health info | Collected, optional. Weight, food log, water, age, height. Purpose: app functionality. |
+| Health and fitness: Health info | Collected, optional. Weight, body measurements, food log, water, age, height. Purpose: app functionality. |
 | Health and fitness: Fitness info | Collected, optional. Workouts and steps, those from Health Connect included. Purpose: app functionality. |
 | App activity: Other user-generated content | Collected, optional. Names the person gives to foods, recipes, meals and workouts, and the shopping list. Purpose: app functionality. |
 | App info and performance: Crash logs, Diagnostics | As in the table above. |

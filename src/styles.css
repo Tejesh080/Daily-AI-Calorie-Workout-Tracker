@@ -385,7 +385,7 @@ details.card>summary{margin:-4px 0}
 .mhello{margin:14px 0 -6px;font-size:var(--fs-body);line-height:1.4;color:var(--mute)}
 .hugetext .diary .mfoods,.hugetext .dacts{padding-left:0}
 /* ---------- Meals: Explore, My plan, Saved ---------- */
-.meals>.seg{margin-bottom:16px}
+.meals>.seg,.pg>.seg{margin-bottom:16px}
 /* The picture of a dish (src/views/dishpic.ts), where there is one: over a card, before a name in a list, over an opened dish.
    Its box has its height before the file is there, so nothing moves. */
 .dpic{display:block;flex:none;object-fit:cover;background:var(--track)}
@@ -1036,6 +1036,10 @@ h2[tabindex]:focus{outline:0}
 .ckadv{border-top:1px solid var(--line);padding-top:12px}
 .ckadv p{margin:0 0 12px;font-size:var(--fs-body);line-height:1.4}
 .ckadv p:last-child{margin-bottom:0}
+/* One thing about the food, under what is said about the target. */
+.ckfoc{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.ckfoc p{margin:4px 0 12px;font-size:var(--fs-body);line-height:1.4}
+.ckfoc p:last-child{margin-bottom:0}
 /* active session: progress card, current and finished exercises, finish summary */
 .sprog{padding:16px 18px}
 .sp1{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
@@ -1104,6 +1108,10 @@ body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc
 .lift .lbase{stroke:var(--line);stroke-width:1}.lift .lend{fill:var(--pro)}
 .lchg{grid-area:c;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
 .lchg.up{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
+/* With large text the name has a line of its own: "Calories" has no room beside its number. */
+.bigtext .lrows .lift,.bigtext .tprows .lift{grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"n n" "v g" "c c"}
+.lrows .lift:last-child{border-bottom:0;padding-bottom:0}
+.tprows .lift:last-child{border-bottom:0}
 .scroll{overflow-x:auto}
 .steps{display:flex;gap:6px;margin-bottom:12px}
 .steps i{flex:1;height:4px;border-radius:var(--rp);background:var(--track)}
@@ -1570,6 +1578,10 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .ntb i.over{background:var(--over)}
 /* The letter of each day under its bar; a month or three months say where they begin and end. */
 .ntaxis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;position:relative;top:-6px;margin-bottom:-6px;font-size:var(--fs-label);color:var(--mute);text-align:center}
+.pat>p{margin:4px 0 14px;line-height:1.4}
+.pat .ntaxis{top:0;margin:6px 0 10px}
+.pat .mrow:last-child{padding-bottom:0}
+.pat .note:last-child{margin-bottom:0}
 .ntaxis b{color:var(--ink);font-weight:var(--wm)}
 .ntaxis.ends{display:flex;justify-content:space-between}
 /* Four words in one row: a little less padding and a smaller cap on large text keeps "Calories" inside its button. */

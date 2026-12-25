@@ -61,6 +61,8 @@ const STEPS = [
   { name: 'change exercise sheet', go: '#train', open: '[data-act="exchg"] >> nth=0', close: true },
   { name: 'programme editor', go: '#train', prep: async (p) => { await p.evaluate(() => (location.hash = '#progress')); await p.waitForTimeout(300); await p.evaluate(() => (location.hash = '#train')); await p.waitForTimeout(400); }, open: '[data-act="progedit"] >> nth=0', close: true, optional: true },
   { name: 'progress', go: '#progress' },
+  ...['body', 'food', 'activity'].map((k) => ({ name: `progress, ${k}`, go: '#progress', prep: async (p) => { await p.click(`[data-act="pgpart"][data-k="${k}"]`); await p.waitForTimeout(400); } })),
+  { name: 'measurements sheet', go: '#progress', prep: async (p) => { await p.click('[data-act="pgpart"][data-k="body"]'); await p.waitForTimeout(400); }, open: '[data-act="tapeopen"] >> nth=0', close: true },
   { name: 'shop', go: '#shop', prep: async (p) => { await p.click('[data-act="splan"]'); await p.waitForTimeout(600); } },
   { name: 'settings', go: '#settings' },
   { name: 'pro sheet', go: '#settings', open: '[data-act="pro"]', close: true },

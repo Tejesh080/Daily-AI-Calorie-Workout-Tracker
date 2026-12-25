@@ -634,7 +634,7 @@ describe('Today copy', () => {
 });
 
 describe('Progress, check-in, weight, steps and water copy', () => {
-  const ck = (advice: any) => ({ from: '2026-11-23', to: '2026-11-29', logged: 5, avgKcal: 2000, proteinDays: 4, workouts: 2, planned: 3, wNow: 84.7, wChange: -1.1, advice });
+  const ck = (advice: any) => ({ from: '2026-11-23', to: '2026-11-29', logged: 5, avgKcal: 2000, proteinDays: 4, workouts: 2, planned: 3, wNow: 84.7, wChange: -1.1, vs: null, advice });
   it('words the check-in tiles, weight line and advice briefly', async () => {
     const { S } = await import('../src/app');
     const { checkinCard } = await import('../src/views/checkin');
@@ -812,6 +812,7 @@ describe('Lift history sheet', () => {
 });
 
 import { EX } from '../src/data/workouts';
+import { progressAll } from './progressall';
 
 describe('Choosing the lifts on the Strength card', () => {
   async function pick() {
@@ -867,7 +868,7 @@ describe('Choosing the lifts on the Strength card', () => {
     await seed(data(), ['squat', 'nothing', 'u:Lat pulldown']);
     const m = await pick();
     expect(m.shownLifts()).toEqual(['u:Lat pulldown', 'squat']);
-    const html = m.vProgress();
+    const html = progressAll(m);
     expect(html).toContain('Lat pulldown');
     expect(html.indexOf('Lat pulldown')).toBeLessThan(html.indexOf(EX.squat.n));
     expect(html).not.toContain('Barbell bench press');
@@ -907,7 +908,7 @@ describe('Choosing the lifts on the Strength card', () => {
     const m = await pick();
     const body = m.liftPickSheet().body;
     expect(body).not.toContain('<img');
-    expect(m.vProgress()).not.toContain('<img');
+    expect(progressAll(m)).not.toContain('<img');
   });
 });
 

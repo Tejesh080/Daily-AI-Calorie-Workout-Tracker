@@ -43,7 +43,7 @@ const mail = (s: string) => breaks(esc(s));
 /** A message, with the same breaks in an address it names: at twice the text size one was cut inside "com". */
 const said = (say?: string) => (say ? `<p class="warn" role="alert">${esc(say).replace(/\S+@\S*\w/g, breaks)}</p>` : '');
 
-const GOES = `<div class="card"><h2>What is deleted</h2><ul class="plist"><li>Your name and email address, as Google gave them to the app</li><li>Your profile and your targets</li><li>Your food log, weigh-ins, workouts, steps and water</li><li>Your own foods and meals, your meal plan, your training plan, your shopping list and your settings</li></ul><p class="note">All of it is removed at once. ${BACKUPS}</p></div>`;
+const GOES = `<div class="card"><h2>What is deleted</h2><ul class="plist"><li>Your name and email address, as Google gave them to the app</li><li>Your profile and your targets</li><li>Your food log, weigh-ins, measurements, workouts, steps and water</li><li>Your own foods and meals, your meal plan, your training plan, your shopping list and your settings</li></ul><p class="note">All of it is removed at once. ${BACKUPS}</p></div>`;
 const STAYS = `<div class="card"><h2>What stays</h2><p>What is on your phone stays there. To remove it too, ${ON_PHONE}, or uninstall the app.</p><p>Your Google account is not changed. You can take ${APP_NAME} off the list of apps in your Google account’s settings.</p>${PRIVACY}</div>`;
 
 /** The page for one state. The heading that carries news can take the focus (draw()). */

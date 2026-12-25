@@ -7,6 +7,7 @@ import { choosePlan, programme } from '../src/logic';
 import { alternatives, nextStep, nextWeight, sessionPrs } from '../src/session';
 import { defaultState, type Session, type SetRow } from '../src/state';
 import { addDays, today } from '../src/util';
+import { progressAll } from './progressall';
 
 // Exercises done with your own weight, and holds. Found on 22 December 2026: the home plan ("no equipment") told
 // people to take "the next dumbbell" for calf raises and to put "a plate on your back" in a wall sit, said "No new
@@ -134,17 +135,17 @@ describe('Strength on Progress', () => {
     const p: Session['plan'] = [['pushup', 1, '5-15', 45]];
     S.lifts = { a: past('a', 1, p, { pushup: sets(1, '', 12) }) };
     S.prefs.move = 'home';
-    expect(progress.vProgress()).not.toContain('<h2>Strength</h2>');
+    expect(progressAll(progress)).not.toContain('<h2>Strength</h2>');
     S.prefs.move = 'walk';
-    expect(progress.vProgress()).not.toContain('<h2>Strength</h2>');
+    expect(progressAll(progress)).not.toContain('<h2>Strength</h2>');
     S.lifts.b = past('b', 0, p, { pushup: sets(1, 10, 12) });
-    expect(progress.vProgress()).toContain('<h2>Strength</h2>');
+    expect(progressAll(progress)).toContain('<h2>Strength</h2>');
   });
   it('says what is missing in the gym when workouts were finished with no weights typed', () => {
     const p: Session['plan'] = [['bench', 1, '5-15', 45]];
-    expect(progress.vProgress()).toContain('Finish a workout to start tracking your main lifts.');
+    expect(progressAll(progress)).toContain('Finish a workout to start tracking your main lifts.');
     S.lifts = { a: past('a', 1, p, { bench: sets(1, '', 12) }) };
-    const h = progress.vProgress();
+    const h = progressAll(progress);
     expect(h).not.toContain('Finish a workout to start');
     expect(h).toContain('Type the kilos you lift in a workout to see them here.');
   });

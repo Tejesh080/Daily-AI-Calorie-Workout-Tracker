@@ -279,9 +279,11 @@ const SHOTS = [
   }],
   ['09-train', 'A gym plan for 4 days a week that you can change, and the workout that comes next', async (p) => go(p, '#train')],
   ['10-workout', 'In a workout: last time’s sets, the plates for each side, how many more you could do, and the rest timer', workout],
-  ['11-progress', 'Your week and your trends', async (p) => go(p, '#progress')],
+  ['11-progress', 'Your week, one thing to change, and the last 30 days', async (p) => go(p, '#progress')],
   ['12-weight', 'Your weight over time, and around when you reach your goal', async (p) => {
     await go(p, '#progress');
+    await p.click('[data-act="pgpart"][data-k="body"]');
+    await pause(p, 700);
     // The chart and the Weigh-ins card under it, down to the sentence about the goal, clear of the tab bar.
     await p.evaluate(() => {
       const goal = [...document.querySelectorAll('#view p')].find((e) => / you reach /.test(e.textContent));

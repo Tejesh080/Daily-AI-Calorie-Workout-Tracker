@@ -175,7 +175,7 @@ describe('signed out', () => {
     expect(page).toMatch(/Sign in first.*Sign in with Google.*What is deleted.*What stays/);
     for (const kept of ['food log', 'workouts', 'meals', 'meal plan', 'training plan', 'shopping list', 'settings']) expect(page, kept).toContain(kept); // all that the account can hold
     expect(page).toContain('Your name and email address');
-    expect(page).toContain('food log, weigh-ins, workouts, steps and water');
+    expect(page).toContain('food log, weigh-ins, measurements, workouts, steps and water');
     expect(page).toContain('gone within 7 days');
     expect(page).toContain('What is on your phone stays there');
     expect(page).toContain('Settings, Your data, Delete all my data');

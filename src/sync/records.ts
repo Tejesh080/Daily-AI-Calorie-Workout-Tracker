@@ -1,5 +1,6 @@
 import { cleanDay, cleanEntry, cleanFood, cleanMealPlan, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
+import { cleanTape } from '../tape';
 import { canName, cut, nice } from '../util';
 
 // The app's save, split into small records for sync. Each record matches one row in
@@ -43,7 +44,8 @@ export function toRecords(s: State): RecMap {
     for (const e of log.e) put('entry', e.id, { ...e, day });
     if (log.steps != null || log.st != null || log.w != null || log.hide) put('day', day, { steps: log.steps ?? null, st: log.st ?? null, ...(log.typed && { typed: 1 }), w: log.w ?? null, hide: log.hide ?? null });
   }
-  for (const [day, kg] of Object.entries(s.weights)) put('weight', day, { kg });
+  // What the scale and the tape said on a day are one record.
+  for (const day of new Set([...Object.keys(s.weights), ...Object.keys(s.tape ?? {})])) put('weight', day, { ...(s.weights[day] != null && { kg: s.weights[day] }), ...(s.tape?.[day] && { tape: s.tape[day] }) });
   for (const [id, session] of Object.entries(s.lifts)) if (session.done) put('session', id, { ...session });
   for (const f of s.myFoods) put('food', String(f.id), { ...f });
   put('shop', 'shop', { ...s.shop });
@@ -112,8 +114,19 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       if (isDate(id)) s.days[id] = cleanDay(data ?? {}, dayLog(s, id).e);
       return;
     case 'weight':
-      if (!data) delete s.weights[id];
-      else if (isDate(id) && typeof data.kg === 'number' && data.kg > 0) s.weights[id] = data.kg;
+      if (!data || isDate(id)) {
+        const tape = data && cleanTape(data.tape),
+          kg = data?.kg;
+        if (typeof kg === 'number' && kg > 0) s.weights[id] = kg;
+        // A weigh-in that cannot be read changes nothing; one that is not there was taken out on the other phone.
+        else if (kg == null) delete s.weights[id];
+        if (tape) s.tape = { ...s.tape, [id]: tape };
+        else if (s.tape?.[id]) {
+          const { [id]: _gone, ...rest } = s.tape;
+          if (Object.keys(rest).length) s.tape = rest;
+          else delete s.tape;
+        }
+      }
       return;
     case 'session':
       if (data) {
@@ -162,6 +175,7 @@ export function mergeFirst(s: State, kind: Kind, id: string, data: RecData): Rec
     const own: RecData = { steps: here?.steps ?? null, st: here?.st ?? null, w: here?.w ?? null, hide: here?.hide ?? null, ...(here?.typed && data.st == null && { typed: 1 }) };
     return Object.fromEntries(Object.entries({ ...own, ...data }).map(([k, v]) => [k, v ?? own[k] ?? null]));
   }
+  if (kind === 'weight') return { ...(s.weights[id] != null && { kg: s.weights[id] }), ...(s.tape?.[id] && { tape: s.tape[id] }), ...data };
   if (kind === 'shop') {
     const theirs = cleanShop(data);
     const got = new Set(theirs.items.map((i) => i.id));

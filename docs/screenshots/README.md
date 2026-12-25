@@ -14,7 +14,7 @@ The current app with a sample account (a 29-year-old five weeks into a cut, eati
 | <img src="08-meals.jpg" width="240" alt="Dishes to look through, by meal, protein or calories"><br>Dishes to look through, by meal, protein or calories |
 | <img src="09-train.jpg" width="240" alt="A gym plan for 4 days a week that you can change, and the workout that comes next"><br>A gym plan for 4 days a week that you can change, and the workout that comes next |
 | <img src="10-workout.jpg" width="240" alt="In a workout: last time’s sets, the plates for each side, how many more you could do, and the rest timer"><br>In a workout: last time’s sets, the plates for each side, how many more you could do, and the rest timer |
-| <img src="11-progress.jpg" width="240" alt="Your week and your trends"><br>Your week and your trends |
+| <img src="11-progress.jpg" width="240" alt="Your week, one thing to change, and the last 30 days"><br>Your week, one thing to change, and the last 30 days |
 | <img src="12-weight.jpg" width="240" alt="Your weight over time, and around when you reach your goal"><br>Your weight over time, and around when you reach your goal |
 | <img src="13-shop.jpg" width="240" alt="A grocery list for the week’s meal plan"><br>A grocery list for the week’s meal plan |
 | <img src="17-meal-plan.jpg" width="240" alt="A meal plan if you want one: swap any dish, and only what you log counts"><br>A meal plan if you want one: swap any dish, and only what you log counts |

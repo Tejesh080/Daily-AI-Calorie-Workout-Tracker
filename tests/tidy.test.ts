@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { S, setState } from '../src/app';
 import { defaultState, type Session } from '../src/state';
+import { progressAll } from './progressall';
 
 // The 21 December tidy-up: things on screen that said nothing, were wrong for half the people, or offered what the
 // app cannot do yet.
@@ -25,12 +26,12 @@ beforeEach(() => {
 
 describe('the workout list on Progress', () => {
   it('says how long a workout took, not a total of kilos, and a bodyweight workout shows no "0 kg"', async () => {
-    const { vProgress } = await load(() => import('../src/views/progress'));
+    const progress = await load(() => import('../src/views/progress'));
     const t0 = Date.UTC(2026, 11, 18, 13, 0);
     const gym: Session = { id: 'g', day: 'UA', date: '2026-12-18', t0, t1: t0 + 52 * 60000, done: 1, ex: { bench: [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }] } };
     const home: Session = { id: 'h', day: 'HA', date: '2026-12-17', t0, t1: t0 + 25 * 60000, done: 1, name: 'Home A', plan: [['pushup', 3, '8-15', 60]], ex: { pushup: [{ kg: '', r: 12, ok: 1 }] } };
     S.lifts = { g: gym, h: home };
-    const html = vProgress();
+    const html = progressAll(progress);
     expect(html).not.toContain('kg moved');
     expect(html).toContain('2 sets<br><small>52 min</small>');
     expect(html).toContain('1 set<br><small>25 min</small>');

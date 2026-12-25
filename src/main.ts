@@ -26,7 +26,7 @@ import { syncSteps } from './views/steps';
 import { menu } from './menu';
 import { mealsBack, mealsInside } from './views/meals';
 import { restNow } from './views/train';
-import './views/progress';
+import { openProgress } from './views/progress';
 import './views/shop';
 import { welcomeBack, welcomeStep } from './views/settings';
 import './views/mealmove';
@@ -196,7 +196,7 @@ setGlass();
       void cancelRestAlert();
       void syncReminders();
     },
-    onReminder: (k) => go(k === 'weigh' ? 'progress' : k === 'gym' ? 'train' : 'today'),
+    onReminder: (k) => (k === 'weigh' ? openProgress('body') : go(k === 'gym' ? 'train' : 'today')),
   });
   void syncReminders();
   // Work the first screen does not need waits until the phone is idle: the crash reporter (errors before then are

@@ -6,6 +6,7 @@ import { restartIfStale } from '../src/session';
 import { PROG } from '../src/data/workouts';
 import { toRecords } from '../src/sync/records';
 import { addDays, today } from '../src/util';
+import { progressAll } from './progressall';
 
 // Found on 22 December 2026: "Edit workout" on a past workout took it out of Progress and off the account until it was
 // saved again, and called it today's workout in progress. Backing out left it that way for good.
@@ -35,7 +36,7 @@ describe('a past workout opened to fix it', () => {
     expect(reopenSession('b')).toBe(true);
     expect(S.active).toBe('b');
     // read by the words on it, so a voice user can say what they see
-    expect(progress.vProgress()).toMatch(/data-act="pastw" data-k="b"><span><b>Upper body A<\/b>.*?<span class="sr">\. See or fix it<\/span><\/button>/);
+    expect(progressAll(progress)).toMatch(/data-act="pastw" data-k="b"><span><b>Upper body A<\/b>.*?<span class="sr">\. See or fix it<\/span><\/button>/);
     expect(progress.liftHistory('bench').map((d) => d.id)).toEqual(['c', 'b', 'a']);
     expect(nextDay()).toBe('UB');
     expect(toRecords(S).has('session/b')).toBe(true);

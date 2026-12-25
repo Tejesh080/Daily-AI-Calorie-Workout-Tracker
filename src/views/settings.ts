@@ -358,7 +358,7 @@ onSyncStatus(() => {
 export const signInSheet = () => ({
   title: 'Before you sign in',
   body: `<p class="note">Your account keeps a copy of what is in the app, and updates it as you log:</p>
-  <ul class="plist"><li>Your food log, weight, workouts, water and steps</li><li>Your profile, targets, settings, own foods, meal plan, training plan and shopping list</li><li>Your name, email address and profile picture, from Google</li></ul>
+  <ul class="plist"><li>Your food log, weight, measurements, workouts, water and steps</li><li>Your profile, targets, settings, own foods, meal plan, training plan and shopping list</li><li>Your name, email address and profile picture, from Google</li></ul>
   <p class="note">It is kept on our server in Mumbai, only to back up your data and bring it to your other phones. No ads, and nothing is sold.</p>
   <p class="note" style="margin-top:10px">You can stop at any time in Settings. Sign out, or delete your account with everything in it.</p>
   <p class="note" style="margin-top:10px"><a class="about-link" href="privacy.html">Privacy policy</a></p>

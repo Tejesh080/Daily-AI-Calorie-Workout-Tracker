@@ -232,7 +232,7 @@ export class SyncEngine {
       const key = recKey(r.kind, r.id);
       const rec = recs.get(key);
       // Combined with this phone's own on the first download: the account's version is the one it has, so the rest goes up.
-      if (rec) this.meta.base[key] = first && (r.kind === 'day' || r.kind === 'shop') ? hashData(this.asApplied(r)) : hashData(rec.data);
+      if (rec) this.meta.base[key] = first && (r.kind === 'day' || r.kind === 'weight' || r.kind === 'shop') ? hashData(this.asApplied(r)) : hashData(rec.data);
       else delete this.meta.base[key];
     }
     return news.length;
@@ -240,7 +240,7 @@ export class SyncEngine {
 
   /** The account's own version of a record, the way it would stand on a phone with nothing else. */
   private asApplied(r: PulledRow): RecData {
-    const blank = { ...this.getState(), days: {}, weights: {}, lifts: {}, myFoods: [], prep: {}, prog: undefined } as State;
+    const blank = { ...this.getState(), days: {}, weights: {}, tape: undefined, lifts: {}, myFoods: [], prep: {}, prog: undefined } as State;
     applyRecord(blank, r.kind, r.id, r.data);
     return toRecords(blank).get(recKey(r.kind, r.id))?.data ?? r.data!;
   }

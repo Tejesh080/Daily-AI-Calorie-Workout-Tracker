@@ -47,6 +47,8 @@ export interface CheckIn {
   proteinDays: number;
   workouts: number;
   planned: number;
+  /** Calories and protein a day against the week before, when both weeks have four days or more. */
+  vs: { kcal: number; protein: number } | null;
   wNow: number | null;
   wChange: number | null;
   advice: Advice;
@@ -57,6 +59,9 @@ export function weekCheckIn(o: CheckInInput): CheckIn {
     from = addDays(o.end, -7);
   const days = Array.from({ length: 7 }, (_, i) => o.eaten(addDays(from, i))).filter((d) => d.n > 0);
   const logged = days.length;
+  const before = Array.from({ length: 7 }, (_, i) => o.eaten(addDays(from, i - 7))).filter((d) => d.n > 0),
+    avg = (ds: typeof days, k: 'kcal' | 'protein') => ds.reduce((a, d) => a + d[k], 0) / ds.length;
+  const vs = logged >= 4 && before.length >= 4 ? { kcal: avg(days, 'kcal') - avg(before, 'kcal'), protein: avg(days, 'protein') - avg(before, 'protein') } : null;
   const avgKcal = logged ? Math.round(days.reduce((a, d) => a + d.kcal, 0) / logged) : null;
   const proteinDays = days.filter((d) => d.protein >= o.T.protein * 0.9 - 1e-9).length;
   const workouts = new Set(o.workouts.filter((d) => d >= from && d <= to)).size;
@@ -66,7 +71,7 @@ export function weekCheckIn(o: CheckInInput): CheckIn {
     wPrev = avg7(es, addDays(to, -7));
   const wChange = wNow != null && wPrev != null ? wNow - wPrev : null;
 
-  return { from, to, logged, avgKcal, proteinDays, workouts, planned: o.planned, wNow, wChange, advice: advise(o, es, logged, avgKcal) };
+  return { from, to, logged, avgKcal, proteinDays, workouts, planned: o.planned, vs, wNow, wChange, advice: advise(o, es, logged, avgKcal) };
 }
 
 function advise(o: CheckInInput, es: WEntry[], logged: number, avgKcal: number | null): Advice {

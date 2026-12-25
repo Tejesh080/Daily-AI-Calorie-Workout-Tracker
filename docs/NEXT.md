@@ -1,14 +1,18 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after Meals (Stage 2). Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after Progress (Stage 3). Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Progress, Stage 3, 25 December 2026
+
+Built on the work branch: Progress in four parts, charts up to a year, what the log says about the days of the week and the meals, one thing for the week, and body measurements. What and why: `docs/superpowers/specs/2026-12-25-progress-design.md`. **Not on main** before the owner has seen it and said yes. After that: Stage 4 (the last visual pass), then the launch work.
 
 ## Meals, Stage 2, 25 December 2026
 
 Stage 1 (the calmer Today) went to main on 25 December (`691f2c0`). Stage 2 is built on the work branch on top of it, in commits of its own: Meals is Explore, My plan and Saved, with a + on every dish, "Fits today", servings, kinds of dish and foods to leave out. What it does and why: `docs/superpowers/specs/2026-12-25-meals-design.md`; what to keep in mind when changing it: the Meals bullets in `AGENTS.md`.
 
-**Stage 2 is not on main.** It goes there after the owner has seen it and said yes. What was planned as Stage 3 is part of it now. After that: Stage 4 (the last visual pass).
+Stage 2 went to main on 25 December (`27865c8`). What was planned as Stage 3 is part of it.
 
 Waiting on the owner: the pictures of the dishes, which they make themselves (`docs/DISH_IMAGES.md` has the names, sizes and one text for all). They go into `src/dishes/` and show by themselves.
 

@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { progressAll } from './progressall';
 
 // Found in the screen-by-screen check at 360 and 393 px, light and dark, 100%, 130% and 150% text (NEXT.md item 7).
 // Android's text size grows fonts but not px boxes, so text in a fixed box must wrap, or size itself with --ts.
@@ -138,7 +139,7 @@ describe('large text', () => {
     }
     expect(src('edit')).toContain('class="chips amt" role="group" aria-label="Change the amount"');
     // "90 days" was cut to "90 da" on Progress; now both charts have the one row of choices, which wraps
-    expect(src('progress')).toContain("rangeSeg('trange', range)");
+    expect(src('progress')).toContain("rangeSeg('trange', range, far)");
     expect(src('today')).toContain("rangeSeg('nrange', nRange)");
     expect(css).toMatch(/\n\.seg\{display:flex;flex-wrap:wrap;/);
   });
@@ -611,9 +612,9 @@ describe('headings', () => {
     vi.stubGlobal('document', { addEventListener: () => {} });
     try {
       const { vTrain } = await import('../src/views/train');
-      const { vProgress } = await import('../src/views/progress');
+      const progress = await import('../src/views/progress');
       const { vMeals } = await import('../src/views/meals');
-      return { train: vTrain(), progress: vProgress(), meals: vMeals() };
+      return { train: vTrain(), progress: progressAll(progress), meals: vMeals() };
     } finally {
       vi.unstubAllGlobals();
     }
@@ -624,7 +625,7 @@ describe('headings', () => {
     expect(over(progress)).toEqual([]);
     expect(over(meals)).toEqual([]); // on Explore the headings are the choices themselves
     expect(inCards(train)).toEqual(['Next: Upper body A', 'Other activity']);
-    expect(inCards(progress)).toEqual(['Trends', 'Weigh-ins', 'Strength', 'Workouts']);
+    expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Weigh-ins', 'Body size', 'Trends', 'Steps', 'Strength', 'Workouts']);
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
     const base = rule('h1,h2,h3,.ct,.exname');

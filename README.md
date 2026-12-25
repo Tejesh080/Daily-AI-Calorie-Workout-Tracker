@@ -97,7 +97,9 @@ You log what you eat, follow a workout plan and weigh in each morning.
 ### Progress
 
 - Weight with a 7-day average and, after about 2 weeks of weigh-ins, around when you reach your goal at the pace of the last 4 weeks.
-- Charts of weight, calories, protein, steps and water over a week, a month or 3 months. Days with nothing logged are gaps, never zero.
+- Charts of weight, calories, protein, steps and water from a week up to a year. Days with nothing logged are gaps, never zero.
+- What your log says about how you eat: your days of the week, your meals, and one thing worth changing next, with dishes for it.
+- Body measurements in centimetres or inches: waist, hips, chest, arm and thigh.
 - A check-in every week that suggests at most one change to your calories, and never less than the lowest target.
 - Past workouts to look back on, fix or delete.
 
