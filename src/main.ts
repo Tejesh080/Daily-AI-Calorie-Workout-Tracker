@@ -6,13 +6,12 @@ import { pushWidget } from './widget';
 import { signedInHere, syncChanged } from './sync/hook';
 import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
 import { restAlert } from './session';
-import { crashWanted, startCrashReports } from './crash';
+import { startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
 import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
 import { glideFrom } from './motion';
 
-declare const __APP_VERSION__: string;
 import { pruneSignedOut } from './clear';
 import { loadDB } from './foods';
 import { syncReminders } from './views/remind';
@@ -28,7 +27,7 @@ import { mealsBack, mealsInside } from './views/meals';
 import { restNow } from './views/train';
 import { openProgress } from './views/progress';
 import './views/shop';
-import { welcomeBack, welcomeStep } from './views/settings';
+import { askReports, reportsLater, welcomeBack, welcomeStep } from './views/settings';
 import './views/mealmove';
 import './views/quick';
 import './views/recipe';
@@ -148,6 +147,8 @@ if (LIVE && /claude|anthropic/i.test(location.hostname)) {
 
 applyTextScale();
 setGlass();
+/** Work the first screen does not need waits until the phone is idle. */
+const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
 (async () => {
   let data: State;
   try {
@@ -167,7 +168,10 @@ setGlass();
     route();
   } finally {
     void hideSplash();
+    // The error reporter, before all that follows, so that a fault in it is reported too (errors before then are kept).
+    idle(() => startCrashReports(isNative() ? 'android' : 'web'));
   }
+  askReports();
   void syncSteps();
   requestPersist();
   // The home screen widget shows today's numbers: refresh it on start and after every save.
@@ -196,14 +200,15 @@ setGlass();
       void cancelRestAlert();
       void syncReminders();
     },
-    onReminder: (k) => (k === 'weigh' ? openProgress('body') : go(k === 'gym' ? 'train' : 'today')),
+    onReminder: (k) => {
+      reportsLater();
+      if (k === 'weigh') openProgress('body');
+      else go(k === 'gym' ? 'train' : 'today');
+    },
   });
   void syncReminders();
-  // Work the first screen does not need waits until the phone is idle: the crash reporter (errors before then are
-  // kept and sent once it starts) and the food database, so search is instant later. The database is read in
-  // slices (buildDB), so a tap is never held up for long on a cheap phone.
-  const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
-  idle(() => startCrashReports(crashWanted(S), typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev', isNative() ? 'android' : 'web'));
+  // The food database, so search is instant later. It is read in slices (buildDB), so a tap is never held up for long on
+  // a cheap phone.
   idle(() => loadDB().catch(() => {}));
   // Sign-in and sync load only for someone signed in on this phone, or coming back from Google on the website.
   if (/[?&]code=/.test(location.search)) void import('./sync/account').then((m) => m.resumeSync()).catch(() => {});

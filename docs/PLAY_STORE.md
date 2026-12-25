@@ -42,7 +42,7 @@ bubblewrap build
 - **Store listing:** 512 x 512 icon (`public/icons/icon-512.png`), a 1024 x 500 feature graphic, at least 2 phone screenshots (`docs/screenshots/india/` is a start), short and full descriptions. Keep the wording to general wellness: no medical claims.
 - **Privacy policy URL:** `https://YOUR-DOMAIN/privacy.html` (source in `docs/privacy-policy.md`). Add your support email to the store listing; the policy points people there.
 - **App content, Health apps declaration:** every app must complete it. Choose Health and fitness: *Nutrition and weight management* and *Activity and fitness*. The app reads no Health Connect data.
-- **App content, Data safety:** the app sends no personal data to the developer. It stores data only on the device and has no accounts, analytics or ads. Barcode numbers go to Open Food Facts and videos load from YouTube when the user taps them. With AI logging on, the meal’s words or photo go to an outside AI service through the app’s server, and a packaged product’s name and brand to Open Food Facts (`docs/PRIVACY.md`). Answer the form to match, and re-check it whenever you add features such as cloud sync or AI.
+- **App content, Data safety:** the answers are in `docs/STORE_LISTING.md`. The app stores data only on the device and has no accounts or ads; it sends error reports for who turned them on. Barcode numbers go to Open Food Facts and videos load from YouTube when the user taps them. With AI logging on, the meal’s words or photo go to an outside AI service through the app’s server, and a packaged product’s name and brand to Open Food Facts (`docs/PRIVACY.md`). Answer the form to match, and re-check it whenever you add features such as cloud sync or AI.
 - **Target audience:** 18 and over (the app enforces 18+ at sign-up).
 - **Content rating questionnaire**, **Ads:** no ads.
 
@@ -67,7 +67,7 @@ Personal developer accounts created after 13 November 2023 must run a **closed t
 - [x] No account, no tracking, data export and delete
 - [ ] Custom domain and a short promo video for the listing
 - [ ] Reminders (TWA notification delegation or a Capacitor build)
-- [x] Steps read from Health Connect (`@capgo/capacitor-health`, read steps only). **At upload:** in the Health apps declaration tick Health Connect, data type Steps (read), purpose "show the user their daily step count against their goal"; in Data safety declare Health and fitness: Fitness info, collected, not shared, processed on the device. Weight import is not built.
+- [x] Steps read from Health Connect (`@capgo/capacitor-health`, read steps only). **At upload:** in the Health apps declaration tick Health Connect, data type Steps (read), purpose "show the user their daily step count against their goal". Steps stay on the device, so Data safety does not list them. Weight import is not built.
 - [ ] Optional cloud sync with sign-in
 - [ ] AI meal parsing through a server function, with the database doing the maths
 - [ ] Australian Food Composition Database for local staples

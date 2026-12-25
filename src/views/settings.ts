@@ -1,12 +1,12 @@
 import { remindCard, remindersOn, switchRow } from './remind';
-import { S, act, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, replaceState, reportError, save, sheetClosers, sheetView, toast, view, type Tab } from '../app';
+import { S, act, adopted, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, partOf, render, replaceState, reportError, save, sheet, sheetClosers, sheetView, tab, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, TARGET_RANGE, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, workoutDays, type BackupSummary, type Move, type State } from '../state';
 import { testerOn } from '../tester';
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
 import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } from '../native';
-import { letCrashReports } from '../crash';
+import { canReport, crashWanted, letCrashReports } from '../crash';
 import { welcomeArt } from '../illustrations';
 import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C, numEms } from './todaybits';
@@ -187,7 +187,9 @@ const dayChips = (days: number[]) =>
 
 // ---------- welcome / onboarding ----------
 const wDays = [0, 1, 3, 4];
-/** Off until the person turns it on: crash reports are asked once, on the last step. */
+/** What the switch for error reports says, on the welcome and in Settings. */
+const REPORTS: [title: string, line: string] = ['Send error reports', 'What broke and which screens were open, never your food, weight or name'];
+/** Off until the person turns it on: error reports are asked once, on the last step. */
 let wCrash = false;
 let wStep = 1;
 const W_TITLES = [APP_NAME, 'Your goal', 'How you eat and move'];
@@ -238,7 +240,7 @@ export function vWelcome() {
    <div class="card form">${dietSeg(dietPick)}</div>
    <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
    <div class="card" id="wdays" style="margin-top:12px"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
-   <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send error reports', 'Only the error, never your log or weight', ' type="button"')}</div>
+   <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, ...REPORTS, ' type="button"')}</div>
    <p class="note" style="margin-top:12px">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
   </div></form></section>`;
@@ -434,7 +436,7 @@ export function appLine(phone = isNative()) {
   const n = remindersOn(),
     buzz = `ibration ${onOff(S.prefs.haptics !== false)}`;
   if (phone) return `${n ? `${n} reminder${n === 1 ? '' : 's'}` : 'No reminders'}, v${buzz}`;
-  return `${canVibrate() ? `V${buzz}, e` : 'E'}rror reports ${onOff(S.prefs.crash !== false)}`;
+  return `${canVibrate() ? `V${buzz}, e` : 'E'}rror reports ${onOff(crashWanted(S))}`;
 }
 function parts(): Part[] {
   const p = S.profile!,
@@ -470,7 +472,7 @@ function parts(): Part[] {
       k: 'app', title: onIos() ? 'App' : 'App and reminders', line: appLine(),
       html: () => `<div class="card">${onIos() ? '' : '<h2>App</h2>'}
   ${canVibrate() ? switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set') : ''}
-  ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send error reports', 'Only the error, never your log or weight')}</div>
+  ${switchRow('crashtoggle', crashWanted(S), ...REPORTS)}</div>
   ${onIos() ? '' : remindCard()}`,
     },
     {
@@ -547,6 +549,7 @@ function settingsDrawn() {
 }
 leavers.push(() => (partWas = ''));
 view('settings', vSettings, settingsDrawn, settingsHead);
+partOf.settings = () => partNow()?.k ?? '';
 
 // ---------- restore a backup ----------
 /** The backup just picked, already through migrate(), kept until the person says yes or closes the sheet. */
@@ -573,6 +576,48 @@ sheetView('restore', () => {
     body: `<p>${esc(backupLine(b))}${fresh ? '' : ` Restoring it replaces everything on this phone${b.lastDay ? ', including anything logged since then' : ''}.`}</p>${signedInHere() ? '<p class="warn">You’re signed in, so it also replaces everything in your account and on your other phones.</p>' : ''}
     <div class="row" style="margin-top:16px"><button class="btn" data-act="restoreok">Restore backup</button><button class="ghost" data-act="closesheet">${fresh ? 'Not now' : 'Keep what I have'}</button></div>`,
   };
+});
+
+// ---------- error reports ----------
+/** The answer to whether this phone may send error reports, from the question or the switch: it counts at once. */
+function answerReports(yes: boolean) {
+  asked = false;
+  S.prefs.crash = yes;
+  letCrashReports(yes);
+  save();
+}
+/** The question is on the screen, and closing it is an answer. */
+let asked = false;
+/**
+ * The question for who was never asked: they started before the welcome asked, or restored a backup on a new phone. It
+ * comes once, with the first screen, and never over a workout. A sheet that is only closed is a no.
+ */
+export function askReports(can = canReport()) {
+  if (!can || !S.profile || S.prefs.crash !== undefined || S.active || sheet || tab !== 'today') return;
+  asked = true;
+  openSheet('reports');
+}
+/** Takes the question away without an answer, so that it is asked at another start: the app itself wants the screen. */
+export function reportsLater() {
+  asked = false;
+  if (sheet === 'reports') closeSheet();
+}
+adopted.push(() => S.prefs.crash !== undefined && reportsLater());
+sheetView('reports', () => ({
+  title: 'Send error reports?',
+  body: `<p>If something in the app fails, a report tells us what broke and which screens you had open, so we can fix it. It never holds your food, weight or name, and you can change this in Settings.</p>
+    <p class="note" style="margin-top:10px"><a class="about-link" href="privacy.html">Privacy policy</a></p>
+    <div class="row" style="margin-top:16px"><button class="btn" data-act="reports" data-k="yes">Send reports</button><button class="btn" data-act="reports" data-k="no">Don’t send</button></div>`,
+}));
+sheetClosers.push((closed) => {
+  if (closed === 'reports' && asked) answerReports(false);
+});
+act({
+  reports(k) {
+    answerReports(k === 'yes');
+    haptic('tap');
+    closeSheet();
+  },
 });
 
 /** A file whose weights have no unit, waiting for the person to say which it is. */
@@ -750,10 +795,8 @@ act({
     if (S.profile) save();
   },
   crashtoggle() {
-    S.prefs.crash = S.prefs.crash === false;
-    letCrashReports(S.prefs.crash);
+    answerReports(!crashWanted(S));
     haptic('tap');
-    save();
     render(true);
   },
   haptoggle() {
@@ -794,9 +837,12 @@ act({
     const next = restoring;
     closeSheet();
     if (!next) return;
-    // Health Connect is allowed for one phone, so a backup neither connects this one nor disconnects it.
+    // Health Connect is allowed for one phone, so a backup neither connects this one nor disconnects it. Nor does
+    // it say yes to error reports here: that is asked on each phone.
     if (S.prefs.health) next.prefs.health = true;
     else delete next.prefs.health;
+    if (S.prefs.crash !== undefined) next.prefs.crash = S.prefs.crash;
+    else if (next.prefs.crash) delete next.prefs.crash;
     replaceState(next);
     await flushSave();
     haptic('success');

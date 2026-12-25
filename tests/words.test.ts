@@ -6,8 +6,8 @@ import { shownName } from '../src/names';
 // How the app writes, checked over every piece of text in the sources (the owner, 22 December 2026: "no ai slop or ai
 // jargon of sentences"). The strings are read with the TypeScript parser, so comments and selectors are not copy.
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${dir}/${f.name}`) : /\.ts$/.test(f.name) ? [`${dir}/${f.name}`] : []));
-/** Not words the app shows: the food databases' own names, and what the saved data reports when it cannot be read. */
-const NOT_SHOWN = ['src/foods.ts', 'src/names.ts', 'src/state.ts'];
+/** Not words the app shows: the food databases' own names, what the saved data reports when it cannot be read, and the words of browsers' errors. */
+const NOT_SHOWN = ['src/foods.ts', 'src/names.ts', 'src/state.ts', 'src/crash-clean.ts'];
 
 interface Text {
   at: string;

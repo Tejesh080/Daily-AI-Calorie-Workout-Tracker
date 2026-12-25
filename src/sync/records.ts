@@ -36,9 +36,10 @@ export function toRecords(s: State): RecMap {
   const put = (kind: Kind, id: string, data: RecData) => out.set(recKey(kind, id), { kind, id, data });
   if (s.profile) put('profile', 'profile', { value: s.profile });
   put('profile', 'targets', { value: s.targets });
-  // Reading steps from Health Connect is allowed phone by phone, so that switch is not synced. Nor is the part of Meals
-  // used last: the settings are one record, and a look at Saved would send this phone's older ones over newer ones.
-  const { health: _thisPhone, meals: _lastPart, ...prefs } = s.prefs;
+  // Reading steps from Health Connect and sending error reports are allowed phone by phone, so those are not synced. Nor is
+  // the part of Meals used last: the settings are one record, and a look at Saved would send this phone's older ones over
+  // newer ones.
+  const { health: _thisPhone, crash: _saidHere, meals: _lastPart, ...prefs } = s.prefs;
   put('profile', 'prefs', { value: prefs });
   // The person's own programme, once it differs from the built-in one. The default is in the code, not in sync.
   if (s.prog && !sameAsDefault(s.prog)) put('profile', 'programme', { value: s.prog });
@@ -83,8 +84,9 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
         if (p) s.targets = cleanTargets(s.targets, p.sex);
       } else if (data && id === 'targets') s.targets = cleanTargets(data.value, s.profile?.sex);
       else if (data && id === 'prefs') {
-        const { health: _otherPhone, meals: _otherPart, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
-        s.prefs = { ...prefs, ...(s.prefs.health ? { health: true } : {}), ...(s.prefs.meals && { meals: s.prefs.meals }) };
+        const { health: _otherPhone, crash: _saidThere, meals: _otherPart, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
+        const { health, crash, meals } = s.prefs;
+        s.prefs = { ...prefs, ...(health && { health }), ...(crash !== undefined && { crash }), ...(meals && { meals }) };
       } else if (id === 'programme') {
         // Deleted on the other phone (or reset to the built-in programme there): go back to the default here too.
         if (!data) delete s.prog;

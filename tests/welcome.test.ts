@@ -6,7 +6,7 @@ import { crashWanted } from '../src/crash';
 import { CAL_C } from '../src/views/todaybits';
 
 // Welcome (audit C8): a drawing on step 1, sex that must be chosen, step names in the header, the target as a
-// small calorie card on step 2, and crash reports asked once on step 3 instead of being on by default.
+// small calorie card on step 2, and error reports asked once on step 3 instead of being on by default.
 let m: typeof import('../src/views/settings');
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => ({ innerHTML: '', classList: { add() {}, remove() {} } }), querySelectorAll: () => [] });
@@ -157,7 +157,7 @@ describe('welcome step 3 and error reports', () => {
     const s3 = step(m.vWelcome(), 3);
     expect(s3).toContain('data-act="wcrash"');
     expect(s3).toContain('Send error reports');
-    expect(s3).toContain('Only the error, never your log or weight');
+    expect(s3).toContain('What broke and which screens were open, never your food, weight or name');
     expect(s3).toMatch(/data-act="wcrash"[^>]*aria-pressed="false"/);
   });
   it('turning it on and saving stores true, leaving it off stores false', () => {
@@ -175,13 +175,13 @@ describe('welcome step 3 and error reports', () => {
     ACT.wcrash!('', el as never, new Event('click'));
     expect(el.setAttribute).toHaveBeenCalledWith('aria-pressed', 'true');
   });
-  it('a new install that has not finished welcome sends no reports, an old save without the pref still does', () => {
+  it('nothing is sent before the welcome is done, nor from an old save that was never asked', () => {
     expect(crashWanted(defaultState())).toBe(false);
     const old = migrate({ profile: { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' }, prefs: { plan: true, gymDays: [], haptics: true, currency: 'INR' }, days: {}, weights: {}, targets: {} });
     expect(old.prefs.crash).toBeUndefined();
-    expect(crashWanted(old)).toBe(true);
-    old.prefs.crash = false;
     expect(crashWanted(old)).toBe(false);
+    old.prefs.crash = true;
+    expect(crashWanted(old)).toBe(true);
   });
 });
 

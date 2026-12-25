@@ -1,0 +1,33 @@
+name: Error report check
+
+# Makes the live website fail once and waits until Sentry has taken the report (scripts/report-check.mjs). Only by hand, after
+# a change to how error reports are made. It needs no key: the website sends as it does for anybody who said yes.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: The website to try
+        default: https://cut-to-90.vercel.app
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Make the website fail once
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Get a browser
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Try it
+        env:
+          SITE: ${{ inputs.url }}
+        run: node scripts/report-check.mjs "$SITE"

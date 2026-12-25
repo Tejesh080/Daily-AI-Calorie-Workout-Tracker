@@ -127,7 +127,7 @@ Your food, weight, workouts and profile stay on your phone. The app talks to oth
 | Open Food Facts | You scan or type a barcode | The barcode number |
 | Open Food Facts, asked by the app’s server | You describe a packaged product to the AI (testers only today) | The product’s name and brand |
 | YouTube (privacy-enhanced mode) | You play a technique video | The video request |
-| Sentry | Something in the app fails (you can turn this off) | An error report with personal data removed |
+| Sentry | Something in the app fails, and you turned error reports on (they are off unless you do) | What broke, on which screens, and the versions of the app, the browser and Android or iOS. Never food, weight, a name or anything typed |
 | AI meal logging (testers only today) | You describe or photograph a meal | The text or photo, through the app’s server (Supabase) to an outside AI service. For a packaged product also the country, to find it as it is sold there |
 | Vercel Web Analytics | You use the website (not the Android app) | Page views: the screen name, page address, referring site, and the browser, operating system, device type and country worked out from the request, with no cookies |
 
@@ -244,7 +244,7 @@ flowchart LR
   views -. "technique videos" .-> yt["YouTube, privacy-enhanced"]
   views -. "videos in the Android app" .-> relay["Video page on the website<br/>(Vercel)"]
   relay -.-> yt
-  state -. "error reports, can be turned off" .-> sentry["Sentry"]
+  state -. "error reports, if you turn them on" .-> sentry["Sentry"]
 ```
 
 ## Get started

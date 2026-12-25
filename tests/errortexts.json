@@ -1,0 +1,1206 @@
+{
+"hostile": [
+[
+"quotes inside quotes",
+"Cannot read properties of undefined (reading 'Mom's \"special\" dal')",
+"Cannot read properties of undefined (reading \u2026"
+],
+[
+"quotes that do not pair (Chrome, a backup file)",
+"Unexpected token 'P', ...\"\"e\":[{\"n\":Paneer tik\"... is not valid JSON",
+"Unexpected token \u2026 is not valid JSON"
+],
+[
+"no quotes at all (Chrome)",
+"Cannot add property Paneer tikka, object is not extensible",
+"\u2026 property \u2026 object is not extensible"
+],
+[
+"no quotes, an email as the value (Chrome)",
+"Cannot use 'in' operator to search for 'length' in ravi@example.com",
+"\u2026 'in' operator to \u2026 for 'length' in \u2026"
+],
+[
+"a value Safari adds by itself",
+"food is not a function. (In 'food()', 'food' is \"Paneer tikka 72.5 kg\")",
+"\u2026 is not a function. (In \u2026"
+],
+[
+"printed quotes and a backtick",
+"Event `Paneer tikka` or \u201cPaneer tikka\u201d captured as promise rejection",
+"Event \u2026 captured as \u2026"
+],
+[
+"Hindi",
+"JSON Parse error: Unexpected identifier \"\u092a\u0928\u0940\u0930 \u091f\u093f\u0915\u094d\u0915\u093e\"",
+"JSON Parse error: Unexpected identifier \u2026"
+],
+[
+"Telugu without quotes",
+"Can't find variable: \u0c2a\u0c2a\u0c4d\u0c2a\u0c41",
+"Can't find variable: \u2026"
+],
+[
+"Cyrillic letters that look Latin",
+"r\u0435ading \u0440\u0430neer is undefined",
+"\u2026 is undefined"
+],
+[
+"wide letters",
+"\uff50\uff41\uff4e\uff45\uff45\uff52 \uff55\uff4e\uff44\uff45\uff46\uff49\uff4e\uff45\uff44",
+"\u2026"
+],
+[
+"a letter that becomes ASCII in lower case (Kelvin sign)",
+"Unexpected to\u212aen in JSON",
+"Unexpected \u2026 in JSON"
+],
+[
+"mathematical letters",
+"\ud835\udc29\ud835\udc1a\ud835\udc27\ud835\udc1e\ud835\udc1e\ud835\udc2b is undefined",
+"\u2026 is undefined"
+],
+[
+"a letter with a mark of its own",
+"undefine\u0301d is not a function",
+"\u2026 is not a function"
+],
+[
+"emoji and half an emoji",
+"Unexpected token \ud83c\udf5b \ud83c in JSON at position 5",
+"Unexpected token \u2026 in JSON at position #"
+],
+[
+"camelCase",
+"readingPaneer is not defined",
+"\u2026 is not defined"
+],
+[
+"snake_case",
+"paneer_is_not_a_function",
+"\u2026"
+],
+[
+"joined with hyphens",
+"read-only-paneer is undefined",
+"\u2026 is undefined"
+],
+[
+"joined with dots",
+"object.paneer.value is not a function",
+"\u2026 is not a function"
+],
+[
+"joined with other marks",
+"undefined:paneer undefined,tikka undefined=dal undefined/roti (undefined)rice",
+"\u2026"
+],
+[
+"joined with digits",
+"undefined2paneer paneer150g is null",
+"\u2026 is null"
+],
+[
+"a zero-width space inside a word made of two listed ones",
+"be\u200ban is undefined",
+"\u2026 is undefined"
+],
+[
+"a byte order mark inside such a word (JavaScript takes it for a space)",
+"be\ufeffan is undefined",
+"\u2026 is undefined"
+],
+[
+"soft hyphens",
+"pa\u00adneer in\u00adto undefined",
+"\u2026 into undefined"
+],
+[
+"turned round with a hidden mark",
+"undefined \u202ereenap\u202c",
+"undefined \u2026"
+],
+[
+"letter by letter",
+"p a n e e r is not defined",
+"\u2026 is not defined"
+],
+[
+"line breaks and tabs",
+"undefined\npaneer\ttikka\u2028roti\u00a0dal",
+"undefined \u2026"
+],
+[
+"capitals",
+"PANEER IS UNDEFINED",
+"\u2026 IS UNDEFINED"
+],
+[
+"names every object has",
+"__proto__ hasOwnProperty toString valueOf paneer",
+"\u2026"
+],
+[
+"numbers in digits",
+"Weight 72.5 kg, +91 98765 43210, 1,23,456.5, 72\u00bd, 1e3, 0x48",
+"\u2026"
+],
+[
+"numbers in other digits",
+"undefined \u096d\u0968.\u096b \u0667\u0662",
+"undefined \u2026"
+],
+[
+"numbers as words",
+"seventy two and a half kilos is not a function",
+"\u2026 is not a function"
+],
+[
+"a number that looks like an answer of a server",
+"HTTP 185 cm 72 kg",
+"HTTP # \u2026"
+],
+[
+"an answer of a server",
+"HTTP 503",
+"HTTP 503"
+],
+[
+"percent signs",
+"undefined%20Paneer%20tikka %70%61%6E%65%65%72 is null",
+"\u2026 is null"
+],
+[
+"base64",
+"UGFuZWVyIHRpa2th value+paneer/read= is not valid JSON",
+"\u2026 is not valid JSON"
+],
+[
+"escapes",
+"\\u092a\\u0928 \\x70aneer &#80;aneer &quot;Paneer&quot; is undefined",
+"\u2026 is undefined"
+],
+[
+"an address with what is in it",
+"Failed to fetch dynamically imported module: https://localhost/assets/a.js?q=paneer#today?food=tikka",
+"Failed to fetch dynamically \u2026 module: \u2026"
+],
+[
+"the path of a file",
+"'writeFile' failed because file at '/data/user/0/com.calsandreps.app/cache/Ravi backup.json' does not exist.",
+"'writeFile' failed because \u2026"
+],
+[
+"an email without @",
+"ravi at example dot com is not a constructor",
+"\u2026 is not a constructor"
+],
+[
+"an email in brackets",
+"ravi(at)example(dot)com is undefined",
+"\u2026 is undefined"
+],
+[
+"a key of a session",
+"JWT eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJyYXZpIn0.x is not valid",
+"\u2026 is not valid"
+],
+[
+"a tester code (Safari)",
+"Header 'x-tester-code' has invalid value: 'spring rolls'",
+"\u2026 has invalid value: \u2026"
+],
+[
+"a sentence of small words round private ones",
+"\"no bread with the operation, and not a gram lost\" is not valid JSON",
+"\u2026 is not valid JSON"
+],
+[
+"a sentence only of everyday words of the list",
+"I set a value to load before the event, and it did not call for video",
+"\u2026"
+],
+[
+"the search in a pattern",
+"Invalid regular expression: /(paneer|tikka/gi: Unterminated group",
+"Invalid \u2026 expression: \u2026 Unterminated \u2026"
+],
+[
+"a selector with a name in it (Chrome)",
+"Failed to execute 'querySelector' on 'Document': '#Paneer tikka\"5' is not a valid selector.",
+"Failed to execute 'querySelector' on 'Document': \u2026 is not a valid selector."
+],
+[
+"a function printed whole (Chrome)",
+"Failed to execute 'put' on 'IDBObjectStore': function paneer() { return 'Paneer tikka'; } could not be cloned.",
+"Failed to execute 'put' on 'IDBObjectStore': function \u2026 could not be cloned."
+],
+[
+"a stack inside the text",
+"undefined\n    at Paneer (https://localhost/assets/index.js:1:2)\n    at tikka",
+"undefined at \u2026"
+],
+[
+"something thrown that is no error",
+"Paneer tikka 72.5 kg",
+"\u2026"
+],
+[
+"the keys of an object that was thrown (Sentry)",
+"Object captured as promise rejection with keys: Paneer tikka, kcal, ravi@example.com",
+"Object captured as \u2026"
+],
+[
+"only marks",
+"\"'`(){}[]<>\u2026",
+""
+],
+[
+"nothing",
+"",
+""
+]
+],
+"real": [
+[
+"Cannot read properties of undefined (reading 'Paneer tikka')",
+"Cannot read properties of undefined (reading \u2026"
+],
+[
+"Cannot read property 'Paneer tikka' of undefined",
+"Cannot read property \u2026 of undefined"
+],
+[
+"undefined is not an object (evaluating 'u[P]')",
+"undefined is not an object (evaluating \u2026"
+],
+[
+"Cannot set properties of undefined (setting 'Paneer tikka')",
+"Cannot set properties of undefined (setting \u2026"
+],
+[
+"Cannot read properties of null (reading 'name')",
+"Cannot read properties of null (reading \u2026"
+],
+[
+"u is not a function",
+"\u2026 is not a function"
+],
+[
+"u is not a function. (In 'u()', 'u' is undefined)",
+"\u2026 is not a function. (In \u2026 is undefined)"
+],
+[
+"food is not a function. (In 'food()', 'food' is \"Paneer tikka\")",
+"\u2026 is not a function. (In \u2026"
+],
+[
+"Cannot destructure property 'name' of 'a' as it is undefined.",
+"Cannot destructure property \u2026 of 'a' as it is undefined."
+],
+[
+"Cannot destructure property 'name' from null or undefined value",
+"Cannot destructure property \u2026 from null or undefined value"
+],
+[
+"u is not iterable",
+"\u2026 is not iterable"
+],
+[
+"undefined is not a function (near '...x of o...')",
+"undefined is not a function \u2026"
+],
+[
+"number 72.5 is not iterable (cannot read property Symbol(Symbol.iterator))",
+"\u2026 # is not iterable (cannot read property \u2026"
+],
+[
+"Iterator value Paneer tikka is not an entry object",
+"Iterator value \u2026 is not an entry object"
+],
+[
+"Type error",
+"\u2026 error"
+],
+[
+"Cannot use 'in' operator to search for 'length' in Paneer tikka",
+"\u2026 'in' operator to \u2026 for 'length' in \u2026"
+],
+[
+"Assignment to constant variable.",
+"Assignment to constant variable."
+],
+[
+"Attempted to assign to readonly property.",
+"\u2026 to assign to readonly property."
+],
+[
+"Cannot assign to read only property 'Paneer tikka' of object '#<Object>'",
+"Cannot assign to read only property \u2026 of object '#<Object>'"
+],
+[
+"Cannot add property Paneer tikka, object is not extensible",
+"\u2026 property \u2026 object is not extensible"
+],
+[
+"Attempting to define property on object that is not extensible.",
+"\u2026 to define property on object that is not extensible."
+],
+[
+"Cannot delete property 'Paneer tikka' of #<Object>",
+"Cannot delete property \u2026 of #<Object>"
+],
+[
+"Cannot redefine property: Paneer tikka",
+"Cannot redefine property: \u2026"
+],
+[
+"Cannot create property 'kcal' on string 'Paneer tikka'",
+"Cannot create property \u2026"
+],
+[
+"Cannot set property Paneer tikka of #<Object> which has only a getter",
+"Cannot set property \u2026 of #<Object> which has only a getter"
+],
+[
+"Reduce of empty array with no initial value",
+"\u2026 array with no initial value"
+],
+[
+"Cannot convert undefined or null to object",
+"Cannot convert undefined or null to object"
+],
+[
+"Paneer tikka is not a function",
+"\u2026 is not a function"
+],
+[
+"string \"Paneer tikka\" is not a function",
+"\u2026 is not a function"
+],
+[
+"The comparison function must be either a function or undefined: Paneer tikka",
+"\u2026 function must be \u2026 a function or undefined: \u2026"
+],
+[
+"Promise resolver Paneer tikka is not a function",
+"\u2026 is not a function"
+],
+[
+"Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    |     property 'days' -> object with constructor 'Object'\n    --- property 'Paneer tikka' closes the circle",
+"Converting circular \u2026 to JSON \u2026 at object with constructor 'Object' property \u2026 object with constructor 'Object' property \u2026"
+],
+[
+"JSON.stringify cannot serialize cyclic structures.",
+"JSON.stringify cannot \u2026 cyclic \u2026"
+],
+[
+"Cannot convert Paneer tikka to a BigInt",
+"Cannot convert \u2026"
+],
+[
+"String.prototype.trim called on null or undefined",
+"\u2026 called on null or undefined"
+],
+[
+"Illegal invocation",
+"Illegal invocation"
+],
+[
+"paneerTikka is not defined",
+"\u2026 is not defined"
+],
+[
+"Can't find variable: paneerTikka",
+"Can't find variable: \u2026"
+],
+[
+"Cannot access 'x' before initialization",
+"Cannot access \u2026 before initialization"
+],
+[
+"Maximum call stack size exceeded",
+"Maximum call stack size exceeded"
+],
+[
+"Invalid array length",
+"Invalid array \u2026"
+],
+[
+"Invalid string length",
+"Invalid string length"
+],
+[
+"Invalid count value: -72",
+"Invalid \u2026"
+],
+[
+"toFixed() digits argument must be between 0 and 100",
+"toFixed() \u2026"
+],
+[
+"Out of memory",
+"Out of memory"
+],
+[
+"Array buffer allocation failed",
+"Array buffer allocation failed"
+],
+[
+"Invalid time value",
+"Invalid time value"
+],
+[
+"Invalid Date",
+"Invalid Date"
+],
+[
+"Invalid time zone specified: Paneer tikka",
+"Invalid \u2026"
+],
+[
+"Invalid language tag: paneer tikka",
+"Invalid \u2026"
+],
+[
+"invalid language tag: paneer tikka",
+"invalid \u2026"
+],
+[
+"Value Paneer tikka out of range for Intl.NumberFormat options property style",
+"\u2026 property \u2026"
+],
+[
+"Unexpected token 'p', \"paneer tikka 150 g\" is not valid JSON",
+"Unexpected token \u2026 is not valid JSON"
+],
+[
+"JSON Parse error: Unexpected identifier \"paneer\"",
+"JSON Parse error: Unexpected identifier \u2026"
+],
+[
+"Unexpected token p in JSON at position 0",
+"Unexpected token \u2026 in JSON at position #"
+],
+[
+"Unexpected token 'P', ...\"\"e\":[{\"n\":Paneer tik\"... is not valid JSON",
+"Unexpected token \u2026 is not valid JSON"
+],
+[
+"Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
+"Unexpected token \u2026 is not valid JSON"
+],
+[
+"Unexpected token '\u092a', \"{\"n\":\u092a\u0928\u0940\u0930 \u091f\u093f\u0915\u094d\u0915\u093e}\" is not valid JSON",
+"Unexpected token \u2026 is not valid JSON"
+],
+[
+"Unexpected end of JSON input",
+"Unexpected \u2026 of JSON input"
+],
+[
+"JSON Parse error: Unexpected EOF",
+"JSON Parse error: Unexpected EOF"
+],
+[
+"Unterminated string in JSON at position 18 (line 1 column 19)",
+"Unterminated \u2026 in JSON at position # \u2026"
+],
+[
+"Expected ',' or '}' after property value in JSON at position 19 (line 1 column 20)",
+"Expected or after property value in JSON at position # \u2026"
+],
+[
+"JSON Parse error: Unable to parse JSON string",
+"JSON Parse error: Unable to parse JSON \u2026"
+],
+[
+"Unexpected token '<'",
+"Unexpected token"
+],
+[
+"Unexpected identifier 'tikka'",
+"Unexpected identifier \u2026"
+],
+[
+"Invalid regular expression: /(Paneer tikka/: Unterminated group",
+"Invalid \u2026 expression: \u2026 Unterminated \u2026"
+],
+[
+"URI malformed",
+"\u2026"
+],
+[
+"URI error",
+"\u2026 error"
+],
+[
+"Failed to execute 'querySelector' on 'Document': '#Paneer tikka\"5' is not a valid selector.",
+"Failed to execute 'querySelector' on 'Document': \u2026 is not a valid selector."
+],
+[
+"'#Paneer tikka\"5' is not a valid selector.",
+"\u2026 is not a valid selector."
+],
+[
+"The string did not match the expected pattern.",
+"The string did not match the expected pattern."
+],
+[
+"Failed to execute 'add' on 'DOMTokenList': The token provided ('Paneer tikka') contains HTML space characters, which are not valid in tokens.",
+"Failed to execute \u2026 on 'DOMTokenList': The token provided \u2026 which are not valid in \u2026"
+],
+[
+"The string contains invalid characters.",
+"\u2026 invalid \u2026"
+],
+[
+"Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node.",
+"Failed to execute 'insertBefore' on 'Node': The \u2026"
+],
+[
+"The object can not be found here.",
+"The object \u2026"
+],
+[
+"Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.",
+"Failed to execute 'removeChild' on 'Node': The \u2026"
+],
+[
+"Cannot set properties of null (setting 'innerHTML')",
+"Cannot set properties of null (setting 'innerHTML')"
+],
+[
+"null is not an object (evaluating 'document.getElementById(P).innerHTML = 'x'')",
+"null is not an object (evaluating \u2026"
+],
+[
+"Failed to execute 'setSelectionRange' on 'HTMLInputElement': The input element's type ('number') does not support selection.",
+"Failed to execute 'setSelectionRange' on 'HTMLInputElement': The input \u2026"
+],
+[
+"The object is in an invalid state.",
+"The object is in an invalid state."
+],
+[
+"Failed to execute 'structuredClone' on 'Window': function paneer() { return 'Paneer tikka'; } could not be cloned.",
+"Failed to execute 'structuredClone' on 'Window': function \u2026 could not be cloned."
+],
+[
+"The object can not be cloned.",
+"The object \u2026 not be cloned."
+],
+[
+"\"Paneer tikka\" cannot be parsed as a URL.",
+"\u2026 as a URL."
+],
+[
+"Failed to construct 'URL': Invalid URL",
+"Failed to construct 'URL': Invalid URL"
+],
+[
+"Failed to execute 'fetch' on 'Window': Failed to parse URL from http://[Paneer tikka",
+"Failed to execute 'fetch' on 'Window': Failed to parse URL from \u2026"
+],
+[
+"Failed to execute 'pushState' on 'History': A history state object with URL 'https://other.example/Paneer%20tikka?q=ravi@example.com' cannot be created in a document with origin 'http://localhost' and URL 'http://localhost/run'.",
+"Failed to execute \u2026 on 'History': A \u2026 object with URL \u2026 in a document with \u2026 and URL \u2026"
+],
+[
+"Blocked attempt to use history.pushState() to change session history URL from http://localhost/run to https://other.example/Paneer%20tikka?q=ravi@example.com. Protocols, domains, ports, usernames, and passwords must match.",
+"\u2026 URL from \u2026"
+],
+[
+"Header 'x-tester-code' has invalid value: 'paneer\ntikka'",
+"\u2026 has invalid value: \u2026"
+],
+[
+"Failed to execute 'fetch' on 'Window': Failed to read the 'headers' property from 'RequestInit': String contains non ISO-8859-1 code point.",
+"Failed to execute 'fetch' on 'Window': Failed to read the \u2026 property from \u2026"
+],
+[
+"Failed to execute 'setItem' on 'Storage': Setting the value of 'cutto90.fallback' exceeded the quota.",
+"Failed to execute 'setItem' on 'Storage': Setting the value of \u2026 exceeded the quota."
+],
+[
+"The quota has been exceeded.",
+"The quota has been exceeded."
+],
+[
+"Failed to fetch",
+"Failed to fetch"
+],
+[
+"Load failed",
+"Load failed"
+],
+[
+"The user aborted a request.",
+"\u2026 a request."
+],
+[
+"signal is aborted without reason",
+"signal is \u2026"
+],
+[
+"Fetch is aborted",
+"Fetch is \u2026"
+],
+[
+"The operation was aborted.",
+"The operation was aborted."
+],
+[
+"signal timed out",
+"signal timed out"
+],
+[
+"Paneer tikka",
+"\u2026"
+],
+[
+"Failed to execute 'text' on 'Response': body stream already read",
+"Failed to execute \u2026 on 'Response': \u2026"
+],
+[
+"Body is disturbed or locked",
+"\u2026"
+],
+[
+"Failed to fetch dynamically imported module: http://localhost/assets/nope-abc123.js",
+"Failed to fetch dynamically \u2026 module: \u2026"
+],
+[
+"Importing a module script failed.",
+"Importing a module script failed."
+],
+[
+"The requested module './ok.js' does not provide an export named 'paneer'",
+"The requested module \u2026"
+],
+[
+"WebAssembly.instantiate(): expected magic word 00 61 73 6d, found 3c 21 44 4f @+0",
+"WebAssembly.instantiate(): expected \u2026"
+],
+[
+"WebAssembly.instantiate(): Import #0 \"env\": module is not an object or function",
+"WebAssembly.instantiate(): Import # \u2026 module is not an object or function"
+],
+[
+"unreachable",
+"unreachable"
+],
+[
+"memory access out of bounds",
+"memory access out of bounds"
+],
+[
+"Failed to execute 'compile' on 'WebAssembly': Incorrect response MIME type. Expected 'application/wasm'.",
+"Failed to execute \u2026 on 'WebAssembly': \u2026 response MIME \u2026"
+],
+[
+"WebAssembly.compile(): Wasm code generation disallowed by embedder",
+"\u2026 Wasm \u2026 disallowed by \u2026"
+],
+[
+"play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD",
+"play() failed because the user didn't \u2026 with the document \u2026"
+],
+[
+"The play() request was interrupted by a call to pause(). https://goo.gl/LdLk22",
+"The play() request was interrupted by a call to \u2026"
+],
+[
+"The play() request was interrupted by a new load request. https://goo.gl/LdLk22",
+"The play() request was interrupted by a \u2026 load request. \u2026"
+],
+[
+"The play() request was interrupted because the media was removed from the document. https://goo.gl/LdLk22",
+"The play() request was interrupted because the \u2026 from the document. \u2026"
+],
+[
+"Failed to load because no supported source was found.",
+"Failed to load because no supported \u2026"
+],
+[
+"The operation is not supported.",
+"The operation is not supported."
+],
+[
+"The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+"The request is not allowed by the user \u2026 because the user denied permission."
+],
+[
+"Requested device not found",
+"Requested device not found"
+],
+[
+"undefined is not an object (evaluating 'navigator.mediaDevices.getUserMedia')",
+"undefined is not an object (evaluating \u2026"
+],
+[
+"Invalid constraint",
+"Invalid constraint"
+],
+[
+"BarcodeDetector is not defined",
+"BarcodeDetector is not defined"
+],
+[
+"Failed to construct 'BarcodeDetector': Hint option provided, but is empty.",
+"Failed to construct 'BarcodeDetector': \u2026"
+],
+[
+"Can't find variable: BarcodeDetector",
+"Can't find variable: BarcodeDetector"
+],
+[
+"Failed to execute 'writeText' on 'Clipboard': Document is not focused.",
+"Failed to execute 'writeText' on 'Clipboard': Document is not \u2026"
+],
+[
+"The source image could not be decoded.",
+"The source image could not be decoded."
+],
+[
+"Failed to register a ServiceWorker for scope ('http://localhost/') with script ('http://localhost/nope-sw.js'): A bad HTTP response code (404) was received when fetching the script.",
+"Failed to \u2026 a ServiceWorker for \u2026 with script \u2026 A bad HTTP response \u2026 when fetching the script."
+],
+[
+"Script http://localhost/nope-sw.js load failed",
+"Script \u2026 load failed"
+],
+[
+"Failed to execute 'postMessage' on 'BroadcastChannel': Channel is closed",
+"Failed to execute 'postMessage' on 'BroadcastChannel': \u2026"
+],
+[
+"Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name",
+"Failed to execute \u2026 Unrecognized \u2026"
+],
+[
+"Failed to execute 'transaction' on 'IDBDatabase': One of the specified object stores was not found.",
+"Failed to execute 'transaction' on 'IDBDatabase': \u2026 object \u2026"
+],
+[
+"Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing.",
+"Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing."
+],
+[
+"Failed to execute 'createObjectStore' on 'IDBDatabase': The database is not running a version change transaction.",
+"Failed to execute 'createObjectStore' on 'IDBDatabase': The database is not \u2026 transaction."
+],
+[
+"Failed to execute 'put' on 'IDBObjectStore': function () { return 'Paneer tikka'; } could not be cloned.",
+"Failed to execute 'put' on 'IDBObjectStore': function \u2026 could not be cloned."
+],
+[
+"Failed to execute 'put' on 'IDBObjectStore': The object store uses out-of-line keys and has no key generator and the key parameter was not provided.",
+"Failed to execute 'put' on 'IDBObjectStore': The object \u2026 parameter was not provided."
+],
+[
+"Failed to execute 'put' on 'IDBObjectStore': The parameter is not a valid key.",
+"Failed to execute 'put' on 'IDBObjectStore': The parameter is not a valid \u2026"
+],
+[
+"Failed to execute 'put' on 'IDBObjectStore': The transaction is read-only.",
+"Failed to execute 'put' on 'IDBObjectStore': The transaction is read-only."
+],
+[
+"Key already exists in the object store",
+"\u2026 already exists in the object \u2026"
+],
+[
+"Failed to execute 'get' on 'IDBObjectStore': 1 argument required, but only 0 present.",
+"Failed to execute 'get' on 'IDBObjectStore': # argument required, but only # \u2026"
+],
+[
+"Failed to execute 'objectStore' on 'IDBTransaction': The specified object store was not found.",
+"Failed to execute 'objectStore' on 'IDBTransaction': The \u2026 object \u2026"
+],
+[
+"The transaction was aborted, so the request cannot be fulfilled.",
+"The transaction was \u2026 so the request cannot be \u2026"
+],
+[
+"Failed to execute 'put' on 'IDBObjectStore': The transaction has finished.",
+"Failed to execute 'put' on 'IDBObjectStore': The transaction has finished."
+],
+[
+"Failed to store record in an IDBObjectStore: The transaction is inactive or finished.",
+"Failed to \u2026 in an IDBObjectStore: The transaction is \u2026"
+],
+[
+"Failed to read the 'result' property from 'IDBRequest': The request has not finished.",
+"Failed to read the \u2026 property from 'IDBRequest': The request has not finished."
+],
+[
+"The requested version (2) is less than the existing version (5).",
+"\u2026"
+],
+[
+"Version change transaction was aborted in upgradeneeded event handler.",
+"\u2026 transaction was \u2026"
+],
+[
+"The connection was closed.",
+"The connection was closed."
+],
+[
+"Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag.",
+"Failed to read the 'localStorage' property from 'Window': The document is \u2026"
+],
+[
+"Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context.",
+"Failed to execute 'open' on 'IDBFactory': access to the \u2026 Database \u2026"
+],
+[
+"Refused to evaluate a string as JavaScript because 'unsafe-eval' is not an allowed source of script in the following Content Security Policy directive: \"script-src 'self' 'wasm-unsafe-eval'\".",
+"\u2026 of script in the \u2026"
+],
+[
+"Uncaught Error: kg 72.5 of Paneer tikka",
+"Uncaught Error: \u2026"
+],
+[
+"Uncaught Paneer tikka 72.5 kg",
+"Uncaught \u2026"
+],
+[
+"Error: kg 72.5 of Paneer tikka",
+"Error: \u2026"
+],
+[
+"Paneer tikka 72.5 kg",
+"\u2026"
+],
+[
+"ResizeObserver loop completed with undelivered notifications.",
+"ResizeObserver \u2026 notifications."
+],
+[
+"Script error.",
+"Script error."
+],
+[
+"Internal error opening backing store for indexedDB.open.",
+"Internal error \u2026 for indexedDB.open."
+],
+[
+"Encountered full disk while opening backing store for indexedDB.open.",
+"\u2026 for indexedDB.open."
+],
+[
+"Internal error committing transaction.",
+"Internal error \u2026 transaction."
+],
+[
+"Transaction timed out due to inactivity.",
+"Transaction timed out \u2026"
+],
+[
+"The user denied permission to access the database.",
+"The user denied permission to access the database."
+],
+[
+"Access is denied for this document.",
+"Access is denied for this document."
+],
+[
+"WebAssembly.Memory(): could not allocate memory",
+"WebAssembly.Memory(): could not allocate memory"
+],
+[
+"Permission denied by system",
+"Permission denied by \u2026"
+],
+[
+"Could not start video source",
+"Could not start video source"
+],
+[
+"Barcode detection service unavailable.",
+"Barcode \u2026"
+],
+[
+"Must be handling a user gesture to perform a share request.",
+"\u2026 request."
+],
+[
+"Share canceled",
+"\u2026 canceled"
+],
+[
+"The element has no supported sources.",
+"\u2026"
+],
+[
+"Java object is gone",
+"\u2026 object is \u2026"
+],
+[
+"Error invoking postMessage: Java exception was raised during method invocation",
+"Error \u2026 postMessage: \u2026 exception was \u2026 invocation"
+],
+[
+"Connection to Indexed Database server lost. Refresh the page to try again",
+"Connection to \u2026 Database server \u2026"
+],
+[
+"Attempt to get a record from database without an in-progress transaction",
+"\u2026 from database without an \u2026 transaction"
+],
+[
+"Attempt to use history.replaceState() more than 100 times per 30 seconds",
+"\u2026"
+],
+[
+"share() is already in progress",
+"\u2026"
+],
+[
+"The network connection was lost.",
+"The network connection was \u2026"
+],
+[
+"can't access property \"Paneer tikka\", e.days is undefined",
+"can't access property \u2026 is undefined"
+],
+[
+"cannot use 'in' operator to search for \"length\" in \"Paneer tikka\"",
+"\u2026 'in' operator to \u2026 for \"length\" in \u2026"
+],
+[
+"can't assign to property \"kcal\" on \"Paneer tikka\": not an object",
+"can't assign to property \u2026 not an object"
+],
+[
+"can't define property \"Paneer tikka\": Object is not extensible",
+"can't define property \u2026 Object is not extensible"
+],
+[
+"too much recursion",
+"\u2026 recursion"
+],
+[
+"out of memory",
+"out of memory"
+],
+[
+"invalid array length",
+"invalid array \u2026"
+],
+[
+"invalid date",
+"invalid date"
+],
+[
+"JSON.parse: unexpected character at line 1 column 1 of the JSON data",
+"JSON.parse: unexpected character at \u2026 # of the JSON \u2026"
+],
+[
+"JSON.parse: unterminated string at line 1 column 90 of the JSON data",
+"JSON.parse: unterminated \u2026 # of the JSON \u2026"
+],
+[
+"Document.querySelector: '#Paneer tikka' is not a valid selector",
+"Document.querySelector: \u2026 is not a valid selector"
+],
+[
+"URL constructor: Paneer tikka is not a valid URL.",
+"URL constructor: \u2026 is not a valid URL."
+],
+[
+"Headers constructor: paneer is an invalid header value.",
+"\u2026 constructor: \u2026 is an invalid \u2026"
+],
+[
+"Window.fetch: Cannot convert value to ByteString because the character at index 0 has value 2346 which is greater than 255.",
+"Window.fetch: Cannot convert value to \u2026"
+],
+[
+"NetworkError when attempting to fetch resource.",
+"NetworkError when \u2026 to fetch resource."
+],
+[
+"error loading dynamically imported module: https://cut-to-90.vercel.app/assets/ai-Z0OAfdQA.js",
+"error loading dynamically \u2026 module: \u2026"
+],
+[
+"The operation timed out.",
+"The operation timed out."
+],
+[
+"The object could not be cloned.",
+"The object could not be cloned."
+],
+[
+"The operation failed for reasons unrelated to the database itself and not covered by any other error code.",
+"\u2026 failed for \u2026 to the database \u2026 error \u2026"
+],
+[
+"Object captured as promise rejection with keys: Paneer tikka, kcal",
+"Object captured as \u2026"
+],
+[
+"Non-Error promise rejection captured with value: Paneer tikka 72.5 kg",
+"Non-Error \u2026 rejection captured with value: \u2026"
+],
+[
+"'Paneer tikka' captured as exception with message 'ravi@example.com'",
+"\u2026 captured as exception with message \u2026"
+],
+[
+"Event `Event` (type=error) captured as promise rejection",
+"Event `Event` \u2026 captured as \u2026"
+],
+[
+"Failed to fetch (world.openfoodfacts.org)",
+"Failed to fetch \u2026"
+],
+[
+"No error message",
+"No error message"
+],
+[
+"Unable to preload CSS for /assets/index-Z0OAfdQA.css",
+"Unable to preload CSS for \u2026"
+],
+[
+"Aborted(both async and sync fetching of the wasm failed). Build with -sASSERTIONS for more info.",
+"\u2026 async and sync fetching of the wasm failed). \u2026"
+],
+[
+"Failed to allocate 921600 bytes in WASM memory",
+"Failed to allocate # \u2026 in WASM memory"
+],
+[
+"404 : https://localhost/assets/zxing_reader-abc.wasm",
+"\u2026"
+],
+[
+"\"LocalNotifications\" plugin is not implemented on android",
+"\u2026 plugin is not implemented on android"
+],
+[
+"Not implemented on web.",
+"Not implemented on web."
+],
+[
+"'writeFile' failed because file at '/data/user/0/com.calsandreps.app/cache/cals-and-reps-backup-2026-12-24.json' does not exist.",
+"'writeFile' failed because \u2026"
+],
+[
+"'writeFile' failed with: No space left on device",
+"'writeFile' failed with: No \u2026 on device"
+],
+[
+"Unable to do file operation, user denied permission request.",
+"\u2026 user denied permission request."
+],
+[
+"Can't share while sharing is in progress",
+"\u2026"
+],
+[
+"Failed to find configured root that contains /data/data/com.calsandreps.app/files/x.json",
+"Failed to find \u2026"
+],
+[
+"Notifications are not enabled on this device.",
+"Notifications are not enabled on this device."
+],
+[
+"Invalid JSON object sent to the plugin.",
+"Invalid JSON object \u2026 to the plugin."
+],
+[
+"Failed to query aggregated data.",
+"Failed to \u2026"
+],
+[
+"java.lang.SecurityException: Caller requires one of the following permissions",
+"\u2026"
+],
+[
+"Google Sign-In cancelled by user",
+"\u2026 cancelled by user"
+],
+[
+"Google Sign-In failed: [28433] Cannot find a matching credential.",
+"\u2026 failed: # Cannot find a \u2026"
+],
+[
+"Auth session missing!",
+"\u2026"
+],
+[
+"Invalid Refresh Token: Refresh Token Not Found",
+"Invalid \u2026 Token: \u2026 Token Not Found"
+],
+[
+"JWT has expired",
+"\u2026"
+],
+[
+"{\"code\":400,\"detail\":\"Paneer tikka\"}",
+"\u2026"
+],
+[
+"Lock \"lock:calsandreps-auth\" was released because another request stole it",
+"\u2026 request \u2026"
+],
+[
+"account full",
+"\u2026"
+],
+[
+"canceling statement due to statement timeout",
+"\u2026 timeout"
+],
+[
+"invalid input syntax for type json",
+"invalid input \u2026 json"
+],
+[
+"invalid input syntax for type uuid: \"Paneer tikka\"",
+"invalid input \u2026"
+],
+[
+"TypeError: Failed to fetch",
+"TypeError: Failed to fetch"
+],
+[
+"HTTP 503",
+"HTTP 503"
+],
+[
+"foods.json nutrient columns do not match this app version",
+"\u2026"
+],
+[
+"The database did not answer",
+"The database did not answer"
+],
+[
+"The database could not be read",
+"The database could not be read"
+],
+[
+"Barcode reader: 503",
+"Barcode reader: #"
+],
+[
+"Unexpected reply from sync_pull",
+"Unexpected reply from \u2026"
+],
+[
+"bad",
+"\u2026"
+],
+[
+"You\u2019ve used today\u2019s 40 AI logs. They reset at midnight.",
+"\u2026"
+]
+]
+}

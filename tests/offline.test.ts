@@ -165,6 +165,16 @@ describe('the website offline', () => {
       expect(await get('assets/ai-1.js')).toContain('ai 1');
       expect(await get('assets/reader-1.wasm')).toBe('wasm 1');
     });
+    // The page also says which build it is, so it changes with every commit, also one that only touched the notes.
+    it('keeps the version before when only the name of the build is new', async () => {
+      publish(2);
+      await open(2);
+      const at = [BASE, `${BASE}index.html`].filter((u) => net.pages[u]);
+      expect(at.length).toBeGreaterThan(0);
+      for (const u of at) net.pages[u] = page(`${await net.pages[u]().text()}<!-- the next commit -->`);
+      expect(await shown()).toContain('APP 2');
+      expect(kept()).toEqual([...build(1), ...build(2), 'font-A.woff2'].sort());
+    });
     it('takes nothing away while the new version is not whole', async () => {
       publish(2);
       await open(2);

@@ -42,7 +42,7 @@ describe('the list', () => {
       targets: 'Your own targets: Not in use',
       goals: 'Daily goals: 2.5 L of water, 10,000 steps',
       habits: 'Meals and training: Veg, gym, 4 days a week',
-      app: 'App and reminders: Error reports on',
+      app: 'App and reminders: Error reports off',
       data: 'Your data: On this phone. Back up, restore, import',
     });
     expect(h).not.toMatch(/<form|<input|savebtn/);
@@ -57,6 +57,7 @@ describe('the list', () => {
   it('says of the app what is on, and how many reminders there are on a phone', async () => {
     vi.stubGlobal('navigator', { vibrate: () => true });
     app.S.prefs.haptics = false;
+    app.S.prefs.crash = true;
     expect(lines().app).toBe('App and reminders: Vibration off, error reports on');
     app.S.prefs.crash = false;
     app.S.prefs.haptics = true;
@@ -74,7 +75,7 @@ describe('the list', () => {
   it('tells a browser on an iPhone that what is there can go, and names nothing twice', () => {
     vi.stubGlobal('navigator', { standalone: false, maxTouchPoints: 5 });
     expect(lines().data).toBe('Your data: In this browser only. How to keep it safe');
-    expect(lines().app).toBe('App: Error reports on');
+    expect(lines().app).toBe('App: Error reports off');
     vi.stubGlobal('location', { hash: '#settings?app' });
     app.route();
     expect(settings.vSettings()).not.toContain('<h2>App</h2>');

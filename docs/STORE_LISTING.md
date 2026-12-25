@@ -50,17 +50,26 @@ The screens are in `docs/screenshots/india/` (1080 x 2160, made by `scripts/scre
 Once Pro is live, add “Describe a meal or take a photo” (the AI check screen) as the second one. Retake the set after any visible design change. The set in `docs/screenshots/` uses everyday foods known everywhere and is for the README.
 
 ## Data safety form (current build)
+Error reports are the only thing the app collects, and only from who turned them on. What Google calls collected is what leaves the phone, also when it goes to a company that works for the developer (Sentry), and passing data to such a company is not sharing.
+
 | Question | Answer |
 |---|---|
-| Does the app collect or share user data? | Yes, collects (crash logs only). Nothing is shared. |
-| App info and performance: Crash logs | Collected, not shared, processed ephemerally: no. Optional: yes (asked at set-up, off unless turned on; Settings switch). Purpose: app functionality, analytics. |
-| App info and performance: Diagnostics | Collected (browser and WebView version with crash reports), same answers as crash logs. |
-| Health and fitness, personal info, location, photos | Not collected. Food logs and weights stay on the device. |
-| Encrypted in transit | Yes |
-| Users can request deletion | Yes: Settings, Your data, Delete all my data (on device). Crash reports expire in Sentry after 90 days. |
+| Does your app collect or share any of the required user data types? | Yes. It collects and shares nothing. |
+| Is all of the user data collected by your app encrypted in transit? | Yes |
+| Can users create an account? | No |
+| Do you provide a way for users to request that their data is deleted? | No, but user data is automatically deleted within 90 days. A report does not say whose it is, so one person’s cannot be looked up. What stays on the phone does not count as collected. |
+| App info and performance: Crash logs | Collected. Not shared: Sentry works only for the developer, as a service provider. Processed ephemerally: no. Users can choose whether it is collected: off until turned on. Purpose: Analytics. |
+| App info and performance: Diagnostics | The same. The versions of the app, the browser part and Android, and whether the phone was online. |
+| App activity: App interactions | The same. The names of the last ten screens in a report. |
+| App info and performance: Other app performance data | Not collected |
+| Device or other IDs | Not collected. The only number in a report is the report’s own. |
+| Location: Approximate location | Not collected. Every report says that it comes from nowhere (`NOWHERE` in `src/crash-clean.ts`), or Sentry would work out a place from the connection. |
+| Health and fitness, Personal info, Messages, Files | Not collected. Food logs and weights stay on the phone. |
+
+One form covers every version on Google Play except internal testing, so the first build for the closed test has to be one with these reports (25 December 2026 or later). AI logging by tester code (photos, typed meals, the country) still has to be settled before that test.
 
 ## Data safety form (once Google sign-in is on)
-Use these answers with the build that has `GOOGLE_WEB_CLIENT_ID` set, never before: the form, the privacy policy and the app must say the same. Play counts everything that leaves the phone as collected. A company that only processes data for the developer (Supabase, Sentry, the AI service) is a service provider, and passing data to it is not sharing. The definitions were read through a web search on 23 December 2026, not on the form itself, so compare each line with the words Play Console shows.
+Use these answers with the build that has `GOOGLE_WEB_CLIENT_ID` set, never before: the form, the privacy policy and the app must say the same. Play counts everything that leaves the phone as collected. A company that only processes data for the developer (Supabase, Sentry, the AI service) is a service provider, and passing data to it is not sharing. The definitions were read on Google’s help page on 25 December 2026, not on the form itself, so compare each line with the words Play Console shows.
 
 | Question | Answer |
 |---|---|
@@ -69,7 +78,7 @@ Use these answers with the build that has `GOOGLE_WEB_CLIENT_ID` set, never befo
 | Health and fitness: Health info | Collected, optional. Weight, body measurements, food log, water, age, height. Purpose: app functionality. |
 | Health and fitness: Fitness info | Collected, optional. Workouts and steps, those from Health Connect included. Purpose: app functionality. |
 | App activity: Other user-generated content | Collected, optional. Names the person gives to foods, recipes, meals and workouts, and the shopping list. Purpose: app functionality. |
-| App info and performance: Crash logs, Diagnostics | As in the table above. |
+| App info and performance: Crash logs, Diagnostics. App activity: App interactions | As in the table above. |
 | Encrypted in transit | Yes |
 | Can users create an account? | Yes, with Google (OAuth). The app works without one. |
 | Delete account URL | `https://cut-to-90.vercel.app/delete-account.html`. In the app: Settings, Delete account. |

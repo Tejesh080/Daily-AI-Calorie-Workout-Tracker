@@ -36,11 +36,17 @@ You can see and correct your data in the app at any time, and save all of it as 
 
 ## Anonymous usage statistics
 
-The hosted app counts page views with Vercel Web Analytics so the developer can see how many people use each screen. It uses no cookies, collects no personal identifiers, and sends only the screen name (for example "today" or "train"), the page address, the referring site, and the browser, operating system, device type and country derived from the request. None of your food, weight or workout data is ever part of it.
+On the website, page views are counted with Vercel Web Analytics, so the developer can see how many people use each screen. The count uses no cookies, collects no personal identifiers, and sends only the screen name (for example "today" or "train"), the page address, the referring site, and the browser, operating system, device type and country derived from the request. None of your food, weight or workout data is ever part of it. The Android app counts nothing. This has nothing to do with error reports, which are off unless you turn them on.
 
 ## Error reports
 
-If you allow error reports (you are asked once when you set up the app, and they are off unless you turn them on), the app sends an error report when it crashes to Sentry (sentry.io, servers in the United States) so the developer can find and fix the bug. A report contains the error message with long numbers removed, the code location, the app version, the screen you were on (for example "#today"), and your browser or Android WebView version. It never contains your food log, weights, profile, typed text, name or email, and the app does not set a user identifier. You can switch them on or off at any time in Settings, Send error reports. Reports are kept by Sentry for up to 90 days.
+Error reports are off unless you turn them on. You are asked when you set up the app, or once later if you were never asked. The answer counts only for the phone or browser you give it on. While reports are on and something in the app fails, the app sends one to Sentry (sentry.io), a company that collects them for us, so that the developer can find and fix the mistake. While they are off, nothing is sent to Sentry, and the app works the same.
+
+- **What a report holds:** what kind of error it was, and its message, cleaned so that nothing you typed or logged is left in it. The place in the app's own code. The names of the last ten screens at most, ending with the one you were on (for example "today" or "train"). The exact version of the app, and whether it is the Android app or the website. The main version number of your browser or Android WebView, and of Android or iOS. Whether you were online, and the time.
+- **What it never holds:** your food, your searches, your weight or body measurements, your targets, steps or workouts, anything you typed, your name or email address, or any number that stands for you or your phone.
+- **Your IP address:** like any server, Sentry's receives your IP address with the report. It is set to keep neither the address nor the place it points to.
+- **Where and for how long:** a report travels over an encrypted connection to Sentry's servers in the United States. Sentry deletes it after 90 days at most, and its backup copies within 14 days after that.
+- **How to stop:** turn off Send error reports in Settings at any time. Reports already sent don't say whose they are, so nobody can pick out yours, and they are deleted with the others.
 
 ## AI food logging
 

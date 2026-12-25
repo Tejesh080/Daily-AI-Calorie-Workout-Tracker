@@ -1,86 +1,92 @@
-// Crash reports with Sentry, so bugs on real phones get seen and fixed.
-// Only what's needed to fix a crash is sent: the error, its stack, the app version, the screen and the phone's
-// browser. Never food logs, weights, names, typed text or anything personal; scrub() enforces that. Off in
-// development and previews, and the user can switch it off in Settings.
-import type { ErrorEvent, Breadcrumb } from '@sentry/browser';
+// Error reports with Sentry, so that a fault on somebody's phone is seen and mended. They are off until the person turns
+// them on. What a report may say is decided in src/crash-clean.ts, which builds it from nothing. This file is loaded with
+// the app: it knows whether anything may be sent, which screens were looked at, and what went wrong before the reporter
+// itself was loaded.
+import type { Moment } from './crash-clean';
 
 const DSN = (import.meta.env?.VITE_SENTRY_DSN as string | undefined) ?? 'https://e70799f8fd9bb065a9ee0e51846c41b4@o4512123750055936.ingest.us.sentry.io/4512493584187392';
 
-type SentryLib = typeof import('./crash-sdk');
-let lib: SentryLib | null = null;
-let starting: Promise<void> | null = null;
-let wanted = true;
-/** The app version and kind of phone, once the app has started and reporting may begin. */
-let ready: [release: string, platform: 'android' | 'web'] | null = null;
-const early: unknown[] = [];
+// Chrome keeps ten lines of a stack, often too few to see where it began.
+Error.stackTraceLimit = 50;
 
-/** Strips anything personal from an event before it leaves the phone. Exported for tests. */
-export function scrub(e: ErrorEvent): ErrorEvent | null {
-  if (!wanted) return null;
-  delete e.user;
-  delete e.extra;
-  delete e.server_name;
-  if (e.request) e.request = { url: pageOnly(e.request.url) };
-  if (e.breadcrumbs) e.breadcrumbs = e.breadcrumbs.filter((b) => b.category === 'navigation').map((b) => ({ ...b, data: { from: pageOnly(b.data?.from), to: pageOnly(b.data?.to) } }));
-  for (const ex of e.exception?.values ?? []) if (ex.value) ex.value = maskNumbers(ex.value);
-  if (e.message) e.message = maskNumbers(e.message);
-  return e;
-}
-/** Keeps only the screen name from an address: "https://x/#today?k=1" becomes "#today". */
-export function pageOnly(url: unknown): string {
-  if (typeof url !== 'string') return '';
-  const hash = url.indexOf('#');
-  return hash >= 0 ? url.slice(hash).split('?')[0] : '/';
-}
-/** Error messages sometimes quote what was typed; long numbers (weights, phone numbers, ids) become "#". */
-export const maskNumbers = (s: string) => s.replace(/\d+\.\d+|\d{3,}/g, '#');
-const keepCrumb = (b: Breadcrumb) => (b.category === 'navigation' ? b : null);
+let lib: typeof import('./crash-sdk') | null = null;
+let loading = false;
+type Kind = 'android' | 'web';
+/** Whether the person said yes; null until their settings are read. */
+let wanted: boolean | null = null;
+/** The kind of phone, once the app has started and reports may begin. */
+let app: Kind | null = null;
+/** The screens looked at, and what went wrong before the reporter was there: whether anything caught it, and the screens then. In memory only. */
+let screens: string[] = [];
+let early: [e: unknown, uncaught: boolean, screens: string[]][] = [];
 
 /**
- * Whether this copy of the app may send reports. The Android app always runs at https://localhost, so localhost
- * only means a development server on the website.
+ * Whether this person wants errors reported: only when they said so. Who was never asked has not said yes, and with no
+ * profile the welcome is about to ask.
  */
-export function reportsAllowed(hostname: string, platform: 'android' | 'web') {
-  if (platform === 'android') return true;
-  return !/^(localhost|127\.0\.0\.1)$|claude|anthropic/i.test(hostname);
+export const crashWanted = (s: { profile?: unknown; prefs?: { crash?: boolean } }) => !!s.profile && s.prefs?.crash === true;
+
+/** What the build wrote into the page: its version, where it runs, and the number of an Android build (vite.config.ts). */
+const build = () => (document.querySelector('meta[name=build]')?.getAttribute('content') ?? '').split(' ');
+/** Whether a report could be sent from here at all: from what people really use, not from a preview or a copy on a computer. */
+export const canReport = () => ['production', 'test-app'].includes(build()[1]);
+
+/** The screen in front, by its name in the code ("progress food", "today > weight"). The last ten say how an error was reached. */
+export function noteScreen(name: string) {
+  if (wanted === false || screens[screens.length - 1] === name) return;
+  screens.push(name);
+  if (screens.length > 10) screens.shift();
 }
 
-/**
- * Whether this phone should send reports. A save from before the switch existed has no choice stored and keeps
- * reporting on; a new install is asked at the end of set-up, so until then (no profile yet) nothing is sent.
- */
-export const crashWanted = (s: { profile: unknown; prefs: { crash?: boolean } }) => s.prefs.crash === undefined ? !!s.profile : s.prefs.crash;
+/** What the app knows of the moment, or null while nothing may be sent. */
+function now(): Moment | null {
+  if (!wanted || !app) return null;
+  const [release, env, dist] = build();
+  return { release, env, dist, app, screens: screens.slice(), base: location.origin + location.pathname.replace(/[^/]*$/, ''), agent: navigator.userAgent, online: navigator.onLine !== false };
+}
 
-/** Starts crash reporting in the background after the app has loaded. Safe to call more than once. */
-export function startCrashReports(enabled: boolean, release: string, platform: 'android' | 'web') {
-  wanted = enabled;
-  ready = [release, platform];
-  const host = typeof location !== 'undefined' ? location.hostname : '';
-  if (!enabled || !import.meta.env?.PROD || !reportsAllowed(host, platform) || lib || starting) return;
-  starting = import('./crash-sdk')
+/** Loads the reporter once the app has started and the person has said yes. */
+function load() {
+  if (!wanted || !app || loading || !canReport()) return;
+  loading = true;
+  import('./crash-sdk')
     .then((S) => {
-      S.initSentry({ dsn: DSN, release: `cut-to-90@${release}`, environment: platform, beforeSend: scrub, beforeBreadcrumb: keepCrumb });
+      S.initSentry(DSN, now);
       lib = S;
-      for (const e of early.splice(0)) S.captureException(e);
+      const since = screens;
+      for (const [e, uncaught, then] of early) {
+        screens = then;
+        S.report(e, uncaught);
+      }
+      screens = since;
+      early = [];
     })
     .catch(() => {
-      /* reporting must never break the app */
+      // Reporting must never break the app. A file that did not arrive is asked for again with the next yes.
+      loading = !!lib;
     });
 }
-
-/** Switches reporting on or off, from Settings or with other data. Off stops sending at once; on waits for start-up. */
+/** The app has started: reports may begin, for who wants them. */
+export function startCrashReports(kind: Kind) {
+  app = kind;
+  load();
+}
+/** Goes by the person's settings, at the start, from the switch and with other data. A no stops sending at once and forgets what waited. */
 export function letCrashReports(on: boolean) {
   wanted = on;
-  if (on && ready) startCrashReports(true, ...ready);
+  if (!on) {
+    early = [];
+    screens = [];
+  }
+  load();
 }
 
 /**
- * Reports an error: kept until reporting has loaded (at most five), sent straight away after that. One that nothing
- * caught (`uncaught`) the loaded reporter sees by itself, so it is not sent a second time.
+ * Reports an error: kept until reporting has loaded (at most five), sent straight away after that. This is the only way
+ * in: the Sentry client listens to nothing by itself. `uncaught`: nothing in the app caught it.
  */
 export function noteError(e: unknown, uncaught = false) {
-  if (!wanted) return;
-  if (lib) {
-    if (!uncaught) lib.captureException(e);
-  } else if (early.length < 5) early.push(e);
+  if (wanted === false) return;
+  if (lib) lib.report(e, uncaught);
+  else if (early.length < 5) early.push([e, uncaught, screens.slice()]);
 }

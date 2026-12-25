@@ -16,8 +16,9 @@ const ours = (url) => url.origin === self.location.origin && !url.pathname.start
  * was lost in between) would open offline as "Loading…" from then on; this way the version before it stays.
  */
 async function keepPage(c, res) {
-  const html = await res.clone().text();
-  const files = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  const named = (page) => [...page.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  const html = await res.clone().text(),
+    files = named(html);
   await Promise.all(
     files.map(async (u) => {
       if (await c.match(u, { ignoreVary: true })) return;
@@ -29,7 +30,8 @@ async function keepPage(c, res) {
   const before = await c.match('./index.html', { ignoreVary: true }),
     old = before ? await before.text() : '';
   await c.put('./index.html', res);
-  if (old !== html) await sweep(c, [html, old]).catch(() => {}); // the next release tries again
+  // The page also says which build it is, so it can change while its files stay: then nothing is taken out.
+  if (named(old).join() !== files.join()) await sweep(c, [html, old]).catch(() => {}); // the next release tries again
 }
 
 /**

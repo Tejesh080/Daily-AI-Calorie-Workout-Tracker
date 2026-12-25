@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/check-build.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "eval": "vitest run --config vitest.eval.config.ts",

@@ -6,7 +6,7 @@ import { standIn } from './page';
 
 // "Delete all my data", restoring a backup and signing out with "remove it from this phone". Found on 22 December 2026:
 // the home screen widget went on showing the numbers, the backups and food logs written for the share sheet stayed in
-// the app's files, the next person had the tester code's AI logging, prices stayed in dollars, and crash reports went
+// the app's files, the next person had the tester code's AI logging, prices stayed in dollars, and error reports went
 // on being sent after a backup had switched them off. The privacy policy says everything stored on the device goes.
 const phone = vi.hoisted(() => ({
   files: new Map<string, string>(),
@@ -43,7 +43,6 @@ vi.mock('@capacitor/local-notifications', () => ({
 
 const profile = { sex: 'm' as const, age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' as const };
 const person = (prefs: Partial<State['prefs']> = {}): State => ({ ...defaultState(), profile, weights: { '2026-12-21': 99.4 }, prefs: { ...defaultState().prefs, ...prefs } });
-const report = () => ({ exception: { values: [{ value: 'x' }] } }) as never;
 const keys = () =>
   new Promise<string[]>((res) => {
     const q = indexedDB.open('cutto90', 1);
@@ -138,11 +137,13 @@ describe('Delete all my data', () => {
     expect(phone.widget).toMatchObject({ kcal: '', protein: '', water: '', emptyKcal: '', emptyProtein: '', emptyWater: '', pct: 0 });
     expect(m.util.money(45)).toBe('₹45');
   });
-  it('sends no crash report until the welcome has asked again', async () => {
+  it('sends no error report until the welcome has asked again', async () => {
+    const said = vi.spyOn(m.crash, 'letCrashReports');
     m.app.setState(person({ crash: true }));
-    expect(m.crash.scrub(report())).not.toBeNull();
+    expect(said).toHaveBeenLastCalledWith(true);
     await wipe();
-    expect(m.crash.scrub(report())).toBeNull();
+    expect(m.app.S.prefs.crash).toBeUndefined();
+    expect(said).toHaveBeenLastCalledWith(false);
   });
   it('signed in, keeps what sync needs to clear the account as well', async () => {
     m.app.setState(person());
@@ -174,12 +175,22 @@ describe('Delete all my data', () => {
 });
 
 describe('a backup restored', () => {
-  it('brings its own currency and crash report choice at once', async () => {
-    m.app.setState(person({ crash: true, currency: 'AUD' }));
-    await restore(person({ crash: false, currency: 'INR' }));
-    expect(m.app.S.prefs.crash).toBe(false);
-    expect(m.crash.scrub(report())).toBeNull();
+  it('brings its own currency at once', async () => {
+    m.app.setState(person({ currency: 'AUD' }));
+    await restore(person({ currency: 'INR' }));
     expect(m.util.money(45)).toBe('₹45');
+  });
+  // A yes on one phone is no yes on another one, and a file must not undo a no.
+  it('leaves the answer about error reports as it is on this phone', async () => {
+    const said = vi.spyOn(m.crash, 'letCrashReports');
+    for (const mine of [true, false, undefined])
+      for (const theirs of [true, false, undefined]) {
+        m.app.setState(person({ crash: mine }));
+        await restore(person({ crash: theirs }));
+        // Who has not answered here is asked here, unless they said no before.
+        expect(m.app.S.prefs.crash, `${mine} here, ${theirs} in the backup`).toBe(mine ?? (theirs === false ? false : undefined));
+        expect(said).toHaveBeenLastCalledWith(mine === true);
+      }
   });
   it('asks for notifications when its reminders are on, and plans them', async () => {
     phone.display = 'prompt';

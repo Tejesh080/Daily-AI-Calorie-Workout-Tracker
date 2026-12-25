@@ -1,8 +1,23 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after the look (Stage 4) and five things that make every day easier. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after the look (Stage 4), five things that make every day easier, and private error reports. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Start here: what is waiting, 25 December 2026
+
+Everything below is on the branch `claude/ecstatic-hawking-tj8ocg` and **not on main**, which is at `7f82fae`. A new branch starts from it. Nothing goes to main without the owner's yes.
+
+1. **Five ideas** ("Easier every day", next section): built, the pictures were shown to the owner.
+2. **Private error reports**, step 1 of the Sentry plan (`docs/superpowers/specs/2026-12-25-error-reports-design.md`): built, all tests pass, tried in Chrome 80 to today and in Safari's engine of iOS 15 to 26. An independent review was begun and stopped by the owner to save tokens; it reported nothing.
+
+What to do next, in this order, on Sonnet and without helpers:
+
+- Read the two newest runs of "Android device check" on that branch, `main` and `bigtext`. The large text part had failed on Android 16 on `9d4df81` (a workout left open by the step for the narrow page; `58d2f8d` mended the check). When something fails, read `runner-state.txt` and the pictures in the artifact before changing anything.
+- Ask the owner once whether both may go to main. After a yes: push, then watch CI, the Android build and Vercel. The last line of Vercel's build log names the build.
+- Run "Error report check" from the Actions tab. Then look in Sentry (organisation `tejesh-25`, project `cut-to-90`): one new error with `src/app.ts` and its line; `has:user.ip` finds nothing for that release; the country is missing or ZZ; no tag `client.as.organization`. If a country or a city is there, the owner adds the rule [Remove] [Anything] from [$user.geo.**] (Project settings, Security and privacy, Advanced data scrubbing). Then close that test error and delete the old one, CUT-TO-90-1, which holds an IP address.
+
+The Sentry steps after that, and the model for each: silent failures (a refused save, a database that does not open, parts that do not load) with a small store for offline, Opus; checks on the data (NaN, negative numbers, sums that do not agree), reported as kinds of error and never with values, Sonnet; speed (start, Today, search, logging, charts) with a switch of its own, Sonnet; Android's own crashes by reading ApplicationExitInfo in a small plugin of ours, Sonnet first; dashboard, alerts and uptime, Haiku. Session Replay stays off. Two things are the owner's to decide: whether speed gets its own switch, off by default, and whether our own small plugin is enough on Android before Sentry's kit.
 
 ## Easier every day, 25 December 2026
 
@@ -183,7 +198,6 @@ The app name is decided: Cals and Reps, "Daily AI calories and workouts tracker"
 ## Owner items (not for an agent)
 
 - The release signing key and the four GitHub secrets (`docs/ANDROID.md`).
-- `SENTRY_AUTH_TOKEN` in Vercel and GitHub, for readable crash reports.
 - Written permission to use the Indian Nutrient Databank data before a public launch.
 - A real meal photo with known amounts for the AI test set (`evals/cases.ts`).
 - GitHub settings an agent can't change: the repo description and topics, the social preview image (`docs/readme/social-preview.jpg`, under Settings, General), and private vulnerability reporting (Settings, Security), which `SECURITY.md` asks people to use.

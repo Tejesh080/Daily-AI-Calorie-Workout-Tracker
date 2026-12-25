@@ -3,7 +3,7 @@ import { loadState, migrate, savedElsewhere, writeState, type State } from './st
 import { $, esc, setCurrency, today } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { dropMove, lensUp } from './glass';
-import { crashWanted, letCrashReports, noteError } from './crash';
+import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
 import { haptic, setHaptics } from './native';
 import { trackView } from './analytics';
 
@@ -13,11 +13,11 @@ export const setState = (s: State) => {
   S = s;
   followPrefs();
 };
-/** What acts outside the screens goes by the settings, now and not at the next start: vibration, the currency sign and crash reports. */
+/** What acts outside the screens goes by the settings, now and not at the next start: vibration, the currency sign and error reports. */
 export function followPrefs() {
   setHaptics(S.prefs?.haptics !== false);
   setCurrency(S.prefs?.currency ?? 'INR');
-  letCrashReports(!!S.prefs && crashWanted(S));
+  letCrashReports(crashWanted(S));
 }
 /** Told when other data takes the place of this phone's, so that nothing half done with the old data is left. */
 export const replaced: (() => void)[] = [];
@@ -109,11 +109,11 @@ export const flushSave = () => {
 };
 
 // ---------- errors ----------
-// Kept in memory so they can be attached to crash reports later (Sentry in the closed test).
+// Kept in memory, for a look at what went wrong while the app is open.
 const errors: { t: number; msg: string }[] = [];
 let errorShown = false;
 export const recentErrors = () => errors.slice();
-/** Something went wrong. `uncaught`: it was heard on the window, where the crash reporter hears it too. */
+/** Something went wrong. `uncaught`: it was heard on the window, nothing had caught it. */
 export function reportError(e: unknown, uncaught = false) {
   noteError(e, uncaught);
   const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
@@ -254,12 +254,27 @@ export function send(f: HTMLFormElement, fn: (f: HTMLFormElement) => void) {
   if (typed != null && f.isConnected) f.dataset.typed = typed;
 }
 
+/** The part of a screen or a sheet that is on show, by its name in the code, for those that have parts. */
+export const partOf: Record<string, () => string> = {};
+/** Tells the error reporter which screen is in front: names that stand in the code, never what is on the screen. */
+function tell() {
+  const named = (k: string) => {
+    try {
+      return [k, partOf[k]?.()].filter(Boolean).join(' ');
+    } catch {
+      return k; // what keeps the part from being told keeps the screen from being drawn, which says so itself
+    }
+  };
+  noteScreen(sheet ? `${named(tab)} > ${named(sheet)}` : named(tab));
+}
+
 let pending = false;
 /** A finger or the mouse button is down: a redraw now would take away the button being pressed. */
 let pressing = false;
 /** Re-render the current tab. Skipped while the user is typing in the view, unless forced. */
 export function render(force = false) {
   if (!S) return; // the data is still being read
+  tell();
   // The welcome is drawn once: its answers live in the page until the last step saves them.
   if (tab === 'welcome' && document.body.dataset.tab === 'welcome' && $('#view')?.querySelector('form[data-form=welcome]')) return;
   const ae = document.activeElement as HTMLElement | null;
@@ -500,6 +515,7 @@ export function renderSheet(fresh = false) {
     setBehindInert(false);
     return;
   }
+  tell();
   let s: ReturnType<SheetFn>;
   try {
     s = sheets[sheet]();
@@ -541,6 +557,7 @@ export function closeSheet() {
   closeGuard = null;
   const closed = sheet;
   sheet = null;
+  tell();
   sheetClosers.forEach((f) => f(closed));
   document.body.classList.remove('locked');
   // Before focus goes back: an inert button cannot take it.

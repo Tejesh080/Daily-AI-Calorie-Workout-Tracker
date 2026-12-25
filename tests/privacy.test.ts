@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GOOGLE_WEB_CLIENT_ID } from '../src/config';
+import { cleanReport } from '../src/crash-clean';
 // @ts-expect-error a plain script, without types
 import { policy } from '../scripts/privacy.mjs';
 
@@ -63,5 +64,40 @@ describe('the policy and Google sign-in', () => {
   it('says that the phone’s own backup may hold a copy, as Android’s does here', () => {
     expect(readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')).toContain('android:allowBackup="true"');
     for (const v of [off.md, on.md]) expect(v).toContain('Your phone\'s own backup');
+  });
+});
+
+// An error report may hold what the policy says and nothing else. A new field in src/crash-clean.ts needs its words in the
+// policy, in the data safety answers (docs/STORE_LISTING.md) and here.
+describe('error reports in the policy', () => {
+  const part = md.slice(md.indexOf('## Error reports'), md.indexOf('## AI food logging'));
+  /** What says that a report has this field; null for one that says nothing about the person or the phone. */
+  const SAYS: Record<string, string | null> = {
+    event_id: null, platform: null, level: null, sdk: null, debug_meta: null,
+    timestamp: 'and the time',
+    release: 'The exact version of the app',
+    dist: 'The exact version of the app',
+    environment: 'The exact version of the app',
+    transaction: 'ending with the one you were on',
+    breadcrumbs: 'The names of the last ten screens at most',
+    'tags.screen': 'ending with the one you were on',
+    'tags.app': 'whether it is the Android app or the website',
+    'tags.online': 'Whether you were online',
+    'tags.client.as.number': 'It is set to keep neither the address',
+    user: 'nor the place it points to',
+    'contexts.browser': 'The main version number of your browser or Android WebView',
+    'contexts.os': 'and of Android or iOS',
+    exception: 'what kind of error it was, and its message, cleaned',
+  }; // prettier-ignore
+  it('names everything a report can hold', () => {
+    const frame = { filename: 'https://localhost/assets/index-Z0OAfdQA.js', lineno: 1, colno: 2 };
+    const e = { event_id: 'a'.repeat(32), timestamp: 1798184064, exception: { values: [{ type: 'Error', value: 'x', stacktrace: { frames: [frame] } }] }, debug_meta: { images: [{ type: 'sourcemap', code_file: frame.filename, debug_id: '0f3a5c1e-7b2d-4c8e-9a1f-5d6e7f8a9b0c' }] } };
+    const r = cleanReport(e, { release: 'r', env: 'production', dist: '1', app: 'android', screens: ['today'], base: 'https://localhost/', agent: '(Linux; Android 15) Chrome/143.0', online: true })!;
+    const has = Object.entries(r).flatMap(([k, v]) => (k === 'tags' || k === 'contexts' ? Object.keys(v as object).map((x) => `${k}.${x}`) : [k]));
+    expect(has.sort()).toEqual(Object.keys(SAYS).sort());
+    for (const [k, says] of Object.entries(SAYS)) if (says) expect(part, k).toContain(says);
+  });
+  it('says when they are sent, where to, for how long, and how to stop', () => {
+    for (const s of ['off unless you turn them on', 'While they are off, nothing is sent to Sentry', 'United States', '90 days at most', 'within 14 days after that', 'turn off Send error reports in Settings']) expect(part, s).toContain(s);
   });
 });

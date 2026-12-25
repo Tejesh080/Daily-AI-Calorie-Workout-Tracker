@@ -1,4 +1,4 @@
-import { S, act, go, inMeals, leavers, newDay, render, replaced, save, view } from '../app';
+import { S, act, go, inMeals, leavers, newDay, partOf, render, replaced, save, view } from '../app';
 import { SLOTS } from '../state';
 import { dayKcal, dayTotals } from '../logic';
 import { DIETS, dietOf, val } from '../nutrients';
@@ -68,6 +68,7 @@ export function mealsSub(): string {
   return `${fmt(left)}\u00a0kcal${protein ? ` and ${fmt(protein)}\u00a0g\u00a0protein` : ''} left`;
 }
 view('meals', vMeals, undefined, () => ({ sub: mealsSub(), title: 'Meals' }));
+partOf.meals = shown;
 
 act({
   msec(k) {

@@ -18,9 +18,6 @@ jobs:
     # Writes a release with the APK on main (the last step); nothing else is written.
     permissions:
       contents: write
-    env:
-      # Uploads source maps for readable crash reports, on main only (pull requests skip it).
-      SENTRY_AUTH_TOKEN: ${{ github.event_name == 'push' && secrets.SENTRY_AUTH_TOKEN || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,10 +31,17 @@ jobs:
           cache: gradle
       - name: Install
         run: npm ci
-      - name: Test and build the web app
-        run: |
-          npm test
-          npm run build
+      - name: Test
+        run: npm test
+      - name: Build the web app
+        # What an error report says about the build it comes from (vite.config.ts). Every run that publishes a test build
+        # below also sends its source maps to Sentry, or its reports could not be read: a push to main and Run workflow on
+        # main. The key is given to this step alone.
+        env:
+          APP_ENV: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'test-app' || 'preview' }}
+          APP_BUILD: ${{ github.run_number }}
+          SENTRY_AUTH_TOKEN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.SENTRY_AUTH_TOKEN || '' }}
+        run: npm run build
       - name: Copy the web app into Android
         run: npx cap sync android
       - name: Use the one debug signing key
@@ -71,6 +75,8 @@ jobs:
           if [ -z "$want" ] || [ "$want" != "$got" ]; then echo "::error::The APK is not signed with the key in ANDROID_DEBUG_KEYSTORE_BASE64"; exit 1; fi
       - name: Check the app asks only for the permissions it needs
         run: node scripts/check-permissions.mjs
+      - name: Check that no source map and no key is in the app
+        run: node scripts/check-build.mjs android/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload the APK
         uses: actions/upload-artifact@v7
         with:
@@ -109,7 +115,6 @@ jobs:
     timeout-minutes: 30
     env:
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     steps:
       - name: Skip when no signing key is configured
         if: env.HAS_KEY != 'true'
@@ -127,6 +132,16 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      - name: Install
+        if: env.HAS_KEY == 'true'
+        run: npm ci
+      - name: Build the web app
+        # The bundle is "production" from the start: Google Play hands the very same file on from the closed test to everyone.
+        if: env.HAS_KEY == 'true'
+        env:
+          APP_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+          SENTRY_AUTH_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.SENTRY_AUTH_TOKEN || '' }}
+        run: APP_BUILD=$(grep -oP 'versionCode \K\d+' android/app/build.gradle) npm run build
       - name: Build the signed bundle
         if: env.HAS_KEY == 'true'
         env:
@@ -135,8 +150,6 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          npm ci
-          npm run build
           npx cap sync android
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           cd android
@@ -145,6 +158,9 @@ jobs:
             -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+      - name: Check that no source map and no key is in the bundle
+        if: env.HAS_KEY == 'true'
+        run: node scripts/check-build.mjs android/app/build/outputs/bundle/release/app-release.aab
       - name: Upload the bundle
         if: env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v7

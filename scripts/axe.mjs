@@ -19,6 +19,7 @@ const BASE = process.argv[2] || 'http://localhost:4173';
 const seed = {
   v: 2,
   profile: { sex: 'f', age: 32, heightCm: 162, startKg: 74, goalKg: 64, activity: 1.55, pace: 0.5, diet: 'veg' },
+  prefs: { crash: false }, // asked and answered: the question about error reports would lie over the first screen
 };
 
 /** Shows one of the three parts of Meals. */

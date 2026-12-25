@@ -4,7 +4,7 @@ import { wantsSearchFocus } from '../searchfocus';
 import { boxToTop } from '../keyboard';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
+import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
 import { joinNames, shownName } from '../names';
@@ -355,6 +355,7 @@ export function scanBody() {
 const forDay = () => (F.date ? forDayLabel(F.date, today()) : '') || undefined;
 /** The day the food goes to, under "Log dinner", and the way to another day or meal. */
 const whenLine = () => `${esc(dayLabel(F.date, today()))}. <button class="link" data-act="fwhen" aria-expanded="${F.when}">Change day or meal</button>`;
+partOf.food = () => F.mode;
 sheetView('food', () => {
   const s = foodSheet();
   return { ...s, sub: s.sub ?? forDay() };

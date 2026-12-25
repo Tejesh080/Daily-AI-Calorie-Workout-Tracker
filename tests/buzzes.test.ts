@@ -115,6 +115,7 @@ describe('a choice buzzes lightly, once, on every screen', () => {
     ['a workout day', () => {}, 'tday', '2'],
     ['error reports', () => {}, 'crashtoggle'],
     ['error reports on the welcome', () => {}, 'wcrash'],
+    ['the question about error reports', () => {}, 'reports', 'yes'],
     ['what was done', () => openActivity(T), 'actpick', 'Run'],
     ['an ingredient taken out', () => tap('recipe'), 'rdel', '0'],
     ['a grocery that is bought', groceries, 'have', 'i-1'],

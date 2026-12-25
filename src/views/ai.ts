@@ -1,4 +1,4 @@
-import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
+import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { aura } from '../glass';
 import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, kindRow, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, type AiRow, type Found } from '../ai';
 import { nameDish, titleFrom } from '../dish';
@@ -386,6 +386,7 @@ export function aiSheet() {
       return { title: 'Describe your meal', sub, body: describeBody() };
   }
 }
+partOf.ai = () => A.mode;
 sheetView('ai', aiSheet);
 
 /**

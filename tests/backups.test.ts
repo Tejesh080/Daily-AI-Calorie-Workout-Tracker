@@ -348,15 +348,16 @@ describe('restoring a backup asks first', () => {
   });
 });
 
-describe('crash reports choice (welcome step 3)', () => {
-  it('a save from before the choice existed still reports, and an off choice is kept', async () => {
+describe('the answer about error reports (welcome step 3)', () => {
+  it('is a no for a save from before the question existed, until the person is asked; a given one is kept', async () => {
     const { crashWanted } = await import('../src/crash');
     const old = migrate(nov25());
     expect(old.prefs.crash).toBeUndefined();
-    expect(crashWanted(old)).toBe(true);
-    const off = migrate({ ...(nov25() as object), prefs: { plan: true, gymDays: [0], haptics: true, currency: 'INR', crash: false } });
-    expect(off.prefs.crash).toBe(false);
-    expect(crashWanted(off)).toBe(false);
+    expect(crashWanted(old)).toBe(false);
+    for (const crash of [true, false]) {
+      const said = migrate({ ...(nov25() as object), prefs: { plan: true, gymDays: [0], haptics: true, currency: 'INR', crash } });
+      expect([said.prefs.crash, crashWanted(said)]).toEqual([crash, crash]);
+    }
   });
 });
 

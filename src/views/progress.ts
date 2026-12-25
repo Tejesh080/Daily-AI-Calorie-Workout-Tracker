@@ -1,6 +1,6 @@
 import { emptyState } from '../illustrations';
 import { rollDigits } from '../motion';
-import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, render, renderSheet, save, sheetView, showMore, toast, view } from '../app';
+import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, partOf, render, renderSheet, save, sheetView, showMore, toast, view } from '../app';
 import { avg7, dayTotals, deleteSession, firstDay, inProgress, isGymSession, reopenSession, sessionName, sessions, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
@@ -572,6 +572,7 @@ export function progressSub(t = today()) {
   return d === t ? 'Starts today' : `Since ${nice(d, d.slice(0, 4) !== t.slice(0, 4))}`;
 }
 view('progress', vProgress, hookChart, () => ({ title: 'Progress', sub: progressSub() }));
+partOf.progress = partOnShow;
 
 act({
   wedit(k) {
