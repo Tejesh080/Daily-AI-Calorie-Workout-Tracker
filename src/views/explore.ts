@@ -52,6 +52,7 @@ const ORDER: Record<DishSort, string> = { protein: 'Most protein first', kcal: '
 /** The meal that was chosen, or the one of this time of day: where the + logs to. */
 const chosen = () => E.meal ?? slotNow();
 const MANY: Record<Slot, string> = { b: 'breakfasts', l: 'lunches', s: 'snacks', d: 'dinners' };
+const ONE: Record<Slot, string> = { b: 'breakfast', l: 'lunch', s: 'snack', d: 'dinner' };
 const of = (s: Slot) => menu().filter((d) => d.slots.includes(s));
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** What every dish of a list has: "36 g protein or more", "436 kcal or less". */
@@ -120,7 +121,10 @@ function landing() {
   // Once something was logged from here the line would not be true any more, and says no more than it knows.
   const shelf = fits!.list.length ? fits!.list : all,
     fit = shelf !== all && room(on).left >= fits!.left;
-  return `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}
+  const top = `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}`;
+  // Leaving out milk, curd, nuts and a few more takes every breakfast or snack there is.
+  if (!all.length) return `${top}<div class="xnone"><p>Every ${ONE[on]} here has a food you leave out.</p><div class="row"><button class="ghost" data-act="exeats">Change what you leave out</button></div></div></section>${kinds()}${healthNote}`;
+  return `${top}
   ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, counting(fits!.list.length, `${MANY[on]} that fit today`)) : sub('A few to look at, others every day', `all ${on}`, counting(all.length, MANY[on]))}
   <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${ofTheDay(shelf, today(), 8).map((d) => card(d, on)).join('')}</div>${ringKey()}</section>
   <section class="xsec"><h2 class="sr">${LIST[E.by]}</h2>${head('exby', [['protein', LIST.protein], ['kcal', LIST.kcal]], E.by, 'By what they give')}
@@ -195,7 +199,7 @@ export function vDishes() {
 export function dishesHead() {
   const ds = listed(),
     n = ds.length;
-  const many = (m: Slot) => (n === 1 ? MANY[m].replace(/s$/, '') : MANY[m]);
+  const many = (m: Slot) => (n === 1 ? ONE : MANY)[m];
   const line = !n || L.of === 'all' || (kindOf(L.of) && !L.meal) ? counted(n) : L.of === 'fit' ? `${n} ${many(L.meal || 'd')} up to ${fmt(L.fits!.upTo)}\u00a0kcal` : L.of !== 'protein' && L.of !== 'kcal' ? `${n} ${many(L.meal as Slot)}` : L.meal ? `${n} ${MANY[L.meal]} with ${bound(L.of, ds).replace(/&nbsp;/g, '\u00a0')}` : `${counted(n)}, the ${L.of === 'protein' ? 'top' : 'lightest'} quarter of each meal`;
   return { title: L.of === 'all' && L.meal ? SLOT_NAME[L.meal] : listName(L.of), sub: line, extra: `<a class="pill glass back" href="#meals">${backSvg}<span class="sr">Back to </span>Meals</a>` };
 }

@@ -12,7 +12,7 @@ const page = standIn();
 const app = await import('../src/app');
 const meals = await import('../src/views/meals');
 const explore = await import('../src/views/explore');
-const { findDishes, mainFood, menu, menuDish, quarter, logDish, searchDishes, sortDishes } = await import('../src/menu');
+const { KINDS, canLeaveOut, findDishes, mainFood, menu, menuDish, quarter, logDish, searchDishes, sortDishes } = await import('../src/menu');
 const { plannedDish, startPlan } = await import('../src/mealplan');
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 
@@ -121,6 +121,18 @@ describe('Explore', () => {
     }
   });
 
+  it('says so when every dish of a meal has a food they leave out, and keeps the other meals a tap away', () => {
+    app.S.prefs.out = canLeaveOut().map((o) => o.k);
+    tap('exmeal', 'b');
+    const h = land();
+    expect(h).not.toContain('Infinity');
+    expect(read(h)).toContain('Breakfast Lunch Snacks Dinner Every breakfast here has a food you leave out. Change what you leave out Kinds of dish');
+    expect(h).toMatch(/<button class="ghost" data-act="exeats">Change what you leave out<\/button>/);
+    expect(read(h)).not.toMatch(/High protein|All 0|Fits today/);
+    tap('exmeal', 'l');
+    expect(names(land()).length).toBeGreaterThan(5);
+    expect(read(land())).toContain('High protein');
+  });
   it('shows only what the person eats, says so beside the search, and lets them change it without touching a target', () => {
     const says = () => read(land().match(/<button class="chip xdiet"[\s\S]*?<\/button>/)![0]);
     expect(says()).toBe('Veg');
@@ -202,6 +214,20 @@ describe('a list of dishes', () => {
     open('kcal d');
     explore.pickList('dxmeal', '');
     expect(head().sub).toBe(`${quarter('kcal').length} dishes, the lightest quarter of each meal`);
+  });
+  it('counts one dish as one, whatever the meal', () => {
+    // A kind of dish of which a meal has a single one, for each meal that has such a kind.
+    const said = new Set<string>();
+    for (const diet of ['veg', 'egg', 'nonveg', 'jain'] as const) {
+      eats(diet);
+      for (const { k } of KINDS)
+        for (const m of SLOTS) {
+          tap('dishes', `k:${k} ${m}`);
+          if (names(list()).length === 1) said.add(explore.dishesHead().sub!);
+        }
+    }
+    expect(said.size).toBeGreaterThan(1);
+    for (const x of said) expect(x).toMatch(/^1 (breakfast|lunch|snack|dinner)$/);
   });
   it('shows twenty at a time and then the rest', () => {
     open('all d');
