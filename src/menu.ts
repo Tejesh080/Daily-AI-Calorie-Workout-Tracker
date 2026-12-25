@@ -170,7 +170,7 @@ export function quarter(by: DishSort, slots: readonly Slot[] = SLOTS): MenuDish[
 }
 /** The food that gives a dish most of its protein: tofu in seven of the ten dinners with the most of it. */
 const mains = new Map<string, string>();
-function mainFood(d: MenuDish): string {
+export function mainFood(d: MenuDish): string {
   let m = mains.get(d.name);
   if (m === undefined) {
     const protein = ([id, g]: PlanMeal['items'][number]) => val(PLAN_FOODS[String(id)]?.v ?? [], 'protein') * g;
@@ -194,6 +194,15 @@ export function varied(list: readonly MenuDish[], n: number): MenuDish[] {
       foods.add(mainFood(d));
     }
   return list.filter((d) => take.has(d));
+}
+/**
+ * The `n` dishes of a meal to show first for the most protein or the fewest calories: one for each main food as far as they go,
+ * in the order of the numbers. The quarter with the most protein is nearly all tofu for a veg dinner and all shakes for a snack,
+ * so it is taken from every dish that has at least half the protein of the best one.
+ */
+export function bestOf(by: DishSort, slot: Slot, n = 5): MenuDish[] {
+  const all = sortDishes(menu().filter((d) => d.slots.includes(slot)), by);
+  return varied(by === 'protein' ? all.filter((d) => d.protein * 2 >= all[0].protein) : quarter(by, [slot]), n);
 }
 /** A few dishes to look at, others every day and the same all day long. */
 export const ofTheDay = (list: readonly MenuDish[], date: string, n: number): MenuDish[] => {

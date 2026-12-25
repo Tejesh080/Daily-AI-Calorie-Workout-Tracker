@@ -1,7 +1,7 @@
 import { S, act, drawn, go, openSheet, render, renderSheet, save, sheetView, showMore, view } from '../app';
 import { fitting, room, type Fits } from '../fits';
 import { boxToTop } from '../keyboard';
-import { KINDS, canLeaveOut, findDishes, foodWith, leftOut, menu, ofKind, ofTheDay, quarter, searchDishes, servings, sortDishes, theyLeftOut, varied, type DishSort, type MenuDish } from '../menu';
+import { KINDS, bestOf, canLeaveOut, findDishes, foodWith, leftOut, menu, ofKind, ofTheDay, quarter, searchDishes, servings, sortDishes, theyLeftOut, type DishSort, type MenuDish } from '../menu';
 import { haptic } from '../native';
 import { DIETS, dietOf } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
@@ -98,7 +98,8 @@ function rows(ds: readonly MenuDish[], by: DishSort, o: RowOpts = {}) {
 const head = (a: string, items: [string, string][], on: string, name: string) =>
   `<div class="xhead${items.length > 2 ? ' all' : ''}" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-act="${a}" data-k="${k}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
 /** The line under it: what is shown and in which order, and the way to all of them. */
-const sub = (says: string, k: string, n: number, name: string) => `<div class="xsub"><small>${says}</small><button class="xall" data-act="dishes" data-k="${k}"><span>All ${n}<span class="sr"> ${name}</span></span>${goSvg}</button></div>`;
+const sub = (says: string, k: string, all: string) => `<div class="xsub"><small>${says}</small><button class="xall" data-act="dishes" data-k="${k}"><span>All ${all}</span>${goSvg}</button></div>`;
+const counting = (n: number, name: string) => `${n}<span class="sr"> ${name}</span>`;
 
 /** Kinds of dish, each with how many there are: the way to paneer or dosa without typing. */
 function kinds() {
@@ -108,7 +109,7 @@ function kinds() {
 function landing() {
   const on = chosen(),
     all = of(on),
-    best = quarter(E.by, [on]),
+    best = bestOf(E.by, on),
     row = `${on} ${dietLabel()} ${S.prefs.out ?? ''} ${today()}`;
   // Another meal, another way of eating or a new day is another row, and it is seen from its beginning.
   if (row !== rowOf) {
@@ -120,11 +121,11 @@ function landing() {
   const shelf = fits!.list.length ? fits!.list : all,
     fit = shelf !== all && room(on).left >= fits!.left;
   return `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}
-  ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, fits!.list.length, `${MANY[on]} that fit today`) : sub('A few to look at, others every day', `all ${on}`, all.length, MANY[on])}
+  ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, counting(fits!.list.length, `${MANY[on]} that fit today`)) : sub('A few to look at, others every day', `all ${on}`, counting(all.length, MANY[on]))}
   <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${ofTheDay(shelf, today(), 8).map((d) => card(d, on)).join('')}</div>${ringKey()}</section>
   <section class="xsec"><h2 class="sr">${LIST[E.by]}</h2>${head('exby', [['protein', LIST.protein], ['kcal', LIST.kcal]], E.by, 'By what they give')}
-  ${sub(`${cap(MANY[on])} with ${bound(E.by, best)}, ${E.by === 'protein' ? 'most' : 'fewest'} first`, `${E.by} ${on}`, best.length, MANY[on])}
-  ${rows(varied(best, 5), E.by, { slot: on })}</section>
+  ${sub(`${cap(MANY[on])} with ${bound(E.by, best)}, ${E.by === 'protein' ? 'most' : 'fewest'} first`, `all ${on} ${E.by}`, MANY[on])}
+  ${rows(best, E.by, { slot: on })}</section>
   ${kinds()}${healthNote}`;
 }
 /** What a search finds, or what to do when it finds nothing. */
@@ -261,10 +262,10 @@ act({
     E.by = k === 'kcal' ? 'kcal' : 'protein';
     render(true);
   },
-  /** Opens a list: "protein d" is High protein, for dinner. */
+  /** Opens a list: "protein d" is High protein, for dinner; "all d kcal" is every dinner, the fewest calories first. */
   dishes(k) {
-    const [kind, slot] = k.split(' ');
-    openList(kind, SLOTS.find((s) => s === slot) ?? '', kind === 'kcal' ? 'kcal' : 'protein');
+    const [kind, slot, by = kind] = k.split(' ');
+    openList(kind, SLOTS.find((s) => s === slot) ?? '', by === 'kcal' ? 'kcal' : 'protein');
     go('dishes');
     render(true);
   },

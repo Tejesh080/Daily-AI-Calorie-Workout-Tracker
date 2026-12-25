@@ -12,7 +12,7 @@ const page = standIn();
 const app = await import('../src/app');
 const meals = await import('../src/views/meals');
 const explore = await import('../src/views/explore');
-const { findDishes, menu, menuDish, quarter, logDish, searchDishes } = await import('../src/menu');
+const { findDishes, mainFood, menu, menuDish, quarter, logDish, searchDishes, sortDishes } = await import('../src/menu');
 const { plannedDish, startPlan } = await import('../src/mealplan');
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 
@@ -92,14 +92,32 @@ describe('Explore', () => {
       tap('exmeal', slot);
       tap('exby', by);
       expect(chosen('exby')).toBe(by);
-      const best = quarter(by, [slot]),
+      const all = sortDishes(menu().filter((d) => d.slots.includes(slot)), by),
         shown = rows().map((n) => menuDish(n)!);
       expect(shown).toHaveLength(5);
       expect(shown).toEqual([...shown].sort((a, b) => (by === 'protein' ? b.protein - a.protein : a.kcal - b.kcal)));
-      for (const d of shown) expect(best).toContain(d);
+      for (const d of shown) expect(all).toContain(d);
+      expect(shown[0]).toBe(all[0]);
       const many = { b: 'Breakfasts', l: 'Lunches', s: 'Snacks', d: 'Dinners' }[slot];
-      expect(read(land())).toContain(by === 'protein' ? `${many} with ${Math.min(...best.map((d) => d.protein))} g protein or more, most first All ${best.length}` : `${many} with ${Math.max(...best.map((d) => d.kcal))} kcal or less, fewest first All ${best.length}`);
-      expect(land()).toContain(`data-act="dishes" data-k="${by} ${slot}"`);
+      expect(read(land())).toContain(by === 'protein' ? `${many} with ${Math.min(...shown.map((d) => d.protein))} g protein or more, most first All ${many.toLowerCase()}` : `${many} with ${Math.max(...shown.map((d) => d.kcal))} kcal or less, fewest first All ${many.toLowerCase()}`);
+      // "All" opens every dish of that meal in the same order, so what is shown here is never missing there.
+      const k = `all ${slot} ${by}`;
+      expect(land()).toContain(`data-act="dishes" data-k="${k}"`);
+      tap('dishes', k);
+      expect(names(explore.vDishes())).toEqual(all.slice(0, 20).map((d) => d.name));
+    }
+  });
+
+  it('starts with a different main food each: four of five veg dinners were tofu, and all five snacks were shakes', () => {
+    const kinds = () => rows().map((n) => mainFood(menuDish(n)!));
+    for (const [diet, slot, least] of [['veg', 'd', 5], ['veg', 'l', 5], ['veg', 's', 4], ['veg', 'b', 5], ['nonveg', 'd', 5], ['nonveg', 's', 5], ['jain', 'd', 5]] as const) {
+      app.S.profile = { ...app.S.profile!, diet };
+      tap('exmeal', slot);
+      tap('exby', 'protein');
+      expect(new Set(kinds()).size, `${diet} ${slot}: ${rows().join(', ')}`).toBeGreaterThanOrEqual(least);
+      // None of them has less than half the protein of the first, or it would not be high protein.
+      const shown = rows().map((n) => menuDish(n)!.protein);
+      expect(Math.min(...shown) * 2).toBeGreaterThanOrEqual(shown[0]);
     }
   });
 
