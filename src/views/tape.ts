@@ -1,4 +1,4 @@
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheetDay, sheetView, showMore, toast } from '../app';
+import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, render, renderSheet, save, sheetDay, sheetView, showMore, toast } from '../app';
 import { refuse } from '../feedback';
 import { pickedDay } from '../foodlog';
 import { emptyState } from '../illustrations';
@@ -7,6 +7,7 @@ import { TAPE, fromCm, tapeIssue, tapeOf, tapeUnit, toCm, type Tape, type TapePa
 import { dayLabel, dayWord, esc, nice, num, signedKg, today } from '../util';
 import { sparkRow } from './sparkrow';
 import { seg } from './statblock';
+import { openAsking, unsavedHtml } from './unsaved';
 
 // Body size, under the weigh-ins on Progress: a card with what changed since the first one, and a sheet to log them.
 // Any of the five can be left empty.
@@ -39,24 +40,61 @@ export function tapeCard() {
   return `<div class="card"><h2>Body size</h2><div class="tprows">${rows}</div>${add}<details${open ? ' open' : ''}><summary>All days (${days.length})</summary><ul class="list">${list}</ul>${more}</details></div>`;
 }
 
-/** The sheet: the day it is for ('' for one that is picked in it), and what is typed while the unit is changed. */
-const T = { day: '', typed: null as Record<string, string> | null };
-newDay.push((was, left) => T.day && (T.day = sheetDay(T.day, was, left)));
-const boxes = () => document.querySelector<HTMLFormElement>('form[data-form=tape]');
+/**
+ * The sheet: the day it is for ('' for one that is picked in it), what is typed into it, and the exact cm behind a number
+ * that was turned into the other unit, since 31.5 inches is 80.0 or 80.1 cm. `fresh`: the next drawing starts from here and
+ * not from the boxes on the screen. `over`: saved, deleted or left, so there is nothing to ask about.
+ */
+const T = { day: '', typed: null as Record<string, string> | null, exact: {} as Partial<Record<TapePart, { text: string; cm: number }>>, fresh: true, over: true };
+const inBox = (k: string) => document.querySelector<HTMLInputElement>(`#tp-${k}`)?.value;
+/** What stands in the boxes, or null when they are not on the screen. */
+const typedNow = () => (inBox('waist') == null ? null : Object.fromEntries([...TAPE.map((p) => p.k as string), 'date'].map((k) => [k, inBox(k) ?? ''])));
+/** What the box of a part says while nobody has typed: the size saved for that day. */
+const savedText = (k: TapePart, u: TapeUnit) => {
+  const cm = T.day ? S.tape?.[T.day]?.[k] : undefined;
+  return cm == null ? '' : String(fromCm(cm, u));
+};
+/** The cm a box means. A number nobody changed stays exactly what it was. */
+function cmIn(k: TapePart, text: string, u: TapeUnit): number | null {
+  if (T.exact[k] && T.exact[k]!.text === text) return T.exact[k]!.cm;
+  if (text && text === savedText(k, u)) return S.tape![T.day][k]!;
+  const n = num(text);
+  return n == null ? null : toCm(n, u);
+}
+/** Whether a size was typed or changed that is not saved yet. */
+function changed() {
+  const now = T.over ? null : typedNow(),
+    u = tapeUnit(S.prefs);
+  return !!now && TAPE.some((p) => now[p.k].trim() !== savedText(p.k, u));
+}
+function start(day: string) {
+  Object.assign(T, { day, typed: null, exact: {}, fresh: true, over: false });
+}
+/** Saves or gives up what is in the sheet, and closes it without a question. */
+function done() {
+  T.over = true;
+  closeSheet();
+}
+// Left open overnight with nothing typed, the sheet is one for the new day. What was typed belongs to the evening before.
+newDay.push((was, left) => {
+  if (!T.over && !changed() && sheetDay(T.day || (inBox('date') ?? ''), was, left) !== (T.day || (inBox('date') ?? ''))) start('');
+});
 
 sheetView('tape', () => {
   const u = tapeUnit(S.prefs),
     has = T.day ? S.tape?.[T.day] : undefined;
+  if (!T.fresh) T.typed = typedNow() ?? T.typed; // a redraw keeps what is typed
+  T.fresh = false;
   const box = (p: (typeof TAPE)[number]) => {
     const last = tapeOf(S.tape, p.k).pop(),
-      v = T.typed?.[p.k] ?? (has?.[p.k] != null ? String(fromCm(has[p.k]!, u)) : '');
-    return `<label>${p.label} (${unitWord(u)})<input name="${p.k}" type="number" inputmode="decimal" step="any" min="${Math.ceil(fromCm(p.lo, u))}" max="${Math.floor(fromCm(p.hi, u))}" value="${esc(v)}"${last ? ` placeholder="${fromCm(last.cm, u)}"` : ''}></label>`;
+      v = T.typed?.[p.k] ?? savedText(p.k, u);
+    return `<label>${p.label} (${unitWord(u)})<input id="tp-${p.k}" name="${p.k}" type="number" inputmode="decimal" step="any" min="${Math.ceil(fromCm(p.lo, u))}" max="${Math.floor(fromCm(p.hi, u))}" value="${esc(v)}"${last ? ` placeholder="${fromCm(last.cm, u)}"` : ''}></label>`;
   };
   return {
     title: has ? 'Change body size' : 'Log body size',
     sub: has ? `For ${esc(dayWord(T.day))}` : 'Every 2 to 4 weeks is enough',
-    body: `${seg('tapeunit', [['cm', 'Centimetres'], ['in', 'Inches']], u, 'Unit')}
-  <form data-form="tape" class="form" novalidate>${has ? '' : `<label class="full">Date<input name="date" type="date" value="${esc(T.typed?.date ?? today())}" max="${today()}" required></label>`}${TAPE.map(box).join('')}
+    body: `${unsavedHtml('day’s sizes')}${seg('tapeunit', [['cm', 'Centimetres'], ['in', 'Inches']], u, 'Unit')}
+  <form data-form="tape" class="form" novalidate>${has ? '' : `<label class="full">Date<input id="tp-date" name="date" type="date" value="${esc(T.typed?.date || today())}" max="${today()}" required></label>`}${TAPE.map(box).join('')}
   <p class="note full">Fill in the ones you want. Waist at the belly button, hips and chest at the widest point, arm and thigh halfway along. Hold the tape flat, not tight.</p><button class="btn wide full">Save</button></form>
   ${has ? `<div class="row del"><button class="ghost danger" data-act="tapedel">${isArmed('tapedel') ? 'Tap again to delete' : 'Delete this day’s sizes'}</button></div>` : ''}`,
   };
@@ -72,11 +110,10 @@ function setDay(d: string, t: Tape | null) {
 
 act({
   tapeopen(k) {
-    T.day = k && S.tape?.[k] ? k : '';
-    T.typed = null;
+    start(k && S.tape?.[k] ? k : '');
     if (T.day) open = true;
     disarm('tapedel');
-    openSheet('tape');
+    openAsking('tape', changed, done);
   },
   tapemore() {
     open = true;
@@ -87,13 +124,16 @@ act({
   tapeunit(k) {
     const was = tapeUnit(S.prefs),
       to: TapeUnit = k === 'in' ? 'in' : 'cm',
-      f = boxes();
-    if (f && was !== to) {
-      T.typed = {};
-      for (const el of Array.from(f.elements) as HTMLInputElement[]) {
-        const n = el.name && el.name !== 'date' ? num(el.value) : null;
-        if (el.name) T.typed[el.name] = n == null ? (el.name === 'date' ? el.value : '') : String(fromCm(toCm(n, was), to));
+      now = typedNow();
+    if (was === to) return;
+    if (now) {
+      const exact: typeof T.exact = {};
+      for (const p of TAPE) {
+        const cm = cmIn(p.k, now[p.k].trim(), was);
+        now[p.k] = cm == null ? '' : String(fromCm(cm, to));
+        if (cm != null) exact[p.k] = { text: now[p.k], cm };
       }
+      Object.assign(T, { typed: now, exact, fresh: true });
     }
     S.prefs.tape = to;
     haptic('tap');
@@ -105,7 +145,7 @@ act({
     if (!T.day || !arm('tapedel', drawSheet('tape', '[data-act="tapedel"]'))) return;
     setDay(T.day, null);
     save();
-    closeSheet();
+    done();
     render(true);
     toast('Sizes deleted');
   },
@@ -115,22 +155,22 @@ forms({
   tape(f) {
     const d = new FormData(f),
       u = tapeUnit(S.prefs),
-      date = T.day || pickedDay(String(d.get('date') || ''), today());
+      picked = d.get('date'), // no box for it while the sizes of a day are changed
+      date = picked == null ? T.day : pickedDay(String(picked), today());
     if (!date) return refuse('Pick a day in the last year, up to today');
     const t: Tape = {};
     for (const p of TAPE) {
-      const n = num(d.get(p.k));
-      if (n == null) continue;
-      const cm = toCm(n, u),
-        issue = tapeIssue(p.k as TapePart, cm, u);
+      const cm = cmIn(p.k, String(d.get(p.k) ?? '').trim(), u);
+      if (cm == null) continue;
+      const issue = tapeIssue(p.k, cm, u);
       if (issue) return refuse(issue);
       t[p.k] = cm;
     }
-    if (!Object.keys(t).length) return refuse(T.day ? 'Enter at least one, or delete them below' : 'Enter at least one size');
+    if (!Object.keys(t).length) return refuse(picked == null ? 'Enter at least one, or delete them below' : 'Enter at least one size');
     // A second look on the same day adds to the first.
-    setDay(date, T.day ? t : { ...S.tape?.[date], ...t });
+    setDay(date, picked == null ? t : { ...S.tape?.[date], ...t });
     save();
-    closeSheet();
+    done();
     render(true);
     haptic('success');
     toast('Body size saved');

@@ -262,12 +262,11 @@ export function progressCard(s: Session) {
   const of = plan.map(([k]) => (s.ex[k] ?? []).length),
     did = plan.map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length);
   // The bar of a set that was just ticked comes up; one drawn again with the screen does not.
-  const now = did.findIndex((n, i) => n !== (metered.id === s.id ? (metered.did[i] ?? n) : n)),
-    fresh = now >= 0 && did[now] > (metered.did[now] ?? 0);
+  const ticked = metered.id === s.id ? did.findIndex((n, i) => n > (metered.did[i] ?? n)) : -1;
   metered = { id: s.id, did };
   return `<div class="card hero sprog">
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
-  <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, fresh ? now : at, fresh)}</div>
+  <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, at, ticked)}</div>
   <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
 

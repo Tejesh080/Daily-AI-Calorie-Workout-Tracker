@@ -193,6 +193,26 @@ describe('sync engine', () => {
     expect(b.s.weights['2026-11-25']).toBe(81);
   });
 
+  it('keeps the weigh-in of one phone and the body size of another on the same day', async () => {
+    // They were one record: the phone that sent last took the other one's number out, on every phone.
+    const server = new FakeServer(),
+      day = '2026-11-25';
+    const a = phone(server, sampleState());
+    await a.engine.sync();
+    const b = phone(server);
+    await b.engine.sync();
+    b.s.weights[day] = 80.4;
+    await b.engine.sync();
+    a.s.tape = { [day]: { waist: 92 } };
+    await a.engine.sync();
+    await b.engine.sync();
+    for (const p of [a, b]) expect([p.s.weights[day], p.s.tape]).toEqual([80.4, { [day]: { waist: 92 } }]);
+    delete b.s.tape;
+    await b.engine.sync();
+    await a.engine.sync();
+    expect([a.s.weights[day], a.s.tape]).toEqual([80.4, undefined]);
+  });
+
   it('keeps an edit made while a download is running instead of reverting it to the server copy', async () => {
     const server = new FakeServer();
     const a = phone(server, sampleState());

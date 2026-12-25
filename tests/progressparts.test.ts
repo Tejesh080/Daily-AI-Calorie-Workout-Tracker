@@ -106,8 +106,19 @@ describe('half a year and a year', () => {
     expect(h).toContain('aria-label="Calories, last 6 months" aria-valuemin="0" aria-valuemax="25"');
     expect(read(h)).toContain('Drag across the chart to see a week.');
     expect(read(h)).toContain('logged 182 of 182 days');
-    expect(read(progress.dayText('k', { d: '2026-12-14', v: 2100, a: null, n: 6 }))).toBe('Week of 14 Dec, 2,100 kcal a day, logged 6 of 7 days');
+    expect(read(progress.dayText('k', { d: '2026-12-08', v: 2100, a: null, n: 6 }))).toBe('Week of 8 Dec, 2,100 kcal a day, logged 6 of 7 days');
     expect(progress.dayButton('k', { d: '2026-12-14', v: 2100, a: null, n: 6 })).toBe('');
+  });
+  it('say what is true of today, which is in the last week but not counted', () => {
+    for (let i = 1; i < 200; i++) good(i);
+    progress.showPart('food');
+    tap('trange', '364');
+    expect(read(progress.vProgress())).not.toContain('Today is not counted yet.'); // nothing logged today
+    good(0);
+    expect(read(progress.vProgress())).toContain('Today is not counted yet.');
+    expect(read(progress.dayText('k', { d: addDays(T, -6), v: 2100, a: null, n: 6 }))).toBe('Week of 15 Dec, 2,100 kcal a day, logged 6 of 6 days before today');
+    expect(read(progress.dayText('k', { d: addDays(T, -6), v: null, a: null, n: 0 }))).toBe('Week of 15 Dec, nothing logged before today');
+    expect(read(progress.dayText('k', { d: addDays(T, -13), v: null, a: null, n: 0 }))).toBe('Week of 8 Dec, nothing logged');
   });
   it('keep the line of the weight by the day', () => {
     for (let i = 0; i < 200; i += 3) app.S.weights[addDays(T, -i)] = 80 + i / 50;
@@ -176,6 +187,25 @@ describe('one thing for the week', () => {
     expect(weekFocus()).toBeNull();
     week((i) => Object.assign(app.S.days[addDays(T, -i)], { st: 3000 }));
     expect(weekFocus()).toMatchObject({ k: 'steps', avg: 3000 });
+  });
+  it('names a meal as the one with the least only when there is another to compare it with', () => {
+    week((i) => eat(i, food('d', { kcal: 2000, protein: 90, fibre: 30 })));
+    expect(weekFocus()).toEqual({ k: 'protein', short: 7, of: 7, slot: null, g: 0 });
+    expect(read(checkinCard(checkIn()!))).toContain('Protein was short on 7 of 7 days.');
+    expect(read(checkinCard(checkIn()!))).not.toContain('gives you the least');
+  });
+  it('says where the most came from, not that most of it did, and leaves a name its capitals', () => {
+    week((i) => {
+      good(i);
+      eat(i, food('s', { satfat: 9 }, 'McDonald’s burger'), food('s', { satfat: 8 }, 'Butter'), food('s', { satfat: 7.9 }, 'Ghee'), food('s', { satfat: 7.8 }, 'Cream'), food('s', { satfat: 7.7 }, 'Cheese'));
+    });
+    const h = read(checkinCard(checkIn()!));
+    expect(h).toContain('The most came from McDonald’s burger.');
+    expect(h).not.toContain('Most of it');
+  });
+  it('is over a limit only when Today says so too, by the number that is shown', () => {
+    week((i) => (good(i), eat(i, food('s', { satfat: 22.4 }, 'Butter')))); // the limit at 2,000 calories is 22.2
+    expect(weekFocus()?.k).not.toBe('satfat');
   });
   it('leaves the word to the calorie target when that needs changing', () => {
     week((i) => eat(i, food('l', { kcal: 2600, protein: 20 })));
@@ -248,26 +278,108 @@ describe('measurements', () => {
     vi.restoreAllMocks();
     expect(app.S.tape).toBeUndefined();
   });
-  it('are safe in a save, and go through the account beside the weigh-in of the day', () => {
+  // 25 December 2026, from a second reader of this sheet.
+  const typed = (k: string, v?: string) => {
+    const b = page.doc.querySelector(`#tp-${k}`)!;
+    if (v !== undefined) b.value = v;
+    return b.value;
+  };
+  it('stay in their boxes when the unit that is on is tapped again, and any other redraw', () => {
+    tap('tapeopen');
+    typed('waist', '92.5');
+    tap('tapeunit', 'cm');
+    expect(typed('waist')).toBe('92.5');
+    app.renderSheet();
+    expect(typed('waist')).toBe('92.5');
+    // The next time the sheet is opened it is empty again.
+    tap('ediscard');
+    app.closeSheet();
+    tap('tapeopen');
+    expect(typed('waist')).toBe('');
+  });
+  it('are not lost by closing the sheet: it asks first', () => {
+    tap('tapeopen');
+    app.closeSheet();
+    expect(app.sheet).toBeNull(); // nothing typed, nothing to ask
+    tap('tapeopen');
+    typed('hips', '104');
+    app.closeSheet();
+    expect(app.sheet).toBe('tape');
+    expect(read(page.html())).toContain('Leave without saving?');
+    tap('ekeep');
+    expect(typed('hips')).toBe('104');
+    app.closeSheet();
+    tap('ediscard');
+    expect(app.sheet).toBeNull();
+    expect(app.S.tape).toBeUndefined();
+    tap('tapeopen');
+    typed('hips', '104');
+    send({ date: T, hips: '104' });
+    expect(app.sheet).toBeNull(); // saved: no question
+  });
+  it('do not change by being looked at in inches', () => {
+    app.S.tape = { [T]: { waist: 80.1, arm: 33 } };
+    app.S.prefs.tape = 'in';
+    tap('tapeopen', T);
+    expect(typed('waist')).toBe('31.5');
+    send({ waist: '31.5', arm: '13.5' });
+    expect(app.S.tape).toEqual({ [T]: { waist: 80.1, arm: 34.3 } });
+    app.S.prefs.tape = 'cm';
+    tap('tapeopen');
+    typed('hips', '80.1');
+    tap('tapeunit', 'in');
+    expect(typed('hips')).toBe('31.5');
+    tap('tapeunit', 'cm');
+    expect(typed('hips')).toBe('80.1');
+  });
+  it('go to the day in the Date box, also when the sheet was left open overnight', () => {
+    app.S.tape = { [T]: { waist: 92 } };
+    tap('tapeopen', T);
+    vi.setSystemTime(new Date(2026, 11, 22, 8));
+    app.newDay.forEach((f) => f(T, true));
+    app.renderSheet();
+    expect(read(page.html())).toContain('Log body size');
+    expect(typed('waist')).toBe('');
+    expect(typed('date')).toBe('2026-12-22');
+    send({ date: '2026-12-19', waist: '93' });
+    expect(app.S.tape).toEqual({ [T]: { waist: 92 }, '2026-12-19': { waist: 93 } });
+    // Something typed the evening before belongs to that evening.
+    vi.setSystemTime(new Date(2026, 11, 22, 23));
+    tap('tapeopen');
+    typed('arm', '33');
+    vi.setSystemTime(new Date(2026, 11, 23, 8));
+    app.newDay.forEach((f) => f('2026-12-22', true));
+    app.renderSheet();
+    expect([typed('arm'), typed('date')]).toEqual(['33', '2026-12-22']);
+  });
+  it('leave out one dated after today, from a phone whose date was wrong once', () => {
+    app.S.tape = { '2026-11-01': { waist: 96 }, [T]: { waist: 92 }, '2027-06-01': { waist: 120 } };
+    expect(body()).toContain('Waist 92.0 cm −4.0 cm since 1 Nov');
+    expect(body()).toContain('All days (3)'); // it can still be opened and deleted
+  });
+  it('are safe in a save, and go through the account in a record of their own', () => {
     const s = migrate({ ...defaultState(), tape: { '2026-11-01': { waist: 96, hips: 'x', chest: 9000 }, nonsense: { waist: 90 }, '2026-11-02': { waist: null }, '2026-11-03': 7 } } as unknown as State);
     expect(s.tape).toEqual({ '2026-11-01': { waist: 96 } });
     expect(migrate({ ...defaultState(), tape: [] } as unknown as State).tape).toBeUndefined();
     s.weights = { '2026-11-01': 82, '2026-11-05': 81 };
     s.tape!['2026-12-01'] = { arm: 33 };
     const recs = [...toRecords(s).values()].filter((r) => r.kind === 'weight');
-    expect(recs.map((r) => [r.id, r.data])).toEqual([['2026-11-01', { kg: 82, tape: { waist: 96 } }], ['2026-11-05', { kg: 81 }], ['2026-12-01', { tape: { arm: 33 } }]]);
+    expect(recs.map((r) => [r.id, r.data])).toEqual([['2026-11-01', { kg: 82 }], ['2026-11-05', { kg: 81 }], ['tape-2026-11-01', { waist: 96 }], ['tape-2026-12-01', { arm: 33 }]]);
     const other = defaultState();
     for (const r of recs) applyRecord(other, r.kind, r.id, r.data);
     expect([other.weights, other.tape]).toEqual([s.weights, s.tape]);
     // Taken out on the other phone: here too, and only that.
-    applyRecord(other, 'weight', '2026-11-01', { kg: 82 });
-    applyRecord(other, 'weight', '2026-12-01', null);
+    applyRecord(other, 'weight', 'tape-2026-11-01', null);
+    applyRecord(other, 'weight', 'tape-2026-12-01', null);
+    applyRecord(other, 'weight', 'tape-nonsense', { waist: 90 });
     expect(other.tape).toBeUndefined();
     expect(other.weights).toEqual(s.weights);
     applyRecord(other, 'weight', '2026-11-05', { kg: 'heavy' });
     expect(other.weights['2026-11-05']).toBe(81);
     // The first sign-in of a phone that has the one, where the account has the other.
-    expect(mergeFirst(s, 'weight', '2026-11-01', { kg: 83 })).toEqual({ kg: 83, tape: { waist: 96 } });
+    expect(mergeFirst(s, 'weight', 'tape-2026-11-01', { hips: 104 })).toEqual({ waist: 96, hips: 104 });
+    expect(mergeFirst(s, 'weight', 'tape-2026-11-01', { waist: 95 })).toEqual({ waist: 95 }); // the account wins where both have one
+    expect(mergeFirst(s, 'weight', '2026-11-01', { kg: 83 })).toEqual({ kg: 83 });
     expect(tapeOf(s.tape, 'waist')).toEqual([{ d: '2026-11-01', cm: 96 }]);
   });
 });

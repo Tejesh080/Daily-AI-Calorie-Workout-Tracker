@@ -137,7 +137,8 @@ function trendCard() {
     // The average is of whole days: the last 7, 30 or 90 before today, as in the food log and the check-in.
     sum0 = trendSummary(metric, metric === 'w' ? pts : trendSeries(metric, range, addDays(today(), -1), S.weights, eaten)),
     T = target(),
-    now = pts[pts.length - 1];
+    // Today by itself: in a chart of weeks the last point is a week.
+    now = weekly() ? trendSeries(metric, 1, today(), S.weights, eaten)[0] : pts[pts.length - 1];
   let head: string;
   if (sum0.now == null && now.v != null)
     // The first day: there is no average yet, but there is a bar.
@@ -196,7 +197,10 @@ function chartKey(pts: TrendPt[]) {
 const DOTS_MAX = 120;
 /** One day of the chart in words: "Tue 8 Dec, 83.0 kg, average 83.3 kg". */
 export function dayText(m: Metric, p: TrendPt) {
-  if (p.n != null) return `<b>Week of ${nice(p.d)},</b> ${p.v == null ? 'nothing logged' : `${fmt(p.v)}&nbsp;${UNIT[m]} a day, logged ${p.n} of 7 days`}`;
+  if (p.n != null) {
+    const live = addDays(p.d, 6) >= today(); // the week today is in, which is counted without today
+    return `<b>Week of ${nice(p.d)},</b> ${p.v == null ? `nothing logged${live ? ' before today' : ''}` : `${fmt(p.v)}&nbsp;${UNIT[m]} a day, logged ${p.n} of ${live ? '6 days before today' : '7 days'}`}`;
+  }
   const day = `<b>${DAYS[dowOf(p.d)]} ${nice(p.d)},</b>`;
   if (m === 'w') return `${day} ${p.v != null ? `${p.v.toFixed(1)}&nbsp;kg` : 'no weigh-in'}${p.a != null ? `, average ${p.a.toFixed(1)}&nbsp;kg` : ''}`;
   if (p.v == null) return `${day} nothing logged`;

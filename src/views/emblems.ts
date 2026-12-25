@@ -37,11 +37,11 @@ export function dishRing(d: Pick<MenuDish, 'meal'>, cls = ''): string {
 export const ringKey = () =>
   `<p class="rkey"><span class="sr">The ring of a dish shows where its calories come from: </span><span><i style="--c:var(--pro)"></i><span>Protein</span></span><span><i style="--c:var(--carb)"></i><span>Carbs</span></span><span><i style="--c:var(--fat)"></i><span>Fat</span></span></p>`;
 
-/** The sets of a workout: a bar for each, those of an exercise together. `done`: how many of each are done, `now`: which one is next. */
-export function setMeter(sets: number[], done: number[] = [], now = -1, fresh = false): string {
+/** The sets of a workout: a bar for each, those of an exercise together. `done`: how many of each are done, `next`: the exercise to do now, `ticked`: the one a set of was just done. */
+export function setMeter(sets: number[], done: number[] = [], next = -1, ticked = -1): string {
   const groups = sets
     .map((n, i) => {
-      const bars = Array.from({ length: n }, (_, j) => `<i class="${j < (done[i] ?? 0) ? `on${fresh && j === (done[i] ?? 0) - 1 && i === now ? ' new' : ''}` : i === now && j === (done[i] ?? 0) ? 'next' : ''}"></i>`).join('');
+      const bars = Array.from({ length: n }, (_, j) => `<i class="${j < (done[i] ?? 0) ? `on${i === ticked && j === (done[i] ?? 0) - 1 ? ' new' : ''}` : i === next && j === (done[i] ?? 0) ? 'next' : ''}"></i>`).join('');
       return `<span style="flex-grow:${n}">${bars}</span>`;
     })
     .join('');

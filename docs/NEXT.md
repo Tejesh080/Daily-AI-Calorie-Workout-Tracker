@@ -6,13 +6,13 @@ Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, af
 
 ## The look, Stage 4, 25 December 2026
 
-On the work branch, waiting for the owner's yes: the slab of Today in every part of the app, rings for dishes and muscles, a bar for each set, the week as columns, water that rises, and a light for each part. What and why: `docs/superpowers/specs/2026-12-25-rich-look-design.md`.
+On main since 25 December (`75a6c41`): the slab of Today in every part of the app, rings for dishes and muscles, a bar for each set, the week as columns, water that rises, and a light for each part. What and why: `docs/superpowers/specs/2026-12-25-rich-look-design.md`.
 
 The same day the owner found on a Pixel 8 Pro that "Take a photo" opened the photo picker. Since Android 11 an app has to name the camera under `<queries>`; it does now, `scripts/check-permissions.mjs` fails a build without it, and the device check taps such a box and looks for the camera. It reaches a phone with the next APK, not through the website.
 
 ## Progress, Stage 3, 25 December 2026
 
-Built on the work branch: Progress in four parts, charts up to a year, what the log says about the days of the week and the meals, one thing for the week, and body measurements. What and why: `docs/superpowers/specs/2026-12-25-progress-design.md`. **Not on main** before the owner has seen it and said yes. After that: Stage 4 (the last visual pass), then the launch work.
+Built on the work branch: Progress in four parts, charts up to a year, what the log says about the days of the week and the meals, one thing for the week, and body measurements. What and why: `docs/superpowers/specs/2026-12-25-progress-design.md`. On main since 25 December (`27b4370`). A second reader found ten faults in it and in Stage 4; all are fixed with a test each, on the work branch until the owner says yes.
 
 ## Meals, Stage 2, 25 December 2026
 

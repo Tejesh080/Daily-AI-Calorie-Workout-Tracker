@@ -1,6 +1,6 @@
 import { S } from './app';
 import { dayGaps, dayTotals, peekDay, totals } from './logic';
-import { hasGap, microTargets, val, type NKey } from './nutrients';
+import { META, hasGap, microTargets, shownAmount, val, type NKey } from './nutrients';
 import { SLOTS, type Entry, type Slot } from './state';
 import { stepGoal, stepsShown } from './steps';
 import { addDays, dowOf, sum, today } from './util';
@@ -79,13 +79,15 @@ export function weekFocus(t = today()): Focus | null {
   // As in the check-in: a day has enough from 90% of the target.
   const short = day.filter((x) => val(x.v, 'protein') < T.protein * 0.9 - 1e-9).length;
   if (short >= half) {
-    const least = (byMeal(t, 7) ?? []).filter((m) => m.slot !== 's' && m.days >= 2).sort((a, b) => a.protein - b.protein)[0];
+    const main = (byMeal(t, 7) ?? []).filter((m) => m.slot !== 's' && m.days >= 2).sort((a, b) => a.protein - b.protein),
+      least = main.length > 1 ? main[0] : undefined; // with one meal a day there is none to compare it with
     return { k: 'protein', short, of: days.length, slot: least?.slot ?? null, g: least?.protein ?? 0 };
   }
   const limits = microTargets(S.profile, T);
   for (const k of ['satfat', 'sodium'] as const) {
     const max = limits.find((m) => m.key === k)!.v,
-      over = day.filter((x) => val(x.v, k) > max).map((x) => x.d);
+      unit = META[k].unit,
+      over = day.filter((x) => shownAmount(val(x.v, k), unit) > shownAmount(max, unit)).map((x) => x.d); // by the numbers shown, as Today does
     if (over.length >= half) return { k, over: over.length, of: days.length, food: mostFrom(over, k) };
   }
   // Only from days whose foods all say how much fibre they have.

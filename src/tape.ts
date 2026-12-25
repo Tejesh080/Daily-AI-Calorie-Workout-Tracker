@@ -1,4 +1,5 @@
 import type { State } from './state';
+import { today } from './util';
 
 // Body measurements (`S.tape`): what a tape says, kept in centimetres by the day it was measured. Shown in centimetres or
 // inches, as the person likes. Nothing here judges a number.
@@ -37,9 +38,9 @@ export function cleanTape(x: unknown): Tape | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-/** Every measurement of one part, oldest first. */
-export const tapeOf = (tape: State['tape'], k: TapePart): { d: string; cm: number }[] =>
+/** Every measurement of one part, oldest first. One dated after today is left out: the date of the phone was wrong once. */
+export const tapeOf = (tape: State['tape'], k: TapePart, to = today()): { d: string; cm: number }[] =>
   Object.entries(tape ?? {})
-    .filter(([, t]) => t[k] != null)
+    .filter(([d, t]) => t[k] != null && d <= to)
     .map(([d, t]) => ({ d, cm: t[k]! }))
     .sort((a, b) => a.d.localeCompare(b.d));

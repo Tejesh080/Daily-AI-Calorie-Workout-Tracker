@@ -2,6 +2,7 @@ import { S } from '../app';
 import { entryName } from '../foods';
 import { sessions } from '../logic';
 import { ofKind, quarter } from '../menu';
+import { lower } from '../names';
 import { byMeal, byWeekday, weekFocus, WEEKS_BACK, type Focus } from '../patterns';
 import { SLOT_NAME, type Slot } from '../state';
 import { DAYN, DAYS, addDays, clamp, esc, fmt, today } from '../util';
@@ -43,7 +44,7 @@ export function focusWords(f: Focus): { text: string; act?: string; k?: string; 
     }
     case 'satfat':
     case 'sodium':
-      return { text: `${f.k === 'satfat' ? 'Saturated fat' : 'Sodium'} was over its limit on ${f.over} of ${f.of} days.${f.food ? ` Most of it came from ${esc(entryName(f.food)).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}.` : ''}` };
+      return { text: `${f.k === 'satfat' ? 'Saturated fat' : 'Sodium'} was over its limit on ${f.over} of ${f.of} days.${f.food ? ` The most came from ${esc(lower(entryName(f.food)))}.` : ''}` };
     case 'fibre': {
       const text = `You had about ${f.g}&nbsp;g of fibre a day, and the target is ${f.target}&nbsp;g. Beans, dal, fruit and whole wheat roti have the most.`;
       return ofKind('beans').length ? { text, act: 'dishes', k: 'k:beans', label: 'See beans and chana' } : { text };

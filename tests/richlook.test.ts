@@ -58,8 +58,11 @@ describe('the sets of a workout', () => {
     expect([...h.matchAll(/flex-grow:(\d)/g)].map((m) => +m[1])).toEqual([4, 3, 2]);
   });
   it('move only for the set that was just ticked', () => {
-    expect(em.setMeter([3], [2], 0, true).match(/on new/g)).toHaveLength(1);
+    expect(em.setMeter([3], [2], 0, 0).match(/on new/g)).toHaveLength(1);
     expect(em.setMeter([3], [2], 0)).not.toContain('new');
+    // The last set of the first exercise: its bar comes up, and the one to do next is in the second.
+    const h = em.setMeter([2, 3], [2, 0], 1, 0);
+    expect(h.match(/<span[^>]*>.*?<\/span>/g)!.map((x) => [/on new/.test(x), /next/.test(x)])).toEqual([[true, false], [false, true]]);
   });
 });
 

@@ -24,7 +24,7 @@ The page was one long scroll: at 448 px about three screens, with five measures 
 
 ## Saved data
 
-`S.tape`, one optional field: a day, and the parts measured on it in cm. `prefs.tape`: the unit. For the account they travel in the record of that day's weigh-in, so no migration of the server is needed; the privacy policy, the sign-in sheet, the page for deleting an account and the data safety answers name them.
+`S.tape`, one optional field: a day, and the parts measured on it in cm. `prefs.tape`: the unit. For the account a day's sizes are a record of their own in the kind of the weigh-ins (`tape-<day>`), so no migration of the server is needed; the privacy policy, the sign-in sheet, the page for deleting an account and the data safety answers name them.
 
 ## Left out, and why
 
