@@ -104,6 +104,16 @@ export const TYPED = [
   T('1 packet maggi with an egg', 375, 0.25), T('water 1 litre', 0, 0, { atMost: 1 }),
 ];
 
+/** Then something is wrong with it: one tap on how many, or words. `right`: what the calories have to be, from those before (k) and by food. */
+export const FIXES = [
+  { id: 'fix: two bars, one tap', kind: 'fix', file: 'monarc-almond-front.jpg', chip: '2', right: (k) => 2 * k },
+  { id: 'fix: I only had one bar', kind: 'fix', file: 'monarc-almond-front.jpg', chip: 'All 4', say: 'I only had one bar', right: (k) => k / 4 },
+  { id: 'fix: 200 g, not 300', kind: 'fix', text: 'chicken biryani 300 g', say: 'it was only 200 g', right: (k) => (k * 2) / 3 },
+  { id: 'fix: three roti', kind: 'fix', text: '2 roti and a bowl of dal', say: 'I had 3 roti', right: (_, by) => by(/roti/i) * 1.5 + by(/dal/i) },
+  { id: 'fix: no rice', kind: 'fix', text: 'rajma, rice and curd', say: 'I left the rice', right: (_, by) => by(/rajma/i) + by(/curd|yog/i) },
+  { id: 'fix: paneer, not tofu', kind: 'fix', text: '100 g tofu bhurji', say: 'it was paneer, not tofu', above: 1.3 },
+];
+
 export const NONSENSE = [
   { id: 'no-food: a keyboard', kind: 'nofood', wiki: 'Computer keyboard' },
   { id: 'no-food: a cat', kind: 'nofood', wiki: 'Cat' },

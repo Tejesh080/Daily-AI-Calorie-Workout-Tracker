@@ -426,10 +426,10 @@ describe('a photo of a label, and a correction', () => {
   });
   it('goes with the answer it corrects, cut short and never as more than words', async () => {
     const h = start();
-    await post(h, { text: 'I only had one bar', last: `Ice cream: 4 bars, 300 g${'!'.repeat(900)}` });
+    await post(h, { text: 'I only had one bar', last: `Ice cream: 4 bars, 300 g${'!'.repeat(1900)}` });
     const said = (asked[0] as { messages: { content: string }[] }).messages[1].content;
     expect(said).toContain('Ice cream: 4 bars, 300 g');
-    expect(said.length).toBeLessThan(900);
+    expect(said.length).toBeLessThan(1600);
     expect(notes.at(-1)).toMatch(/ fix items=1$/);
     await post(h, { text: 'dal', last: { a: 1 } });
     expect((asked[1] as { messages: { content: string }[] }).messages[1].content).toBe('Meal: dal');

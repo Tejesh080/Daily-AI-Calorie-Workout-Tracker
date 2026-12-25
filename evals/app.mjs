@@ -9,14 +9,14 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DISHES, LABELS, NONSENSE, PACKS, PLATES, TYPED } from './appcases.mjs';
+import { DISHES, FIXES, LABELS, NONSENSE, PACKS, PLATES, TYPED } from './appcases.mjs';
 
 const { ELEVENVOICE_API_KEY_FOR_GPT: KEY, ELEVENVOICE_BASE_URL: BASE, AI_MODEL = '' } = process.env;
 if (!KEY || !BASE) throw new Error('The AI service has no key or address here');
 const CODE = 'a-tester-code-for-the-test',
   AT = +(process.env.AT || 4),
   TIMES = +(process.env.TIMES || 1),
-  ONLY = (process.env.ONLY || 'label,pack,plate,dish,typed,nofood').split(',');
+  ONLY = (process.env.ONLY || 'label,pack,plate,dish,typed,fix,nofood').split(',');
 
 // ---------- the server, as it runs at Supabase ----------
 const dir = new URL('../node_modules/.cache/ai-app/', import.meta.url).pathname;
@@ -149,10 +149,30 @@ async function meal(c, key) {
     if (viaButton) {
       const t = Date.now();
       if (!(await p.locator('[data-ailbl="0"]').count())) return { said: 'no button for a photo of the label', s: s1, faults };
+      await p.waitForFunction(() => !/Looking up/.test(document.querySelector('#sheet')?.textContent ?? ''), null, { timeout: 40000 }); // or it draws the button again under the test
       await p.locator('[data-ailbl="0"]').last().setInputFiles(file);
       await p.waitForFunction(() => /label/.test(document.querySelector('#ais0')?.textContent ?? '') || document.querySelector('#toastbox .no, .berr'), null, { timeout: 90000 });
       s2 = (Date.now() - t) / 1000;
       told = await words('#toastbox .no');
+    }
+    let want = null;
+    if (c.kind === 'fix') {
+      const kcal = async () => Number((await words('#aiadd')).match(/([\d,]+)\s*kcal/)[1].replace(/,/g, ''));
+      const parts = JSON.parse((said.get(key) ?? []).findLast((x) => x.startsWith('AI ')).replace(/^AI \d+ ms: /, '')).items;
+      let before = await kcal();
+      if (c.chip) {
+        await p.locator('[data-act=aipiece]', { hasText: new RegExp(`^${c.chip}$`) }).click();
+        if (c.say) before = await kcal();
+      }
+      if (c.say) {
+        const t = Date.now();
+        await p.fill('#aifix', c.say);
+        await p.click('[data-act=aiagain]');
+        await p.waitForFunction((n) => !document.querySelector('.tpill') && document.querySelector('#aiadd') && !document.querySelector('#aifix')?.value && n, 1, { timeout: 90000 });
+        await p.waitForFunction(() => !/Looking up/.test(document.querySelector('#sheet')?.textContent ?? ''), null, { timeout: 40000 });
+        s2 = (Date.now() - t) / 1000;
+      }
+      want = c.above ? { above: before * c.above } : { kcal: c.right(before, (re) => parts.filter((x) => re.test(x.name)).reduce((a, x) => a + x.kcal, 0)) };
     }
     const shown = { add: await words('#aiadd'), amount: await words('#aic0'), source: await words('#ais0'), pieces: await words('#aiq0'), note: await words('#ainote') };
     await p.click('#aiadd');
@@ -160,7 +180,7 @@ async function meal(c, key) {
     await p.waitForTimeout(900);
     const es = await p.evaluate(() => new Promise((ok) => { const q = indexedDB.open('cutto90', 1); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => ok(Object.values(g.result.days).flatMap((d) => d.e)); }; }));
     const sum = (i) => es.reduce((a, e) => a + (e.v[i] ?? 0), 0);
-    return { es: es.map((e) => ({ name: e.name, g: e.g, v: e.v })), kcal: sum(0), protein: sum(1), carbs: sum(2), fat: sum(3), g: es.reduce((a, e) => a + (e.g ?? 0), 0), shown, told, s: s1, s2, faults, thumb: file && (await p.evaluate(() => document.querySelector('.mpic img')?.src ?? '')) };
+    return { want, es: es.map((e) => ({ name: e.name, g: e.g, v: e.v })), kcal: sum(0), protein: sum(1), carbs: sum(2), fat: sum(3), g: es.reduce((a, e) => a + (e.g ?? 0), 0), shown, told, s: s1, s2, faults, thumb: file && (await p.evaluate(() => document.querySelector('.mpic img')?.src ?? '')) };
   } finally {
     await ctx.close();
   }
@@ -191,6 +211,8 @@ function judge(c, r) {
     if (c.serve && off(e.g, c.button ? c.serve * Math.min(3, Math.max(1, Math.round(e.g / c.serve))) : c.serve, 0.03, 0.6)) why.push(`${e.g} g, a serving is ${c.serve} g`);
     return why;
   }
+  if (r.want?.above) return r.kcal < r.want.above ? [...why, `${r.kcal.toFixed(0)} kcal, more than ${r.want.above.toFixed(0)} expected`] : why;
+  if (r.want) return off(r.kcal, r.want.kcal, 0.12, 5) ? [...why, `${r.kcal.toFixed(0)} kcal after the correction, right is ${r.want.kcal.toFixed(0)}`] : why;
   if (c.atMost != null) return r.kcal > c.atMost ? [...why, `${r.kcal.toFixed(0)} kcal, at most ${c.atMost}`] : why;
   if (c.lo) return r.kcal < c.lo || r.kcal > c.hi ? [...why, `${r.kcal.toFixed(0)} kcal, ${c.lo} to ${c.hi} expected`] : why;
   if (off(r.kcal, c.kcal, c.tol, 8)) why.push(`${r.kcal.toFixed(0)} kcal, right is ${c.kcal}`);
@@ -198,7 +220,7 @@ function judge(c, r) {
   return why;
 }
 
-const cases = [...LABELS, ...LABELS.filter((c) => !c.only).map((c) => ({ ...c, id: `${c.id} (label button)`, button: true })), ...PACKS, ...PLATES, ...DISHES, ...TYPED, ...NONSENSE].filter((c) => ONLY.includes(c.button ? 'button' : c.kind));
+const cases = [...LABELS, ...LABELS.filter((c) => !c.only).map((c) => ({ ...c, id: `${c.id} (label button)`, button: true })), ...PACKS, ...PLATES, ...DISHES, ...TYPED, ...FIXES, ...NONSENSE].filter((c) => ONLY.includes(c.button ? 'button' : c.kind));
 const jobs = Array.from({ length: TIMES }, (_, t) => cases.map((c) => ({ c, key: `${c.id}#${t + 1}` }))).flat(),
   out = [];
 let next = 0;
@@ -218,7 +240,7 @@ await new Promise((ok) => setTimeout(ok, 300));
 out.sort((a, b) => jobs.findIndex((j) => j.key === a.key) - jobs.findIndex((j) => j.key === b.key));
 const n0 = (x) => (x == null ? '-' : Math.round(x));
 log('RESULT | case | logged | g | kcal | P C F | right | seconds | what was off');
-for (const { c, key, r, why } of out) log(`${why.length ? 'WRONG' : 'right'} | ${key} | ${(r.es ?? []).map((e) => `${e.name} ${n0(e.g)}g ${n0(e.v[0])}`).join('; ') || `nothing: ${r.said}`} | ${n0(r.g)} | ${n0(r.kcal)} | ${n0(r.protein)} ${n0(r.carbs)} ${n0(r.fat)} | ${c.per100 ? Object.values(c.per100).slice(0, 4).join(' ') : c.lo ? `${c.lo}-${c.hi}` : c.atMost != null ? `<=${c.atMost}` : (c.kcal ?? 'none')} | ${r.s?.toFixed(1) ?? '-'}${r.s2 ? `+${r.s2.toFixed(1)}` : ''} | ${why.join('; ')} | ${r.shown?.amount ?? ''} | ${r.shown?.pieces ?? ''}`);
+for (const { c, key, r, why } of out) log(`${why.length ? 'WRONG' : 'right'} | ${key} | ${(r.es ?? []).map((e) => `${e.name} ${n0(e.g)}g ${n0(e.v[0])}`).join('; ') || `nothing: ${r.said}`} | ${n0(r.g)} | ${n0(r.kcal)} | ${n0(r.protein)} ${n0(r.carbs)} ${n0(r.fat)} | ${c.per100 ? Object.values(c.per100).slice(0, 4).join(' ') : c.lo ? `${c.lo}-${c.hi}` : c.atMost != null ? `<=${c.atMost}` : (c.kcal ?? (r.want?.kcal ? Math.round(r.want.kcal) : 'none'))} | ${r.s?.toFixed(1) ?? '-'}${r.s2 ? `+${r.s2.toFixed(1)}` : ''} | ${why.join('; ')} | ${r.shown?.amount ?? ''} | ${r.shown?.pieces ?? ''}`);
 for (const kind of [...new Set(out.map((x) => (x.c.button ? 'label button' : x.c.kind)))]) {
   const l = out.filter((x) => (x.c.button ? 'label button' : x.c.kind) === kind),
     s = l.map((x) => (x.c.button ? x.r.s2 : x.r.s)).filter(Boolean).sort((a, b) => a - b);

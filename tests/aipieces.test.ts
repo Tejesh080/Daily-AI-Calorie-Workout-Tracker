@@ -52,8 +52,8 @@ describe('a pack of several', () => {
 describe('"I only had one bar"', () => {
   it('goes with what the screen showed, so the AI can work it out', () => {
     const row = ai.aiRow(meal({ pieces: FOUR }));
-    expect(ai.lastSaid([row])).toBe('Monarc Utopia Almond: 4 bars, 300 g (the pack has 4, 75 g each)');
-    expect(ai.lastSaid([{ ...row, keep: false }, ai.aiRow(meal({ name: 'Chai', portion: '1 cup', grams: 150, kcal: 60, packaged: false }))])).toBe('Chai: 1 cup, 150 g');
+    expect(ai.lastSaid([row])).toMatch(/^Monarc Utopia Almond: 4 bars, 300 g, \d+ calories, \d+ g protein, \d+ g carbs, \d+ g fat \(the pack has 4, 75 g each\)$/);
+    expect(ai.lastSaid([{ ...row, keep: false }, ai.aiRow(meal({ name: 'Chai', portion: '1 cup', grams: 150, kcal: 60, packaged: false }))])).toMatch(/^Chai: 1 cup, 150 g, 60 calories, /);
     const said = buildMessages('I only had one bar', undefined, 'Monarc Utopia Almond: 4 bars, 300 g')[1].content;
     expect(said).toMatch(/^Meal: I only had one bar\nYour answer before the user's last words, which correct it: Monarc Utopia Almond: 4 bars, 300 g\. /);
     expect(buildMessages('2 rotis')[1].content).toBe('Meal: 2 rotis');
@@ -69,7 +69,7 @@ describe('"I only had one bar"', () => {
     page.type('aifix', 'I only had one bar');
     tap('aiagain');
     await vi.waitFor(() => expect(sent).toHaveLength(2));
-    expect(sent[1]).toEqual({ text: 'monarc ice cream. I only had one bar', last: 'Monarc Utopia Almond: 4 bars, 300 g (the pack has 4, 75 g each)' });
+    expect(sent[1]).toEqual({ text: 'monarc ice cream. I only had one bar', last: expect.stringMatching(/^Monarc Utopia Almond: 4 bars, 300 g, 1\d\d\d calories, .+ \(the pack has 4, 75 g each\)$/) });
     const r = await readMeal('I only had one', undefined, async () => JSON.stringify({ items: [{ ...PACK, portion: '1 bar', grams: 75, kcal: 275 }], note: '' }), undefined, 'Monarc: 4 bars, 300 g, 1100 kcal');
     expect(r!.items[0]).toMatchObject({ grams: 75, kcal: 275, said: undefined });
   });
@@ -117,6 +117,8 @@ describe('the panel on the box', () => {
     ['only the column per serving', { ...PANEL, per100: null }, 368],
     ['only the column per 100 g', { ...PANEL, serving: null }, 368],
     ['kilojoules copied as calories', { ...PANEL, per100: { ...PANEL.per100, kcal: 1540 }, serving: { ...PANEL.serving, kcal: 1160 } }, 368],
+    ['only kilojoules, which the code works out and not the model', { ...PANEL, per100: { ...PANEL.per100, kcal: null, kj: 1540 }, serving: null }, 368],
+    ['calories worked out wrong from kilojoules in one column', { ...PANEL, per100: { ...PANEL.per100, kcal: 340 } }, 368],
     ['a number misread in the column per 100 g', { ...PANEL, per100: { ...PANEL.per100, kcal: 168 } }, 368],
     ['a number misread in the column per serving', { ...PANEL, serving: { ...PANEL.serving, kcal: 27 } }, 368],
   ])('is read right with %s', (_what, raw, kcal) => {
@@ -133,6 +135,28 @@ describe('the panel on the box', () => {
   it('for one serving that does not say what it weighs, that serving is the amount on screen', () => {
     const r = labelReply({ found: true, name: '', servings: null, serving: { grams: null, kcal: 161, protein: 3, carbs: 29.7, fat: 3.3 }, per100: null }, 'Nutrition label of Drink powder. I ate 40 g.')!.items[0];
     expect(r).toMatchObject({ grams: 40, kcal: 161, protein: 3, portion: '1 serving', pieces: null, confidence: 'medium' });
+    // 20 g cannot hold 36 g of protein, carbs and fat: the serving weighs at least that much.
+    for (const text of ['Nutrition label of Bournvita. I ate 20 g.', '']) {
+      const it = labelReply({ found: true, name: '', servings: null, serving: { kcal: 161.3, protein: 3, carbs: 29.7, fat: 3.3 }, per100: null }, text)!.items[0];
+      expect([it.kcal, it.carbs, it.portion]).toEqual([161.3, 29.7, '1 serving']);
+      expect(it.grams).toBeGreaterThan(36);
+      expect(it.grams).toBeLessThan(45);
+    }
+  });
+  it('is read a second time when its sums do not come out, and the reading whose sums do counts', async () => {
+    // Real: two lines of a small picture changed places, 12.5 g of fat with 1.8 g of sugar.
+    const off = { found: true, name: 'Maggi', servings: 1, serving: { grams: 70 }, per100: { kcal: 384, protein: 8.2, carbs: 59.6, fat: 1.8, satfat: 1.3, sugar: 13, sodium: 1028 } },
+      right = { ...off, per100: { ...off.per100, fat: 12.5, satfat: 8.2, sugar: 1.8 } };
+    const say = (...a: object[]) => {
+      let n = 0;
+      return async () => JSON.stringify(a[Math.min(n++, a.length - 1)]);
+    };
+    expect((await readLabel(ASK, IMG, say(off, right)))!.items[0].per100!.fat).toBe(12.5);
+    expect((await readLabel(ASK, IMG, say(right, off)))!.items[0].per100!.fat).toBe(12.5);
+    expect((await readLabel(ASK, IMG, say(off, { found: false })))!.items[0].per100!.fat).toBe(1.8);
+  });
+  it('is not called what the app says about it', () => {
+    expect(labelReply({ ...PANEL, name: 'The label of this product' }, '')!.items[0].name).toBe('Packaged food');
   });
   it('is tried once more, with a little thinking, before it says that there is none', async () => {
     const asked: AiBody[] = [];
@@ -216,6 +240,15 @@ describe('a photo of only the label, sent as a meal', () => {
     n = 0;
     await readMeal('I went for a run', undefined, async () => (n++, JSON.stringify(NONE)));
     expect(n).toBe(1);
+  });
+});
+
+describe('a panel in kilojoules read as calories, in the photo of a meal', () => {
+  it('is put right instead of thrown away: "the AI saw Weet-Bix, but not how much it was"', () => {
+    const r = sanitizeReply({ items: [{ name: 'Weet-Bix', portion: '2 biscuits', grams: 30, kcal: 497, protein: 3.8, carbs: 20, fat: 1, from: 'label', per100: { kcal: 1490, protein: 12.8, carbs: 67.5, fat: 3.3 } }], note: '' })!;
+    expect(r.items[0]).toMatchObject({ grams: 30, from: 'label', per100: { carbs: 67.5 } });
+    expect(r.items[0].kcal).toBeCloseTo(106.8, 0);
+    expect(r.lost).toBeUndefined();
   });
 });
 

@@ -780,6 +780,13 @@ if (typeof document !== 'undefined') {
     if (t.dataset?.ailbl != null) void readLabel(Number(t.dataset.ailbl), file);
     else if (t.id === 'aif' || t.id === 'aifpick') void openPhoto(file);
   });
+  // While the camera is open, a product found online draws the check screen again. The photo then comes back to a button that
+  // is no longer on the page, and nobody but the button itself hears of it.
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset?.ailbl == null || t.type !== 'file') return;
+    t.addEventListener('change', () => void (!t.isConnected && t.files?.[0] && readLabel(Number(t.dataset.ailbl), t.files[0])), { once: true });
+  });
   // The day and the time of the check screen. The time goes with the day until one is typed.
   document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;

@@ -179,6 +179,22 @@ describe('with the food database read', () => {
       expect(amounts()).toEqual(['2 rotis, 80 g', '250 g', 'Removed']);
     });
 
+    // Found by the test in the app: the camera is over the app while the product's page draws the button again.
+    it('whose photo comes back to a button that is no longer on the page is read all the same, and once', async () => {
+      let labels = 0;
+      await meal('rotis and tiramisu', (i) => (i.image ? (labels++, answer([label()])) : answer([item(), pack()])));
+      const heard: (() => void)[] = [],
+        button = { type: 'file', dataset: { ailbl: '1' }, files: [{}], isConnected: false, closest: () => null, addEventListener: (_: string, f: () => void) => heard.push(f) };
+      page.fire('click', { target: button });
+      heard.forEach((f) => f());
+      await settle();
+      expect([labels, names()[1], kcals()[1]]).toEqual([1, 'Food Envy tiramisu', '536']);
+      // One that is still there tells the page, which reads it.
+      page.fire('click', { target: { ...button, isConnected: true } });
+      heard.at(-1)!();
+      await settle();
+      expect(labels).toBe(1);
+    });
     it('about a pack whose label was read keeps the numbers off the label', async () => {
       await meal('rotis and tiramisu', (i, n) => (i.image ? answer([label()]) : answer([item(), n === 1 ? pack() : pack({ portion: 'half the pack', grams: 250, kcal: 700 })])));
       act('aiopen', '1');

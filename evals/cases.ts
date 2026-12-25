@@ -77,8 +77,9 @@ export const CASES: Case[] = [
     id: 'fix-monarc-only-one-bar',
     text: 'I only had one bar',
     image: 'monarc-almond-front.jpg',
-    last: 'Monarc Utopia Almond ice cream: 4 bars, 300 g',
-    want: { kcal: 276, tol: 0.25 },
+    last: 'Monarc Utopia Almond ice cream: 4 bars, 300 g, 1104 calories, 10 g protein, 87 g carbs, 79 g fat (the pack has 4, 75 g each)',
+    want: { kcal: 276, tol: 0.05 },
+    hard: true,
     source: 'Same box: one bar of the four',
   },
 

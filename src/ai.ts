@@ -461,7 +461,8 @@ export const lastSaid = (rows: readonly AiRow[]): string =>
         const p = r.it.pieces,
           n = countOf(r.g, p),
           how = p && n ? piecesSaid(n, p) : r.g === mealItem(r).grams ? portionSaid(mealItem(r)) : '';
-        return `${r.name.trim() || r.it.name}: ${how ? `${how}, ` : ''}${Math.round(r.g * 10) / 10} g${p ? ` (the pack has ${p.in}, ${p.grams} g each)` : ''}`;
+        const v = rowVec(r).map((x) => Math.round(x ?? 0));
+        return `${r.name.trim() || r.it.name}: ${how ? `${how}, ` : ''}${Math.round(r.g * 10) / 10} g, ${v[0]} calories, ${v[1]} g protein, ${v[2]} g carbs, ${v[3]} g fat${p ? ` (the pack has ${p.in}, ${p.grams} g each)` : ''}`;
       })
       .join('; '),
     MAX_LAST,
@@ -523,14 +524,14 @@ export const siteOf = (url?: string) => {
  * Shrinks a photo to at most 1536 px on the long side as a JPEG data URL, so uploads stay small and fast. Not smaller: a
  * label can be in any photo of a meal, and at 1024 px its small print was misread (553.4 mg as 5524).
  */
-export async function photoToDataUrl(file: Blob, quality = 0.8, up = 1): Promise<string> {
-  const url = await shrunk(file, 1536, quality, up);
-  return url.length > MAX_IMAGE * 0.95 ? shrunk(file, 1024, 0.8, 1) : url;
+export async function photoToDataUrl(file: Blob, quality = 0.8): Promise<string> {
+  const url = await sized(file, 1536, quality);
+  return url.length > MAX_IMAGE * 0.95 ? sized(file, 1024, 0.8) : url;
 }
-/** `up`: how many times a small one may be enlarged. */
-async function shrunk(file: Blob, max: number, quality: number, up: number): Promise<string> {
+/** A model looks at a picture in squares of one size, so one saved from a shop's page, 500 px wide, is enlarged up to 2.5 times. */
+async function sized(file: Blob, max: number, quality: number): Promise<string> {
   const bmp = await createImageBitmap(file);
-  const s = Math.min(up, max / Math.max(bmp.width, bmp.height));
+  const s = Math.min(2.5, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * s);
   c.height = Math.round(bmp.height * s);
@@ -538,11 +539,8 @@ async function shrunk(file: Blob, max: number, quality: number, up: number): Pro
   bmp.close?.();
   return c.toDataURL('image/jpeg', quality);
 }
-/**
- * A photo of a label: a little sharper, because the print is small, and one saved from a shop's page, 500 px wide, is
- * enlarged. A model looks at a picture in squares of one size, so small print fills too few of them.
- */
-export const labelToDataUrl = (file: Blob): Promise<string> => photoToDataUrl(file, 0.85, 2.5);
+/** A photo of a label: a little sharper, because the print is small. */
+export const labelToDataUrl = (file: Blob): Promise<string> => photoToDataUrl(file, 0.85);
 
 // ---------- sample answers (demo builds only) ----------
 async function demoTransport(input: AiInput): Promise<AiResult> {
