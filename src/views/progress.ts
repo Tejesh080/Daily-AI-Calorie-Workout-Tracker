@@ -589,11 +589,11 @@ forms({
     const d = new FormData(f);
     const date = String(d.get('date') || '');
     const v = num(d.get('kg'));
-    if (!date) return refuse('Pick the day you weighed yourself');
-    if (date > today()) return refuse('That date is in the future');
+    if (!date) return refuse('Pick the day you weighed yourself', '[name="date"]');
+    if (date > today()) return refuse('That date is in the future', '[name="date"]');
     // "20/12/26" typed into the browser's date box is the year 26.
-    if (date < '2000') return refuse('Check the year. It needs all 4 digits, like 2026.');
-    if (v == null || kgIssue(v)) return refuse(kgIssue(v));
+    if (date < '2000') return refuse('Check the year. It needs all 4 digits, like 2026.', '[name="date"]');
+    if (v == null || kgIssue(v)) return refuse(kgIssue(v), '[name="kg"]');
     S.weights[date] = Math.round(v * 10) / 10;
     save();
     render(true);
@@ -655,7 +655,7 @@ forms({
     if (!past) return closeSheet();
     const d = new FormData(f);
     const date = pickedDay(String(d.get('date') || ''), today());
-    if (!date) return refuse('Pick a day in the last year, up to today');
+    if (!date) return refuse('Pick a day in the last year, up to today', '[name="date"]');
     if (!updateActivity(past, String(d.get('name') || ''), Number(String(d.get('min') || '').trim()), date)) return refuse('Give it a name and the minutes, from 1 to 600');
     save();
     closeSheet();

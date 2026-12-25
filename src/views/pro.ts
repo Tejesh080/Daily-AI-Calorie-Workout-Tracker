@@ -67,7 +67,7 @@ forms({
     testerBusy = false;
     if (r.r !== 'ok') {
       button();
-      return refuse(r.r === 'wrong' ? r.why : r.r === 'failed' ? 'Couldn’t check the code just now. Try again in a moment.' : 'You’re offline. Try again when you have a connection.');
+      return refuse(r.r === 'wrong' ? r.why : r.r === 'failed' ? 'Couldn’t check the code just now. Try again in a moment.' : 'You’re offline. Try again when you have a connection.', '.protester input');
     }
     await setTester(code);
     testerOpen = false;

@@ -109,7 +109,7 @@ function ready() {
   if (!hit) return closeSheet(), null;
   const name = D.name.trim();
   // Nothing typed for a meal that never had a name: it keeps the title made for it.
-  if (!name && !isMade(hit.line.dish!)) return refuse('Give the meal a name'), null;
+  if (!name && !isMade(hit.line.dish!)) return refuse('Give the meal a name', '.ef [name="name"]'), null;
   return { ...hit, name };
 }
 

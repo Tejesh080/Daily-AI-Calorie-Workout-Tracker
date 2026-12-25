@@ -10,7 +10,7 @@ import { sig } from './util';
 
 export interface RecipeItem { f: Food; g: number }
 /** The most of one ingredient that is taken as meant. */
-const MOST_POT = 100_000;
+export const MOST_POT = 100_000;
 
 export function recipeIssue(name: string, items: RecipeItem[], servings: number, cooked: number | null): string | null {
   if (!name.trim()) return 'Give the recipe a name';

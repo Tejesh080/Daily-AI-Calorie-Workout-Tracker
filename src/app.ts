@@ -412,12 +412,13 @@ export function runUndo() {
  * `undo`: a button on the message (the only part of it that takes taps); `what` names it for screen readers. The button
  * says Undo, or what else it does (`button`: "Open again"), and then what opens is the answer, with no message after it.
  */
-export function toast(msg: string, opts?: { undo: () => void; what?: string; button?: string } | null) {
+/** `top`: at the top of the screen, for a reason why something cannot be done. Lower down it lay on the button that was tapped. */
+export function toast(msg: string, opts?: { undo: () => void; what?: string; button?: string } | null, top = false) {
   const b = $('#toastbox')!;
   undoNow = opts?.undo ?? null;
   undoSays = opts?.button ? '' : 'Undone';
   const btn = opts ? `<button type="button" class="toast-undo" data-act="undo">${opts.button ?? 'Undo'}<span class="sr">: ${esc(opts.what ?? msg)}</span></button>` : '';
-  b.innerHTML = `<div class="toast${opts ? ' hasundo' : ''}" role="status">${opts ? `<span>${esc(msg)}</span>` : esc(msg)}${btn}</div>`;
+  b.innerHTML = `<div class="toast${opts ? ' hasundo' : ''}${top ? ' no' : ''}" role="status">${opts ? `<span>${esc(msg)}</span>` : esc(msg)}${btn}</div>`;
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     const t = b.firstElementChild;
@@ -494,7 +495,9 @@ export function renderSheet(fresh = false) {
     throw e;
   }
   const sub = s.sub ? `<p>${s.sub}</p>` : '';
-  const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0;
+  const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0,
+    was = document.activeElement as HTMLElement | null,
+    held = !fresh && was && el.contains(was) ? was : null;
   el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
   <div class="sheet-h"><div><div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div><button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
   <div class="sheet-b">${s.body}</div></div></div>`;
@@ -505,9 +508,10 @@ export function renderSheet(fresh = false) {
   document.body.classList.add('locked');
   setBehindInert(true);
   // Take focus into the sheet, so a screen reader starts there; sheets that focus a box of their own do so after.
-  // A re-render that replaced the focused control puts focus back on the sheet rather than losing it.
+  // A re-render that replaced the focused control puts focus on the one drawn in its place, or else on the sheet.
   const p = el.querySelector<HTMLElement>('.sheet-p')!;
   p.tabIndex = -1;
+  if (held && !el.contains(document.activeElement)) twinOf(held, el)?.focus({ preventScroll: true });
   if (!el.contains(document.activeElement)) p.focus({ preventScroll: true });
   settle(el);
   drawn.forEach((f) => f());

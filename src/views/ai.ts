@@ -476,7 +476,7 @@ function pageFound(x: Parameters<Found>[0]) {
 
 async function ask() {
   const text = A.text.trim();
-  if (A.from === 'describe' && text.length < 3) return refuse('Describe what you ate first');
+  if (A.from === 'describe' && text.length < 3) return refuse('Describe what you ate first', '#ait');
   if (A.from === 'photo' && !A.image) return refuse(A.opening ? 'Your photo is still opening' : 'Take a photo first, or choose one from your phone');
   const mine = ++run,
     was = A.rows,
@@ -609,8 +609,7 @@ act({
   },
   aiagain() {
     if (!A.fix.trim()) {
-      $<HTMLInputElement>('#aifix')?.focus();
-      return refuse('Say what’s wrong first, like the real amount or the food’s name');
+      return refuse('Say what’s wrong first, like the real amount or the food’s name', '#aifix');
     }
     void ask();
   },

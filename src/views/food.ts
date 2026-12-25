@@ -7,7 +7,7 @@ import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
-import { shownName } from '../names';
+import { joinNames, shownName } from '../names';
 import { vegMark } from '../vegmark';
 import { copyEntries, forgetFood, logFood, logQuick, peekDay, removeEntry, totals } from '../logic';
 import { mealKey, missingFrom, usualMeals, lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
@@ -544,7 +544,7 @@ act({
   },
   fadd() {
     const wrong = gramsIssue(F.sel && F.grams);
-    if (!F.sel || wrong) return refuse(wrong);
+    if (!F.sel || wrong) return refuse(wrong, '#fg');
     const { sel, grams, date, slot } = F;
     closeSheet();
     landOnDay();
@@ -555,7 +555,7 @@ act({
   /** Adds the food and goes back to search with the sheet still open, for meals made of several foods. */
   faddmore() {
     const wrong = gramsIssue(F.sel && F.grams);
-    if (!F.sel || wrong) return refuse(wrong);
+    if (!F.sel || wrong) return refuse(wrong, '#fg');
     const { sel, grams, date } = F;
     landOnDay();
     logged(date, () => addHere(sel, grams), `Added to ${where()}`);
@@ -628,18 +628,19 @@ forms({
     const d = new FormData(f);
     const per100 = $('#servwrap')!.hidden;
     const serv = num(d.get('serv'));
-    if (!per100 && !(serv && serv > 0)) return refuse('Enter the serving size in grams');
+    if (!per100 && !(serv && serv > 0)) return refuse('Enter the serving size in grams', '[name="serv"]');
     const mul = per100 ? 1 : 100 / serv!;
     const v: NVec = NKEYS.map((k) => {
       const x = num(d.get(k));
       return x == null ? null : sig(x * mul);
     });
     const name = String(d.get('name') || '').trim();
-    if (!name || v[0] == null || v[1] == null) return refuse('Enter a name, the calories and the protein');
+    const need = [!name && 'a name', v[0] == null && 'the calories', v[1] == null && 'the protein'].filter((x): x is string => !!x);
+    if (need.length) return refuse(`Enter ${joinNames(need)}`);
     // Pure fat has 900 calories in 100 g, so more is a slip, or a pack in kilojoules.
-    if (v[0] > 950) return refuse('No food has that many calories for its weight. If the pack says kJ, divide by 4.2.');
+    if (v[0]! > 950) return refuse('No food has that many calories for its weight. If the pack says kJ, divide by 4.2.', '[name="kcal"]');
     const wrong = macroIssue(v, 100);
-    if (wrong) return refuse(wrong);
+    if (wrong) return refuse(wrong, '[name="fat"]');
     const food: Food = { id: 'u-' + uid(), name, src: 'u', v, portions: serv ? [['1 serving', serv]] : [] };
     S.myFoods.unshift(food);
     quick.reset();
@@ -652,8 +653,9 @@ forms({
     const d = new FormData(f);
     const kcal = num(d.get('kcal')),
       [protein, carbs, fat] = ['protein', 'carbs', 'fat'].map((k) => num(d.get(k)) ?? 0),
-      wrong = kcalIssue(kcal) || macroIssue([kcal, protein, carbs, fat]);
-    if (kcal == null || wrong) return refuse(wrong);
+      tooMany = kcalIssue(kcal),
+      wrong = tooMany || macroIssue([kcal, protein, carbs, fat]);
+    if (kcal == null || wrong) return refuse(wrong, tooMany ? '[name="kcal"]' : '[name="fat"]');
     const { date, slot } = F;
     closeSheet();
     landOnDay();

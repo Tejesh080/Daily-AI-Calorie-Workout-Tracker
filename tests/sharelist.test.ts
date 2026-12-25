@@ -21,7 +21,7 @@ describe('Send list on Shop', () => {
     shareText.mockResolvedValue(result);
     const { sendList } = await import('../src/views/shop');
     await sendList();
-    expect(toast).toHaveBeenCalledWith(msg);
+    expect(toast.mock.calls.map(([said]) => said)).toEqual([msg]);
   });
   it('stays quiet when the person closes the share sheet', async () => {
     shareText.mockResolvedValue('cancelled');

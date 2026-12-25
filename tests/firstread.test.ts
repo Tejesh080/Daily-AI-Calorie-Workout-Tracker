@@ -235,6 +235,8 @@ describe('one word for one thing', () => {
     app.S.active = null;
   });
   it('moves an exercise up and a whole workout earlier', () => {
+    app.ACT.progedit('LA', {} as never, {} as never);
+    app.ACT.pexopen(train.progSheet('LA').body.match(/data-act="pexopen" data-k="([^"]+)"/)![1], {} as never, {} as never);
     const h = read(train.progSheet('LA').body);
     expect(h).toContain('No rest before the next one');
     expect(h).toMatch(/Move earlier ?: Lower body A Move later/);

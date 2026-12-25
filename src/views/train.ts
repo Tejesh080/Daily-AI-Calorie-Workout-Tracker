@@ -1,7 +1,7 @@
 import { muscleRing, setMeter, weekBars } from './emblems';
 import { openProgress } from './progress';
 import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
-import { refuse } from '../feedback';
+import { refuse, unsay } from '../feedback';
 import {
   deleteSession,
   finishSession,
@@ -146,6 +146,7 @@ export function trainWeek(d: string, gymDays: number[], did: Set<string>, since 
 
 /** A gym plan (the treadmill finisher belongs to it); home workouts and walking have none. */
 const gymPlan = () => moveOf(S.prefs) === 'gym';
+const chevDown = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 const chevSvg = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
 /** The plan the person is on, one tap from choosing another. Walkers are offered one. */
@@ -603,7 +604,7 @@ forms({
   actsave(f) {
     const d = new FormData(f);
     const date = pickedDay(String(d.get('date') || ''), today());
-    if (!date) return refuse('Pick a day in the last year, up to today');
+    if (!date) return refuse('Pick a day in the last year, up to today', '[name="date"]');
     const min = Number(String(d.get('min') || '').trim());
     const a = logActivity(date, String(d.get('name') || ''), min);
     if (!a) return refuse('Give it a name and the minutes, from 1 to 600');
@@ -710,25 +711,36 @@ let pchg: string | null = null;
  * The sheet for editing one session of the programme: its name, its exercises with their sets, reps and rest,
  * and its place in the rotation. Every change is saved at once, so there is nothing to lose on closing.
  */
+/** The exercise that is open in the editor, by its key: one at a time. */
+let pexOpen = '';
+/** What a plan asks for in an exercise, in one line: "4 sets of 5–8, rest 2.5 min". Of two done together, the first says what comes next. */
+export function pexSays([, sets, reps, rest, ss]: Prescription, next?: Prescription) {
+  return `${setsReps(sets, reps)}, ${ss === 1 && next ? `then straight to ${esc(exOf(next[0]).n)}` : rest > 0 ? `<span class="nw">rest ${withUnits(restText(rest))}</span>` : 'no rest after it'}`;
+}
 export function progSheet(k: string) {
   const p = programme(),
     ses = p.s[k];
   if (!ses) return { title: 'Edit workout', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
   const i = p.order.indexOf(k);
+  // The one exercise of a new workout is open: there is nothing else to look at.
+  const at = ses.x.length === 1 ? ses.x[0][0] : pexOpen;
   const rows = ses.x
-    .map(([key, sets, reps, rest, ss], j) => {
+    .map((x, j) => {
+      const [key, sets, reps, rest, ss] = x;
       const e = exOf(key),
         ek = esc(key),
         nx = ses.x[j + 1];
       const last = ses.x.length - 1;
       const pair = nx ? `<button class="link sslink" data-act="xpair" data-k="${ek}" aria-pressed="${ss === 1}">${ss === 1 ? `No rest before ${esc(exOf(nx[0]).n)}. Undo` : `No rest before the next one<span class="sr">: ${esc(e.n)} and ${esc(exOf(nx[0]).n)}</span>`}</button>` : '';
-      return `<div class="pex${ss === 1 ? ' ss' : ''}"><div class="pexh"><b>${esc(e.n)}<span class="sr">, exercise ${j + 1} of ${ses.x.length}</span></b><button class="rbtn" data-act="xmove" data-k="${ek}|-1" ${j === 0 ? 'disabled' : ''} aria-label="Move up: ${esc(e.n)} earlier">${upSvg}</button><button class="rbtn" data-act="xmove" data-k="${ek}|1" ${j === last ? 'disabled' : ''} aria-label="Move down: ${esc(e.n)} later">${downSvg}</button></div>
-    <div class="pexf">
+      const open = key === at,
+        row = `<div class="pex${open ? ' on' : ''}${ss === 1 ? ' ss' : ''}"><button class="pexo" data-act="pexopen" data-k="${ek}" aria-expanded="${open}"><span><b>${esc(e.n)}<span class="sr">, exercise ${j + 1} of ${ses.x.length}</span></b><small class="num">${pexSays(x, nx)}</small></span>${chevDown}</button>`;
+      if (!open) return `${row}</div>`;
+      return `${row}<div class="pexb"><div class="pexf">
       <label>Sets<input type="number" inputmode="numeric" min="1" max="20" value="${sets}" data-prog="${ek}|sets" aria-label="Sets of ${esc(e.n)}"></label>
       <label>Reps<input type="text" maxlength="20" value="${esc(reps)}" data-prog="${ek}|reps" aria-label="Rep range for ${esc(e.n)}" placeholder="8-12"></label>
       <label>Rest (sec)<input type="number" inputmode="numeric" min="0" max="600" step="15" value="${rest}" data-prog="${ek}|rest" aria-label="Rest seconds after ${esc(e.n)}"></label>
     </div>
-    <div class="pexa"><button class="ghost" data-act="pexchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button>${pair}</div></div>`;
+    <div class="pexa"><button class="ghost" data-act="pexchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button><button class="rbtn" data-act="xmove" data-k="${ek}|-1" ${j === 0 ? 'disabled' : ''} aria-label="Move up: ${esc(e.n)} earlier">${upSvg}</button><button class="rbtn" data-act="xmove" data-k="${ek}|1" ${j === last ? 'disabled' : ''} aria-label="Move down: ${esc(e.n)} later">${downSvg}</button></div>${pair}</div></div>`;
     })
     .join('');
   return {
@@ -763,8 +775,10 @@ function useProgExercise(k: string) {
   const was = pchg;
   const ok = was ? progSwapExercise(progEdit, was, k) : progAddExercise(progEdit, k);
   if (!ok) return refuse('That exercise is already in this workout');
+  pexOpen = k; // open, because its sets and reps are what comes next
   save();
   openSheet('prog'); // replaces the picker, so the edited list is straight away in front of the finger
+  $('#sheet .pex.on')?.scrollIntoView?.({ block: 'nearest' });
   render(true); // and the Train screen behind it stays true, so closing the sheet shows the change
   haptic('tap');
   toast(was ? `Swapped for ${exOf(k).n}` : `Added ${exOf(k).n}`);
@@ -773,12 +787,14 @@ function useProgExercise(k: string) {
 act({
   progedit(k) {
     progEdit = k;
+    pexOpen = '';
     disarm('progsdel');
     openSheet('prog');
   },
   progadd() {
     const k = progAddSession();
     progEdit = k;
+    pexOpen = '';
     disarm('progsdel');
     save();
     openSheet('prog');
@@ -792,6 +808,16 @@ act({
     render(true);
     haptic('success');
     toast('Kept for your next workout');
+  },
+  /** Opens an exercise to its boxes, and closes the one that was open. One with a number that cannot be stays, with the reason under it. */
+  pexopen(k) {
+    const wrong = $<HTMLElement>('#sheet .pexf [aria-invalid]');
+    if (wrong) return wrong.focus();
+    pexOpen = pexOpen === k ? '' : k;
+    renderSheet();
+    const row = $('#sheet .pex.on');
+    row?.lastElementChild?.classList.add('opened');
+    row?.scrollIntoView?.({ block: 'nearest', behavior: scrollBehavior() });
   },
   xpair(k) {
     if (!progSuperset(progEdit, k)) return;
@@ -891,10 +917,15 @@ if (typeof document !== 'undefined') {
     const sets = Math.round(num(valOf('sets')) ?? NaN),
       rest = Math.round(num(valOf('rest')) ?? NaN);
     if (!progSetPrescription(progEdit, key, sets, valOf('reps'), rest)) {
-      refuse('Use 1 to 20 sets, 0 to 600 seconds of rest, and reps like 8-12');
-      renderSheet();
-      return;
+      // What was typed stays, with the reason under it: it is not saved until it can be read.
+      const f = !(sets >= 1 && sets <= 20) ? 'sets' : !(rest >= 0 && rest <= 600) ? 'rest' : 'reps';
+      return refuse(f === 'sets' ? 'Use 1 to 20 sets' : f === 'rest' ? 'Use 0 to 600 seconds of rest' : 'Type the reps like 8-12, or 30-45 s for a hold', inputs.find((el) => el.dataset.prog!.endsWith(`|${f}`)));
     }
+    unsay();
+    const x = programme().s[progEdit]?.x ?? [],
+      j = x.findIndex((e) => e[0] === key),
+      says = row.querySelector('.pexo small');
+    if (says && x[j]) says.innerHTML = pexSays(x[j], x[j + 1]);
     save();
     render(true); // the card behind the sheet shows the session, so keep it true
   });

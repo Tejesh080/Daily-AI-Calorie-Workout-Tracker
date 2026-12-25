@@ -136,6 +136,87 @@ describe('every form', () => {
   });
 });
 
+describe('why a form cannot be sent', () => {
+  // The owner, 25 December 2026, on idea 3: "errors next to the box". The message lay over the page, on the boxes still to fill
+  // in and sometimes on the button itself.
+  type Node = { tag: string; name?: string; kids: Node[]; at: Record<string, string>; [k: string]: unknown };
+  /** A row of boxes in a form, as far as the line under them needs it: each at a place on the page. */
+  function part(tag: string, rect: [number, number, number, number], kids: Node[] = [], o: Record<string, unknown> = {}): Node {
+    const [left, top, width, height] = rect,
+      at: Record<string, string> = {},
+      cls = new Set<string>();
+    const n: Node = {
+      tag, kids, at, isConnected: true, style: {}, id: '', className: '', textContent: '', scrollIntoView: vi.fn(), focus: vi.fn(() => void (page.doc.activeElement = n)),
+      classList: { add: (c: string) => void cls.add(c), remove: (c: string) => void cls.delete(c), contains: (c: string) => cls.has(c) },
+      getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height }),
+      getAttribute: (k: string) => at[k] ?? null, setAttribute: (k: string, v: string) => void (at[k] = v), removeAttribute: (k: string) => void delete at[k],
+      closest: (q: string): unknown => (n.tag === q ? n : (n.parentElement as Node | null)?.tag === q ? n.parentElement : null),
+      contains: (x: unknown) => n === x || n.kids.includes(x as Node),
+      parentElement: null,
+      ...o,
+    }; // prettier-ignore
+    const adopt = (k: Node) => {
+      k.parentElement = n;
+      Object.defineProperty(k, 'nextElementSibling', { configurable: true, get: () => n.kids[n.kids.indexOf(k) + 1] ?? null });
+      k.after = (x: Node) => void (n.kids.splice(n.kids.indexOf(k) + 1, 0, x), adopt(x));
+      k.remove = () => void n.kids.splice(n.kids.indexOf(k), 1);
+    };
+    kids.forEach(adopt);
+    return n;
+  }
+  const input = (name: string, rect: [number, number, number, number], validity = {}) => part('input', rect, [], { type: 'number', name, valueAsNumber: 5, validity: { ...OK, ...validity } });
+  function make() {
+    const age = input('age', [16, 40, 150, 48]),
+      kg = input('kg', [180, 40, 150, 48], { valueMissing: true }),
+      goal = input('goal', [16, 120, 314, 48]);
+    const row = [part('label', [16, 20, 150, 68], [age]), part('label', [180, 20, 150, 68], [kg]), part('label', [16, 100, 314, 68], [goal]), part('button', [16, 190, 314, 48])];
+    const f = part('form', [0, 0, 346, 260], row, { dataset: {}, querySelectorAll: () => [age, kg, goal], querySelector: (q: string) => [age, kg, goal].find((b) => q === `[name="${b.name}"]`) ?? null });
+    return { f, age, kg, goal, order: () => f.kids.map((k) => (k.id === 'berr' ? `line: ${k.textContent}` : (k.kids[0]?.name ?? k.tag))) };
+  }
+  let make1: ReturnType<typeof make>, refuse: typeof import('../src/feedback').refuse;
+  beforeEach(async () => {
+    ({ refuse } = await import('../src/feedback'));
+    page.doc.createElement = (() => part('p', [0, 0, 0, 20])) as never;
+    page.doc.activeElement = null;
+    make1 = make();
+  });
+  it('stands under the row of the box it is about, which is described by it, and no message lies over the page', () => {
+    const { f, kg, order } = make1;
+    submitForm(f as never, () => refuse('Enter a weight between 30 and 300 kg'));
+    expect(order()).toEqual(['age', 'kg', 'line: Enter a weight between 30 and 300 kg', 'goal', 'button']);
+    expect(kg.at).toEqual({ 'aria-describedby': 'berr', 'aria-invalid': 'true' });
+    expect(kg.focus).toHaveBeenCalledOnce();
+    expect(page.message()).toBe('');
+    expect(buzz.mock.calls).toEqual([['warning']]);
+    const line = f.kids[2] as unknown as { classList: DOMTokenList; at: Record<string, string>; scrollIntoView: () => void };
+    expect(line.classList.contains('end')).toBe(true); // under the right one of two boxes
+    expect(line.at.role).toBeUndefined(); // the cursor goes there and reads it out
+    expect(line.scrollIntoView).toHaveBeenCalledOnce();
+  });
+  it('is found by name where the box itself is fine, speaks up where the cursor already is, and goes when the form is sent again', () => {
+    const { f, goal, kg, order } = make1;
+    page.doc.activeElement = goal;
+    submitForm(f as never, () => refuse('Set a goal weight below your current weight', '[name="goal"]'));
+    expect(order()).toEqual(['age', 'kg', 'goal', 'line: Set a goal weight below your current weight', 'button']);
+    expect((f.kids[3] as Node).at.role).toBe('alert');
+    expect(kg.at).toEqual({});
+    submitForm(f as never, () => {});
+    expect(order()).toEqual(['age', 'kg', 'goal', 'button']);
+    expect(goal.at).toEqual({});
+  });
+  it('is a message at the top of the screen where there is no box, never over a button', () => {
+    refuse('Tick the sets you did first');
+    expect(page.message()).toContain('class="toast no"');
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.toast\.no\{bottom:auto!important;top:calc\(12px \+ var\(--safe-t\)\)!important\}/);
+  });
+  it('goes away with the first letter typed into the box, or a choice', () => {
+    const src = readFileSync('src/feedback.ts', 'utf8');
+    expect(src).toContain("addEventListener('input', (e) => said && e.target === said.at && unsay())");
+    expect(src).toContain("addEventListener('click', (e) => said && !('type' in said.at) && said.at.contains(e.target as Node) && unsay())");
+  });
+});
+
 describe('the welcome', () => {
   it('says in the app’s own words what its first two steps still need', async () => {
     vWelcome();

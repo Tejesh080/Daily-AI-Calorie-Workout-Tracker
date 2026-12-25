@@ -1,4 +1,4 @@
-import { S, render, renderSheet, save, sheet, toast, send } from './app';
+import { S, render, renderSheet, save, sheet, sheetClosers, toast, send } from './app';
 import { dayTotals, findEntry, peekDay } from './logic';
 import { val } from './nutrients';
 import { haptic } from './native';
@@ -40,12 +40,78 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
   toast(!before && reached() ? HIT : msg, snap && undoOf(date, snap, added, opts, msg));
 }
 
-let refusals = 0;
-/** A form or tap that cannot go ahead: one warning buzz and the reason. Use it for every "Enter ..." message. */
-export function refuse(msg: string) {
-  refusals++;
+/** The box or group of choices a refusal is about: the element, or how to find it in the form that is being sent. */
+type Spot = string | HTMLElement | null | undefined;
+/** The form being sent, and what its handler refused it for. */
+let sending: { said?: string; at?: Spot } | null = null;
+/**
+ * A form or tap that cannot go ahead: one warning buzz and the reason. Use it for every "Enter ..." message. The reason
+ * stands under the box it is about, where the cursor goes: a message over the page lay on the main button and on the boxes
+ * still to fill in. In a form the box is found by itself when it is empty, out of its range or the only one; say `at` for any
+ * other. A reason with no box is a message at the top of the screen, never over a button.
+ */
+export function refuse(msg: string, at?: Spot) {
   haptic('warning');
-  toast(msg);
+  if (sending) Object.assign(sending, { said: msg, at });
+  else say(msg, typeof at === 'string' ? document.querySelector<HTMLElement>(at) : at);
+}
+function say(msg: string, at?: HTMLElement | null) {
+  const box = at && 'type' in at; // choices take no cursor
+  const closed = box && at.closest('details'); // "More nutrients" has some
+  if (closed) closed.open = true;
+  const line = at && sayUnder(at, msg);
+  if (box) at.focus();
+  if (line) line.scrollIntoView({ block: 'nearest' });
+  else toast(msg, null, true);
+}
+
+/** What stands under a box now: the box, its line, and what the box was described by before. */
+let said: { at: HTMLElement; line: HTMLElement; was: string | null; msg: string; t: number } | null = null;
+/** Puts the reason under a box, under the whole row it stands in. Null where there is no page to put it in. */
+function sayUnder(at: HTMLElement, msg: string): HTMLElement | null {
+  unsay();
+  const cell = at.closest?.('label') ?? at,
+    row = cell.parentElement;
+  if (!row) return null;
+  const line = document.createElement('p'),
+    where = cell.getBoundingClientRect();
+  line.id = line.className = 'berr';
+  line.textContent = msg;
+  // The cursor is on its way there and reads it out. Where it is already, the line has to speak by itself.
+  if (document.activeElement === at) line.setAttribute('role', 'alert');
+  let last: Element = cell;
+  for (let next = cell.nextElementSibling; next; next = next.nextElementSibling) {
+    const r = next.getBoundingClientRect();
+    if (r.height && r.top >= where.bottom - 2) break;
+    if (r.height) last = next;
+  }
+  const all = row.getBoundingClientRect();
+  if (where.left - all.left > all.width * 0.4) line.classList.add('end');
+  row.classList.add('haserr');
+  last.after(line);
+  said = { at, line, was: at.getAttribute('aria-describedby'), msg, t: performance.now() };
+  at.setAttribute('aria-describedby', said.was ? `berr ${said.was}` : 'berr');
+  if ('type' in at) at.setAttribute('aria-invalid', 'true');
+  return line;
+}
+/** Takes the reason away: the box was changed, a choice was made, or the form is sent again. */
+export function unsay() {
+  if (!said) return;
+  const { at, line, was } = said;
+  said = null;
+  line.parentElement?.classList.remove('haserr');
+  line.remove();
+  at.removeAttribute('aria-invalid');
+  if (was) at.setAttribute('aria-describedby', was);
+  else at.removeAttribute('aria-describedby');
+}
+// Closing a sheet leaves the box being typed in first. What was wrong with it would go with the sheet, before anyone read it.
+sheetClosers.push(() => {
+  if (said?.at.closest('#sheet') && performance.now() - said.t < 50) toast(said.msg, null, true);
+});
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', (e) => said && e.target === said.at && unsay());
+  document.addEventListener('click', (e) => said && !('type' in said.at) && said.at.contains(e.target as Node) && unsay());
 }
 
 /**
@@ -54,19 +120,24 @@ export function refuse(msg: string) {
  * no date reads as an empty box to a handler, which would leave out what was typed, so that is refused here.
  */
 export function submitForm(f: HTMLFormElement, fn: (f: HTMLFormElement) => void) {
-  const before = refusals,
+  unsay();
+  const now: NonNullable<typeof sending> = (sending = {}),
     odd = [...f.querySelectorAll('input')].find((b) => b.validity.badInput || (b.type === 'number' && b.valueAsNumber < 0));
-  if (odd) refuse(odd.type !== 'number' ? 'That date isn’t complete' : odd.validity.badInput ? 'Use digits only, like 62.5' : 'No number here can be below 0');
-  else send(f, fn);
-  if (refusals > before && f.isConnected) toWrongBox(f, odd);
+  try {
+    if (odd) refuse(odd.type !== 'number' ? 'That date isn’t complete' : odd.validity.badInput ? 'Use digits only, like 62.5' : 'No number here can be below 0', odd);
+    else send(f, fn);
+  } finally {
+    sending = null;
+  }
+  if (now.said == null) return;
+  const at = typeof now.at === 'string' ? f.querySelector<HTMLElement>(now.at) : now.at;
+  say(now.said, f.isConnected ? (at ?? wrongBox(f)) : null);
 }
-/** Puts the cursor in a box, or in the first one that is empty though it is asked for, or out of its range. */
-export function toWrongBox(at: Element | null, box?: HTMLInputElement) {
-  const b = box ?? [...(at?.querySelectorAll('input') ?? [])].find(({ validity: v }) => v.valueMissing || v.rangeUnderflow || v.rangeOverflow);
-  if (!b) return;
-  const closed = b.closest('details'); // "More nutrients" has some
-  if (closed) closed.open = true;
-  b.focus();
+/** The first box that is empty though it is asked for, or out of its range; else the only one there is. */
+export function wrongBox(at: Element | null): HTMLInputElement | undefined {
+  const all = [...(at?.querySelectorAll('input') ?? [])],
+    seen = all.filter((b) => b.type !== 'hidden' && !b.disabled);
+  return all.find(({ validity: v }) => v.valueMissing || v.rangeUnderflow || v.rangeOverflow) ?? (seen.length === 1 ? seen[0] : undefined);
 }
 
 export type UndoOpts = {

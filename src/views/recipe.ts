@@ -2,7 +2,7 @@ import { S, act, arm, closeSheet, drawSheet, isArmed, openSheet, render, renderS
 import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, search, type Food } from '../foods';
 import { shownName } from '../names';
 import { val } from '../nutrients';
-import { buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
+import { MOST_POT, buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
 import { $, esc, fmt, grams, num, uid, withUnits } from '../util';
 import { haptic } from '../native';
 import { backToSearch, foodTotal, loadingNote, selectedFood, showFood } from './food';
@@ -182,7 +182,7 @@ act({
   },
   rsave() {
     const issue = recipeIssue(R.name, R.items, R.servings, R.cooked);
-    if (issue) return refuse(issue);
+    if (issue) return refuse(issue, /^Give/.test(issue) ? '#rname' : /^Add/.test(issue) ? '#rq' : /^Servings/.test(issue) ? '#rserv' : /^Cooked/.test(issue) ? '#rcook' : `[data-ri="${R.items.findIndex((i) => !(i.g > 0) || i.g > MOST_POT)}"]`);
     const editing = R.editId;
     const food = buildRecipe(editing != null ? String(editing) : 'u-' + uid(), R.name, R.items, R.servings, R.cooked);
     if (editing != null) {

@@ -157,16 +157,16 @@ forms({
       u = tapeUnit(S.prefs),
       picked = d.get('date'), // no box for it while the sizes of a day are changed
       date = picked == null ? T.day : pickedDay(String(picked), today());
-    if (!date) return refuse('Pick a day in the last year, up to today');
+    if (!date) return refuse('Pick a day in the last year, up to today', '#tp-date');
     const t: Tape = {};
     for (const p of TAPE) {
       const cm = cmIn(p.k, String(d.get(p.k) ?? '').trim(), u);
       if (cm == null) continue;
       const issue = tapeIssue(p.k, cm, u);
-      if (issue) return refuse(issue);
+      if (issue) return refuse(issue, `#tp-${p.k}`);
       t[p.k] = cm;
     }
-    if (!Object.keys(t).length) return refuse(picked == null ? 'Enter at least one, or delete them below' : 'Enter at least one size');
+    if (!Object.keys(t).length) return refuse(picked == null ? 'Enter at least one, or delete them below' : 'Enter at least one size', '#tp-waist');
     // A second look on the same day adds to the first.
     setDay(date, picked == null ? t : { ...S.tape?.[date], ...t });
     save();

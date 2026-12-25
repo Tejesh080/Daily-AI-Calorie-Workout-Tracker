@@ -201,6 +201,9 @@ function issue(d: Draft): string {
   return (d.g && !d.items && gramsIssue(noAmount ? null : d.g)) || (start?.v[I.kcal] != null || kcal != null ? kcalIssue(kcal) : '') || (typedMain ? macroIssue(d.v, d.g) : '');
 }
 
+/** The box a reason is about: the amount, the calories, or the last of protein, carbs and fat. */
+const spotOf = (why: string) => (!D ? undefined : why === gramsIssue(noAmount ? null : D.g) ? '#eg' : why === kcalIssue(D.v[I.kcal]) ? '.ef [data-nk="kcal"]' : why === macroIssue(D.v, D.g) ? '.ef [data-nk="fat"]' : '.ef [name="time"]');
+
 /** Runs a change on the draft, then redraws the sheet. An emptied amount stays empty unless the change is the amount. */
 function change(fn: (d: Draft) => void, amount = true) {
   if (!D) return;
@@ -231,7 +234,7 @@ act({
   },
   eagain() {
     const wrong = D && issue(D);
-    if (wrong) return refuse(wrong);
+    if (wrong) return refuse(wrong, spotOf(wrong));
     // What is on screen is logged, changes included; the food it came from stays as it was saved.
     const copy = D && againFrom(D, today());
     if (!copy) return;
@@ -247,7 +250,7 @@ forms({
     if (!D) return closeSheet();
     const moved = D.date !== D.from || D.slot !== findEntry(D.id)?.e.slot;
     const err = issue(D) || applyDraft(D, today());
-    if (err) return refuse(err);
+    if (err) return refuse(err, spotOf(err));
     haptic('success');
     save();
     const { date, slot, from } = D;

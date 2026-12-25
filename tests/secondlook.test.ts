@@ -195,10 +195,20 @@ describe('a button that deletes', () => {
 });
 
 describe('the plan editor', () => {
-  it('moves an exercise with two arrows beside its name, so its row has one button', () => {
+  it('is a list of lines, each opened by a tap to its boxes, its arrows and one button', () => {
+    app.setState(app.S); // a page for the tap to be drawn on
+    const shut = train.progSheet('LA').body;
+    expect(shut).not.toMatch(/class="(?:pexf|rbtn|pexa)"/);
+    expect([...shut.matchAll(/<button class="pexo" [^>]*aria-expanded="false"><span><b>[^<]+<span class="sr">, exercise \d of \d<\/span><\/b><small class="num">\d sets/g)].length).toBeGreaterThan(4);
+    const key = shut.match(/data-act="pexopen" data-k="([^"]+)"/)![1];
+    try {
+      app.ACT.pexopen(key, {} as never, {} as never);
+    } catch {
+      /* no page to draw it on */
+    }
     const { body } = train.progSheet('LA');
-    const first = body.slice(body.indexOf('class="pex"'), body.indexOf('class="pex"', body.indexOf('class="pex"') + 9));
-    expect(first).toMatch(/<div class="pexh"><b>[^<]+<span class="sr">, exercise 1 of \d+<\/span><\/b>[\s\S]*?class="rbtn"[^>]*data-act="xmove"[\s\S]*?class="rbtn"[^>]*data-act="xmove"[\s\S]*?<\/div>\s*<div class="pexf">/);
+    const first = body.slice(body.indexOf('class="pex on"'), body.indexOf('class="pex"'));
+    expect(first).toMatch(/<div class="pexf">[\s\S]*<div class="pexa"><button class="ghost" data-act="pexchg"[\s\S]*?class="rbtn"[^>]*data-act="xmove"[\s\S]*?class="rbtn"[^>]*data-act="xmove"/);
     expect([...first.matchAll(/class="ghost"/g)]).toHaveLength(1);
     // said aloud with the name, as before
     expect(first).toMatch(/aria-label="Move down: [^"]+ later"/);

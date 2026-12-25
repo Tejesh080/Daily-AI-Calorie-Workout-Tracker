@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
 import { cleanProgramme, defaultState, migrate, type Session } from '../src/state';
 import { ORDER, PROG, defaultProgramme, sameAsDefault, type Programme } from '../src/data/workouts';
@@ -320,22 +320,48 @@ describe('the Train screen', () => {
 
   it('edits one session in a sheet: name, each exercise, and its place in the rotation', async () => {
     const { progSheet } = await import('../src/views/train');
+    const { ACT } = await import('../src/app');
+    const open = (k: string) => {
+      vi.stubGlobal('document', { querySelector: () => null, addEventListener: () => {} }); // no box is wrong, and nothing is drawn
+      try {
+        ACT.pexopen(k, {} as never, {} as never);
+      } catch {
+        /* there is no page to draw it on here */
+      }
+      vi.unstubAllGlobals();
+    };
     setState(defaultState());
+    // Closed, each exercise is one line that says what it asks for: no box, no button but the line itself.
+    const shut = progSheet('UA').body;
+    expect((shut.match(/data-act="pexopen"/g) ?? []).length).toBe(7);
+    expect(shut).not.toContain('data-prog=');
+    expect(shut).not.toContain('data-act="xmove"');
+    expect(shut.replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ')).toContain('Barbell bench press, exercise 1 of 74 sets of 5–8, rest 2.5 min');
+    open('bench');
     const sheet = progSheet('UA');
     expect(sheet.title).toBe('Upper body A');
     expect(sheet.sub).toContain('Workout 1 of 4');
     expect(sheet.body).toMatch(/data-form="prename"[^]*value="Upper body A"/);
-    // every exercise gets its own sets, reps and rest inputs, and up, down and change buttons
+    // opened, an exercise has its own sets, reps and rest inputs, and up, down and change buttons
     expect((sheet.body.match(/data-prog="bench\|sets"/g) ?? []).length).toBe(1);
     expect(sheet.body).toContain('data-prog="bench|reps"');
     expect(sheet.body).toContain('data-prog="bench|rest"');
     expect(sheet.body).toContain('data-act="pexchg" data-k="bench"');
-    expect((sheet.body.match(/data-act="xmove"/g) ?? []).length).toBe(14);
+    expect((sheet.body.match(/data-act="xmove"/g) ?? []).length).toBe(2);
+    expect((sheet.body.match(/data-prog=/g) ?? []).length).toBe(3);
+    expect(sheet.body).toContain('data-act="pexopen" data-k="bench" aria-expanded="true"');
+    // one at a time, and a second tap closes it
+    open('row');
+    expect(progSheet('UA').body).not.toContain('data-prog="bench|sets"');
+    expect(progSheet('UA').body).toContain('data-prog="row|sets"');
+    open('row');
+    expect(progSheet('UA').body).not.toContain('data-prog=');
     expect(sheet.body).toContain('data-act="pexadd"');
     expect(sheet.body).toContain('data-act="smove" data-k="-1"');
     expect(sheet.body).toContain('data-act="progsdel"');
     // a custom exercise key is escaped and still finds its inputs
     progAddExercise('UA', 'u:Cable fly');
+    open('u:Cable fly');
     const s2 = progSheet('UA');
     expect(s2.body).toContain('Cable fly');
     expect(s2.body).toContain('data-prog="u:Cable fly|sets"');

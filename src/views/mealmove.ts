@@ -101,16 +101,16 @@ forms({
     const d = new FormData(f);
     const t = today();
     const date = goodDay(String(d.get('date') || ''));
-    if (!date) return refuse('Pick a day in the last year, up to today');
+    if (!date) return refuse('Pick a day in the last year, up to today', '[name="date"]');
     // Every food takes the time in the box only when it was typed or the meal is another one now. Otherwise the box shows
     // when the meal started, and each food keeps its own time.
     const shown = String(d.get('time') || '');
-    if (!shown) return refuse('Type a time');
+    if (!shown) return refuse('Type a time', '[name="time"]');
     const time = M.typed || shown !== M.time || M.toSlot !== M.slot ? shown : undefined,
       same = date === M.date && M.toSlot === M.slot;
     if (M.copy) {
       const n = copyMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t, Date.now(), M.only);
-      if (typeof n === 'string') return refuse(n);
+      if (typeof n === 'string') return refuse(n, '[name="time"]');
       const doubled = same && (!time || time === M.from);
       closeSheet();
       if (tab === 'today' && viewDay() !== date) showDay(date);
@@ -127,7 +127,7 @@ forms({
       return;
     }
     const moved = moveMeal({ date: M.date, slot: M.slot }, { date, slot: M.toSlot, time }, t, Date.now(), M.only);
-    if (typeof moved === 'string') return refuse(moved);
+    if (typeof moved === 'string') return refuse(moved, '[name="time"]');
     save();
     closeSheet();
     render(true);

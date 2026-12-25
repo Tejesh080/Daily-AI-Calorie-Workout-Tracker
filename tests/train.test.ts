@@ -437,6 +437,14 @@ describe('the exercise demo button', () => {
 describe('the programme editor and activity sheet text', () => {
   it('uses Rest (sec), Move up and Move down, and plain words for two exercises done together', async () => {
     const { progSheet, activitySheet } = await import('../src/views/train');
+    const { ACT } = await import('../src/app');
+    vi.stubGlobal('document', { querySelector: () => null, addEventListener: () => {} }); // no box is wrong, and nothing is drawn
+    try {
+      ACT.pexopen('bench', {} as never, {} as never);
+    } catch {
+      /* no page to draw it on */
+    }
+    vi.unstubAllGlobals();
     const b = progSheet('UA').body;
     expect(b).toContain('Rest (sec)');
     expect(b).not.toContain('Rest s<');

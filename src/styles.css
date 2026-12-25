@@ -858,6 +858,14 @@ input,select,textarea{font-size:var(--fs-input);min-height:48px;padding:10px 14p
    its middle, and the search box lost its magnifier and got a blue ring. Safari only: Android keeps its arrow in a date box. */
 @supports (hanging-punctuation:first){input,select,textarea{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pro);box-shadow:0 0 0 3px color-mix(in srgb,var(--pro) 22%,transparent)}
+/* Why a form cannot be sent, under the box it is about (sayUnder() in src/feedback.ts), across the whole row it stands in. */
+input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--over)}
+input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus{border-color:var(--over);box-shadow:0 0 0 3px color-mix(in srgb,var(--over) 22%,transparent)}
+.berr{grid-column:1/-1;flex:1 0 100%;margin:-4px 0 0;color:color-mix(in srgb,var(--over) 80%,var(--ink));font-size:var(--fs-note);font-weight:var(--wm);line-height:1.4;scroll-margin:90px 0 110px}
+.berr.end{text-align:right}
+label+.berr,.full>.berr{margin-top:4px}
+.form>.berr,.evals>.berr,.rgrid>.berr{margin-top:-6px}
+.haserr.stgoal,.haserr.row,.haserr.estep{flex-wrap:wrap}
 input[type=search]{border-radius:var(--rp);padding-left:44px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8E95' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 15px 50%/19px no-repeat}
 /* The clear button in a search box: the theme's grey instead of the system blue. The mask is only its shape. */
 input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:24px;height:24px;background:var(--mute);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center/16px no-repeat;cursor:pointer}
@@ -1125,6 +1133,8 @@ body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--res
 body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 /* With the keyboard up the bottom of the screen is the keyboard: show it at the top too, so a message with Undo stays visible */
 body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc(12px + var(--safe-t))}
+/* A reason why something cannot be done stands at the top, whatever else is open: lower down it lay on the button that was tapped. */
+.toast.no{bottom:auto!important;top:calc(12px + var(--safe-t))!important}
 .toast.hasundo{display:flex;align-items:center;gap:6px;text-align:start;padding-block:2px;padding-inline:18px 6px}
 .toast.hasundo>span:first-child{flex:1;overflow-wrap:break-word}
 /* At the largest text the button goes under the words: beside them it left a column of one or two words a line. On the
@@ -1556,17 +1566,26 @@ form.protester{flex-direction:column;align-items:stretch}
 .exadd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* ---------- editing the programme: one session per sheet ---------- */
 .ghost:disabled{opacity:.45;cursor:default}
-.pex{padding:13px 0;border-bottom:1px solid var(--line)}
-.pexh{display:flex;align-items:center;gap:8px}
-.pexh b{flex:1;font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25;min-width:0}
+/* An exercise of a plan is one line; a tap opens it to its boxes, one at a time (owner, 25 December 2026: it was a wall of 22 boxes). */
+.pex{border-bottom:1px solid var(--line)}
+.pexo{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);min-height:64px;margin:0 -8px;padding:12px 8px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.pexo:active{transform:scale(var(--press-l))}
+.pexo:focus-visible{outline-offset:-2px;border-radius:var(--ri)}
+.pexo>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:break-word}
+.pexo b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
+.pexo small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
+.pexo svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform 200ms var(--out)}
+.pexo[aria-expanded=true] svg{transform:rotate(180deg)}
+.pexb{padding-bottom:16px}
+.pexb.opened{animation:rise 240ms var(--out) backwards}
 .rbtn:disabled{opacity:.35;cursor:default}
-.pexf{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.56fr) minmax(0,.72fr);gap:8px;margin:10px 0 4px}
+.pexf{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.56fr) minmax(0,.72fr);gap:8px;margin:0 0 4px}
 .pexf label{font-size:var(--fs-note);gap:4px}
 .pexf input{min-height:48px;padding:8px 4px;font-size:calc(var(--fs-input) * min(var(--ts,1), 1.55) / var(--ts,1));border-radius:var(--ri);text-align:center}
-/* One button, and the words for doing it back to back with the next one: under the button when they do not fit beside it. */
+/* Swap or remove it, and its place in the list; under them the words for doing it back to back with the next one. */
 .pexa{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:8px}
-.pexa .ghost{flex:none}
-.pexa .sslink{flex:1 1 150px;min-width:min-content;text-align:left;font-size:var(--fs-note)}.pex.ss{border-bottom-style:dashed}
+.pexa .ghost{flex:none;margin-right:auto}
+.pexb>.sslink{margin-top:10px;text-align:left;font-size:var(--fs-note)}.pex.ss{border-bottom-style:dashed}
 .ssl{margin:12px 0 0;font-size:var(--fs-note);line-height:1.4;font-weight:var(--wm)}
 
 /* Another activity on the Train tab, and past workouts as rows that open. */
@@ -1878,6 +1897,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .akday .b{background:rgba(127,127,127,.5)}
 body::before{background:var(--bg)}
 .qt .qi svg{stroke:var(--c)}
+.berr{color:light-dark(#AB1D3B,#FC6E84)}
 .wlevel{background-image:linear-gradient(rgba(63,214,232,.3),rgba(63,214,232,.3))}
 }
 

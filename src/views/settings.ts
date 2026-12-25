@@ -12,11 +12,12 @@ import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C, numEms } from './todaybits';
 import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
+import { WATER_GOAL_HELP } from '../water';
 import { stepGoal } from '../steps';
 import { $, DAYS, addDays, backSvg, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
-import { refuse, toWrongBox } from '../feedback';
+import { refuse, wrongBox } from '../feedback';
 import { planForMove } from '../logic';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
 import { GOOGLE_WEB_CLIENT_ID } from '../config';
@@ -107,6 +108,10 @@ function bodyIssue(d: FormData, weight: string): string {
   if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm, between 120 and 230';
   return '';
 }
+
+/** The choices or the box a reason from bodyIssue() or readProfile() is about, where the box itself does not show it: its number is in range, but not beside the others. */
+const spotOf = (why: string): string | undefined =>
+  why === sexMissing() ? '[aria-labelledby="sexl"]' : /normal week/.test(why) ? '[aria-labelledby="actl"]' : /goal/.test(why) ? '[name="goal"]' : undefined;
 
 /** The profile in a form, or the reason it isn't complete. The diet is left to the caller (targets don't depend on it). */
 export function readProfile(f: HTMLFormElement, preview = false): Profile | string {
@@ -279,8 +284,8 @@ function toStep(f: HTMLFormElement, to: number) {
   if (to > from) {
     const why = from === 1 ? bodyIssue(new FormData(f), 'current') : readProfile(f);
     if (why && typeof why === 'string') {
-      refuse(why);
-      return sexPick ? toWrongBox(f.querySelector(`.s${from}`)) : undefined; // male or female has no box to type in
+      const spot = spotOf(why);
+      return refuse(why, spot ? f.querySelector<HTMLElement>(spot) : wrongBox(f.querySelector(`.s${from}`)));
     }
   }
   wizardStep(f, to);
@@ -633,7 +638,7 @@ act({
     const f = el.closest('form');
     if (!f) return;
     const p = readProfile(f);
-    if (typeof p === 'string') return refuse(p);
+    if (typeof p === 'string') return refuse(p, spotOf(p) ? f.querySelector<HTMLElement>(spotOf(p)!) : wrongBox(f));
     const box = $('#tprev');
     if (!arm('userecalc', () => box && showPreview(box, f))) return;
     keepProfile(p);
@@ -796,9 +801,9 @@ forms({
   welcome(f) {
     if (wStep < 3) return toStep(f, wStep + 1); // Go on the keyboard: Continue
     const p = readProfile(f);
-    if (typeof p === 'string') return refuse(p);
-    if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain');
-    if (!movePick) return refuse('Choose how you like to move: walking, home workouts or gym');
+    if (typeof p === 'string') return refuse(p, spotOf(p));
+    if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain', '[aria-labelledby="dietl"]');
+    if (!movePick) return refuse('Choose how you like to move: walking, home workouts or gym', '[aria-labelledby="movel"]');
     applyWelcome(p, dietPick, wCrash);
     letCrashReports(wCrash);
     save();
@@ -808,7 +813,7 @@ forms({
   },
   profile(f) {
     const p = readProfile(f);
-    if (typeof p === 'string') return refuse(p);
+    if (typeof p === 'string') return refuse(p, spotOf(p));
     keepProfile(p);
     const before = S.targets;
     setTargets(S, profileTargets(before, atNow(p)), today()); // your own targets (typed in or from a check-in) stay
@@ -835,7 +840,7 @@ forms({
   goals(f) {
     const d = new FormData(f);
     const problem = saveDailyGoals(S.prefs, String(d.get('water') || ''), String(d.get('steps') || ''));
-    if (problem) return refuse(problem);
+    if (problem) return refuse(problem, `[name="${problem === WATER_GOAL_HELP ? 'water' : 'steps'}"]`);
     save();
     render(true);
     haptic('success');
