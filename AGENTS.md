@@ -104,6 +104,8 @@ Given on 25 December 2026, for every session ("remember this rules always"):
 - Use general tools like the shell or SQL. Keep a narrow tool only where it enforces a boundary.
 - Delegate to a sub-agent only when it is worthwhile. It is never required.
 - Plan around the real token limit, and don't stop early while the work is unfinished. Pace the work by the time that has passed against the limit.
+- Spend as few tokens as the job allows (owner, 25 December 2026, after nine helpers had run on the most expensive model). Before each new job say in one line which model fits it and why, and wait, because the owner does the switching: Haiku for wording, notes and small settings; Sonnet for everyday building, screens, tests and reading a failed check; Opus only for what can lose or leak data (saving, sync, accounts, privacy) and for faults that Sonnet could not find.
+- No helpers and no workflows without asking first: say how many and why. They run on Sonnet or Haiku.
 
 ## Workflow
 
