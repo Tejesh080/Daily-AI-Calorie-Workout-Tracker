@@ -1,7 +1,7 @@
 import { act, arm, closeSheet, disarm, drawSheet, forms, isArmed, keepFocus, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetClosers, sheetView, toast } from '../app';
 import { isMade, nameDish } from '../dish';
 import { againFrom, applyDraft, clockOf, draftOf, moveMeal, sameClock, scaleDraft, slotClock, type Draft } from '../entryedit';
-import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel } from '../foodlog';
+import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, pickedDay } from '../foodlog';
 import { findDish, removeEntry, totals } from '../logic';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
@@ -204,6 +204,10 @@ forms({
   dishsave() {
     const m = ready();
     if (!m) return;
+    // Before anything is changed: a meal that cannot go there stays as it was. Its foods are told by their ids from here on,
+    // because a first name gives the meal another id.
+    if (D.date !== D.from.date && !pickedDay(D.date, today())) return refuse('Pick a day in the last year, up to today', '[name="date"]');
+    const foods = new Set(ids());
     if (D.f !== 1)
       for (const d of drafts(m.date, m.line.es)) {
         const err = applyDraft(d, today());
@@ -218,7 +222,7 @@ forms({
     }
     const to = moved() && { date: D.date, slot: D.slot, ...(D.time !== D.from.time && { time: D.time }) };
     if (to) {
-      const n = moveMeal({ date: m.date, slot: m.slot }, to, today(), Date.now(), new Set(ids()));
+      const n = moveMeal({ date: m.date, slot: m.slot }, to, today(), Date.now(), foods);
       if (typeof n === 'string') return refuse(n, '[name="date"]');
     }
     const elsewhere = D.slot !== D.from.slot || D.date !== D.from.date;

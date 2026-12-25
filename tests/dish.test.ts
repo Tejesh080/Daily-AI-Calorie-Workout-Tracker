@@ -327,6 +327,24 @@ describe('Edit meal', () => {
     act('dishmove');
     expect(read(page.html())).toContain('Copy meal Copies 7 foods. The meal stays where it is.');
   });
+  it('gets its first name and another meal in one go, and is one meal there', () => {
+    app.S.days[T] = { e: lunch({}) }; // read before meals had names
+    open(mealLines(app.S.days[T].e)[0].dish!.id);
+    page.type('dname', 'Kebab plate');
+    act('dishslot', 'd');
+    submit('dishsave');
+    expect(app.S.days[T].e.map((e) => [e.slot, e.dish?.n])).toEqual(Array(7).fill(['d', 'Kebab plate']));
+  });
+  it('is left as it was, its amount and name too, when the day it is to go to cannot be', () => {
+    open();
+    const was = copy(app.S.days[T].e);
+    act('dishscale', '2');
+    page.type('dname', 'Kebabs');
+    page.fire('input', { target: { name: 'date', value: '2027-02-01' } });
+    submit('dishsave');
+    expect(app.S.days[T].e).toEqual(was);
+    expect(app.sheet).toBe('dish');
+  });
   it('gets another time for all of its foods, in the order they had, and asks nothing else', () => {
     open();
     const was = app.S.days[T].e.filter((e) => e.dish).map((e) => e.name);
