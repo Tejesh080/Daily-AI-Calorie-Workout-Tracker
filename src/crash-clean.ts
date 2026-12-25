@@ -28,6 +28,8 @@ export interface Report {
   environment: string;
   dist?: string;
   transaction?: string;
+  /** Sentry puts faults from the same line of code together; this keeps the kinds apart. */
+  fingerprint?: string[];
   tags: Record<string, string>;
   contexts: ReturnType<typeof engine>;
   user: typeof NOWHERE;
@@ -168,9 +170,10 @@ export function engine(agent: string): { browser?: { name: string; version?: str
 const HOW = set('generic chained onerror');
 /**
  * The faults nobody notices: the saved data did not open, a save went to the spare place or nowhere, a part of the app or the
- * food list did not load, the steps could not be read.
+ * food list did not load, the steps could not be read. And the numbers that cannot be right (src/datacheck.ts): of a food,
+ * of a target, of a weight, of a day's water or steps, or a day's total that is not the sum of its foods.
  */
-const WHATS = ['database', 'save-spare', 'save-lost', 'part', 'foods', 'steps'] as const;
+const WHATS = ['database', 'save-spare', 'save-lost', 'part', 'foods', 'steps', 'food-number', 'target-number', 'weight-number', 'day-number', 'total'] as const;
 export type What = (typeof WHATS)[number];
 /**
  * The place of every report ("ZZ" stands for no country). When a report has none, Sentry works out the city from the
@@ -212,6 +215,7 @@ export function cleanReport(e: any, at: Moment): Report | null {
       return used.has(code_file) && i.type === 'sourcemap' && UUID.test(text(i.debug_id)) ? [{ type: 'sourcemap' as const, code_file, debug_id: i.debug_id as string }] : [];
     });
     const screens = at.screens.slice(-10).map((s) => (s.split(/ > | /).every((w) => SCREENS.has(w)) ? s : 'other'));
+    const what = WHATS.find((w) => w === e.tags?.what);
     return only({
       event_id: HEX.test(text(e.event_id)) ? (e.event_id as string) : undefined,
       timestamp: typeof e.timestamp === 'number' && e.timestamp > 1.7e9 && e.timestamp < 1e10 ? (e.timestamp as number) : undefined,
@@ -221,7 +225,8 @@ export function cleanReport(e: any, at: Moment): Report | null {
       environment: at.env,
       dist: at.dist,
       transaction: last(screens),
-      tags: only({ what: WHATS.find((w) => w === e.tags?.what), app: at.app, screen: last(screens), online: at.online ? 'yes' : 'no', ...NO_PROVIDER }) as Record<string, string>,
+      fingerprint: what && ['{{ default }}', what],
+      tags: only({ what, app: at.app, screen: last(screens), online: at.online ? 'yes' : 'no', ...NO_PROVIDER }) as Record<string, string>,
       contexts: engine(at.agent),
       user: NOWHERE,
       breadcrumbs: screens.map((message) => ({ category: 'screen' as const, message })),

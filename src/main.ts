@@ -7,6 +7,7 @@ import { signedInHere, syncChanged } from './sync/hook';
 import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
+import { lookAtNumbers } from './datacheck';
 import { applyTextScale } from './textscale';
 import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
@@ -171,6 +172,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     void hideSplash();
     // The error reporter, before all that follows, so that a fault in it is reported too (errors before then are kept).
     idle(() => startCrashReports(isNative() ? 'android' : 'web'));
+    lookAtNumbers(() => S, idle);
   }
   askReports();
   void syncSteps();
@@ -181,6 +183,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     pushWidget(st, today());
     syncChanged();
     windows?.postMessage('saved');
+    lookAtNumbers(() => S, idle);
   });
   pushWidget(S, today());
   void initNative({

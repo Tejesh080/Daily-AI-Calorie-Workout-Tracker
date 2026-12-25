@@ -84,6 +84,7 @@ describe('error reports in the policy', () => {
     'tags.app': 'whether it is the Android app or the website',
     'tags.online': 'Whether you were online',
     'tags.what': 'what kind of error it was',
+    fingerprint: 'what kind of error it was',
     'tags.client.as.number': 'It is set to keep neither the address',
     user: 'nor the place it points to',
     'contexts.browser': 'The main version number of your browser or Android WebView',

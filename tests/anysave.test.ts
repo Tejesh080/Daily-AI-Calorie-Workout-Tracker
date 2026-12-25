@@ -198,6 +198,9 @@ describe('every screen draws, whatever one value in the save is', () => {
   it('starts from a save that draws', async () => {
     const { s, wrong } = await load();
     expect(wrong(JSON.parse(JSON.stringify(s)))).toEqual([]);
+    const { migrate } = await import('../src/state');
+    const { brokenNumbers } = await import('../src/datacheck');
+    expect(brokenNumbers(migrate(JSON.parse(JSON.stringify(s))))).toEqual([]);
   });
 
   for (const [what, v] of [['missing', undefined], ['null', null], ['text', 'x'], ['a negative number', -1], ['an object', {}], ['a name every object has', 'constructor']] as [string, unknown][])

@@ -59,7 +59,7 @@ Error reports are the only thing the app collects, and only from who turned them
 | Can users create an account? | No |
 | Do you provide a way for users to request that their data is deleted? | No, but user data is automatically deleted within 90 days. A report does not say whose it is, so one person’s cannot be looked up. What stays on the phone does not count as collected. |
 | App info and performance: Crash logs | Collected. Not shared: Sentry works only for the developer, as a service provider. Processed ephemerally: no. Users can choose whether it is collected: off until turned on. Purpose: Analytics. |
-| App info and performance: Diagnostics | The same. The versions of the app, the browser part and Android, and whether the phone was online. |
+| App info and performance: Diagnostics | The same. The versions of the app, the browser part and Android, and whether the phone was online. When the app finds a number that cannot be right, only which kind it is (`src/datacheck.ts`): no number, food or date. |
 | App activity: App interactions | The same. The names of the last ten screens in a report. |
 | App info and performance: Other app performance data | Not collected |
 | Device or other IDs | Not collected. The only number in a report is the report’s own. |

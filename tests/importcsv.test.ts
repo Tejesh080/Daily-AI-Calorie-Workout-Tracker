@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState, migrate } from '../src/state';
 import { applyImport, parseCsv, readImport } from '../src/importcsv';
+import { brokenNumbers } from '../src/datacheck';
 
 const STRONG = `Date,Workout Name,Duration,Exercise Name,Set Order,Weight (kg),Reps,Distance,Seconds,Notes,Workout Notes,RPE
 2026-11-20 18:30:00,"Push day",1h 5m,Bench Press (Barbell),1,60,8,0,0,,,
@@ -74,8 +75,10 @@ describe('importing from other apps', () => {
     const r = readImport(STRONG)!;
     expect(applyImport(s, r)).toEqual({ added: 2, skipped: 0 });
     expect(applyImport(s, readImport(STRONG)!)).toEqual({ added: 0, skipped: 2 });
+    expect(brokenNumbers(s)).toEqual([]);
     const m = readImport(MFP)!;
     expect(applyImport(s, m)).toEqual({ added: 2, skipped: 0 });
+    expect(brokenNumbers(s)).toEqual([]);
     expect(applyImport(s, m)).toEqual({ added: 0, skipped: 2 });
     expect(s.days['2026-11-20'].e.length).toBe(2);
   });

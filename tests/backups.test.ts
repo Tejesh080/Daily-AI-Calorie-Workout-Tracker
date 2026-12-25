@@ -14,6 +14,7 @@ import { applyRecord, toRecords } from '../src/sync/records';
 import { logDays, weekSummary } from '../src/foodlog';
 import { lastGrams } from '../src/usage';
 import { mealLines } from '../src/dish';
+import { brokenNumbers } from '../src/datacheck';
 import { INDIAN_PLANS } from '../src/data/plan';
 import { dietOf } from '../src/nutrients';
 
@@ -52,6 +53,8 @@ function nov25(): unknown {
 
 const load = (raw: unknown) => {
   const s = migrate(raw);
+  // An old or damaged save is no fault of the app, so none of them may sound like one.
+  expect(brokenNumbers(s)).toEqual([]);
   setState(s);
   return s;
 };

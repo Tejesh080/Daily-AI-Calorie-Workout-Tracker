@@ -41,3 +41,11 @@ A save that the phone refuses, a database that does not open (the yes lies insid
 - **No connection.** A report the network did not take waits in localStorage (`cutto90.waiting`) and goes at the next start or as soon as the phone is online. Only reports that are already clean are kept: the first five, none sent after 14 days. One that Sentry refused is not kept. A no and "Delete all my data" delete them.
 - **The person's data comes first.** On a full phone the waiting reports are thrown away before a save is given up.
 - **Left out.** Files that could not be read when importing or restoring (the person is told, and it is their file), the camera, the clipboard, and Health Connect saying no.
+
+## Step 3: numbers that cannot be right
+
+- **Where.** `src/datacheck.ts` looks through what the app holds, in an idle moment after start-up and after a save, once however often it is asked before that. Only for who said yes. It only reads, the person sees nothing, and a look that fails does nothing.
+- **Kinds.** `food-number`, `target-number` (the step and water goals too), `weight-number` (weigh-ins, start and goal weight, sets), `day-number` (water, steps): not a number, endless or negative. `total`: a day's total that is not the sum of its foods, or holds a food that no meal on Today shows.
+- **No false alarm.** An unknown nutrient (null), a short row from an old save and the last hair of a sum are all right. A day with a broken food is told once, as `food-number`, not as a wrong total too. The old backups in the tests and a full save raise nothing.
+- **Only the kind.** The error says "value out of bounds" every time, and the kind is its `fingerprint` as well, so Sentry keeps the five apart although they come from one line.
+- **Left out.** Numbers that are thrown away when a save or a backup is read (`migrate()` makes them safe before anyone sees them), body measurements, and a day's total against a stored one, since the app stores none.

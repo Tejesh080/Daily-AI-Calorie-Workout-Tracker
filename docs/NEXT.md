@@ -6,18 +6,11 @@ Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, af
 
 ## Start here: what is waiting, 25 December 2026
 
-Everything below is on the branch `claude/ecstatic-hawking-tj8ocg` and **not on main**, which is at `7f82fae`. A new branch starts from it. Nothing goes to main without the owner's yes.
+The five ideas ("Easier every day", next section) and the private error reports, steps 1 and 2, are on main and live (`65a8a65`). Error report check passed: Sentry showed `src/app.ts` with its line, no IP address, no city and no internet provider. One thing waits on the owner: delete the old Sentry issue CUT-TO-90-1, which holds an IP address.
 
-1. **Five ideas** ("Easier every day", next section): built, the pictures were shown to the owner.
-2. **Private error reports**, step 1 of the Sentry plan (`docs/superpowers/specs/2026-12-25-error-reports-design.md`): built, all tests pass, tried in Chrome 80 to today and in Safari's engine of iOS 15 to 26. An independent review was begun and stopped by the owner to save tokens; it reported nothing.
+**Step 3, checks for broken numbers** (`src/datacheck.ts`), is built on the branch `claude/sweet-dirac-4itq3z` and waits for the owner's yes to go to main. It changes nothing on the screen, so it needs no Android device check.
 
-What to do next, in this order, on Sonnet and without helpers:
-
-- Read the two newest runs of "Android device check" on that branch, `main` and `bigtext`. The large text part had failed on Android 16 on `9d4df81` (a workout left open by the step for the narrow page; `58d2f8d` mended the check). When something fails, read `runner-state.txt` and the pictures in the artifact before changing anything.
-- Ask the owner once whether both may go to main. After a yes: push, then watch CI, the Android build and Vercel. The last line of Vercel's build log names the build.
-- Run "Error report check" from the Actions tab. Then look in Sentry (organisation `tejesh-25`, project `cut-to-90`): one new error with `src/app.ts` and its line; `has:user.ip` finds nothing for that release; the country is missing or ZZ; no tag `client.as.organization`. If a country or a city is there, the owner adds the rule [Remove] [Anything] from [$user.geo.**] (Project settings, Security and privacy, Advanced data scrubbing). Then close that test error and delete the old one, CUT-TO-90-1, which holds an IP address.
-
-The Sentry steps after that, and the model for each: silent failures with a small store for offline are done (step 2 in the design note, on the work branch); checks on the data (NaN, negative numbers, sums that do not agree), reported as kinds of error and never with values, Sonnet; speed (start, Today, search, logging, charts) with a switch of its own, Sonnet; Android's own crashes by reading ApplicationExitInfo in a small plugin of ours, Sonnet first; dashboard, alerts and uptime, Haiku. Session Replay stays off. Two things are the owner's to decide: whether speed gets its own switch, off by default, and whether our own small plugin is enough on Android before Sentry's kit.
+The Sentry steps after that, without helpers, and the model for each: speed (start, Today, search, logging, charts) with a switch of its own, Sonnet; Android's own crashes by reading ApplicationExitInfo in a small plugin of ours, Sonnet first; dashboard, alerts and uptime, Haiku. Session Replay stays off. Two things are the owner's to decide: whether speed gets its own switch, off by default, and whether our own small plugin is enough on Android before Sentry's kit.
 
 ## Easier every day, 25 December 2026
 
