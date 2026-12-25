@@ -16,6 +16,7 @@ const fine = async () => new Response('{}', { status: 200 });
 let answer: () => Promise<Response> = fine;
 /** The listeners on the page, to put the page away with. */
 let heard: Record<string, (() => void)[]> = {};
+let kept = new Map<string, string>();
 const hide = () => ((globalThis.document as { visibilityState: string }).visibilityState = 'hidden', heard.visibilitychange?.forEach((f) => f()));
 type Sdk = typeof import('../src/crash-sdk');
 let sdk: Sdk;
@@ -34,10 +35,13 @@ beforeEach(async () => {
   now = moment;
   answer = fine;
   heard = {};
+  kept = new Map();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+  vi.stubGlobal('addEventListener', (k: string, f: () => void) => (heard[k] ??= []).push(f));
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => (calls.push({ url, init }), answer()));
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: (k: string, f: () => void) => (heard[k] ??= []).push(f) });
   sdk = await import('../src/crash-sdk');
-  sdk.initSentry('https://e70799f8fd9bb065a9ee0e51846c41b4@o1.ingest.us.sentry.io/2', () => now);
+  sdk.initSentry('https://e70799f8fd9bb065a9ee0e51846c41b4@o1.ingest.us.sentry.io/2', () => now, 'cutto90.waiting');
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -109,10 +113,10 @@ describe('what leaves the phone', () => {
     vi.resetModules();
     vi.stubGlobal('addEventListener', (k: string, f: () => void) => (heard[k] ??= []).push(f));
     const before = [globalThis.onerror, globalThis.onunhandledrejection, setTimeout, globalThis.fetch, console.error];
-    (await import('../src/crash-sdk')).initSentry('https://a@o1.ingest.us.sentry.io/2', () => now);
+    (await import('../src/crash-sdk')).initSentry('https://a@o1.ingest.us.sentry.io/2', () => now, 'cutto90.waiting');
     expect([globalThis.onerror, globalThis.onunhandledrejection, setTimeout, globalThis.fetch, console.error]).toEqual(before);
     // Only when the page is put away, to hand over what is still on its way.
-    expect(Object.keys(heard).filter((k) => !['visibilitychange', 'freeze', 'resume', 'pagehide', 'pageshow'].includes(k))).toEqual([]);
+    expect(Object.keys(heard).filter((k) => !['visibilitychange', 'freeze', 'resume', 'pagehide', 'pageshow', 'online'].includes(k))).toEqual([]);
   });
   it('is nothing else, whatever the client is asked to send: only errors have a way out', async () => {
     const S = await import('@sentry/browser');
@@ -175,5 +179,74 @@ describe('what leaves the phone', () => {
     while (performance.now() - t < 60) await new Promise((r) => setImmediate(r));
     expect(timers.mock.calls.length).toBeLessThan(5);
     timers.mockRestore();
+  });
+});
+
+describe('a report with no connection', () => {
+  const KEY = 'cutto90.waiting',
+    waiting = () => JSON.parse(kept.get(KEY) ?? '[]') as { event_id: string; timestamp: number }[];
+  const offline = () => (answer = () => Promise.reject(new TypeError('Failed to fetch')));
+  it('waits on the phone, clean, and goes once there is one', async () => {
+    offline();
+    report(() => new Error('Paneer tikka 62.5 kg'));
+    const [tried] = await sent();
+    expect(waiting().map((r) => r.event_id)).toEqual([tried.lines[2].event_id]);
+    expect(personal(kept.get(KEY)!)).toEqual([]);
+    answer = fine;
+    heard.online.forEach((f) => f());
+    const [later, ...more] = await sent();
+    expect([later.lines[2].event_id, later.lines[1], more, kept.has(KEY)]).toEqual([tried.lines[2].event_id, { type: 'event' }, [], false]);
+  });
+  it('goes at the next start too', async () => {
+    offline();
+    report(() => new Error('x'));
+    await sent();
+    answer = fine;
+    vi.resetModules();
+    (await import('../src/crash-sdk')).initSentry('https://a@o1.ingest.us.sentry.io/2', () => now, 'cutto90.waiting');
+    expect(await sent()).toHaveLength(1);
+    expect(kept.has(KEY)).toBe(false);
+  });
+  it('is one of the first five, and none older than two weeks is sent', async () => {
+    offline();
+    for (let i = 0; i < 9; i++) report(() => (i % 2 ? new Error('undefined') : new TypeError('null')));
+    await sent();
+    expect(waiting()).toHaveLength(5);
+    const old = waiting().map((r, i) => ({ ...r, timestamp: i ? Date.now() / 1000 - 15 * 86400 : r.timestamp }));
+    kept.set(KEY, JSON.stringify(old));
+    answer = fine;
+    heard.online.forEach((f) => f());
+    expect((await sent()).map((s) => s.lines[2].event_id)).toEqual([old[0].event_id]);
+    expect(kept.has(KEY)).toBe(false);
+  });
+  it('stays where it is while there still is none, or after a no', async () => {
+    offline();
+    report(() => new Error('x'));
+    await sent();
+    heard.online.forEach((f) => f());
+    expect(await sent()).toHaveLength(1);
+    expect(waiting()).toHaveLength(1);
+    now = null;
+    heard.online.forEach((f) => f());
+    expect(await sent()).toHaveLength(0);
+  });
+  it('is not kept when Sentry refused it: it would be refused again', async () => {
+    answer = async () => new Response('', { status: 400 });
+    report(() => new Error('x'));
+    await sent();
+    expect(kept.has(KEY)).toBe(false);
+  });
+  it('is no fault of its own when what is kept cannot be read', async () => {
+    for (const bad of ['no list {', '{"a":1}', '[null,"Paneer",{"note":"Paneer"}]']) {
+      kept.set(KEY, bad);
+      expect(() => heard.online.forEach((f) => f())).not.toThrow();
+      expect(await sent()).toEqual([]);
+      expect(kept.has(KEY)).toBe(false);
+    }
+  });
+  it('says what kind of silent fault it is, when it is one we know', async () => {
+    inApp(() => sdk.report(new Error('x'), false, 'save-lost'));
+    inApp(() => sdk.report(new TypeError('y'), false, 'Paneer' as never));
+    expect((await sent()).map((s) => s.lines[2].tags.what)).toEqual(['save-lost', undefined]);
   });
 });

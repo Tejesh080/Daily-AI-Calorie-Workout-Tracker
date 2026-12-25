@@ -8,6 +8,7 @@ import { cleanTape, type Tape } from './tape';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
 import { plainPortions } from './portions';
+import { WAITING, noteFault } from './crash';
 import { canName, cut, iso, parseDate, portionName, shortId, whole } from './util';
 
 export type Slot = 'b' | 'l' | 's' | 'd';
@@ -526,6 +527,10 @@ export const within = <T>(p: Promise<T>, ms: number): Promise<T> =>
     }),
   ]);
 
+/** No database here, or the browser's settings block it: localStorage is the only store there is, and that is no fault. */
+const noDb = (e: unknown) => typeof indexedDB === 'undefined' || !indexedDB || /^(SecurityError|NotSupportedError)$/.test((e as Error | null)?.name ?? '');
+/** Why the database last failed to be read, for an error report. */
+let why: unknown;
 /** What the database holds; `none` in a browser that has no database to use, `failed` or `stuck` when it has one that would not answer. */
 async function readDb(timeout: number): Promise<Copy | 'none' | 'failed' | 'stuck'> {
   try {
@@ -536,8 +541,8 @@ async function readDb(timeout: number): Promise<Copy | 'none' | 'failed' | 'stuc
     });
     return await Promise.race([read, wait(timeout).then(() => 'stuck' as const)]);
   } catch (e) {
-    // No database here, or the browser's settings block it: localStorage is the only store there is.
-    return typeof indexedDB === 'undefined' || !indexedDB || /^(SecurityError|NotSupportedError)$/.test((e as Error | null)?.name ?? '') ? 'none' : 'failed';
+    why = e;
+    return noDb(e) ? 'none' : 'failed';
   }
 }
 
@@ -573,7 +578,8 @@ export async function loadState(retries = [150, 500, 1500], timeout = 8000): Pro
     return migrate(fallback.v);
   }
   if (inDb) return migrate(inDb.v);
-  if (db === 'failed' || db === 'stuck') throw new StoreError(`The database ${db === 'stuck' ? 'did not answer' : 'could not be read'}`);
+  if (db === 'stuck') throw new StoreError('The database did not answer');
+  if (db === 'failed') throw Object.assign(new StoreError('The database could not be read'), { cause: why });
   return migrate(old);
 }
 
@@ -609,13 +615,23 @@ export async function writeState(s: State, json = JSON.stringify(s), timeout = 8
       /* no localStorage */
     }
     return true;
-  } catch {
+  } catch (e) {
     if (seen === n) seen = before; // it was refused after all
+    why = e;
   }
+  const spare = () => localStorage.setItem(LS_FALLBACK, `{"rev":${n},"v":${json}}`);
   try {
-    localStorage.setItem(LS_FALLBACK, `{"rev":${n},"v":${json}}`);
+    try {
+      spare();
+    } catch {
+      // The person's data goes before the error reports that wait for a connection.
+      localStorage.removeItem(WAITING);
+      spare();
+    }
+    if (!noDb(why)) noteFault('save-spare', why);
     return true;
   } catch {
+    noteFault('save-lost', why);
     return false; // storage unavailable: data lives for this session only
   }
 }

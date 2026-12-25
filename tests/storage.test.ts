@@ -305,11 +305,50 @@ describe('two windows of the website side by side', () => {
   });
 });
 
+describe('a save the database refuses, for an error report', () => {
+  const run = async () => {
+    const a = await start();
+    const crash = await import('../src/crash');
+    return { ...a, told: vi.spyOn(crash, 'noteFault') };
+  };
+  const full = () => { throw new DOMException('no room', 'QuotaExceededError'); }; // prettier-ignore
+  it('says whether the data went to the spare place or nowhere, and why', async () => {
+    const a = await run();
+    globalThis.indexedDB = broken('UnknownError', 'Internal error');
+    expect(await a.writeState(a.defaultState())).toBe(true);
+    expect(a.told.mock.calls).toEqual([['save-spare', expect.objectContaining({ name: 'UnknownError' })]]);
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: full, removeItem: () => {} });
+    expect(await a.writeState(a.defaultState())).toBe(false);
+    expect(a.told).toHaveBeenLastCalledWith('save-lost', expect.objectContaining({ name: 'UnknownError' }));
+  });
+  it('says nothing where the browser has no database to use, or when all is well', async () => {
+    const a = await run();
+    await a.writeState(a.defaultState());
+    globalThis.indexedDB = broken('SecurityError', 'blocked');
+    await a.writeState(a.defaultState());
+    expect(a.told).not.toHaveBeenCalled();
+  });
+  it('gives the room of waiting reports to the data', async () => {
+    const a = await run();
+    globalThis.indexedDB = broken('UnknownError', 'Internal error');
+    ls.set('cutto90.waiting', '[1]');
+    const put = (k: string, v: string) => (ls.has('cutto90.waiting') ? full() : void ls.set(k, v));
+    vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: put, removeItem: (k: string) => void ls.delete(k) });
+    expect(await a.writeState(a.defaultState())).toBe(true);
+    expect([...ls.keys()]).toEqual(['cutto90.fallback']);
+  });
+  it('carries why the data did not open', async () => {
+    const a = await run();
+    globalThis.indexedDB = broken('UnknownError', 'Internal error');
+    await expect(a.loadState([])).rejects.toMatchObject({ name: 'StoreError', cause: { name: 'UnknownError' } });
+  });
+});
+
 describe('start-up', () => {
   const main = readFileSync('src/main.ts', 'utf8');
   it('stops with a plain message and a way to try again when the data cannot be read, before anything can save', () => {
     const at = main.indexOf('await loadState()');
-    expect(main.slice(at, at + 400)).toMatch(/catch \{\s*storeFailed\(\);\s*void hideSplash\(\);\s*return;/);
+    expect(main.slice(at, at + 400)).toMatch(/catch \(e\) \{\s*storeFailed\(\);\s*void hideSplash\(\);\s*idle\(\(\) => noteClosed\(e, [^;]*\);\s*return;/);
     expect(main.indexOf('markSaved()')).toBeGreaterThan(main.indexOf('prune('));
   });
 });

@@ -2,7 +2,7 @@
 // only those the app hands over (noteError() in src/crash.ts): it listens to nothing on the page by itself, no taps, no
 // typing, no addresses, no requests.
 import { BrowserClient, captureException, dedupeIntegration, defaultStackParser, getCurrentScope, linkedErrorsIntegration, makeFetchTransport } from '@sentry/browser';
-import { cleanReport, type Moment } from './crash-clean';
+import { cleanReport, type Moment, type Report, type What } from './crash-clean';
 
 /** What the client would gather by itself: nothing. */
 const NONE = { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, graphQL: { document: false, variables: false }, genAI: { inputs: false, outputs: false }, mcp: { inputs: false, outputs: false }, databaseQueryData: false, queues: false, stackFrameVariables: false, frameContextLines: 0 };
@@ -21,6 +21,29 @@ const MOST = 20;
 const gate = (now: () => Moment | null) => (o: Options): Transport => {
   const net = makeFetchTransport({ ...o, headers: undefined, fetchOptions: { credentials: 'omit', referrerPolicy: 'no-referrer' } });
   let left = MOST;
+  /** Sends a report. One the network did not take waits for a connection; one Sentry refused would be refused again. */
+  const post = (r: Report) => {
+    const env = [{ event_id: r.event_id, sent_at: new Date().toISOString(), sdk: { name: r.sdk.name, version: r.sdk.version } }, [[{ type: 'event' }, r]]] as unknown as Envelope;
+    return net.send(env).then(
+      (x) => x,
+      () => {
+        if (now()) keep(r); // unless they said no meanwhile
+        return {};
+      },
+    );
+  };
+  const later = () => {
+    if (!now()) return;
+    const all = waiting();
+    try {
+      localStorage.removeItem(WAITING);
+    } catch {
+      return; // or the same ones would go again and again
+    }
+    all.forEach(post);
+  };
+  globalThis.addEventListener?.('online', later);
+  later();
   return {
     flush: (ms) => net.flush(ms),
     send: ([, items]) => {
@@ -29,13 +52,35 @@ const gate = (now: () => Moment | null) => (o: Options): Transport => {
         report = at && event && left > 0 ? cleanReport(event, at) : null;
       if (!report) return Promise.resolve({});
       left--;
-      const { event_id, sdk } = report;
-      return net.send([{ event_id, sent_at: new Date().toISOString(), sdk: { name: sdk.name, version: sdk.version } }, [[{ type: 'event' }, report]]] as unknown as Envelope);
+      return post(report);
     },
   };
 };
 
-export function initSentry(dsn: string, now: () => Moment | null) {
+/** At most this many reports wait for a connection, the first ones, and none longer than two weeks. */
+const WAIT = 5,
+  WAIT_S = 14 * 86400;
+/** Where they wait in localStorage (WAITING in src/crash.ts, handed over so that this file asks for nothing of the app's). */
+let WAITING = '';
+/** What waits, clean as it was built. Nothing when it cannot be read. */
+function waiting(): Report[] {
+  try {
+    const l = JSON.parse(localStorage.getItem(WAITING) ?? '[]') as Report[];
+    return l.filter((r) => /^[0-9a-f]{32}$/.test(r?.event_id ?? '') && (r.timestamp ?? 0) > Date.now() / 1000 - WAIT_S);
+  } catch {
+    return [];
+  }
+}
+function keep(r: Report) {
+  try {
+    localStorage.setItem(WAITING, JSON.stringify([...waiting(), r].slice(0, WAIT)));
+  } catch {
+    // no room, or no such store: then it is lost
+  }
+}
+
+export function initSentry(dsn: string, now: () => Moment | null, store: string) {
+  WAITING = store;
   const client = new BrowserClient({
     dsn,
     dataCollection: NONE,
@@ -66,10 +111,10 @@ function readable(e: unknown): Error {
   }
 }
 
-/** Reports an error. `uncaught`: nothing in the app caught it. */
-export function report(e: unknown, uncaught: boolean) {
+/** Reports an error. `uncaught`: nothing in the app caught it. `what`: which of the silent faults it is. */
+export function report(e: unknown, uncaught: boolean, what?: What) {
   try {
-    captureException(readable(e), uncaught ? { mechanism: { type: 'onerror', handled: false } } : undefined);
+    captureException(readable(e), { ...(uncaught && { mechanism: { type: 'onerror', handled: false } }), ...(what && { captureContext: { tags: { what } } }) });
   } catch {
     // reporting must never break the app
   }

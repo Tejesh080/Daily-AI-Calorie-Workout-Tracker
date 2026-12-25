@@ -1,6 +1,7 @@
 // Reading steps from the phone. On Android this goes through Health Connect, which counts steps from the phone
 // itself (Android 14 and later) and takes in watches and other apps. The app asks to read steps and nothing else.
 import { Health } from '@capgo/capacitor-health';
+import { noteFault } from './crash';
 import { isNative } from './native';
 import { stepsByDay } from './steps';
 
@@ -44,7 +45,8 @@ export async function readSteps(days = 14): Promise<Record<string, number> | nul
     // By the hour, added up per day here: a day is then the day on the phone even across a clock change.
     const r = await Health.queryAggregated({ dataType: 'steps', startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'hour', aggregation: 'sum' });
     return stepsByDay(r.samples);
-  } catch {
+  } catch (e) {
+    noteFault('steps', e);
     return null;
   }
 }

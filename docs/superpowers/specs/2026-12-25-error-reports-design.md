@@ -31,4 +31,13 @@
 
 ## Not reported yet
 
-A save that the phone refuses, a database that does not open (the yes lies inside it), and parts of the app that do not load. They are step 2.
+A save that the phone refuses, a database that does not open (the yes lies inside it), and parts of the app that do not load. They are step 2, built the same day; see below.
+
+## Step 2: faults nobody notices, and reports without a connection
+
+- **Kinds.** `WHATS` in `src/crash-clean.ts` is the whole list: `database`, `save-spare`, `save-lost`, `part`, `foods`, `steps`. A report carries one of these words as the tag `what`, never one from outside the list. One of each kind in a run, through `noteFault()`.
+- **What is no fault.** A browser without a database (or with it blocked), and a part or the food list the website cannot load while it has no connection. The Android app has its files with it, so there it counts.
+- **A database that does not open** hides the person's answer, which lies in it. So the yes is noted beside it as well, in localStorage (`cutto90.reports`, the character 1 and nothing else). It is only read when the database does not open, and goes with a no.
+- **No connection.** A report the network did not take waits in localStorage (`cutto90.waiting`) and goes at the next start or as soon as the phone is online. Only reports that are already clean are kept: the first five, none sent after 14 days. One that Sentry refused is not kept. A no and "Delete all my data" delete them.
+- **The person's data comes first.** On a full phone the waiting reports are thrown away before a save is given up.
+- **Left out.** Files that could not be read when importing or restoring (the person is told, and it is their file), the camera, the clipboard, and Health Connect saying no.

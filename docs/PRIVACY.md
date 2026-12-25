@@ -16,13 +16,14 @@ On the website, page views are counted with Vercel Web Analytics, so the develop
 
 ## Error reports
 
-Error reports are off unless you turn them on. You are asked when you set up the app, or once later if you were never asked. The answer counts only for the phone or browser you give it on. While reports are on and something in the app fails, the app sends one to Sentry (sentry.io), a company that collects them for us, so that the developer can find and fix the mistake. While they are off, nothing is sent to Sentry, and the app works the same.
+Error reports are off unless you turn them on. You are asked when you set up the app, or once later if you were never asked. The answer counts only for the phone or browser you give it on. While reports are on and something in the app fails, the app sends one to Sentry (sentry.io), a company that collects them for us, so that the developer can find and fix the mistake. That includes faults you may not notice, such as a save that your phone refused. While they are off, nothing is sent to Sentry, and the app works the same.
 
 - **What a report holds:** what kind of error it was, and its message, cleaned so that nothing you typed or logged is left in it. The place in the app's own code. The names of the last ten screens at most, ending with the one you were on (for example "today" or "train"). The exact version of the app, and whether it is the Android app or the website. The main version number of your browser or Android WebView, and of Android or iOS. Whether you were online, and the time.
 - **What it never holds:** your food, your searches, your weight or body measurements, your targets, steps or workouts, anything you typed, your name or email address, or any number that stands for you or your phone.
 - **Your IP address:** like any server, Sentry's receives your IP address with the report. It is set to keep neither the address nor the place it points to.
 - **Where and for how long:** a report travels over an encrypted connection to Sentry's servers in the United States. Sentry deletes it after 90 days at most, and its backup copies within 14 days after that.
-- **How to stop:** turn off Send error reports in Settings at any time. Reports already sent don't say whose they are, so nobody can pick out yours, and they are deleted with the others.
+- **Without a connection:** at most five reports wait on your phone, for up to 14 days, and are sent when there is one.
+- **How to stop:** turn off Send error reports in Settings at any time. Reports that are still waiting are deleted then. Reports already sent don't say whose they are, so nobody can pick out yours, and they are deleted with the others.
 
 ## AI food logging
 

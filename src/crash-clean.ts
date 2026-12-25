@@ -167,6 +167,12 @@ export function engine(agent: string): { browser?: { name: string; version?: str
 
 const HOW = set('generic chained onerror');
 /**
+ * The faults nobody notices: the saved data did not open, a save went to the spare place or nowhere, a part of the app or the
+ * food list did not load, the steps could not be read.
+ */
+const WHATS = ['database', 'save-spare', 'save-lost', 'part', 'foods', 'steps'] as const;
+export type What = (typeof WHATS)[number];
+/**
  * The place of every report ("ZZ" stands for no country). When a report has none, Sentry works out the city from the
  * connection it came over and keeps that, also when it is set to keep no IP addresses. It does the same with the internet
  * provider, unless the tag for it is there already.
@@ -215,7 +221,7 @@ export function cleanReport(e: any, at: Moment): Report | null {
       environment: at.env,
       dist: at.dist,
       transaction: last(screens),
-      tags: only({ app: at.app, screen: last(screens), online: at.online ? 'yes' : 'no', ...NO_PROVIDER }) as Record<string, string>,
+      tags: only({ what: WHATS.find((w) => w === e.tags?.what), app: at.app, screen: last(screens), online: at.online ? 'yes' : 'no', ...NO_PROVIDER }) as Record<string, string>,
       contexts: engine(at.agent),
       user: NOWHERE,
       breadcrumbs: screens.map((message) => ({ category: 'screen' as const, message })),

@@ -4,6 +4,7 @@ import { wantsSearchFocus } from '../searchfocus';
 import { boxToTop } from '../keyboard';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
+import { noteFault } from '../crash';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
@@ -768,7 +769,7 @@ async function startScan() {
     box.innerHTML = camHtml();
   }
   const own = builtIn(),
-    reader = (own ? itsOwn() : ours()).catch(() => null); // loads while the phone asks about the camera
+    reader = (own ? itsOwn() : ours()).catch((e) => (noteFault('part', e), null)); // loads while the phone asks about the camera
   try {
     // Without a size an iPhone gives 640 by 480, too coarse for the bars from a hand's length away.
     const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', ...(own ? {} : { width: { ideal: 1920 }, height: { ideal: 1080 } }) } });

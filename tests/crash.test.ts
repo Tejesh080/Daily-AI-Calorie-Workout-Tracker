@@ -10,13 +10,16 @@ async function fresh(build = 'cut-to-90@3.0.0+1.abc production 245') {
   const got: [unknown, boolean][] = [];
   let now: (() => Moment | null) | null = null,
     loads = 0;
-  const where: string[][] = [];
-  const mock = () => vi.doMock('../src/crash-sdk', () => (loads++, { initSentry: (_dsn: string, f: () => Moment | null) => (now = f), report: (e: unknown, uncaught: boolean) => (got.push([e, uncaught]), where.push(now!()!.screens)) }));
+  const where: string[][] = [],
+    kinds: (string | undefined)[] = [];
+  const kept = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+  const mock = () => vi.doMock('../src/crash-sdk', () => (loads++, { initSentry: (_dsn: string, f: () => Moment | null) => (now = f), report: (e: unknown, uncaught: boolean, what?: string) => (got.push([e, uncaught]), kinds.push(what), where.push(now!()!.screens)) }));
   mock();
   const crash = await import('../src/crash');
   /** Gives the reporter's own file the time to load. */
   const settle = async () => { await vi.dynamicImportSettled(); await new Promise((r) => setTimeout(r, 0)); }; // prettier-ignore
-  return { ...crash, got, where, mock, settle, now: () => now?.() ?? null, loads: () => loads };
+  return { ...crash, got, where, kinds, kept, mock, settle, now: () => now?.() ?? null, loads: () => loads };
 }
 afterEach(() => {
   vi.doUnmock('../src/crash-sdk');
@@ -173,5 +176,75 @@ describe('what the app says about the moment', () => {
     expect(c.now()).toEqual({ release: 'cut-to-90@3.0.0+1.abc', env: 'production', dist: '245', app: 'android', screens: ['today', 'today > food'], base: 'https://cut-to-90.vercel.app/', agent: 'Chrome/143.0.0.0', online: true });
     for (let i = 0; i < 30; i++) c.noteScreen(`s${i}`);
     expect(c.now()!.screens).toEqual(Array.from({ length: 10 }, (_, i) => `s${20 + i}`));
+  });
+});
+
+// What nobody notices: a save the phone refused, a part that did not load. The person sees little or nothing of it.
+describe('silent faults', () => {
+  it('are sent with what kind they are, each kind once in a run', async () => {
+    const c = await fresh();
+    c.letCrashReports(true);
+    c.noteFault('foods', new Error('early'));
+    c.startCrashReports('android');
+    await c.settle();
+    for (let i = 0; i < 5; i++) c.noteFault('save-spare', new Error('a'));
+    c.noteFault('foods', new Error('again'));
+    expect(c.kinds).toEqual(['foods', 'save-spare']);
+  });
+  it('are none while the website has no connection: what is not on the phone cannot load then', async () => {
+    const c = await fresh();
+    c.letCrashReports(true);
+    c.startCrashReports('web');
+    await c.settle();
+    vi.stubGlobal('navigator', { userAgent: '', onLine: false });
+    c.noteFault('part', new Error('x'));
+    c.noteFault('foods', new Error('x'));
+    expect(c.kinds).toEqual([]);
+    c.noteFault('save-lost', new Error('x'));
+    expect(c.kinds).toEqual(['save-lost']);
+    // The Android app has all its files with it, so there it is a fault.
+    c.startCrashReports('android');
+    c.noteFault('part', new Error('x'));
+    expect(c.kinds).toEqual(['save-lost', 'part']);
+  });
+  it('are not sent without a yes, and do not use up their one time', async () => {
+    const c = await fresh();
+    c.letCrashReports(false);
+    c.startCrashReports('web');
+    c.noteFault('save-lost', new Error('x'));
+    c.letCrashReports(true);
+    await c.settle();
+    c.noteFault('save-lost', new Error('x'));
+    expect(c.kinds).toEqual(['save-lost']);
+  });
+});
+
+// The yes lies in the database, so the one fault that mattered most, a database that does not open, was never reported.
+describe('when the saved data does not open', () => {
+  it('goes by the yes that was noted outside the database', async () => {
+    const c = await fresh();
+    c.letCrashReports(true);
+    expect([...c.kept]).toEqual([['cutto90.reports', '1']]);
+    const again = await fresh();
+    again.kept.set('cutto90.reports', '1');
+    again.noteClosed(new Error('no answer'), 'android');
+    await again.settle();
+    expect([again.got.length, again.kinds]).toEqual([1, ['database']]);
+  });
+  it('says nothing for who never said yes, or took it back', async () => {
+    const c = await fresh();
+    c.letCrashReports(true);
+    c.kept.set('cutto90.waiting', '[]');
+    c.letCrashReports(false);
+    expect([...c.kept]).toEqual([]);
+    c.noteClosed(new Error('x'), 'android');
+    await c.settle();
+    expect([c.loads(), c.got]).toEqual([0, []]);
+  });
+  it('is no fault of its own where nothing can be noted', async () => {
+    const c = await fresh();
+    const no = () => { throw new Error('blocked'); }; // prettier-ignore
+    vi.stubGlobal('localStorage', { getItem: no, setItem: no, removeItem: no });
+    expect(() => (c.letCrashReports(true), c.letCrashReports(false), c.noteClosed(new Error('x'), 'web'))).not.toThrow();
   });
 });

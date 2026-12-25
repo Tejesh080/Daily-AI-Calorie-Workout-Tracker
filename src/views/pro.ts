@@ -1,6 +1,7 @@
 import { act, arm, drawSheet, forms, isArmed, openSheet, renderSheet, sheet, sheetView, toast } from '../app';
 import { SHORT_CODE, checkTester, codeBox, setTester, testerOn } from '../tester';
 import { aiReady } from '../ai';
+import { noteFault } from '../crash';
 import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
 import { haptic } from '../native';
@@ -11,7 +12,7 @@ export const loadAi = { from: () => import('./ai') };
 /** Opens AI logging. On a slow connection its code can take a while: by then it must not open over something else. */
 export async function openAi(...a: Parameters<typeof import('./ai').openAi>) {
   const asked = sheet;
-  const m = await loadAi.from().catch(() => null);
+  const m = await loadAi.from().catch((e) => (noteFault('part', e), null));
   if (sheet !== asked) return;
   if (m) m.openAi(...a);
   else refuse('Couldn’t open AI logging. Check your connection and try again.');

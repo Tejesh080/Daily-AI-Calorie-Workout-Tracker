@@ -1,3 +1,4 @@
+import { noteFault } from './crash';
 import { NKEYS, macroIssue, type NKey, type NVec } from './nutrients';
 import { plainPortions, severalOf } from './portions';
 import { cut, esc, grams, portionName, sig, timeLimit, withUnits } from './util';
@@ -59,6 +60,7 @@ export function loadDB(url = 'foods.json'): Promise<Food[]> {
       .then((raw) => buildDB(raw))
       .catch((e) => {
         loading = null;
+        noteFault('foods', e);
         throw e;
       });
   }

@@ -6,7 +6,7 @@ import { pushWidget } from './widget';
 import { signedInHere, syncChanged } from './sync/hook';
 import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
 import { restAlert } from './session';
-import { startCrashReports } from './crash';
+import { noteClosed, startCrashReports } from './crash';
 import { applyTextScale } from './textscale';
 import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
@@ -153,9 +153,10 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   let data: State;
   try {
     data = await loadState();
-  } catch {
+  } catch (e) {
     storeFailed();
     void hideSplash();
+    idle(() => noteClosed(e, isNative() ? 'android' : 'web'));
     return;
   }
   setState(data);

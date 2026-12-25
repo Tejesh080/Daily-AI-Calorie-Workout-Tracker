@@ -83,6 +83,7 @@ describe('error reports in the policy', () => {
     'tags.screen': 'ending with the one you were on',
     'tags.app': 'whether it is the Android app or the website',
     'tags.online': 'Whether you were online',
+    'tags.what': 'what kind of error it was',
     'tags.client.as.number': 'It is set to keep neither the address',
     user: 'nor the place it points to',
     'contexts.browser': 'The main version number of your browser or Android WebView',
@@ -91,13 +92,13 @@ describe('error reports in the policy', () => {
   }; // prettier-ignore
   it('names everything a report can hold', () => {
     const frame = { filename: 'https://localhost/assets/index-Z0OAfdQA.js', lineno: 1, colno: 2 };
-    const e = { event_id: 'a'.repeat(32), timestamp: 1798184064, exception: { values: [{ type: 'Error', value: 'x', stacktrace: { frames: [frame] } }] }, debug_meta: { images: [{ type: 'sourcemap', code_file: frame.filename, debug_id: '0f3a5c1e-7b2d-4c8e-9a1f-5d6e7f8a9b0c' }] } };
+    const e = { event_id: 'a'.repeat(32), timestamp: 1798184064, tags: { what: 'save-lost' }, exception: { values: [{ type: 'Error', value: 'x', stacktrace: { frames: [frame] } }] }, debug_meta: { images: [{ type: 'sourcemap', code_file: frame.filename, debug_id: '0f3a5c1e-7b2d-4c8e-9a1f-5d6e7f8a9b0c' }] } };
     const r = cleanReport(e, { release: 'r', env: 'production', dist: '1', app: 'android', screens: ['today'], base: 'https://localhost/', agent: '(Linux; Android 15) Chrome/143.0', online: true })!;
     const has = Object.entries(r).flatMap(([k, v]) => (k === 'tags' || k === 'contexts' ? Object.keys(v as object).map((x) => `${k}.${x}`) : [k]));
     expect(has.sort()).toEqual(Object.keys(SAYS).sort());
     for (const [k, says] of Object.entries(SAYS)) if (says) expect(part, k).toContain(says);
   });
   it('says when they are sent, where to, for how long, and how to stop', () => {
-    for (const s of ['off unless you turn them on', 'While they are off, nothing is sent to Sentry', 'United States', '90 days at most', 'within 14 days after that', 'turn off Send error reports in Settings']) expect(part, s).toContain(s);
+    for (const s of ['off unless you turn them on', 'While they are off, nothing is sent to Sentry', 'United States', '90 days at most', 'within 14 days after that', 'turn off Send error reports in Settings', 'at most five reports wait on your phone', '14 days']) expect(part, s).toContain(s);
   });
 });
