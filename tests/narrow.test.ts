@@ -340,7 +340,7 @@ describe('a number and its unit', () => {
   });
   it("also in the targets of the three bars, the same meal again and the finisher", () => {
     expect(src('views/today.ts')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
-    expect(src('views/food.ts')).toContain('<small>${sub}&nbsp;kcal</small>');
+    expect(src('views/food.ts')).toContain('<small class="same">${sub}&nbsp;kcal</small>');
     expect(src('views/train.ts')).toContain('about 5&nbsp;km/h');
   });
   it('and in the sentences around the targets', () => {

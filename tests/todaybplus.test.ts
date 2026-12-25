@@ -198,7 +198,7 @@ describe('the log sheet, now that Today suggests nothing', () => {
     food.openLog('b', T);
     const h = page.html();
     expect(h).toContain('Same again');
-    expect(h).toContain('Your usual, 2 foods, 305&nbsp;kcal');
+    expect(h).toContain('Your usual, 2&nbsp;foods, 305&nbsp;kcal');
     expect(h).toContain(`data-act="fcopy" data-k="${addDays(T, -2)}"`);
     expect(h).toContain('Same breakfast as yesterday');
     expect(h.indexOf('Same again')).toBeLessThan(h.indexOf('You eat these often') === -1 ? h.length : h.indexOf('You eat these often'));
@@ -288,7 +288,7 @@ describe('the log sheet holds its rows while foods are added', () => {
   it('then copies only what is not in the meal yet', () => {
     open();
     tap('fquick', '1');
-    expect(page.html()).toContain('<span>1 more, 55&nbsp;kcal</span></small>');
+    expect(page.html()).toContain('<span>1&nbsp;more, 55&nbsp;kcal</span></small>');
     tap('fcopy', 'slot');
     expect([...names()].sort()).toEqual(['Chai', 'Poha']);
   });
@@ -323,6 +323,15 @@ describe('a step count of six figures', () => {
     app.S.days[T].st = 99999;
     expect(today.habits(T)).not.toContain('num long');
     expect(rule('.habv b.long')).toContain('font-size:var(--fs-');
+  });
+});
+
+describe('the tick of a goal on the water and steps card', () => {
+  it('stays with the last word', () => {
+    app.S.days[T] = { e: [], st: 12000, w: 2500 };
+    const h = today.habits(T);
+    expect(h).toContain('Goal <span class="nw">reached<svg');
+    expect(h).toMatch(/of <span class="nw">2(&nbsp;|\s)L<svg/);
   });
 });
 
@@ -392,7 +401,7 @@ describe('“Same again” reads the log as it is now', () => {
   it('lists and copies what was added to that day just now', () => {
     app.S.days[Y] = { e: [at(Y, 'l', 'Roti', 145, 13)] };
     logToYesterday(own('u-dal', 'Dal', 270));
-    expect(page.html()).toContain('<b>Same lunch as yesterday</b><small>2 foods, 415&nbsp;kcal</small>');
+    expect(page.html()).toContain('<b>Same lunch as yesterday</b><small class="same">2&nbsp;foods, 415&nbsp;kcal</small>');
     tap('fcopy', 'slot');
     expect([...names()].sort()).toEqual(['Dal', 'Roti']);
   });
@@ -410,11 +419,13 @@ describe('“Same again” reads the log as it is now', () => {
     app.S.recent = [own('u-chai', 'Chai', 55)];
     app.S.used = { 'u-chai': [3, 100, 1] };
     food.openLog('b', T);
-    expect(page.html()).toContain('<small>Your usual, 2 foods, 305&nbsp;kcal</small>');
+    expect(page.html()).toContain('<small class="same">Your usual, 2&nbsp;foods, 305&nbsp;kcal</small>');
     tap('fquick', '0');
     // A line longer than the whole meal's took a second line at large text, and a shorter one gave one up: the whole line
     // keeps its room under the new one, unseen, so no row moves.
-    expect(page.html()).toContain('<small class="room"><span aria-hidden="true">Your usual, 2 foods, 305&nbsp;kcal</span><span>Your usual, 1 more, 250&nbsp;kcal</span></small>');
+    expect(page.html()).toContain('<small class="same room"><span aria-hidden="true">Your usual, 2&nbsp;foods, 305&nbsp;kcal</span><span>Your usual, 1&nbsp;more, 250&nbsp;kcal</span></small>');
+    // Figures of one width, or “300” is wider than “411”, and a line with fewer calories wraps where the whole one did not.
+    expect(rule('.ri small.same')).toContain('font-variant-numeric:tabular-nums');
     expect(rule('.ri small.room>span')).toContain('grid-area:1/1');
     expect(rule('.ri small.room>span[aria-hidden]')).toContain('visibility:hidden');
   });
@@ -446,7 +457,24 @@ describe('“Same again” reads the log as it is now', () => {
     food.openLog('l', T);
     app.S.days[T] = { e: [{ ...at(T, 'l', 'Calories only', 50, 13), g: null }] }; // as another window of the website saves
     app.renderSheet();
-    expect(list()).toContain('<b>Same lunch as yesterday</b><small>1 food, 900&nbsp;kcal</small>');
+    expect(list()).toContain('<b>Same lunch as yesterday</b><small class="same">1&nbsp;food, 900&nbsp;kcal</small>');
+    expect(list()).not.toContain('aria-label="Added: Same lunch as yesterday"');
+  });
+  it('takes a name the person typed for the same food, whatever its calories', () => {
+    app.S.days[Y] = { e: [{ ...at(Y, 'l', 'Idli', 200, 13), g: null }, at(Y, 'l', 'Sambar', 90, 13)] };
+    app.S.recent = [own('u-idli', 'Idli', 180)];
+    app.S.used = { 'u-idli': [3, 100, 1] };
+    food.openLog('l', T);
+    tap('fquick', '0');
+    expect(list()).toContain('<span>1&nbsp;more, 90&nbsp;kcal</span>');
+  });
+  it('takes an imported meal of another size for another one', () => {
+    const mfp = (d: string, kcal: number) => ({ ...at(d, 'l', 'Lunch from MyFitnessPal', kcal, 13), g: null });
+    app.S.days[Y] = { e: [mfp(Y, 900)] };
+    food.openLog('l', T);
+    app.S.days[T] = { e: [mfp(T, 500)] };
+    app.renderSheet();
+    expect(list()).toContain('<small class="same">1&nbsp;food, 900&nbsp;kcal</small>');
     expect(list()).not.toContain('aria-label="Added: Same lunch as yesterday"');
   });
   it('keeps the round button once all is in, so no row grows', () => {

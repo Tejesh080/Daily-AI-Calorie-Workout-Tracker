@@ -43,7 +43,7 @@ describe('the log sheet', () => {
     const res = body.indexOf('<div class="res">');
     expect(res).toBeGreaterThan(-1);
     expect(body.indexOf('data-act="fcopy"')).toBeGreaterThan(res);
-    expect(body).toContain('2 foods');
+    expect(body).toContain('2&nbsp;foods');
   });
 
   it('shows the other ways to add until something is typed, then gives their room to the results', () => {

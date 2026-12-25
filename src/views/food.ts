@@ -167,11 +167,12 @@ function againNow(): string[] {
   return keys;
 }
 /**
- * Of these foods, those that are not in their meal on the day yet. One roti there stands for one roti here; Calories only
- * has no amount and often no name of its own, so there the calories tell one from another.
+ * Of these foods, those that are not in their meal on the day yet. One roti there stands for one roti here. Under a name
+ * of the app's own (Calories only, an imported meal) there is no amount either, so the calories tell one from another.
  */
 function notYetThere(es: Entry[]): Entry[] {
-  const key = (e: Entry) => `${e.slot} ${entryName(e).toLowerCase()} ${e.fid == null && e.g == null && !e.plan ? Math.round(val(e.v, 'kcal')) : ''}`;
+  const unnamed = (n: string) => n === 'Calories only' || n.endsWith(' from MyFitnessPal');
+  const key = (e: Entry) => `${e.slot} ${entryName(e).toLowerCase()} ${unnamed(e.name) ? Math.round(val(e.v, 'kcal')) : ''}`;
   const there = new Map<string, number>();
   for (const e of peekDay(F.date)?.e ?? []) there.set(key(e), (there.get(key(e)) ?? 0) + 1);
   return es.filter((e) => {
@@ -195,10 +196,10 @@ function againRows() {
         part = left.length > 0 && left.length < all.length;
       const lead = k === 'slot' || k === 'day' ? '' : 'Your usual, ';
       // “1 more” in place of “1 food”, never beside it: a longer line wrapped at large text and the rows under it moved.
-      const words = (some: Entry[], more: boolean) => `${lead}${some.length}${more ? ' more' : ` food${some.length === 1 ? '' : 's'}`}, ${fmt(val(totals(some), 'kcal'))}`;
+      const words = (some: Entry[], more: boolean) => `${lead}${some.length}&nbsp;${more ? 'more' : `food${some.length === 1 ? '' : 's'}`}, ${fmt(val(totals(some), 'kcal'))}`;
       const sub = words(es, part);
       // With part of it in, the whole line stays under the new one, unseen: a shorter line must not give up its second.
-      const line = part ? `<small class="room"><span aria-hidden="true">${words(all, false)}&nbsp;kcal</span><span>${sub}&nbsp;kcal</span></small>` : `<small>${sub}&nbsp;kcal</small>`;
+      const line = part ? `<small class="same room"><span aria-hidden="true">${words(all, false)}&nbsp;kcal</span><span>${sub}&nbsp;kcal</span></small>` : `<small class="same">${sub}&nbsp;kcal</small>`;
       // The tick takes the +’s place in the same round button: a wider one broke the name in two and moved the rows.
       const add = left.length
         ? `<button class="radd" data-act="fcopy" data-k="${k}" aria-label="${k === 'day' ? '' : 'Copy: '}${name}, ${sub} calories">${plusSvg}</button>`

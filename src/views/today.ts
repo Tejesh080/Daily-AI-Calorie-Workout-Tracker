@@ -351,8 +351,10 @@ export function habits(d: string) {
   const [wnum, wunit] = wml < 1000 ? [String(wml), 'ml'] : [String(Number((wml / 1000).toFixed(2))), 'L'];
   // A step count of six figures is set smaller, or it runs out of its cell into the next.
   const num = (id: string, n: string, unit = '') => `<b class="num${n.length > 6 ? ' long' : ''}"><span aria-hidden="true">${rollDigits(id, n)}</span><span class="sr">${n}</span>${unit ? `<small> ${unit}</small>` : ''}</b>`;
+  // The tick stays with the last word: alone on a line of its own it would belong to nothing.
+  const ticked = (words: string) => words.replace(/[^ ]+$/, (last) => `<span class="nw">${last}${tick()}</span>`);
   const cell = (act: string, name: string, hint: string, big: string, sub: string, met: boolean, id: string, frac: number) =>
-    `<button class="habv" data-act="${act}"><span class="habn">${name}</span>${big}<small class="num${met ? ' stdone' : ''}">${sub}${met ? tick() : ''}</small><span class="prog" aria-hidden="true"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span><span class="sr">. ${hint}</span></button>`;
+    `<button class="habv" data-act="${act}"><span class="habn">${name}</span>${big}<small class="num${met ? ' stdone' : ''}">${met ? ticked(sub) : sub}</small><span class="prog" aria-hidden="true"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span><span class="sr">. ${hint}</span></button>`;
   return `<section class="card habits" aria-label="Water, steps and weight">
   <div class="hab water">${cell('h2oopen', 'Water', 'Open for another amount, the week and your goal', num('wtn', wnum, wunit), `of ${withUnits(mlText(wg))}`, wdone, 'wtr', clamp(wml / (wg || 1), 0, 1))}<button class="radd habp" data-act="h2oadd" data-k="${GLASS}" aria-label="Add a glass of water, ${GLASS} ml">${plusSvg}</button></div>
   <div class="hab">${cell('stopen', 'Steps', 'Log or change steps', num('stn', steps), done ? 'Goal reached' : `of ${fmt(goal)}`, done, 'stp', walked)}</div>

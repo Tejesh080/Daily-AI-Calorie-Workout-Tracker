@@ -991,7 +991,9 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .ri:last-child{border-bottom:0}
 .ri b{font-weight:var(--wm);line-height:1.25;font-size:var(--fs-body)}
 .ri small{grid-column:1/-1;align-self:start;font-size:var(--fs-note)}
-/* Part of a meal to copy is in: the whole line holds its room under the shorter one, so the row keeps its height. */
+/* Part of a meal to copy is in: the whole line holds its room under the shorter one, so the row keeps its height. With
+   figures of one width, fewer calories are never a longer line. */
+.ri small.same{font-variant-numeric:tabular-nums}
 .ri small.room{display:grid}
 .ri small.room>span{grid-area:1/1}
 .ri small.room>span[aria-hidden]{visibility:hidden}
