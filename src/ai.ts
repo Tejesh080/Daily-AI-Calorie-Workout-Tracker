@@ -520,10 +520,15 @@ export const siteOf = (url?: string) => {
 
 // ---------- photos ----------
 /**
- * Shrinks a photo to at most `max` px on the long side as a JPEG data URL, so uploads stay small and fast. `up`: how many
- * times a small one may be enlarged.
+ * Shrinks a photo to at most 1536 px on the long side as a JPEG data URL, so uploads stay small and fast. Not smaller: a
+ * label can be in any photo of a meal, and at 1024 px its small print was misread (553.4 mg as 5524).
  */
-export async function photoToDataUrl(file: Blob, max = 1024, quality = 0.8, up = 1): Promise<string> {
+export async function photoToDataUrl(file: Blob, quality = 0.8, up = 1): Promise<string> {
+  const url = await shrunk(file, 1536, quality, up);
+  return url.length > MAX_IMAGE * 0.95 ? shrunk(file, 1024, 0.8, 1) : url;
+}
+/** `up`: how many times a small one may be enlarged. */
+async function shrunk(file: Blob, max: number, quality: number, up: number): Promise<string> {
   const bmp = await createImageBitmap(file);
   const s = Math.min(up, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
@@ -534,13 +539,10 @@ export async function photoToDataUrl(file: Blob, max = 1024, quality = 0.8, up =
   return c.toDataURL('image/jpeg', quality);
 }
 /**
- * A photo of a label: sharper than one of a plate, because the print is small, and one saved from a shop's page, 500 px
- * wide, is enlarged. A model looks at a picture in squares of one size, so small print fills too few of them.
+ * A photo of a label: a little sharper, because the print is small, and one saved from a shop's page, 500 px wide, is
+ * enlarged. A model looks at a picture in squares of one size, so small print fills too few of them.
  */
-export async function labelToDataUrl(file: Blob): Promise<string> {
-  const url = await photoToDataUrl(file, 1536, 0.85, 2.5);
-  return url.length > MAX_IMAGE * 0.95 ? photoToDataUrl(file) : url;
-}
+export const labelToDataUrl = (file: Blob): Promise<string> => photoToDataUrl(file, 0.85, 2.5);
 
 // ---------- sample answers (demo builds only) ----------
 async function demoTransport(input: AiInput): Promise<AiResult> {

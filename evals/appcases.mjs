@@ -42,7 +42,7 @@ export const LABELS = [
   { id: 'monarc-one-of-four', kind: 'label', file: 'monarc-almond-label.jpg', name: 'Monarc Utopia Almond', per100: { kcal: 368, protein: 3.3, carbs: 29.1, fat: 26.4, satfat: 17.5, sugar: 25.5, sodium: 55 }, serve: 75 },
   { id: 'mmc-half-pack', kind: 'label', file: 'mmc-pasta-label.jpg', text: 'I ate half the pack', name: 'My Muscle Chef pasta', per100: { kcal: 156, protein: 10, carbs: 14.6, fat: 6.2, satfat: 2.9, sugar: 2.4, fibre: 0.7, sodium: 405 }, serve: 207.5, only: true },
   // Per serving only, and how much a serving is does not stand in the photo: one serving is the amount on screen.
-  L('no-serving-size', '8901719100369', 3, 'Chocolate drink powder', [161.3, 3, 29.7, 3.3], {}, null, { oneServing: true }),
+  L('no-serving-size', '8901719100369', 3, 'Bournvita', [161.3, 3, 29.7, 3.3], {}, null, { oneServing: true }),
 ];
 
 /** kcal: right answer for what one person has of it at one time. `one`: at most so many calories, or it was the whole pack. */

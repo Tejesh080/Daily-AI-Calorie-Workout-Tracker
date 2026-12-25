@@ -69,7 +69,7 @@ describe('a food the person gave numbers for', () => {
   it('is not touched where the numbers cannot be true for it, came off a label, or there are several foods', async () => {
     expect(nums((await read('pizza 9000 calories', [PIZZA])).items[0])).toEqual([800, 36, 96, 28]);
     const label = { ...PIZZA, from: 'label', per100: { kcal: 207, protein: 10, carbs: 24, fat: 7.5 } };
-    expect((await read('pizza 900 calories', [label])).items[0].kcal).toBe(800);
+    expect((await read('pizza 900 calories, from the label', [label])).items[0].kcal).toBe(800);
     expect((await read('pizza 900 calories and a Coke', [PIZZA, { name: 'Coke', grams: 330, kcal: 139 }])).items.map((x) => x.kcal)).toEqual([800, 139]);
   });
   it('is asked for in the same words, and one per 100 g counts as a label', () => {

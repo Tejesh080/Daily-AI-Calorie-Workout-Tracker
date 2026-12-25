@@ -328,7 +328,7 @@ describe('packaged foods, looked up online', () => {
     const r = await post(start(), { text: 'Aldi tiramisu' });
     expect(await r.json()).toMatchObject({ items: [{}, { kcal: 620 }] });
     service = says('{"items":[{"name":"Roti","grams":80,"kcal":240},{"name":"Tiramisu","grams":200,"kcal":536,"packaged":true,"from":"label"}],"note":""}');
-    const plain = await post(start(), { text: 'roti', web: true });
+    const plain = await post(start(), { text: 'roti', image: 'data:image/jpeg;base64,AAAA', web: true });
     expect(plain.headers.get('Content-Type')).toBe('application/json');
     expect(lookups).toHaveLength(0);
   });

@@ -122,6 +122,14 @@ describe('the panel on the box', () => {
   ])('is read right with %s', (_what, raw, kcal) => {
     expect(labelReply(raw, ASK)!.items[0].per100!.kcal).toBeCloseTo(kcal, -1);
   });
+  it('finds a single number misread in one column by the other', () => {
+    const of = (per100: object, serving: object = {}) => labelReply({ ...PANEL, per100: { ...PANEL.per100, ...per100 }, serving: { ...PANEL.serving, ...serving } }, ASK)!.items[0].per100!;
+    expect(of({ sodium: 5524 }, { sodium: 41 }).sodium).toBeCloseTo(54.7, 0); // 55.24 read without its point
+    expect(of({ carbs: 17.5 }).carbs).toBeCloseTo(28.8, 0); // the line above it
+    expect(of({}, { carbs: 13.1 }).carbs).toBe(29.1);
+    // Rounding is no mistake: 0.4 g of 10 g is not 3.9 per 100 g, and the exact one is the one that is printed per 100 g.
+    expect(labelReply({ ...PANEL, serving: { grams: 10, kcal: 37, protein: 0.3, carbs: 2.9, fat: 2.6, satfat: 1.8, sugar: 2.6, sodium: 6 } }, ASK)!.items[0].per100).toMatchObject({ protein: 3.3, satfat: 17.5, sodium: 55 });
+  });
   it('for one serving that does not say what it weighs, that serving is the amount on screen', () => {
     const r = labelReply({ found: true, name: '', servings: null, serving: { grams: null, kcal: 161, protein: 3, carbs: 29.7, fat: 3.3 }, per100: null }, 'Nutrition label of Drink powder. I ate 40 g.')!.items[0];
     expect(r).toMatchObject({ grams: 40, kcal: 161, protein: 3, portion: '1 serving', pieces: null, confidence: 'medium' });
@@ -135,6 +143,39 @@ describe('the panel on the box', () => {
     expect(await readLabel(ASK, IMG, say({ found: false }))).toEqual({ items: [], title: '', note: '' });
     expect(asked).toHaveLength(2);
     expect(await readLabel(ASK, IMG, async () => 'sorry')).toBeNull();
+  });
+});
+
+describe('a whole pack nobody said they ate', () => {
+  const carton = (grams: number, kcal: number, portion = '1 carton') => ({ items: [{ name: 'Amul Taaza milk', portion, grams, kcal, protein: 3, carbs: 5, fat: 3, packaged: true, brand: 'Amul', packs: 1, confidence: 'medium' }], note: '' });
+  it('is asked about once more: a litre of milk and a block of butter were logged as eaten', async () => {
+    const asked: AiBody[] = [];
+    const r = await readMeal('', IMG, async (b) => (asked.push(b), JSON.stringify(asked.length === 1 ? carton(1000, 590) : carton(200, 118, '1 glass'))));
+    expect(asked).toHaveLength(2);
+    expect(asked[1].messages.at(-1)!.content).toMatch(/^1000 g of Amul Taaza milk is the whole pack/);
+    expect(r!.items[0]).toMatchObject({ grams: 200, portion: '1 glass' });
+  });
+  it('is believed when the person said so, when it is one person’s pack, and when the AI stays with it', async () => {
+    let n = 0;
+    const say = (...a: object[]) => (n = 0, async () => JSON.stringify(a[Math.min(n++, a.length - 1)]));
+    expect((await readMeal('drank it all', IMG, say(carton(1000, 590))))!.items[0].grams).toBe(1000);
+    expect(n).toBe(1);
+    expect((await readMeal('', IMG, say(carton(415, 649))))!.items[0].grams).toBe(415);
+    expect(n).toBe(1);
+    expect((await readMeal('', IMG, say(carton(1000, 590))))!.items[0].grams).toBe(1000);
+    expect(n).toBe(2);
+  });
+});
+
+describe('numbers said to be from a label', () => {
+  const words = { items: [{ name: 'Parle-G biscuits', portion: '1 serving', grams: 46, kcal: 214, from: 'label', packaged: true, brand: 'Parle', per100: { kcal: 465, protein: 6.5, carbs: 73.5, fat: 17 } }], note: '' };
+  it('are an estimate where there was no photo, so the label can still be photographed', async () => {
+    const it = (await readMeal('1 serving of Parle-G biscuits', undefined, async () => JSON.stringify(words)))!.items[0];
+    expect([it.from, it.per100, it.kcal]).toEqual(['estimate', null, 214]);
+    expect(ai.wantsLabel(it)).toBe(true);
+  });
+  it('are believed when the person typed them off one', async () => {
+    expect((await readMeal('46 g biscuits, 465 kcal per 100 g', undefined, async () => JSON.stringify(words)))!.items[0].from).toBe('label');
   });
 });
 
