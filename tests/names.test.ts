@@ -59,6 +59,12 @@ describe('foods are called what people call them', () => {
   it.each(US)('%s: %s', (from, to) => expect(plainName(from, 173424)).toBe(to));
   it.each(INDIAN)('%s: %s', (from, to) => expect(plainName(from, 'i-ASC001')).toBe(to));
 
+  it('writes a dish as any other food: "Paneer, palak Paneer and roti" stood on Saved', () => {
+    for (const [name, said] of [['Palak Paneer', 'Palak paneer'], ['Kadhai Paneer', 'Kadhai paneer'], ['Sweet Lassi (Meethi lassi)', 'Sweet lassi (meethi lassi)'], ['Ghiya/Lauki Kofta Curry', 'Lauki kofta curry'], ['Gulab Jamun with khoya', 'Gulab jamun with khoya'], ['Hariyali Fish Tikka', 'Hariyali fish tikka']])
+      expect(shownName(foods.find((f) => f.name === name)!), name).toBe(said);
+    const palak = shownName(foods.find((f) => f.name === 'Palak Paneer')!);
+    expect(listNames(['Paneer', palak, 'Roti'])).toBe('Paneer, palak paneer and roti');
+  });
   it('has no notes of the laboratory, no half brackets and nothing left hanging, for every food in the database', () => {
     const odd = foods.map((f) => [f.name, shownName(f)]).filter(([, n]) => !n || /\bNFS\b|NS as to|separable|\(\)|,\s*,| {2}|^[\s,a-z]|[\s,]$/.test(n));
     expect(odd).toEqual([]);

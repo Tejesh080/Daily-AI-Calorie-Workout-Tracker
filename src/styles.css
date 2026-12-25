@@ -498,7 +498,7 @@ details.card>summary{margin:-4px 0}
 /* My plan: seven days and the button for the week, on the grid of Today's strip. */
 .plan8 .r,.plan7 .r{font-size:calc(var(--fs-title) * min(var(--ts,1),1.15) / var(--ts,1));font-family:var(--disp);font-weight:var(--wn)}
 .wk.plan7{grid-template-columns:repeat(7,minmax(0,1fr))}
-.wk button.wkpick{min-height:0;padding:0;align-self:end;border-radius:50%;border-color:var(--line);color:var(--ink)}
+.wk button.wkpick{min-height:0;padding:0;align-self:end;justify-content:center;border-radius:50%;border-color:var(--line);color:var(--ink)}
 .wkpick>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sec.mphd{margin:8px 0 0}
 .note.mpoff{margin:6px 0 0}
@@ -550,8 +550,10 @@ details.card>summary{margin:-4px 0}
 /* The main button stays at the foot of the sheet while the rest scrolls under it. */
 .dfoot{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:2;margin:6px -16px 0;padding:12px 16px calc(10px + var(--safe-b));background:linear-gradient(to bottom,var(--sheet0),var(--sheet) 14px)}
 .dfoot .islog{align-items:center;margin:4px 0 10px}
-.row.two>*{flex:1 1 0;min-width:min-content}
+.row.two>*{flex:1 1 0;min-width:max-content}
+.hugetext .row.two>*{flex-basis:100%;min-width:0}
 .dless{justify-content:center;gap:4px 22px;margin:6px 0}
+.dfoot~.eh{padding-top:22px}
 .dslots{margin:0 0 6px}
 .keep[aria-pressed=true] svg{fill:currentColor}
 .note.where{margin:0 0 -8px}

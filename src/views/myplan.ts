@@ -99,7 +99,7 @@ function dayHtml() {
   <ul class="dishes mpday">${d.map((x, i) => row(date, SLOTS[i], x, SLOTS[i] === now)).join('')}</ul>${standing(d)}
   ${eatenHtml(date)}
   ${groceries()}
-  ${known.length ? microCard(known.reduce((a, x) => add(a, x.meal.v), zero()), false, 'Vitamins and minerals', nutrientGaps(known.map((x) => x.meal))) : ''}
+  ${known.length === SLOTS.length ? microCard(known.reduce((a, x) => add(a, x.meal.v), zero()), false, 'Vitamins and minerals', nutrientGaps(known.map((x) => x.meal))) : ''}
   <button class="card planc" data-act="mpset"><span><span class="ct">Plan settings</span><small>How you eat, pause or stop</small></span>${goSvg}</button>
   ${healthNote}`;
 }

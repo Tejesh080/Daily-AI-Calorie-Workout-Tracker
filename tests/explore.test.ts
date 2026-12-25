@@ -117,6 +117,7 @@ describe('Explore', () => {
     const drawnAt = () => {
       const row = { scrollLeft: 0 },
         find = page.doc.querySelector;
+      land();
       page.doc.querySelector = ((q: string) => (q === '.xshelf' ? row : null)) as never;
       app.drawn.forEach((f) => f());
       page.doc.querySelector = find;
@@ -131,6 +132,10 @@ describe('Explore', () => {
     expect(drawnAt()).toBe(0);
     swipe(300);
     meals.resetMeals();
+    expect(drawnAt()).toBe(0);
+    // Another way of eating is another row of dishes.
+    swipe(300);
+    tap('mpdiet', 'jain');
     expect(drawnAt()).toBe(0);
   });
 

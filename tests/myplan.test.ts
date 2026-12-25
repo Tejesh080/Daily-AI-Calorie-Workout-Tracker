@@ -215,6 +215,7 @@ describe('an opened dish of the plan', () => {
     tap('pdish', 'd');
     const id = app.S.days[T].e[0].id;
     expect(sheet()).toContain('Logged to dinner');
+    expect(page.html()).toMatch(/<p class="islog"><span><svg[\s\S]*?<\/svg>Logged to dinner<\/span><\/p>/); // the tick beside the words, not over them
     expect(page.html()).toContain(`data-act="entry" data-k="${id}"`);
     expect(sheet()).toContain('Log again');
     expect(sheet()).not.toContain('Log to dinner');
@@ -422,6 +423,15 @@ describe('the numbers of the day', () => {
     expect(screen()).toContain('less protein than your target');
     setPlanned(T, 's', null);
     expect(screen()).not.toContain('than your target');
+  });
+  it('judge the vitamins of a whole day only: with one dinner planned it said "0 of 20 covered"', () => {
+    startPlan(false);
+    expect(screen()).toMatch(/Vitamins and minerals \d+ of \d+ covered/);
+    setPlanned(T, 's', null);
+    expect(screen()).not.toContain('covered');
+    startPlan(true);
+    setPlanned(T, 'd', menu().find((d) => d.slots.includes('d'))!.name);
+    expect(screen()).not.toContain('covered');
   });
   it('of a day to come are only what is planned', () => {
     tap('mpday', TOMORROW);

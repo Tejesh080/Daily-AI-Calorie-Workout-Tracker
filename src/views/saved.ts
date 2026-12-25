@@ -14,6 +14,7 @@ import { lastGrams, missingFrom, usualMeals } from '../usage';
 import { esc, fmt, grams, today } from '../util';
 import { plateOf } from './dishpic';
 import { showFood, startLog } from './food';
+import { openDish } from './menudish';
 import { newRecipe } from './recipe';
 import { checkSvg, slotNow } from './today';
 
@@ -100,10 +101,16 @@ act({
     ownAll = true;
     showMore('[data-act="ownopen"]', () => render(true));
   },
-  /** Opens one of their meals as the log sheet shows it: what it gives, what goes in, the amount, and Edit recipe. */
+  /**
+   * Opens one of their meals as the log sheet shows it: what it gives, what goes in, the amount, and Edit recipe. A dish
+   * they saved has the face it has everywhere, for as long as the copy says what the app would say now.
+   */
   ownopen(k) {
     const f = S.myFoods.find((m) => String(m.id) === k);
     if (!f) return;
+    const d = kept(f),
+      v = forGrams(f, lastGrams(S.used, f));
+    if (d && Math.round(val(v, 'kcal')) === d.kcal && Math.round(val(v, 'protein')) === d.protein) return openDish(d.name, slotNow());
     startLog(slotNow());
     showFood(f);
   },

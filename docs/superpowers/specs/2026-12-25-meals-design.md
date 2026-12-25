@@ -74,7 +74,7 @@ One sheet: its name with what comes with it, the calorie card of Today with the 
 
 ## Saved
 
-- "Your recipes and meals" and "Dishes you saved": the most used first, ten at a time, in an order that stays while it is on the screen. "Log adds to dinner" says where they go. A dish keeps its plate for as long as it is unchanged; changed in the recipe editor it moves to their own. A tap on one opens it as the log sheet shows any food, with what goes in, the amount, "Edit recipe" and "Delete from your meals".
+- "Your recipes and meals" and "Dishes you saved": the most used first, ten at a time, in an order that stays while it is on the screen. "Log adds to dinner" says where they go. A dish keeps its plate for as long as it is unchanged; changed in the recipe editor it moves to their own. A tap on one of their own opens it as the log sheet shows any food, with what goes in, the amount, "Edit recipe" and "Delete from your meals". A saved dish opens as in Explore, and "Amount and recipe" leads to that same view of their copy; once the copy differs from what the app would make now (other calories, another amount last time), it opens as the copy at once.
 - "New recipe" writes one down and comes back to Saved. From the log sheet it still goes on to log a serving.
 - "Your usual meals": the same foods in the same meal on two days or more in the last four weeks, with how often. Log copies them to today's meal, and only what is not in it yet.
 

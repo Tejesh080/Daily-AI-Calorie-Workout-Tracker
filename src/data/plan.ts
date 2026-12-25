@@ -1,6 +1,6 @@
 import raw from './plan.json';
 import { NKEYS, scale, val, type Diet, type NKey, type NVec } from '../nutrients';
-import { fmt, sum, type Currency } from '../util';
+import { sum, type Currency } from '../util';
 
 export interface PlanMeal {
   name: string;
@@ -55,11 +55,6 @@ export function planFactorFor(dayMeals: PlanMeal[], targetKcal: number, currency
   if (!scalesToTarget(currency, au)) return 1;
   const dayKcal = sum(dayMeals, (m) => val(m.v, 'kcal'));
   return dayKcal > 0 ? targetKcal / dayKcal : 1;
-}
-
-/** The meal plan screen's subtitle; it only says the plan is scaled when it is. */
-export function planSubtitle(targetKcal: number, currency: Currency = 'INR', au: boolean = AU_PLAN): string {
-  return scalesToTarget(currency, au) ? `Scaled to ${fmt(targetKcal)} kcal a day` : 'A week of meal ideas';
 }
 
 /** Round a scaled item gram amount to a practical serving (whole countable unit or nearest 10 g, keeping main dishes >= 100 g). */

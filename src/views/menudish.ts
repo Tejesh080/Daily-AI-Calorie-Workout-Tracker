@@ -130,13 +130,16 @@ sheetView('menudish', () => {
   // A copy they have changed is a recipe of their own: this button opens it and never takes it away.
   const keep = own && !own.recipe?.dish ? quiet('dsave', 'In your meals') : `<button class="ghost keep" data-act="dsave" aria-pressed="${!!own}">${heart}${own ? 'Saved' : 'Save'}</button>`;
   const main = e
-    ? `<p class="islog">${checkSvg}Logged to ${whereLabel(e.slot, D.date, today())}</p><div class="row two">${quiet('entry', 'Edit', esc(e.id))}${quiet('dunlog', `Remove from ${low(e.slot)}`, esc(e.id))}</div>`
+    ? `<p class="islog"><span>${checkSvg}Logged to ${whereLabel(e.slot, D.date, today())}</span></p><div class="row two">${quiet('entry', 'Edit', esc(e.id))}${quiet('dunlog', `Remove from ${low(e.slot)}`, esc(e.id))}</div>`
     : can
       ? `<button class="btn wide" data-act="dlog">Log to ${where}</button>`
       : '<button class="btn wide" data-act="dswap">Swap</button>';
   // The plan is changed before the meal is eaten, not after: another dish in its place would be logged on top of this one.
   const other = e ? '' : D.plan ? (can ? quiet('dswap', 'Swap') : '') : following() ? quiet('dplan', 'Add to my plan') : '';
-  const less = e ? `<button class="link" data-act="dagain">Log again to ${where}</button>` : D.plan ? '<button class="link" data-act="dremove">Remove from the plan</button>' : '';
+  const less = [
+    e ? `<button class="link" data-act="dagain">Log again to ${where}</button>` : D.plan ? '<button class="link" data-act="dremove">Remove from the plan</button>' : '',
+    own?.recipe?.dish && !e ? '<button class="link" data-act="dmine">Amount and recipe</button>' : '',
+  ].join('');
   const gaps = d.meal.x?.length ? `<p class="note">Some of its foods have no data for ${d.meal.x.map((k) => META[k].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(', ')}, so there may be more than shown.</p>` : '';
   return {
     title: esc(d.title),
@@ -209,6 +212,13 @@ act({
     save();
     render(true);
     renderSheet();
+  },
+  /** Their copy, to log another amount of it or to change what goes in. */
+  dmine() {
+    const own = savedDish(D.name);
+    if (!own) return;
+    startLog(D.slot);
+    showFood(own);
   },
   dswap() {
     if (D.plan && following() && !eaten()) openPick(D.date, D.slot);

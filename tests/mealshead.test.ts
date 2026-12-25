@@ -1,17 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { PLAN, planFactorFor, planSubtitle } from '../src/data/plan';
+import { expect, it } from 'vitest';
+import { PLAN, planFactorFor } from '../src/data/plan';
 
-// The meal plan screen must only say the plan is scaled to the calorie target when it is: the Indian plans are
-// scaled to the target, the dollar plan is a fixed week.
-describe('meal plan subtitle', () => {
-  it('says an Indian plan is scaled to the target', () => {
-    expect(planSubtitle(2240, 'INR')).toBe('Scaled to 2,240 kcal a day');
-  });
-  it('says it for dollars too, because prices are all the currency changes', () => {
-    expect(planSubtitle(2240, 'AUD')).toBe('Scaled to 2,240 kcal a day');
-  });
-  it('does not say the Adelaide plan is scaled, because it is not', () => {
-    expect(planFactorFor(PLAN[0], 2240, 'AUD', true)).toBe(1);
-    expect(planSubtitle(2240, 'AUD', true)).toBe('A week of meal ideas');
-  });
+// The Indian plans are sized for the person's calories, whatever the currency. The Adelaide plan is a fixed week.
+it('sizes a day of the plan for the target, but never the Adelaide plan', () => {
+  expect(planFactorFor(PLAN[0], 2240, 'AUD', true)).toBe(1);
+  expect(planFactorFor(PLAN[0], 2240, 'AUD')).toBe(planFactorFor(PLAN[0], 2240, 'INR'));
+  expect(planFactorFor(PLAN[0], 3000, 'INR')).toBeGreaterThan(planFactorFor(PLAN[0], 1500, 'INR'));
 });

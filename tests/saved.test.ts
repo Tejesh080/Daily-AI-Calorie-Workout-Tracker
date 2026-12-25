@@ -98,8 +98,40 @@ describe('your meals', () => {
     app.S.used = { 'u-1': [1, 200, 1] };
     expect(words()).toMatch(/Dal rice 2 servings, 800 kcal, 20 g protein Log/);
   });
+  it('opens a dish that was saved with the face it has everywhere, and leads to its amount and recipe', () => {
+    saveDish(menuDish(DISH)!);
+    const id = String(app.S.myFoods[0].id);
+    tap('ownopen', id);
+    expect(page.html()).toContain('dgives'); // the calorie card with its plate
+    expect(page.html()).toMatch(/data-act="dsave" aria-pressed="true"/);
+    expect(page.html()).toContain('Log to breakfast');
+    tap('dmine');
+    expect(page.html()).toContain('id="fprev"');
+    expect(page.html()).toContain('Edit recipe');
+    expect(eaten()).toEqual([]);
+    // One that is not saved has no recipe to edit, and one that was logged is changed in the log.
+    app.closeSheet();
+    app.S.myFoods = [];
+    tap('mdish', DISH);
+    expect(page.html()).not.toContain('data-act="dmine"');
+  });
+  it('opens a saved dish as the copy it is once it is no longer what the app would make: other calories, another amount', () => {
+    const kcal = menuDish(DISH)!.kcal;
+    saveDish(menuDish(DISH)!);
+    const own = app.S.myFoods[0],
+      open = () => (tap('ownopen', String(own.id)), page.html());
+    app.S.used = { [String(own.id)]: [1, own.portions[0][1] / 2, 1] };
+    expect(open()).not.toContain('dgives');
+    app.S.used = {};
+    expect(open()).toContain('dgives');
+    app.S.targets.kcal = 3200;
+    expect(menuDish(DISH)!.kcal).not.toBe(kcal);
+    expect(open()).not.toContain('dgives');
+    expect(page.html()).toContain(`<span class="big">${kcal}</span>`);
+  });
   it('opens a meal as itself, with what goes in, and not as a form to change it', () => {
     saveDish(menuDish(DISH)!);
+    delete app.S.myFoods[0].recipe!.dish; // they changed it once: a recipe of their own
     tap('ownopen', String(app.S.myFoods[0].id));
     const h = page.html();
     expect(h).toContain('What goes in');

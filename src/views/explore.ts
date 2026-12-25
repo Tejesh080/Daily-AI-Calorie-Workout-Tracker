@@ -21,8 +21,9 @@ const E = { meal: null as Slot | null, by: 'protein' as DishSort, q: '', n: 20 }
 /** The list that is open (`#dishes`): all dishes, those with the most protein or the fewest calories, of one meal or of any. */
 const L = { of: 'all' as 'all' | DishSort, meal: '' as Slot | '', sort: 'protein' as DishSort, n: 20 };
 const PAGE = 20;
-/** How far the plates were swiped: a row that is drawn again begins at its first plate. */
-let swiped = 0;
+/** How far the plates were swiped, and which row that was: drawn again, a row begins at its first plate. */
+let swiped = 0,
+  rowOf = '';
 drawn.push(() => {
   const row = swiped ? $('.xshelf') : null;
   if (row) row.scrollLeft = swiped;
@@ -88,7 +89,11 @@ const sub = (says: string, k: string, n: number, name: string) => `<div class="x
 function landing() {
   const on = E.meal ?? slotNow(),
     all = of(on),
-    best = quarter(E.by, [on]);
+    best = quarter(E.by, [on]),
+    row = `${on} ${dietLabel()} ${today()}`;
+  // Another meal, another way of eating or a new day is another row, and it is seen from its beginning.
+  if (row !== rowOf) swiped = 0;
+  rowOf = row;
   return `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}
   ${sub('A few to look at, others every day', `all ${on}`, all.length, MANY[on])}
   <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${ofTheDay(all, today(), 8).map((d) => card(d, on)).join('')}<button class="xcard more" data-act="dishes" data-k="all ${on}">${plateOf(null)}<span><b class="num">${all.length}</b><span>See them all</span></span></button></div></section>
@@ -200,7 +205,6 @@ sheetView('eats', () => ({
 act({
   exmeal(k) {
     E.meal = SLOTS.find((s) => s === k) ?? null;
-    swiped = 0;
     render(true);
   },
   exby(k) {

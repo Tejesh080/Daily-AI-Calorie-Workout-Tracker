@@ -27,6 +27,13 @@ function partsOf(s: string): string[] {
 
 /** Names that need words of their own. */
 const OWN: Record<string, string> = {
+  // A dish is written as any other food: "Paneer, palak Paneer and roti" stood on Saved.
+  'Palak Paneer': 'Palak paneer',
+  'Kadhai Paneer': 'Kadhai paneer',
+  'Sweet Lassi (Meethi lassi)': 'Sweet lassi (meethi lassi)',
+  'Ghiya/Lauki Kofta Curry': 'Lauki kofta curry',
+  'Gulab Jamun with khoya': 'Gulab jamun with khoya',
+  'Hariyali Fish Tikka': 'Hariyali fish tikka',
   'Nutritional powder mix, whey based, NFS': 'Whey protein powder',
   'Nutritional powder mix, protein, NFS': 'Protein powder',
   'Nutritional powder mix, protein, soy based, NFS': 'Soy protein powder',
