@@ -417,17 +417,18 @@ export async function labelFor(r: AiRow, image: string, extra: Food[] = [], now:
   const had = at.it.pieces,
     each = it.portion === '1 serving' ? { in: it.pieces?.in ?? had?.in ?? 1, name: had?.name ?? 'serving', grams: it.grams } : null;
   if (each) row.it = { ...row.it, pieces: each.in > 1 ? each : null };
-  return { row: { ...row, g: each && !at.hand && !exact(at) ? inServings(at.g, had, each) : at.g, hand: at.hand, keep: at.keep, name: namedByHand(at) ? at.name : row.name, meal: mealItem(at) }, left: res.left };
+  return { row: { ...row, g: each && !at.hand && !exact(at) ? inServings(at, each) : at.g, hand: at.hand, keep: at.keep, name: namedByHand(at) ? at.name : row.name, meal: mealItem(at) }, left: res.left };
 }
 
 /**
- * An amount the AI guessed, in whole servings of the label. So many pieces stay so many, whatever each was taken to weigh;
- * else the nearest number of servings, unless it is near none ("half a bar").
+ * An amount the AI guessed, in whole servings of the label. So many pieces stay so many, whatever each was taken to weigh,
+ * and so do so many servings ("1 serving, about 28 g"); else the nearest number of them, unless it is near none ("half a bar").
  */
-function inServings(g: number, had: Pieces | null | undefined, each: Pieces): number {
-  const x = countOf(g, had) ?? g / each.grams,
+function inServings(r: AiRow, each: Pieces): number {
+  const said = r.g === r.it.grams ? /^(\d+(?:\.\d+)?|an?|one) serv/i.exec(r.it.portion)?.[1] : undefined,
+    x = countOf(r.g, r.it.pieces) ?? (said ? Number(said) || 1 : r.g / each.grams),
     n = Math.round(x);
-  return n > 0 && Math.abs(x - n) <= 0.35 ? n * each.grams : g;
+  return n > 0 && Math.abs(x - n) <= 0.35 ? n * each.grams : r.g;
 }
 
 // ---------- a product's page ----------

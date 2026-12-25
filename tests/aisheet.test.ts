@@ -720,7 +720,8 @@ describe('a packaged food looked up online while the meal is checked', () => {
       expect(page.html()).toMatch(/role="group" aria-labelledby="aiw0"><small id="aiw0">Which one was it\?<\/small>/);
       expect(chips()).toEqual([['0|0', true, 'Margherita'], ['0|1', false, 'Salamino']]);
       expect(page.message()).toContain('Found La Numero Uno Margherita on openfoodfacts.org');
-      expect(page.html()).not.toContain('Photo of the label');
+      // The pack in the hand can be another size or recipe than the one there, and its label counts for more.
+      expect(page.html()).toContain('Photo of the label');
     });
     it('takes the numbers and the pack of the one that is tapped, and logs them', async () => {
       await ask();

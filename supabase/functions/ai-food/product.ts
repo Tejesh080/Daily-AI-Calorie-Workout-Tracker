@@ -95,7 +95,9 @@ export function findProducts(answer: unknown, it: AiItem, country = ''): { kinds
     // eaten with their water, and counted dry on the pack.
     const pack = Number(p.product_quantity),
       eaten = it.packs && pack > 0 ? it.packs * pack : null,
-      packs = eaten != null && near((per100.kcal! * eaten) / 100, it.kcal, 20);
+      // A drink comes in a can, a bottle and a litre under one name, and the AI saw which: a can of cola was logged as a litre.
+      sizes = tags(p.categories_tags).includes('beverages') || (per100.kcal! * (eaten ?? 0)) / 100 < 40,
+      packs = eaten != null && (sizes ? Math.abs(eaten - it.grams) <= it.grams * 0.15 : near((per100.kcal! * eaten) / 100, it.kcal, 20));
     if (!packs && !near(per100.kcal!, (it.kcal / it.grams) * 100, 15)) continue;
     const known = new Set([...want, ...words(brand).map(stem)]),
       kind = kindOf(names, known),
@@ -103,6 +105,11 @@ export function findProducts(answer: unknown, it: AiItem, country = ''): { kinds
     if (page) fits.push({ ...page, exact: !kind && want.every((w) => said.includes(w)), here: !!tag && tags(p.countries_tags).split(' ').includes(tag), scans: Number(p.unique_scans_n) || 0, soft: soft.filter((w) => all.includes(w)).length });
   }
   fits.sort((a, b) => b.soft - a.soft || Number(b.here) - Number(a.here) || b.scans - a.scans);
+  // Of three or more of the same name, one whose calories are not those of the others was typed in wrong: the best known
+  // Maggi there has 310 where the pack prints 384.
+  const twins = fits.filter((x) => x.soft === fits[0].soft && x.exact === fits[0].exact),
+    mid = twins.map((x) => x.per100.kcal).sort((a, b) => a - b)[twins.length >> 1];
+  if (twins.length > 2) fits.splice(0, 0, ...fits.splice(fits.indexOf(twins.find((x) => Math.abs(x.per100.kcal - mid) <= mid * 0.1)!), 1));
   // One that only says the brand and the line cannot be told from its sisters, unless it is the best known one and is
   // called just what the person said.
   const named = fits.filter((x) => x.kind),

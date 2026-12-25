@@ -21,7 +21,7 @@ describe('a packaged food named without its label', () => {
   it('asks the model to mark packaged foods, estimate from supermarket packs and point to the label', () => {
     expect(SYSTEM_PROMPT).toMatch(/"packaged":false/);
     expect(SYSTEM_PROMPT).toMatch(/supermarket packs/);
-    expect(SYSTEM_PROMPT).toMatch(/home-cooked dishes/); // Indian home cooking is assumed only for home cooking
+    expect(SYSTEM_PROMPT).toMatch(/home-cooked Indian dishes/); // Indian home cooking is assumed only for home cooking
   });
 
   it('keeps the packaged mark', () => {

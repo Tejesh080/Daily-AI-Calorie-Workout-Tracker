@@ -138,6 +138,29 @@ describe('the panel on the box', () => {
   });
 });
 
+// The round of 131 real meals of 25 December 2026: five of 28 clear labels, sent as the photo of a meal, were "no food".
+describe('a photo of only the label, sent as a meal', () => {
+  const NONE = { items: [], note: "I couldn't see any food in that." };
+  it('is read as a label before the app says that there is no food', async () => {
+    const asked: AiBody[] = [];
+    const r = await readMeal('', IMG, async (b) => (asked.push(b), JSON.stringify(asked.length === 1 ? NONE : { ...PANEL, name: '' })));
+    expect(asked.map((b) => b.messages[0].content)).toEqual([SYSTEM_PROMPT, LABEL_PROMPT]);
+    expect(r).toMatchObject({ items: [{ name: 'Packaged food', from: 'label', grams: 75, kcal: 276 }], note: '' });
+  });
+  it('with words says that one serving was taken, because nobody has read them', async () => {
+    let n = 0;
+    expect((await readMeal('half the pack', IMG, async () => JSON.stringify(n++ ? PANEL : NONE)))!.note).toBe('This is one serving from the label. Check the amount.');
+  });
+  it('is looked at once, not twice: a photo of a cat stays no food', async () => {
+    let n = 0;
+    const r = await readMeal('', IMG, async () => JSON.stringify(n++ ? { found: false } : NONE));
+    expect([n, r!.items, r!.note]).toEqual([2, [], NONE.note]);
+    n = 0;
+    await readMeal('I went for a run', undefined, async () => (n++, JSON.stringify(NONE)));
+    expect(n).toBe(1);
+  });
+});
+
 describe('the amount once the label is read', () => {
   const label = () => labelReply(PANEL, ASK)!;
   const after = async (row: ReturnType<typeof ai.aiRow>, exact = false) => {
@@ -154,6 +177,12 @@ describe('the amount once the label is read', () => {
     ai.setPieces(two, 2);
     expect(await after(two)).toMatchObject({ g: 150 });
     expect(await after(ai.aiRow(meal({ portion: 'half a bar', grams: 38, kcal: 140 })))).toMatchObject({ g: 38 });
+  });
+  it('is one of the label’s servings where the AI had said one serving, whatever it took that to weigh', async () => {
+    expect(await after(ai.aiRow(meal({ portion: '1 serving, about 28 g', grams: 28, kcal: 150 })))).toMatchObject({ g: 75 });
+    expect(await after(ai.aiRow(meal({ portion: '2 servings', grams: 400, kcal: 900 })))).toMatchObject({ g: 150 });
+    // A pack is what it is: its weight does not go by the serving.
+    expect(await after(ai.aiRow(meal({ portion: '1 pack, about 190 g', grams: 190, kcal: 700 })))).toMatchObject({ g: 190 });
   });
   it('never moves grams the person typed or said', async () => {
     const typed = ai.aiRow(meal({ portion: '1 bar', grams: 50, kcal: 180 }));

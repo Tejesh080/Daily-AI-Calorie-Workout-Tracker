@@ -23,6 +23,9 @@ on:
       times:
         description: How often each meal in the app
         default: '1'
+      effort:
+        description: For a try with more thinking in the app (low), empty as it is
+        default: ''
 concurrency:
   group: ai-eval-${{ github.ref }}
   cancel-in-progress: true
@@ -52,6 +55,7 @@ jobs:
           AI_MODEL: ${{ secrets.AI_MODEL }}
           ONLY: ${{ inputs.app }}
           TIMES: ${{ inputs.times }}
+          EFFORT: ${{ inputs.effort }}
         run: node evals/app.mjs
   ai-test-set:
     if: ${{ !inputs.app }}

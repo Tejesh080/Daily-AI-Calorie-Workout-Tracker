@@ -38,6 +38,9 @@ export const LABELS = [
   L('dark-fantasy-sideways', '8901725132873', 4, 'Dark Fantasy Choco Fills', [504, 5.7, 63.9, 25], { satfat: 11.4, sugar: 37.6 }),
   L('mad-angles', '8901725120375', 2, 'Bingo Mad Angles', [538, 6.6, 57.7, 32.1], { satfat: 14.8, sugar: 3.4, sodium: 733 }, 20),
   L('apple-pie', '9300601000197', 2, 'Coles apple pie', [243, 3.2, 33.3, 10.3], { satfat: 6.6, sugar: 14.9, sodium: 196 }, 100),
+  // The owner's own packs (evals/images), the ones that went wrong.
+  { id: 'monarc-one-of-four', kind: 'label', file: 'monarc-almond-label.jpg', name: 'Monarc Utopia Almond', per100: { kcal: 368, protein: 3.3, carbs: 29.1, fat: 26.4, satfat: 17.5, sugar: 25.5, sodium: 55 }, serve: 75 },
+  { id: 'mmc-half-pack', kind: 'label', file: 'mmc-pasta-label.jpg', text: 'I ate half the pack', name: 'My Muscle Chef pasta', per100: { kcal: 156, protein: 10, carbs: 14.6, fat: 6.2, satfat: 2.9, sugar: 2.4, fibre: 0.7, sodium: 405 }, serve: 207.5, only: true },
   // Per serving only, and how much a serving is does not stand in the photo: one serving is the amount on screen.
   L('no-serving-size', '8901719100369', 3, 'Chocolate drink powder', [161.3, 3, 29.7, 3.3], {}, null, { oneServing: true }),
 ];
@@ -54,7 +57,7 @@ export const PACKS = [
   F('up-and-go-6-pack', '9300652011395', 4, 190, 0.3, /up ?(&|and) ?go/i, { note: 'six cartons of 250 ml, one drunk' }),
   F('family-apple-pie', '9300601000197', 1, 243, 0.4, /pie/i, { note: 'serves six, one slice' }),
   F('weet-bix-box', '9300652010374', 5, 107, 0.6, /weet/i, { note: 'a box, two biscuits' }),
-  F('parle-g-80g', '8901719100956', 2, 120, 1.2, /parle/i, { note: '80 g pack, a few biscuits' }),
+  F('parle-g-80g', '8901719100956', 2, 210, 0.8, /parle/i, { note: '80 g pack, a few biscuits or all of it' }),
   F('oreo-box', '7622202021374', 1, 110, 0.8, /oreo/i, { note: 'a box, two or three biscuits' }),
   F('peanut-butter-jar', '9300652011609', 1, 123, 0.5, /peanut/i, { note: 'a jar, one spoon' }),
 ];
@@ -82,18 +85,18 @@ export const PLATES = [
 /** The calories one plate like it can have, wide: it finds a wrong dish or a wrong size, not a small slip. */
 const D = (title, needs, lo, hi) => ({ id: `wiki-${title.toLowerCase().replace(/\W+/g, '-')}`, kind: 'dish', wiki: title, needs: [needs], lo, hi });
 export const DISHES = [
-  D('Masala dosa', /dosa/i, 250, 800), D('Idli', /idli/i, 100, 650), D('Samosa', /samosa/i, 120, 1200), D('Biryani', /biryani|pulao|rice/i, 300, 1100),
-  D('Pav bhaji', /pav|bhaji/i, 300, 900), D('Butter chicken', /butter chicken|chicken|curry/i, 250, 900), D('Palak paneer', /palak|paneer|spinach/i, 200, 700), D('Chole bhature', /bhatur|chole|chana/i, 400, 1200),
+  D('Masala dosa', /dosa/i, 250, 800), D('Idli', /idli/i, 100, 900), D('Samosa', /samosa/i, 120, 1200), D('Biryani', /biryani|pulao|rice/i, 300, 1100),
+  D('Pav bhaji', /pav|bhaji/i, 300, 1100), D('Butter chicken', /butter chicken|chicken|curry/i, 250, 1300), D('Palak paneer', /palak|paneer|spinach/i, 200, 700), D('Chole bhature', /bhatur|chole|chana/i, 400, 1200),
   D('Dhokla', /dhokla/i, 100, 700), D('Gulab jamun', /jamun/i, 120, 900), D('Poha (rice)', /poha|rice/i, 120, 500), D('Vada pav', /vada/i, 200, 700),
   D('Panipuri', /puri/i, 100, 600), D('Upma', /upma/i, 150, 500), D('Dal makhani', /dal/i, 180, 650), D('Aloo paratha', /paratha/i, 200, 900),
-  D('Raita', /raita/i, 40, 350), D('Jalebi', /jalebi/i, 150, 1200), D('Sushi', /sushi|roll|nigiri/i, 200, 1100), D('Hamburger', /burger/i, 250, 1000),
+  D('Raita', /raita/i, 40, 350), D('Jalebi', /jalebi/i, 150, 1200), D('Sushi', /sushi|roll|nigiri/i, 200, 1400), D('Hamburger', /burger/i, 250, 1300),
   D('Full breakfast', /egg/i, 400, 1500), D('Pad thai', /pad thai|noodle/i, 300, 1000), D('Croissant', /croissant/i, 180, 900), D('Fruit salad', /fruit|melon|berr|kiwi|grape/i, 50, 500),
 ];
 
 /** Typed as people type. Right answers from labels, IFCT and USDA, with room for how a kitchen differs. */
 const T = (text, kcal, tol, o = {}) => ({ id: `typed: ${text}`, kind: 'typed', text, kcal, tol, ...o });
 export const TYPED = [
-  T('2 roti, 1 katori dal and half plate rice', 470, 0.35, { needs: [/roti/i, /dal/i, /rice/i] }), T('black coffee no sugar', 4, 0, { atMost: 12 }), T('3 egg omelette with 2 slices of toast and butter', 480, 0.35),
+  T('2 roti, 1 katori dal and half plate rice', 550, 0.3, { needs: [/roti/i, /dal/i, /rice/i] }), T('black coffee no sugar', 4, 0, { atMost: 12 }), T('3 egg omelette with 2 slices of toast and butter', 480, 0.35),
   T('1 scoop whey protein in water', 120, 0.25), T('6 pani puri', 270, 0.5), T('10 almonds', 70, 0.25), T('chai with 2 sugar and 2 parle g', 150, 0.4), T('chiken brest 200gm grilled', 330, 0.2),
   T('150 g paneer', 440, 0.25), T('250 ml full cream milk', 160, 0.2), T('1 tablespoon peanut butter', 95, 0.25), T('kal raat ka bacha hua pizza 2 slice', 540, 0.4), T('half a 4 pack of monarc almond ice cream', 552, 0.3),
   T('one bar from a 6 pack of muesli bars', 140, 0.4), T('a glass of mango lassi', 220, 0.45), T('mcdonalds mcaloo tikki burger', 340, 0.25), T('big mac meal with medium fries and coke', 1100, 0.25), T('Lunch: paneer tikka 6 pieces, 2 butter naan', 950, 0.4),

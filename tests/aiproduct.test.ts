@@ -67,6 +67,10 @@ describe('the products it finds', () => {
     const it = item({ name: 'Coca-Cola', brand: 'Coca-Cola', portion: '1 can', grams: 330, kcal: 139, protein: 0, carbs: 35, fat: 0 });
     expect(find([cola('5449000133328', 'Coca-Cola Cherry', 50, 45), cola('5449000000996', 'Coca-Cola', 900, 42)], it).map((p) => [p.name, p.per100.kcal])).toEqual([['Coca-Cola', 42]]);
   });
+  it('leave out one whose numbers its sisters do not have, however well known: someone typed those wrong', () => {
+    const maggi = (code: string, scans: number, kcal: number) => off(code, 'Numero Uno', scans, 0, [kcal, 9, kcal / 7.2, kcal / 25]);
+    expect(find([maggi('8901058023800', 90, 175), maggi('8901058000191', 50, 229), maggi('8901058000290', 20, 232), maggi('8901058000221', 5, 226)])[0].per100.kcal).toBe(229);
+  });
   it('sold in the country of the person come first', () => {
     const here = { ...SALAMINO, countries_tags: ['en:italy', 'en:australia'] };
     expect(find([MARGHERITA, here], item(), 'AU').map((p) => p.kind)).toEqual(['Salamino', 'Margherita']);
@@ -106,6 +110,13 @@ describe('how much of it was eaten', () => {
     expect(grams({ packs: null, portion: '200 g', grams: 200, kcal: 457 })).toBeNull();
     expect(grams({}, { ...MARGHERITA, product_quantity: 2460 })).toBeNull();
     expect(grams({}, { ...MARGHERITA, product_quantity: undefined })).toBeNull();
+  });
+  it('is never the weight of another size of the same drink: a can of cola became a litre, a bottle a can', () => {
+    const cola = (code: string, g: number, kcal: number) => off(code, 'Cola', 90, g, [kcal, 0, kcal / 4, 0], { brands: ['Cola'], categories_tags: ['en:beverages', 'en:colas'] }),
+      had = (grams: number, kcal: number) => item({ name: 'Cola', brand: 'Cola', portion: '1 bottle', grams, kcal, protein: 0, carbs: kcal / 4, fat: 0 });
+    expect(find([cola('5449000000996', 355, 42)], had(500, 210))[0]).toMatchObject({ grams: null, per100: { kcal: 42 } });
+    expect(find([cola('5449000000996', 1000, 0.3)], had(330, 1))[0].grams).toBeNull();
+    expect(find([cola('5449000000996', 330, 42)], had(350, 147))[0].grams).toBe(330);
   });
   it('is the dry weight of what is cooked in water, whose pack counts it dry', () => {
     const maggi = off('8901058851298', 'Maggi 2-Minute Masala Noodles', 80, 70, [427, 8.2, 63.5, 15.7], { brands: 'Maggi', categories_tags: ['en:instant-noodles'] });

@@ -1,9 +1,10 @@
 // The AI test in the app: the real app in a browser, the real server code (supabase/functions/ai-food) and the real AI.
 // For every case of evals/appcases.mjs it does what a person does, adds the meal, and reads the food log that was saved.
 // Needs the key and the address of the AI service, a build in dist/ and Playwright. Run by hand: Actions, AI test set, with the kinds in "app".
-//   ONLY=label,pack   which kinds   TIMES=3   how often each   AT=5   how many at once
+//   ONLY=label,pack   which kinds   TIMES=3   how often each   AT=5   how many at once   EFFORT=low   to try more thinking
 import { chromium } from 'playwright';
 import ts from 'typescript';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
@@ -29,26 +30,40 @@ let handler;
 globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => (handler = h) };
 const net = globalThis.fetch,
   said = new Map(); // the words of the AI for each case, for the report
-globalThis.fetch = (url, o) => (String(url).startsWith('http://db') ? Promise.resolve(Response.json(1)) : net(url, o));
+// What was asked and answered for each case, word for word, for the report.
+const now = new AsyncLocalStorage(),
+  note = (x) => now.getStore() && said.set(now.getStore(), [...(said.get(now.getStore()) ?? []), x]);
+globalThis.fetch = async (url, o) => {
+  if (String(url).startsWith('http://db')) return Response.json(1);
+  const chat = String(url).includes('/chat/completions');
+  if (chat && process.env.EFFORT) o = { ...o, body: JSON.stringify({ ...JSON.parse(o.body), reasoning_effort: process.env.EFFORT }) };
+  const t = Date.now(),
+    res = await net(url, o);
+  if (!res.ok) return note(`${res.status} after ${Date.now() - t} ms`), res;
+  const text = await res.text(),
+    out = JSON.parse(text);
+  if (chat) note(`AI ${Date.now() - t} ms: ${out.choices?.[0]?.message?.content}`);
+  else if (out.hits) note(`SHOP: ${out.hits.slice(0, 14).map((h) => `${h.product_name} ${Math.round(h.nutriments?.['energy-kcal_100g'] ?? 0)}/100 ${h.product_quantity ?? '?'}g`).join(' | ')}`);
+  return new Response(text, { status: res.status, headers: { 'content-type': 'application/json' } });
+};
 await import(pathToFileURL(`${dir}index.mjs`));
 const log = console.log,
   lines = [];
-console.log = (...x) => (/^ai-food/.test(String(x[0])) ? lines.push(String(x[0]).trim()) : log(...x));
+console.log = (...x) => {
+  if (!/^ai-food/.test(String(x[0]))) return log(...x);
+  lines.push(String(x[0]).trim());
+  note(String(x[0]).trim());
+};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/json' };
 const server = createServer(async (q, r) => {
   const url = new URL(q.url, 'http://localhost');
   if (url.pathname === '/ai-food') {
     const body = [];
     for await (const b of q) body.push(b);
-    const res = await handler(new Request('http://localhost/ai-food', { method: q.method, headers: { ...q.headers, 'cf-ipcountry': 'IN' }, body: q.method === 'POST' ? Buffer.concat(body) : undefined }));
+    const res = await now.run(url.searchParams.get('case'), () => handler(new Request('http://localhost/ai-food', { method: q.method, headers: { ...q.headers, 'cf-ipcountry': 'IN' }, body: q.method === 'POST' ? Buffer.concat(body) : undefined })));
     r.writeHead(res.status, Object.fromEntries(res.headers));
     if (!res.body) return r.end();
-    const all = [];
-    for await (const b of res.body) {
-      all.push(b);
-      r.write(b);
-    }
-    said.set(url.searchParams.get('case'), [...(said.get(url.searchParams.get('case')) ?? []), Buffer.concat(all.map((x) => Buffer.from(x))).toString()]);
+    for await (const b of res.body) r.write(b);
     return r.end();
   }
   const f = join('dist', url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
@@ -60,7 +75,16 @@ const APP = 'http://localhost:4700';
 
 // ---------- the photos ----------
 const AGENT = { headers: { 'User-Agent': 'food-photo-test/1.0' } };
-async function photo(c) {
+// Wikipedia refuses who asks for many pictures at once, so its photos are fetched one after the other.
+let queue = Promise.resolve();
+const kept = new Map();
+const photo = (c) => {
+  const k = c.file ?? c.image ?? c.wiki;
+  if (!kept.has(k)) kept.set(k, c.wiki ? (queue = queue.catch(() => 0).then(() => new Promise((ok) => setTimeout(ok, 1500))).then(() => fetchPhoto(c))) : fetchPhoto(c));
+  return kept.get(k);
+};
+async function fetchPhoto(c) {
+  if (c.file) return { name: c.file, mimeType: 'image/jpeg', buffer: readFileSync(new URL(`./images/${c.file}`, import.meta.url)) };
   let url = c.image;
   if (c.wiki) {
     const page = await (await net(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(c.wiki.replace(/ /g, '_'))}`, AGENT)).json();
@@ -70,8 +94,8 @@ async function photo(c) {
   for (let i = 0; ; i++) {
     const res = await net(url, AGENT);
     if (res.ok) return { name: `food${extname(new URL(url).pathname).toLowerCase() || '.jpg'}`, mimeType: res.headers.get('content-type') ?? 'image/jpeg', buffer: Buffer.from(await res.arrayBuffer()) };
-    if (i > 2) throw new Error(`photo ${res.status}`);
-    await new Promise((ok) => setTimeout(ok, 2000 * (i + 1)));
+    if (i > 3) throw new Error(`photo ${res.status}`);
+    await new Promise((ok) => setTimeout(ok, 4000 * (i + 1)));
   }
 }
 
@@ -97,13 +121,14 @@ async function meal(c, key) {
     await p.goto(`${APP}/#today`);
     await p.waitForSelector('#view .hero');
     await p.click('.diary [data-act=logslot] >> nth=1');
-    const file = c.image || c.wiki ? await photo(c) : null,
+    const file = c.image || c.wiki || c.file ? await photo(c) : null,
       viaButton = c.kind === 'label' && c.button;
     const t0 = Date.now();
     if (file && !viaButton) {
       await p.click('#fai .qcam');
       await p.setInputFiles('#aifpick', file);
       await p.waitForSelector('.aishot.has', { timeout: 20000 });
+      if (c.text) await p.fill('#ait', c.text);
     } else {
       await p.click('#fai .qask');
       await p.fill('#ait', c.text ?? `1 serving of ${c.name}`);
@@ -111,6 +136,8 @@ async function meal(c, key) {
     await p.click('[data-act=aiask]');
     await p.waitForSelector('#aiadd, .aierr, #sheet .warn', { timeout: 90000 });
     const s1 = (Date.now() - t0) / 1000;
+    // The numbers of a product found online come a moment later: a person sees them arrive before they tap.
+    if (!viaButton) await p.waitForFunction(() => !/Looking up/.test(document.querySelector('#sheet')?.textContent ?? ''), null, { timeout: 40000 });
     const words = (q) => p.locator(q).allInnerTexts().then((l) => l.join(' ').replace(/\s+/g, ' ').trim());
     if (!(await p.locator('#aiadd').count())) return { said: await words('#sheet .warn'), s: s1, faults };
     let s2 = 0, told = '';
@@ -165,7 +192,7 @@ function judge(c, r) {
   return why;
 }
 
-const cases = [...LABELS, ...LABELS.map((c) => ({ ...c, id: `${c.id} (label button)`, button: true })), ...PACKS, ...PLATES, ...DISHES, ...TYPED, ...NONSENSE].filter((c) => ONLY.includes(c.kind) || (c.button && ONLY.includes('button')));
+const cases = [...LABELS, ...LABELS.filter((c) => !c.only).map((c) => ({ ...c, id: `${c.id} (label button)`, button: true })), ...PACKS, ...PLATES, ...DISHES, ...TYPED, ...NONSENSE].filter((c) => ONLY.includes(c.button ? 'button' : c.kind));
 const jobs = Array.from({ length: TIMES }, (_, t) => cases.map((c) => ({ c, key: `${c.id}#${t + 1}` }))).flat(),
   out = [];
 let next = 0;
@@ -193,7 +220,7 @@ for (const kind of [...new Set(out.map((x) => (x.c.button ? 'label button' : x.c
 }
 const plates = out.filter((x) => x.c.kind === 'plate' && x.r.kcal);
 if (plates.length) log(`PLATES: calories off by ${n0(plates.reduce((a, x) => a + Math.abs(x.r.kcal / x.c.kcal - 1), 0) / plates.length * 100)}% on average, all together ${n0(plates.reduce((a, x) => a + x.r.kcal, 0))} for ${n0(plates.reduce((a, x) => a + x.c.kcal, 0))}`);
-for (const { key, why } of out) if (why.length) log(`SAID ${key}: ${(said.get(key) ?? []).join(' ## ').replace(/\n+/g, ' ').slice(0, 1800)}`);
+for (const { key, why } of out) if (why.length) log(`SAID ${key}: ${(said.get(key) ?? []).join(' ## ').replace(/\n+/g, ' ').slice(0, 2600)}`);
 for (const l of lines.filter((x) => /product|lookup/.test(x))) log(`SERVER ${l}`);
 // The photos with what was made of them, as one small picture in the log.
 const seen = out.filter((x) => x.r.thumb && x.c.kind !== 'label');

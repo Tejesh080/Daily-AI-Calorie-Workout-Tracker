@@ -267,10 +267,10 @@ function kindsHtml(r: AiRow, i: number) {
 }
 
 /**
- * Whether to offer a photo of the label for a row: a packaged food the AI estimated, or the only item when the
- * AI's note points to the label.
+ * Whether to offer a photo of the label for a row: a packaged food the AI estimated or found online, where another size or
+ * an old recipe can stand, or the only item when the AI's note points to the label.
  */
-const showLabel = (r: AiRow) => r.keep && r.it.from !== 'label' && r.it.from !== 'web' && (wantsLabel(r.it) || (single() && /\blabel\b/i.test(A.note)));
+const showLabel = (r: AiRow) => r.keep && r.it.from !== 'label' && (wantsLabel(r.it) || r.it.from === 'web' || (single() && /\blabel\b/i.test(A.note)));
 
 /** Take a photo of the label, or choose one, for one row. The label's numbers then replace the estimate. */
 function labelHtml(r: AiRow, i: number) {
