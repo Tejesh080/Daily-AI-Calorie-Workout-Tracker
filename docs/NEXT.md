@@ -8,9 +8,9 @@ Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, af
 
 The five ideas ("Easier every day", next section) and the private error reports, steps 1 and 2, are on main and live (`65a8a65`). Error report check passed: Sentry showed `src/app.ts` with its line, no IP address, no city and no internet provider. The old issue with an IP address is deleted, and Sentry watches the website, mails new errors and has a dashboard.
 
-**Favourites, swiping, AI first, times** (`docs/superpowers/specs/2026-12-26-favourites-swipe-times-design.md`) are built on the work branch, on top of the meal photos: what the owner asked for on 26 December after a snack the AI could not weigh. The server part (`supabase/functions/ai-food`, three files) has to be deployed with it, and the AI test set run once before that.
+**Favourites, swiping, AI first, times** (`docs/superpowers/specs/2026-12-26-favourites-swipe-times-design.md`) are on main and live with the meal photos (`cc41a2a`): what the owner asked for on 26 December after a snack the AI could not weigh. **Not live yet: the server part** (`supabase/functions/ai-food`, three files: asking once more for a weight, the new product search). It waits for the AI test set, which has no key in GitHub since the AI service changed on 23 December (`evals/README.md`), or for the owner's word to go without it. The app works with the old server too.
 
-**Meal photos** (`docs/superpowers/specs/2026-12-25-meal-photos-design.md`) are built on the work branch and stay on the phone. Next, in this order: Google sign-in as soon as the owner has the client id (`docs/RELEASE_CHECKLIST.md`, section 2b; AI logging then asks for sign-in in place of the shared tester code), then photos in the account. All three are for Opus.
+**Meal photos** (`docs/superpowers/specs/2026-12-25-meal-photos-design.md`) are on main and stay on the phone. Next, in this order: Google sign-in as soon as the owner has the client id (`docs/RELEASE_CHECKLIST.md`, section 2b; AI logging then asks for sign-in in place of the shared tester code), then photos in the account. All three are for Opus.
 
 **Step 3, checks for broken numbers** (`src/datacheck.ts`), is on main too. It looks through everything once in a run and after a save only through the days written to. It changes nothing on the screen, so it needed no Android device check.
 
