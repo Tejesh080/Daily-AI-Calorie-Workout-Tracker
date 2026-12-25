@@ -1,4 +1,4 @@
-import { muscleRing, setMeter } from './emblems';
+import { muscleRing, setMeter, weekBars } from './emblems';
 import { openProgress } from './progress';
 import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse } from '../feedback';
@@ -168,9 +168,11 @@ export function walkCard(d: string) {
     past = stepWeek(d, S.days, goal).filter((w) => w.date !== d && w.n != null),
     avg = past.length ? Math.round(past.reduce((a, w) => a + (w.n ?? 0), 0) / past.length) : null,
     up = avg != null && past.length >= 4 && avg >= goal && goal < 20000 ? Math.min(20000, goal + 1000) : null;
-  return `<div class="card walkc"><h2>Walking</h2>
+  const days = stepWeek(d, S.days, goal).map((w) => ({ letter: DAYS[dowOf(w.date)][0], kcal: w.n, pro: false }));
+  return `<div class="card hero walkc"><h2>Walking</h2>
   <div class="wkn"><b class="num">${fmt(stepsShown(S.days[d], goal))}</b><span>steps today</span></div>
   <small class="num">Goal ${fmt(goal)}${avg != null ? `. About ${fmt(avg)} a day this week.` : ''}</small>
+  ${weekBars(days, goal, true)}
   ${up ? `<p class="note">You beat your goal on average this week. Try ${fmt(up)} a day.</p><button class="btn" data-act="stepup" data-k="${up}">Make ${fmt(up)} my goal</button>` : ''}
   <div class="row"><button class="ghost" data-act="stopen">Log steps</button><button class="ghost" data-act="actopen">Log a walk or sport</button></div></div>`;
 }

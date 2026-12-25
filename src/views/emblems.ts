@@ -63,12 +63,12 @@ export interface WeekDay {
   /** Whether it had enough protein. */
   pro: boolean;
 }
-/** Seven days as columns against the target: how much was eaten, and a dot for each with enough protein. */
-export function weekBars(days: WeekDay[], target: number): string {
+/** Seven days as columns against the target: how much was eaten, and a dot for each with enough protein. Or how far was walked (`steps`): no dots, and never too much. */
+export function weekBars(days: WeekDay[], target: number, steps = false): string {
   const top = Math.max(target, ...days.map((d) => d.kcal ?? 0)) * 1.06;
   const cols = days
-    .map((d) => `<span>${d.kcal == null ? '<i class="none"></i>' : `<i class="${d.kcal > target * 1.05 ? 'over' : ''}" style="height:${Math.max(4, (d.kcal / top) * 100).toFixed(1)}%"></i>`}</span>`)
+    .map((d) => `<span>${d.kcal == null ? '<i class="none"></i>' : `<i class="${d.kcal > target * 1.05 && !steps ? 'over' : ''}" style="height:${Math.max(4, (d.kcal / top) * 100).toFixed(1)}%"></i>`}</span>`)
     .join('');
-  const feet = days.map((d) => `<span>${d.letter}<em class="${d.pro ? 'on' : ''}"></em></span>`).join('');
-  return `<div class="wkbars" aria-hidden="true"><div class="wkb" style="--t:${((target / top) * 100).toFixed(1)}%">${cols}</div><div class="wkf">${feet}</div></div>`;
+  const feet = days.map((d) => `<span>${d.letter}${steps ? '' : `<em class="${d.pro ? 'on' : ''}"></em>`}</span>`).join('');
+  return `<div class="wkbars${steps ? ' st' : ''}" aria-hidden="true"><div class="wkb" style="--t:${((target / top) * 100).toFixed(1)}%">${cols}</div><div class="wkf">${feet}</div></div>`;
 }

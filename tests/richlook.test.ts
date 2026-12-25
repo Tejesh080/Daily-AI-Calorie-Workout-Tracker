@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
 import { val } from '../src/nutrients';
+import { resetTweens, settle } from '../src/motion';
 import { defaultState } from '../src/state';
 import { standIn } from './page';
 
@@ -85,12 +86,17 @@ describe('the seven days of Your week', () => {
     expect(Math.max(...heights)).toBeLessThanOrEqual(100);
     expect(heights[0]).toBeCloseTo(line, 1);
   });
+  it('show steps without dots, and never as too many', () => {
+    const h = em.weekBars([{ letter: 'M', kcal: 20000, pro: false }, { letter: 'T', kcal: null, pro: false }], 8000, true);
+    expect(h).not.toMatch(/over|<em/);
+    expect(h).toContain('class="wkbars st"');
+  });
 });
 
 describe('one slab for each part', () => {
   it('holds what the part is about: the next workout, the set count, the week, each chart, water, steps, the targets', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
-    expect(src('train').match(/class="card hero (?:nextup|sprog|fslab)"/g)).toHaveLength(3);
+    expect(src('train').match(/class="card hero (?:nextup|sprog|fslab|walkc)"/g)).toHaveLength(4); // someone who walks has the days walked
     expect(src('checkin')).toContain('class="card hero ckin"');
     expect(src('progress')).toContain('class="card hero trend"');
     for (const f of ['water', 'steps']) expect(src(f)).toContain('class="card hero stsum"');
@@ -101,11 +107,17 @@ describe('one slab for each part', () => {
       { today } = await import('../src/util');
     app.S.prefs.waterGoal = 2000;
     const at = (ml: number) => {
+      resetTweens();
       app.S.days[today()] = { e: [], w: ml } as never;
-      return water.waterSheet().body.match(/class="wlevel"[^>]*data-tw="wlevel"/);
+      water.waterSheet(); // the first drawing starts empty, the next one from where the last ended
+      settle({ querySelector: () => ({ style: { setProperty: (_: string, v: string) => (to = v) } }) } as never);
+      return to;
     };
-    expect(at(1000)).toBeTruthy();
-    expect(readFileSync('src/views/water.ts', 'utf8')).toContain('clamp(ml / goal, 0, 1)');
+    let to = '';
+    expect(at(1000)).toBe('100% 50.0%');
+    expect(at(5000)).toBe('100% 100.0%');
+    // It fills the slab from the ground up inside the slab's own corners: a box of its own had square ones on a full day.
+    expect(css).toMatch(/\.wlevel\{[^}]*border-radius:inherit;[^}]*background-position:0 100%/);
   });
   it('turns the colours of what stands on it with it, or a switch and a tick would be lost on cream', () => {
     const hero = css.match(/\n\.hero\{(--card[^}]*)\}/)![1];
