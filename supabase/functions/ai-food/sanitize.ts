@@ -384,12 +384,13 @@ function onePiece(it: AiItem): AiItem {
 }
 /**
  * A food read off its label, with the numbers of the second look (`panel`) and the amount of the first. Where nobody said how
- * much (`silent`), one serving or one piece of a pack is the serving that is printed. Another product's panel changes nothing.
+ * much (`silent`), one serving or one piece of a pack is the serving that is printed. A panel whose sums do not come
+ * out changes nothing.
  */
 function asPrinted(it: AiItem, panel: AiItem, silent: boolean): AiItem {
   const p = panel.per100!,
     was = it.per100 ?? columnOf(it, it.grams);
-  if (was && Math.abs(was.kcal - p.kcal) > p.kcal * 0.3 + 5 && adds(was)) return it;
+  if (was && Math.abs(was.kcal - p.kcal) > p.kcal * 0.3 + 5 && adds(was) && !sums(p)) return it;
   const one = silent && panel.portion === '1 serving' && (it.pieces || /^(1|one|a) serv/i.test(it.portion)) ? panel.grams : null,
     same = !!one && !!it.pieces && Math.abs(it.pieces.grams - one) <= one * 0.1,
     grams = one ?? it.grams,
@@ -444,6 +445,7 @@ function columnOf(x: unknown, grams: number | null): Per100 | null {
 }
 /** How far the calories are from what the protein, carbs and fat beside them come to. */
 const miss = (p: Per100) => Math.abs(4 * (p.protein ?? 0) + 4 * (p.carbs ?? 0) + 9 * (p.fat ?? 0) - p.kcal);
+const sums = (p: Per100) => miss(p) <= p.kcal * 0.12 + 12;
 /**
  * The printed column with each number held to the other one, worked out from a serving of `grams`. Where they differ by more
  * than rounding, one was misread: the protein, carbs or fat that make the calories come out count, and of two others that are
@@ -503,7 +505,7 @@ export async function readLabel(text: string, image: string, call: (body: AiBody
   return second?.items.length && (!first?.items.length || miss(second.items[0].per100!) < miss(first.items[0].per100!)) ? second : (first ?? second);
 }
 /** Whether a label was read, and its calories are what its protein, carbs and fat come to: no line taken for another. */
-const right = (r: AiReply | null) => !!r?.items.length && miss(r.items[0].per100!) <= r.items[0].per100!.kcal * 0.12 + 12;
+const right = (r: AiReply | null) => !!r?.items.length && sums(r.items[0].per100!);
 const askLabel = async (text: string, image: string, call: (body: AiBody) => Promise<string>, model: string, reasoning_effort: 'none' | 'low' = 'none') =>
   labelReply(
     extractJson(

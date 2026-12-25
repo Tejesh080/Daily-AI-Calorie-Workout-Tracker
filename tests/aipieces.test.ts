@@ -235,9 +235,13 @@ describe('a photo of only the label, sent as a meal', () => {
     expect((await readMeal('half the pack', IMG, say({ ...read, items: [{ ...read.items[0], portion: 'half the pack', grams: 150, kcal: 552 }] }, PANEL)))!.items[0]).toMatchObject({ grams: 150, kcal: 552, portion: 'half the pack' });
     // One biscuit of a pack nobody said a word about: the serving that is printed counts.
     expect((await readMeal('', IMG, say({ ...read, items: [{ ...read.items[0], portion: '1 bite', grams: 15, kcal: 55, pieces: { in: 20, name: 'bite', grams: 15 } }] }, PANEL)))!.items[0]).toMatchObject({ grams: 75, portion: '1 serving', pieces: { in: 4 } });
-    // A second look that finds nothing, or something else altogether, changes nothing.
+    // A second look that finds nothing, or numbers that cannot be true, changes nothing.
     expect((await readMeal('', IMG, say(read, { found: false })))!.items[0].per100!.sodium).toBe(5524);
-    expect((await readMeal('', IMG, say(read, { ...PANEL, serving: null, per100: { ...PANEL.per100, kcal: 120, fat: 2, carbs: 20 } })))!.items[0].kcal).toBe(276);
+    expect((await readMeal('', IMG, say(read, { ...PANEL, serving: null, per100: { ...PANEL.per100, kcal: 120 } })))!.items[0].kcal).toBe(276);
+    // Real: 1810 kJ, first read as 433 with every other number a line too low, and so taken for kilojoules: 18 calories.
+    const low = { ...read, items: [{ ...read.items[0], portion: '2 biscuits', grams: 17.8, kcal: 77, per100: { kcal: 433, protein: 1, carbs: 12.8, fat: 6.2 } }] },
+      biscuits = { found: true, name: '', servings: 14, serving: { grams: 17.8, kcal: null, kj: 322, protein: 0.8, carbs: 13, fat: 2.3 }, per100: { kcal: null, kj: 1810, protein: 4.6, carbs: 73, fat: 12.8 } };
+    expect((await readMeal('', IMG, say(low, biscuits)))!.items[0]).toMatchObject({ grams: 17.8, kcal: 77, carbs: 13 });
   });
   it('is read when the AI named it and could not say how much, before the person is asked', async () => {
     const lost = { items: [{ name: 'Packaged biscuits', grams: null, kcal: 77 }], note: '' };
