@@ -7,7 +7,7 @@ import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { DAYS, addDays, backSvg, dayLabel, daySpan, daysBetween, dowOf, esc, fmt, onDay, parseDate, today } from '../util';
 import { mealMark } from '../illustrations';
-import { picOf } from './dishpic';
+import { faceOf } from './dishpic';
 import { leaveOutHtml } from './explore';
 import { alreadyThere, dayStrip, dishFacts, dishName, goSvg, logDishTo, openDish, openPick } from './menudish';
 import { microCard } from './micro';
@@ -62,7 +62,7 @@ function row(date: string, slot: Slot, d: MenuDish | null, next: boolean) {
     : can && !there
       ? `<button class="${next ? 'btn' : 'ghost'} sm" data-act="plog" data-k="${slot}">Log<span class="sr">: ${low}, ${esc(d.name)}</span></button>`
       : '';
-  return `<li class="dsh" data-slot="${slot}"><button class="dsho" data-act="pdish" data-k="${slot}">${picOf(d, 'psm') || mealMark(slot)}<span class="dsht"><small>${name}</small>${dishName(d)}<small class="num">${dishFacts(d)}</small>${also}</span>${end ? '' : goSvg}</button>${end}</li>`;
+  return `<li class="dsh" data-slot="${slot}"><button class="dsho" data-act="pdish" data-k="${slot}">${faceOf(d, 'psm')}<span class="dsht"><small>${name}</small>${dishName(d)}<small class="num">${dishFacts(d)}</small>${also}</span>${end ? '' : goSvg}</button>${end}</li>`;
 }
 
 /** Where a day's plan is well off the target, in one plain sentence. Nothing for a small difference, or while a meal is open. */
@@ -137,7 +137,7 @@ function startHtml() {
     listed = S.shop.items.length > 0;
   return `${listed ? groceries() : ''}<section class="card mpstart"><h2>${had ? 'Your meal plan' : 'A meal plan, if you want one'}</h2>
   ${had ? '<p>The plan you logged from is here now. Start it to go on.</p>' : ''}<p class="note">Four dishes a day, sized for your ${fmt(T.kcal)} calories, with about ${p}&nbsp;g protein.${p < T.protein * 0.95 ? ` Your target is ${fmt(T.protein)}&nbsp;g.` : ''} You can change any dish, pause the plan or stop it. Nothing counts as eaten until you log it.</p>
-  <h3>Today would be</h3><ul class="dishes">${d.map((x, i) => x && `<li class="dsh"><button class="dsho" data-act="mdish" data-k="${esc(x.name)}">${picOf(x, 'psm') || mealMark(SLOTS[i])}<span class="dsht"><small>${SLOT_NAME[SLOTS[i]]}</small>${dishName(x)}<small class="num">${dishFacts(x)}</small></span>${goSvg}</button></li>`).filter(Boolean).join('')}</ul>
+  <h3>Today would be</h3><ul class="dishes">${d.map((x, i) => x && `<li class="dsh"><button class="dsho" data-act="mdish" data-k="${esc(x.name)}">${faceOf(x, 'psm')}<span class="dsht"><small>${SLOT_NAME[SLOTS[i]]}</small>${dishName(x)}<small class="num">${dishFacts(x)}</small></span>${goSvg}</button></li>`).filter(Boolean).join('')}</ul>
   <button class="btn wide" data-act="mpstart" data-k="app">Start the ${dietWord()} plan</button>
   <button class="ghost wide" data-act="mpstart" data-k="own">Start with an empty plan</button></section>
   ${listed ? '' : groceries()}${healthNote}`;

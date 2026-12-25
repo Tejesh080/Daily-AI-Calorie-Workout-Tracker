@@ -4,7 +4,8 @@ import { dayTotals, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
 import { moveOf, workoutDays } from '../state';
-import { daysBetween, fmt, nice, parseDate, today, withUnits } from '../util';
+import { DAYS, addDays, daysBetween, dowOf, fmt, nice, parseDate, today, withUnits } from '../util';
+import { weekBars } from './emblems';
 import { focusHtml } from './patterns';
 import { openProgress } from './progress';
 import { statBlock, statGrid } from './statblock';
@@ -87,8 +88,16 @@ const QUIET = ['ok', 'few', 'wait'];
 export function checkinCard(c: CheckIn) {
   const T = S.targets,
     w = [c.wNow == null ? 'No weigh-ins this week.' : weightWords(c), foodWords(c)].filter(Boolean).join(' ');
-  return `<div class="card ckin">
-  <div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(c.from, i),
+      t = dayTotals(d),
+      has = !!S.days[d]?.e.length;
+    return { letter: DAYS[dowOf(d)][0], kcal: has ? val(t, 'kcal') : null, pro: has && val(t, 'protein') >= T.protein * 0.9 - 1e-9 };
+  });
+  const focus = QUIET.includes(c.advice.k) ? focusHtml() : '';
+  return `<div class="card hero ckin"><div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
+  ${weekBars(days, T.kcal)}
+  <p class="rkey"><span><i style="--c:var(--eaten)"></i><span>Calories</span></span><span><i class="dash"></i><span>Target</span></span><span><i style="--c:var(--pro)"></i><span>Enough protein</span></span></p>
   ${statGrid([
     tile(String(c.logged), 'of 7', 'days logged', c.logged >= 5),
     tile(c.avgKcal == null ? '\u2013' : fmt(c.avgKcal), c.avgKcal == null ? '' : 'kcal', `a day (target ${fmt(T.kcal)})`, c.avgKcal != null && Math.abs(c.avgKcal - T.kcal) <= T.kcal * 0.1),
@@ -97,8 +106,8 @@ export function checkinCard(c: CheckIn) {
       ? tile(String(c.workouts), `of ${c.planned}`, 'workouts', c.workouts >= c.planned)
       : tile(String(c.workouts), '', moveOf(S.prefs) === 'walk' ? `day${c.workouts === 1 ? '' : 's'} with a walk or sport` : `workout${c.workouts === 1 ? '' : 's'}`, false),
   ])}
-  ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}
-  <div class="ckadv">${adviceHtml(c.advice, c)}</div>${QUIET.includes(c.advice.k) ? focusHtml() : ''}</div>`;
+  ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}</div>
+  <div class="card cknext"><h2>For this week</h2><div class="ckadv">${adviceHtml(c.advice, c)}</div>${focus}</div>`;
 }
 
 /** Today shows the check-in only when it asks for something, and not again for 7 days once it was put away. */

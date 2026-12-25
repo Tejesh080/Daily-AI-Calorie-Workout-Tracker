@@ -246,7 +246,7 @@ describe('the Train screen between workouts', () => {
     const ok = (): SetRow[] => [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }];
     S.lifts = { s1: { ...session({ bench: ok() }), date: today(), done: 1 } };
     const html = vTrain();
-    expect(html).toContain('Sets for each muscle. 10 to 20 a week is a good amount, and the line marks 10. An exercise counts half for the second muscle it works.');
+    expect(html).toContain('Sets for each muscle. A full ring is 10, and 10 to 20 a week is a good amount. An exercise counts half for the second muscle it works.');
     expect(html).not.toContain('Most people grow well');
     // The next workout and its Start button come before the muscle card.
     expect(html.indexOf('<h2>Up next</h2>')).toBeLessThan(html.indexOf('<h2>Muscles this week</h2>'));
@@ -258,13 +258,15 @@ describe('the Train screen between workouts', () => {
     const { defaultProgramme } = await import('../src/data/workouts');
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('Chest and back, heavier, 7 exercises, about 50 min</p>');
+    expect(html).toContain('<small class="num">7 exercises<br>about 50 min</small>');
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     const empty = vTrain();
-    expect(empty).toContain('Chest and back, heavier, 0 exercises</p>');
+    expect(empty).toContain('<p class="note">Chest and back, heavier</p>');
+    expect(empty).toContain('>Add exercises</button>');
+    expect(empty).not.toContain('class="smeter"');
     expect(empty).not.toContain('about 0 min');
   });
 });
@@ -276,7 +278,7 @@ describe('the sets per muscle bars', () => {
     const ok = (): SetRow[] => [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }];
     S.lifts = { s1: { ...session({ bench: ok() }), date: today(), done: 1 } };
     const html = vTrain();
-    expect(html).toContain('class="msbar"');
+    expect(html).toContain('class="mring"');
     expect(html).not.toContain('class="mbar"');
   });
 });

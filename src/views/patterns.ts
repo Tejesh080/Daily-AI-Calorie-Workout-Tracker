@@ -58,7 +58,7 @@ export function focusHtml() {
   const f = weekFocus();
   if (!f) return '';
   const w = focusWords(f);
-  return `<div class="ckfoc"><h3>One thing for this week</h3><p>${w.text}</p>${w.act ? `<button class="ghost wide" data-act="${w.act}" data-k="${w.k}">${w.label}</button>` : ''}</div>`;
+  return `<div class="ckfoc"><p>${w.text}</p>${w.act ? `<button class="ghost wide" data-act="${w.act}" data-k="${w.k}">${w.label}</button>` : ''}</div>`;
 }
 
 /** On how many of the last 30 days there was a workout or an activity, and how many in each of the last four weeks. */

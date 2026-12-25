@@ -255,8 +255,9 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(card).toMatch(/box-shadow:inset 0 1px 0 var\(--gl-rim\)/);
     expect(card).not.toMatch(/backdrop-filter/);
     // the wash of data colours lives only behind everything, fixed and untouchable; the one light in a card is the red
-    // one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['body::before', '.hhot', '.hhot::after']);
+    // one of a day over its target (the owner, 23 December 2026), and in a tile of the + menu there is a corner of the
+    // colour of what it is for (the owner, 25 December 2026: "ultra rich and premium")
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.qt::before', 'body::before', '.hhot', '.hhot::after']);
     expect(bare).toMatch(/body::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
@@ -404,11 +405,13 @@ describe('the other screens in the warm paper system', () => {
     expect(at('.ghost'), '.ghost').not.toMatch(/box-shadow:(?!none)/);
   });
   it('colours data the same everywhere: calories amber, steps and progress sage, other nutrients grey', () => {
-    expect(css).toMatch(/\.tbar\{fill:var\(--eaten\)\}/);
-    expect(css).toMatch(/\.tbar\.st\{fill:var\(--pro\)\}/);
+    // Each fades towards the ground in its own colour (Stage 4), and is that colour where the fade cannot be read.
+    expect(css).toMatch(/\.tbar\{fill:url\(#tb\) var\(--eaten\)\}/);
+    expect(css).toMatch(/\.tbar\.pro,\.tbar\.st\{fill:url\(#tbpro\) var\(--pro\)\}/);
+    expect(css).toMatch(/\.tf\{stop-color:var\(--eaten\)\}\.tf\.over\{stop-color:var\(--over\)\}\.tf\.pro\{stop-color:var\(--pro\)\}\.tf\.wt\{stop-color:var\(--water\)\}/);
     expect(at('.tline')).toMatch(/stroke:var\(--pro\)/);
     expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
-    expect(at('.musc .msbar i.ok')).toMatch(/background:var\(--pro\)/);
+    expect(at('.mring .v')).toMatch(/stroke:var\(--pro\)/);
     // The nutrients line and the vitamins list: orange at or near a limit, red past it, ink otherwise.
     expect(at('.ndot')).toContain('background:var(--eaten)');
     expect(at('.nfoot.over .ndot')).toBe('background:var(--over)');
@@ -436,7 +439,7 @@ describe('the other screens in the warm paper system', () => {
     expect(css).not.toContain('.musc .mbar');
   });
   it('shows the picture of a dish wherever it stands: found, planned, opened and saved', () => {
-    for (const f of ['explore', 'myplan', 'menudish', 'saved']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/\$\{(?:d \? )?picOf\(d/);
+    for (const f of ['explore', 'myplan', 'menudish', 'saved']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/\$\{(?:d \? )?(?:picOf|faceOf)\(d/);
     // A meal of the day, whatever was in it, has its drawing on Today.
     expect(readFileSync('src/views/today.ts', 'utf8')).toContain('${mealMark(slot)}');
   });
@@ -483,7 +486,7 @@ describe('contrast and colour as data (audit, December 2026)', () => {
     expect(views).not.toMatch(/✨|⭐|🤖/u);
   });
   it("draws each nutrient chart in that nutrient's colour: calories amber, protein sage, carbs tan, fat gold, the rest grey", () => {
-    expect(at('.ntb i')).toContain('background:var(--c,var(--pro))');
+    expect(at('.ntb i')).toContain('background-color:var(--c,var(--pro))');
     const today = readFileSync('src/views/today.ts', 'utf8');
     const map = today.match(/const TREND_COLOR[^\n]*/)?.[0] ?? '';
     expect(map).toContain("kcal: 'var(--eaten)'");
@@ -624,7 +627,7 @@ describe('headings', () => {
     expect(over(train)).toEqual(['Coming up']);
     expect(over(progress)).toEqual([]);
     expect(over(meals)).toEqual([]); // on Explore the headings are the choices themselves
-    expect(inCards(train)).toEqual(['Next: Upper body A', 'Other activity']);
+    expect(inCards(train)).toEqual(['Next: Upper body A', 'Exercises', 'Other activity']);
     expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Weigh-ins', 'Body size', 'Trends', 'Steps', 'Strength', 'Workouts']);
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {

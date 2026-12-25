@@ -1,8 +1,14 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after Progress (Stage 3). Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after the look (Stage 4). Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## The look, Stage 4, 25 December 2026
+
+On the work branch, waiting for the owner's yes: the slab of Today in every part of the app, rings for dishes and muscles, a bar for each set, the week as columns, water that rises, and a light for each part. What and why: `docs/superpowers/specs/2026-12-25-rich-look-design.md`.
+
+The same day the owner found on a Pixel 8 Pro that "Take a photo" opened the photo picker. Since Android 11 an app has to name the camera under `<queries>`; it does now, `scripts/check-permissions.mjs` fails a build without it, and the device check taps such a box and looks for the camera. It reaches a phone with the next APK, not through the website.
 
 ## Progress, Stage 3, 25 December 2026
 

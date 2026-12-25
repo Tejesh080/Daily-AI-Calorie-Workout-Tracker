@@ -150,7 +150,7 @@ function trendCard() {
   }
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
   const pick = part === 'food' ? seg('tmetric', (['k', 'p', 'h'] as Metric[]).map((m) => [m, METRIC[m]]), metric, 'What to show') : '';
-  return `<section class="card trend"><h2>${CHART[part]}</h2>
+  return `<section class="card hero trend"><h2>${CHART[part]}</h2>
   ${pick}
   <div class="thead">${head}</div>
   ${rangeSeg('trange', range, far)}
@@ -253,7 +253,9 @@ function drawTrend(s: SVGSVGElement) {
   const lab = (i: number, anchor: string) => `<text class="axis" x="${x(i).toFixed(1)}" y="${H - 5}" text-anchor="${anchor}">${esc(nice(pts[i].d))}</text>`;
   const mid = Math.floor((n - 1) / 2);
   const xl = lab(0, 'start') + (datesFit([0, mid, n - 1].map((i) => nice(pts[i].d)), cw, ts) ? lab(mid, 'middle') : '') + lab(n - 1, 'end');
-  let body = '';
+  // A bar is brightest at its top, the part that says how much, and fades towards the ground.
+  const fades = metric === 'w' ? '' : `<defs>${['', 'over', 'pro', 'wt'].map((c) => `<linearGradient id="tb${c}" gradientUnits="userSpaceOnUse" x1="0" y1="${Tp}" x2="0" y2="${Tp + ch}"><stop offset="0" class="tf ${c}"/><stop offset="1" class="tf ${c} lo"/></linearGradient>`).join('')}</defs>`;
+  let body = fades;
   if (metric === 'w') {
     const av = pts.map((p, i) => (p.a != null ? [x(i), y(p.a)] : null)).filter((q): q is number[] => q != null);
     if (av.length > 1) {

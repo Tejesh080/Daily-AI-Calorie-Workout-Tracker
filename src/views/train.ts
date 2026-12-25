@@ -1,3 +1,4 @@
+import { muscleRing, setMeter } from './emblems';
 import { openProgress } from './progress';
 import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse } from '../feedback';
@@ -63,7 +64,7 @@ import {
   swapExercise,
   tookMinutes,
 } from '../session';
-import { flash, makeLoop, reduced, rollDigits, scrollBehavior, tw, twAttr } from '../motion';
+import { flash, makeLoop, reduced, rollDigits, scrollBehavior } from '../motion';
 import { exThumb, exVisual, finishArt, movementOf, poseArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, downSvg, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
@@ -211,7 +212,8 @@ export function vTrain() {
       : `<button ${cls} data-act="progedit" data-k="${esc(k)}">Add exercises</button>`;
   };
   const next = p.s[nd],
-    est = aboutMinutes(next.x);
+    est = aboutMinutes(next.x),
+    nSets = next.x.reduce((a, x) => a + x[1], 0);
   const walker = moveOf(S.prefs) === 'walk';
   // How many workouts those days hold is the line under the screen's title.
   const strip = `<h2 class="sr">Last 7 days</h2>
@@ -228,8 +230,10 @@ export function vTrain() {
   if (walker)
     return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
   return `<section class="wrap">${strip}${planCard(false)}
-  <div class="card nextup"><h2>Next: ${esc(next.n)}</h2><p class="note" style="margin:0">${esc(next.t)}, ${exCount(next.x.length)}${est ? `, ${est}` : ''}</p>
-  ${exl(nd)}<div class="row" style="margin-top:10px">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
+  <div class="card hero nextup"><h2>Next: ${esc(next.n)}</h2><p class="note">${esc(next.t)}</p>
+  ${next.x.length ? `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(String(nSets))}">${nSets}</span><small> set${nSets === 1 ? '' : 's'}</small></span> <small class="num">${exCount(next.x.length)}${est ? `<br>${est}` : ''}</small></p>${setMeter(next.x.map((x) => x[1]))}` : ''}
+  <div class="row">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
+  ${next.x.length ? `<div class="card"><h2>Exercises</h2>${exl(nd)}</div>` : ''}
   <div class="card actcard"><h2>Other activity</h2><button class="ghost" data-act="actopen">Log a walk or sport</button></div>
   ${muscleCard(d)}
   <div class="sec"><h2>Coming up</h2></div>
@@ -243,18 +247,25 @@ export function vTrain() {
 
 const elapsed = (t0: number, now = Date.now()) => Math.max(1, Math.floor((now - t0) / 60000));
 
+/** How many sets of each exercise the meter showed last, to see which one was just ticked. */
+let metered: { id: string; did: number[] } = { id: '', did: [] };
 /** Sets done, time and what is next. Once every set is done it carries the Finish button too, so it is not at the bottom only. */
 export function progressCard(s: Session) {
   const g = sessionProgress(s, planOf(s)),
-    pct = g.total ? (g.done / g.total) * 100 : 0,
     mins = s.done ? tookMinutes(s) : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
     plan = planOf(s),
     at = plan.findIndex((x) => x[0] === g.current),
     next = g.current ? `${esc(exOf(g.current).n)}${plan.length > 1 ? `, exercise ${at + 1} of ${plan.length}` : ''}` : gymPlan() ? 'the uphill walk' : 'finishing',
     all = g.total > 0 && g.done === g.total;
-  return `<div class="card sprog">
+  const of = plan.map(([k]) => (s.ex[k] ?? []).length),
+    did = plan.map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length);
+  // The bar of a set that was just ticked comes up; one drawn again with the screen does not.
+  const now = did.findIndex((n, i) => n !== (metered.id === s.id ? (metered.did[i] ?? n) : n)),
+    fresh = now >= 0 && did[now] > (metered.did[now] ?? 0);
+  metered = { id: s.id, did };
+  return `<div class="card hero sprog">
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
-  <div class="prog" role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}"><i ${twAttr('sprog')} style="${tw('sprog', 'width', pct.toFixed(1) + '%', '0%')}"></i></div>
+  <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, fresh ? now : at, fresh)}</div>
   <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
 
@@ -302,10 +313,7 @@ function player(k: string) {
 function muscleCard(d: string) {
   const w = weekMuscleSets(sessions(), d);
   if (!w.length) return '';
-  const n = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
-  return `<div class="card musc"><h2>Muscles this week</h2><ul>${w
-    .map((x) => `<li><span>${x.m}</span><i class="msbar" aria-hidden="true"><i style="width:${Math.min(100, (x.sets / 20) * 100).toFixed(0)}%" class="${x.sets >= 10 ? 'ok' : ''}"></i></i><b class="num">${n(x.sets)}</b></li>`)
-    .join('')}</ul><p class="note" style="margin:8px 0 0">Sets for each muscle. 10 to 20 a week is a good amount, and the line marks 10. An exercise counts half for the second muscle it works.</p></div>`;
+  return `<div class="card musc"><h2>Muscles this week</h2><ul>${w.map((x) => muscleRing(x.m, x.sets)).join('')}</ul><p class="note">Sets for each muscle. A full ring is 10, and 10 to 20 a week is a good amount. An exercise counts half for the second muscle it works.</p></div>`;
 }
 
 /** What comes after a set of an exercise in a pair: "No rest: go straight to Rope pushdown", "Then back to Biceps curl". */
@@ -548,6 +556,7 @@ export function doneSheet(s: Session | null) {
     // Weight times reps, for workouts with weights. A home workout of bodyweight sets has none to show.
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
+  const of = planOf(s).map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length).filter((n) => n > 0);
   const days = workoutDays(S.prefs),
     did = trainedDates(s.date);
   const week = `<div class="wk tw finwk" role="list" aria-label="Last 7 days">${trainWeek(s.date, days, did, firstDay(s.date))
@@ -560,7 +569,7 @@ export function doneSheet(s: Session | null) {
     title: `${esc(sessionName(s))} done`,
     sub: `${t ? `${esc(t)}, ` : ''}${nice(s.date)}`,
     body: `<div class="finart" aria-hidden="true">${finishArt()}</div>
-  <div class="card dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>
+  <div class="card hero fslab"><div class="dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>${setMeter(of, of)}</div>
   ${week}${prs}<button class="btn wide" data-act="closesheet">Done</button>`,
   };
 }

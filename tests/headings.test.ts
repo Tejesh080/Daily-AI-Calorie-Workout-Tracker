@@ -74,7 +74,7 @@ describe('tab outlines', () => {
   it("puts a card's title in the card, one level under the screen's", async () => {
     const v = await load();
     const html = v.vTrain();
-    expect(html).toMatch(/<div class="card nextup"><h2>Next: /);
+    expect(html).toMatch(/<div class="card hero nextup"><h2>Next: /);
     // A card that is one big button cannot hold a heading element: its heading stands before it, for screen readers.
     expect(html).toMatch(/<h2 class="sr">Your plan<\/h2><button class="card planc"/);
   });

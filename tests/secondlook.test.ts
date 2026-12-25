@@ -308,7 +308,7 @@ describe('the targets in use', () => {
   it('are the large numbers in Settings, and one sentence says what saving the profile changes', () => {
     const p = { ...app.S.profile!, startKg: 85 };
     const h = settings.targetPreview(p, now);
-    expect([...h.matchAll(/<b class="num">([\d,]+)/g)].map((m) => m[1])).toEqual(['1,800', '140', '220', '60']);
+    expect([...h.matchAll(/(?:<b class="num">|class="big"[^>]*>)([\d,]+)/g)].map((m) => m[1])).toEqual(['1,800', '140', '220', '60']);
     expect(read(h)).toMatch(/^Your targets now 1,800 calories a day 140 g protein 220 g carbs 60 g fat Saving your profile changes them to [\d,]+ calories and 152 g protein\. /);
   });
   it('stay when they are the person’s own, and can be swapped for the profile’s', () => {

@@ -116,7 +116,7 @@ describe('the programme', () => {
     progAddExercise(k, 'curl');
     expect(train.vTrain()).toContain('1 exercise<');
     for (const d of ['UA', 'LA', 'UB', 'LB']) progRemoveSession(d);
-    expect(train.vTrain()).toContain('1 exercise,');
+    expect(train.vTrain()).toMatch(/>1 exercise</);
     expect(train.vTrain()).not.toContain('1 exercises');
   });
   it('never gives a new workout the name of another one', () => {

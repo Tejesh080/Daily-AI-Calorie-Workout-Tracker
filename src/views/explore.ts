@@ -6,7 +6,8 @@ import { haptic } from '../native';
 import { DIETS, dietOf } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, backSvg, esc, fmt, today } from '../util';
-import { picOf } from './dishpic';
+import { faceOf, picOf } from './dishpic';
+import { dishRing, ringKey } from './emblems';
 import { searchFoods } from './food';
 import { dishPlus, goSvg, ofToday, sidesOf } from './menudish';
 import { healthNote } from './myplan';
@@ -65,7 +66,7 @@ const meal = (s?: Slot) => (s ? ` data-s="${s}"` : '');
 const part = (d: MenuDish) => (d.n ? ` data-n="${d.n}"` : '');
 /** A dish to swipe to: its picture, its name, what comes with it, its numbers, and the + that logs it. */
 const card = (d: MenuDish, s: Slot) =>
-  `<div class="card xcard"><button class="xco" data-act="mdish" data-k="${esc(d.name)}"${meal(s)}${part(d)}>${picOf(d, 'ptop')}<b>${esc(d.title)}</b>${d.rest ? `<small>${esc(d.rest)}</small>` : ''}<small class="num"><b>${fmt(d.kcal)}&nbsp;kcal</b><br>${d.protein}&nbsp;g protein${d.n ? `<br>${servings(d.n)}` : ''}</small></button>${dishPlus(d, s)}</div>`;
+  `<div class="card xcard"><button class="xco" data-act="mdish" data-k="${esc(d.name)}"${meal(s)}${part(d)}>${picOf(d, 'ptop') || dishRing(d, 'big')}<b>${esc(d.title)}</b>${d.rest ? `<small>${esc(d.rest)}</small>` : ''}<small class="num"><b>${fmt(d.kcal)}&nbsp;kcal</b><br>${d.protein}&nbsp;g protein${d.n ? `<br>${servings(d.n)}` : ''}</small></button>${dishPlus(d, s)}</div>`;
 
 /** What was typed, in ink, where it stands in a name. */
 function marked(text: string, q: string): string {
@@ -85,7 +86,7 @@ export function dishRow(d: MenuDish, by: DishSort, o: RowOpts = {}) {
   const p = by === 'protein',
     q = o.q ?? '',
     why = q && foodWith(d, q);
-  return `<li><button class="xrow" data-act="${o.act ?? 'mdish'}" data-k="${esc(d.name)}"${meal(o.slot)}${part(d)}>${picOf(d, 'psm')}<span class="xrt"><span class="xrn">${o.over ? `<small class="xov">${o.over}</small>` : ''}<b>${marked(d.title, q)}</b>${d.rest ? `<small>${marked(d.rest, q)}</small>` : ''}${why ? `<small>Made with ${marked(why, q)}</small>` : ''}<small class="num"><b>${p ? `${fmt(d.kcal)}&nbsp;kcal` : `${d.protein}&nbsp;g protein`}</b>${d.n ? `, ${servings(d.n).replace(' ', '&nbsp;')}` : ''}${o.mixed ? `, ${sidesOf(d)}` : ''}</small></span><span class="xrk num"><b>${p ? `${d.protein}<small>g</small>` : fmt(d.kcal)}</b><small>${p ? 'protein' : 'kcal'}</small></span></span></button>${o.plus ? dishPlus(d, o.plus) : ''}</li>`;
+  return `<li><button class="xrow" data-act="${o.act ?? 'mdish'}" data-k="${esc(d.name)}"${meal(o.slot)}${part(d)}>${faceOf(d, 'psm')}<span class="xrt"><span class="xrn">${o.over ? `<small class="xov">${o.over}</small>` : ''}<b>${marked(d.title, q)}</b>${d.rest ? `<small>${marked(d.rest, q)}</small>` : ''}${why ? `<small>Made with ${marked(why, q)}</small>` : ''}<small class="num"><b>${p ? `${fmt(d.kcal)}&nbsp;kcal` : `${d.protein}&nbsp;g protein`}</b>${d.n ? `, ${servings(d.n).replace(' ', '&nbsp;')}` : ''}${o.mixed ? `, ${sidesOf(d)}` : ''}</small></span><span class="xrk num"><b>${p ? `${d.protein}<small>g</small>` : fmt(d.kcal)}</b><small>${p ? 'protein' : 'kcal'}</small></span></span></button>${o.plus ? dishPlus(d, o.plus) : ''}</li>`;
 }
 function rows(ds: readonly MenuDish[], by: DishSort, o: RowOpts = {}) {
   const t = ofToday();
@@ -120,7 +121,7 @@ function landing() {
     fit = shelf !== all && room(on).left >= fits!.left;
   return `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}
   ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, fits!.list.length, `${MANY[on]} that fit today`) : sub('A few to look at, others every day', `all ${on}`, all.length, MANY[on])}
-  <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${ofTheDay(shelf, today(), 8).map((d) => card(d, on)).join('')}</div></section>
+  <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${ofTheDay(shelf, today(), 8).map((d) => card(d, on)).join('')}</div>${ringKey()}</section>
   <section class="xsec"><h2 class="sr">${LIST[E.by]}</h2>${head('exby', [['protein', LIST.protein], ['kcal', LIST.kcal]], E.by, 'By what they give')}
   ${sub(`${cap(MANY[on])} with ${bound(E.by, best)}, ${E.by === 'protein' ? 'most' : 'fewest'} first`, `${E.by} ${on}`, best.length, MANY[on])}
   ${rows(varied(best, 5), E.by, { slot: on })}</section>

@@ -44,7 +44,7 @@ describe('the four parts', () => {
   it('open at the overview, and hold everything the one long page had', () => {
     for (let i = 0; i < 20; i++) good(i);
     expect(progress.partOnShow()).toBe('over');
-    expect(titles()).toEqual(['Your week', 'Last 30 days']);
+    expect(titles()).toEqual(['Your week', 'For this week', 'Last 30 days']);
     tap('pgpart', 'body');
     expect(titles()).toEqual(['Weight', 'Weigh-ins', 'Body size']);
     tap('pgpart', 'food');

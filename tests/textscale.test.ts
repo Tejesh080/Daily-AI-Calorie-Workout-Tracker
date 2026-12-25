@@ -74,14 +74,11 @@ describe('the unit beside a big number', () => {
 // The review of 23 December 2026, at 150% on a 360 px phone.
 describe('names and numbers at 1.3 times and more', () => {
   const css = readFileSync('src/styles.css', 'utf8');
-  it('gives the muscles a column their longest name fits in: "Hamstring / s"', () => {
-    const [, least, bar] = css.match(/\n\.musc li\{[^}]*grid-template-columns:clamp\(([\d.]+)em,[^)]*\) minmax\((\d+)px,1fr\) auto/)!;
-    expect(Math.max(...GROUPS.map((g) => g.length))).toBe('Hamstrings'.length); // 5.0 em wide
-    expect(+least).toBeGreaterThanOrEqual(5.1);
-    // Name, bar, number and the two gaps beside each other on a card 250 px wide (a 320 px phone), up to where hugetext begins.
-    const px = 15 * 1.46;
-    expect(+least * px + +bar + 2.4 * px + 20).toBeLessThanOrEqual(250);
-    expect(css).toMatch(/\.hugetext \.musc li\{grid-template-columns:minmax\(0,1fr\) auto\}/);
+  it('gives each muscle a ring with room for the longest name under it: "Hamstring / s"', () => {
+    const [, least] = css.match(/\n\.musc ul\{[^}]*repeat\(auto-fill,minmax\(calc\((\d+)px \* var\(--ts,1\)\),1fr\)\)/)!;
+    expect(Math.max(...GROUPS.map((g) => g.length))).toBe('Hamstrings'.length); // 5.0 em wide, in the size of a label
+    expect(+least).toBeGreaterThanOrEqual(5 * 13);
+    expect(css).toMatch(/\.mrn\{white-space:nowrap\}/);
   });
   it('puts a target on a line of its own under each of the three numbers: "48 / ⏎ 140 g"', () => {
     expect(readFileSync('src/views/todaybits.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');

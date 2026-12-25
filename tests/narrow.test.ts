@@ -34,9 +34,9 @@ describe('the calories left', () => {
     // Today's, another day's, and the one that counts down as today goes over its target.
     expect(src('views/today.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(3);
     expect(src('views/today.ts').match(/class="big"/g)).toHaveLength(3);
-    // The daily target of the welcome stands beside the same ring.
+    // The daily target of the welcome stands beside the same ring, and the one in use on its slab in Settings.
     expect(rule('.wrh .hl')).toContain('container-type:inline-size');
-    expect(src('views/settings.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(1);
+    expect(src('views/settings.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2);
   });
   it('get a row for "Calories" and one for "Food log" at the two largest text sizes', () => {
     expect(rule('.hugetext .htop')).toContain('grid-template-areas:"lab lab" "hl ring" "go go"');

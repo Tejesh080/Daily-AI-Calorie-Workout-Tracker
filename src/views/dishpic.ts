@@ -1,5 +1,6 @@
 import type { MenuDish } from '../menu';
 import { esc } from '../util';
+import { dishRing } from './emblems';
 
 // The picture of a dish. The owner makes them; the app only shows them. A file in src/dishes/ named after the main dish
 // ("paneer-tikka.webp" for every Paneer tikka, whatever comes with it) shows wherever that dish stands, with nothing else
@@ -20,3 +21,5 @@ export function picOf(d: Pick<MenuDish, 'title'>, cls: string, files = FILES): s
   const url = picUrl(d.title, files);
   return url ? `<img class="dpic ${cls}" src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '';
 }
+/** The picture of a dish, or until there is one the ring of what it is made of, in the same place. */
+export const faceOf = (d: Pick<MenuDish, 'title' | 'meal'>, cls: string): string => picOf(d, cls) || dishRing(d);

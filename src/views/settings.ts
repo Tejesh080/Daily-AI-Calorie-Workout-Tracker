@@ -135,7 +135,7 @@ const grams = (v: number) => String(Math.round(+v || 0));
  * them. Your own targets are kept when the profile is saved, and can be swapped for the profile's on purpose.
  */
 export function targetPreview(form: Profile | string, inUse: Targets) {
-  const now = `<h3 class="eh">Your targets now</h3>${statGrid([statBlock(fmt(inUse.kcal), '', 'calories a day'), statBlock(grams(inUse.protein), 'g', 'protein'), statBlock(grams(inUse.carbs), 'g', 'carbs'), statBlock(grams(inUse.fat), 'g', 'fat')])}`;
+  const now = `<div class="hero tslab"><h3>Your targets now</h3><p class="hnum num"><span class="big" style="--w:${numEms(fmt(inUse.kcal))}">${fmt(inUse.kcal)}</span><small> calories a day</small></p>${statGrid([statBlock(grams(inUse.protein), 'g', 'protein'), statBlock(grams(inUse.carbs), 'g', 'carbs'), statBlock(grams(inUse.fat), 'g', 'fat')], 3)}</div>`;
   if (typeof form === 'string') return `${now}<p class="note">${esc(form)}</p>`;
   const p = atNow(form),
     t = calcTargets(p),
