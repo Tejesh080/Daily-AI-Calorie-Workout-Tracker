@@ -22,7 +22,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 
 ## 2b. Switching Google sign-in on (in this order)
 
-- [ ] Apply the waiting migrations to the live database, in filename order (`supabase/README.md`). (Owner says yes, Claude applies)
+- [x] (Done 25 December 2026) Apply the waiting migrations to the live database, in filename order (`supabase/README.md`). (Owner says yes, Claude applies)
 - [ ] In Supabase Auth, switch Google on and allow the addresses `https://cut-to-90.vercel.app/` and `https://cut-to-90.vercel.app/delete-account.html` as redirects; without the second, the page for deleting an account sends people to the app instead. (Owner)
 - [ ] Supabase Pro. The app, the policy and the deletion page all say that backups are gone within 7 days, which is how long Pro keeps them. Check how long it keeps logs too: the policy says “a short time”. (Owner)
 - [ ] Read the policy with accounts: `node scripts/privacy.mjs --accounts`. (Owner, and a lawyer if possible: India’s data protection rules on notice and consent apply from about May 2027, and also ask for the notice in Indian languages on request)
