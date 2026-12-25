@@ -27,7 +27,7 @@ on:
         description: For a try with more thinking in the app (low), empty as it is
         default: ''
 concurrency:
-  group: ai-eval-${{ github.ref }}
+  group: ai-eval-${{ github.ref }}${{ inputs.app && github.run_id || '' }}
   cancel-in-progress: true
 permissions:
   contents: read
