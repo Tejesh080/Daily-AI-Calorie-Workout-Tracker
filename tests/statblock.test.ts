@@ -36,10 +36,9 @@ describe('where numbers are shown', () => {
     checkin = read('src/views/checkin.ts'),
     meals = read('src/views/meals.ts'),
     settings = read('src/views/settings.ts');
-  it('uses the stat block on the weigh-ins card, check-in card, Meals totals and the targets', () => {
+  it('uses the stat block on the weigh-ins card, check-in card and the targets', () => {
     expect(progress).toContain('statGrid(');
     expect(checkin).toContain('statBlock(');
-    expect(meals).toContain('statGrid(');
     expect(settings).toContain('statGrid(');
     for (const old of ['class="stats"', 'class="ckgrid"', 'class="nutri"']) {
       expect(progress + checkin + meals + settings, old).not.toContain(old);
@@ -53,11 +52,6 @@ describe('where numbers are shown', () => {
   it('uses a real minus sign and a grey unit for weigh-in changes', () => {
     expect(progress).toContain('signedKg(cur - p.startKg)');
     expect(progress).not.toMatch(/`-\$\{/);
-  });
-  it('leads a meal card with calories, and shows its protein in sage underneath', () => {
-    expect(meals).toMatch(/<div class="mn"><b>\$\{fmt\(val\(m\.v, 'kcal'\)\)\}<span class="sbu"> kcal<\/span><\/b>/);
-    expect(meals).toContain('class="mp"');
-    expect(css).toMatch(/\n\.meal \.mn \.mp\{[^}]*--pro/);
   });
 });
 

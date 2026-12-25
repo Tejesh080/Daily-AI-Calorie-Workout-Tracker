@@ -418,7 +418,6 @@ describe('words in a row of choices', () => {
     const pad = (sel: string) => +said(sel).match(/padding:(?:2px|0) (\d+)px/)![1];
     expect(pad('.seg.eats button')).toBeGreaterThanOrEqual(6);
     expect(pad('.tseg button')).toBeGreaterThanOrEqual(5);
-    expect(pad('.chips.wrapc.wdays>.chip.now')).toBeGreaterThanOrEqual(7);
     for (const s of ['.seg.eats button', '.tseg button']) expect(said(s), s).toMatch(/flex:1 [01] auto/);
   });
 });

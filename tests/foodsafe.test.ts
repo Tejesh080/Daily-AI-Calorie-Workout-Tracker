@@ -204,6 +204,7 @@ describe('a recipe being written', () => {
     add('Dal');
     app.closeSheet();
     tap('ownopen', 'u-lunch');
+    tap('redit');
     expect(html).toContain('value="Usual lunch"');
     app.closeSheet();
     tap('recipe');
@@ -217,24 +218,29 @@ describe('a recipe being written', () => {
   });
   it('that changes a saved one is kept too, says it is not saved, and can go back to the saved one', () => {
     tap('ownopen', 'u-lunch');
+    tap('redit');
     expect(html).not.toContain('Not saved yet');
     type('', '400', { ri: '0' });
     app.closeSheet();
     tap('ownopen', 'u-lunch');
+    tap('redit');
     expect(html).toMatch(/data-ri="0" value="400"/);
     expect(html).toContain('Not saved yet');
     twice('rreset');
     expect(html).toMatch(/data-ri="0" value="272"/);
     app.closeSheet();
     tap('ownopen', 'u-lunch');
+    tap('redit');
     expect(html).not.toContain('Not saved yet');
   });
   it('is gone once saved', () => {
     tap('ownopen', 'u-lunch');
+    tap('redit');
     type('', '400', { ri: '0' });
     tap('rsave');
     app.closeSheet();
     tap('ownopen', 'u-lunch');
+    tap('redit');
     expect(html).toMatch(/data-ri="0" value="400"/);
     expect(html).not.toContain('Not saved yet');
   });

@@ -96,47 +96,6 @@ describe('days before the person started', () => {
   });
 });
 
-describe('the Meals tab', () => {
-  it('shows a plan meal logged today as logged, one tap from changing or undoing it', async () => {
-    const { S } = await import('../src/app');
-    const { logPlanMeal, planIndexFor } = await import('../src/logic');
-    const { today } = await import('../src/util');
-    const { vMeals } = await views();
-    const d = today();
-    S.prefs.plan = true;
-    expect(vMeals().match(/data-act="mlog"/g)).toHaveLength(4);
-    expect(vMeals()).not.toContain('data-act="munlog"');
-    // The plan day is the rotation day (0 to 27), not the weekday: they only agree in the first plan week.
-    const e = logPlanMeal(d, 'b', planIndexFor(d), 0);
-    const html = vMeals();
-    expect(html).toContain('Logged');
-    expect(html).toContain(`data-act="munlog" data-k="${e.id}"`);
-    expect(html).toContain(`data-act="entry" data-k="${e.id}"`);
-    expect(html.match(/data-act="mlog"/g)).toHaveLength(3);
-  });
-  it('says "Log again" for another day\'s meal that is already in today\'s slot', async () => {
-    const { logPlanMeal, planIndexFor } = await import('../src/logic');
-    const { today } = await import('../src/util');
-    const { mealLogState } = await views();
-    const d = today(),
-      other = (planIndexFor(d) + 3) % 28;
-    expect(mealLogState(d, other, 1)).toEqual({ again: false });
-    logPlanMeal(d, 'l', other, 1);
-    expect(mealLogState(d, other, 1)).toEqual({ again: true });
-    // Another day's meal is never shown as today's logged meal, so it cannot be undone from there by mistake.
-    expect(mealLogState(d, other, 1).e).toBeUndefined();
-    // The same meal moved to another slot is not in this slot.
-    expect(mealLogState(d, other, 0)).toEqual({ again: false });
-  });
-  it('names the meal on every Log to today, and has no switch for Today', async () => {
-    const { vMeals } = await views();
-    const html = vMeals();
-    expect(html.match(/>Log to today<span class="sr">: (breakfast|lunch|snacks|dinner), [^<]+<\/span><\/button>/g)).toHaveLength(4);
-    expect(html).not.toContain('plantoggle');
-    expect(html).not.toContain('Tick off');
-    expect(html).not.toContain('Ideas, not rules.');
-  });
-});
 
 describe('tweened values', () => {
   it('starts a value at its first-time value, then from the last shown one', () => {
@@ -509,9 +468,9 @@ describe('the amount on every logged food', () => {
   });
   it('shows a plan meal as the weight of everything in it', async () => {
     const { S } = await import('../src/app');
-    const { logPlanMeal, planDayFor } = await import('../src/logic');
+    const { logDish, plannedByDate } = await import('../src/menu');
     const { amountText } = await import('../src/views/todaybits');
-    const e = logPlanMeal('2026-11-26', 'b', planDayFor('2026-11-26'), 0);
+    const e = logDish('2026-11-26', 'b', plannedByDate('2026-11-26', 'b'));
     expect(S.days['2026-11-26'].e).toContain(e);
     expect(e.items?.length).toBeGreaterThan(1);
     const grams = e.items!.reduce((a, [, g]) => a + g, 0);

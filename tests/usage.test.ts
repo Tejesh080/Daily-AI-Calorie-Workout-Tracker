@@ -71,6 +71,11 @@ describe('the list the log sheet opens on', () => {
     const fresh = rec('new');
     expect(quickList([], [fresh, ...old], u).meals.map((f) => f.id)).toEqual(['new', 'a', 'b', 'c']);
     expect(quickList([], [fresh, ...old], { ...u, new: [1, 300, 5] }).meals.map((f) => f.id)).toEqual(['a', 'b', 'c', 'd']);
+    // A dish kept from Explore to look at later is no meal they have eaten: it stands after those until it was logged once.
+    const kept = { ...fresh, recipe: { ...fresh.recipe!, dish: 'Poha with curd' } };
+    expect(quickList([], [kept, ...old], u).meals.map((f) => f.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(quickList([], [kept, ...old.slice(0, 2)], u).meals.map((f) => f.id)).toEqual(['a', 'b', 'new']);
+    expect(quickList([], [kept, ...old], { ...u, new: [1, 300, 99] }).meals.map((f) => f.id)[0]).toBe('new');
   });
 
   it('shows no more than six most-used foods and never lists a food twice', () => {

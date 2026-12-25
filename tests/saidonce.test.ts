@@ -73,6 +73,7 @@ describe('the water and steps sheets', () => {
 
 describe('an empty grocery list', () => {
   it('says once what it makes, and has its button in the middle like every empty screen', () => {
+    app.S.mealplan = { from: T };
     const h = shop.vShop();
     expect(h).not.toContain('Groceries for your meal plan');
     expect(read(h)).toContain('A week of groceries for your veg plan, in amounts you can buy. Make my list');

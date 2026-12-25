@@ -1,6 +1,7 @@
 import { S } from '../app';
 import { mealName } from '../dish';
 import { entryName } from '../foods';
+import { tw, twAttr } from '../motion';
 import { dayTotals, firstDay, peekDay, planDayFor } from '../logic';
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, type Entry, type Slot } from '../state';
@@ -120,6 +121,13 @@ export function firstWords(s: string, n = 5): string {
  * the target is the aim. Carbs and fat go by the whole grams on screen, so "62 / 62 g" is not over.
  */
 export const macroOver = (key: NKey, x: number, max: number) => key !== 'protein' && Math.round(x) > max;
+/** One of the three columns at the foot of a calorie card: the grams beside the day's target, and a bar. `id`: its bar moves from where it was. */
+export function macroCol(label: string, key: NKey, x: number, max: number, c: string, id = '') {
+  const ov = macroOver(key, x, max),
+    hit = key === 'protein' && max > 0 && Math.round(x) >= max,
+    w = clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%';
+  return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> <span class="of">/ ${max}&nbsp;g</span></span><i class="track"><i ${id && twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${id ? tw(id, 'width', w, '0%') : `width:${w}`}"></i></i></span>`;
+}
 
 export interface Ring {
   key: 'fibre' | 'satfat' | 'sodium' | 'vitamins';

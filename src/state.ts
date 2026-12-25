@@ -49,22 +49,34 @@ export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: numb
  * name, min: another activity (day "other"): what it was and for how many minutes. */
 export interface Session { id: string; day: string; date: string; ex: Record<string, SetRow[]>; plan?: Prescription[]; name?: string; min?: number; t0: number; t1?: number; done: 0 | 1 }
 
+/**
+ * The meal plan the person started (src/mealplan.ts): since when, `own` for one that began empty, `off` for the day it was
+ * paused. `days`: what they chose themselves for a date and a meal, a dish of the app by its name or '' for nothing.
+ */
+export interface MealPlan {
+  from: string;
+  own?: true;
+  off?: string;
+  days?: Record<string, Partial<Record<Slot, string>>>;
+}
+
 export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved' }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   myFoods: Food[];
   recent: Food[];
-  /** `plan`: the week (its Monday), diet and calories the plan's lines are for. `kept`: plan lines the person filled in that are not in this week's plan. */
-  shop: { items: ShopItem[]; have: Record<string, 1>; trim: boolean; checked: string; plan?: { week: string; diet: Diet; kcal: number }; kept?: ShopItem[] };
+  /** `plan`: the week (its Monday), diet and calories the plan's lines are for, and `own` for what the person had changed in it. `kept`: plan lines the person filled in that are not in this week's plan. */
+  shop: { items: ShopItem[]; have: Record<string, 1>; trim: boolean; checked: string; plan?: { week: string; diet: Diet; kcal: number; dishes?: string }; kept?: ShopItem[] };
   lifts: Record<string, Session>;
   active: string | null;
   prep: Record<string, Record<number, 1>>;
   used: Used; // how often each food was logged, the amount last time and when
   prog?: Programme; // the person's own training programme; undefined means the built-in one (PROG and ORDER)
+  mealplan?: MealPlan; // the meal plan they follow; undefined means none
 }
 
 export const defaultState = (): State => ({
@@ -208,7 +220,8 @@ export function cleanFood(x: unknown): Food | null {
     const g = isObj(i) ? num(i.g) : undefined;
     return of && g !== undefined ? [{ f: of, g }] : [];
   });
-  put(f, 'recipe', r && items.length ? { items, servings: num(r.servings, 0.01) ?? 1, cooked: num(r.cooked, 0.01) ?? null } : undefined);
+  const dish = text(r?.dish);
+  put(f, 'recipe', r && items.length ? { items, servings: num(r.servings, 0.01) ?? 1, cooked: num(r.cooked, 0.01) ?? null, ...(dish && { dish }) } : undefined);
   return f;
 }
 export const cleanFoods = (x: unknown): Food[] => (Array.isArray(x) ? x : []).map(cleanFood).filter((f): f is Food => !!f);
@@ -260,8 +273,9 @@ export function cleanShop(x: unknown, dflt: State['shop'] = defaultState().shop)
   const out: State['shop'] = { ...dflt, ...r, items, have, trim: r.trim === true, checked: isDate(r.checked) ? r.checked : dflt.checked };
   const p = isObj(r.plan) ? r.plan : {},
     diet = DIETS.find((d) => d.v === p.diet)?.v,
-    kcal = num(p.kcal);
-  put(out, 'plan', isDate(p.week) && diet && kcal ? { week: p.week, diet, kcal } : undefined);
+    kcal = num(p.kcal),
+    dishes = text(p.dishes);
+  put(out, 'plan', isDate(p.week) && diet && kcal ? { week: p.week, diet, kcal, ...(dishes && { dishes }) } : undefined);
   const kept = Array.isArray(r.kept) ? r.kept.flatMap(line) : [];
   put(out, 'kept', kept.length ? kept : undefined);
   return out;
@@ -292,6 +306,27 @@ export function cleanSession(id: string, x: unknown): Session | null {
     s.name ??= PROG[s.day].n;
   }
   return s;
+}
+
+/** The longest name of a planned dish that is read. The app's own have 84 letters at most. */
+const PLANNED_NAME = 160;
+/** The meal plan made safe, or undefined when there is none. A choice that cannot be read is left out, the rest is kept. */
+export function cleanMealPlan(x: unknown): MealPlan | undefined {
+  if (!isObj(x)) return undefined;
+  const days: NonNullable<MealPlan['days']> = {};
+  for (const [date, meals] of Object.entries(isObj(x.days) ? x.days : {})) {
+    if (!isDate(date) || !isObj(meals)) continue;
+    const day = Object.fromEntries(SLOTS.flatMap((s) => (typeof meals[s] === 'string' ? [[s, cut(meals[s], PLANNED_NAME)]] : [])));
+    if (Object.keys(day).length) days[date] = day;
+  }
+  const chosen = Object.keys(days).sort();
+  // Nobody is given a plan by a damaged save: something in it must say that there was one.
+  if (!isDate(x.from) && !isDate(x.off) && x.own !== true && !chosen.length) return undefined;
+  const p: MealPlan = { from: isDate(x.from) ? x.from : (chosen[0] ?? iso(new Date())) };
+  put(p, 'own', x.own === true ? true : undefined);
+  put(p, 'off', isDate(x.off) ? x.off : undefined);
+  put(p, 'days', chosen.length ? days : undefined);
+  return p;
 }
 
 /** How often each food was logged: [times, grams last time, when], numbers only. */
@@ -355,6 +390,7 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   for (const k of ['ckSeen', 'adjusted'] as const) if (!isDate(out[k])) delete out[k];
   if (out.heightUnit !== 'cm' && out.heightUnit !== 'ftin') delete out.heightUnit;
   if (!MOVES.includes(out.move as Move)) delete out.move;
+  if (!['explore', 'plan', 'saved'].includes(out.meals!)) delete out.meals; // the part of Meals used last
   // Reminder times: "HH:MM" each; anything else is off.
   if (isObj(out.remind)) out.remind = Object.fromEntries(Object.entries(out.remind).filter(([, t]) => typeof t === 'string' && validTime(t))) as RemindPrefs;
   else delete out.remind;
@@ -393,6 +429,7 @@ export function migrate(raw: unknown): State {
     used: cleanUsed(r.used),
     active,
     prog,
+    mealplan: cleanMealPlan(r.mealplan),
   };
 }
 

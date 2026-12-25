@@ -52,7 +52,7 @@ describe('the large text mark on the page', () => {
     expect(apply(24, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.dmn{overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.bigtext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.dmn{overflow-wrap:normal}', '.hugetext .exh .exw{flex:1 1 60%}', '.bigtext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(16).classes.has('bigtext')).toBe(false);
@@ -84,7 +84,7 @@ describe('names and numbers at 1.3 times and more', () => {
     expect(css).toMatch(/\.hugetext \.musc li\{grid-template-columns:minmax\(0,1fr\) auto\}/);
   });
   it('puts a target on a line of its own under each of the three numbers: "48 / ⏎ 140 g"', () => {
-    expect(readFileSync('src/views/today.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
+    expect(readFileSync('src/views/todaybits.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
     expect(css).toMatch(/\n\.mc \.of\{white-space:nowrap\}/);
     expect(css).toMatch(/\n\.bigtext \.mc \.of\{display:block\}/);
   });

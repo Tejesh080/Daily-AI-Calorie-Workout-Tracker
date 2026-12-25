@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { standIn } from './page';
+import { NKEYS } from '../src/nutrients';
+import { defaultState, type Entry, type Slot } from '../src/state';
+import { addDays, today as now } from '../src/util';
+
+// Saved, the third part of Meals (25 December 2026): the person's own meals, dishes they kept, and what they eat often.
+const page = standIn();
+const app = await import('../src/app');
+const { savedHtml, resetSaved } = await import('../src/views/saved');
+const { logDish, menuDish, saveDish } = await import('../src/menu');
+await import('../src/views/recipe');
+
+const T = '2026-12-23';
+const v = (kcal: number, protein = 10) => NKEYS.map((_, i) => (i === 0 ? kcal : i === 1 ? protein : 0));
+let id = 0;
+const at = (date: string, slot: Slot, name: string, kcal: number): Entry => ({ id: `e${id++}`, slot, name, fid: null, g: 100, v: v(kcal), t: new Date(`${date}T09:00:00`).getTime() + id });
+const own = (i: string, name: string, kcal = 400) => ({ id: i, name, src: 'u' as const, v: v(kcal), portions: [['1 serving', 100] as [string, number]], recipe: { items: [], servings: 1, cooked: null } });
+const tap = (a: string, k = '') => app.ACT[a](k, {} as never, {} as never);
+const words = () => savedHtml().replace(/<span class="sr">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').replace(/ ,/g, ',');
+const eaten = (date = T) => (app.S.days[date]?.e ?? []).map((e) => e.name);
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(`${T}T09:00:00`), toFake: ['Date'] });
+  const s = defaultState();
+  s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 90, goalKg: 78, activity: 1.55, pace: 0.5, diet: 'veg' };
+  app.setState(s);
+  resetSaved();
+  page.clear();
+  return () => vi.useRealTimers();
+});
+
+describe('your meals', () => {
+  const DISH = 'Moong dal chilla with low-fat hung curd and papaya';
+  const names = () => [...savedHtml().matchAll(/data-act="ownopen" data-k="([^"]+)"/g)].map((m) => app.S.myFoods.find((f) => String(f.id) === m[1])!.name);
+  it('lists recipes, meals saved from Today and dishes kept from Explore, the most used first', () => {
+    app.S.myFoods = [own('u-1', 'Dal rice'), own('u-2', 'Oats bowl')];
+    const d = menuDish(DISH)!;
+    saveDish(d);
+    app.S.used = { 'u-2': [4, 100, 1] };
+    // Their own first, the dishes of the app under a heading of their own.
+    expect(names()).toEqual(['Oats bowl', 'Dal rice', d.name]);
+    expect(words()).toMatch(/Your recipes and meals New recipe Oats bowl .* Dishes you saved Moong dal chilla/);
+    // A dish of the app reads as it does everywhere: its name, then what comes with it.
+    expect(words()).toContain(`${d.title} ${d.rest} ${d.kcal} kcal, ${d.protein} g protein Log`);
+    expect(savedHtml()).toContain('data-act="newrecipe"');
+  });
+  it('keeps its order while it is on the screen: logging a meal moves none under the finger', () => {
+    app.S.myFoods = [own('u-1', 'Dal rice'), own('u-2', 'Oats bowl')];
+    expect(names()).toEqual(['Dal rice', 'Oats bowl']);
+    tap('ownlog', 'u-2');
+    expect(names()).toEqual(['Dal rice', 'Oats bowl']);
+    // One that was made meanwhile stands first, and one that was deleted is gone.
+    app.S.myFoods = [own('u-3', 'New one'), ...app.S.myFoods.filter((f) => f.id !== 'u-1')];
+    expect(names()).toEqual(['New one', 'Oats bowl']);
+    resetSaved();
+    expect(names()).toEqual(['Oats bowl', 'New one']);
+  });
+  it('leaves out single foods, shows ten and offers the rest, and escapes names', () => {
+    app.S.myFoods = [...Array.from({ length: 13 }, (_, i) => own(`u-${i}`, `Meal ${i}`)), { id: 'u-x', name: 'Plain thing', src: 'u', v: v(1), portions: [] }];
+    expect(savedHtml().match(/data-act="ownlog"/g)).toHaveLength(10);
+    expect(words()).toContain('Show all (3 more)');
+    expect(savedHtml()).not.toContain('Plain thing');
+    tap('ownall');
+    expect(savedHtml().match(/data-act="ownlog"/g)).toHaveLength(13);
+    app.S.myFoods = [own('u-1', '<img src=x onerror=alert(1)>')];
+    expect(savedHtml()).not.toContain('<img src=x');
+  });
+  it('Log puts one serving into the meal of this time of day, says which, and has an Undo', () => {
+    app.S.myFoods = [own('u-1', 'Dal rice')];
+    expect(words()).toContain('Log adds to breakfast');
+    tap('ownlog', 'u-1');
+    expect(eaten()).toEqual(['Dal rice']);
+    expect(app.S.days[T].e[0].slot).toBe('b');
+    expect(page.message()).toContain('Dal rice logged to breakfast');
+    app.runUndo();
+    expect(eaten()).toEqual([]);
+  });
+  it('logs once on a double tap: the row says Logged until that is taken back', () => {
+    app.S.myFoods = [own('u-1', 'Dal rice')];
+    tap('ownlog', 'u-1');
+    tap('ownlog', 'u-1'); // 180 ms later, on the same button: src/bounce.ts lets that through
+    expect(eaten()).toEqual(['Dal rice']);
+    expect(savedHtml()).not.toContain('data-act="ownlog"');
+    expect(words()).toMatch(/Dal rice 400 kcal, 10 g protein Logged/);
+    app.runUndo();
+    expect(savedHtml()).toContain('data-act="ownlog"');
+    // At lunch it is a meal like any other again.
+    tap('ownlog', 'u-1');
+    vi.setSystemTime(new Date(`${T}T13:00:00`));
+    expect(savedHtml()).toContain('data-act="ownlog"');
+    expect(words()).toContain('Log adds to lunch');
+  });
+  it('names the amount when it is not a whole serving: that is what was eaten last time', () => {
+    app.S.myFoods = [own('u-1', 'Dal rice')];
+    app.S.used = { 'u-1': [1, 50, 1] };
+    expect(words()).toMatch(/Dal rice 50 g, 200 kcal, 5 g protein Log/);
+    app.S.used = { 'u-1': [1, 200, 1] };
+    expect(words()).toMatch(/Dal rice 2 servings, 800 kcal, 20 g protein Log/);
+  });
+  it('opens a meal as itself, with what goes in, and not as a form to change it', () => {
+    saveDish(menuDish(DISH)!);
+    tap('ownopen', String(app.S.myFoods[0].id));
+    const h = page.html();
+    expect(h).toContain('What goes in');
+    expect(h).toMatch(/Low-fat hung curd<\/span><span class="num">\d+ g</);
+    expect(h).toContain('Add to breakfast');
+    expect(h).toContain('Edit recipe');
+    expect(h).not.toContain('id="rname"');
+  });
+  it('a new recipe is saved and stands here, and is not logged on the way', () => {
+    tap('newrecipe');
+    expect(page.html()).toContain('>Save recipe<');
+    expect(page.html()).not.toContain('Save and log a serving');
+    expect(eaten()).toEqual([]);
+  });
+});
+
+describe('what is eaten often', () => {
+  const usual = () => {
+    for (const i of [1, 3, 5]) app.S.days[addDays(T, -i)] = { e: [at(addDays(T, -i), 'b', 'Poha', 250), at(addDays(T, -i), 'b', 'Chai', 55)] };
+    app.S.days[addDays(T, -2)] = { e: [at(addDays(T, -2), 'd', 'Roti', 300)] };
+  };
+  it('says what, for which meal and how often', () => {
+    usual();
+    expect(words()).toMatch(/Your usual meals Poha and chai Breakfast, 3 times in 4 weeks 305 kcal, 20 g protein Log/);
+    expect(words()).not.toContain('Roti'); // once is not often
+  });
+  it('Log copies it to that meal of today, only what is not there yet, and then says so', () => {
+    usual();
+    app.S.days[T] = { e: [at(T, 'b', 'Chai', 55)] };
+    const key = savedHtml().match(/data-act="uslog" data-k="([^"]+)"/)![1];
+    tap('uslog', key);
+    expect(eaten().sort()).toEqual(['Chai', 'Poha']);
+    expect(page.message()).toContain('Poha logged to breakfast'); // the chai was there
+    expect(savedHtml()).not.toContain('data-act="uslog"');
+    expect(words()).toContain('Logged');
+    tap('uslog', key); // from a keyboard or a second finger
+    expect(eaten()).toHaveLength(2);
+    app.runUndo();
+    expect(eaten()).toEqual(['Chai']);
+  });
+  it('does not repeat a meal of the person’s own that stands above', () => {
+    app.S.myFoods = [own('u-1', 'Dal rice')];
+    for (const i of [1, 2, 3]) app.S.days[addDays(T, -i)] = { e: [{ ...at(addDays(T, -i), 'l', 'Dal rice', 400), fid: 'u-1' }] };
+    expect(savedHtml().match(/Dal rice/g)!.length).toBe(savedHtml().match(/<b>Dal rice<\/b>/g)!.length + savedHtml().match(/: Dal rice<\/span>/g)!.length);
+    expect(savedHtml()).not.toContain('Your usual meals');
+  });
+  it('nor a dish they kept, when it was logged from Explore or My plan', () => {
+    const d = menuDish('Moong dal chilla with low-fat hung curd and papaya')!;
+    saveDish(d);
+    for (const i of [1, 2, 3]) logDish(addDays(T, -i), 'b', d);
+    expect(savedHtml()).not.toContain('Your usual meals');
+  });
+});
+
+describe('with nothing saved', () => {
+  it('says what comes here and leads to the dishes', () => {
+    expect(words()).toContain('Recipes you write and dishes you save show here.');
+    expect(savedHtml()).toContain('data-act="msec" data-k="explore"');
+    expect(savedHtml()).toContain('data-act="newrecipe"');
+    expect(now()).toBe(T);
+  });
+});

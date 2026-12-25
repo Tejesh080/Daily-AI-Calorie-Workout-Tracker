@@ -16,7 +16,7 @@ import { macroFacts, nutrientFacts, nutrientSeries, pickedDay } from '../foodlog
 import { openEntry } from './edit';
 import { microRows } from './micro';
 import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, headDate, latestWeight, macroOver, nutrientRings, numEms, ringOff, ringState, stripEnd, weekStrip } from './todaybits';
+import { amountText, CAL_C, calArcs, clampDay, dayButtonLabel, headDate, latestWeight, macroCol, macroOver, numEms, nutrientRings, ringOff, ringState, stripEnd, tabTapPlan, weekStrip } from './todaybits';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, todayCheckIn } from './checkin';
 import { crossing, playCrossing } from './crossing';
@@ -31,16 +31,6 @@ import { NO_BAR, rangeSeg, seg } from './statblock';
 
 // ---------- drawing ----------
 
-const PLATES: Record<Slot, string> = {
-  b: '<circle cx="25" cy="28" r="10" fill="#E9C46A"/><circle cx="22" cy="25" r="1.4" fill="#C99A3F"/><circle cx="34" cy="35" r="10" fill="#EDCB76" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="36" cy="32" r="1.3" fill="#C99A3F"/><circle cx="44" cy="22" r="7" fill="#FBFAF6" stroke="#E2DDD2" stroke-width="1.2"/><path d="M14 40c3 6 9 9 15 8" fill="none" stroke="#F2D35B" stroke-width="4" stroke-linecap="round"/>',
-  l: '<circle cx="22" cy="24" r="11" fill="#E7C79A"/><circle cx="26" cy="30" r="11" fill="#EBCDA3" stroke="#FFFFFF" stroke-width="1.2"/><circle cx="42" cy="25" r="9" fill="#9C5A2C"/><circle cx="40" cy="23" r="1.6" fill="#C98A52"/><circle cx="44" cy="27" r="1.6" fill="#C98A52"/><circle cx="41" cy="42" r="6.5" fill="#FBFAF6" stroke="#E2DDD2" stroke-width="1.2"/><circle cx="25" cy="44" r="3.2" fill="#8DBF5A"/><circle cx="30" cy="46" r="2.8" fill="#A6CE73"/>',
-  s: '<circle cx="25" cy="27" r="11" fill="#F6F1E4" stroke="#E2DACB" stroke-width="1.4"/><circle cx="25" cy="27" r="7.5" fill="#FBF7EC"/><path d="M33 38c4-6 11-7 15-3-4 1-6 4-7 9-3-1-6-3-8-6Z" fill="#F28C38"/><path d="M28 44c4-3 10-3 13 1-4 0-6 2-8 5-2-1-4-3-5-6Z" fill="#F39A4E"/>',
-  d: '<circle cx="23" cy="35" r="11" fill="#FBF8F1" stroke="#ECE6DA" stroke-width="1"/><circle cx="41" cy="24" r="9" fill="#E8A93A"/><circle cx="39" cy="22" r="2" fill="#F2C266"/><circle cx="40" cy="42" r="8" fill="#B8743A"/><circle cx="38" cy="40" r="1.8" fill="#79B04A"/><circle cx="42" cy="43" r="1.8" fill="#79B04A"/>',
-};
-export const plate = (s: Slot, on: boolean) =>
-  `<svg class="plate${on ? '' : ' off'}" viewBox="0 0 64 64" aria-hidden="true"><circle class="pb" cx="32" cy="31" r="28"/><circle class="rim" cx="32" cy="31" r="22"/>${PLATES[s]}</svg>`;
-/** A meal's picture: its plate on a small square, like a photo thumbnail. */
-export const thumb = (s: Slot, on = true) => `<span class="mthumb">${plate(s, on)}</span>`;
 const tick = (cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`.replace('<svg', `<svg class="${cls}"`);
 
 // ---------- which day is shown ----------
@@ -158,13 +148,7 @@ if (typeof document !== 'undefined')
 function macroCols(d: string) {
   const T = S.targets,
     tot = dayTotals(d);
-  const mac = (label: string, key: NKey, max: number, c: string) => {
-    const x = val(tot, key),
-      ov = macroOver(key, x, max),
-      id = `t-${key}`,
-      hit = key === 'protein' && max > 0 && Math.round(x) >= max;
-    return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> <span class="of">/ ${max}&nbsp;g</span></span><i class="track"><i ${twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></i></span>`;
-  };
+  const mac = (label: string, key: NKey, max: number, c: string) => macroCol(label, key, val(tot, key), max, c, `t-${key}`);
   return `<button class="nmac" data-act="nutri" data-k="m">${mac('Protein', 'protein', T.protein, 'var(--pro)')}${mac('Carbs', 'carbs', T.carbs, 'var(--carb)')}${mac('Fat', 'fat', T.fat, 'var(--fat)')}<span class="sr">. Open the food behind these numbers</span></button>`;
 }
 

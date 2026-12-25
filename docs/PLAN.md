@@ -210,7 +210,7 @@ My pick is in brackets. "Yes to all" accepts every pick. The first six I asked e
 - **D16. Today's workout card** moves up to sit right after the meals. (Yes)
 - **D17. "Most used"** in the log sheet is ranked for the meal being logged. (Yes)
 - **D18. Averages** on Progress and the food log leave out today's unfinished day, as the weekly check-in does. (Yes)
-- **D19. Meals tab:** your own saved meals first when plan suggestions are off. (Yes)
+- **D19. Meals tab:** your own saved meals first when plan suggestions are off. (Yes; since 25 December they are the Saved part of Meals, and nothing is planned until someone starts a plan)
 - **D20. The weekly check-in** also shows on Today when it has advice. (Yes; needs a small change to saved data, with a test)
 - **D21. An empty workout started off the programme** does not move the rotation, and finishing it offers "Save as a workout". (Yes)
 - **D22. The log sheet's search box** takes focus only when opened from "Search food". (Yes, after you check on your phone whether the keyboard pops up on open today)

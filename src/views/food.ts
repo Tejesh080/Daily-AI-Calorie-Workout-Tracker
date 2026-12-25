@@ -5,21 +5,21 @@ import { boxToTop } from '../keyboard';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, entryName, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
 import { shownName } from '../names';
 import { vegMark } from '../vegmark';
 import { copyEntries, forgetFood, logFood, logQuick, peekDay, removeEntry, totals } from '../logic';
-import { mealKey, usualMeals, lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
+import { mealKey, missingFrom, usualMeals, lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
 import { addedSummary, dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, macroIssue, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
-import { $, addDays, cut, dayLabel, esc, fmt, num, plusSvg, sig, today, uid, withUnits } from '../util';
+import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, today, uid, withUnits } from '../util';
 import { haptic } from '../native';
 import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
-import { showDay, viewDay } from './today';
+import { showDay, slotNow, viewDay } from './today';
 import { mealName } from '../dish';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
@@ -50,6 +50,13 @@ export function openLog(slot: Slot, date = today(), search = false) {
         dbError = true;
         if (F.mode === 'search') updateResults();
       });
+}
+/** Opens the log sheet with a search already made: what no dish of the app has may be among all foods. */
+export function searchFoods(q: string) {
+  startLog(slotNow());
+  F.q = q;
+  openSheet('food');
+  if (!dbReady()) void loadDB().then(updateResults, () => ((dbError = true), updateResults()));
 }
 /** Opens the food sheet straight on the barcode scanner. */
 export function openScan(slot: Slot, date = today()) {
@@ -166,21 +173,8 @@ function againNow(): string[] {
   if (!here.length && againFood('day').length) keys.push('day');
   return keys;
 }
-/**
- * Of these foods, those that are not in their meal on the day yet. One roti there stands for one roti here. Under a name
- * of the app's own (Calories only, an imported meal) there is no amount either, so the calories tell one from another.
- */
-function notYetThere(es: Entry[]): Entry[] {
-  const unnamed = (n: string) => n === 'Calories only' || n.endsWith(' from MyFitnessPal');
-  const key = (e: Entry) => `${e.slot} ${entryName(e).toLowerCase()} ${unnamed(e.name) ? Math.round(val(e.v, 'kcal')) : ''}`;
-  const there = new Map<string, number>();
-  for (const e of peekDay(F.date)?.e ?? []) there.set(key(e), (there.get(key(e)) ?? 0) + 1);
-  return es.filter((e) => {
-    const n = there.get(key(e)) ?? 0;
-    if (n) there.set(key(e), n - 1);
-    return !n;
-  });
-}
+/** Of these foods, those that are not in their meal on the day the sheet is on yet. */
+const notYetThere = (es: Entry[]) => missingFrom(es, peekDay(F.date)?.e ?? []);
 function againRows() {
   const at = `${F.date} ${F.slot}`;
   if (again?.at !== at) again = { at, keys: againNow() };
@@ -211,7 +205,7 @@ function againRows() {
 
 /** Keeps the keyboard's Search key from leaving results hidden behind the keyboard: it closes the keyboard instead.
  * An Enter that only confirms a word being composed (some Indian language keyboards) leaves it open. */
-export const closesKeyboardOn = (key: string, id: string, composing = false) => !composing && key === 'Enter' && (id === 'fq' || id === 'rq');
+export const closesKeyboardOn = (key: string, id: string, composing = false) => !composing && key === 'Enter' && ['fq', 'rq', 'exq'].includes(id);
 
 export const loadingNote = (failed: boolean) => (failed ? 'The food list didn’t load. Check your connection. Foods you saved still work.' : 'Loading foods…');
 export const noMatchHtml = (q: string, ready: boolean) =>
@@ -272,6 +266,14 @@ const piecesText = (f: Food, g: number) => {
   return p ? esc(withUnits(severalOf(p.n, p.label))) : '';
 };
 
+/** What goes into one of their own recipes or meals, each food with its share of the amount on screen. */
+function goesIn(f: Food, g: number) {
+  const r = S.myFoods.find((m) => m.id === f.id)?.recipe;
+  if (!r) return '';
+  const share = g / ((f.portions[0]?.[1] || g) * r.servings);
+  return `<h3 class="eh">What goes in</h3><ul class="goes">${r.items.map((i) => `<li><span>${esc(shownName(i.f))}</span><span class="num">${grams(i.g * share)}</span></li>`).join('')}</ul>`;
+}
+
 function detailBody() {
   const f = F.sel!;
   // A recipe or saved meal is counted in servings, so it has no "100 g" chip.
@@ -287,6 +289,7 @@ function detailBody() {
   <button class="btn wide" data-act="fadd">Add to ${where()}</button>
   <button class="ghost wide" data-act="faddmore" style="margin-top:8px">Add and pick another</button>
   <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="fmode" data-k="search">Back to search</button>${recipe ? '<button class="link" data-act="redit">Edit recipe</button>' : ''}</div>
+  <div id="fgoes">${goesIn(f, F.grams)}</div>
   <h3 class="eh">More nutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
   ${f.src === 'r' ? '<p class="note">Estimate for a typical home recipe.</p>' : ''}
   ${f.src === 'o' ? '<p class="note">From Open Food Facts, added by users. Check it against the pack.</p>' : ''}
@@ -411,6 +414,7 @@ if (typeof document !== 'undefined') {
         const v = forGrams(F.sel, g);
         $('#fprev')!.innerHTML = foodTotal(v);
         $('#fmic')!.innerHTML = nutriKv(v);
+        $('#fgoes')!.innerHTML = goesIn(F.sel, F.grams);
         $('#fpieces')!.innerHTML = piecesText(F.sel, g);
         document.querySelectorAll('[data-act=fpor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.01)));
       }

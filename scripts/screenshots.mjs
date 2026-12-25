@@ -94,7 +94,7 @@ const ACCOUNTS = {
       captions: {
         '03-log-food': 'Search over 13,000 foods; what you ate before comes first, and the + logs your usual amount in one tap',
         '06-nutrients': 'Vitamins and minerals for the day, each against a daily target',
-        '08-meals': 'Meal ideas for the week',
+        '08-meals': 'Dishes to look through, each drawn from what is in it',
         '13-shop': 'A grocery list for the week’s meal plan',
       },
     };
@@ -122,7 +122,7 @@ const ACCOUNTS = {
       captions: {
         '03-log-food': 'Search over 13,000 foods, Indian dishes first; the + logs your usual amount in one tap',
         '06-nutrients': 'Vitamins and minerals for the day against Indian (ICMR-NIN) targets',
-        '08-meals': 'Veg meal ideas, sized to your calories',
+        '08-meals': '218 veg dishes sized to your calories, each drawn from what is in it',
         '13-shop': 'A grocery list for the week’s meal plan',
       },
     };
@@ -200,6 +200,7 @@ function sampleState() {
     profile: { sex: 'm', age: 29, heightCm: 175, startKg: 88, goalKg: 78, activity: 1.55, pace: 0.5, diet: P.diet },
     targets: { kcal: 2240, protein: 156, carbs: 264, fat: 62, fibre: 30 },
     prefs: { plan: true, gymDays: [0, 1, 3, 4], haptics: true, currency: P.currency, stepGoal: 10000, waterGoal: 2500 },
+    mealplan: { from: addDays(today, -5) }, // the app's plan, which they started
     days, weights, myFoods: [], recent: recent.slice(0, 30), used,
     shop: { items: [], have: {}, trim: false, checked: '2026-11-24' }, // the date the starter list prices were checked
     lifts, active: null, prep: {},
@@ -270,7 +271,12 @@ const SHOTS = [
     await go(p, '#today');
     await sheet(p, '.hero .htop[data-act="foodlog"]');
   }],
-  ['08-meals', P.captions['08-meals'], async (p) => go(p, '#meals')],
+  ['08-meals', P.captions['08-meals'], async (p) => {
+    await go(p, '#meals');
+    await p.click('[data-act="msec"][data-k="explore"]');
+    await p.locator('.xcard .xp.drawn svg').first().waitFor();
+    await pause(p, 600);
+  }],
   ['09-train', 'A gym plan for 4 days a week that you can change, and the workout that comes next', async (p) => go(p, '#train')],
   ['10-workout', 'In a workout: last time’s sets, the plates for each side, how many more you could do, and the rest timer', workout],
   ['11-progress', 'Your week and your trends', async (p) => go(p, '#progress')],
@@ -290,6 +296,12 @@ const SHOTS = [
     await pause(p, 600);
     for (let i = 0; i < 3; i++) await p.locator('#view .si .chk').nth(i).click();
     await p.evaluate(() => scrollTo(0, 0));
+  }],
+  ['17-meal-plan', 'A meal plan if you want one: swap any dish, and only what you log counts', async (p) => {
+    await go(p, '#meals');
+    await p.click('[data-act="msec"][data-k="plan"]');
+    await p.locator('.dsh .xp.drawn svg').first().waitFor();
+    await pause(p, 600);
   }],
   ['14-today-dark', 'Today in dark mode', async (p) => go(p, '#today'), 'dark'],
   ['15-workout-dark', 'A workout in dark mode', workout, 'dark'],

@@ -396,6 +396,58 @@ async function mealInOneLine(name) {
   if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close Edit meal, though nothing was changed');
   await page.click(row);
 }
+// Every part of Meals and every sheet of it, with the plan that the seed started: with one part on the screen, a word broken
+// in two in the other two went unseen.
+async function mealsParts(name) {
+  const look = async (what) => {
+    await sleep(700);
+    await shot(`${name}-${what}`);
+    await whole(`${name} ${what}`);
+  };
+  const part = (k) => page.click(`[data-act=msec][data-k=${k}]`);
+  await go('meals');
+  await part('explore');
+  await page.waitForSelector('.xcard .xp.drawn svg', { timeout: 15000 }); // the food is on the plates
+  await look('explore');
+  await bottom();
+  await look('explore-bottom');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.click('#view .xcard >> nth=0');
+  await look('dish');
+  await page.click('#sheet [data-act=dsave]'); // for Saved below
+  await page.click('#sheet [data-act=dplan]');
+  await look('add-to-plan');
+  await back();
+  await tap('#exq');
+  await page.keyboard.type('paneer');
+  await sleep(900);
+  await shot(`${name}-dish-search-keyboard`);
+  await hideKeyboard();
+  await look('dish-search');
+  await back(); // empties the search, and does not leave Meals
+  if (!(await page.locator('.xshelf').count())) throw new Error('Back did not go from the search to all dishes');
+  await page.click('[data-act=dishes] >> nth=0');
+  await look('dishes');
+  await back();
+  await part('plan');
+  await look('plan');
+  await page.click('[data-act=pdish][data-k=d]');
+  await look('plan-dish');
+  await page.click('#sheet [data-act=dswap]');
+  await look('swap');
+  await back();
+  await page.click('[data-act=mpset]');
+  await look('plan-settings');
+  await back();
+  await page.click('[data-act=mpweek]');
+  await look('week');
+  await part('saved');
+  await look('saved');
+  await go('shop');
+  if (await page.locator('[data-act=splan]').count()) await page.click('[data-act=splan] >> nth=0');
+  await page.waitForSelector('.si', { timeout: 8000 });
+  await look('groceries');
+}
 // The day goes over its calorie target: the card turns red before the person's eyes, once, and stays red.
 async function overTheTarget(name) {
   await go('today');
@@ -505,17 +557,18 @@ await seen('light onboarding, search, quick add');
 
 // ---------- 4. Seed a realistic 6 weeks of history ----------
 await step('seed', async () => {
-  // The plan's meals are logged from the Meals tab (Today suggests nothing). The first tap comes straight after the welcome,
-  // while the app still reads its food list: on a very slow emulator the page took longer than the 2.5 s the other meals
-  // get (Android 36 at large text, 22 December), and no meal was logged at all.
+  // A meal plan is started on Meals and its four meals are logged from there (Today suggests nothing). The first tap comes
+  // straight after the welcome, while the app still reads its food list: on a very slow emulator the page took longer than
+  // the 2.5 s the other taps get (Android 36 at large text, 22 December), and no meal was logged at all.
   const t0 = Date.now();
   await go('meals');
-  await page.locator('[data-act=mlog]').first().click({ timeout: 20000 });
-  note(`first plan meal logged after ${Date.now() - t0} ms`);
-  for (const k of [1, 2, 3]) {
-    // The message of the meal before has an Undo that lies over the page for a moment.
-    await page.click(`[data-act=mlog][data-k="${k}"]`, { timeout: 8000 }).catch(() => {});
-    await sleep(200);
+  await page.locator('[data-act=msec][data-k=plan]').click({ timeout: 20000 });
+  await page.click('[data-act=mpstart][data-k=app]', { timeout: 8000 });
+  for (const k of ['b', 'l', 's', 'd']) {
+    // Not one of them may be missing: a plan whose Log does nothing was once hidden by a copy of the first meal.
+    await page.click(`[data-act=plog][data-k=${k}]`, { timeout: 12000 });
+    await page.waitForSelector(`[data-slot=${k}] .islog`, { timeout: 8000 });
+    if (k === 'b') note(`plan started and first meal logged after ${Date.now() - t0} ms`);
   }
   await go('today');
   await sleep(800);
@@ -531,12 +584,8 @@ await step('seed', async () => {
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const t = new Date();
     const logged = s.days[iso(t)]?.e ?? [];
-    if (!logged.length) throw new Error('No meal of the plan could be logged from Meals');
-    // All four meals, whatever the time is: a meal that had no button is a copy of one that did.
-    const base = ['b', 'l', 's', 'd'].flatMap((slot) => {
-      const own = logged.filter((e) => e.slot === slot);
-      return own.length ? own : [{ ...logged[0], id: `seed-${slot}`, slot }];
-    });
+    const base = ['b', 'l', 's', 'd'].flatMap((slot) => logged.filter((e) => e.slot === slot));
+    if (base.length !== 4) throw new Error(`Logged from the plan: ${base.map((e) => e.slot).join('') || 'nothing'}, not all four meals`);
     for (let i = 1; i <= 45; i++) {
       const d = new Date(t);
       d.setDate(d.getDate() - i);
@@ -669,10 +718,12 @@ await step('progress weight keyboard', async () => {
 });
 await step('shop list', async () => {
   await go('shop');
-  await page.click('[data-act=splan]').catch(() => {});
-  await sleep(800);
+  await page.click('[data-act=splan]', { timeout: 8000 });
+  await page.waitForSelector('.si', { timeout: 8000 });
+  await sleep(600);
   await shot('light-shop-list');
 });
+await step('meals', () => mealsParts('light'));
 
 // ---------- 6. Training session and rest timer ----------
 await step('session', async () => {
@@ -730,9 +781,23 @@ await step('no signal', async () => {
 
 // ---------- 7. Back button rules ----------
 await step('back button', async () => {
+  const at = async (hash, after) => {
+    await back();
+    const now = await page.evaluate(() => location.hash);
+    if (now !== hash) throw new Error(`Back ${after} went to ${now}, not to ${hash}`);
+  };
   await go('meals');
-  await back();
-  note(`after back on Meals: ${await page.evaluate(() => location.hash)}`);
+  await page.click('[data-act=msec][data-k=plan]');
+  await page.click('[data-act=mpweek]');
+  await at('#meals', 'from the week');
+  if (await page.locator('.wknav').count()) throw new Error('Back from the week left the week on the screen');
+  await go('shop');
+  await at('#meals', 'from Groceries');
+  await page.click('[data-act=msec][data-k=explore]');
+  await page.click('[data-act=dishes] >> nth=0');
+  await sleep(700);
+  await at('#meals', 'from a list of dishes');
+  await at('#today', 'from Meals');
   await shot('light-back-from-meals');
 });
 
@@ -869,6 +934,7 @@ await step('narrow sheets', async () => {
   }
 });
 await step('narrow meal in one line', () => mealInOneLine('narrow'));
+await step('narrow meals', () => mealsParts('narrow'));
 await step('narrow workout', async () => {
   // Allowed beforehand, or the question about notifications covers the rest bar.
   await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
@@ -902,6 +968,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
     await shot(`bigtext-${t}-bottom`);
   });
 }
+await step('bigtext meals', () => mealsParts('bigtext'));
 await step('bigtext sheets', async () => {
   await go('today');
   await openMeal('l');

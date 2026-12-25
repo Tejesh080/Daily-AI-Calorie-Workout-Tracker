@@ -1,4 +1,5 @@
 import { defaultGrams, entryName, type Food } from './foods';
+import { val } from './nutrients';
 import type { DayLog, Entry, Slot } from './state';
 import { addDays } from './util';
 
@@ -28,9 +29,10 @@ export function slotCounts(days: Record<string, DayLog>, slot: Slot, end: string
 export const mealKey = (es: readonly Entry[]) => es.map((e) => entryName(e).toLowerCase()).sort().join('|');
 /**
  * The meals eaten in this slot with the same foods on two days or more in the four weeks before `date`, the most often
- * first and between equals the latest. Each comes as its foods on the last of those days, so a tap copies those amounts.
+ * first and between equals the latest. Each comes as its foods on the last of those days, so a tap copies those amounts,
+ * and with how many days it was.
  */
-export function usualMeals(days: Record<string, DayLog>, date: string, slot: Slot, max = 2): { date: string; es: Entry[] }[] {
+export function usualMeals(days: Record<string, DayLog>, date: string, slot: Slot, max = 2): { date: string; es: Entry[]; n: number }[] {
   const found = new Map<string, { date: string; es: Entry[]; n: number }>();
   for (let i = 1; i <= 28; i++) {
     const d = addDays(date, -i),
@@ -42,6 +44,22 @@ export function usualMeals(days: Record<string, DayLog>, date: string, slot: Slo
     else found.set(key, { date: d, es, n: 1 });
   }
   return [...found.values()].filter((m) => m.n > 1).sort((a, b) => b.n - a.n).slice(0, max);
+}
+
+/**
+ * Of these foods, those that are not in their meal among `there` yet. One roti there stands for one roti here. Under a
+ * name of the app's own (Calories only, an imported meal) there is no amount either, so the calories tell one from another.
+ */
+export function missingFrom(es: readonly Entry[], there: readonly Entry[]): Entry[] {
+  const unnamed = (n: string) => n === 'Calories only' || n.endsWith(' from MyFitnessPal');
+  const key = (e: Entry) => `${e.slot} ${entryName(e).toLowerCase()} ${unnamed(e.name) ? Math.round(val(e.v, 'kcal')) : ''}`;
+  const has = new Map<string, number>();
+  for (const e of there) has.set(key(e), (has.get(key(e)) ?? 0) + 1);
+  return es.filter((e) => {
+    const n = has.get(key(e)) ?? 0;
+    if (n) has.set(key(e), n - 1);
+    return !n;
+  });
 }
 
 /** Records one more use of a food. Old, rarely used foods are dropped once the list grows long. */
@@ -83,8 +101,9 @@ export function quickList(recent: Food[], mine: Food[], used: Used, inSlot?: Map
   const t = (f: Food) => used[String(f.id)]?.[2] ?? 0;
   // The newest saved meal or recipe (own foods are kept newest first) leads until it has been logged, so a meal
   // just saved is at the top as the save sheet promises.
-  const fresh = mine.find((f) => f.recipe && !used[String(f.id)]);
-  const tm = (f: Food) => (f === fresh ? Infinity : t(f));
+  // A dish kept from Explore is no meal they have eaten: until it was logged once, it stands after those.
+  const fresh = mine.find((f) => f.recipe && !f.recipe.dish && !used[String(f.id)]);
+  const tm = (f: Food) => (f === fresh ? Infinity : f.recipe?.dish && !used[String(f.id)] ? -1 : t(f));
   const meals = all
     .filter((f) => f.recipe)
     .map((f, i) => [f, i] as const)

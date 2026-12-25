@@ -70,10 +70,12 @@ describe('an iPhone with an older iOS', () => {
     // Only in Safari (see "keeps a name on one line"): on Android a date box keeps the arrow the phone draws in it.
     expect(css).toContain('\n@supports (hanging-punctuation:first){input,select,textarea{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}}');
     expect(/\ninput,select,textarea\{([^}]*)\}/.exec(css)![1]).not.toContain('appearance');
-    // A list to choose from loses its arrow with that, so each one stands in a `.pick`, which has the app's own.
+    // A list to choose from loses its arrow with that, so each one stands in a `.pick`, which has the app's own, or lies
+    // over a pill that shows the choice and an arrow (`.pickp`).
     const views = readdirSync('src/views').map((f) => readFileSync(`src/views/${f}`, 'utf8')).join('');
-    expect(views.match(/<select/g)).toHaveLength(1);
+    expect(views.match(/<select/g)).toHaveLength(2);
     expect(views).toMatch(/<span class="pick"[^>]*>\s*<select/);
+    expect(views).toMatch(/<span class="chip pickp"><span aria-hidden="true">[^`]*?\$\{downSvg\}<select/);
   });
   it('turns the calorie card dark or light with the phone', () => {
     // iOS 17 keeps the first colours of a gradient that has light-dark() in it: black letters stood on a dark grey card until

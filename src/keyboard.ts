@@ -25,12 +25,14 @@ export const scrollNeeded = (box: Span, view: Span, reserved: number): number =>
 };
 
 /**
- * Puts a search box at the top of its sheet once something is typed in it. With the keyboard up a small phone has about
+ * Puts a search box at the top of its sheet, or of the page, once something is typed in it. With the keyboard up a small phone has about
  * half its height left, and what stands above the box (the day, the meal) took all of it: not one whole result showed.
  */
 export function boxToTop(box: HTMLElement | null) {
   const b = box?.closest<HTMLElement>('.sheet-b');
   if (box && b) b.scrollTop += box.getBoundingClientRect().top - b.getBoundingClientRect().top - MARGIN;
+  // On the page itself (Explore), under the header: the page knows how much room that takes (scroll-padding).
+  else box?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
 }
 
 const isField = (el: Element | null): el is HTMLElement => !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && !['checkbox', 'radio', 'button', 'range', 'file'].includes((el as HTMLInputElement).type);

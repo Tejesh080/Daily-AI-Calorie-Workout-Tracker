@@ -19,7 +19,6 @@ export const addDays = (s: string, n: number) => {
 export const today = () => iso(new Date());
 /** Monday = 0 */
 export const dowOf = (s: string) => (parseDate(s).getDay() + 6) % 7;
-export const weekStart = (s: string) => addDays(s, -dowOf(s));
 export const daysBetween = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 864e5);
 
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -30,16 +29,20 @@ export const nice = (s: string, year = false) => {
   return `${d.getDate()}\u00a0${MON[d.getMonth()]}${year ? ' ' + d.getFullYear() : ''}`;
 };
 
-/** "Today", "Yesterday", or the day and date ("Tue 24 Nov"), with the year once it is not this year. */
+/** Days in a row in words: "16 to 22 Dec", "28 Dec to 3 Jan". */
+export const daySpan = (from: string, to: string) => `${from.slice(0, 7) === to.slice(0, 7) ? parseDate(from).getDate() : nice(from)} to ${nice(to)}`;
+
+/** "Today", "Yesterday", "Tomorrow", or the day and date ("Tue 24 Nov"), with the year once it is not this year. */
 export function dayLabel(d: string, t = today()): string {
   if (d === t) return 'Today';
   if (d === addDays(t, -1)) return 'Yesterday';
+  if (d === addDays(t, 1)) return 'Tomorrow';
   return `${DAYS[dowOf(d)]} ${nice(d, d.slice(0, 4) !== t.slice(0, 4))}`;
 }
-/** A day inside a sentence: "today", "yesterday" or "Tue 24 Nov". */
-export const dayWord = (d: string, t = today()) => dayLabel(d, t).replace(/^(To|Yester)day$/, (x) => x.toLowerCase());
+/** A day inside a sentence: "today", "yesterday", "tomorrow" or "Tue 24 Nov". */
+export const dayWord = (d: string, t = today()) => dayLabel(d, t).replace(/^(To|Yester)day$|^Tomorrow$/, (x) => x.toLowerCase());
 /** The same after what happened then: "today", "yesterday" or "on Tue 24 Nov". */
-export const onDay = (d: string, t = today()) => dayWord(d, t).replace(/^(?!today|yesterday)/, 'on ');
+export const onDay = (d: string, t = today()) => dayWord(d, t).replace(/^(?!today|yesterday|tomorrow)/, 'on ');
 /** A 24-hour "HH:MM" as "9:49 am". Empty for anything else. */
 export function timeLabel(hhmm: string): string {
   const m = /^(\d{1,2}):(\d{2})/.exec(hhmm);

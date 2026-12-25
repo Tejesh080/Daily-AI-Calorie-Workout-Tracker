@@ -133,6 +133,7 @@ describe('empty states', () => {
     const s = defaultState();
     s.prefs.currency = 'INR';
     s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' };
+    s.mealplan = { from: '2026-12-01' };
     setState(s);
     const { vShop } = await import('../src/views/shop');
     const shop = vShop();

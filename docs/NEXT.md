@@ -1,12 +1,20 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 24 December 2026, after Today B+ (Stage 1). Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after Meals (Stage 2). Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
 
+## Meals, Stage 2, 25 December 2026
+
+Stage 1 is approved ("yes start stage 2, but don't push even the previous version, show me how it looks then we will push one by one"). Stage 2 is built on the work branch on top of it, in commits of its own: Meals is Explore, My plan and Saved. What it does and why: `docs/superpowers/specs/2026-12-25-meals-design.md`; what to keep in mind when changing it: the Meals bullets in `AGENTS.md`.
+
+**Neither stage is on main.** They go there one after the other, Stage 1 first, each only after the owner said yes to it. After that: Stage 3 ("What fits my day?" on Explore, foods to leave out, the serving size before logging), each to be shown before the next, then Stage 4 (the last visual pass).
+
+Waiting on the owner: whether dishes get photos one day. The app has drawings of its own now; the ways to real photos and what each costs were given with the hand-over of this stage.
+
 ## Today B+, Stage 1, 24 December 2026
 
-The owner approved a calmer Today and a new Meals, built in four stages: Today, then Meals (Explore, My Plan, Saved), then three optional features (what fits my day, foods to leave out, serving size before logging), then a visual pass. Stage 1 is built on the work branch and waits for the owner's review; do not start Stage 2 before it, and nothing goes to main without their yes. What changed and why: `docs/superpowers/specs/2026-12-24-today-bplus-design.md`. It also settles the Diets note below: Meals stays, and browsing is its Explore section.
+The owner approved a calmer Today and a new Meals, built in four stages: Today, then Meals (Explore, My Plan, Saved), then three optional features (what fits my day, foods to leave out, serving size before logging), then a visual pass. Stage 1 is built, checked and approved. What changed and why: `docs/superpowers/specs/2026-12-24-today-bplus-design.md`. It also settles the Diets note below: Meals stays, and browsing is its Explore section.
 
 ## The new typeface, and what the owner decided, 24 December 2026
 
@@ -14,7 +22,7 @@ The owner found the words of the app "thin", "dull and hard to read" and too sma
 
 A quieter look, a new "Check your meal" with a glass that fills, and other layouts for Today, Meals and a workout were built or drawn on the same days. The owner looked at two versions of each layout and wants none of them: "I just liked the current dashboard ... Don't touch anything else." They are kept in the history of the work branch (commit cdf34c1) and are not part of the app. Do not bring any of it back without asking, one piece at a time.
 
-Decided for later, not started: the food suggestions and the Meals section go completely, and a **Diets** section takes their place, where people browse diets and choose the meals they want.
+Decided that day for later: the food suggestions and the Meals section go completely, and a **Diets** section takes their place, where people browse diets and choose the meals they want. That became Explore on the Meals tab (Stage 2 above).
 
 ## An outside review, 23 December 2026
 

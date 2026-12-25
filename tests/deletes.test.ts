@@ -42,13 +42,13 @@ beforeEach(() => {
 });
 
 describe('one-tap deletes offer Undo', () => {
-  it('Remove on Meals takes the logged meal away and Undo puts it back as it was', () => {
+  it('Remove on an opened dish takes the logged meal away and Undo puts it back as it was', () => {
     const d = today();
     logFood(d, 'b', oats, 40);
     const before = structuredClone(S.days[d]);
-    run('munlog', S.days[d].e[0].id);
+    run('dunlog', S.days[d].e[0].id);
     expect(peekDay(d)!.e).toHaveLength(0);
-    expect(box.innerHTML).toContain('Removed from today');
+    expect(box.innerHTML).toContain('Removed from breakfast');
     expect(box.innerHTML).toContain('data-act="undo"');
     run('undo');
     expect(S.days[d]).toEqual(before);

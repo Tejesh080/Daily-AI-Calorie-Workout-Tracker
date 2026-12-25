@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALIASES, STAPLES, amountSaid, amountStep, portionCount, rewriteQuery, search, setDB, stem } from '../src/foods';
+import { S, setState } from '../src/app';
+import { closestFood, matchFood } from '../src/ai';
+import { menu, quarter, saveDish, varied } from '../src/menu';
 import { shownName } from '../src/names';
+import { SLOTS, defaultState } from '../src/state';
 
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 const top = (q: string) => search(q)[0]?.name ?? '(nothing)';
@@ -39,20 +43,21 @@ describe('everyday words find the food', () => {
 
 /* A fresh look at 300 everyday searches (22 December 2026): "cookies" found cooked pasta, "peas" peanuts, "water" watermelon,
    "pineapple" its jam before the fruit, "cola" rum and cola before cola, and "strawberry" no strawberries at all. */
+const EVERYDAY = [
+  ['orange juice', 'Orange juice, 100%, freshly squeezed'], ['cola', 'Cola'], ['coke', 'Cola'], ['juice', 'Fruit juice'], ['mango juice', 'Mango nectar'],
+  ['milk', 'Whole milk (3.25%)'], ['toned milk', 'Whole milk (3.25%)'], ['double toned milk', 'Reduced fat milk (2%)'], ['full cream milk', 'Indian buffalo milk'], ['skimmed milk', 'Fat free milk (skim)'],
+  ['tea', 'Hot tea, with milk'], ['chai', 'Chai (tea with milk and sugar)'], ['coffee', 'Brewed coffee'], ['water', 'Water'], ['whisky', 'Whiskey'], ['soda', 'Water, carbonated, plain'], ['nimbu pani', 'Lemonade'],
+  ['curd', 'Curd (plain yogurt), whole milk'], ['yogurt', 'Curd (plain yogurt), whole milk'], ['cheese', 'Cheddar cheese'], ['butter', 'Butter'], ['paneer', 'Paneer'], ['egg', 'Egg, boiled or poached'],
+  ['rice', 'White rice, cooked, no added fat'], ['fried rice', 'Rice, fried'], ['roti', 'Roti (chapati)'], ['noodles', 'Cooked noodles'], ['toast', 'Whole wheat bread, toasted'], ['cornflakes', 'Corn flakes, plain'], ['muesli', 'Granola'],
+  ['ham', 'Ham'], ['sausage', 'Sausage'], ['prawns', 'Prawns'], ['shrimp', 'Prawns'], ['mutton', 'Mutton, roasted'], ['duck', 'Duck, cooked, with skin'],
+  ['pineapple', 'Pineapple'], ['guava', 'Guava'], ['pomegranate', 'Pomegranate'], ['pear', 'Pear'], ['lemon', 'Lemon'], ['kiwi', 'Kiwi'], ['dates', 'Date'],
+  ['strawberry', 'Strawberries'], ['strawberries', 'Strawberries'], ['blueberry', 'Blueberries'], ['cherry', 'Cherries'],
+  ['peas', 'Green peas, frozen, cooked, no added fat'], ['cabbage', 'Cabbage, raw'], ['garlic', 'Garlic, raw'], ['ginger', 'Ginger, raw'], ['capsicum', 'Capsicum, raw'], ['potato', 'Boiled potato'], ['chips', 'Potato chips, plain'], ['fries', 'French fries, school'],
+  ['biscuit', 'Marie biscuit'], ['cookies', 'Cookie'], ['ice cream', 'Ice cream'], ['honey', 'Honey'], ['walnuts', 'Walnuts'], ['nuts', 'Nuts'], ['papad', 'Papad'],
+];
 describe('the food that was typed comes first', () => {
   const first = (q: string) => shownName(search(q)[0] ?? { name: '(nothing)', id: '' });
-  it.each([
-    ['orange juice', 'Orange juice, 100%, freshly squeezed'], ['cola', 'Cola'], ['coke', 'Cola'], ['juice', 'Fruit juice'], ['mango juice', 'Mango nectar'],
-    ['milk', 'Whole milk (3.25%)'], ['toned milk', 'Whole milk (3.25%)'], ['double toned milk', 'Reduced fat milk (2%)'], ['full cream milk', 'Indian buffalo milk'], ['skimmed milk', 'Fat free milk (skim)'],
-    ['tea', 'Hot tea, with milk'], ['chai', 'Chai (tea with milk and sugar)'], ['coffee', 'Brewed coffee'], ['water', 'Water'], ['whisky', 'Whiskey'], ['soda', 'Water, carbonated, plain'], ['nimbu pani', 'Lemonade'],
-    ['curd', 'Curd (plain yogurt), whole milk'], ['yogurt', 'Curd (plain yogurt), whole milk'], ['cheese', 'Cheddar cheese'], ['butter', 'Butter'], ['paneer', 'Paneer'], ['egg', 'Egg, boiled or poached'],
-    ['rice', 'White rice, cooked, no added fat'], ['fried rice', 'Rice, fried'], ['roti', 'Roti (chapati)'], ['noodles', 'Cooked noodles'], ['toast', 'Whole wheat bread, toasted'], ['cornflakes', 'Corn flakes, plain'], ['muesli', 'Granola'],
-    ['ham', 'Ham'], ['sausage', 'Sausage'], ['prawns', 'Prawns'], ['shrimp', 'Prawns'], ['mutton', 'Mutton, roasted'], ['duck', 'Duck, cooked, with skin'],
-    ['pineapple', 'Pineapple'], ['guava', 'Guava'], ['pomegranate', 'Pomegranate'], ['pear', 'Pear'], ['lemon', 'Lemon'], ['kiwi', 'Kiwi'], ['dates', 'Date'],
-    ['strawberry', 'Strawberries'], ['strawberries', 'Strawberries'], ['blueberry', 'Blueberries'], ['cherry', 'Cherries'],
-    ['peas', 'Green peas, frozen, cooked, no added fat'], ['cabbage', 'Cabbage, raw'], ['garlic', 'Garlic, raw'], ['ginger', 'Ginger, raw'], ['capsicum', 'Capsicum, raw'], ['potato', 'Boiled potato'], ['chips', 'Potato chips, plain'], ['fries', 'French fries, school'],
-    ['biscuit', 'Marie biscuit'], ['cookies', 'Cookie'], ['ice cream', 'Ice cream'], ['honey', 'Honey'], ['walnuts', 'Walnuts'], ['nuts', 'Nuts'], ['papad', 'Papad'],
-  ])('%s: %s', (q, want) => expect(first(q)).toBe(want));
+  it.each(EVERYDAY)('%s: %s', (q, want) => expect(first(q)).toBe(want));
 
   it('and what goes by another name in the tables is found too', () => {
     for (const [q, want] of [
@@ -77,6 +82,45 @@ describe('the food that was typed comes first', () => {
   it('has only names that are in the tables on its lists', () => {
     const names = new Set((JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')).f as [number, string][]).map((r) => r[1]));
     expect([...Object.keys(ALIASES), ...STAPLES].filter((n) => !names.has(n))).toEqual([]);
+  });
+});
+
+/* A dish kept from Explore is one of the person's own foods, and its name is a list of foods ("Tofu tikka with roti and
+   cooked french beans"). With ten of them kept, "roti", "milk" and "rice" led to a dinner of 600 calories, and rice that
+   the AI read took its vitamins from one (25 December 2026). */
+describe('with twenty dishes saved from Explore', () => {
+  const keep = () => {
+    const s = defaultState();
+    s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 90, goalKg: 78, activity: 1.55, pace: 0.5, diet: 'nonveg' };
+    setState(s);
+    for (const slot of SLOTS) varied(quarter('protein', [slot]), 5).forEach(saveDish);
+    for (const w of ['Paneer bhurji', 'Egg bhurji', 'Poha', 'Chicken curry']) saveDish(menu().find((d) => d.name.startsWith(w))!);
+    return S.myFoods;
+  };
+  it('every everyday word still leads to the plain food', () => {
+    const mine = keep();
+    expect(mine.length).toBeGreaterThan(20);
+    for (const [q, want] of EVERYDAY) expect(shownName(search(q, mine)[0]), q).toBe(want);
+  });
+  it('a dish is found by the words its name begins with, right under the plain food', () => {
+    const mine = keep(),
+      at = (q: string) => search(q, mine).findIndex((f) => f.recipe) + 1;
+    for (const q of ['paneer', 'poha', 'chicken curry']) expect([at(q)], q).toEqual([2]);
+    for (const q of ['paneer bhurji', 'paneer bh', 'egg bhurji']) expect([at(q)], q).toEqual([1]);
+  });
+  it('one that the person has changed is their own recipe again, and comes first', () => {
+    const mine = keep(),
+      f = mine.find((x) => x.name.startsWith('Poha'))!;
+    delete f.recipe!.dish;
+    expect(search('poha', mine)[0]).toBe(f);
+  });
+  it('the AI and Calories only take vitamins from the plain food', () => {
+    const mine = keep();
+    for (const q of ['rice', 'roti', 'milk', 'paneer', 'egg', 'poha']) {
+      expect(closestFood([q], null, mine, false)?.recipe, q).toBeUndefined();
+      const it = { name: q, search: q, grams: 100, kcal: 150, protein: 5, carbs: 20, fat: 5, from: 'estimate' } as never;
+      expect(matchFood(it, mine)?.recipe, q).toBeUndefined();
+    }
   });
 });
 

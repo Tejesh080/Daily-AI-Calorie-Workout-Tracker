@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
 import { defaultState, migrate, type Entry } from '../src/state';
-import { logPlanMeal, logQuick, logTime, scaledPlanDay } from '../src/logic';
+import { logQuick, logTime, scaledPlanDay } from '../src/logic';
+import { logDish, menuDish } from '../src/menu';
 import { mealNutrients } from '../src/data/plan';
 import { val } from '../src/nutrients';
 import { againFrom, applyDraft, clockOf, draftChanged, draftOf, itemsOf, scaleDraft, setDate, setGrams, setItem, setSlot, setValue, slotClock, stampOf } from '../src/entryedit';
@@ -122,24 +123,27 @@ describe('editing a logged food', () => {
   });
 });
 
+/** The lunch of the plan's first day, logged. */
+const planLunch = (date: string) => logDish(date, 'l', menuDish(scaledPlanDay(0)[1].name)!);
 describe('editing what was in a plan meal', () => {
   it('keeps the items of a plan meal when it is logged', () => {
-    const e = logPlanMeal('2026-11-26', 'l', 0, 1);
+    const e = planLunch('2026-11-26');
     const plan = scaledPlanDay(0)[1];
     expect(e.items).toEqual(plan.items);
     expect(e.items).not.toBe(plan.items);
     expect(itemsOf(e)).toEqual(plan.items);
   });
   it('works the items back out for meals logged before items were kept, while the plan still matches', () => {
-    const e = logPlanMeal('2026-11-26', 'l', 0, 1);
+    const e = planLunch('2026-11-26');
     delete e.items;
+    e.plan = '0-1'; // its place in the plan, as the log had it then
     expect(itemsOf(e)).toEqual(scaledPlanDay(0)[1].items);
     e.g = (e.g ?? 0) + 40;
     expect(itemsOf(e)).toBeUndefined();
     expect(itemsOf(food())).toBeUndefined();
   });
   it('recounts the meal when one item changes or is taken out', () => {
-    const e = logPlanMeal('2026-11-26', 'l', 0, 1);
+    const e = planLunch('2026-11-26');
     const d = draftOf('2026-11-26', e);
     const before = d.items!.map(([id, g]): [number | string, number] => [id, g]);
     setItem(d, 0, before[0][1] + 50);
@@ -153,14 +157,14 @@ describe('editing what was in a plan meal', () => {
     expect(e.items).toEqual(before);
   });
   it('never removes the last item', () => {
-    const e = logPlanMeal('2026-11-26', 'l', 0, 1);
+    const e = planLunch('2026-11-26');
     const d = draftOf('2026-11-26', e);
     while (d.items!.length > 1) setItem(d, 0, 0);
     setItem(d, 0, 0);
     expect(d.items).toHaveLength(1);
   });
   it('scales the whole meal to practical portions', () => {
-    const e = logPlanMeal('2026-11-26', 'l', 0, 1);
+    const e = planLunch('2026-11-26');
     const d = draftOf('2026-11-26', e);
     const kcal = val(d.v, 'kcal');
     scaleDraft(d, 0.5);
@@ -171,7 +175,7 @@ describe('editing what was in a plan meal', () => {
     expect(d.g).toBe(d.items!.reduce((a, x) => a + x[1], 0));
   });
   it('saves the changed items with the meal', () => {
-    const e = logPlanMeal('2026-11-26', 'l', 0, 1);
+    const e = planLunch('2026-11-26');
     const d = draftOf('2026-11-26', e);
     setItem(d, 0, 0);
     expect(applyDraft(d, '2026-11-26')).toBeNull();
@@ -336,7 +340,7 @@ describe('logging a changed food again today', () => {
     expect(new Date(copy.t).getDate()).toBe(26);
   });
   it('copies a plan meal\'s changed items and an estimate, never sharing them with the draft', () => {
-    const e = logPlanMeal(Y, 'l', 0, 1);
+    const e = planLunch(Y);
     const d = draftOf(Y, e);
     setItem(d, 0, d.items![0][1] + 50);
     const copy = againFrom(d, T)!;

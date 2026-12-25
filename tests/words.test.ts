@@ -70,10 +70,11 @@ describe('how the app writes', () => {
   it('calls one action by one name: the editor of a food opens with Edit wherever it is opened from', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
     // Today's list and the Meals tab said Change, the food log and the sheet itself Edit.
-    for (const f of ['today', 'meals', 'foodlog']) {
+    for (const f of ['today', 'foodlog']) {
       const row = [...src(f).matchAll(/<button[^>]*data-act="entry"[^>]*>(?:<b>)?(?:<span class="sr">)?([A-Z][a-z]+)/g)].map((m) => m[1]);
       expect(row, f).toEqual(['Edit']);
     }
+    expect(src('menudish')).toContain("quiet('entry', 'Edit',");
     expect(src('edit')).toContain("title: 'Edit food'");
     expect(src('pro')).toMatch(/data-act="protesteroff">\$\{isArmed\('protesteroff'\) \? 'Tap again to turn it off' : 'Turn off'\}<\/button>/);
   });

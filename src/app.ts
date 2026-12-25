@@ -126,7 +126,7 @@ export function reportError(e: unknown, uncaught = false) {
 }
 
 // ---------- routing and rendering ----------
-export const TABS = ['today', 'meals', 'train', 'progress', 'shop', 'settings', 'welcome'] as const;
+export const TABS = ['today', 'meals', 'train', 'progress', 'shop', 'dishes', 'settings', 'welcome'] as const;
 export type Tab = (typeof TABS)[number];
 export let tab: Tab = 'today';
 /** What the header shows for a screen: the title, a small line under it, and optional extra HTML (a pill). */
@@ -143,14 +143,18 @@ export const view = (t: Tab, fn: () => string, afterRender?: () => void, head?: 
   if (afterRender) after[t] = afterRender;
   if (head) heads[t] = head;
 };
-// Slots of the tab bar: the round + sits in slot 2, so the pill skips it. The shopping list is part of Meals, so
-// while it is open the Meals tab is the one lit.
-export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, shop: 1 };
+/** The screens that are part of Meals and lead back to it: the shopping list, and a list of dishes. */
+const IN_MEALS: Tab[] = ['shop', 'dishes'];
+/** Meals, or a screen that is opened from it. */
+export const inMeals = (t: Tab) => t === 'meals' || IN_MEALS.includes(t);
+// Slots of the tab bar: the round + sits in slot 2, so the pill skips it. While a screen of Meals is open the Meals tab
+// is the one lit.
+export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, shop: 1, dishes: 1 };
 /**
  * Where each tab's middle is, in halves of the bar either side of the +: Today and Meals share the left half, Train
  * and Progress the right one, so the + sits in the exact middle of the screen (`.tabs` in src/styles.css).
  */
-export const TAB_X: Partial<Record<Tab, number>> = { today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4 };
+export const TAB_X: Partial<Record<Tab, number>> = { today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4, dishes: 3 / 4 };
 
 export function renderHead() {
   const h = heads[tab]?.() ?? { title: 'Cals and Reps' };
@@ -272,15 +276,18 @@ export function render(force = false) {
     reportError(e);
     v.innerHTML = `<section class="wrap"><div class="card stuck" role="alert"><h2>This screen couldn’t be shown</h2><p>Your data is safe on this phone. Save a backup, then try again or open another screen.</p><button class="btn wide" data-act="export">Save a backup</button><button class="ghost wide" data-act="redraw">Try again</button></div></section>`;
   }
-  // The shopping list is part of Meals: there, the Meals tab is the current section ("true"), not the page.
-  const section = tab === 'shop' ? 'meals' : tab;
+  // On a screen of Meals, the Meals tab is the current section ("true"), not the page.
+  const section = IN_MEALS.includes(tab) ? 'meals' : tab;
   document.querySelectorAll<HTMLAnchorElement>('.tabs a, .gear').forEach((a) => {
     const k = a.dataset.k ?? (a.classList.contains('gear') ? 'settings' : '');
     a.setAttribute('aria-current', k === tab ? 'page' : k === section ? 'true' : 'false');
   });
   after[tab]?.();
   settle(v);
+  drawn.forEach((f) => f());
 }
+/** Told when a screen or a sheet has been drawn, before the browser shows it. */
+export const drawn: (() => void)[] = [];
 act({ redraw: () => render(true) });
 /** When the app was last touched. */
 let touched = Date.now();
@@ -324,10 +331,12 @@ export function dayChanged(was: string) {
 let settingsFrom: Tab = 'today';
 export const beforeSettings = () => settingsFrom;
 /**
- * Told when another screen takes this one's place. The browser's Back with a sheet open only closes the sheet
+ * Told when another screen (`to`) takes this one's place. The browser's Back with a sheet open only closes the sheet
  * (hashMoved()), so nothing is left then, though the address changed for a moment.
  */
-export const leavers: ((left: Tab) => void)[] = [];
+export const leavers: ((left: Tab, to: Tab) => void)[] = [];
+/** How far down Meals was when the shopping list or a list of dishes was opened from it: back from one, it is there again. */
+let mealsAt = 0;
 export function route() {
   if (!S) return;
   const h = location.hash.slice(1).split('?')[0] as Tab;
@@ -335,11 +344,12 @@ export function route() {
   const changed = next !== tab,
     was = tab;
   if (changed && next === 'settings') settingsFrom = tab === 'welcome' ? 'today' : tab;
+  if (changed && was === 'meals') mealsAt = IN_MEALS.includes(next) ? window.scrollY : 0;
   tab = next;
-  if (changed) leavers.forEach((f) => f(was));
+  if (changed) leavers.forEach((f) => f(was, next));
   if (changed) enter();
   render(true);
-  if (changed) window.scrollTo(0, 0);
+  if (changed) window.scrollTo(0, next === 'meals' && IN_MEALS.includes(was) ? mealsAt : 0);
   trackView(tab);
 }
 const entry = typeof document !== 'undefined' ? makeEntry(document.body) : null;
@@ -500,6 +510,7 @@ export function renderSheet(fresh = false) {
   p.tabIndex = -1;
   if (!el.contains(document.activeElement)) p.focus({ preventScroll: true });
   settle(el);
+  drawn.forEach((f) => f());
 }
 /** Run when any sheet closes, however it was closed (the camera must stop, for example), with the name of that sheet. */
 export const sheetClosers: ((closed: string) => void)[] = [];

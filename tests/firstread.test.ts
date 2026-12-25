@@ -132,12 +132,15 @@ describe('words that explain themselves', () => {
   });
   it('writes the unit of the calories once', () => {
     expect(read(settings.targetPreview(app.S.profile!, app.S.targets))).toMatch(/[\d,]+ calories a day \d+ g protein/);
-    expect(read(meals.vMeals())).toMatch(/All 4 meals together [\d,]+ calories \d+ g protein/);
+    expect(read(meals.vMeals())).toMatch(/[\d,]+ kcal ?, \d+ g protein/);
     expect(read(meals.vMeals())).not.toMatch(/kcal calories/);
   });
   it('calls the plan a plan, and says its food covers a vitamin, since nobody ate it yet', () => {
+    app.S.mealplan = { from: '2026-12-01' };
+    app.S.prefs.meals = 'plan';
+    meals.resetMeals();
     const h = read(meals.vMeals());
-    expect(h).toContain('Meal plan');
+    expect(h).toContain('My plan');
     expect(h).not.toContain('Meal ideas');
     expect(h).toMatch(/\d+ of \d+ covered/);
   });

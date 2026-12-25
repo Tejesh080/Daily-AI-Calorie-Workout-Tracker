@@ -1,4 +1,4 @@
-import { S, act, arm, drawSheet, isArmed, openSheet, renderSheet, replaced, save, sheetView, toast } from '../app';
+import { S, act, arm, closeSheet, drawSheet, isArmed, openSheet, render, renderSheet, replaced, save, sheetView, toast } from '../app';
 import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, search, type Food } from '../foods';
 import { shownName } from '../names';
 import { val } from '../nutrients';
@@ -27,6 +27,8 @@ interface Writing {
 }
 const blank = (): Writing => ({ name: '', items: [], servings: 4, cooked: null, q: '', editId: null });
 let R = blank();
+/** Begun on Saved: it is written down there, and not logged on the way. From the log sheet it goes on to one serving. */
+let fromSaved = false;
 const writing = new Map<Food['id'] | null, Writing>();
 replaced.push(() => writing.clear());
 /** A recipe as it was saved, ready to be changed; a blank one for a new recipe, or when the saved one is gone. */
@@ -88,22 +90,25 @@ const refreshTotals = () => {
   if (el) el.innerHTML = totHtml();
 };
 
+/** Whether this is a dish of the app that was kept (src/menu.ts): its foods are weighed cooked, "Boiled rice 120 g". */
+const ofDish = () => String(R.editId).startsWith('d-');
+
 /** What "Start again" says: it throws away what was typed, so it takes a second tap. */
 const rresetText = () => (R.editId != null ? (isArmed('rreset') ? 'Tap again to lose your changes' : 'Go back to the saved one') : isArmed('rreset') ? 'Tap again to empty it' : 'Start again');
 
 sheetView('recipe', () => ({
   title: R.editId != null ? 'Edit recipe' : 'Home recipe',
-  sub: R.editId != null ? 'Meals you already logged keep their values' : 'Add what goes in the pot, then log a serving',
-  body: `${R.kept ? `<div class="card rkept"><span>Not saved yet. This is where you left it.</span><button class="link" data-act="rreset">${rresetText()}</button></div>` : ''}<label>Recipe name<input id="rname" maxlength="60" autocomplete="off" placeholder="e.g. Mum’s dal tadka" value="${esc(R.name)}"></label>
-  <div class="sec2"><h3>Ingredients</h3><small>weighed before cooking</small></div>
+  sub: R.editId != null ? 'Meals you already logged keep their values' : fromSaved ? 'Add what goes in the pot' : 'Add what goes in the pot, then log a serving',
+  body: `${R.kept ? `<div class="card rkept"><span>Not saved yet. This is where you left it.</span><button class="link" data-act="rreset">${rresetText()}</button></div>` : ''}<label>Recipe name<input id="rname" maxlength="100" autocomplete="off" placeholder="e.g. Mum’s dal tadka" value="${esc(R.name)}"></label>
+  <div class="sec2"><h3>Ingredients</h3><small>${ofDish() ? 'weighed as eaten' : 'weighed before cooking'}</small></div>
   <div id="ritems">${itemsHtml()}</div>
   <input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ingredients" aria-label="Search ingredients" value="${esc(R.q)}">
   <div id="rres">${foundHtml()}</div>
   <div class="rgrid"><label>Servings<input id="rserv" type="number" inputmode="decimal" min="1" max="50" step="any" value="${R.servings || ''}"></label><label>Cooked weight&nbsp;(g)<input id="rcook" type="number" inputmode="decimal" min="1" step="any" placeholder="Optional" value="${R.cooked ?? ''}"></label></div>
   <p class="note" style="margin-top:10px">For exact servings, weigh the cooked food without the pot.</p>
   <div id="rtot">${totHtml()}</div>
-  <button class="btn wide" data-act="rsave" style="margin-top:4px">${R.editId != null ? 'Save changes' : 'Save and log a serving'}</button>
-  <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="rback">Back to search</button></div>`,
+  <button class="btn wide" data-act="rsave" style="margin-top:4px">${R.editId != null ? 'Save changes' : fromSaved ? 'Save recipe' : 'Save and log a serving'}</button>
+  ${fromSaved ? '' : '<div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="rback">Back to search</button></div>'}`,
 }));
 
 let qTimer: number | undefined;
@@ -139,11 +144,17 @@ if (typeof document !== 'undefined') {
 
 /** Opens one of the person's own recipes or saved meals in the recipe editor. */
 export function openRecipe(id: Food['id']) {
+  fromSaved = false;
   if (S.myFoods.find((m) => m.id === id)?.recipe) write(id);
+}
+/** A new recipe, begun in the log sheet or on Saved. */
+export function newRecipe(from: 'log' | 'saved') {
+  fromSaved = from === 'saved';
+  write(null);
 }
 
 act({
-  recipe: () => write(null),
+  recipe: () => newRecipe('log'),
   rreset() {
     if (!arm('rreset', drawSheet('recipe', '[data-act="rreset"]'))) return;
     writing.delete(R.editId);
@@ -182,7 +193,9 @@ act({
     writing.delete(editing);
     R = blank();
     haptic('success');
-    toast(editing != null ? 'Recipe updated' : 'Recipe saved to your foods');
-    showFood(food);
+    toast(editing != null ? 'Recipe updated' : 'Recipe saved to your meals');
+    if (!fromSaved) return showFood(food);
+    closeSheet();
+    render(true);
   },
 });

@@ -358,7 +358,7 @@ onSyncStatus(() => {
 export const signInSheet = () => ({
   title: 'Before you sign in',
   body: `<p class="note">Your account keeps a copy of what is in the app, and updates it as you log:</p>
-  <ul class="plist"><li>Your food log, weight, workouts, water and steps</li><li>Your profile, targets, settings, own foods, training plan and shopping list</li><li>Your name, email address and profile picture, from Google</li></ul>
+  <ul class="plist"><li>Your food log, weight, workouts, water and steps</li><li>Your profile, targets, settings, own foods, meal plan, training plan and shopping list</li><li>Your name, email address and profile picture, from Google</li></ul>
   <p class="note">It is kept on our server in Mumbai, only to back up your data and bring it to your other phones. No ads, and nothing is sold.</p>
   <p class="note" style="margin-top:10px">You can stop at any time in Settings. Sign out, or delete your account with everything in it.</p>
   <p class="note" style="margin-top:10px"><a class="about-link" href="privacy.html">Privacy policy</a></p>
@@ -450,7 +450,7 @@ function keptProfile() {
   showPreview(t, f);
 }
 /** What a screen is called on the way back to it. */
-const SCREEN: Partial<Record<Tab, string>> = { today: 'Today', meals: 'Meals', train: 'Train', progress: 'Progress', shop: 'Groceries' };
+const SCREEN: Partial<Record<Tab, string>> = { today: 'Today', meals: 'Meals', train: 'Train', progress: 'Progress', shop: 'Groceries', dishes: 'Dishes' };
 /** Settings stands beside the tabs, so its header leads back to the screen it was opened from, where the gear was. */
 export const settingsHead = () => {
   const from = beforeSettings();
@@ -538,10 +538,10 @@ act({
       dietPick = d.v;
       return;
     }
-    // Diet only changes meal suggestions, so it is kept at once and the targets are left as they are.
+    // Diet only changes which dishes Meals shows, so it is kept at once and the targets are left as they are.
     S.profile.diet = d.v;
     save();
-    toast(`Your meal plan is now ${d.v === 'jain' ? d.label : d.label.toLowerCase()}`);
+    toast(`Meals now shows ${d.v === 'jain' ? d.label : d.label.toLowerCase()} dishes`);
   },
   signin() {
     openSheet('signin');

@@ -17,7 +17,7 @@ Cals and Reps is a free app for losing fat while eating the food you already eat
 FOOD
 Search more than 13,000 foods, with 957 Indian dishes from the Indian Nutrient Databank: dal, sabzi, idli, dosa, poha, biryani and more. Scan the barcode of a packet, or type the numbers from its label. The foods you eat most come first, at the amount you had last time.
 
-You see calories, protein, carbs, fat and fibre, and your vitamins and minerals beside the official Indian recommendations (ICMR-NIN 2020). If you want ideas, there is a meal plan for veg, veg and egg, non-veg or Jain, sized to your calories.
+You see calories, protein, carbs, fat and fibre, and your vitamins and minerals beside the official Indian recommendations (ICMR-NIN 2020). If you want ideas, look through more than 400 dishes, or start a meal plan: veg, veg and egg, non-veg or Jain, sized to your calories.
 
 WORKOUTS
 Pick a gym plan for 3 or 4 days a week, or a home plan that needs no equipment. Every exercise comes with a video, and the gym ones with a photo too. Tick off your sets, rest with the timer, and see what to try next time. If you like walking, set a step goal instead.
@@ -26,7 +26,7 @@ WEIGHT
 Weigh in each morning and follow the average of 7 days, so one salty dinner doesn’t worry you. After about two weeks, the app works out around when you reach your goal.
 
 GROCERIES
-Make a shopping list for the week from the meal plan. Type what you pay, and it adds up the week.
+If you follow a meal plan, it makes the shopping list for the next seven days. Type what you pay, and it adds up the week.
 
 YOUR DATA
 There is no account. Your food log and weight stay on your phone, and the app works without internet.
@@ -41,7 +41,7 @@ Cals and Reps gives general fitness information, not medical advice. If you are 
 The screens are in `docs/screenshots/india/` (1080 x 2160, made by `scripts/screenshots.mjs --india` with a sample veg account on Indian food, retaken on 23 December 2026). They still need framing with a caption before the upload; the set framed on 26 November shows the old look. In order:
 1. “What you’ve eaten, and what’s left” (`01-today`)
 2. “Indian food with its vitamins and minerals” (`04-food-detail`)
-3. “Meal ideas for veg, egg, non-veg and Jain” (`08-meals`)
+3. “Dishes for veg, egg, non-veg and Jain” (`08-meals`)
 4. “A check-in every week” (`11-progress`)
 5. “Plans for the gym or home” (`09-train`)
 6. “Your weight over months” (`12-weight`)

@@ -17,9 +17,10 @@ async function render(items: ShopItem[], have: string[], profile = true) {
   if (profile) s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' };
   s.shop.items = items;
   s.shop.have = Object.fromEntries(have.map((h) => [h, 1 as const]));
-  s.shop.plan = { week: '2026-12-14', diet: 'veg', kcal: s.targets.kcal }; // built this week
+  s.mealplan = { from: '2026-12-01' }; // the plan they follow
   setState(s);
-  const { vShop } = await import('../src/views/shop');
+  const { planDishes, vShop } = await import('../src/views/shop');
+  s.shop.plan = { week: '2026-12-16', diet: 'veg', kcal: s.targets.kcal, dishes: planDishes('2026-12-16') }; // made today
   return vShop();
 }
 beforeAll(() => {
@@ -49,9 +50,9 @@ describe('Shop text', () => {
     expect(html).toContain('<b class="num">1</b><span>of 2 bought</span>');
     expect(html).toContain('aria-label="Bought plan-a"');
     expect(html).toContain('Untick all');
-    // The header says which week it is for; the list needs no second line about it, and starts right away.
+    // The header says which days it is for; the list needs no second line about it, and starts right away.
     const { shopSub } = await import('../src/views/shop');
-    expect(shopSub()).toBe('For this week’s plan');
+    expect(shopSub()).toBe('For 16 to 22\u00a0Dec');
     expect(html).not.toContain('Amounts for');
     expect(html.indexOf('data-act="splan"')).toBeGreaterThan(html.lastIndexOf('class="si '));
     expect(html).not.toContain('Typical Nov 2026 prices');
@@ -218,7 +219,7 @@ describe('the shopping list lives in Meals', () => {
     await render([], []);
     expect(shopLine()).toBe('Make a list from your meal plan');
     const { readFileSync } = await import('node:fs');
-    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/<a class="card shopln" href="#shop">[^`]*Groceries[^`]*shopLine\(\)/);
+    expect(readFileSync('src/views/myplan.ts', 'utf8')).toMatch(/<a class="card shopln" href="#shop">[^`]*Groceries[^`]*shopLine\(\)/);
     expect(readFileSync('src/views/shop.ts', 'utf8')).toMatch(/extra: `<a class="pill glass back" href="#meals">\$\{backSvg\}<span class="sr">Back to <\/span>Meals<\/a>`/);
     // and Shop is no longer a tab of its own
     expect(readFileSync('index.html', 'utf8')).not.toContain('href="#shop"');

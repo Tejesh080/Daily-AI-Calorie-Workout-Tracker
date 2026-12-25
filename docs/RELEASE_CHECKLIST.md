@@ -60,7 +60,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [ ] **Content rating** questionnaire.
 - [ ] **Target audience**: 18 and over (onboarding already blocks under-18s).
 - [ ] Ads: none. App access: no sign-in needed (until sign-in ships, then describe how a reviewer can test it).
-- [ ] Keep the "not medical advice" wording already in the app (Settings and the meal plan screen) and add a line to the full description.
+- [ ] Keep the "not medical advice" wording already in the app (Settings, Explore and My plan) and add a line to the full description.
 
 ## 6. Real-phone tests (Owner runs, Claude fixes)
 
@@ -75,12 +75,12 @@ Logging
 - [ ] Search "dal", "roti", "paneer", "poha", "chai": sensible Indian results first.
 - [ ] Barcode scan of an Indian packet (camera permission prompt, then the product).
 - [ ] Log calories only, then the Nutrients sheet shows "maybe more" for what is not known.
-- [ ] Today, "Ate this" on a plan meal; Swap; Not today.
+- [ ] Meals, My plan: start the plan, Log one meal, Swap another, pause and resume it. Today shows only what was logged.
 - [ ] Edit an entry's grams; delete an entry.
 - [ ] Home recipe: build a dal from 3 or 4 ingredients with a cooked weight, save it, log a serving, then find it again in search.
 
 Plans and training
-- [ ] Meals screen for each diet at a low (1,200) and high (2,600) kcal target: portions look like real food.
+- [ ] Meals, Explore for each way of eating at a low (1,200) and high (2,600) kcal target: the plates and the amounts look like real food.
 - [ ] A technique video plays (it loads through the website's relay page).
 - [ ] Start and finish a workout; rest timer; haptics on and off.
 - [ ] Finish summary after a workout shows a personal best when you beat a lift (try one more rep than last time).
@@ -93,7 +93,7 @@ Reminders
 - [ ] Restart the phone: reminders still arrive.
 
 Phone behaviour
-- [ ] Back button: closes a sheet, then goes to Today, then exits.
+- [ ] Back button: closes a sheet, then goes one step back inside Meals (from a search, the week or a list of dishes), then to Today, then exits.
 - [ ] Airplane mode for a whole day of logging; everything still works.
 - [ ] Kill the app and reopen; restart the phone; data is all there.
 - [ ] Largest system font size and display size: no cut-off buttons.

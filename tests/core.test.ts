@@ -7,7 +7,7 @@ import { avg7, weeklyRate, stalled, wEntries } from '../src/trend';
 import { migrate } from '../src/state';
 import { weeklyCost, SHOP_TEMPLATE } from '../src/data/shop';
 import { PLAN } from '../src/data/plan';
-import { addDays, fmt, money, selectOnFocus, signedKg } from '../src/util';
+import { addDays, fmt, money, selectOnFocus, signedKg, dayWord, onDay } from '../src/util';
 
 const raw = JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8'));
 setDB(raw);
@@ -384,6 +384,8 @@ describe('day and time labels', () => {
     const { dayLabel } = await import('../src/util');
     expect(dayLabel('2026-11-26', '2026-11-26')).toBe('Today');
     expect(dayLabel('2026-11-25', '2026-11-26')).toBe('Yesterday');
+    expect(dayLabel('2026-11-27', '2026-11-26')).toBe('Tomorrow'); // a day of the meal plan
+    expect([dayWord('2026-11-27', '2026-11-26'), onDay('2026-11-27', '2026-11-26')]).toEqual(['tomorrow', 'tomorrow']);
     // The day and its month never part at the end of a line: at 320 px it read "Goal around 9", then "Apr 2027".
     expect(dayLabel('2026-11-24', '2026-11-26')).toBe('Tue 24\u00a0Nov');
     expect(dayLabel('2025-12-31', '2026-11-26')).toBe('Wed 31\u00a0Dec 2025');

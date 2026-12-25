@@ -172,6 +172,9 @@ function close(f: Food, it: AiItem): boolean {
   return Math.abs(val(f.v, 'protein') - p) <= Math.max(3, p * 0.5);
 }
 
+/** Whether a food of the person's own can stand for a food that was read or typed: not a dish kept from Explore, whose name lists several. */
+const single = (f: Food) => !f.recipe?.dish;
+
 /**
  * The database food for an AI item. First the whole query (and the item's name): the best-ranked hit whose
  * energy density is believable next to the AI's estimate, so "dal" never becomes dry lentils at 350 kcal per
@@ -179,7 +182,8 @@ function close(f: Food, it: AiItem): boolean {
  * within a tighter range, telling words before generic ones (so "paneer butter masala" finds a paneer curry, not
  * plain paneer). Null when none fits.
  */
-export function matchFood(it: AiItem, extra: Food[] = []): Food | null {
+export function matchFood(it: AiItem, own: Food[] = []): Food | null {
+  const extra = own.filter(single);
   const want = per100(it);
   const kcal = (f: Food) => val(f.v, 'kcal');
   for (const q of [it.search, it.name.toLowerCase()]) {
@@ -216,7 +220,8 @@ export function matchFood(it: AiItem, extra: Food[] = []): Food | null {
  * name, for a quick add, where nothing checks the energy ("Lunch at office" must not become luncheon meat). A food
  * of the person's own from a label, with hardly any vitamins to lend, is passed over. Null when nothing fits.
  */
-export function closestFood(queries: string[], kcal100: number | null = null, extra: Food[] = [], words = true): Food | null {
+export function closestFood(queries: string[], kcal100: number | null = null, own: Food[] = [], words = true): Food | null {
+  const extra = own.filter(single);
   const ok = (f: Food) => {
     const k = val(f.v, 'kcal');
     return k > 0 && lends(f, extra) && (kcal100 == null || !(kcal100 > 0) || (k / kcal100 >= 1 / 3 && k / kcal100 <= 3));

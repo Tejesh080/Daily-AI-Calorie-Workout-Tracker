@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
 import { defaultState } from '../src/state';
+import { mealPages } from './mealpages';
 
 // A screen reader user moves through a screen by its headings, so each screen needs one outline: h1 for the
 // screen (the header title), h2 for each group, h3 for a card inside a group, and no level skipped on the way down.
@@ -19,6 +20,7 @@ const jumps = (ls: number[], from: number) => {
 async function load() {
   vi.stubGlobal('document', { addEventListener: () => {} });
   try {
+    await (await import('../src/views/dishpic')).loadPictures();
     return {
       ...(await import('../src/views/today')),
       ...(await import('../src/views/meals')),
@@ -63,6 +65,12 @@ describe('tab outlines', () => {
       expect(ls.includes(1), `${name} has a second h1`).toBe(false);
       expect(jumps(ls, 1), name).toEqual([]);
     }
+    (await mealPages()).pages((name, draw) => {
+      const ls = levels(draw());
+      expect(ls.length, name).toBeGreaterThan(0);
+      expect(ls.includes(1), `${name} has a second h1`).toBe(false);
+      expect(jumps(ls, 1), name).toEqual([]);
+    });
   });
   it("puts a card's title in the card, one level under the screen's", async () => {
     const v = await load();

@@ -47,17 +47,17 @@ You log what you eat, follow a workout plan and weigh in each morning.
 <br>
 <img src="docs/screenshots/10-workout.jpg" width="160" alt="In a workout: barbell bench press with last time’s sets, the plates for each side and the rest timer">
 <img src="docs/screenshots/12-weight.jpg" width="160" alt="Weight: weigh-ins as dots, the 7-day average as a line, and around when the goal is reached">
-<img src="docs/screenshots/08-meals.jpg" width="160" alt="Meal ideas for today, with rava upma for breakfast">
+<img src="docs/screenshots/08-meals.jpg" width="160" alt="Explore on the Meals tab: dishes for this meal of the day, each on its plate">
 <img src="docs/screenshots/14-today-dark.jpg" width="160" alt="Today in dark mode">
 </p>
 
-<p align="center"><sub>All 16 screens are in <a href="docs/screenshots/README.md">docs/screenshots</a>, and the same screens with Indian food in <a href="docs/screenshots/india/README.md">docs/screenshots/india</a>.</sub></p>
+<p align="center"><sub>All 17 screens are in <a href="docs/screenshots/README.md">docs/screenshots</a>, and the same screens with Indian food in <a href="docs/screenshots/india/README.md">docs/screenshots/india</a>.</sub></p>
 
 ## Features
 
 ### Today
 
-- The calories you have left, with protein, carbs and fat under them, then nutrients, the next meal and the meals of the day.
+- The calories you have left, with protein, carbs and fat under them and one line about the nutrients, then the meals of the day.
 - Every number opens the food behind it, one tap from changing it.
 - Look at any day from the week strip and log straight into it.
 - Weight, steps and water on the same screen, each with a goal you choose.
@@ -103,9 +103,10 @@ You log what you eat, follow a workout plan and weigh in each morning.
 
 ### Meals and groceries
 
-- Meal ideas for four weeks: veg, veg and egg, non-veg or Jain, sized to your calories. They stay suggestions, and you can hide them.
-- A meal from the plan logs with its foods, and each one can be changed.
-- A grocery list for the week’s plan, in amounts you can buy, grouped like a kitchen. Only the prices you type yourself are added up.
+- 409 dishes to look through, for veg, veg and egg, non-veg or Jain, each sized to your calories and drawn from what is in it. Search by dish or ingredient, or start with those high in protein or lighter.
+- A meal plan if you want one: start it, swap any dish, pause it or stop it. Nothing counts as eaten until you log it.
+- Your own recipes, the dishes you saved and the meals you often have, each one tap from the log.
+- A grocery list for the next seven days of the plan, in amounts you can buy, grouped like a kitchen. Only the prices you type yourself are added up.
 
 ### On Android
 
@@ -282,6 +283,9 @@ src/
   names.ts           food names as people say them
   nutrients.ts       energy and macro targets, vitamin and mineral targets, the calorie floor
   logic.ts           daily log, totals, copying meals, activities, programme editing
+  menu.ts            the app's dishes: lists, search, logging and saving one
+  mealplan.ts        the meal plan someone started
+  dishart.ts         the picture of each dish, drawn from its foods
   session.ts         workouts: swaps, paired exercises, next-time advice, rest alerts
   trend.ts           weight trend, goal date and the trend charts
   state.ts           the saved State, migrate() for old saves, IndexedDB
@@ -312,7 +316,7 @@ After the launch:
 - [ ] An optional ₹30 a month tier through Google Play Billing, which switches on AI meal logging
 - [ ] Australia
 
-Recently added: a new look, foods and amounts in everyday words, three workout plans, trends for every number, steps from Health Connect, a home screen widget, reminders, and imports from Strong, Hevy and MyFitnessPal.
+Recently added: dishes to look through and a meal plan of your own, a calmer Today, foods and amounts in everyday words, three workout plans, trends for every number, steps from Health Connect, a home screen widget, reminders, and imports from Strong, Hevy and MyFitnessPal.
 
 Where the build stands in detail: [docs/NEXT.md](docs/NEXT.md).
 

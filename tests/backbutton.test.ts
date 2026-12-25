@@ -17,13 +17,13 @@ vi.mock('@capacitor/app', () => ({
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { addListener: async () => ({ remove: async () => {} }) } }));
 
 const { initNative } = await import('../src/native');
-let at: { sheetOpen: boolean; tab: string; step?: number; from?: string };
+let at: { sheetOpen: boolean; tab: string; step?: number; from?: string; inside?: boolean };
 const say = (what: string) => () => void did.push(what);
 
 describe('a press of the back button', () => {
   beforeEach(async () => {
     did.length = 0;
-    await initNative({ state: () => at, closeSheet: say('sheet'), goStepBack: say('step'), goToday: say('today'), goMeals: say('meals'), goBefore: say('before'), onPause: () => {} });
+    await initNative({ state: () => at, closeSheet: say('sheet'), goStepBack: say('step'), goToday: say('today'), goMeals: say('meals'), goBefore: say('before'), goInside: say('inside'), onPause: () => {} });
   });
   const back = (s: typeof at) => {
     at = s;
@@ -40,8 +40,15 @@ describe('a press of the back button', () => {
   it('closes a sheet, goes back a step in the welcome, and to Meals or Today', () => {
     expect(back({ sheetOpen: true, tab: 'today' })).toEqual(['sheet']);
     expect(back({ sheetOpen: false, tab: 'welcome', step: 3 })).toEqual(['step']);
-    expect(back({ sheetOpen: false, tab: 'shop' })).toEqual(['meals']);
+    for (const tab of ['shop', 'dishes']) expect(back({ sheetOpen: false, tab }), tab).toEqual(['meals']);
     for (const tab of ['meals', 'train', 'progress']) expect(back({ sheetOpen: false, tab }), tab).toEqual(['today']);
+  });
+
+  it('inside Meals first goes one step back there: from the week to the day, from a search to all dishes', () => {
+    expect(back({ sheetOpen: false, tab: 'meals', inside: true })).toEqual(['inside']);
+    expect(back({ sheetOpen: true, tab: 'meals', inside: true })).toEqual(['sheet']);
+    expect(back({ sheetOpen: false, tab: 'shop', inside: true })).toEqual(['meals']);
+    expect(back({ sheetOpen: false, tab: 'today', inside: true })).toEqual(['left the app']);
   });
 
   it('leaves the app from Today and the first step of the welcome only', () => {

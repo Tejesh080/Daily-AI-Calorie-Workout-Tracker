@@ -164,6 +164,6 @@ describe('a "show older" button', () => {
   });
   it('is used by every list that shows a page at a time', () => {
     const of = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
-    for (const [f, n] of [['meals', 1], ['foodlog', 1], ['progress', 3]] as const) expect(of(f).match(/showMore\(/g)?.length, f).toBe(n);
+    for (const [f, n] of [['saved', 1], ['foodlog', 1], ['progress', 3]] as const) expect(of(f).match(/showMore\(/g)?.length, f).toBe(n);
   });
 });

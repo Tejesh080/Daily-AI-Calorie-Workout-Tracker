@@ -109,10 +109,13 @@ describe('a sheet in use as midnight passes', () => {
 
 describe('the Meals tab', () => {
   it('goes to the new day', () => {
-    const chosen = () => meals.vMeals().match(/data-act="mday"[^>]*data-k="(\d)"[^>]*aria-pressed="true"/)?.[1] ?? meals.vMeals().match(/data-k="(\d)" aria-pressed="true"/)?.[1];
-    expect(chosen()).toBe('0'); // Monday
+    app.S.mealplan = { from: MON };
+    app.S.prefs.meals = 'plan';
+    meals.resetMeals();
+    const chosen = () => meals.vMeals().match(/data-act="mpday" data-k="([\d-]+)" aria-pressed="true"/)?.[1];
+    expect(chosen()).toBe(MON);
     at(22, 0, 1);
     app.dayChanged(MON);
-    expect(chosen()).toBe('1');
+    expect(chosen()).toBe('2026-12-22');
   });
 });

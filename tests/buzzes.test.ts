@@ -34,6 +34,9 @@ function submit(form: string, v: Record<string, string>) {
 const near = { dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, value: '', hidden: false, disabled: false, required: false, setAttribute() {}, removeAttribute() {}, dispatchEvent() {}, focus() {}, querySelector: () => near, querySelectorAll: () => [] } as never;
 const box = { ...(near as object), closest: () => near, parentElement: near } as never;
 const logSheet = () => (food.openLog('l', T), food.showFood({ id: 'u-1', name: 'Poha', src: 'u', v: NKEYS.map(() => 10), portions: [['1 bowl', 200]] }));
+const DISH = 'Dal dhokli';
+/** Someone who follows the app's meal plan. */
+const follow = () => void (app.S.mealplan = { from: T });
 const groceries = () => void app.S.shop.items.push({ id: 'i-1', name: 'Paneer', store: 'Other', product: '', qty: '', pack: 90, use: 1 });
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 21, 14), toFake: ['Date'] });
@@ -44,6 +47,23 @@ beforeEach(() => {
   app.closeSheet();
   buzz.mockClear();
   return () => vi.useRealTimers();
+});
+
+describe('a dish that is logged, saved or planned is something done', () => {
+  const ways: [string, () => void, string, string?][] = [
+    ['logged from the plan', follow, 'plog', 'd'],
+    ['logged from the opened dish', () => tap('mdish', DISH), 'dlog'],
+    ['saved', () => tap('mdish', DISH), 'dsave'],
+    ['put into the plan', () => (follow(), tap('padd', 'd')), 'ppick', DISH],
+    ['taken out of it', () => (follow(), tap('pdish', 'd')), 'dremove'],
+    ['a plan that is started', () => {}, 'mpstart', 'app'],
+  ];
+  it.each(ways)('%s', (_name, open, act, k = '') => {
+    open();
+    buzz.mockClear();
+    tap(act, k);
+    expect(buzz.mock.calls).toEqual([['success']]);
+  });
 });
 
 describe('food that is copied is food that is logged', () => {
@@ -100,6 +120,14 @@ describe('a choice buzzes lightly, once, on every screen', () => {
     ['a grocery that is bought', groceries, 'have', 'i-1'],
     ['a grocery taken off the list', groceries, 'sdel', 'i-1'],
     ['all of them unticked', groceries, 'sclear'],
+    ['the meal a dish is logged to', () => tap('mdish', DISH), 'dslot', 'b'],
+    ['the day a dish is planned for', () => (follow(), tap('mdish', DISH), tap('dplan')), 'tpday', addDays(T, 1)],
+    ['the meal it is planned for', () => (follow(), tap('mdish', DISH), tap('dplan')), 'tpslot', 'b'],
+    ['the order of the dishes to swap for', () => (follow(), tap('padd', 'd')), 'psort', 'protein'],
+    ['how they eat, for the plan', () => (follow(), tap('mpset')), 'mpdiet', 'jain'],
+    ['what fills the meals left open', () => (follow(), tap('mpset')), 'mpfill', 'own'],
+    ['a plan that is paused', follow, 'mppause'],
+    ['and goes on', () => (follow(), tap('mppause')), 'mpresume'],
   ];
   it.each(ways)('%s', (_name, open, act, k = '') => {
     open();
@@ -110,6 +138,11 @@ describe('a choice buzzes lightly, once, on every screen', () => {
 });
 
 describe('looking around never buzzes', () => {
+  it.each([['another part of Meals', 'msec', 'saved'], ['another day of the plan', 'mpday', addDays(T, 1)], ['the week of the plan', 'mpweek', ''], ['a dish', 'mdish', DISH], ['a dish of the plan', 'pdish', 'd'], ['plan settings', 'mpset', '']])('%s', (_name, act, k) => {
+    follow();
+    tap(act, k);
+    expect(buzz).not.toHaveBeenCalled();
+  });
   it.each([['what the chart shows', 'tmetric', 'protein'], ['how far back it goes', 'trange', '90'], ['another day', 'wkday', Y], ['another nutrient', 'nkey', 'iron']])('%s', (_name, act, k) => {
     tap(act, k);
     expect(buzz).not.toHaveBeenCalled();

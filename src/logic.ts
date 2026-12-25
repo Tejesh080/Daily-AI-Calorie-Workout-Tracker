@@ -2,8 +2,8 @@ import { S } from './app';
 import { forGrams, type Food } from './foods';
 import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nutrients';
 import { moveOf, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
-import { addDays, cut, iso, parseDate, sum, uid, weekStart } from './util';
-import { PLAN_FOODS, planFactorFor, planFor, scalePlanDay, scalePlanMeal, type PlanMeal } from './data/plan';
+import { addDays, cut, iso, parseDate, uid } from './util';
+import { planFactorFor, planFor, scalePlanDay, type PlanMeal } from './data/plan';
 import { OLD_NAMES, PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
@@ -61,19 +61,6 @@ export function planFactor(day: number, s: Pick<State, 'profile' | 'prefs' | 'ta
 /** Scaled, practically rounded and calorie-balanced meals for a single plan day. */
 export function scaledPlanDay(day: number, s: Pick<State, 'profile' | 'prefs' | 'targets'> = S): PlanMeal[] {
   return scalePlanDay(activePlan(s)[day], s.targets.kcal, s.prefs.currency);
-}
-
-export function logPlanMeal(date: string, slot: Slot, day: number, idx: number, factor?: number): Entry {
-  const m =
-    factor === undefined || Math.abs(factor - planFactor(day)) < 1e-6
-      ? scaledPlanDay(day)[idx]
-      : scalePlanMeal(activePlan()[day][idx], factor);
-  const grams = sum(m.items, (x) => x[1]);
-  const e: Entry = { id: uid(), slot, name: m.name, fid: null, g: grams, v: m.v, plan: `${day}-${idx}`, t: logTime(date, slot) };
-  if (m.x?.length) e.x = [...m.x];
-  if (m.items.length && m.items.every(([id]) => PLAN_FOODS[String(id)])) e.items = m.items.map(([id, g]): [number | string, number] => [id, g]);
-  dayLog(date).e.push(e);
-  return e;
 }
 
 /**
@@ -187,23 +174,6 @@ export function planIndexFor(date: string, len: number = activePlan().length): n
   const n = dayNumber(date) - dayNumber(PLAN_EPOCH);
   return ((n % len) + len) % len;
 }
-/** The plan week (0 is week 1) that a date falls in. */
-export const planWeekFor = (date: string, len: number = activePlan().length): number => Math.floor(planIndexFor(date, len) / 7);
-/** How many plan weeks there are. */
-export const planWeeks = (len: number = activePlan().length): number => Math.max(1, Math.floor(len / 7));
-/** The plan week whose prep list to show on a date: the coming week on a Sunday, because prep is for the week ahead. */
-export function prepWeekFor(date: string, len: number = activePlan().length): number {
-  const w = planWeekFor(date, len);
-  return planDayFor(date) === 6 ? (w + 1) % planWeeks(len) : w;
-}
-// Note: before the plan weeks, a Sunday tick was kept under that same week's Monday; it now goes under the following Monday, so a tick made on a Sunday before updating shows once as cleared.
-/** Where a date's prep ticks are kept: the Monday of the week the list is for, so a Sunday tick is still there on Monday and a new week starts clear. */
-export const prepKey = (date: string): string => addDays(weekStart(date), planDayFor(date) === 6 ? 7 : 0);
-
-export const planMeal = (date: string, slotIdx: number, s: Pick<State, 'profile' | 'prefs' | 'targets'> = S): PlanMeal => {
-  return scaledPlanDay(planIndexFor(date, activePlan(s).length), s)[slotIdx];
-};
-
 /**
  * The first day the person used the app: the earliest day with food, a weigh-in or a finished workout, or today when
  * there is none. Days before it are "before you started", never missed.

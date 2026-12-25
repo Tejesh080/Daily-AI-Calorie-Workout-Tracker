@@ -254,11 +254,6 @@ describe('a group of choices on two rows', () => {
     expect(rule('.chips.tdays>.chip')).toContain('white-space:nowrap');
     expect(rule('.tight .chips.tdays>.chip::before')).toBe('display:none');
   });
-  it('the days of the week on Meals are 4 and 3 at large text, not two by two with Sunday on its own', () => {
-    // The two columns were meant for the few choices of the log sheet, and took the week on Meals along.
-    expect(src('views/meals.ts')).toContain('class="chips wrapc wdays" role="group" aria-label="Day"');
-    expect(rule('.bigtext .chips.wrapc.wdays')).toContain('grid-template-columns:repeat(4,minmax(min-content,1fr))');
-  });
 });
 
 describe('the week on Train', () => {
@@ -331,7 +326,7 @@ describe('a number and its unit', () => {
   });
   it('also in the lines a day is full of', () => {
     // "about 1,470 calories and 92 / g protein left"
-    for (const [file, line] of [['meals', 'class="ownn"'], ['settings', 'calories and ${t.protein}'], ['food', 'data-act="fpick" data-k="${i}"']]) {
+    for (const [file, line] of [['menudish', 'export const dishFacts'], ['myplan', 'kcal, ${t.protein}'], ['saved', 'const facts'], ['settings', 'calories and ${t.protein}'], ['food', 'data-act="fpick" data-k="${i}"']]) {
       const l = src(`views/${file}.ts`).split('\n').find((x) => x.includes(line))!;
       expect(l, line).toMatch(/&nbsp;g(?: |&nbsp;)protein/);
       expect(l, line).not.toMatch(/\} g protein/);
@@ -339,7 +334,7 @@ describe('a number and its unit', () => {
     expect(src('views/checkin.ts').match(/<p class="ckw">\$\{withUnits\(w\)\}<\/p>/g)).toHaveLength(1);
   });
   it("also in the targets of the three bars, the same meal again and the finisher", () => {
-    expect(src('views/today.ts')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
+    expect(src('views/todaybits.ts')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
     expect(src('views/food.ts')).toContain('<small class="same">${sub}&nbsp;kcal</small>');
     expect(src('views/train.ts')).toContain('about 5&nbsp;km/h');
   });

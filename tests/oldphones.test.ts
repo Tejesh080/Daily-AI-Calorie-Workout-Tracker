@@ -83,8 +83,10 @@ describe('what Chrome 80 draws differently without a word', () => {
     expect(value('.ntbars', 'height')).toEqual(['var(--h)']);
     expect(value('.ntb>span', 'height')).toEqual(['var(--h)']);
   });
-  it('"Log to today" has the whole row: its column had no width, and the words stood letter under letter', () => {
-    expect(value('.meal>div:last-child', 'grid-column')).toEqual(['1/-1']);
+  it('a plate has its width written down: stretched to its column it had no height up to Chrome 88, and the shelf no plates', () => {
+    expect(value('.xp', 'width')).toEqual(['100%']);
+    // and its height comes from a padding, because there is no aspect-ratio before Chrome 88
+    expect(css).toContain('.xp::before{content:"";display:block;padding-top:102.75%');
   });
   it('a heading in a row leaves the space beside it to the row ("Lunch1:15 pm")', () => {
     expect(value('.dmh>h3', 'margin')).toEqual([]);
@@ -125,7 +127,7 @@ describe('what Chrome 80 draws differently without a word', () => {
     const one = all.flatMap((r) => r.sel.split(',').map((sel) => ({ ...r, sel: sel.trim() })));
     const said = (r: Rule, prop: string) => r.decls.filter(([p]) => p === prop).map(([, v]) => v).at(-1);
     const grids = one.filter((r) => !r.at.length && said(r, 'display') === 'grid' && said(r, 'place-items') !== 'center' && /^\.[\w-]+$/.test(r.sel) && onButtons.has(r.sel.slice(1))).map((r) => r.sel);
-    expect(grids).toEqual(expect.arrayContaining(['.htop', '.nmac', '.ownn', '.lift', '.ri', '.exb']));
+    expect(grids).toEqual(expect.arrayContaining(['.htop', '.nmac', '.lift', '.ri', '.exb']));
     const instead = one.filter((r) => r.at.join() === '@supports not selector(a)');
     for (const g of new Set(grids)) expect(instead.filter((r) => r.sel === g).map((r) => said(r, 'display')).join(''), g).toMatch(/^(?:flex|block)$/);
   });

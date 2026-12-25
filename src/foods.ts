@@ -23,8 +23,8 @@ export interface Food {
   x?: NKey[];
   /** Nutrients estimated from a similar database food (src/estimate.ts), and which food. */
   est?: Est;
-  /** For a home recipe: what went into it, so it can be edited later. */
-  recipe?: { items: { f: Food; g: number }[]; servings: number; cooked: number | null };
+  /** For a home recipe: what went into it, so it can be edited later. `dish`: a dish of the app kept as it is (src/menu.ts). */
+  recipe?: { items: { f: Food; g: number }[]; servings: number; cooked: number | null; dish?: string };
 }
 
 /** Where a food's numbers come from, in words anyone can read (the food's sheet; the credits in Settings name the sources in full). */
@@ -403,6 +403,9 @@ export const STAPLES = new Set([
 
 // The user's own and scanned foods beat even a staple of exactly the name typed (that one can gain about 44).
 const SRC_BONUS: Record<Food['src'], number> = { u: 52, o: 50, i: 8, n: 8, r: 6, f: 5, s: 0 };
+// All but a dish of the app they kept as it is: its name is a list of foods, so "roti" and "rice" would lead to dinners.
+// Its first words put it right under the plain food of that name, any other word counts for nothing.
+const KEPT_BONUS = 24;
 
 /** Matching is by word prefix, so a rough singular stem lets "eggs", "potatoes" and "berries" match too. */
 export const stem = (w: string) =>
@@ -572,7 +575,7 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
     const starts = h.startsWith(' ' + first);
     if (starts) s += firstLiteral ? 8 : 4;
     // The staple boost is for the food the user actually named, not for foods reached through a synonym.
-    s += SRC_BONUS[f.src] + (recent.get(f.id) ?? 0) * 0.5 + Math.min(used[String(f.id)]?.[0] ?? 0, 12) * 1.5;
+    s += (f.recipe?.dish ? (starts ? KEPT_BONUS : 0) : SRC_BONUS[f.src]) + (recent.get(f.id) ?? 0) * 0.5 + Math.min(used[String(f.id)]?.[0] ?? 0, 12) * 1.5;
     // Among several everyday foods the order of the list counts, not how long the table's name is.
     if (!literal) bonus = 0;
     s += bonus || -h.length / 18;

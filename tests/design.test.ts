@@ -91,7 +91,7 @@ describe('large text', () => {
   it('keeps protein, carbs and fat on one row', () => {
     expect(rule('.nmac')).toContain('grid-template-columns:repeat(3,minmax(0,1fr))');
     // in a narrow column the unit wraps with its number, never alone
-    expect(readFileSync('src/views/today.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
+    expect(readFileSync('src/views/todaybits.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
     expect(rule('.wk .r')).toMatch(/font-size:calc\(13\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
@@ -144,13 +144,13 @@ describe('large text', () => {
   });
   it('wraps every fixed chip row that used to scroll choices out of sight (audit WRAP)', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
-    expect(src('meals')).toContain('class="chips wrapc wdays" role="group" aria-label="Day"');
+    expect(src('menudish')).toContain('class="chips wrapc dslots" role="group" aria-label="Meal"');
     expect(src('train')).toContain('class="chips wrapc" role="group" aria-labelledby="actq"');
     expect(src('food')).toContain('class="chips wrapc tools" role="group" aria-label="Other ways to add"');
     expect(src('food')).toContain('class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions"');
     expect(src('edit')).toContain('class="chips wrapc" role="group" aria-label="Portions"');
     // no other row of plain scrolling chips, except the long example sentences in the AI sheet
-    for (const f of ['meals', 'train', 'food', 'edit', 'mealmove', 'progress', 'settings']) {
+    for (const f of ['meals', 'menudish', 'myplan', 'saved', 'explore', 'train', 'food', 'edit', 'mealmove', 'progress', 'settings']) {
       for (const m of src(f).matchAll(/class="chips(?![^"]*wrapc)[^"]*"/g)) expect(m[0], f).toMatch(/ (?:fday|amt)"/); // drawn as equal cells, so nothing scrolls
     }
   });
@@ -323,9 +323,9 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(rule('.tabs .ind')).toContain('(100% - 76px) / 2 * var(--tx,0) + var(--tg,0px)');
     const { TAB_INDEX, TAB_X } = await import('../src/app');
     // the shopping list lights the Meals tab, which it belongs to
-    expect(TAB_INDEX).toEqual({ today: 0, meals: 1, train: 3, progress: 4, shop: 1 });
+    expect(TAB_INDEX).toEqual({ today: 0, meals: 1, train: 3, progress: 4, shop: 1, dishes: 1 });
     // the middle of each tab, in halves of the bar: a quarter and three quarters of each half
-    expect(TAB_X).toEqual({ today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4 });
+    expect(TAB_X).toEqual({ today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4, dishes: 3 / 4 });
   });
   it('keeps the + in the bar on every screen: taken out, it leaves a hole in the middle', () => {
     // It was hidden in Settings and during a workout from the days when it floated over the ticks of the sets.
@@ -341,10 +341,6 @@ describe('Today in the warm paper layout', () => {
     expect(rest).not.toMatch(/#[0-9A-Fa-f]{6}\b/);
     expect(rest).not.toMatch(/light-dark\(/);
   });
-  it('draws the plate itself in theme colours so it sits right in dark mode', () => {
-    const plate = src.match(/export const plate = [^\n]*\n[^\n]*/)![0];
-    expect(plate).not.toMatch(/#[0-9A-Fa-f]{6}/);
-  });
 });
 
 describe("Today's meals card (audit, December 2026)", () => {
@@ -357,18 +353,11 @@ describe("Today's meals card (audit, December 2026)", () => {
     const row = src.match(/const g = amountText\(e\);\s*return `<button class="mfood"[^\n]*/)?.[0] ?? '';
     expect(row).toContain('<span class="mn">${esc(entryName(e))}${g ? `<span class="wsp"> </span><small class="num">${g}</small>` : \'\'}</span>');
   });
-  it('draws the whole plate inside its square, never cut off at the edges', () => {
-    const box = rule('.mthumb'),
-      plate = rule('.mthumb .plate');
-    expect(px(plate, 'width')).toBeLessThanOrEqual(px(box, 'width'));
-    expect(px(plate, 'height')).toBeLessThanOrEqual(px(box, 'height'));
-  });
   it('keeps a tick off the protein line, so it never reads as a target met', () => {
     expect(src).not.toMatch(/class="mpro[^"]*">\$\{checkSvg\}/);
-    // The tick is kept only for "Logged" on a plan meal on the Meals tab, where it does mean done.
+    // The tick is kept only for "Logged" on the Meals tab, where it does mean done.
     expect(src.match(/\$\{checkSvg\}/g) ?? []).toEqual([]);
-    expect(readFileSync('src/views/meals.ts', 'utf8')).toContain('<span class="mpro">${checkSvg}Logged</span>');
-    expect(rule('.meal .macts .mpro svg')).toMatch(/width:14px/);
+    for (const f of ['myplan', 'saved', 'menudish']) for (const m of readFileSync(`src/views/${f}.ts`, 'utf8').matchAll(/\$\{checkSvg\}(\w*)/g)) expect(m[1], f).toBe('Logged');
   });
 });
 
@@ -409,8 +398,7 @@ describe('the other screens in the warm paper system', () => {
     expect(css).toContain(`${all.join(',')}{background:var(--card);border:1px solid var(--edge);border-radius:var(--r)}`);
     expect(css).toContain(`${all.join(',')}{position:relative;background:var(--gl-card);`);
     for (const sel of all) expect(css, sel).toMatch(new RegExp(`\\${sel}::after[^{}]*\\{content:""`));
-    for (const sel of [...all.slice(1), '.meal', '.qt']) expect(at(sel), sel).not.toMatch(/background|border|box-shadow/);
-    expect(readFileSync('src/views/meals.ts', 'utf8')).toContain('class="card meal"');
+    for (const sel of [...all.slice(1), '.qt']) expect(at(sel), sel).not.toMatch(/background|border|box-shadow/);
     expect(readFileSync('src/views/quick.ts', 'utf8')).toContain('class="card qt"');
     expect(at('.ghost'), '.ghost').not.toMatch(/box-shadow:(?!none)/);
   });
@@ -428,10 +416,7 @@ describe('the other screens in the warm paper system', () => {
     expect(readFileSync('src/views/progress.ts', 'utf8')).not.toMatch(/class="lift"[^\n]*color:var\(--ink\)/);
   });
   it('writes the unit of a big number small and quiet everywhere, a meal on Today included', () => {
-    // Today said "33 kcal" all in the display face, Meals "625 kcal" with a quiet unit, for the same thing.
     expect(readFileSync('src/views/today.ts', 'utf8')).toContain('<span class="dmk num">${fmt(val(totals(es), \'kcal\'))}<span class="sbu"> kcal</span></span>');
-    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/<b(?: class="num")?>\$\{fmt\(val\(m\.v, 'kcal'\)\)\}<span class="sbu"> kcal<\/span><\/b>/);
-    expect(at('.meal .mn b')).toMatch(/font-family:var\(--disp\)/);
     expect(at('.dmk')).toMatch(/font-family:var\(--disp\)/);
   });
   it('gives the unit beside a big number a class of its own, so it is set small and grey (tests/type.test.ts)', () => {
@@ -449,12 +434,14 @@ describe('the other screens in the warm paper system', () => {
     expect(css).not.toContain('.mbars{');
     expect(css).not.toContain('.musc .mbar');
   });
-  it('shows meal plan meals with the same square plate picture as Today', () => {
-    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/thumb\(SLOTS\[i\]\)/);
+  it('shows a dish with its own plate wherever it stands: found, planned, opened and saved', () => {
+    for (const f of ['explore', 'myplan', 'menudish', 'saved']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/\$\{(?:d \? )?plateOf\(d/);
+    // A meal of the day, whatever was in it, has its drawing on Today.
+    expect(readFileSync('src/views/today.ts', 'utf8')).toContain('${mealMark(slot)}');
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill', '.xp::after' /* a plate stands on the page */];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
@@ -522,6 +509,8 @@ describe('type scale', () => {
     if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .61), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
     // The calories left where there is no cqi yet: the room beside the ring, worked out from the page.
     if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1))') return true;
+    // The calories of an opened dish, there too: the room beside its plate.
+    if (v === 'calc(min(var(--fs-hero), (100vw - 80px - min(46vw,206px)) / var(--w,1.89)) / var(--ts,1))') return true;
     // The three numbers of a workout, there too: a third of the card less its padding and gaps.
     if (v === 'calc(min(var(--fs-big) * min(var(--ts,1), 1.15), (100vw - 68px) / var(--n,3) / var(--w,3.37)) / var(--ts,1))') return true;
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
@@ -635,7 +624,7 @@ describe('headings', () => {
     const { train, progress, meals } = await render();
     expect(over(train)).toEqual(['Coming up']);
     expect(over(progress)).toEqual([]);
-    expect(over(meals)).toEqual(['Meal plan']);
+    expect(over(meals)).toEqual([]); // on Explore the headings are the choices themselves
     expect(inCards(train)).toEqual(['Next: Upper body A', 'Other activity']);
     expect(inCards(progress)).toEqual(['Trends', 'Weigh-ins', 'Strength', 'Workouts']);
   });

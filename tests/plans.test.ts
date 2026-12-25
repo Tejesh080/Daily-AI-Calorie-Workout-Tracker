@@ -16,7 +16,8 @@ import {
   scalePlanMeal,
 } from '../src/data/plan';
 import { forGrams, getFood, setDB } from '../src/foods';
-import { PLAN_EPOCH, activePlan, logPlanMeal, planDayFor, planFactor, planIndexFor, planMeal, planWeekFor, prepWeekFor, scaledPlanDay } from '../src/logic';
+import { PLAN_EPOCH, activePlan, planDayFor, planFactor, planIndexFor, scaledPlanDay } from '../src/logic';
+import { logDish, menuDish } from '../src/menu';
 import { DIETS, I, dietOf, type Diet, type Profile } from '../src/nutrients';
 import { migrate } from '../src/state';
 
@@ -184,16 +185,17 @@ describe('Indian meal plans', () => {
     expect(scalePlanMeal(withFood(/^Egg, white/), 0.8).text).toMatch(/\b\d+ egg whites? \(\d+ g\)/);
     expect(scalePlanMeal(withFood(/^Banana/), 0.8).text).toMatch(/\b\d+ bananas? \(\d+ g\)/);
 
-    // logPlanMeal logs the practical-portion meal and exact rounded grams/nutrients.
+    // Logged, it is the practical portion, with the whole numbers every screen shows.
     const s = migrate(null);
     s.profile = { sex: 'm', age: 30, heightCm: 175, startKg: 85, goalKg: 75, activity: 1.375, pace: 0.5, diet: 'veg' };
     s.targets = { kcal: 1600, protein: 140, carbs: 160, fat: 45, fibre: 30 };
     setState(s);
     const balanced = scaledPlanDay(0, s)[1];
-    const entry = logPlanMeal('2026-11-24', 'l', 0, 1);
+    const entry = logDish('2026-11-24', 'l', menuDish(balanced.name)!);
     expect(entry.g).toBe(balanced.items.reduce((a, x) => a + x[1], 0));
-    expect(entry.v[I.kcal]).toBeCloseTo(balanced.v[I.kcal] ?? 0, 5);
-    expect(entry.v[I.protein]).toBeCloseTo(balanced.v[I.protein] ?? 0, 5);
+    expect(entry.v[I.kcal]).toBe(Math.round(balanced.v[I.kcal] ?? 0));
+    expect(entry.v[I.protein]).toBe(Math.round(balanced.v[I.protein] ?? 0));
+    expect(entry.v[I.fibre]).toBe(balanced.v[I.fibre]);
   });
 
   it('keeps every scaled day within 5% of target, at the protein floor, <= 2000 mg sodium and >= 100 g main dishes', () => {
@@ -272,7 +274,7 @@ describe('Indian meal plans', () => {
     expect(oldAud.prefs.currency).toBe('AUD');
     expect(activePlan(oldAud)).toBe(INDIAN_PLANS.nonveg);
     expect(planFactor(0, oldAud)).not.toBe(1);
-    const audMeal = planMeal('2026-11-24', 0, oldAud);
+    const audMeal = scaledPlanDay(planIndexFor('2026-11-24'), oldAud)[0];
     expect(audMeal.name).toBe(INDIAN_PLANS.nonveg[planIndexFor('2026-11-24')][0].name);
     expect(audMeal.v[I.kcal]).toBeGreaterThan(0);
 
@@ -283,7 +285,7 @@ describe('Indian meal plans', () => {
       prefs: { plan: true, gymDays: [0, 1, 3, 4], haptics: true, currency: 'INR' },
     });
     expect(activePlan(oldInr)).toBe(INDIAN_PLANS.nonveg);
-    const inrMeal = planMeal('2026-11-24', 0, oldInr);
+    const inrMeal = scaledPlanDay(planIndexFor('2026-11-24'), oldInr)[0];
     expect(inrMeal.name).toBe(INDIAN_PLANS.nonveg[planIndexFor('2026-11-24')][0].name);
     expect(inrMeal.v[I.kcal]).toBeGreaterThan(0);
   });
@@ -860,31 +862,18 @@ describe('the 28 day rotation', () => {
     expect(planDayFor('2026-12-20')).toBe(6);
     expect(planDayFor('2026-12-21')).toBe(0);
   });
-  it('picks the meal from the rotation, and the plan week from the date', () => {
+  it('picks the meal from the rotation by the date', () => {
     const s = migrate(null);
     s.profile = { sex: 'm', age: 30, heightCm: 175, startKg: 85, goalKg: 75, activity: 1.375, pace: 0.5, diet: 'veg' };
     s.targets = { kcal: 2000, protein: 140, carbs: 160, fat: 45, fibre: 30 };
     setState(s);
     expect(activePlan(s)).toHaveLength(28);
     const monday = '2026-01-12'; // second plan week
-    expect(planWeekFor(monday)).toBe(1);
-    expect(planMeal(monday, 0, s).name).toBe(INDIAN_PLANS.veg[7][0].name);
-    expect(planMeal('2026-02-09', 0, s).name).toBe(INDIAN_PLANS.veg[7][0].name);
-    expect(planMeal('2026-02-02', 0, s).name).toBe(INDIAN_PLANS.veg[0][0].name);
-    expect(planMeal('2026-02-01', 3, s).name).toBe(INDIAN_PLANS.veg[27][3].name);
-    // The meal logged from a later week keeps its own items and numbers.
-    const e = logPlanMeal('2026-01-26', 'l', 22, 1);
-    expect(e.plan).toBe('22-1');
-    expect(e.name).toBe(scaledPlanDay(22, s)[1].name);
-    expect(e.items?.length).toBeGreaterThan(0);
-  });
-  it('shows the next plan week on a Sunday, because prep is for the week ahead', () => {
-    expect(prepWeekFor('2026-01-05')).toBe(0);
-    expect(prepWeekFor('2026-01-10')).toBe(0);
-    expect(prepWeekFor('2026-01-11')).toBe(1);
-    expect(prepWeekFor('2026-01-12')).toBe(1);
-    expect(prepWeekFor('2026-02-01')).toBe(0); // the Sunday before week 1 comes round again
-    expect(prepWeekFor('2026-01-25')).toBe(3);
+    const planMeal = (date: string, i: number) => scaledPlanDay(planIndexFor(date), s)[i];
+    expect(planMeal(monday, 0).name).toBe(INDIAN_PLANS.veg[7][0].name);
+    expect(planMeal('2026-02-09', 0).name).toBe(INDIAN_PLANS.veg[7][0].name);
+    expect(planMeal('2026-02-02', 0).name).toBe(INDIAN_PLANS.veg[0][0].name);
+    expect(planMeal('2026-02-01', 3).name).toBe(INDIAN_PLANS.veg[27][3].name);
   });
   it('writes a different prep list for every plan week, in every diet', () => {
     for (const diet of ALL_DIETS) {

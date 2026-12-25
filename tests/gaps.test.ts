@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { setState } from '../src/app';
 import { INDIAN_PLANS, PLAN_FOODS, mealGaps, mealNutrients, scalePlanDay } from '../src/data/plan';
 import { setDB } from '../src/foods';
-import { dayGaps, logPlanMeal, logQuick, totals } from '../src/logic';
+import { dayGaps, logQuick, scaledPlanDay, totals } from '../src/logic';
+import { logDish, menuDish } from '../src/menu';
 import { I, META, NKEYS, hasGap, nutrientGaps, type NKey, type NVec } from '../src/nutrients';
 import { migrate, type Entry } from '../src/state';
 import { microCard } from '../src/views/micro';
@@ -79,7 +80,7 @@ describe('missing nutrient data in meal plans', () => {
 
   it('remembers the gaps on a logged plan meal and shows them for the day', () => {
     freshState();
-    const e = logPlanMeal('2026-11-25', 'b', 0, 0);
+    const e = logDish('2026-11-25', 'b', menuDish(scaledPlanDay(0)[0].name)!);
     expect(e.x).toContain('vitB12');
     expect(dayGaps('2026-11-25').has('vitB12')).toBe(true);
   });

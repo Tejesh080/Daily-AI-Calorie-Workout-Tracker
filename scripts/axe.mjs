@@ -21,6 +21,8 @@ const seed = {
   profile: { sex: 'f', age: 32, heightCm: 162, startKg: 74, goalKg: 64, activity: 1.55, pace: 0.5, diet: 'veg' },
 };
 
+/** Shows one of the three parts of Meals. */
+const part = (k) => async (p) => { await p.click(`[data-act="msec"][data-k="${k}"]`); await p.waitForTimeout(400); };
 /** Each step opens one screen or sheet; `close` says how to leave it again. */
 const STEPS = [
   { name: 'today', go: '#today' },
@@ -37,14 +39,29 @@ const STEPS = [
   { name: 'steps sheet', go: '#today', open: '[data-act="stopen"]', close: true },
   { name: 'move or copy sheet', go: '#today', open: '[data-act="mealmove"] >> nth=0', close: true },
   { name: 'today, meal closed', go: '#today', prep: async (p) => { await p.click('.diary [data-act="mealopen"] >> nth=0'); await p.waitForTimeout(300); } },
-  { name: 'meals', go: '#meals' },
+  { name: 'explore', go: '#meals', prep: part('explore') },
+  { name: 'a dish', go: '#meals', open: '.xcard >> nth=0', then: async (p) => { await p.click('#sheet [data-act="dsave"]'); await p.waitForTimeout(400); }, close: true },
+  { name: 'how you eat sheet', go: '#meals', open: '[data-act="exeats"]', close: true },
+  { name: 'dish search', go: '#meals', prep: async (p) => { await p.fill('#exq', 'paneer'); await p.waitForTimeout(600); } },
+  { name: 'dish search, left out', go: '#meals', prep: async (p) => { await p.fill('#exq', 'egg'); await p.waitForTimeout(600); } },
+  { name: 'dish search, nothing found', go: '#meals', prep: async (p) => { await p.fill('#exq', 'paratha'); await p.waitForTimeout(600); } },
+  { name: 'a list of dishes', go: '#meals', prep: async (p) => { await p.fill('#exq', ''); await p.waitForTimeout(500); await p.click('[data-act="dishes"] >> nth=0'); await p.waitForTimeout(600); } },
+  { name: 'my plan, none yet', go: '#meals', prep: part('plan') },
+  { name: 'my plan', go: '#meals', prep: async (p) => { await p.click('[data-act="mpstart"][data-k="app"]'); await p.waitForTimeout(500); } },
+  { name: 'a dish of the plan', go: '#meals', open: '[data-act="pdish"] >> nth=0', close: true },
+  { name: 'swap sheet', go: '#meals', prep: async (p) => { await p.click('[data-act="mpday"] >> nth=2'); await p.waitForTimeout(300); }, open: '[data-act="pdish"] >> nth=0', then: async (p) => { await p.click('#sheet [data-act="dswap"]'); await p.waitForTimeout(500); }, close: true },
+  { name: 'plan settings', go: '#meals', open: '[data-act="mpset"]', close: true },
+  { name: 'the week', go: '#meals', prep: async (p) => { await p.click('[data-act="mpweek"]'); await p.waitForTimeout(400); } },
+  { name: 'add to plan sheet', go: '#meals', prep: part('explore'), open: '.xcard >> nth=0', then: async (p) => { await p.click('#sheet [data-act="dplan"]'); await p.waitForTimeout(400); }, close: true },
+  { name: 'saved', go: '#meals', prep: part('saved') },
+  { name: 'a saved dish', go: '#meals', open: '[data-act="ownopen"] >> nth=0', close: true },
   { name: 'train', go: '#train' },
   { name: 'workout', go: '#train', prep: async (p) => { await p.click('[data-act="start"]'); await p.waitForTimeout(400); } },
   { name: 'workout, set ticked', go: '#train', prep: async (p) => { await p.click('.chk[data-act="tickset"] >> nth=0'); await p.waitForTimeout(300); } },
   { name: 'change exercise sheet', go: '#train', open: '[data-act="exchg"] >> nth=0', close: true },
-  { name: 'programme editor', go: '#train', prep: async (p) => { await p.evaluate(() => (location.hash = '#progress')); await p.waitForTimeout(300); await p.evaluate(() => (location.hash = '#train')); await p.waitForTimeout(400); }, open: '[data-act="prog"]', close: true, optional: true },
+  { name: 'programme editor', go: '#train', prep: async (p) => { await p.evaluate(() => (location.hash = '#progress')); await p.waitForTimeout(300); await p.evaluate(() => (location.hash = '#train')); await p.waitForTimeout(400); }, open: '[data-act="progedit"] >> nth=0', close: true, optional: true },
   { name: 'progress', go: '#progress' },
-  { name: 'shop', go: '#shop' },
+  { name: 'shop', go: '#shop', prep: async (p) => { await p.click('[data-act="splan"]'); await p.waitForTimeout(600); } },
   { name: 'settings', go: '#settings' },
   { name: 'pro sheet', go: '#settings', open: '[data-act="pro"]', close: true },
 ];
@@ -52,7 +69,8 @@ const STEPS = [
 const browser = await chromium.launch();
 let total = 0;
 const focusProblems = [];
-for (const dark of [false, true]) {
+/** Goes through every screen in one theme. Both at the same time, each in a browser of its own: half the wait. */
+async function look(dark) {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, bypassCSP: true, isMobile: true, hasTouch: true, colorScheme: dark ? 'dark' : 'light' });
   await ctx.addInitScript(
     ([s, dark]) => {
@@ -80,9 +98,12 @@ for (const dark of [false, true]) {
       }
       if (s.then) await s.then(p);
     } catch (e) {
-      console.log(`  ${s.name}: could not open (${e.message.split('\n')[0]})`);
+      total++; // a screen that was not looked at is no screen without faults
+      console.log(`  ${dark ? 'dark' : 'light'} / ${s.name}: could not open (${e.message.split('\n')[0]})`);
       continue;
     }
+    // A message half-way through fading out has next to no contrast: look once nothing moves.
+    await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((done) => setTimeout(done, 1000))]));
     await p.addScriptTag({ content: axeSrc });
     const res = await p.evaluate(async () => {
       // eslint-disable-next-line no-undef
@@ -127,6 +148,7 @@ for (const dark of [false, true]) {
   }
   await ctx.close();
 }
+await Promise.all([look(false), look(true)]);
 await browser.close();
 if (focusProblems.length) {
   console.log('\nFocus after a sheet closes');

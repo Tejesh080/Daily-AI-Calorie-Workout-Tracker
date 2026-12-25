@@ -1,9 +1,9 @@
 import { emptyState } from '../illustrations';
 import { S, act, forms, render, save, toast, view } from '../app';
-import { backSvg, copyOf, currencySymbol, cut, esc, money, nice, num, sum, tickSvg, today, uid, withUnits } from '../util';
+import { addDays, backSvg, copyOf, currencySymbol, cut, daySpan, esc, hash, money, num, sum, tickSvg, today, uid, withUnits } from '../util';
 import { storesFor, weeklyCost, type ShopItem } from '../data/shop';
 import { KITCHEN_GROUPS, OWN_GROUP, keptLines, kitchenGroup, mergePlanItems, planLine, planShopItems, typedUnits } from '../data/groceries';
-import { prepKey, prepWeekFor, scaledPlanDay } from '../logic';
+import { following, plannedDay } from '../mealplan';
 import { dietOf } from '../nutrients';
 import { haptic, shareText } from '../native';
 import { flashLater, tw, twAttr } from '../motion';
@@ -23,19 +23,28 @@ export const ownPrice = (i: ShopItem) => !!i.checked && weeklyCost(i) > 0;
 const total = () => sum(S.shop.items.filter(ownPrice), weeklyCost);
 /** The same in words, with how many prices it comes from: what 5 items cost is not what the week costs. */
 const costWords = (priced: number) => `About ${wk(total())} a week from the ${priced === 1 ? 'price' : `${priced} prices`} you added`;
+/** The seven days a list is for that was made on `day`: the same seven My plan shows on that day. */
+const daysOf = (day: string) => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(day, i));
+/** What is planned for those days, as one short word: it changes with any dish. Taken from the dishes, not from the save. */
+export const planDishes = (day: string) => hash(daysOf(day).flatMap((d) => plannedDay(d).map((x) => x?.name ?? '')).join('|'));
+const anyPlanned = (day: string) => daysOf(day).some((d) => plannedDay(d).some(Boolean));
+/** What a list made for the seven days from `day` is worked out from. */
+const planFrom = (day: string): NonNullable<typeof S.shop.plan> => ({ week: day, diet: dietOf(S.profile ?? {}), kcal: S.targets.kcal, dishes: planDishes(day) });
 /**
- * What the plan's lines are worked out for today: the week (as the prep list has it, on a Sunday that is the week
- * ahead, because that is when people shop for it), the diet and the calories.
+ * How the plan's lines stand to the meal plan: right, made for a plan that was changed since, for days that are over, or
+ * from a version that did not note enough (`old`). Null when the list has none, and when no plan is followed: then
+ * nothing is out of date.
  */
-const planNow = () => ({ week: prepKey(today()), diet: dietOf(S.profile ?? {}), kcal: S.targets.kcal });
-const weekWord = () => (planNow().week > today() ? 'next week' : 'this week');
-/** How the plan's lines stand to the meal plan of now: right, for another week, or for another diet or target. Null when the list has none. */
-function planState(): 'now' | 'week' | 'changed' | null {
-  if (!S.shop.items.some(planLine)) return null;
-  const p = S.shop.plan,
-    n = planNow();
-  return p?.week !== n.week ? 'week' : p.diet !== n.diet || p.kcal !== n.kcal ? 'changed' : 'now';
+function planState(): 'now' | 'changed' | 'over' | 'old' | null {
+  if (!following() || !S.shop.items.some(planLine)) return null;
+  const p = S.shop.plan;
+  if (!p?.dishes) return 'old';
+  if (addDays(p.week, 6) < today()) return 'over';
+  const n = planFrom(p.week);
+  return p.diet !== n.diet || p.kcal !== n.kcal || p.dishes !== n.dishes ? 'changed' : 'now';
 }
+/** The days the list is for, in words. */
+const listDays = () => daySpan(S.shop.plan!.week, addDays(S.shop.plan!.week, 6));
 
 function editor(it: ShopItem) {
   const v = it;
@@ -78,11 +87,18 @@ const DIET_WORD = { veg: 'veg', egg: 'veg and egg', nonveg: 'non-veg', jain: 'Ja
 function planCard() {
   if (!S.profile) return '';
   const st = planState();
-  if (st === 'now') return ''; // the header says which week, and the list can still be updated from under it
-  if (st)
-    return `<div class="card" style="margin-top:12px"><h2 class="ct">${st === 'changed' ? 'Your plan has changed since this list was made' : S.shop.plan ? `This list is for the week of ${nice(S.shop.plan.week)}` : 'This list may be from an earlier week'}</h2>
-  <p class="note">${st === 'changed' ? 'Updating it keeps your ticks and prices.' : 'Updating it clears the ticks and keeps your prices.'}</p>
-  <button class="btn" data-act="splan">${st === 'changed' ? 'Update the list' : `Update for ${weekWord()}`}</button></div>`;
+  if (st === 'now') return ''; // the header says for which days, and a new one can be made from under the list
+  if (st) {
+    const same = st === 'changed';
+    // Nothing is planned for those days any more: an update would only empty the list.
+    if (!anyPlanned(same ? S.shop.plan!.week : today())) return '';
+    return `<div class="card" style="margin-top:12px"><h2 class="ct">${same ? 'Your plan has changed since this list was made' : st === 'over' ? `This list was for ${listDays()}` : 'This list may be from an earlier week'}</h2>
+  <p class="note">${same ? 'Updating it keeps your prices. What you need more of loses its tick.' : 'A new one clears the ticks and keeps your prices.'}</p>
+  <button class="btn" data-act="splan"${same ? ' data-k="same"' : ''}>${same ? 'Update the list' : 'List the next 7 days'}</button></div>`;
+  }
+  // Lines from a plan that has ended, or things of their own: a list that is in use is left alone.
+  if (!following()) return S.shop.items.length ? '' : `<div class="card">${emptyState('bag', 'Start a meal plan to list its groceries here, or add what you need below.', { label: 'See meal plans', act: 'openplan' })}</div>`;
+  if (!anyPlanned(today())) return `<div class="card">${emptyState('bag', 'Nothing is planned for the next 7 days.', { label: 'Open my plan', act: 'openplan' })}</div>`;
   return `<div class="card">${emptyState('bag', `A week of groceries for your ${DIET_WORD[dietOf(S.profile)]} plan, in amounts you can buy.`, { label: 'Make my list', act: 'splan', main: true })}</div>`;
 }
 
@@ -124,21 +140,27 @@ export function vShop() {
   ${planCard()}
   ${groups}
   <form class="wform shopq" data-form="shopquick" style="margin-top:14px" novalidate><label class="sr" for="shopq">Add an item</label><input id="shopq" name="name" maxlength="60" placeholder="Add an item" autocomplete="off" enterkeyhint="done"><button class="btn">Add</button></form>
-  <div class="row" style="margin-top:10px">${items.length ? '<button class="ghost" data-act="sshare">Send list</button>' : ''}${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${planState() === 'now' ? '<button class="ghost" data-act="splan">Update from plan</button>' : ''}</div></section>`;
+  <div class="row" style="margin-top:10px">${items.length ? '<button class="ghost" data-act="sshare">Send list</button>' : ''}${haveN ? '<button class="ghost" data-act="sclear">Untick all</button>' : ''}${planState() === 'now' ? '<button class="ghost" data-act="splan">List the next 7 days</button>' : ''}${!S.mealplan && items.some(planLine) ? '<button class="ghost" data-act="splanoff">Remove the plan’s items</button>' : ''}</div></section>`;
 }
 /** The shopping list in one line for its card on Meals: the week's cost and how much is bought. */
 export function shopLine(): string {
   const items = S.shop.items,
     haveN = items.filter((i) => S.shop.have[i.id]).length;
-  if (!items.length) return 'Make a list from your meal plan';
-  if (planState() === 'week') return S.shop.plan ? 'New week: update your list' : 'May be from an earlier week'; // made before lists knew their week
+  if (!items.length) return following() ? 'Make a list from your meal plan' : 'Nothing on the list yet';
+  const st = planState();
+  if (st === 'over') return 'Time for a new list';
+  if (st === 'old') return 'May be from an earlier week';
   const bought = haveN === items.length ? 'All bought' : `${haveN} of ${items.length} bought`,
     priced = items.filter(ownPrice).length;
   if (!priced) return bought;
   return `${priced === items.length ? `About ${wk(total())} a week` : costWords(priced)}, ${bought.replace('All', 'all')}`;
 }
-/** The line under the title: which week's plan the list is for. */
-export const shopSub = () => (planState() === 'now' ? `For ${weekWord()}’s plan` : 'From your meal plan');
+/** The line under the title: for which days the list is. */
+export function shopSub(): string {
+  const st = planState();
+  if (st === 'now' || st === 'changed') return `For ${listDays()}`;
+  return following() ? 'From your meal plan' : S.shop.items.some(planLine) ? 'From a meal plan' : 'Your own list';
+}
 // The shopping list belongs to Meals: its header leads back there.
 view('shop', vShop, undefined, () => ({ sub: shopSub(), title: 'Groceries', extra: `<a class="pill glass back" href="#meals">${backSvg}<span class="sr">Back to </span>Meals</a>` }));
 
@@ -157,27 +179,43 @@ function shopUndo(what: string) {
 }
 
 act({
-  splan() {
+  /** Makes the list for the seven days from today, or updates it for the days it is for (`same`). */
+  splan(k) {
     const had = S.shop.items.some(planLine),
       msg = had ? 'Updated from your meal plan' : 'Built from your meal plan',
       back = shopUndo(msg);
+    const { items, kept = [], plan } = S.shop,
+      now = planFrom(k === 'same' && plan ? plan.week : today());
+    if (!anyPlanned(now.week)) return;
     // Typical prices, not checked by the user, so no date.
-    // The calendar week's seven plan days, so the list changes as the plan moves through its four weeks.
-    const first = prepWeekFor(today()) * 7,
-      now = planNow();
-    const fresh = planShopItems([0, 1, 2, 3, 4, 5, 6].map((d) => scaledPlanDay(first + d)), '', now.diet);
-    const { items, kept = [], plan } = S.shop;
+    const fresh = planShopItems(daysOf(now.week).map((d) => plannedDay(d).flatMap((x) => (x ? [x.meal] : []))), '', now.diet);
     S.shop.items = mergePlanItems(items, fresh, kept);
     S.shop.kept = keptLines(items, fresh, kept);
     if (!S.shop.kept.length) delete S.shop.kept;
     S.shop.plan = now;
-    // What was got for another week is not got for this one, and something no longer on the list has no tick.
-    const on = new Set(S.shop.items.filter((i) => !planLine(i) || plan?.week === now.week).map((i) => i.id));
+    // A tick says that this much was bought for these days: it goes with the days, with the line, and when more is needed.
+    const before = new Map(items.map((i) => [i.id, i.use]));
+    const on = new Set(S.shop.items.filter((i) => !planLine(i) || (plan?.week === now.week && i.use <= (before.get(i.id) ?? 0))).map((i) => i.id));
     for (const k of Object.keys(S.shop.have)) if (!on.has(k)) delete S.shop.have[k];
     haptic('tap');
     save();
     render(true);
     toast(had ? msg : `Added ${fresh.length} items from your meal plan`, back);
+  },
+  /** Takes the lines of a plan that has ended off the list. Prices the person typed are kept for the next plan. */
+  splanoff() {
+    const msg = 'Removed the plan’s items',
+      back = shopUndo(msg);
+    const { items, kept = [] } = S.shop;
+    S.shop.kept = keptLines(items, [], kept);
+    if (!S.shop.kept.length) delete S.shop.kept;
+    S.shop.items = items.filter((i) => !planLine(i));
+    for (const i of items) if (planLine(i)) delete S.shop.have[i.id];
+    delete S.shop.plan;
+    haptic('tap');
+    save();
+    render(true);
+    toast(msg, back);
   },
   have(k) {
     if (S.shop.have[k]) delete S.shop.have[k];

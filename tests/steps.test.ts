@@ -141,4 +141,13 @@ describe('Health Connect is a choice on this phone', () => {
     applyRecord(off, 'profile', 'prefs', { value: { ...defaultState().prefs, health: true } }); // from an older app version
     expect(off.prefs.health).toBeUndefined();
   });
+  it('and so is the part of Meals used last: a look at Saved sends no settings to the other phone', () => {
+    const s = defaultState(),
+      sent = () => JSON.stringify(toRecords(s).get('profile/prefs')!.data);
+    const before = sent();
+    s.prefs.meals = 'saved';
+    expect(sent()).toBe(before);
+    applyRecord(s, 'profile', 'prefs', { value: { ...defaultState().prefs, stepGoal: 7000, meals: 'plan' } });
+    expect([s.prefs.meals, s.prefs.stepGoal]).toEqual(['saved', 7000]);
+  });
 });

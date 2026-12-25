@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { mealPages } from './mealpages';
 
 // Whatever one value in a save is, every screen and sheet must draw, with no "NaN" or "undefined" on it. A save can hold
 // anything after a backup was edited by hand, damaged on the way, or written by a newer version of the app, and a
@@ -58,13 +59,14 @@ async function load() {
   const { planReminders } = await import('../src/reminders');
   const { NKEYS } = await import('../src/nutrients');
   const { defaultProgramme, PROG } = await import('../src/data/workouts');
+  const inMeals = await mealPages();
 
   // Three weeks of a person who uses everything.
   const vec = (kcal: number, protein = 10) => NKEYS.map((_, i) => (i === 0 ? kcal : i === 1 ? protein : i));
   const s: any = defaultState();
   const food = { id: 9000002, name: 'Poha', src: 'i', v: vec(170), portions: [['1 plate', 200]] };
   s.profile = { sex: 'm', age: 29, heightCm: 175, startKg: 88, goalKg: 78, activity: 1.55, pace: 0.5, diet: 'veg' };
-  s.prefs = { ...s.prefs, adjusted: day(-20), ckSeen: day(-9), remind: { log: '20:30', weigh: '07:30', gym: '17:30' }, stepGoal: 9000, waterGoal: 2500, health: true, heightUnit: 'cm', lifts: ['bench', 'squat'], move: 'gym', crash: true };
+  s.prefs = { ...s.prefs, adjusted: day(-20), ckSeen: day(-9), remind: { log: '20:30', weigh: '07:30', gym: '17:30' }, stepGoal: 9000, waterGoal: 2500, health: true, heightUnit: 'cm', lifts: ['bench', 'squat'], move: 'gym', crash: true, meals: 'saved' };
   for (let k = -20; k <= 0; k++)
     s.days[day(k)] = {
       e: [
@@ -83,10 +85,11 @@ async function load() {
   s.myFoods = [
     { id: 'u-1', name: "Mum's poha", src: 'u', v: vec(180), portions: [['1 plate', 200]], brand: 'Home', x: ['iron'], est: { from: 'Poha', k: ['zinc'] } },
     { id: 'u-2', name: 'Dal rice', src: 'u', v: vec(120), portions: [['1 bowl', 180]], recipe: { items: [{ f: food, g: 200 }], servings: 2, cooked: 400 } },
+    { id: 'd-1', name: 'Dal dhokli with curd', src: 'u', v: vec(120), portions: [['1 serving', 300]], recipe: { items: [{ f: food, g: 300 }], servings: 1, cooked: null, dish: 'Dal dhokli with curd' } },
   ];
   s.recent = [food];
   s.used = { '9000002': [5, 150, NOW - 1e7], 'u-1': [2, 200, NOW - 2e7] };
-  s.shop = { items: [{ id: 'i-1', name: 'Atta', qty: '1 kg', store: 'DMart', product: 'Atta', pack: 60, use: 1, weekly: 60, unit: 'kg', checked: day(-3) }], have: { 'i-1': 1 }, trim: false, checked: day(-3), plan: { week: day(-9), diet: 'veg', kcal: 2000 }, kept: [{ id: 'plan-mutton', name: 'Mutton', qty: '300 g', store: '', product: '', pack: 750, use: 0.3, checked: day(-9) }] };
+  s.shop = { items: [{ id: 'i-1', name: 'Atta', qty: '1 kg', store: 'DMart', product: 'Atta', pack: 60, use: 1, weekly: 60, unit: 'kg', checked: day(-3) }], have: { 'i-1': 1 }, trim: false, checked: day(-3), plan: { week: day(-2), diet: 'veg', kcal: 2000, dishes: 'x1' }, kept: [{ id: 'plan-mutton', name: 'Mutton', qty: '300 g', store: '', product: '', pack: 750, use: 0.3, checked: day(-9) }] };
   const plan = PROG.UA.x.map((x) => [...x]);
   s.lifts = {
     done1: { id: 'done1', day: 'UA', date: day(-3), ex: Object.fromEntries(plan.map((p) => [p[0], [{ kg: 60, r: 8, ok: 1, rir: 2 }, { kg: '', r: '', ok: 0 }]])), plan, name: 'Upper A', t0: NOW - 3 * 864e5, t1: NOW - 3 * 864e5 + 36e5, done: 1 },
@@ -96,6 +99,7 @@ async function load() {
   };
   s.active = 'open';
   s.prep = { [day(0)]: { 0: 1 } };
+  s.mealplan = { from: day(-10), days: { [day(0)]: { b: 'Rava idli with paneer, low-fat hung curd and guava', l: '' }, [day(1)]: { d: 'Dal dhokli' } } };
   s.prog = defaultProgramme();
   s.prog.s.UA.n = 'My upper';
 
@@ -144,6 +148,14 @@ async function load() {
       tap('entry', `b0`); // a meal of the plan, with its own foods to change
       run('edit sheet of a plan meal', reg.sheets.edit);
       run('widget', () => widgetData(st, day(0)));
+      const wasPlan = st.mealplan && JSON.parse(JSON.stringify(st.mealplan));
+      try {
+        inMeals.pages(run);
+        inMeals.sheets((name) => run(`${name} sheet, opened`, reg.sheets[name]));
+      } catch (e) {
+        out.push(`Meals: ${(e as Error).message}`);
+      }
+      if (wasPlan) st.mealplan = wasPlan;
     }
     run('export', () => foodLogCsv(st.days));
     run('sync', () => [...toRecords(st).keys()]);

@@ -1,4 +1,4 @@
-import { cleanDay, cleanEntry, cleanFood, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, type DayLog, type State } from '../state';
+import { cleanDay, cleanEntry, cleanFood, cleanMealPlan, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
 import { canName, cut, nice } from '../util';
 
@@ -32,11 +32,13 @@ export function toRecords(s: State): RecMap {
   const put = (kind: Kind, id: string, data: RecData) => out.set(recKey(kind, id), { kind, id, data });
   if (s.profile) put('profile', 'profile', { value: s.profile });
   put('profile', 'targets', { value: s.targets });
-  // Reading steps from Health Connect is allowed phone by phone, so that switch is not synced.
-  const { health: _thisPhone, ...prefs } = s.prefs;
+  // Reading steps from Health Connect is allowed phone by phone, so that switch is not synced. Nor is the part of Meals
+  // used last: the settings are one record, and a look at Saved would send this phone's older ones over newer ones.
+  const { health: _thisPhone, meals: _lastPart, ...prefs } = s.prefs;
   put('profile', 'prefs', { value: prefs });
   // The person's own programme, once it differs from the built-in one. The default is in the code, not in sync.
   if (s.prog && !sameAsDefault(s.prog)) put('profile', 'programme', { value: s.prog });
+  if (s.mealplan) put('profile', 'mealplan', { value: s.mealplan });
   for (const [day, log] of Object.entries(s.days)) {
     for (const e of log.e) put('entry', e.id, { ...e, day });
     if (log.steps != null || log.st != null || log.w != null || log.hide) put('day', day, { steps: log.steps ?? null, st: log.st ?? null, ...(log.typed && { typed: 1 }), w: log.w ?? null, hide: log.hide ?? null });
@@ -54,7 +56,7 @@ export function recName(r: Rec): string {
   const { name, date } = r.data;
   if (r.kind === 'session' && typeof date === 'string') return `The workout of ${nice(date, true)}`;
   if (r.kind === 'shop') return 'Your shopping list';
-  if (r.kind === 'profile') return 'Your training plan';
+  if (r.kind === 'profile') return r.id === 'mealplan' ? 'Your meal plan' : 'Your training plan';
   return typeof name === 'string' && name ? cut(name, 40) : 'Something you saved';
 }
 
@@ -74,8 +76,8 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
         if (p) s.targets = cleanTargets(s.targets, p.sex);
       } else if (data && id === 'targets') s.targets = cleanTargets(data.value, s.profile?.sex);
       else if (data && id === 'prefs') {
-        const { health: _otherPhone, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
-        s.prefs = { ...prefs, ...(s.prefs.health ? { health: true } : {}) };
+        const { health: _otherPhone, meals: _otherPart, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
+        s.prefs = { ...prefs, ...(s.prefs.health ? { health: true } : {}), ...(s.prefs.meals && { meals: s.prefs.meals }) };
       } else if (id === 'programme') {
         // Deleted on the other phone (or reset to the built-in programme there): go back to the default here too.
         if (!data) delete s.prog;
@@ -83,6 +85,11 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
           const p = cleanProgramme(data.value);
           if (p) s.prog = p; // a record a broken backup produced is ignored
         }
+      } else if (id === 'mealplan') {
+        // Stopped on the other phone: here too.
+        const p = data && cleanMealPlan(data.value);
+        if (p) s.mealplan = p;
+        else if (!data) delete s.mealplan;
       }
       return;
     case 'entry': {

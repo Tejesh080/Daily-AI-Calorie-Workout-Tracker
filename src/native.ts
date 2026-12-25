@@ -54,29 +54,34 @@ export function haptic(kind: HapticKind) {
 }
 
 // ---------- Android back button ----------
-export type BackResult = 'closed-sheet' | 'step' | 'meals' | 'before' | 'today' | 'exit';
+export type BackResult = 'closed-sheet' | 'step' | 'meals' | 'before' | 'inside' | 'today' | 'exit';
 /**
  * What the back button should do: close the sheet, else go back a step in the welcome, to the screen Settings was opened
  * from (`from`) or to Today, else leave the app.
  */
-export function backAction(s: { sheetOpen: boolean; tab: string; step?: number; from?: string }): BackResult {
+export function backAction(s: { sheetOpen: boolean; tab: string; step?: number; from?: string; inside?: boolean }): BackResult {
   if (s.sheetOpen) return 'closed-sheet';
   if (s.tab === 'welcome' && (s.step ?? 1) > 1) return 'step';
-  // The shopping list is opened from Meals, so back goes there.
-  if (s.tab === 'shop') return 'meals';
+  // The shopping list and a list of dishes are opened from Meals, so back goes there.
+  if (s.tab === 'shop' || s.tab === 'dishes') return 'meals';
+  if (s.tab === 'meals' && s.inside) return 'inside';
   if (s.tab === 'settings' && s.from) return 'before';
   if (s.tab !== 'today' && s.tab !== 'welcome') return 'today';
   return 'exit';
 }
 
 interface NativeHooks {
-  /** `step`: which step of the welcome is showing. `from`: the screen Settings was opened from. */
-  state: () => { sheetOpen: boolean; tab: string; step?: number; from?: string };
+  /**
+   * `step`: which step of the welcome is showing. `from`: the screen Settings was opened from. `inside`: Meals shows
+   * something that was opened in it, the week or another day of the plan or a search.
+   */
+  state: () => { sheetOpen: boolean; tab: string; step?: number; from?: string; inside?: boolean };
   closeSheet: () => void;
   goStepBack: () => void;
   goToday: () => void;
   goMeals: () => void;
   goBefore: () => void;
+  goInside: () => void;
   onPause: () => void;
   onResume?: () => void;
   /** A reminder notification was tapped. */
@@ -97,6 +102,7 @@ export async function initNative(h: NativeHooks) {
     step: h.goStepBack,
     meals: h.goMeals,
     before: h.goBefore,
+    inside: h.goInside,
     today: h.goToday,
     exit: () => void App.exitApp(),
   };
