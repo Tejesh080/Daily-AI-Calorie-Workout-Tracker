@@ -57,13 +57,13 @@ describe('a weight the AI got wrong', () => {
     for (const grams of [0, -5, null, undefined, 'some']) {
       const r = sanitizeReply({ items: [{ name: 'Masala chai', grams, kcal: 120, protein: 3 }, item()], note: '' })!;
       expect(r.items.map((i) => i.name), String(grams)).toEqual(['Roti']);
-      expect(r.note).toBe('Left out: Masala chai. The AI could not work out how much it was. Tell it below.');
+      expect(r.note).toBe('Left out: Masala chai. The AI couldn’t tell how much it was. Type the amount below, like 160 g.');
     }
   });
   it('leaves out a food with more calories than pure fat can hold', () => {
     const r = clean({ name: 'Ghee', grams: 5, kcal: 450, fat: 50 }, 'Oil is hard to see.');
     expect(r.items).toEqual([]);
-    expect(r.note).toBe('Oil is hard to see. Left out: Ghee. The AI could not work out how much it was. Tell it below.');
+    expect(r.note).toBe('The AI saw Ghee, but not how much it was. Type the amount below, like 160 g.');
     expect(clean({ name: 'Ghee', grams: 4, kcal: 45, fat: 5 }).items).toHaveLength(1); // a teaspoon, rounded
     // the app cleans the server's answer once more: the note is kept as it is
     expect(sanitizeReply(r)!.note).toBe(r.note);

@@ -66,7 +66,7 @@ async function load() {
   const s: any = defaultState();
   const food = { id: 9000002, name: 'Poha', src: 'i', v: vec(170), portions: [['1 plate', 200]] };
   s.profile = { sex: 'm', age: 29, heightCm: 175, startKg: 88, goalKg: 78, activity: 1.55, pace: 0.5, diet: 'veg' };
-  s.prefs = { ...s.prefs, adjusted: day(-20), ckSeen: day(-9), remind: { log: '20:30', weigh: '07:30', gym: '17:30' }, stepGoal: 9000, waterGoal: 2500, health: true, heightUnit: 'cm', lifts: ['bench', 'squat'], move: 'gym', crash: true, meals: 'saved', out: ['mushroom', 'curd'], tape: 'in' };
+  s.prefs = { ...s.prefs, adjusted: day(-20), ckSeen: day(-9), remind: { log: '20:30', weigh: '07:30', gym: '17:30' }, stepGoal: 9000, waterGoal: 2500, health: true, heightUnit: 'cm', lifts: ['bench', 'squat'], move: 'gym', crash: true, meals: 'saved', photos: false, out: ['mushroom', 'curd'], tape: 'in' };
   s.tape = { [day(-40)]: { waist: 96, hips: 104, arm: 33 }, [day(-2)]: { waist: 92.5, chest: 101 } };
   for (let k = -20; k <= 0; k++)
     s.days[day(k)] = {
@@ -89,6 +89,10 @@ async function load() {
     { id: 'd-1', name: 'Dal dhokli with curd', src: 'u', v: vec(120), portions: [['1 serving', 300]], recipe: { items: [{ f: food, g: 300 }], servings: 1, cooked: null, dish: 'Dal dhokli with curd' } },
   ];
   s.recent = [food];
+  s.favs = [
+    { id: 'fv-1', name: 'Usual breakfast', t: NOW - 1e7, es: [{ name: 'Poha', fid: 'u-1', g: 200, v: vec(360), pic: 'abcdefghij1', est: { from: 'Poha', k: ['zinc'] } }, { name: 'Chai', fid: null, g: null, v: vec(60), x: ['iron'] }] },
+    { id: 'fv-2', name: 'Dal rice', t: NOW - 2e7, es: [{ name: 'Dal rice', fid: 'u-2', g: 180, v: vec(216), items: [['9000002', 100]] }] },
+  ];
   s.used = { '9000002': [5, 150, NOW - 1e7], 'u-1': [2, 200, NOW - 2e7] };
   s.shop = { items: [{ id: 'i-1', name: 'Atta', qty: '1 kg', store: 'DMart', product: 'Atta', pack: 60, use: 1, weekly: 60, unit: 'kg', checked: day(-3) }], have: { 'i-1': 1 }, trim: false, checked: day(-3), plan: { week: day(-2), diet: 'veg', kcal: 2000, dishes: 'x1' }, kept: [{ id: 'plan-mutton', name: 'Mutton', qty: '300 g', store: '', product: '', pack: 750, use: 0.3, checked: day(-9) }] };
   const plan = PROG.UA.x.map((x) => [...x]);

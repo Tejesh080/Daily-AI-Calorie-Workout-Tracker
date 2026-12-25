@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findProducts, productUrl } from '../supabase/functions/ai-food/product';
+import { findProducts, productUrls } from '../supabase/functions/ai-food/product';
 import { sanitizeReply, type AiItem } from '../supabase/functions/ai-food/sanitize';
 
 // The owner's pizza of 23 December 2026. The AI guessed 350 g and 800 calories; the pack holds 410 g. These are the
@@ -7,7 +7,7 @@ import { sanitizeReply, type AiItem } from '../supabase/functions/ai-food/saniti
 const off = (code: string, product_name: string, scans: number, g: number, [kcal, protein, carbs, fat]: number[], more: object = {}) => ({
   code,
   product_name,
-  brands: 'Italpizza',
+  brands: ['xx:Italpizza'],
   categories_tags: ['en:meals', 'en:pizzas'],
   countries_tags: ['en:italy'],
   product_quantity: g,
@@ -26,21 +26,26 @@ const ALL = [WHOLE, NAMELESS, MARGHERITA, SALAMINO, CHEESE, HAM, TUNA];
 
 const item = (o: object = {}): AiItem =>
   sanitizeReply({ items: [{ name: 'Numero Uno Pizza', search: 'numero uno pizza', portion: '1 pizza', grams: 350, kcal: 800, protein: 36, carbs: 96, fat: 28, packaged: true, brand: 'Numero Uno', packs: 1, ...o }], note: '' })!.items[0];
-const find = (products: unknown, it: AiItem = item(), country = '') => findProducts({ products }, it, country).kinds;
+const asks = (o: object) => productUrls(item(o)).map((u) => new URL(u).searchParams.get('q'));
+const find = (products: unknown, it: AiItem = item(), country = '') => findProducts({ hits: products }, it, country).kinds;
 
 describe('the search for a product by its name', () => {
   it('asks for the words that tell which one it is, and only for what is needed', () => {
-    const u = new URL(productUrl(item({ name: 'A frozen Numero Uno Pizza, large pack' }))!);
-    expect(u.origin + u.pathname).toBe('https://world.openfoodfacts.org/cgi/search.pl');
-    expect(u.searchParams.get('search_terms')).toBe('numero uno pizza');
-    expect([u.searchParams.get('json'), u.searchParams.get('action'), u.searchParams.get('sort_by')]).toEqual(['1', 'process', 'unique_scans_n']);
+    const u = new URL(productUrls(item({ name: 'A frozen Numero Uno Pizza, large pack' }))[0]);
+    // The old address, world.openfoodfacts.org/cgi/search.pl, answers only to people with an account since December 2026.
+    expect(u.origin + u.pathname).toBe('https://search.openfoodfacts.org/search');
+    expect(u.searchParams.get('q')).toBe('numero uno pizza');
     expect(u.searchParams.get('fields')).toContain('nutriments');
   });
   it('adds the brand when the name leaves it out', () => {
-    expect(new URL(productUrl(item({ name: 'Taaza milk', brand: 'Amul' }))!).searchParams.get('search_terms')).toBe('amul taaza milk');
+    expect(asks({ name: 'Taaza milk', brand: 'Amul' })).toEqual(['amul taaza milk', 'amul']);
   });
   it('is not made with nothing to go by', () => {
-    expect(productUrl(item({ name: 'A pack', brand: '' }))).toBeNull();
+    expect(asks({ name: 'A pack', brand: '' })).toEqual([]);
+  });
+  // The owner's snack of 26 December 2026. With every word the search finds nothing, because the pack's own name has two fewer.
+  it('leaves out what only says that it is a snack, and asks for the brand alone after that', () => {
+    expect(asks({ name: 'ROKeby Protein Classic Vanilla Snack', brand: 'Rokeby' })).toEqual(['rokeby protein vanilla', 'rokeby']);
   });
 });
 
@@ -113,6 +118,20 @@ describe('how much of it was eaten', () => {
 
 describe('what the log says of a search', () => {
   it('is how many products came, and how many of them fit', () => {
-    expect(findProducts({ products: ALL }, item())).toMatchObject({ of: 7, fit: 6 });
+    expect(findProducts({ hits: ALL }, item())).toMatchObject({ of: 7, fit: 6 });
+  });
+});
+
+describe('a product whose brand sells several things', () => {
+  const rokeby = (code: string, name: string, [kcal, protein, carbs, fat]: number[]) => off(code, name, 1, 160, [kcal, protein, carbs, fat], { brands: ['xx:Rokeby'], categories_tags: [] });
+  const VANILLA = rokeby('9336243004361', 'Rokeby Protein Vanilla', [91.9, 9.4, 9.4, 1.9]),
+    CHOC = rokeby('9336243004378', 'Rokeby Dutch Chocolate', [91.9, 9.4, 9.6, 1.7]),
+    SHAKE = rokeby('9736043005061', 'Rokeby Protein Smoothie', [59.5, 7.1, 4.3, 1.5]),
+    snack = item({ name: 'ROKeby Protein Classic Vanilla Snack', brand: 'Rokeby', grams: 160, kcal: 150, packs: null });
+  it('is found among them, though the AI gave it two words more', () => {
+    expect(find([CHOC, SHAKE, VANILLA], snack).map((p) => p.name)).toEqual(['Rokeby Protein Vanilla']);
+  });
+  it('is not another flavour when its own is not there', () => {
+    expect(find([CHOC, SHAKE], snack)).toEqual([]);
   });
 });

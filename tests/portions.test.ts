@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { amountSaid, chipText, defaultGrams, getFood, search, setDB, stepAmount, type Food } from '../src/foods';
-import { plainPortions, severalOf, type Portion } from '../src/portions';
+import { mendServing, plainPortions, servingName, severalOf, type Portion } from '../src/portions';
 import { cleanFood } from '../src/state';
 import { portionName } from '../src/util';
 
@@ -255,5 +255,27 @@ describe('a long chip', () => {
   it('goes on two lines inside the sheet, not out of its side', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).toMatch(/\.chips\.wrapc>\.chip\{[^}]*max-width:100%/);
+  });
+});
+
+// The owner's snack of 26 December 2026 read "1 serving (1 portion (160 g)) 160 g".
+describe('one serving of a scanned product', () => {
+  it.each([
+    ['1 portion (160 g)', '1 serving'],
+    ['160 g', '1 serving'],
+    ['', '1 serving'],
+    ['1 serving (30g)', '1 serving'],
+    ['0.5 PORTION (100 g)', '1 serving'],
+    ['2 biscuits (25 g)', '2 biscuits'],
+    ['25 g (2 biscuits)', '2 biscuits'],
+    ['1 bottle (330 ml)', '1 bottle'],
+    ['250ml', '1 serving'],
+    ['3/4 cup (55 g)', '3/4 cup'],
+  ])('%s reads %s', (size, said) => expect(servingName(size)).toBe(said));
+  it('is mended where it was saved in the old way', () => {
+    expect(mendServing('1 serving (1 portion (160 g))')).toBe('1 serving');
+    expect(mendServing('1 serving (2 biscuits (25 g)')).toBe('2 biscuits'); // cut at 20 letters
+    expect(mendServing('1 serving')).toBe('1 serving');
+    expect(mendServing('1 bowl (200 g)')).toBe('1 bowl (200 g)');
   });
 });

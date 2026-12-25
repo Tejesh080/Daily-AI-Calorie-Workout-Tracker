@@ -5,7 +5,7 @@
 // one that cannot be said in plain words is offered by its weight. The Indian recipes have such amounts already, but a
 // quarter of them had none at all, so one tap logged 100 g of pickle or of garam masala: INDIAN has one for each.
 // Foods go through here as they are read (toFood() in src/foods.ts), and so do the copies saved on a phone (cleanFood()).
-import { fmt, portionName } from './util';
+import { cut, fmt, portionName } from './util';
 
 export type Portion = [label: string, grams: number];
 interface Of { name: string; src: string; v: (number | null)[]; portions: Portion[] }
@@ -515,3 +515,18 @@ export function severalOf(n: number, label: string): string {
   const count = `${Math.floor(all / 4) || ''}${['', '¼', '½', '¾'][all % 4]}`;
   return `${count} ${what}${after.replace(/\((\d+) ml\)/, (_, ml: string) => `(${fmt(+ml * n)} ml)`)}`;
 }
+
+/**
+ * One serving of a scanned product as its pack puts it, "2 biscuits (25 g)" as "2 biscuits", without the weight, which stands
+ * beside it anyway. "1 portion (160 g)" says no more than "1 serving" (owner, 26 December 2026: "1 serving (1 portion (160 g)) 160 g").
+ */
+export function servingName(size: string): string {
+  const said = size
+    .replace(/\(?\s*(?:about|approx\.?|ca\.?|=|~)?\s*\d+(?:[.,]\d+)?\s*(?:g|gr|gms?|grams?|kg|ml|cl|l|litres?|oz|fl\.? ?oz)\b\.?\s*\)?/gi, ' ')
+    .replace(/[()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /^[\d.,/½¼¾]+ (?!(?:portions?|servings?|serves?|units?)$)\p{L}/iu.test(said) ? cut(said, 24) : '1 serving';
+}
+/** The same for a food that was scanned before that, whose amount is saved as "1 serving (1 portion (160 g))". */
+export const mendServing = (label: string) => (/^1 serving \(/.test(label) ? servingName(label.slice(11)) : label);

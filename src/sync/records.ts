@@ -1,4 +1,4 @@
-import { cleanDay, cleanEntry, cleanFood, cleanMealPlan, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, touched, type DayLog, type State } from '../state';
+import { cleanDay, cleanEntry, cleanFav, cleanFood, cleanMealPlan, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, touched, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
 import { cleanTape } from '../tape';
 import { canName, cut, nice } from '../util';
@@ -27,6 +27,8 @@ export type RecMap = Map<string, Rec>;
 
 /** What the record of a day's body size is called, before the day. */
 const TAPE_ID = 'tape-';
+/** What the record of a favourite is called, before its id. It is of the kind of the person's own foods, so the server knows no new one. */
+const FAV_ID = 'fav-';
 
 export const recKey = (kind: Kind, id: string) => `${kind}/${id}`;
 
@@ -54,6 +56,7 @@ export function toRecords(s: State): RecMap {
   for (const [day, tape] of Object.entries(s.tape ?? {})) put('weight', TAPE_ID + day, { ...tape });
   for (const [id, session] of Object.entries(s.lifts)) if (session.done) put('session', id, { ...session });
   for (const f of s.myFoods) put('food', String(f.id), { ...f });
+  for (const f of s.favs ?? []) put('food', FAV_ID + f.id, { ...f });
   put('shop', 'shop', { ...s.shop });
   for (const [week, done] of Object.entries(s.prep)) put('prep', week, { done });
   return out;
@@ -141,6 +144,16 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       else if (s.active !== id) delete s.lifts[id];
       return;
     case 'food': {
+      if (id.startsWith(FAV_ID)) {
+        const f = data && cleanFav(data),
+          rest = (s.favs ?? []).filter((x) => FAV_ID + x.id !== id);
+        if (data && (!f || FAV_ID + f.id !== id)) return;
+        const at = (s.favs ?? []).findIndex((x) => FAV_ID + x.id === id);
+        if (f) rest.splice(at < 0 ? rest.length : at, 0, f);
+        if (rest.length) s.favs = rest;
+        else delete s.favs;
+        return;
+      }
       const i = s.myFoods.findIndex((f) => String(f.id) === id);
       const f = data && cleanFood(data);
       if (!data) {

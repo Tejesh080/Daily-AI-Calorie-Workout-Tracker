@@ -3,6 +3,7 @@ import { openActivity } from './train';
 import { barcodeWay, openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
 import { aiReady } from '../ai';
+import { aiFirst } from './aifirst';
 import { openAi, openPro } from './pro';
 import { openWeight } from './weight';
 import { openWater } from './water';
@@ -29,7 +30,6 @@ interface Tile {
   c: string;
 }
 const I = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const CAMERA = I('<path d="M4 8h3l2-2.5h6L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>');
 // Snap and Describe are not tiles: they only show, as "What did you eat?", once AI logging is on for the phone, so
 // the menu never offers something that cannot be used yet.
 export const QUICK: Tile[] = [
@@ -44,13 +44,6 @@ export const QUICK: Tile[] = [
 
 /** A tile's name where it depends: a workout that is open is not started again, and Safari cannot scan. */
 const tileName = (t: Tile) => (t.act === 'qtrain' && inProgress() ? 'Open workout' : t.act === 'qscan' ? barcodeWay() : t.name);
-
-/**
- * With AI logging on (a tester code until the paid tier), the + menu leads with "What did you eat?": the person types
- * or says the meal (the keyboard's own mic), or snaps it, and the AI fills it in. Without it, nothing about AI shows.
- */
-const aiFirst = () =>
-  `<div class="qai"><button class="qask" data-act="qdescribe"><span class="qi">${I('<path d="m4.5 19.5 1-4.2L16.1 4.7a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5Z"/><path d="m14 6.8 3.2 3.2"/>')}</span><span><b>What did you eat?</b><small>Type it, or say it with your keyboard’s mic</small></span></button><button class="card qcam" data-act="qsnap">${CAMERA}<b>Photo</b><span class="sr"> of your meal</span></button></div>`;
 
 export const quickSheet = () => ({
   title: 'Add',

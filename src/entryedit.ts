@@ -2,7 +2,7 @@ import { freshDishes } from './dish';
 import type { Est } from './estimate';
 import { S } from './app';
 import { entryName } from './foods';
-import { SLOT_TIME, dayLog, findEntry, logTime, peekDay, scaledPlanDay } from './logic';
+import { NIGHT_ENDS, SLOT_TIME, dayLog, findEntry, logTime, peekDay, scaledPlanDay } from './logic';
 import { I, val, type NKey, type NVec } from './nutrients';
 import type { Entry, Slot } from './state';
 import { PLAN_FOODS, mealGaps, mealNutrients, roundItemGrams } from './data/plan';
@@ -48,6 +48,11 @@ export function stampOf(date: string, time: string): number {
   const d = parseDate(date);
   d.setHours(+m[1], +m[2], 0, 0);
   return d.getTime();
+}
+/** The same for a food as it stands: one eaten after midnight and counted to the day before stays after that day's evening. */
+function stampFor(date: string, time: string, e: Entry, from: string): number {
+  const late = date === from && iso(new Date(e.t)) === addDays(from, 1) && +time.slice(0, 2) < NIGHT_ENDS;
+  return stampOf(late ? addDays(date, 1) : date, time);
 }
 const validDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parseDate(s)) === s;
 
@@ -219,7 +224,7 @@ export function againFrom(d: Draft, todayIso: string, now = Date.now()): Entry |
 }
 
 /** A food given a new time sits after the foods already eaten at that minute, so it joins the end of a meal. */
-function afterOthers(date: string, t: number, skip: ReadonlySet<string>): number {
+export function afterOthers(date: string, t: number, skip: ReadonlySet<string>): number {
   const same = (peekDay(date)?.e ?? []).filter((e) => !skip.has(e.id) && e.t >= t && e.t < t + 60000).map((e) => e.t);
   return same.length ? Math.max(...same) + 1 : t;
 }
@@ -231,7 +236,7 @@ export function applyDraft(d: Draft, todayIso: string): string | null {
   const err = dayIssue(hit.date, d.date, todayIso);
   if (err) return err;
   const e = hit.e;
-  const t = stampOf(d.date, d.time);
+  const t = stampFor(d.date, d.time, e, hit.date);
   // The amount offered next time is the one eaten last: correcting that one corrects the offer.
   const used = e.fid != null && d.g && d.g !== e.g ? S.used[String(e.fid)] : undefined;
   if (used && !Object.values(S.days).some((L) => L.e.some((o) => o.fid === e.fid && o.t > e.t))) used[1] = d.g!;
@@ -269,6 +274,7 @@ const foodsOf = (from: { date: string; slot: Slot }, only?: ReadonlySet<string>)
 export function moveMeal(from: { date: string; slot: Slot }, to: { date: string; slot: Slot; time?: string }, todayIso: string, now = Date.now(), only?: ReadonlySet<string>): number | string {
   const es = foodsOf(from, only);
   if (!es.length) return 'There is nothing in that meal to move';
+  const was = { ...es[0] };
   for (const e of es) {
     const d = draftOf(from.date, e);
     d.date = to.date;
@@ -281,7 +287,7 @@ export function moveMeal(from: { date: string; slot: Slot }, to: { date: string;
   }
   // Foods given the same time would lose their order when sorted, so each sits a millisecond after the last,
   // all of them after any food already eaten at that minute.
-  const at = to.time ? stampOf(to.date, to.time) : NaN;
+  const at = to.time ? stampFor(to.date, to.time, was, from.date) : NaN;
   if (!Number.isNaN(at)) {
     const base = afterOthers(to.date, at, new Set(es.map((e) => e.id)));
     es.forEach((e, i) => (e.t = base + i));

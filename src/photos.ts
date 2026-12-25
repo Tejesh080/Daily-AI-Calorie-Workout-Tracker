@@ -155,7 +155,8 @@ export function keepPhoto(image: string, es: readonly Entry[]) {
     }
   })();
 }
-const everyFood = () => Object.values(S.days).flatMap((d) => d.e);
+/** Every food that can have a photo: those of the log, and those of the favourites. */
+const everyFood = (): { pic?: string }[] => [...Object.values(S.days).flatMap((d) => d.e), ...(S.favs ?? []).flatMap((f) => f.es)];
 function forget(id: string) {
   for (const e of everyFood()) if (e.pic === id) delete e.pic;
 }
@@ -165,6 +166,11 @@ const drop = (ids: string[]) => {
   ids.forEach((id) => small.set(id, ''));
   return within(Promise.resolve(shelf().drop(ids)), 15_000).catch(() => {}); // the next start tries again
 };
+/** Deletes every photo there is. The foods stay. */
+export function deletePhotos() {
+  for (const e of everyFood()) delete e.pic;
+  void clearPhotos().catch(() => {});
+}
 /** Deletes one photo wherever it stands. The foods stay. */
 export function deletePhoto(id: string) {
   forget(id);
@@ -200,7 +206,7 @@ export function forgetPhotos() {
 
 // ---------- showing them ----------
 export const photoAt = (id: string, size: Size) => shelf().at(id, size).catch(() => '');
-export const photoOf = (es: readonly Entry[]) => es.find((e) => e.pic)?.pic;
+export const photoOf = (es: readonly { pic?: string }[]) => es.find((e) => e.pic)?.pic;
 export const anyPhoto = () => everyFood().some((e) => e.pic);
 /** The small photo as far as it is known now: undefined while the phone is still being asked. */
 export const smallPhoto = (id: string) => small.get(id);
@@ -226,15 +232,10 @@ function place() {
   }
 }
 /** The button with the small photo of a line of a meal, or '' when it has none on this phone. */
-export function photoBtn(es: readonly Entry[], name: string): string {
+export function photoBtn(es: readonly { id?: string; pic?: string }[], name: string, k = es[0].id ?? ''): string {
   const id = photoOf(es),
     src = id && small.get(id);
   if (!id || src === '') return '';
   if (!src) ask(id);
-  return `<button class="mpic" data-act="photo" data-k="${esc(es[0].id)}"><img${src ? ` src="${esc(src)}"` : ''} data-pic="${id}" alt="" decoding="async"><span class="sr">Photo of ${esc(name)}</span></button>`;
-}
-/** A row of a list with the photo of its meal before it. */
-export function withPhoto(es: readonly Entry[], name: string, row: string): string {
-  const pic = photoBtn(es, name);
-  return pic ? `<div class="prow">${pic}${row}</div>` : row;
+  return `<button class="mpic" data-act="photo" data-k="${esc(k)}"><img${src ? ` src="${esc(src)}"` : ''} data-pic="${id}" alt="" decoding="async"><span class="sr">Photo of ${esc(name)}</span></button>`;
 }

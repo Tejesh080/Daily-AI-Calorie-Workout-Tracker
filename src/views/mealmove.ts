@@ -16,8 +16,8 @@ const M = { date: '', slot: 'l' as Slot, only: undefined as ReadonlySet<string> 
 const entries = () => (peekDay(M.date)?.e ?? []).filter((e) => e.slot === M.slot && (!M.only || M.only.has(e.id)));
 
 /** Moves or copies a whole meal, or only the foods of `ids`. */
-export function openMealMove(date: string, slot: Slot, ids?: readonly string[]) {
-  Object.assign(M, { date, slot, only: ids && new Set(ids), toDate: date, toSlot: slot, typed: false, copy: false });
+export function openMealMove(date: string, slot: Slot, ids?: readonly string[], copy = false) {
+  Object.assign(M, { date, slot, only: ids && new Set(ids), toDate: date, toSlot: slot, typed: false, copy });
   const es = entries();
   if (!es.length) return;
   M.time = M.from = clockOf(Math.min(...es.map((e) => e.t)));

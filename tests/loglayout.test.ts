@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, S, setState } from '../src/app';
-import { defaultState, type Entry } from '../src/state';
+import { defaultState } from '../src/state';
 import { addDays, today } from '../src/util';
 import { NKEYS } from '../src/nutrients';
 import type { Food } from '../src/foods';
@@ -24,26 +24,12 @@ beforeAll(async () => {
 });
 beforeEach(() => setState(defaultState()));
 
-const entry = (id: string, slot: Entry['slot'], t: number): Entry => ({ id, slot, name: id, fid: null, g: 100, v: NKEYS.map(() => 2), t });
-
 describe('the log sheet', () => {
   it('puts the other ways to add on one wrapping row of chips', () => {
     const { body } = mod.foodSheet();
     expect(body).toContain('class="chips wrapc tools"');
     expect(body).toContain('aria-label="Other ways to add"');
     expect(body).not.toContain('class="ghost sm"');
-  });
-
-  it("offers yesterday's meal as the first row of a food card, not a pill above it", () => {
-    const y = addDays(today(), -1);
-    S.days[y] = { e: [entry('Dal', 'd', new Date(`${y}T19:00:00`).getTime()), entry('Roti', 'd', new Date(`${y}T19:05:00`).getTime())] } as never;
-    mod.openLog('d');
-    const { body } = mod.foodSheet();
-    expect(body).not.toContain('class="fcopy"');
-    const res = body.indexOf('<div class="res">');
-    expect(res).toBeGreaterThan(-1);
-    expect(body.indexOf('data-act="fcopy"')).toBeGreaterThan(res);
-    expect(body).toContain('2&nbsp;foods');
   });
 
   it('shows the other ways to add until something is typed, then gives their room to the results', () => {
@@ -139,8 +125,7 @@ describe('the words on the log sheet', () => {
     S.used = { s1: [3, 300, 1], u1: [3, 40, 1] };
     mod.openLog('b');
     const { body } = mod.foodSheet();
-    expect(body).toContain('You eat these often');
-    expect(body).toContain('More of your foods');
+    expect(body).toContain('Your foods');
     expect(body).not.toMatch(/as last time|last amount/);
     expect(body).not.toContain('USDA');
     expect(body).not.toContain('INDB');

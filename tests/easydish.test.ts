@@ -175,12 +175,6 @@ describe('what fits today', () => {
     expect(rows()).toEqual([]);
     expect(read(explore.vDishes())).toContain('No dish is small enough for what is left of today.');
   });
-  it('is one tap from the log sheet, at the meal the sheet is on, and only for today', () => {
-    tap('logslot', 'l');
-    expect(read(page.html())).toMatch(/Find a dish \d+ for lunch fit what is left today/);
-    tap('finddish', 'l');
-    expect(explore.exploreHtml()).toContain('data-act="exmeal" data-k="l" aria-pressed="true"');
-  });
   it('says nothing fits by saying nothing: the day is over its target, and there are still dishes to look at', () => {
     eat('l', 2400);
     expect(fitting('d').list).toEqual([]);

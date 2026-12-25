@@ -26,7 +26,7 @@ export function slotCounts(days: Record<string, DayLog>, slot: Slot, end: string
 }
 
 /** The foods of a meal as one key, whatever order they were added in. */
-export const mealKey = (es: readonly Entry[]) => es.map((e) => entryName(e).toLowerCase()).sort().join('|');
+export const mealKey = (es: readonly Pick<Entry, 'name' | 'fid'>[]) => es.map((e) => entryName(e).toLowerCase()).sort().join('|');
 /**
  * The meals eaten in this slot with the same foods on two days or more in the four weeks before `date`, the most often
  * first and between equals the latest. Each comes as its foods on the last of those days, so a tap copies those amounts,

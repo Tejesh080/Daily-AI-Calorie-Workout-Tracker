@@ -396,8 +396,8 @@ describe('a past workout', () => {
 
 describe('the + menu with AI logging on', () => {
   it('has a camera button that looks like the tiles under it and says Photo', async () => {
-    const quick = readFileSync('src/views/quick.ts', 'utf8');
-    expect(quick).toMatch(/<button class="card qcam" data-act="qsnap">\$\{CAMERA\}<b>Photo<\/b><span class="sr"> of your meal<\/span><\/button>/);
+    const first = readFileSync('src/views/aifirst.ts', 'utf8');
+    expect(first).toMatch(/<button class="card qcam" data-act="\$\{snap\}">\$\{CAMERA\}<b>Photo<\/b><span class="sr"> of your meal<\/span><\/button>/);
     expect(said('.qcam')).not.toMatch(/background|border:0/); // the card's own
     expect(said('.qask')).toContain('box-shadow:inset 0 1px 0');
     // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two

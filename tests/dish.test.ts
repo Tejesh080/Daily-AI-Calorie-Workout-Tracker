@@ -318,13 +318,24 @@ describe('Edit meal', () => {
   it('is moved or copied by itself, and leaves the rest of that lunch where it is', () => {
     app.S.days[T].e.push(food('chai', 'Chai', 150, vec(90), { fid: 5, t: at(15, 0) }));
     open();
-    act('dishmove');
-    expect(read(page.html())).toContain('Move meal 7 foods move together');
-    act('mmslot', 'd');
-    vi.stubGlobal('FormData', class { get = (k: string) => ({ date: T, time: '14:30' })[k] ?? null; });
-    submit('mealmove');
+    // Its meal, day and time stand in Edit meal itself (owner, 26 December 2026: "an option to change the time after logging").
+    act('dishslot', 'd');
+    submit('dishsave');
     expect(app.S.days[T].e.filter((e) => e.slot === 'l').map((e) => e.name)).toEqual(['Chai']);
     expect(app.S.days[T].e.filter((e) => e.slot === 'd')).toHaveLength(7);
+    open();
+    act('dishmove');
+    expect(read(page.html())).toContain('Copy meal Copies 7 foods. The meal stays where it is.');
+  });
+  it('gets another time for all of its foods, in the order they had, and asks nothing else', () => {
+    open();
+    const was = app.S.days[T].e.filter((e) => e.dish).map((e) => e.name);
+    page.fire('input', { target: { name: 'time', value: '21:15' } });
+    submit('dishsave');
+    const es = app.S.days[T].e.filter((e) => e.dish);
+    expect(es.map((e) => e.name)).toEqual(was);
+    expect(new Set(es.map((e) => new Date(e.t).toTimeString().slice(0, 5)))).toEqual(new Set(['21:15']));
+    expect(es.every((e) => e.slot === 'l')).toBe(true);
   });
 
   it('goes back to the food log when it was opened there', () => {

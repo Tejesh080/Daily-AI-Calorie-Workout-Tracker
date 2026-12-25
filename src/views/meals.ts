@@ -1,13 +1,11 @@
 import { S, act, go, inMeals, leavers, newDay, partOf, render, replaced, save, view } from '../app';
-import { SLOTS } from '../state';
 import { dayKcal, dayTotals } from '../logic';
 import { DIETS, dietOf, val } from '../nutrients';
 import { fmt, today } from '../util';
-import { exploreHtml, exploreMeal, refit, resetExplore, searching, setSearch } from './explore';
+import { exploreHtml, refit, resetExplore, searching, setSearch } from './explore';
 import { hadPlan, planHtml, planInside, resetPlanView } from './myplan';
 import { resetSaved, savedHtml } from './saved';
 import { seg } from './statblock';
-import { slotNow } from './today';
 
 // The Meals tab in three parts: Explore (find a dish), My plan (what they mean to eat, only once they start a plan) and
 // Saved (their own meals). See docs/superpowers/specs/2026-12-25-meals-design.md.
@@ -80,13 +78,6 @@ act({
       S.prefs.meals = to;
       save();
     }
-    render(true);
-  },
-  /** From the log sheet: Explore at the meal the sheet was on. */
-  finddish(k) {
-    part = 'explore';
-    exploreMeal(SLOTS.find((s) => s === k) ?? slotNow());
-    go('meals');
     render(true);
   },
   /** From Groceries, which can say that there is no plan to list for. */

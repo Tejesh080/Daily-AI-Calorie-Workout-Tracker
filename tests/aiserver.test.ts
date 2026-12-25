@@ -42,9 +42,9 @@ function start(): Handler {
       const n = rpc(url.replace('http://db/rest/v1/rpc/', ''), JSON.parse(String(init.body)));
       return n == null ? new Response(null, { status: 204 }) : new Response(String(n));
     }
-    if (url.startsWith('https://world.openfoodfacts.org/')) {
+    if (url.startsWith('https://search.openfoodfacts.org/')) {
       expect([init.method, init.body]).toEqual([undefined, undefined]);
-      shelves.push({ q: new URL(url).searchParams.get('search_terms')!, headers: Object.fromEntries(new Headers(init.headers)) });
+      shelves.push({ q: new URL(url).searchParams.get('q')!, headers: Object.fromEntries(new Headers(init.headers)) });
       return Promise.race([shelf(), new Promise<Response>((_, no) => init.signal?.addEventListener('abort', () => no(new DOMException('timed out', 'TimeoutError'))))]);
     }
     if (url.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'gpt-a' }, { id: 'gpt-b' }] }));
@@ -74,7 +74,7 @@ const times = async (n: number, body: unknown) => {
 beforeEach(() => {
   env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', AI_TESTER_CODE: CODE, ELEVENVOICE_API_KEY_FOR_GPT: 'k', ELEVENVOICE_BASE_URL: 'https://ai.example/v1', AI_TESTER_DAILY_CAP: '3' };
   [used, asked, sent, logs, user, lookups, notes, dbDown, opened, shelves] = [0, [], [], [], null, [], [], false, [], []];
-  shelf = async () => new Response('{"count":0,"products":[]}');
+  shelf = async () => new Response('{"count":0,"hits":[]}');
   page = async () => new Response('{}', { status: 404 });
   service = says(JSON.stringify({ items: [{ name: 'Roti', grams: 80, kcal: 240 }], note: '' }));
 });
@@ -334,16 +334,54 @@ describe('packaged foods, looked up online', () => {
   });
 });
 
+// The owner's snack of 26 December 2026: the AI read the photo, named the food, gave no weight, and the app said that it could
+// not work out how much it was. The barcode of the same pack was found at once.
+describe('a food the AI names without its weight', () => {
+  const SNACK = { name: 'Rokeby Protein Classic Vanilla Snack', kcal: 147, protein: 15, carbs: 15, fat: 3, portion: '1 tub', packaged: true, brand: 'Rokeby', packs: 1 };
+  const answers = (...as: object[]) => {
+    let n = 0;
+    service = () => says(JSON.stringify(as[Math.min(n++, as.length - 1)]))();
+  };
+  it('is asked about once more, with what is missing, and is then there', async () => {
+    answers({ items: [{ ...SNACK, grams: null }], note: 'A photo of the label gives the exact numbers.' }, { items: [{ ...SNACK, grams: 160 }], note: '' });
+    const r = (await (await post(start(), { text: 'rokeby snack' })).json()) as { lost?: string[] };
+    expect(r).toMatchObject({ items: [{ name: 'Rokeby Protein Classic Vanilla Snack', grams: 160, kcal: 147 }] });
+    expect(r.lost).toBeUndefined();
+    expect(asked).toHaveLength(2);
+    expect((asked as { messages: { content: string }[] }[])[1].messages.slice(0, 2)).toEqual((asked as { messages: unknown[] }[])[0].messages);
+    expect((asked as { messages: { content: string }[] }[])[1].messages[3].content).toMatch(/no usable grams or kcal for: Rokeby Protein Classic Vanilla Snack/);
+    expect(notes.at(-1)).toMatch(/ asks=2$/);
+    expect(used).toBe(1); // one meal, one of the day's logs
+  });
+  it('is asked about only once: still without one, the app is told its name', async () => {
+    answers({ items: [{ ...SNACK, grams: 0 }], note: 'A photo of the label gives the exact numbers.' });
+    const r = (await (await post(start(), { text: 'rokeby snack' })).json()) as { lost?: string[] };
+    expect(asked).toHaveLength(2);
+    expect(r).toMatchObject({ items: [], lost: ['Rokeby Protein Classic Vanilla Snack'], note: 'The AI saw Rokeby Protein Classic Vanilla Snack, but not how much it was. Type the amount below, like 160 g.' });
+  });
+  it('does not lose the rest of the meal when the second answer is worse or does not come', async () => {
+    const both = { items: [{ name: 'Roti', grams: 80, kcal: 240 }, { ...SNACK, grams: null }], note: '' };
+    let n = 0;
+    for (const second of [says('sorry'), async () => new Response('busy', { status: 500 })]) {
+      n = 0;
+      used = 0;
+      service = () => (n++ ? second() : says(JSON.stringify(both))());
+      const r = (await (await post(start(), { text: 'roti and a snack' })).json()) as object;
+      expect(r).toMatchObject({ items: [{ name: 'Roti' }], lost: [SNACK.name] });
+    }
+  });
+});
+
 // Found on 23 December 2026: the owner's "Numero Uno pizza" was guessed at 350 g and 800 calories, and both web searches
 // found nothing. Open Food Facts has it in six kinds, 410 g and up to 1,029 calories, and costs nothing to ask.
 describe('a packaged food with a brand', () => {
   const lines = async (r: Response) => (await r.text()).trim().split('\n\n').map((x) => JSON.parse(x.replace(/^data: /, '')));
-  const pizza = (code: string, product_name: string, kcal: number, carbs: number, scans: number) => ({ code, product_name, brands: 'Italpizza', categories_tags: ['en:pizzas'], product_quantity: '410', unique_scans_n: scans, nutriments: { 'energy-kcal_100g': kcal, proteins_100g: 10, carbohydrates_100g: carbs, fat_100g: 7.5, salt_100g: 0.92 } });
+  const pizza = (code: string, product_name: string, kcal: number, carbs: number, scans: number) => ({ code, product_name, brands: ['xx:Italpizza'], categories_tags: ['en:pizzas'], product_quantity: '410', unique_scans_n: scans, nutriments: { 'energy-kcal_100g': kcal, proteins_100g: 10, carbohydrates_100g: carbs, fat_100g: 7.5, salt_100g: 0.92 } });
   const PIZZA = { name: 'Numero Uno Pizza', grams: 350, kcal: 800, protein: 36, carbs: 96, fat: 28, portion: '1 pizza', packaged: true, brand: 'Numero Uno', packs: 1 };
   const ask = async (text = 'Numero Uno pizza') => lines(await post(start(), { text, web: true }));
   beforeEach(() => {
     service = says(JSON.stringify({ items: [PIZZA], note: '' }));
-    shelf = async () => new Response(JSON.stringify({ count: 2, products: [pizza('8015673029885', 'La Numero Uno Salamino', 245, 29, 9), pizza('8015673028352', 'La Numero Uno Margherita', 207, 24, 40)] }));
+    shelf = async () => new Response(JSON.stringify({ count: 2, hits: [pizza('8015673029885', 'La Numero Uno Salamino', 245, 29, 9), pizza('8015673028352', 'La Numero Uno Margherita', 207, 24, 40)] }));
   });
   it('gets the numbers of its pack from Open Food Facts, without a search that costs money', async () => {
     const out = await ask();
@@ -356,13 +394,13 @@ describe('a packaged food with a brand', () => {
     expect(shelves).toEqual([{ q: 'numero uno pizza', headers: { 'user-agent': 'food-log/1.0' } }]);
   });
   it('is looked for on the web when it is not there, or Open Food Facts does not answer', async () => {
-    for (const s of [async () => new Response('{"products":[]}'), async () => new Response('busy', { status: 503 }), async () => new Response('<html>'), async () => Promise.reject(new TypeError('gone'))]) {
+    for (const s of [async () => new Response('{"hits":[]}'), async () => new Response('busy', { status: 503 }), async () => new Response('<html>'), async () => Promise.reject(new TypeError('gone'))]) {
       shelf = s;
       [used, lookups] = [0, []];
       expect(await ask()).toHaveLength(1);
       expect(lookups).toHaveLength(1);
     }
-    expect(notes.filter((x) => x.includes('product')).map((x) => x.replace(/ms=\d+/, 'ms'))).toEqual(['ai-food product ms 200 of=0 fit=0', 'ai-food product ms 503', 'ai-food product ms SyntaxError', 'ai-food product ms TypeError']);
+    expect(notes.filter((x) => x.includes('product')).map((x) => x.replace(/ms=\d+/, 'ms'))).toEqual(['ai-food product ms 200 of=0 fit=0 200 of=0 fit=0', 'ai-food product ms 503', 'ai-food product ms 200 SyntaxError', 'ai-food product ms TypeError']);
   });
   it('does not wait for it longer than 5 s', async () => {
     vi.useFakeTimers();

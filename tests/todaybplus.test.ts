@@ -191,28 +191,6 @@ describe('water, steps and weight', () => {
   });
 });
 
-describe('the log sheet, now that Today suggests nothing', () => {
-  it('offers the meal you usually eat at this time first, in one tap', () => {
-    for (const i of [2, 4, 6]) app.S.days[addDays(T, -i)] = { e: [at(addDays(T, -i), 'b', 'Poha', 250, 8), at(addDays(T, -i), 'b', 'Chai', 55, 8)] };
-    app.S.days[addDays(T, -1)] = { e: [at(addDays(T, -1), 'b', 'Idli', 200, 8)] };
-    food.openLog('b', T);
-    const h = page.html();
-    expect(h).toContain('Same again');
-    expect(h).toContain('Your usual, 2&nbsp;foods, 305&nbsp;kcal');
-    expect(h).toContain(`data-act="fcopy" data-k="${addDays(T, -2)}"`);
-    expect(h).toContain('Same breakfast as yesterday');
-    expect(h.indexOf('Same again')).toBeLessThan(h.indexOf('You eat these often') === -1 ? h.length : h.indexOf('You eat these often'));
-    tap('fcopy', addDays(T, -2));
-    expect(app.S.days[T].e.map((x) => x.name)).toEqual(['Poha', 'Chai']);
-  });
-  it('does not offer a meal eaten only once, nor the same one twice', () => {
-    for (const i of [1, 3]) app.S.days[addDays(T, -i)] = { e: [at(addDays(T, -i), 'b', 'Poha', 250, 8)] };
-    app.S.days[addDays(T, -5)] = { e: [at(addDays(T, -5), 'b', 'Dosa', 300, 8)] };
-    food.openLog('b', T);
-    expect(page.html()).not.toContain('Your usual,');
-  });
-});
-
 describe('the plan switch', () => {
   it('is gone from Meals and Settings, since Today shows no plan', () => {
     for (const f of ['../src/views/meals.ts', '../src/views/settings.ts']) expect(readFileSync(new URL(f, import.meta.url), 'utf8'), f).not.toContain('plantoggle');
@@ -261,50 +239,6 @@ describe('a meal that got food is open', () => {
     const h = today.vToday();
     expect(isOpen(h, 'Lunch')).toBe(true);
     expect(isOpen(h, 'Breakfast')).toBe(false);
-  });
-});
-
-describe('the log sheet holds its rows while foods are added', () => {
-  const own = (id: string, name: string, kcal: number) => ({ id, name, src: 'u' as const, v: v(kcal), portions: [['1 plate', 100] as [string, number]] });
-  /** Yesterday's breakfast was poha and chai; egg is eaten most. Today's breakfast is still empty. */
-  function open() {
-    const y = addDays(T, -1);
-    app.S.days[y] = { e: [at(y, 'b', 'Poha', 250, 8), at(y, 'b', 'Chai', 55, 8)] };
-    app.S.recent = [own('u-egg', 'Egg boiled', 155), own('u-poha', 'Poha', 250), own('u-chai', 'Chai', 55)];
-    app.S.used = { 'u-egg': [3, 100, 3], 'u-poha': [2, 100, 2], 'u-chai': [2, 100, 1] };
-    food.openLog('b', T);
-  }
-  const names = () => (app.S.days[T]?.e ?? []).map((e) => e.name);
-
-  it('keeps “Same again” where it was after the + of a food', () => {
-    open();
-    tap('fquick', '0');
-    const h = page.html();
-    expect(names()).toEqual(['Egg boiled']);
-    expect(h).toContain('Same breakfast as yesterday');
-    expect(h.indexOf('Same again')).toBeGreaterThan(-1);
-    expect(h.indexOf('Same again')).toBeLessThan(h.indexOf('You eat these often'));
-  });
-  it('then copies only what is not in the meal yet', () => {
-    open();
-    tap('fquick', '1');
-    expect(page.html()).toContain('<span>1&nbsp;more, 55&nbsp;kcal</span></small>');
-    tap('fcopy', 'slot');
-    expect([...names()].sort()).toEqual(['Chai', 'Poha']);
-  });
-  it('says Added once all of it is in, and adds nothing twice', () => {
-    open();
-    tap('fquick', '1');
-    tap('fquick', '2');
-    expect(page.html()).toContain('aria-label="Added: Same breakfast as yesterday"');
-    tap('fcopy', 'slot');
-    expect([...names()].sort()).toEqual(['Chai', 'Poha']);
-  });
-  it('takes a fresh look when the sheet is opened again', () => {
-    open();
-    tap('fquick', '0');
-    food.openLog('b', T);
-    expect(page.html()).not.toContain('Same breakfast as yesterday');
   });
 });
 
@@ -384,117 +318,6 @@ describe('a workout left open from an earlier day', () => {
     app.S.active = 'w1';
     expect(trainHead().sub).toContain(nice(y));
     expect(trainHead().sub).toContain('started');
-  });
-});
-
-// A third look, the same day, by reviewers trying to break those fixes.
-describe('“Same again” reads the log as it is now', () => {
-  const Y = addDays(T, -1);
-  const own = (id: string, name: string, kcal: number) => ({ id, name, src: 'u' as const, v: v(kcal), portions: [['1 plate', 100] as [string, number]] });
-  const names = () => (app.S.days[T]?.e ?? []).map((e) => e.name);
-  /** The log sheet on today's lunch, a food logged to yesterday's from it, and back to today. */
-  function logToYesterday(f: ReturnType<typeof own>) {
-    app.S.recent = [f];
-    app.S.used = { [f.id]: [3, 100, 1] };
-    food.openLog('l', T);
-    tap('fday', Y);
-    tap('fquick', '0');
-    tap('fday', T);
-  }
-
-  it('drops a row whose food was taken back, and never says Added for it', () => {
-    logToYesterday(own('u-poha', 'Poha', 500));
-    expect(page.html()).toContain('Same lunch as yesterday');
-    tap('fundo');
-    for (const gone of ['Same lunch as yesterday', 'Copy all of yesterday', '0 foods']) expect(page.html()).not.toContain(gone);
-  });
-  it('lists and copies what was added to that day just now', () => {
-    app.S.days[Y] = { e: [at(Y, 'l', 'Roti', 145, 13)] };
-    logToYesterday(own('u-dal', 'Dal', 270));
-    expect(page.html()).toContain('<b>Same lunch as yesterday</b><small class="same">2&nbsp;foods, 415&nbsp;kcal</small>');
-    tap('fcopy', 'slot');
-    expect([...names()].sort()).toEqual(['Dal', 'Roti']);
-  });
-  it('says “the day before” once midnight has passed with the sheet open', () => {
-    app.S.days[Y] = { e: [at(Y, 'd', 'Roti', 145, 21)] };
-    food.openLog('d', T);
-    expect(page.html()).toContain('Same dinner as yesterday');
-    vi.setSystemTime(new Date(`${addDays(T, 1)}T00:05:00`));
-    app.dayChanged(T);
-    expect(page.html()).toContain('Same dinner as the day before');
-  });
-  it('says how many are left to add in a usual meal, on one short line', () => {
-    for (let i = 2; i <= 5; i++) app.S.days[addDays(T, -i)] = { e: [at(addDays(T, -i), 'b', 'Poha', 250, 8), at(addDays(T, -i), 'b', 'Chai', 55, 8)] };
-    app.S.days[Y] = { e: [at(Y, 'b', 'Idli', 120, 8)] };
-    app.S.recent = [own('u-chai', 'Chai', 55)];
-    app.S.used = { 'u-chai': [3, 100, 1] };
-    food.openLog('b', T);
-    expect(page.html()).toContain('<small class="same">Your usual, 2&nbsp;foods, 305&nbsp;kcal</small>');
-    tap('fquick', '0');
-    // A line longer than the whole meal's took a second line at large text, and a shorter one gave one up: the whole line
-    // keeps its room under the new one, unseen, so no row moves.
-    expect(page.html()).toContain('<small class="same room"><span aria-hidden="true">Your usual, 2&nbsp;foods, 305&nbsp;kcal</span><span>Your usual, 1&nbsp;more, 250&nbsp;kcal</span></small>');
-    // Figures of one width, or “300” is wider than “411”, and a line with fewer calories wraps where the whole one did not.
-    expect(rule('.ri small.same')).toContain('font-variant-numeric:tabular-nums');
-    expect(rule('.ri small.room>span')).toContain('grid-area:1/1');
-    expect(rule('.ri small.room>span[aria-hidden]')).toContain('visibility:hidden');
-  });
-  /** What the list shows: it is redrawn on its own when the meal or the search changes. */
-  const list = () => page.byId('fres')?.innerHTML || page.html();
-  const dal = () => {
-    app.S.days[Y] = { e: [at(Y, 'l', 'Roti', 145, 13)] };
-    app.S.recent = [own('u-dal', 'Dal', 270)];
-    app.S.used = { 'u-dal': [3, 100, 1] };
-  };
-  it('offers the rows when a food went in before the list was first drawn', () => {
-    dal();
-    food.openLog('b', T);
-    tap('fpick', '0');
-    tap('fslot', 'l'); // the meal chip on the food's own screen
-    tap('faddmore');
-    expect(list()).toContain('<b>Same lunch as yesterday</b>');
-  });
-  it('keeps them when the sheet goes to another meal and back', () => {
-    dal();
-    food.openLog('l', T);
-    tap('fquick', '0');
-    tap('fslot', 'd');
-    tap('fslot', 'l');
-    expect(list()).toContain('<b>Same lunch as yesterday</b>');
-  });
-  it('takes a “Calories only” of another size for another food', () => {
-    app.S.days[Y] = { e: [{ ...at(Y, 'l', 'Calories only', 900, 13), g: null }] };
-    food.openLog('l', T);
-    app.S.days[T] = { e: [{ ...at(T, 'l', 'Calories only', 50, 13), g: null }] }; // as another window of the website saves
-    app.renderSheet();
-    expect(list()).toContain('<b>Same lunch as yesterday</b><small class="same">1&nbsp;food, 900&nbsp;kcal</small>');
-    expect(list()).not.toContain('aria-label="Added: Same lunch as yesterday"');
-  });
-  it('takes a name the person typed for the same food, whatever its calories', () => {
-    app.S.days[Y] = { e: [{ ...at(Y, 'l', 'Idli', 200, 13), g: null }, at(Y, 'l', 'Sambar', 90, 13)] };
-    app.S.recent = [own('u-idli', 'Idli', 180)];
-    app.S.used = { 'u-idli': [3, 100, 1] };
-    food.openLog('l', T);
-    tap('fquick', '0');
-    expect(list()).toContain('<span>1&nbsp;more, 90&nbsp;kcal</span>');
-  });
-  it('takes an imported meal of another size for another one', () => {
-    const mfp = (d: string, kcal: number) => ({ ...at(d, 'l', 'Lunch from MyFitnessPal', kcal, 13), g: null });
-    app.S.days[Y] = { e: [mfp(Y, 900)] };
-    food.openLog('l', T);
-    app.S.days[T] = { e: [mfp(T, 500)] };
-    app.renderSheet();
-    expect(list()).toContain('<small class="same">1&nbsp;food, 900&nbsp;kcal</small>');
-    expect(list()).not.toContain('aria-label="Added: Same lunch as yesterday"');
-  });
-  it('keeps the round button once all is in, so no row grows', () => {
-    app.S.days[Y] = { e: [at(Y, 'b', 'Poha', 250, 8)] };
-    app.S.recent = [own('u-poha', 'Poha', 250)];
-    app.S.used = { 'u-poha': [3, 100, 1] };
-    food.openLog('b', T);
-    tap('fquick', '0');
-    expect(page.html()).toContain('<button class="radd ok" data-act="fcopy" data-k="slot" aria-label="Added: Same breakfast as yesterday">');
-    expect(rule('.radd.ok')).not.toMatch(/width|padding/);
   });
 });
 

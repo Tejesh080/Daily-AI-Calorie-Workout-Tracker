@@ -30,9 +30,29 @@ export const dayEst = (d: string): Set<NKey> => estimatedIn(S.days[d]?.e ?? []);
 
 /** A usual clock time for each meal, used when food is logged for a day other than today. */
 export const SLOT_TIME: Record<Slot, [number, number]> = { b: [8, 0], l: [13, 0], s: [17, 0], d: [20, 0] };
+/**
+ * After midnight it is still the evening before for who has not slept yet (owner, 26 December 2026: "I might be a night person, so
+ * eating late at night at 1 AM"). `day` is the day they said it still is: what is logged to it in these hours has the
+ * time it is now, after everything eaten that evening.
+ */
+export const night = { day: '' };
+export const NIGHT_ENDS = 5;
+export const lateNight = (now = Date.now()) => new Date(now).getHours() < NIGHT_ENDS;
+/** The day that what is eaten now belongs to: today, or the evening before for who said so tonight. */
+export function dayNow(now = Date.now()): string {
+  const t = iso(new Date(now));
+  return lateNight(now) && night.day === addDays(t, -1) ? night.day : t;
+}
+/** "Count it as yesterday" tapped with the food on `date`: the day it is on after that. */
+export function pickNight(date: string): string {
+  const t = iso(new Date()),
+    y = addDays(t, -1);
+  night.day = date === y && night.day === y ? '' : y;
+  return night.day || t;
+}
 /** When a newly logged food was eaten: now if it is for today, otherwise a usual time for that meal on its day. */
 export function logTime(date: string, slot: Slot, now = Date.now()): number {
-  if (date === iso(new Date(now))) return now;
+  if (date === iso(new Date(now)) || (date === night.day && lateNight(now))) return now;
   const d = parseDate(date);
   d.setHours(SLOT_TIME[slot][0], SLOT_TIME[slot][1], 0, 0);
   return d.getTime();
@@ -106,6 +126,13 @@ export function copyEntries(from: string, to: string, slot?: Slot, now = Date.no
   return src.length;
 }
 
+/** The line of a meal a food is in: the food by itself, or everything that was read together with it. */
+export function findLine(id: string): { date: string; slot: Slot; line: MealLine } | null {
+  const hit = findEntry(id),
+    m = hit && byMeal(S.days[hit.date].e).find((x) => x.slot === hit.e.slot),
+    line = m && mealLines(m.es).find((l) => l.es.some((e) => e.id === id));
+  return line ? { date: hit!.date, slot: hit!.e.slot, line } : null;
+}
 export function findEntry(id: string): { date: string; e: Entry } | null {
   for (const [date, d] of Object.entries(S.days)) {
     const e = d.e.find((x) => x.id === id);

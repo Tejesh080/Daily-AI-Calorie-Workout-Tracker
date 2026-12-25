@@ -41,7 +41,7 @@ export function brokenNumbers(s: State, only?: ReadonlySet<string>): What[] {
     // A broken number has been told already, and would only make the sum broken too.
     if (foods && day.e.length) check(!offTotal(day.e), 'total');
   }
-  for (const f of only ? [] : [...s.myFoods, ...s.recent]) check(rowFine(f.v), 'food-number');
+  for (const f of only ? [] : [...s.myFoods, ...s.recent, ...(s.favs ?? []).flatMap((x) => x.es)]) check(rowFine(f.v), 'food-number');
   const t = s.targets;
   check([t.kcal, t.protein, t.carbs, t.fat, t.fibre].every(fine) && mayBe(s.prefs.stepGoal) && mayBe(s.prefs.waterGoal), 'target-number');
   const kg = [...Object.values(s.weights), ...(s.profile ? [s.profile.startKg, s.profile.goalKg] : [])];

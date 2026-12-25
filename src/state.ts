@@ -7,7 +7,7 @@ import { cleanOut } from './leaveout';
 import { cleanTape, type Tape } from './tape';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
-import { plainPortions } from './portions';
+import { mendServing, plainPortions } from './portions';
 import { WAITING, noteFault } from './crash';
 import { canName, cut, iso, parseDate, portionName, shortId, whole } from './util';
 
@@ -44,6 +44,13 @@ export interface Entry {
   pic?: string; // the name of the meal's photo on this phone (src/photos.ts)
   t: number;
 }
+/** A favourite: what was logged, without when. `t`: when it was made or last logged. */
+export interface Fav {
+  id: string;
+  name: string;
+  t: number;
+  es: Omit<Entry, 'id' | 'slot' | 't' | 'dish'>[];
+}
 /** st: steps counted or typed for the day. typed: they were typed, so the phone's count leaves them. steps: the old yes or no tick from before counts existed. w: water in ml. */
 export interface DayLog { e: Entry[]; st?: number; typed?: 1; steps?: 0 | 1; w?: number; hide?: Partial<Record<Slot, 1>> }
 /** rir: reps the person could still have done (0 to 3, 3 meaning 3 or more), asked after a set is ticked; optional. */
@@ -68,7 +75,7 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in' }; // tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: whether this phone sends error reports; undefined means not asked yet, and nothing is sent. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; photos?: false; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in' }; // tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: whether this phone sends error reports; undefined means not asked yet, and nothing is sent. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   tape?: Record<string, Tape>; // body measurements in cm, by the day (src/tape.ts); undefined means none
@@ -82,6 +89,7 @@ export interface State {
   used: Used; // how often each food was logged, the amount last time and when
   prog?: Programme; // the person's own training programme; undefined means the built-in one (PROG and ORDER)
   mealplan?: MealPlan; // the meal plan they follow; undefined means none
+  favs?: Fav[]; // foods and meals kept to log again (src/favs.ts); undefined means none
 }
 
 export const defaultState = (): State => ({
@@ -214,7 +222,7 @@ export function cleanFood(x: unknown): Food | null {
     portions: (Array.isArray(x.portions) ? x.portions : []).flatMap((p): [string, number][] => (Array.isArray(p) && typeof p[0] === 'string' && num(p[1], 0.001) !== undefined ? [[portionName(p[0]), num(p[1])!]] : [])),
   } as Food;
   // A copy of a US food saved before its amounts were put into everyday words ("3 oz").
-  f.portions = plainPortions(f);
+  f.portions = plainPortions(f).map(([l, g]) => [mendServing(l), g]);
   put(f, 'brand', text(x.brand) || undefined);
   put(f, 'diet', x.diet === 'v' || x.diet === 'e' || x.diet === 'n' ? x.diet : undefined);
   put(f, 'jain', x.jain === true ? true : undefined);
@@ -389,6 +397,7 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (out.currency !== 'INR' && out.currency !== 'AUD') out.currency = dflt.currency;
   if (typeof out.crash !== 'boolean') delete out.crash;
   if (out.health !== true) delete out.health;
+  if (out.photos !== false) delete out.photos; // meal photos are kept unless the person said no
   for (const k of ['stepGoal', 'waterGoal'] as const) put(out, k, num(out[k], 1));
   // The lifts shown under Strength: exercise keys, at most 8 (missing means the built-in lifts that have data).
   if (Array.isArray(out.lifts)) out.lifts = [...new Set(out.lifts.filter((k): k is string => typeof k === 'string' && canName(k)))].slice(0, MAX_LIFTS);
@@ -403,6 +412,26 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (isObj(out.remind)) out.remind = Object.fromEntries(Object.entries(out.remind).filter(([, t]) => typeof t === 'string' && validTime(t))) as RemindPrefs;
   else delete out.remind;
   return out;
+}
+
+/** A favourite made safe, food by food as the log is; null without a food or a name. */
+export function cleanFav(x: unknown): Fav | null {
+  if (!isObj(x) || !Array.isArray(x.es)) return null;
+  const name = cut((text(x.name) ?? '').trim(), DISH_NAME),
+    // Its record in the account is called fav- and this, which together stay within the 64 letters of a name there.
+    id = text(x.id) ? shortId(`fav-${text(x.id)}`).slice(4) : '';
+  const es = x.es.slice(0, 60).flatMap((e) => {
+    const c = isObj(e) && text(e.name) ? cleanEntry(e, '') : null;
+    if (!c) return [];
+    const { id: _id, slot: _slot, t: _t, dish: _dish, ...food } = c;
+    return [food];
+  });
+  return id && name && es.length ? { id, name, t: num(x.t) ?? 0, es } : null;
+}
+function cleanFavs(raw: unknown): Fav[] | undefined {
+  const seen = new Set<string>(),
+    out = (Array.isArray(raw) ? raw : []).flatMap((x) => cleanFav(x) ?? []).filter((f) => !seen.has(f.id) && !!seen.add(f.id));
+  return out.length ? out : undefined;
 }
 
 /** The measurements of every day, without what cannot be read; undefined for none. */
@@ -445,6 +474,7 @@ export function migrate(raw: unknown): State {
     active,
     prog,
     mealplan: cleanMealPlan(r.mealplan),
+    favs: cleanFavs(r.favs),
   };
 }
 

@@ -6,13 +6,14 @@ import { peekDay, totals } from '../logic';
 import { byMeal, mealLines, type MealLine } from '../dish';
 import { dishBox, dishCount } from './dish';
 import { val, type NVec } from '../nutrients';
-import { withPhoto } from '../photos';
+import { photoBtn } from '../photos';
 import { SLOT_NAME, type Entry } from '../state';
 import { DAYS, addDays, clock12, dayLabel, dowOf, esc, fmt, today } from '../util';
 import { showDay, slotNow } from './today';
 import { openLog } from './food';
 import { amountText } from './todaybits';
 import { NO_BAR } from './statblock';
+import { swipeLine } from './swipe';
 
 // The food log sheet: the last week at a glance, then every day with what was eaten and when.
 // Tap a food to edit it, or a day to open it on Today.
@@ -29,6 +30,11 @@ const own = (t: number, began: number) => (Math.abs(t - began) >= LATER ? clock1
 /** The calories at the end of a row, and under them a line with what it gave, if there is one. */
 const rowEnd = (v: NVec, line: string) => `<span class="num">${fmt(val(v, 'kcal'))}<small>&nbsp;kcal</small></span>${line ? `<span class="facts">${line}</span>` : ''}`;
 
+/** The row of a food by itself, with its photo if it has one, to be pulled for more (src/views/swipe.ts). */
+export function foodLine(e: Entry, row: string) {
+  const pic = photoBtn([e], entryName(e));
+  return swipeLine([e], pic + row, !!pic);
+}
 /** One logged food as a row that opens it for editing: name and amount, calories, and a line with what it gave. */
 const entryRow = (e: Entry, line: string, began: number) => {
   const small = [amountText(e), own(e.t, began)].filter(Boolean).join(', ');
@@ -44,7 +50,7 @@ export const mealRows = (es: readonly Entry[], facts: (v: NVec) => Fact[] = macr
   byMeal(es)
     .map((m) => {
       const line = ({ dish, es }: MealLine) => {
-        if (!dish) return withPhoto(es, entryName(es[0]), entryRow(es[0], factLine(facts(es[0].v)), m.t));
+        if (!dish) return foodLine(es[0], entryRow(es[0], factLine(facts(es[0].v)), m.t));
         const v = totals(es),
           t = own(es[0].t, m.t);
         return dishBox(dish, es, 'log', 'ri fle', `<b>${esc(dish.n)} <small>${dishCount(es, t && `, ${t}`)}</small></b>${rowEnd(v, factLine(facts(v)))}`, (e) => entryRow(e, inside ? factLine(facts(e.v)) : '', es[0].t));
@@ -84,7 +90,7 @@ export const foodLogSheet = () => {
     : `<b class="num">\u2013</b><small>${eating ? 'It starts tomorrow, once today is over.' : 'Nothing logged this week.'}</small>`;
   const head = `<div class="card flsum"><div><small>Last 7 days, daily average</small>${avg}</div>${barsHtml(t, all)}</div>`;
   const more = all.length > shown ? `<button class="ghost wide" data-act="flmore" style="margin-top:14px">Show older days</button>` : '';
-  return { title: 'Food log', sub: 'Tap a food to change it', body: `${head}${all.slice(0, shown).map((d) => dayHtml(d, t)).join('')}${more}` };
+  return { title: 'Food log', sub: 'Tap a food to change it. Swipe it left to log it again.', body: `${head}${all.slice(0, shown).map((d) => dayHtml(d, t)).join('')}${more}` };
 };
 sheetView('foodlog', foodLogSheet);
 

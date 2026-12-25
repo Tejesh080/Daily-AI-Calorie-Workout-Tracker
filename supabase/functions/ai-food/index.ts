@@ -8,7 +8,7 @@
 // Until sign-in and billing exist, a tester can be let in with a code: set the AI_TESTER_CODE secret (12 characters
 // or more) and enter the same code in the app. Testers share one daily allowance, AI_TESTER_DAILY_CAP (default 40).
 // Nothing is loaded from outside: with supabase-js for three small calls, the first meal in a while waited seconds more.
-import { findProducts, productUrl } from './product.ts';
+import { findProducts, productUrls } from './product.ts';
 import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readMeal, sanitizeLookup, searchesIn, testerCheck, toLookUp, withPage, type AiBody, type AiItem, type Page } from './sanitize.ts';
 
 const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
@@ -92,23 +92,25 @@ const countryOf = (req: Request) => (/^(?!XX|T1)[A-Z]{2}$/.exec(req.headers.get(
 
 /** The products of Open Food Facts a food can be. Asking is free, and whatever goes wrong there are none. */
 async function onTheShelf(it: AiItem, country: string): Promise<Page[]> {
-  const url = productUrl(it),
-    from = Date.now();
-  if (!url) return [];
+  const from = Date.now(),
+    signal = AbortSignal.timeout(5000);
   let kinds: Page[] = [],
-    how: string;
-  try {
-    const res = await fetch(url, { headers: { 'User-Agent': 'food-log/1.0' }, signal: AbortSignal.timeout(5000) });
-    how = String(res.status);
-    if (res.ok) {
+    how = '';
+  for (const url of productUrls(it)) {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'food-log/1.0' }, signal });
+      how += ` ${res.status}`;
+      if (!res.ok) break;
       const found = findProducts(await res.json(), it, country);
       kinds = found.kinds;
       how += ` of=${found.of} fit=${found.fit}`;
+    } catch (e) {
+      how += ` ${(e as Error).name}`;
+      break;
     }
-  } catch (e) {
-    how = (e as Error).name;
+    if (kinds.length) break;
   }
-  console.log(`ai-food product ms=${Date.now() - from} ${how}`);
+  if (how) console.log(`ai-food product ms=${Date.now() - from}${how}`);
   return kinds;
 }
 
@@ -193,13 +195,15 @@ Deno.serve(async (req) => {
   // that cannot be read would otherwise get past the daily limit.
   let paid = false;
   // Where the time went, for the log: numbers and short words only, never the meal.
-  let took = '';
+  let took = '',
+    asks = 0;
   try {
     // One request, cut off after 40 s: photos have taken 24 s, and an answer that is cut off is still paid for. With
     // the 5 and 24 s of looking a food up after it this stays within the 70 s the app waits (src/ai.ts).
     const call = async (body: AiBody) => {
       const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 40_000);
+      // A meal that is asked about once more (readMeal()) has to be done in the same time as one that is not.
+      const timer = setTimeout(() => ctl.abort(), Math.max(1000, 40_000 - (asks++ ? Date.now() - t1 : 0)));
       const ask = (b: object) => fetch(`${base}/chat/completions`, { method: 'POST', signal: ctl.signal, headers, body: JSON.stringify(b) });
       try {
         let res!: Response, no = { code: '', about: '' };
@@ -230,7 +234,7 @@ Deno.serve(async (req) => {
     };
     const clean = await readMeal(text?.trim() ?? '', image ?? undefined, call, model);
     if (!clean) throw new Error('unreadable answer');
-    console.log(`ai-food ms take=${t1 - t0} ai=${Date.now() - t1} ${took}`);
+    console.log(`ai-food ms take=${t1 - t0} ai=${Date.now() - t1} ${took}${asks > 1 ? ` asks=${asks}` : ''}`);
     const meal = { ...clean, left: Math.max(0, cap - used) },
       find = web === true ? toLookUp(clean.items) : [];
     if (!find.length) return reply(200, meal);

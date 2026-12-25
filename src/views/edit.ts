@@ -1,7 +1,7 @@
 import { estNote } from '../estimate';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetView, toast } from '../app';
 import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraft, snapshotDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
-import { chipText, getFood, stepAmount } from '../foods';
+import { chipText, entryName, getFood, stepAmount } from '../foods';
 import { findEntry, removeEntry } from '../logic';
 import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, typedGrams } from '../foodlog';
 import { I, META, macroIssue, val, type NKey } from '../nutrients';
@@ -10,6 +10,7 @@ import { PLAN_FOODS } from '../data/plan';
 import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
+import { favButton, favTap } from './swipe';
 import { openAsking, unsavedHtml } from './unsaved';
 
 // The sheet for changing a food after it was logged: its name, how much, what was in a plan meal,
@@ -67,7 +68,8 @@ function shown(d: Draft, k: NKey): string {
 function sumHtml(d: Draft) {
   const when = d.date ? `${SLOT_NAME[d.slot]}, ${dayWord(d.date, today())}` : SLOT_NAME[d.slot];
   // With the amount box empty there is no amount yet, so there are no numbers either.
-  return `<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
+  const hit = findEntry(d.id);
+  return `${hit ? favButton([hit.e], 'efav') : ''}<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
   <p class="akmacl num">${noAmount ? 'Type the amount to see what is in it' : factLine(macroFacts(d.v))}</p>`;
 }
 
@@ -231,6 +233,11 @@ act({
     save();
     done();
     toast('Deleted');
+  },
+  efav() {
+    const hit = D && findEntry(D.id);
+    if (changed()) return refuse('Save your changes first');
+    if (hit) favTap([hit.e], entryName(hit.e));
   },
   eagain() {
     const wrong = D && issue(D);

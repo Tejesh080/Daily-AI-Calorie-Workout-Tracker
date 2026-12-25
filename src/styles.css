@@ -344,8 +344,8 @@ details.card>summary{margin:-4px 0}
 .dfoods.opened{animation:rise 240ms var(--out) backwards}
 .dfoods>.ghost.sm{margin:6px 0 2px}
 /* The meal's name is a title, its foods are plain lines under it. */
-.dish>.mfood .mn{font-weight:var(--wm)}
-.dish>.mfood .mn small{font-weight:var(--wt)}
+.dish>.swp .mfood .mn{font-weight:var(--wm)}
+.dish>.swp .mfood .mn small{font-weight:var(--wt)}
 .dfoods .ri b,.dfoods .ri .num{font-weight:var(--wt)}
 /* The name, with the amount logged under it. */
 .mfood .mn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:1px}
@@ -388,13 +388,37 @@ details.card>summary{margin:-4px 0}
 .prow{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:4px 0}
 .prow>.mfood,.prow>.ri{flex:1 1 0;width:auto;min-width:0}
 /* The foods of the meal, opened, start where its name does. */
-.prow>.dfoods{flex:0 0 calc(100% - 44px);margin-left:44px}
+.haspic>.dfoods{margin-left:44px}
 .mpic{flex:none;width:48px;height:48px;padding:0;overflow:hidden;border:0;border-radius:var(--ri);background:var(--track);cursor:pointer;transition:transform 160ms var(--out)}
 .mpic:active{transform:scale(var(--press-s))}
 .mpic img{display:block;width:100%;height:100%;object-fit:cover}
-.diary .prow{margin-left:-36px}
-.hugetext .diary .prow{margin-left:0}
-.hugetext .prow>.dfoods{flex-basis:100%;margin-left:0}
+.diary .swpic{margin-left:-36px}
+.diary .haspic>.dfoods{margin-left:8px}
+.hugetext .diary .swpic{margin-left:0}
+.hugetext .haspic>.dfoods{margin-left:0}
+/* A row that is pulled to the left (src/views/swipe.ts). Its buttons are put there as it goes and grow
+   out of the edge behind it. The row fades where it leaves, or half a number stood there. */
+.swp{position:relative;touch-action:pan-y;--dx:0px}
+.swp.on>.swi{transform:translateX(var(--dx));-webkit-mask-image:linear-gradient(90deg,transparent calc(0px - var(--dx)),#000 calc(min(28px,0px - var(--dx)) - var(--dx)));mask-image:linear-gradient(90deg,transparent calc(0px - var(--dx)),#000 calc(min(28px,0px - var(--dx)) - var(--dx)))}
+.swa{position:absolute;right:0;top:50%;display:flex;width:calc(0px - var(--dx) - 10px);height:max(100%,54px);transform:translateY(-50%);overflow:hidden;border-radius:var(--ri);z-index:1}
+.swb{flex:1 0 72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:calc(var(--fs-label) * min(var(--ts,1),1.1) / var(--ts,1));line-height:1.1;font-weight:var(--wm);cursor:pointer}
+.swb+.swb{border-left:1px solid color-mix(in srgb,var(--bg) 22%,transparent)}
+.swb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.swb.on svg,.favx.on svg,.favb[aria-pressed=true] svg{fill:currentColor}
+.swb:active{opacity:.75}
+/* The star in the corner of an edit sheet's card. */
+.favb{position:relative;float:right;display:flex;align-items:center;gap:6px;min-height:40px;margin:-6px -6px 0 10px;padding:0 14px 0 11px;border:1px solid var(--btn-edge);border-radius:var(--rp);background:none;color:var(--ink);font:inherit;font-size:var(--fs-note);font-weight:var(--wm);cursor:pointer}
+.favb svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+/* A favourite: its row is a food row, with the same round button at its end. */
+.res>.swp+.swp{border-top:1px solid var(--line)}
+.swp .ri{border-bottom:0}
+.res>.swp>.swi{display:flex;align-items:center;gap:8px}
+.res>.swp>.swi>.ri{flex:1 1 0;width:auto;min-width:0}
+.favx{position:relative;flex:none;display:grid;place-items:center;width:40px;height:48px;border:0;background:none;color:var(--ink);cursor:pointer}
+.favx svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.favnone{margin:14px 0 0}
+.fromlog{justify-content:center;margin-top:12px}
+.nightc{margin:8px 0 0}
 .mpl{display:block;width:100%;max-height:calc(var(--vh) * .75);object-fit:contain;border-radius:var(--rm)}
 .mpk{margin-top:16px}
 .mpk~.eacts{margin-top:18px}
@@ -737,8 +761,8 @@ details.card>summary{margin:-4px 0}
 
 /* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
 /* tap48 */
-.ghost,.btn,.chip,.link,.seclink,.pill,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
-.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+.ghost,.btn,.chip,.link,.seclink,.pill,.favb,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
+.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.favb::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
 /* A link right under a main button is only as tall as its word, so its tap area reached over the button's lower edge: the button keeps its own. */
 .btn{z-index:1}
 .tbig small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1))}
@@ -1235,12 +1259,6 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .ri:last-child{border-bottom:0}
 .ri b{font-weight:var(--wm);line-height:1.25;font-size:var(--fs-body)}
 .ri small{grid-column:1/-1;align-self:start;font-size:var(--fs-note)}
-/* Part of a meal to copy is in: the whole line holds its room under the shorter one, so the row keeps its height. With
-   figures of one width, fewer calories are never a longer line. */
-.ri small.same{font-variant-numeric:tabular-nums}
-.ri small.room{display:grid}
-.ri small.room>span{grid-area:1/1}
-.ri small.room>span[aria-hidden]{visibility:hidden}
 .ri small.armed{color:color-mix(in srgb,var(--over) 80%,var(--ink));font-weight:var(--wm)}
 .ri .num{font-size:var(--fs-body);line-height:1.25;font-weight:var(--wm);text-align:right;white-space:nowrap;grid-row:1;grid-column:2}
 .ri .num small{font-weight:var(--wt);color:var(--mute)}

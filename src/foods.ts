@@ -1,6 +1,6 @@
 import { noteFault } from './crash';
 import { NKEYS, macroIssue, type NKey, type NVec } from './nutrients';
-import { plainPortions, severalOf } from './portions';
+import { plainPortions, servingName, severalOf } from './portions';
 import { cut, esc, grams, portionName, sig, timeLimit, withUnits } from './util';
 import { plainName, shownName } from './names';
 import type { Est } from './estimate';
@@ -704,7 +704,7 @@ export function fromOFF(code: string, p: Record<string, any>): Food | null {
   if (macroIssue(v, 100)) return null; // typed in wrong there: the pack's own label is the way to log it
   const portions: [string, number][] = [];
   const sq = +p.serving_quantity;
-  if (sq > 0) portions.push([`1 serving${p.serving_size ? ' (' + cut(String(p.serving_size), 20) + ')' : ''}`, sq]);
+  if (sq > 0) portions.push([servingName(String(p.serving_size ?? '')), sq]);
   const name = cut(String(p.product_name || p.generic_name || 'Product ' + code), 80);
   const brand = Array.isArray(p.brands) ? p.brands[0] : String(p.brands || '').split(',')[0];
   return { id: 'o-' + code, name, brand: brand || undefined, src: 'o', v, portions };

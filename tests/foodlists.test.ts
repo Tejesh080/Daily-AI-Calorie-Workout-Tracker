@@ -32,8 +32,8 @@ const submit = (name: string, v: Record<string, string>) => {
 /** The foods of the log sheet under each heading. */
 const lists = () => {
   const out: Record<string, string[]> = {};
-  for (const part of page.html().split('<p class="note" style="margin:10px 0 0">').slice(1)) {
-    out[part.split('</p>')[0]] = [...part.matchAll(/data-act="fpick"[^>]*><b>([^<]*)/g)].map((m) => m[1].trim());
+  for (const part of page.html().split('<h3 class="eh">').slice(1)) {
+    out[part.split('</h3>')[0]] = [...part.matchAll(/data-act="fpick"[^>]*><b>([^<]*)/g)].map((m) => m[1].trim());
   }
   return out;
 };
@@ -45,12 +45,12 @@ beforeEach(() => {
 });
 
 describe('the lists the log sheet opens on', () => {
-  it('keep a saved meal under "Your meals" after it is logged', () => {
+  it('keep a saved meal among your foods after it is logged, once', () => {
     const meal = mealFromEntries('u-m', 'Usual lunch', [{ name: 'Dal', fid: 1, g: 200, v: at({ kcal: 300 }) }])!;
     app.S.myFoods = [meal];
     logFood(T, 'l', meal, 200);
     food.openLog('l', T);
-    expect(lists()['Your meals']).toEqual(['Usual lunch']);
+    expect(lists()['Your foods']).toEqual(['Usual lunch']);
   });
   it('keep "estimated" on a food logged again', () => {
     const f = own('ai-1', 'Bar', 400, { est: { from: 'Granola bar', k: ['iron'] } });

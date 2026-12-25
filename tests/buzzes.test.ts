@@ -13,6 +13,8 @@ vi.mock('../src/native', async (orig) => ({ ...(await orig<Record<string, unknow
 const page = standIn();
 const app = await import('../src/app');
 const food = await import('../src/views/food');
+const { toggleFav } = await import('../src/favs');
+await import('../src/views/swipe');
 const { openEntry } = await import('../src/views/edit');
 const { openMealMove } = await import('../src/views/mealmove');
 const { logActivity } = await import('../src/logic');
@@ -68,8 +70,9 @@ describe('a dish that is logged, saved or planned is something done', () => {
 
 describe('food that is copied is food that is logged', () => {
   const ways: [string, () => void][] = [
-    ['yesterday’s meal in the log sheet', () => (food.openLog('l', T), tap('fcopy', 'slot'))],
-    ['all of yesterday in the log sheet', () => (food.openLog('l', T), tap('fcopy', 'day'))],
+    ['a favourite in the log sheet', () => (toggleFav(app.S.days[Y].e.slice(0, 1), 'Usual'), food.openLog('l', T), tap('favlog', app.S.favs![0].id))],
+    ['a favourite on Saved', () => (toggleFav(app.S.days[Y].e.slice(0, 1), 'Usual'), tap('favnow', app.S.favs![0].id))],
+    ['a food pulled to the left, "Log again"', () => tap('swagain', 'y1')],
     ['"Log again today" in Edit food', () => (openEntry('y1'), tap('eagain'))],
     ['a meal copied to today', () => (openMealMove(Y, 'l'), tap('mmcopy', '1'), buzz.mockClear(), submit('mealmove', { date: T, time: '13:00' }))],
   ];
@@ -196,6 +199,6 @@ describe('the firm buzz', () => {
     const files = readdirSync('src', { recursive: true }).map(String).filter((f) => f.endsWith('.ts')).sort();
     // Also one that is only sometimes the firm one: adding water was `haptic(ml > 0 ? 'press' : 'tap')`.
     const uses = files.flatMap((f) => (readFileSync(`src/${f}`, 'utf8').match(/haptic\([^)\n]*'press'/g) ?? []).map(() => f.replace(/\\/g, '/')));
-    expect(uses).toEqual(['app.ts', 'views/train.ts']);
+    expect(uses).toEqual(['app.ts', 'views/swipe.ts', 'views/train.ts']);
   });
 });

@@ -5,17 +5,19 @@ import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, kindRow, labelFor
 import { nameDish, titleFrom } from '../dish';
 import { joinNames } from '../names';
 import { dbReady, loadDB, stepAmount } from '../foods';
-import { dayKcal, dayTotals, logFood } from '../logic';
+import { NIGHT_ENDS, dayKcal, dayLog, dayTotals, logFood, logTime, night, pickNight } from '../logic';
 import { I, add, macroIssue, scale, val, zero, type NKey, type NVec } from '../nutrients';
 import { DISH_NAME, SLOTS, SLOT_NAME, type Slot } from '../state';
-import { $, clamp, esc, fmt, num, today, uid } from '../util';
+import { $, addDays, clamp, esc, fmt, num, today, uid } from '../util';
 import { logged, refuse } from '../feedback';
-import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, nutrientFacts, typedGrams, whereLabel } from '../foodlog';
+import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, nutrientFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { SHORT_CODE, codeBox, setTester, testerOn } from '../tester';
 import { haptic } from '../native';
 import { flashLater, scrollBehavior } from '../motion';
 import { TESTER_REFUSED, cleanCode, saysGrams, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
-import { openLog } from './food';
+import { barcodeWay, nightChip, openLog, openScan, searchFoods } from './food';
+import { whenHtml } from './when';
+import { afterOthers, clockOf, stampOf } from '../entryedit';
 
 // AI food logging: describe a meal or snap a photo, check what the AI found, then save.
 
@@ -25,6 +27,10 @@ const A = {
   from: 'describe' as 'describe' | 'photo',
   slot: 'l' as Slot,
   date: '',
+  /** The clock time that was typed for it, or '' for now (or, on another day, the usual time of the meal). */
+  time: '',
+  /** What the AI named and gave no amount for. */
+  lost: [] as string[],
   text: '',
   image: '',
   rows: [] as AiRow[],
@@ -63,7 +69,7 @@ const cam = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6
 const EXAMPLES = ['2 rotis, dal tadka and cucumber raita', '3 idli with sambar and coconut chutney', '1 plate chicken biryani and a glass of chaas', 'Poha with peanuts and a cup of chai'];
 
 export function openAi(from: 'describe' | 'photo', slot: Slot, date = today()) {
-  Object.assign(A, { mode: from, from, slot, date, text: '', image: '', opening: false, rows: [], title: '', named: false, fix: '', fixes: [], row: -1, note: '', msg: '', code: '', sample: false, reading: -1, web: new Set(), missed: new Set() });
+  Object.assign(A, { mode: from, from, slot, date, time: '', lost: [], text: '', image: '', opening: false, rows: [], title: '', named: false, fix: '', fixes: [], row: -1, note: '', msg: '', code: '', sample: false, reading: -1, web: new Set(), missed: new Set() });
   openSheet('ai');
   wakeAi();
   if (from === 'describe') setTimeout(() => $<HTMLTextAreaElement>('#ait')?.focus(), 120);
@@ -110,7 +116,7 @@ function photoBody() {
   <div class="aipick"><label class="link"${off}>or choose ${A.image ? 'another' : 'one'} from your phone<input id="aifpick" type="file" accept="image/*" class="sr"${A.opening ? ' disabled' : ''}></label></div>
   <label style="margin-top:12px">Anything the photo can’t show? (optional)<input id="ait" maxlength="200" placeholder="e.g. cooked in ghee, chai with 2 sugars" value="${esc(A.text)}"></label>
   <button class="btn wide aigo" data-act="aiask" style="margin-top:12px">Estimate calories</button>
-  <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check everything before it’s saved. The photo is kept with the meal, on this phone only.</p>`;
+  <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check everything before it’s saved. ${S.prefs.photos === false ? 'The photo is not kept.' : 'The photo is kept with the meal, on this phone only.'}</p>`;
 }
 
 /** What the AI is doing, in a pill of dark glass with the data colours flowing through it (styles.css). */
@@ -172,8 +178,11 @@ function sumHtml() {
   ${single() ? '' : `<p class="akmacl num">${macrosHtml(t)}${more ? `<br>${more}` : ''}</p>`}`;
 }
 
+/** The day and the time the meal is logged at, as the boxes on the check screen say them. */
+const dayOf = () => A.date || today();
+const timeOf = () => A.time || clockOf(logTime(dayOf(), A.slot));
 /** The main button: where the meal goes and how much it adds. */
-const addHtml = () => `<span>Add to ${SLOT_NAME[A.slot].toLowerCase()}</span>${kept().length ? `<span class="num">${fmt(val(totals(), 'kcal'))}&nbsp;kcal</span>` : ''}`;
+const addHtml = () => `<span>Add to ${esc(whereLabel(A.slot, dayOf(), today()))}</span>${kept().length ? `<span class="num">${fmt(val(totals(), 'kcal'))}&nbsp;kcal</span>` : ''}`;
 
 // The numbers a person can set for an item, as on a nutrition label.
 const FIELDS: [NKey, string][] = [
@@ -310,7 +319,7 @@ function noteHtml() {
 
 function reviewBody() {
   if (!A.rows.length)
-    return `<p class="warn">${esc(A.note || 'Couldn’t find any food in that.')}</p>${fixHtml()}<div class="row" style="margin-top:12px"><button class="btn" data-act="airestart">Try again</button><button class="ghost" data-act="aisearch">Search instead</button></div>`;
+    return `<p class="warn">${esc(A.note || 'Couldn’t find any food in that.')}</p>${fixHtml()}<div class="row" style="margin-top:12px">${A.lost.length ? `<button class="btn" data-act="aiscan">${barcodeWay()}</button>` : '<button class="btn" data-act="airestart">Try again</button>'}<button class="ghost" data-act="aisearch">Search instead</button></div>`;
   const ms = A.ms;
   const timing = testerOn() ? `<p class="note aitime num">Tester timing: photo ready in ${(ms.photo / 1000).toFixed(1)}&nbsp;s, AI answered in ${(ms.ai / 1000).toFixed(1)}&nbsp;s, matched in ${(ms.match / 1000).toFixed(1)}&nbsp;s</p>` : '';
   // The total first, where it goes, then the foods. Adding stays at the bottom of the sheet, in reach, while the list scrolls.
@@ -320,7 +329,8 @@ function reviewBody() {
   ${foodsHtml()}
   ${fixHtml()}
   <div class="aklinks"><button class="link" data-act="aisearch">Search foods instead</button></div>${timing}
-  <div class="akslot">${slotChips()}</div>
+  <h3 class="eh">Meal</h3>
+  <div class="akslot">${whenHtml('aislot', A.slot, dayOf(), timeOf())}${nightChip(dayOf(), 'ainight')}</div>
   <div class="akfoot"><button class="btn wide akadd" id="aiadd" data-act="aisave" ${kept().length ? '' : 'disabled'}>${addHtml()}</button></div>`;
 }
 
@@ -328,7 +338,7 @@ function reviewBody() {
 const sendSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 /** "Not right?": one field, like a message, with its send button inside it. A form, so the keyboard's send key presses the button. */
 const fixHtml = () =>
-  `<form class="akfix" novalidate><label for="aifix">Not right? Tell the AI what to change</label><div class="akask"><input id="aifix" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="e.g. It was 2 rotis, not 3" value="${esc(A.fix)}"><button class="akgo" data-act="aiagain" aria-label="Ask again">${sendSvg}</button></div></form>`;
+  `<form class="akfix" novalidate><label for="aifix">${A.lost.length && !A.rows.length ? 'How much was it?' : 'Not right? Tell the AI what to change'}</label><div class="akask"><input id="aifix" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${A.lost.length && !A.rows.length ? 'e.g. 160 g, or 1 small tub' : 'e.g. It was 2 rotis, not 3'}" value="${esc(A.fix)}"><button class="akgo" data-act="aiagain" aria-label="Ask again">${sendSvg}</button></div></form>`;
 
 /** After typing: bring one item's numbers and the totals up to date without redrawing the box being typed in. */
 function patch(i: number, skip?: Element | null) {
@@ -366,8 +376,8 @@ function errorBody() {
 }
 
 /** Puts an answer on the check screen without asking the AI: for tests and the screenshot script. */
-export function showReview(rows: AiRow[], o: { note?: string; left?: number; slot?: Slot; date?: string; image?: string; row?: number; title?: string } = {}) {
-  Object.assign(A, { mode: 'review', from: o.image ? 'photo' : 'describe', rows, note: '', left: undefined, leftOn: indiaDay(), title: '', named: false, fix: '', fixes: [], image: '', row: rows.length === 1 ? 0 : -1, sample: false, date: today(), slot: 'l', web: new Set(), missed: new Set(), ...o });
+export function showReview(rows: AiRow[], o: { note?: string; left?: number; slot?: Slot; date?: string; image?: string; row?: number; title?: string; lost?: string[] } = {}) {
+  Object.assign(A, { mode: 'review', from: o.image ? 'photo' : 'describe', rows, note: '', left: undefined, leftOn: indiaDay(), title: '', named: false, fix: '', fixes: [], image: '', row: rows.length === 1 ? 0 : -1, sample: false, date: today(), time: '', lost: [], slot: 'l', web: new Set(), missed: new Set(), ...o });
 }
 
 /** The AI sheet as it stands: what to describe or snap, the wait, the check screen or what went wrong. */
@@ -519,7 +529,7 @@ async function ask() {
     codeTyped = '';
     // A name typed by hand is the meal's, whatever the AI calls it now.
     if (!A.named || !A.title.trim()) Object.assign(A, { title: r.title ?? '', named: false });
-    Object.assign(A, { note: r.note, sample: !!r.sample, mode: 'review', fix: '', fixes, row: single() ? 0 : -1, web: new Set(r.web) });
+    Object.assign(A, { note: r.note, lost: r.lost ?? [], sample: !!r.sample, mode: 'review', fix: '', fixes, row: single() ? 0 : -1, web: new Set(r.web) });
     shown();
     haptic('success');
   } catch (e) {
@@ -619,10 +629,23 @@ act({
     Object.assign(A, { mode: A.from, rows: [], title: '', named: false, fix: '', fixes: [], note: '', msg: '', code: '' });
     renderSheet();
   },
+  /** The pack's barcode, for a product the AI saw without its amount. */
+  aiscan() {
+    run++;
+    aura(false);
+    openScan(A.slot, dayOf());
+  },
+  ainight() {
+    Object.assign(A, { date: pickNight(dayOf()), time: '' });
+    haptic('tap');
+    renderSheet();
+  },
   aisearch() {
     run++;
     aura(false);
-    openLog(A.slot, A.date || today());
+    // What the AI could name but not finish is the search.
+    if (A.lost.length && !A.rows.length) searchFoods(A.lost[0], A.slot, dayOf());
+    else openLog(A.slot, dayOf());
   },
   aisave() {
     const keep = kept();
@@ -644,8 +667,15 @@ act({
       () => {
         // Each food is logged with the numbers on screen, under the name on screen, and several as one meal with its name.
         const es = keep.map((r) => logFood(d, slot, rowFood(r, foodId(r)), r.g, r.name));
+        // A time that was typed is the time it was eaten, after whatever was logged for that minute.
+        if (A.time) {
+          const late = d === night.day && +A.time.slice(0, 2) < NIGHT_ENDS,
+            from = afterOthers(d, stampOf(late ? addDays(d, 1) : d, A.time), new Set(es.map((e) => e.id)));
+          es.forEach((e, i) => (e.t = from + i));
+          dayLog(d).e.sort((a, b) => a.t - b.t);
+        }
         if (title) nameDish(es, title);
-        if (A.from === 'photo' && A.image) keepPhoto(A.image, es);
+        if (A.from === 'photo' && A.image && S.prefs.photos !== false) keepPhoto(A.image, es);
       },
       `Added ${title || keep[0].name.trim() || keep[0].it.name} to ${whereLabel(slot, d, today())}`,
       {
@@ -726,6 +756,18 @@ if (typeof document !== 'undefined') {
     if (!file) return;
     if (t.dataset?.ailbl != null) void readLabel(Number(t.dataset.ailbl), file);
     else if (t.id === 'aif' || t.id === 'aifpick') void openPhoto(file);
+  });
+  // The day and the time of the check screen. The time goes with the day until one is typed.
+  document.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (sheet !== 'ai' || !t.value) return;
+    if (t.name === 'time') A.time = t.value;
+    else if (t.name === 'date') {
+      const d = pickedDay(t.value, today());
+      if (!d) return refuse('Pick a day in the last year, up to today', '#sheet [name="date"]');
+      A.date = d;
+      renderSheet();
+    }
   });
   sheetClosers.push(() => {
     run++;

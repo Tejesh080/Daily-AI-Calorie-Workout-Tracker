@@ -29,7 +29,7 @@ describe('cleaning the AI answer', () => {
     expect(r.items[0]).toMatchObject({ search: 'dal tadka', grams: 180 });
     expect(r.items[1]).toMatchObject({ grams: 300, kcal: 400, protein: 0, confidence: 'medium' });
     // and a food that was named is never dropped without a word
-    expect(r.note).toBe('Check the oil. Left out: Mystery, Huge. The AI could not work out how much they were. Tell it below.');
+    expect(r.note).toBe('Check the oil. Left out: Mystery, Huge. The AI couldn’t tell how much they were. Type the amounts below, like 160 g.');
     expect(sanitizeReply({ items: 'nope' })).toBeNull();
   });
   it('strips markup from names so nothing can be injected into the page', () => {

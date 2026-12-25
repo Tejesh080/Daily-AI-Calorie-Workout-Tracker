@@ -218,7 +218,7 @@ describe('one word for one thing', () => {
     const h = read(food.foodSheet().body);
     expect(h).not.toContain('Most used, at your last amount');
     expect(h).not.toContain('Recent and your foods');
-    expect(h).toMatch(/You eat these often|More of your foods/);
+    expect(h).toContain('Your foods');
   });
   it('offers the label and calories only under the same names everywhere', () => {
     expect(read(food.scanBody())).toContain('Food label');

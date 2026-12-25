@@ -240,7 +240,7 @@ export class SyncEngine {
 
   /** The account's own version of a record, the way it would stand on a phone with nothing else. */
   private asApplied(r: PulledRow): RecData {
-    const blank = { ...this.getState(), days: {}, weights: {}, tape: undefined, lifts: {}, myFoods: [], prep: {}, prog: undefined } as State;
+    const blank = { ...this.getState(), days: {}, weights: {}, tape: undefined, lifts: {}, myFoods: [], favs: undefined, prep: {}, prog: undefined } as State;
     applyRecord(blank, r.kind, r.id, r.data);
     return toRecords(blank).get(recKey(r.kind, r.id))?.data ?? r.data!;
   }

@@ -333,9 +333,9 @@ describe('a number and its unit', () => {
     }
     expect(src('views/checkin.ts').match(/<p class="ckw">\$\{withUnits\(w\)\}<\/p>/g)).toHaveLength(1);
   });
-  it("also in the targets of the three bars, the same meal again and the finisher", () => {
+  it("also in the targets of the three bars, a favourite and the finisher", () => {
     expect(src('views/todaybits.ts')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
-    expect(src('views/food.ts')).toContain('<small class="same">${sub}&nbsp;kcal</small>');
+    expect(src('views/favrow.ts')).toContain('<small>&nbsp;kcal</small>');
     expect(src('views/train.ts')).toContain('about 5&nbsp;km/h');
   });
   it('and in the sentences around the targets', () => {

@@ -5,14 +5,17 @@ import { logged, undoable } from '../feedback';
 import { whereLabel } from '../foodlog';
 import { forGrams, portionCount, type Food } from '../foods';
 import { emptyState } from '../illustrations';
-import { copyEntries, logFood, peekDay, totals } from '../logic';
+import { copyEntries, dayNow, logFood, peekDay, totals } from '../logic';
 import { dishOf, menuDish, savedDish, splitName } from '../menu';
 import { val } from '../nutrients';
 import { severalOf } from '../portions';
 import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
 import { lastGrams, missingFrom, usualMeals } from '../usage';
 import { esc, fmt, grams, today } from '../util';
+import { favList, logFav } from '../favs';
 import { faceOf } from './dishpic';
+import { favRow } from './favrow';
+import { starSvg } from './swipe';
 import { showFood, startLog } from './food';
 import { openDish } from './menudish';
 import { newRecipe } from './recipe';
@@ -84,6 +87,7 @@ function oftenRow(m: Usual) {
 const part = (title: string, beside: string, rows: string) => `<section class="xsec"><div class="sec"><h2>${title}</h2>${beside}</div><ul class="dishes">${rows}</ul></section>`;
 export function savedHtml() {
   const all = ownMeals(),
+    fav = favList(),
     usual = often(),
     shown = ownAll ? all : all.slice(0, OWN_PAGE),
     mine = shown.filter((f) => !f.recipe!.dish),
@@ -92,11 +96,23 @@ export function savedHtml() {
   const empty = `<div class="card"><h2 class="sr">Nothing saved yet</h2>${emptyState('food', 'Recipes you write and dishes you save show here.', { label: 'See dishes', act: 'msec', k: 'explore' })}<div class="row savadd">${add}</div></div>`;
   const where = `<p class="note where">Log adds to ${SLOT_NAME[slotNow()].toLowerCase()}</p>`;
   const more = shown.length < all.length ? `<button class="ghost wide" data-act="ownall">Show all (${all.length - shown.length} more)</button>` : '';
-  return `${all.length ? where : empty}${mine.length ? part('Your recipes and meals', add, mine.map(ownRow).join('')) : ''}${dishes.length ? part('Dishes you saved', mine.length ? '' : add, dishes.map(ownRow).join('')) : ''}${more}${usual.length ? part('Your usual meals', '', usual.map(oftenRow).join('')) : ''}`;
+  // The one list the person made by hand comes first.
+  const favourites = fav.length ? `<section class="xsec"><div class="sec"><h2>Favourites</h2></div><div class="res">${fav.map((f) => favRow(f, 'favnow', () => `<button class="ghost sm" data-act="favnow" data-k="${esc(f.id)}">Log<span class="sr">: ${esc(f.name)}</span></button><button class="favx on" data-act="favdrop" data-k="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from favourites">${starSvg}</button>`)).join('')}</div></section>` : '';
+  return `${all.length || fav.length ? where : empty}${favourites}${mine.length ? part('Your recipes and meals', add, mine.map(ownRow).join('')) : ''}${dishes.length ? part('Dishes you saved', mine.length ? '' : add, dishes.map(ownRow).join('')) : ''}${more}${usual.length ? part('Your usual meals', '', usual.map(oftenRow).join('')) : ''}`;
 }
 
 act({
   newrecipe: () => newRecipe('saved'),
+  /** Logs a favourite to today's meal of this hour. */
+  favnow(k) {
+    const f = S.favs?.find((x) => x.id === k),
+      date = dayNow(),
+      slot = slotNow();
+    if (!f) return;
+    logged(date, () => void logFav(k, date, slot), `${f.name} logged to ${whereLabel(slot, date, today())}`, { undo: true });
+    save();
+    render(true);
+  },
   ownall() {
     ownAll = true;
     showMore('[data-act="ownopen"]', () => render(true));

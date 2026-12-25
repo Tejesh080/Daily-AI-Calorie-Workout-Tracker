@@ -102,7 +102,7 @@ describe('Settings rows', () => {
     expect(card).toContain('data-k="weigh"');
     const view = settings.slice(settings.indexOf('function parts()'), settings.indexOf("view('settings'"));
     expect(view).not.toContain('class="switch"');
-    expect(view.match(/switchRow\(/g)?.length).toBe(2);
+    expect(view.match(/switchRow\(/g)?.length).toBe(3); // vibration, meal photos, error reports
     expect(css).toMatch(/\.srow\{[^}]*min-height:56px/);
   });
   it('titles every card inside the card, and Delete all my data keeps its two taps', () => {

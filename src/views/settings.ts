@@ -1,4 +1,5 @@
-import { anyPhoto } from '../photos';
+import { aiReady } from '../ai';
+import { anyPhoto, deletePhotos } from '../photos';
 import { remindCard, remindersOn, switchRow } from './remind';
 import { S, act, adopted, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, partOf, render, replaceState, reportError, save, sheet, sheetClosers, sheetView, tab, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
@@ -473,6 +474,8 @@ function parts(): Part[] {
       k: 'app', title: onIos() ? 'App' : 'App and reminders', line: appLine(),
       html: () => `<div class="card">${onIos() ? '' : '<h2>App</h2>'}
   ${canVibrate() ? switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set') : ''}
+  ${aiReady() || anyPhoto() ? switchRow('phototoggle', S.prefs.photos !== false, 'Keep meal photos', 'A small copy stays with each meal you log from a photo, on this phone only') : ''}
+  ${S.prefs.photos === false && anyPhoto() ? `<div class="row del"><button class="ghost danger" data-act="photosdel">${isArmed('photosdel') ? 'Tap again to delete them' : 'Delete the photos kept so far'}</button></div>` : ''}
   ${switchRow('crashtoggle', crashWanted(S), ...REPORTS)}</div>
   ${onIos() ? '' : remindCard()}`,
     },
@@ -794,6 +797,20 @@ act({
     el.setAttribute('aria-pressed', String(i < 0));
     haptic('tap');
     if (S.profile) save();
+  },
+  phototoggle() {
+    if (S.prefs.photos === false) delete S.prefs.photos;
+    else S.prefs.photos = false;
+    haptic('tap');
+    save();
+    render(true);
+  },
+  photosdel() {
+    if (!arm('photosdel', drawTab('settings', '[data-act="photosdel"]'))) return;
+    deletePhotos();
+    save();
+    render(true);
+    toast('Meal photos deleted');
   },
   crashtoggle() {
     answerReports(!crashWanted(S));

@@ -82,6 +82,8 @@ export interface AiReply {
   /** What the whole meal is called, "Mixed kebab with rice", for a meal of several foods. '' when the model gave none. */
   title?: string;
   note: string;
+  /** Foods it named without a usable amount: they are not among the items. */
+  lost?: string[];
 }
 
 export const SYSTEM_PROMPT = `You estimate meals for a nutrition logger used mostly in India.
@@ -93,7 +95,7 @@ Rules:
 - name: short English name an Indian user would recognise (Dal tadka, Jeera rice, Paneer butter masala). For a packaged product its full name as on the pack, with the brand, and the variety when the user says it (Amul Taaza milk, Numero Uno margherita pizza).
 - Numbers the user gives for a food (calories, protein, carbs, fat, weight) are right: use them exactly, for the amount eaten, choose the other numbers so that they fit (4 kcal for a gram of protein or carbs, 9 for fat), and list them in said, for example "said":["kcal","protein"]. Numbers the user gives per 100 g are read as a label: from "label". Leave said out when the user gave none.
 - search: one to three plain words to find the food in a database (dal tadka, rice, paneer butter masala).
-- grams: edible weight of the whole portion in grams. kcal, protein, carbs, fat, satfat, sugar and fibre (grams) and sodium (milligrams) are all for that portion.
+- grams: edible weight of the whole portion in grams, always a number above 0. For a pack with its weight printed on it that weight, otherwise the usual size of that pack or serving, never null or 0. kcal, protein, carbs, fat, satfat, sugar and fibre (grams) and sodium (milligrams) are all for that portion.
 - If a nutrition label or pack is visible, copy its numbers exactly instead of estimating and set from to "label". Use kcal (Cal), never kJ; if only kJ is printed, divide by 4.184. Copy the per 100 g column exactly as printed into per100, for example "per100":{"kcal":268,"protein":3.9,"carbs":34,"fat":11,"satfat":9.6,"sugar":25,"fibre":null,"sodium":70}, with null for anything not printed; leave per100 out when the label has no per 100 g column. grams is the amount eaten: what the user says, otherwise the whole pack. kcal, protein and the rest are for that amount. Otherwise from is "estimate" and there is no per100.
 - packaged: true for a shop-bought packaged product (a named brand, a supermarket's own product, anything from a pack), false for home-cooked, restaurant or loose food. For a packaged product with no label visible, estimate from typical supermarket packs of that product where that brand or shop sells it, never from home-made or restaurant versions, use confidence "medium", and set note to "A photo of the label gives the exact numbers." brand is the brand or shop that is named or can be seen, "" when there is none. packs is how many whole packs were eaten (1, 0.5), null when the user gave a weight or the amount is not in packs.
 - confidence: high when the food and amount are clear, medium when the amount is a guess, low when the food itself is unclear.
@@ -172,8 +174,8 @@ export function extractJson(text: string): unknown {
 }
 
 /** What the check screen says about foods the AI named but gave no weight, or a weight that cannot be right. */
-const leftOut = (names: string[]) =>
-  names.length ? `Left out: ${names.join(', ')}. The AI could not work out how much ${names.length === 1 ? 'it was' : 'they were'}. Tell it below.` : '';
+const leftOut = (names: string[], all: boolean) =>
+  !names.length ? '' : all && names.length === 1 ? `The AI saw ${names[0]}, but not how much it was. Type the amount below, like 160 g.` : `Left out: ${names.join(', ')}. The AI couldn’t tell how much ${names.length === 1 ? 'it was. Type the amount' : 'they were. Type the amounts'} below, like 160 g.`;
 
 /** A note without the hint to photograph the label, for when the numbers have come from the label or the product's page. */
 export const withoutLabelHint = (note: string) =>
@@ -196,7 +198,7 @@ const SAID: Said[] = ['kcal', 'protein', 'carbs', 'fat'];
  */
 export function sanitizeReply(raw: unknown): AiReply | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as { items?: unknown; title?: unknown; note?: unknown };
+  const r = raw as { items?: unknown; title?: unknown; note?: unknown; lost?: unknown };
   if (!Array.isArray(r.items)) return null;
   const items: AiItem[] = [],
     dropped: string[] = [];
@@ -244,9 +246,13 @@ export function sanitizeReply(raw: unknown): AiReply | null {
   }
   // The app cleans the server's answer once more, so a note has room for the foods that were left out.
   const note = str(r.note, 1200),
-    out = leftOut(dropped),
+    out = leftOut(dropped, !items.length),
+    // Named, but without a usable amount: the app offers another way to log these. It cleans the server's answer once more,
+    // which has them in this list already.
+    lost = [...dropped, ...(Array.isArray(r.lost) ? r.lost.map((x) => str(x, 60)).filter(Boolean) : [])].slice(0, MAX_ITEMS),
     title = items.length > 1 ? str(r.title, 60) : '';
-  return { items, title: title && title[0].toUpperCase() + title.slice(1), note: note && out ? `${note}${/[.!?]$/.test(note) ? '' : '.'} ${out}` : note || out };
+  const said = note && out && items.length ? `${note}${/[.!?]$/.test(note) ? '' : '.'} ${out}` : out || note;
+  return { items, title: title && title[0].toUpperCase() + title.slice(1), note: said, ...(lost.length ? { lost } : {}) };
 }
 
 /** Checks what the app sends before anything reaches the AI provider. Returns an error message or null. */
@@ -293,9 +299,22 @@ export type AiBody = { model: string; messages: { role: string; content: unknown
 
 /** Reads a meal the way the Edge Function does. `call` sends one request and returns the model's text. */
 export async function readMeal(text: string, image: string | undefined, call: (body: AiBody) => Promise<string>, model = MODEL): Promise<AiReply | null> {
-  const r = sanitizeReply(extractJson(await call(providerBody(text, image, model))));
+  const body = providerBody(text, image, model),
+    answer = await call(body),
+    first = sanitizeReply(extractJson(answer));
+  let r = first;
+  // It named a food and gave no weight, or one that cannot be: a snack photographed from the front was thrown away like
+  // that (26 December 2026). Told what is missing, it can say. Once only, and an answer that is no better changes nothing.
+  if (first?.lost) {
+    const again = await call({ ...body, messages: [...body.messages, { role: 'assistant', content: answer }, { role: 'user', content: askAmount(first.lost) }] }).catch(() => ''),
+      second = again ? sanitizeReply(extractJson(again)) : null;
+    if (second && second.items.length > first.items.length) r = second;
+  }
   return r && asSaid(r, text);
 }
+/** What it is told about foods it gave no usable amount for. The names are its own. */
+const askAmount = (names: string[]) =>
+  `You gave no usable grams or kcal for: ${names.join(', ')}. Send the whole meal again as the same JSON, with grams and kcal as numbers above 0 for every food. Read the weight printed on the pack when it can be seen, otherwise take the usual size of one such pack or serving, with confidence "low".`;
 
 // ---------- the numbers the person gave ----------
 const NAMES = 'k?cals?|calories?|proteins?|carbs?|carbohydrates?|fats?';

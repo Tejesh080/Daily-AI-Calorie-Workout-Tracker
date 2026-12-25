@@ -8,9 +8,8 @@ import { DAYS, addDays, backSvg, clamp, dayLabel, daysBetween, dowOf, esc, fmt, 
 import { openLog } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
-import { mealRows } from './foodlog';
+import { foodLine, mealRows } from './foodlog';
 import { dishBox, dishCount } from './dish';
-import { withPhoto } from '../photos';
 import './mealphoto';
 import { byMeal, mealLines } from '../dish';
 import { EDIT_DAYS_BACK } from '../entryedit';
@@ -396,7 +395,7 @@ export function mealRow(d: string, slot: Slot) {
   };
   // A meal read as one is one row that opens to its foods.
   const foods = mealLines(es)
-    .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<span class="wsp"> </span><small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : withPhoto(l.es, entryName(l.es[0]), food(l.es[0]))))
+    .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<span class="wsp"> </span><small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : foodLine(l.es[0], food(l.es[0]))))
     .join('');
   const [more, words] = es.length > 1 ? ['mealmore', 'Move, copy or save'] : ['mealmove', 'Move or copy'];
   return `<li class="dmeal open">${head}<div class="mfoods">${foods}</div><div class="dacts"><button class="link" data-act="${more}" data-k="${slot}">${words}<span class="sr"> ${low}</span></button></div></li>`;
@@ -421,7 +420,8 @@ export function vToday() {
 /** Slot to suggest when "Add food" is tapped without one: by time of day. */
 export function slotNow(): Slot {
   const h = new Date().getHours();
-  return h < 11 ? 'b' : h < 15 ? 'l' : h < 18 ? 's' : 'd';
+  // Before four in the morning it is the end of an evening, not breakfast.
+  return h < 4 ? 's' : h < 11 ? 'b' : h < 15 ? 'l' : h < 18 ? 's' : 'd';
 }
 
 /** The header of Today: the day's name and its date, and on another day the way back. */

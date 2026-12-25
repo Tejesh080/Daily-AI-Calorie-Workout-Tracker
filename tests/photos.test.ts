@@ -164,6 +164,51 @@ describe('a phone that cannot keep the photo', () => {
   });
 });
 
+describe('"Keep meal photos" in Settings', () => {
+  it('is on until it is switched off, and then no photo is kept while the meal is logged as before', async () => {
+    const { settingsAll } = await import('../src/views/settings');
+    const log = () => {
+      view.showReview([ai.aiRow({ name: 'Rajma', search: 'rajma', portion: '1 bowl', grams: 200, kcal: 300, protein: 10, carbs: 40, fat: 8, from: 'estimate', packaged: false, confidence: 'high' } as AiItem, [])], { slot: 'l', date: T, image: SHOT, title: '' });
+      press('aisave');
+      return day().at(-1)!;
+    };
+    expect(log().pic).toBeTruthy();
+    expect(settingsAll()).toMatch(/data-act="phototoggle"[^>]*aria-pressed="true"/);
+    press('phototoggle');
+    expect(settingsAll()).toMatch(/data-act="phototoggle"[^>]*aria-pressed="false"/);
+    expect([day().length, log().pic, day().length]).toEqual([1, undefined, 2]);
+    press('photosdel'); // two taps
+    expect(day()[0].pic).toBeTruthy();
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
+    press('photosdel');
+    vi.mocked(performance.now).mockRestore();
+    expect(day().map((e) => e.pic)).toEqual([undefined, undefined]);
+    press('phototoggle');
+    expect(app.S.prefs.photos).toBeUndefined();
+  });
+});
+
+describe('a favourite with a photo', () => {
+  it('keeps it when the meal is deleted, and lets it go when it is taken out itself', async () => {
+    const { removeFav, toggleFav } = await import('../src/favs');
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: AT, toFake: ['Date', 'setTimeout'] });
+    const e = food('a');
+    put(e);
+    photos.keepPhoto(SHOT, [e]);
+    await settle();
+    toggleFav([e], 'Rajma');
+    removeEntry('a');
+    await vi.advanceTimersByTimeAsync(60_000);
+    vi.setSystemTime(AT + 2 * 864e5);
+    await photos.tidyPhotos();
+    expect(await photos.photoAt(e.pic!, 's')).not.toBe('');
+    removeFav(app.S.favs![0].id);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await photos.photoAt(e.pic!, 's')).toBe('');
+  });
+});
+
 describe('logging with a photo', () => {
   const item = (name: string, kcal: number): AiItem => ({ name, search: name, portion: '1 bowl', grams: 200, kcal, protein: 10, carbs: 40, fat: 8, from: 'estimate', packaged: false, confidence: 'high' }) as AiItem;
   it('gives every food of the meal the same photo, and a described meal none', () => {

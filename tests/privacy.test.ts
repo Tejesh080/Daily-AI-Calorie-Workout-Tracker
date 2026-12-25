@@ -28,7 +28,7 @@ describe('privacy policy', () => {
   // our server calls has to be named here, with what it is sent.
   it('names every service the AI logging server asks, and says the same in both copies', () => {
     const server = ['index.ts', 'product.ts'].map((f) => readFileSync(`supabase/functions/ai-food/${f}`, 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '')).join('\n'),
-      hosts = [...new Set([...server.matchAll(/https:\/\/([a-z.]+\.[a-z]+)/g)].map((m) => m[1].replace(/^world\./, '')))];
+      hosts = [...new Set([...server.matchAll(/https:\/\/([a-z.]+\.[a-z]+)/g)].map((m) => m[1].replace(/^(?:world|search)\./, '')))];
     expect(hosts).toEqual(['openfoodfacts.org']);
     const part = (text: string) => text.slice(text.indexOf('AI food logging is optional'), text.indexOf('Nothing is saved to your log')).split('\n').map((x) => x.trim()).filter(Boolean);
     expect(part(words)).toEqual(part(md));
