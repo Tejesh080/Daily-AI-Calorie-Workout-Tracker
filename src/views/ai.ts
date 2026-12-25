@@ -1,3 +1,4 @@
+import { keepPhoto } from '../photos';
 import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { aura } from '../glass';
 import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, kindRow, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, type AiRow, type Found } from '../ai';
@@ -109,7 +110,7 @@ function photoBody() {
   <div class="aipick"><label class="link"${off}>or choose ${A.image ? 'another' : 'one'} from your phone<input id="aifpick" type="file" accept="image/*" class="sr"${A.opening ? ' disabled' : ''}></label></div>
   <label style="margin-top:12px">Anything the photo can’t show? (optional)<input id="ait" maxlength="200" placeholder="e.g. cooked in ghee, chai with 2 sugars" value="${esc(A.text)}"></label>
   <button class="btn wide aigo" data-act="aiask" style="margin-top:12px">Estimate calories</button>
-  <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check everything before it’s saved.</p>`;
+  <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check everything before it’s saved. The photo is kept with the meal, on this phone only.</p>`;
 }
 
 /** What the AI is doing, in a pill of dark glass with the data colours flowing through it (styles.css). */
@@ -644,6 +645,7 @@ act({
         // Each food is logged with the numbers on screen, under the name on screen, and several as one meal with its name.
         const es = keep.map((r) => logFood(d, slot, rowFood(r, foodId(r)), r.g, r.name));
         if (title) nameDish(es, title);
+        if (A.from === 'photo' && A.image) keepPhoto(A.image, es);
       },
       `Added ${title || keep[0].name.trim() || keep[0].it.name} to ${whereLabel(slot, d, today())}`,
       {

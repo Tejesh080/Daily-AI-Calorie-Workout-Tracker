@@ -43,7 +43,7 @@ const set = (s: string) => new Set(s.split(/\s+/));
 /** The screens and sheets with their parts, as the code calls them. */
 export const SCREENS = set(`today meals train progress shop dishes settings welcome explore plan saved over body food activity
   profile targets goals habits app data about account
-  ai dish done eats edit exchange foodlog importunit lifthist liftpick mealmore mealmove menudish mpset nutrition pastw pexchange
+  ai dish done eats edit exchange foodlog importunit lifthist liftpick mealmore mealmove mealphoto menudish mpset nutrition pastw pexchange
   pickdish plans pro prog quick recipe reports restore savemeal signin signout steps tape toplan water weight
   search detail custom scan describe photo thinking review error`);
 /** The kinds of error of browsers, of the app and of the libraries in it. */
@@ -170,10 +170,10 @@ export function engine(agent: string): { browser?: { name: string; version?: str
 const HOW = set('generic chained onerror');
 /**
  * The faults nobody notices: the saved data did not open, a save went to the spare place or nowhere, a part of the app or the
- * food list did not load, the steps could not be read. And the numbers that cannot be right (src/datacheck.ts): of a food,
+ * food list did not load, the steps could not be read, the photo of a meal could not be kept. And the numbers that cannot be right (src/datacheck.ts): of a food,
  * of a target, of a weight, of a day's water or steps, or a day's total that is not the sum of its foods.
  */
-const WHATS = ['database', 'save-spare', 'save-lost', 'part', 'foods', 'steps', 'food-number', 'target-number', 'weight-number', 'day-number', 'total'] as const;
+const WHATS = ['database', 'save-spare', 'save-lost', 'part', 'foods', 'steps', 'photo', 'food-number', 'target-number', 'weight-number', 'day-number', 'total'] as const;
 export type What = (typeof WHATS)[number];
 /**
  * The place of every report ("ZZ" stands for no country). When a report has none, Sentry works out the city from the

@@ -8,7 +8,9 @@ Cals and Reps is a fitness and nutrition tracker. It is built so that your infor
 
 Your profile (sex, age, height, weights), daily targets, food log, custom foods, meal plan, workout log, weigh-ins, body measurements and shopping list are stored **only on your device**, in your browser's or app's local storage. There are no accounts and no advertising. The developer runs no server that receives this data.
 
-Your phone's own backup can hold a copy too. If backup is switched on in Android's settings, Android may save the app's data in your own Google Drive, and an iPhone may include it in its iCloud backup. You control that copy in your phone's settings. We can't see it.
+Your phone's own backup can hold a copy too. If backup is switched on in Android's settings, Android may save the app's data in your own Google Drive, and an iPhone may include it in its iCloud backup. You control that copy in your phone's settings. We can't see it. In the Android app, the photos of your meals are left out of it.
+
+**Photos of meals.** When you log a meal from a photo with AI food logging, the app keeps a small copy of that photo with the meal, only on this device, so that you can look at it later. It holds the picture and nothing else, not where or when it was taken. It is not part of a backup you save. Delete a photo by itself, or with its meal: it goes within a minute, or the next time the app is opened.
 
 ## Anonymous usage statistics
 
@@ -27,7 +29,7 @@ Error reports are off unless you turn them on. You are asked when you set up the
 
 ## AI food logging
 
-AI food logging is optional and only runs when you use it. When you describe a meal or take a photo for it, the text you typed or the photo is sent over an encrypted connection to the app's server (Supabase), which passes it to an outside AI service to work out the foods and their nutrition. Your name, email, weight, profile and food log are never sent to that service. The server does not keep your text or photo; it keeps only a count of how many AI logs were used on a day, to apply the daily limit. That service's own privacy policy applies to the text or photo it receives.
+AI food logging is optional and only runs when you use it. When you describe a meal or take a photo for it, the text you typed or the photo is sent over an encrypted connection to the app's server (Supabase), which passes it to an outside AI service to work out the foods and their nutrition. Your name, email, weight, profile and food log are never sent to that service. The server does not keep your text or photo (a small copy of the photo stays on your device, see What the app stores); it keeps only a count of how many AI logs were used on a day, to apply the daily limit. That service's own privacy policy applies to the text or photo it receives.
 
 For a packaged food with a brand, the server also looks for the product's nutrition panel. It first sends the product's name and brand to Open Food Facts (openfoodfacts.org), and nothing else. If the product is not there, the AI service may search the web for it, using the food's name, the words you typed and the country your request came from. The server works out the country from the connection, only to find the product as it is sold there, and does not keep it. Open Food Facts and the websites see a request from the server or from the AI service, not from your phone. The check screen names the website the numbers came from and links to it.
 
@@ -41,7 +43,7 @@ Nothing is saved to your log until you check it and tap Add.
 
 ## Camera
 
-The camera is used only while you scan a barcode or take a photo for AI food logging, and only after you allow it. Barcode images are read on your device and never saved or sent anywhere. A photo for AI food logging is sent as described under AI food logging and is not saved by the app.
+The camera is used only while you scan a barcode or take a photo for AI food logging, and only after you allow it. Barcode images are read on your device and never saved or sent anywhere. A photo for AI food logging is sent as described under AI food logging. Once you add the meal, a small copy is kept with it on your device; otherwise the app keeps nothing of it.
 
 ## Steps
 

@@ -818,6 +818,93 @@ await step('camera for a photo', async () => {
   await page.evaluate(() => document.getElementById('camtest')?.remove());
   if (!opened) throw new Error(`Take a photo did not open the camera: ${front}`);
 });
+// A meal logged from a photo keeps it, as a file of the app (src/photos.ts), which no check of the website can see. The tester
+// code and the AI's answer are stand-ins, so nothing is sent and nothing is paid for.
+await step('the photo of a meal', async () => {
+  const put = (code) =>
+    page.evaluate(
+      (code) =>
+        new Promise((res, rej) => {
+          const q = indexedDB.open('cutto90', 1);
+          q.onerror = () => rej(q.error);
+          q.onsuccess = () => {
+            const t = q.result.transaction('kv', 'readwrite');
+            if (code) t.objectStore('kv').put(code, 'tester');
+            else t.objectStore('kv').delete('tester');
+            t.oncomplete = () => (q.result.close(), res());
+          };
+        }),
+      code,
+    );
+  const again = async () => {
+    await page.reload();
+    await page.waitForSelector('#view .hero', { timeout: 20000 });
+    await sleep(1500);
+  };
+  const files = () => page.evaluate(() => window.Capacitor.Plugins.Filesystem.readdir({ path: 'photos', directory: 'DATA' }).then((r) => r.files.map((f) => `${f.name} ${f.size}`), () => []));
+  const seenAs = (sel) => page.waitForFunction((q) => document.querySelector(q)?.naturalWidth > 0, sel, { timeout: 10000 }).then(() => page.$eval(sel, (i) => `${i.naturalWidth} px from ${i.src.replace(/[a-z0-9]{13}/, '…').slice(0, 90)}`));
+  // In place before the app's own code runs, which takes hold of fetch() as it starts: no request may leave the emulator.
+  await page.addInitScript(() => {
+    const f = window.fetch;
+    const item = (name, grams, kcal) => ({ name, search: name, portion: '1 serving', grams, kcal, protein: 9, carbs: 30, fat: 8, from: 'estimate', packaged: false, confidence: 'high' });
+    window.fetch = (u, o) => (String(u).includes('ai-food') ? Promise.resolve(new Response(JSON.stringify(/image/.test(o?.body ?? '') ? { title: 'Dosa with chutney', note: '', left: 9, items: [item('Masala dosa', 180, 320), item('Coconut chutney', 60, 110)] } : { error: 'empty' }), { status: 200 })) : f(u, o));
+    window.__aiStandIn = true;
+  });
+  await go('today');
+  await put('CHECK');
+  await again();
+  if (!(await page.evaluate(() => window.__aiStandIn))) throw new Error('The stand-in for the AI is not in place, so no photo is sent');
+  try {
+    await page.click('.tabs .add');
+    await page.locator('#sheet button', { hasText: 'Photo' }).first().click({ timeout: 8000 });
+    await page.waitForSelector('#aifpick', { state: 'attached', timeout: 8000 });
+    await page.evaluate(async () => {
+      const c = document.createElement('canvas');
+      c.width = 1600;
+      c.height = 1200;
+      const x = c.getContext('2d');
+      x.fillStyle = '#b5532b';
+      x.fillRect(0, 0, 1600, 1200);
+      x.fillStyle = '#f3ead8';
+      x.arc(800, 600, 420, 0, 7);
+      x.fill();
+      const b = await new Promise((r) => c.toBlob(r, 'image/jpeg'));
+      const d = new DataTransfer();
+      d.items.add(new File([b], 'plate.jpg', { type: 'image/jpeg' }));
+      const i = document.querySelector('#aifpick');
+      i.files = d.files;
+      i.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForSelector('.aishot.has', { timeout: 15000 });
+    await page.click('[data-act=aiask]');
+    await page.click('#aiadd', { timeout: 15000 });
+    await sleep(2500);
+    note(`photo files after adding: ${(await files()).join(', ')}`);
+    await again();
+    note(`small photo after a restart: ${await seenAs('#view .mpic img')}`);
+    await page.locator('#view .mpic').first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await shot('light-meal-photo');
+    await whole('light meal photo');
+    await tap('#view .mpic');
+    await sleep(1200);
+    note(`large photo: ${await seenAs('.mpl')}`);
+    await shot('light-meal-photo-large');
+    await whole('light meal photo large');
+    await back();
+    if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the photo');
+    await page.click('#view .mpic >> nth=0');
+    await page.click('[data-act=photodel]');
+    await sleep(700);
+    await page.click('[data-act=photodel]');
+    await sleep(1500);
+    const left = await files();
+    if (left.length) throw new Error(`Delete photo left files behind: ${left.join(', ')}`);
+    if (await page.locator('#view .mpic').count()) throw new Error('The photo is still on Today after Delete photo');
+  } finally {
+    await put('');
+    await again();
+  }
+});
 await step('shop list', async () => {
   await go('shop');
   await page.click('[data-act=splan]', { timeout: 8000 });

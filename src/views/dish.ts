@@ -8,6 +8,7 @@ import { refuse } from '../feedback';
 import { reduced } from '../motion';
 import { lower } from '../names';
 import { I, val } from '../nutrients';
+import { photoBtn } from '../photos';
 import { DISH_NAME, SLOT_NAME, type Dish, type Entry } from '../state';
 import { clock12, dayWord, esc, fmt, grams, sum, today } from '../util';
 import { openMealMove } from './mealmove';
@@ -31,12 +32,13 @@ export const dishCount = (es: readonly Entry[], more = '') => `${es.length}&nbsp
 
 /** A dish in a list: a button of class `cls` with `head` in it, and once it is open its foods, each drawn by `food`. */
 export function dishBox(d: Dish, es: readonly Entry[], place: Place, cls: string, head: string, food: (e: Entry) => string): string {
+  const pic = photoBtn(es, d.n);
   const id = esc(d.id),
     on = open[place].has(d.id);
   const foods = on
     ? `<div class="dfoods">${es.map(food).join('')}<button class="ghost sm" data-act="dishedit" data-k="${id}">Edit meal<span class="sr">: ${esc(d.n)}</span></button></div>`
     : '';
-  return `<div class="dish"><button class="${cls}" data-act="dish" data-k="${id}" aria-expanded="${on}">${head}</button>${foods}</div>`;
+  return `<div class="dish${pic ? ' prow' : ''}">${pic}<button class="${cls}" data-act="dish" data-k="${id}" aria-expanded="${on}">${head}</button>${foods}</div>`;
 }
 
 // ---------- the sheet ----------
@@ -45,7 +47,7 @@ export function dishBox(d: Dish, es: readonly Entry[], place: Place, cls: string
 const D = { id: '', name: '', was: '', f: 1, back: null as string | null };
 const changed = () => !!findDish(D.id) && (D.f !== 1 || D.name.trim() !== D.was);
 
-function openDish(id: string) {
+export function openDish(id: string) {
   const hit = findDish(id);
   // A title made here is only a suggestion: it stands in the box as a hint, not as something to delete first.
   const name = hit && !isMade(hit.line.dish!) ? hit.line.dish!.n : '';

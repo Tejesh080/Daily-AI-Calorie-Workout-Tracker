@@ -6,6 +6,7 @@ import { peekDay, totals } from '../logic';
 import { byMeal, mealLines, type MealLine } from '../dish';
 import { dishBox, dishCount } from './dish';
 import { val, type NVec } from '../nutrients';
+import { withPhoto } from '../photos';
 import { SLOT_NAME, type Entry } from '../state';
 import { DAYS, addDays, clock12, dayLabel, dowOf, esc, fmt, today } from '../util';
 import { showDay, slotNow } from './today';
@@ -43,7 +44,7 @@ export const mealRows = (es: readonly Entry[], facts: (v: NVec) => Fact[] = macr
   byMeal(es)
     .map((m) => {
       const line = ({ dish, es }: MealLine) => {
-        if (!dish) return entryRow(es[0], factLine(facts(es[0].v)), m.t);
+        if (!dish) return withPhoto(es, entryName(es[0]), entryRow(es[0], factLine(facts(es[0].v)), m.t));
         const v = totals(es),
           t = own(es[0].t, m.t);
         return dishBox(dish, es, 'log', 'ri fle', `<b>${esc(dish.n)} <small>${dishCount(es, t && `, ${t}`)}</small></b>${rowEnd(v, factLine(facts(v)))}`, (e) => entryRow(e, inside ? factLine(facts(e.v)) : '', es[0].t));

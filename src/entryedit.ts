@@ -211,6 +211,7 @@ export function againFrom(d: Draft, todayIso: string, now = Date.now()): Entry |
   if (d.x?.length) e.x = [...d.x];
   if (d.est?.k.length) e.est = { from: d.est.from, k: [...d.est.k] };
   if (d.items) e.items = copyItems(d.items);
+  if (hit.e.pic) e.pic = hit.e.pic;
   dayLog(todayIso).e.push(e);
   dayLog(todayIso).e.sort((a, b) => a.t - b.t);
   if (e.fid != null && e.g) noteUse(S.used, e.fid, e.g, now);

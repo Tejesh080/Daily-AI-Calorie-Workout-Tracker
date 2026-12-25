@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Google's backup leaves out, from Android 12 on: the photos of meals (src/photos.ts). A backup of more than 25 MB is
+     not made at all, and nobody is told, so a few months of photos would end the backup of the food log. Copied straight
+     from one phone to the next there is no such limit, and the photos go along. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="photos/" />
+    </cloud-backup>
+</data-extraction-rules>

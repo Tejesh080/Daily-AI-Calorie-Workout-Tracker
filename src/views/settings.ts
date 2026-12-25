@@ -1,3 +1,4 @@
+import { anyPhoto } from '../photos';
 import { remindCard, remindersOn, switchRow } from './remind';
 import { S, act, adopted, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, partOf, render, replaceState, reportError, save, sheet, sheetClosers, sheetView, tab, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
@@ -477,7 +478,7 @@ function parts(): Part[] {
     },
     {
       k: 'data', title: 'Your data', line: syncRunning() ? 'On this phone and in your account' : iosTab() ? 'In this browser only. How to keep it safe' : 'On this phone. Back up, restore, import',
-      html: () => `<div class="card dset"><h2>Backup</h2>${dataNote()}
+      html: () => `<div class="card dset"><h2>Backup</h2>${dataNote()}${anyPhoto() ? '<p class="note">Your meal photos are kept on this phone only. They aren’t in the backup file.</p>' : ''}
   ${iosTab() ? homeMove() : ''}
   <button class="ghost wide" data-act="export">${isNative() || onIos() ? 'Save backup' : 'Download backup'}</button>${pickBackup('ghost wide', 'Restore backup')}</div>
   <div class="card dset"><h2>Export and import</h2>

@@ -41,6 +41,7 @@ export interface Entry {
   items?: [number | string, number][]; // what a plan meal was made of, as [plan food id, grams], so each item can be changed later
   est?: Est; // nutrients estimated from a similar database food (src/estimate.ts)
   dish?: Dish; // the meal it was part of: "Mixed kebab with rice"
+  pic?: string; // the name of the meal's photo on this phone (src/photos.ts)
   t: number;
 }
 /** st: steps counted or typed for the day. typed: they were typed, so the phone's count leaves them. steps: the old yes or no tick from before counts existed. w: water in ml. */
@@ -190,6 +191,7 @@ export function cleanEntry(x: unknown, date: string): Entry | null {
   const whole = items.length > 0 && items.every((i) => Array.isArray(i) && foodId(i[0]) !== undefined && canName(String(i[0])) && num(i[1]) !== undefined);
   put(e, 'items', whole ? items.map((i): [number | string, number] => [i[0], num(i[1])!]) : undefined);
   put(e, 'dish', cleanDish(x.dish));
+  put(e, 'pic', typeof x.pic === 'string' && /^[a-z0-9]{9,20}$/.test(x.pic) ? x.pic : undefined);
   return e;
 }
 /** The meal a food says it was part of; undefined without an id or a name, and the food then stands by itself. */

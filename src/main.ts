@@ -1,3 +1,4 @@
+import { tidyPhotos } from './photos';
 import './styles.css';
 import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
@@ -214,6 +215,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   // The food database, so search is instant later. It is read in slices (buildDB), so a tap is never held up for long on
   // a cheap phone.
   idle(() => loadDB().catch(() => {}));
+  idle(() => void tidyPhotos());
   // Sign-in and sync load only for someone signed in on this phone, or coming back from Google on the website.
   if (/[?&]code=/.test(location.search)) void import('./sync/account').then((m) => m.resumeSync()).catch(() => {});
   else if (signedInHere()) idle(() => void import('./sync/account').then((m) => m.resumeSync()).catch(() => {}));

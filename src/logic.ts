@@ -9,6 +9,7 @@ import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
 import { byMeal, freshDishes, mealLines, type MealLine } from './dish';
+import { letGo } from './photos';
 
 export { programme };
 
@@ -124,7 +125,9 @@ export function findDish(id: string): { date: string; slot: Slot; line: MealLine
 export function removeEntry(id: string) {
   for (const d of Object.values(S.days)) {
     const i = d.e.findIndex((x) => x.id === id);
-    if (i >= 0) d.e.splice(i, 1);
+    if (i < 0) continue;
+    const [e] = d.e.splice(i, 1);
+    if (e.pic) letGo(e.pic);
   }
 }
 
