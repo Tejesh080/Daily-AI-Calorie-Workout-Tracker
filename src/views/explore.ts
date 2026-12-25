@@ -5,7 +5,7 @@ import { haptic } from '../native';
 import { DIETS, dietOf } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, backSvg, esc, fmt, today } from '../util';
-import { fillPlates, plateOf } from './dishpic';
+import { picOf } from './dishpic';
 import { searchFoods } from './food';
 import { dishFacts, goSvg, ofToday, sidesOf } from './menudish';
 import { healthNote } from './myplan';
@@ -21,7 +21,7 @@ const E = { meal: null as Slot | null, by: 'protein' as DishSort, q: '', n: 20 }
 /** The list that is open (`#dishes`): all dishes, those with the most protein or the fewest calories, of one meal or of any. */
 const L = { of: 'all' as 'all' | DishSort, meal: '' as Slot | '', sort: 'protein' as DishSort, n: 20 };
 const PAGE = 20;
-/** How far the plates were swiped, and which row that was: drawn again, a row begins at its first plate. */
+/** How far the dishes were swiped, and which row that was: drawn again, a row begins at its first plate. */
 let swiped = 0,
   rowOf = '';
 drawn.push(() => {
@@ -50,9 +50,9 @@ const downSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6
 
 // ---------- a dish as it is shown ----------
 const meal = (s?: Slot) => (s ? ` data-s="${s}"` : '');
-/** A dish to swipe to: its plate, its name, what comes with it, and its numbers, as in every other list. */
+/** A dish to swipe to: its picture, its name, what comes with it, and its numbers, as in every other list. */
 const card = (d: MenuDish, s: Slot) =>
-  `<button class="xcard" data-act="mdish" data-k="${esc(d.name)}"${meal(s)}>${plateOf(d)}<b>${esc(d.title)}</b>${d.rest ? `<small>${esc(d.rest)}</small>` : ''}<small class="num">${dishFacts(d)}</small></button>`;
+  `<button class="card xcard" data-act="mdish" data-k="${esc(d.name)}"${meal(s)}>${picOf(d, 'ptop')}<b>${esc(d.title)}</b>${d.rest ? `<small>${esc(d.rest)}</small>` : ''}<small class="num">${dishFacts(d)}</small></button>`;
 
 /** What was typed, in ink, where it stands in a name. */
 function marked(text: string, q: string): string {
@@ -72,7 +72,7 @@ export function dishRow(d: MenuDish, by: DishSort, o: RowOpts = {}) {
   const p = by === 'protein',
     q = o.q ?? '',
     why = q && foodWith(d, q);
-  return `<li><button class="xrow" data-act="${o.act ?? 'mdish'}" data-k="${esc(d.name)}"${meal(o.slot)}>${plateOf(d, 'xpr')}<span class="xrt"><span class="xrn">${o.over ? `<small class="xov">${o.over}</small>` : ''}<b>${marked(d.title, q)}</b>${d.rest ? `<small>${marked(d.rest, q)}</small>` : ''}${why ? `<small>Made with ${marked(why, q)}</small>` : ''}<small class="num"><b>${p ? `${fmt(d.kcal)}&nbsp;kcal` : `${d.protein}&nbsp;g protein`}</b>${o.mixed ? `, ${sidesOf(d)}` : ''}</small></span><span class="xrk num"><b>${p ? `${d.protein}<small>g</small>` : fmt(d.kcal)}</b><small>${p ? 'protein' : 'kcal'}</small></span></span></button></li>`;
+  return `<li><button class="xrow" data-act="${o.act ?? 'mdish'}" data-k="${esc(d.name)}"${meal(o.slot)}>${picOf(d, 'psm')}<span class="xrt"><span class="xrn">${o.over ? `<small class="xov">${o.over}</small>` : ''}<b>${marked(d.title, q)}</b>${d.rest ? `<small>${marked(d.rest, q)}</small>` : ''}${why ? `<small>Made with ${marked(why, q)}</small>` : ''}<small class="num"><b>${p ? `${fmt(d.kcal)}&nbsp;kcal` : `${d.protein}&nbsp;g protein`}</b>${o.mixed ? `, ${sidesOf(d)}` : ''}</small></span><span class="xrk num"><b>${p ? `${d.protein}<small>g</small>` : fmt(d.kcal)}</b><small>${p ? 'protein' : 'kcal'}</small></span></span></button></li>`;
 }
 function rows(ds: readonly MenuDish[], by: DishSort, o: RowOpts = {}) {
   const t = ofToday();
@@ -96,7 +96,7 @@ function landing() {
   rowOf = row;
   return `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}
   ${sub('A few to look at, others every day', `all ${on}`, all.length, MANY[on])}
-  <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${ofTheDay(all, today(), 8).map((d) => card(d, on)).join('')}<button class="xcard more" data-act="dishes" data-k="all ${on}">${plateOf(null)}<span><b class="num">${all.length}</b><span>See them all</span></span></button></div></section>
+  <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${ofTheDay(all, today(), 8).map((d) => card(d, on)).join('')}</div></section>
   <section class="xsec"><h2 class="sr">${LIST[E.by]}</h2>${head('exby', [['protein', LIST.protein], ['kcal', LIST.kcal]], E.by, 'By what they give')}
   ${sub(`${cap(MANY[on])} with ${bound(E.by, best)}, ${E.by === 'protein' ? 'most' : 'fewest'} first`, `${E.by} ${on}`, best.length, MANY[on])}
   ${rows(varied(best, 5), E.by, { slot: on })}</section>${healthNote}`;
@@ -133,7 +133,6 @@ function redraw() {
   const el = $('#exres');
   if (!el) return;
   el.innerHTML = searching() ? results() : landing();
-  fillPlates();
 }
 
 // ---------- a list ----------

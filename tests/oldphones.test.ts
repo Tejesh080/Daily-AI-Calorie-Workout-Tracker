@@ -83,11 +83,6 @@ describe('what Chrome 80 draws differently without a word', () => {
     expect(value('.ntbars', 'height')).toEqual(['var(--h)']);
     expect(value('.ntb>span', 'height')).toEqual(['var(--h)']);
   });
-  it('a plate has its width written down: stretched to its column it had no height up to Chrome 88, and the shelf no plates', () => {
-    expect(value('.xp', 'width')).toEqual(['100%']);
-    // and its height comes from a padding, because there is no aspect-ratio before Chrome 88
-    expect(css).toContain('.xp::before{content:"";display:block;padding-top:102.75%');
-  });
   it('a heading in a row leaves the space beside it to the row ("Lunch1:15 pm")', () => {
     expect(value('.dmh>h3', 'margin')).toEqual([]);
   });

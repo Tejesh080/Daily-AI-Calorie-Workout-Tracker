@@ -9,7 +9,6 @@ export async function mealPages() {
     explore = await import('../src/views/explore'),
     { menu } = await import('../src/menu'),
     { pausePlan, startPlan } = await import('../src/mealplan');
-  await (await import('../src/views/dishpic')).loadPictures();
   if (typeof document === 'undefined') vi.stubGlobal('document', { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null });
   /** Some of these tests have no page to put a change on: what is drawn afterwards is what counts. */
   const quietly = (f: () => void) => {

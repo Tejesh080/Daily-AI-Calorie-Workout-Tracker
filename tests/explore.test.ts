@@ -14,7 +14,6 @@ const meals = await import('../src/views/meals');
 const explore = await import('../src/views/explore');
 const { findDishes, menu, menuDish, quarter, logDish, searchDishes } = await import('../src/menu');
 const { plannedDish, startPlan } = await import('../src/mealplan');
-await (await import('../src/views/dishpic')).loadPictures();
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 
 const T = '2026-12-23';
@@ -76,7 +75,7 @@ describe('Explore', () => {
     expect(shelf()).toEqual(today);
     const n = menu().filter((d) => d.slots.includes('d')).length;
     expect(read(land())).toContain(`A few to look at, others every day All ${n}`);
-    expect(land().match(/data-act="dishes" data-k="all d"/g)).toHaveLength(2); // the link, and the empty plate at the end
+    expect(land().match(/data-act="dishes" data-k="all d"/g)).toHaveLength(1);
     vi.setSystemTime(new Date('2026-12-24T19:40:00'));
     expect(shelf()).not.toEqual(today);
   });
@@ -141,12 +140,6 @@ describe('Explore', () => {
 
   it('offers nothing that does not work yet', () => {
     for (const w of ['What fits', 'fits my day', 'coming soon', 'Leave out']) expect(land(), w).not.toContain(w);
-  });
-
-  it('has a plate for every dish it shows, hidden from screen readers', () => {
-    const plates = [...land().matchAll(/<span class="xp[^"]*" data-pic="([^"]*)" aria-hidden="true"><\/span>/g)].map((m) => m[1]);
-    expect(plates.filter(Boolean)).toEqual(names(land()));
-    expect(plates.filter((p) => !p)).toHaveLength(1); // the empty one that opens all
   });
 });
 

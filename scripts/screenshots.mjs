@@ -94,7 +94,7 @@ const ACCOUNTS = {
       captions: {
         '03-log-food': 'Search over 13,000 foods; what you ate before comes first, and the + logs your usual amount in one tap',
         '06-nutrients': 'Vitamins and minerals for the day, each against a daily target',
-        '08-meals': 'Dishes to look through, each drawn from what is in it',
+        '08-meals': 'Dishes to look through, by meal, protein or calories',
         '13-shop': 'A grocery list for the week’s meal plan',
       },
     };
@@ -122,7 +122,7 @@ const ACCOUNTS = {
       captions: {
         '03-log-food': 'Search over 13,000 foods, Indian dishes first; the + logs your usual amount in one tap',
         '06-nutrients': 'Vitamins and minerals for the day against Indian (ICMR-NIN) targets',
-        '08-meals': '218 veg dishes sized to your calories, each drawn from what is in it',
+        '08-meals': '218 veg dishes, sized to your calories',
         '13-shop': 'A grocery list for the week’s meal plan',
       },
     };
@@ -274,7 +274,7 @@ const SHOTS = [
   ['08-meals', P.captions['08-meals'], async (p) => {
     await go(p, '#meals');
     await p.click('[data-act="msec"][data-k="explore"]');
-    await p.locator('.xcard .xp.drawn svg').first().waitFor();
+    await p.locator('.xcard').first().waitFor();
     await pause(p, 600);
   }],
   ['09-train', 'A gym plan for 4 days a week that you can change, and the workout that comes next', async (p) => go(p, '#train')],
@@ -300,7 +300,7 @@ const SHOTS = [
   ['17-meal-plan', 'A meal plan if you want one: swap any dish, and only what you log counts', async (p) => {
     await go(p, '#meals');
     await p.click('[data-act="msec"][data-k="plan"]');
-    await p.locator('.dsh .xp.drawn svg').first().waitFor();
+    await p.locator('.dsh').first().waitFor();
     await pause(p, 600);
   }],
   ['14-today-dark', 'Today in dark mode', async (p) => go(p, '#today'), 'dark'],

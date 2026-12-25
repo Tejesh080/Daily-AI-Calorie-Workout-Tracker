@@ -11,7 +11,7 @@ import { haptic } from '../native';
 import { META, val } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, parseDate, today } from '../util';
-import { foodOf, plateOf } from './dishpic';
+import { picOf } from './dishpic';
 import { dishRow } from './explore';
 import { nutriKv, showFood, startLog } from './food';
 import { seg } from './statblock';
@@ -97,22 +97,22 @@ newDay.push((was, left) => (D.date = sheetDay(D.date, was, left)));
 const eaten = () => (!loggable(D.date) ? undefined : D.plan ? loggedFor(D.date, D.slot) : loggedDish(D.date, D.name));
 
 const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.7 12 20 12 20Z"/></svg>';
-/** What goes into a dish, each food with its drawing and its amount: "Rotis, 3 (108 g)". */
+/** What goes into a dish, each food with its amount: "Rotis, 3 (108 g)". */
 function goesIn(d: MenuDish) {
-  const rows = d.meal.items.map(([id, g], i) => {
+  const rows = d.meal.items.map(([id, g]) => {
     const { l, u, s } = PLAN_FOODS[String(id)],
       n = u ? Math.round(g / u[0]) : 0,
       name = u && n > 1 ? u[2] : l;
-    return `<li>${foodOf(d, i)}<span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}${s ? '<small>salt to taste</small>' : ''}</span><span class="num">${u ? `${n} <small>(${fmt(g)}&nbsp;g)</small>` : `${fmt(g)}&nbsp;g`}</span></li>`;
+    return `<li><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}${s ? '<small>salt to taste</small>' : ''}</span><span class="num">${u ? `${n} <small>(${fmt(g)}&nbsp;g)</small>` : `${fmt(g)}&nbsp;g`}</span></li>`;
   });
   return `<h3 class="eh">What goes in</h3><ul class="goes">${rows.join('')}</ul>`;
 }
-/** What a dish gives of the day's targets, on the calorie card of Today, with its plate where the ring stands there. */
+/** What a dish gives of the day's targets, on the calorie card of Today. */
 function gives(d: MenuDish) {
   const T = S.targets,
     v = d.meal.v,
     n = fmt(d.kcal);
-  return `<div class="card hero dgives"><div class="dtop"><p class="hl"><span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small> kcal</small></span> <small class="num">of ${fmt(T.kcal)} a day</small></p>${plateOf(d, 'xbig')}</div><div class="nmac">${macroCol('Protein', 'protein', val(v, 'protein'), T.protein, 'var(--pro)')}${macroCol('Carbs', 'carbs', val(v, 'carbs'), T.carbs, 'var(--carb)')}${macroCol('Fat', 'fat', val(v, 'fat'), T.fat, 'var(--fat)')}</div></div>`;
+  return `${picOf(d, 'pbig')}<div class="card hero dgives"><p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small> kcal</small></span> <small class="num">of ${fmt(T.kcal)} a day</small></p><div class="nmac">${macroCol('Protein', 'protein', val(v, 'protein'), T.protein, 'var(--pro)')}${macroCol('Carbs', 'carbs', val(v, 'carbs'), T.carbs, 'var(--carb)')}${macroCol('Fat', 'fat', val(v, 'fat'), T.fat, 'var(--fat)')}</div></div>`;
 }
 const mealChips = (a: string, on: Slot) =>
   `<div class="chips wrapc dslots" role="group" aria-label="Meal">${SLOTS.map((s) => `<button class="chip" data-act="${a}" data-k="${s}" aria-pressed="${s === on}">${SLOT_NAME[s]}</button>`).join('')}</div>`;

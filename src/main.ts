@@ -24,7 +24,6 @@ import './views/food';
 import './views/foodlog';
 import { syncSteps } from './views/steps';
 import { menu } from './menu';
-import { loadPictures } from './views/dishpic';
 import { mealsBack, mealsInside } from './views/meals';
 import { restNow } from './views/train';
 import './views/progress';
@@ -209,10 +208,10 @@ setGlass();
   // Sign-in and sync load only for someone signed in on this phone, or coming back from Google on the website.
   if (/[?&]code=/.test(location.search)) void import('./sync/account').then((m) => m.resumeSync()).catch(() => {});
   else if (signedInHere()) idle(() => void import('./sync/account').then((m) => m.resumeSync()).catch(() => {}));
-  // Code loaded on first use (the AI sheet, importing, the food log export, the pictures of the dishes): fetch it now, in
+  // Code loaded on first use (the AI sheet, importing, the food log export): fetch it now, in
   // idle time, so it is there offline and opens without a wait. The dishes are sized for the person in the same way, so
   // that the first tap on Meals finds them ready.
-  idle(() => Promise.all([import('./views/ai'), import('./importcsv'), import('./export'), loadPictures()]).catch(() => {}));
+  idle(() => Promise.all([import('./views/ai'), import('./importcsv'), import('./export')]).catch(() => {}));
   idle(() => S.profile && void menu());
   // The Android app ships its files inside the app, so it needs no service worker.
   if (import.meta.env.PROD && !isNative() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

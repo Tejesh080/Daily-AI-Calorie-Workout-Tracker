@@ -47,7 +47,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 <br>
 <img src="docs/screenshots/10-workout.jpg" width="160" alt="In a workout: barbell bench press with last time’s sets, the plates for each side and the rest timer">
 <img src="docs/screenshots/12-weight.jpg" width="160" alt="Weight: weigh-ins as dots, the 7-day average as a line, and around when the goal is reached">
-<img src="docs/screenshots/08-meals.jpg" width="160" alt="Explore on the Meals tab: dishes for this meal of the day, each on its plate">
+<img src="docs/screenshots/08-meals.jpg" width="160" alt="Explore on the Meals tab: dishes for this meal of the day, with their calories and protein">
 <img src="docs/screenshots/14-today-dark.jpg" width="160" alt="Today in dark mode">
 </p>
 
@@ -103,7 +103,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 
 ### Meals and groceries
 
-- 409 dishes to look through, for veg, veg and egg, non-veg or Jain, each sized to your calories and drawn from what is in it. Search by dish or ingredient, or start with those high in protein or lighter.
+- 409 dishes to look through, for veg, veg and egg, non-veg or Jain, each sized to your calories. Search by dish or ingredient, or start with those high in protein or lighter.
 - A meal plan if you want one: start it, swap any dish, pause it or stop it. Nothing counts as eaten until you log it.
 - Your own recipes, the dishes you saved and the meals you often have, each one tap from the log.
 - A grocery list for the next seven days of the plan, in amounts you can buy, grouped like a kitchen. Only the prices you type yourself are added up.
@@ -285,7 +285,7 @@ src/
   logic.ts           daily log, totals, copying meals, activities, programme editing
   menu.ts            the app's dishes: lists, search, logging and saving one
   mealplan.ts        the meal plan someone started
-  dishart.ts         the picture of each dish, drawn from its foods
+  dishes/            a picture for each main dish, named after it
   session.ts         workouts: swaps, paired exercises, next-time advice, rest alerts
   trend.ts           weight trend, goal date and the trend charts
   state.ts           the saved State, migrate() for old saves, IndexedDB

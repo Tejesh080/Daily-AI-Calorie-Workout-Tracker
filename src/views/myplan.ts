@@ -6,7 +6,8 @@ import { haptic } from '../native';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { DAYS, addDays, backSvg, dayLabel, daySpan, daysBetween, dowOf, esc, fmt, onDay, parseDate, today } from '../util';
-import { plateOf } from './dishpic';
+import { mealMark } from '../illustrations';
+import { picOf } from './dishpic';
 import { alreadyThere, dayStrip, dishFacts, dishName, goSvg, logDishTo, openDish, openPick } from './menudish';
 import { microCard } from './micro';
 import { shopLine } from './shop';
@@ -51,7 +52,7 @@ function row(date: string, slot: Slot, d: MenuDish | null, next: boolean) {
     e = can ? loggedFor(date, slot) : undefined,
     there = can && !e ? alreadyThere(date, slot) : '',
     also = there ? `<small class="there">${there}</small>` : '';
-  if (!d) return `<li class="dsh none" data-slot="${slot}">${plateOf(null, 'xpr')}<span class="dsht"><small>${name}</small><span class="with">Nothing planned</span>${also}</span><button class="ghost sm" data-act="padd" data-k="${slot}">Add<span class="sr"> a dish to ${low}</span></button></li>`;
+  if (!d) return `<li class="dsh none" data-slot="${slot}">${mealMark(slot)}<span class="dsht"><small>${name}</small><span class="with">Nothing planned</span>${also}</span><button class="ghost sm" data-act="padd" data-k="${slot}">Add<span class="sr"> a dish to ${low}</span></button></li>`;
   // What was eaten of it can be less, or more, than what was planned.
   const ate = e && Math.round(val(e.v, 'kcal')) !== d.kcal ? `<small class="num">${fmt(val(e.v, 'kcal'))}&nbsp;kcal</small>` : '';
   // One tap logs only into an empty meal. With food in it already, the opened dish says so and asks once more.
@@ -60,7 +61,7 @@ function row(date: string, slot: Slot, d: MenuDish | null, next: boolean) {
     : can && !there
       ? `<button class="${next ? 'btn' : 'ghost'} sm" data-act="plog" data-k="${slot}">Log<span class="sr">: ${low}, ${esc(d.name)}</span></button>`
       : '';
-  return `<li class="dsh" data-slot="${slot}"><button class="dsho" data-act="pdish" data-k="${slot}">${plateOf(d, 'xpr')}<span class="dsht"><small>${name}</small>${dishName(d)}<small class="num">${dishFacts(d)}</small>${also}</span>${end ? '' : goSvg}</button>${end}</li>`;
+  return `<li class="dsh" data-slot="${slot}"><button class="dsho" data-act="pdish" data-k="${slot}">${picOf(d, 'psm') || mealMark(slot)}<span class="dsht"><small>${name}</small>${dishName(d)}<small class="num">${dishFacts(d)}</small>${also}</span>${end ? '' : goSvg}</button>${end}</li>`;
 }
 
 /** Where a day's plan is well off the target, in one plain sentence. Nothing for a small difference, or while a meal is open. */
@@ -135,7 +136,7 @@ function startHtml() {
     listed = S.shop.items.length > 0;
   return `${listed ? groceries() : ''}<section class="card mpstart"><h2>${had ? 'Your meal plan' : 'A meal plan, if you want one'}</h2>
   ${had ? '<p>The plan you logged from is here now. Start it to go on.</p>' : ''}<p class="note">Four dishes a day, sized for your ${fmt(T.kcal)} calories, with about ${p}&nbsp;g protein.${p < T.protein * 0.95 ? ` Your target is ${fmt(T.protein)}&nbsp;g.` : ''} You can change any dish, pause the plan or stop it. Nothing counts as eaten until you log it.</p>
-  <h3>Today would be</h3><ul class="dishes">${d.map((x, i) => `<li class="dsh"><button class="dsho" data-act="mdish" data-k="${esc(x.name)}">${plateOf(x, 'xpr')}<span class="dsht"><small>${SLOT_NAME[SLOTS[i]]}</small>${dishName(x)}<small class="num">${dishFacts(x)}</small></span>${goSvg}</button></li>`).join('')}</ul>
+  <h3>Today would be</h3><ul class="dishes">${d.map((x, i) => `<li class="dsh"><button class="dsho" data-act="mdish" data-k="${esc(x.name)}">${picOf(x, 'psm') || mealMark(SLOTS[i])}<span class="dsht"><small>${SLOT_NAME[SLOTS[i]]}</small>${dishName(x)}<small class="num">${dishFacts(x)}</small></span>${goSvg}</button></li>`).join('')}</ul>
   <button class="btn wide" data-act="mpstart" data-k="app">Start the ${dietWord()} plan</button>
   <button class="ghost wide" data-act="mpstart" data-k="own">Start with an empty plan</button></section>
   ${listed ? '' : groceries()}${healthNote}`;

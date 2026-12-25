@@ -26,9 +26,8 @@ A **dish** is one of the app's own meals: 409 of them, each with its foods in gr
 
 ## Explore
 
-- **The plate is the card.** Every dish has a picture, drawn in code from its own foods: four rotis are four rotis, a larger portion is a larger heap. The dishes stand straight on the page, without boxes, so the food is the first thing one sees. Three ideas were built and compared (painted plates, line drawings, a menu of words); two judges, one with the owner's eye and one as an engineer, both put the plates first.
 - **One meal at a time.** Breakfast, Lunch, Snacks and Dinner stand as one heading across the page, the meal of this hour chosen. All four have one size and only the colour changes, so nothing moves under the finger.
-- **A few to look at.** Eight dishes to swipe through, others every day and the same all day long, each with another main food where there is one, and no name twice. The last plate is empty and opens them all.
+- **A few to look at.** Eight dishes to swipe through, others every day and the same all day long, each with another main food where there is one, and no name twice. 
 - **High protein, Lighter.** Under it the best five of the chosen meal by one or the other number, with a line that is true of the whole list ("Dinners with 42 g protein or more, most first").
 - **All of them.** "All 56" opens the whole list on a screen of its own, with the list's name and count in the header, and two choices over it: which meal, and the order. The number a list goes by stands large in a column on the right.
 - **Search** by dish or ingredient, by every word typed, in any order, and by what else a food is called (dahi, okra). Dishes called that come first, then "More with paneer". A dish found by a food that is not in its name says so ("Made with whey protein"). What a person does not eat is named as left out, with the way to change it. A word no dish has can be searched among all foods.
@@ -36,9 +35,7 @@ A **dish** is one of the app's own meals: 409 of them, each with its foods in gr
 
 ## The pictures
 
-Rules: nothing lies on a plate that "What goes in" does not name. What is counted is drawn in its true number, from 1,200 to 4,000 calories. A food without a drawing gives an empty plate, never half a dish. The plate and the bowls follow light and dark mode, the food keeps its colours. They are hidden from screen readers, and the name stands beside each. The drawings are the largest part of Meals, so they load after the first screen and are kept for use without internet; a screen appears with empty plates, those in sight are filled at once and the rest while the phone is idle.
-
-They are drawings and look like drawings. They are not photos, and nothing says they are.
+Pictures drawn in code were built and taken out again the same day: the owner makes the pictures of the dishes. The app has the place for them, one file for each main dish (`docs/DISH_IMAGES.md`). Until a file is there the dish has no picture and no gap, and My plan shows the small drawing of the meal that Today has.
 
 ## Which section opens
 
@@ -51,7 +48,7 @@ The one used last (`prefs.meals`), on this phone only: the settings are one reco
 
 ## A dish, opened
 
-One sheet: its name with what comes with it, the calorie card of Today with the plate where the ring stands there, what goes in with amounts, more nutrients. The foods have amounts and no calories: rounded one by one they do not add up to the dish on 82 of the 218 veg dishes.
+One sheet: its name with what comes with it, the calorie card of Today, what goes in with amounts, more nutrients. The foods have amounts and no calories: rounded one by one they do not add up to the dish on 82 of the 218 veg dishes.
 
 - From Explore: the meal it goes to (by the clock, like everything that is logged; from the list of a meal, that meal), then "Log to dinner". Quiet: "Save", and "Add to my plan" while a plan is followed. Without a plan nothing in Explore starts one.
 - From My plan, for today and yesterday: "Log to dinner", "Log to yesterday's dinner". Quiet: "Swap", "Save", "Remove from the plan". For a day to come the main button is "Swap", and nothing can be logged to it.
@@ -74,7 +71,7 @@ One sheet: its name with what comes with it, the calorie card of Today with the 
 
 ## Saved
 
-- "Your recipes and meals" and "Dishes you saved": the most used first, ten at a time, in an order that stays while it is on the screen. "Log adds to dinner" says where they go. A dish keeps its plate for as long as it is unchanged; changed in the recipe editor it moves to their own. A tap on one of their own opens it as the log sheet shows any food, with what goes in, the amount, "Edit recipe" and "Delete from your meals". A saved dish opens as in Explore, and "Amount and recipe" leads to that same view of their copy; once the copy differs from what the app would make now (other calories, another amount last time), it opens as the copy at once.
+- "Your recipes and meals" and "Dishes you saved": the most used first, ten at a time, in an order that stays while it is on the screen. "Log adds to dinner" says where they go. A dish stands there for as long as it is unchanged; changed in the recipe editor it moves to their own. A tap on one of their own opens it as the log sheet shows any food, with what goes in, the amount, "Edit recipe" and "Delete from your meals". A saved dish opens as in Explore, and "Amount and recipe" leads to that same view of their copy; once the copy differs from what the app would make now (other calories, another amount last time), it opens as the copy at once.
 - "New recipe" writes one down and comes back to Saved. From the log sheet it still goes on to log a serving.
 - "Your usual meals": the same foods in the same meal on two days or more in the last four weeks, with how often. Log copies them to today's meal, and only what is not in it yet.
 
@@ -116,9 +113,8 @@ One optional field, `S.mealplan`: the day it was started, `own` for a plan whose
 - The table on My plan has target, eaten and left. What is planned stands with the dishes, because the four numbers in one table read like a sum that did not add up.
 - A plan of their own does not come round again after seven days.
 - Only the app's dishes can be planned, not the person's own recipes.
-- Explore was drawn as six tiles with a number each ("High protein, 62 dishes"). Those are six doors and no food, so the headings took their place and the plates came in.
-- The pictures of dishes are the one exception to the rule that the app's pictures are line drawings.
+- Explore was drawn as six tiles with a number each ("High protein, 62 dishes"). Those are six doors and no food, so the headings took their place.
 
 ## Not in this stage
 
-"What fits my day?" is not shown before it works. Its place is one line under the search box. Photos of food need the owner's decision first: the options and what each costs come with the hand-over.
+"What fits my day?" is not shown before it works. Its place is one line under the search box.

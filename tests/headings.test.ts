@@ -20,7 +20,6 @@ const jumps = (ls: number[], from: number) => {
 async function load() {
   vi.stubGlobal('document', { addEventListener: () => {} });
   try {
-    await (await import('../src/views/dishpic')).loadPictures();
     return {
       ...(await import('../src/views/today')),
       ...(await import('../src/views/meals')),

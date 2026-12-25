@@ -407,7 +407,7 @@ async function mealsParts(name) {
   const part = (k) => page.click(`[data-act=msec][data-k=${k}]`);
   await go('meals');
   await part('explore');
-  await page.waitForSelector('.xcard .xp.drawn svg', { timeout: 15000 }); // the food is on the plates
+  await page.waitForSelector('.xcard', { timeout: 15000 });
   await look('explore');
   await bottom();
   await look('explore-bottom');

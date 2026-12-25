@@ -12,7 +12,7 @@ import { severalOf } from '../portions';
 import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
 import { lastGrams, missingFrom, usualMeals } from '../usage';
 import { esc, fmt, grams, today } from '../util';
-import { plateOf } from './dishpic';
+import { picOf } from './dishpic';
 import { showFood, startLog } from './food';
 import { openDish } from './menudish';
 import { newRecipe } from './recipe';
@@ -59,7 +59,7 @@ function ownRow(f: Food) {
   const n = portionCount(f, g),
     amount = Math.abs(g - (f.portions[0]?.[1] ?? g)) < 0.5 ? '' : `${esc(n ? severalOf(n.n, n.label) : grams(g))}, `;
   const d = kept(f);
-  return `<li class="dsh"><button class="dsho" data-act="ownopen" data-k="${k}">${d ? plateOf(d, 'xpr') : ''}<span class="dsht"><b>${esc(title)}</b>${rest ? `<span class="with">${esc(rest)}</span>` : ''}<small class="num">${amount}${facts(val(v, 'kcal'), val(v, 'protein'))}</small></span></button>${inIt(f) ? isLogged : `<button class="ghost sm" data-act="ownlog" data-k="${k}">Log<span class="sr">: ${esc(f.name)}</span></button>`}</li>`;
+  return `<li class="dsh"><button class="dsho" data-act="ownopen" data-k="${k}">${d ? picOf(d, 'psm') : ''}<span class="dsht"><b>${esc(title)}</b>${rest ? `<span class="with">${esc(rest)}</span>` : ''}<small class="num">${amount}${facts(val(v, 'kcal'), val(v, 'protein'))}</small></span></button>${inIt(f) ? isLogged : `<button class="ghost sm" data-act="ownlog" data-k="${k}">Log<span class="sr">: ${esc(f.name)}</span></button>`}</li>`;
 }
 
 /** The meals eaten on two days or more in the last four weeks, the most often first; not one that stands above by itself. */

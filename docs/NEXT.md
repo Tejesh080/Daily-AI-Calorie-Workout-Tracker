@@ -10,7 +10,7 @@ Stage 1 is approved ("yes start stage 2, but don't push even the previous versio
 
 **Neither stage is on main.** They go there one after the other, Stage 1 first, each only after the owner said yes to it. After that: Stage 3 ("What fits my day?" on Explore, foods to leave out, the serving size before logging), each to be shown before the next, then Stage 4 (the last visual pass).
 
-Waiting on the owner: whether dishes get photos one day. The app has drawings of its own now; the ways to real photos and what each costs were given with the hand-over of this stage.
+Waiting on the owner: the pictures of the dishes, which they make themselves (`docs/DISH_IMAGES.md` has the names, sizes and one text for all). They go into `src/dishes/` and show by themselves.
 
 ## Today B+, Stage 1, 24 December 2026
 
