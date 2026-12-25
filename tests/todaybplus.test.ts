@@ -316,6 +316,16 @@ describe('a long name in the diary', () => {
   });
 });
 
+describe('the amount of a food in the diary', () => {
+  it('stands at the edge of the name when it drops under it', () => {
+    // The wider gap was a margin of the amount and went to the next line with it: "150 g" stood 4 px to the right.
+    expect(rule('.diary .mfood .mn small')).not.toContain('margin');
+    expect(rule('.wsp')).toBe('padding-right:4px');
+    const src = readFileSync('src/views/today.ts', 'utf8');
+    expect(src.match(/<span class="wsp"> <\/span><small class="num">/g)).toHaveLength(2);
+  });
+});
+
 describe('a step count of six figures', () => {
   it('is set smaller, so it stays in its cell', () => {
     app.S.days[T] = { e: [], st: 100000 };

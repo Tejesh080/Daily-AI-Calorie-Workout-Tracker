@@ -387,7 +387,9 @@ details.card>summary{margin:-4px 0}
 /* The calories stand in from the edge, under the meal's. A long name takes the whole row and its calories go under it. */
 .diary .mfood>.num{margin-right:50px}
 .diary .mfood .mn{display:block}
-.diary .mfood .mn small{margin-left:4px;white-space:nowrap}
+.diary .mfood .mn small{white-space:nowrap}
+/* A wider space before the amount, which stays behind when the amount goes to a line of its own. */
+.wsp{padding-right:4px}
 .dacts{display:flex;padding:0 0 12px 36px}
 .dacts .link{min-height:34px;padding:0;font-size:var(--fs-note)}
 .dmeal.opened>.mfoods,.dmeal.opened>.dacts{animation:rise 240ms var(--out) backwards}

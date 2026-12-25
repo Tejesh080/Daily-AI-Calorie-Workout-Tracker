@@ -406,11 +406,11 @@ export function mealRow(d: string, slot: Slot) {
   if (!open) return `<li class="dmeal">${head}</li>`;
   const food = (e: Entry) => {
     const g = amountText(e);
-    return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? ` <small class="num">${g}</small>` : ''}</span>${kcalAt(val(e.v, 'kcal'))}</button>`;
+    return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? `<span class="wsp"> </span><small class="num">${g}</small>` : ''}</span>${kcalAt(val(e.v, 'kcal'))}</button>`;
   };
   // A meal read as one is one row that opens to its foods.
   const foods = mealLines(es)
-    .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)} <small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : food(l.es[0])))
+    .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<span class="wsp"> </span><small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : food(l.es[0])))
     .join('');
   const [more, words] = es.length > 1 ? ['mealmore', 'Move, copy or save'] : ['mealmove', 'Move or copy'];
   return `<li class="dmeal open">${head}<div class="mfoods">${foods}</div><div class="dacts"><button class="link" data-act="${more}" data-k="${slot}">${words}<span class="sr"> ${low}</span></button></div></li>`;
