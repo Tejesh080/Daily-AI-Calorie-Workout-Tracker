@@ -31,7 +31,7 @@ Signing in is optional. If you sign in with Google to back up and sync, a copy o
 - **How long:** for as long as you have the account. Food logs older than about 13 months are taken off your phone to save space and stay in the account.
 - **How to stop:** Signing out in Settings stops the copying and leaves the account as it is. Deleting the account removes it and everything in it. You can do that in the app (Settings, Delete account) or on the web page [Delete your account](https://cut-to-90.vercel.app/delete-account.html). It is gone from the server at once and from its backups within 7 days. What is on your phone stays there until you delete it too.
 
-You can see and correct your data in the app at any time, and save all of it as a file (Settings, Save backup). For anything else, write to us at the address under Contact. If you are in India and are not satisfied with our answer, you can complain to the Data Protection Board of India.
+You can see and correct your data in the app at any time, and save all of it as a file (Settings, Your data, Save backup). For anything else, write to us at the address under Contact. If you are in India and are not satisfied with our answer, you can complain to the Data Protection Board of India.
 {end}
 
 ## Anonymous usage statistics
@@ -81,9 +81,9 @@ Reminders (weigh-in, food log, gym days) are off unless you turn them on in Sett
 
 ## Your control
 
-- **Back up:** Settings, Save backup (in some browsers it reads Download backup) saves a copy of your data as a file you control. In the Android app and on an iPhone you choose where it goes, such as Google Drive or your phone's Files.
-- **Export:** Settings, Export food log saves your food log as a CSV file you control.
-- **Delete:** Settings, Delete all my data erases everything the app has stored on the device. Uninstalling the app or clearing site data also removes it.
+- **Back up:** Settings, Your data, Save backup (in some browsers it reads Download backup) saves a copy of your data as a file you control. In the Android app and on an iPhone you choose where it goes, such as Google Drive or your phone's Files.
+- **Export:** Settings, Your data, Export food log saves your food log as a CSV file you control.
+- **Delete:** Settings, Your data, Delete all my data erases everything the app has stored on the device. Uninstalling the app or clearing site data also removes it.
 {accounts}
 - **Signed in:** Delete all my data also empties your account and your other phones. Uninstalling does not. To remove the account itself, use Delete account in Settings or the web page above.
 {end}

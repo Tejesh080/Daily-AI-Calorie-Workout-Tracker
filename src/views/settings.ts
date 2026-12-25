@@ -1,4 +1,4 @@
-import { remindCard, switchRow } from './remind';
+import { remindCard, remindersOn, switchRow } from './remind';
 import { S, act, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, replaceState, reportError, save, sheetClosers, sheetView, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, TARGET_RANGE, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
@@ -428,12 +428,19 @@ const tall = (cm: number) => {
   const f = heightUnit(S.prefs) === 'ftin' && cmToFtIn(cm);
   return f ? `${f.ft} ft${f.inch ? ` ${f.inch} in` : ''}` : `${cm} cm`;
 };
+const onOff = (on: boolean) => (on ? 'on' : 'off');
+/** What the app itself is set to: "2 reminders, vibration on"; on the website, which has no reminders, "Vibration on, error reports off". */
+export function appLine(phone = isNative()) {
+  const n = remindersOn(),
+    buzz = `ibration ${onOff(S.prefs.haptics !== false)}`;
+  if (phone) return `${n ? `${n} reminder${n === 1 ? '' : 's'}` : 'No reminders'}, v${buzz}`;
+  return `${canVibrate() ? `V${buzz}, e` : 'E'}rror reports ${onOff(S.prefs.crash !== false)}`;
+}
 function parts(): Part[] {
   const p = S.profile!,
     T = S.targets,
     move = moveOf(S.prefs),
-    days = workoutDays(S.prefs).length,
-    on = Object.keys(S.prefs.remind ?? {}).length;
+    days = workoutDays(S.prefs).length;
   return [
     {
       k: 'profile', title: 'Profile and targets', form: 'profile', line: `${p.age} years, ${tall(p.heightCm)}, goal ${p.goalKg} kg`,
@@ -460,20 +467,20 @@ function parts(): Part[] {
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>`,
     },
     {
-      k: 'app', title: onIos() ? 'App' : 'App and reminders', line: !isNative() ? (canVibrate() ? 'Vibration and error reports' : 'Error reports') : on ? `${on} reminder${on === 1 ? '' : 's'} on` : 'No reminders',
-      html: () => `<div class="card"><h2>App</h2>
+      k: 'app', title: onIos() ? 'App' : 'App and reminders', line: appLine(),
+      html: () => `<div class="card">${onIos() ? '' : '<h2>App</h2>'}
   ${canVibrate() ? switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set') : ''}
   ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send error reports', 'Only the error, never your log or weight')}</div>
   ${onIos() ? '' : remindCard()}`,
     },
     {
-      k: 'data', title: 'Your data', line: syncRunning() ? 'On this phone and in your account' : 'On this phone. Back up, restore, import',
+      k: 'data', title: 'Your data', line: syncRunning() ? 'On this phone and in your account' : iosTab() ? 'In this browser only. How to keep it safe' : 'On this phone. Back up, restore, import',
       html: () => `<div class="card dset"><h2>Backup</h2>${dataNote()}
   ${iosTab() ? homeMove() : ''}
   <button class="ghost wide" data-act="export">${isNative() || onIos() ? 'Save backup' : 'Download backup'}</button>${pickBackup('ghost wide', 'Restore backup')}</div>
   <div class="card dset"><h2>Export and import</h2>
   <button class="ghost wide" data-act="exportcsv">Export food log</button><p class="note">A file for Excel or Google Sheets.</p>
-  <button class="ghost wide" data-act="pickfile" data-k="importcsv">Import from another app</button><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden><p class="note">Strong, Hevy or MyFitnessPal exports.</p></div>
+  <button class="ghost wide" data-act="pickfile" data-k="importcsv">Import from another app</button><p class="note">Strong, Hevy or MyFitnessPal exports.</p><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
   <div id="wipe"><div class="row del"><button class="ghost danger" data-act="wipe">${isArmed('wipe') ? 'Tap again to delete everything' : 'Delete all my data'}</button></div>
   ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${syncRunning() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div>`,
     },

@@ -82,7 +82,7 @@ describe('welcome and the privacy pages', () => {
   });
   it('names the export button as it reads in the app', () => {
     for (const f of ['docs/PRIVACY.md', 'public/privacy.html', 'docs/RELEASE_CHECKLIST.md']) {
-      expect(read(f), f).toContain('Settings, Export food log');
+      expect(read(f), f).toContain('Settings, Your data, Export food log');
       expect(read(f), f).not.toContain('Food log as a spreadsheet');
     }
   });

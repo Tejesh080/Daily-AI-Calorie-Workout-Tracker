@@ -57,7 +57,7 @@ Once Pro is live, add “Describe a meal or take a photo” (the AI check screen
 | App info and performance: Diagnostics | Collected (browser and WebView version with crash reports), same answers as crash logs. |
 | Health and fitness, personal info, location, photos | Not collected. Food logs and weights stay on the device. |
 | Encrypted in transit | Yes |
-| Users can request deletion | Yes: Settings, Delete all my data (on device). Crash reports expire in Sentry after 90 days. |
+| Users can request deletion | Yes: Settings, Your data, Delete all my data (on device). Crash reports expire in Sentry after 90 days. |
 
 ## Data safety form (once Google sign-in is on)
 Use these answers with the build that has `GOOGLE_WEB_CLIENT_ID` set, never before: the form, the privacy policy and the app must say the same. Play counts everything that leaves the phone as collected. A company that only processes data for the developer (Supabase, Sentry, the AI service) is a service provider, and passing data to it is not sharing. The definitions were read through a web search on 23 December 2026, not on the form itself, so compare each line with the words Play Console shows.
@@ -73,7 +73,7 @@ Use these answers with the build that has `GOOGLE_WEB_CLIENT_ID` set, never befo
 | Encrypted in transit | Yes |
 | Can users create an account? | Yes, with Google (OAuth). The app works without one. |
 | Delete account URL | `https://cut-to-90.vercel.app/delete-account.html`. In the app: Settings, Delete account. |
-| Can users delete some of their data without deleting the account? | Yes, in the app: each entry, or Settings, Delete all my data. |
+| Can users delete some of their data without deleting the account? | Yes, in the app: each entry, or Settings, Your data, Delete all my data. |
 | How long is anything kept after deletion? | Backups, 7 days at most. |
 
 When AI logging is opened to everyone, add, each processed ephemerally: **Photos** (the meal or label photo), **Other user-generated content** (the typed meal) and **Approximate location** (the country, worked out from the connection to find a packaged product). Not settled: whether the AI service keeps what it is sent. Ask it, or read its terms, before calling this ephemeral.

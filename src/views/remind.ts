@@ -16,6 +16,9 @@ function rows(): { k: RemindKind; label: string; hint: string }[] {
   ];
 }
 
+/** How many of them are on, for the line in Settings. */
+export const remindersOn = () => rows().filter((r) => S.prefs.remind?.[r.k]).length;
+
 /** A reminder is on but the phone shows nothing from this app: after a restore on a new phone, or switched off in Android. */
 let silent = false;
 

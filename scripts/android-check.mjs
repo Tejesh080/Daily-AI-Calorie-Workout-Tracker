@@ -396,6 +396,40 @@ async function mealInOneLine(name) {
   if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close Edit meal, though nothing was changed');
   await page.click(row);
 }
+// Settings is a list, and every line of it opens a part. With `wayBack` each is opened with a finger and left with the phone's
+// own way back: one step to the list, the next to the screen that Settings was opened from.
+async function settingsParts(name, wayBack = false) {
+  const at = () => page.evaluate(() => `${location.hash}${document.querySelector('.setrow') ? ' list' : ''}`);
+  for (const k of ['profile', 'targets', 'goals', 'habits', 'app', 'data', 'about']) {
+    if (wayBack) {
+      await go('today');
+      await go('settings');
+      await tap(`.setrow[href="#settings?${k}"]`);
+    } else await go(`settings?${k}`);
+    await shot(`${name}-settings-${k}`);
+    await whole(`${name} settings, ${k}`);
+    if (!wayBack) continue;
+    await back();
+    if ((await at()) !== '#settings list') throw new Error(`Back from the part ${k} led to ${await at()}`);
+  }
+  if (!wayBack) return;
+  await back();
+  if ((await at()) !== '#today') throw new Error(`Back from Settings led to ${await at()}`);
+}
+// The workout editor: a line for each exercise, and a tap opens one to its boxes. Nothing in it is changed.
+async function workoutEditor(name) {
+  await go('train');
+  await tap('#view [data-act=progedit]');
+  await shot(`${name}-editor`);
+  await whole(`${name} editor`);
+  await tap('#sheet [data-act=pexopen] >> nth=1');
+  const open = await page.evaluate(() => [...document.querySelectorAll('#sheet [data-act=pexopen]')].map((e) => e.getAttribute('aria-expanded') === 'true'));
+  if (!open[1] || open.filter(Boolean).length !== 1) throw new Error(`A tap on the second exercise left these open: ${JSON.stringify(open)}`);
+  await shot(`${name}-editor-open`);
+  await whole(`${name} editor, opened`);
+  await back();
+  if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the workout editor');
+}
 // Every part of Meals and every sheet of it, with the plan that the seed started: with one part on the screen, a word broken
 // in two in the other two went unseen.
 async function mealsParts(name) {
@@ -793,6 +827,7 @@ await step('shop list', async () => {
 });
 await step('meals', () => mealsParts('light'));
 await step('progress', () => progressParts('light'));
+await step('workout editor', () => workoutEditor('light'));
 
 // ---------- 6. Training session and rest timer ----------
 await step('session', async () => {
@@ -879,23 +914,26 @@ await step('reminder permission', async () => {
   await sleep(800);
   await shot('light-reminder-after');
 });
-await step('the parts of Settings, and the phone\'s own way back out of them', async () => {
-  for (const k of ['profile', 'targets', 'goals', 'habits', 'app', 'data', 'about']) {
-    await go('today');
-    await go('settings');
-    await tap(`.setrow[href="#settings?${k}"]`);
-    await sleep(900);
-    await shot(`light-settings-${k}`);
-    await whole(`settings ${k}`);
-    await back();
-    await sleep(600);
-    const at = await page.evaluate(() => [location.hash, !!document.querySelector('.setrow')]);
-    if (at[0] !== '#settings' || !at[1]) throw new Error(`back from ${k} led to ${at[0]}`);
-  }
-  await back();
-  await sleep(600);
-  const to = await page.evaluate(() => location.hash);
-  if (to !== '#today') throw new Error(`back from Settings led to ${to}`);
+await step('the parts of Settings, and the way back out of them', () => settingsParts('light', true));
+// The reason stands under the box it is about, above the keyboard, and what was typed is still in the box.
+await step('a number that cannot be', async () => {
+  await go('settings?targets');
+  await tap('[name=protein]');
+  await page.fill('[name=protein]', '900');
+  await page.click('#view .savebtn');
+  await sleep(1500);
+  await shot('light-error-keyboard');
+  const r = await page.evaluate(() => {
+    const e = document.querySelector('#berr'), b = e?.getBoundingClientRect(), v = visualViewport;
+    return e && { said: e.textContent, top: Math.round(b.top), bottom: Math.round(b.bottom), screen: Math.round(v ? v.height : innerHeight), typed: document.querySelector('[name=protein]').value };
+  });
+  if (!r) throw new Error('No reason under the box');
+  note(`the reason under the box: ${JSON.stringify(r)}`);
+  if (r.top < 0 || r.bottom > r.screen) throw new Error('The reason under the box is outside the screen');
+  if (r.typed !== '900') throw new Error(`The box holds ${r.typed} after the refusal`);
+  await hideKeyboard();
+  await page.fill('[name=protein]', '150');
+  if (await page.locator('#berr').count()) throw new Error('The reason is still there, though the number was changed');
 });
 await step('backup share sheet', async () => {
   await go('settings?data');
@@ -1022,6 +1060,8 @@ await step('narrow sheets', async () => {
 });
 await step('narrow meal in one line', () => mealInOneLine('narrow'));
 await step('narrow meals', () => mealsParts('narrow'));
+await step('narrow settings, every part', () => settingsParts('narrow'));
+await step('narrow workout editor', () => workoutEditor('narrow'));
 await step('narrow workout', async () => {
   // Allowed beforehand, or the question about notifications covers the rest bar.
   await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
@@ -1057,6 +1097,8 @@ for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
 }
 await step('bigtext meals', () => mealsParts('bigtext'));
 await step('bigtext progress', () => progressParts('bigtext'));
+await step('bigtext settings, every part', () => settingsParts('bigtext'));
+await step('bigtext workout editor', () => workoutEditor('bigtext'));
 await step('bigtext sheets', async () => {
   await go('today');
   await openMeal('l');

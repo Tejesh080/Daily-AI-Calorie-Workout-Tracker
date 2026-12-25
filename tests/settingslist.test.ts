@@ -11,6 +11,7 @@ const settings = await import('../src/views/settings');
 const { backAction } = await import('../src/native');
 const WHERE = ['profile', 'targets', 'goals', 'habits', 'app', 'data', 'about'];
 
+const nav = globalThis.navigator;
 const at = (hash: string) => {
   vi.stubGlobal('location', { hash });
   app.route();
@@ -41,7 +42,7 @@ describe('the list', () => {
       targets: 'Your own targets: Not in use',
       goals: 'Daily goals: 2.5 L of water, 10,000 steps',
       habits: 'Meals and training: Veg, gym, 4 days a week',
-      app: 'App and reminders: Error reports',
+      app: 'App and reminders: Error reports on',
       data: 'Your data: On this phone. Back up, restore, import',
     });
     expect(h).not.toMatch(/<form|<input|savebtn/);
@@ -52,6 +53,41 @@ describe('the list', () => {
     app.S.prefs.heightUnit = 'ftin';
     app.S.profile!.diet = 'nonveg';
     expect(lines()).toMatchObject({ targets: 'Your own targets: In use', habits: 'Meals and training: Non-veg, walking', profile: 'Profile and targets: 29 years, 5 ft 8.9 in, goal 78 kg' });
+  });
+  it('says of the app what is on, and how many reminders there are on a phone', async () => {
+    vi.stubGlobal('navigator', { vibrate: () => true });
+    app.S.prefs.haptics = false;
+    expect(lines().app).toBe('App and reminders: Vibration off, error reports on');
+    app.S.prefs.crash = false;
+    app.S.prefs.haptics = true;
+    expect(lines().app).toBe('App and reminders: Vibration on, error reports off');
+    const { appLine } = settings;
+    app.S.prefs.remind = {};
+    expect(appLine(true)).toBe('No reminders, vibration on');
+    app.S.prefs.remind = { weigh: '07:00', gym: '18:00' };
+    expect(appLine(true)).toBe('2 reminders, vibration on');
+    // Someone who walks has no workout reminder on this page, so it is not counted either.
+    app.S.prefs.move = 'walk';
+    expect(appLine(true)).toBe('1 reminder, vibration on');
+    vi.stubGlobal('navigator', nav);
+  });
+  it('tells a browser on an iPhone that what is there can go, and names nothing twice', () => {
+    vi.stubGlobal('navigator', { standalone: false, maxTouchPoints: 5 });
+    expect(lines().data).toBe('Your data: In this browser only. How to keep it safe');
+    expect(lines().app).toBe('App: Error reports on');
+    vi.stubGlobal('location', { hash: '#settings?app' });
+    app.route();
+    expect(settings.vSettings()).not.toContain('<h2>App</h2>');
+    vi.stubGlobal('navigator', { standalone: true, maxTouchPoints: 5 });
+    at('#settings');
+    expect(lines().data).toBe('Your data: On this phone. Back up, restore, import');
+    vi.stubGlobal('navigator', nav);
+  });
+  it('keeps each button of Your data and the line about it together', () => {
+    at('#settings?data');
+    const h = settings.vSettings();
+    expect(h).toMatch(/data-act="exportcsv">Export food log<\/button><p class="note">/);
+    expect(h).toMatch(/data-k="importcsv">Import from another app<\/button><p class="note">/);
   });
   it('leads to every setting there was before', () => {
     const has: Record<string, string[]> = {
