@@ -10,7 +10,7 @@ Your profile (sex, age, height, weights), daily targets, food log, custom foods,
 
 Your phone's own backup can hold a copy too. If backup is switched on in Android's settings, Android may save the app's data in your own Google Drive, and an iPhone may include it in its iCloud backup. You control that copy in your phone's settings. We can't see it. In the Android app, the photos of your meals are left out of it.
 
-**Photos of meals.** When you log a meal from a photo with AI food logging, the app keeps a small copy of that photo with the meal, only on this device, so that you can look at it later. It holds the picture and nothing else, not where or when it was taken. It is not part of a backup you save. Delete a photo by itself, or with its meal: it goes within a minute, or the next time the app is opened.
+**Photos of meals.** When you log a meal from a photo with AI food logging, the app keeps a small copy of that photo with the meal, only on this device, so that you can look at it later. It holds the picture and nothing else, not where or when it was taken. It is not part of a backup you save. Delete a photo by itself, or with its meal: it goes within a minute, or the next time the app is opened. If the meal is one of your favourites, its photo stays until you remove the favourite too. You can switch this off in Settings, and delete the photos kept so far.
 
 ## Anonymous usage statistics
 
@@ -43,7 +43,7 @@ Nothing is saved to your log until you check it and tap Add.
 
 ## Camera
 
-The camera is used only while you scan a barcode or take a photo for AI food logging, and only after you allow it. Barcode images are read on your device and never saved or sent anywhere. A photo for AI food logging is sent as described under AI food logging. Once you add the meal, a small copy is kept with it on your device; otherwise the app keeps nothing of it.
+The camera is used only while you scan a barcode or take a photo for AI food logging, and only after you allow it. Barcode images are read on your device and never saved or sent anywhere. A photo for AI food logging is sent as described under AI food logging. Once you add the meal, a small copy is kept with it on your device, unless you switched that off; otherwise the app keeps nothing of it.
 
 ## Steps
 

@@ -17,7 +17,7 @@ Your profile (sex, age, height, weights), daily targets, food log, custom foods,
 
 Your phone's own backup can hold a copy too. If backup is switched on in Android's settings, Android may save the app's data in your own Google Drive, and an iPhone may include it in its iCloud backup. You control that copy in your phone's settings. We can't see it. In the Android app, the photos of your meals are left out of it.
 
-**Photos of meals.** When you log a meal from a photo with AI food logging, the app keeps a small copy of that photo with the meal, only on this device, so that you can look at it later. It holds the picture and nothing else, not where or when it was taken. It is not part of a backup you save. Delete a photo by itself, or with its meal: it goes within a minute, or the next time the app is opened.
+**Photos of meals.** When you log a meal from a photo with AI food logging, the app keeps a small copy of that photo with the meal, only on this device, so that you can look at it later. It holds the picture and nothing else, not where or when it was taken. It is not part of a backup you save. Delete a photo by itself, or with its meal: it goes within a minute, or the next time the app is opened. If the meal is one of your favourites, its photo stays until you remove the favourite too. You can switch this off in Settings, and delete the photos kept so far.
 
 {accounts}
 ## Your account
@@ -25,7 +25,7 @@ Your phone's own backup can hold a copy too. If backup is switched on in Android
 Signing in is optional. If you sign in with Google to back up and sync, a copy of your data is kept in your account, so that you still have it if you lose your phone and can use it on another one.
 
 - **From Google:** your name, your email address, a link to your profile picture, and the number Google uses for your account. We never see your Google password.
-- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods and recipes, meal plan, water and steps, weigh-ins, body measurements, finished workouts, training plan and shopping list. Steps include those read from Health Connect, if you connected it.
+- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, meal plan, water and steps, weigh-ins, body measurements, finished workouts, training plan and shopping list. Steps include those read from Health Connect, if you connected it.
 - **From the connection:** when you signed in, your IP address, and the kind of browser or phone, as sign-in systems note to keep accounts safe. The server's logs hold the same about each request, for a short time.
 - **Where it is kept:** in a database in Mumbai, India, run for us by Supabase. It travels there over an encrypted connection.
 - **What it is for:** only to keep your copy and to bring it to the phones you sign in on. It is not used for advertising and is not sold.
@@ -75,7 +75,7 @@ Nothing is saved to your log until you check it and tap Add.
 
 ## Camera
 
-The camera is used only while you scan a barcode or take a photo for AI food logging, and only after you allow it. Barcode images are read on your device and never saved or sent anywhere. A photo for AI food logging is sent as described under AI food logging. Once you add the meal, a small copy is kept with it on your device; otherwise the app keeps nothing of it.
+The camera is used only while you scan a barcode or take a photo for AI food logging, and only after you allow it. Barcode images are read on your device and never saved or sent anywhere. A photo for AI food logging is sent as described under AI food logging. Once you add the meal, a small copy is kept with it on your device, unless you switched that off; otherwise the app keeps nothing of it.
 
 ## Steps
 

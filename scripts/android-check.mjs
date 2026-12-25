@@ -314,6 +314,20 @@ async function tap(sel) {
   await sh(`input tap ${Math.round(wv.x + (b.x + b.width / 2) * dpr)} ${Math.round(wv.y + (b.y + b.height / 2) * dpr)}`);
   await sleep(1200);
 }
+/** Pulls a row to the left with a real finger, as a person does. */
+async function pullLeft(sel) {
+  lastSel = sel;
+  const el = page.locator(sel).first();
+  await el.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await sleep(400);
+  const b = await el.boundingBox(),
+    dpr = await page.evaluate(() => devicePixelRatio),
+    wv = await webviewBox(),
+    x = (k) => Math.round(wv.x + (b.x + b.width * k) * dpr),
+    y = Math.round(wv.y + (b.y + b.height / 2) * dpr);
+  await sh(`input swipe ${x(0.8)} ${y} ${x(0.15)} ${y} 350`);
+  await sleep(1000);
+}
 const back = async () => {
   await sh('input keyevent 4');
   await sleep(1000);
@@ -892,6 +906,29 @@ await step('the photo of a meal', async () => {
     await whole('light meal photo large');
     await back();
     if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the photo');
+    // The row of that meal pulled to the left: kept as a favourite, deleted, and back with Undo, its photo too.
+    const lines = () => page.locator('.diary .swp').count(),
+      had = await lines();
+    await pullLeft('.diary .swpic');
+    if (!(await page.locator('.swp.on .swb').count())) throw new Error('A finger pulled the row, and no buttons came');
+    await shot('light-row-pulled');
+    await whole('light row pulled');
+    await tap('.swb:nth-child(2)');
+    await pullLeft('.diary .swpic');
+    await tap('.swb.del');
+    if ((await lines()) !== had - 1) throw new Error('Delete on the pulled row did not take the meal out');
+    await page.click('.toast-undo');
+    await sleep(800);
+    if ((await lines()) !== had) throw new Error('Undo did not bring the meal back');
+    note(`its photo after Undo: ${await seenAs('#view .mpic img')}`);
+    // The log sheet of a meal begins with the AI, then the favourites.
+    await page.click('.diary [data-act=logslot] >> nth=0');
+    await page.waitForSelector('#fai .qask', { timeout: 8000 });
+    if (!(await page.locator('#sheet [data-act=favlog]').count())) throw new Error('The favourite is not in the log sheet');
+    await sleep(700);
+    await shot('light-log-sheet-ai');
+    await whole('light log sheet with AI');
+    await back();
     await page.click('#view .mpic >> nth=0');
     await page.click('[data-act=photodel]');
     await sleep(700);
