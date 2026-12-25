@@ -1072,11 +1072,15 @@ await step('narrow workout', async () => {
   await sleep(1000);
   await shot('narrow-rest-bar');
   await whole('narrow rest bar');
-  // Out again, so the large text pictures of Train show the tab and not this workout. Two taps, the second not too soon.
-  await page.click('[data-act=discard]');
-  await sleep(900);
-  await page.click('[data-act=discard]');
-  await sleep(600);
+  // Out again, so the large text pictures of Train show the tab and not this workout: tapped until it is gone, because on a
+  // slow emulator the second tap can come after the four seconds it has. Then time to save it, as the app is stopped next:
+  // on 25 December the workout was still open after that, on both Android versions.
+  for (let i = 0; i < 6 && (await page.locator('#view [data-act=discard]').count()); i++) {
+    await page.click('#view [data-act=discard]');
+    await sleep(700);
+  }
+  await page.waitForSelector('#view [data-act=progedit]', { timeout: 8000 });
+  await sleep(3000);
 });
 
 // ---------- 12. Large text, as many people set it ----------
