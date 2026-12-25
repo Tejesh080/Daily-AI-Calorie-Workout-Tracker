@@ -93,7 +93,7 @@ jobs:
           heap-size: 512M
           cores: 3
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ inputs.gpu || 'lavapipe' }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'lavapipe' }} -noaudio -no-boot-anim -camera-back emulated
           # Android 14 and later freeze background processes. On 10 December the Android 35 emulator logged
           # "freezing ... webview:sandboxed_process" and then "Sending oneway calls to frozen process" before it
           # stopped answering, in several runs. The large-text part switches the freezer off (it needs a

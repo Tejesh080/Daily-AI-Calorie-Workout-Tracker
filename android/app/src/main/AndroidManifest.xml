@@ -49,13 +49,21 @@
         </provider>
     </application>
 
+    <!-- Since Android 11 an app only finds other apps it names here. Without this line the phone says that it has no camera
+         app, and "Take a photo" opened the photo picker instead. It asks for nothing and reads nothing. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Whether the phone is online: the app's web page is only told so with this (navigator.onLine). Android gives it
          without asking. Without a signal, exercises then show their photos rather than an empty video. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Barcode scanning. Asked for only when the user taps Scan. -->
+    <!-- Barcodes and meal photos. Asked for only when the user taps Scan or Take a photo. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />

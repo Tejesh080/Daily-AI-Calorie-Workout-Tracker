@@ -752,6 +752,34 @@ await step('progress weight keyboard', async () => {
   await shot('light-progress-weigh-keyboard');
   await hideKeyboard();
 });
+// "Take a photo" opens the phone's camera, not the photo picker. AI logging needs a tester code, so the check puts the
+// same kind of box on the page and taps it with a real finger.
+await step('camera for a photo', async () => {
+  await go('today');
+  await sh('pm grant com.calsandreps.app android.permission.CAMERA');
+  await page.evaluate(() => {
+    const l = document.createElement('label');
+    l.id = 'camtest';
+    l.style.cssText = 'position:fixed;left:20px;right:20px;top:40vh;height:90px;z-index:99;background:#fff;color:#000';
+    l.innerHTML = 'Take a photo<input type="file" accept="image/*" capture="environment" class="sr">';
+    document.body.append(l);
+  });
+  await tap('#camtest');
+  let front = '';
+  for (let i = 0; i < 20 && !/camera/i.test(front); i++) {
+    await sleep(500);
+    front = (await sh('dumpsys window | grep -m1 mCurrentFocus')).trim();
+  }
+  note(`window in front after Take a photo: ${front}`);
+  await shot('camera-for-a-photo');
+  const opened = /camera/i.test(front);
+  for (let i = 0; i < 4 && !(await sh('dumpsys window | grep -m1 mCurrentFocus')).includes('com.calsandreps.app/'); i++) {
+    await sh('input keyevent 4');
+    await sleep(1200);
+  }
+  await page.evaluate(() => document.getElementById('camtest')?.remove());
+  if (!opened) throw new Error(`Take a photo did not open the camera: ${front}`);
+});
 await step('shop list', async () => {
   await go('shop');
   await page.click('[data-act=splan]', { timeout: 8000 });

@@ -31,6 +31,8 @@ export function problems(xml) {
     ...found.filter((p) => !ALLOWED.has(p)).map((p) => `not allowed: ${p}`),
     ...NEEDED.filter((p) => !found.includes(p)).map((p) => `missing: ${p}`),
     ...(/android:name="com\.facebook\./.test(xml) ? ['the Facebook SDK is in the app'] : []),
+    // Without it Android 11 and later hide the camera app from this one, and "Take a photo" opens the photo picker.
+    ...(/<queries>[\s\S]*?android\.media\.action\.IMAGE_CAPTURE[\s\S]*?<\/queries>/.test(xml) ? [] : ['missing: the camera app under <queries>']),
   ];
 }
 

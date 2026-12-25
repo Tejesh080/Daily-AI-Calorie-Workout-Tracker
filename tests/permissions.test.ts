@@ -8,7 +8,7 @@ import config from '../capacitor.config';
 // @ts-expect-error a plain script, without types
 import { problems } from '../scripts/check-permissions.mjs';
 
-const manifest = (perms: string[], app = '') => `<manifest package="com.calsandreps.app">${perms.map((p) => `<uses-permission android:name="${p}" />`).join('\n')}<application>${app}</application></manifest>`;
+const manifest = (perms: string[], app = '') => `<manifest package="com.calsandreps.app"><queries><intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent></queries>${perms.map((p) => `<uses-permission android:name="${p}" />`).join('\n')}<application>${app}</application></manifest>`;
 const GOOD = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.WAKE_LOCK', 'android.permission.health.READ_STEPS', 'android.permission.USE_CREDENTIALS', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'];
 
 describe('the permissions of the built app', () => {
@@ -24,6 +24,21 @@ describe('the permissions of the built app', () => {
   it('refuses a build without the steps permission, and one with the Facebook SDK in it', () => {
     expect(problems(manifest(GOOD.filter((p) => !p.includes('READ_STEPS')))).join()).toContain('READ_STEPS');
     expect(problems(manifest(GOOD, '<activity android:name="com.facebook.FacebookActivity" />')).join()).toContain('Facebook');
+  });
+});
+
+// The owner, 25 December 2026, on a Pixel 8 Pro: "I'm only able to upload the photos but not take a photo". Since Android 11
+// an app has to name the other apps it looks for. Ours did not, was told that the phone has no camera app, and opened the
+// photo picker for "Take a photo".
+describe('taking a photo', () => {
+  it('names the camera app, in the manifest and in what is built', () => {
+    expect(readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')).toMatch(/<queries>\s*<intent>\s*<action android:name="android\.media\.action\.IMAGE_CAPTURE" \/>/);
+    expect(problems(manifest(GOOD).replace(/<queries>[\s\S]*<\/queries>/, ''))).toEqual(['missing: the camera app under <queries>']);
+  });
+  it('is asked for by a box of its own beside the one for photos already on the phone', () => {
+    const ai = readFileSync('src/views/ai.ts', 'utf8');
+    expect(ai).toContain('id="aif" type="file" accept="image/*" capture="environment"');
+    expect(ai).toMatch(/id="aifpick" type="file" accept="image\/\*" class/);
   });
 });
 
