@@ -80,7 +80,7 @@ const files: Shelf = {
   },
   async at(id, size) {
     if (!(await listed()).has(file(id, size))) return '';
-    folder ??= Filesystem.getUri({ path: FOLDER, directory }).then((r) => r.uri);
+    folder ??= Filesystem.getUri({ path: FOLDER, directory }).then((r) => r.uri.replace(/\/$/, '')); // Android ends a folder with a slash
     return Capacitor.convertFileSrc(`${await folder}/${file(id, size)}`);
   },
   ids: async () => [...new Set([...(await listed())].map((n) => n.replace(/(-s)?\.jpg$/, '')))],

@@ -25,7 +25,7 @@ vi.mock('@capacitor/filesystem', () => ({
       phone.files.set(`${o.directory}/${o.path}`, o.data);
       return { uri: '' };
     },
-    getUri: async (o: { path: string }) => ({ uri: `file:///data/files/${o.path}` }),
+    getUri: async (o: { path: string }) => ({ uri: `file:///data/files/${o.path}/` }),
     readdir: async (o: { path: string; directory: string }) => {
       const at = `${o.directory}/${o.path ? `${o.path}/` : ''}`,
         names = [...phone.files.keys()].filter((k) => k.startsWith(at)).map((k) => k.slice(at.length));
