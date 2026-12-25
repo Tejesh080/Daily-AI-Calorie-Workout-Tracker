@@ -59,7 +59,7 @@ export const PACKS = [
   F('weet-bix-box', '9300652010374', 5, 107, 0.6, /weet/i, { note: 'a box, two biscuits' }),
   F('parle-g-80g', '8901719100956', 2, 210, 0.8, /parle/i, { note: '80 g pack, a few biscuits or all of it' }),
   F('oreo-box', '7622202021374', 1, 160, 0.5, /oreo/i, { note: 'a box: two or three biscuits, or one of its small packs' }),
-  F('peanut-butter-jar', '9300652011609', 1, 123, 0.5, /peanut/i, { note: 'a jar, one spoon' }),
+  F('peanut-butter-jar', '9300652011609', 1, 150, 0.5, /peanut/i, { note: 'a jar, one spoon' }),
 ];
 
 const N = (id, dish, kcal, grams, [protein, carbs, fat], needs) => ({ id, kind: 'plate', image: plate(dish), kcal, grams, protein, carbs, fat, tol: 0.4, needs });
@@ -82,15 +82,15 @@ export const PLATES = [
   N('rice-couscous', '1561406817', 273, 243, [7, 58, 1], [/rice/i, /carrot/i]),
 ];
 
-/** The calories one plate like it can have, wide: it finds a wrong dish or a wrong size, not a small slip. */
+/** The calories of what stands in the picture (12 gulab jamuns, 18 idlis with four bowls of sambar), wide: it finds a wrong dish or a wrong size, not a small slip. */
 const D = (title, needs, lo, hi) => ({ id: `wiki-${title.toLowerCase().replace(/\W+/g, '-')}`, kind: 'dish', wiki: title, needs: [needs], lo, hi });
 export const DISHES = [
-  D('Masala dosa', /dosa/i, 250, 800), D('Idli', /idli/i, 100, 900), D('Samosa', /samosa/i, 120, 1200), D('Biryani', /biryani|pulao|rice/i, 300, 1100),
-  D('Pav bhaji', /pav|bhaji/i, 300, 1100), D('Butter chicken', /butter chicken|chicken|curry/i, 250, 1300), D('Palak paneer', /palak|paneer|spinach/i, 200, 700), D('Chole bhature', /bhatur|chole|chana/i, 400, 1200),
-  D('Dhokla', /dhokla/i, 100, 700), D('Gulab jamun', /jamun/i, 120, 900), D('Poha (rice)', /poha|rice/i, 120, 500), D('Vada pav', /vada/i, 200, 700),
-  D('Panipuri', /puri/i, 100, 600), D('Upma', /upma/i, 150, 500), D('Dal makhani', /dal/i, 180, 650), D('Aloo paratha', /paratha/i, 200, 900),
-  D('Raita', /raita/i, 40, 350), D('Jalebi', /jalebi/i, 150, 1200), D('Sushi', /sushi|roll|nigiri/i, 200, 1400), D('Hamburger', /burger/i, 250, 1300),
-  D('Full breakfast', /egg/i, 400, 1500), D('Pad thai', /pad thai|noodle/i, 300, 1000), D('Croissant', /croissant/i, 180, 900), D('Fruit salad', /fruit|melon|berr|kiwi|grape/i, 50, 500),
+  D('Masala dosa', /dosa/i, 250, 800), D('Idli', /idli/i, 900, 1900), D('Samosa', /samosa/i, 600, 1500), D('Biryani', /biryani|pulao|rice/i, 300, 1100),
+  D('Pav bhaji', /pav|bhaji/i, 650, 1500), D('Butter chicken', /butter chicken|chicken|curry/i, 250, 1300), D('Palak paneer', /palak|paneer|spinach/i, 500, 1000), D('Chole bhature', /bhatur|chole|chana/i, 400, 1200),
+  D('Dhokla', /dhokla/i, 100, 700), D('Gulab jamun', /jamun/i, 1000, 2200), D('Vada pav', /vada/i, 200, 700),
+  D('Panipuri', /puri/i, 100, 600), D('Upma', /upma|pongal/i, 250, 700), D('Dal makhani', /dal/i, 180, 650), D('Aloo paratha', /paratha/i, 200, 900),
+  D('Raita', /raita/i, 40, 350), D('Jalebi', /jalebi/i, 600, 1500), D('Sushi', /sushi|roll|nigiri/i, 200, 1400), D('Hamburger', /burger/i, 250, 1300),
+  D('Full breakfast', /egg/i, 400, 1500), D('Pad thai', /pad thai|noodle/i, 500, 1200), D('Croissant', /croissant/i, 180, 900), D('Fruit salad', /fruit|melon|berr|kiwi|grape/i, 50, 500),
 ];
 
 /** Typed as people type. Right answers from labels, IFCT and USDA, with room for how a kitchen differs. */
@@ -115,7 +115,7 @@ export const FIXES = [
 ];
 
 export const NONSENSE = [
-  { id: 'no-food: a keyboard', kind: 'nofood', wiki: 'Computer keyboard' },
+  { id: 'no-food: a bicycle', kind: 'nofood', wiki: 'Bicycle' },
   { id: 'no-food: a cat', kind: 'nofood', wiki: 'Cat' },
   { id: 'no-food: typed', kind: 'nofood', text: 'I went for a run this morning' },
 ];

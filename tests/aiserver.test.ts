@@ -107,7 +107,7 @@ describe('the daily limit', () => {
     expect(await times(4, { text: 'dal' })).toEqual([502, 502, 502, 429]);
   });
   it('gives the log back when the AI service refused or could not be reached: nothing was read', async () => {
-    service = async () => new Response('busy', { status: 503 });
+    service = async () => new Response('busy', { status: 503, headers: { 'retry-after': '0' } });
     expect(await times(4, { text: 'dal' })).toEqual([502, 502, 502, 502]);
     service = () => Promise.reject(new TypeError('connection refused'));
     expect(await times(4, { text: 'dal' })).toEqual([502, 502, 502, 502]);
@@ -384,10 +384,10 @@ describe('an AI service that is busy for a moment', () => {
     expect((await post(start(), { text: 'roti' })).status).toBe(200);
     expect([asked.length, used]).toEqual([2, 1]);
   });
-  it('is not asked a third time, nor when the account is out of credit', async () => {
+  it('is asked three times at most, and once when the account is out of credit', async () => {
     busyFor(9, 429, { headers: { 'retry-after': '0' } });
     expect((await post(start(), { text: 'roti' })).status).toBe(502);
-    expect(asked).toHaveLength(2);
+    expect(asked).toHaveLength(3);
     asked.length = 0;
     service = async () => new Response('{"error":{"code":"insufficient_quota"}}', { status: 429 });
     await post(start(), { text: 'roti' });

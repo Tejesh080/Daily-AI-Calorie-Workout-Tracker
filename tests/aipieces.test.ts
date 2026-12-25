@@ -129,12 +129,17 @@ describe('the panel on the box', () => {
     expect(of({ sodium: 5524 }, { sodium: 41 }).sodium).toBeCloseTo(54.7, 0); // 55.24 read without its point
     expect(of({ carbs: 17.5 }).carbs).toBeCloseTo(28.8, 0); // the line above it
     expect(of({}, { carbs: 13.1 }).carbs).toBe(29.1);
+    // Twenty times apart is no lost point but the percentage of the day beside it, copied as the serving.
+    expect(of({ sodium: 788 }, { sodium: 29.5 }).sodium).toBe(788);
     // Rounding is no mistake: 0.4 g of 10 g is not 3.9 per 100 g, and the exact one is the one that is printed per 100 g.
     expect(labelReply({ ...PANEL, serving: { grams: 10, kcal: 37, protein: 0.3, carbs: 2.9, fat: 2.6, satfat: 1.8, sugar: 2.6, sodium: 6 } }, ASK)!.items[0].per100).toMatchObject({ protein: 3.3, satfat: 17.5, sodium: 55 });
   });
   it('for one serving that does not say what it weighs, that serving is the amount on screen', () => {
     const r = labelReply({ found: true, name: '', servings: null, serving: { grams: null, kcal: 161, protein: 3, carbs: 29.7, fat: 3.3 }, per100: null }, 'Nutrition label of Drink powder. I ate 40 g.')!.items[0];
     expect(r).toMatchObject({ grams: 40, kcal: 161, protein: 3, portion: '1 serving', pieces: null, confidence: 'medium' });
+    // The model put the person's amount there as the serving, and a column of nothing beside it.
+    const said = { found: true, name: 'Bournvita', servings: null, serving: { grams: 20, kcal: 161.3, protein: 3, carbs: 29.7, fat: 3.3 }, per100: { kcal: null, protein: null } };
+    expect(labelReply(said, 'Nutrition label of Bournvita. I ate 20 g.')!.items[0]).toMatchObject({ kcal: 161.3, carbs: 29.7, pieces: null });
     // 20 g cannot hold 36 g of protein, carbs and fat: the serving weighs at least that much.
     for (const text of ['Nutrition label of Bournvita. I ate 20 g.', '']) {
       const it = labelReply({ found: true, name: '', servings: null, serving: { kcal: 161.3, protein: 3, carbs: 29.7, fat: 3.3 }, per100: null }, text)!.items[0];
@@ -233,6 +238,14 @@ describe('a photo of only the label, sent as a meal', () => {
     expect((await readMeal('', IMG, say(read, { found: false })))!.items[0].per100!.sodium).toBe(5524);
     expect((await readMeal('', IMG, say(read, { ...PANEL, serving: null, per100: { ...PANEL.per100, kcal: 120, fat: 2, carbs: 20 } })))!.items[0].kcal).toBe(276);
   });
+  it('is read when the AI named it and could not say how much, before the person is asked', async () => {
+    const lost = { items: [{ name: 'Packaged biscuits', grams: null, kcal: 77 }], note: '' };
+    let n = 0;
+    const r = await readMeal('', IMG, async () => JSON.stringify(n++ < 2 ? lost : PANEL));
+    expect([n, r!.items[0].grams, r!.lost, r!.note]).toEqual([3, 75, undefined, '']);
+    n = 0;
+    expect((await readMeal('', IMG, async () => JSON.stringify(n++ < 2 ? lost : { found: false })))!.lost).toEqual(['Packaged biscuits']);
+  });
   it('is looked at once, not twice: a photo of a cat stays no food', async () => {
     let n = 0;
     const r = await readMeal('', IMG, async () => JSON.stringify(n++ ? { found: false } : NONE));
@@ -272,6 +285,8 @@ describe('the amount once the label is read', () => {
   it('is one of the label’s servings where the AI had said one serving, whatever it took that to weigh', async () => {
     expect(await after(ai.aiRow(meal({ portion: '1 serving, about 28 g', grams: 28, kcal: 150 })))).toMatchObject({ g: 75 });
     expect(await after(ai.aiRow(meal({ portion: '2 servings', grams: 400, kcal: 900 })))).toMatchObject({ g: 150 });
+    // Six biscuits of 5.5 g are not six of the label's servings of 12 biscuits: they are nearest to one.
+    expect(await after(ai.aiRow(meal({ portion: '12 biscuits', grams: 66, kcal: 300, pieces: { in: 48, name: 'biscuit', grams: 5.5 } })))).toEqual({ g: 75, pieces: { in: 4, name: 'serving', grams: 75 } });
     // A pack is what it is: its weight does not go by the serving.
     expect(await after(ai.aiRow(meal({ portion: '1 pack, about 190 g', grams: 190, kcal: 700 })))).toMatchObject({ g: 190 });
   });

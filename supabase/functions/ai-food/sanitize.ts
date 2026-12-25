@@ -310,7 +310,7 @@ export function checkInput(body: unknown): string | null {
  */
 export function buildMessages(text: string, image?: string, last = '') {
   const said = str(last, MAX_LAST),
-    say = (text ? `Meal: ${text}` : 'Meal: the food in this photo.') + (said ? `\nYour answer before the user's last words, which correct it: ${said}. Keep what they do not correct, and work out the new amount from the amounts in it. The same food keeps its numbers per gram: half the amount has half the calories.` : '');
+    say = (text ? `Meal: ${text}` : 'Meal: the food in this photo.') + (said ? `\nYour answer before the user's last words, which correct it: ${said}. Keep what they do not correct, and work out the new amount from the amounts in it. Where only the amount changed, half of it has half the calories. Where it is another food, or cooked another way, work out its numbers anew.` : '');
   const content = image ? [{ type: 'text', text: say }, { type: 'image_url', image_url: { url: image } }] : say;
   return [
     { role: 'system', content: SYSTEM_PROMPT },
@@ -363,7 +363,7 @@ export async function readMeal(text: string, image: string | undefined, call: (b
   // every time (553.4 mg of sodium as 5524), and a panel with nothing else in the photo was "no food" five times in 28
   // (25 December 2026). A photo of a cat is looked at once, so that it is soon told apart.
   const only = r?.items.length === 1 ? r.items[0] : null;
-  if (image && (only?.from === 'label' || (!r?.items.length && !r?.lost))) {
+  if (image && (only?.from === 'label' || !r?.items.length)) {
     const panel = await (only ? readLabel : askLabel)('', image, call, model).catch(() => null);
     if (panel?.items.length) r = r && only ? { ...r, items: [asPrinted(only, panel.items[0], !text && !last)] } : { ...panel, note: text ? 'This is one serving from the label. Check the amount.' : '' };
   }
@@ -457,7 +457,7 @@ function agreed(printed: Per100, worked: Per100, grams: number): Per100 {
       b = worked[k];
     if (a == null || b == null || Math.abs(a - b) <= Math.max(a, b) * 0.1 + (100 / grams) * (k === 'sodium' ? 1 : 0.1)) continue;
     const other = { ...out, [k]: b };
-    if (k === 'protein' || k === 'carbs' || k === 'fat' ? miss(other) < miss(out) : a > b * 5) out[k] = b;
+    if (k === 'protein' || k === 'carbs' || k === 'fat' ? miss(other) < miss(out) : a > b * 8.5 && a < b * 11.5) out[k] = b;
   }
   return out;
 }
@@ -472,10 +472,10 @@ export function labelReply(raw: unknown, text: string): AiReply | null {
     s = (o.serving ?? {}) as Record<string, unknown>,
     // A panel for one serving that does not say what that weighs: then it is the amount the person has on screen, and at
     // least what can hold its protein, carbs and fat.
-    printedOne = weight(s.grams),
-    holds = ['protein', 'carbs', 'fat'].reduce((t, k) => t + (num(s[k], 0, 1000) ?? 0), 0) * 1.1,
-    one = printedOne ?? (o.per100 ? null : weight(Math.max(holds, Number(/\. I ate ([\d.]+) g\.$/.exec(text)?.[1] ?? 0)))),
     printed = columnOf(o.per100, 100),
+    holds = ['protein', 'carbs', 'fat'].reduce((t, k) => t + (num(s[k], 0, 1000) ?? 0), 0) * 1.1,
+    printedOne = printed || (weight(s.grams) ?? 0) * 1.1 >= holds ? weight(s.grams) : null,
+    one = printedOne ?? (printed ? null : weight(Math.max(holds, Number(/\. I ate ([\d.]+) g\.$/.exec(text)?.[1] ?? 0)))),
     worked = columnOf(o.serving, one),
     same = printed && worked && Math.abs(printed.kcal - worked.kcal) <= printed.kcal * 0.12 + 5,
     per100 = !printed || (worked && !same && !adds(printed) && adds(worked)) ? worked : same ? agreed(printed, worked, one!) : printed;

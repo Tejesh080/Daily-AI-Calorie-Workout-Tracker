@@ -413,20 +413,21 @@ export async function labelFor(r: AiRow, image: string, extra: Food[] = [], now:
   if (!it) return 'Couldn’t read a nutrition label in that photo. Try a closer, sharper one, or type its numbers in the boxes.';
   const row = aiRow(it, extra),
     at = now() ?? r; // read last: the person may have taken the food off, or typed its name or amount, while the label was read
-  // The label counts servings; the pack was read as bars before, and one is one.
-  const had = at.it.pieces,
+  // The label counts servings; the pack was read as bars before, and one is one. Not for biscuits, where a serving is several.
+  const was = at.it.pieces,
+    had = was && Math.abs(was.grams - it.grams) <= it.grams * 0.5 ? was : null,
     each = it.portion === '1 serving' ? { in: it.pieces?.in ?? had?.in ?? 1, name: had?.name ?? 'serving', grams: it.grams } : null;
   if (each) row.it = { ...row.it, pieces: each.in > 1 ? each : null };
-  return { row: { ...row, g: each && !at.hand && !exact(at) ? inServings(at, each) : at.g, hand: at.hand, keep: at.keep, name: namedByHand(at) ? at.name : row.name, meal: mealItem(at) }, left: res.left };
+  return { row: { ...row, g: each && !at.hand && !exact(at) ? inServings(at, had, each) : at.g, hand: at.hand, keep: at.keep, name: namedByHand(at) ? at.name : row.name, meal: mealItem(at) }, left: res.left };
 }
 
 /**
  * An amount the AI guessed, in whole servings of the label. So many pieces stay so many, whatever each was taken to weigh,
  * and so do so many servings ("1 serving, about 28 g"); else the nearest number of them, unless it is near none ("half a bar").
  */
-function inServings(r: AiRow, each: Pieces): number {
+function inServings(r: AiRow, had: Pieces | null, each: Pieces): number {
   const said = r.g === r.it.grams ? /^(\d+(?:\.\d+)?|an?|one) serv/i.exec(r.it.portion)?.[1] : undefined,
-    x = countOf(r.g, r.it.pieces) ?? (said ? Number(said) || 1 : r.g / each.grams),
+    x = countOf(r.g, had) ?? (said ? Number(said) || 1 : r.g / each.grams),
     n = Math.round(x);
   return n > 0 && Math.abs(x - n) <= 0.35 ? n * each.grams : r.g;
 }
