@@ -1,10 +1,9 @@
 import { S } from '../app';
 import { mealName } from '../dish';
 import { entryName } from '../foods';
-import { dayTotals, firstDay, inProgress, isGymSession, nextDay, peekDay, planDayFor, sessions } from '../logic';
+import { dayTotals, firstDay, peekDay, planDayFor } from '../logic';
 import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
-import { tookMinutes } from '../session';
-import { SLOTS, workoutDays, type Entry, type Session, type Slot } from '../state';
+import { SLOTS, type Entry, type Slot } from '../state';
 import { DAYN, DAYS, MON, addDays, clamp, dowOf, fmt, grams, nice, parseDate } from '../util';
 
 // Today's building blocks that need no page, kept apart from the view so tests can run them.
@@ -106,64 +105,12 @@ export function stripEnd(view: string, todayIso: string): string {
   return end > todayIso ? todayIso : end;
 }
 
-/** Plan meals still waiting today (not logged, not hidden), for the "Log both" nudge. */
-export function pendingPlan(d: string): Slot[] {
-  if (!S.prefs.plan) return [];
-  const L = peekDay(d);
-  return SLOTS.filter((s) => !L?.hide?.[s] && !(L?.e ?? []).some((e) => e.slot === s));
-}
-
-/** Brings back a plan meal hidden on a day. A day with nothing left hidden keeps no `hide` at all. */
-export function unhidePlan(d: string, slot: Slot) {
-  const L = peekDay(d);
-  if (!L?.hide) return;
-  delete L.hide[slot];
-  if (!Object.keys(L.hide).length) delete L.hide;
-}
-
 const SMALL = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
 /** The start of a sentence, for a spoken name: up to its first comma or full stop, at most `n` words, not ending on a small word. */
 export function firstWords(s: string, n = 5): string {
   const w = s.split(/[,.](?:\s|$)/)[0].trim().split(/\s+/).slice(0, n);
   while (w.length > 1 && SMALL.has(w[w.length - 1].toLowerCase())) w.pop();
   return w.join(' ');
-}
-
-/** The meals the "Log both" card offers: only when exactly two are waiting. One alone already has its own Log it button. */
-export function nudgeMeals(d: string): Slot[] {
-  const pend = pendingPlan(d);
-  return pend.length === 2 ? pend : [];
-}
-
-// ---------- training ----------
-
-/** What Today's Training card is about. `next` is the key of the next session in the rotation. */
-export type TrainToday = { kind: 'active'; s: Session } | { kind: 'done'; s: Session; next: string } | { kind: 'gym'; next: string } | { kind: 'rest'; next: string };
-/**
- * What there is to say about training on the day `t`: a workout in progress, a workout or activity finished that
- * day, or else the next session on a gym day or a rest day. With several things finished, a gym workout comes
- * before a walk or a sport, and the latest before an earlier one.
- */
-export function trainToday(t: string): TrainToday {
-  const a = inProgress();
-  if (a) return { kind: 'active', s: a };
-  const done = sessions().filter((s) => s.done && s.date === t);
-  const s = done.find(isGymSession) ?? done[0];
-  const next = nextDay();
-  if (s) return { kind: 'done', s, next };
-  return { kind: workoutDays(S.prefs).includes(planDayFor(t)) ? 'gym' : 'rest', next };
-}
-
-/**
- * The line under "Done today": "52 min, 18 sets. Next time: Upper B" for a gym workout, "30 min. Next: Upper A" for a walk or a sport. Minutes that are not known, or of a workout left open for hours, are left out.
- * With no `next` (someone who walks has no plan) only what was done: "30 min".
- */
-export function doneNote(s: Session, next?: string): string {
-  const gym = isGymSession(s),
-    sets = Object.values(s.ex).flat().filter((x) => x?.ok).length,
-    min = gym ? tookMinutes(s) : typeof s.min === 'number' && s.min > 0 ? s.min : null,
-    did = [min != null ? `${fmt(min)} min` : '', gym ? `${sets} set${sets === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
-  return [did, next == null ? '' : `${gym ? 'Next time' : 'Next'}: ${next}`].filter(Boolean).join('. ');
 }
 
 // ---------- dashboard tiles ----------
@@ -225,21 +172,6 @@ export function nutrientRings(tot: NVec, gaps: ReadonlySet<NKey> = new Set()): R
     ring('sodium', 'Sodium', 'Sodium', 'mg', true),
     { key: 'vitamins', label: 'Vitamins', name: 'Vitamins and minerals', text: `${on}/${mins.length}`, unit: '', frac: mins.length ? on / mins.length : 0, over: false, gap: false, on, of: mins.length, target: mins.length, limit: false },
   ];
-}
-
-/** An SVG path through evenly spaced values, highest at the top. Empty with fewer than two values. */
-export function sparkPath(vals: number[], w: number, h: number, pad = 2): string {
-  if (vals.length < 2) return '';
-  const lo = Math.min(...vals),
-    hi = Math.max(...vals),
-    span = hi - lo;
-  return vals
-    .map((v, i) => {
-      const x = (i / (vals.length - 1)) * w;
-      const y = span ? pad + ((hi - v) / span) * (h - 2 * pad) : h / 2;
-      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(' ');
 }
 
 /** The most recent weigh-in on or before a day. */

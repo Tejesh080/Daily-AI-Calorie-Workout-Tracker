@@ -1,11 +1,11 @@
-import { emptyState } from '../illustrations';
+import { emptyState, mealMark } from '../illustrations';
 import { isBigText } from '../textscale';
-import { S, act, go, openSheet, render, renderSheet, save, sheetView, tab, toast, view } from '../app';
-import { copyEntries, dayEst, dayGaps, dayKcal, dayLog, dayTotals, firstDay, isGymSession, logPlanMeal, peekDay, planFactor, planIndexFor, planMeal, programme, sessionName, totals, weekLogged, trainedDates, trainedLine, wEntries } from '../logic';
+import { act, adopted, go, leavers, openSheet, render, renderSheet, replaced, S, sheetView, tab, view } from '../app';
+import { dayEst, dayGaps, dayKcal, dayTotals, firstDay, peekDay, totals } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
-import { SLOTS, SLOT_NAME, moveOf, type Entry, type Slot } from '../state';
-import { DAYS, LOCALE, addDays, backSvg, clamp, clock12, dayLabel, daysBetween, dowOf, esc, fmt, nice, onDay, plusSvg, today } from '../util';
-import { openLog, openSwap } from './food';
+import { SLOTS, SLOT_NAME, type Entry, type Slot, type State } from '../state';
+import { DAYS, addDays, backSvg, clamp, dayLabel, daysBetween, dowOf, esc, fmt, nice, onDay, plusSvg, today, withUnits } from '../util';
+import { openLog } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
 import { mealRows } from './foodlog';
@@ -15,18 +15,15 @@ import { EDIT_DAYS_BACK } from '../entryedit';
 import { macroFacts, nutrientFacts, nutrientSeries, pickedDay } from '../foodlog';
 import { openEntry } from './edit';
 import { microRows } from './micro';
-import { logged, undoable } from '../feedback';
-import { haptic } from '../native';
 import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
-import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, doneNote, headDate, latestWeight, macroOver, nudgeMeals, nutrientRings, mealIdeas, nextMealBudget, numEms, ringOff, ringState, sparkPath, stripEnd, trainToday, unhidePlan, weekStrip } from './todaybits';
-import { aboutMinutes, exCount } from '../session';
+import { CAL_C, tabTapPlan, amountText, calArcs, clampDay, dayButtonLabel, headDate, latestWeight, macroOver, nutrientRings, numEms, ringOff, ringState, stripEnd, weekStrip } from './todaybits';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
-import { checkIn, checkinMini, todayCheckIn } from './checkin';
+import { checkIn, todayCheckIn } from './checkin';
 import { crossing, playCrossing } from './crossing';
 import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
-import { atGoal, goalDate } from '../trend';
+import { atGoal } from '../trend';
 import { GLASS, mlText, waterDone, waterGoal, waterOf } from '../water';
 import { openSaveMeal } from './savemeal';
 import { openWeight } from './weight';
@@ -45,7 +42,6 @@ export const plate = (s: Slot, on: boolean) =>
 /** A meal's picture: its plate on a small square, like a photo thumbnail. */
 export const thumb = (s: Slot, on = true) => `<span class="mthumb">${plate(s, on)}</span>`;
 const tick = (cls = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`.replace('<svg', `<svg class="${cls}"`);
-const plus = plusSvg.replace('<svg', '<svg style="width:18px;height:18px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round"');
 
 // ---------- which day is shown ----------
 let picked: string | null = null;
@@ -57,30 +53,62 @@ export function showDay(d: string | null) {
 }
 /** The day newly logged food goes to: the day being looked at on Today, and today everywhere else. */
 export const logDay = () => (tab === 'today' ? viewDay() : today());
-// Leaving Today goes back to today, so food is never logged to an old day by accident later.
-if (typeof window !== 'undefined')
-  window.addEventListener('hashchange', () => {
-    const h = location.hash.slice(1).split('?')[0];
-    if (h && h !== 'today') {
-      picked = null;
-      unfolded.clear();
-    }
-  });
+// Leaving Today goes back to today, so food is never logged to an old day by accident later. The browser's Back with a
+// sheet open only closes the sheet (hashMoved()), and then Today was not left.
+leavers.push((left) => {
+  if (left !== 'today') return;
+  picked = null;
+  foldAll();
+});
 
-// ---------- a quiet morning ----------
-/** A day with no food logged: Today shows it quietly, with one open meal and the rest folded. */
+// ---------- the diary: which meals are open ----------
+/** A day with no food logged. */
 export const quietDay = (d: string) => !(peekDay(d)?.e.length ?? 0);
 /** Nothing logged on any day yet: the very first day. */
 const nothingLogged = () => !Object.values(S.days).some((x) => x?.e?.length);
-/** The meal that fits the clock on today, breakfast on any other day. */
-const openSlot = (d: string): Slot => (d === today() ? slotNow() : 'b');
-/** Folded meals the person has opened, kept only while Today is shown. */
-const unfolded = new Set<string>();
-/** Fold every meal again (used when Today is left, and by tests). */
-export const foldAll = () => unfolded.clear();
-/** Open a folded meal on the day being shown. */
-export const unfoldMeal = (s: Slot, d = viewDay()) => void unfolded.add(d + s);
-const isFolded = (d: string, s: Slot) => quietDay(d) && s !== openSlot(d) && !unfolded.has(d + s);
+/** The meals opened or closed, by day and meal, kept while Today is on screen. */
+const shown = new Map<string, boolean>();
+/** The days drawn since Today was last left. */
+const drawn = new Set<string>();
+/**
+ * The meal each food was in, by day, when Today last looked: at start-up, and each time it drew that day. A meal that
+ * holds a food it did not hold then opens, whatever added it (a log, a copy from another screen, a move, an Undo).
+ */
+let had = new Map<string, Map<string, Slot>>(),
+  hadOf: State | null = null;
+const slotsOf = (es: Entry[]) => new Map(es.map((e) => [e.id, e.slot]));
+/** Looks at the whole log as it is now, so only what comes after counts as new: at start-up, and for other data. */
+export function seeDiary() {
+  hadOf = S;
+  had = new Map(Object.entries(S.days).map(([d, x]) => [d, slotsOf(x?.e ?? [])]));
+}
+/** Forget which meals were open: Today was left (and in tests). */
+export const foldAll = () => {
+  shown.clear();
+  drawn.clear();
+};
+// Other data (a restored backup), and what another window of the website saved, was not logged here: it opens nothing.
+replaced.push(seeDiary);
+adopted.push((before) => {
+  hadOf = S;
+  for (const [d, x] of Object.entries(S.days)) {
+    const here = slotsOf(before.days[d]?.e ?? []);
+    for (const e of x.e) if (here.get(e.id) !== e.slot) had.set(d, (had.get(d) ?? new Map<string, Slot>()).set(e.id, e.slot));
+  }
+});
+/** On a day's first drawing the meal eaten from last is open. A meal that got food opens too, and none closes by itself. */
+function noticeFood(d: string) {
+  if (hadOf !== S) seeDiary();
+  const es = peekDay(d)?.e ?? [],
+    was = had.get(d);
+  es.forEach((e) => was?.get(e.id) === e.slot || shown.set(d + e.slot, true));
+  if (!drawn.has(d)) {
+    drawn.add(d);
+    const last = es.reduce<Entry | null>((a, e) => (a && a.t > e.t ? a : e), null);
+    if (last) shown.set(d + last.slot, true);
+  }
+  had.set(d, slotsOf(es));
+}
 
 /** A tap on a tab link or the Settings gear. On the tab you are already on it scrolls to the top (and Today goes back to today). */
 export function onTabTap(k: string) {
@@ -164,7 +192,7 @@ export function heroHtml(d: string, isToday: boolean) {
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
   return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''}><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
-  ${macroCols(d)}</section>`;
+  ${macroCols(d)}${nutrientLine(d)}</section>`;
 }
 
 /**
@@ -274,108 +302,69 @@ sheetView('nutrition', () => nutritionSheet(nutriMode));
 // ---------- dashboard tiles ----------
 const chev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 /**
- * The nutrients in one line that opens the Nutrients sheet: what is past a limit or close to one, or that nothing is too
- * high as far as the foods say, with fibre and how many are reached under it (vitamins, but minerals and fibre too, so
- * the line says nutrients). The sheet has the full lists.
+ * The foot of the calorie card: one line on the nutrients, which opens them. It says what is past a limit or close to one,
+ * or that nothing is too high as far as the foods say. The sheet has the lists. Nothing before anything was eaten.
  */
-export function nutritionCard(d: string) {
+export function nutrientLine(d: string) {
   if (quietDay(d)) return '';
   const tot = dayTotals(d),
     rings = nutrientRings(tot, dayGaps(d));
   if (!rings.length) return '';
   const watch = rings.filter((r) => r.limit && ringState(r));
-  const fib = rings.find((r) => r.key === 'fibre'),
-    vit = rings.find((r) => r.key === 'vitamins');
-  // Past a limit says too much; near one says so; the full names, never "Sat fat".
   const over = watch.filter((r) => r.over),
     near = watch.filter((r) => !r.over),
-    names = (rs: typeof watch) => rs.map((r) => r.name.toLowerCase()).join(' and ');
+    names = (rs: typeof watch) => rs.map((r) => r.name.toLowerCase()).join(' and '),
+    cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   // Food logged as calories only, or from a label without them, says nothing about salt or fat.
   const limits = rings.filter((r) => r.limit),
-    blank = (r: (typeof rings)[number]) => r.gap && r.key !== 'vitamins' && !val(tot, r.key),
-    unknown = limits.every(blank);
-  const head = over.length ? `Too much ${names(over)}` : near.length ? `Close to the limit: ${names(near)}` : unknown ? 'Not known for what you logged' : limits.some((r) => r.gap) ? 'Nothing too high, as far as known' : 'Nothing too high';
-  const st = watch.some((r) => r.over) ? ' over' : watch.length ? ' near' : '';
-  const sub = unknown && !vit?.on ? 'Foods from the search list have these numbers' : [fib && !blank(fib) ? `Fibre ${fib.text} of ${fmt(fib.target)}&nbsp;g` : '', vit ? `${vit.on} of ${vit.of} nutrients reached` : ''].filter(Boolean).join(', ');
-  return `<section class="card nut"><h2 class="sr">Nutrients</h2><button class="nmic nline${st}" data-act="nutri" data-k="n"><span class="ct">Nutrients</span><span class="nlt"><b>${head}</b><small class="num">${sub}</small></span>${chev}<span class="sr">. Open the food behind these nutrients</span></button></section>`;
+    unknown = limits.every((r) => r.gap && !val(tot, r.key as NKey));
+  const text = over.length
+    ? `Too much ${names(over)}`
+    : near.length
+      ? `${cap(names(near))} ${near.length > 1 ? 'are close to their limits' : 'is close to its limit'}`
+      : unknown
+        ? 'Nutrients not known for what you logged'
+        : `Nutrients: nothing too high${limits.some((r) => r.gap) ? ', as far as known' : ''}`;
+  const st = over.length ? ' over' : near.length ? ' near' : '';
+  const dot = st ? '<i class="ndot" aria-hidden="true"></i>' : '';
+  return `<button class="nfoot${st}" data-act="nutri" data-k="n"><span>${dot}${text}</span>${chev}<span class="sr">. Open the food behind these nutrients</span></button>`;
 }
 
-/** The meal plan's dish for a meal, while the plan is on and the dish is not hidden for that day. */
-const planDish = (d: string, slot: Slot) => (S.prefs.plan && !peekDay(d)?.hide?.[slot] ? planMeal(d, SLOTS.indexOf(slot)) : null);
-
-/**
- * The next meal on Today: what it has to work with (its share of what is left), and up to two meals the person
- * really ate in that slot before that fit, each logged in one tap. The card says they are the person's own, or they
- * would read as something the app made up. The meal plan's dish stands under them, so the meal is suggested in one
- * place: its row in the list only logs it (`bare` in `mealRow()`). Nothing when no past meal fits.
- */
-export function nextMealCard(d: string, slot: Slot | null) {
-  if (!slot) return '';
-  const b = nextMealBudget(d, slot);
-  // From the day before yesterday: yesterday's meal is already one tap away in the meal's own row ("Same as yesterday").
-  const ideas = mealIdeas(d, slot, b, 28, 2, 2);
-  if (!ideas.length) return '';
-  const rows = ideas
-    .map((m) => `<button class="nmi" data-act="idea" data-k="${m.date}|${m.slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(m.kcal)}&nbsp;kcal, ${m.protein}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>`)
-    .join('');
-  const had = ideas.length > 1 ? 'You’ve had these before, and they fit.' : 'You’ve had this before, and it fits.';
-  const low = SLOT_NAME[slot].toLowerCase(),
-    m = planDish(d, slot);
-  const plan = m
-    ? `<p class="nmor">Or from your meal plan</p><button class="nmi" data-act="plate" data-k="${slot}"><span class="nmt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g&nbsp;protein</small></span><span class="nmadd">Log</span></button>
-  <div class="nmacts"><button class="link" data-act="plswap" data-k="${slot}">Swap<span class="sr"> the plan ${low}</span></button><button class="link" data-act="plhide" data-k="${slot}">Hide<span class="sr"> the plan ${low} for this day</span></button></div>`
-    : '';
-  return `<section class="card nextm"><h2>Next: ${low}</h2><p class="nmh num">About ${fmt(b.kcal)} calories${b.protein ? ` and ${b.protein}&nbsp;g protein` : ''} left for it. ${had}</p><div class="nmis">${rows}${plan}</div></section>`;
-}
-
-/** Weight, steps and water for the day being looked at. */
-export function habitTiles(d: string, t: string) {
+/** Water, steps and weight for the day on screen in one small card: each opens its own sheet, and a glass of water takes one tap. */
+export function habits(d: string) {
   const pr = S.profile!,
     L = peekDay(d);
-  const es = wEntries(S.weights).filter((e) => e[0] <= d),
-    last = latestWeight(d);
-  const spark = sparkPath(es.slice(-14).map((e) => e[1]), 120, 16);
-  // What is left counts from the weight on the card, or it does not add up (82.3 kg, "6.4 kg to goal" and a goal of 76).
-  // The average and the pace are on Progress.
-  const toGo = last && !atGoal(last.kg, pr.goalKg) ? last.kg - pr.goalKg : null;
-  const gd = goalDate(es, pr.goalKg, t);
-  // The same anatomy for all three: a label and a round + on top, the number with its unit, one line of context,
-  // and a thin bar (or the weight sparkline) along the bottom.
-  const weight = `<div class="card tile"><div class="th"><h2>Weight</h2><button class="tplus" data-act="wopen" aria-label="Log weight">${plusSvg}</button></div>
-   <button class="tv tsee" data-act="wopen"><span class="sr">Log or change weight. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wgn', (last ? last.kg.toFixed(1) : pr.startKg.toFixed(1)))}</span><span class="sr">${(last ? last.kg.toFixed(1) : pr.startKg.toFixed(1))}</span><small> kg</small></b>
-   <small class="tctx">${last ? `${dayLabel(last.date, t)}, ${toGo ? `${+toGo.toFixed(1)}&nbsp;kg to goal` : 'at your goal'}` : `Start weight, ${+Math.max(0, pr.startKg - pr.goalKg).toFixed(1)}&nbsp;kg to goal`}</small>${toGo && gd.kind === 'date' ? `<small class="tgoal">${+pr.goalKg.toFixed(1)}&nbsp;kg around ${nice(gd.date, gd.date.slice(0, 4) !== t.slice(0, 4))}</small>` : ''}</button>
-   ${spark ? `<svg class="tspark" viewBox="0 0 120 16" preserveAspectRatio="none" aria-hidden="true"><path d="${spark}"/></svg>` : '<span class="tspark"></span>'}</div>`;
+  const last = latestWeight(d),
+    kg = last ? last.kg : pr.startKg;
+  const toGo = atGoal(kg, pr.goalKg) ? 0 : Math.abs(kg - pr.goalKg),
+    way = pr.startKg === pr.goalKg ? +!toGo : clamp((pr.startKg - kg) / (pr.startKg - pr.goalKg), 0, 1);
   const goal = stepGoal(S.prefs),
     count = stepsOf(L),
     done = stepsDone(L, goal);
   // A day ticked before counts existed has no number: it shows as the goal reached.
-  const big = fmt(stepsShown(L, goal));
-  const frac = count != null ? clamp(count / goal, 0, 1) : done ? 1 : 0;
-  const steps = `<div class="card tile"><div class="th"><h2>Steps</h2><button class="tplus" data-act="stopen" aria-label="Log steps">${plusSvg}</button></div>
-   <button class="tv tsee" data-act="stopen"><span class="sr">Log or change steps. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('stn', big)}</span><span class="sr">${big}</span></b><small class="tctx num${done ? ' stdone' : ''}">${done ? 'Goal reached' : `of ${fmt(goal)}`}</small></button>
-   <span class="prog" aria-hidden="true"><i ${twAttr('stp')} style="${tw('stp', 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
-  // Water: a glass in one tap, without opening anything; the sheet has any amount, the week and the goal.
+  const steps = fmt(stepsShown(L, goal)),
+    walked = count != null ? clamp(count / goal, 0, 1) : done ? 1 : 0;
   setWaterDay(d);
   const wg = waterGoal(S.prefs),
     wml = waterOf(L),
     wdone = waterDone(wml, wg);
   const [wnum, wunit] = wml < 1000 ? [String(wml), 'ml'] : [String(Number((wml / 1000).toFixed(2))), 'L'];
-  const water = `<div class="card tile wtile"><div class="th"><h2>Water</h2><button class="tplus" data-act="h2oopen" aria-label="Water: open for another amount, the week and your goal">${plusSvg}</button></div>
-   <span class="wrow"><button class="tv tsee wth" data-act="h2oopen"><span class="sr">Water, open for another amount, the week and your goal. </span><b class="tbig num"><span aria-hidden="true">${rollDigits('wtn', wnum)}</span><span class="sr">${wnum}</span><small> ${wunit}</small></b><small class="tctx num${wdone ? ' stdone' : ''}">${wdone ? `${tick()}` : ''}of ${mlText(wg)}</small></button>
-   <span class="wbtns"><button class="ghost" data-act="h2osub"${wml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="ghost" data-act="h2oadd" data-k="${GLASS}"><span>+ Glass</span> <small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500"><span>+ Bottle</span> <small>500 ml</small></button></span></span>
-   <span class="prog" aria-hidden="true"><i ${twAttr('wtr')} style="${tw('wtr', 'width', (clamp(wml / wg, 0, 1) * 100).toFixed(1) + '%', '0%')}"></i></span></div>`;
-  return `<div class="tiles">${weight}${steps}${water}</div>`;
+  // A step count of six figures is set smaller, or it runs out of its cell into the next.
+  const num = (id: string, n: string, unit = '') => `<b class="num${n.length > 6 ? ' long' : ''}"><span aria-hidden="true">${rollDigits(id, n)}</span><span class="sr">${n}</span>${unit ? `<small> ${unit}</small>` : ''}</b>`;
+  const cell = (act: string, name: string, hint: string, big: string, sub: string, met: boolean, id: string, frac: number) =>
+    `<button class="habv" data-act="${act}"><span class="habn">${name}</span>${big}<small class="num${met ? ' stdone' : ''}">${sub}${met ? tick() : ''}</small><span class="prog" aria-hidden="true"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span><span class="sr">. ${hint}</span></button>`;
+  return `<section class="card habits" aria-label="Water, steps and weight">
+  <div class="hab water">${cell('h2oopen', 'Water', 'Open for another amount, the week and your goal', num('wtn', wnum, wunit), `of ${withUnits(mlText(wg))}`, wdone, 'wtr', clamp(wml / (wg || 1), 0, 1))}<button class="radd habp" data-act="h2oadd" data-k="${GLASS}" aria-label="Add a glass of water, ${GLASS} ml">${plusSvg}</button></div>
+  <div class="hab">${cell('stopen', 'Steps', 'Log or change steps', num('stn', steps), done ? 'Goal reached' : `of ${fmt(goal)}`, done, 'stp', walked)}</div>
+  <div class="hab">${cell('wopen', 'Weight', 'Log or change weight', num('wgn', kg.toFixed(1), 'kg'), !last ? 'Start weight' : toGo ? withUnits(`${+toGo.toFixed(1)} kg to\u00a0goal`) : 'At your goal', false, 'wgt', way)}</div>
+  </section>`;
 }
 
-/** The meal to log next, by the clock: the first empty one from the time of day on (today), else the first empty one. None when later meals are all logged. */
-export function nextMealSlot(d: string, hour = new Date().getHours()): Slot | null {
-  const empty = SLOTS.filter((s) => !(peekDay(d)?.e ?? []).some((e) => e.slot === s));
-  if (d !== today()) return empty[0] ?? null;
-  const from = SLOTS.indexOf(hour < 11 ? 'b' : hour < 15 ? 'l' : hour < 18 ? 's' : 'd');
-  return empty.find((s) => SLOTS.indexOf(s) >= from) ?? null;
+/** Only in a week with a calorie suggestion: one quiet line to it on Progress, which puts it away for a week. */
+function weekLine() {
+  const c = checkIn();
+  return c && todayCheckIn(c) ? `<button class="wkline" data-act="ckweek"><span>Your week has a suggestion</span>${chev}</button>` : '';
 }
-
-const dots = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 
 let more = { date: '', slot: 'b' as Slot };
 /** The small sheet behind a meal's More button. */
@@ -398,125 +387,47 @@ export function mealMoreSheet() {
 }
 sheetView('mealmore', mealMoreSheet);
 
-/** One meal of the list. `bare`: the next meal card above suggests what to have, so this row only logs. */
-export function mealRow(d: string, slot: Slot, i: number, bare = false) {
-  const L = peekDay(d);
-  // The foods in the order they were eaten, and the time of the first: the same as in the food log.
-  const { es, t } = byMeal(L?.e ?? []).find((m) => m.slot === slot) ?? { es: [], t: 0 };
-  const name = SLOT_NAME[slot],
+/** A food's calories at the right of its row. */
+const kcalAt = (x: number) => `<span class="num">${fmt(x)}<span class="sr"> calories</span></span>`;
+/**
+ * One meal of the diary: its name, what it came to and a + to add to it. Opened, its foods, each one tap from being
+ * changed, and one quiet button to move, copy or save them. An empty meal is only its name and the +.
+ */
+export function mealRow(d: string, slot: Slot) {
+  const es = byMeal(peekDay(d)?.e ?? []).find((m) => m.slot === slot)?.es ?? [],
+    name = SLOT_NAME[slot],
     low = name.toLowerCase();
-  const y = peekDay(addDays(d, -1))?.e.filter((e) => e.slot === slot) ?? [];
-  const copy = !es.length && y.length ? `<button class="link" data-act="sameyday" data-k="${slot}">Same as ${d === today() ? 'yesterday' : 'the day before'} (${fmt(val(totals(y), 'kcal'))}&nbsp;kcal)</button>` : '';
-  if (es.length) {
-    const tot = totals(es);
-    // Every food is its own button, one tap from being changed, with the amount logged under its name and
-    // its calories on the right. A meal read as one is one row that opens to its foods.
-    const kcal = (x: number) => `<span class="num">${fmt(x)}<span class="sr"> calories</span></span>`;
-    const food = (e: Entry) => {
-      const g = amountText(e);
-      return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : ''}</span>${kcal(val(e.v, 'kcal'))}</button>`;
-    };
-    const foods = mealLines(es)
-      .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<small class="num">${dishCount(l.es)}</small></span>${kcal(val(totals(l.es), 'kcal'))}`, food) : food(l.es[0])))
-      .join('');
-    return `<li><div class="mhd">${thumb(slot)}<div class="mtt"><h3>${name}</h3><small class="num">${clock12(t)}</small></div><span class="mtot"><b class="num">${fmt(val(tot, 'kcal'))}<span class="sbu"> kcal</span></b><small class="mpro num">${Math.round(val(tot, 'protein'))} g protein</small></span></div>
-    <div class="mfoods">${foods}</div>
-    <div class="macts"><button class="ghost sm" data-act="logslot" data-k="${slot}">${plus}Add food<span class="sr"> to ${low}</span></button><button class="ghost sm more" data-act="mealmore" data-k="${slot}" aria-label="More for ${low}: move, copy or save as a meal">${dots}</button></div></li>`;
-  }
-  // Logging your own food leads. The plan meal is a suggestion that takes one tap to accept.
-  const head = emptyHead(slot, nextMealSlot(d) === slot);
-  if (!bare && S.prefs.plan && !L?.hide?.[slot]) {
-    const m = planMeal(d, i);
-    return `<li>${head}
-    <div class="sug"><small class="sugtag">Suggested</small><span class="sugd"><span class="sugt"><b>${esc(m.name)}</b><small class="num">${fmt(val(m.v, 'kcal'))}&nbsp;kcal, ${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></span></span>
-    <span class="suga"><button class="ghost sm" data-act="plate" data-k="${slot}" aria-label="Log it: the plan ${low}, ${esc(m.name)}">Log it</button><button class="ghost sm" data-act="plswap" data-k="${slot}">Swap</button><button class="link sm" data-act="plhide" data-k="${slot}" aria-label="Hide the plan ${low} for this day">Hide</button></span></div>${copy ? `<div class="macts">${copy}</div>` : ''}</li>`;
-  }
-  // A plan meal hidden for this day can come back.
-  const back = S.prefs.plan && L?.hide?.[slot] ? `<button class="link q" data-act="plshow" data-k="${slot}" aria-label="Show plan meal for ${low}">Show plan meal</button>` : '';
-  return `<li>${head}${copy || back ? `<div class="macts">${copy}${back}</div>` : ''}</li>`;
+  if (!es.length)
+    return `<li class="dmeal"><h3><button class="dmt" data-act="logslot" data-k="${slot}">${mealMark(slot)}<span class="dmn">${name}</span><span class="sr">, add food</span><span class="radd" aria-hidden="true">${plusSvg}</span></button></h3></li>`;
+  const open = !!shown.get(d + slot);
+  const head = `<div class="dmh"><h3><button class="dmt" data-act="mealopen" data-k="${slot}" aria-expanded="${open}">${mealMark(slot)}<span class="dmn">${name}</span>${chev}<span class="dmk num">${fmt(val(totals(es), 'kcal'))}<span class="sbu"> kcal</span></span></button></h3><button class="radd" data-act="logslot" data-k="${slot}" aria-label="Add food to ${low}">${plusSvg}</button></div>`;
+  if (!open) return `<li class="dmeal">${head}</li>`;
+  const food = (e: Entry) => {
+    const g = amountText(e);
+    return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? ` <small class="num">${g}</small>` : ''}</span>${kcalAt(val(e.v, 'kcal'))}</button>`;
+  };
+  // A meal read as one is one row that opens to its foods.
+  const foods = mealLines(es)
+    .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)} <small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : food(l.es[0])))
+    .join('');
+  const [more, words] = es.length > 1 ? ['mealmore', 'Move, copy or save'] : ['mealmove', 'Move or copy'];
+  return `<li class="dmeal open">${head}<div class="mfoods">${foods}</div><div class="dacts"><button class="link" data-act="${more}" data-k="${slot}">${words}<span class="sr"> ${low}</span></button></div></li>`;
 }
 /** The tick beside "Logged" on a plan meal on the Meals tab. */
 export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>';
 
-/** The top of a meal with nothing in it: its picture and name, and the button that logs it. */
-function emptyHead(slot: Slot, main: boolean) {
-  return `<div class="mhd tolog">${thumb(slot)}<div class="mtt"><h3>${SLOT_NAME[slot]}</h3></div><button class="${main ? 'btn' : 'ghost'} sm" data-act="logslot" data-k="${slot}">Log ${SLOT_NAME[slot].toLowerCase()}</button></div>`;
-}
-/** A meal folded away on a quiet day: its name and Log button like any empty meal, and the plan's dish in grey; a tap on the dish opens it. */
-export function foldedRow(d: string, slot: Slot, i: number) {
-  const m = planDish(d, slot);
-  if (!m) return mealRow(d, slot, i); // nothing to unfold: what it has fits in its row
-  return `<li class="mfold">${emptyHead(slot, false)}<button class="mfrow" data-act="mealopen" data-k="${slot}"><span class="num">${esc(m.name)}, ${fmt(val(m.v, 'kcal'))}&nbsp;kcal<span class="sr">. Open ${SLOT_NAME[slot].toLowerCase()}</span></span>${chev}</button></li>`;
-}
-
-export function nudgeHtml(d: string, p: number) {
-  const pend = nudgeMeals(d);
-  if (!pend.length) return '';
-  const add = pend.reduce((a, s) => a + val(planMeal(d, SLOTS.indexOf(s)).v, 'protein'), 0);
-  const T = S.targets.protein;
-  const reach = p < T && p + add >= T ? `, which reaches your ${T}&nbsp;g` : '';
-  return `<div class="card nudge"><span>${SLOT_NAME[pend[0]]} and ${SLOT_NAME[pend[1]].toLowerCase()} from your plan add ${Math.round(add)}&nbsp;g of protein${reach}</span><button class="btn" data-act="logrest">Log both</button></div>`;
-}
-
-/**
- * The training card on Today: a workout in progress, the workout or activity done today (one tap from seeing it and
- * fixing it), or the next session on a gym day or a rest day, each with the days trained in the last seven once there
- * are any. A finished workout is never offered again the same day, which would read as if it had been lost.
- */
-export function trainCard(t: string) {
-  const tt = trainToday(t),
-    week = trainedDates(t).size ? `<p class="note num">${trainedLine(t)}</p>` : '';
-  let body: string;
-  // Walkers get no workout plan they did not choose: what they did and a way to log more. Their steps are on the tile below.
-  const move = moveOf(S.prefs);
-  if (move === 'walk' && tt.kind !== 'active') {
-    const note = tt.kind === 'done' ? doneNote(tt.s) : '';
-    const did =
-      tt.kind === 'done'
-        ? `<h2>Done today: ${esc(sessionName(tt.s))}</h2>${note ? `<p class="note num">${note}</p>` : ''}${week}<div class="row"><button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`
-        : `<h2>Move today</h2>${week}<div class="row"><button class="ghost" data-act="qactivity">Log an activity</button>`;
-    return `<div class="card">${did}<button class="ghost" data-act="stopen">Log steps</button></div></div>`;
-  }
-  if (tt.kind === 'active')
-    body = `<h2>${esc(sessionName(tt.s))} in progress</h2><p class="note">Started ${tt.s.date === t ? '' : `${nice(tt.s.date)}, `}${new Date(tt.s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })}</p><a class="btn" href="#train">Continue workout</a>`;
-  else {
-    const nd = esc(tt.next),
-      nds = programme().s[tt.next];
-    if (tt.kind === 'done')
-      body = `<h2>Done today: ${esc(sessionName(tt.s))}</h2><p class="note">${esc(doneNote(tt.s, nds.n))}</p>${week}<button class="ghost" data-act="pastw" data-k="${esc(tt.s.id)}">See ${isGymSession(tt.s) ? 'workout' : 'activity'}</button>`;
-    else if (tt.kind === 'gym') {
-      const est = aboutMinutes(nds.x);
-      body = `<h2>${move === 'home' ? 'Workout' : 'Gym'} day: ${esc(nds.n)}</h2><p class="note">${esc(nds.t)}, ${exCount(nds.x.length)}${est ? `, ${est}` : ''}</p>${week}<button class="${nextMealSlot(t) ? 'ghost' : 'btn'}" data-act="start" data-k="${nd}">Start ${esc(nds.n)}</button>`;
-    } else body = `<h2>Rest day</h2><p class="note">Next workout: ${esc(nds.n)}</p>${week}<button class="ghost" data-act="start" data-k="${nd}">Train anyway</button>`;
-  }
-  return `<div class="card">${body}</div>`;
-}
-
-/** The weekly check-in, short, only when it has advice to act on and was not put away for this week. */
-function checkinToday(d: string) {
-  const c = checkIn();
-  return c && todayCheckIn(c) ? checkinMini(c, nextMealSlot(d) === null) : '';
-}
-
 export function vToday() {
   const t = today(),
     d = viewDay(),
-    isToday = d === t,
-    tot = dayTotals(d);
-  const p = val(tot, 'protein');
-  const hello = quietDay(d) && nothingLogged() ? `<li class="mhello">Nothing logged yet. Start with ${SLOT_NAME[openSlot(d)].toLowerCase()}.</li>` : '';
-  const next = isToday ? nextMealSlot(d) : null,
-    nextCard = nextMealCard(d, next);
+    isToday = d === t;
+  noticeFood(d);
+  const hello = quietDay(d) && nothingLogged() ? '<p class="mhello">Nothing logged yet. Tap + beside a meal to add food.</p>' : '';
   return `<section class="wrap">${weekHtml(d)}
   ${heroHtml(d, isToday)}
-  ${nutritionCard(d)}
-  ${nextCard}
-  <h2 class="sr">Meals</h2>
-  <ul class="card mlist" aria-label="Meals ${esc(onDay(d, t))}">${hello}${SLOTS.map((s, i) => (isFolded(d, s) ? foldedRow(d, s, i) : mealRow(d, s, i, !!nextCard && s === next))).join('')}</ul>
-  ${isToday ? nudgeHtml(d, p) : ''}
-  ${isToday ? checkinToday(d) : ''}
-  ${isToday ? trainCard(t) : ''}
-  ${habitTiles(d, t)}</section>`;
+  ${isToday ? weekLine() : ''}
+  <h2 class="sr">Meals</h2>${hello}
+  <ul class="diary" aria-label="Meals ${esc(onDay(d, t))}">${SLOTS.map((s) => mealRow(d, s)).join('')}</ul>
+  ${habits(d)}</section>`;
 }
 
 /** Slot to suggest when "Add food" is tapped without one: by time of day. */
@@ -525,9 +436,7 @@ export function slotNow(): Slot {
   return h < 11 ? 'b' : h < 15 ? 'l' : h < 18 ? 's' : 'd';
 }
 
-/** From this width there is room beside the date for "7 of 7 days logged"; below it the pill leaves out the days. */
-const WIDE_HEAD = 400;
-/** The header of Today: the day's name, its date and, on today, how many of the last 7 days have food logged. */
+/** The header of Today: the day's name and its date, and on another day the way back. */
 export function headToday() {
   const t = today(),
     d = viewDay(),
@@ -537,49 +446,16 @@ export function headToday() {
     const title = ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true);
     return { sub, title, extra: `<button class="pill glass back" data-act="daytoday">${backSvg}<span class="sr">Back to </span>Today</button>` };
   }
-  // Days logged in the last 7, not a streak: one missed day costs one day, so nobody starts again from zero. It says of
-  // what: "7 of 7 days" alone could be anything.
-  // Spoken, it begins with the words that stand on it, for people who steer the phone by voice.
-  const n = S.profile ? weekLogged(d) : 0;
-  const wide = window.innerWidth >= WIDE_HEAD && !isBigText();
-  const pill =
-    n >= 2
-      ? `<button class="pill glass wkpill" data-act="wkinfo" data-k="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="num">${n} of 7 ${wide ? 'days logged' : 'logged'}</span><span class="sr">${wide ? ' in the last week' : ', days with food in the last week'}</span></button>`
-      : '';
   // The screen's name, as on every other tab; the date is the line under it.
-  return { sub, title: 'Today', extra: pill };
+  return { sub, title: 'Today' };
 }
 
 view('today', vToday, playCrossing, headToday);
 
-function logPlan(slot: Slot) {
-  const d = viewDay(),
-    day = planIndexFor(d);
-  logPlanMeal(d, slot, day, SLOTS.indexOf(slot), planFactor(day));
-}
-
 act({
-  plate(k) {
-    const slot = k as Slot,
-      d = viewDay();
-    logged(d, () => logPlan(slot), `${SLOT_NAME[slot]} logged`, { undo: true });
-    save();
-    render(true);
-  },
-  logrest() {
-    const d = viewDay(),
-      pend = nudgeMeals(d);
-    if (!pend.length) return;
-    logged(d, () => pend.forEach(logPlan), 'Both logged', { undo: true });
-    save();
-    render(true);
-  },
   wkday(k) {
     showDay(k);
     render(true);
-  },
-  wkinfo(k) {
-    toast(+k === 7 ? 'You logged all of the last 7 days' : `You logged ${k} of the last 7 days. Missing a day doesn’t reset it.`);
   },
   daytoday() {
     showDay(null);
@@ -603,63 +479,19 @@ act({
     renderSheet();
   },
   wopen: () => openWeight(viewDay()),
-  plswap: (k) => openSwap(k as Slot, viewDay()),
-  plhide(k) {
-    if (!SLOTS.includes(k as Slot)) return;
-    (dayLog(viewDay()).hide ??= {})[k as Slot] = 1;
-    haptic('tap');
-    save();
-    render(true);
-    toast(`${SLOT_NAME[k as Slot]} plan hidden for this day`);
-  },
-  plshow(k) {
-    unhidePlan(viewDay(), k as Slot);
-    haptic('tap');
-    save();
-    render(true);
-  },
   logslot: (k) => openLog((k as Slot) || slotNow(), viewDay()),
   entry: (k) => openEntry(k),
+  // Open or close a meal of the diary.
   mealopen(k) {
-    unfoldMeal(k as Slot);
+    const key = viewDay() + k,
+      open = !shown.get(key);
+    shown.set(key, open);
     render(true);
-    // The row tapped is gone, so focus goes to the opened meal's Log button rather than falling to the page.
-    const log = document.querySelector<HTMLElement>(`.mlist [data-act="logslot"][data-k="${k}"]`);
-    log?.focus({ preventScroll: true });
-    if (!reduced()) log?.closest('li')?.classList.add('opened');
+    if (open && !reduced()) document.querySelector(`.diary [data-act="mealopen"][data-k="${k}"]`)?.closest('li')?.classList.add('opened');
   },
   mealmore: (k) => openMealMore(viewDay(), k as Slot),
   mealsave: (k) => openSaveMeal(viewDay(), k as Slot),
   mealmove: (k) => openMealMove(viewDay(), k as Slot),
-  // A meal from the next meal card: the foods of that past meal, logged to the same meal on the day on screen.
-  idea(k) {
-    const [from, slot] = k.split('|');
-    if (!SLOTS.includes(slot as Slot) || !/^\d{4}-\d{2}-\d{2}$/.test(from ?? '')) return;
-    const d = viewDay();
-    let n = 0;
-    undoable(
-      d,
-      () => (n = copyEntries(from, d, slot as Slot)),
-      () => (n ? `Logged ${n} food${n === 1 ? '' : 's'} for ${SLOT_NAME[slot as Slot].toLowerCase()}` : ''),
-    );
-    if (!n) return;
-    haptic('success');
-    save();
-    render(true);
-  },
-  sameyday(k) {
-    const d = viewDay();
-    let n = 0;
-    undoable(
-      d,
-      () => (n = copyEntries(addDays(d, -1), d, k as Slot)),
-      () => (n ? `Copied ${n} food${n === 1 ? '' : 's'} from ${d === today() ? 'yesterday' : 'the day before'}` : ''),
-    );
-    if (!n) return;
-    haptic('success');
-    save();
-    render(true);
-  },
   stopen: () => openSteps(viewDay()),
   goTrain: () => go('train'),
 });

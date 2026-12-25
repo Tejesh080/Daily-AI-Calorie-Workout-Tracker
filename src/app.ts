@@ -21,6 +21,13 @@ export function followPrefs() {
 }
 /** Told when other data takes the place of this phone's, so that nothing half done with the old data is left. */
 export const replaced: (() => void)[] = [];
+/** Told when another window of the website's save comes into this page, with what was here before. */
+export const adopted: ((before: State) => void)[] = [];
+function adopt(next: State) {
+  const before = S;
+  setState(next);
+  adopted.forEach((f) => f(before));
+}
 /** A backup is restored, or everything on this phone is deleted (clearPhone()). */
 export function replaceState(s: State) {
   setState(s);
@@ -65,7 +72,7 @@ async function persist(): Promise<boolean> {
   // Another window of the website saved in the same moment: what was changed here goes into its data, not over it.
   const theirs = wrote === 'newer' ? await loadState([]).catch(() => null) : null;
   if (theirs) {
-    setState(migrate(merge(saved ? JSON.parse(saved) : null, S, theirs)));
+    adopt(migrate(merge(saved ? JSON.parse(saved) : null, S, theirs)));
     saved = JSON.stringify(theirs);
     render();
     return persist();
@@ -88,7 +95,7 @@ export async function takeNewer(): Promise<boolean> {
   if (!S || !(await savedElsewhere())) return false;
   const next = JSON.stringify(S) === saved ? await loadState([]).catch(() => null) : null;
   if (!next || JSON.stringify(S) !== saved) return false;
-  setState(next);
+  adopt(next);
   markSaved();
   return true;
 }
@@ -316,13 +323,20 @@ export function dayChanged(was: string) {
 /** The screen Settings was opened from: its header and Android's back lead there again. */
 let settingsFrom: Tab = 'today';
 export const beforeSettings = () => settingsFrom;
+/**
+ * Told when another screen takes this one's place. The browser's Back with a sheet open only closes the sheet
+ * (hashMoved()), so nothing is left then, though the address changed for a moment.
+ */
+export const leavers: ((left: Tab) => void)[] = [];
 export function route() {
   if (!S) return;
   const h = location.hash.slice(1).split('?')[0] as Tab;
   const next: Tab = !S.profile ? 'welcome' : (TABS as readonly string[]).includes(h) && h !== 'welcome' ? h : 'today';
-  const changed = next !== tab;
+  const changed = next !== tab,
+    was = tab;
   if (changed && next === 'settings') settingsFrom = tab === 'welcome' ? 'today' : tab;
   tab = next;
+  if (changed) leavers.forEach((f) => f(was));
   if (changed) enter();
   render(true);
   if (changed) window.scrollTo(0, 0);

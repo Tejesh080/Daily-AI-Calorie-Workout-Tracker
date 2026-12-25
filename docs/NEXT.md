@@ -1,8 +1,12 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 24 December 2026, after the new typeface. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 24 December 2026, after Today B+ (Stage 1). Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Today B+, Stage 1, 24 December 2026
+
+The owner approved a calmer Today and a new Meals, built in four stages: Today, then Meals (Explore, My Plan, Saved), then three optional features (what fits my day, foods to leave out, serving size before logging), then a visual pass. Stage 1 is built on the work branch and waits for the owner's review; do not start Stage 2 before it, and nothing goes to main without their yes. What changed and why: `docs/superpowers/specs/2026-12-24-today-bplus-design.md`. It also settles the Diets note below: Meals stays, and browsing is its Explore section.
 
 ## The new typeface, and what the owner decided, 24 December 2026
 

@@ -19,10 +19,9 @@ beforeEach(() => {
 });
 
 describe('Meals text', () => {
-  it('uses short words for the switch, the intro and the numbers', async () => {
+  it('uses short words for the intro and the numbers', async () => {
     const { vMeals } = await views();
     const html = vMeals();
-    expect(html).toContain('Show meal plan on Today');
     expect(html).not.toContain('Ideas, not rules.');
     expect(html).toMatch(/<div class="mn"><b>[\d,]+<span class="sbu"> kcal<\/span><\/b><small class="mp">\d+ g protein<\/small><\/div>/);
     expect(html).toContain('class="sbg c2"');
@@ -71,19 +70,17 @@ describe('Your meals on the Meals tab', () => {
     const { vMeals } = await views();
     setup(true, ['Usual lunch']);
     const html = vMeals();
-    const at = ['class="slots"', 'Vitamins and minerals', 'Show meal plan on Today', 'Your meals', 'General meal ideas'].map((x) => html.indexOf(x));
+    const at = ['class="slots"', 'Vitamins and minerals', 'Your meals', 'General meal ideas'].map((x) => html.indexOf(x));
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(at[0]).toBeGreaterThan(0);
   });
-  it('starts with the groceries and the ideas, and keeps its one setting under them', async () => {
+  it('starts with the groceries and the ideas, with no setting for Today', async () => {
     const { vMeals } = await views();
     for (const plan of [true, false]) {
       setup(plan, ['Usual lunch']);
       const html = vMeals();
-      expect(html.indexOf('href="#shop"')).toBeLessThan(html.indexOf('data-act="plantoggle"'));
-      expect(html.indexOf('Meal ideas')).toBeLessThan(html.indexOf('data-act="plantoggle"'));
-      // the whole row is the switch, as in Settings
-      expect(html).toMatch(/<button class="switch srow" data-act="plantoggle"/);
+      expect(html.indexOf('href="#shop"')).toBeLessThan(html.indexOf('<h2>Meal plan</h2>'));
+      expect(html).not.toContain('plantoggle');
     }
   });
   it('says what a meal is under a heading of its own: Breakfast, then the dish', async () => {

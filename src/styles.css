@@ -105,7 +105,6 @@ button{cursor:pointer}
 .pill{min-height:34px;padding:0 12px;border-radius:var(--rp);display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-note);font-weight:var(--wm);flex:none;color:var(--ink)}
 header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1))}
 .pill svg{width:14px;height:14px;fill:none;stroke:var(--eaten);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.wkpill svg{stroke:var(--pro)}
 .gear{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--ink);background:var(--card);border:1px solid var(--line);flex:none;transition:transform 160ms var(--out)}
 .gear:active{transform:scale(var(--press-s))}
 .gear svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
@@ -274,12 +273,10 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .hero{--card:light-dark(#141513,#F1EEE5);--ink:light-dark(#F2F1EA,#141513);--mute:light-dark(#BDBCB3,#4B4A44);--track:var(--hero-track);--panel:light-dark(#202123,#E6E2D7);--panel2:light-dark(#2A2B2D,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FFB23F,#B87A10);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0E0F0C,#D4FF3A);background:var(--card);color:var(--ink)}
 
 /* ---------- Today: macros and nutrients ---------- */
-/* The macro columns (protein, carbs, fat) inside the calorie card, and the vitamin count button; each opens the food behind it. */
-.nut{padding:0;margin-top:12px}
+/* The macro columns (protein, carbs, fat) inside the calorie card; they open the food behind them. */
 .ptick{width:13px;height:13px;margin-left:5px;vertical-align:-1px;fill:none;stroke:color-mix(in srgb,var(--pro) 70%,var(--ink));stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.nmac,.nmic{width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
-.nmac:active,.nmic:active{transform:scale(var(--press-l))}
-.nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule)}
+.nmac:active{transform:scale(var(--press-l))}
+.nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule);width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .mc{display:flex;flex-direction:column;gap:4px;min-width:0}
 .mc em{font-style:normal;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
 .mc .num{margin-bottom:auto;font-size:var(--fs-label);font-variant-numeric:proportional-nums;color:var(--mute)} /* bars line up at the bottom when one number wraps at large text; the column's gap keeps them apart */
@@ -290,38 +287,8 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .mc .of{white-space:nowrap}
 .bigtext .mc .of{display:block}
 .mc .track{display:block}
-.nmic{display:block;padding:18px;border-radius:var(--r)}
-/* The nutrients in one line: what to watch (orange at or near a limit, red past it, ink when all is within limits),
-   fibre and vitamins under it, and an arrow to the Nutrients sheet. */
-.nline{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:10px;align-items:center;text-align:left}
-.nline .ct{grid-column:1}
-.nlt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.nlt b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25;color:var(--ink)}
-.nlt small{font-size:var(--fs-note);color:var(--mute)}
-.nline.near .nlt b{color:color-mix(in srgb,var(--eaten) 65%,var(--ink))}
-.nline.over .nlt b{color:color-mix(in srgb,var(--over) 70%,var(--ink))}
 .ri.to small{grid-column:1;grid-row:2}
-.nline svg.go,.ri>svg.go{grid-row:1/3;grid-column:2;align-self:center;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-/* The next meal: what it has to work with, and meals eaten before that fit, each logged in one tap. */
-/* The last row's own space is most of the card's bottom edge. */
-.nextm{padding:18px 18px 8px}
-.nmh{margin:0 0 12px;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.nmis{display:flex;flex-direction:column}
-.nmi{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 0;border:0;border-top:1px solid var(--rule);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
-.nmi:active{opacity:.6}
-.nmt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.nmt b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.bigtext .nmt b{-webkit-line-clamp:5}
-.hugetext .nmi{flex-wrap:wrap}
-.hugetext .nmt{flex-basis:100%}
-.nmt small{font-size:var(--fs-note);color:var(--mute)}
-/* The meal plan's dish under the person's own meals: said to be from the plan, with its Swap and Hide. */
-.nmor{margin:0;padding:12px 0 0;border-top:1px solid var(--rule);font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.nmor+.nmi{border-top:0;padding-top:6px}
-.nmacts{display:flex;gap:18px;margin:-6px 0 2px}
-.nmacts .link{font-size:var(--fs-note)}
-.nmadd{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border:1px solid var(--line);border-radius:var(--rp);background:var(--panel);font-size:var(--fs-note);font-weight:var(--wm)}
-
+.ri>svg.go{grid-row:1/3;grid-column:2;align-self:center;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* ---------- macro card ---------- */
 .macros{padding:14px 16px 4px;margin-top:12px}
 .mrow{display:flex;flex-direction:column;gap:7px;padding:2px 0 12px}
@@ -360,24 +327,8 @@ details.card>summary{margin:-4px 0}
 /* Lime at target, red past a limit, ink otherwise (the group heading says below target): one meaning per colour. */
 .mi.ok i b{background:var(--pro)}.mi.near i b{background:var(--eaten)}.mi.over i b{background:var(--over)}.mi.part i b{opacity:.5}
 
-/* ---------- meal list ---------- */
-/* Every meal in one card: its name and time, the calories on the right, then its foods beside a small plate picture. */
-.mlist{list-style:none;margin:12px 0 0;padding:4px 18px}
-.mlist>li{padding:14px 0;border-top:1px solid var(--rule)}
-.mlist>li:first-child{border-top:0}
-/* What is under a meal's name lines up with it (the 36 px plate and its 8 px gap) while there is room for that. */
-.mlist{--ind:clamp(0px,(100% - 144px - 91px * var(--ts,1)) * 99,44px)}
-/* The button of an empty meal goes under the name when both do not fit, and fills the row there. */
-.mhd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:36px}
-.mhd>button{flex:1 0 auto}
-.mhd .mthumb{width:36px;height:36px}
-.mhd .mthumb .plate{width:36px;height:36px}
-.mtt{flex:999 1 auto;width:min-content;min-width:min-content;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
-.card .mtt h3{margin-top:0;margin-bottom:0;overflow-wrap:normal}
-.mtt small{font-size:var(--fs-note);color:var(--mute)}
-.mtot{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;text-align:right}
-.mtot b,.meal .mn b{font-family:var(--disp);font-size:var(--fs-title);font-weight:var(--wn);letter-spacing:-.01em;font-variant-numeric:proportional-nums;white-space:nowrap}
-.mtot .mpro{margin-top:0}
+/* ---------- meal pictures and food rows, on Meals too ---------- */
+.meal .mn b{font-family:var(--disp);font-size:var(--fs-title);font-weight:var(--wn);letter-spacing:-.01em;font-variant-numeric:proportional-nums;white-space:nowrap}
 .plate{width:44px;height:44px;flex:none;transition:filter 260ms var(--out),opacity 260ms var(--out),transform 300ms var(--bouncy)}
 .plate .pb{fill:var(--card);stroke:var(--line);stroke-width:1.5}.plate .rim{fill:none;stroke:var(--panel2);stroke-width:1}
 .plate.off{filter:grayscale(.9);opacity:.5;transform:scale(.92)}
@@ -406,60 +357,84 @@ details.card>summary{margin:-4px 0}
 .mfood .mn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:1px}
 .mfood .mn small{font-size:var(--fs-note);color:var(--mute)}
 .mpro{display:block;margin-top:3px;font-size:var(--fs-note);font-weight:var(--ws);color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
-.mlist .ghost.sm.more{width:38px;padding:0;border-radius:50%}
-.mlist .ghost.sm.more svg{width:18px!important;height:18px!important;fill:currentColor;stroke:none}
 .mmore{display:flex;flex-direction:column;padding:4px 18px}
 .mmrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--rule);background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
 .mmrow:first-child{border-top:0}
 .mmrow b{font-size:var(--fs-body);font-weight:var(--wm)}
 .mmrow small{font-size:var(--fs-note);color:var(--mute)}
-.mlist .ghost.sm{min-height:34px;padding:0 12px;white-space:nowrap}
-.mlist .ghost.sm svg{width:14px!important;height:14px!important}
-/* Log breakfast on an empty meal: your own logging leads, so it is the filled button, sized like the plain ones. */
-.mlist .btn.sm{min-height:34px;padding:0 14px;font-size:var(--fs-note);font-weight:var(--wm);white-space:nowrap}
-/* An empty meal: beside each other while the longest name ("Breakfast") and its button fit, else the button goes under the
-   name in every row at once. */
-.mhd.tolog>.mtt{flex-basis:clamp(0px,(78px + 170px * var(--ts,1) - 100%) * 99,100% - 44px)}
-/* A folded meal has the plan's dish in grey under its name; a tap on the dish opens the meal. */
-.mlist>li.mfold{padding-bottom:14px}
-.mfrow{display:flex;align-items:center;gap:10px;width:calc(100% - var(--ind));position:relative;min-height:26px;margin-left:var(--ind);padding:4px 0;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.4;text-align:left;color:var(--mute);cursor:pointer;transition:opacity 160ms var(--out)}
-/* A dish of one line stood lower under its meal than one of two. The row is as high as its text, and 48 px to tap. */
-.mfrow::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-14px}
-.mfrow:active{opacity:.6}
-.mfrow>span{flex:1;min-width:0}
-.mfrow svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg)}
-/* The first day: where to start, as the first line of the card. */
-.mlist>.mhello{padding:14px 0 12px;font-size:var(--fs-body);line-height:1.4;color:var(--mute)}
-.mlist>li.opened{animation:rise 240ms var(--out) both}
-/* The buttons under a meal are quiet text, not pills. */
-.mlist .mfoods,.mlist .macts,.mlist .sug{margin-left:var(--ind)}
-.mlist .macts .ghost.sm{background:none;border-color:transparent;box-shadow:none;padding:0 8px;margin-left:-8px;font-weight:var(--wm)}
-.mlist .macts .ghost.sm.more{margin-left:auto;margin-right:-8px}
-.mlist .macts .ghost.sm svg{stroke-width:2.4}
-
 .macts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px}
 .bigtext .macts{row-gap:10px}
-/* A meal's total gets a line of its own under the name, in line with the foods, instead of running into it. */
-.bigtext .mtot{flex:1 0 100%;display:flex;flex-flow:row wrap;align-items:baseline;gap:0 10px;padding-left:var(--ind);text-align:left}
 .macts .link{min-height:34px;padding:0 4px;font-size:var(--fs-note)}
 .macts .link.q{padding:0 6px;font-weight:var(--wt);color:var(--mute)}
-/* The plan meal as a suggestion under an empty meal: one tap to accept, swap or hide. */
-.sug{margin-top:12px;padding:12px;border-radius:var(--ri);background:var(--panel)}
-.sugtag{display:block;margin-bottom:4px;font-size:var(--fs-note);font-weight:var(--wm);color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
-.sugd{display:flex;align-items:center;gap:10px}
-.sugt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.sugt b{font-size:var(--fs-note);font-weight:var(--ws);line-height:1.25}
-.sugt small{font-size:var(--fs-label)}
-.suga{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
-.suga .link{margin-left:auto;min-height:34px;padding:0 6px;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
+/* ---------- the diary on Today ---------- */
+/* What was eaten, straight on the page with a line between meals: a meal's drawing, name and calories, and the same round +
+   on every meal. Opened, its foods stand under its name, their calories in a column under the meal's. */
+.diary{list-style:none;margin:14px 0 0;padding:0}
+.dmeal+.dmeal{border-top:1px solid var(--line)}
+.dmh{display:flex;align-items:center;gap:10px}
+.dmh>h3{flex:1;min-width:0}
+.dmt{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;width:100%;min-height:60px;padding:6px 0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
+.dmt:active{opacity:.6}
+.dmn{overflow-wrap:normal}
+.dmt>svg.go{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg);transition:transform 200ms var(--out)}
+.dmt[aria-expanded=true]>svg.go{transform:rotate(-90deg)}
+.dmk{margin-left:auto;font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);letter-spacing:-.02em;font-variant-numeric:proportional-nums;white-space:nowrap}
+.dmt>.radd{margin-left:auto}
+.mmk{display:flex;flex:none;color:var(--ink)}
+.mmk svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.diary .mfoods{margin-top:-4px;padding-left:36px}
+.diary .mfood{align-items:baseline;padding:9px 0}
+/* The calories stand in from the edge, under the meal's. A long name takes the whole row and its calories go under it. */
+.diary .mfood>.num{margin-right:50px}
+.diary .mfood .mn{display:block}
+.diary .mfood .mn small{margin-left:4px;white-space:nowrap}
+.dacts{display:flex;padding:0 0 12px 36px}
+.dacts .link{min-height:34px;padding:0;font-size:var(--fs-note)}
+.dmeal.opened>.mfoods,.dmeal.opened>.dacts{animation:rise 240ms var(--out) backwards}
+.mhello{margin:14px 0 -6px;font-size:var(--fs-body);line-height:1.4;color:var(--mute)}
+.hugetext .diary .mfoods,.hugetext .dacts{padding-left:0}
+/* One line that opens something: the nutrients at the foot of the calorie card, and the week's suggestion under it. */
+.nfoot,.wkline{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.25;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
+.nfoot:active,.wkline:active{opacity:.6}
+.nfoot{margin:12px 0 -10px;padding:6px 0 0;border-top:1px solid var(--rule)}
+.wkline{margin:8px 0 -8px;padding:0}
+.nfoot>span:not(.sr),.wkline>span{flex:1;min-width:0}
+.nfoot>svg.go,.wkline>svg.go{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ndot{display:inline-block;width:8px;height:8px;margin-right:9px;vertical-align:1px;border-radius:50%;background:var(--eaten)}
+.nfoot.over .ndot{background:var(--over)}
+/* Water, steps and weight in one card, side by side: a number, what it is out of and a thin bar. Each opens its sheet. */
+.habits{display:flex;margin-top:14px;padding:14px 4px 16px}
+.hab{position:relative;display:flex;flex:1 1 0;min-width:0;padding:0 12px}
+.hab+.hab{border-left:1px solid var(--rule)}
+.habv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:90px;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.habn{margin-bottom:4px;font-size:var(--fs-note);line-height:1.25;color:var(--mute)}
+.habv b{font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);letter-spacing:-.02em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
+.habv b.long{font-size:var(--fs-note)}
+.habv b small{margin-left:2px;font-family:var(--ui);font-size:var(--fs-label);font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
+.habv>small{font-size:var(--fs-label);line-height:1.25;color:var(--mute);overflow-wrap:normal}
+.habv>small.stdone{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
+.habv>small svg{width:1em;height:1em;margin-left:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.habv .prog{display:block;width:100%;height:6px;margin:auto 0 0}
+.hab.water .prog i{background:var(--water)}
+.radd.habp{position:absolute;z-index:1;top:-4px;right:4px;width:32px;height:32px}
+/* Its room to tap is above it and to the right: under it and beside it are the cell's own words. */
+.radd.habp::after{left:-2px;top:-20px;width:48px;height:52px;transform:none}
+/* On a narrow phone the + is smaller and at the very edge, and the water’s cell a little wider, or it lies on “Water”. */
+.tight .hab{padding:0 8px}
+.tight .hab.water{flex-grow:1.07}
+.tight .radd.habp{width:28px;height:28px;right:0}
+.tight .radd.habp::after{left:-12px;height:48px}
+.bigtext .habits{flex-direction:column;padding:4px 18px}
+.bigtext .hab{padding:12px 0}
+.bigtext .hab+.hab{border-left:0;border-top:1px solid var(--rule)}
+.bigtext .habv{min-height:0}
+.bigtext .radd.habp{top:8px;right:0;width:32px;height:32px}
+
 .exownf{margin-top:12px}
 .exownf:first-child{margin-top:0}
 /* Yesterday's food offered at the top of the log sheet. */
 .slots{display:grid;gap:12px;margin:12px 0}
 .add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border:0;background:none;color:var(--ink);font-weight:var(--wm);border-radius:var(--ri)}
-.nudge{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;margin-top:12px}
-.nudge span{flex:1;font-size:var(--fs-body);line-height:1.4}
-.nudge .btn{min-height:44px;padding:0 16px;flex:none;font-size:var(--fs-body)}
 
 /* ---------- small pieces ---------- */
 .sw{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
@@ -554,7 +529,7 @@ details.card>summary{margin:-4px 0}
 .bigtext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}
 .hugetext .htop{grid-template-areas:"lab lab" "hl ring" "go go"}
 .hugetext .hgo{justify-self:start}
-.hugetext .nmac{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(44px * var(--ts,1))),1fr))}
+.hugetext .nmac{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(49px * var(--ts,1))),1fr))}
 .hugetext .planopt b{padding-right:0}
 .hugetext .plnow{position:static}
 .hugetext .lift{grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"n n" "v g" "c c"}
@@ -577,45 +552,12 @@ details.card>summary{margin:-4px 0}
 .edit{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--panel);border-radius:var(--rm);padding:12px;margin:4px 0 8px}
 @media(min-width:600px){.edit{grid-template-columns:1fr 1fr}}
 
-/* ---------- Today: body and habits ---------- */
-/* One card of three rows (weight, steps, water), each its label and + on top, the number on the left and its line or
-   bar on the right. Large text puts the line or bar under the number. */
-.tiles{display:flex;flex-direction:column;gap:3px;margin-top:12px}
-.tiles>.tile{border-radius:var(--rs)}
-.tiles>.tile:first-child{border-radius:var(--r) var(--r) var(--rs) var(--rs)}
-.tiles>.tile:last-child{border-radius:var(--rs) var(--rs) var(--r) var(--r)}
-.tile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);column-gap:16px;row-gap:6px;align-items:end;padding:16px 18px;text-align:left;color:var(--ink);min-width:0}
-.tile>*{grid-column:1}
-.tile>.th{grid-column:1/-1}
-.tiles .tile>.tspark,.tiles .tile>.prog{grid-column:2;grid-row:2;align-self:center;margin:0}
-.tiles .wtile>.wrow{grid-column:1/-1}
-.tiles .wtile>.prog{grid-column:1/-1;grid-row:auto;margin-top:8px}
-.bigtext .tile{grid-template-columns:minmax(0,1fr)}
-.bigtext .tiles .tile>.tspark,.bigtext .tiles .tile>.prog{grid-column:1;grid-row:auto;margin-top:6px}
-button.tile{font:inherit;cursor:pointer;transition:transform 160ms var(--out)}
-button.tile:active{transform:scale(var(--press-l))}
-/* Older Android WebViews do not stretch a button's children, so the tile's rows are given their width. */
-.tile>*{align-self:stretch;max-width:100%}
-.th{display:flex;align-items:center;gap:6px;min-height:24px;width:100%}
-.card .th h2{flex:1;margin-top:0;margin-bottom:0}
-.tplus{position:relative;width:32px;height:32px;margin:-4px 0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none;transition:transform 160ms var(--out)}
 /* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
 /* tap48 */
-.ghost,.btn,.chip,.link,.seclink,.pill,.tplus,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
-.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.tplus::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+.ghost,.btn,.chip,.link,.seclink,.pill,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
+.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
 /* A link right under a main button is only as tall as its word, so its tap area reached over the button's lower edge: the button keeps its own. */
 .btn{z-index:1}
-.tplus:active{transform:scale(var(--press-s))}
-.tplus svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-.tv{display:flex;flex-direction:column;gap:2px}
-.tile small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.tile .tbig{font-family:var(--disp);font-weight:var(--wn);letter-spacing:-.03em;font-size:calc(var(--fs-big) / var(--ts,1))}
-.tile .prog{margin:auto 0 0;height:8px}
-.tsee{display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:48px;min-height:48px}
-.tctx svg{width:1em;height:1em;margin-right:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.tile small.stdone,.tile small.tgoal{color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-weight:var(--wt)}
-.tspark{display:block;width:100%;height:36px;flex:none;overflow:visible;margin-top:auto}
-.tspark path{fill:none;stroke:var(--pro);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .tbig small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1))}
 /* The steps sheet: the day's count beside the last week as bars, with the goal as a line. */
 .stsum{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:16px;margin-top:4px}
@@ -636,20 +578,13 @@ button.tile:active{transform:scale(var(--press-l))}
 .stgoal{display:flex;align-items:flex-end;gap:10px;margin-top:16px}
 .stgoal label{flex:1}
 .stgoal .ghost{min-height:48px}
-/* Water: a full-width card on Today with one-tap glass and bottle buttons; the sheet reuses the steps layout. */
-.wtile{grid-column:1/-1}
-.wtile .prog i{background:var(--water)}
-.wrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.wth{flex:none;width:auto}
+/* The water sheet: glass and bottle buttons; it reuses the steps layout. */
 .prog.wt{display:block}.prog.wt i{background:var(--water)}
 .wbtns{display:flex;gap:8px;flex:1 1 100%;justify-content:flex-end;flex-wrap:nowrap}
 .bigtext .wbtns{flex-wrap:wrap}
 .wbtns>button{flex:1 1 0;min-width:calc(64px * var(--ts,1));min-height:48px;padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
 .wbtns>button:first-child{flex:0 0 auto;min-width:48px;font-size:var(--fs-head)}
 .wbtns small{font-size:var(--fs-label);font-weight:var(--ws);color:inherit;opacity:.75}
-.wtile .wbtns>button{flex:1 1 auto;min-width:min-content;display:flex;flex-direction:row;flex-wrap:wrap;align-content:center;gap:0 4px;min-height:44px;padding:4px 8px;font-size:var(--fs-note);white-space:nowrap}
-.wtile .wbtns>button:first-child{flex:0 0 auto;min-width:44px;padding:0;font-size:var(--fs-title)}
-.wtile .wbtns small{font-size:var(--fs-note);opacity:.7}
 .stbars.wt i:not(.none){background:var(--water);opacity:.45}.stbars.wt i.on{opacity:1}
 
 /* ---------- Today: another day, and the food log ---------- */
@@ -700,6 +635,8 @@ button.tile:active{transform:scale(var(--press-l))}
 .radd,.rbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform 160ms var(--out)}
 .radd:active,.rbtn:active{transform:scale(var(--press-s))}
 .radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-size:var(--fs-note);font-weight:var(--wm);white-space:nowrap}
+/* A row that copies a whole meal: the tick takes the +’s place without growing, so the row keeps its height. */
+.radd.ok{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 .radd svg,.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .fadded{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 10px 10px 14px;margin-bottom:10px;border-radius:var(--rm)}
 .fadded>span{flex:1;min-width:120px;display:flex;flex-direction:column;gap:1px}
@@ -952,9 +889,6 @@ h2[tabindex]:focus{outline:0}
 .ckadv{border-top:1px solid var(--line);padding-top:12px}
 .ckadv p{margin:0 0 12px;font-size:var(--fs-body);line-height:1.4}
 .ckadv p:last-child{margin-bottom:0}
-.ckmini{margin-top:12px}
-.ckmini .ckw{margin:6px 0 12px}
-.ckfoot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 /* active session: progress card, current and finished exercises, finish summary */
 .sprog{padding:16px 18px}
 .sp1{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
@@ -1057,6 +991,10 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .ri:last-child{border-bottom:0}
 .ri b{font-weight:var(--wm);line-height:1.25;font-size:var(--fs-body)}
 .ri small{grid-column:1/-1;align-self:start;font-size:var(--fs-note)}
+/* Part of a meal to copy is in: the whole line holds its room under the shorter one, so the row keeps its height. */
+.ri small.room{display:grid}
+.ri small.room>span{grid-area:1/1}
+.ri small.room>span[aria-hidden]{visibility:hidden}
 .ri small.armed{color:color-mix(in srgb,var(--over) 80%,var(--ink));font-weight:var(--wm)}
 .ri .num{font-size:var(--fs-body);line-height:1.25;font-weight:var(--wm);text-align:right;white-space:nowrap;grid-row:1;grid-column:2}
 .ri .num small{font-weight:var(--wt);color:var(--mute)}
@@ -1574,7 +1512,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
    is flatter, so the size goes up a little to look the same. Everything else keeps the plain round corner. */
 @supports (corner-shape:superellipse(1.4)){
 :root{--r:32px}
-.card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b,.tiles>.tile{corner-shape:superellipse(1.4)}
+.card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b{corner-shape:superellipse(1.4)}
 .hhot,.hhot::after,.card::after,.ex::after,.res::after,.rlist::after,.ailist::after,.aklist::after,.skel::after,.sheet-p::before{corner-shape:inherit}
 }
 /* The calorie card: a thick slab of tinted glass, glossy along the top, with grain in it and weight at the bottom. */
@@ -1660,7 +1598,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .tight body.resting{padding-bottom:calc(var(--rest-top-big) + 10px + var(--safe-b))}
 /* Controls on glass: chips and quiet buttons are white with an edge that can be seen on a white card and a hair of shadow
    (with the card's own edge they read as loose bold words); the chosen segment of a switch is a raised lens. */
-.chip,.ghost,.nmadd{background:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.09));border-color:var(--btn-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 1px 2px light-dark(rgba(20,21,19,.08),rgba(0,0,0,.3))}
+.chip,.ghost{background:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.09));border-color:var(--btn-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 1px 2px light-dark(rgba(20,21,19,.08),rgba(0,0,0,.3))}
 /* The cells of a switch are not chips of glass: the rim drew a small arc in each of their corners. */
 .chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip{background:none;box-shadow:none}
 .chips.fday>.chip[aria-pressed=true],.chips.wrapc[aria-label="Meal"]>.chip[aria-pressed=true],.chips.wrapc[aria-label="Day"]>.chip[aria-pressed=true],.chips.fsort>.chip[aria-pressed=true]{background:linear-gradient(180deg,var(--gl-sheen),rgba(255,255,255,0) 70%),light-dark(rgba(255,255,255,.92),rgba(255,255,255,.14));box-shadow:inset 0 1px 0 var(--gl-rim),0 3px 10px -4px var(--gl-lift)}
@@ -1721,9 +1659,6 @@ body::before{background:var(--bg)}
 .nmac{display:flex}
 .nmac>.mc{flex:1 1 0}
 .nmac>.mc+.mc{margin-left:12px}
-.nline{display:block;position:relative;padding-right:46px}
-.nline .nlt{margin-top:10px}
-.nline svg.go{position:absolute;right:18px;top:50%;margin-top:-9px}
 .ownn,.exb{display:flex;flex-direction:column;justify-content:center}
 .ri>b{order:1;flex:1 1 60%;min-width:0}
 .ri>.num,.ri>svg.go{order:2;margin-left:12px}

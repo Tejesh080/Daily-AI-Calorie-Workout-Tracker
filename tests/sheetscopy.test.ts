@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
 import { defaultState } from '../src/state';
-import { today } from '../src/util';
 
 // Opening a sheet draws into the page, which a test has none of.
 vi.mock('../src/app', async (orig) => {
@@ -55,16 +54,6 @@ describe('the small sheets', () => {
     expect(mod.noProductText('8901234')).toBe('No product found for 8901234.');
   });
 
-  it('Swap meal drops the note and spells out protein', () => {
-    mod.openSwap('d', today());
-    const { body } = mod.foodSheet();
-    expect(body).not.toContain('or log something else entirely');
-    expect(body).not.toContain('g P<');
-    expect(body).toContain('&nbsp;g protein<');
-    expect(body).toContain('(today)');
-    expect(body).not.toContain("(today's plan)");
-    expect(body).toContain('Log something else');
-  });
 
   it('Home recipe: short empty line, short search hint, note under the cooked weight', () => {
     const s = read('recipe');

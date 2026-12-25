@@ -132,7 +132,7 @@ describe('contrast', () => {
     // Today's date in the week strip was orange on the page's grey, 4.3 to 1; the wash behind it took it to 4.1.
     // Not the three big numbers of the welcome's target: 21 px in the heaviest weight is large text, which needs 3 to 1.
     const texts = [...css.matchAll(/\n([^{}\n]*)\{[^{}]*?(?<!-)color:(color-mix\(in srgb,var\(--\w+\) \d+%,var\(--ink\)\))/g)].map((m) => [m[1].trim(), m[2]]).filter(([sel]) => !sel.startsWith('.wmac'));
-    expect(texts.length).toBeGreaterThan(12);
+    expect(texts.length).toBeGreaterThan(10);
     const low: string[] = [];
     for (const [sel, color] of texts)
       MODES.forEach((t, m) => {

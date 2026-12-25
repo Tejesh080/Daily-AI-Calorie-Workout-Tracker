@@ -19,7 +19,7 @@ import { syncReminders } from './views/remind';
 import { loadState, requestPersist, type State } from './state';
 import { loadTester } from './tester';
 import { selectOnFocus, today } from './util';
-import { onTabTap } from './views/today';
+import { onTabTap, seeDiary } from './views/today';
 import './views/food';
 import './views/foodlog';
 import { syncSteps } from './views/steps';
@@ -155,6 +155,7 @@ setGlass();
     return;
   }
   setState(data);
+  seeDiary(); // food added from here on opens its meal on Today, wherever it was added
   await loadTester();
   if (!signedInHere()) await pruneSignedOut();
   markSaved();

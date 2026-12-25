@@ -52,7 +52,7 @@ describe('the large text mark on the page', () => {
     expect(apply(24, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.mtt h3{margin-top:0;margin-bottom:0;overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.bigtext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.dmn{overflow-wrap:normal}', '.hugetext .meal{grid-template-columns:minmax(0,1fr)}', '.hugetext .exh .exw{flex:1 1 60%}', '.bigtext .exl li>span:first-child,.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(16).classes.has('bigtext')).toBe(false);
@@ -121,16 +121,6 @@ describe('a message with a button at the largest text', () => {
     expect(css).toMatch(/\.hugetext \.toast-undo\{margin-left:-12px\}/); // its words begin where the message does
     expect(css).toContain('.hugetext .toast.hasundo>span:first-child{flex-basis:100%}');
     expect(css).toMatch(/\.toast-undo\{[^}]*white-space:nowrap/);
-  });
-});
-
-describe('a meal idea on Today', () => {
-  it('shows its whole name at large text: one tap logs it, and "Greek yogurt and cooked…" does not say what', () => {
-    const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toContain('.bigtext .nmt b{-webkit-line-clamp:5}');
-    // at the largest sizes Log goes under the name: beside it, "Greek yogurt and cooked bean sprouts" was cut to "cooked bean…"
-    expect(css).toContain('.hugetext .nmi{flex-wrap:wrap}');
-    expect(css).toContain('.hugetext .nmt{flex-basis:100%}');
   });
 });
 

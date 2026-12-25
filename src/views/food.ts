@@ -5,23 +5,24 @@ import { boxToTop } from '../keyboard';
 import { estNote } from '../estimate';
 import { closestFood } from '../ai';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, entryName, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
 import { shownName } from '../names';
 import { vegMark } from '../vegmark';
-import { activePlan, copyEntries, forgetFood, logFood, logPlanMeal, logQuick, peekDay, planIndexFor, planWeekFor, removeEntry, scaledPlanDay, totals } from '../logic';
-import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
+import { copyEntries, forgetFood, logFood, logQuick, peekDay, removeEntry, totals } from '../logic';
+import { mealKey, usualMeals, lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
 import { addedSummary, dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, macroIssue, microAmount, val, type NKey, type NVec } from '../nutrients';
-import { SLOTS, SLOT_NAME, type Slot } from '../state';
+import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
 import { $, addDays, cut, dayLabel, esc, fmt, num, plusSvg, sig, today, uid, withUnits } from '../util';
 import { haptic } from '../native';
 import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
 import { showDay, viewDay } from './today';
+import { mealName } from '../dish';
 
-type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan' | 'swap';
+type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
 const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const F = { mode: 'search' as Mode, slot: 'b' as Slot, date: '', q: '', sel: null as Food | null, grams: 100, msg: '', added: [] as string[], marks: {} as Record<string, number>, markOf: {} as Record<string, string>, wasUsed: {} as Record<string, Used[string] | undefined> };
 let results: Food[] = [];
@@ -36,6 +37,7 @@ export function startLog(slot: Slot, date = today()) {
   Object.assign(F, { mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {}, wasUsed: {} });
   sortBy = 'best';
   quick.reset();
+  again = null;
 }
 export function openLog(slot: Slot, date = today(), search = false) {
   startLog(slot, date);
@@ -53,11 +55,6 @@ export function openLog(slot: Slot, date = today(), search = false) {
 export function openScan(slot: Slot, date = today()) {
   openLog(slot, date);
   setMode('scan');
-}
-export function openSwap(slot: Slot, date = today()) {
-  startLog(slot, date);
-  F.mode = 'swap';
-  openSheet('food');
 }
 const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.focus(), 60);
 const toTop = () => {
@@ -143,21 +140,72 @@ function addedHtml() {
   return `<div class="card fadded" role="status"><span><b class="num">${a.n} food${a.n === 1 ? '' : 's'} added, ${fmt(a.kcal)} kcal</b><small>${esc(a.names)}</small></span><button class="link" data-act="fundo">Undo last</button><button class="btn" data-act="closesheet">Done</button></div>`;
 }
 
-/** Offers yesterday's food for the day and meal the sheet is on, when that would not double anything up, as list rows. */
-function copyRows() {
-  const src = peekDay(addDays(F.date, -1))?.e ?? [];
-  if (!src.length) return '';
-  const here = peekDay(F.date)?.e ?? [];
-  const from = F.date === today() ? 'yesterday' : 'the day before';
-  const meal = src.filter((e) => e.slot === F.slot);
-  const row = (k: string, name: string, es: typeof src) => {
-    const sub = `${es.length} food${es.length === 1 ? '' : 's'}, ${fmt(val(totals(es), 'kcal'))}`;
-    return `<div class="rq"><button class="ri" data-act="fcopy" data-k="${k}"><b>${name}</b><small>${sub} kcal</small></button><button class="radd" data-act="fcopy" data-k="${k}" aria-label="Copy: ${name}, ${sub} calories">${plusSvg}</button></div>`;
-  };
-  const rows: string[] = [];
-  if (meal.length && !here.some((e) => e.slot === F.slot)) rows.push(row('slot', `Same ${SLOT_NAME[F.slot].toLowerCase()} as ${from}`, meal));
-  if (!here.length) rows.push(row('day', `Copy all of ${from}`, src));
-  return rows.join('');
+/**
+ * The first rows of the sheet: yesterday's food for this meal, the meals usually eaten at this time and all of yesterday,
+ * each only where it would not double anything up. Today suggests nothing, so this is where eating the same again is one tap.
+ * Which rows there are is settled when the sheet comes to a day and a meal, so nothing under them moves while foods are
+ * added. What each holds is read from the log as it is now: a row copies what is not in the meal yet, shows a tick once
+ * all of it is, and goes when its food was taken back.
+ */
+let again: { at: string; keys: string[] } | null = null;
+/** A row's food. 'slot' is yesterday's meal, 'day' all of yesterday, a date the usual meal as it was eaten then. */
+function againFood(k: string): Entry[] {
+  const es = peekDay(k === 'slot' || k === 'day' ? addDays(F.date, -1) : k)?.e ?? [];
+  return k === 'day' ? es : es.filter((e) => e.slot === F.slot);
+}
+function againNow(): string[] {
+  // The day as it was before this sheet added to it: the same rows, whether they are first drawn before a food or after.
+  const here = (peekDay(F.date)?.e ?? []).filter((e) => !F.added.includes(e.id)),
+    keys: string[] = [];
+  if (!here.some((e) => e.slot === F.slot)) {
+    const meal = againFood('slot'),
+      shownAlready = meal.length ? mealKey(meal) : '';
+    if (meal.length) keys.push('slot');
+    for (const m of usualMeals(S.days, F.date, F.slot)) if (mealKey(m.es) !== shownAlready) keys.push(m.date);
+  }
+  if (!here.length && againFood('day').length) keys.push('day');
+  return keys;
+}
+/**
+ * Of these foods, those that are not in their meal on the day yet. One roti there stands for one roti here; Calories only
+ * has no amount and often no name of its own, so there the calories tell one from another.
+ */
+function notYetThere(es: Entry[]): Entry[] {
+  const key = (e: Entry) => `${e.slot} ${entryName(e).toLowerCase()} ${e.fid == null && e.g == null && !e.plan ? Math.round(val(e.v, 'kcal')) : ''}`;
+  const there = new Map<string, number>();
+  for (const e of peekDay(F.date)?.e ?? []) there.set(key(e), (there.get(key(e)) ?? 0) + 1);
+  return es.filter((e) => {
+    const n = there.get(key(e)) ?? 0;
+    if (n) there.set(key(e), n - 1);
+    return !n;
+  });
+}
+function againRows() {
+  const at = `${F.date} ${F.slot}`;
+  if (again?.at !== at) again = { at, keys: againNow() };
+  const from = F.date === today() ? 'yesterday' : 'the day before',
+    low = SLOT_NAME[F.slot].toLowerCase();
+  return again.keys
+    .map((k) => {
+      const all = againFood(k);
+      if (!all.length) return '';
+      const name = k === 'slot' ? `Same ${low} as ${from}` : k === 'day' ? `Copy all of ${from}` : esc(mealName(all));
+      const left = notYetThere(all),
+        es = left.length ? left : all,
+        part = left.length > 0 && left.length < all.length;
+      const lead = k === 'slot' || k === 'day' ? '' : 'Your usual, ';
+      // “1 more” in place of “1 food”, never beside it: a longer line wrapped at large text and the rows under it moved.
+      const words = (some: Entry[], more: boolean) => `${lead}${some.length}${more ? ' more' : ` food${some.length === 1 ? '' : 's'}`}, ${fmt(val(totals(some), 'kcal'))}`;
+      const sub = words(es, part);
+      // With part of it in, the whole line stays under the new one, unseen: a shorter line must not give up its second.
+      const line = part ? `<small class="room"><span aria-hidden="true">${words(all, false)}&nbsp;kcal</span><span>${sub}&nbsp;kcal</span></small>` : `<small>${sub}&nbsp;kcal</small>`;
+      // The tick takes the +’s place in the same round button: a wider one broke the name in two and moved the rows.
+      const add = left.length
+        ? `<button class="radd" data-act="fcopy" data-k="${k}" aria-label="${k === 'day' ? '' : 'Copy: '}${name}, ${sub} calories">${plusSvg}</button>`
+        : `<button class="radd ok" data-act="fcopy" data-k="${k}" aria-label="Added: ${name}">${tickSvg}</button>`;
+      return `<div class="rq"><button class="ri" data-act="fcopy" data-k="${k}"><b>${name}</b>${line}</button>${add}</div>`;
+    })
+    .join('');
 }
 
 /** Keeps the keyboard's Search key from leaving results hidden behind the keyboard: it closes the keyboard instead.
@@ -172,10 +220,11 @@ function resultsHtml() {
   if (!F.q.trim()) {
     const q = quick.get(S.recent, S.myFoods, S.used, slotCounts(S.days, F.slot, F.date));
     results = [...q.meals, ...q.most, ...q.rest];
-    const copy = copyRows();
-    if (!results.length && !copy) return `<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log most will show up here.</p>`;
-    const sec = (title: string, list: Food[], from: number, extra = '') => (list.length || extra ? `<p class="note" style="margin:10px 0 0">${title}</p><div class="res">${extra}${list.map((f, i) => foodRow(f, from + i)).join('')}</div>` : '');
-    return `${sec('Your meals', q.meals, 0)}${sec(q.most.length ? 'You eat these often' : 'Copy', q.most, q.meals.length, copy)}${sec('More of your foods', q.rest, q.meals.length + q.most.length)}`;
+    const again = againRows();
+    if (!results.length && !again) return `<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log most will show up here.</p>`;
+    const sec = (title: string, rows: string) => (rows ? `<p class="note" style="margin:10px 0 0">${title}</p><div class="res">${rows}</div>` : '');
+    const foods = (list: Food[], from: number) => list.map((f, i) => foodRow(f, from + i)).join('');
+    return `${sec('Same again', again)}${sec('Your meals', foods(q.meals, 0))}${sec('You eat these often', foods(q.most, q.meals.length))}${sec('More of your foods', foods(q.rest, q.meals.length + q.most.length))}`;
   }
   results = sortFoods(search(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
@@ -288,25 +337,6 @@ export function scanBody() {
   <p class="note" style="margin-top:12px">Product data: Open Food Facts.</p>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Food label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
-function swapBody() {
-  const i = SLOTS.indexOf(F.slot),
-    dow = planIndexFor(F.date),
-    first = planWeekFor(F.date) * 7;
-  const seen = new Set<string>();
-  // The plan week the day belongs to, Monday first: seven dishes to swap to, not all twenty-eight.
-  const rows = activePlan()
-    .slice(first, first + 7)
-    .map((_day, k) => ({ m: scaledPlanDay(first + k)[i], d: first + k }))
-    .filter(({ m }) => (seen.has(m.name) ? false : (seen.add(m.name), true)))
-    .map(
-      ({ m, d }) =>
-        `<button class="ri" data-act="fswap" data-k="${d}"><b>${esc(m.name)}${d === dow ? ` <small>(${F.date === today() ? 'today' : 'that day'})</small>` : ''}</b><span class="num">${fmt(val(m.v, 'kcal'))}<small>&nbsp;kcal</small></span><small>${esc(m.text)}</small><small>${Math.round(val(m.v, 'protein'))}&nbsp;g protein</small></button>`,
-    )
-    .join('');
-  return `<div class="res">${rows}</div>
-  <button class="btn wide" style="margin-top:12px" data-act="fmode" data-k="search">Log something else</button>`;
-}
-
 /** Says which day the food is going to, whenever that is not today. */
 const forDay = () => (F.date ? forDayLabel(F.date, today()) : '') || undefined;
 // Search shows the day as chips, so the line under the title is only needed on the other screens.
@@ -334,8 +364,6 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
       return { title: 'Calories only', body: quickBody() };
     case 'scan':
       return { title: canScan() ? 'Scan a barcode' : 'Type a barcode', body: scanBody() };
-    case 'swap':
-      return { title: `Swap ${where}`, body: swapBody() };
     default: {
       const tools = `<div class="chips wrapc tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">${barcodeWay()}</button><button class="chip" data-act="fmode" data-k="custom">Food label</button><button class="chip" data-act="fmode" data-k="quick">Calories only</button><button class="chip" data-act="recipe">Home recipe</button></div>`;
       // At large text the day and meal chips take several rows, so the other ways to add fold into one chip and the most
@@ -435,17 +463,23 @@ act({
     }
   },
   /** Copies yesterday's meal, or all of yesterday, into the day the sheet is on. */
+  // 'slot' is yesterday's meal, 'day' all of yesterday, a date one of the usual meals.
   fcopy(k) {
     const date = F.date,
-      slot = k === 'slot' ? F.slot : undefined;
+      slot = k === 'day' ? undefined : F.slot,
+      from = /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : addDays(date, -1);
     const dl = dayLabel(date);
-    const to = k === 'slot' ? where() : dl === 'Today' || dl === 'Yesterday' ? dl.toLowerCase() : dl;
+    const to = slot ? where() : dl === 'Today' || dl === 'Yesterday' ? dl.toLowerCase() : dl;
+    const all = againFood(k);
+    if (!all.length) return renderSheet(); // its food was taken back since: the sheet is drawn again without the row
+    const only = new Set(notYetThere(all).map((e) => e.id));
+    if (!only.size) return refuse(`All of it is in ${to} already`);
     closeSheet();
     landOnDay();
     let n = 0;
     undoable(
       date,
-      () => (n = copyEntries(addDays(date, -1), date, slot)),
+      () => (n = copyEntries(from, date, slot, Date.now(), only)),
       () => (n ? `Copied ${n} food${n === 1 ? '' : 's'} to ${to}` : ''),
     );
     if (!n) return;
@@ -569,14 +603,6 @@ act({
     const inp = w.querySelector('input')!;
     inp.required = k === 'serv';
     inp.disabled = k !== 'serv';
-  },
-  fswap(k) {
-    const { date, slot } = F;
-    const d = +k;
-    closeSheet();
-    logged(date, () => logPlanMeal(date, slot, d, SLOTS.indexOf(slot)), `${SLOT_NAME[slot]} logged`);
-    save();
-    render(true);
   },
   closesheet: () => closeSheet(),
   sheetbg(_k, el, e) {

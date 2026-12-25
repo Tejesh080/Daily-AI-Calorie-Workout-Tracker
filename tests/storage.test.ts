@@ -259,6 +259,22 @@ describe('two windows of the website side by side', () => {
     expect(Object.keys((await stored()).weights)).toHaveLength(6);
   });
 
+  // On Today a meal that got food opens. Food that came with the other window's save was not logged here.
+  it.each(['is put together with this one’s', 'is taken as this one is looked at'])('open a meal on Today only for food logged here, when the other one’s save %s', async (how) => {
+    const [one, two] = await both({ days: { [D]: { e: [food('dal', 300, { slot: 'd' })] } } });
+    const today = await import('../src/views/today'); // the second window's, the last to start
+    const isOpen = (meal: string) => (today.vToday().split('<li class="dmeal').find((p) => p.includes(`>${meal}</span>`)) ?? '').includes('aria-expanded="true"');
+    today.seeDiary(); // as at start-up
+    today.showDay(D);
+    expect(isOpen('Dinner')).toBe(true);
+    one.S.days[D].e.push(food('rice', 200, { slot: 'l' }));
+    await one.flushSave();
+    if (how === 'is taken as this one is looked at') expect(await two.takeNewer()).toBe(true);
+    two.S.days[D].e.push(food('poha', 250, { slot: 'b', t: 2 })); // logged from another screen, before Today is drawn again
+    expect(await two.flushSave()).toBe(true);
+    expect([isOpen('Breakfast'), isOpen('Lunch')]).toEqual([true, false]);
+  });
+
   it('go on when one of them saves twice at once, as when it is hidden right after a tap', async () => {
     const [one, two] = await both();
     one.S.weights[D] = 84.6;

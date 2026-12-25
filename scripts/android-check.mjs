@@ -371,9 +371,17 @@ const bottom = async () => {
   await sleep(700);
 };
 
+// A meal on Today is its name and its calories until it is tapped: opened, its foods are on the page to be tapped.
+async function openMeal(slot) {
+  const head = `#view .diary [data-act=mealopen][data-k=${slot}]`;
+  if ((await page.getAttribute(head, 'aria-expanded')) !== 'true') await page.click(head);
+  await sleep(500);
+}
+
 // A meal of several foods is one line with one name: a tap opens its foods, and Edit meal changes all of it.
 async function mealInOneLine(name) {
   await go('today');
+  await openMeal('l');
   const row = '#view [data-act=dish] >> nth=0';
   await page.click(row);
   await sleep(700);
@@ -497,16 +505,19 @@ await seen('light onboarding, search, quick add');
 
 // ---------- 4. Seed a realistic 6 weeks of history ----------
 await step('seed', async () => {
-  // This tap comes straight after the welcome, while the app still reads its food list. On a very slow emulator the page took
-  // longer than the 2.5 s the other meals get (Android 36 at large text, 22 December), and no meal was logged at all.
+  // The plan's meals are logged from the Meals tab (Today suggests nothing). The first tap comes straight after the welcome,
+  // while the app still reads its food list: on a very slow emulator the page took longer than the 2.5 s the other meals
+  // get (Android 36 at large text, 22 December), and no meal was logged at all.
   const t0 = Date.now();
-  await page.locator('[data-act=plate]').first().click({ timeout: 20000 });
+  await go('meals');
+  await page.locator('[data-act=mlog]').first().click({ timeout: 20000 });
   note(`first plan meal logged after ${Date.now() - t0} ms`);
-  // Today offers the plan's meals from the next one on, so late in the day the earlier ones have no button.
-  for (const k of ['b', 'l', 's', 'd']) {
-    await page.click(`[data-act=plate][data-k=${k}]`, { timeout: 2500 }).catch(() => {});
+  for (const k of [1, 2, 3]) {
+    // The message of the meal before has an Undo that lies over the page for a moment.
+    await page.click(`[data-act=mlog][data-k="${k}"]`, { timeout: 8000 }).catch(() => {});
     await sleep(200);
   }
+  await go('today');
   await sleep(800);
   await page.evaluate(async () => {
     const db = await new Promise((res) => {
@@ -520,7 +531,7 @@ await step('seed', async () => {
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const t = new Date();
     const logged = s.days[iso(t)]?.e ?? [];
-    if (!logged.length) throw new Error('No meal of the plan could be logged from Today');
+    if (!logged.length) throw new Error('No meal of the plan could be logged from Meals');
     // All four meals, whatever the time is: a meal that had no button is a copy of one that did.
     const base = ['b', 'l', 's', 'd'].flatMap((slot) => {
       const own = logged.filter((e) => e.slot === slot);
@@ -563,6 +574,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
 }
 await step('edit a logged food', async () => {
   await go('today');
+  await openMeal('l');
   await page.click('[data-act=entry] >> nth=0');
   await sleep(900);
   await shot('light-edit-food');
@@ -846,6 +858,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
 }
 await step('narrow sheets', async () => {
   await go('today');
+  await openMeal('l');
   for (const [act, name] of [['quickadd', 'add'], ['logslot', 'search'], ['entry', 'edit-food'], ['nutri', 'nutrients'], ['h2oopen', 'water'], ['stopen', 'steps']]) {
     await page.click(`[data-act=${act}] >> nth=0`);
     await sleep(900);
@@ -891,6 +904,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
 }
 await step('bigtext sheets', async () => {
   await go('today');
+  await openMeal('l');
   await page.click('[data-act=quickadd]');
   await sleep(900);
   await shot('bigtext-quickadd');

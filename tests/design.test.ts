@@ -224,11 +224,6 @@ describe('toasts', () => {
     expect(rule('.toast')).toMatch(/max-width:min\(440px,calc\(100vw - 32px\)\)/);
     expect(css).not.toMatch(/toast(In|Out)\{[^}]*translate\(-50%/);
   });
-  it('explain the days logged in the last 7 plainly', () => {
-    const today = readFileSync('src/views/today.ts', 'utf8');
-    expect(today).toContain("'You logged all of the last 7 days'");
-    expect(today).toContain('`You logged ${k} of the last 7 days. Missing a day doesn’t reset it.`');
-  });
 });
 
 describe('the warm paper design system (Juice direction, December 2026)', () => {
@@ -360,7 +355,7 @@ describe("Today's meals card (audit, December 2026)", () => {
   });
   it('shows the amount logged on every food, without opening it', () => {
     const row = src.match(/const g = amountText\(e\);\s*return `<button class="mfood"[^\n]*/)?.[0] ?? '';
-    expect(row).toContain('<span class="mn">${esc(entryName(e))}${g ? `<small class="num">${g}</small>` : \'\'}</span>');
+    expect(row).toContain('<span class="mn">${esc(entryName(e))}${g ? ` <small class="num">${g}</small>` : \'\'}</span>');
   });
   it('draws the whole plate inside its square, never cut off at the edges', () => {
     const box = rule('.mthumb'),
@@ -374,13 +369,6 @@ describe("Today's meals card (audit, December 2026)", () => {
     expect(src.match(/\$\{checkSvg\}/g) ?? []).toEqual([]);
     expect(readFileSync('src/views/meals.ts', 'utf8')).toContain('<span class="mpro">${checkSvg}Logged</span>');
     expect(rule('.meal .macts .mpro svg')).toMatch(/width:14px/);
-  });
-  it('leads an empty meal with your own logging: Log breakfast is the filled button, the plan meal a plain one', () => {
-    expect(src).toContain("'btn' : 'ghost'} sm\" data-act=\"logslot\"");
-    expect(src).toContain('class="ghost sm" data-act="plate"');
-    expect(src).not.toContain('class="btn sm" data-act="plate"');
-    // A filled button in the meal header is sized like the plain ones beside it, not a 48 px call to action.
-    expect(px(rule('.mlist .btn.sm'), 'min-height')).toBeLessThan(48);
   });
 });
 
@@ -410,13 +398,6 @@ describe('one solid button per screen (C2, D8)', () => {
     expect(rule('.savebtn.dirty')).toContain('color:var(--acc-ink)');
     expect(rule('.savebtn')).not.toContain('background:var(--ink)');
   });
-  it('gives only the next meal by the clock the solid Log button', () => {
-    const today = readFileSync('src/views/today.ts', 'utf8');
-    expect(today).toContain('nextMealSlot(d)');
-    expect(today).toContain('emptyHead(slot, nextMealSlot(d) === slot)');
-    expect(today).toContain("main ? 'btn' : 'ghost'");
-    expect(today.match(/emptyHead\(/g), 'an empty meal, a folded one, and the function itself').toHaveLength(3);
-  });
 });
 
 describe('the other screens in the warm paper system', () => {
@@ -440,30 +421,21 @@ describe('the other screens in the warm paper system', () => {
     expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
     expect(at('.musc .msbar i.ok')).toMatch(/background:var\(--pro\)/);
     // The nutrients line and the vitamins list: orange at or near a limit, red past it, ink otherwise.
-    expect(at('.nline.near .nlt b')).toMatch(/color-mix\(in srgb,var\(--eaten\) \d+%,var\(--ink\)\)/);
-    expect(at('.nline.over .nlt b')).toMatch(/color-mix\(in srgb,var\(--over\) \d+%,var\(--ink\)\)/);
+    expect(at('.ndot')).toContain('background:var(--eaten)');
+    expect(at('.nfoot.over .ndot')).toBe('background:var(--over)');
     expect(at('.mi i b')).toMatch(/background:color-mix\(in srgb,var\(--ink\)/);
     expect(css).not.toMatch(/\.mi\.low i b\{background/);
     expect(readFileSync('src/views/progress.ts', 'utf8')).not.toMatch(/class="lift"[^\n]*color:var\(--ink\)/);
   });
   it('writes the unit of a big number small and quiet everywhere, a meal on Today included', () => {
     // Today said "33 kcal" all in the display face, Meals "625 kcal" with a quiet unit, for the same thing.
-    for (const f of ['today', 'meals']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/<b(?: class="num")?>\$\{fmt\(val\((?:tot|m\.v), 'kcal'\)\)\}<span class="sbu"> kcal<\/span><\/b>/);
-    expect(at('.mtot b,.meal .mn b')).toMatch(/font-family:var\(--disp\)/);
+    expect(readFileSync('src/views/today.ts', 'utf8')).toContain('<span class="dmk num">${fmt(val(totals(es), \'kcal\'))}<span class="sbu"> kcal</span></span>');
+    expect(readFileSync('src/views/meals.ts', 'utf8')).toMatch(/<b(?: class="num")?>\$\{fmt\(val\(m\.v, 'kcal'\)\)\}<span class="sbu"> kcal<\/span><\/b>/);
+    expect(at('.meal .mn b')).toMatch(/font-family:var\(--disp\)/);
+    expect(at('.dmk')).toMatch(/font-family:var\(--disp\)/);
   });
   it('gives the unit beside a big number a class of its own, so it is set small and grey (tests/type.test.ts)', () => {
     for (const f of ['today', 'foodlog', 'progress', 'water']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).not.toMatch(/<b class="(?:tbig )?num">(?:(?!<\/b>)[^\n])*<span>/);
-  });
-  it('has one look for the small buttons on Today, in a meal, in a suggestion and in the next meal', () => {
-    // "Log breakfast" was a grey pill in thin letters, "Log" above it a white one in bold; "Log it" and "Swap" had the
-    // colour of the box they stand in, so they were two stray words.
-    expect(at('.sug')).toContain('background:var(--panel)');
-    expect(at('.mlist .ghost.sm')).not.toMatch(/background|border|font-weight/);
-    expect(css).not.toContain('.suga .ghost');
-    expect(css).not.toContain('.wtile .wbtns .ghost'); // − + Glass + Bottle were flat grey and thin
-    // The buttons under a meal are words only: without this a thin line of light stands over "+ Add food".
-    expect(at('.mlist .macts .ghost.sm')).toMatch(/background:none;border-color:transparent;box-shadow:none/);
-    expect(at('.wtile .wbtns>button')).not.toMatch(/font-weight:400|box-shadow:none/);
   });
   it('breaks a centred sentence into even lines', () => {
     expect(at('.emptyart .empty')).toContain('text-wrap:balance');
@@ -482,7 +454,7 @@ describe('the other screens in the warm paper system', () => {
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost,.nmadd', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', '.ex.cur', '.hero', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
@@ -717,7 +689,7 @@ describe('one scale of corners and one feel of a press', () => {
     expect(bare).toContain('button:active,a:active,label:active{transition-duration:90ms}');
   });
   it("does not draw a chip's rim in the corners of a switch", () => {
-    const cells = bare.slice(bare.indexOf('.chip,.ghost,.nmadd{'));
+    const cells = bare.slice(bare.indexOf('.chip,.ghost{'));
     expect(cells).toMatch(/\.chips\.fsort>\.chip\{background:none;box-shadow:none\}/);
   });
   it('begins the page in the colour of the strip behind an iPhone’s clock, and keeps photos in proportion', () => {
@@ -730,13 +702,5 @@ describe('one scale of corners and one feel of a press', () => {
     expect(bare).toMatch(/body::before\{[^}]*background:linear-gradient\(var\(--bg\),var\(--bg0\) var\(--fade\)\),var\(--grain\)/);
     expect(bare).toMatch(/\.top\.scrolled\{background:linear-gradient\(var\(--bg\),/);
     expect(bare).toMatch(/\.player i\{[^}]*background-size:200% auto/);
-  });
-  it('sets a folded dish of one line as close under its meal as one of two, and still gives it 48 px to tap', () => {
-    const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
-      row = bare.match(/\.mfrow\{([^}]*)\}/)![1],
-      tap = bare.match(/\.mfrow::after\{[^}]*top:-(\d+)px;bottom:-(\d+)px\}/)!;
-    expect(row).toContain('position:relative');
-    expect(+row.match(/min-height:(\d+)px/)![1]).toBeLessThanOrEqual(27); // one line of 13 px at 1.4, and its 4 px above and below
-    expect(26 + +tap[1] + +tap[2]).toBeGreaterThanOrEqual(48);
   });
 });

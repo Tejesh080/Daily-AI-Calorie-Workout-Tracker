@@ -120,8 +120,8 @@ describe('welcome header', () => {
 describe('welcome step 3', () => {
   it('has every switch on the same side, as in Settings', () => {
     const s3 = step(m.vWelcome(), 3);
-    expect(s3.match(/<button class="switch srow"/g)).toHaveLength(2);
-    expect(s3.match(/class="switch[" ]/g)).toHaveLength(2);
+    expect(s3.match(/<button class="switch srow"/g)).toHaveLength(1);
+    expect(s3.match(/class="switch[" ]/g)).toHaveLength(1);
   });
   it('does not ask for gym days before anyone has said that they go to a gym', () => {
     expect(step(m.vWelcome(), 3)).toMatch(/<div class="card" id="wdays"[^>]* hidden>/);

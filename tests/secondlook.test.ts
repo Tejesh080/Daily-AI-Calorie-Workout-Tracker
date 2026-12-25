@@ -75,7 +75,6 @@ describe('a button that is not the main one', () => {
     expect(stands(dark[3], [dark[0], dark[1], dark[2]], [23, 24, 22])).toBeGreaterThan(1.35);
     expect(said('.ghost')).toContain('border-color:var(--btn-edge)');
     expect(said('.chip')).toContain('border-color:var(--btn-edge)');
-    expect(said('.nmadd')).toContain('border-color:var(--btn-edge)');
   });
   it('fills its row with its neighbours in an open workout, so none stands alone under the others', () => {
     expect(said('.exacts>.ghost')).toMatch(/flex:1 1 0/);
@@ -117,48 +116,13 @@ describe('a question of the welcome that is not answered yet', () => {
   });
 });
 
-describe('the next meal', () => {
-  it('is suggested in one place: while its card shows, its row in the list only logs it', () => {
-    eat(T, 'l', 'Rajma', 500, 20);
-    eat(addDays(T, -3), 'd', 'Paneer bhurji', 400, 30);
-    const h = today.vToday();
-    const card = h.match(/<section class="card nextm">[\s\S]*?<\/section>/)?.[0] ?? '',
-      list = h.match(/<ul class="card mlist"[\s\S]*?<\/ul>/)?.[0] ?? '',
-      row = list.slice(list.indexOf('<h3>Dinner</h3>'));
-    // the card: the person's own meal, then the dish of the meal plan with everything it could do in the list
-    expect(read(card)).toMatch(/Paneer bhurji .* Or from your meal plan/);
-    expect(card).toMatch(/data-act="plate" data-k="d"/);
-    expect(card).toMatch(/data-act="plswap" data-k="d"/);
-    expect(card).toMatch(/data-act="plhide" data-k="d"/);
-    // the row: its name and one button
-    expect(row).toContain('Log dinner');
-    expect(row).not.toMatch(/data-act="(?:plate|plswap|plhide)"/);
-    // breakfast still has its own suggestion
-    expect(list.slice(0, list.indexOf('<h3>Lunch</h3>'))).toMatch(/data-act="plate" data-k="b"/);
-  });
-  it('keeps the dish in the list while there is no card for it', () => {
-    eat(T, 'l', 'Rajma', 500, 20);
-    const h = today.vToday();
-    expect(h).not.toContain('class="card nextm"');
-    expect(h).toMatch(/data-act="plate" data-k="d"/);
-  });
-  it('says nothing about the plan once its dish is hidden for the day, or with the plan off', () => {
-    eat(addDays(T, -3), 'd', 'Paneer bhurji', 400, 30);
-    app.S.days[T] = { e: [], hide: { d: 1 } };
-    expect(today.nextMealCard(T, 'd')).not.toMatch(/meal plan/);
-    app.S.days[T] = { e: [] };
-    app.S.prefs.plan = false;
-    expect(today.nextMealCard(T, 'd')).not.toMatch(/meal plan/);
-  });
-});
-
 describe('Today before the first meal is logged', () => {
-  it('has a picture on each of the four meals and says where to start in the card itself', () => {
+  it('has a drawing on each of the four meals and says where to start above them', () => {
     const h = today.vToday();
     expect(h).not.toContain('class="quiet"');
-    const list = h.match(/<ul class="card mlist"[\s\S]*?<\/ul>/)![0];
-    expect([...list.matchAll(/class="mthumb"/g)]).toHaveLength(4);
-    expect(read(list)).toMatch(/^Nothing logged yet\. Start with dinner\. /);
+    const list = h.match(/<ul class="diary"[\s\S]*?<\/ul>/)![0];
+    expect([...list.matchAll(/class="mmk"/g)]).toHaveLength(4);
+    expect(read(h.slice(0, h.indexOf('<ul class="diary"')))).toContain('Nothing logged yet. Tap + beside a meal to add food.');
   });
   it('says it only on the very first day', () => {
     eat(addDays(T, -5), 'd', 'Paneer bhurji', 400, 30);
@@ -361,31 +325,11 @@ describe('the targets in use', () => {
   });
 });
 
-describe('the pill with the days logged', () => {
-  /** What a screen reader says: everything in the button but the drawing. */
-  const spoken = (h: string) => read(h);
-  const seen = (h: string) => read(h.replace(/<span class="sr">[^<]*<\/span>/g, ''));
-  it('is spoken with the words that stand on it, on a narrow phone and on a wide one', () => {
-    for (let i = 0; i < 7; i++) eat(addDays(T, -i), 'b', 'Poha', 300, 6);
-    for (const w of [360, 412]) {
-      vi.stubGlobal('innerWidth', w);
-      (window as { innerWidth: number }).innerWidth = w;
-      const h = today.headToday().extra;
-      expect(h, String(w)).not.toContain('aria-label');
-      expect(seen(h), String(w)).toBe(w < 400 ? '7 of 7 logged' : '7 of 7 days logged');
-      // Someone who steers by voice says what they see: "tap 7 of 7 logged".
-      expect(spoken(h).startsWith(seen(h)), spoken(h)).toBe(true);
-      expect(spoken(h)).toMatch(/last week/);
-    }
-  });
-});
-
-// ---------- the same designer's confirming look, later that day ----------
-/** A workout as the app starts one. */
 const workout = (day: string, name: string): Session => {
   const plan = PROG[day].x.map((x) => [...x] as typeof x);
   return { id: `${T}-${day}`, day, date: T, name, plan, ex: Object.fromEntries(plan.map((x) => [x[0], []])), t0: Date.now(), done: 0 };
 };
+
 describe('a row that opens or chooses something', () => {
   it('has an arrow: the exercises to swap to and the past workouts looked like plain text', async () => {
     const h = train.exchangeSheet(workout('LA', 'Lower body A'), 'squat').body;
@@ -447,15 +391,6 @@ describe('the + menu with AI logging on', () => {
     expect(said('.qask')).toContain('box-shadow:inset 0 1px 0');
     // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two
     expect(said('.hugetext .qai')).toContain('flex-direction:column');
-  });
-});
-
-describe('Today with a week of food', () => {
-  it('has the meals before "Your week": they began on the second screen', () => {
-    const src = readFileSync('src/views/today.ts', 'utf8');
-    const v = src.slice(src.indexOf('export function vToday'));
-    expect(v.indexOf('class="card mlist"')).toBeGreaterThan(0);
-    expect(v.indexOf('checkinToday(d)')).toBeGreaterThan(v.indexOf('class="card mlist"'));
   });
 });
 

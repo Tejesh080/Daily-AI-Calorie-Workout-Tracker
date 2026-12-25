@@ -60,7 +60,6 @@ describe('targets set by hand', () => {
   it('are used for fibre everywhere', () => {
     app.S.targets = { ...app.S.targets, fibre: 45, custom: true };
     app.S.days[T] = { e: [entry('b', { kcal: 900, fibre: 31 })] };
-    expect(read(today.nutritionCard(T))).toContain('Fibre 31 of 45 g');
     tap('nutri', 'n');
     const b = today.nutritionSheet('n').body;
     expect(b.match(/<span>Fibre<\/span><small>([^<]*)/)![1].replace(/&nbsp;/g, ' ')).toBe('31 of 45 g');
@@ -75,19 +74,19 @@ describe('ticks go by the number on the screen', () => {
   it('for protein and water', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 900, protein: 149.6 })], w: 1998 };
     const hero = today.heroHtml(T, true),
-      water = today.habitTiles(T, T).split('wtile')[1];
+      water = today.habits(T).split('<div class="hab">')[0];
     expect(hero).toMatch(/<b>150<\/b> <span class="of">\/ 150&nbsp;g/);
     expect(hero).toContain('ptick');
-    expect(read(`<i ${water}`)).toContain('2 L of 2 L');
+    expect(read(water)).toContain('2 L of 2 L');
     expect(water).toContain('stdone');
     app.S.days[T].e[0].v[NKEYS.indexOf('protein')] = 149.4;
     app.S.days[T].w = 1990;
     expect(today.heroHtml(T, true)).not.toContain('ptick');
-    expect(today.habitTiles(T, T)).not.toContain('stdone');
+    expect(today.habits(T)).not.toContain('stdone');
   });
   it('drawn at the size of the words, not as a black wedge', () => {
     const css = readFileSync('src/styles.css', 'utf8');
-    const rule = css.match(/\.tctx svg\{([^}]*)\}/)?.[1] ?? '';
+    const rule = css.match(/\.habv>small svg\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toContain('fill:none');
     expect(rule).toContain('stroke:currentColor');
     expect(rule).toMatch(/width:[\d.]+(em|px)/);
@@ -121,28 +120,27 @@ describe('weight, steps and water', () => {
   // Found on 22 December 2026: the weight opened only from its small +, the other two also from their number.
   it('each open from their number too, which says so to a screen reader', () => {
     app.S.weights[T] = 80.4;
-    const tiles = today.habitTiles(T, T).split('<div class="card tile').slice(1);
-    const opens = tiles.map((h) => h.match(/<button class="tv tsee[^"]*" data-act="(\w+)"><span class="sr">([^<]*)<\/span>/)?.slice(1) ?? null);
-    expect(opens[0]).toEqual(['wopen', 'Log or change weight. ']);
-    expect(opens[1]?.[0]).toBe('stopen');
-    expect(opens[2]?.[0]).toBe('h2oopen');
-    expect(read(tiles[0].slice(tiles[0].indexOf('<button class="tv')))).toContain('80.4 kg Today, 5.4 kg to goal');
+    const cells = [...today.habits(T).matchAll(/<button class="habv" data-act="(\w+)">([\s\S]*?)<\/button>/g)];
+    expect(cells.map((c) => c[1])).toEqual(['h2oopen', 'stopen', 'wopen']);
+    expect(read(cells[0][2])).toContain('Open for another amount, the week and your goal');
+    expect(read(cells[1][2])).toContain('Log or change steps');
+    expect(read(cells[2][2])).toBe('Weight 80.4 kg 5.4 kg to goal . Log or change weight');
   });
 });
 
 describe('what is not known is not said', () => {
   it('does not call food without data within limits', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30); // "Calories only"
-    const card = read(today.nutritionCard(T));
-    expect(card).toContain('Not known for what you logged');
-    expect(card).not.toMatch(/too high|Fibre|nutrients reached/i);
+    const card = read(today.heroHtml(T, true));
+    expect(card).toContain('Nutrients not known for what you logged');
+    expect(card).not.toMatch(/too high/i);
     logFood(T, 'b', search('Banana, raw', [], [], 5)[0], 120);
-    expect(read(today.nutritionCard(T))).toMatch(/Nothing too high, as far as known Fibre \d+ of 30 g, \d+ of \d+ nutrients reached/);
+    expect(read(today.heroHtml(T, true))).toContain('Nutrients: nothing too high, as far as known');
   });
   it('still says when a limit is passed', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30);
     app.S.days[T].e.push(entry('d', { kcal: 500, sodium: 2600 }));
-    expect(read(today.nutritionCard(T))).toContain('Too much sodium');
+    expect(read(today.heroHtml(T, true))).toContain('Too much sodium');
   });
   it('counts a day of Indian dishes on the sugar chart as logged, without its sugar', () => {
     const dish = search('Plain dosa', [], [], 60).find((f) => f.src === 'i')!;
@@ -175,24 +173,10 @@ describe('what is not known is not said', () => {
   });
 });
 
-describe('the next meal', () => {
-  it('does not offer what "Same as yesterday" already does', () => {
-    const lunch = () => entry('l', { kcal: 500, protein: 30 }, 'Dal and rice');
-    app.S.days[addDays(T, -1)] = { e: [lunch()] };
-    app.S.days[addDays(T, -2)] = { e: [lunch()] };
-    app.S.days[addDays(T, -3)] = { e: [entry('l', { kcal: 450, protein: 40 }, 'Paneer wrap')] };
-    const h = read(today.nextMealCard(T, 'l'));
-    expect(h).toContain('Paneer wrap');
-    expect(h).not.toContain('Dal and rice');
-    expect(read(today.mealRow(T, 'l', 1))).toContain('Same as yesterday (500 kcal)');
-  });
-});
-
 describe('large text', () => {
   it('puts a meal\'s calories under its name instead of over it', () => {
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/\n\.mhd\{[^}]*flex-wrap:wrap/);
-    expect(css).toMatch(/\n\.mtt\{[^}]*min-width:min-content/);
-    expect(css).toMatch(/\.bigtext \.mtot\{flex:1 0 100%/);
+    expect(css).toMatch(/\n\.dmt\{[^}]*flex-wrap:wrap/);
+    expect(css).toContain('.dmn{overflow-wrap:normal}');
   });
 });

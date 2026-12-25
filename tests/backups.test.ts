@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
 import { backupSummary, isValidBackup, migrate, type State } from '../src/state';
 import { NKEYS } from '../src/nutrients';
-import { activePlan, scaledPlanDay, dayTotals, sessionName, isGymSession, trainedDates, weekLogged } from '../src/logic';
+import { activePlan, scaledPlanDay, dayTotals, sessionName, isGymSession, trainedDates } from '../src/logic';
 import { planOf, programme, rirOf } from '../src/session';
 import { stepGoal, stepsShown, stepsDone } from '../src/steps';
 import { waterGoal, waterOf } from '../src/water';
@@ -88,7 +88,6 @@ describe('a backup from 25 November', () => {
   it('works on every screen that reads the data', () => {
     const s = load(nov25());
     expect(Math.round(dayTotals('2026-11-25')[0] ?? 0)).toBe(600);
-    expect(weekLogged(T, s.days)).toBe(2);
     expect(logDays().map((d) => d.date)).toEqual(['2026-11-25', '2026-11-24']);
     expect(weekSummary(T).days).toBe(2);
     expect(widgetData(s, '2026-11-25').water).toBe('0 ml of 2 L water');
@@ -211,7 +210,6 @@ describe('a damaged or hand-edited backup', () => {
   it('works on the screens that read the data', () => {
     const s = load(broken());
     expect(() => logDays()).not.toThrow();
-    expect(() => weekLogged(T, s.days)).not.toThrow();
     expect(() => widgetData(s, '2026-11-27')).not.toThrow();
     expect(() => foodLogCsv(s.days)).not.toThrow();
     expect(() => toRecords(s)).not.toThrow();

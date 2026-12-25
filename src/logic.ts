@@ -96,9 +96,10 @@ export function logQuick(date: string, slot: Slot, name: string, kcal: number, p
 /**
  * Copies the food of one day (or one meal of it) to another day as new entries, at the same time of day.
  * Copying into today never stamps a time that has not happened yet. Returns how many were copied.
+ * `only`: just these of its foods.
  */
-export function copyEntries(from: string, to: string, slot?: Slot, now = Date.now()): number {
-  const src = (S.days[from]?.e ?? []).filter((e) => !slot || e.slot === slot);
+export function copyEntries(from: string, to: string, slot?: Slot, now = Date.now(), only?: ReadonlySet<string>): number {
+  const src = (S.days[from]?.e ?? []).filter((e) => (!slot || e.slot === slot) && (!only || only.has(e.id)));
   if (!src.length || from === to) return 0;
   const day = parseDate(to),
     dish = freshDishes();
@@ -202,17 +203,6 @@ export const prepKey = (date: string): string => addDays(weekStart(date), planDa
 export const planMeal = (date: string, slotIdx: number, s: Pick<State, 'profile' | 'prefs' | 'targets'> = S): PlanMeal => {
   return scaledPlanDay(planIndexFor(date, activePlan(s).length), s)[slotIdx];
 };
-
-/**
- * Days with food logged in the last 7. While today is still empty the week ends yesterday, so the count does not drop
- * every morning. A missed day costs that one day, never the whole run.
- */
-export function weekLogged(todayIso: string, days: Record<string, DayLog> = S.days): number {
-  const end = days[todayIso]?.e.length ? todayIso : addDays(todayIso, -1);
-  let n = 0;
-  for (let i = 0; i < 7; i++) if (days[addDays(end, -i)]?.e.length) n++;
-  return n;
-}
 
 /**
  * The first day the person used the app: the earliest day with food, a weigh-in or a finished workout, or today when

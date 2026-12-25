@@ -1,3 +1,4 @@
+import type { Slot } from './state';
 // Original line drawings in the app's style, drawn here as SVG so they work offline, follow light and dark mode
 // (colours come from classes in styles.css) and cost no download. Two uses:
 // - exercises without a demo photo (your own, or imported ones): a figure doing that kind of movement
@@ -646,6 +647,17 @@ export function exThumb(key: string, name: string, muscles: string, drawn = fals
   const inner = key in EX && !drawn ? `<i style="${photo(key)}"></i>` : poseArt(movementOf(name, muscles));
   return `<span class="exthumb" aria-hidden="true">${inner}</span>`;
 }
+
+// ---------- the four meals ----------
+/** A glass of chai, a plate with a roti and two bowls, a samosa and a handi with its lid, in the strokes of the tab icons. */
+const MEAL_MARK: Record<Slot, string> = {
+  b: '<path d="M7 9.5h10l-1.2 10.7H8.2Z"/><path d="M7.4 13.3h9.2"/><path d="M10.2 6.6c-1-1.1.9-1.9 0-3.1M13.8 6.6c-1-1.1.9-1.9 0-3.1"/>',
+  l: '<circle cx="12" cy="12" r="9"/><circle cx="9.4" cy="13.6" r="3.7"/><circle cx="14.6" cy="7.9" r="1.8"/><circle cx="17" cy="12.6" r="1.8"/>',
+  s: '<path d="M10.6 4.9 3.7 15.4c-.9 1.4 0 3.2 1.6 3.4 4.4.7 9 .7 13.4 0 1.6-.2 2.5-2 1.6-3.4L13.4 4.9a1.7 1.7 0 0 0-2.8 0Z"/><path d="M7.2 19v-2.2M10.4 19.3v-2.4M13.6 19.3v-2.4M16.8 19v-2.2"/>',
+  d: '<path d="M3.5 11.5h17M5.2 11.5c-.5 5 2 8.7 6.8 8.7s7.3-3.7 6.8-8.7"/><path d="M6.6 11.5c.4-2.7 2.5-4.3 5.4-4.3s5 1.6 5.4 4.3M12 7.2V4.6"/>',
+};
+/** The drawing beside a meal's name. The name says what it is, so the drawing is not read out. */
+export const mealMark = (s: Slot) => `<span class="mmk"><svg viewBox="0 0 24 24" aria-hidden="true">${MEAL_MARK[s]}</svg></span>`;
 
 // ---------- empty states ----------
 const EMPTY_DRAW = {

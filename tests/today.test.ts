@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setState, toastMs } from '../src/app';
-import { defaultState, type Entry, type Session } from '../src/state';
-import { weekLogged } from '../src/logic';
-import { greeting, headDate, nudgeMeals, pendingPlan, ringOff, weekStrip } from '../src/views/todaybits';
+import { defaultState, type Entry } from '../src/state';
+import { greeting, headDate, ringOff, weekStrip } from '../src/views/todaybits';
 import { resetTweens, rollDigits, settle, tw } from '../src/motion';
 
 const NV = (kcal: number, protein: number) => [kcal, protein, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -16,6 +15,19 @@ async function views() {
     return { ...(await import('../src/views/today')), ...(await import('../src/views/meals')) };
   } finally {
     vi.unstubAllGlobals();
+  }
+}
+
+/** A meal as the diary draws it once it is open: the screen opens the meal eaten last by itself. */
+async function openRow(d: string, slot: Entry['slot']) {
+  const { vToday, mealRow, showDay, foldAll } = await views();
+  foldAll();
+  showDay(d);
+  try {
+    vToday();
+    return mealRow(d, slot);
+  } finally {
+    showDay(null);
   }
 }
 
@@ -43,24 +55,6 @@ describe('Today header', () => {
     expect(headDate('2026-12-22', 360)).toBe('Tue, 22\u00a0Dec');
     expect(headDate('2026-09-23', 384)).toBe('Wed, 23\u00a0Sep');
     expect(headDate('2026-05-02', 360)).toBe('Sat, 2\u00a0May'); // the same style every day
-  });
-  it('counts days logged in the last 7, so one missed day costs one, not everything', () => {
-    const s = defaultState();
-    s.days['2026-11-24'] = { e: [entry('b', 500, 30)] };
-    s.days['2026-11-25'] = { e: [entry('b', 500, 30)] };
-    // today is still empty: the week ends yesterday, so the morning does not drop the count
-    expect(weekLogged('2026-11-26', s.days)).toBe(2);
-    s.days['2026-11-26'] = { e: [entry('l', 500, 30)] };
-    expect(weekLogged('2026-11-26', s.days)).toBe(3);
-    // a gap in the middle only takes that day away
-    s.days['2026-11-25'] = { e: [] };
-    expect(weekLogged('2026-11-26', s.days)).toBe(2);
-    // a day 7 days back is outside the week
-    s.days['2026-11-19'] = { e: [entry('b', 500, 30)] };
-    expect(weekLogged('2026-11-26', s.days)).toBe(2);
-    s.days['2026-11-20'] = { e: [entry('b', 500, 30)] };
-    expect(weekLogged('2026-11-26', s.days)).toBe(3);
-    expect(weekLogged('2026-11-26', {})).toBe(0);
   });
 });
 
@@ -102,59 +96,6 @@ describe('days before the person started', () => {
   });
 });
 
-describe('plan nudge', () => {
-  it('offers plan meals that are neither logged nor hidden, and none with the plan off', async () => {
-    const { S } = await import('../src/app');
-    S.days['2026-11-26'] = { e: [entry('b', 600, 40)], hide: { s: 1 } };
-    expect(pendingPlan('2026-11-26')).toEqual(['l', 'd']);
-    S.prefs.plan = false;
-    expect(pendingPlan('2026-11-26')).toEqual([]);
-  });
-  it('offers "Log both" only for two waiting meals: one already has its own Log it button', async () => {
-    const { S } = await import('../src/app');
-    S.prefs.plan = true;
-    S.days['2026-11-26'] = { e: [entry('b', 600, 40)], hide: { s: 1 } };
-    expect(nudgeMeals('2026-11-26')).toEqual(['l', 'd']);
-    S.days['2026-11-26'] = { e: [entry('b', 600, 40), entry('l', 700, 40)], hide: { s: 1 } };
-    expect(nudgeMeals('2026-11-26')).toEqual([]);
-    S.days['2026-11-26'] = { e: [] };
-    expect(nudgeMeals('2026-11-26')).toEqual([]);
-  });
-});
-
-describe('a hidden plan meal', () => {
-  it('can come back, and a day with nothing hidden keeps no hide at all', async () => {
-    const { S } = await import('../src/app');
-    const { unhidePlan } = await import('../src/views/todaybits');
-    S.prefs.plan = true;
-    S.days['2026-11-26'] = { e: [], hide: { d: 1 } };
-    expect(pendingPlan('2026-11-26')).not.toContain('d');
-    unhidePlan('2026-11-26', 'd');
-    expect(pendingPlan('2026-11-26')).toContain('d');
-    expect(S.days['2026-11-26'].hide).toBeUndefined();
-    // Bringing back one meal leaves the others hidden.
-    S.days['2026-11-26'] = { e: [], hide: { d: 1, s: 1 } };
-    unhidePlan('2026-11-26', 'd');
-    expect(S.days['2026-11-26'].hide).toEqual({ s: 1 });
-    // A day never opened is not created.
-    unhidePlan('2026-01-01', 'b');
-    expect(S.days['2026-01-01']).toBeUndefined();
-  });
-  it('shows a link to bring it back on Today, only while the plan is on', async () => {
-    const { S } = await import('../src/app');
-    const { mealRow } = await views();
-    S.prefs.plan = true;
-    S.days['2026-11-26'] = { e: [], hide: { b: 1 } };
-    expect(mealRow('2026-11-26', 'b', 0)).toContain('data-act="plshow" data-k="b"');
-    expect(mealRow('2026-11-26', 'b', 0)).not.toContain('data-act="plate"');
-    // Not hidden: the suggestion itself shows, with no link.
-    expect(mealRow('2026-11-26', 'l', 1)).not.toContain('data-act="plshow"');
-    expect(mealRow('2026-11-26', 'l', 1)).toContain('data-act="plhide"');
-    S.prefs.plan = false;
-    expect(mealRow('2026-11-26', 'b', 0)).not.toContain('data-act="plshow"');
-  });
-});
-
 describe('the Meals tab', () => {
   it('shows a plan meal logged today as logged, one tap from changing or undoing it', async () => {
     const { S } = await import('../src/app');
@@ -187,11 +128,11 @@ describe('the Meals tab', () => {
     // The same meal moved to another slot is not in this slot.
     expect(mealLogState(d, other, 0)).toEqual({ again: false });
   });
-  it('names the meal on every Log to today, and its switch promises only what Today offers', async () => {
+  it('names the meal on every Log to today, and has no switch for Today', async () => {
     const { vMeals } = await views();
     const html = vMeals();
     expect(html.match(/>Log to today<span class="sr">: (breakfast|lunch|snacks|dinner), [^<]+<\/span><\/button>/g)).toHaveLength(4);
-    expect(html).toContain('Show meal plan on Today');
+    expect(html).not.toContain('plantoggle');
     expect(html).not.toContain('Tick off');
     expect(html).not.toContain('Ideas, not rules.');
   });
@@ -288,12 +229,6 @@ describe('dashboard tiles', () => {
     expect(r[3]).toMatchObject({ label: 'Vitamins', text: '1/20', unit: '', over: false });
     expect(r[3].frac).toBeCloseTo(0.05);
     expect(nutrientRings(zero())[0]).toMatchObject({ text: '0', frac: 0 });
-  });
-  it('draws a sparkline through the weigh-ins', async () => {
-    const { sparkPath } = await import('../src/views/todaybits');
-    expect(sparkPath([98, 97, 96], 100, 20)).toBe('M0.0 2.0 L50.0 10.0 L100.0 18.0');
-    expect(sparkPath([96, 96], 100, 20)).toBe('M0.0 10.0 L100.0 10.0');
-    expect(sparkPath([96], 100, 20)).toBe('');
   });
   it('finds the latest weigh-in on or before a day', async () => {
     const { S } = await import('../src/app');
@@ -494,10 +429,9 @@ describe('reaching the protein target', () => {
 
 // A meal's time was that of the food logged first. Lunch at 1:15 with a coffee whose time was put back to 12:30 still said
 // 1:15 on Today, and 12:30 in the food log.
-describe('the time of a meal on Today', () => {
-  it('is when its first food was eaten, and its foods come in that order, as in the food log', async () => {
+describe('a meal of the diary', () => {
+  it('lists its foods in the order they were eaten, as the food log does, and changes nothing saved', async () => {
     const { S } = await import('../src/app');
-    const { mealRow } = await views();
     const { mealRows } = await import('../src/views/foodlog');
     const at = (h: number, m: number) => new Date(2026, 10, 26, h, m).getTime();
     const es = [
@@ -505,8 +439,7 @@ describe('the time of a meal on Today', () => {
       { ...entry('l', 60, 2), id: 'coffee', name: 'Coffee', t: at(12, 30) },
     ];
     S.days['2026-11-26'] = { e: es };
-    const row = mealRow('2026-11-26', 'l', 1);
-    expect(row).toContain('<small class="num">12:30 pm</small>');
+    const row = await openRow('2026-11-26', 'l');
     expect(row.indexOf('Coffee')).toBeLessThan(row.indexOf('Thali'));
     expect(mealRows(es)).toContain('Lunch, 12:30&nbsp;pm');
     expect(S.days['2026-11-26'].e.map((e) => e.id)).toEqual(['thali', 'coffee']); // what is saved stays as it was
@@ -612,128 +545,6 @@ describe('adding several foods in one go', () => {
   });
 });
 
-describe('training on Today', () => {
-  // 26 November 2026 is a Thursday, one of the default gym days (Monday, Tuesday, Thursday, Friday).
-  const T = '2026-11-26';
-  const at = (h: number, m = 0) => new Date(2026, 10, 26, h, m).getTime();
-  const ok = (kg: number, r: number) => ({ kg, r, ok: 1 as const });
-  const workout = (id: string, day: string, date: string, more: Partial<Session> = {}): Session => ({ id, day, date, ex: {}, t0: at(18), t1: at(18, 45), done: 1, ...more });
-  const walk = (id: string, date: string, min: number, t = at(19)): Session => ({ id, day: 'other', name: 'Walk', min, date, ex: {}, t0: t, t1: t, done: 1 });
-
-  it('knows a workout finished today, so the same evening does not offer it again', async () => {
-    const { S } = await import('../src/app');
-    const { trainToday } = await import('../src/views/todaybits');
-    S.lifts.a = workout('a', 'UA', T);
-    const tt = trainToday(T);
-    expect(tt.kind).toBe('done');
-    expect(tt.kind === 'done' && tt.s.day).toBe('UA');
-    expect(tt.kind === 'done' && tt.next).toBe('LA');
-    // Finished the day before: Thursday is a gym day again, with the next session in the rotation.
-    S.lifts.a.date = '2026-11-25';
-    expect(trainToday(T)).toEqual({ kind: 'gym', next: 'LA' });
-  });
-  it('is a rest day when the day is not a gym day and nothing was done', async () => {
-    const { S } = await import('../src/app');
-    const { trainToday } = await import('../src/views/todaybits');
-    expect(trainToday('2026-11-25')).toEqual({ kind: 'rest', next: 'UA' });
-    S.lifts.a = workout('a', 'UA', '2026-11-24');
-    expect(trainToday('2026-11-25')).toEqual({ kind: 'rest', next: 'LA' });
-  });
-  it('puts a workout in progress first, and never counts an unfinished one as done', async () => {
-    const { S } = await import('../src/app');
-    const { trainToday } = await import('../src/views/todaybits');
-    S.lifts.a = workout('a', 'UA', T);
-    S.lifts.b = workout('b', 'LA', T, { done: 0, t1: undefined });
-    // Started and left, but not the one in progress (a restored backup can hold this): the finished one counts.
-    expect(trainToday(T)).toMatchObject({ kind: 'done', s: { id: 'a' } });
-    S.active = 'b';
-    expect(trainToday(T)).toMatchObject({ kind: 'active', s: { id: 'b' } });
-    delete S.lifts.a;
-    S.active = null;
-    expect(trainToday(T).kind).toBe('gym');
-  });
-  it('counts a walk or a sport as done too, but shows the gym workout when both were done', async () => {
-    const { S } = await import('../src/app');
-    const { trainToday } = await import('../src/views/todaybits');
-    S.lifts.w = walk('w', T, 30);
-    expect(trainToday(T)).toMatchObject({ kind: 'done', s: { id: 'w' }, next: 'UA' });
-    // The walk was logged after the workout, so it is the newer of the two.
-    S.lifts.a = workout('a', 'UA', T);
-    expect(trainToday(T)).toMatchObject({ kind: 'done', s: { id: 'a' }, next: 'LA' });
-  });
-  it('sums up a finished workout in minutes and ticked sets, and an activity in minutes', async () => {
-    const { doneNote } = await import('../src/views/todaybits');
-    const s = workout('a', 'UA', T, { ex: { bench: [ok(60, 8), ok(60, 7), { kg: 60, r: '', ok: 0 }] } });
-    expect(doneNote(s, 'Lower A')).toBe('45 min, 2 sets. Next time: Lower A');
-    expect(doneNote({ ...s, ex: { bench: [ok(60, 8)] } }, 'Lower A')).toBe('45 min, 1 set. Next time: Lower A');
-    // Left open overnight, or with no end time in an old save: the minutes mean nothing, so they are left out.
-    expect(doneNote({ ...s, t1: at(18) + 9 * 3600e3 }, 'Lower A')).toBe('2 sets. Next time: Lower A');
-    expect(doneNote({ ...s, t1: undefined }, 'Lower A')).toBe('2 sets. Next time: Lower A');
-    expect(doneNote(walk('w', T, 30), 'Lower A')).toBe('30 min. Next: Lower A');
-    expect(doneNote({ ...walk('w', T, 30), min: undefined }, 'Lower A')).toBe('Next: Lower A');
-  });
-  it('shows the finished workout with the week so far, one tap from seeing it', async () => {
-    const { S } = await import('../src/app');
-    const { trainCard } = await views();
-    S.lifts.a = workout('a', 'UA', T, { name: 'Upper A', ex: { bench: [ok(60, 8), ok(60, 7)] } });
-    const html = trainCard(T);
-    expect(html).toMatch(/^<div class="card"><h2>Done today: Upper body A<\/h2>/);
-    expect(html).toContain('<p class="note num">1 of 4 workouts in the last 7 days</p>');
-    expect(html).toContain('45 min, 2 sets. Next time: Lower body A');
-    expect(html).toContain('<button class="ghost" data-act="pastw" data-k="a">See workout</button>');
-    // Nothing here starts the next session, so the card cannot read as if today's workout was lost.
-    expect(html).not.toContain('data-act="start"');
-    expect(html).not.toContain('Gym day');
-  });
-  it('shows a logged activity as done, and opens it to change it', async () => {
-    const { S } = await import('../src/app');
-    const { trainCard } = await views();
-    S.lifts.w = walk('w', T, 30);
-    const html = trainCard(T);
-    expect(html).toContain('<h2>Done today: Walk</h2>');
-    expect(html).toContain('30 min. Next: Upper body A');
-    expect(html).toContain('data-act="pastw" data-k="w">See activity</button>');
-  });
-  it('estimates a gym day from the session itself, and says nothing about time for an empty one', async () => {
-    const { S } = await import('../src/app');
-    const { defaultProgramme } = await import('../src/data/workouts');
-    const { trainCard } = await views();
-    let html = trainCard(T);
-    expect(html).toContain('<h2>Gym day: Upper body A</h2>');
-    expect(html).toContain('Chest and back, heavier, 7 exercises, about 50 min');
-    expect(html).toContain('data-act="start" data-k="UA">Start Upper body A</button>');
-    expect(html).not.toContain('about an hour');
-    expect(html, 'no count while there is nothing to count').not.toContain('in the last 7 days');
-    // A rest day still points at the next session.
-    html = trainCard('2026-11-25');
-    expect(html).toContain('<h2>Rest day</h2>');
-    expect(html).toContain('Next workout: Upper body A');
-    expect(html).not.toContain('Walk your');
-    S.prog = defaultProgramme();
-    S.prog.s.UA.x = [];
-    html = trainCard(T);
-    expect(html).toContain('Chest and back, heavier, 0 exercises');
-    expect(html).not.toContain('about');
-  });
-  it('keeps an odd name or id from a restored backup out of the page', async () => {
-    const { S } = await import('../src/app');
-    const { trainCard } = await views();
-    const id = 'x" onclick="alert(1)';
-    S.lifts[id] = workout(id, 'UA', T, { name: '<b>Push</b>' });
-    const html = trainCard(T);
-    expect(html).not.toContain('onclick="alert');
-    expect(html).not.toContain('<b>Push');
-    expect(html).toContain('Done today: &lt;b&gt;Push&lt;/b&gt;');
-  });
-  it('counts the week with no gym days picked without saying "of 0"', async () => {
-    const { S } = await import('../src/app');
-    const { trainCard } = await views();
-    S.prefs.gymDays = [];
-    S.lifts.a = workout('a', 'UA', T);
-    expect(trainCard(T)).toContain('>1 workout in the last 7 days</p>');
-  });
-});
-
 describe('toast time', () => {
   it('stays 3.2 s for a short message and longer for a long one, never past 8 s', () => {
     expect(toastMs('Saved')).toBe(3200);
@@ -744,74 +555,17 @@ describe('toast time', () => {
   });
 });
 
-describe('the next meal by the clock', () => {
-  it('is the first empty meal from the time of day on, today', async () => {
-    const { S } = await import('../src/app');
-    const { nextMealSlot } = await views();
-    const { today } = await import('../src/util');
-    const t = today();
-    expect(nextMealSlot(t, 20)).toBe('d');
-    expect(nextMealSlot(t, 8)).toBe('b');
-    S.days[t] = { e: [entry('d', 500, 30)] };
-    expect(nextMealSlot(t, 20)).toBeNull();
-    expect(nextMealSlot(t, 12)).toBe('l');
-  });
-  it('is the first empty meal on any other day, and only one meal row has the solid button', async () => {
-    const { S } = await import('../src/app');
-    const { nextMealSlot, mealRow } = await views();
-    S.days['2026-11-26'] = { e: [entry('b', 300, 10)] };
-    expect(nextMealSlot('2026-11-26')).toBe('l');
-    const solid = ['b', 'l', 's', 'd'].map((s, i) => mealRow('2026-11-26', s as Entry['slot'], i)).filter((h) => h.includes('class="btn sm" data-act="logslot"'));
-    expect(solid).toHaveLength(1);
-    expect(solid[0]).toContain('Log lunch');
-  });
-  it('keeps Start workout an outline button while a meal is the main action, and solid once every meal is logged', async () => {
-    const { S } = await import('../src/app');
-    const { trainCard } = await views();
-    const { today } = await import('../src/util');
-    const { planDayFor } = await import('../src/logic');
-    const t = today();
-    S.prefs.gymDays = [planDayFor(t)];
-    expect(trainCard(t)).toMatch(/class="ghost" data-act="start"/);
-    S.days[t] = { e: (['b', 'l', 's', 'd'] as const).map((sl) => entry(sl, 400, 20)) };
-    expect(trainCard(t)).toMatch(/class="btn" data-act="start"/);
-  });
-});
-
 describe('Today copy', () => {
   const D = '2026-11-26';
-  it('has no "Not logged yet" beside Log breakfast, and calls a plan meal "Suggested"', async () => {
+  it('puts a drawing and the total in the meal header, and each food is still an entry button', async () => {
     const { S } = await import('../src/app');
-    const { mealRow } = await views();
-    S.prefs.plan = true;
-    const html = mealRow(D, 'b', 0);
-    expect(html).toContain('Log breakfast');
-    expect(html).not.toContain('Not logged yet');
-    expect(html).not.toContain('Nothing logged');
-    expect(html).toContain('>Suggested</small>');
-    expect(html).not.toContain('From your meal plan');
-  });
-  it('puts the drawing, total and protein in the meal header, and each food is still an entry button', async () => {
-    const { S } = await import('../src/app');
-    const { mealRow } = await views();
     S.days[D] = { e: [entry('b', 300, 10), entry('b', 100, 5)] };
-    const html = mealRow(D, 'b', 0);
-    const head = html.slice(html.indexOf('<div class="mhd">'), html.indexOf('data-act="entry"'));
-    expect(head).toContain('class="mthumb"');
+    const html = await openRow(D, 'b');
+    const head = html.slice(html.indexOf('<div class="dmh">'), html.indexOf('data-act="entry"'));
+    expect(head).toContain('class="mmk"');
     expect(head).toContain('400<span class="sbu"> kcal</span>');
-    expect(head).toContain('15 g protein');
+    expect(head).not.toContain('protein');
     expect(html.match(/<button class="mfood" data-act="entry" data-k="[^"]+">/g)).toHaveLength(2);
-  });
-  it('has one More button per meal and no Move or Save as meal under it', async () => {
-    const { S } = await import('../src/app');
-    const { mealRow } = await views();
-    S.days[D] = { e: [entry('b', 300, 10), entry('b', 100, 5)] };
-    const html = mealRow(D, 'b', 0);
-    expect(html).toContain('data-act="mealmore" data-k="b" aria-label="More for breakfast: move, copy or save as a meal"');
-    expect(html).toContain('data-act="logslot" data-k="b"');
-    expect(html).not.toContain('data-act="mealmove"');
-    expect(html).not.toContain('data-act="mealsave"');
-    expect(mealRow(D, 'l', 1)).not.toContain('mealmore');
   });
   it('opens a More sheet titled with the meal, with Move or copy and Save as meal rows', async () => {
     const { S } = await import('../src/app');
@@ -838,7 +592,7 @@ describe('Today copy', () => {
   });
   it('puts what was eaten in the ring, not a percentage, and the macros in the same card', async () => {
     const { S } = await import('../src/app');
-    const { heroHtml, nutritionCard } = await views();
+    const { heroHtml } = await views();
     S.days[D] = { e: [entry('b', 1430, 60)] };
     const hero = heroHtml(D, true);
     expect(hero).toContain('<b class="num">1,430</b><small>eaten</small>');
@@ -852,13 +606,9 @@ describe('Today copy', () => {
     // the Food log link moved into the card, so it is the only one
     expect(hero).toContain('data-act="foodlog"');
     expect(hero).toContain('Food log');
-    // the second card is the nutrients in one line: what to watch, then fibre and the vitamins at target
-    const card = nutritionCard(D);
-    expect(card).not.toContain('data-k="m"');
-    expect(card).not.toContain('nmac');
-    expect(card).toContain('data-act="nutri" data-k="n"');
-    expect(card).toMatch(/<b>(Too much [a-z ]+|Close to the limit: [a-z ]+|Nothing too high)<\/b>/);
-    expect(card).toMatch(/\d+ of \d+ nutrients reached/);
+    // the nutrients are one line at the foot of the card, which opens the Nutrients sheet
+    expect(hero).toContain('data-act="nutri" data-k="n"');
+    expect(hero).toMatch(/<span>(?:<i class="ndot" aria-hidden="true"><\/i>)?(Too much [a-z ]+|[A-Za-z ]+ is close to its limit|Nutrients[^<]*)<\/span>/);
   });
   it('marks protein reached with a tick beside its label, not a black note', async () => {
     const { S } = await import('../src/app');
@@ -877,87 +627,45 @@ describe('Today copy', () => {
     expect(html.match(/data-act="foodlog"/g)).toHaveLength(1);
     expect(html).not.toContain('seclink" data-act="foodlog"');
   });
-  it('puts the workout right after the meals and before weight, steps and water, on today only', async () => {
-    const { vToday, showDay } = await views();
-    const { today, addDays } = await import('../src/util');
+  it('puts water, steps and weight right after the meals, with no training card', async () => {
+    const { vToday } = await views();
     const html = vToday();
-    const meals = html.indexOf('class="card mlist"');
-    const train = html.search(/<h2>(Gym day|Rest day)/);
-    const habits = html.indexOf('<div class="card tile');
+    const meals = html.indexOf('<ul class="diary"');
     expect(meals).toBeGreaterThan(-1);
-    expect(train).toBeGreaterThan(meals);
-    expect(habits).toBeGreaterThan(train);
-    try {
-      showDay(addDays(today(), -2));
-      expect(vToday()).not.toMatch(/<h2>(Gym day|Rest day)/);
-    } finally {
-      showDay(null);
-    }
+    expect(html.indexOf('<section class="card habits"')).toBeGreaterThan(meals);
+    expect(html).not.toMatch(/<h2>(Gym day|Rest day)/);
   });
-  it('says what the plan meals would add in one sentence', async () => {
-    // It was "+48 g protein, reaches 140 g": short, and nobody talks like that.
+  it('counts to the goal in the weight line, and names no heading that says the three again', async () => {
     const { S } = await import('../src/app');
-    const { nudgeHtml } = await views();
-    S.prefs.plan = true;
-    S.days[D] = { e: [entry('b', 600, 40)], hide: { s: 1 } };
-    const html = nudgeHtml(D, 0);
-    expect(html).toMatch(/Lunch and dinner from your plan add \d+&nbsp;g of protein/);
-    expect(html).toMatch(/of protein(, which reaches your \d+&nbsp;g)?<\/span>/);
+    const { habits } = await views();
+    let html = habits(D);
+    expect(html).toContain('Start weight');
+    S.weights = { [D]: 95.9 };
+    html = habits(D);
+    expect(html).toContain('5.9\u00a0kg to\u00a0goal');
+    expect(readFileSync('src/views/today.ts', 'utf8')).not.toContain('Body and habits');
   });
-  it('dates the weigh-in, and lets the three tiles speak for themselves', async () => {
-    const { S } = await import('../src/app');
-    const { habitTiles } = await views();
-    let html = habitTiles(D, D);
-    expect(html).toContain('Start weight, 10&nbsp;kg to goal');
-    S.weights = { [D]: 95.9, '2026-11-25': 96.4 };
-    html = habitTiles(D, D);
-    expect(html).toMatch(/Today, [\d.]+&nbsp;kg to goal/);
-    html = habitTiles('2026-11-27', '2026-11-27');
-    expect(html).toMatch(/Yesterday, [\d.]+&nbsp;kg to goal/);
-    const src = readFileSync('src/views/today.ts', 'utf8');
-    // A heading that lists what the three tiles under it are called says everything twice.
-    expect(src).not.toContain("'Weight, steps and water'");
-    expect(src).not.toContain('Body and habits');
-  });
-  it('builds weight, steps and water on one pattern', async () => {
-    const { habitTiles } = await views();
-    const html = habitTiles(D, D);
-    const tiles = html.split('<div class="card tile').slice(1);
-    expect(tiles).toHaveLength(3);
-    // Each has its label, a round + that names the action, a big number and one line of context.
-    const labels = ['Weight', 'Steps', 'Water'];
-    tiles.forEach((t, i) => {
-      expect(t).toContain(`<h2>${labels[i]}</h2>`);
-      expect(t).toMatch(/class="tplus" data-act="\w+" aria-label="[A-Z]/);
-      expect(t).toContain('class="tbig num"');
-      expect(t).toContain('class="tctx');
+  it('builds water, steps and weight on one pattern', async () => {
+    const { habits } = await views();
+    const html = habits(D);
+    const cells = html.split(/<div class="hab(?: water)?">/).slice(1);
+    expect(cells).toHaveLength(3);
+    // Each is its name, a big number, one line of context and a thin bar, and opens its sheet.
+    ['Water', 'Steps', 'Weight'].forEach((name, i) => {
+      expect(cells[i]).toContain(`<span class="habn">${name}</span>`);
+      expect(cells[i]).toContain('<b class="num">');
+      expect(cells[i]).toContain('<small class="num');
+      expect(cells[i]).toContain('class="prog"');
     });
-    expect(tiles[0]).toContain('aria-label="Log weight"');
-    expect(tiles[1]).toContain('aria-label="Log steps"');
-    expect(tiles[2]).toMatch(/aria-label="Water: open/);
-    expect(tiles[0]).toContain(' kg</small>');
-    expect(tiles[2]).toMatch(/ ml<\/small>|<small> L<\/small>/);
-    // Steps and water carry the thin bar; the percentage in the corner is gone.
-    expect(tiles[1]).toContain('class="prog"');
-    expect(tiles[2]).toContain('class="prog"');
-    expect(html).not.toContain('tpc');
-    // Water stays full width with its one-tap buttons.
-    expect(tiles[2]).toContain('wtile');
-    expect(tiles[2]).toContain('+ Glass');
-    expect(tiles[2]).toContain('+ Bottle');
-    const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/\.tile \.tbig\{[^}]*font-size:calc\(var\(--fs-big\)/);
-    expect(css).toMatch(/\.tile \.prog\{margin:auto 0 0;height:8px\}/);
+    expect(cells[2]).toContain('<small> kg</small>');
+    // Only water has its one tap on the card.
+    expect(cells[0]).toContain('data-act="h2oadd" data-k="250"');
+    expect(html.match(/data-act="h2oadd"/g)).toHaveLength(1);
   });
   it('flashes the whole meal row when a single food lands in it', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).not.toContain('.mbody');
     expect(css).toMatch(/li\.just\{?,|li\.just,|,li\.just[,{]/);
-  });
-  it('says the 6 of 7 note in one line', () => {
-    const src = readFileSync('src/views/today.ts', 'utf8');
-    expect(src).toContain('You logged ${k} of the last 7 days. Missing a day doesn’t reset it.');
-    expect(src).not.toContain('no streak to lose');
   });
   it('keeps the tap tip on the Food log only', () => {
     expect(readFileSync('src/views/foodlog.ts', 'utf8')).toContain('Tap a food to change it');
@@ -1247,44 +955,23 @@ describe('Choosing the lifts on the Strength card', () => {
 describe('A quiet morning', () => {
   beforeEach(async () => (await views()).foldAll());
   const count = (h: string, re: RegExp) => (h.match(re) ?? []).length;
-  it('shows one open meal and three folded rows with Log buttons on an empty day', async () => {
-    const { S } = await import('../src/app');
-    const { vToday, slotNow } = await views();
-    S.prefs.plan = true;
-    const html = vToday();
-    expect(count(html, /class="mfold"/g)).toBe(3);
-    expect(count(html, /data-act="mealopen"/g)).toBe(3);
-    expect(count(html, /class="btn sm" data-act="logslot"/g)).toBe(1);
-    expect(html).toContain(`class="btn sm" data-act="logslot" data-k="${slotNow()}"`);
-    expect(count(html, /class="ghost sm" data-act="logslot"/g)).toBe(3);
-    // Swap and Hide wait inside the folded meals
-    expect(count(html, /data-act="plswap"/g)).toBe(1);
-  });
-  it('opens a folded meal when its row is tapped, and keeps it open', async () => {
-    const { S } = await import('../src/app');
-    const { vToday, slotNow, unfoldMeal } = await views();
-    S.prefs.plan = true;
-    const other = (['b', 'l', 's', 'd'] as const).find((s) => s !== slotNow())!;
-    unfoldMeal(other);
-    const html = vToday();
-    expect(count(html, /class="mfold"/g)).toBe(2);
-    expect(count(html, /data-act="plswap"/g)).toBe(2);
-  });
   it('shows the three macro bars, empty, and no rings yet', async () => {
     const { vToday } = await views();
     const html = vToday();
     expect(html.match(/class="track"/g)).toHaveLength(3);
     expect(html).not.toContain('trings');
   });
-  it('draws the plate with a first message only when nothing is logged on any day', async () => {
+  it('says where to start only while nothing is logged on any day', async () => {
     const { S } = await import('../src/app');
     const { vToday } = await views();
     const { today, addDays } = await import('../src/util');
-    expect(vToday()).toContain('Nothing logged yet. Start with');
+    expect(vToday()).toContain('Nothing logged yet. Tap + beside a meal');
     S.days[addDays(today(), -3)] = { e: [entry('b', 300, 10)] };
     const html = vToday();
     expect(html).not.toContain('Nothing logged yet');
-    expect(count(html, /class="mfold"/g)).toBe(3);
+    // every meal adds with the same round +, and none is filled
+    expect(count(html, /data-act="logslot"/g)).toBe(4);
+    expect(html).not.toContain('class="btn sm" data-act="logslot"');
   });
   it('shows the day as it is now as soon as one food is logged', async () => {
     const { S } = await import('../src/app');
@@ -1292,23 +979,9 @@ describe('A quiet morning', () => {
     const { today } = await import('../src/util');
     S.days[today()] = { e: [entry('b', 300, 10)] };
     const html = vToday();
-    expect(html).not.toContain('mfold');
     expect(html).toContain('class="track"');
     expect(html).not.toContain('Nothing logged yet');
-  });
-  it('opens breakfast on an empty past day', async () => {
-    const { S } = await import('../src/app');
-    const { vToday, showDay } = await views();
-    const { today, addDays } = await import('../src/util');
-    S.days[addDays(today(), -2)] = { e: [] };
-    showDay(addDays(today(), -2));
-    try {
-      const html = vToday();
-      expect(html).toContain('class="btn sm" data-act="logslot" data-k="b"');
-      expect(count(html, /class="mfold"/g)).toBe(3);
-    } finally {
-      showDay(null);
-    }
+    expect(html).toContain('<li class="dmeal open">');
   });
 });
 
@@ -1322,74 +995,58 @@ describe('weekly check-in on Today', () => {
     for (let i = 1; i <= days; i++) S.days[addDays(today(), -i)] = { e: [entry('b', kcal, 100)] };
     return { S, today, addDays };
   }
-  it('shows a compact card with the button when the advice is to lower the target', async () => {
+  const LINE = 'class="wkline"';
+  it('is one line under the calorie card when there is advice, never a card of its own', async () => {
     await seed(2100);
     const { vToday } = await views();
     const html = vToday();
-    expect(html).toContain('class="card ckin ckmini"');
-    expect(html).toContain('data-act="ckset" data-k="2050"');
-    expect(html).toContain('data-act="ckseen"');
-    expect(html).toContain('aria-label="Not now: hide this until next week"');
-    expect(html).not.toContain('class="sbg');
-    // after the meals, which are used many times a day; the check-in once a week
-    expect(html.indexOf('ckmini')).toBeGreaterThan(html.indexOf('class="card mlist"'));
-  });
-  it('shows for raise and over, with no button on over', async () => {
-    await seed(2100, 7, 1.6);
-    const { vToday } = await views();
-    expect(vToday()).toContain('data-act="ckset" data-k="2350"');
-    await seed(2600, 7, 0);
-    const html = vToday();
-    expect(html).toContain('a day over your target');
+    expect(html.match(/class="wkline"/g)).toHaveLength(1);
+    expect(html.indexOf(LINE)).toBeGreaterThan(html.indexOf('class="card hero'));
+    expect(html.indexOf(LINE)).toBeLessThan(html.indexOf('<ul class="diary"'));
     expect(html).not.toContain('data-act="ckset"');
   });
-  it('shows for floor', async () => {
+  it('shows for raise, over, floor and very little eaten', async () => {
+    await seed(2100, 7, 1.6);
+    const { vToday } = await views();
+    expect(vToday()).toContain(LINE);
+    await seed(2600, 7, 0);
+    expect(vToday()).toContain(LINE);
     const { S } = await seed(1400);
     S.targets = { ...S.targets, kcal: 1500 };
-    const { vToday } = await views();
-    expect(vToday()).toContain('lowest Cals and Reps suggests');
+    expect(vToday()).toContain(LINE);
+    await seed(900, 7, 0.5);
+    expect(vToday()).toContain(LINE);
   });
   it('stays away when the advice is ok, log or wait', async () => {
     const { vToday } = await views();
     await seed(2100, 7, 0.5);
-    expect(vToday()).not.toContain('ckmini');
+    expect(vToday()).not.toContain(LINE);
     const { S } = await seed(2100, 2);
     S.days = {};
     await seed(2100, 2);
-    expect(vToday()).not.toContain('ckmini');
+    expect(vToday()).not.toContain(LINE);
     S.days = {};
     await seed(2100);
     S.prefs.adjusted = (await import('../src/util')).today();
-    expect(vToday()).not.toContain('ckmini');
+    expect(vToday()).not.toContain(LINE);
   });
-  it('hides once dismissed for that week and returns for a later week', async () => {
-    const { S } = await seed(2100);
-    const { vToday } = await views();
-    const { checkIn } = await import('../src/views/checkin');
-    const to = checkIn()!.to;
-    S.prefs.ckSeen = to;
-    expect(vToday()).not.toContain('ckmini');
-    S.prefs.ckSeen = '2020-01-01';
-    expect(vToday()).toContain('ckmini');
-  });
-  it('stays away for 7 days after Not now, not until midnight', async () => {
+  it('is put away for 7 days, and returns for a later week', async () => {
     const { S, addDays } = await seed(2100);
     const { vToday } = await views();
     const { checkIn } = await import('../src/views/checkin');
     const to = checkIn()!.to;
-    S.prefs.ckSeen = addDays(to, -1); // tapped yesterday
-    expect(vToday()).not.toContain('ckmini');
+    S.prefs.ckSeen = to;
+    expect(vToday()).not.toContain(LINE);
+    S.prefs.ckSeen = addDays(to, -1); // tapped yesterday: not until midnight, for the week
+    expect(vToday()).not.toContain(LINE);
     S.prefs.ckSeen = addDays(to, -6);
-    expect(vToday()).not.toContain('ckmini');
+    expect(vToday()).not.toContain(LINE);
     S.prefs.ckSeen = addDays(to, -7);
-    expect(vToday()).toContain('ckmini');
+    expect(vToday()).toContain(LINE);
     S.prefs.ckSeen = addDays(to, 3); // the phone's date was wrong when it was tapped
-    expect(vToday()).toContain('ckmini');
-  });
-  it('shows when the log says very little was eaten', async () => {
-    await seed(900, 7, 0.5);
-    const { vToday } = await views();
-    expect(vToday()).toContain('which is very little');
+    expect(vToday()).toContain(LINE);
+    S.prefs.ckSeen = '2020-01-01';
+    expect(vToday()).toContain(LINE);
   });
   it('is not shown on a past day', async () => {
     await seed(2100);
@@ -1397,9 +1054,10 @@ describe('weekly check-in on Today', () => {
     const { today, addDays } = await import('../src/util');
     try {
       showDay(addDays(today(), -2));
-      expect(vToday()).not.toContain('ckmini');
+      expect(vToday()).not.toContain(LINE);
     } finally {
       showDay(today());
     }
   });
 });
+

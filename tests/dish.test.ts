@@ -51,6 +51,9 @@ beforeEach(() => {
 });
 afterAll(() => void vi.useRealTimers());
 
+/** Lunch in today's diary, opened as the screen opens the meal eaten last. */
+const lunchRow = () => (today.foldAll(), today.vToday(), today.mealRow(T, 'l'));
+
 describe('the lines of a meal', () => {
   it('put the foods that share a meal into one line with its name', () => {
     const chai = food('chai', 'Chai', 150, vec(90), { fid: 5, t: at(15, 0) });
@@ -162,7 +165,7 @@ describe('a meal and its name', () => {
 describe('the lists', () => {
   it('Today has the meal as one row, and a tap opens its foods with their weight and calories', () => {
     app.S.days[T] = { e: copy(named) };
-    const row = () => today.mealRow(T, 'l', 1);
+    const row = () => lunchRow();
     expect(row().match(/class="mfood"/g)).toHaveLength(1);
     expect(row()).toContain('data-act="dish" data-k="d1" aria-expanded="false"');
     expect(read(row())).toContain('Mixed kebab with rice 7 foods 1,620 calories');
@@ -190,7 +193,7 @@ describe('the lists', () => {
     app.closeSheet();
     app.openSheet('foodlog');
     expect(body()).not.toContain('Seekh kebab');
-    expect(today.mealRow(T, 'l', 1)).not.toContain('Seekh kebab');
+    expect(lunchRow()).not.toContain('Seekh kebab');
   });
 
   it('the sheets behind Macros and Nutrients say what each food in it gave', () => {
@@ -202,14 +205,14 @@ describe('the lists', () => {
 
   it('a food of a meal that was read before meals had names is folded the same way', () => {
     app.S.days[T] = { e: lunch() };
-    expect(read(today.mealRow(T, 'l', 1))).toContain('Basmati rice, seekh kebab and 5 more 7 foods 1,620 calories');
+    expect(read(lunchRow())).toContain('Basmati rice, seekh kebab and 5 more 7 foods 1,620 calories');
     act('dish', 'old-rice');
-    expect(today.mealRow(T, 'l', 1).match(/data-act="entry"/g)).toHaveLength(7);
+    expect(lunchRow().match(/data-act="entry"/g)).toHaveLength(7);
   });
 
   it('escapes a name', () => {
     app.S.days[T] = { e: lunch({ dish: { id: 'a"b', n: '<img src=x>' } }) };
-    for (const h of [today.mealRow(T, 'l', 1), foodLogSheet().body]) {
+    for (const h of [lunchRow(), foodLogSheet().body]) {
       expect(h).toContain('&lt;img src=x&gt;');
       expect(h).toContain('data-k="a&quot;b"');
       expect(h).not.toContain('<img src=x>');
@@ -246,7 +249,7 @@ describe('Edit meal', () => {
   it('finds a meal whose foods are saved in another order than they were eaten', () => {
     const late = lunch();
     app.S.days[T] = { e: [...late.slice(3), ...late.slice(0, 3)] };
-    const id = today.mealRow(T, 'l', 1).match(/data-act="dish" data-k="([^"]+)"/)![1];
+    const id = lunchRow().match(/data-act="dish" data-k="([^"]+)"/)![1];
     open(id);
     expect(read(page.html())).toContain('Edit meal Lunch, 2:30 pm');
     app.S.days[T] = { e: copy(named).map((e, i) => (i === 2 ? { ...e, t: at(13, 45) } : e)) };
@@ -263,7 +266,7 @@ describe('Edit meal', () => {
     page.type('dname', 'Mixed kebab with rice');
     submit('dishsave');
     expect(app.S.days[T].e[6].dish!.n).toBe('Mixed kebab with rice');
-    expect(today.mealRow(T, 'l', 1).match(/data-act="entry"/g)).toHaveLength(7);
+    expect(lunchRow().match(/data-act="entry"/g)).toHaveLength(7);
   });
 
   it('wants a name', () => {

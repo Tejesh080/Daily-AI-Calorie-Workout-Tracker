@@ -1,5 +1,5 @@
-import { defaultGrams, type Food } from './foods';
-import type { DayLog, Slot } from './state';
+import { defaultGrams, entryName, type Food } from './foods';
+import type { DayLog, Entry, Slot } from './state';
 import { addDays } from './util';
 
 // How each food has been used: how often, how much last time and when. This is what lets the log sheet open
@@ -22,6 +22,26 @@ export function slotCounts(days: Record<string, DayLog>, slot: Slot, end: string
     for (const e of es) if (e.slot === slot && e.fid != null) out.set(String(e.fid), (out.get(String(e.fid)) ?? 0) + 1);
   }
   return out;
+}
+
+/** The foods of a meal as one key, whatever order they were added in. */
+export const mealKey = (es: readonly Entry[]) => es.map((e) => entryName(e).toLowerCase()).sort().join('|');
+/**
+ * The meals eaten in this slot with the same foods on two days or more in the four weeks before `date`, the most often
+ * first and between equals the latest. Each comes as its foods on the last of those days, so a tap copies those amounts.
+ */
+export function usualMeals(days: Record<string, DayLog>, date: string, slot: Slot, max = 2): { date: string; es: Entry[] }[] {
+  const found = new Map<string, { date: string; es: Entry[]; n: number }>();
+  for (let i = 1; i <= 28; i++) {
+    const d = addDays(date, -i),
+      es = (days[d]?.e ?? []).filter((e) => e.slot === slot);
+    if (!es.length) continue;
+    const key = mealKey(es),
+      m = found.get(key);
+    if (m) m.n++;
+    else found.set(key, { date: d, es, n: 1 });
+  }
+  return [...found.values()].filter((m) => m.n > 1).sort((a, b) => b.n - a.n).slice(0, max);
 }
 
 /** Records one more use of a food. Old, rarely used foods are dropped once the list grows long. */

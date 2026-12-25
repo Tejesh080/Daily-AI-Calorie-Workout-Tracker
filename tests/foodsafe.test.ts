@@ -85,15 +85,14 @@ describe('a saved meal opened from Meals', () => {
 });
 
 describe('"Undo last" in the log sheet', () => {
-  it('only knows the foods added since the sheet was opened, also when it opens on Swap', () => {
+  it('only knows the foods added since the sheet was opened, also when it is opened again', () => {
     food.openLog('b', t);
     food.foodSheet();
     tap('fquick', '1');
     tap('fquick', '2');
     expect(names()).toHaveLength(2);
     app.closeSheet();
-    food.openSwap('l', t);
-    tap('fmode', 'search');
+    food.openLog('l', t);
     expect(food.foodSheet().body).not.toContain('Undo last');
     tap('fundo');
     expect(names()).toHaveLength(2);

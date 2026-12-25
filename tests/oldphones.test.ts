@@ -87,9 +87,7 @@ describe('what Chrome 80 draws differently without a word', () => {
     expect(value('.meal>div:last-child', 'grid-column')).toEqual(['1/-1']);
   });
   it('a heading in a row leaves the space beside it to the row ("Lunch1:15 pm")', () => {
-    expect(value('.card .mtt h3', 'margin')).toEqual([]);
-    expect(value('.card .mtt h3', 'margin-top')).toEqual(['0']);
-    expect(value('.card .mtt h3', 'margin-bottom')).toEqual(['0']);
+    expect(value('.dmh>h3', 'margin')).toEqual([]);
   });
   it('more room above a label or a heading in Edit food is added to the space of its column, not put in place of it', () => {
     // its own margin above took the space away before Chrome 84: "Amount (g)" stood 4 px under the name's box, not 14
@@ -127,7 +125,7 @@ describe('what Chrome 80 draws differently without a word', () => {
     const one = all.flatMap((r) => r.sel.split(',').map((sel) => ({ ...r, sel: sel.trim() })));
     const said = (r: Rule, prop: string) => r.decls.filter(([p]) => p === prop).map(([, v]) => v).at(-1);
     const grids = one.filter((r) => !r.at.length && said(r, 'display') === 'grid' && said(r, 'place-items') !== 'center' && /^\.[\w-]+$/.test(r.sel) && onButtons.has(r.sel.slice(1))).map((r) => r.sel);
-    expect(grids).toEqual(expect.arrayContaining(['.htop', '.nmac', '.nline', '.ownn', '.lift', '.ri', '.exb']));
+    expect(grids).toEqual(expect.arrayContaining(['.htop', '.nmac', '.ownn', '.lift', '.ri', '.exb']));
     const instead = one.filter((r) => r.at.join() === '@supports not selector(a)');
     for (const g of new Set(grids)) expect(instead.filter((r) => r.sel === g).map((r) => said(r, 'display')).join(''), g).toMatch(/^(?:flex|block)$/);
   });
@@ -360,8 +358,6 @@ describe('the space between things before Chrome 84, which brought it for rows a
   });
   it('finds no bare words beside another part of a row, which no margin can move away: "+ Glass250 ml"', () => {
     // Every screen looked at in Chrome 80: these three were the only ones left, so their words are a part of their own.
-    const today = readFileSync('src/views/today.ts', 'utf8');
-    for (const w of ['+ Glass', '+ Bottle']) expect(today).toMatch(new RegExp(`data-act="h2oadd"[^>]*><span>\\${w}</span> <small>`));
     expect(readFileSync('src/views/remind.ts', 'utf8')).toContain('<label class="rmat"><span>At</span><input type="time"');
   });
   it('puts an icon back in the middle of its button, which was no grid before Chrome 83', () => {

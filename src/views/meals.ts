@@ -1,4 +1,4 @@
-import { S, act, newDay, render, save, showMore, toast, view } from '../app';
+import { S, act, newDay, render, save, showMore, view } from '../app';
 import { findEntry, logPlanMeal, peekDay, planDayFor, planIndexFor, planWeekFor, planWeeks, removeEntry, scaledPlanDay } from '../logic';
 import { AU_PLAN, planSubtitle } from '../data/plan';
 import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
@@ -19,7 +19,6 @@ import { startLog } from './food';
 import { openRecipe } from './recipe';
 import { statBlock, statGrid } from './statblock';
 import { shopLine } from './shop';
-import { switchRow } from './remind';
 
 let day = -1;
 /** Weeks away from this one: 0 is this week, 1 next week, -1 last week. The plan's four weeks come round again and again. */
@@ -136,7 +135,6 @@ export function vMeals() {
     })
     .join('')}</div>
   ${microCard(tot, false, 'Vitamins and minerals', nutrientGaps(plan))}
-  <div class="card srows">${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}</div>
   ${S.prefs.plan ? ownSection() : ''}
   <p class="note endnote">General meal ideas, not medical advice. Talk to a doctor or dietitian if you have a medical condition, or if hunger or tiredness gets severe.</p></section>`;
 }
@@ -177,13 +175,6 @@ act({
   mweek(k) {
     shiftMealsWeek(+k);
     render(true);
-  },
-  plantoggle() {
-    S.prefs.plan = !S.prefs.plan;
-    haptic('tap');
-    save();
-    render(true);
-    toast(S.prefs.plan ? 'Meal plan shown on Today' : 'Meal plan taken off Today');
   },
   mlog(k) {
     const i = +k,

@@ -28,8 +28,7 @@ describe('Settings text', () => {
     expect(settings).not.toContain('4-day strength programme');
     expect(settings).not.toContain('Eat well, train well');
     expect(settings).not.toContain('Free, private and offline.');
-    expect(settings).toContain('Show meal plan on Today');
-    expect(settings).toContain('An idea for each meal, to log, swap or ignore');
+    expect(settings).not.toContain('meal plan on Today');
     expect(settings).not.toContain('tick off');
     expect(settings).toContain('>General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.');
     expect(settings).toContain('Enter a goal weight and choose your normal week to see your daily target');
@@ -103,7 +102,7 @@ describe('Settings rows', () => {
     expect(card).toContain('data-k="weigh"');
     const view = settings.slice(settings.indexOf('function vSettings'), settings.indexOf("view('settings'"));
     expect(view).not.toContain('class="switch"');
-    expect(view.match(/switchRow\(/g)?.length).toBe(3);
+    expect(view.match(/switchRow\(/g)?.length).toBe(2);
     expect(css).toMatch(/\.srow\{[^}]*min-height:56px/);
   });
   it('titles every card inside the card, and Delete all my data keeps its two taps', () => {

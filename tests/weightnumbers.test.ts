@@ -10,9 +10,9 @@ import { addDays } from '../src/util';
 const page = standIn();
 const app = await import('../src/app');
 const progress = await import('../src/views/progress');
-const { habitTiles } = await import('../src/views/today');
+const { habits } = await import('../src/views/today');
 const { foodLogSheet } = await import('../src/views/foodlog');
-const { checkinCard, checkinMini, checkIn } = await import('../src/views/checkin');
+const { checkinCard, checkIn } = await import('../src/views/checkin');
 
 const T = '2026-12-21'; // a Monday
 const vec = (o: Partial<Record<NKey, number>>) => NKEYS.map((k) => o[k] ?? 0);
@@ -22,7 +22,7 @@ const read = (h: string) => h.replace(/<span aria-hidden="true">[\s\S]*?<\/span>
 const tap = (a: string, k = '') => app.ACT[a](k, {} as HTMLElement, {} as Event);
 const trends = () => read(progress.vProgress()).split('Trends ')[1].split(' Weigh-ins ')[0];
 const card = () => read(progress.weightCard());
-const tile = (d = T) => read(habitTiles(d, T)).split(' Steps')[0];
+const tile = (d = T) => read(habits(d).split('<div class="hab">')[2]);
 /** Weigh-ins on `n` days, `every` days apart, the newest `last` days ago: `kg` on it, `perWeek` more for each week back. */
 const weigh = (kg: number, perWeek: number, n: number, last = 0, every = 1) => {
   for (let i = 0; i < n; i++) app.S.weights[addDays(T, -last - i * every)] = +(kg + (perWeek / 7) * i * every).toFixed(1);
@@ -74,11 +74,11 @@ describe('the boxes of the person’s own targets', () => {
 });
 
 describe('one average, wherever it is shown', () => {
-  it('is the 7 days up to the last weigh-in, and says which; a tile with one weigh-in counts from that', () => {
+  it('is the 7 days up to the last weigh-in, and says which; the tile counts from the weigh-in it shows', () => {
     [81, 80.8, 80.6, 80.4, 80.2, 80, 79.8].forEach((kg, i) => (app.S.weights[addDays('2026-12-10', i)] = kg));
     expect(trends()).toContain('Average of the 7 days to Wed 16 Dec 80.4 kg');
     expect(card()).toContain('5.4 kg to goal (75&nbsp;kg)');
-    expect(tile()).toContain('79.8 kg Wed 16 Dec, 4.8&nbsp;kg to goal');
+    expect(tile()).toContain('79.8 kg 4.8 kg to goal');
     app.S.weights = { [addDays(T, -1)]: 80 };
     expect(trends()).toContain('Average of the 7 days to yesterday 80.0 kg');
     app.S.weights = { [T]: 80 };
@@ -106,12 +106,6 @@ describe('one average, wherever it is shown', () => {
     // the first week: nothing to set it against yet
     expect(read(checkinCard({ ...checkIn()!, wChange: null }))).not.toMatch(/weight/i);
   });
-  it('is said in the same words on Today and on Progress', () => {
-    weigh(80, 0.7, 20);
-    const c = checkIn()!,
-      said = (h: string) => h.match(/<p class="ckw">([^<]*)<\/p>/)![1];
-    expect(said(checkinMini(c, true))).toBe(said(checkinCard(c)));
-  });
   it('leaves out a weigh-in dated after today, but keeps it in the list to be removed', () => {
     weigh(80, 0.7, 20);
     const before = [card().split(' All weigh-ins')[0], trends(), tile()];
@@ -124,7 +118,7 @@ describe('one average, wherever it is shown', () => {
 describe('the goal and its date', () => {
   it('reads "At your goal", not "0 kg to goal"', () => {
     app.S.weights = { '2026-12-19': 75.1, '2026-12-20': 75, '2026-12-21': 75 };
-    expect(tile()).toContain('at your goal');
+    expect(tile()).toContain('At your goal');
     expect(card()).toContain('You’re at your goal weight.');
   });
   it('promises no date that has passed, nor one from weigh-ins of weeks ago', () => {
@@ -137,7 +131,6 @@ describe('the goal and its date', () => {
     expect(card()).toContain('Your last weigh-in was on Tue 1 Dec. Log a new one to see your pace.');
     app.S.weights = {};
     weigh(80, 0.5, 20, 3);
-    expect(tile()).toMatch(/75&nbsp;kg around \d+ \w+ 2027/);
     expect(card()).toMatch(/Losing about 0\.5&nbsp;kg a week\. At this pace you reach 75&nbsp;kg around \d+ \w+ 2027\./);
   });
   it('does not say "not trending down" beside a steady loss', () => {

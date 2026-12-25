@@ -5,18 +5,16 @@ import { finishSession, inProgress, lastSets, leavePast, nextDay, progSwapExerci
 import { restartIfStale } from '../src/session';
 import { PROG } from '../src/data/workouts';
 import { toRecords } from '../src/sync/records';
-import { trainToday } from '../src/views/todaybits';
 import { addDays, today } from '../src/util';
 
 // Found on 22 December 2026: "Edit workout" on a past workout took it out of Progress and off the account until it was
 // saved again, and called it today's workout in progress. Backing out left it that way for good.
 
-let train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress'), tod: typeof import('../src/views/today');
+let train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: () => {} });
   train = await import('../src/views/train');
   progress = await import('../src/views/progress');
-  tod = await import('../src/views/today');
   vi.unstubAllGlobals();
 });
 const sets = (kg: number, n = 1): SetRow[] => Array.from({ length: n }, () => ({ kg, r: 8, ok: 1 }));
@@ -43,12 +41,12 @@ describe('a past workout opened to fix it', () => {
     expect(toRecords(S).has('session/b')).toBe(true);
   });
 
-  it('is not a workout in progress: today can still be started, and another past one opened', () => {
+  it('is not a workout in progress: another past one can be opened, and today started', () => {
     reopenSession('b');
     expect(inProgress()).toBeNull();
-    expect(trainToday(today()).kind).not.toBe('active');
-    expect(tod.trainCard(today())).toContain('data-act="start"');
     expect(reopenSession('a')).toBe(true);
+    leavePast();
+    expect(train.vTrain()).toContain('data-act="start"');
   });
 
   it('closes when Train is left, and never closes a real workout in progress', () => {
@@ -144,12 +142,5 @@ describe('a workout started by mistake, or long before it was done', () => {
     const only: Session = { ...open(NOW - 14 * 3600e3), ex: { bench: [{ kg: 60, r: '', ok: 0 }] } }; // the weight is filled in from last time
     restartIfStale(only, NOW);
     expect(only.t0).toBe(NOW);
-  });
-  it('says which day it was opened on Today', () => {
-    S.lifts.now = past('now', 3, 60, { done: 0, t1: undefined });
-    S.active = 'now';
-    const card = tod.trainCard(today());
-    expect(card).toContain('Upper body A in progress');
-    expect(card).toMatch(/Started \d+\u00a0[A-Z][a-z]{2}, \d/);
   });
 });

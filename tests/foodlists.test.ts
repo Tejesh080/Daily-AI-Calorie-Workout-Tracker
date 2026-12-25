@@ -107,16 +107,6 @@ describe('estimated vitamins', () => {
   });
 });
 
-describe('swapping a meal on another day', () => {
-  it('names that day\'s dish, not "today"', () => {
-    food.openSwap('l', T);
-    expect(page.html()).toContain('(today)');
-    food.openSwap('l', '2026-12-16');
-    expect(page.html()).not.toContain('(today)');
-    expect(page.html()).toContain('(that day)');
-  });
-});
-
 describe('what goes out of the app', () => {
   it('leaves a number nobody knows empty in the export', () => {
     logQuick(T, 'l', 'Thali', 850, 25, 120, 28);

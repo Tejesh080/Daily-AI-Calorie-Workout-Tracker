@@ -14,7 +14,7 @@ vi.mock('../src/app', async (orig) => {
 // weekly check-in counted a gym workout and a walk on one day as two.
 
 let app: typeof import('../src/app'), ACT: typeof ActMap;
-let train: typeof import('../src/views/train'), remind: typeof import('../src/views/remind'), tod: typeof import('../src/views/today');
+let train: typeof import('../src/views/train'), remind: typeof import('../src/views/remind');
 let ck: typeof import('../src/views/checkin'), quick: typeof import('../src/views/quick');
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => null });
@@ -22,7 +22,6 @@ beforeAll(async () => {
   ACT = app.ACT;
   train = await import('../src/views/train');
   remind = await import('../src/views/remind');
-  tod = await import('../src/views/today');
   ck = await import('../src/views/checkin');
   quick = await import('../src/views/quick');
   vi.unstubAllGlobals();
@@ -55,17 +54,6 @@ describe('someone who walks', () => {
     expect(remind.remindCard()).not.toContain('days</b>');
     app.S.prefs.remind = { gym: '17:30' };
     expect(remind.remindCard()).not.toContain('data-remind="gym"');
-  });
-  it('sees what they did after a walk, and nothing about a plan', () => {
-    app.S.lifts.a = walk('a', t);
-    app.S.days[t] = { e: [], st: 5200 };
-    const h = tod.trainCard(t);
-    expect(h).toContain('<h2>Done today: Walk</h2>');
-    expect(h).toContain('<p class="note num">Walk or sport on 1 of the last 7 days</p>');
-    expect(h).toContain('<p class="note num">30 min</p>');
-    expect(h).toContain('data-act="stopen"');
-    expect(h).toContain('data-act="pastw" data-k="a"');
-    expect(h).not.toMatch(/Next|Upper A|of 4/);
   });
   it('is not told their workouts take turns, or to start one from the + menu', () => {
     expect(quick.quickSheet().body).not.toContain('data-act="qtrain"');
@@ -107,7 +95,7 @@ describe('choosing a plan', () => {
     pick('gym3');
     expect(app.S.prefs.gymDays).toEqual([0, 2, 4]);
     app.S.lifts.g = gym('g', t);
-    expect(tod.trainCard(t)).toContain('1 of 3 workouts in the last 7 days');
+    expect(train.trainHead().sub).toBe('1 of 3 workouts in the last 7 days');
     pick('gym4');
     expect(app.S.prefs.gymDays).toEqual([0, 1, 3, 4]);
   });

@@ -96,24 +96,15 @@ export function todayCheckIn(c: CheckIn | null): boolean {
   return k === 'raise' || k === 'lower' || k === 'floor' || k === 'over' || k === 'under';
 }
 
-/** The short version for Today: the week's weight and the advice. `solid` is false when a meal's Log button is the main action. */
-export function checkinMini(c: CheckIn, solid: boolean) {
-  const w = weightWords(c);
-  return `<div class="card ckin ckmini">
-  <div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
-  ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}
-  <div class="ckadv">${adviceHtml(c.advice, c, solid)}</div>
-  <div class="ckfoot"><button class="ghost sm" data-act="ckweek">See the week</button><button class="ghost sm" data-act="ckseen" aria-label="Not now: hide this until next week">Not now</button></div></div>`;
-}
-
 act({
-  ckweek: () => go('progress'),
-  ckseen() {
+  // Today's line about the week: opening it puts it away until next week. The card itself stays on Progress.
+  ckweek() {
     const c = checkIn();
-    if (!c) return;
-    S.prefs.ckSeen = c.to;
-    save();
-    render(true);
+    if (c) {
+      S.prefs.ckSeen = c.to;
+      save();
+    }
+    go('progress');
   },
   ckset(k) {
     const p = S.profile;

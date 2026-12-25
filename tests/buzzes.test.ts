@@ -48,7 +48,6 @@ beforeEach(() => {
 
 describe('food that is copied is food that is logged', () => {
   const ways: [string, () => void][] = [
-    ['"Same as yesterday" on Today', () => tap('sameyday', 'l')],
     ['yesterday’s meal in the log sheet', () => (food.openLog('l', T), tap('fcopy', 'slot'))],
     ['all of yesterday in the log sheet', () => (food.openLog('l', T), tap('fcopy', 'day'))],
     ['"Log again today" in Edit food', () => (openEntry('y1'), tap('eagain'))],
@@ -87,7 +86,6 @@ describe('a choice buzzes lightly, once, on every screen', () => {
     ['move or copy a meal', () => openMealMove(Y, 'l'), 'mmcopy', '1'],
     ['the meal it goes to', () => openMealMove(Y, 'l'), 'mmslot', 'd'],
     ['the day it goes to', () => openMealMove(Y, 'l'), 'mmday', T],
-    ['the meal plan on Today', () => {}, 'plantoggle'],
     ['how the person moves', () => {}, 'pmove', 'home'],
     ['the diet', () => {}, 'pdiet', 'jain'],
     ['the sex', () => {}, 'psex', 'f'],
@@ -96,8 +94,7 @@ describe('a choice buzzes lightly, once, on every screen', () => {
     ['cm, or feet and inches', () => {}, 'hunit', 'cm'],
     ['a workout day', () => {}, 'tday', '2'],
     ['error reports', () => {}, 'crashtoggle'],
-    ['the same two on the welcome', () => {}, 'wplan'],
-    ['error reports there', () => {}, 'wcrash'],
+    ['error reports on the welcome', () => {}, 'wcrash'],
     ['what was done', () => openActivity(T), 'actpick', 'Run'],
     ['an ingredient taken out', () => tap('recipe'), 'rdel', '0'],
     ['a grocery that is bought', groceries, 'have', 'i-1'],

@@ -173,7 +173,6 @@ const dayChips = (days: number[]) =>
 
 // ---------- welcome / onboarding ----------
 const wDays = [0, 1, 3, 4];
-let wPlan = true;
 /** Off until the person turns it on: crash reports are asked once, on the last step. */
 let wCrash = false;
 let wStep = 1;
@@ -199,7 +198,6 @@ export function vWelcome() {
   // Nothing chosen yet, also when someone else starts after "Delete all my data".
   sexPick = dietPick = movePick = null;
   wDays.splice(0, wDays.length, 0, 1, 3, 4);
-  wPlan = true;
   wCrash = false;
   wStep = 1;
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
@@ -223,8 +221,7 @@ export function vWelcome() {
    <div class="row wzn">${back(1)}${next(3)}</div>
   </div>
   ${ws(3, W_TITLES[2])}
-   <div class="card form">${dietSeg(dietPick)}
-    <div class="full">${switchRow('wplan', wPlan, 'Show a meal plan', 'An idea for each meal, to log, swap or ignore', ' type="button"')}</div></div>
+   <div class="card form">${dietSeg(dietPick)}</div>
    <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
    <div class="card" id="wdays" style="margin-top:12px"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
    <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, 'Send error reports', 'Only the error, never your log or weight', ' type="button"')}</div>
@@ -323,7 +320,7 @@ function keepProfile(p: Profile) {
 export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
   S.profile = { ...p, diet };
   S.targets = calculatedTargets(p);
-  S.prefs = { ...S.prefs, plan: wPlan, gymDays: wDays.slice(), crash, ...(movePick ? { move: movePick } : {}) };
+  S.prefs = { ...S.prefs, gymDays: wDays.slice(), crash, ...(movePick ? { move: movePick } : {}) };
   if (movePick) planForMove(movePick);
   S.weights[today()] ??= p.startKg;
 }
@@ -413,7 +410,6 @@ export function vSettings() {
   <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
   <button class="ghost savebtn full">Save goals</button></form>
   <div class="card"><h2>Meals and training</h2><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
-  ${switchRow('plantoggle', S.prefs.plan, 'Show meal plan on Today')}
   <label style="margin-top:10px">Currency for grocery prices<span class="pick"><select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>
   <div class="card"><h2>App</h2>
@@ -652,11 +648,6 @@ act({
     wCrash = !wCrash;
     haptic('tap');
     el.setAttribute('aria-pressed', String(wCrash));
-  },
-  wplan(_k, el) {
-    wPlan = !wPlan;
-    haptic('tap');
-    el.setAttribute('aria-pressed', String(wPlan));
   },
   tday(k, el) {
     const list = S.profile ? S.prefs.gymDays : wDays;

@@ -26,7 +26,7 @@ vi.mock('../src/app', async (orig) => {
 
 // Small things found in Training on 22 December 2026.
 let app: typeof import('../src/app'), ACT: typeof ActMap;
-let train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress'), tod: typeof import('../src/views/today');
+let train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
 beforeAll(async () => {
   const el = { innerHTML: '', addEventListener() {}, scrollIntoView() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: {} };
   vi.stubGlobal('CSS', { escape: (x: string) => x });
@@ -36,7 +36,6 @@ beforeAll(async () => {
   ACT = app.ACT;
   train = await import('../src/views/train');
   progress = await import('../src/views/progress');
-  tod = await import('../src/views/today');
 });
 beforeEach(() => {
   said.length = drawn.length = 0;
@@ -119,8 +118,6 @@ describe('the programme', () => {
     for (const d of ['UA', 'LA', 'UB', 'LB']) progRemoveSession(d);
     expect(train.vTrain()).toContain('1 exercise,');
     expect(train.vTrain()).not.toContain('1 exercises');
-    app.S.prefs.gymDays = [0, 1, 2, 3, 4, 5, 6];
-    expect(tod.trainCard(t)).toContain('1 exercise,');
   });
   it('never gives a new workout the name of another one', () => {
     const a = progAddSession();

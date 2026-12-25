@@ -70,14 +70,9 @@ describe('an amount that is only partly known', () => {
 describe('numbers beside each other add up', () => {
   it('counts what is left to the goal from the weight on the card', () => {
     [82.7, 82.6, 82.5, 82.4, 82.4, 82.3, 82.3].forEach((kg, i) => (app.S.weights[addDays(T, i - 6)] = kg));
-    const h = read(today.habitTiles(T, T));
+    const h = read(today.habits(T));
     expect(h).toContain('82.3 kg');
-    expect(h).toContain('Today, 6.3 kg to goal');
-  });
-  it('names the weight the goal date is about', () => {
-    for (let i = 0; i < 30; i++) app.S.weights[addDays(T, -i)] = +(82.3 + 0.06 * i).toFixed(1);
-    expect(read(today.habitTiles(T, T))).toMatch(/76 kg around \d+ [A-Z][a-z]{2}/);
-    expect(read(today.habitTiles(T, T))).not.toContain('Goal around');
+    expect(h).toContain('6.3 kg to goal');
   });
   it('says the ringed weight is an average, since no weigh-in had it', () => {
     for (let i = 0; i < 30; i++) app.S.weights[addDays(T, -i)] = +(82.3 + 0.06 * i).toFixed(1);
@@ -100,14 +95,12 @@ describe('numbers beside each other add up', () => {
 });
 
 describe('workouts are counted one way', () => {
-  it('over the last 7 days on Today as on Train', () => {
+  it('over the last 7 days on Train', () => {
     // Monday: a week that began today had nothing in it, while Train said three.
     for (const i of [1, 3, 5]) app.S.lifts[`w${i}`] = workout('LA', addDays(T, -i), { id: `w${i}` });
-    expect(read(today.trainCard(T))).toContain('3 of 4 workouts in the last 7 days');
     expect(train.trainHead().sub).toBe('3 of 4 workouts in the last 7 days');
     app.S.lifts = { old: workout('LA', addDays(T, -12), { id: 'old' }) };
     expect(train.trainHead().sub).toBe('No workouts in the last 7 days');
-    expect(read(today.trainCard(T)), 'nothing is counted down to none on Today').not.toContain('last 7 days');
     app.S.lifts = {};
     expect(train.trainHead().sub).toBe('No workouts logged yet');
   });
@@ -115,14 +108,11 @@ describe('workouts are counted one way', () => {
     for (let i = 0; i < 5; i++) app.S.lifts[`w${i}`] = workout('LA', addDays(T, -i), { id: `w${i}` });
     expect(train.trainHead().sub).toBe('5 workouts in the last 7 days');
   });
-  it('tells a walker what was counted, and does not count to nothing under their steps', () => {
+  it('tells a walker what was counted, and does not count to nothing', () => {
     app.S.prefs.move = 'walk';
     app.S.days[T] = { e: [], st: 9889 };
     expect(train.trainHead().sub).toBe('No walk or sport logged yet');
-    const h = read(today.trainCard(T));
-    expect(h).toBe('Move today Log an activity Log steps');
     for (const i of [1, 3, 5]) app.S.lifts[`w${i}`] = workout('other', addDays(T, -i), { id: `w${i}`, name: 'Walk', min: 30, ex: {} });
-    expect(read(today.trainCard(T))).toContain('Walk or sport on 3 of the last 7 days');
     expect(train.trainHead().sub).toBe('Walk or sport on 3 of the last 7 days');
   });
 });
@@ -209,7 +199,7 @@ describe('one word for one thing', () => {
   it('logs what was eaten, drunk or walked', () => {
     const h = read(quickSheet().body);
     expect(h).toContain('Log weight Log water Log steps');
-    expect(today.habitTiles(T, T)).toContain('aria-label="Log steps"');
+    expect(today.habits(T)).toContain('Log or change steps');
     expect(food.foodSheet().title).toMatch(/^Log (breakfast|lunch|snacks|dinner)$/);
   });
   it('asks for the steps, and says where to find them, over their own box', () => {
