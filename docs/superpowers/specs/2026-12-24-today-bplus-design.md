@@ -32,21 +32,27 @@ The owner approved "the overall direction of B (Rich), with some refinements ins
 
 | Was on Today | Now |
 | --- | --- |
-| Meal plan dishes, the next meal card | The plan is on the Meals tab. "What fits my day?" comes in Stage 3. |
+| Meal plan dishes, the next meal card, "Log both" for the plan's protein | The plan is on the Meals tab. "What fits my day?" comes in Stage 3. |
 | "Same as yesterday", usual meals | "Same again" at the top of the log sheet. Its rows stay put while foods are added, copy only what is missing, and show a tick once all of it is in |
-| Training card | Train tab, and "Start workout" or "Open workout" in the + menu |
+| Training card, also while a workout runs, after one is done and for walkers | Train tab and Progress. "Start workout" or "Open workout" in the + menu only opens Train |
+| Fibre so far and "nutrients reached" | The Nutrients sheet. The calorie card's line only warns |
 | Weekly check-in card | One line, then Progress |
 | Days logged in the last 7 | The week strip (a dashed ring is a day without food) |
 | Weight goal date and its small chart | Progress |
-| Water: bottle and take a glass off | The water sheet |
+| Date of the last weigh-in | Progress and the weigh-in sheet |
+| Water: bottle and take a glass off | The water sheet. The round + now adds a glass (it opened the sheet) |
 | Meal plan switches (welcome, Settings, Meals) | Removed. The saved choice is kept. |
 
 ## Trade-offs
 
 - Logging yesterday's meal, or a usual one, takes two taps instead of one (the +, then the row).
-- Starting a workout from Today takes two taps instead of one.
+- Starting a workout takes two taps through Train, or three through the round +, instead of one. Today shows nothing about training.
 - A dish of the plan can be logged from Meals, to today only. Today could log it to the day on screen, and swap it for another.
-- Closed meals show no food names. Food rows show no meal time, and no "kcal" after each number.
+- Closed meals show no food names, so editing or deleting in one takes one more tap. Food rows show no meal time, and no "kcal" after each number.
+- The weight does not say when it was taken, so an old weigh-in looks current.
+- The weekly line hides for a week once it is opened, changed or not. Its "Lower target" button is one tap further, on Progress.
+- On a meal with nothing in it, the first + moves the list down by the "added" box (about 80 px on a 448 px phone). Before it barely moved.
+- At the largest text on 360 to 384 px phones, Fat takes a second row. The live app kept three columns there and split the word "Protein".
 
 ## Not in this stage
 
