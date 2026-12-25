@@ -1,8 +1,8 @@
 import { remindCard, switchRow } from './remind';
-import { S, act, arm, beforeSettings, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, replaceState, reportError, save, sheetClosers, sheetView, toast, view, type Tab } from '../app';
+import { S, act, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, render, replaceState, reportError, save, sheetClosers, sheetView, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, TARGET_RANGE, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
-import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, type BackupSummary, type Move, type State } from '../state';
+import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, workoutDays, type BackupSummary, type Move, type State } from '../state';
 import { testerOn } from '../tester';
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
 import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } from '../native';
@@ -12,11 +12,12 @@ import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C, numEms } from './todaybits';
 import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
-import { WATER_GOAL_HELP } from '../water';
+import { WATER_GOAL_HELP, mlText, waterGoal } from '../water';
 import { stepGoal } from '../steps';
 import { $, DAYS, addDays, backSvg, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
+import { goSvg } from './menudish';
 import { refuse, wrongBox } from '../feedback';
 import { planForMove } from '../logic';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
@@ -135,12 +136,20 @@ export function readProfile(f: HTMLFormElement, preview = false): Profile | stri
 
 const grams = (v: number) => String(Math.round(+v || 0));
 
+/** The targets in use, on the slab. In the list of Settings it is the way to the profile they come from (`go`). */
+const targetSlab = (inUse: Targets, go = false) => {
+  const inside = `<p class="hnum num"><span class="big" style="--w:${numEms(fmt(inUse.kcal))}">${fmt(inUse.kcal)}</span><small> calories a day</small></p>${statGrid([statBlock(grams(inUse.protein), 'g', 'protein'), statBlock(grams(inUse.carbs), 'g', 'carbs'), statBlock(grams(inUse.fat), 'g', 'fat')], 3)}`;
+  return go
+    ? `<h2 class="sr">Your targets now</h2><a class="card hero tslab" href="#settings?profile"><span class="ct">Your targets now${goSvg}</span>${inside}</a>`
+    : `<div class="hero tslab"><h2>Your targets now</h2>${inside}</div>`;
+};
+
 /**
  * Under the profile in Settings: the targets in use, large, then in one sentence what saving the profile makes of
  * them. Your own targets are kept when the profile is saved, and can be swapped for the profile's on purpose.
  */
 export function targetPreview(form: Profile | string, inUse: Targets) {
-  const now = `<div class="hero tslab"><h3>Your targets now</h3><p class="hnum num"><span class="big" style="--w:${numEms(fmt(inUse.kcal))}">${fmt(inUse.kcal)}</span><small> calories a day</small></p>${statGrid([statBlock(grams(inUse.protein), 'g', 'protein'), statBlock(grams(inUse.carbs), 'g', 'carbs'), statBlock(grams(inUse.fat), 'g', 'fat')], 3)}</div>`;
+  const now = targetSlab(inUse);
   if (typeof form === 'string') return `${now}<p class="note">${esc(form)}</p>`;
   const p = atNow(form),
     t = calcTargets(p),
@@ -399,43 +408,81 @@ export const dataNote = () =>
       : `Your log, weight and workouts stay on this phone. ${isNative() ? 'Back up before you change phones or uninstall.' : `Back up before you change phones or ${onIos() && !iosTab() ? 'delete the app' : 'clear browser data'}.`}`
   }${isNative() ? '' : ' The website counts anonymous page views, nothing from your log.'}</p>`;
 
-export function vSettings() {
+/** Settings is a short list; each line says what it is set to and opens to a page of its own ("#settings?data"). It was one page six screens long. */
+interface Part {
+  k: string;
+  title: string;
+  line: string;
+  /** The form in it, when something typed there has to be saved. */
+  form?: string;
+  html: () => string;
+}
+/** The forms with something typed and not saved, while another part of Settings or another screen is open. */
+const unsaved = new Map<string, HTMLFormElement>();
+const keepForms = () => document.querySelectorAll<HTMLFormElement>('#view form[data-typed]').forEach((f) => unsaved.set(f.dataset.form!, f));
+movers.push(keepForms);
+leavers.push((left) => left === 'settings' && keepForms());
+replaced.push(() => unsaved.clear());
+
+const tall = (cm: number) => {
+  const f = heightUnit(S.prefs) === 'ftin' && cmToFtIn(cm);
+  return f ? `${f.ft} ft${f.inch ? ` ${f.inch} in` : ''}` : `${cm} cm`;
+};
+function parts(): Part[] {
   const p = S.profile!,
-    T = S.targets;
-  return `<section class="wrap">
-  ${syncCard()}
-  <form data-form="profile" class="card form" novalidate><h2 class="full">Profile and targets</h2>${profileFields(p)}
-  <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>
-  <form data-form="targets" class="card form" novalidate><h2 class="full">Your own targets</h2>
-  <p class="note full">Type your own numbers, for example from your dietitian.</p>
+    T = S.targets,
+    move = moveOf(S.prefs),
+    days = workoutDays(S.prefs).length,
+    on = Object.keys(S.prefs.remind ?? {}).length;
+  return [
+    {
+      k: 'profile', title: 'Profile and targets', form: 'profile', line: `${p.age} years, ${tall(p.heightCm)}, goal ${p.goalKg} kg`,
+      html: () => `<form data-form="profile" class="card form" novalidate>${profileFields(p)}
+  <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>`,
+    },
+    {
+      k: 'targets', title: 'Your own targets', form: 'targets', line: T.custom ? 'In use' : 'Not in use',
+      html: () => `<form data-form="targets" class="card form" novalidate><p class="note full">Type your own numbers, for example from your dietitian.</p>
   ${targetBox('kcal', 'Calories (kcal)')}${targetBox('protein', 'Protein (g)')}${targetBox('carbs', 'Carbs (g)')}${targetBox('fat', 'Fat (g)')}${targetBox('fibre', 'Fibre (g)')}
-  <button class="ghost savebtn full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>
-  <form data-form="goals" class="card form" novalidate><h2 class="full">Daily goals</h2>
+  <button class="ghost savebtn full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>`,
+    },
+    {
+      k: 'goals', title: 'Daily goals', form: 'goals', line: `${mlText(waterGoal(S.prefs))} of water, ${fmt(stepGoal(S.prefs))} steps`,
+      html: () => `<form data-form="goals" class="card form" novalidate>
   <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${waterBox(S.prefs)}"></label>
   <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
-  <button class="ghost savebtn full">Save goals</button></form>
-  <div class="card"><h2>Meals and training</h2><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
+  <button class="ghost savebtn full">Save goals</button></form>`,
+    },
+    {
+      k: 'habits', title: 'Meals and training', line: `${DIETS.find((d) => d.v === dietOf(p))!.label}, ${MOVE_LABEL[move].toLowerCase()}${move === 'walk' ? '' : `, ${days} day${days === 1 ? '' : 's'} a week`}`,
+      html: () => `<div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
   <label style="margin-top:10px">Currency for grocery prices<span class="pick"><select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
-  ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>
-  <div class="card"><h2>App</h2>
+  ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>`,
+    },
+    {
+      k: 'app', title: onIos() ? 'App' : 'App and reminders', line: !isNative() ? (canVibrate() ? 'Vibration and error reports' : 'Error reports') : on ? `${on} reminder${on === 1 ? '' : 's'} on` : 'No reminders',
+      html: () => `<div class="card"><h2>App</h2>
   ${canVibrate() ? switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set') : ''}
   ${switchRow('crashtoggle', S.prefs.crash !== false, 'Send error reports', 'Only the error, never your log or weight')}</div>
-  ${onIos() ? '' : remindCard()}
-  <div class="card"><h2>Your data</h2>
-  ${dataNote()}
+  ${onIos() ? '' : remindCard()}`,
+    },
+    {
+      k: 'data', title: 'Your data', line: syncRunning() ? 'On this phone and in your account' : 'On this phone. Back up, restore, import',
+      html: () => `<div class="card dset"><h2>Backup</h2>${dataNote()}
   ${iosTab() ? homeMove() : ''}
-  <div class="row"><button class="ghost" data-act="export">${isNative() || onIos() ? 'Save backup' : 'Download backup'}</button>${pickBackup('ghost', 'Restore backup')}</div>
-  <div class="row" style="margin-top:10px"><button class="ghost" data-act="exportcsv">Export food log</button></div>
-  <p class="note" style="margin-top:6px">A file for Excel or Google Sheets.</p>
-  <div class="row" style="margin-top:10px"><button class="ghost" data-act="pickfile" data-k="importcsv">Import from another app</button><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
-  <p class="note" style="margin-top:6px">Strong, Hevy or MyFitnessPal exports.</p>
-  <div id="wipe"><div class="row" style="margin-top:10px"><button class="ghost danger" data-act="wipe">${isArmed('wipe') ? 'Tap again to delete everything' : 'Delete all my data'}</button></div>
-  ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${syncRunning() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div></div>
-  <div class="card"><h2>About</h2>
-  <p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
+  <button class="ghost wide" data-act="export">${isNative() || onIos() ? 'Save backup' : 'Download backup'}</button>${pickBackup('ghost wide', 'Restore backup')}</div>
+  <div class="card dset"><h2>Export and import</h2>
+  <button class="ghost wide" data-act="exportcsv">Export food log</button><p class="note">A file for Excel or Google Sheets.</p>
+  <button class="ghost wide" data-act="pickfile" data-k="importcsv">Import from another app</button><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden><p class="note">Strong, Hevy or MyFitnessPal exports.</p></div>
+  <div id="wipe"><div class="row del"><button class="ghost danger" data-act="wipe">${isArmed('wipe') ? 'Tap again to delete everything' : 'Delete all my data'}</button></div>
+  ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${syncRunning() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div>`,
+    },
+    {
+      k: 'about', title: 'About', line: `Version ${VERSION}, privacy, credits`,
+      html: () => `<div class="card"><p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
   <p class="note">AI logging is being tested. <button class="link" data-act="pro">${testerOn() ? 'It is on for this phone' : 'Have a tester code?'}</button></p>
-  <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p>
-  <h3 class="credt">Food data and credits</h3>
+  <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p></div>
+  <div class="card"><h2>Food data and credits</h2>
   <dl class="credits"><div><dt>US food data</dt><dd>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain</dd></div>
   <div><dt>Indian recipes</dt><dd>Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)</dd></div>
   <div><dt>Indian food tables</dt><dd>Indian Food Composition Tables 2017 (ICMR-NIN)</dd></div>
@@ -444,8 +491,21 @@ export function vSettings() {
   <div><dt>Barcode reader in Safari</dt><dd>zxing-wasm, <a class="about-link" href="licences.html">its licences</a></dd></div>
   <div><dt>Exercise photos</dt><dd>Free Exercise DB</dd></div>
   <div><dt>Technique videos</dt><dd>Played from YouTube, they belong to their creators</dd></div>
-  <div><dt>Typefaces</dt><dd>Google Sans Flex, the figures of Red Hat Display and the rupee sign of Figtree, <a class="about-link" href="licences.html">their licence</a></dd></div></dl></div></section>`;
+  <div><dt>Typefaces</dt><dd>Google Sans Flex, the figures of Red Hat Display and the rupee sign of Figtree, <a class="about-link" href="licences.html">their licence</a></dd></div></dl></div>`,
+    },
+  ]; // prettier-ignore
 }
+const partNow = () => parts().find((x) => x.k === inner());
+const setRow = (x: Part) => `<a class="setrow" href="#settings?${x.k}"><span><b>${x.title}</b><small>${x.form && unsaved.has(x.form) ? 'Changed, not saved yet' : esc(withUnits(x.line))}</small></span>${goSvg}</a>`;
+function settingsList() {
+  const all = parts();
+  return `${syncCard()}${targetSlab(S.targets, true)}
+  <div class="card setlist">${all.slice(0, 4).map(setRow).join('')}</div>
+  <div class="card setlist">${all.slice(4).map(setRow).join('')}</div>`;
+}
+export const vSettings = () => `<section class="wrap">${partNow()?.html() ?? settingsList()}</section>`;
+/** The list and every part of it, one after the other, for tests. */
+export const settingsAll = () => `<section class="wrap">${settingsList()}${parts().map((x) => x.html()).join('')}</section>`;
 /** A profile form kept through a redraw (keepTyped()) still shows its own sex and works out from the targets of now. */
 function keptProfile() {
   const f = $<HTMLFormElement>('#view form[data-form=profile][data-typed]'),
@@ -458,10 +518,28 @@ function keptProfile() {
 const SCREEN: Partial<Record<Tab, string>> = { today: 'Today', meals: 'Meals', train: 'Train', progress: 'Progress', shop: 'Groceries', dishes: 'Dishes' };
 /** Settings stands beside the tabs, so its header leads back to the screen it was opened from, where the gear was. */
 export const settingsHead = () => {
-  const from = beforeSettings();
+  const from = beforeSettings(),
+    part = partNow();
+  if (part) return { title: part.title, extra: `<a class="pill glass back" href="#settings">${backSvg}<span class="sr">Back to </span>Settings</a>` };
   return { title: 'Settings', extra: `<a class="pill glass back" href="#${from}">${backSvg}<span class="sr">Back to </span>${SCREEN[from] ?? 'Today'}</a>` };
 };
-view('settings', vSettings, keptProfile, settingsHead);
+/** After Settings is drawn: what was typed and not saved goes back into its form, and the keyboard goes with the part. */
+let partWas = '';
+function settingsDrawn() {
+  const v = $('#view')!,
+    here = [...unsaved.values()].filter((f) => v.querySelector(`form[data-form="${f.dataset.form}"]`));
+  putBack(v, here);
+  for (const f of here) unsaved.delete(f.dataset.form!);
+  keptProfile();
+  const now = partNow()?.k ?? '';
+  if (now === partWas) return;
+  const h = now ? $('#ttitle') : $(`.setrow[href="#settings?${partWas}"]`);
+  if (now && h) h.tabIndex = -1;
+  h?.focus({ preventScroll: true });
+  partWas = now;
+}
+leavers.push(() => (partWas = ''));
+view('settings', vSettings, settingsDrawn, settingsHead);
 
 // ---------- restore a backup ----------
 /** The backup just picked, already through migrate(), kept until the person says yes or closes the sheet. */

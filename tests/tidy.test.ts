@@ -54,7 +54,7 @@ describe('the workout screen while lifting', () => {
 
 describe('Settings', () => {
   it('names the days by how the person moves, and has none for walkers', async () => {
-    const { vSettings } = await load(() => import('../src/views/settings'));
+    const { settingsAll: vSettings } = await load(() => import('../src/views/settings'));
     S.prefs.move = 'gym';
     expect(vSettings()).toContain('>Gym days</p>');
     S.prefs.move = 'home';
@@ -64,11 +64,11 @@ describe('Settings', () => {
     expect(w).not.toContain('>Gym days</p>');
     expect(w).not.toContain('>Workout days</p>');
   });
-  it('opens with the profile, not an advert, and keeps the tester code in About', async () => {
-    const { vSettings } = await load(() => import('../src/views/settings'));
+  it('opens with the targets in use, not an advert, and keeps the tester code in About', async () => {
+    const { settingsAll: vSettings } = await load(() => import('../src/views/settings'));
     const h = vSettings();
     expect(h).not.toContain('Cals and Reps Pro');
-    expect(h.indexOf('data-act="pro"')).toBeGreaterThan(h.indexOf('<h2>About</h2>'));
+    expect(h.indexOf('data-act="pro"')).toBeGreaterThan(h.indexOf('class="note about-v"'));
     expect(h).toContain('Currency for grocery prices');
   });
 });

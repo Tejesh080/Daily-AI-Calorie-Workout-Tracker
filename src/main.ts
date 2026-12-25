@@ -1,5 +1,5 @@
 import './styles.css';
-import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer } from './app';
+import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
 import { pushWidget } from './widget';
@@ -179,13 +179,13 @@ setGlass();
   });
   pushWidget(S, today());
   void initNative({
-    state: () => ({ sheetOpen: !!sheet, tab, step: welcomeStep(), from: beforeSettings(), inside: mealsInside() }),
+    state: () => ({ sheetOpen: !!sheet, tab, step: welcomeStep(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : mealsInside() }),
     closeSheet,
     goStepBack: welcomeBack,
     goToday: () => go('today'),
     goMeals: () => go('meals'),
     goBefore: () => go(beforeSettings()),
-    goInside: () => void mealsBack(),
+    goInside: () => (tab === 'settings' ? go('settings') : void mealsBack()),
     onPause: () => {
       void scheduleRestAlert(restAlert(restNow(), Date.now()));
       void flushSave();

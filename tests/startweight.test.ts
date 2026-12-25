@@ -36,7 +36,7 @@ describe('the profile in Settings', () => {
     save({ activity: '1.375' });
     expect(app.S.targets.kcal).toBe(calcTargets({ ...profile, activity: 1.375 }, 82).kcal);
     expect(app.S.profile!.startKg).toBe(100);
-    expect(settings.vSettings()).toContain('At 82\u00a0kg, your body uses about');
+    expect(settings.settingsAll()).toContain('At 82\u00a0kg, your body uses about');
   });
   // The check-in called last week "over your target" when the target had been lowered a moment ago.
   it('dates a new target for the check-in, set by the profile or by hand, but not a few calories either way', () => {

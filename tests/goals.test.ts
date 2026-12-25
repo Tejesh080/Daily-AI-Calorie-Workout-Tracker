@@ -43,7 +43,7 @@ describe('Settings Daily goals card', () => {
     vi.stubGlobal('document', { addEventListener: () => {} });
     vi.stubGlobal('window', { addEventListener: () => {} });
     ({ setState } = await import('../src/app'));
-    ({ vSettings } = await import('../src/views/settings'));
+    ({ settingsAll: vSettings } = await import('../src/views/settings'));
   });
   it('sits between your own targets and meals, with both boxes filled with the current goals', () => {
     const s = defaultState();
@@ -52,7 +52,7 @@ describe('Settings Daily goals card', () => {
     s.prefs.stepGoal = 7000;
     setState(s);
     const h = vSettings();
-    const a = h.indexOf('<h2 class="full">Your own targets</h2>'), b = h.indexOf('data-form="goals" class="card form"'), c = h.indexOf('<h2>Meals and training</h2>');
+    const a = h.indexOf('data-form="targets" class="card form"'), b = h.indexOf('data-form="goals" class="card form"'), c = h.indexOf('id="dietl"');
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
     expect(c).toBeGreaterThan(b);

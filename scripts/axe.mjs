@@ -65,7 +65,14 @@ const STEPS = [
   { name: 'measurements sheet', go: '#progress', prep: async (p) => { await p.click('[data-act="pgpart"][data-k="body"]'); await p.waitForTimeout(400); }, open: '[data-act="tapeopen"] >> nth=0', close: true },
   { name: 'shop', go: '#shop', prep: async (p) => { await p.click('[data-act="splan"]'); await p.waitForTimeout(600); } },
   { name: 'settings', go: '#settings' },
-  { name: 'pro sheet', go: '#settings', open: '[data-act="pro"]', close: true },
+  { name: 'settings, profile', go: '#settings?profile' },
+  { name: 'settings, targets', go: '#settings?targets' },
+  { name: 'settings, goals', go: '#settings?goals' },
+  { name: 'settings, habits', go: '#settings?habits' },
+  { name: 'settings, app', go: '#settings?app' },
+  { name: 'settings, data', go: '#settings?data' },
+  { name: 'settings, about', go: '#settings?about' },
+  { name: 'pro sheet', go: '#settings?about', open: '[data-act="pro"]', close: true },
 ];
 
 const browser = await chromium.launch();

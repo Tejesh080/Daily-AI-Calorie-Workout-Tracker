@@ -65,7 +65,7 @@ describe('the lightest and the heaviest weight', () => {
 describe('the boxes of the person’s own targets', () => {
   it('have the limits the app checks them by', async () => {
     const { TARGET_RANGE } = await import('../src/nutrients');
-    const { vSettings } = await import('../src/views/settings');
+    const { settingsAll: vSettings } = await import('../src/views/settings');
     const h = vSettings();
     for (const [k, [lo, hi]] of Object.entries(TARGET_RANGE)) {
       const low = k === 'kcal' ? 1500 : lo; // the lowest for a man

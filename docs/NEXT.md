@@ -1,8 +1,12 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after the look (Stage 4). Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after the look (Stage 4) and five things that make every day easier. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Easier every day, 25 December 2026
+
+On the work branch, waiting for the owner's yes: Settings as a short list, the search first when logging a food, errors beside their box, varied high protein dishes, and a workout editor of lines. What and why: `docs/superpowers/specs/2026-12-25-easier-every-day-design.md`. Five more ideas are written at its end.
 
 ## The look, Stage 4, 25 December 2026
 
@@ -12,7 +16,7 @@ The same day the owner found on a Pixel 8 Pro that "Take a photo" opened the pho
 
 ## Progress, Stage 3, 25 December 2026
 
-Built on the work branch: Progress in four parts, charts up to a year, what the log says about the days of the week and the meals, one thing for the week, and body measurements. What and why: `docs/superpowers/specs/2026-12-25-progress-design.md`. On main since 25 December (`27b4370`). A second reader found ten faults in it and in Stage 4; all are fixed with a test each, on the work branch until the owner says yes.
+Built on the work branch: Progress in four parts, charts up to a year, what the log says about the days of the week and the meals, one thing for the week, and body measurements. What and why: `docs/superpowers/specs/2026-12-25-progress-design.md`. On main since 25 December (`27b4370`). A second reader found ten faults in it and in Stage 4; all are fixed with a test each, on main since the same day (`7f82fae`).
 
 ## Meals, Stage 2, 25 December 2026
 

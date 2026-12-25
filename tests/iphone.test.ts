@@ -184,9 +184,9 @@ describe('a backup and a food log on an iPhone', () => {
   });
   it('the button says what happens', () => {
     on(iphone);
-    expect(settings.vSettings()).toContain('data-act="export">Save backup<');
+    expect(settings.settingsAll()).toContain('data-act="export">Save backup<');
     on(android);
-    expect(settings.vSettings()).toContain('data-act="export">Download backup<');
+    expect(settings.settingsAll()).toContain('data-act="export">Download backup<');
   });
 });
 
@@ -203,16 +203,16 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   });
   it('Settings says how to move what is already there', () => {
     on(iphone);
-    expect(plain(settings.vSettings())).toMatch(/To move there: Tap Save backup, then Save to Files\. Tap the browser’s Share, then Add to Home Screen\. Open the new icon and tap Restore a backup\./);
+    expect(plain(settings.settingsAll())).toMatch(/To move there: Tap Save backup, then Save to Files\. Tap the browser’s Share, then Add to Home Screen\. Open the new icon and tap Restore a backup\./);
     for (const nav of [homeScreen, android, mac]) {
       on(nav);
-      expect(settings.vSettings()).not.toContain('Home Screen');
+      expect(settings.settingsAll()).not.toContain('Home Screen');
     }
   });
   it('says when to back up: a Home Screen app has no browser data to clear, but goes with its icon', () => {
     for (const [nav, when] of [[homeScreen, 'delete the app'], [iphone, 'clear browser data'], [android, 'clear browser data']] as const) {
       on(nav);
-      expect(settings.vSettings()).toContain(`Back up before you change phones or ${when}. The website counts anonymous page views, nothing from your log.`);
+      expect(settings.settingsAll()).toContain(`Back up before you change phones or ${when}. The website counts anonymous page views, nothing from your log.`);
     }
   });
   it('the welcome can put a backup back, so nobody has to make up an answer to get to Settings', () => {
@@ -226,18 +226,18 @@ describe('Safari and the Home Screen app keep their data apart', () => {
 describe('only what this phone can do', () => {
   it('offers the vibration switch only where something can vibrate', () => {
     on(android);
-    expect(settings.vSettings()).toContain('data-act="haptoggle"');
+    expect(settings.settingsAll()).toContain('data-act="haptoggle"');
     for (const nav of [iphone, homeScreen, mac]) {
       on(nav);
-      expect(settings.vSettings()).not.toContain('data-act="haptoggle"');
+      expect(settings.settingsAll()).not.toContain('data-act="haptoggle"');
     }
   });
   it('has no reminders on an iPhone, where the website cannot show one', () => {
     on(android);
-    expect(settings.vSettings()).toContain('<h2>Reminders</h2>');
+    expect(settings.settingsAll()).toContain('<h2>Reminders</h2>');
     for (const nav of [iphone, homeScreen]) {
       on(nav);
-      expect(settings.vSettings()).not.toContain('<h2>Reminders</h2>');
+      expect(settings.settingsAll()).not.toContain('<h2>Reminders</h2>');
     }
   });
   it('says "Type barcode" where no camera can read one', () => {

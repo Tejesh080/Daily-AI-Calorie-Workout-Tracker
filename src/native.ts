@@ -64,7 +64,7 @@ export function backAction(s: { sheetOpen: boolean; tab: string; step?: number; 
   if (s.tab === 'welcome' && (s.step ?? 1) > 1) return 'step';
   // The shopping list and a list of dishes are opened from Meals, so back goes there.
   if (s.tab === 'shop' || s.tab === 'dishes') return 'meals';
-  if (s.tab === 'meals' && s.inside) return 'inside';
+  if ((s.tab === 'meals' || s.tab === 'settings') && s.inside) return 'inside';
   if (s.tab === 'settings' && s.from) return 'before';
   if (s.tab !== 'today' && s.tab !== 'welcome') return 'today';
   return 'exit';
@@ -73,7 +73,7 @@ export function backAction(s: { sheetOpen: boolean; tab: string; step?: number; 
 interface NativeHooks {
   /**
    * `step`: which step of the welcome is showing. `from`: the screen Settings was opened from. `inside`: Meals shows
-   * something that was opened in it, the week or another day of the plan or a search.
+   * something that was opened in it, the week or another day of the plan or a search, and Settings one of its parts.
    */
   state: () => { sheetOpen: boolean; tab: string; step?: number; from?: string; inside?: boolean };
   closeSheet: () => void;

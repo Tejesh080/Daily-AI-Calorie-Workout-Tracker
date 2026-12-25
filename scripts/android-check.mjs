@@ -872,15 +872,33 @@ await step('back button', async () => {
 
 // ---------- 8. Settings: reminders permission, backup share sheet ----------
 await step('reminder permission', async () => {
-  await go('settings');
+  await go('settings?app');
   await tap('[data-act=remind][data-k=weigh]');
   await shot('light-reminder-permission');
   await back();
   await sleep(800);
   await shot('light-reminder-after');
 });
+await step('the parts of Settings, and the phone\'s own way back out of them', async () => {
+  for (const k of ['profile', 'targets', 'goals', 'habits', 'app', 'data', 'about']) {
+    await go('today');
+    await go('settings');
+    await tap(`.setrow[href="#settings?${k}"]`);
+    await sleep(900);
+    await shot(`light-settings-${k}`);
+    await whole(`settings ${k}`);
+    await back();
+    await sleep(600);
+    const at = await page.evaluate(() => [location.hash, !!document.querySelector('.setrow')]);
+    if (at[0] !== '#settings' || !at[1]) throw new Error(`back from ${k} led to ${at[0]}`);
+  }
+  await back();
+  await sleep(600);
+  const to = await page.evaluate(() => location.hash);
+  if (to !== '#today') throw new Error(`back from Settings led to ${to}`);
+});
 await step('backup share sheet', async () => {
-  await go('settings');
+  await go('settings?data');
   const b = page.locator('button', { hasText: /Save backup/ }).first();
   await b.scrollIntoViewIfNeeded();
   await b.click();

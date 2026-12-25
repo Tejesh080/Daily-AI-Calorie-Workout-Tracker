@@ -562,7 +562,7 @@ details.card>summary{margin:-4px 0}
 /* The targets in Settings, on a slab of their own inside the card. */
 .tslab{padding:18px;border-radius:var(--rm)}
 .tslab+.note{margin-top:12px}
-.tslab h3{margin:0 0 6px}
+.tslab h2{margin:0 0 6px}
 .tslab .hnum{margin:0}
 .tslab .big{white-space:nowrap}
 .tslab .stb{padding-left:10px}
@@ -1056,7 +1056,24 @@ h2[tabindex]:focus{outline:0}
 .srow b{font-size:var(--fs-body);font-weight:var(--wt);color:var(--ink)}
 .srow small{font-size:var(--fs-note);line-height:1.4}
 .about-v{margin:0 0 6px}
-.credt{margin-top:18px}
+/* Your data: each button the width of the card, with what it is about under it. */
+.dset .ghost{margin-top:12px}
+.dset .ghost+.note{margin:6px 0 0}
+/* The title of a page takes the focus when the page opens, for a screen reader: it is no control, so it gets no ring. */
+.ttl h1:focus{outline:none}
+/* Settings: a list of lines, each with what it is set to and a page of its own behind it. */
+.setlist{padding:4px 18px}
+.setrow{display:flex;align-items:center;gap:12px;min-height:64px;margin:0 -8px;padding:12px 8px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
+.setrow+.setrow{border-top:1px solid var(--rule)}
+.setrow:active{transform:scale(var(--press-l))}
+.setrow:focus-visible{outline-offset:-2px;border-radius:var(--ri)}
+.setrow>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:break-word}
+.setrow b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
+.setrow small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
+.setrow svg,.tslab .ct svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+a.tslab{display:block;border-radius:var(--r);color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
+a.tslab:active{transform:scale(var(--press-l))}
+.tslab .ct{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}
 .credits{display:grid;gap:10px;margin:8px 0 0;font-size:var(--fs-note);line-height:1.4}
 .credits dt{color:var(--ink)}
 .credits dd{margin:0;color:var(--mute);text-wrap-style:pretty}

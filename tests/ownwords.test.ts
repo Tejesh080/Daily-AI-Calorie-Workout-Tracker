@@ -12,7 +12,7 @@ const app = await import('../src/app');
 for (const f of ['today', 'food', 'steps', 'meals', 'train', 'progress', 'shop', 'settings', 'mealmove', 'pro', 'water', 'weight', 'savemeal', 'ai']) await import(`../src/views/${f}.ts`);
 const { submitForm } = await import('../src/feedback');
 const { openLog } = await import('../src/views/food');
-const { vSettings, vWelcome } = await import('../src/views/settings');
+const { settingsAll, vWelcome } = await import('../src/views/settings');
 const { defaultState } = await import('../src/state');
 const { logActivity, programme } = await import('../src/logic');
 const { NKEYS } = await import('../src/nutrients');
@@ -66,7 +66,7 @@ describe('a form with nothing in it', () => {
     ['exown', () => {}, 'Type the name of the exercise'],
     ['pexown', () => {}, 'Type the name of the exercise'],
     ['mealmove', () => tap('mealmove', 'l'), 'Pick a day'],
-    ['profile', () => void vSettings(), 'Enter your age'],
+    ['profile', () => void settingsAll(), 'Enter your age'],
     ['targets', () => {}, 'Enter a number for calories'],
     ['goals', () => {}, 'Set'],
     ['tester', () => tap('pro'), 'code'],

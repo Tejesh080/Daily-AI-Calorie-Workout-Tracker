@@ -223,6 +223,14 @@ export function keepTyped(root: ParentNode, draw: () => void) {
   const kept = [...root.querySelectorAll<HTMLFormElement>('form[data-typed]')];
   const at = document.activeElement as HTMLElement | null;
   draw();
+  putBack(root, kept);
+  if (!at || at === document.activeElement || !kept.some((f) => f.contains(at) && f.isConnected)) return;
+  at.dataset.back = ''; // the cursor comes back to a half-typed number: do not select it (main.ts)
+  at.focus({ preventScroll: true });
+  delete at.dataset.back;
+}
+/** Puts forms with something typed in the places of the new ones, for keepTyped() and for a part of Settings that is opened again. */
+export function putBack(root: ParentNode, kept: HTMLFormElement[]) {
   for (const f of kept) {
     const now = [...root.querySelectorAll<HTMLFormElement>('form[data-form]')].find((x) => sameForm(x, f));
     if (!now) continue;
@@ -234,10 +242,6 @@ export function keepTyped(root: ParentNode, draw: () => void) {
     }
     now.replaceWith(f);
   }
-  if (!at || at === document.activeElement || !kept.some((f) => f.contains(at) && f.isConnected)) return;
-  at.dataset.back = ''; // the cursor comes back to a half-typed number: do not select it (main.ts)
-  at.focus({ preventScroll: true });
-  delete at.dataset.back;
 }
 /**
  * Runs a form's handler. What was typed is being saved, so the next redraw draws the form afresh; a handler that refuses
@@ -335,21 +339,30 @@ export const beforeSettings = () => settingsFrom;
  * (hashMoved()), so nothing is left then, though the address changed for a moment.
  */
 export const leavers: ((left: Tab, to: Tab) => void)[] = [];
+/** What of a screen is open, after the ? of the address: "data" of "#settings?data". The browser's Back leads out of it. */
+let query = '';
+export const inner = () => query;
+/** Told when another part of the same screen is about to take this one's place. */
+export const movers: (() => void)[] = [];
 /** How far down Meals was when the shopping list or a list of dishes was opened from it: back from one, it is there again. */
 let mealsAt = 0;
 export function route() {
   if (!S) return;
-  const h = location.hash.slice(1).split('?')[0] as Tab;
+  const [at, q = ''] = location.hash.slice(1).split('?'),
+    h = at as Tab;
   const next: Tab = !S.profile ? 'welcome' : (TABS as readonly string[]).includes(h) && h !== 'welcome' ? h : 'today';
   const changed = next !== tab,
     was = tab;
   if (changed && next === 'settings') settingsFrom = tab === 'welcome' ? 'today' : tab;
   if (changed && was === 'meals') mealsAt = IN_MEALS.includes(next) ? window.scrollY : 0;
   tab = next;
+  const moved = changed || q !== query;
   if (changed) leavers.forEach((f) => f(was, next));
-  if (changed) enter();
+  else if (moved) movers.forEach((f) => f());
+  query = q;
+  if (moved) enter();
   render(true);
-  if (changed) window.scrollTo(0, next === 'meals' && IN_MEALS.includes(was) ? mealsAt : 0);
+  if (moved) window.scrollTo(0, next === 'meals' && IN_MEALS.includes(was) ? mealsAt : 0);
   trackView(tab);
 }
 const entry = typeof document !== 'undefined' ? makeEntry(document.body) : null;
@@ -376,7 +389,7 @@ export function hashMoved() {
   goingTo = null;
   if (!back) return route();
   closeSheet();
-  history.replaceState(history.state, '', `#${tab}`);
+  history.replaceState(history.state, '', `#${tab}${query && `?${query}`}`);
 }
 
 /**

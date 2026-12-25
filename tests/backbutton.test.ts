@@ -51,6 +51,12 @@ describe('a press of the back button', () => {
     expect(back({ sheetOpen: false, tab: 'today', inside: true })).toEqual(['left the app']);
   });
 
+  it('inside a part of Settings goes to the list, and from the list to the screen before', () => {
+    expect(back({ sheetOpen: false, tab: 'settings', from: 'train', inside: true })).toEqual(['inside']);
+    expect(back({ sheetOpen: true, tab: 'settings', from: 'train', inside: true })).toEqual(['sheet']);
+    expect(back({ sheetOpen: false, tab: 'settings', from: 'train', inside: false })).toEqual(['before']);
+  });
+
   it('leaves the app from Today and the first step of the welcome only', () => {
     expect(back({ sheetOpen: false, tab: 'today' })).toEqual(['left the app']);
     expect(back({ sheetOpen: false, tab: 'welcome', step: 1 })).toEqual(['left the app']);

@@ -69,7 +69,8 @@ describe('a sheet left open overnight', () => {
     food.openLog('b');
     at(22, 7);
     app.dayChanged(MON);
-    expect(page.html()).toMatch(new RegExp(`data-k="${TUE}" aria-pressed="true">Today`));
+    expect(page.html()).toMatch(/<p>Today\. <button class="link" data-act="fwhen"/);
+    expect(food.foodSheet().title).toBe('Log breakfast');
   });
   it('keeps a day picked on purpose', () => {
     weight.openWeight('2026-12-19');
@@ -87,7 +88,7 @@ describe('a sheet in use as midnight passes', () => {
     food.openLog('d');
     at(22, 0, 1);
     app.dayChanged(MON);
-    expect(page.html()).toMatch(new RegExp(`data-k="${MON}" aria-pressed="true">Yesterday`));
+    expect(page.html()).toMatch(/<p>Yesterday\. <button class="link" data-act="fwhen"/);
     app.closeSheet();
     weight.openWeight(MON);
     form('wsheet', { kg: '84.2' });

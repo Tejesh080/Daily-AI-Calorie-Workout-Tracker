@@ -100,13 +100,14 @@ describe('Settings rows', () => {
     const card = remindCard();
     expect(card).toContain('class="switch srow"');
     expect(card).toContain('data-k="weigh"');
-    const view = settings.slice(settings.indexOf('function vSettings'), settings.indexOf("view('settings'"));
+    const view = settings.slice(settings.indexOf('function parts()'), settings.indexOf("view('settings'"));
     expect(view).not.toContain('class="switch"');
     expect(view.match(/switchRow\(/g)?.length).toBe(2);
     expect(css).toMatch(/\.srow\{[^}]*min-height:56px/);
   });
   it('titles every card inside the card, and Delete all my data keeps its two taps', () => {
-    expect(settings).toContain('<div class="card"><h2>Your data</h2>');
+    // A page of Settings has its name in the header, so the card in it does not say it again.
+    expect(settings).not.toMatch(/<h2(?: class="full")?>(?:Your data|About|Daily goals|Your own targets|Profile and targets|Meals and training)</);
     expect(settings).not.toContain('class="sec"');
     expect(settings).toContain("arm('wipe'");
     expect(settings).toContain("isArmed('wipe') ? 'Tap again to delete everything'");
