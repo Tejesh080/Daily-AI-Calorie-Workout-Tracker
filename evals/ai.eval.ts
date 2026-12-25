@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
 import { val } from '../src/nutrients';
 import { aiRow, rowVec } from '../src/ai';
-import { SYSTEM_PROMPT, readMeal, type AiBody, type AiReply } from '../supabase/functions/ai-food/sanitize';
+import { SYSTEM_PROMPT, lookupBody, readLabel, readMeal, type AiBody, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
 import { CASES, type Case } from './cases';
 import { gate, score, type Got } from './score';
 
@@ -47,8 +47,8 @@ async function send(body: AiBody, log: Talk[]): Promise<string> {
 }
 
 /** What the app would show for an answer: the totals of every item, using the app's own rows and sums. */
-function shown(reply: AiReply): Got {
-  const rows = reply.items.map((it) => aiRow(it));
+function shown(reply: AiReply, grams?: number): Got {
+  const rows = reply.items.map((it) => ({ ...aiRow(it), ...(grams && { g: grams }) }));
   const sum = (k: 'kcal' | 'protein' | 'carbs' | 'fat' | 'sodium') => rows.reduce((t, r) => t + val(rowVec(r), k), 0);
   return { kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'), sodium: sum('sodium'), label: rows.length > 0 && rows.every((r) => r.it.from === 'label'), items: rows.length };
 }
@@ -60,9 +60,11 @@ async function run(c: Case): Promise<Result> {
   const t0 = performance.now();
   const secs = () => (performance.now() - t0) / 1000;
   try {
-    const reply = await readMeal(c.text.trim(), c.image ? dataUrl(c.image) : undefined, (b) => send(b, log), process.env.AI_MODEL || undefined);
+    const model = process.env.AI_MODEL || undefined,
+      image = c.image ? dataUrl(c.image) : undefined;
+    const reply = c.label ? await readLabel(c.text, image!, (b) => send(b, log), model) : await readMeal(c.text.trim(), image, (b) => send(b, log), model, c.last);
     if (!reply) return { c, pass: false, hard: !!c.hard, got: null, why: ['answer could not be read'], s: secs(), log };
-    const got = shown(reply);
+    const got = shown(reply, c.grams);
     const r = score(got, c.want);
     return { c, pass: r.pass, hard: !!c.hard, got, why: r.why, s: secs(), log };
   } catch (e) {
@@ -108,10 +110,31 @@ function report(results: Result[]) {
   writeFileSync(new URL('./report.md', import.meta.url), md);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   console.log(md.split('### What the AI')[0]);
+  // What was said where it went wrong, for whoever reads only the log.
+  for (const r of results.filter((x) => !x.pass)) console.log(`${r.c.id}\n${r.log.map((t) => `> ${t.ask}\n< ${t.reply}`).join('\n')}`);
   return g;
 }
 
+/** One search of the AI service's own web tool, timed: whether it answers at all, and whether it searched. Not a case. */
+async function webSearch() {
+  const it = { name: 'Rokeby Protein Vanilla', brand: 'Rokeby', portion: '1 tub', grams: 160 } as AiItem,
+    t0 = performance.now(),
+    s = () => `${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  try {
+    const res = await fetch(`${BASE}/responses`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` }, body: JSON.stringify(lookupBody(it, 'Rokeby Protein Vanilla, 1 tub', process.env.AI_MODEL || undefined, 'AU')), signal: AbortSignal.timeout(100_000) });
+    const text = await res.text(),
+      out = JSON.parse(text) as { output?: { type?: string }[]; error?: unknown };
+    return `status ${res.status} after ${s()}, parts: ${(out.output ?? []).map((o) => o.type).join(', ') || 'none'}, error: ${JSON.stringify(out.error ?? null).slice(0, 200)}`;
+  } catch (e) {
+    return `no answer after ${s()}: ${(e as Error).name}`;
+  }
+}
+
 describe('the AI test set', () => {
+  it.skipIf(!KEY || !process.env.EVAL_WEB)('says whether the web search of the AI service works', async () => {
+    console.log(`WEB SEARCH: ${await webSearch()}`);
+  });
+
   it.skipIf(!KEY)('answers well enough for the change to go in', async () => {
     const g = report(await all(CASES));
     expect(g.hardFails, 'hard cases (labels) that failed').toBe(0);

@@ -9,7 +9,7 @@
 // or more) and enter the same code in the app. Testers share one daily allowance, AI_TESTER_DAILY_CAP (default 40).
 // Nothing is loaded from outside: with supabase-js for three small calls, the first meal in a while waited seconds more.
 import { findProducts, productUrls } from './product.ts';
-import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readMeal, sanitizeLookup, searchesIn, testerCheck, toLookUp, withPage, type AiBody, type AiItem, type Page } from './sanitize.ts';
+import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readLabel, readMeal, sanitizeLookup, searchesIn, testerCheck, toLookUp, withPage, type AiBody, type AiItem, type Page } from './sanitize.ts';
 
 const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
 const TESTER_CAP = Number(Deno.env.get('AI_TESTER_DAILY_CAP') ?? 40);
@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
     if (body && typeof body === 'object' && !Object.keys(body).length) await openUp();
     return reply(400, { error: 'input', message: bad });
   }
-  const { text, image, web } = body as { text?: string | null; image?: string | null; web?: unknown };
+  const { text, image, web, label, last } = body as { text?: string | null; image?: string | null; web?: unknown; label?: unknown; last?: unknown };
   // A cap of 0 (or one that is not a number) switches AI logging off: ai_take() lets the first use of a day through
   // whatever the cap is, so it is refused here.
   if (!(cap > 0)) return reply(503, { error: 'off', message: 'AI logging is switched off for now' });
@@ -232,9 +232,10 @@ Deno.serve(async (req) => {
         clearTimeout(timer);
       }
     };
-    const clean = await readMeal(text?.trim() ?? '', image ?? undefined, call, model);
+    const pack = label === true && !!image,
+      clean = pack ? await readLabel(text?.trim() ?? '', image!, call, model) : await readMeal(text?.trim() ?? '', image ?? undefined, call, model, typeof last === 'string' ? last : '');
     if (!clean) throw new Error('unreadable answer');
-    console.log(`ai-food ms take=${t1 - t0} ai=${Date.now() - t1} ${took}${asks > 1 ? ` asks=${asks}` : ''}`);
+    console.log(`ai-food ms take=${t1 - t0} ai=${Date.now() - t1} ${took} ${pack ? 'label' : last ? 'fix' : 'meal'} items=${clean.items.length}${clean.lost ? ` lost=${clean.lost.length}` : ''}${asks > 1 ? ` asks=${asks}` : ''}`);
     const meal = { ...clean, left: Math.max(0, cap - used) },
       find = web === true ? toLookUp(clean.items) : [];
     if (!find.length) return reply(200, meal);

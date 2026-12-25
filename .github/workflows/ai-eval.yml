@@ -12,6 +12,11 @@ on:
       - 'evals/**'
       - '.github/workflows/ai-eval.yml'
   workflow_dispatch:
+    inputs:
+      web:
+        description: Also try one web search of the AI service, and say how long it took
+        type: boolean
+        default: false
 concurrency:
   group: ai-eval-${{ github.ref }}
   cancel-in-progress: true
@@ -33,6 +38,7 @@ jobs:
           ELEVENVOICE_API_KEY_FOR_GPT: ${{ secrets.ELEVENVOICE_API_KEY_FOR_GPT }}
           ELEVENVOICE_BASE_URL: ${{ secrets.ELEVENVOICE_BASE_URL }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
+          EVAL_WEB: ${{ inputs.web && '1' || '' }}
         run: |
           if [ -z "$ELEVENVOICE_API_KEY_FOR_GPT" ] || [ -z "$ELEVENVOICE_BASE_URL" ]; then
             echo "::notice::The AI test set was skipped: add the secrets ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL in Settings > Secrets and variables > Actions."

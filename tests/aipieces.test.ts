@@ -1,0 +1,166 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { standIn } from './page';
+import { LABEL_PROMPT, SYSTEM_PROMPT, buildMessages, labelReply, readLabel, readMeal, sanitizeReply, type AiBody } from '../supabase/functions/ai-food/sanitize';
+import { defaultState } from '../src/state';
+
+// The owner, 26 December 2026, with a box of four ice creams: "it's showing for the first time for the whole packet of four bars and
+// then I specified that I only had one bar and it give me like I only ate 50 g around … I uploaded this nutrition chart then it
+// said can't read the label properly". One bar weighs 75 g and has 276 calories; the box says so.
+const page = standIn();
+const app = await import('../src/app');
+const ai = await import('../src/ai');
+const view = await import('../src/views/ai');
+
+const IMG = 'data:image/jpeg;base64,AAAA';
+const PACK = { name: 'Monarc Utopia Almond', search: 'ice cream', portion: '4 bars', grams: 300, kcal: 1100, protein: 10, carbs: 86, fat: 79, satfat: 52, sugar: 76, fibre: null, sodium: 164, from: 'estimate', packaged: true, brand: 'Monarc', packs: 1, confidence: 'medium' };
+const FOUR = { in: 4, name: 'bar', grams: 75 };
+const PANEL = { found: true, name: '', brand: '', servings: 4, serving: { grams: 75, kcal: 276, protein: 2.5, carbs: 21.6, fat: 19.8, satfat: 13.1, sugar: 19.1, fibre: null, sodium: 41 }, per100: { kcal: 368, protein: 3.3, carbs: 29.1, fat: 26.4, satfat: 17.5, sugar: 25.5, fibre: null, sodium: 55 } };
+const ASK = 'Nutrition label of Monarc Utopia Almond. I ate 50 g.';
+const meal = (o: object = {}) => sanitizeReply({ items: [{ ...PACK, ...o }], note: '' })!.items[0];
+const read = (h: string) => h.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ').replace(/ ([,.])/g, '$1');
+const tap = (a: string, k = '') => app.ACT[a](k, { closest: () => null, dataset: {} } as unknown as HTMLElement, {} as Event);
+
+beforeEach(() => {
+  app.setState({ ...defaultState(), profile: { sex: 'm', age: 30, heightCm: 178, startKg: 82, goalKg: 75, activity: 1.55, pace: 0.5, diet: 'veg' } });
+  app.closeSheet();
+  return () => ai.resetAiTransport();
+});
+
+describe('a pack of several', () => {
+  it('is one piece eaten, in the words the model is given, and it says what the pack is made of', () => {
+    expect(SYSTEM_PROMPT).toMatch(/the user ate ONE piece or serving unless they say or clearly show more/);
+    expect(SYSTEM_PROMPT).toContain('"pieces":{"in":4,"name":"bar","grams":75}');
+    expect(SYSTEM_PROMPT).not.toContain('otherwise the whole pack. kcal, protein and the rest are for that amount. Otherwise from is "estimate" and there is no per100.\n- grams');
+  });
+  it('is kept only when it can be true', () => {
+    expect(meal({ pieces: FOUR }).pieces).toEqual(FOUR);
+    expect(meal({ pieces: { in: '4', name: 'Bar', grams: '75 g' } }).pieces).toEqual(FOUR);
+    for (const bad of [null, 4, 'four', {}, { in: 1, name: 'tub', grams: 160 }, { in: 4, name: 'bar' }, { in: 4, name: 'bar', grams: 0 }]) expect(meal({ pieces: bad }).pieces, JSON.stringify(bad)).toBeNull();
+    // the app cleans the server's answer once more
+    expect(sanitizeReply({ items: [meal({ pieces: FOUR })], note: '' })!.items[0].pieces).toEqual(FOUR);
+  });
+  it('photographed without a word is one of them, however the model took it; with words, or part of a pack, the model is believed', async () => {
+    const say = (o: object) => async () => JSON.stringify({ items: [{ ...PACK, pieces: FOUR, ...o }], note: '' });
+    const one = (await readMeal('', IMG, say({})))!.items[0];
+    expect(one).toMatchObject({ portion: '1 bar', grams: 75, kcal: 275, protein: 2.5, fibre: null, sodium: 41, packs: null });
+    expect((await readMeal('all four of them', IMG, say({})))!.items[0].grams).toBe(300);
+    expect((await readMeal('', IMG, say({ portion: '2 bars', grams: 150, kcal: 550 })))!.items[0].grams).toBe(150);
+    expect((await readMeal('', IMG, say({ pieces: null })))!.items[0].grams).toBe(300);
+  });
+});
+
+describe('"I only had one bar"', () => {
+  it('goes with what the screen showed, so the AI can work it out', () => {
+    const row = ai.aiRow(meal({ pieces: FOUR }));
+    expect(ai.lastSaid([row])).toBe('Monarc Utopia Almond: 4 bars, 300 g (the pack has 4, 75 g each)');
+    expect(ai.lastSaid([{ ...row, keep: false }, ai.aiRow(meal({ name: 'Chai', portion: '1 cup', grams: 150, kcal: 60, packaged: false }))])).toBe('Chai: 1 cup, 150 g');
+    const said = buildMessages('I only had one bar', undefined, 'Monarc Utopia Almond: 4 bars, 300 g')[1].content;
+    expect(said).toMatch(/^Meal: I only had one bar\nYour answer before the user's last words, which correct it: Monarc Utopia Almond: 4 bars, 300 g\. /);
+    expect(buildMessages('2 rotis')[1].content).toBe('Meal: 2 rotis');
+  });
+  it('is sent only with a correction, and never read as the person’s own numbers', async () => {
+    const sent: object[] = [];
+    ai.setAiTransport(async (x) => (sent.push(x), { items: [meal({ pieces: FOUR })], note: '', left: 9 }));
+    view.openAi('describe', 'd', '2026-12-26');
+    page.type('ait', 'monarc ice cream');
+    tap('aiask');
+    await vi.waitFor(() => expect(read(page.html())).toContain('Check your meal'));
+    expect(sent[0]).toEqual({ text: 'monarc ice cream' });
+    page.type('aifix', 'I only had one bar');
+    tap('aiagain');
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual({ text: 'monarc ice cream. I only had one bar', last: 'Monarc Utopia Almond: 4 bars, 300 g (the pack has 4, 75 g each)' });
+    const r = await readMeal('I only had one', undefined, async () => JSON.stringify({ items: [{ ...PACK, portion: '1 bar', grams: 75, kcal: 275 }], note: '' }), undefined, 'Monarc: 4 bars, 300 g, 1100 kcal');
+    expect(r!.items[0]).toMatchObject({ grams: 75, kcal: 275, said: undefined });
+  });
+});
+
+describe('how many it was', () => {
+  const show = (o: object = {}) => {
+    view.showReview([ai.aiRow(meal({ portion: '1 bar', grams: 75, kcal: 275, pieces: FOUR, ...o }))], { slot: 'd' });
+    app.openSheet('ai');
+  };
+  it('is one tap, without the AI: the calories follow, and it is logged like that', () => {
+    show();
+    expect(read(page.html())).toContain('How many bars? The pack has 4, about 75 g each 1 2 3 All 4');
+    expect(page.html()).toContain('data-act="aipiece" data-k="0|1" aria-pressed="true"');
+    tap('aipiece', '0|3');
+    app.renderSheet();
+    expect(page.html()).toContain('data-act="aipiece" data-k="0|3" aria-pressed="true"');
+    expect(read(page.html())).toContain('3 bars');
+    tap('aisave');
+    const e = Object.values(app.S.days)[0].e[0];
+    expect([e.g, Math.round(e.v[0]!)]).toEqual([225, 825]);
+    // the next time it is offered by the bar
+    expect(app.S.recent[0].portions).toEqual([['1 bar', 75]]);
+  });
+  it('shows a large pack by the first five and all of it, and nothing for a food that is no pack', () => {
+    show({ pieces: { in: 12, name: 'biscuit', grams: 8 }, grams: 8, kcal: 40 });
+    expect(read(page.html())).toContain('How many biscuits? The pack has 12, about 8 g each 1 2 3 4 5 All 12');
+    show({ pieces: null });
+    expect(page.html()).not.toContain('aipiece');
+  });
+  it('is no number while the amount is not whole pieces', () => {
+    expect([ai.countOf(75, FOUR), ai.countOf(150, FOUR), ai.countOf(100, FOUR), ai.countOf(75, null)]).toEqual([1, 2, null, null]);
+  });
+});
+
+describe('the panel on the box', () => {
+  it('has instructions of its own, and gives one serving with the numbers as printed', async () => {
+    const asked: AiBody[] = [];
+    const r = await readLabel(ASK, IMG, async (b) => (asked.push(b), JSON.stringify(PANEL)));
+    expect(asked).toHaveLength(1);
+    expect(asked[0].messages[0].content).toBe(LABEL_PROMPT);
+    expect(r!.items[0]).toMatchObject({ name: 'Monarc Utopia Almond', from: 'label', portion: '1 serving', grams: 75, kcal: 276, protein: 2.5, fat: 19.8, sodium: 41.3, per100: { kcal: 368, protein: 3.3, carbs: 29.1, fat: 26.4 }, pieces: { in: 4, name: 'serving', grams: 75 }, packaged: true });
+  });
+  it.each<[string, object, number]>([
+    ['only the column per serving', { ...PANEL, per100: null }, 368],
+    ['only the column per 100 g', { ...PANEL, serving: null }, 368],
+    ['kilojoules copied as calories', { ...PANEL, per100: { ...PANEL.per100, kcal: 1540 }, serving: { ...PANEL.serving, kcal: 1160 } }, 368],
+    ['a number misread in the column per 100 g', { ...PANEL, per100: { ...PANEL.per100, kcal: 168 } }, 368],
+    ['a number misread in the column per serving', { ...PANEL, serving: { ...PANEL.serving, kcal: 27 } }, 368],
+  ])('is read right with %s', (_what, raw, kcal) => {
+    expect(labelReply(raw, ASK)!.items[0].per100!.kcal).toBeCloseTo(kcal, -1);
+  });
+  it('is tried once more, with a little thinking, before it says that there is none', async () => {
+    const asked: AiBody[] = [];
+    const say = (...a: object[]) => async (b: AiBody) => (asked.push(b), JSON.stringify(a[Math.min(asked.length, a.length) - 1]));
+    expect((await readLabel(ASK, IMG, say({ found: false }, PANEL)))!.items).toHaveLength(1);
+    expect(asked.map((b) => b.reasoning_effort)).toEqual(['none', 'low']);
+    asked.length = 0;
+    expect(await readLabel(ASK, IMG, say({ found: false }))).toEqual({ items: [], title: '', note: '' });
+    expect(asked).toHaveLength(2);
+    expect(await readLabel(ASK, IMG, async () => 'sorry')).toBeNull();
+  });
+});
+
+describe('the amount once the label is read', () => {
+  const label = () => labelReply(PANEL, ASK)!;
+  const after = async (row: ReturnType<typeof ai.aiRow>, exact = false) => {
+    ai.setAiTransport(async () => label());
+    const out = await ai.labelFor(row, IMG, [], () => row, () => exact);
+    return typeof out === 'string' ? out : { g: out.row.g, pieces: out.row.it.pieces };
+  };
+  it('is one bar as the label weighs it, where the AI had guessed 50 g', async () => {
+    expect(await after(ai.aiRow(meal({ portion: '1 bar', grams: 50, kcal: 180, pieces: { in: 4, name: 'bar', grams: 50 } })))).toEqual({ g: 75, pieces: FOUR });
+    expect(await after(ai.aiRow(meal({ portion: '1 bar', grams: 50, kcal: 180, pieces: null })))).toMatchObject({ g: 75 });
+  });
+  it('keeps the number of bars, and half of one', async () => {
+    const two = ai.aiRow(meal({ portion: '1 bar', grams: 50, kcal: 180, pieces: { in: 4, name: 'bar', grams: 50 } }));
+    ai.setPieces(two, 2);
+    expect(await after(two)).toMatchObject({ g: 150 });
+    expect(await after(ai.aiRow(meal({ portion: 'half a bar', grams: 38, kcal: 140 })))).toMatchObject({ g: 38 });
+  });
+  it('never moves grams the person typed or said', async () => {
+    const typed = ai.aiRow(meal({ portion: '1 bar', grams: 50, kcal: 180 }));
+    ai.setRowGrams(typed, 60);
+    expect(await after(typed)).toMatchObject({ g: 60 });
+    expect(await after(ai.aiRow(meal({ portion: '', grams: 60, kcal: 220 })), true)).toMatchObject({ g: 60 });
+  });
+  it('sends the photo as a label, and says what else to do when it cannot be read', async () => {
+    const sent: object[] = [];
+    ai.setAiTransport(async (x) => (sent.push(x), { items: [], note: '' }));
+    expect(await ai.labelFor(ai.aiRow(meal()), IMG)).toBe('Couldn’t read a nutrition label in that photo. Try a closer, sharper one, or type its numbers in the boxes.');
+    expect(sent[0]).toMatchObject({ label: true, image: IMG });
+  });
+});

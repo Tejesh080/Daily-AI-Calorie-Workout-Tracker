@@ -1,7 +1,7 @@
 import { keepPhoto } from '../photos';
 import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { aura } from '../glass';
-import { AiError, NO_ANSWER, aiRow, askAi, carryOver, fitSaid, kindRow, labelFor, mealItem, photoToDataUrl, portionSaid, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, type AiRow, type Found } from '../ai';
+import { AiError, NO_ANSWER, aiRow, askAi, carryOver, countOf, fitSaid, kindRow, labelFor, labelToDataUrl, lastSaid, mealItem, photoToDataUrl, piecesSaid, portionSaid, setPieces, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, type AiRow, type Found } from '../ai';
 import { nameDish, titleFrom } from '../dish';
 import { joinNames } from '../names';
 import { dbReady, loadDB, stepAmount } from '../foods';
@@ -219,8 +219,10 @@ const amountHtml = (r: AiRow) => {
   if (!r.keep) return 'Removed';
   const m = mealItem(r),
     asSaid = Math.round(r.g) === Math.round(m.grams),
-    portion = asSaid ? portionSaid(m) : '',
-    about = asSaid && m.confidence !== 'high' && !r.own && !gramsSaid(r.g) ? 'about ' : '',
+    n = countOf(r.g, r.it.pieces),
+    portion = n ? piecesSaid(n, r.it.pieces!) : asSaid ? portionSaid(m) : '',
+    // Whole servings off a label weigh what the label says.
+    about = (asSaid || n) && !(n && r.it.from === 'label') && m.confidence !== 'high' && !r.own && !gramsSaid(r.g) ? 'about ' : '',
     unsure = m.confidence === 'low' && r.it.from !== 'label' && r.it.from !== 'web' && !r.own ? '. <span class="akflag">Not sure this is right</span>' : '';
   // An exact amount stands in the box already.
   const grams = single() && !about ? '' : `${about}${fmt(Math.round(r.g * 10) / 10)}&nbsp;g`;
@@ -246,6 +248,16 @@ function sourceHtml(r: AiRow) {
   if (r.own) return '';
   if (said) return said.length === 4 ? 'With the numbers you gave' : `With the ${joinNames(said.map((k) => SAID_NAME[k]))} you gave, the rest is estimated`;
   return A.missed.has(i) ? 'Not found online, so these numbers are a guess' : '';
+}
+
+/** A pack of several: how many of them it was is one tap, because the AI cannot see it on a pack. */
+function piecesHtml(r: AiRow, i: number) {
+  const p = r.it.pieces;
+  if (!p) return '';
+  const n = countOf(r.g, p),
+    // Up to six stand there one by one; of a larger pack the first five, and all of it.
+    all = p.in <= 6 ? Array.from({ length: p.in }, (_, k) => k + 1) : [1, 2, 3, 4, 5, p.in];
+  return `<small id="aip${i}">How many ${esc(piecesSaid(2, p).replace(/^2 (?:× )?/, ''))}? The pack has ${p.in}, ${r.it.from === 'label' ? '' : 'about '}${fmt(p.grams)}&nbsp;g each</small><div class="chips wrapc">${all.map((k) => `<button type="button" class="chip" data-act="aipiece" data-k="${i}|${k}" aria-pressed="${k === n}">${k === p.in ? `All ${k}` : k}</button>`).join('')}</div>`;
 }
 
 /** The products a name fits, "Numero Uno pizza" in its kinds: which one it was is one tap, and its numbers and pack follow. */
@@ -282,6 +294,7 @@ function boxesHtml(r: AiRow, i: number) {
   return `${nameBox('Name', `data-ai="name" data-i="${i}" maxlength="80"`, r.name)}
   <div class="famt"><label for="aig${i}">Amount (g)</label>${single() ? `<small class="num" id="aic${i}">${amountHtml(r)}</small>` : ''}</div>
   ${single() ? amount : `<div class="akq">${amount}<button type="button" class="link akx" data-act="aidrop" data-k="${i}">Remove<span class="sr"> ${esc(r.name)}</span></button></div>`}
+  ${r.it.pieces ? `<div class="akwhich akpcs" id="aiq${i}" role="group" aria-labelledby="aip${i}">${piecesHtml(r, i)}</div>` : ''}
   <h3 class="eh">Nutrition</h3>
   <p class="aksrc" id="ais${i}">${sourceHtml(r)}</p>
   ${kindsHtml(r, i)}
@@ -353,6 +366,7 @@ function patch(i: number, skip?: Element | null) {
   set('aiadd', addHtml());
   set(`aic${i}`, amountHtml(r));
   set(`aik${i}`, fmt(Math.round(val(v, 'kcal'))));
+  document.querySelectorAll<HTMLElement>(`#aiq${i} .chip`).forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.k?.split('|')[1]) === countOf(r.g, r.it.pieces))));
   const hint = boxHint(r);
   document.querySelectorAll<HTMLInputElement>(`#air${i} [data-ai]`).forEach((el) => {
     if (el.dataset.ai === 'nk') el.placeholder = v[I[el.dataset.nk as NKey]] == null ? hint(el.dataset.nk as NKey) : '';
@@ -445,9 +459,9 @@ async function readLabel(i: number, file: Blob) {
   A.reading = i;
   haptic('tap');
   redraw('.ailbl');
-  const image = await photoToDataUrl(file).catch(() => '');
+  const image = await labelToDataUrl(file).catch(() => '');
   if (!here(mine)) return;
-  const out = image ? await labelFor(r, image, S.myFoods, () => A.rows[i]) : 'Couldn’t open that photo. Try another one.';
+  const out = image ? await labelFor(r, image, S.myFoods, () => A.rows[i], (x) => gramsSaid(x.g)) : 'Couldn’t open that photo. Try another one.';
   if (typeof out !== 'string') setLeft(out.left);
   if (!here(mine)) return;
   A.reading = -1;
@@ -511,7 +525,8 @@ async function ask() {
   try {
     const t0 = performance.now(),
       said = fitSaid(text, ...fixes);
-    const r = await askAi(A.from === 'photo' ? { text: said, image: A.image } : { text: said }, found);
+    const last = fix.trim() && lastSaid(was);
+    const r = await askAi({ text: said, ...(A.from === 'photo' && { image: A.image }), ...(last && { last }) }, found);
     const t1 = performance.now();
     setLeft(r.left); // counted even when the sheet was closed meanwhile
     if (here(mine) && !dbReady()) await loadDB().catch(() => {});
@@ -603,6 +618,14 @@ act({
     haptic('tap');
     renderSheet();
     document.querySelector<HTMLElement>(`[data-act="aiopen"][data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+  },
+  aipiece(k) {
+    const [i, n] = k.split('|').map(Number),
+      r = A.rows[i];
+    if (!r) return;
+    setPieces(r, n);
+    haptic('tap');
+    patch(i);
   },
   aikind(k) {
     const [i, j] = k.split('|').map(Number),

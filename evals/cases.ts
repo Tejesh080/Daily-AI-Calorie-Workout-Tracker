@@ -14,6 +14,12 @@ export interface Case {
   /** A photo in evals/images, sent with the text. */
   image?: string;
   want: Want;
+  /** The grams the person gave, which a label's serving does not change. */
+  grams?: number;
+  /** The photo is of a label, read as "Photo of the label" does. */
+  label?: boolean;
+  /** The answer that `text` corrects, as the app says it (lastSaid() in src/ai.ts). */
+  last?: string;
   /** Must pass for a pull request to go in. */
   hard?: boolean;
   /** Where the right answer comes from. */
@@ -43,9 +49,37 @@ export const CASES: Case[] = [
     // Exactly what the "Photo of the label" button sends (labelFor() in src/ai.ts).
     text: 'Nutrition label of Tiramisu. I ate 200 g.',
     image: 'envy-tiramisu-label.jpg',
+    label: true,
+    grams: 200,
     want: { kcal: 536, tol: 0.03, protein: 7.8, carbs: 68, fat: 22, sodium: 140, label: true },
     hard: true,
     source: 'Aldi Food Envy tiramisu label: 268 Cal, 3.9 g protein, 34 g carbs, 11 g fat per 100 g',
+  },
+  // The owner's ice cream of 26 December 2026. The front of the box was logged as all four, "I only had one bar" as 50 g, and
+  // the label was not read at all.
+  {
+    id: 'label-monarc-one-of-four',
+    text: 'Nutrition label of Monarc Utopia Almond. I ate 50 g.',
+    image: 'monarc-almond-label.jpg',
+    label: true,
+    want: { kcal: 276, tol: 0.03, protein: 2.5, carbs: 21.6, fat: 19.8, sodium: 41, label: true },
+    hard: true,
+    source: 'The box: 75 g and 276 Cal per serving, 4 servings, 368 Cal per 100 g',
+  },
+  {
+    id: 'front-monarc-4-pack',
+    text: '',
+    image: 'monarc-almond-front.jpg',
+    want: { kcal: 276, tol: 0.25 },
+    source: 'Same box: one bar of the four',
+  },
+  {
+    id: 'fix-monarc-only-one-bar',
+    text: 'I only had one bar',
+    image: 'monarc-almond-front.jpg',
+    last: 'Monarc Utopia Almond ice cream: 4 bars, 300 g',
+    want: { kcal: 276, tol: 0.25 },
+    source: 'Same box: one bar of the four',
   },
 
   // Packaged foods typed by name: right answers from the pack, so the AI has to know or look them up.

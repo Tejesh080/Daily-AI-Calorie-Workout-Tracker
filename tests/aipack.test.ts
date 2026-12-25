@@ -88,7 +88,7 @@ describe('a photo of the label from the check screen', () => {
     const old = aiRow(guess);
     const r = await labelFor(old, 'data:image/jpeg;base64,AAAA');
     if (typeof r === 'string') throw new Error(r);
-    expect(sent).toEqual({ text: 'Nutrition label of Tiramisu. I ate 200 g.', image: 'data:image/jpeg;base64,AAAA' });
+    expect(sent).toEqual({ text: 'Nutrition label of Tiramisu. I ate 200 g.', image: 'data:image/jpeg;base64,AAAA', label: true });
     expect(r.row.g).toBe(200);
     expect(r.row.name).toBe('Food Envy tiramisu');
     expect(r.row.it.from).toBe('label');

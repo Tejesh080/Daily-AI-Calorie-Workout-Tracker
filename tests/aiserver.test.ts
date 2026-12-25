@@ -220,7 +220,7 @@ describe('how long it takes', () => {
   it('says how large the photo was, how long the AI service worked by its own clock, and what an answer without a count holds', async () => {
     service = async () => new Response(JSON.stringify({ id: 'x', choices: [{ message: { content: '{"items":[{"name":"Biryani","grams":350,"kcal":600}]}' } }], 'my secret meal': 1 }), { headers: { 'openai-processing-ms': '2100' } });
     await post(start(), { image: `data:image/jpeg;base64,${'A'.repeat(10_217)}` });
-    expect(notes[0]).toMatch(/^ai-food ms take=\d+ ai=\d+ photo=10 api=2100 model=\S+ in=0 out=0 think=0 holds=id,choices$/);
+    expect(notes[0]).toMatch(/^ai-food ms take=\d+ ai=\d+ photo=10 api=2100 model=\S+ in=0 out=0 think=0 holds=id,choices meal items=1$/);
   });
   it('starts without loading a library, and the browser asks for permission once a day', async () => {
     expect(source).not.toMatch(/from '(npm|jsr|https?):/);
@@ -251,7 +251,7 @@ describe('how long it takes', () => {
     service = async () => new Response(JSON.stringify({ model: 'gpt-b', choices: [{ message: { content: '{"items":[{"name":"Roti","grams":80,"kcal":240}],"note":""}' } }], usage: { prompt_tokens: 900, completion_tokens: 120, completion_tokens_details: { reasoning_tokens: 40 } } }));
     await post(start(), { text: 'my secret roti' });
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatch(/^ai-food ms take=\d+ ai=\d+ photo=0 api=0 model=gpt-b in=900 out=120 think=40$/);
+    expect(notes[0]).toMatch(/^ai-food ms take=\d+ ai=\d+ photo=0 api=0 model=gpt-b in=900 out=120 think=40 meal items=1$/);
   });
   it('says so when the count of the day cannot be reached', async () => {
     dbDown = true;
@@ -369,6 +369,37 @@ describe('a food the AI names without its weight', () => {
       const r = (await (await post(start(), { text: 'roti and a snack' })).json()) as object;
       expect(r).toMatchObject({ items: [{ name: 'Roti' }], lost: [SNACK.name] });
     }
+  });
+});
+
+// The owner's ice cream of 26 December 2026: a clear label came back as an estimate, and the log said nothing of it.
+describe('a photo of a label, and a correction', () => {
+  const PHOTO = 'data:image/jpeg;base64,AAAA';
+  it('is copied with instructions of its own, and the log says whether anything was read', async () => {
+    service = says(JSON.stringify({ found: true, name: '', servings: 4, serving: { grams: 75, kcal: 276, protein: 2.5, carbs: 21.6, fat: 19.8 }, per100: { kcal: 368, protein: 3.3, carbs: 29.1, fat: 26.4 } }));
+    const h = start(),
+      r = await (await post(h, { text: 'Nutrition label of Ice cream. I ate 50 g.', image: PHOTO, label: true })).json();
+    expect(r).toMatchObject({ items: [{ name: 'Ice cream', from: 'label', grams: 75, kcal: 276 }] });
+    expect(JSON.stringify(asked[0])).toContain('You copy the nutrition panel');
+    expect(notes.at(-1)).toMatch(/ label items=1$/);
+    service = says('{"found":false}');
+    expect(await (await post(h, { text: 'x', image: PHOTO, label: true })).json()).toMatchObject({ items: [] });
+    expect(notes.at(-1)).toMatch(/ label items=0 asks=2$/);
+    expect(notes.join()).not.toContain('Ice cream');
+  });
+  it('is a meal as ever without a photo', async () => {
+    await post(start(), { text: 'dal', label: true });
+    expect(JSON.stringify(asked[0])).toContain('You estimate meals');
+  });
+  it('goes with the answer it corrects, cut short and never as more than words', async () => {
+    const h = start();
+    await post(h, { text: 'I only had one bar', last: `Ice cream: 4 bars, 300 g${'!'.repeat(900)}` });
+    const said = (asked[0] as { messages: { content: string }[] }).messages[1].content;
+    expect(said).toContain('Ice cream: 4 bars, 300 g');
+    expect(said.length).toBeLessThan(900);
+    expect(notes.at(-1)).toMatch(/ fix items=1$/);
+    await post(h, { text: 'dal', last: { a: 1 } });
+    expect((asked[1] as { messages: { content: string }[] }).messages[1].content).toBe('Meal: dal');
   });
 });
 

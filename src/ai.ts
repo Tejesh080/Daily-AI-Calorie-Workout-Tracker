@@ -1,8 +1,9 @@
 import { fillFrom } from './estimate';
 import { search, forGrams, type Food } from './foods';
 import { I, NKEYS, val, type NKey, type NVec } from './nutrients';
+import { severalOf } from './portions';
 import { cut, printed, timedOut, timeLimit } from './util';
-import { MAX_GRAMS, MAX_TEXT, sanitizeReply, withPage, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
+import { MAX_GRAMS, MAX_IMAGE, MAX_LAST, MAX_TEXT, sanitizeReply, withPage, type AiItem, type AiReply, type Pieces } from '../supabase/functions/ai-food/sanitize';
 
 // AI food logging, app side. The AI names the foods and portions. Numbers read off a nutrition label are used as
 // read. For a plate it estimated, nutrients come from our own food database when a close match exists (so the
@@ -24,8 +25,15 @@ export class AiError extends Error {
 }
 /** Told of each item whose page was found online after the meal came, and with null once there is nothing more to come. */
 export type Found = (x: { i: number; item: AiItem } | null) => void;
+/** What goes to the AI. `label`: the photo is of a nutrition label, to be copied. `last`: its answer that the text corrects. */
+export interface AiInput {
+  text?: string;
+  image?: string;
+  label?: boolean;
+  last?: string;
+}
 /** Sends a meal. With `found`, packaged foods are looked up online too, while the meal is already being checked. */
-export type AiTransport = (input: { text?: string; image?: string }, found?: Found) => Promise<AiResult>;
+export type AiTransport = (input: AiInput, found?: Found) => Promise<AiResult>;
 
 /**
  * The words sent with a meal: the description, then everything the person said was wrong, the newest last. What they
@@ -64,7 +72,7 @@ export function wakeAi() {
 /** Back to how the app was built: off, or sample answers in a demo build. */
 export const resetAiTransport = () => setAiTransport(AI_DEMO ? demoTransport : null);
 export const aiReady = () => transport !== null;
-export async function askAi(input: { text?: string; image?: string }, found?: Found): Promise<AiResult> {
+export async function askAi(input: AiInput, found?: Found): Promise<AiResult> {
   if (!transport) throw new AiError('off', 'AI logging is not on for this phone');
   usedAt = Date.now();
   return transport(input, found);
@@ -110,7 +118,7 @@ export const NO_ANSWER = 'The AI didn’t answer. Try again, or search instead.'
 const REASONS = ['signin', 'pro', 'limit', 'off', 'input', 'provider', 'server'] as const;
 
 /** One request to the ai-food Edge Function with the given headers, turned into a result or a clear error. */
-async function post(fnUrl: string, headers: Record<string, string>, input: { text?: string; image?: string }, fetcher: typeof fetch, found?: Found): Promise<AiResult> {
+async function post(fnUrl: string, headers: Record<string, string>, input: AiInput, fetcher: typeof fetch, found?: Found): Promise<AiResult> {
   let res: Response;
   try {
     // Over the server's slowest answer (40 s for a meal, then 30 s for what it looks up), so a stalled connection ends.
@@ -294,6 +302,21 @@ export interface AiRow {
   like: Food | null;
   /** What the AI said of this food in the meal, once the numbers off its label have taken the place of that. */
   meal?: AiItem;
+  /** The person typed the grams, or stepped them: no reading of a label moves them. */
+  hand?: boolean;
+}
+/** How many pieces of a pack an amount is, or null when it is not a whole number of them. */
+export function countOf(g: number, p?: Pieces | null): number | null {
+  const n = p ? Math.round(g / p.grams) : 0;
+  return p && n > 0 && Math.abs(g / p.grams - n) < 0.03 ? n : null;
+}
+/** So many of a piece, in words: "1 bar", "3 bars". */
+export const piecesSaid = (n: number, p: Pieces) => (n === 1 ? `1 ${p.name}` : severalOf(n, p.name));
+/** The person had `n` of the pack's pieces. */
+export function setPieces(r: AiRow, n: number) {
+  if (!r.it.pieces) return;
+  setRowGrams(r, n * r.it.pieces.grams);
+  r.hand = false;
 }
 /** What the AI said of a food when it read the meal: its words for the amount, and how sure it was. */
 export const mealItem = (r: AiRow): AiItem => r.meal ?? r.it;
@@ -327,7 +350,7 @@ export const rowVec = (r: AiRow): NVec => scale(rowPer100(r), r.g / 100);
 
 /** A typed amount in grams. An empty, zero or silly amount changes nothing. */
 export function setRowGrams(r: AiRow, g: number) {
-  if (Number.isFinite(g) && g > 0 && g <= MAX_GRAMS) r.g = g;
+  if (Number.isFinite(g) && g > 0 && g <= MAX_GRAMS) Object.assign(r, { g, hand: true });
 }
 /** A typed number for one nutrient, for the amount on screen. It is kept per 100 g, so it follows the amount. */
 export function setRowValue(r: AiRow, key: NKey, amount: number) {
@@ -349,8 +372,11 @@ export function useSource(r: AiRow, use: 'food' | 'ai') {
 export function rowFood(r: AiRow, id: string): Food {
   if (r.use === 'food' && r.food && !r.own) return r.food;
   const m = mealItem(r),
-    src = r.use === 'food' ? r.food : null;
-  const own: Food = { id, name: r.name.trim() || r.it.name, src: 'u', v: rowPer100(r), portions: [[portionSaid(m) || '1 serving', m.grams]] };
+    src = r.use === 'food' ? r.food : null,
+    p = r.it.pieces,
+    // Its usual amount: one piece of a pack, what the label calls a serving, else the AI's words for what was eaten.
+    usual: [string, number] = p ? [`1 ${p.name}`, p.grams] : r.meal && r.it.portion ? [r.it.portion, r.it.grams] : [portionSaid(m) || '1 serving', m.grams];
+  const own: Food = { id, name: r.name.trim() || r.it.name, src: 'u', v: rowPer100(r), portions: [usual] };
   if (!src) {
     // What the label, the AI or the person gave stays as it is; vitamins and minerals it lacks come from the closest
     // database food, marked as estimated.
@@ -371,22 +397,37 @@ export const wantsLabel = (it: AiItem) => !!it.packaged && (it.from ?? 'estimate
 
 /**
  * Reads the label of one item from a photo. Only the food's name and the amount on screen go with the photo. The
- * label's numbers replace the estimate under the label's name, keeping the amount the person has on screen.
+ * label's numbers replace the estimate under the label's name. An amount the person gave in grams (`exact`) stays; one the
+ * AI guessed becomes so many of the label's servings, because the label says what one weighs (inServings()).
  * `now` is the row as it stands when the label has been read: a page found online meanwhile puts another in its place.
  * Returns the new row and the AI logs left, or what to tell the person.
  */
-export async function labelFor(r: AiRow, image: string, extra: Food[] = [], now: () => AiRow | undefined = () => r): Promise<{ row: AiRow; left?: number } | string> {
+export async function labelFor(r: AiRow, image: string, extra: Food[] = [], now: () => AiRow | undefined = () => r, exact: (r: AiRow) => boolean = () => false): Promise<{ row: AiRow; left?: number } | string> {
   let res: AiResult;
   try {
-    res = await askAi({ text: `Nutrition label of ${r.name.trim() || r.it.name}. I ate ${Math.round(r.g * 10) / 10} g.`, image });
+    res = await askAi({ text: `Nutrition label of ${r.name.trim() || r.it.name}. I ate ${Math.round(r.g * 10) / 10} g.`, image, label: true });
   } catch (e) {
     return e instanceof AiError ? e.message : NO_ANSWER;
   }
   const it = res.items.find((x) => x.from === 'label');
-  if (!it) return 'Couldn’t read a nutrition label in that photo. Try a closer, sharper one.';
+  if (!it) return 'Couldn’t read a nutrition label in that photo. Try a closer, sharper one, or type its numbers in the boxes.';
   const row = aiRow(it, extra),
     at = now() ?? r; // read last: the person may have taken the food off, or typed its name or amount, while the label was read
-  return { row: { ...row, g: at.g, keep: at.keep, name: namedByHand(at) ? at.name : row.name, meal: mealItem(at) }, left: res.left };
+  // The label counts servings; the pack was read as bars before, and one is one.
+  const had = at.it.pieces,
+    each = it.portion === '1 serving' ? { in: it.pieces?.in ?? had?.in ?? 1, name: had?.name ?? 'serving', grams: it.grams } : null;
+  if (each) row.it = { ...row.it, pieces: each.in > 1 ? each : null };
+  return { row: { ...row, g: each && !at.hand && !exact(at) ? inServings(at.g, had, each) : at.g, hand: at.hand, keep: at.keep, name: namedByHand(at) ? at.name : row.name, meal: mealItem(at) }, left: res.left };
+}
+
+/**
+ * An amount the AI guessed, in whole servings of the label. So many pieces stay so many, whatever each was taken to weigh;
+ * else the nearest number of servings, unless it is near none ("half a bar").
+ */
+function inServings(g: number, had: Pieces | null | undefined, each: Pieces): number {
+  const x = countOf(g, had) ?? g / each.grams,
+    n = Math.round(x);
+  return n > 0 && Math.abs(x - n) <= 0.35 ? n * each.grams : g;
 }
 
 // ---------- a product's page ----------
@@ -398,7 +439,7 @@ export async function labelFor(r: AiRow, image: string, extra: Food[] = [], now:
 export function webRow(r: AiRow, it: AiItem, extra: Food[] = []): AiRow | null {
   if ((r.it.from ?? 'estimate') !== 'estimate' || r.own) return null;
   const row = aiRow(it, extra);
-  return { ...row, g: r.g === r.it.grams ? it.grams : r.g, keep: r.keep, name: namedByHand(r) ? r.name : row.name };
+  return { ...row, g: r.g === r.it.grams ? it.grams : r.g, hand: r.hand, keep: r.keep, name: namedByHand(r) ? r.name : row.name };
 }
 const namedByHand = (r: AiRow) => r.name !== r.it.name && !!r.name.trim();
 /** The row with the numbers of another of the products its name fits, tapped by the person. Their amount and name stay. */
@@ -406,10 +447,24 @@ export function kindRow(r: AiRow, i: number, extra: Food[] = []): AiRow | null {
   const page = r.it.kinds?.[i];
   if (!page) return null;
   const row = aiRow(withPage(r.it, page), extra);
-  return { ...row, g: r.g === r.it.grams ? row.it.grams : r.g, keep: r.keep, name: r.name, meal: r.meal };
+  return { ...row, g: r.g === r.it.grams ? row.it.grams : r.g, hand: r.hand, keep: r.keep, name: r.name, meal: r.meal };
 }
 
 // ---------- after a correction ----------
+/** What the check screen says when the person corrects it, for the AI to start from: its foods with their amounts. */
+export const lastSaid = (rows: readonly AiRow[]): string =>
+  cut(
+    rows
+      .filter((r) => r.keep)
+      .map((r) => {
+        const p = r.it.pieces,
+          n = countOf(r.g, p),
+          how = p && n ? piecesSaid(n, p) : r.g === mealItem(r).grams ? portionSaid(mealItem(r)) : '';
+        return `${r.name.trim() || r.it.name}: ${how ? `${how}, ` : ''}${Math.round(r.g * 10) / 10} g${p ? ` (the pack has ${p.in}, ${p.grams} g each)` : ''}`;
+      })
+      .join('; '),
+    MAX_LAST,
+  );
 /** The words that can name a food, without a plural ending: "2 rotis, not 3" gives roti and not. */
 const wordsOf = (text: string) =>
   (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/ies$/, 'y').replace(/(ch|sh|x)es$/, '$1').replace(/s$/, ''));
@@ -442,8 +497,10 @@ export function carryOver(rows: AiRow[], was: AiRow[], fix: string): AiRow[] {
     const meant = moved > (named ? 0.01 : 0.25);
     // A page found online is only right for the product it was found for: words about this food may name another.
     const label = (w.it.from === 'label' && r.it.from !== 'label') || (w.it.from === 'web' && r.it.from === 'estimate' && !named);
-    const out: AiRow = label ? { ...w, meal: r.it, g: r.it.grams, keep: true } : { ...r };
-    if (!meant && w.g !== old.grams) out.g = w.g;
+    // So many bars of the pack are so many of the label's, whatever the AI takes one to weigh.
+    const n = label ? countOf(r.it.grams, r.it.pieces) : null,
+      out: AiRow = label ? { ...w, meal: r.it, g: n && w.it.pieces ? n * w.it.pieces.grams : r.it.grams, hand: false, keep: true } : { ...r };
+    if (!meant && w.g !== old.grams) Object.assign(out, { g: w.g, hand: w.hand });
     if (!w.keep && !named && !meant) out.keep = false;
     if (namedByHand(w)) out.name = w.name;
     if (w.own && !label && !named) out.own = w.own;
@@ -461,10 +518,13 @@ export const siteOf = (url?: string) => {
 };
 
 // ---------- photos ----------
-/** Shrinks a photo to at most `max` px on the long side as a JPEG data URL, so uploads stay small and fast. */
-export async function photoToDataUrl(file: Blob, max = 1024, quality = 0.8): Promise<string> {
+/**
+ * Shrinks a photo to at most `max` px on the long side as a JPEG data URL, so uploads stay small and fast. `up`: how many
+ * times a small one may be enlarged.
+ */
+export async function photoToDataUrl(file: Blob, max = 1024, quality = 0.8, up = 1): Promise<string> {
   const bmp = await createImageBitmap(file);
-  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const s = Math.min(up, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * s);
   c.height = Math.round(bmp.height * s);
@@ -472,9 +532,17 @@ export async function photoToDataUrl(file: Blob, max = 1024, quality = 0.8): Pro
   bmp.close?.();
   return c.toDataURL('image/jpeg', quality);
 }
+/**
+ * A photo of a label: sharper than one of a plate, because the print is small, and one saved from a shop's page, 500 px
+ * wide, is enlarged. A model looks at a picture in squares of one size, so small print fills too few of them.
+ */
+export async function labelToDataUrl(file: Blob): Promise<string> {
+  const url = await photoToDataUrl(file, 1536, 0.85, 2.5);
+  return url.length > MAX_IMAGE * 0.95 ? photoToDataUrl(file) : url;
+}
 
 // ---------- sample answers (demo builds only) ----------
-async function demoTransport(input: { text?: string; image?: string }): Promise<AiResult> {
+async function demoTransport(input: AiInput): Promise<AiResult> {
   await new Promise((r) => setTimeout(r, 1400));
   const t = (input.text ?? '').toLowerCase();
   const items: AiItem[] =
