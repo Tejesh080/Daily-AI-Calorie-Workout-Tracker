@@ -447,7 +447,7 @@ const miss = (p: Per100) => Math.abs(4 * (p.protein ?? 0) + 4 * (p.carbs ?? 0) +
 /**
  * The printed column with each number held to the other one, worked out from a serving of `grams`. Where they differ by more
  * than rounding, one was misread: the protein, carbs or fat that make the calories come out count, and of two others that are
- * ten times apart the smaller, because a point is lost and never found.
+ * ten or a hundred times apart the smaller, because a point is lost and never found.
  */
 function agreed(printed: Per100, worked: Per100, grams: number): Per100 {
   const out = { ...printed };
@@ -457,7 +457,7 @@ function agreed(printed: Per100, worked: Per100, grams: number): Per100 {
       b = worked[k];
     if (a == null || b == null || Math.abs(a - b) <= Math.max(a, b) * 0.1 + (100 / grams) * (k === 'sodium' ? 1 : 0.1)) continue;
     const other = { ...out, [k]: b };
-    if (k === 'protein' || k === 'carbs' || k === 'fat' ? miss(other) < miss(out) : a > b * 8.5 && a < b * 11.5) out[k] = b;
+    if (k === 'protein' || k === 'carbs' || k === 'fat' ? miss(other) < miss(out) : [10, 100].some((x) => a > b * x * 0.85 && a < b * x * 1.15)) out[k] = b;
   }
   return out;
 }
