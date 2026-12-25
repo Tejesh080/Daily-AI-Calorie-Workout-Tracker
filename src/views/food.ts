@@ -15,15 +15,16 @@ import { addedSummary, dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, 
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { META, NKEYS, fmtAmount, macroIssue, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
-import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, today, uid, withUnits } from '../util';
+import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, tickSvg, today, uid, withUnits } from '../util';
 import { haptic } from '../native';
 import { logged, undoable, refuse } from '../feedback';
 import { flashLater } from '../motion';
 import { showDay, slotNow, viewDay } from './today';
 import { mealName } from '../dish';
+import { fitting } from '../fits';
+import { goSvg } from './menudish';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
-const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const F = { mode: 'search' as Mode, slot: 'b' as Slot, date: '', q: '', sel: null as Food | null, grams: 100, msg: '', added: [] as string[], marks: {} as Record<string, number>, markOf: {} as Record<string, string>, wasUsed: {} as Record<string, Used[string] | undefined> };
 let results: Food[] = [];
 /** How the search results are ordered. Kept only while the sheet is open. */
@@ -211,15 +212,22 @@ export const loadingNote = (failed: boolean) => (failed ? 'The food list didn’
 export const noMatchHtml = (q: string, ready: boolean) =>
   `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(q.slice(0, 30))}”, calories only</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(q.slice(0, 30))}” from a food label</button></div>`;
 
+/** The way from logging to the dishes: Explore, at the meal the sheet is on. Explore logs to today, so only for today. */
+function findRow() {
+  if (F.date !== today()) return '';
+  const n = fitting(F.slot).list.length,
+    many = { b: 'breakfast', l: 'lunch', s: 'snack', d: 'dinner' }[F.slot];
+  return `<div class="res find"><button class="ri to" data-act="finddish" data-k="${F.slot}"><b>Find a dish</b><small>${n ? `${n} for ${many} fit what is left today` : `Look through dishes for ${many}`}</small>${goSvg}</button></div>`;
+}
 function resultsHtml() {
   if (!F.q.trim()) {
     const q = quick.get(S.recent, S.myFoods, S.used, slotCounts(S.days, F.slot, F.date));
     results = [...q.meals, ...q.most, ...q.rest];
     const again = againRows();
-    if (!results.length && !again) return `<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log most will show up here.</p>`;
+    if (!results.length && !again) return `<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log most will show up here.</p>${findRow()}`;
     const sec = (title: string, rows: string) => (rows ? `<p class="note" style="margin:10px 0 0">${title}</p><div class="res">${rows}</div>` : '');
     const foods = (list: Food[], from: number) => list.map((f, i) => foodRow(f, from + i)).join('');
-    return `${sec('Same again', again)}${sec('Your meals', foods(q.meals, 0))}${sec('You eat these often', foods(q.most, q.meals.length))}${sec('More of your foods', foods(q.rest, q.meals.length + q.most.length))}`;
+    return `${sec('Same again', again)}${findRow()}${sec('Your meals', foods(q.meals, 0))}${sec('You eat these often', foods(q.most, q.meals.length))}${sec('More of your foods', foods(q.rest, q.meals.length + q.most.length))}`;
   }
   results = sortFoods(search(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';

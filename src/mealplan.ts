@@ -92,7 +92,7 @@ export function setPlanned(date: string, slot: Slot, name: string | null, now = 
   if (!S.mealplan) return () => {};
   const has = () => S.mealplan?.days?.[date]?.[slot],
     was = has();
-  choose(date, slot, name === (S.mealplan.own ? null : plannedByDate(date, slot).name) ? undefined : (name ?? ''), now);
+  choose(date, slot, name === (S.mealplan.own ? null : (plannedByDate(date, slot)?.name ?? null)) ? undefined : (name ?? ''), now);
   const did = has();
   return () => {
     if (S.mealplan && has() === did) choose(date, slot, was, now);

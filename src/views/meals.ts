@@ -1,11 +1,13 @@
 import { S, act, go, inMeals, leavers, newDay, render, replaced, save, view } from '../app';
-import { menu } from '../menu';
-import { DIETS, dietOf } from '../nutrients';
-import { fmt } from '../util';
-import { exploreHtml, resetExplore, searching, setSearch } from './explore';
+import { SLOTS } from '../state';
+import { dayKcal, dayTotals } from '../logic';
+import { DIETS, dietOf, val } from '../nutrients';
+import { fmt, today } from '../util';
+import { exploreHtml, exploreMeal, refit, resetExplore, searching, setSearch } from './explore';
 import { hadPlan, planHtml, planInside, resetPlanView } from './myplan';
 import { resetSaved, savedHtml } from './saved';
 import { seg } from './statblock';
+import { slotNow } from './today';
 
 // The Meals tab in three parts: Explore (find a dish), My plan (what they mean to eat, only once they start a plan) and
 // Saved (their own meals). See docs/superpowers/specs/2026-12-25-meals-design.md.
@@ -39,6 +41,7 @@ leavers.push((left, to) => {
   if (!inMeals(left) || inMeals(to)) return;
   resetPlanView();
   resetSaved();
+  refit();
 });
 /** One step back inside Meals: from the week or another day to today, from a search to all dishes. False when there is none. */
 export function mealsBack(): boolean {
@@ -53,13 +56,16 @@ export const mealsInside = () => !!S?.profile && (shown() === 'plan' ? planInsid
 export const vMeals = () =>
   `<section class="wrap meals">${seg('msec', [['explore', 'Explore'], ['plan', 'My plan'], ['saved', 'Saved']], shown(), 'Part of Meals')}${{ explore: exploreHtml, plan: planHtml, saved: savedHtml }[shown()]()}</section>`;
 
-/** The line under the title: whose dishes these are, or whose plan. */
+/** The line under the title: what is left of today, to choose a dish by, or whose plan it is. */
 export function mealsSub(): string {
   const label = DIETS.find((x) => x.v === dietOf(S.profile ?? {}))?.label ?? 'Non-veg',
     a = `${fmt(S.targets.kcal)} kcal a day`;
   if (shown() === 'plan') return !S.mealplan ? 'Planning is up to you' : S.mealplan.off ? 'Paused' : `${S.mealplan.own ? 'Your own' : label} plan, ${a}`;
   if (shown() === 'saved') return 'Your own meals and dishes';
-  return `${fmt(menu().length)} dishes, sized for ${a}`; // how they eat stands beside the search
+  const left = S.targets.kcal - dayKcal(today()),
+    protein = Math.max(0, Math.round(S.targets.protein) - Math.round(val(dayTotals(today()), 'protein')));
+  if (left < 0) return `${fmt(-left)}\u00a0kcal over today’s target`;
+  return `${fmt(left)}\u00a0kcal${protein ? ` and ${fmt(protein)}\u00a0g\u00a0protein` : ''} left`;
 }
 view('meals', vMeals, undefined, () => ({ sub: mealsSub(), title: 'Meals' }));
 
@@ -73,6 +79,13 @@ act({
       S.prefs.meals = to;
       save();
     }
+    render(true);
+  },
+  /** From the log sheet: Explore at the meal the sheet was on. */
+  finddish(k) {
+    part = 'explore';
+    exploreMeal(SLOTS.find((s) => s === k) ?? slotNow());
+    go('meals');
     render(true);
   },
   /** From Groceries, which can say that there is no plan to list for. */

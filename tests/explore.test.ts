@@ -74,8 +74,15 @@ describe('Explore', () => {
     expect(new Set(today.map((n) => menuDish(n)!.title)).size).toBe(8);
     expect(shelf()).toEqual(today);
     const n = menu().filter((d) => d.slots.includes('d')).length;
+    // Those that fit today, which on a day with nothing logged are nearly all; when none does, simply some of all.
+    expect(read(land())).toMatch(/Fits today, up to 2,240 kcal All \d+/);
+    expect(land().match(/data-act="dishes" data-k="fit d"/g)).toHaveLength(1);
+    const at = JSON.stringify(app.S.targets);
+    app.S.targets.kcal = 0;
+    explore.resetExplore();
     expect(read(land())).toContain(`A few to look at, others every day All ${n}`);
-    expect(land().match(/data-act="dishes" data-k="all d"/g)).toHaveLength(1);
+    app.S.targets = JSON.parse(at);
+    explore.resetExplore();
     vi.setSystemTime(new Date('2026-12-24T19:40:00'));
     expect(shelf()).not.toEqual(today);
   });
@@ -139,7 +146,7 @@ describe('Explore', () => {
   });
 
   it('offers nothing that does not work yet', () => {
-    for (const w of ['What fits', 'fits my day', 'coming soon', 'Leave out']) expect(land(), w).not.toContain(w);
+    for (const w of ['coming soon', 'Cook with', 'minutes']) expect(land(), w).not.toContain(w);
   });
 });
 

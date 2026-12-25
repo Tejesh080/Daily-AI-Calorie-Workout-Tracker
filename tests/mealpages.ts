@@ -43,6 +43,10 @@ export async function mealPages() {
       quietly(() => explore.pickList('dxmeal', 'd'));
       quietly(() => explore.pickList('dxsort', 'kcal'));
       run('a list of dishes', explore.vDishes);
+      for (const k of ['fit d', 'k:paneer', 'k:dal l']) {
+        tap('dishes', k);
+        run(`the list ${k}`, explore.vDishes);
+      }
       planned();
       run('My plan, the day', meals.vMeals);
       tap('mpweek');

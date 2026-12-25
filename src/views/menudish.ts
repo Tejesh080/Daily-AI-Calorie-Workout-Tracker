@@ -3,14 +3,14 @@ import { PLAN_FOODS } from '../data/plan';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { logged, undoable } from '../feedback';
 import { whereLabel } from '../foodlog';
-import { findEntry, forgetFood, peekDay, removeEntry, totals } from '../logic';
+import { dayKcal, findEntry, forgetFood, peekDay, removeEntry, totals } from '../logic';
 import { following, loggedFor, plannedDish, setPlanned } from '../mealplan';
-import { dishOf, logDish, loggedDish, menu, menuDish, plannedByDate, saveDish, savedDish, sortDishes, type MenuDish } from '../menu';
+import { dishOf, logDish, loggedDish, loggedDishes, menu, menuDish, plannedByDate, saveDish, savedDish, serve, servedAs, servings, sortDishes, type MenuDish } from '../menu';
 import { flashLater } from '../motion';
 import { haptic } from '../native';
 import { META, val } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, parseDate, today } from '../util';
+import { DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, parseDate, plusSvg, tickSvg, today } from '../util';
 import { picOf } from './dishpic';
 import { dishRow } from './explore';
 import { nutriKv, showFood, startLog } from './food';
@@ -32,9 +32,19 @@ export const planned = (date: string, slot: Slot) => {
 const loggable = (date: string) => date <= today() && date >= addDays(today(), -EDIT_DAYS_BACK);
 
 /** A dish's numbers in one line, the same in every list. */
-export const dishFacts = (d: MenuDish) => `<b>${fmt(d.kcal)}&nbsp;kcal</b>, ${d.protein}&nbsp;g&nbsp;protein`;
+export const dishFacts = (d: MenuDish) => `<b>${fmt(d.kcal)}&nbsp;kcal</b>, ${d.protein}&nbsp;g&nbsp;protein${d.n ? `, ${servings(d.n).replace(' ', '&nbsp;')}` : ''}`;
 /** A dish's name as a row shows it: the dish, then what comes with it. */
 export const dishName = (d: MenuDish) => `<b>${esc(d.title)}</b>${d.rest ? `<span class="with">${esc(d.rest)}</span>` : ''}`;
+/**
+ * The + of a dish: one tap logs it to that meal of today, as much of it as its row says. Once it is there it is a tick, and
+ * a tap on that opens the dish, where it can be changed, taken back or logged again.
+ */
+export function dishPlus(d: MenuDish, slot: Slot) {
+  const name = esc(d.name);
+  return loggedDishes(today(), d.name).some((e) => e.slot === slot)
+    ? `<button class="radd ok" data-act="mdish" data-k="${name}" data-s="${slot}" aria-label="Logged to ${low(slot)}: ${name}">${tickSvg}</button>`
+    : `<button class="radd" data-act="dadd" data-k="${name}" data-s="${slot}"${d.n ? ` data-n="${d.n}"` : ''} aria-label="Log to ${low(slot)}: ${name}">${plusSvg}</button>`;
+}
 export const goSvg = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 /** The meals a dish is made for, in words: "dinner", "lunch or dinner". */
 export const sidesOf = (d: MenuDish) => d.slots.map(low).join(' or ');
@@ -84,44 +94,57 @@ export function logDishTo(date: string, slot: Slot, d: MenuDish) {
 }
 
 // ---------- the opened dish ----------
-/** The dish in the sheet. `plan`: it was opened from the plan, as the dish of that day and meal. */
-const D = { name: '', date: '', slot: 'd' as Slot, plan: false };
+/** How many servings the row that was tapped is for: "½ serving" on it opens and logs a half. */
+const partOf = (el?: HTMLElement) => ([0.5, 0.75].includes(Number(el?.dataset?.n)) ? Number(el!.dataset.n) : 1);
+/** The dish in the sheet. `plan`: it was opened from the plan, as the dish of that day and meal. `n`: how many servings. */
+const D = { name: '', date: '', slot: 'd' as Slot, plan: false, n: 1 };
 /** Opens a dish: for today and the meal of this time of day (or the one whose list it was in), or as the plan's of a day. */
-export function openDish(name: string, slot = slotNow(), plan?: string) {
-  if (!menuDish(name)) return;
-  Object.assign(D, { name: menuDish(name)!.name, date: plan ?? today(), slot, plan: !!plan });
+export function openDish(name: string, slot = slotNow(), plan?: string, n = 1) {
+  const d = menuDish(name);
+  if (!d) return;
+  Object.assign(D, { name: d.name, date: plan ?? today(), slot, plan: !!plan, n });
+  const e = eaten();
+  if (e) D.n = servedAs(d, e);
   openSheet('menudish');
 }
 newDay.push((was, left) => (D.date = sheetDay(D.date, was, left)));
 /** The food in the log that is the dish in the sheet. */
 const eaten = () => (!loggable(D.date) ? undefined : D.plan ? loggedFor(D.date, D.slot) : loggedDish(D.date, D.name));
 
+/** From a quarter of a serving to four: by quarters up to two, then by halves. */
+const step = (n: number, by: number) => Math.min(4, Math.max(0.25, n + by * (n + by / 100 > 2 ? 0.5 : 0.25)));
 const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.7 12 20 12 20Z"/></svg>';
-/** What goes into a dish, each food with its amount: "Rotis, 3 (108 g)". */
+/** Rotis are counted by the quarter when there is less than a serving: "1½". */
+const count = (n: number) => `${Math.floor(n) || (n % 1 ? '' : 0)}${['', '¼', '½', '¾'][(n % 1) * 4]}`;
+/** What goes into a dish, each food with its amount, and how many servings of it. */
 function goesIn(d: MenuDish) {
   const rows = d.meal.items.map(([id, g]) => {
     const { l, u, s } = PLAN_FOODS[String(id)],
-      n = u ? Math.round(g / u[0]) : 0,
+      n = u ? Math.round((g / u[0]) * 4) / 4 : 0,
       name = u && n > 1 ? u[2] : l;
-    return `<li><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}${s ? '<small>salt to taste</small>' : ''}</span><span class="num">${u ? `${n} <small>(${fmt(g)}&nbsp;g)</small>` : `${fmt(g)}&nbsp;g`}</span></li>`;
+    return `<li><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}${s ? '<small>salt to taste</small>' : ''}</span><span class="num">${u ? `${count(n)} <small>(${fmt(g)}&nbsp;g)</small>` : `${fmt(g)}&nbsp;g`}</span></li>`;
   });
-  return `<h3 class="eh">What goes in</h3><ul class="goes">${rows.join('')}</ul>`;
+  const by = (k: string, label: string, off: boolean, sign: string) => `<button data-act="dserv" data-k="${k}" aria-label="${label}"${off ? ' disabled' : ''}>${sign}</button>`;
+  return `<div class="serv"><h3>What goes in</h3><div class="stepper" role="group" aria-label="Servings">${by('-1', 'Less', D.n <= 0.25, '−')}<span aria-live="polite"><b>${servings(D.n)}</b></span>${by('1', 'More', D.n >= 4, '+')}</div></div><ul class="goes">${rows.join('')}</ul>`;
 }
-/** What a dish gives of the day's targets, on the calorie card of Today. */
-function gives(d: MenuDish) {
+/** What a dish gives of the day's targets, on the calorie card of Today, and what it would leave of today. */
+function gives(d: MenuDish, open: boolean) {
   const T = S.targets,
     v = d.meal.v,
-    n = fmt(d.kcal);
-  return `${picOf(d, 'pbig')}<div class="card hero dgives"><p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small> kcal</small></span> <small class="num">of ${fmt(T.kcal)} a day</small></p><div class="nmac">${macroCol('Protein', 'protein', val(v, 'protein'), T.protein, 'var(--pro)')}${macroCol('Carbs', 'carbs', val(v, 'carbs'), T.carbs, 'var(--carb)')}${macroCol('Fat', 'fat', val(v, 'fat'), T.fat, 'var(--fat)')}</div></div>`;
+    n = fmt(d.kcal),
+    left = T.kcal - dayKcal(D.date) - d.kcal,
+    after = !open ? `of ${fmt(T.kcal)} a day` : `${left < 0 ? '' : 'Leaves '}${fmt(Math.abs(left))}&nbsp;kcal ${left < 0 ? 'over ' : ''}${D.date === today() ? 'today' : dayWord(D.date)}`;
+  return `${picOf(d, 'pbig')}<div class="card hero dgives"><p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small> kcal</small></span> <small class="num">${after}</small></p><div class="nmac">${macroCol('Protein', 'protein', val(v, 'protein'), T.protein, 'var(--pro)')}${macroCol('Carbs', 'carbs', val(v, 'carbs'), T.carbs, 'var(--carb)')}${macroCol('Fat', 'fat', val(v, 'fat'), T.fat, 'var(--fat)')}</div></div>`;
 }
 const mealChips = (a: string, on: Slot) =>
   `<div class="chips wrapc dslots" role="group" aria-label="Meal">${SLOTS.map((s) => `<button class="chip" data-act="${a}" data-k="${s}" aria-pressed="${s === on}">${SLOT_NAME[s]}</button>`).join('')}</div>`;
 
 sheetView('menudish', () => {
-  const d = menuDish(D.name);
+  const one = menuDish(D.name);
   // How someone eats can change on their other phone while a dish is open here.
-  if (!d) return { title: 'Dish', body: '<p class="empty">This dish isn’t among yours any more.</p>' };
-  const can = loggable(D.date),
+  if (!one) return { title: 'Dish', body: '<p class="empty">This dish isn’t among yours any more.</p>' };
+  const d = serve(one, D.n),
+    can = loggable(D.date),
     e = eaten(),
     there = can && !e ? alreadyThere(D.date, D.slot) : '',
     own = savedDish(d.name),
@@ -144,14 +167,26 @@ sheetView('menudish', () => {
   return {
     title: esc(d.title),
     sub: [esc(d.rest), D.plan ? `${SLOT_NAME[D.slot]}, ${dayWord(D.date)}` : ''].filter(Boolean).join('<br>'),
-    body: `${gives(d)}${goesIn(d)}${D.plan || e ? '' : mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
+    body: `${gives(d, can && !e)}${goesIn(d)}${D.plan || e ? '' : mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
   <div class="dfoot">${main}</div><div class="row two">${other}${keep}</div>${less ? `<div class="row dless">${less}</div>` : ''}
   <h3 class="eh">More nutrients</h3>${nutriKv(d.meal.v)}${gaps}`,
   };
 });
 
 act({
-  mdish: (k, el) => openDish(k, SLOTS.find((s) => s === el?.dataset?.s)),
+  mdish: (k, el) => openDish(k, SLOTS.find((s) => s === el?.dataset?.s), undefined, partOf(el)),
+  /** The + on a dish: logged once, with an Undo. A finger that bounced finds the tick, and nothing is logged twice. */
+  dadd(k, el) {
+    const d = menuDish(k),
+      slot = SLOTS.find((s) => s === el?.dataset?.s) ?? slotNow();
+    if (!d || loggedDishes(today(), d.name).some((e) => e.slot === slot)) return;
+    logDishTo(today(), slot, serve(d, partOf(el)));
+  },
+  dserv(k) {
+    D.n = step(D.n, k === '-1' ? -1 : 1);
+    haptic('tap');
+    renderSheet();
+  },
   dslot(k) {
     if (!SLOTS.includes(k as Slot)) return;
     D.slot = k as Slot;
@@ -162,14 +197,14 @@ act({
     const d = menuDish(D.name);
     if (!d || !loggable(D.date) || eaten()) return;
     closeSheet();
-    logDishTo(D.date, D.slot, d);
+    logDishTo(D.date, D.slot, serve(d, D.n));
   },
   /** A second helping: only for a dish that is logged already, on a button of its own. */
   dagain() {
     const d = menuDish(D.name);
     if (!d || !eaten()) return;
     closeSheet();
-    logDishTo(D.date, D.slot, d);
+    logDishTo(D.date, D.slot, serve(d, D.n));
   },
   dunlog(k) {
     const hit = findEntry(k);
@@ -248,7 +283,7 @@ export function openPick(date: string, slot: Slot) {
 }
 newDay.push((was, left) => (C.date = sheetDay(C.date, was, left)));
 /** The dish the app's plan has for this meal, once the person has another one there: the way back to it. */
-const fromPlan = () => (S.mealplan?.own || plannedDish(C.date, C.slot)?.name === plannedByDate(C.date, C.slot).name ? null : plannedByDate(C.date, C.slot));
+const fromPlan = () => (S.mealplan?.own || plannedDish(C.date, C.slot)?.name === plannedByDate(C.date, C.slot)?.name ? null : plannedByDate(C.date, C.slot));
 function choices(): MenuDish[] {
   const now = plannedDish(C.date, C.slot),
     first = fromPlan(),

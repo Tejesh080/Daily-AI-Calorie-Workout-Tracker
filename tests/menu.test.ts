@@ -376,8 +376,8 @@ describe('a copy that was changed', () => {
 describe('the dish of a date', () => {
   it('is the plan’s own for that day, and goes round after 28 days', () => {
     for (const [i, slot] of SLOTS.entries()) {
-      expect(plannedByDate('2026-01-14', slot).name).toBe(INDIAN_PLANS.veg[9][i].name);
-      expect(plannedByDate('2026-02-11', slot).name).toBe(INDIAN_PLANS.veg[9][i].name);
+      expect(plannedByDate('2026-01-14', slot)!.name).toBe(INDIAN_PLANS.veg[9][i].name);
+      expect(plannedByDate('2026-02-11', slot)!.name).toBe(INDIAN_PLANS.veg[9][i].name);
     }
     expect(EATS.jain).toEqual(['jain']);
   });

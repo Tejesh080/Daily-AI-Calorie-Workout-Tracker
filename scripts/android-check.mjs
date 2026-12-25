@@ -409,10 +409,23 @@ async function mealsParts(name) {
   await part('explore');
   await page.waitForSelector('.xcard', { timeout: 15000 });
   await look('explore');
+  // The + of a dish logs it with one tap of a real finger, stands as a tick, and Undo takes it back.
+  const foods = () => page.evaluate(() => document.querySelectorAll('.xcard .radd.ok').length);
+  const had = await foods();
+  await tap('.xcard .radd:not(.ok)');
+  await sleep(500);
+  if ((await foods()) !== had + 1) throw new Error('The + on a dish did not log it');
+  await page.click('.toast-undo');
+  await sleep(500);
+  if ((await foods()) !== had) throw new Error('Undo did not take the dish back');
+  await page.click('[data-act=exeats]');
+  await look('how-you-eat');
+  await back();
   await bottom();
   await look('explore-bottom');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.click('#view .xcard >> nth=0');
+  await page.click('#view .xcard .xco >> nth=0');
+  await page.click('#sheet [data-act=dserv][data-k="1"]');
   await look('dish');
   await page.click('#sheet [data-act=dsave]'); // for Saved below
   await page.click('#sheet [data-act=dplan]');

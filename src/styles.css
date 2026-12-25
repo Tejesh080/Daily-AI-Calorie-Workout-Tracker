@@ -416,20 +416,24 @@ details.card>summary{margin:-4px 0}
 /* A few dishes to swipe through, to the edges of the screen. */
 .xshelf{--el:max(calc(16px + var(--safe-l)),calc(50vw - 344px));--er:max(calc(16px + var(--safe-r)),calc(50vw - 344px));display:flex;gap:12px;margin:0 calc(-1 * var(--er)) 0 calc(-1 * var(--el));padding:4px var(--er) 14px var(--el);overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--el);scrollbar-width:none;overscroll-behavior-x:contain}
 .xshelf::-webkit-scrollbar{display:none}
-.card.xcard{display:flex;flex-direction:column;flex:none;width:calc(min(58vw,250px) * min(var(--ts,1),1.4));margin:0;padding:16px;color:var(--ink);font:inherit;text-align:left;scroll-snap-align:start;cursor:pointer;transition:transform 160ms var(--out)}
-.xcard:active{transform:scale(var(--press-l))}
-.xcard>b{font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25;overflow-wrap:break-word}
-.xcard>small{margin-top:3px;margin-bottom:12px;line-height:1.4}
+/* The + stands beside the numbers, at the same place on every card, so it can be tapped without reading where it is. */
+.card.xcard{display:flex;flex:none;width:calc(min(58vw,250px) * min(var(--ts,1),1.4));margin-top:0;margin-bottom:0;padding:0;scroll-snap-align:start}
+.xco{display:flex;flex-direction:column;width:100%;padding:16px;border:0;border-radius:inherit;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.xco:active{transform:scale(var(--press-l))}
+.xco>b{font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25;overflow-wrap:break-word}
+.xco>small{margin-top:3px;margin-bottom:12px;line-height:1.4}
 /* The numbers stand on one line across the row, however long the names are. */
-.xcard>.num{margin-top:auto;margin-bottom:0}
-.xcard>.num b,.xrn>.num b{color:var(--ink)}
+.xco>.num{margin-top:auto;margin-bottom:0;padding-right:48px}
+.xco>.num b,.xrn>.num b{color:var(--ink)}
+.xcard>.radd{position:absolute;z-index:1;right:12px;bottom:14px}
 .xrk b{color:var(--ink);font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:proportional-nums}
 /* A list by its number: the number it goes by in a column on the right, so the order can be seen. */
 .xlist{list-style:none;margin:0;padding:0}
-.xrow{display:flex;align-items:center;gap:14px;width:100%;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
+.xlist>li{display:flex;align-items:center;gap:12px}
+.xlist>li+li{border-top:1px solid var(--line)}
+.xrow{display:flex;align-items:center;gap:14px;flex:1;width:100%;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
 .xrow:active{opacity:.6}
 .xrt{display:flex;align-items:center;gap:6px 12px;flex:1;min-width:0;min-height:88px;padding:12px 0}
-.xlist>li+li .xrt{border-top:1px solid var(--line)}
 .xrn{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word}
 .xrn b{font-weight:var(--wm);line-height:1.25}
 .xrn small{line-height:1.4}
@@ -440,7 +444,8 @@ details.card>summary{margin:-4px 0}
 .xrk b{white-space:nowrap}
 .xrk b small{margin-left:2px;font-family:var(--ui);font-size:var(--fs-label);font-weight:var(--wt);letter-spacing:0}
 .xrk>small{font-size:var(--fs-label);line-height:1.25}
-.bigtext .xrow{align-items:flex-start}
+.bigtext .xlist>li,.bigtext .xrow{align-items:flex-start}
+.bigtext .xlist .radd{margin-top:14px}
 .bigtext .xrow>.dpic{margin-top:14px}
 .bigtext .xrt{display:block}
 .bigtext .xrn{width:auto}
@@ -451,9 +456,13 @@ details.card>summary{margin:-4px 0}
 .xnone{padding:36px 0 20px;text-align:center}
 .xnone p{margin:0 0 16px;line-height:1.5;color:var(--mute)}
 .xnone .row{justify-content:center}
-/* The two choices over a list: a pill that shows what is chosen, with the phone's own list of choices laid over it. */
+/* The three choices over a list: a pill that shows what is chosen, with the phone's own list of choices laid over it. */
+.card.xkinds{margin-top:22px}
+.xkinds .chips{margin-top:8px}
+.xkinds small{color:var(--mute)}
+.eh+.chips{margin-top:8px}
 .xpicks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
-.chip.pickp{position:relative;display:inline-flex;align-items:center;gap:6px}
+.chip.pickp{position:relative;display:inline-flex;align-items:center;gap:5px;padding:0 12px}
 .pickp select{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--fs-input);cursor:pointer}
 .pickp:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 /* A dish as a row of the plan, or one of their own meals: its picture, its name, its numbers, and what can be done with it. */
@@ -525,6 +534,10 @@ details.card>summary{margin:-4px 0}
 .dgives .hnum{display:flex;flex-direction:row;align-items:baseline;gap:0 8px}
 .dgives .nmac{cursor:default}
 .dgives .nmac:active{transform:none}
+/* How many servings, beside the amounts it changes. */
+.serv{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.serv h3{margin:0}
+.serv .stepper span{min-width:104px}
 .goes{list-style:none;margin:4px 0 14px;padding:0}
 .goes li{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 0}
 .goes li+li{border-top:1px solid var(--rule)}

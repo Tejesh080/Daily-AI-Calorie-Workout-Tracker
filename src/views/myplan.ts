@@ -8,6 +8,7 @@ import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { DAYS, addDays, backSvg, dayLabel, daySpan, daysBetween, dowOf, esc, fmt, onDay, parseDate, today } from '../util';
 import { mealMark } from '../illustrations';
 import { picOf } from './dishpic';
+import { leaveOutHtml } from './explore';
 import { alreadyThere, dayStrip, dishFacts, dishName, goSvg, logDishTo, openDish, openPick } from './menudish';
 import { microCard } from './micro';
 import { shopLine } from './shop';
@@ -136,7 +137,7 @@ function startHtml() {
     listed = S.shop.items.length > 0;
   return `${listed ? groceries() : ''}<section class="card mpstart"><h2>${had ? 'Your meal plan' : 'A meal plan, if you want one'}</h2>
   ${had ? '<p>The plan you logged from is here now. Start it to go on.</p>' : ''}<p class="note">Four dishes a day, sized for your ${fmt(T.kcal)} calories, with about ${p}&nbsp;g protein.${p < T.protein * 0.95 ? ` Your target is ${fmt(T.protein)}&nbsp;g.` : ''} You can change any dish, pause the plan or stop it. Nothing counts as eaten until you log it.</p>
-  <h3>Today would be</h3><ul class="dishes">${d.map((x, i) => `<li class="dsh"><button class="dsho" data-act="mdish" data-k="${esc(x.name)}">${picOf(x, 'psm') || mealMark(SLOTS[i])}<span class="dsht"><small>${SLOT_NAME[SLOTS[i]]}</small>${dishName(x)}<small class="num">${dishFacts(x)}</small></span>${goSvg}</button></li>`).join('')}</ul>
+  <h3>Today would be</h3><ul class="dishes">${d.map((x, i) => x && `<li class="dsh"><button class="dsho" data-act="mdish" data-k="${esc(x.name)}">${picOf(x, 'psm') || mealMark(SLOTS[i])}<span class="dsht"><small>${SLOT_NAME[SLOTS[i]]}</small>${dishName(x)}<small class="num">${dishFacts(x)}</small></span>${goSvg}</button></li>`).filter(Boolean).join('')}</ul>
   <button class="btn wide" data-act="mpstart" data-k="app">Start the ${dietWord()} plan</button>
   <button class="ghost wide" data-act="mpstart" data-k="own">Start with an empty plan</button></section>
   ${listed ? '' : groceries()}${healthNote}`;
@@ -157,6 +158,7 @@ sheetView('mpset', () => {
     title: 'Plan settings',
     sub: `Every dish is sized for your ${fmt(S.targets.kcal)} calories a day`,
     body: `<h3 class="eh">How you eat</h3>${seg('mpdiet', DIETS.map((d) => [d.v, d.label]), dietOf(S.profile ?? {}), 'How you eat').replace('class="seg"', 'class="seg eats"')}
+  ${leaveOutHtml()}
   <h3 class="eh">Meals you leave open</h3>${seg('mpfill', [['app', 'The app’s dish'], ['own', 'Nothing']], p.own ? 'own' : 'app', 'Meals you leave open')}
   <p class="note">Dishes you chose yourself stay as they are.</p>
   <button class="ghost wide mppause" data-act="mppause">Pause the plan</button>

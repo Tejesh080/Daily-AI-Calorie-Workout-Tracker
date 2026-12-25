@@ -6,9 +6,9 @@ Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, af
 
 ## Meals, Stage 2, 25 December 2026
 
-Stage 1 is approved ("yes start stage 2, but don't push even the previous version, show me how it looks then we will push one by one"). Stage 2 is built on the work branch on top of it, in commits of its own: Meals is Explore, My plan and Saved. What it does and why: `docs/superpowers/specs/2026-12-25-meals-design.md`; what to keep in mind when changing it: the Meals bullets in `AGENTS.md`.
+Stage 1 (the calmer Today) went to main on 25 December (`691f2c0`). Stage 2 is built on the work branch on top of it, in commits of its own: Meals is Explore, My plan and Saved, with a + on every dish, "Fits today", servings, kinds of dish and foods to leave out. What it does and why: `docs/superpowers/specs/2026-12-25-meals-design.md`; what to keep in mind when changing it: the Meals bullets in `AGENTS.md`.
 
-**Neither stage is on main.** They go there one after the other, Stage 1 first, each only after the owner said yes to it. After that: Stage 3 ("What fits my day?" on Explore, foods to leave out, the serving size before logging), each to be shown before the next, then Stage 4 (the last visual pass).
+**Stage 2 is not on main.** It goes there after the owner has seen it and said yes. What was planned as Stage 3 is part of it now. After that: Stage 4 (the last visual pass).
 
 Waiting on the owner: the pictures of the dishes, which they make themselves (`docs/DISH_IMAGES.md` has the names, sizes and one text for all). They go into `src/dishes/` and show by themselves.
 

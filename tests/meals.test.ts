@@ -27,7 +27,7 @@ describe('Meals text', () => {
     const at = (part: 'explore' | 'plan' | 'saved') => ((S.prefs.meals = part), resetMeals());
     at('explore');
     // Without a plan nobody is told that they are on one.
-    expect(mealsSub()).toBe(`218 dishes, sized for ${fmt(S.targets.kcal)} kcal a day`);
+    expect(mealsSub()).toBe(`${fmt(S.targets.kcal)}\u00a0kcal and ${S.targets.protein}\u00a0g\u00a0protein left`);
     expect(vMeals()).toContain(note);
     startPlan(false);
     at('plan');
@@ -46,7 +46,8 @@ describe('Meals text', () => {
     expect(mealsSub()).toBe('Your own meals and dishes');
     S.profile!.diet = 'jain';
     at('explore');
-    expect(mealsSub()).toMatch(/^112 dishes, /);
+    const { menu } = await import('../src/menu');
+    expect(menu()).toHaveLength(112);
     // The Sunday prep chores (hang 2 kg curd, cube 600 g tofu) are gone: the groceries list does the planning.
     for (const old of ['Sunday prep', 'data-act="prep"', 'Suggest on Today', 'Suggestions, not rules', 'Indian Nutrient Databank', 'meal template']) expect(vMeals()).not.toContain(old);
   });

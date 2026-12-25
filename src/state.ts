@@ -3,6 +3,7 @@ import type { Food } from './foods';
 import { ACTIVITY, DIETS, NKEYS, kcalFloor, type Diet, type NKey, type NVec, type Profile, type Targets } from './nutrients';
 import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
 import { OLD_NAMES, OLD_WORDS, PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
+import { cleanOut } from './leaveout';
 import type { Used } from './usage';
 import { cleanEst, type Est } from './estimate';
 import { plainPortions } from './portions';
@@ -64,7 +65,7 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved' }; // crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[] }; // out: foods left out of the app's dishes (src/leaveout.ts). crash: undefined means on. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   myFoods: Food[];
@@ -391,6 +392,7 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (out.heightUnit !== 'cm' && out.heightUnit !== 'ftin') delete out.heightUnit;
   if (!MOVES.includes(out.move as Move)) delete out.move;
   if (!['explore', 'plan', 'saved'].includes(out.meals!)) delete out.meals; // the part of Meals used last
+  put(out, 'out', cleanOut(out.out));
   // Reminder times: "HH:MM" each; anything else is off.
   if (isObj(out.remind)) out.remind = Object.fromEntries(Object.entries(out.remind).filter(([, t]) => typeof t === 'string' && validTime(t))) as RemindPrefs;
   else delete out.remind;

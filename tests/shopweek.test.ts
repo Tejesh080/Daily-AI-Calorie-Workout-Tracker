@@ -139,7 +139,7 @@ describe('a plan that changes after the list was made', () => {
     expect(shopSub()).toBe('For 16 to 22 Dec');
     expect(words()).not.toContain('has changed');
     // Putting the app's own dish back is a change too.
-    setPlanned('2026-12-18', 'd', plannedByDate('2026-12-18', 'd').name);
+    setPlanned('2026-12-18', 'd', plannedByDate('2026-12-18', 'd')!.name);
     expect(words()).toContain('Your plan has changed since this list was made');
   });
   it('does not mind a change on another day', () => {

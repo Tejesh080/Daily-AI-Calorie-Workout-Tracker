@@ -10,7 +10,9 @@ The owner approved Stage 1 (Today B+) and started this stage on 25 December. Not
 - My plan: start it on purpose, change it, pause it, stop it. A day view with the food first and a week view. Planned, eaten, left and target are told apart. Swapping changes only the plan. Only a tap on Log logs, and what is logged already says so. Groceries stay in reach.
 - Lists are in the order they say they are in. A plan that is not exactly on target says so in plain words, without a warning. Targets are never changed quietly.
 
-Later stages: "What fits my day?", foods to leave out and the serving size before logging (Stage 3), the last visual pass (Stage 4). The weekly prep list is deferred.
+On the evening of the same day the owner put Stage 1 live and asked for this stage to be "so good and easy and convenient to explore and track", after a look at how other popular apps do it. So what fits today, foods to leave out and the serving size moved here from Stage 3 (see "Easy to explore and to log").
+
+Later: the last visual pass (Stage 4). The weekly prep list is deferred.
 
 ## Words
 
@@ -27,9 +29,9 @@ A **dish** is one of the app's own meals: 409 of them, each with its foods in gr
 ## Explore
 
 - **One meal at a time.** Breakfast, Lunch, Snacks and Dinner stand as one heading across the page, the meal of this hour chosen. All four have one size and only the colour changes, so nothing moves under the finger.
-- **A few to look at.** Eight dishes to swipe through, others every day and the same all day long, each with another main food where there is one, and no name twice. 
+- **Fits today.** Eight dishes to swipe through that fit what is left (see below), others every day and the same all day long, each with another main food where there is one, and no name twice. 
 - **High protein, Lighter.** Under it the best five of the chosen meal by one or the other number, with a line that is true of the whole list ("Dinners with 42 g protein or more, most first").
-- **All of them.** "All 56" opens the whole list on a screen of its own, with the list's name and count in the header, and two choices over it: which meal, and the order. The number a list goes by stands large in a column on the right.
+- **All of them.** "All 56" opens the whole list on a screen of its own, with the list's name and count in the header, and three choices over it: which meal, which dishes and the order. The number a list goes by stands large in a column on the right.
 - **Search** by dish or ingredient, by every word typed, in any order, and by what else a food is called (dahi, okra). Dishes called that come first, then "More with paneer". A dish found by a food that is not in its name says so ("Made with whey protein"). What a person does not eat is named as left out, with the way to change it. A word no dish has can be searched among all foods.
 - How someone eats is a pill beside the search. It changes dishes, never targets.
 
@@ -115,6 +117,26 @@ One optional field, `S.mealplan`: the day it was started, `own` for a plan whose
 - Only the app's dishes can be planned, not the person's own recipes.
 - Explore was drawn as six tiles with a number each ("High protein, 62 dishes"). Those are six doors and no food, so the headings took their place.
 
-## Not in this stage
+## Easy to explore and to log
 
-"What fits my day?" is not shown before it works. Its place is one line under the search box.
+What other apps do, from their own help pages and store listings (25 December 2026):
+
+- MyFitnessPal logs a planned meal in about four taps: open it, Log, choose meal, date and servings, Log to Diary. Its planner leaves out foods people do not like.
+- Yazio searches recipes by name and ingredient and shows popular categories as soon as the search is tapped.
+- Lifesum filters recipes by calories, cooking time and meal, and offers the foods often eaten at this hour for one tap.
+- Cronometer (Suggest Food) and MyNetDiary (AI Suggest Meals) suggest meals for what is left of the day, in their paid tiers. At MacrosFirst it is a feature request.
+- HealthifyMe and Samsung Food leave out foods a person does not like.
+
+What was taken from it:
+
+- **A + on every dish.** One tap logs it to the meal on the screen, with Undo. Then it is a tick that opens the dish. Nothing is logged twice by a finger that bounced.
+- **What is left** stands under the title of Meals, the same number as on Today.
+- **Fits today.** For the last meal of the day everything that is left, for an earlier one its usual share. Whole servings as long as five dishes or more fit, else three quarters or half of one, which the card says and the + logs. Not on top of a meal that has food: that would be a second dinner. Never more than one serving: the app tells nobody to eat more. Dishes that would take saturated fat or sodium past the day's limit are left out while enough others fit. When nothing fits, nothing is said about it.
+- **Servings** on the opened dish, a quarter to four. Amounts, numbers and nutrients follow, and the card says what it would leave of today.
+- **Kinds of dish**: paneer, dal, dosa and idli and so on, each with its count, and the same in the list's own choices.
+- **Leave out**: twenty foods in "How you eat" and in the plan's settings. The plan puts another dish of about the same calories in place. It goes by names, so it says plainly that it is not for an allergy.
+- **Find a dish** in the log sheet opens Explore at the meal the sheet was on.
+
+Not taken: cooking time, steps and price, because there is no reliable data for them, and popularity or ratings, because nobody counted any.
+
+Saved data: one optional field, `prefs.out`, the foods left out. What is not on the list is dropped when a save is read.

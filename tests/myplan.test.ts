@@ -205,7 +205,7 @@ describe('an opened dish of the plan', () => {
   it('shows its two-line name, its numbers, what goes in, and what can be done', () => {
     const d = plannedDish(T, 'd')!;
     tap('pdish', 'd');
-    for (const w of [d.title, d.rest, 'Dinner, today', `${fmt(d.kcal)} kcal of 2,240 a day`, `Protein ${d.protein} / 156 g`, 'What goes in', 'Log to dinner', 'Swap', 'Save', 'Remove from the plan']) expect(sheet(), w).toContain(w);
+    for (const w of [d.title, d.rest, 'Dinner, today', `${fmt(d.kcal)} kcal Leaves ${fmt(2240 - d.kcal)} kcal today`, `Protein ${d.protein} / 156 g`, 'What goes in', 'Log to dinner', 'Swap', 'Save', 'Remove from the plan']) expect(sheet(), w).toContain(w);
     for (const [id, g] of d.meal.items) expect(sheet(), String(id)).toContain(`${g} g`);
   });
   it('once logged offers to edit or remove that food, and Log again only as a second thought', () => {

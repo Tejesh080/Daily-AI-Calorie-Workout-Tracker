@@ -3,10 +3,13 @@ import { PLAN_FOODS, planFor, scalePlanDay, type PlanMeal } from './data/plan';
 import { norm, stem, tokens, type Food } from './foods';
 import { dayLog, logTime, peekDay, planIndexFor } from './logic';
 import { NKEYS, dietOf, val, type Diet } from './nutrients';
+import { OUT } from './leaveout';
 import { buildRecipe } from './recipe';
 import { SLOTS, type Entry, type Slot } from './state';
 import { noteUse } from './usage';
 import { hash, sum, uid } from './util';
+
+export { OUT };
 
 // The app's own dishes: the meals of the four ways of eating (src/data/plan.json) this person can eat, each sized for
 // their calories the way its plan sizes it. Explore, the meal plan, the groceries and the log all take a dish from here,
@@ -33,6 +36,8 @@ export interface MenuDish {
   /** In whole numbers, as the screens show them: lists are ordered and totals added up by these. */
   kcal: number;
   protein: number;
+  /** How many servings this is, when it is not one (`serve()`). */
+  n?: number;
 }
 
 /** Whose dishes someone eats: their own way of eating first, then those that leave out the same foods or more. */
@@ -54,13 +59,18 @@ function toDish(m: PlanMeal, slot: Slot): MenuDish {
   return { name: meal.name, title, rest, slots: [slot], meal, kcal: val(meal.v, 'kcal'), protein: val(meal.v, 'protein') };
 }
 
-/** Worked out when first asked for, and again when the person's way of eating or their calories change. */
-let made: { key: string; all: MenuDish[]; by: Map<string, MenuDish> } | null = null;
+/** The name of a dish and its foods, for whether something in it is left out. */
+const namesIn = (d: Pick<MenuDish, 'name' | 'meal'>) => [d.name, ...d.meal.items.map(([id]) => PLAN_FOODS[String(id)]?.l ?? '')].join(', ');
+/**
+ * Worked out when first asked for, and again when the person's way of eating, their calories or what they leave out
+ * change. `whole`: the dishes for how they eat, also those with a food they leave out.
+ */
+let made: { key: string; all: MenuDish[]; by: Map<string, MenuDish>; whole: MenuDish[] } | null = null;
 function dishes() {
   const diet = dietOf(S.profile ?? {}),
     { kcal } = S.targets,
-    { currency } = S.prefs,
-    key = `${diet} ${kcal} ${currency}`;
+    { currency, out } = S.prefs,
+    key = `${diet} ${kcal} ${currency} ${out ?? ''}`;
   if (made?.key === key) return made;
   const by = new Map<string, MenuDish>();
   for (const d of EATS[diet])
@@ -71,16 +81,72 @@ function dishes() {
         if (!known) by.set(m.name, toDish(m, SLOTS[i]));
         else if (!known.slots.includes(SLOTS[i])) known.slots.push(SLOTS[i]);
       });
-  return (made = { key, all: [...by.values()], by });
+  const whole = [...by.values()],
+    not = OUT.filter((o) => out?.includes(o.k)),
+    all = not.length ? whole.filter((d) => !not.some((o) => o.has.test(namesIn(d)))) : whole;
+  return (made = { key, all, by: not.length ? new Map(all.map((d) => [d.name, d])) : by, whole });
 }
-/** Every dish this person can eat. */
+/** Every dish this person can eat, and does not leave out. */
 export const menu = (): MenuDish[] => dishes().all;
 /** The dish of that name, if this person can eat it and the app still has it. */
 export const menuDish = (name: string): MenuDish | undefined => dishes().by.get(nameNow(name));
-/** The app's own dish for a meal of a date: its 28 days go round and round. */
-export const plannedByDate = (date: string, slot: Slot): MenuDish => {
-  const plan = planFor(dietOf(S.profile ?? {}), S.prefs.currency);
-  return menuDish(plan[planIndexFor(date, plan.length)][SLOTS.indexOf(slot)].name)!;
+/**
+ * The app's own dish for a meal of a date: its 28 days go round and round. In place of one with a food they leave out
+ * stands another of that meal with about the same calories, the same one all day long. Null when they leave out so much
+ * that the meal has no dish.
+ */
+export const plannedByDate = (date: string, slot: Slot): MenuDish | null => {
+  const plan = planFor(dietOf(S.profile ?? {}), S.prefs.currency),
+    { name } = plan[planIndexFor(date, plan.length)][SLOTS.indexOf(slot)],
+    d = menuDish(name);
+  if (d) return d;
+  const kcal = dishes().whole.find((x) => x.name === name)?.kcal ?? 0,
+    near = menu()
+      .filter((x) => x.slots.includes(slot))
+      .sort((a, b) => Math.abs(a.kcal - kcal) - Math.abs(b.kcal - kcal) || a.name.localeCompare(b.name))
+      .slice(0, 8);
+  return near.length ? near[hash(`${date} ${slot}`).split('').reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % near.length] : null;
+};
+/** The foods this person can leave out: those that some dish for their way of eating has. */
+export const canLeaveOut = () => OUT.filter((o) => S.prefs.out?.includes(o.k) || dishes().whole.some((d) => o.has.test(namesIn(d))));
+
+// ---------- servings ----------
+const PARTS = ['', '¼', '½', '¾'];
+/** A number of servings in words: "½ serving", "1¼ servings". */
+export const servings = (n: number) => `${Math.floor(n) || ''}${PARTS[Math.round((n % 1) * 4)]} serving${n > 1 ? 's' : ''}`;
+/** A dish by another number of servings: its amounts, its numbers and what is logged change together. */
+export function serve(d: MenuDish, n: number): MenuDish {
+  if (n === 1) return d;
+  const meal: PlanMeal = { ...d.meal, items: d.meal.items.map(([id, g]): [number | string, number] => [id, Math.round(g * n)]), v: d.meal.v.map((x, i) => (x == null ? null : WHOLE.has(i) ? Math.round(x * n) : x * n)) };
+  return { ...d, meal, kcal: val(meal.v, 'kcal'), protein: val(meal.v, 'protein'), n };
+}
+/** How many servings of a dish a logged food is, to the nearest quarter that can be chosen. */
+export const servedAs = (d: MenuDish, e: Entry) => Math.min(4, Math.max(0.25, Math.round(((e.g ?? 0) / sum(d.meal.items, (i) => i[1])) * 4) / 4));
+
+// ---------- kinds ----------
+const kind = (k: string, label: string, words: string) => ({ k, label, has: new RegExp(`\\b(?:${words})`, 'i') });
+/** Kinds of dish to look through, by the name of the main dish. */
+export const KINDS = [
+  kind('paneer', 'Paneer', 'paneer(?! stew)'),
+  kind('dal', 'Dal', 'dal(?! chilla| suji| pulao)|rajma'),
+  kind('beans', 'Beans and chana', 'boiled (?!egg)|rajma|channa|roasted chana|sprouted dry peas'),
+  kind('tofu', 'Tofu', 'tofu'),
+  kind('soya', 'Soya', 'soya|boiled soybeans'),
+  kind('chilla', 'Chilla and thepla', '\\w* ?chilla|thepla|khakhra'),
+  kind('dosa', 'Dosa and idli', 'dosa|idli|uttapam|handvo'),
+  kind('dhokla', 'Dhokla', 'dhokla|khaman'),
+  kind('daliya', 'Daliya and porridge', 'dali[ya]+|\\w+ porridge|khichdi'),
+  kind('poha', 'Poha and upma', 'poha|upma'),
+  kind('sprouts', 'Sprouts', 'sprout|stir-fried moong'),
+  kind('shakes', 'Shakes and lassi', 'protein (?:shake|smoothie|lassi)'),
+  kind('egg', 'Egg', 'eggs?\\b|omelette|anda\\b'),
+  kind('chicken', 'Chicken', 'chicken'),
+  kind('fish', 'Fish', 'fish|tuna'),
+  kind('mutton', 'Mutton', 'mutton|keema matar'),
+] as const;
+export const ofKind = (k: string): MenuDish[] => {
+  const has = KINDS.find((x) => x.k === k)?.has;
+  return has ? menu().filter((d) => has.test(d.title)) : [];
 };
 
 // ---------- lists ----------
@@ -185,11 +251,16 @@ export function foodWith(d: MenuDish, q: string): string | undefined {
   if (has(wordsIn(d.name))) return undefined;
   return d.meal.items.map(([id]) => PLAN_FOODS[String(id)]?.l ?? '').find((l) => has(wordsIn(l)));
 }
+/** Whether a search finds nothing because of the foods they leave out. */
+export function theyLeftOut(q: string): boolean {
+  const has = matcher(q);
+  return !!S.prefs.out && !menu().some((d) => has(haystack(d))) && dishes().whole.some((d) => has(haystack(d)));
+}
 /** Whether how they eat is why a search finds nothing: other people's dishes have these words whole, theirs do not ("egg"). */
 export function leftOut(q: string): boolean {
   const has = matcher(q),
     diet = dietOf(S.profile ?? {});
-  if (diet === 'nonveg' || menu().some((d) => has(haystack(d)))) return false;
+  if (diet === 'nonveg' || dishes().whole.some((d) => has(haystack(d)))) return false;
   return EATS.nonveg.some((d) => planFor(d).flat().some((meal) => has(haystack({ name: meal.name, meal }))));
 }
 
@@ -201,7 +272,7 @@ export function logDish(date: string, slot: Slot, d: MenuDish): Entry {
   if (x?.length) e.x = [...x];
   dayLog(date).e.push(e);
   const own = savedDish(d.name);
-  if (own) noteUse(S.used, own.id, own.portions[0][1]); // eaten, so it stands higher among their meals
+  if (own) noteUse(S.used, own.id, own.portions[0][1] * (d.n ?? 1)); // eaten, so it stands higher among their meals
   return e;
 }
 /** The mark of a plan meal logged before 25 December 2026: its place in the 28 days, "9-0". */

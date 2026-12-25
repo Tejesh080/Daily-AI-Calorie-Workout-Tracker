@@ -103,7 +103,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 
 ### Meals and groceries
 
-- 409 dishes to look through, for veg, veg and egg, non-veg or Jain, each sized to your calories. Search by dish or ingredient, or start with those high in protein or lighter.
+- 409 dishes to look through, for veg, veg and egg, non-veg or Jain, each sized to your calories. Explore shows those that fit what is left of today, one tap logs a dish, and foods you don’t like can be left out. Search by dish or ingredient, or start with those high in protein or lighter.
 - A meal plan if you want one: start it, swap any dish, pause it or stop it. Nothing counts as eaten until you log it.
 - Your own recipes, the dishes you saved and the meals you often have, each one tap from the log.
 - A grocery list for the next seven days of the plan, in amounts you can buy, grouped like a kitchen. Only the prices you type yourself are added up.
@@ -284,6 +284,8 @@ src/
   nutrients.ts       energy and macro targets, vitamin and mineral targets, the calorie floor
   logic.ts           daily log, totals, copying meals, activities, programme editing
   menu.ts            the app's dishes: lists, search, logging and saving one
+  fits.ts            which dishes fit what is left of today
+  leaveout.ts        the foods someone leaves out of the dishes
   mealplan.ts        the meal plan someone started
   dishes/            a picture for each main dish, named after it
   session.ts         workouts: swaps, paired exercises, next-time advice, rest alerts

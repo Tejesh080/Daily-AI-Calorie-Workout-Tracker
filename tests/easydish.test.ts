@@ -1,0 +1,343 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { standIn } from './page';
+import { setDB } from '../src/foods';
+import { SLOTS, defaultState, migrate, type Slot } from '../src/state';
+
+// Finding a dish and logging it with as few taps as there can be (25 December 2026): a + on every dish, the dishes that
+// fit what is left of today, how many servings, kinds of dish, and foods to leave out.
+const page = standIn();
+const app = await import('../src/app');
+const meals = await import('../src/views/meals');
+const explore = await import('../src/views/explore');
+const { KINDS, OUT, findDishes, logDish, menu, menuDish, ofKind, plannedByDate, serve, servings } = await import('../src/menu');
+const { fitting, room } = await import('../src/fits');
+const { startPlan, plannedDish } = await import('../src/mealplan');
+const { dayTotals } = await import('../src/logic');
+const { val } = await import('../src/nutrients');
+setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
+
+const T = '2026-12-23';
+const tap = (a: string, k = '', data: Record<string, string> = {}) => app.ACT[a](k, { dataset: data } as never, {} as never);
+const read = (h: string) =>
+  h
+    .replace(/<svg[\s\S]*?<\/svg>/g, '')
+    .replace(/<select[\s\S]*?<\/select>/g, '')
+    .replace(/<span class="sr">[^<]*<\/span>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/ ([,.])/g, '$1')
+    .trim();
+const eats = (diet: 'veg' | 'egg' | 'nonveg' | 'jain', kcal = 2240, protein = 156) => {
+  app.S.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 90, goalKg: 78, activity: 1.55, pace: 0.5, diet };
+  app.S.targets = { kcal, protein, carbs: 264, fat: 62, fibre: 30 };
+};
+const kcal = () => Math.round(val(dayTotals(T), 'kcal'));
+const eat = (slot: Slot, n: number, more: Record<number, number> = {}) => {
+  (app.S.days[T] ??= { e: [] } as never).e.push({ id: `e${Math.random()}`, slot, name: 'Food', fid: null, g: 100, v: Array.from({ length: 29 }, (_, i) => (i === 0 ? n : (more[i] ?? 0))), t: Date.now() } as never);
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(`${T}T19:40:00`), toFake: ['Date'] });
+  app.setState(defaultState());
+  eats('veg');
+  app.closeSheet();
+  meals.resetMeals();
+  page.clear();
+  return () => vi.useRealTimers();
+});
+
+describe('a + on every dish', () => {
+  const plus = (h: string) => [...h.matchAll(/<button class="radd" data-act="dadd" data-k="([^"]+)" data-s="(\w)"(?: data-n="([\d.]+)")? aria-label="([^"]+)"/g)];
+  it('stands on every card and every row of Explore, of a search and of a list, and names the dish and its meal', () => {
+    const opens = (h: string) => h.match(/data-act="mdish"/g)!.length;
+    for (const h of [explore.exploreHtml(), (explore.setSearch('paneer'), explore.exploreHtml()), (tap('dishes', 'all l'), explore.vDishes())]) {
+      expect(plus(h).length).toBeGreaterThan(5);
+      expect(plus(h)).toHaveLength(opens(h));
+      for (const [, k, s, , label] of plus(h)) expect(label).toBe(`Log to ${{ b: 'breakfast', l: 'lunch', s: 'snacks', d: 'dinner' }[s]}: ${k}`);
+    }
+  });
+  it('logs that dish once, to the meal on the screen, and then stands as a tick that opens it', () => {
+    tap('exmeal', 'l');
+    const [, k, s, n] = plus(explore.exploreHtml())[0];
+    tap('dadd', k, { s, n: n ?? '' });
+    expect(app.S.days[T].e).toHaveLength(1);
+    expect(app.S.days[T].e[0]).toMatchObject({ slot: 'l', plan: menuDish(k)!.name });
+    // A second tap, by a finger that bounced or a person who is not sure, must not log a second lunch.
+    tap('dadd', k, { s, n: n ?? '' });
+    expect(app.S.days[T].e).toHaveLength(1);
+    tap('dishes', 'all l');
+    for (let i = 0; i < 9; i++) tap('dxmore');
+    const row = explore.vDishes().split('<li').find((x) => x.includes(`data-k="${k}"`))!;
+    expect(row).toContain(`<button class="radd ok" data-act="mdish" data-k="${k}" data-s="l" aria-label="Logged to lunch: ${k}"`);
+    expect(row).not.toContain('data-act="dadd"');
+  });
+  it('is not on the dishes to swap to: there a tap chooses, and nothing is logged', () => {
+    startPlan(false);
+    tap('pdish', 'd');
+    tap('dswap');
+    expect(page.html()).toContain('data-act="ppick"');
+    expect(page.html()).not.toContain('data-act="dadd"');
+  });
+});
+
+describe('what fits today', () => {
+  it('goes by what is left: all of it for the last meal, a fair share while others are to come', () => {
+    eat('b', 490);
+    eat('l', 751);
+    eat('s', 188);
+    expect(room('d')).toEqual({ left: 811, upTo: 810 });
+    app.S.days = {};
+    const b = room('b');
+    expect(b.left).toBe(2240);
+    expect(b.upTo).toBeGreaterThan(500);
+    expect(b.upTo).toBeLessThan(750);
+    // Lunch with breakfast eaten and dinner still to come does not get the whole rest of the day.
+    eat('b', 600);
+    expect(room('l').upTo).toBeLessThan(room('l').left * 0.5);
+  });
+  it('shows only dishes that stay inside it, the most protein first, and never more than one serving', () => {
+    for (const [diet, target, eaten] of [['veg', 2240, 1430], ['jain', 1500, 900], ['nonveg', 3000, 2300], ['egg', 1800, 1100]] as const) {
+      app.S.days = {};
+      eats(diet, target);
+      eat('l', eaten);
+      const f = fitting('d');
+      expect(f.list.length, diet).toBeGreaterThan(4);
+      for (const d of f.list) {
+        expect(d.kcal, d.name).toBeLessThanOrEqual(f.upTo);
+        expect(d.n ?? 1).toBeLessThanOrEqual(1);
+        expect(d.slots).toContain('d');
+      }
+      const p = f.list.map((d) => d.protein);
+      expect(p).toEqual([...p].sort((a, b) => b - a));
+    }
+  });
+  it('offers part of a serving only when too few fit whole, and says so on the dish', () => {
+    eat('l', 1430);
+    expect(fitting('d').list.every((d) => !d.n)).toBe(true);
+    eat('s', 420);
+    meals.resetMeals(); // 390 left: no dinner of this person is that small
+    const f = fitting('d');
+    expect(f.upTo).toBe(390);
+    expect(f.list.length).toBeGreaterThan(4);
+    expect(f.list.some((d) => d.n === 0.5)).toBe(true);
+    expect(read(explore.exploreHtml())).toMatch(/½ serving/);
+    // The + logs what the card says.
+    const m = explore.exploreHtml().match(/data-act="dadd" data-k="([^"]+)" data-s="d" data-n="([\d.]+)"/)!,
+      d = serve(menuDish(m[1])!, +m[2]),
+      was = kcal();
+    tap('dadd', m[1], { s: 'd', n: m[2] });
+    expect(kcal() - was).toBe(d.kcal);
+  });
+  it('leaves out what would take saturated fat or sodium over the limit, while enough other dishes fit', () => {
+    eat('l', 1000, { 4: 20 }); // of 25 g saturated fat
+    const f = fitting('d');
+    expect(f.list.length).toBeGreaterThan(4);
+    expect(f.kept).toBe(true);
+    for (const d of f.list) expect(20 + val(d.meal.v, 'satfat'), d.name).toBeLessThanOrEqual(25);
+  });
+  it('stands first on Explore with its number, and "All" opens the whole list', () => {
+    eat('l', 1430);
+    const f = fitting('d');
+    expect(read(explore.exploreHtml())).toContain(`Fits today, up to 810 kcal All ${f.list.length}`);
+    tap('dishes', 'fit d');
+    expect(explore.dishesHead()).toMatchObject({ title: 'Fits today' });
+    expect(explore.dishesHead().sub.replace(/\u00a0/g, ' ')).toBe(`${f.list.length} dinners up to 810 kcal`);
+    // "Any meal" has no share of the day: choosing it shows all dishes.
+    explore.pickList('dxmeal', '');
+    expect(explore.dishesHead().title).toBe('All dishes');
+  });
+  it('leaves the cards where they are when one of them is logged, and takes the line away that is not true any more', () => {
+    eat('l', 1430);
+    const cards = () => [...explore.exploreHtml().matchAll(/class="xco" data-act="mdish" data-k="([^"]+)"/g)].map((m) => m[1]),
+      was = cards();
+    tap('dadd', was[0], { s: 'd' });
+    expect(cards()).toEqual(was);
+    expect(read(explore.exploreHtml())).toContain('A few to look at, others every day');
+    app.S.days[T].e.pop(); // Undo
+    expect(read(explore.exploreHtml())).toContain('Fits today, up to 810 kcal');
+    // On the way back to Meals it is worked out anew: with dinner eaten, no half of a second one.
+    tap('dadd', was[0], { s: 'd' });
+    explore.refit();
+    expect(read(explore.exploreHtml())).not.toContain('serving');
+  });
+  it('keeps its list as it is when a dish of it is logged, until it is opened again', () => {
+    eat('l', 1430);
+    tap('dishes', 'fit d');
+    const rows = () => [...explore.vDishes().matchAll(/class="xrow" data-act="mdish" data-k="([^"]+)"/g)].map((m) => m[1]),
+      was = rows(),
+      says = explore.dishesHead().sub;
+    tap('dadd', was[2], { s: 'd' });
+    expect(rows()).toEqual(was);
+    expect(explore.dishesHead().sub).toBe(says);
+    tap('dishes', 'fit d');
+    expect(rows()).toEqual([]);
+    expect(read(explore.vDishes())).toContain('No dish is small enough for what is left of today.');
+  });
+  it('is one tap from the log sheet, at the meal the sheet is on, and only for today', () => {
+    tap('logslot', 'l');
+    expect(read(page.html())).toMatch(/Find a dish \d+ for lunch fit what is left today/);
+    tap('finddish', 'l');
+    expect(explore.exploreHtml()).toContain('data-act="exmeal" data-k="l" aria-pressed="true"');
+  });
+  it('says nothing fits by saying nothing: the day is over its target, and there are still dishes to look at', () => {
+    eat('l', 2400);
+    expect(fitting('d').list).toEqual([]);
+    const h = read(explore.exploreHtml());
+    expect(h).toContain('A few to look at, others every day');
+    expect(h).not.toContain('Fits today');
+    expect(h).not.toMatch(/undefined|NaN|-\d/);
+  });
+  it('tells what is left under the title of Meals, the same number as on Today', () => {
+    app.S.prefs.meals = 'explore';
+    eat('l', 1430, { 1: 94 });
+    expect(meals.mealsSub().replace(/\u00a0/g, ' ')).toBe('810 kcal and 62 g protein left');
+    eat('d', 1156);
+    expect(meals.mealsSub().replace(/\u00a0/g, ' ')).toBe('346 kcal over today’s target');
+  });
+});
+
+describe('servings', () => {
+  it('are said as people say them', () => {
+    expect([0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5].map(servings)).toEqual(['¼ serving', '½ serving', '¾ serving', '1 serving', '1¼ servings', '1½ servings', '2 servings', '2½ servings']);
+  });
+  it('change the numbers, the amounts and what is logged together, and one serving is the dish itself', () => {
+    const d = menu()[0];
+    expect(serve(d, 1)).toBe(d);
+    const two = serve(d, 2);
+    expect(two.kcal).toBe(d.kcal * 2);
+    expect(two.meal.items.map((i) => i[1])).toEqual(d.meal.items.map((i) => i[1] * 2));
+    logDish(T, 'd', two);
+    expect(kcal()).toBe(d.kcal * 2);
+    expect(app.S.days[T].e[0]).toMatchObject({ plan: d.name, name: d.name });
+  });
+  it('are chosen on the opened dish, between a quarter and four, and shown on its card', () => {
+    const d = menu().find((x) => x.slots.includes('d'))!;
+    tap('mdish', d.name, { s: 'd' });
+    expect(read(page.html())).toContain('1 serving');
+    tap('dserv', '1');
+    expect(read(page.html())).toContain('1¼ servings');
+    expect(page.html()).toContain(`>${serve(d, 1.25).kcal}<`);
+    for (let i = 0; i < 20; i++) tap('dserv', '1');
+    expect(read(page.html())).toContain('4 servings');
+    for (let i = 0; i < 40; i++) tap('dserv', '-1');
+    expect(read(page.html())).toContain('¼ serving');
+    tap('dserv', '1');
+    tap('dlog');
+    expect(kcal()).toBe(serve(d, 0.5).kcal);
+    // The next dish begins at one again.
+    tap('mdish', menu()[1].name, { s: 'd' });
+    expect(read(page.html())).toContain('1 serving');
+  });
+  it('shows a dish that is logged with the servings it was logged with', () => {
+    const d = menu().find((x) => x.slots.includes('d'))!;
+    logDish(T, 'd', serve(d, 0.5));
+    tap('mdish', d.name, { s: 'd' });
+    expect(read(page.html())).toContain('Logged to dinner');
+    expect(read(page.html())).toContain('½ serving');
+  });
+  it('says on the card what would be left of today, before it is logged', () => {
+    eat('l', 1430);
+    const d = menu().find((x) => x.slots.includes('d') && x.kcal < 800)!;
+    tap('mdish', d.name, { s: 'd' });
+    expect(read(page.html())).toContain(`Leaves ${810 - d.kcal} kcal today`);
+    for (let i = 0; i < 3; i++) tap('dserv', '1');
+    expect(read(page.html())).toMatch(/\d+ kcal over today/);
+  });
+});
+
+describe('kinds of dish', () => {
+  it('open a list of that kind, with how many there are, for every way of eating', () => {
+    for (const diet of ['veg', 'egg', 'nonveg', 'jain'] as const) {
+      eats(diet);
+      const h = explore.exploreHtml(),
+        shown = [...h.matchAll(/data-act="dishes" data-k="k:(\w+)"[^>]*>([\s\S]*?)<\/button>/g)];
+      expect(shown.length, diet).toBeGreaterThan(7);
+      for (const [, k, label] of shown) {
+        const ds = ofKind(k);
+        expect(ds.length, `${diet} ${k}`).toBeGreaterThan(0);
+        expect(read(label)).toBe(`${KINDS.find((x) => x.k === k)!.label} ${ds.length}`);
+        tap('dishes', `k:${k}`);
+        expect(explore.dishesHead().title).toBe(KINDS.find((x) => x.k === k)!.label);
+        expect(read(explore.vDishes())).toContain(ds.reduce((a, b) => (b.protein > a.protein ? b : a)).title);
+      }
+    }
+  });
+  it('hold what they say: no chicken for who eats veg, no egg in Jain, and most dishes are in one', () => {
+    eats('veg');
+    for (const k of ['egg', 'chicken', 'fish', 'mutton']) expect(ofKind(k), k).toEqual([]);
+    eats('nonveg');
+    expect(ofKind('paneer').every((d) => /paneer/i.test(d.title))).toBe(true);
+    expect(ofKind('chicken').every((d) => /chicken/i.test(d.title))).toBe(true);
+    const none = menu().filter((d) => !KINDS.some((k) => ofKind(k.k).includes(d)));
+    expect(none.length, none.map((d) => d.title).join(', ')).toBeLessThan(menu().length * 0.08);
+  });
+});
+
+describe('foods to leave out', () => {
+  const out = (k: string) => tap('exout', k);
+  it('take every dish with that food off Explore, the lists, the search and the plan, and come back on a second tap', () => {
+    startPlan(false);
+    const all = menu().length,
+      targets = JSON.stringify(app.S.targets);
+    tap('exeats');
+    expect(page.html()).toContain('data-act="exout" data-k="mushroom" aria-pressed="false"');
+    out('tofu');
+    out('mushroom');
+    expect(app.S.prefs.out).toEqual(['tofu', 'mushroom']);
+    expect(menu().length).toBeLessThan(all);
+    for (const d of menu()) expect(`${d.name} ${findDishes(d.title).length}`).not.toMatch(/tofu|soya|mushroom/i);
+    for (let i = 0; i < 28; i++) for (const s of SLOTS) {
+      const day = new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10),
+        d = plannedDish(day, s)!;
+      expect(d.name, `${day} ${s}`).not.toMatch(/tofu|soya|mushroom/i);
+      expect(d.slots).toContain(s);
+      expect(plannedByDate(day, s)).toBe(d); // the same one each time it is asked
+    }
+    expect(JSON.stringify(app.S.targets)).toBe(targets);
+    out('tofu');
+    out('mushroom');
+    expect(menu()).toHaveLength(all);
+    expect(app.S.prefs.out).toBeUndefined();
+  });
+  it('are named when a search finds nothing because of them', () => {
+    out('mushroom');
+    explore.setSearch('mushroom');
+    const h = explore.exploreHtml();
+    expect(read(h)).toContain('You left out dishes with mushroom.');
+    expect(h).toContain('data-act="exeats"');
+  });
+  it('are only offered where there are dishes with them, and never promise anything about an allergy', () => {
+    const offered = () => [...page.html().matchAll(/data-act="exout" data-k="(\w+)"/g)].map((m) => m[1]);
+    tap('exeats');
+    expect(offered()).not.toContain('fish');
+    expect(offered()).not.toContain('egg');
+    expect(read(page.html())).toContain('not for an allergy');
+    eats('nonveg');
+    app.renderSheet();
+    expect(offered()).toContain('fish');
+    expect(offered()).toContain('chicken');
+  });
+  it('never leave a screen broken, even with everything left out', () => {
+    for (const diet of ['jain', 'veg', 'egg', 'nonveg'] as const) {
+      eats(diet);
+      app.S.prefs.out = OUT.map((o) => o.k);
+      startPlan(false);
+      for (const part of ['explore', 'plan', 'saved'] as const) {
+        meals.resetMeals();
+        app.S.prefs.meals = part;
+        expect(read(meals.vMeals()), `${diet} ${part}`).not.toMatch(/undefined|NaN|null|Infinity/);
+      }
+      for (const k of ['all d', 'protein d', 'kcal s', 'fit d', 'protein', 'k:paneer']) {
+        tap('dishes', k);
+        expect(read(explore.vDishes()) + explore.dishesHead().sub, `${diet} ${k}`).not.toMatch(/undefined|NaN|Infinity/);
+      }
+    }
+  });
+  it('are kept in a save, and what is not a food of the list is dropped', () => {
+    const s = migrate({ ...defaultState(), prefs: { ...defaultState().prefs, out: ['mushroom', 'mushroom', 'constructor', 7, 'nonsense'] } });
+    expect(s.prefs.out).toEqual(['mushroom']);
+    for (const bad of ['mushroom', {}, null, []]) expect(migrate({ ...defaultState(), prefs: { ...defaultState().prefs, out: bad } }).prefs.out).toBeUndefined();
+  });
+});

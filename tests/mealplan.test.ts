@@ -70,7 +70,7 @@ describe('changing a plan', () => {
     startPlan(false, WED);
     setPlanned(THU, 'l', null, WED);
     expect(plannedDish(THU, 'l')).toBeNull();
-    setPlanned(THU, 'l', plannedByDate(THU, 'l').name, WED);
+    setPlanned(THU, 'l', plannedByDate(THU, 'l')!.name, WED);
     expect(names(THU)).toEqual(INDIAN_PLANS.veg[10].map((m) => m.name));
     expect(S.mealplan).toEqual({ from: WED }); // nothing of the person's own is left to keep
   });

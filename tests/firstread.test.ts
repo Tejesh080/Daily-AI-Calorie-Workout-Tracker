@@ -132,7 +132,7 @@ describe('words that explain themselves', () => {
   });
   it('writes the unit of the calories once', () => {
     expect(read(settings.targetPreview(app.S.profile!, app.S.targets))).toMatch(/[\d,]+ calories a day \d+ g protein/);
-    expect(read(meals.vMeals())).toMatch(/[\d,]+ kcal ?, \d+ g protein/);
+    expect(read(meals.vMeals())).toMatch(/[\d,]+ kcal \d+ g protein/);
     expect(read(meals.vMeals())).not.toMatch(/kcal calories/);
   });
   it('calls the plan a plan, and says its food covers a vitamin, since nobody ate it yet', () => {
