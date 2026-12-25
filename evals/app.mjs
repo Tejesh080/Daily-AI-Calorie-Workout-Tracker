@@ -47,6 +47,7 @@ globalThis.fetch = async (url, o) => {
   return new Response(text, { status: res.status, headers: { 'content-type': 'application/json' } });
 };
 await import(pathToFileURL(`${dir}index.mjs`));
+const { extractJson } = await import(pathToFileURL(`${dir}sanitize.mjs`));
 const log = console.log,
   lines = [];
 console.log = (...x) => {
@@ -158,7 +159,7 @@ async function meal(c, key) {
     let want = null;
     if (c.kind === 'fix') {
       const kcal = async () => Number((await words('#aiadd')).match(/([\d,]+)\s*kcal/)[1].replace(/,/g, ''));
-      const parts = JSON.parse((said.get(key) ?? []).findLast((x) => x.startsWith('AI ')).replace(/^AI \d+ ms: /, '')).items;
+      const parts = extractJson((said.get(key) ?? []).findLast((x) => x.startsWith('AI ')).replace(/^AI \d+ ms: /, '')).items;
       let before = await kcal();
       if (c.chip) {
         await p.locator('[data-act=aipiece]', { hasText: new RegExp(`^${c.chip}$`) }).click();

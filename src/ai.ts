@@ -463,7 +463,7 @@ export const lastSaid = (rows: readonly AiRow[]): string =>
           n = countOf(r.g, p),
           how = p && n ? piecesSaid(n, p) : r.g === mealItem(r).grams ? portionSaid(mealItem(r)) : '';
         const v = rowVec(r).map((x) => Math.round(x ?? 0));
-        return `${r.name.trim() || r.it.name}: ${how ? `${how}, ` : ''}${Math.round(r.g * 10) / 10} g, ${v[0]} calories, ${v[1]} g protein, ${v[2]} g carbs, ${v[3]} g fat${p ? ` (the pack has ${p.in}, ${p.grams} g each)` : ''}`;
+        return `${r.name.trim() || r.it.name}: ${how ? `${how}, ` : ''}${Math.round(r.g * 10) / 10} g, ${v[0]} calories, ${v[1]} g protein, ${v[2]} g carbs, ${v[3]} g fat, ${v[4]} g saturated fat, ${v[5]} g sugar, ${v[6]} g fibre, ${v[7]} mg sodium${p ? ` (the pack has ${p.in}, ${p.grams} g each)` : ''}`;
       })
       .join('; '),
     MAX_LAST,
@@ -472,6 +472,8 @@ export const lastSaid = (rows: readonly AiRow[]): string =>
 const wordsOf = (text: string) =>
   (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/ies$/, 'y').replace(/(ch|sh|x)es$/, '$1').replace(/s$/, ''));
 
+/** Words that speak of how much it was. */
+const HOW_MUCH = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|half|quarter|third|all|whole|only|just|less|more|double|single|couple)\b/i;
 /**
  * The rows for the answer to a correction. The AI reads the whole meal again, so what the person set by hand is put back
  * for every food the correction was not about: one taken off stays off, and their amount, name and numbers stay. The
@@ -480,6 +482,7 @@ const wordsOf = (text: string) =>
  */
 export function carryOver(rows: AiRow[], was: AiRow[], fix: string): AiRow[] {
   const told = new Set(wordsOf(fix)),
+    alone = was.filter((x) => x.keep).length === 1,
     left = new Set(was),
     pair = new Map<AiRow, AiRow>();
   for (const key of ['name', 'search'] as const)
@@ -497,7 +500,10 @@ export function carryOver(rows: AiRow[], was: AiRow[], fix: string): AiRow[] {
       moved = Math.abs(r.it.grams - old.grams) / old.grams;
     // The AI's amount for the same food drifts a little from one answer to the next. A bigger change, or any change to a
     // food the person named, is what the correction was about.
-    const meant = moved > (named ? 0.01 : 0.25);
+    // Words about how much, for the only food or by the word for its pieces ("one bar"), are answered from the amount on
+    // screen, which the AI was told: also when that brings back its first guess.
+    const much = HOW_MUCH.test(fix) && (alone || wordsOf(w.it.pieces?.name ?? '').some((x) => told.has(x))),
+      meant = much ? Math.abs(r.it.grams - w.g) > w.g * 0.01 : moved > (named ? 0.01 : 0.25);
     // A page found online is only right for the product it was found for: words about this food may name another.
     const label = (w.it.from === 'label' && r.it.from !== 'label') || (w.it.from === 'web' && r.it.from === 'estimate' && !named);
     // So many bars of the pack are so many of the label's, whatever the AI takes one to weigh.

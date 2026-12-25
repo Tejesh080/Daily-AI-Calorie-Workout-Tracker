@@ -52,7 +52,7 @@ describe('a pack of several', () => {
 describe('"I only had one bar"', () => {
   it('goes with what the screen showed, so the AI can work it out', () => {
     const row = ai.aiRow(meal({ pieces: FOUR }));
-    expect(ai.lastSaid([row])).toMatch(/^Monarc Utopia Almond: 4 bars, 300 g, \d+ calories, \d+ g protein, \d+ g carbs, \d+ g fat \(the pack has 4, 75 g each\)$/);
+    expect(ai.lastSaid([row])).toMatch(/^Monarc Utopia Almond: 4 bars, 300 g, \d+ calories, \d+ g protein, \d+ g carbs, \d+ g fat, .+ mg sodium \(the pack has 4, 75 g each\)$/);
     expect(ai.lastSaid([{ ...row, keep: false }, ai.aiRow(meal({ name: 'Chai', portion: '1 cup', grams: 150, kcal: 60, packaged: false }))])).toMatch(/^Chai: 1 cup, 150 g, 60 calories, /);
     const said = buildMessages('I only had one bar', undefined, 'Monarc Utopia Almond: 4 bars, 300 g')[1].content;
     expect(said).toMatch(/^Meal: I only had one bar\nYour answer before the user's last words, which correct it: Monarc Utopia Almond: 4 bars, 300 g\. /);
@@ -72,6 +72,25 @@ describe('"I only had one bar"', () => {
     expect(sent[1]).toEqual({ text: 'monarc ice cream. I only had one bar', last: expect.stringMatching(/^Monarc Utopia Almond: 4 bars, 300 g, 1\d\d\d calories, .+ \(the pack has 4, 75 g each\)$/) });
     const r = await readMeal('I only had one', undefined, async () => JSON.stringify({ items: [{ ...PACK, portion: '1 bar', grams: 75, kcal: 275 }], note: '' }), undefined, 'Monarc: 4 bars, 300 g, 1100 kcal');
     expect(r!.items[0]).toMatchObject({ grams: 75, kcal: 275, said: undefined });
+  });
+});
+
+// Found by the test in the app: the AI answered "1 bar", and the four that had been tapped before were put back.
+describe('a correction of an amount set by hand', () => {
+  const bar = (o: object = {}) => meal({ name: 'Monarch Utopia Almond coated in chocolate', portion: '1 bar', grams: 107, kcal: 250, pieces: { in: 4, name: 'bar', grams: 107 }, ...o });
+  const four = () => {
+    const r = ai.aiRow(bar());
+    ai.setPieces(r, 4);
+    return r;
+  };
+  it('counts, though it is the amount the AI had first and the words do not name the food', () => {
+    expect(ai.carryOver([ai.aiRow(bar())], [four()], 'I only had one bar')[0].g).toBe(107);
+    const chai = ai.aiRow(meal({ name: 'Chai', portion: '1 cup', grams: 150, kcal: 60, pieces: null }));
+    expect(ai.carryOver([ai.aiRow(bar()), ai.aiRow({ ...chai.it })], [four(), chai], 'only one bar')[0].g).toBe(107);
+  });
+  it('leaves the amount alone when it was about something else', () => {
+    expect(ai.carryOver([ai.aiRow(bar())], [four()], 'it was dark chocolate')[0].g).toBe(428);
+    expect(ai.carryOver([ai.aiRow(bar({ portion: '4 bars', grams: 428, kcal: 1000 }))], [four()], 'all of it, only dark')[0].g).toBe(428);
   });
 });
 
