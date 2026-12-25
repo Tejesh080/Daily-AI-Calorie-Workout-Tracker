@@ -92,7 +92,7 @@ describe('the look through the numbers', () => {
   });
   it('does no harm when it fails itself', () => {
     const s = bad();
-    (s as unknown as { days: unknown }).days = { x: null };
+    (s as unknown as { targets: unknown }).targets = null;
     const { told, later, look } = run(s);
     look();
     expect(() => later.shift()!()).not.toThrow();
@@ -107,5 +107,61 @@ describe('the look through the numbers', () => {
     expect(report('total').fingerprint).toEqual(['{{ default }}', 'total']);
     expect(report('total').exception.values[0].value).toBe('value out of bounds');
     expect(report('99.4').fingerprint).toBeUndefined();
+  });
+});
+
+describe('the look after a save', () => {
+  /** A fresh run of the app with 400 days saved, noting which days are read. */
+  async function run() {
+    vi.resetModules();
+    const check = await import('../src/datacheck'),
+      errors = await import('../src/crash'),
+      app = await import('../src/app'),
+      logic = await import('../src/logic'),
+      { addDays } = await import('../src/util');
+    const s = save((s) => {
+      s.prefs.crash = true;
+      for (let i = 0; i < 399; i++) s.days[addDays('2026-11-23', -i)] = { e: [food({ id: `p${i}` })] };
+    });
+    const read = new Set<string>();
+    s.days = new Proxy(s.days, { get: (t, k: string) => (read.add(k), t[k]) });
+    app.setState(s);
+    const told = vi.spyOn(errors, 'noteFault').mockImplementation(() => {});
+    const look = () => {
+      read.clear();
+      check.lookAtNumbers(() => s, (f) => f());
+      return [...read].sort();
+    };
+    return { s, look, logic, told, kinds: () => told.mock.calls.map(([what]) => what) };
+  }
+  it('reads every day at the first look, and after that only the days written to', async () => {
+    const { look, logic, kinds } = await run();
+    expect(look().length).toBe(400);
+    expect(look()).toEqual([]);
+    logic.dayLog('2026-03-05').w = -1;
+    expect(look()).toEqual(['2026-03-05']);
+    expect(kinds()).toEqual(['day-number']);
+    expect(look()).toEqual([]);
+  });
+  it('sees a target and a weigh-in without reading a day', async () => {
+    const { s, look, kinds } = await run();
+    look();
+    s.targets.kcal = NaN;
+    s.weights['2026-11-20'] = -3;
+    expect(look()).toEqual([]);
+    expect(kinds()).toEqual(['target-number', 'weight-number']);
+  });
+  it('is told of the days written to by the phone’s step count, an import and the account', async () => {
+    const { s, look } = await run();
+    const { applySteps } = await import('../src/steps'),
+      { applyImport, dropImport } = await import('../src/importcsv'),
+      { applyRecord } = await import('../src/sync/records');
+    look();
+    applySteps(s.days, { '2026-03-01': 5000 });
+    const r = { sessions: [], entries: [{ date: '2026-03-02', e: food({ id: 'imp' }) }] };
+    applyImport(s, r as never);
+    applyRecord(s, 'day', '2026-03-03', { w: 250 } as never);
+    expect(look()).toEqual(['2026-03-01', '2026-03-02', '2026-03-03']);
+    dropImport(s, r as never);
   });
 });

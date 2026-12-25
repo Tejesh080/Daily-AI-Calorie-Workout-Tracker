@@ -1,3 +1,4 @@
+import { touched } from './state';
 import { S, render, renderSheet, save, sheet, sheetClosers, toast, send } from './app';
 import { dayTotals, findEntry, peekDay } from './logic';
 import { val } from './nutrients';
@@ -176,6 +177,7 @@ function undoOf(date: string, was: ReturnType<typeof snapshot>, added: string[],
     undo() {
       const open = sheet; // one that onUndo opens is drawn already: a second draw would cut its slide-up short
       const now = (S.days[date] ??= { e: [] });
+      touched.add(date);
       const back = taken.filter((e) => !now.e.some((x) => x.id === e.id));
       now.e = [...now.e.filter((e) => !added.includes(e.id)), ...back];
       if (back.length) now.e.sort((a, b) => a.t - b.t);

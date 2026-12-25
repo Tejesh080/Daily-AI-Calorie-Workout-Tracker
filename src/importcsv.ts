@@ -2,7 +2,7 @@
 // MyFitnessPal. Pure functions: readImport() reads a file into sessions and entries, applyImport() adds the new
 // ones to a state. Every imported item has an id made from its date and name, so importing the same file twice
 // adds nothing the second time.
-import type { Entry, Session, SetRow, Slot, State } from './state';
+import { touched, type Entry, type Session, type SetRow, type Slot, type State } from './state';
 import type { Prescription } from './data/workouts';
 import { exerciseKey } from './exercises';
 import { I, NKEYS, macroIssue, type NVec } from './nutrients';
@@ -271,6 +271,7 @@ export function dropImport(s: State, r: ImportResult) {
     const d = s.days[date];
     if (!d) continue;
     d.e = d.e.filter((x) => x.id !== e.id);
+    touched.add(date);
     if (!d.e.length && Object.keys(d).length === 1) delete s.days[date];
   }
 }
@@ -292,6 +293,7 @@ export function applyImport(s: State, r: ImportResult): { added: number; skipped
     else {
       ids.add(e.id);
       (s.days[date] ??= { e: [] }).e.push(e);
+      touched.add(date);
       added++;
     }
   }

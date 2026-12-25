@@ -6,7 +6,8 @@ import { crashWanted, noteFault } from './crash';
 import type { What } from './crash-clean';
 import { byMeal } from './dish';
 import { totals } from './logic';
-import { SLOTS, type Entry, type State } from './state';
+import { SLOTS, touched, type Entry, type State } from './state';
+import { today } from './util';
 
 /** A number that is there and could be right. A hair under 0 is what is left of a sum. */
 const fine = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x > -0.01;
@@ -25,30 +26,39 @@ function offTotal(es: Entry[]): boolean {
   });
 }
 
-/** The kinds of broken number in the data, each once. It only reads. */
-export function brokenNumbers(s: State): What[] {
+/**
+ * The kinds of broken number in the data, each once. It only reads. Without `only` it reads everything. With it, of the
+ * days and workouts only those written to, today's and an open one; targets and weights every time.
+ */
+export function brokenNumbers(s: State, only?: ReadonlySet<string>): What[] {
   const found = new Set<What>();
   const check = (ok: boolean, what: What) => void (ok || found.add(what));
-  for (const day of Object.values(s.days)) {
+  const days = only ? [...only].flatMap((d) => s.days[d] ?? []) : Object.values(s.days);
+  for (const day of days) {
     const foods = day.e.every((e) => rowFine(e.v) && mayBe(e.g));
     check(foods, 'food-number');
     check(mayBe(day.st) && mayBe(day.w), 'day-number');
     // A broken number has been told already, and would only make the sum broken too.
     if (foods && day.e.length) check(!offTotal(day.e), 'total');
   }
-  for (const f of [...s.myFoods, ...s.recent]) check(rowFine(f.v), 'food-number');
+  for (const f of only ? [] : [...s.myFoods, ...s.recent]) check(rowFine(f.v), 'food-number');
   const t = s.targets;
   check([t.kcal, t.protein, t.carbs, t.fat, t.fibre].every(fine) && mayBe(s.prefs.stepGoal) && mayBe(s.prefs.waterGoal), 'target-number');
   const kg = [...Object.values(s.weights), ...(s.profile ? [s.profile.startKg, s.profile.goalKg] : [])];
   check(kg.every((x) => fine(x) && x > 0), 'weight-number');
   // A box of a set that is empty holds ''.
-  for (const w of Object.values(s.lifts))
+  const now = today();
+  for (const w of Object.values(s.lifts).filter((w) => !only || !w.done || w.date === now || only.has(w.date)))
     for (const sets of Object.values(w.ex)) check(sets.every((x) => [x.kg, x.r].every((n) => typeof n !== 'number' || fine(n))), 'weight-number');
   return [...found];
 }
 
-let waiting = false;
-/** Looks in the next idle moment, once however often it is asked before that. Only for who said yes. */
+let waiting = false,
+  all = true;
+/**
+ * Looks in the next idle moment, once however often it is asked before that. Only for who said yes. The first look of a
+ * run reads everything, a later one what was written to since.
+ */
 export function lookAtNumbers(state: () => State, idle: (f: () => void) => void) {
   try {
     if (waiting || !crashWanted(state())) return;
@@ -56,7 +66,10 @@ export function lookAtNumbers(state: () => State, idle: (f: () => void) => void)
     idle(() => {
       waiting = false;
       try {
-        for (const what of brokenNumbers(state())) noteFault(what, new RangeError('value out of bounds'));
+        const only = all ? undefined : new Set(touched);
+        all = false;
+        touched.clear();
+        for (const what of brokenNumbers(state(), only)) noteFault(what, new RangeError('value out of bounds'));
       } catch {
         /* a look that fails must do no harm */
       }

@@ -1,4 +1,4 @@
-import { cleanDay, cleanEntry, cleanFood, cleanMealPlan, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, type DayLog, type State } from '../state';
+import { cleanDay, cleanEntry, cleanFood, cleanMealPlan, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, touched, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
 import { cleanTape } from '../tape';
 import { canName, cut, nice } from '../util';
@@ -68,7 +68,7 @@ export function recName(r: Rec): string {
   return typeof name === 'string' && name ? cut(name, 40) : 'Something you saved';
 }
 
-const dayLog = (s: State, day: string): DayLog => (s.days[day] ??= { e: [] });
+const dayLog = (s: State, day: string): DayLog => (touched.add(day), (s.days[day] ??= { e: [] }));
 
 /**
  * Apply one record from the server to the save. data null means the record was deleted. A record is made safe the way

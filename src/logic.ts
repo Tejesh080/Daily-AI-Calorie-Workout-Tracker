@@ -1,7 +1,7 @@
 import { S } from './app';
 import { forGrams, type Food } from './foods';
 import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nutrients';
-import { moveOf, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
+import { moveOf, touched, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, uid } from './util';
 import { planFactorFor, planFor, scalePlanDay, type PlanMeal } from './data/plan';
 import { OLD_NAMES, PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
@@ -13,7 +13,7 @@ import { byMeal, freshDishes, mealLines, type MealLine } from './dish';
 export { programme };
 
 // ---------- food log ----------
-export const dayLog = (d: string): DayLog => (S.days[d] ??= { e: [] });
+export const dayLog = (d: string): DayLog => (touched.add(d), (S.days[d] ??= { e: [] }));
 export const peekDay = (d: string): DayLog | undefined => S.days[d];
 
 export function totals(entries: readonly { v: NVec }[]): NVec {

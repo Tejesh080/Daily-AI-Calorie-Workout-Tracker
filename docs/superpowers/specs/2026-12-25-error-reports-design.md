@@ -44,7 +44,7 @@ A save that the phone refuses, a database that does not open (the yes lies insid
 
 ## Step 3: numbers that cannot be right
 
-- **Where.** `src/datacheck.ts` looks through what the app holds, in an idle moment after start-up and after a save, once however often it is asked before that. Only for who said yes. It only reads, the person sees nothing, and a look that fails does nothing.
+- **Where.** `src/datacheck.ts` looks through what the app holds in an idle moment, once however often it is asked before that. The first look of a run reads everything. A look after a save reads only the days written to since (`touched` in `src/state.ts`), with the targets, the weigh-ins and today's or an open workout: reading a year of days after every food was too much for a cheap phone. Only for who said yes. It only reads, the person sees nothing, and a look that fails does nothing.
 - **Kinds.** `food-number`, `target-number` (the step and water goals too), `weight-number` (weigh-ins, start and goal weight, sets), `day-number` (water, steps): not a number, endless or negative. `total`: a day's total that is not the sum of its foods, or holds a food that no meal on Today shows.
 - **No false alarm.** An unknown nutrient (null), a short row from an old save and the last hair of a sum are all right. A day with a broken food is told once, as `food-number`, not as a wrong total too. The old backups in the tests and a full save raise nothing.
 - **Only the kind.** The error says "value out of bounds" every time, and the kind is its `fingerprint` as well, so Sentry keeps the five apart although they come from one line.

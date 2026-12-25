@@ -455,6 +455,12 @@ const LS_KEY = 'cutto90.state';
  * Every save is numbered, beside the data. A save goes to localStorage only when the database refuses it (a full
  * phone), so when both hold a copy the one with the higher number is the newest.
  */
+/**
+ * Days written to since the numbers were last looked through (src/datacheck.ts), so that a look after a save reads
+ * only those. Every place that writes to a day adds it here.
+ */
+export const touched = new Set<string>();
+
 const REV = 'stateRev';
 const LS_FALLBACK = 'cutto90.fallback';
 let rev = 0;

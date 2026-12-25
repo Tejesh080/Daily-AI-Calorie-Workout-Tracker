@@ -1,4 +1,4 @@
-import type { DayLog, State } from './state';
+import { touched, type DayLog, type State } from './state';
 import { addDays } from './util';
 
 // Steps as a number against a goal the person sets. The count is typed in, or read from the phone.
@@ -88,6 +88,7 @@ export function applySteps(days: Record<string, DayLog>, byDay: Record<string, n
     if (L.typed || (L.st === n && L.steps == null)) continue;
     L.st = n;
     delete L.steps;
+    touched.add(day);
     changed++;
   }
   return changed;
