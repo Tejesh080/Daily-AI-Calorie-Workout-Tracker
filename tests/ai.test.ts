@@ -13,6 +13,9 @@ describe('cleaning the AI answer', () => {
     expect(extractJson('```json\n{"items":[],"note":""}\n```')).toEqual({ items: [], note: '' });
     expect(extractJson('Sure! {"items":[],"note":"x"} Hope that helps')).toEqual({ items: [], note: 'x' });
     expect(extractJson('no json here')).toBeNull();
+    // Twice in 70 real meals (25 December 2026) a number came as a word, and the whole meal was lost with it.
+    expect(extractJson('{"items":[{"name":"Grilled chicken","protein": fifty,"carbs":2,"fat":twenty-five,"sugar":about,"packaged":false,"per100":null}]}')).toEqual({ items: [{ name: 'Grilled chicken', protein: 50, carbs: 2, fat: 25, sugar: null, packaged: false, per100: null }] });
+    expect(extractJson('{"items":[{"name":"Cup of tea: one, two","kcal":forty}],}')).toEqual({ items: [{ name: 'Cup of tea: one, two', kcal: 40 }] });
   });
   it('keeps believable items and drops broken ones', () => {
     const r = sanitizeReply({

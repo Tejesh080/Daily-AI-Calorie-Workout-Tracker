@@ -19,7 +19,7 @@ const guess: AiItem = { name: 'Tiramisu', search: 'tiramisu', portion: '200 g', 
 
 describe('a packaged food named without its label', () => {
   it('asks the model to mark packaged foods, estimate from supermarket packs and point to the label', () => {
-    expect(SYSTEM_PROMPT).toMatch(/"packaged":false/);
+    expect(SYSTEM_PROMPT).toContain('Leave out from, per100, packaged, brand, packs, pieces and said'); // a fifth of the answer said "no" to them
     expect(SYSTEM_PROMPT).toMatch(/supermarket packs/);
     expect(SYSTEM_PROMPT).toMatch(/home-cooked Indian dishes/); // Indian home cooking is assumed only for home cooking
   });

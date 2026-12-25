@@ -28,7 +28,7 @@ beforeEach(() => {
 
 describe('a pack of several', () => {
   it('is one piece eaten, in the words the model is given, and it says what the pack is made of', () => {
-    expect(SYSTEM_PROMPT).toMatch(/the user ate ONE piece or serving unless they say or clearly show more/);
+    expect(SYSTEM_PROMPT).toMatch(/the user ate ONE serving as printed on it, without one ONE piece, unless they say or clearly show more/);
     expect(SYSTEM_PROMPT).toContain('"pieces":{"in":4,"name":"bar","grams":75}');
     expect(SYSTEM_PROMPT).not.toContain('otherwise the whole pack. kcal, protein and the rest are for that amount. Otherwise from is "estimate" and there is no per100.\n- grams');
   });
@@ -150,6 +150,23 @@ describe('a photo of only the label, sent as a meal', () => {
   it('with words says that one serving was taken, because nobody has read them', async () => {
     let n = 0;
     expect((await readMeal('half the pack', IMG, async () => JSON.stringify(n++ ? PANEL : NONE)))!.note).toBe('This is one serving from the label. Check the amount.');
+  });
+  it('is copied once more with the instructions for labels, which read what those for a meal got wrong', async () => {
+    // Real ones: the ketchup's 553.4 mg of sodium as 5524, and butter's 49 g of saturated fat as 40, three times out of three.
+    const read = { items: [{ name: 'Monarc Utopia Almond', portion: '1 bar', grams: 75, kcal: 276, from: 'label', packaged: true, per100: { ...PANEL.per100, sodium: 5524 }, confidence: 'high' }], note: 'Check it.' };
+    const say = (...a: unknown[]) => {
+      let n = 0;
+      return async () => JSON.stringify(a[Math.min(n++, a.length - 1)]);
+    };
+    const it = (await readMeal('', IMG, say(read, PANEL)))!;
+    expect(it).toMatchObject({ note: 'Check it.', items: [{ name: 'Monarc Utopia Almond', portion: '1 bar', grams: 75, kcal: 276, sodium: 41.3, per100: { sodium: 55 } }] });
+    // The amount is the one of the meal: half the pack stays half the pack.
+    expect((await readMeal('half the pack', IMG, say({ ...read, items: [{ ...read.items[0], portion: 'half the pack', grams: 150, kcal: 552 }] }, PANEL)))!.items[0]).toMatchObject({ grams: 150, kcal: 552, portion: 'half the pack' });
+    // One biscuit of a pack nobody said a word about: the serving that is printed counts.
+    expect((await readMeal('', IMG, say({ ...read, items: [{ ...read.items[0], portion: '1 bite', grams: 15, kcal: 55, pieces: { in: 20, name: 'bite', grams: 15 } }] }, PANEL)))!.items[0]).toMatchObject({ grams: 75, portion: '1 serving', pieces: { in: 4 } });
+    // A second look that finds nothing, or something else altogether, changes nothing.
+    expect((await readMeal('', IMG, say(read, { found: false })))!.items[0].per100!.sodium).toBe(5524);
+    expect((await readMeal('', IMG, say(read, { ...PANEL, serving: null, per100: { ...PANEL.per100, kcal: 120, fat: 2, carbs: 20 } })))!.items[0].kcal).toBe(276);
   });
   it('is looked at once, not twice: a photo of a cat stays no food', async () => {
     let n = 0;

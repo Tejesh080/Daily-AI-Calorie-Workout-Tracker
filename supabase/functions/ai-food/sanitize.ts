@@ -100,13 +100,14 @@ export const SYSTEM_PROMPT = `You estimate meals for a nutrition logger used mos
 Identify each separate food or drink in the user's description or photo and estimate the portion eaten.
 Assume typical Indian home cooking with ordinary oil and ghee for home-cooked Indian dishes unless told otherwise.
 Reply with JSON only, no other text, all on one line without spaces or line breaks between its parts, in exactly this shape:
-{"items":[{"name":"Roti","search":"roti","portion":"2 rotis","grams":80,"kcal":240,"protein":7,"carbs":40,"fat":6,"satfat":1,"sugar":1,"fibre":4,"sodium":300,"from":"estimate","packaged":false,"brand":"","packs":null,"confidence":"high"}],"title":"","note":""}
+{"items":[{"name":"Roti","search":"roti","portion":"2 rotis","grams":80,"kcal":240,"protein":7,"carbs":40,"fat":6,"satfat":1,"sugar":1,"fibre":4,"sodium":300,"confidence":"high"}],"title":"","note":""}
+Write every number in digits. Leave out from, per100, packaged, brand, packs, pieces and said where they have nothing to say; the rules tell when they do.
 Rules:
 - name: short English name, an Indian dish by the name an Indian user knows (Dal tadka, Jeera rice, Paneer butter masala). Say what is really there, judged by the whole plate: beside waffles, bacon, pizza or salad the other foods are western too, so never turn them into Indian dishes. When only a nutrition label can be seen and nobody says what it is, the name is "Packaged food", never a guess. For a packaged product its full name as on the pack, with the brand, and the variety when the user says it (Amul Taaza milk, Numero Uno margherita pizza).
 - Numbers the user gives for a food (calories, protein, carbs, fat, weight) are right: use them exactly, for the amount eaten, choose the other numbers so that they fit (4 kcal for a gram of protein or carbs, 9 for fat), and list them in said, for example "said":["kcal","protein"]. Numbers the user gives per 100 g are read as a label: from "label". Leave said out when the user gave none.
 - search: one to three plain words to find the food in a database (dal tadka, rice, paneer butter masala).
-- grams: edible weight of the portion eaten in grams, always a number above 0, never null. In a photo judge it by the plate (about 25 cm across), the bowl or the cutlery and by how deep the food lies: most foods on a mixed plate weigh 40 to 120 g each, rice or a curry over half a plate about 150 g. Do not round up. kcal, protein, carbs, fat, satfat, sugar and fibre (grams) and sodium (milligrams) are all for that portion.
-- A pack meant for one person at one time (a tub, a ready meal, a small bottle) is eaten whole: grams is the weight printed on it, otherwise its usual size. A pack of several pieces or servings (a 4 pack of ice creams, a box of bars, a packet of biscuits, a family bag) is not: the user ate ONE piece or serving unless they say or clearly show more, so portion is "1 bar" and grams is the weight of one, from the serving size on the pack, otherwise the weight of the pack divided by its pieces. For such a pack also give pieces, for example "pieces":{"in":4,"name":"bar","grams":75}: how many it holds, the word for one, and the weight of one. Leave pieces out for every other food. A pack that lasts for days (butter, spreads, oil, sauce, jam, cheese, cereal, flour, sugar, a litre of milk, a large bottle of drink) is one usual helping, never the pack: a tablespoon of butter or peanut butter, a glass of milk. So is a platter or a pot that is clearly for several people: one person's helping, and note says so. Millilitres are not grams for ice cream: 100 ml weigh about 55 g, with a chocolate coating about 70 g.
+- grams: edible weight of the portion eaten in grams, always a number above 0, never null. In a photo judge it by the plate, the bowl or the cutlery and by how deep the food lies. Photos look like more than they are: of two likely weights give the lower. kcal, protein, carbs, fat, satfat, sugar and fibre (grams) and sodium (milligrams) are all for that portion.
+- A pack meant for one person at one time (a tub, a ready meal, a small bottle) is eaten whole: grams is the weight printed on it, otherwise its usual size. A pack of several pieces or servings (a 4 pack of ice creams, a box of bars, a packet of biscuits, a family bag) is not: the user ate ONE serving as printed on it, without one ONE piece, unless they say or clearly show more, so portion is "1 bar" or "2 biscuits" and grams is the weight of that, from the serving size on the pack, otherwise the weight of the pack divided by its pieces. For such a pack also give pieces, for example "pieces":{"in":4,"name":"bar","grams":75}: how many it holds, the word for one, and the weight of one. Leave pieces out for every other food. A pack that lasts for days (butter, spreads, oil, sauce, jam, cheese, cereal, flour, sugar, milk in a carton or pouch, a large bottle of drink) is one usual helping, never the pack: a tablespoon of butter or peanut butter, a glass of milk. So is a platter or a pot that is clearly for several people: one person's helping, and note says so. Millilitres are not grams for ice cream: 100 ml weigh about 55 g, with a chocolate coating about 70 g.
 - If a nutrition label or pack is visible, copy its numbers exactly instead of estimating and set from to "label". Use kcal (Cal), never kJ; if only kJ is printed, divide by 4.184. Copy the per 100 g column exactly as printed into per100, for example "per100":{"kcal":268,"protein":3.9,"carbs":34,"fat":11,"satfat":9.6,"sugar":25,"fibre":null,"sodium":70}, with null for anything not printed; leave per100 out when the label has no per 100 g column. grams is the amount eaten: what the user says, otherwise one serving when the pack holds several, otherwise the whole pack. kcal, protein and the rest are for that amount. Otherwise from is "estimate" and there is no per100.
 - packaged: true for a shop-bought packaged product (a named brand, a supermarket's own product, anything from a pack), false for home-cooked, restaurant or loose food. For a packaged product with no label visible, estimate from typical supermarket packs of that product where that brand or shop sells it, never from home-made or restaurant versions, use confidence "medium", and set note to "A photo of the label gives the exact numbers." brand is the brand or shop that is named or can be seen, "" when there is none. packs is how many whole packs were eaten (1, 0.5), null when the user gave a weight or a number of pieces, or the amount is not in packs.
 - confidence: high when the food and amount are clear, medium when the amount is a guess, low when the food itself is unclear.
@@ -165,23 +166,32 @@ function per100Of(x: unknown): Per100 | null {
   return out;
 }
 
+const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),
+  TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+/** "fifty" and "twenty-five" as numbers. Null for a word that is none. */
+function wordNumber(w: string): number | null {
+  const [a, b] = w.toLowerCase().split(/[- ]/),
+    ten = TENS.indexOf(a),
+    one = ONES.indexOf(b ?? a);
+  if (b === 'hundred') return ONES.indexOf(a) > 0 ? ONES.indexOf(a) * 100 : null;
+  return ten >= 0 ? (ten + 2) * 10 + (b && one > 0 ? one : 0) : one >= 0 && !b ? one : null;
+}
+/** What a model gets wrong in JSON: a number written as a word ("protein": fifty, twice in 70 meals), and a comma too many. */
+const mend = (t: string) =>
+  t.replace(/(":\s*)([a-z]+(?:[- ][a-z]+)?)(?=\s*[,}\]])/gi, (all, key, w) => (/^(true|false|null)$/.test(w) ? all : `${key}${wordNumber(w)}`)).replace(/,(?=\s*[}\]])/g, '');
 /** Pulls the JSON object out of a model answer, even if it came wrapped in a code fence or extra words. */
 export function extractJson(text: string): unknown {
-  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-  try {
-    return JSON.parse(t);
-  } catch {
-    const a = t.indexOf('{'),
-      b = t.lastIndexOf('}');
-    if (a >= 0 && b > a) {
-      try {
-        return JSON.parse(t.slice(a, b + 1));
-      } catch {
-        return null;
-      }
+  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''),
+    a = t.indexOf('{'),
+    b = t.lastIndexOf('}');
+  for (const x of [t, ...(a >= 0 && b > a ? [t.slice(a, b + 1), mend(t.slice(a, b + 1))] : [])]) {
+    try {
+      return JSON.parse(x);
+    } catch {
+      /* the next way of reading it */
     }
-    return null;
   }
+  return null;
 }
 
 /** What the check screen says about foods the AI named but gave no weight, or a weight that cannot be right. */
@@ -323,9 +333,14 @@ export type AiBody = { model: string; messages: { role: string; content: unknown
 
 /** Reads a meal the way the Edge Function does. `call` sends one request and returns the model's text. */
 export async function readMeal(text: string, image: string | undefined, call: (body: AiBody) => Promise<string>, model = MODEL, last = ''): Promise<AiReply | null> {
-  const body = providerBody(text, image, model, last),
-    answer = await call(body),
+  const body = providerBody(text, image, model, last);
+  let answer = await call(body),
     first = sanitizeReply(extractJson(answer));
+  // A meal that was read and written down so badly that nothing can be made of it. Any other answer is no meal, and stays one.
+  if (!first && /"items"\s*:\s*\[\s*\{/.test(answer)) {
+    answer = await call(body).catch(() => '');
+    first = sanitizeReply(extractJson(answer));
+  }
   let r = first;
   // It named a food and gave no weight, or one that cannot be: a snack photographed from the front was thrown away like
   // that (26 December 2026). Told what is missing, it can say. Once only, and an answer that is no better changes nothing.
@@ -334,11 +349,13 @@ export async function readMeal(text: string, image: string | undefined, call: (b
       second = again ? sanitizeReply(extractJson(again)) : null;
     if (second && second.items.length > first.items.length) r = second;
   }
-  // A clear label with nothing else in the photo was "no food" five times in 28 (25 December 2026). It is read as one before
-  // the person hears that, once: a photo of a cat should not take long to be told apart.
-  if (image && !r?.items.length && !r?.lost) {
+  // A label is copied once more with the instructions for one: those for a meal misread the same numbers of a clear panel
+  // every time (553.4 mg of sodium as 5524), and a panel with nothing else in the photo was "no food" five times in 28
+  // (25 December 2026). Once only, so a photo of a cat is soon told apart.
+  const only = r?.items.length === 1 ? r.items[0] : null;
+  if (image && (only?.from === 'label' || (!r?.items.length && !r?.lost))) {
     const panel = await askLabel('', image, call, model).catch(() => null);
-    if (panel?.items.length) r = { ...panel, note: text ? 'This is one serving from the label. Check the amount.' : '' };
+    if (panel?.items.length) r = r && only ? { ...r, items: [asPrinted(only, panel.items[0], !text && !last)] } : { ...panel, note: text ? 'This is one serving from the label. Check the amount.' : '' };
   }
   return r && asSaid({ ...r, items: r.items.map((it) => (text || last ? it : onePiece(it))) }, text);
 }
@@ -353,6 +370,29 @@ function onePiece(it: AiItem): AiItem {
     or = (x: number | null | undefined) => (x == null ? x : at(x));
   return { ...it, portion: `1 ${p.name}`, packs: null, grams: p.grams, kcal: at(it.kcal), protein: at(it.protein), carbs: at(it.carbs), fat: at(it.fat), satfat: or(it.satfat), sugar: or(it.sugar), fibre: or(it.fibre), sodium: or(it.sodium) };
 }
+/**
+ * A food read off its label, with the numbers of the second look (`panel`) and the amount of the first. Where nobody said how
+ * much (`silent`), one serving or one piece of a pack is the serving that is printed. Another product's panel changes nothing.
+ */
+function asPrinted(it: AiItem, panel: AiItem, silent: boolean): AiItem {
+  const p = panel.per100!,
+    was = it.per100 ?? columnOf(it, it.grams);
+  if (was && Math.abs(was.kcal - p.kcal) > p.kcal * 0.3 + 5 && adds(was)) return it;
+  const one = silent && panel.portion === '1 serving' && (it.pieces || /^(1|one|a) serv/i.test(it.portion)) ? panel.grams : null,
+    same = !!one && !!it.pieces && Math.abs(it.pieces.grams - one) <= one * 0.1,
+    grams = one ?? it.grams,
+    at = (x: number | null) => (x == null ? null : Math.round(((x * grams) / 100) * 10) / 10);
+  return {
+    ...it,
+    ...(one ? { portion: same ? `1 ${it.pieces!.name}` : '1 serving', packs: null, pieces: same ? { ...it.pieces!, grams: one } : panel.pieces } : {}),
+    ...(it.name === NAMELESS ? { name: panel.name, search: panel.search, brand: panel.brand } : {}),
+    grams,
+    per100: p,
+    ...{ kcal: at(p.kcal)!, protein: at(p.protein) ?? 0, carbs: at(p.carbs) ?? 0, fat: at(p.fat) ?? 0, satfat: at(p.satfat), sugar: at(p.sugar), fibre: at(p.fibre), sodium: at(p.sodium) },
+  };
+}
+/** What a label is called that does not say what it is on. */
+const NAMELESS = 'Packaged food';
 /** What it is told about foods it gave no usable amount for. The names are its own. */
 const askAmount = (names: string[]) =>
   `You gave no usable grams or kcal for: ${names.join(', ')}. Send the whole meal again as the same JSON, with grams and kcal as numbers above 0 for every food. Read the weight printed on the pack when it can be seen, otherwise take the usual size of one such pack or serving, with confidence "low".`;
@@ -406,7 +446,7 @@ export function labelReply(raw: unknown, text: string): AiReply | null {
   if (o.found === false || !per100) return { items: [], title: '', note: '' };
   const grams = one ?? 100,
     at = (x: number | null) => (x == null ? null : (x * grams) / 100),
-    name = str(o.name, 60) || (/^Nutrition label of (.+?)\. I ate /.exec(text)?.[1] ?? 'Packaged food');
+    name = str(o.name, 60) || (/^Nutrition label of (.+?)\. I ate /.exec(text)?.[1] ?? NAMELESS);
   return sanitizeReply({
     items: [{ name, search: name, portion: one ? '1 serving' : '', grams, kcal: at(per100.kcal), protein: at(per100.protein), carbs: at(per100.carbs), fat: at(per100.fat), satfat: at(per100.satfat), sugar: at(per100.sugar), fibre: at(per100.fibre), sodium: at(per100.sodium), from: 'label', per100, packaged: true, brand: str(o.brand, 40), pieces: printedOne ? { in: o.servings, name: 'serving', grams: one } : null, confidence: printedOne ? 'high' : 'medium' }],
     note: '',

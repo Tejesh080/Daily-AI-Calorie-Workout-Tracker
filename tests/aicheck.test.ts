@@ -29,7 +29,7 @@ const ALL: NKey[] = ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibr
 
 describe('what the AI reads from a nutrition label', () => {
   it('asks the model for fibre, sugar, saturated fat and sodium, and to say when numbers come from a label', () => {
-    expect(SYSTEM_PROMPT).toMatch(/"from":"estimate"/);
+    expect(SYSTEM_PROMPT).toMatch(/set from to "label"/);
     expect(SYSTEM_PROMPT).toMatch(/label/i);
     expect(SYSTEM_PROMPT).toMatch(/sodium/);
   });

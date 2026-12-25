@@ -111,6 +111,11 @@ describe('how much of it was eaten', () => {
     expect(grams({}, { ...MARGHERITA, product_quantity: 2460 })).toBeNull();
     expect(grams({}, { ...MARGHERITA, product_quantity: undefined })).toBeNull();
   });
+  it('is never a pack of two for one: Maggi for one is 70 g, the double pack 140', () => {
+    const maggi = (g: number) => off('8901058000290', 'Numero Uno', 90, g, [230, 9, 32, 7.3]);
+    expect(find([maggi(620)])[0].grams).toBeNull();
+    expect(find([maggi(410)])[0].grams).toBe(410);
+  });
   it('is never the weight of another size of the same drink: a can of cola became a litre, a bottle a can', () => {
     const cola = (code: string, g: number, kcal: number) => off(code, 'Cola', 90, g, [kcal, 0, kcal / 4, 0], { brands: ['Cola'], categories_tags: ['en:beverages', 'en:colas'] }),
       had = (grams: number, kcal: number) => item({ name: 'Cola', brand: 'Cola', portion: '1 bottle', grams, kcal, protein: 0, carbs: kcal / 4, fat: 0 });

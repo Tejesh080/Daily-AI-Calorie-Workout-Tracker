@@ -58,7 +58,7 @@ export const PACKS = [
   F('family-apple-pie', '9300601000197', 1, 243, 0.4, /pie/i, { note: 'serves six, one slice' }),
   F('weet-bix-box', '9300652010374', 5, 107, 0.6, /weet/i, { note: 'a box, two biscuits' }),
   F('parle-g-80g', '8901719100956', 2, 210, 0.8, /parle/i, { note: '80 g pack, a few biscuits or all of it' }),
-  F('oreo-box', '7622202021374', 1, 110, 0.8, /oreo/i, { note: 'a box, two or three biscuits' }),
+  F('oreo-box', '7622202021374', 1, 160, 0.5, /oreo/i, { note: 'a box: two or three biscuits, or one of its small packs' }),
   F('peanut-butter-jar', '9300652011609', 1, 123, 0.5, /peanut/i, { note: 'a jar, one spoon' }),
 ];
 

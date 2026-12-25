@@ -374,6 +374,27 @@ describe('a food the AI names without its weight', () => {
 
 // 25 December 2026: the AI service's web search answered without a search or not at all, four times out of four, and the person
 // waited up to 24 seconds for it with every packaged food.
+describe('an AI service that is busy for a moment', () => {
+  const busyFor = (n: number, status: number, more: ResponseInit = {}) => {
+    const ok = service;
+    service = async () => (asked.length > n ? ok() : new Response('{"error":{"code":"rate_limit_exceeded"}}', { status, ...more }));
+  };
+  it.each([429, 500, 503])('is asked once more after %i, and nobody hears of it', async (status) => {
+    busyFor(1, status, { headers: { 'retry-after': '0' } });
+    expect((await post(start(), { text: 'roti' })).status).toBe(200);
+    expect([asked.length, used]).toEqual([2, 1]);
+  });
+  it('is not asked a third time, nor when the account is out of credit', async () => {
+    busyFor(9, 429, { headers: { 'retry-after': '0' } });
+    expect((await post(start(), { text: 'roti' })).status).toBe(502);
+    expect(asked).toHaveLength(2);
+    asked.length = 0;
+    service = async () => new Response('{"error":{"code":"insufficient_quota"}}', { status: 429 });
+    await post(start(), { text: 'roti' });
+    expect(asked).toHaveLength(1);
+  });
+});
+
 describe('an AI service without a web search', () => {
   it('is not asked for one: a product that Open Food Facts does not have keeps its estimate at once', async () => {
     delete env.AI_WEB_SEARCH;

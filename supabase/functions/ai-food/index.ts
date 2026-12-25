@@ -214,12 +214,19 @@ Deno.serve(async (req) => {
       try {
         let res!: Response, no = { code: '', about: '' };
         const refused: string[] = [];
+        let sent = body;
         for (const b of plainer(body)) {
-          res = await ask(b);
+          res = await ask((sent = b));
           if (res.ok) break;
           no = await refusal(res);
           if (res.status !== 400) break;
           refused.push(no.about);
+        }
+        // Too many at once, or a hiccup of the service: gone a moment later, and the person was told to try again.
+        if ((res.status === 429 || res.status >= 500) && !whyRefused(res.status, no.code, model) && Date.now() - t1 < 10_000) {
+          await new Promise((ok) => setTimeout(ok, Math.min(3, Number(res.headers.get('retry-after') ?? 1.2) || 0) * 1000));
+          res = await ask(sent);
+          if (!res.ok) no = await refusal(res);
         }
         if (!res.ok) throw new Refused(res.status, no.code, whyRefused(res.status, no.code, model));
         paid = true;

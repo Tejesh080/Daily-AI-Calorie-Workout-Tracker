@@ -14,7 +14,7 @@ import { DISHES, LABELS, NONSENSE, PACKS, PLATES, TYPED } from './appcases.mjs';
 const { ELEVENVOICE_API_KEY_FOR_GPT: KEY, ELEVENVOICE_BASE_URL: BASE, AI_MODEL = '' } = process.env;
 if (!KEY || !BASE) throw new Error('The AI service has no key or address here');
 const CODE = 'a-tester-code-for-the-test',
-  AT = +(process.env.AT || 5),
+  AT = +(process.env.AT || 4),
   TIMES = +(process.env.TIMES || 1),
   ONLY = (process.env.ONLY || 'label,pack,plate,dish,typed,nofood').split(',');
 
@@ -87,7 +87,12 @@ async function fetchPhoto(c) {
   if (c.file) return { name: c.file, mimeType: 'image/jpeg', buffer: readFileSync(new URL(`./images/${c.file}`, import.meta.url)) };
   let url = c.image;
   if (c.wiki) {
-    const page = await (await net(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(c.wiki.replace(/ /g, '_'))}`, AGENT)).json();
+    let res;
+    for (let i = 0; i < 5 && !res?.ok; i++) {
+      if (i) await new Promise((ok) => setTimeout(ok, 5000 * i));
+      res = await net(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(c.wiki.replace(/ /g, '_'))}`, AGENT);
+    }
+    const page = await res.json();
     url = page.originalimage?.source ?? page.thumbnail?.source;
   }
   if (!url) throw new Error('no photo');
@@ -182,7 +187,8 @@ function judge(c, r) {
         is = got == null ? null : c.oneServing ? got : (got / e.g) * 100;
       if (is == null || off(is, want, 0.04, k === 'sodium' ? 12 : k === 'kcal' ? 4 : 0.45)) why.push(`${k} ${is == null ? 'missing' : is.toFixed(1)}, printed ${want}`);
     }
-    if (c.serve && off(e.g, c.serve, 0.03, 0.6)) why.push(`${e.g} g, a serving is ${c.serve} g`);
+    // "1 small pack (56 g)" is three servings of 20 g: a whole number of them is right where the words went before the label.
+    if (c.serve && off(e.g, c.button ? c.serve * Math.min(3, Math.max(1, Math.round(e.g / c.serve))) : c.serve, 0.03, 0.6)) why.push(`${e.g} g, a serving is ${c.serve} g`);
     return why;
   }
   if (c.atMost != null) return r.kcal > c.atMost ? [...why, `${r.kcal.toFixed(0)} kcal, at most ${c.atMost}`] : why;

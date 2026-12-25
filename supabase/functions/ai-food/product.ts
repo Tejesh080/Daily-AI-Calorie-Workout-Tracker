@@ -39,8 +39,8 @@ function column(n: Record<string, unknown>) {
   const at = (k: string, mul = 1) => (n[`${k}_100g`] == null || n[`${k}_100g`] === '' ? null : Number(n[`${k}_100g`]) * mul);
   return { kcal: at('energy-kcal') ?? at('energy', 1 / 4.184), protein: at('proteins'), carbs: at('carbohydrates'), fat: at('fat'), satfat: at('saturated-fat'), sugar: at('sugars'), fibre: at('fiber'), sodium: at('sodium', 1000) ?? at('salt', 400) };
 }
-/** Whether two amounts can be the same thing: within half and double of each other, or a hair apart. */
-const near = (x: number, y: number, slack: number) => Math.abs(x - y) <= slack || (x >= y / 2 && x <= y * 2);
+/** Whether two amounts can be the same thing: within half and double of each other (or `times`), or a hair apart. */
+const near = (x: number, y: number, slack: number, times = 2) => Math.abs(x - y) <= slack || (x >= y / times && x <= y * times);
 
 /** A name in capitals, in small letters: "LA NUMERO UNO" is "La Numero Uno". */
 const calm = (x: string) => (x === x.toUpperCase() && /\p{Lu}{4}/u.test(x) ? x.toLowerCase().replace(/(^|[^\p{L}\p{N}])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : x);
@@ -97,7 +97,7 @@ export function findProducts(answer: unknown, it: AiItem, country = ''): { kinds
       eaten = it.packs && pack > 0 ? it.packs * pack : null,
       // A drink comes in a can, a bottle and a litre under one name, and the AI saw which: a can of cola was logged as a litre.
       sizes = tags(p.categories_tags).includes('beverages') || (per100.kcal! * (eaten ?? 0)) / 100 < 40,
-      packs = eaten != null && (sizes ? Math.abs(eaten - it.grams) <= it.grams * 0.15 : near((per100.kcal! * eaten) / 100, it.kcal, 20));
+      packs = eaten != null && (sizes ? Math.abs(eaten - it.grams) <= it.grams * 0.15 : near((per100.kcal! * eaten) / 100, it.kcal, 20, 1.6)); // never a double pack
     if (!packs && !near(per100.kcal!, (it.kcal / it.grams) * 100, 15)) continue;
     const known = new Set([...want, ...words(brand).map(stem)]),
       kind = kindOf(names, known),
