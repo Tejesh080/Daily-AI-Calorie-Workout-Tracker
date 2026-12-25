@@ -8,7 +8,7 @@ Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, af
 
 The five ideas ("Easier every day", next section) and the private error reports, steps 1 and 2, are on main and live (`65a8a65`). Error report check passed: Sentry showed `src/app.ts` with its line, no IP address, no city and no internet provider. One thing waits on the owner: delete the old Sentry issue CUT-TO-90-1, which holds an IP address.
 
-**Step 3, checks for broken numbers** (`src/datacheck.ts`), is built on the branch `claude/sweet-dirac-4itq3z` and waits for the owner's yes to go to main. It changes nothing on the screen, so it needs no Android device check.
+**Step 3, checks for broken numbers** (`src/datacheck.ts`), is on main too. It looks through everything once in a run and after a save only through the days written to. It changes nothing on the screen, so it needed no Android device check.
 
 The Sentry steps after that, without helpers, and the model for each: speed (start, Today, search, logging, charts) with a switch of its own, Sonnet; Android's own crashes by reading ApplicationExitInfo in a small plugin of ours, Sonnet first; dashboard, alerts and uptime, Haiku. Session Replay stays off. Two things are the owner's to decide: whether speed gets its own switch, off by default, and whether our own small plugin is enough on Android before Sentry's kit.
 
