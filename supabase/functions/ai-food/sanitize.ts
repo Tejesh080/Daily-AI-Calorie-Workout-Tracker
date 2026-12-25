@@ -390,7 +390,9 @@ export function labelReply(raw: unknown, text: string): AiReply | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>,
     s = (o.serving ?? {}) as Record<string, unknown>,
-    one = weight(s.grams),
+    // A panel for one serving that does not say what that weighs: then it is the amount the person has on screen.
+    printedOne = weight(s.grams),
+    one = printedOne ?? (o.per100 ? null : weight(/\. I ate ([\d.]+) g\.$/.exec(text)?.[1])),
     printed = columnOf(o.per100, 100),
     worked = columnOf(o.serving, one),
     same = printed && worked && Math.abs(printed.kcal - worked.kcal) <= printed.kcal * 0.12 + 5,
@@ -400,7 +402,7 @@ export function labelReply(raw: unknown, text: string): AiReply | null {
     at = (x: number | null) => (x == null ? null : (x * grams) / 100),
     name = str(o.name, 60) || (/^Nutrition label of (.+?)\. I ate /.exec(text)?.[1] ?? 'Packaged food');
   return sanitizeReply({
-    items: [{ name, search: name, portion: one ? '1 serving' : '', grams, kcal: at(per100.kcal), protein: at(per100.protein), carbs: at(per100.carbs), fat: at(per100.fat), satfat: at(per100.satfat), sugar: at(per100.sugar), fibre: at(per100.fibre), sodium: at(per100.sodium), from: 'label', per100, packaged: true, brand: str(o.brand, 40), pieces: one ? { in: o.servings, name: 'serving', grams: one } : null, confidence: one ? 'high' : 'medium' }],
+    items: [{ name, search: name, portion: one ? '1 serving' : '', grams, kcal: at(per100.kcal), protein: at(per100.protein), carbs: at(per100.carbs), fat: at(per100.fat), satfat: at(per100.satfat), sugar: at(per100.sugar), fibre: at(per100.fibre), sodium: at(per100.sodium), from: 'label', per100, packaged: true, brand: str(o.brand, 40), pieces: printedOne ? { in: o.servings, name: 'serving', grams: one } : null, confidence: printedOne ? 'high' : 'medium' }],
     note: '',
   });
 }

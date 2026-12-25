@@ -72,7 +72,7 @@ const times = async (n: number, body: unknown) => {
 };
 
 beforeEach(() => {
-  env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', AI_TESTER_CODE: CODE, ELEVENVOICE_API_KEY_FOR_GPT: 'k', ELEVENVOICE_BASE_URL: 'https://ai.example/v1', AI_TESTER_DAILY_CAP: '3' };
+  env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', AI_TESTER_CODE: CODE, AI_WEB_SEARCH: '1', ELEVENVOICE_API_KEY_FOR_GPT: 'k', ELEVENVOICE_BASE_URL: 'https://ai.example/v1', AI_TESTER_DAILY_CAP: '3' };
   [used, asked, sent, logs, user, lookups, notes, dbDown, opened, shelves] = [0, [], [], [], null, [], [], false, [], []];
   shelf = async () => new Response('{"count":0,"hits":[]}');
   page = async () => new Response('{}', { status: 404 });
@@ -369,6 +369,18 @@ describe('a food the AI names without its weight', () => {
       const r = (await (await post(start(), { text: 'roti and a snack' })).json()) as object;
       expect(r).toMatchObject({ items: [{ name: 'Roti' }], lost: [SNACK.name] });
     }
+  });
+});
+
+// 25 December 2026: the AI service's web search answered without a search or not at all, four times out of four, and the person
+// waited up to 24 seconds for it with every packaged food.
+describe('an AI service without a web search', () => {
+  it('is not asked for one: a product that Open Food Facts does not have keeps its estimate at once', async () => {
+    delete env.AI_WEB_SEARCH;
+    service = says(JSON.stringify({ items: [{ name: 'Monarc Utopia Almond', grams: 75, kcal: 276, packaged: true, brand: 'Monarc' }], note: '' }));
+    const r = await post(start(), { text: 'monarc', web: true });
+    expect(await r.text()).toContain('Monarc Utopia Almond');
+    expect([shelves.length, lookups.length]).toEqual([2, 0]);
   });
 });
 

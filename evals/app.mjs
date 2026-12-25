@@ -1,0 +1,208 @@
+// The AI test in the app: the real app in a browser, the real server code (supabase/functions/ai-food) and the real AI.
+// For every case of evals/appcases.mjs it does what a person does, adds the meal, and reads the food log that was saved.
+// Needs the key and the address of the AI service, a build in dist/ and Playwright. Run by hand: Actions, AI test set, with the kinds in "app".
+//   ONLY=label,pack   which kinds   TIMES=3   how often each   AT=5   how many at once
+import { chromium } from 'playwright';
+import ts from 'typescript';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { DISHES, LABELS, NONSENSE, PACKS, PLATES, TYPED } from './appcases.mjs';
+
+const { ELEVENVOICE_API_KEY_FOR_GPT: KEY, ELEVENVOICE_BASE_URL: BASE, AI_MODEL = '' } = process.env;
+if (!KEY || !BASE) throw new Error('The AI service has no key or address here');
+const CODE = 'a-tester-code-for-the-test',
+  AT = +(process.env.AT || 5),
+  TIMES = +(process.env.TIMES || 1),
+  ONLY = (process.env.ONLY || 'label,pack,plate,dish,typed,nofood').split(',');
+
+// ---------- the server, as it runs at Supabase ----------
+const dir = new URL('../node_modules/.cache/ai-app/', import.meta.url).pathname;
+mkdirSync(dir, { recursive: true });
+for (const f of ['index', 'sanitize', 'product']) {
+  const src = readFileSync(new URL(`../supabase/functions/ai-food/${f}.ts`, import.meta.url), 'utf8').replace(/from '\.\/(\w+)\.ts'/g, "from './$1.mjs'");
+  writeFileSync(`${dir}${f}.mjs`, ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText);
+}
+const env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'x', SUPABASE_SERVICE_ROLE_KEY: 'x', AI_TESTER_CODE: CODE, AI_TESTER_DAILY_CAP: '100000', ELEVENVOICE_API_KEY_FOR_GPT: KEY, ELEVENVOICE_BASE_URL: BASE, AI_MODEL, AI_WEB_SEARCH: process.env.AI_WEB_SEARCH || '' };
+let handler;
+globalThis.Deno = { env: { get: (k) => env[k] }, serve: (h) => (handler = h) };
+const net = globalThis.fetch,
+  said = new Map(); // the words of the AI for each case, for the report
+globalThis.fetch = (url, o) => (String(url).startsWith('http://db') ? Promise.resolve(Response.json(1)) : net(url, o));
+await import(pathToFileURL(`${dir}index.mjs`));
+const log = console.log,
+  lines = [];
+console.log = (...x) => (/^ai-food/.test(String(x[0])) ? lines.push(String(x[0]).trim()) : log(...x));
+const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/json' };
+const server = createServer(async (q, r) => {
+  const url = new URL(q.url, 'http://localhost');
+  if (url.pathname === '/ai-food') {
+    const body = [];
+    for await (const b of q) body.push(b);
+    const res = await handler(new Request('http://localhost/ai-food', { method: q.method, headers: { ...q.headers, 'cf-ipcountry': 'IN' }, body: q.method === 'POST' ? Buffer.concat(body) : undefined }));
+    r.writeHead(res.status, Object.fromEntries(res.headers));
+    if (!res.body) return r.end();
+    const all = [];
+    for await (const b of res.body) {
+      all.push(b);
+      r.write(b);
+    }
+    said.set(url.searchParams.get('case'), [...(said.get(url.searchParams.get('case')) ?? []), Buffer.concat(all.map((x) => Buffer.from(x))).toString()]);
+    return r.end();
+  }
+  const f = join('dist', url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
+  if (!existsSync(f) || !statSync(f).isFile()) return r.writeHead(404).end();
+  r.writeHead(200, { 'content-type': TYPES[extname(f)] ?? 'application/octet-stream' }).end(readFileSync(f));
+});
+await new Promise((ok) => server.listen(4700, ok));
+const APP = 'http://localhost:4700';
+
+// ---------- the photos ----------
+const AGENT = { headers: { 'User-Agent': 'food-photo-test/1.0' } };
+async function photo(c) {
+  let url = c.image;
+  if (c.wiki) {
+    const page = await (await net(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(c.wiki.replace(/ /g, '_'))}`, AGENT)).json();
+    url = page.originalimage?.source ?? page.thumbnail?.source;
+  }
+  if (!url) throw new Error('no photo');
+  for (let i = 0; ; i++) {
+    const res = await net(url, AGENT);
+    if (res.ok) return { name: `food${extname(new URL(url).pathname).toLowerCase() || '.jpg'}`, mimeType: res.headers.get('content-type') ?? 'image/jpeg', buffer: Buffer.from(await res.arrayBuffer()) };
+    if (i > 2) throw new Error(`photo ${res.status}`);
+    await new Promise((ok) => setTimeout(ok, 2000 * (i + 1)));
+  }
+}
+
+// ---------- one meal, from the + to the food log ----------
+const browser = await chromium.launch();
+async function meal(c, key) {
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, bypassCSP: true, serviceWorkers: 'block', colorScheme: 'light' }),
+    p = await ctx.newPage(),
+    faults = [];
+  p.on('pageerror', (e) => faults.push(`page error: ${e.message}`));
+  p.setDefaultTimeout(8000);
+  try {
+    await p.addInitScript(([app, k]) => {
+      const f = window.fetch;
+      window.fetch = (u, o) => (String(u).includes('/functions/v1/ai-food') ? f(`${app}/ai-food?case=${encodeURIComponent(k)}`, o) : f(u, o));
+    }, [APP, key]);
+    await p.goto(`${APP}/licences.html`);
+    await p.evaluate(([state, code]) => new Promise((ok) => {
+      const q = indexedDB.open('cutto90', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('kv');
+      q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'), s = t.objectStore('kv'); s.put(state, 'state'); s.put(code, 'tester'); t.oncomplete = () => (q.result.close(), ok()); };
+    }), [{ profile: { sex: 'm', age: 30, heightCm: 178, startKg: 82, goalKg: 75, activity: 1.55, pace: 0.5, diet: 'nonveg' }, targets: { kcal: 2240, protein: 156, carbs: 264, fat: 62, fibre: 30 }, days: {}, prefs: { crash: false, move: 'gym', gymDays: [0, 2, 4] } }, CODE]);
+    await p.goto(`${APP}/#today`);
+    await p.waitForSelector('#view .hero');
+    await p.click('.diary [data-act=logslot] >> nth=1');
+    const file = c.image || c.wiki ? await photo(c) : null,
+      viaButton = c.kind === 'label' && c.button;
+    const t0 = Date.now();
+    if (file && !viaButton) {
+      await p.click('#fai .qcam');
+      await p.setInputFiles('#aifpick', file);
+      await p.waitForSelector('.aishot.has', { timeout: 20000 });
+    } else {
+      await p.click('#fai .qask');
+      await p.fill('#ait', c.text ?? `1 serving of ${c.name}`);
+    }
+    await p.click('[data-act=aiask]');
+    await p.waitForSelector('#aiadd, .aierr, #sheet .warn', { timeout: 90000 });
+    const s1 = (Date.now() - t0) / 1000;
+    const words = (q) => p.locator(q).allInnerTexts().then((l) => l.join(' ').replace(/\s+/g, ' ').trim());
+    if (!(await p.locator('#aiadd').count())) return { said: await words('#sheet .warn'), s: s1, faults };
+    let s2 = 0, told = '';
+    if (viaButton) {
+      const t = Date.now();
+      if (!(await p.locator('[data-ailbl="0"]').count())) return { said: 'no button for a photo of the label', s: s1, faults };
+      await p.locator('[data-ailbl="0"]').last().setInputFiles(file);
+      await p.waitForFunction(() => /label/.test(document.querySelector('#ais0')?.textContent ?? '') || document.querySelector('#toastbox .no, .berr'), null, { timeout: 90000 });
+      s2 = (Date.now() - t) / 1000;
+      told = await words('#toastbox .no');
+    }
+    const shown = { add: await words('#aiadd'), amount: await words('#aic0'), source: await words('#ais0'), pieces: await words('#aiq0'), note: await words('#ainote') };
+    await p.click('#aiadd');
+    await p.waitForFunction(() => !document.querySelector('#sheet .sheet-p'));
+    await p.waitForTimeout(900);
+    const es = await p.evaluate(() => new Promise((ok) => { const q = indexedDB.open('cutto90', 1); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => ok(Object.values(g.result.days).flatMap((d) => d.e)); }; }));
+    const sum = (i) => es.reduce((a, e) => a + (e.v[i] ?? 0), 0);
+    return { es: es.map((e) => ({ name: e.name, g: e.g, v: e.v })), kcal: sum(0), protein: sum(1), carbs: sum(2), fat: sum(3), g: es.reduce((a, e) => a + (e.g ?? 0), 0), shown, told, s: s1, s2, faults, thumb: file && (await p.evaluate(() => document.querySelector('.mpic img')?.src ?? '')) };
+  } finally {
+    await ctx.close();
+  }
+}
+
+// ---------- right or wrong ----------
+const off = (x, want, tol, least) => Math.abs(x - want) > Math.max(want * tol, least);
+/** The order of the numbers of a logged food (NKEYS in src/nutrients.ts), as far as a label goes. */
+const VEC = ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium'];
+function judge(c, r) {
+  const why = [...r.faults];
+  if (c.kind === 'nofood') return r.es?.length ? [...why, `logged ${r.es.map((e) => e.name).join(', ')}`] : why;
+  if (!r.es?.length) return [...why, `nothing logged: ${r.said ?? r.told}`];
+  if (r.told) why.push(r.told);
+  const names = r.es.map((e) => e.name).join(', ');
+  for (const n of [c.is, ...(c.needs ?? [])].filter(Boolean)) if (!n.test(names)) why.push(`no ${n.source}`);
+  const button = Number(/([\d,]+) ?kcal/.exec(r.shown.add)?.[1].replace(/,/g, ''));
+  if (Math.abs(button - r.kcal) > 1.5) why.push(`the button said ${button}, the log has ${r.kcal.toFixed(0)}`);
+  if (c.kind === 'label') {
+    const e = r.es[0];
+    if (r.es.length > 1) why.push(`${r.es.length} foods`);
+    for (const [k, want] of Object.entries(c.per100)) {
+      const got = e.v[VEC.indexOf(k)],
+        is = got == null ? null : c.oneServing ? got : (got / e.g) * 100;
+      if (is == null || off(is, want, 0.04, k === 'sodium' ? 12 : k === 'kcal' ? 4 : 0.45)) why.push(`${k} ${is == null ? 'missing' : is.toFixed(1)}, printed ${want}`);
+    }
+    if (c.serve && off(e.g, c.serve, 0.03, 0.6)) why.push(`${e.g} g, a serving is ${c.serve} g`);
+    return why;
+  }
+  if (c.atMost != null) return r.kcal > c.atMost ? [...why, `${r.kcal.toFixed(0)} kcal, at most ${c.atMost}`] : why;
+  if (c.lo) return r.kcal < c.lo || r.kcal > c.hi ? [...why, `${r.kcal.toFixed(0)} kcal, ${c.lo} to ${c.hi} expected`] : why;
+  if (off(r.kcal, c.kcal, c.tol, 8)) why.push(`${r.kcal.toFixed(0)} kcal, right is ${c.kcal}`);
+  if (c.kind === 'typed' && c.protein && off(r.protein, c.protein, 0.1, 1)) why.push(`${r.protein.toFixed(0)} g protein, right is ${c.protein}`);
+  return why;
+}
+
+const cases = [...LABELS, ...LABELS.map((c) => ({ ...c, id: `${c.id} (label button)`, button: true })), ...PACKS, ...PLATES, ...DISHES, ...TYPED, ...NONSENSE].filter((c) => ONLY.includes(c.kind) || (c.button && ONLY.includes('button')));
+const jobs = Array.from({ length: TIMES }, (_, t) => cases.map((c) => ({ c, key: `${c.id}#${t + 1}` }))).flat(),
+  out = [];
+let next = 0;
+await Promise.all(Array.from({ length: AT }, async () => {
+  while (next < jobs.length) {
+    const j = jobs[next++];
+    let r;
+    try {
+      r = await meal(j.c, j.key);
+    } catch (e) {
+      r = { faults: [String(e.message ?? e).split('\n')[0]], said: 'the test stopped' };
+    }
+    out.push({ ...j, r, why: judge(j.c, r) });
+  }
+}));
+await new Promise((ok) => setTimeout(ok, 300));
+out.sort((a, b) => jobs.findIndex((j) => j.key === a.key) - jobs.findIndex((j) => j.key === b.key));
+const n0 = (x) => (x == null ? '-' : Math.round(x));
+log('RESULT | case | logged | g | kcal | P C F | right | seconds | what was off');
+for (const { c, key, r, why } of out) log(`${why.length ? 'WRONG' : 'right'} | ${key} | ${(r.es ?? []).map((e) => `${e.name} ${n0(e.g)}g ${n0(e.v[0])}`).join('; ') || `nothing: ${r.said}`} | ${n0(r.g)} | ${n0(r.kcal)} | ${n0(r.protein)} ${n0(r.carbs)} ${n0(r.fat)} | ${c.per100 ? Object.values(c.per100).slice(0, 4).join(' ') : c.lo ? `${c.lo}-${c.hi}` : c.atMost != null ? `<=${c.atMost}` : (c.kcal ?? 'none')} | ${r.s?.toFixed(1) ?? '-'}${r.s2 ? `+${r.s2.toFixed(1)}` : ''} | ${why.join('; ')} | ${r.shown?.amount ?? ''} | ${r.shown?.pieces ?? ''}`);
+for (const kind of [...new Set(out.map((x) => (x.c.button ? 'label button' : x.c.kind)))]) {
+  const l = out.filter((x) => (x.c.button ? 'label button' : x.c.kind) === kind),
+    s = l.map((x) => (x.c.button ? x.r.s2 : x.r.s)).filter(Boolean).sort((a, b) => a - b);
+  log(`TOTAL ${kind}: ${l.filter((x) => !x.why.length).length} of ${l.length} right, half within ${s[s.length >> 1]?.toFixed(1)} s, slowest ${s.at(-1)?.toFixed(1)} s`);
+}
+const plates = out.filter((x) => x.c.kind === 'plate' && x.r.kcal);
+if (plates.length) log(`PLATES: calories off by ${n0(plates.reduce((a, x) => a + Math.abs(x.r.kcal / x.c.kcal - 1), 0) / plates.length * 100)}% on average, all together ${n0(plates.reduce((a, x) => a + x.r.kcal, 0))} for ${n0(plates.reduce((a, x) => a + x.c.kcal, 0))}`);
+for (const { key, why } of out) if (why.length) log(`SAID ${key}: ${(said.get(key) ?? []).join(' ## ').replace(/\n+/g, ' ').slice(0, 1800)}`);
+for (const l of lines.filter((x) => /product|lookup/.test(x))) log(`SERVER ${l}`);
+// The photos with what was made of them, as one small picture in the log.
+const seen = out.filter((x) => x.r.thumb && x.c.kind !== 'label');
+if (seen.length) {
+  const p = await browser.newPage({ viewport: { width: 1500, height: 400 } });
+  await p.setContent(`<body style="margin:0;font:12px sans-serif;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;background:#fff">${seen.map(({ key, r, why }) => `<div style="border:2px solid ${why.length ? 'red' : '#9c9'}"><img src="${r.thumb}" style="width:100%;height:120px;object-fit:cover"><b>${key}</b><br>${n0(r.kcal)} kcal, ${n0(r.g)} g<br>${r.es.map((e) => e.name).join(', ').slice(0, 110)}</div>`).join('')}</body>`);
+  const jpg = (await p.screenshot({ fullPage: true, type: 'jpeg', quality: 50 })).toString('base64');
+  for (let i = 0; i * 3000 < jpg.length; i++) log(`PIC ${i} ${jpg.slice(i * 3000, i * 3000 + 3000)}`);
+}
+await browser.close();
+server.close();
+process.exit(0);

@@ -4,7 +4,8 @@
 // AI had to guess, its name goes to Open Food Facts (product.ts), and if it is not there to the AI service's web search
 // with the country the request comes from.
 // Secrets (set in Supabase, never in the app): ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL, the key and the
-// address of a service that answers as OpenAI's chat completions do. Optional: AI_MODEL, AI_DAILY_CAP (default 30).
+// address of a service that answers as OpenAI's chat completions do. Optional: AI_MODEL, AI_DAILY_CAP (default 30), and
+// AI_WEB_SEARCH=1 for a service that has a web search of its own.
 // Until sign-in and billing exist, a tester can be let in with a code: set the AI_TESTER_CODE secret (12 characters
 // or more) and enter the same code in the app. Testers share one daily allowance, AI_TESTER_DAILY_CAP (default 40).
 // Nothing is loaded from outside: with supabase-js for three small calls, the first meal in a while waited seconds more.
@@ -12,6 +13,11 @@ import { findProducts, productUrls } from './product.ts';
 import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readLabel, readMeal, sanitizeLookup, searchesIn, testerCheck, toLookUp, withPage, type AiBody, type AiItem, type Page } from './sanitize.ts';
 
 const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
+/**
+ * Whether the AI service can search the web. The one in use since 23 December 2026 cannot: asked to, it answered after 8 to 17 s
+ * without a search, or not at all within 24 s, and the person waited for that with every packaged food.
+ */
+const WEB = Deno.env.get('AI_WEB_SEARCH') === '1';
 const TESTER_CAP = Number(Deno.env.get('AI_TESTER_DAILY_CAP') ?? 40);
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -272,7 +278,7 @@ Deno.serve(async (req) => {
     const lookUp = async (i: number): Promise<{ i: number; item: AiItem } | null> => {
       const it = clean.items[i],
         kinds = await onTheShelf(it, country),
-        page = kinds[0] ?? (await onTheWeb(it));
+        page = kinds[0] ?? (WEB ? await onTheWeb(it) : null);
       return page && { i, item: { ...withPage(it, page), ...(kinds.length > 1 ? { kinds } : {}) } };
     };
     return inParts({ ...meal, web: find }, find.map(lookUp));

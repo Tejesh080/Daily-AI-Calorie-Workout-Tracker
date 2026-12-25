@@ -122,6 +122,10 @@ describe('the panel on the box', () => {
   ])('is read right with %s', (_what, raw, kcal) => {
     expect(labelReply(raw, ASK)!.items[0].per100!.kcal).toBeCloseTo(kcal, -1);
   });
+  it('for one serving that does not say what it weighs, that serving is the amount on screen', () => {
+    const r = labelReply({ found: true, name: '', servings: null, serving: { grams: null, kcal: 161, protein: 3, carbs: 29.7, fat: 3.3 }, per100: null }, 'Nutrition label of Drink powder. I ate 40 g.')!.items[0];
+    expect(r).toMatchObject({ grams: 40, kcal: 161, protein: 3, portion: '1 serving', pieces: null, confidence: 'medium' });
+  });
   it('is tried once more, with a little thinking, before it says that there is none', async () => {
     const asked: AiBody[] = [];
     const say = (...a: object[]) => async (b: AiBody) => (asked.push(b), JSON.stringify(a[Math.min(asked.length, a.length) - 1]));

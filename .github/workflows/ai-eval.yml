@@ -17,13 +17,44 @@ on:
         description: Also try one web search of the AI service, and say how long it took
         type: boolean
         default: false
+      app:
+        description: "Instead, log meals in the real app with photos from the internet (evals/app.mjs). Kinds: label,button,pack,plate,dish,typed,nofood"
+        default: ''
+      times:
+        description: How often each meal in the app
+        default: '1'
 concurrency:
   group: ai-eval-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  # The real app in a browser, the real server code and the real AI. By hand only: every meal is paid for.
+  in-the-app:
+    if: inputs.app
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Log meals in the app
+        env:
+          ELEVENVOICE_API_KEY_FOR_GPT: ${{ secrets.ELEVENVOICE_API_KEY_FOR_GPT }}
+          ELEVENVOICE_BASE_URL: ${{ secrets.ELEVENVOICE_BASE_URL }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
+          ONLY: ${{ inputs.app }}
+          TIMES: ${{ inputs.times }}
+        run: node evals/app.mjs
   ai-test-set:
+    if: ${{ !inputs.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
