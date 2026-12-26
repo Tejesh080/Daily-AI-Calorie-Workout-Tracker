@@ -220,6 +220,19 @@ describe('Safari and the Home Screen app keep their data apart', () => {
     // Apple copies cookies to the Home Screen since iOS 17.2.
     expect(['Version/17.1 Mobile', 'Version/16.6', 'Version/17.2', 'Version/18.0', 'Version/27.2', 'no version'].map((x) => cookiesCome(x))).toEqual([false, false, true, true, true, true]);
   });
+  it('promises that they stay signed in only while a code for the Home Screen lies in this browser', async () => {
+    const { comesAlong } = await import('../src/views/homecard');
+    on(iphone);
+    const say = (cookie: string, user = true) => {
+      vi.stubGlobal('document', { cookie });
+      vi.stubGlobal('localStorage', { getItem: () => (user ? '{}' : null), setItem: () => {}, removeItem: () => {} });
+      return comesAlong();
+    };
+    const code = `other=1; handover=${'ab12'.repeat(16)}`;
+    expect(say(code)).toBe('You stay signed in there, and everything you logged comes along.');
+    for (const none of ['', 'handover=', 'other=1']) expect(say(none)).toBe('Sign in there with the same Google account, and everything you logged is there.');
+    expect(say(code, false)).toBe('What you typed here does not come along, unless you sign in first.');
+  });
   it('Settings says how to move what is already there', () => {
     on(iphone);
     expect(plain(settings.settingsAll())).toMatch(/To move there: Tap Save backup, then Save to Files\. Put the app on your Home Screen\. Show me how Open the new icon and tap Restore a backup\./);

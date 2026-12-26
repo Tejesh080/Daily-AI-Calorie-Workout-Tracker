@@ -7,7 +7,8 @@
 //   node scripts/iphone-check/hard-cases.mjs   # no signal, a used code, two logs, signing out
 //   node scripts/iphone-check/twice.mjs        # iOS opens the link back from Google as well, at fourteen moments
 //
-// DIST=<folder> takes another build: VITE_GOOGLE_DIRECT=1 npx vite build --outDir <folder> is the one that goes straight to Google.
+// DIST=<folder> takes another build: VITE_GOOGLE_DIRECT=0 npx vite build --outDir <folder> is the one that goes by way of the sign-in
+// server, which twice.mjs is about.
 import { createRequire } from 'node:module'; import http from 'node:http'; import { spawn, execFileSync } from 'node:child_process'; import { createHash, createSign, createHmac, generateKeyPairSync, randomUUID } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'; import vm from 'node:vm'; 
 export const REPO = new URL('../..', import.meta.url).pathname.replace(/\/$/, ''); const req = createRequire(`${REPO}/`), ts = req('typescript'); const pg = req('pg'); const { chromium } = createRequire(`${execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()}/`)('playwright');
 export const APP = 'https://calsandreps.vercel.app/', SB = 'https://yqgvnqeexiytedrwjkzw.supabase.co', CID = '144903721223-no7nit0t5qb6spdbomrtdu4hg809526p.apps.googleusercontent.com', HERE = import.meta.dirname, OUT = process.env.IPHONE_CHECK_DIR ?? '/tmp/iphone-check';

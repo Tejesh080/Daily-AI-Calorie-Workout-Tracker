@@ -2,11 +2,12 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 
-// Signing in on the website: the page is left for Google's and comes back with a one-time code, or with a reason why not.
+// Signing in on the website by way of the sign-in server: the page is left for Google's and comes back with a one-time code,
+// or with a reason why not. The straight way, which is the usual one, is in tests/google.test.ts.
 // Nothing was said after that before 26 December 2026. The library is stood in for; the real one, a real browser and the
 // real database rules were tried with scripts/signin-check.mjs.
 const web = vi.hoisted(() => ({ session: null as unknown, error: null as unknown, asked: [] as { options: Record<string, unknown> }[], rows: [] as unknown[], left: Infinity, after: null as number | null }));
-vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client' }));
+vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client', GOOGLE_DIRECT: false }));
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: {

@@ -16,5 +16,8 @@ export function leaveCode(code: string) {
 export function dropCode() {
   if (typeof document !== 'undefined' && document.cookie?.includes(NAME)) document.cookie = `${NAME}=; Max-Age=0; Path=/; Secure; SameSite=Strict`;
 }
+const found = () => /(?:^|; )handover=([0-9a-f]{64})/.exec(document.cookie ?? '')?.[1] ?? '';
 /** The code Safari left, in the app on the Home Screen. */
-export const codeHere = () => (onIos() && !iosTab() ? (/(?:^|; )handover=([0-9a-f]{64})/.exec(document.cookie ?? '')?.[1] ?? '') : '');
+export const codeHere = () => (onIos() && !iosTab() ? found() : '');
+/** Whether a code lies ready, in Safari. There is none without a signal, a day after the last visit, or where cookies are switched off. */
+export const codeLeft = () => iosTab() && !!found();

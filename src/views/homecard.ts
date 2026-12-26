@@ -1,6 +1,7 @@
 import { act, openSheet, render, sheetView } from '../app';
 import { iosTab } from '../native';
 import { accountsHere, signedInHere, syncRunning } from '../sync/hook';
+import { codeLeft } from '../sync/handover';
 import { xSvg } from '../util';
 import { goSvg } from './menudish';
 
@@ -24,6 +25,13 @@ export const cookiesCome = (ua = typeof navigator === 'undefined' ? '' : navigat
   return !major || +major > 17 || (+major === 17 && +minor >= 2);
 };
 const signedIn = () => syncRunning() || signedInHere();
+/** What the app on the Home Screen will have. It promises a sign-in only while there is a code for it (src/sync/handover.ts). */
+export const comesAlong = () =>
+  !signedIn()
+    ? 'What you typed here does not come along, unless you sign in first.'
+    : cookiesCome() && codeLeft()
+      ? 'You stay signed in there, and everything you logged comes along.'
+      : 'Sign in there with the same Google account, and everything you logged is there.';
 
 // Safari's own buttons, drawn as they look there. iOS 27 has the three lines beside the address, iOS 26 had three dots, and
 // before that Share stood at the foot of the screen (Apple's iPhone guide, read on 26 December 2026).
@@ -38,7 +46,7 @@ const li = (say: string, keys = '') => `<li><span>${say}</span>${keys && `<span 
 sheetView('home', () => ({
   title: 'Put it on your Home Screen',
   body: `<ol class="hsteps">${li('Beside the address, tap one of these', MENU + DOTS)}${li('Tap Share. On some iPhones it is at the foot of the screen', SHARE)}${li('Scroll down and tap Add to Home Screen', PLUS)}${li('Leave Open as Web App on, and tap Add')}</ol>
-  <p class="note">${signedIn() ? (cookiesCome() ? 'You stay signed in there, and everything you logged comes along.' : 'Sign in there with the same Google account, and everything you logged is there.') : 'What you typed here does not come along, unless you sign in first.'}</p>
+  <p class="note">${comesAlong()}</p>
   <div class="stack12" style="margin-top:16px"><button class="btn wide" data-act="closesheet">Got it</button></div>`,
 }));
 

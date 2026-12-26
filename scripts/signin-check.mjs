@@ -87,6 +87,11 @@ async function world() {
           if (!c || createHash('sha256').update(body.code_verifier).digest('base64url') !== c.challenge) return json(400, { code: 'bad_code_verifier', message: 'code challenge does not match previously saved code verifier' });
           return json(200, await session(c.email));
         }
+        // Straight from Google: its signed note about the person, for this one sign-in (src/sync/google.ts).
+        if (u.searchParams.get('grant_type') === 'id_token') {
+          const note = JSON.parse(Buffer.from(body.id_token.split('.')[1], 'base64url').toString());
+          return createHash('sha256').update(body.nonce ?? '').digest('hex') === note.nonce ? json(200, await session(note.email)) : json(400, { code: 'bad_jwt', message: 'Nonces mismatch' });
+        }
         const email = refresh.get(body.refresh_token); refresh.delete(body.refresh_token);
         if (!email || !(await admin('select 1 from auth.users where id = $1', [people[email].id])).rows.length) return json(400, { code: 'refresh_token_not_found', message: 'Invalid Refresh Token: Refresh Token Not Found' });
         return json(200, await session(email));
@@ -101,6 +106,16 @@ async function world() {
       } catch (e) { return json(400, { code: e.code, message: e.message }); }
       return json(404, { message: `nothing at ${u.pathname}` });
     });
+    // Google's own page, where the website goes since 27 December 2026. By way of the sign-in server (/authorize above) go the page
+    // for deleting an account and a build made with VITE_GOOGLE_DIRECT=0.
+    await ctx.route('https://accounts.google.com/**', async (route) => {
+      if (net.mode === 'off') return route.abort('internetdisconnected');
+      const q = Object.fromEntries(new URL(route.request().url()).searchParams), at = (more) => `${q.redirect_uri}#state=${q.state}&${more}`;
+      w.asked = { ...q, redirect_to: q.redirect_uri };
+      if (q.redirect_uri !== NEW || q.response_type !== 'id_token' || !q.nonce) return route.fulfill({ status: 400, body: 'redirect_uri_mismatch' });
+      const link = (email) => at(`id_token=${b64({ alg: 'RS256' })}.${b64({ email, nonce: q.nonce })}.sig&authuser=0`);
+      return route.fulfill({ contentType: 'text/html', body: `<meta name=viewport content="width=device-width"><h1>Choose an account</h1>${google.map((e) => `<p><a href="${link(e)}">${e}</a>`).join('')}<p><a href="${at('error=access_denied')}">Cancel</a>` });
+    });
     await ctx.route(/open(foodfacts)|ingest\.us\.sentry|youtube/, (r) => r.abort());
     const p = await ctx.newPage();
     const errors = [];
@@ -114,7 +129,7 @@ async function world() {
       tab: () => p.evaluate(() => document.body.dataset.tab),
       state: () => p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('cutto90'); r.onsuccess = () => { const t = r.result.transaction('kv').objectStore('kv'), g = t.getAll(), k = t.getAllKeys(); k.onsuccess = () => { r.result.close(); const o = Object.fromEntries(k.result.map((x, i) => [x, g.result[i]])); o.state ??= JSON.parse(localStorage.getItem('cutto90.state') ?? 'null'); ok(o); }; }; })),
       /** Agrees in the sheet, then takes one of the accounts of Google's page, or Cancel. */
-      google: async (who) => { await me.tap('[data-act="signinok"]'); await p.waitForURL(/authorize/); await p.getByRole('link', { name: who }).click(); await p.waitForURL(/vercel\.app/); },
+      google: async (who) => { await me.tap('[data-act="signinok"]'); await p.waitForURL(/\/authorize|accounts\.google/); await p.getByRole('link', { name: who }).click(); await p.waitForURL(/vercel\.app/); },
       offline: async (off) => { net.mode = off ? 'off' : 'ok'; await ctx.setOffline(off); },
     };
     return me;
@@ -174,7 +189,7 @@ await step('cancelled', async () => {
   await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google('Cancel'); await wait(900);
   ok(/Sign-in cancelled/.test(await a.toast()) && a.p.url() === NEW + '#settings', 'and in Settings', [await a.toast(), a.p.url()]);
   await a.p.goto(NEW + '?code=used-before'); await wait(1500);
-  ok(/Couldn’t sign in with Google/.test(await a.toast()) && a.p.url() === NEW + '#settings', 'a code that is not ours is refused with words', [await a.toast(), a.p.url()]);
+  ok(/Couldn’t sign in with Google|Google didn’t finish the sign-in/.test(await a.toast()) && a.p.url() === NEW + '#settings', 'a code that is not ours is refused with words', [await a.toast(), a.p.url()]);
   await a.offline(true); await a.tap('[data-act="signin"]'); await a.tap('[data-act="signinok"]'); await wait(500);
   ok(/offline/.test(await a.toast()), 'offline is said before the page is left', await a.toast());
   await b.ctx.close(); await a.ctx.close();
@@ -183,7 +198,7 @@ await step('signal lost', async () => {
   const b = await w.phone('lost');
   await b.open(); await b.tap('[data-act="signin"]');
   // One answer for the code, one for the first page of records, then nothing.
-  await b.tap('[data-act="signinok"]'); await b.p.waitForURL(/authorize/); b.net.left = 2; await b.p.getByRole('link', { name: P }).click(); await b.p.waitForURL(/vercel\.app/); await wait(1500);
+  await b.tap('[data-act="signinok"]'); await b.p.waitForURL(/\/authorize|accounts\.google/); b.net.left = 2; await b.p.getByRole('link', { name: P }).click(); await b.p.waitForURL(/vercel\.app/); await wait(1500);
   ok(await b.tab() === 'today', 'what has come is shown', await b.tab());
   b.net.left = Infinity; await wait(3500);
   await b.p.goto(NEW + '#settings?account'); await wait(400); ok(/Synced just now/.test(await b.text('#view')), 'and goes on by itself', await b.text('#view'));
@@ -219,7 +234,7 @@ await step('old address', async () => {
 });
 await step('deleted on the web', async () => {
   const a = await w.phone('del', { save: state }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);
-  const q = await w.phone('delweb', { google: [P, M] }); await q.open('delete-account.html'); await q.tap('[data-act="signin"]'); await q.p.waitForURL(/authorize/); await q.p.getByRole('link', { name: P }).click(); await q.p.waitForURL(/delete-account/); await wait(1200);
+  const q = await w.phone('delweb', { google: [P, M] }); await q.open('delete-account.html'); await q.tap('[data-act="signin"]'); await q.p.waitForURL(/\/authorize|accounts\.google/); await q.p.getByRole('link', { name: P }).click(); await q.p.waitForURL(/delete-account/); await wait(1200);
   const n = await w.accounts(); await q.tap('.ghost.danger'); await wait(500); await q.tap('.ghost.danger'); await wait(900);
   ok(await w.accounts() === n - 1, 'the account is gone from the server', await w.accounts());
   await a.p.evaluate(() => { location.hash = '#today'; }); await wait(400); await a.tap('[data-act="h2oadd"]'); await wait(4500);

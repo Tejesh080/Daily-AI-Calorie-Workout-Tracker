@@ -13,9 +13,10 @@ export const GOOGLE_WEB_CLIENT_ID = '144903721223-no7nit0t5qb6spdbomrtdu4hg80952
 /**
  * Whether the website goes straight to Google (src/sync/google.ts). It needs https://calsandreps.vercel.app/ among the
  * "Authorized redirect URIs" of the web client in Google Cloud: without it Google shows an error page in place of the
- * accounts. Until then the way goes through the sign-in server.
+ * accounts. The owner put it there on 27 December 2026. False sends the way through the sign-in server again.
  */
-const DIRECT_IS_SET_UP = false;
-export const GOOGLE_DIRECT = DIRECT_IS_SET_UP || (import.meta.env?.VITE_GOOGLE_DIRECT as string | undefined) === '1'; // for a try-out on a test machine
+const DIRECT_IS_SET_UP = true;
+const TRY = import.meta.env?.VITE_GOOGLE_DIRECT as string | undefined; // '1' or '0', for a try-out on a test machine
+export const GOOGLE_DIRECT = TRY ? TRY === '1' : DIRECT_IS_SET_UP;
 /** Trades the code Safari left for a sign-in on the iPhone's Home Screen (src/sync/handover.ts). */
 export const HANDOVER_FN = `${SUPABASE_URL}/functions/v1/handover`;
