@@ -52,10 +52,10 @@ describe('the policy and Google sign-in', () => {
     expect(off.md).not.toMatch(/sign in|signed in|your account|Mumbai/i);
   });
   it('with accounts says what is kept, where, why, for how long, and how to take it back', () => {
-    for (const s of ['your name, your email address, a link to your profile picture', 'food log', 'steps', 'Mumbai', 'Supabase', 'only to keep your copy', 'within 7 days', 'Signing out', 'https://cut-to-90.vercel.app/delete-account.html', 'Data Protection Board of India', 'IP address'])
+    for (const s of ['your name, your email address, a link to your profile picture', 'food log', 'steps', 'Mumbai', 'Supabase', 'only to keep your copy', 'within 7 days', 'Signing out', 'https://calsandreps.vercel.app/delete-account.html', 'Data Protection Board of India', 'IP address'])
       expect(on.md, s).toContain(s);
     expect(on.md).not.toMatch(/There are no accounts|only on your device|not sent to us/);
-    expect(on.html).toContain('<a href="https://cut-to-90.vercel.app/delete-account.html">');
+    expect(on.html).toContain('<a href="https://calsandreps.vercel.app/delete-account.html">');
   });
   it('leaves no marks of its making behind, and no em dash', () => {
     for (const v of [off.md, off.html, on.md, on.html]) expect(v).not.toMatch(/^\{|\*\*.*<|—/m);

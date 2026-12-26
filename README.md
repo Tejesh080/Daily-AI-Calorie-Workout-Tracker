@@ -21,7 +21,7 @@ and see your weight over time. Your log stays on your phone, and the app works w
 [![MIT licence](https://img.shields.io/badge/licence-MIT-29281E)](LICENSE)
 ![Works offline](https://img.shields.io/badge/works-offline-29281E)
 
-[**Open the web app**](https://cut-to-90.vercel.app) · [Screens](#screens) · [Features](#features) · [Foods](#some-foods-and-what-they-give) · [Get started](#get-started) · [Roadmap](#roadmap)
+[**Open the web app**](https://calsandreps.vercel.app) · [Screens](#screens) · [Features](#features) · [Foods](#some-foods-and-what-they-give) · [Get started](#get-started) · [Roadmap](#roadmap)
 
 </div>
 

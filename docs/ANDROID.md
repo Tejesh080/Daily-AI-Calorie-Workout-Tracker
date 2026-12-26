@@ -86,7 +86,7 @@ From then on, every push to `main` also builds a signed `cals-and-reps-release-a
 - The status bar and gesture bar never cover the header, tabs or the food sheet.
 - Vibration on ticking a set, logging food, removing food and finishing a workout (Settings has an off switch).
 - Barcode scanning asks for the camera only when you tap Scan.
-- Technique videos play inside the app. They load through `https://cut-to-90.vercel.app/yt.html`, so they work once this branch is merged and deployed.
+- Technique videos play inside the app. They load through `https://calsandreps.vercel.app/yt.html`, so they work once this branch is merged and deployed.
 - Everything except videos and barcode lookups works in flight mode.
 
 ## Health Connect (steps)

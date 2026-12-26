@@ -2,13 +2,13 @@
 // and waits until Sentry has taken the report. Run it from the Actions tab (Error report check) after a change to how reports
 // are made, then look at the report in Sentry: it has to name src/app.ts and its line, and hold no address and no place.
 //
-//   node scripts/report-check.mjs [https://cut-to-90.vercel.app]
+//   node scripts/report-check.mjs [https://calsandreps.vercel.app]
 //
 // Playwright is the one installed on the machine (NODE_PATH=$(npm root -g) if it is not found).
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const url = process.argv[2] ?? 'https://cut-to-90.vercel.app';
+const url = process.argv[2] ?? 'https://calsandreps.vercel.app';
 const PERSONAL = 'Paneer tikka of Ravi Kumar, 84.5 kg, ravi@example.com';
 const save = { v: 2, profile: { sex: 'm', age: 31, heightCm: 171, startKg: 84.5, goalKg: 76, activity: 1.55, pace: 0.5, diet: 'veg' }, prefs: { crash: true } };
 

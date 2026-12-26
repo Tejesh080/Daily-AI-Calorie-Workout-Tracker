@@ -38,12 +38,12 @@ describe('platform helpers', () => {
 });
 
 describe('technique videos', () => {
-  const relay = 'https://cut-to-90.vercel.app';
+  const relay = 'https://calsandreps.vercel.app';
   it('embeds YouTube directly on the web', () => {
     expect(videoSrc('vcBig73ojpE', false, relay)).toBe('https://www.youtube-nocookie.com/embed/vcBig73ojpE?autoplay=1&playsinline=1&rel=0');
   });
   it('goes through the relay page inside the app', () => {
-    expect(videoSrc('-hyAJdSFzT4', true, relay)).toBe('https://cut-to-90.vercel.app/yt.html?v=-hyAJdSFzT4');
+    expect(videoSrc('-hyAJdSFzT4', true, relay)).toBe('https://calsandreps.vercel.app/yt.html?v=-hyAJdSFzT4');
   });
   it('rejects anything that is not a YouTube id', () => {
     expect(videoSrc('abc"><script>', false, relay)).toBe('');

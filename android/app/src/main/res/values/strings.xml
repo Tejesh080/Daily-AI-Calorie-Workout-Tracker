@@ -5,7 +5,7 @@
     <string name="package_name">com.calsandreps.app</string>
     <string name="custom_url_scheme">com.calsandreps.app</string>
     <!-- Shown by Health Connect when the user asks why the app wants to read steps. -->
-    <string name="health_connect_privacy_policy_url">https://cut-to-90.vercel.app/privacy.html</string>
+    <string name="health_connect_privacy_policy_url">https://calsandreps.vercel.app/privacy.html</string>
     <!-- Home screen widget -->
     <string name="widget_title">Today</string>
     <string name="widget_open">Open Cals and Reps to start</string>

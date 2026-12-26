@@ -4,7 +4,7 @@ import type { Moment } from '../src/crash-clean';
 /** The app's part of the reporter, with a stand-in for the Sentry client that keeps what it is given. */
 async function fresh(build = 'cut-to-90@3.0.0+1.abc production 245') {
   vi.resetModules();
-  vi.stubGlobal('location', { hostname: 'cut-to-90.vercel.app', origin: 'https://cut-to-90.vercel.app', pathname: '/', hash: '#today' });
+  vi.stubGlobal('location', { hostname: 'calsandreps.vercel.app', origin: 'https://calsandreps.vercel.app', pathname: '/', hash: '#today' });
   vi.stubGlobal('navigator', { userAgent: 'Chrome/143.0.0.0', onLine: true });
   vi.stubGlobal('document', { querySelector: (q: string) => (q === 'meta[name=build]' ? { getAttribute: () => build } : null) });
   const got: [unknown, boolean][] = [];
@@ -173,7 +173,7 @@ describe('what the app says about the moment', () => {
     c.noteScreen('today');
     c.noteScreen('today');
     c.noteScreen('today > food');
-    expect(c.now()).toEqual({ release: 'cut-to-90@3.0.0+1.abc', env: 'production', dist: '245', app: 'android', screens: ['today', 'today > food'], base: 'https://cut-to-90.vercel.app/', agent: 'Chrome/143.0.0.0', online: true });
+    expect(c.now()).toEqual({ release: 'cut-to-90@3.0.0+1.abc', env: 'production', dist: '245', app: 'android', screens: ['today', 'today > food'], base: 'https://calsandreps.vercel.app/', agent: 'Chrome/143.0.0.0', online: true });
     for (let i = 0; i < 30; i++) c.noteScreen(`s${i}`);
     expect(c.now()!.screens).toEqual(Array.from({ length: 10 }, (_, i) => `s${20 + i}`));
   });

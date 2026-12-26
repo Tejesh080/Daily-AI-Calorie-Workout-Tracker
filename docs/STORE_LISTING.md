@@ -81,7 +81,7 @@ Use these answers with the build that has `GOOGLE_WEB_CLIENT_ID` set, never befo
 | App info and performance: Crash logs, Diagnostics. App activity: App interactions | As in the table above. |
 | Encrypted in transit | Yes |
 | Can users create an account? | Yes, with Google (OAuth). The app works without one. |
-| Delete account URL | `https://cut-to-90.vercel.app/delete-account.html`. In the app: Settings, Delete account. |
+| Delete account URL | `https://calsandreps.vercel.app/delete-account.html`. In the app: Settings, Delete account. |
 | Can users delete some of their data without deleting the account? | Yes, in the app: each entry, or Settings, Your data, Delete all my data. |
 | How long is anything kept after deletion? | Backups, 7 days at most. |
 

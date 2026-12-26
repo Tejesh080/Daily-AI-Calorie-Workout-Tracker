@@ -1,6 +1,6 @@
 # Cals and Reps: notes for coding agents
 
-Cals and Reps, "Daily AI calories and workouts tracker". The name, tagline and app id (`com.calsandreps.app`) live in `src/brand.ts`; the repo folder, the on-device database names and `cut-to-90.vercel.app` keep the old project name (`cutto90`, `cut-to-90`) on purpose, because changing them would lose data or break links.
+Cals and Reps, "Daily AI calories and workouts tracker". The name, tagline and app id (`com.calsandreps.app`) live in `src/brand.ts`; the repo folder, the on-device database names and the Sentry project keep the old project name (`cutto90`, `cut-to-90`) on purpose, because changing them would lose data or break the reports. The website is `calsandreps.vercel.app` since 26 December 2026. The old address, `cut-to-90.vercel.app`, stays on the same Vercel project and must not be removed or redirected: apps installed before then play their videos through it, and what people logged in a browser there is kept under that address.
 
 Fat-loss tracker for Indian users: food logging with full micronutrients, a strength program with technique videos, weight trend, and a weekly grocery list. Launching as a free Android app on the Indian Google Play Store, with an optional ₹30 a month tier later.
 

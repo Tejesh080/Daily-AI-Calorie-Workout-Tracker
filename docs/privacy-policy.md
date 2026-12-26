@@ -32,7 +32,7 @@ Signing in is optional. If you sign in with Google to back up and sync, a copy o
 - **Who can see it:** the server gives your data only to someone signed in to your account. The developer runs the database and can reach it too, and does so only to keep it working, to answer a request from you, or where the law requires it.
 - **How long:** for as long as you have the account. Food logs older than about 13 months are taken off your phone to save space and stay in the account.
 - **What stays on your phone:** the photos of your meals. They are not copied to your account.
-- **How to stop:** Signing out in Settings stops the copying and leaves the account as it is. Deleting the account removes it and everything in it. You can do that in the app (Settings, Delete account) or on the web page [Delete your account](https://cut-to-90.vercel.app/delete-account.html). It is gone from the server at once and from its backups within 7 days. What is on your phone stays there until you delete it too.
+- **How to stop:** Signing out in Settings stops the copying and leaves the account as it is. Deleting the account removes it and everything in it. You can do that in the app (Settings, Delete account) or on the web page [Delete your account](https://calsandreps.vercel.app/delete-account.html). It is gone from the server at once and from its backups within 7 days. What is on your phone stays there until you delete it too.
 
 You can see and correct your data in the app at any time, and save all of it as a file (Settings, Your data, Save backup). For anything else, write to us at the address under Contact. If you are in India and are not satisfied with our answer, you can complain to the Data Protection Board of India.
 {end}
@@ -71,7 +71,7 @@ Nothing is saved to your log until you check it and tap Add.
 {end}
 - **Hosting.** The app is hosted on Vercel, which serves the app files and the food database. Like any web host, Vercel receives standard request information such as your IP address to deliver the files.
 - **Barcode lookups.** When you scan or type a barcode, the barcode number is sent to Open Food Facts (openfoodfacts.org) to fetch the product's nutrition. Nothing else is sent. Open Food Facts' own privacy policy applies to that request.
-- **Technique videos.** When you tap a video, it is loaded from YouTube in privacy-enhanced mode (youtube-nocookie.com). YouTube's privacy policy applies to playback. In the Android app the video player opens through a small page on the app's website (cut-to-90.vercel.app), so Vercel also receives that request, with the video's id and standard request information such as your IP address.
+- **Technique videos.** When you tap a video, it is loaded from YouTube in privacy-enhanced mode (youtube-nocookie.com). YouTube's privacy policy applies to playback. In the Android app the video player opens through a small page on the app's website (calsandreps.vercel.app), so Vercel also receives that request, with the video's id and standard request information such as your IP address.
 
 ## Camera
 

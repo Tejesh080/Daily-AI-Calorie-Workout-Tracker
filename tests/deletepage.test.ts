@@ -67,7 +67,7 @@ beforeEach(() => {
   kept = new Map();
   active = null;
   root = { innerHTML: '<p class="boot">Loading…</p>', addEventListener: () => {}, querySelector: (sel) => (root.innerHTML.includes(sel.startsWith('h2') ? '<h2 tabindex' : sel.replace(/^\[data-act="(.+)"\]$/, 'data-act="$1"')) ? { focus: () => void focused.push(sel) } : null) };
-  loc = { search: '', origin: 'https://cut-to-90.vercel.app', pathname: '/delete-account.html', hash: '', reload: vi.fn() };
+  loc = { search: '', origin: 'https://calsandreps.vercel.app', pathname: '/delete-account.html', hash: '', reload: vi.fn() };
   head = { on: false, classList: { toggle: (_c: string, on: boolean) => void (head.on = on) } };
   vi.stubGlobal('scrollY', 0); // a browser always has it; the stand-in for one needs it wherever it listens
   vi.stubGlobal('document', {
@@ -195,7 +195,7 @@ describe('signed out', () => {
   it('goes to Google with a choice of account, and comes back to this page', async () => {
     const m = await open();
     await m.tap('signin');
-    expect(net.oauth).toEqual([{ provider: 'google', options: { redirectTo: 'https://cut-to-90.vercel.app/delete-account.html', queryParams: { prompt: 'select_account' } } }]);
+    expect(net.oauth).toEqual([{ provider: 'google', options: { redirectTo: 'https://calsandreps.vercel.app/delete-account.html', queryParams: { prompt: 'select_account' } } }]);
     expect(words()).toContain('Opening Google…');
     await m.tap('signin');
     expect(net.oauth).toHaveLength(1);

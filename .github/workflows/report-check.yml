@@ -7,7 +7,7 @@ on:
     inputs:
       url:
         description: The website to try
-        default: https://cut-to-90.vercel.app
+        default: https://calsandreps.vercel.app
         required: true
 
 permissions:

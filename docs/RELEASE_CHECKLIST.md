@@ -23,7 +23,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 ## 2b. Switching Google sign-in on (in this order)
 
 - [x] (Done 25 December 2026) Apply the waiting migrations to the live database, in filename order (`supabase/README.md`). (Owner says yes, Claude applies)
-- [ ] In Supabase Auth, switch Google on and allow the addresses `https://cut-to-90.vercel.app/` and `https://cut-to-90.vercel.app/delete-account.html` as redirects; without the second, the page for deleting an account sends people to the app instead. (Owner)
+- [ ] In Supabase Auth, switch Google on and allow the addresses `https://calsandreps.vercel.app/` and `https://calsandreps.vercel.app/delete-account.html` as redirects; without the second, the page for deleting an account sends people to the app instead. (Owner)
 - [ ] Supabase Pro. The app, the policy and the deletion page all say that backups are gone within 7 days, which is how long Pro keeps them. Check how long it keeps logs too: the policy says “a short time”. (Owner)
 - [ ] Read the policy with accounts: `node scripts/privacy.mjs --accounts`. (Owner, and a lawyer if possible: India’s data protection rules on notice and consent apply from about May 2027, and also ask for the notice in Indian languages on request)
 - [ ] Put a contact email into `docs/privacy-policy.md` if the store listing is not live yet. (Owner)
@@ -49,7 +49,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [ ] Feature graphic 1024 x 500.
 - [ ] At least 2 phone screenshots of the current app (`docs/screenshots/india/`, retaken with `scripts/screenshots.mjs --india` after any visible design change).
 - [ ] Category: Health and Fitness. Countries: India only. Price: free.
-- [ ] Privacy policy URL (today: `https://cut-to-90.vercel.app/privacy.html`).
+- [ ] Privacy policy URL (today: `https://calsandreps.vercel.app/privacy.html`).
 
 ## 5. App content declarations (Claude drafts the answers, Owner submits)
 
@@ -57,7 +57,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [ ] **Data safety form**. Today the developer collects no personal data: everything stays on the phone; barcode numbers go to Open Food Facts and videos load from YouTube. This changes completely once sign-in ships (see `docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md`, section 11). Error reports (Sentry, off unless turned on) mean declaring **Crash logs**, **Diagnostics** and **App interactions**: collected, not shared, optional, purpose Analytics. Every answer is in `docs/STORE_LISTING.md`.
 - [x] In Sentry, **Prevent storing of IP addresses** is on (Project settings, Security and privacy), and the token for readable reports is in Vercel and in GitHub as `SENTRY_AUTH_TOKEN` (owner, 25 December 2026).
 - [ ] In Sentry, accept the Data Processing Addendum (Organization settings, Legal and compliance): it makes Sentry a company that works for you, which the answer “not shared” rests on.
-- [ ] **Account deletion questions**. Today: the app has no accounts. Once sign-in is on, the web link is `https://cut-to-90.vercel.app/delete-account.html`; the answers are in `docs/STORE_LISTING.md`.
+- [ ] **Account deletion questions**. Today: the app has no accounts. Once sign-in is on, the web link is `https://calsandreps.vercel.app/delete-account.html`; the answers are in `docs/STORE_LISTING.md`.
 - [ ] **Health apps declaration**. Every app must complete it. Select "Nutrition and weight management" and "Activity and fitness". The app reads steps from Health Connect, so also answer the Health Connect questions: data type Steps, read only, used to show the daily step count against the user's goal. No Health Connect access.
 - [ ] **Content rating** questionnaire.
 - [ ] **Target audience**: 18 and over (onboarding already blocks under-18s).

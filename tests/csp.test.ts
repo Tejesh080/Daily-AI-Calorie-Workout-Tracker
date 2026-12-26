@@ -30,7 +30,7 @@ describe('the security policy', () => {
   });
 
   it('lets technique videos play, on the website and through the Android relay page', () => {
-    for (const u of ['https://www.youtube-nocookie.com/embed/x', 'https://cut-to-90.vercel.app/yt.html']) expect(allows(directive(meta, 'frame-src'), u)).toBe(true);
+    for (const u of ['https://www.youtube-nocookie.com/embed/x', 'https://calsandreps.vercel.app/yt.html']) expect(allows(directive(meta, 'frame-src'), u)).toBe(true);
     expect(allows(directive(header, 'frame-src'), 'https://www.youtube-nocookie.com/embed/x')).toBe(true);
   });
 

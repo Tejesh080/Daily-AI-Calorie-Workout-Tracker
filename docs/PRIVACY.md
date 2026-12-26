@@ -39,7 +39,7 @@ Nothing is saved to your log until you check it and tap Add.
 
 - **Hosting.** The app is hosted on Vercel, which serves the app files and the food database. Like any web host, Vercel receives standard request information such as your IP address to deliver the files.
 - **Barcode lookups.** When you scan or type a barcode, the barcode number is sent to Open Food Facts (openfoodfacts.org) to fetch the product's nutrition. Nothing else is sent. Open Food Facts' own privacy policy applies to that request.
-- **Technique videos.** When you tap a video, it is loaded from YouTube in privacy-enhanced mode (youtube-nocookie.com). YouTube's privacy policy applies to playback. In the Android app the video player opens through a small page on the app's website (cut-to-90.vercel.app), so Vercel also receives that request, with the video's id and standard request information such as your IP address.
+- **Technique videos.** When you tap a video, it is loaded from YouTube in privacy-enhanced mode (youtube-nocookie.com). YouTube's privacy policy applies to playback. In the Android app the video player opens through a small page on the app's website (calsandreps.vercel.app), so Vercel also receives that request, with the video's id and standard request information such as your IP address.
 
 ## Camera
 
