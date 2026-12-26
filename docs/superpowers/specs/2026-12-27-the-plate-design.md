@@ -1,6 +1,6 @@
 # The plate: a look of our own
 
-27 December 2026. **Shown to the owner as a prototype; nothing of it is in the app until they say yes.**
+27 December 2026. **Not chosen.** The owner looked at the prototype and stayed with the present design, with a cleaner finish: `2026-12-27-clean-finish-design.md`. Nothing of this is in the app.
 
 The owner: "The app looks so bad. There is hell lot of text everywhere … make our app look more ultra premium. Add cool animations, custom designed components that makes the app look super distinctive compared to apples and whoop level ecosystem apps."
 
