@@ -1886,7 +1886,7 @@ body[data-tab=train]{--la:light-dark(#B9C0FF,#5C68F2);--lb:light-dark(#A9E4FF,#1
 body[data-tab=progress]{--la:light-dark(#9BE7F0,#0FB4C9);--lb:light-dark(#B9C0FF,#4552D6);--skx:34vw}
 body[data-tab=settings],body[data-tab=welcome]{--la:light-dark(#CFD3DA,#5B6472);--lb:light-dark(#DDDDF5,#3E4580);--skx:0vw}
 .sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg)}
-.sky i{position:absolute;left:50%;top:0;width:150vw;height:150vw;max-width:900px;max-height:900px;margin:-82vw 0 0 -75vw;background:var(--la);-webkit-mask:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.44) 26%,rgba(0,0,0,.24) 48%,rgba(0,0,0,.09) 70%,rgba(0,0,0,.02) 88%,transparent);mask:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.44) 26%,rgba(0,0,0,.24) 48%,rgba(0,0,0,.09) 70%,rgba(0,0,0,.02) 88%,transparent);transform:translateX(var(--skx));transition:transform 700ms var(--out),background-color 700ms var(--out)}
+.sky i{position:absolute;left:50%;top:calc(var(--fade)*.3);width:150vw;height:150vw;max-width:900px;max-height:900px;margin:-82vw 0 0 -75vw;background:var(--la);-webkit-mask:radial-gradient(closest-side,rgba(0,0,0,.56),rgba(0,0,0,.4) 26%,rgba(0,0,0,.22) 48%,rgba(0,0,0,.09) 70%,rgba(0,0,0,.02) 88%,transparent);mask:radial-gradient(closest-side,rgba(0,0,0,.56),rgba(0,0,0,.4) 26%,rgba(0,0,0,.22) 48%,rgba(0,0,0,.09) 70%,rgba(0,0,0,.02) 88%,transparent);transform:translateX(var(--skx));transition:transform 700ms var(--out),background-color 700ms var(--out)}
 /* It fades as the page scrolls under the header, and swells once when something is logged (breathe() in src/motion.ts). */
 @supports (animation-timeline:scroll()){.sky{animation:skyaway linear both;animation-timeline:scroll();animation-range:0 360px}}
 @keyframes skyaway{to{opacity:.3}}
@@ -2036,7 +2036,6 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .tgt.ok{background:var(--panel)}
 .rest button,.rest.go button,.rbar{background:rgba(127,127,127,.3)}
 .akday .b{background:rgba(127,127,127,.5)}
-.sky i{display:none}
 .qt .qi svg{stroke:var(--c)}
 .berr{color:light-dark(#AB1D3B,#FC6E84)}
 .wlevel{background-image:linear-gradient(rgba(63,214,232,.3),rgba(63,214,232,.3))}

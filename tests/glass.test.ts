@@ -25,6 +25,10 @@ describe('the lens on the floating glass', () => {
     expect(canRefract({ userAgent: 'Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0' }, no, can)).toBe(false);
     expect(canRefract({ userAgent: WEBVIEW }, no, () => false)).toBe(false);
   });
+  it('keeps the plain blur in a Chromium from before corner-shape (Chrome 139): versions 104 and 124 drew the edge of the lens as a blue line across the tab bar', () => {
+    const old = (p: string) => p !== 'corner-shape';
+    expect(canRefract({ userAgent: WEBVIEW, deviceMemory: 8 }, no, old)).toBe(false);
+  });
   it('keeps the plain blur on a phone with 2 GB of memory or less, and with Reduce transparency', () => {
     expect(canRefract({ userAgent: WEBVIEW, deviceMemory: 2 }, no, can)).toBe(false);
     expect(canRefract({ userAgent: WEBVIEW, deviceMemory: 8 }, yes, can)).toBe(false);

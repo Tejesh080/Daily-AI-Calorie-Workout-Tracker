@@ -16,7 +16,9 @@ export function canRefract(nav: Nav = navigator, mq: (q: string) => { matches: b
   if (!chromium) return false;
   if ((nav.deviceMemory ?? 4) <= 2) return false;
   if (mq('(prefers-reduced-transparency: reduce)').matches) return false;
-  return supports('backdrop-filter', 'url(#a)');
+  // Chrome 104 and 124 say yes to the filter and draw the lens askew, as a blue line across the tab bar. It was seen right only in
+  // newer ones, and corner-shape (Chrome 139) is what tells them apart here.
+  return supports('backdrop-filter', 'url(#a)') && supports('corner-shape', 'round');
 }
 
 /** A faint split of colours at the rim, as thick glass shows: three passes of the lens, so only on phones with room. */
