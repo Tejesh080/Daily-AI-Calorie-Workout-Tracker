@@ -1,7 +1,7 @@
 import { merge } from './merge';
 import { loadState, migrate, savedElsewhere, writeState, type State } from './state';
 import { $, esc, setCurrency, today, xSvg } from './util';
-import { MAX_MS, makeEntry, reduced, settle } from './motion';
+import { MAX_MS, flyIn, makeEntry, reduced, settle } from './motion';
 import { dropMove, lensUp } from './glass';
 import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
 import { haptic, setHaptics } from './native';
@@ -170,6 +170,9 @@ export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, tra
  * and Progress the right one, so the + sits in the exact middle of the screen (`.tabs` in src/styles.css).
  */
 export const TAB_X: Partial<Record<Tab, number>> = { today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4, dishes: 3 / 4 };
+
+/** From which side a tab comes in: 1 from the right, -1 from the left, 0 for a screen that has no place in the bar. */
+export const sideOf = (was: Tab, next: Tab): number => (TAB_X[was] == null || TAB_X[next] == null ? 0 : Math.sign(TAB_X[next]! - TAB_X[was]!));
 
 export function renderHead() {
   const h = heads[tab]?.() ?? { title: 'Cals and Reps' };
@@ -390,6 +393,8 @@ export function route() {
   if (changed) leavers.forEach((f) => f(was, next));
   else if (moved) movers.forEach((f) => f());
   query = q;
+  // A tab to the right comes in from the right, one to the left from the left; a screen inside a tab rises as before.
+  document.body.style?.setProperty('--dir', String(changed ? sideOf(was, next) : 0));
   if (moved) enter();
   render(true);
   if (moved) window.scrollTo(0, next === 'meals' && IN_MEALS.includes(was) ? mealsAt : 0);
@@ -537,6 +542,7 @@ export function openSheet(k: string, back = false) {
   sheet = k;
   clearTimeout(outTimer);
   renderSheet(fresh);
+  if (fresh) flyIn($('.sheet-p'));
   // Drawn over another sheet it would keep the scroll of that one, with its own main box off the screen.
   const b = other && !fresh ? $('.sheet-b') : null;
   if (b) b.scrollTop = back ? (scrolled[k] ?? 0) : 0;

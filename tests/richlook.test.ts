@@ -131,9 +131,23 @@ describe('one slab for each part', () => {
 });
 
 describe('a light of its own for each part', () => {
-  it('is made of the data colours and changes only what stands behind the cards', () => {
-    const lights = [...css.matchAll(/\n(body(?:\[data-tab=\w+\])?(?:,body\[data-tab=\w+\])*)\{(--la:[^}]*)\}/g)];
-    expect(lights.map((m) => m[1])).toEqual(['body', 'body[data-tab=meals],body[data-tab=dishes],body[data-tab=shop]', 'body[data-tab=train]', 'body[data-tab=progress]', 'body[data-tab=settings]']);
-    for (const [, sel, d] of lights) expect(d.replace(/color-mix\(in srgb,var\(--(?:eaten|fat|pro|carb|water|mute)\) \d+%,transparent\)|transparent/g, ''), sel).toMatch(/^--la:;--lb:;--lc:;?$/);
+  const lights = new Map([...css.matchAll(/\n(body(?:\[data-[a-z]+=\w+\])?(?:,body\[data-tab=\w+\])*)\{([^}]*--la:[^}]*)\}/g)].map((m) => [m[1], m[2]]));
+  it('is one clean light behind the header, in two colours of the part, which glides to where the tab stands in the bar', () => {
+    expect([...lights.keys()]).toEqual(['body', 'body[data-day=over]', 'body[data-tab=meals],body[data-tab=dishes],body[data-tab=shop]', 'body[data-tab=train]', 'body[data-tab=progress]', 'body[data-tab=settings],body[data-tab=welcome]']);
+    for (const [sel, d] of lights) expect(d, sel).toMatch(/--la:light-dark\(#[0-9A-F]{6},#[0-9A-F]{6}\);--lb:light-dark\(#[0-9A-F]{6},#[0-9A-F]{6}\)/);
+    const at = [...lights].filter(([k]) => !k.includes('day')).map(([, d]) => parseFloat(d.match(/--skx:(-?\d+)vw/)![1]));
+    expect(at.slice(0, 4)).toEqual([...at.slice(0, 4)].sort((a, b) => a - b)); // Today on the left, Progress on the right
+  });
+  it('keeps clear of the colours that turn to mud in the dark: a dim orange or lime is brown or olive', () => {
+    for (const [sel, d] of lights) for (const [, hex] of d.matchAll(/light-dark\(#[0-9A-F]{6},(#[0-9A-F]{6})\)/g)) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+      const hue = hi === lo ? 0 : ((hi === r ? ((g - b) / (hi - lo)) % 6 : hi === g ? (b - r) / (hi - lo) + 2 : (r - g) / (hi - lo) + 4) * 60 + 360) % 360;
+      expect(hue < 25 || hue > 110, `${sel} ${hex} hue ${hue.toFixed(0)}`).toBe(true);
+    }
+  });
+  it('moves by transform alone and is drawn once, so scrolling costs a slow phone nothing', () => {
+    expect(css).toMatch(/\.sky i\{[^}]*transform:translateX\(var\(--skx\)\);transition:transform 700ms var\(--out\),background-color 700ms var\(--out\)\}/);
+    expect(readFileSync('index.html', 'utf8')).toContain('<div class="sky" aria-hidden="true"><i></i><i></i></div>');
   });
 });
+

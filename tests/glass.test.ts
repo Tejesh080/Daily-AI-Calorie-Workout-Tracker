@@ -160,8 +160,8 @@ describe('while the AI reads a meal', () => {
   it('keeps the pill dark glass in both modes, so its words keep their contrast over the colours', () => {
     const rule = css.match(/\n\.tpill\{([^}]*)\}/)![1];
     expect(rule).toContain('color-scheme:dark');
-    expect(rule).toContain('background:#0E0F0C');
-    expect(rule).toContain('color:#F2F1EA');
+    expect(rule).toContain('background:#0B0C0D');
+    expect(rule).toContain('color:#F4F4F1');
     // the colours flow only through the lower part, under the words
     expect(css).toMatch(/\.tpill::before\{[^}]*mask:linear-gradient\(180deg,transparent 52%,#000 92%\)/);
   });

@@ -70,6 +70,14 @@ export const MAX_MS = 300;
  */
 export const CROSS_MS = 900;
 
+/**
+ * The light behind the page (`.sky`) takes this long to glide to another tab, to change colour and to breathe when something was
+ * logged. It lies behind everything and no tap ever waits for it (owner, 27 December 2026: "cool animations").
+ */
+export const SKY_MS = 700;
+/** How long a picture is on its way from a row to its place in the sheet that opens. */
+export const FLY_MS = 300;
+
 /** True when the phone asks for less motion (Android: Remove animations). */
 export const reduced = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -142,6 +150,57 @@ export function makeEntry(el: { classList: { add(c: string): void; remove(c: str
       else el.classList.remove(cls);
     },
   };
+}
+
+/** The light behind the page swells once: something was logged. */
+export function breathe(sky = typeof document === 'undefined' ? null : document.querySelector('.sky')) {
+  if (!sky || reduced()) return;
+  sky.classList.remove('breath');
+  void (sky as HTMLElement).offsetWidth;
+  sky.classList.add('breath');
+  setTimeout(() => sky.classList.remove('breath'), SKY_MS);
+}
+
+/** What a picture shows, from its address: the small copy for a row and the large one for a card have one name and end differently. */
+export const picKey = (src: string) => src.split(/[?#]/)[0].split('/').pop()!.replace(/(?:-[\w-]{8})?\.\w+$/, '');
+/** The picture under the finger: in what was tapped, or beside it in the same row. */
+let tapped: { key: string; at: DOMRect; round: string } | null = null;
+export function noteTap(el: Element | null | undefined) {
+  tapped = null;
+  if (!el || reduced()) return;
+  const img = el.querySelector?.('img') ?? el.closest('li,.xcard,.fadded')?.querySelector('img');
+  if (!img?.getAttribute('src')) return;
+  tapped = { key: picKey(img.src), at: img.getBoundingClientRect(), round: getComputedStyle(img).borderRadius };
+}
+/**
+ * The picture that was tapped travels to its place in the sheet that has just been drawn, where the same picture stands, instead
+ * of one going and another coming. A copy flies over the page, takes no tap and is gone after FLY_MS; the sheet's own waits for it.
+ */
+export function flyIn(sheet: HTMLElement | null): boolean {
+  const from = tapped;
+  tapped = null;
+  if (!from || !sheet || typeof sheet.animate !== 'function') return false;
+  const to = [...sheet.querySelectorAll('img')].find((i) => picKey(i.src) === from.key);
+  if (!to || !from.at.width) return false;
+  // The sheet is still below the screen: where it will stand is its own height from the bottom.
+  const lift = sheet.getBoundingClientRect().top - (window.innerHeight - sheet.offsetHeight),
+    end = to.getBoundingClientRect();
+  if (!end.width) return false;
+  const copy = document.createElement('img');
+  copy.src = to.src;
+  copy.className = 'flying';
+  copy.alt = '';
+  const px = (r: { left: number; top: number; width: number; height: number }, round: string) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: round });
+  document.body.append(copy);
+  to.style.opacity = '0';
+  const done = () => {
+    copy.remove();
+    to.style.opacity = '';
+  };
+  const move = copy.animate([px(from.at, from.round), px({ left: end.left, top: end.top - lift, width: end.width, height: end.height }, getComputedStyle(to).borderRadius)], { duration: FLY_MS, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' });
+  move.onfinish = move.oncancel = done;
+  setTimeout(done, FLY_MS + 80); // a tab in the background never tells
+  return true;
 }
 
 /**

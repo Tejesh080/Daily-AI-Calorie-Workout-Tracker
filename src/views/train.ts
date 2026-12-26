@@ -206,7 +206,7 @@ export function vTrain() {
     open = weekDoneIds(d);
   const exl = (k: string) =>
     p.s[k].x.length
-      ? `<ol class="exl">${p.s[k].x.map((x) => `<li><span>${esc(exOf(x[0]).n)}</span><span class="xs num">${setsReps(x[1], x[2])}</span></li>`).join('')}</ol>`
+      ? `<ol class="exl">${p.s[k].x.map((x) => `<li>${exThumb(x[0], exOf(x[0]).n, exOf(x[0]).m, drawnOf(p.s[k].x.map((y) => y[0])))}<span>${esc(exOf(x[0]).n)}</span><span class="xs num">${setsReps(x[1], x[2])}</span></li>`).join('')}</ol>`
       : '<p class="note">No exercises yet.</p>';
   // An empty session cannot be started: the button edits it instead. The next session's is the screen's main button.
   const goBtn = (k: string, main: boolean) => {
@@ -235,10 +235,10 @@ export function vTrain() {
     return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
   return `<section class="wrap">${strip}${planCard(false)}
   <div class="card hero nextup"><h2>Next: ${esc(next.n)}</h2><p class="note">${esc(next.t)}</p>
-  ${next.x.length ? `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(String(nSets))}">${nSets}</span><small> set${nSets === 1 ? '' : 's'}</small></span> <small class="num">${exCount(next.x.length)}${est ? `<br>${est}` : ''}</small></p>${setMeter(next.x.map((x) => x[1]))}` : ''}
+  ${next.x.length ? `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(String(nSets))}">${nSets}</span><small> set${nSets === 1 ? '' : 's'}</small></span> <small class="num">${exCount(next.x.length)}${est ? `<br>${est}` : ''}</small></p>` : ''}
   <div class="row">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
   ${next.x.length ? `<div class="card"><h2>Exercises</h2>${exl(nd)}</div>` : ''}
-  <div class="card actcard"><h2>Other activity</h2><button class="ghost" data-act="actopen">Log a walk or sport</button></div>
+  <button class="ghost wide actrow" data-act="actopen">Log a walk or sport</button>
   ${muscleCard(d)}
   <div class="sec"><h2>Coming up</h2></div>
   <div class="stack12">${p.order
@@ -316,7 +316,7 @@ function player(k: string) {
 function muscleCard(d: string) {
   const w = weekMuscleSets(sessions(), d);
   if (!w.length) return '';
-  return `<div class="card musc"><h2>Muscles this week</h2><ul>${w.map((x) => muscleRing(x.m, x.sets)).join('')}</ul><p class="note">Sets for each muscle. A full ring is 10, and 10 to 20 a week is a good amount. An exercise counts half for the second muscle it works.</p></div>`;
+  return `<div class="card musc"><h2>Muscles this week</h2><ul>${w.map((x) => muscleRing(x.m, x.sets)).join('')}</ul><p class="note">10 to 20 sets a week is a good amount, and a full ring is 10. A second muscle counts half.</p></div>`;
 }
 
 /** What comes after a set of an exercise in a pair: "No rest: go straight to Rope pushdown", "Then back to Biceps curl". */
@@ -408,10 +408,8 @@ function firstTime(range: string, hold: boolean, bodyweight: boolean) {
 }
 
 /** The small pictures of a workout are of one kind: where most of its exercises have no photo (at home), the plank is drawn too. */
-const drawnIn = (s: Session) => {
-  const p = planOf(s);
-  return p.filter(([k]) => !(k in EX)).length * 2 > p.length;
-};
+const drawnOf = (keys: readonly string[]) => keys.filter((k) => !(k in EX)).length * 2 > keys.length;
+const drawnIn = (s: Session) => drawnOf(planOf(s).map(([k]) => k));
 
 function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   const e = exOf(k),

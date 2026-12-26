@@ -62,7 +62,7 @@ describe('the same look on a phone with an older browser', () => {
     // It was kept plain before light-dark() (Chrome 123, iOS 17.5), though the build translates it for older browsers.
     expect(css).not.toContain('@supports (color:light-dark(');
     expect(value('.hero', '--card')).toEqual(['light-dark(#141513,#F1EEE5)']);
-    expect(value('.hero', '--ink')).toEqual(['light-dark(#F2F1EA,#141513)']);
+    expect(value('.hero', '--ink')).toEqual(['light-dark(#F4F4F1,#141513)']);
   });
   it('the picture and the video of an exercise have a height before Chrome 88 and iOS 15, which brought aspect-ratio', () => {
     // Everything in the box is laid over it, so without that line it was 0 px high and nothing of it showed.
@@ -139,7 +139,7 @@ describe('a rule a browser cannot read, which it leaves out whole', () => {
     expect(value('section.wrap>.card+.card', 'margin-top')).toEqual(['12px']);
   });
   it('and :has(), from Chrome 105, only sets what the screen can do without', () => {
-    expect(all.filter((r) => r.sel.includes(':has(')).map((r) => r.sel)).toEqual(['.qgrid:has(.qt:last-child:nth-child(odd))', 'label:has(>input[type=file]:focus-visible)']);
+    expect(all.filter((r) => r.sel.includes(':has(')).map((r) => r.sel)).toEqual(['label:has(>input[type=file]:focus-visible)']);
   });
 });
 

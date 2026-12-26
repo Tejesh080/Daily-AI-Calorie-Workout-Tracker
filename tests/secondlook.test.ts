@@ -68,14 +68,13 @@ function stands(alpha: number, over: [number, number, number], ground: [number, 
 const pair = (v: string) => [...v.matchAll(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/g)].map((m) => [+m[1], +m[2], +m[3], +m[4]] as [number, number, number, number]);
 
 describe('a button that is not the main one', () => {
-  it('has an edge that can be seen on a white card, in both modes', () => {
-    // It was the card's own white with an edge of 1.11 to 1: "Log" and "Not now" read as loose bold words.
-    const edge = css.match(/--btn-edge:(light-dark\([^;]+\));/)?.[1] ?? '';
-    const [light, dark] = pair(edge);
-    expect(stands(light[3], [light[0], light[1], light[2]], [251, 250, 246])).toBeGreaterThan(1.35);
-    expect(stands(dark[3], [dark[0], dark[1], dark[2]], [23, 24, 22])).toBeGreaterThan(1.35);
-    expect(said('.ghost')).toContain('border-color:var(--btn-edge)');
-    expect(said('.chip')).toContain('border-color:var(--btn-edge)');
+  it('is a pill that can be seen on a card and on the page, in both modes', () => {
+    // It was the card's own white with an edge of 1.11 to 1: "Log" and "Not now" read as loose bold words. Since 27 December
+    // 2026 it is filled, without an outline: a veil of ink, so it is darker than whatever it lies on.
+    const fill = [...css.matchAll(/\n\.chip,\.ghost\{background:(light-dark\((?:[^()]|\([^()]*\))*\))/g)].pop()?.[1] ?? '';
+    const [light, dark] = pair(fill);
+    for (const on of [[255, 255, 255], [241, 241, 239]] as [number, number, number][]) expect(stands(light[3], [light[0], light[1], light[2]], on)).toBeGreaterThan(1.18);
+    for (const on of [[23, 24, 26], [11, 12, 13]] as [number, number, number][]) expect(stands(dark[3], [dark[0], dark[1], dark[2]], on)).toBeGreaterThan(1.3);
   });
   it('fills its row with its neighbours in an open workout, so none stands alone under the others', () => {
     expect(said('.exacts>.ghost')).toMatch(/flex:1 1 0/);
@@ -399,7 +398,6 @@ describe('the + menu with AI logging on', () => {
     const first = readFileSync('src/views/aifirst.ts', 'utf8');
     expect(first).toMatch(/<button class="card qcam" data-act="\$\{snap\}">\$\{CAMERA\}<b>Photo<\/b><span class="sr"> of your meal<\/span><\/button>/);
     expect(said('.qcam')).not.toMatch(/background|border:0/); // the card's own
-    expect(said('.qask')).toContain('box-shadow:inset 0 1px 0');
     // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two
     expect(said('.hugetext .qai')).toContain('flex-direction:column');
   });

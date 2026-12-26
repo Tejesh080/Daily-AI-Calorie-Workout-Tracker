@@ -229,7 +229,7 @@ describe('the Train screen between workouts', () => {
     expect(html).toContain('<h2>Coming up</h2>');
     expect(html).not.toContain('The rotation');
     expect(html).not.toContain('Miss a day');
-    expect(html).toContain('<h2>Other activity</h2>');
+    expect(html).toContain('data-act="actopen">Log a walk or sport</button>');
     expect(html).toContain('Log a walk or sport');
     expect(html).not.toContain('Did something else');
     expect(html).not.toContain('counts for your week too');
@@ -246,7 +246,7 @@ describe('the Train screen between workouts', () => {
     const ok = (): SetRow[] => [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }];
     S.lifts = { s1: { ...session({ bench: ok() }), date: today(), done: 1 } };
     const html = vTrain();
-    expect(html).toContain('Sets for each muscle. A full ring is 10, and 10 to 20 a week is a good amount. An exercise counts half for the second muscle it works.');
+    expect(html).toContain('10 to 20 sets a week is a good amount, and a full ring is 10. A second muscle counts half.');
     expect(html).not.toContain('Most people grow well');
     // The next workout and its Start button come before the muscle card.
     expect(html.indexOf('<h2>Up next</h2>')).toBeLessThan(html.indexOf('<h2>Muscles this week</h2>'));

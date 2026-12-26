@@ -104,10 +104,18 @@ const head = (a: string, items: [string, string][], on: string, name: string) =>
 const sub = (says: string, k: string, all: string) => `<div class="xsub"><small>${says}</small><button class="xall" data-act="dishes" data-k="${k}"><span>All ${all}</span>${goSvg}</button></div>`;
 const counting = (n: number, name: string) => `${n}<span class="sr"> ${name}</span>`;
 
-/** Kinds of dish, each with how many there are: the way to paneer or dosa without typing. */
+/** Kinds of dish, each with a picture: the way to paneer or dosa without typing. */
 function kinds() {
   const has = KINDS.map((x) => ({ ...x, n: ofKind(x.k).length })).filter((x) => x.n);
-  return has.length ? `<section class="card xkinds"><h2>Kinds of dish</h2><div class="chips wrapc">${has.map((x) => `<button class="chip" data-act="dishes" data-k="k:${x.k}">${x.label} <small class="num">${x.n}</small></button>`).join('')}</div></section>` : '';
+  // Each with a dish of its kind, a plain one first: “Paneer curry”, not a chilla that has paneer in it.
+  const pic = (k: string) =>
+    [...ofKind(k)]
+      .sort((a, b) => a.title.length - b.title.length)
+      .map((d) => picOf(d, 'psm'))
+      .find(Boolean) ?? '';
+  return has.length
+    ? `<section class="xsec xkinds"><h2>Kinds of dish</h2><div class="kshelf" role="group" aria-label="Kinds of dish">${has.map((x) => `<button class="kind" data-act="dishes" data-k="k:${x.k}">${pic(x.k)}<span>${x.label}</span></button>`).join('')}</div></section>`
+    : '';
 }
 function landing() {
   const on = chosen(),
@@ -128,10 +136,10 @@ function landing() {
   if (!all.length) return `${top}<div class="xnone"><p>Every ${ONE[on]} here has a food you leave out.</p><div class="row"><button class="ghost" data-act="exeats">Change what you leave out</button></div></div></section>${kinds()}${healthNote}`;
   const cards = ofTheDay(shelf, today(), 8).map((d) => card(d, on)).join('');
   return `${top}
-  ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, counting(fits!.list.length, `${MANY[on]} that fit today`)) : sub('A few to look at, others every day', `all ${on}`, counting(all.length, MANY[on]))}
+  ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, counting(fits!.list.length, `${MANY[on]} that fit today`)) : sub('Today’s picks', `all ${on}`, counting(all.length, MANY[on]))}
   <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${cards}</div>${cards.includes('"dring') ? ringKey() : ''}</section>
   <section class="xsec"><h2 class="sr">${LIST[E.by]}</h2>${head('exby', [['protein', LIST.protein], ['kcal', LIST.kcal]], E.by, 'By what they give')}
-  ${sub(`${cap(MANY[on])} with ${bound(E.by, best)}, ${E.by === 'protein' ? 'most' : 'fewest'} first`, `all ${on} ${E.by}`, MANY[on])}
+  ${sub(cap(bound(E.by, best)), `all ${on} ${E.by}`, MANY[on])}
   ${rows(best, E.by, { slot: on })}</section>
   ${kinds()}${healthNote}`;
 }

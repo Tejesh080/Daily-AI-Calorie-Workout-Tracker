@@ -65,9 +65,6 @@ describe('large text', () => {
     expect(progress).not.toContain('grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto');
     expect(rule('.wform')).toContain('flex-wrap:wrap');
   });
-  it('lets a card with a long button put the button under its text', () => {
-    expect(rule('.actcard')).toContain('flex-wrap:wrap');
-  });
   // The large text audit at 1.5 times (December 2026): what overlapped or was cut off at 360 and 393 px.
   it('keeps a day name in the food log clear of its totals, which go under it when both do not fit', () => {
     // flex:1 let "Today" shrink below its own width, so "1,490 kcal" was drawn on top of it
@@ -251,13 +248,12 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(blurred.sort()).toEqual(['.glass,.tabs,.top.scrolled,.toast,.rest,.gear', '.ph', '.refract .tabs,.refract .glass,.refract .gear', '.sheet-p']);
     const card = [...bare.matchAll(/\n\.card,[^{}]*\.skel\{([^}]*)\}/g)].pop()![1];
     expect(card).toContain('background:var(--gl-card)');
-    expect(card).toMatch(/box-shadow:inset 0 1px 0 var\(--gl-rim\)/);
+    expect(card).toContain('border:1px solid transparent'); // one clean surface: no outline, no rim of light (27 December 2026)
     expect(card).not.toMatch(/backdrop-filter/);
-    // the wash of data colours lives only behind everything, fixed and untouchable; the one light in a card is the red
-    // one of a day over its target (the owner, 23 December 2026), and in a tile of the + menu there is a corner of the
-    // colour of what it is for (the owner, 25 December 2026: "ultra rich and premium")
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.qt::before', 'body::before', '.hhot', '.hhot::after']);
-    expect(bare).toMatch(/body::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none/);
+    // the light lives only behind everything, fixed and untouchable (the lamps are masks, not gradients); the one light in a
+    // card is the red one of a day over its target (the owner, 23 December 2026)
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.sky i', '.hhot']);
+    expect(bare).toMatch(/\.sky\{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var\(--bg\)\}/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
   });
@@ -287,12 +283,14 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     // Solid as well as clear of blur. A rule for the glass that bends light is the stronger one, so its bar is named with it.
     expect(['.glass', '.gear', '.sheet-p', '.rest', '.toast', '.top.scrolled', '.refract .tabs', '.ph'].filter((s) => !ground.includes(s))).toEqual([]);
   });
-  it('lights the edge of every card and every piece of glass, and puts a fine grain under the page', () => {
+  // 27 December 2026 (the owner: "changing the backgrounds to bit more modern"): the grain, the wash of three colours and the outline
+  // of light round every card were what looked muddy and made by a machine.
+  it('lights the edge of what floats only, and keeps the page and the cards clean: no grain, no gloss', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(bare).toMatch(/\.card::after,[^{}]*\.skel::after,\.glass::before,\.gear::before,\.sheet-p::before\{[^}]*pointer-events:none;background:linear-gradient\(135deg,var\(--gl-spec\)[^}]*mask-composite:exclude\}/);
-    // drawn at 160 and shown at 90: at its own size a sharp phone screen made leather of it, behind small print too
-    expect(bare).toMatch(/--grain:url\("data:image\/svg\+xml,[^"]*width='90' height='90' viewBox='0 0 160 160'[^"]*feTurbulence/);
-    expect(bare).toMatch(/body::before\{[^}]*,var\(--grain\),radial-gradient[^}]*background-blend-mode:normal,soft-light,normal,normal,normal\}/);
+    expect(bare).toMatch(/\n\.glass::before,\.gear::before,\.sheet-p::before\{[^}]*pointer-events:none;background:linear-gradient\(135deg,var\(--gl-spec\)[^}]*mask-composite:exclude\}/);
+    expect(bare).not.toMatch(/--grain|feTurbulence|background-blend-mode/);
+    expect(bare).toMatch(/\n\.hero\{background:light-dark\(#141517,#F6F6F3\);border-color:transparent;box-shadow:none\}/);
+    for (const flat of ['.btn', '.qask', '.wk button.now', '.tabs .add']) expect([...bare.matchAll(/([^{}]+)\{([^{}]*linear-gradient[^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === flat)).map((m) => m[1].trim()), flat).toEqual([]);
     // the pills keep their ::after for the larger tap area, so glass draws its rim on ::before
     expect(bare).toMatch(/\.pill::after/);
   });
@@ -398,7 +396,6 @@ describe('the other screens in the warm paper system', () => {
     // In dark mode the exercises of a workout and the lists in sheets had no edge at all, beside cards that did.
     expect(css).toContain(`${all.join(',')}{background:var(--card);border:1px solid var(--edge);border-radius:var(--r)}`);
     expect(css).toContain(`${all.join(',')}{position:relative;background:var(--gl-card);`);
-    for (const sel of all) expect(css, sel).toMatch(new RegExp(`\\${sel}::after[^{}]*\\{content:""`));
     for (const sel of [...all.slice(1), '.qt']) expect(at(sel), sel).not.toMatch(/background|border|box-shadow/);
     expect(readFileSync('src/views/quick.ts', 'utf8')).toContain('class="card qt"');
     expect(at('.ghost'), '.ghost').not.toMatch(/box-shadow:(?!none)/);
@@ -626,7 +623,7 @@ describe('headings', () => {
     expect(over(train)).toEqual(['Coming up']);
     expect(over(progress)).toEqual([]);
     expect(over(meals)).toEqual([]); // on Explore the headings are the choices themselves
-    expect(inCards(train)).toEqual(['Next: Upper body A', 'Exercises', 'Other activity']);
+    expect(inCards(train)).toEqual(['Next: Upper body A', 'Exercises']);
     expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Weigh-ins', 'Body size', 'Trends', 'Steps', 'Strength', 'Workouts']);
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
@@ -669,7 +666,7 @@ describe('one scale of corners and one feel of a press', () => {
     expect([px('r'), px('rm'), px('ri'), px('rs')]).toEqual([28, 18, 14, 8]);
     // Smoother corners only where the browser draws them, and then on the rim of light too, or it leaves the edge.
     expect(css).toMatch(/@supports \(corner-shape:superellipse\(1\.4\)\)\{\n:root\{--r:32px\}/);
-    expect(css).toMatch(/\.card::after,[^{}]*\.sheet-p::before\{corner-shape:inherit\}/);
+    expect(css).toMatch(/\.hhot,\.wlevel,\.sheet-p::before\{corner-shape:inherit\}/);
   });
   it('presses buttons, small round ones and cards by one depth each', () => {
     const pressed = [...bare.matchAll(/([^{}]*:active[^{}]*)\{([^{}]*)\}/g)].filter((m) => /scale\(/.test(m[2]));
@@ -686,10 +683,10 @@ describe('one scale of corners and one feel of a press', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
       strip = readFileSync('index.html', 'utf8').match(/theme-color" content="(#\w+)"[^>]*light|light[^>]*theme-color[^>]*content="(#\w+)"/);
     // The page's own colour is what the phone paints there; the wash comes up from it, except under the clock of the Android app.
-    expect(bare).toContain('--bg:light-dark(#E8E6DE,#0E0F0C)');
-    expect(strip?.[1] ?? strip?.[2]).toBe('#E8E6DE');
+    expect(bare).toContain('--bg:light-dark(#F1F1EF,#0B0C0D)');
+    expect(strip?.[1] ?? strip?.[2]).toBe('#F1F1EF');
     expect(bare).toMatch(/--fade:max\(0px,96px - 9\*var\(--safe-t\)\)/);
-    expect(bare).toMatch(/body::before\{[^}]*background:linear-gradient\(var\(--bg\),var\(--bg0\) var\(--fade\)\),var\(--grain\)/);
+    expect(bare).toMatch(/\.sky::after\{[^}]*background:linear-gradient\(var\(--bg\),var\(--bg0\)\)/);
     expect(bare).toMatch(/\.top\.scrolled\{background:linear-gradient\(var\(--bg\),/);
     expect(bare).toMatch(/\.player i\{[^}]*background-size:200% auto/);
   });

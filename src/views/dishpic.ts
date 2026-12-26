@@ -60,6 +60,13 @@ export function linePic(es: readonly (Entry | Fav['es'][number])[], dish?: strin
   const pic = rowPic(url);
   return photoBtn(es, name, photo ?? one.id, pic) || pic;
 }
+/** The dal, roti and chai of the welcome's title. */
+export const welcomePics = () => `<div class="wpics" aria-hidden="true">${['khatti-dal', 'roti', 'chai'].map((n) => `<img src="${esc(smallOf.get(n) ?? '')}" alt="" decoding="async">`).join('')}</div>`;
+/** What a meal looked like, beside its name on Today: the food that gave it the most and has a picture. Nothing where none has one. */
+export function mealFace(es: readonly Entry[]): string {
+  const url = [...es].sort((a, b) => (b.v[0] ?? 0) - (a.v[0] ?? 0)).map((e) => lineUrl(e)).find(Boolean);
+  return url ? `<img class="mface" src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '';
+}
 /** The app's picture of a food that is not logged yet, in the search and in its own sheet: the address, or nothing. */
 export function foodUrl(f: Food, own?: { dish?: string; items: readonly unknown[] }): string | undefined {
   return own?.dish ? smallFor(splitName(own.dish)[0]) : smallFor(shownName(f), (own?.items.length ?? 0) > 1);

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROSS_MS, MAX_MS, flash, makeEntry, makeLoop, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
+import { CROSS_MS, FLY_MS, MAX_MS, SKY_MS, flash, makeEntry, makeLoop, picKey, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
@@ -18,7 +18,8 @@ describe('motion timing', () => {
   it('keeps every transition within the limit', () => {
     expect(MAX_MS).toBeLessThanOrEqual(300);
     for (const d of decls('transition')) {
-      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(MAX_MS);
+      // The light behind the page may take longer to glide over: nothing is ever waiting for it.
+      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(/^(?:\/\*[\s\S]*\*\/\s*)?\.sky /.test(d.sel) ? SKY_MS : MAX_MS);
     }
   });
 
@@ -28,7 +29,7 @@ describe('motion timing', () => {
       // Several on one element are each looked at by themselves; a curve's own commas do not part them.
       for (const one of d.v.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, (x) => x.replace(/,/g, ';')).split(',')) {
         const [dur = 0, delay = 0] = times(one);
-        expect(dur + delay, `${d.sel} { animation:${one} }`).toBeLessThanOrEqual(d.sel.startsWith('.cross ') ? CROSS_MS : MAX_MS);
+        expect(dur + delay, `${d.sel} { animation:${one} }`).toBeLessThanOrEqual(d.sel.startsWith('.cross ') ? CROSS_MS : d.sel.startsWith('.sky.breath ') ? SKY_MS : MAX_MS);
       }
     }
     const longest = Math.max(...decls('animation-delay').flatMap((d) => times(d.v)));
@@ -41,7 +42,8 @@ describe('motion timing', () => {
     expect(CROSS_MS).toBeLessThanOrEqual(900);
     const long = [...decls('animation'), ...decls('animation-duration')].filter((d) => !/\binfinite\b/.test(d.v) && times(d.v).some((t) => t > MAX_MS));
     expect(long.length).toBeGreaterThan(0);
-    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross /);
+    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross |^\.sky\.breath /);
+    expect(SKY_MS).toBeLessThanOrEqual(700);
     for (const s of ['.hhot', '.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
     // The last digits run a little longer than the others: they too have to be done in time.
     const start = 320;
@@ -252,3 +254,28 @@ describe('controls that glide', () => {
   });
 });
 
+describe('a picture that travels', () => {
+  it('knows the small copy in a row and the large one in the sheet as one picture, with and without the letters a build adds', () => {
+    expect(picKey('/assets/palak-paneer-D3k_9xQz.webp')).toBe('palak-paneer');
+    expect(picKey('https://x.y/src/dishes/palak-paneer.webp?url')).toBe('palak-paneer');
+    expect(picKey('/assets/poha-AbC12-x9.webp')).toBe('poha');
+    expect(picKey('/assets/palak-paneer-D3k_9xQz.webp')).not.toBe(picKey('/assets/paneer-tikka-D3k_9xQz.webp'));
+  });
+  it('is there within the limit, over everything, and takes no tap', () => {
+    expect(FLY_MS).toBeLessThanOrEqual(MAX_MS);
+    expect(css).toMatch(/\.flying\{position:fixed;z-index:80;pointer-events:none/);
+  });
+});
+
+describe('from which side a tab comes in', () => {
+  it('is the side it stands on in the bar, and none for a screen inside a tab', async () => {
+    const { sideOf } = await import('../src/app');
+    expect(sideOf('today', 'train')).toBe(1);
+    expect(sideOf('progress', 'meals')).toBe(-1);
+    expect(sideOf('meals', 'dishes')).toBe(0);
+    expect(sideOf('today', 'settings')).toBe(0);
+    // cut off at the edge, or the page is wider for a moment and the tab bar jumps
+    expect(css).toMatch(/@supports \(overflow:clip\)\{body\.enter #view\{overflow-x:clip\}/);
+    expect(css).toMatch(/@keyframes come\{from\{opacity:0;transform:translate\(calc\(var\(--dir,0\)\*36px\)/);
+  });
+});

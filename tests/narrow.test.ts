@@ -50,7 +50,7 @@ describe('a name with something beside it', () => {
     ['.exh', '.exh .exw'],
     ['.akhd', '.akn'],
     ['.mfood', '.mfood .mn'],
-    ['.exl li', '.exl li>span:first-child'],
+    ['.exl li', '.exl li>span:nth-child(2)'],
   ])('%s: the name keeps its words whole', (row, name) => {
     expect(rule(row)).toContain('flex-wrap:wrap');
     const d = rule(name) + (/ \.exw$/.test(name) ? rule('h2') : '');

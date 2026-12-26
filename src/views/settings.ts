@@ -9,7 +9,7 @@ import { testerOn } from '../tester';
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
 import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } from '../native';
 import { canReport, crashWanted, letCrashReports } from '../crash';
-import { welcomeArt } from '../illustrations';
+import { welcomePics } from './dishpic';
 import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C, numEms } from './todaybits';
 import { setTargets } from '../checkin';
@@ -219,9 +219,9 @@ export function vWelcome() {
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
   // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
   const ws = (n: number, name: string) => `<div class="ws s${n}" role="group" aria-label="${name}" tabindex="-1">`;
-  const art = `<div class="wartbox">${welcomeArt()}</div>
+  const art = `<div class="wartbox">${welcomePics()}</div>
    <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
-   <p class="kc">Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone${offered() ? ' unless you sign in' : ''}.</p>`;
+   <p class="kc">Write down what you eat and train, free and without internet. Everything stays on this phone${offered() ? ' unless you sign in' : ''}.</p>`;
   return `<section class="wrap"><form data-form="welcome" class="wz" data-step="${wStep}" novalidate>
   <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
   <p class="sr" id="wzc" aria-live="polite">${wStep ? 'Step 1 of 3' : ''}</p>
@@ -364,7 +364,7 @@ const helloBox = () =>
     hello.wait
       ? `<div role="status">${pill(hello.wait)}</div>`
       : `${hello.why ? `<p class="warn" role="alert">${esc(hello.why)}</p>` : ''}<button type="button" class="btn wide gbtn" data-act="signin">${G}Continue with Google</button>
-   <p class="note">Keeps a copy of what you log, brings it to your next phone, and turns on AI logging.</p>
+   <p class="note">Keeps a copy of what you write down, and turns on AI logging.</p>
    <button type="button" class="ghost wide" data-act="wstep" data-k="1">Start without an account</button>
    <div class="row wzfile">${pickBackup('link', 'Restore a backup')}</div>`
   }</div>`;

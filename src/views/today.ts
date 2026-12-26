@@ -9,7 +9,7 @@ import { openLog } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
 import { foodLine, mealRows } from './foodlog';
-import { lined } from './dishpic';
+import { lined, mealFace } from './dishpic';
 import { dishBox, dishCount } from './dish';
 import './mealphoto';
 import { byMeal, mealLines } from '../dish';
@@ -392,7 +392,7 @@ export function mealRow(d: string, slot: Slot) {
   if (!es.length)
     return `<li class="dmeal"><h3><button class="dmt" data-act="logslot" data-k="${slot}">${mealMark(slot)}<span class="dmn">${name}</span><span class="sr">, add food</span><span class="radd" aria-hidden="true">${plusSvg}</span></button></h3></li>`;
   const open = !!shown.get(d + slot);
-  const head = `<div class="dmh"><h3><button class="dmt" data-act="mealopen" data-k="${slot}" aria-expanded="${open}">${mealMark(slot)}<span class="dmn">${name}</span>${chev}<span class="dmk num">${fmt(val(totals(es), 'kcal'))}<span class="sbu"> kcal</span></span></button></h3><button class="radd" data-act="logslot" data-k="${slot}" aria-label="Add food to ${low}">${plusSvg}</button></div>`;
+  const head = `<div class="dmh"><h3><button class="dmt" data-act="mealopen" data-k="${slot}" aria-expanded="${open}">${mealFace(es) || mealMark(slot)}<span class="dmn">${name}</span>${chev}<span class="dmk num">${fmt(val(totals(es), 'kcal'))}<span class="sbu"> kcal</span></span></button></h3><button class="radd" data-act="logslot" data-k="${slot}" aria-label="Add food to ${low}">${plusSvg}</button></div>`;
   if (!open) return `<li class="dmeal">${head}</li>`;
   const food = (e: Entry) => {
     const g = amountText(e);
@@ -408,11 +408,15 @@ export function mealRow(d: string, slot: Slot) {
 /** The tick beside "Logged" on a plan meal on the Meals tab. */
 export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>';
 
+/** What the light behind Today says of the day: red once it is over its target (`body[data-day]` in src/styles.css). */
+export const dayLight = (d: string): '' | 'over' => (S.targets.kcal - dayKcal(d) < 0 ? 'over' : '');
+
 export function vToday() {
   const t = today(),
     d = viewDay(),
     isToday = d === t;
   noticeFood(d);
+  if (typeof document !== 'undefined' && document.body?.dataset) document.body.dataset.day = dayLight(d);
   const hello = quietDay(d) && nothingLogged() ? '<p class="mhello">Nothing logged yet. Tap + beside a meal to add food.</p>' : '';
   return `<section class="wrap">${movedCard()}${homeCard()}${weekHtml(d)}
   ${heroHtml(d, isToday)}

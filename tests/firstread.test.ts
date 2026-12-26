@@ -118,8 +118,8 @@ describe('workouts are counted one way', () => {
 });
 
 describe('words that explain themselves', () => {
-  it('says what logging is on the first screen', () => {
-    expect(read(settings.vWelcome())).toContain('Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone unless you sign in.');
+  it('says what the app is for in words nobody has to learn first', () => {
+    expect(read(settings.vWelcome())).toContain('Write down what you eat and train, free and without internet. Everything stays on this phone unless you sign in.');
   });
   it('asks about a normal week in answers that do not overlap, with one for someone on their feet all day', () => {
     const h = read(settings.planFields({}));

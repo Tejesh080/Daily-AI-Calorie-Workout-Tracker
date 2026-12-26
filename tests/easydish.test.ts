@@ -158,7 +158,7 @@ describe('what fits today', () => {
       was = cards();
     tap('dadd', was[0], { s: 'd' });
     expect(cards()).toEqual(was);
-    expect(read(explore.exploreHtml())).toContain('A few to look at, others every day');
+    expect(read(explore.exploreHtml())).toContain('Today’s picks');
     app.S.days[T].e.pop(); // Undo
     expect(read(explore.exploreHtml())).toContain('Fits today, up to 810 kcal');
     // On the way back to Meals it is worked out anew: with dinner eaten, no half of a second one.
@@ -189,7 +189,7 @@ describe('what fits today', () => {
     eat('l', 2400);
     expect(fitting('d').list).toEqual([]);
     const h = read(explore.exploreHtml());
-    expect(h).toContain('A few to look at, others every day');
+    expect(h).toContain('Today’s picks');
     expect(h).not.toContain('Fits today');
     expect(h).not.toMatch(/undefined|NaN|-\d/);
   });
@@ -272,7 +272,7 @@ describe('how much of a dish', () => {
 });
 
 describe('kinds of dish', () => {
-  it('open a list of that kind, with how many there are, for every way of eating', () => {
+  it('open a list of that kind, each with a picture, for every way of eating', () => {
     for (const diet of ['veg', 'egg', 'nonveg', 'jain'] as const) {
       eats(diet);
       const h = explore.exploreHtml(),
@@ -281,7 +281,8 @@ describe('kinds of dish', () => {
       for (const [, k, label] of shown) {
         const ds = ofKind(k);
         expect(ds.length, `${diet} ${k}`).toBeGreaterThan(0);
-        expect(read(label)).toBe(`${KINDS.find((x) => x.k === k)!.label} ${ds.length}`);
+        expect(read(label)).toBe(KINDS.find((x) => x.k === k)!.label);
+        expect(label, `${diet} ${k}`).toMatch(/<img class="dpic psm/); // a picture says it faster than a count
         tap('dishes', `k:${k}`);
         expect(explore.dishesHead().title).toBe(KINDS.find((x) => x.k === k)!.label);
         expect(read(explore.vDishes())).toContain(ds.reduce((a, b) => (b.protein > a.protein ? b : a)).title);

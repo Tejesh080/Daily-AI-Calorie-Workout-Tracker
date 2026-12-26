@@ -19,14 +19,14 @@ const step = (html: string, n: number) => html.slice(html.indexOf(`class="ws s${
 const pressedSex = (h: string) => [...h.matchAll(/data-act="psex" data-k="([^"]*)" aria-pressed="(true|false)"/g)].filter((x) => x[2] === 'true').map((x) => x[1]);
 
 describe('welcome step 1', () => {
-  it('opens with the plate and dumbbell drawing, hidden from screen readers, and says what the app shows you', () => {
+  it('opens with pictures of the dal, roti and chai of its title, hidden from screen readers', () => {
     const s1 = step(m.vWelcome(), 0);
-    expect(s1).toContain('class="art wart"');
-    expect(s1).toMatch(/<svg class="art wart"[^>]*aria-hidden="true"/);
+    expect(s1).toContain('<div class="wpics" aria-hidden="true">');
+    expect([...s1.matchAll(/foodpics\/([a-z-]+)[^"]*\.webp/g)].map((m) => m[1])).toEqual(['khatti-dal', 'roti', 'chai']);
     // What this app is for, in food its users eat. It was "Food, training and weight in one place." and a row of three
     // ticks, which could stand on any app.
     expect(s1).toContain('See the calories in your dal, roti and chai.</h2>');
-    expect(s1).toContain('Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone unless you sign in.</p>');
+    expect(s1).toContain('Write down what you eat and train, free and without internet.');
     expect(s1).not.toContain('<li>');
     // An account first, none next, a backup last (26 December 2026): the sign-in stood under the form as a small link.
     const at = ['data-act="signin"', 'data-act="wstep" data-k="1"', 'data-act="pickfile"'].map((x) => s1.indexOf(x));
@@ -225,7 +225,7 @@ describe('welcome look', () => {
     // 28 px in a third of a 320 px screen put the g on a line of its own at large text.
     expect(css).toMatch(/\n\.wmac \.stb b\{font-size:calc\(var\(--fs-head\) \/ var\(--ts,1\)\)[;}]/);
   });
-  it('draws the picture up to 140 px tall, and smaller on a short phone, where Continue was under the screen', () => {
-    expect(css).toMatch(/\.wart\{[^}]*height:clamp\(96px,15vh,140px\)/);
+  it('shows the dal, roti and chai of its title, as wide as the phone allows and no wider', () => {
+    expect(css).toMatch(/\.wpics img\{width:clamp\(104px,33vw,150px\);height:clamp\(104px,33vw,150px\)/);
   });
 });

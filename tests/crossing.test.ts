@@ -109,12 +109,12 @@ describe('over the target', () => {
   });
   it('the light stands behind the ring at every text size, as the ring grows and moves down', () => {
     expect(css).toMatch(/\.hhot\{[^}]*--lx:calc\(100% - 19px - min\(62px,54px \* var\(--ts,1\)\)\);--ly:calc\(61px \+ 47px \* var\(--ts,1\)\)/);
-    expect(css.match(/radial-gradient\(circle at var\(--lx\) var\(--ly\),/g)).toHaveLength(2);
+    expect(css.match(/radial-gradient\(circle at var\(--lx\) var\(--ly\),/g)).toHaveLength(1);
   });
   it('is red in the browsers of old phones too, where no colours can be mixed', () => {
     // The card is black on a light page and cream on a dark one there too, so there is one light for each and no exception.
     const both = (k: string) => [...css.matchAll(new RegExp(`--${k}:light-dark\\((rgba\\([^)]*\\)),(rgba\\([^)]*\\))\\)`, 'g'))].map((m) => [m[1], m[2]]);
-    for (const k of ['hero-hot', 'hero-cool', 'hero-edge']) {
+    for (const k of ['hero-hot', 'hero-cool']) {
       expect(both(k), k).toHaveLength(1);
     }
     // Before Chrome 111 the small red numbers would take the ink of the words around them and look within the target again.

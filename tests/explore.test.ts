@@ -80,7 +80,7 @@ describe('Explore', () => {
     const at = JSON.stringify(app.S.targets);
     app.S.targets.kcal = 0;
     explore.resetExplore();
-    expect(read(land())).toContain(`A few to look at, others every day All ${n}`);
+    expect(read(land())).toContain(`Today’s picks All ${n}`);
     app.S.targets = JSON.parse(at);
     explore.resetExplore();
     vi.setSystemTime(new Date('2026-12-24T19:40:00'));
@@ -99,7 +99,7 @@ describe('Explore', () => {
       for (const d of shown) expect(all).toContain(d);
       expect(shown[0]).toBe(all[0]);
       const many = { b: 'Breakfasts', l: 'Lunches', s: 'Snacks', d: 'Dinners' }[slot];
-      expect(read(land())).toContain(by === 'protein' ? `${many} with ${Math.min(...shown.map((d) => d.protein))} g protein or more, most first All ${many.toLowerCase()}` : `${many} with ${Math.max(...shown.map((d) => d.kcal))} kcal or less, fewest first All ${many.toLowerCase()}`);
+      expect(read(land())).toContain(by === 'protein' ? `${Math.min(...shown.map((d) => d.protein))} g protein or more All ${many.toLowerCase()}` : `${Math.max(...shown.map((d) => d.kcal))} kcal or less All ${many.toLowerCase()}`);
       // "All" opens every dish of that meal in the same order, so what is shown here is never missing there.
       const k = `all ${slot} ${by}`;
       expect(land()).toContain(`data-act="dishes" data-k="${k}"`);

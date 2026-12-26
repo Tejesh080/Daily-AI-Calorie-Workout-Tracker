@@ -168,7 +168,7 @@ describe('the welcome', () => {
     app.setState(defaultState());
     const out = settings.vWelcome();
 expect(out).toMatch(/data-act="signin"><svg class="glogo"[\s\S]*?<\/svg>Continue with Google<\/button>[\s\S]*Start without an account<\/button>[\s\S]*Restore a backup/);
-    expect(out).toContain('everything stays on this phone unless you sign in');
+    expect(out).toContain('Everything stays on this phone unless you sign in');
     setSync({ changed: () => {}, now: async () => {} }, 'priya@example.com');
     const inn = settings.vWelcome();
     expect(inn).toMatch(/<span>Signed in as <b>priya@<wbr>example\.<wbr>com<\/b><\/span><span id="syncst">Starting<\/span><button type="button" class="link" data-act="wzout">Sign out<\/button>/);

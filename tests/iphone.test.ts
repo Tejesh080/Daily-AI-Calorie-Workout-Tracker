@@ -82,7 +82,8 @@ describe('an iPhone with an older iOS', () => {
     // the app was opened again. The build writes light-dark() out as colours that change with the phone, but not inside
     // `@supports (color:light-dark(…))`, so nothing may stand in one.
     expect(css).not.toMatch(/@supports \(color:light-dark\([^)]*\)\)\{/);
-    expect(css).toMatch(/\n\.hero\{background:linear-gradient\(180deg,var\(--hero-shine\)/);
+    // since 27 December 2026 the card is one flat colour, with no gradient to get stuck
+    expect(css).toMatch(/\n\.hero\{background:light-dark\(#141517,#F6F6F3\);/);
     // The bars of the card are striped with its own `--track`.
     expect(css).toMatch(/\.track\{[^}]*repeating-linear-gradient\([^;]*var\(--track\)/);
     expect(css).toMatch(/\n\.hero\{--card:[^}]*--track:var\(--hero-track\)/);

@@ -14,7 +14,7 @@ import { lookAtNumbers } from './datacheck';
 import { applyTextScale } from './textscale';
 import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
-import { glideFrom } from './motion';
+import { glideFrom, noteTap } from './motion';
 
 import { pruneSignedOut } from './clear';
 import { loadDB } from './foods';
@@ -59,6 +59,7 @@ document.addEventListener('click', (e) => {
   if (!fn) return;
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
   const glide = glideFrom(el);
+  noteTap(el);
   fn(el.dataset.k ?? '', el, e);
   glide?.();
 });

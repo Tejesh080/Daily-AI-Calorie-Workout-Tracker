@@ -3,7 +3,7 @@ import { S, render, renderSheet, save, sheet, sheetClosers, toast, send } from '
 import { dayTotals, findEntry, peekDay } from './logic';
 import { val } from './nutrients';
 import { haptic } from './native';
-import { flashLater } from './motion';
+import { breathe, flashLater } from './motion';
 import { copyOf } from './util';
 
 // The same words as the note under Today's calorie card, and no praise: the number is the good news.
@@ -20,6 +20,7 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
     before = reached();
   const had = new Set((peekDay(date)?.e ?? []).map((e) => e.id));
   fn();
+  breathe();
   const added = (peekDay(date)?.e ?? []).filter((e) => !had.has(e.id)).map((e) => e.id);
   // Show where the food landed: the running total in the log sheet, or the meal on Today. The foods of a meal that was
   // read as one are folded under its row.
@@ -202,6 +203,7 @@ export function undoable(date: string, fn: () => void, msg: string | ((added: st
   const snap = snapshot(date);
   const had = new Set((peekDay(date)?.e ?? []).map((e) => e.id));
   fn();
+  breathe();
   const added = (peekDay(date)?.e ?? []).filter((e) => !had.has(e.id)).map((e) => e.id);
   const text = typeof msg === 'function' ? msg(added) : msg;
   if (text) toast(text, undoOf(date, snap, added, opts, text));
