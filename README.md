@@ -204,7 +204,7 @@ The food database has 13,285 foods from USDA FoodData Central, the Indian Nutrie
 |---|--:|---|
 | USDA FoodData Central, SR Legacy | 7,026 | Raw and basic foods with detailed nutrients |
 | USDA FoodData Central, FNDDS 2021 to 2023 | 5,279 | Foods and dishes as people eat them, with household portions |
-| Indian Nutrient Databank (INDB) | 957 | Indian dishes as standard recipes, tagged veg, egg, non-veg and Jain |
+| Indian Nutrient Databank (INDB) | 956 | Indian dishes as standard recipes, tagged veg, egg, non-veg and Jain |
 | Home recipes | 22 | Everyday Indian dishes built from USDA ingredients (IFCT 2017 for paneer), such as dal tadka, poha and rajma |
 | IFCT 2017 (ICMR-NIN) | 1 | Paneer, where the USDA figure was wrong |
 

@@ -1,5 +1,5 @@
 import { S, act, arm, closeSheet, drawSheet, isArmed, openSheet, render, renderSheet, replaced, save, sheetView, toast } from '../app';
-import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, search, type Food } from '../foods';
+import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, findFoods, type Food } from '../foods';
 import { shownName } from '../names';
 import { val } from '../nutrients';
 import { MOST_POT, buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
@@ -71,7 +71,7 @@ function itemsHtml() {
 }
 function foundHtml() {
   if (!R.q.trim()) return '';
-  found = search(R.q, S.myFoods, S.recent.map((r) => r.id)).slice(0, 6);
+  found = findFoods(R.q, S.myFoods, S.recent.map((r) => r.id)).slice(0, 6);
   if (!found.length) return `<p class="empty">${dbReady() ? 'No match. Try fewer words.' : loadingNote(noFoods)}</p>`;
   return `<div class="res">${found.map((f, i) => `<button class="ri" data-act="radd" data-k="${i}"><b>${esc(shownName(f))}</b><small><span class="tag">${SRC_LABEL[f.src]}</span>${line(f, 100)} per 100 g</small><span class="num">+</span></button>`).join('')}</div>`;
 }

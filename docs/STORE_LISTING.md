@@ -15,7 +15,7 @@ See the calories in your dal, roti and chai.
 Cals and Reps is a free app for losing fat while eating the food you already eat. Log your meals, your workouts and your weight, and see how your week is going.
 
 FOOD
-Search more than 13,000 foods, with 957 Indian dishes from the Indian Nutrient Databank: dal, sabzi, idli, dosa, poha, biryani and more. Scan the barcode of a packet, or type the numbers from its label. The foods you eat most come first, at the amount you had last time.
+Search more than 13,000 foods, with 956 Indian dishes from the Indian Nutrient Databank: dal, sabzi, idli, dosa, poha, biryani and more. Scan the barcode of a packet, or type the numbers from its label. The foods you eat most come first, at the amount you had last time.
 
 You see calories, protein, carbs, fat and fibre, and your vitamins and minerals beside the official Indian recommendations (ICMR-NIN 2020). If you want ideas, look through more than 400 dishes, or start a meal plan: veg, veg and egg, non-veg or Jain, sized to your calories.
 

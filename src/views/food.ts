@@ -6,7 +6,7 @@ import { estNote } from '../estimate';
 import { aiReady, closestFood } from '../ai';
 import { noteFault } from '../crash';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, search, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
 import { joinNames, shownName } from '../names';
 import { vegMark } from '../vegmark';
@@ -201,7 +201,7 @@ function resultsHtml() {
     const more = results.length < all.length ? '<button class="ghost wide" data-act="fall">Show more</button>' : '';
     return `${sec('Favourites', fav)}${sec('Your foods', results.map(foodRow).join(''))}${more}${none}<div class="row fromlog"><button class="link" data-act="foodlog">Log again from your food log</button></div>`;
   }
-  results = sortFoods(search(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
+  results = sortFoods(findFoods(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
   if (!results.length) return `${note}${noMatchHtml(F.q, dbReady())}`;
   const sort = `<div class="chips wrapc fsort" role="group" aria-label="Sort">${SORTS.map((o) => `<button class="chip" data-act="fsort" data-k="${o.k}" aria-pressed="${o.k === sortBy}">${o.label}</button>`).join('')}</div>${sortBy === 'best' ? '' : '<p class="note" style="margin:0 0 6px">Sorted per 100 g</p>'}`;

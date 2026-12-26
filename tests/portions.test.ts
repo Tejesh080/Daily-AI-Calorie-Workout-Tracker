@@ -142,9 +142,17 @@ describe('the amounts of a US food', () => {
     expect(usual('Vegetable cutlet')).toEqual(['1 cutlet 110']);
     expect(usual('Papad')).toEqual(['1 papad 10']);
     const without = all.filter((f) => f.src === 'i' && !f.portions.length).map((f) => f.name);
-    expect(without).toEqual(['Rice dal porridge (Chawal dal ki khichdi/khichri)']); // dry in the table: 383 calories in 100 g
+    expect(without).toEqual([]);
     const none = new Set((JSON.parse(readFileSync('public/foods.json', 'utf8')).f as [number, string, string, unknown, Portion[]][]).filter((r) => r[2] === 'i' && !r[4].length).map((r) => r[1]));
     expect(all.filter((f) => f.src === 'i' && none.has(f.name) && kcal(f) > 750).map((f) => f.name)).toEqual([]);
+  });
+  it('counts a dish of cooked rice, dal or poha as it stands on the plate, not dry', () => {
+    // The book had 300 to 370 calories in 100 g of these: their cooking water was not in the recipe.
+    for (const [name, most] of [['Poha', 200], ['Sprouts upma', 150], ['Maa chaane ki dal', 100], ['Navratan pulao', 180], ['Boondi raita', 200], ['Tamarind rice (Chintapandu pulihora/Puliyodharai/Puli sadam/Huli anna)', 200]] as const)
+      expect(of(name).v[0], name).toBeLessThan(most);
+    // A serving keeps the calories it had.
+    expect(kcal(of('Tamarind rice (Chintapandu pulihora/Puliyodharai/Puli sadam/Huli anna)'))).toBeCloseTo(477, -1);
+    expect(kcal(of('Poha'))).toBeCloseTo(162, -1);
   });
   it('starts with what one person has: a glass of wine, a scoop of ice cream, a spoon of peanut butter', () => {
     expect(of('Wine, red').portions[0]).toEqual(['1 glass (150 ml)', 152]);
@@ -280,5 +288,31 @@ describe('one serving of a scanned product', () => {
     expect(mendServing('1 serving (2 biscuits (25 g)')).toBe('2 biscuits'); // cut at 20 letters
     expect(mendServing('1 serving')).toBe('1 serving');
     expect(mendServing('1 bowl (200 g)')).toBe('1 bowl (200 g)');
+  });
+});
+
+// + on "Potato chips" logged one chip, on popcorn one kernel of 0.2 g: 99 foods began with a crumb (26 December 2026).
+describe('the amount a + logs is never one crumb', () => {
+  const first = (q: string, name: RegExp) => {
+    const f = search(q).find((x) => name.test(x.name))!;
+    return { f, label: f.portions[0][0], kcal: (f.portions[0][1] * (f.v[0] ?? 0)) / 100 };
+  };
+  it.each([
+    ['potato chips', /^Potato chips, plain$/],
+    ['french fries', /^Potato, french fries, NFS$/],
+    ['popcorn', /^Popcorn, ready-to-eat, plain$/],
+    ['roasted peanuts', /^Peanuts, dry roasted, unsalted$/],
+    ['crackers', /^Crackers, water$/],
+    ['pretzels', /^Pretzels, hard, plain, unsalted$/],
+  ])('%s', (q, name) => {
+    const { kcal } = first(q, name);
+    expect(kcal).toBeGreaterThan(40);
+    expect(kcal).toBeLessThan(330);
+  });
+  it('still offers the one chip, and leaves what is used by the clove or the spoon', () => {
+    expect(first('potato chips', /^Potato chips, plain$/).f.portions.some(([l]) => l === '1 chip')).toBe(true);
+    expect(first('garlic', /^Garlic, raw$/).label).toBe('1 clove');
+    expect(first('brown sugar', /^Sugar, brown$/).label).toBe('1 teaspoon');
+    expect(first('olives', /^Olives, black$/).label).toBe('1 olive');
   });
 });

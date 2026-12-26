@@ -132,7 +132,7 @@ The website on an iPhone (not part of the Play release)
 
 | Blocker | Status | Who |
 |---|---|---|
-| INDB permission for the 957 Indian dishes | Email drafted, not yet sent | Owner sends |
+| INDB permission for the 956 Indian dishes | Email drafted, not yet sent | Owner sends |
 | App name and application id | Not decided | Owner |
 | Play Console account | Not created | Owner |
 | Upload key and GitHub secrets | Not created | Owner |

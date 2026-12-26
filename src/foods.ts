@@ -182,6 +182,9 @@ export const SYN: Record<string, string | string[]> = {
   rawa: ['semolina', 'rava'], kurma: 'korma', anda: 'egg', ande: 'egg', murgh: 'chicken', murg: 'chicken',
   machli: 'fish', macchi: 'fish', machhi: 'fish', gosht: 'mutton', keema: ['mince', 'ground'], paratha: 'parantha',
   parantha: 'paratha', khichdi: ['khichri', 'khitchdi'], khichri: ['khichdi', 'khitchdi'], poori: 'puri', puri: 'poori',
+  idly: 'idli', idlis: 'idli', biriyani: 'biryani', briyani: 'biryani', sambhar: 'sambar', uthappam: 'uttapam', dosai: 'dosa', vadai: 'vada',
+  bhajiya: 'pakora', bhajia: 'pakora', bhajji: 'pakora', bajji: 'pakora', pakode: 'pakora', kadai: 'kadhai', karahi: 'kadhai', tinda: 'tinde',
+  bhature: 'bhatura', chhole: 'chole', chola: 'chole', cholay: 'chole',
   chai: 'tea', chawal: 'rice', bhaat: 'rice', sabji: 'sabzi', subzi: 'sabzi', makhana: ['fox nut', 'lotus seed'],
   whisky: 'whiskey', oat: 'oatmeal', oats: 'oatmeal', veg: 'vegetable',
   // The words src/names.ts shows in place of the American ones.
@@ -248,7 +251,7 @@ export const ALIASES: Record<string, string> = {
   'Tea, hot, with milk': 'chai',
   'Hot tea (Garam Chai)': 'chai',
   // Toned milk has 3% fat, double toned 1.5%, full cream 6%, as buffalo milk nearly has.
-  'Milk, whole': 'doodh toned milk',
+  'Milk, whole': 'doodh toned milk haldi doodh turmeric milk golden milk',
   'Milk, malted': 'horlicks bournvita boost',
   'Milk, malted, dry mix, not reconstituted': 'horlicks bournvita boost powder',
   'Milk, reduced fat (2%)': 'double toned milk',
@@ -264,6 +267,15 @@ export const ALIASES: Record<string, string> = {
   'Chickpeas, from dried, no added fat': 'chana kabuli chana',
   'Peanuts, roasted, unsalted': 'moongphali groundnut',
   Paneer: 'cottage cheese',
+  // Fruit, nuts and vegetables by the name at the market.
+  'Mango, raw': 'aam', 'Banana, raw': 'kela', 'Apple, raw': 'seb saib', 'Orange, raw': 'santra narangi', 'Grapes, raw': 'angoor',
+  'Papaya, raw': 'papita', 'Pomegranate, raw': 'anar anaar', 'Guava, raw': 'amrud amrood peru', 'Java-plum, (jambolan), raw': 'jamun',
+  'Sapodilla, raw': 'chikoo chiku sapota', 'Watermelon, raw': 'tarbooz tarbuj', 'Pear, raw': 'nashpati', 'Pineapple, raw': 'ananas',
+  'Sugar-apples, (sweetsop), raw': 'sitaphal custard apple sharifa', 'Cantaloupe, raw': 'kharbuja kharbooja', 'Lemon, raw': 'nimbu',
+  'Almonds, unsalted': 'badam', 'Cashews, unsalted': 'kaju', 'Walnuts, excluding honey roasted': 'akhrot', 'Pistachio nuts, unsalted': 'pista',
+  Raisins: 'kishmish', 'Dates, medjool': 'khajur khajoor', 'Fig, dried': 'anjeer', 'Cucumber, raw': 'kheera kakdi', 'Onions, raw': 'pyaz pyaaz kanda',
+  'Tomatoes, raw': 'tamatar', 'Carrots, raw': 'gajar', 'Sweet potato, boiled, no added fat': 'shakarkandi', 'Pumpkin, cooked': 'kaddu sabzi',
+  'Butter, NFS': 'makkhan', Honey: 'shahad', 'Sugar, white, granulated or lump': 'cheeni', 'Coconut, fresh': 'nariyal',
   'Chai (tea with milk and sugar)': 'masala chai',
   'Bread, whole wheat': 'brown bread atta bread',
   'Instant noodles (Maggi style), cooked': 'maggi',
@@ -272,6 +284,16 @@ export const ALIASES: Record<string, string> = {
   Buttermilk: 'chaas chaach mattha',
   // Dishes people ask for by another name than the tables have, or that the tables have only under a near one.
   'Chole (chickpea curry), home style': 'chana masala chickpea masala',
+  'Chapati/Roti': 'chapathi chappati phulka fulka tandoori roti tawa roti rumali roti',
+  Naan: 'butter naan garlic naan tandoori naan plain naan',
+  'Dal tadka (toor dal), home style': 'dal fry yellow dal',
+  'Okra, fresh, cooked, fat added': 'bhindi sabzi bhindi masala bhindi fry',
+  'Cabbage, green, cooked with oil': 'cabbage sabzi patta gobi pattagobhi band gobi',
+  'Gourd, dishcloth (towelgourd), cooked, boiled, drained, without salt': 'turai tori ridge gourd sabzi',
+  'Balsam-pear (bitter gourd), pods, cooked, boiled, drained, without salt': 'karela',
+  'Pea keema curry (Matar keema ki sabzi)': 'keema matar',
+  'Rice kheer (Chawal ki kheer)': 'payasam',
+  'Semolina halwa (Suji ka halwa)': 'sheera',
   'Paneer curry': 'paneer butter masala makhani',
   'Shahi paneer': 'paneer butter masala makhani',
   'Brinjal bhartha (Baingan ka bhartha)': 'baingan bharta bhurta',
@@ -285,7 +307,7 @@ export const ALIASES: Record<string, string> = {
   'Potato chips, plain': 'crisps',
   'Cereal, corn flakes, plain': 'cornflakes',
   'Cereal, granola': 'muesli',
-  'Sugar, brown': 'jaggery gur',
+  'Sugar, brown': 'jaggery gur gud',
   'Sugar cane beverage': 'sugarcane juice ganne ka ras',
   'Mango nectar': 'mango juice frooti maaza',
   'Water, carbonated, plain': 'soda water club soda',
@@ -421,6 +443,13 @@ export const STAPLES = new Set([
   "Idli",
   "Poha",
   "Plain khitchdi (Plain khichri/khichdi)",
+  "Papaya, raw",
+  "Pomegranate, raw",
+  "Guava, raw",
+  "Java-plum, (jambolan), raw",
+  "Pineapple, raw",
+  "Raisins",
+  "Dates, medjool",
 ]);
 
 // The user's own and scanned foods beat even a staple of exactly the name typed (that one can gain about 44).
@@ -456,6 +485,12 @@ export function tokens(q: string): string[][] {
       return [...new Set(alts)];
     });
 }
+
+/** What people mean by a dish's one word, where the tables have twenty kinds and none is called just that. */
+const USUAL: Record<string, string> = {
+  kheer: 'Rice kheer (Chawal ki kheer)', payasam: 'Rice kheer (Chawal ki kheer)', halwa: 'Semolina halwa (Suji ka halwa)',
+  keema: 'Pea keema curry (Matar keema ki sabzi)', bhindi: 'Okra, fresh, cooked, fat added',
+};
 
 const PLACE = /, (?:from )?(fast food|restaurant|school lunch|school|other sources)$/i;
 
@@ -613,7 +648,8 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
   scored.sort((a, b) => b[0] - a[0]);
   const is = itself(typed),
     best = scored.slice(0, 120);
-  for (const x of best) x[0] += is(shownName(x[1])) || is(asSearched(x[1].name));
+  const usual = Object.prototype.hasOwnProperty.call(USUAL, typed) ? USUAL[typed] : null;
+  for (const x of best) x[0] += is(shownName(x[1])) || is(asSearched(x[1].name)) || (x[1].name === usual ? 30 : 0);
   best.sort((a, b) => b[0] - a[0]);
   const own = new Set(extra);
   const seen = new Set<string>();
@@ -633,6 +669,21 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
     if (out.length >= limit) break;
   }
   return out;
+}
+
+/** Two foods that are eaten together and have one name, but stand in the tables as two: "rajma chawal", "bread butter". */
+const TOGETHER =
+  /^(rajma|dal|daal|kadhi|chole|chhole|chola|chana|idli|idly|dosa|vada|bread|roti|chapati|poori|puri)(?: (?:and|aur|with))? (chawal|rice|bhature|bhatura|sambar|sambhar|butter|omelette|omelet|egg|dal|sabzi|puri|poori)$/;
+/**
+ * The search as a person reads it: for two foods in one the first of each comes before the rest. Not in search(), which
+ * also finds the food for what the AI saw, and would take rajma alone for a plate of rajma and rice.
+ */
+export function findFoods(...[q, ...rest]: Parameters<typeof search>): Food[] {
+  const all = search(q, ...rest),
+    two = TOGETHER.exec(norm(q));
+  if (!two) return all;
+  const both = [two[1], two[2]].flatMap((x) => search(x, ...rest).slice(0, 1));
+  return [...new Set([...both, ...all])];
 }
 
 /** Nutrients for `grams` of a food (values are per 100 g). */

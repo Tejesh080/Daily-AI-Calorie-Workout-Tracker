@@ -16,8 +16,8 @@ Running it again replaces earlier INDB rows, so it is safe to repeat.
 
 Dishes are left out when their numbers are not plausible: deep-fried dishes where the recipe counts all the
 frying oil (fat over 30 g per 100 g), dishes whose energy differs from protein, carbs, fat and fibre by more than
-25%, other dishes over 40 g fat per 100 g that are not dressings, butters or nut dishes, and two that were weighed with
-their cooking water.
+25%, other dishes over 40 g fat per 100 g that are not dressings, butters or nut dishes, two that were weighed with
+their cooking water, and one that is a dry mix.
 """
 import json
 import re
@@ -60,11 +60,25 @@ UNIT_ML = {"ml": 1, "tsp": 5, "tbsp": 15, "C": 240}
 AFTER_FRYING = {
     "Gulab Jamun with khoya": re.compile(r"sugar|water", re.I),
     "Gulab jamun with milk powder": re.compile(r"sugar|water", re.I),
+    "Boondi raita": re.compile(r"curd|yoghurt|yogurt|dahi|water", re.I),
     "Dahi vadas/Dahi bhalla": re.compile(r"curd|yoghurt|yogurt|dahi|sugar", re.I),
 }
 # Weighed together with the water they are boiled in, which is poured away: 45 kcal for 100 g of boiled egg, 42 kcal for
 # 100 g of pasta. The US data has both as they are eaten, so these two are left out.
 WITH_COOKING_WATER = {"Boiled egg (Ubla anda)", "Classic italian pasta"}
+# The other way round: the recipe names no water, so 100 g of the cooked dish had the energy of its dry rice or dal, and a
+# plate that was weighed counted up to three times. Added is the water (g) that the same book gives a sister recipe for as
+# much rice, rice flakes, semolina or dal: lemon rice, mixed vegetable pulao, vegetable poha, semolina upma, dal makhani.
+# A serving keeps its calories and gets its cooked weight.
+MISSING_WATER = {
+    "Tamarind rice (Chintapandu pulihora/Puliyodharai/Puli sadam/Huli anna)": 160,
+    "Navratan pulao": 300,
+    "Poha": 60,
+    "Sprouts upma": 225,
+    "Maa chaane ki dal": 1504,
+}
+# A dry mix for small children, not the khichdi its name says (383 kcal in 100 g).
+NOT_THE_DISH = {"Rice dal porridge (Chawal dal ki khichdi/khichri)"}
 # Nutrients whose share in the frying oil INDB doesn't give, so they can't be corrected: left unknown.
 OIL_UNKNOWN = {"satfat", "vitE", "vitK"}
 
@@ -193,9 +207,10 @@ def main():
             fried.add(code)
 
     out, dropped, corrected = [], {"fried": 0, "energy": 0, "fat": 0, "water": 0, "portion": 0}, []
+    watered = set()
     for r in rows(src / "INDB.xlsx"):
         code, name = r["food_code"], re.sub(r"\s+", " ", str(r["food_name"])).strip()
-        if name in WITH_COOKING_WATER:
+        if name in WITH_COOKING_WATER or name in NOT_THE_DISH:
             dropped["water"] += 1
             continue
         e, p, c, f, fb = (r.get(k) or 0 for k in ("energy_kcal", "protein_g", "carb_g", "fat_g", "fibre_g"))
@@ -219,6 +234,11 @@ def main():
                 vals, scale = fixed
                 f = vals[keys.index("fat")]
                 corrected.append(name)
+        if name in MISSING_WATER:
+            pot = sum(grams(x) for x in recipe_rows[code])
+            scale = (pot + MISSING_WATER[name]) / pot
+            vals = [None if v is None else rd(v / scale) for v in vals]
+            watered.add(name)
         if code in fried and f > 30:
             dropped["fried"] += 1
             continue
@@ -239,6 +259,7 @@ def main():
                 dropped["portion"] += 1
         out.append([f"i-{code}", name, "i", vals, portions, tags_for(ingredients.get(code, []))])
 
+    assert watered == set(MISSING_WATER), set(MISSING_WATER) - watered
     data["f"] = [f for f in data["f"] if f[2] != "i"] + out
     dest.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"INDB: added {len(out)} Indian dishes ({len(corrected)} deep-fried ones counted with absorbed oil only), "

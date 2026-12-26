@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ALIASES, STAPLES, amountSaid, amountStep, portionCount, rewriteQuery, search, setDB, stem } from '../src/foods';
+import { ALIASES, STAPLES, amountSaid, amountStep, portionCount, rewriteQuery, search, findFoods, setDB, stem } from '../src/foods';
 import { S, setState } from '../src/app';
 import { closestFood, matchFood } from '../src/ai';
 import { menu, quarter, saveDish, varied } from '../src/menu';
@@ -175,6 +175,80 @@ describe('foods you have logged come first', () => {
     const used = { [String(pick.id)]: [13, 150, Date.now()] as [number, number, number] };
     expect(search('chicken', [], [], 40, used)[0].id).toBe(pick.id);
     expect(search('chicken', [], [], 40).map((f) => f.id)).toEqual(base.map((f) => f.id));
+  });
+});
+
+// 220 everyday Indian foods typed the way people write them (26 December 2026): these found nothing, or something else.
+describe('Indian foods by the word people type', () => {
+  const said = (q: string) => shownName(search(q)[0] ?? ({ name: '(nothing)' } as never));
+  it.each([
+    ['idly', /^Idli$/],
+    ['chapathi', /^Roti \(chapati\)/],
+    ['phulka', /^Roti \(chapati\)/],
+    ['tandoori roti', /^Roti \(chapati\)/],
+    ['butter naan', /^Naan$/],
+    ['garlic naan', /^Naan$/],
+    ['kadai paneer', /^Kadhai paneer/i],
+    ['karahi paneer', /^Kadhai paneer/i],
+    ['chola', /^Chole/],
+    ['dal fry', /^Dal tadka/],
+    ['bhindi', /^Okra/],
+    ['bhindi masala', /^Okra/],
+    ['cabbage sabzi', /^(Green )?cabbage/i],
+    ['tinda', /^Stuffed round gourd/],
+    ['karela', /gourd/i],
+    ['bhajiya', /pakora/i],
+    ['onion bhajiya', /onion pakora/i],
+    ['keema', /^Pea keema curry/],
+    ['kheer', /^Rice kheer/],
+    ['halwa', /^Semolina halwa/],
+    ['sheera', /^Semolina halwa/],
+    ['chicken biriyani', /biryani with chicken|chicken biryani/i],
+    ['haldi doodh', /milk/i],
+    ['gud', /^Brown sugar/],
+    ['aam', /^Mango$/],
+    ['kela', /^Banana$/],
+    ['seb', /^Apple$/],
+    ['papita', /^Papaya/],
+    ['anar', /^Pomegranate/],
+    ['amrud', /^Guava/],
+    ['jamun', /plum/i],
+    ['chikoo', /^Sapodilla/],
+    ['angoor', /^Grapes/],
+    ['tarbooz', /^Watermelon/],
+    ['santra', /^Orange/],
+    ['sitaphal', /^Sugar.apple/],
+    ['badam', /^Almonds/],
+    ['kaju', /^Cashew/],
+    ['akhrot', /^Walnut/],
+    ['khajur', /^Dates/],
+    ['anjeer', /^Dried fig|^Figs?, dried/i],
+    ['kishmish', /^Raisins/],
+    ['kheera', /^Cucumber/],
+    ['pyaz', /^Onion/],
+    ['tamatar', /^Tomato/],
+    ['shakarkandi', /sweet potato/i],
+  ])('%s', (q, is) => expect(said(q)).toMatch(is));
+  it('keeps the dishes that have the same word in their name', () => {
+    expect(said('gulab jamun')).toMatch(/^Gulab jamun/);
+    expect(said('gajar ka halwa')).toMatch(/^Carrot halwa/);
+    expect(said('makhana kheer')).toMatch(/^Makhana kheer/);
+    expect(said('kaju katli')).toMatch(/kaju/i);
+    expect(said('aam panna')).toMatch(/panna/i);
+  });
+  it('shows both foods of two that are eaten together and are two foods in the tables', () => {
+    const both = (q: string) => findFoods(q).slice(0, 2).map(shownName).join(' + ');
+    expect(both('rajma chawal')).toMatch(/^Rajma .*\+ .*rice/i);
+    expect(both('dal chawal')).toMatch(/dal.*\+ .*rice/i);
+    expect(both('kadhi chawal')).toMatch(/kadhi.*\+ .*rice/i);
+    expect(both('chole bhature')).toMatch(/^Chole.*\+ Bhatura/);
+    expect(both('idli sambar')).toBe('Idli + Sambar');
+    expect(both('Bread butter')).toMatch(/bread.*\+ Butter/i);
+    expect(both('bread and omelette')).toMatch(/bread.*\+ .*omelette/i);
+    // The dish of that name stays itself, and what reads a meal (the AI) never takes the half for the whole.
+    expect(both('masala dosa')).toMatch(/^Masala dosa/);
+    expect(both('curd rice')).toMatch(/^Curd rice/);
+    expect(search('rajma chawal')).toEqual([]);
   });
 });
 

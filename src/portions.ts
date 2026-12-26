@@ -375,6 +375,9 @@ function nearest(out: Portion[], to: number, size: (p: Portion) => number, fits:
   return at;
 }
 
+/** Less energy than this is one chip or one kernel, unless it is a thing people do use by the one. */
+const CRUMB = 12;
+const ONE_BY_ONE = /\b(teaspoons?|tablespoons?|cloves?|leaf|leaves|sprigs?|olives?|sachets?|packets?|sprays?|dash|cubes?|dates?|figs?)\b/;
 /** The first amount is what a search row shows and what its + logs, so it has to be what one person has at one time. */
 function usualFirst(f: Of, out: Portion[], drink: boolean) {
   const kcal = (p: Portion) => (p[1] * (f.v[0] ?? 0)) / 100,
@@ -382,7 +385,11 @@ function usualFirst(f: Of, out: Portion[], drink: boolean) {
     [l, g] = out[0],
     cup = /^1 cup\b/.test(l),
     rich = (f.v[0] ?? 0) > RICH;
-  if (drink) {
+  if (!drink && kcal(out[0]) < CRUMB && (f.v[0] ?? 0) >= 80 && !ONE_BY_ONE.test(l) && !/^[\d.]+ (g|ml)$/.test(l)) {
+    const at = nearest(out, 150, kcal, (p) => kcal(p) >= 40 && kcal(p) <= 300);
+    if (at < 0) out.unshift(['30 g', 30]);
+    else first(at);
+  } else if (drink) {
     if (g > MUCH || /child/.test(l) || (WINE.test(f.name) && /bottle/.test(l))) first(nearest(out, WINE.test(f.name) ? 150 : /\b(beer|cider)\b/i.test(f.name) ? 330 : 250, (p) => p[1], (p) => p[1] >= 140 && p[1] <= MUCH && !/with ice|child/.test(p[0])));
   } else if (BY_THE_SPOON.test(f.name) && (cup || /^1 pack\b/.test(l)) && kcal(out[0]) > 150) {
     const at = out.findIndex(([x]) => /^[12] tablespoons?\b/.test(x));
