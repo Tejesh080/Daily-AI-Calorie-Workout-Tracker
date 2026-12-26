@@ -19,19 +19,22 @@ it('finds the picture under the names people, the AI and the food list have for 
     ['Aloo paratha with curd', 'aloo-paratha'], ['Brown rice, cooked', 'brown-rice'], ['Jeera rice', 'jeera-rice'], ['Veg pulao', 'vegetable-pulao'], ['Masala chaas', 'buttermilk'], ['Cappuccino', 'milk-coffee'],
     ['Strawberries', 'strawberries'], ['Peanut butter, smooth', 'peanut-butter'], ['Egg whites', 'egg-white'], ['Milk chocolate', 'chocolate'], ['Corn flakes with milk', 'cornflakes'], ['Moong dal khichdi', 'poshtik-khichdi'],
     ['Pizza, cheese', 'pizza'], ['Idli with sambar', 'idli'], ['Kanda poha', 'poha'], ['Aloo gobi', 'aloo-gobi'], ['Plain dosa', 'dosa'], ['Tofu', 'tofu'], ['Marie biscuit', 'biscuits'],
+    ['Jowar roti', 'jowar-roti'], ['Bajra roti with ghee', 'bajra-roti'], ['Ragi roti', 'ragi-roti'], ['Ragi malt', 'ragi-porridge'], ['Sabudana khichdi', 'sabudana-khichdi'], ['Roasted makhana', 'makhana'],
+    ['Tomato rasam', 'rasam'], ['Masala dosa', 'masala-dosa'], ['Curd rice (dahi chawal)', 'curd-rice'], ['Ven pongal', 'pongal'], ['Mix veg sabzi', 'mixed-vegetable-sabzi'], ['Kadhi pakora', 'kadhi'],
+    ['Cucumber raita', 'raita'], ['Mutton curry with rice', 'mutton-curry'], ['Prawn curry (with coconut)', 'prawn-curry'], ['Poori', 'puri'], ['Sweet lassi', 'sweet-lassi'], ['Jeera aloo', 'jeera-aloo'], ['Pumpkin seeds, unsalted', 'pumpkin-seeds'],
   ]; // prettier-ignore
   for (const [name, k] of want) expect(pic(name), name).toBe(k);
 });
 it('shows none where the food is another one, or one it does not know', () => {
   for (const name of [
     'Oat milk', 'Coconut milk', 'Almond milk', 'Milk powder', 'Milk cake', 'Banana chips', 'Mango pickle', 'Mango lassi', 'Raw mango', 'Raw banana', 'Orange juice', 'Apple pie',
-    'Curd rice', 'Rajma chawal', 'Rice cake', 'White rice, raw', 'Potato with curd', 'Potato bread', 'Tomato soup', 'Sweet potato fries', 'Ladyfinger', 'Fried okra',
+    'Rajma chawal', 'Dahi vada', 'Vada pav', 'Bhel puri', 'Ragi biscuit', 'Makhana kheer', 'Mixed vegetable pickle', 'Mixed vegetable juice', 'Salted lassi', 'Lauki kheer', 'Potato raita', 'Banana appam', 'Rice cake', 'White rice, raw', 'Potato with curd', 'Potato bread', 'Tomato soup', 'Sweet potato fries', 'Ladyfinger', 'Fried okra',
     'Paneer butter masala', 'Paneer tikka masala', 'Poached egg', 'Raw egg', 'Mutton biryani', 'Soybean oil', 'Tofu bhurji roll', 'Garlic naan', 'Keema naan', 'Chicken burger', 'Burger', 'Pepperoni pizza', 'Pizza with pepperoni', 'Pizza with ham', 'Egg noodles', 'Chicken noodles', 'Chocolate milk', 'Hot chocolate', 'Chocolate cake', 'Ice cream cake', 'Butter cookies', 'Cheese sauce', 'Cream cheese', 'Date syrup', 'Spinach soup', 'Mushroom soup', 'Keema samosa',
-    'Pasta with cream sauce', 'Pasta with meat sauce', 'Pasta salad', 'Black coffee with milk', 'Iced tea', 'Green tea', 'White bread', 'Masala dosa', '', 'constructor',
+    'Pasta with cream sauce', 'Pasta with meat sauce', 'Pasta salad', 'Black coffee with milk', 'Iced tea', 'Green tea', 'White bread', '', 'constructor',
   ]) expect(pic(name), name).toBeUndefined(); // prettier-ignore
 });
 it('never shows meat, fish or egg for a veg food, nor a veg dish for a meal that has them', () => {
-  const flesh = /chicken|fish|egg|omelette|tuna|mutton|keema-matar|anda/;
+  const flesh = /chicken|fish|egg|omelette|tuna|mutton|prawn|keema-matar|anda/;
   const said = /chicken|fish|egg|omelett?e|meat|poultry|seafood|squid|shrimp|prawn|beef|pork|lamb|mutton|turkey|bacon|\bham\b|sausage|tuna|salmon|crab|clam|oyster|duck|veal|steak|liver|pepperoni|salami|chorizo|frankfurter|lobster|anchov|sardine|venison|goose|\banda\b|macher|machli/i;
   const { f } = JSON.parse(readFileSync('public/foods.json', 'utf8')) as { f: [number | string, string][] };
   let n = 0;
