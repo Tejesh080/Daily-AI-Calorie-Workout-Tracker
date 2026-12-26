@@ -134,9 +134,9 @@ describe('Explore', () => {
     expect(read(land())).toContain('High protein');
   });
   it('shows only what the person eats, says so beside the search, and lets them change it without touching a target', () => {
-    const says = () => read(land().match(/<button class="chip xdiet"[\s\S]*?<\/button>/)![0]);
+    const says = () => read(explore.findHtml().match(/<button class="chip xdiet"[\s\S]*?<\/button>/)![0]);
     expect(says()).toBe('Veg');
-    expect(land()).toContain('<span class="sr">How you eat: </span><span>Veg</span>');
+    expect(explore.findHtml()).toContain('<span class="sr">How you eat: </span><span>Veg</span>');
     const targets = JSON.stringify(app.S.targets);
     tap('exeats');
     expect(page.html()).toContain('data-act="mpdiet" data-k="egg"');
@@ -301,9 +301,9 @@ describe('searching for a dish', () => {
     tap('mdish', names(land())[0]);
     app.closeSheet();
     app.render(true);
-    expect(land()).toContain('value="paneer roti"');
+    expect(explore.findHtml()).toContain('value="paneer roti"');
     meals.resetMeals();
-    expect(land()).toContain('value=""');
+    expect(explore.findHtml()).toContain('value=""');
   });
   it('when no dish has it, says so and searches all foods with the same words', () => {
     type('paratha');

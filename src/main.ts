@@ -35,6 +35,7 @@ import './views/shop';
 import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
 import './views/mealmove';
 import './views/quick';
+import './band';
 import './views/recipe';
 import './views/pro';
 
@@ -238,7 +239,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   // Code loaded on first use (the AI sheet, importing, the food log export): fetch it now, in
   // idle time, so it is there offline and opens without a wait. The dishes are sized for the person in the same way, so
   // that the first tap on Meals finds them ready.
-  idle(() => Promise.all([import('./views/ai'), import('./importcsv'), import('./export')]).catch(() => {}));
+  idle(() => Promise.all([import('./views/ai'), import('./importcsv'), import('./export'), import('./barbell3d')]).catch(() => {}));
   idle(() => S.profile && void menu());
   // The Android app ships its files inside the app, so it needs no service worker.
   if (import.meta.env.PROD && !isNative() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

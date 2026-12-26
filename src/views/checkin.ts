@@ -95,7 +95,7 @@ export function checkinCard(c: CheckIn) {
     return { letter: DAYS[dowOf(d)][0], kcal: has ? val(t, 'kcal') : null, pro: has && val(t, 'protein') >= T.protein * 0.9 - 1e-9 };
   });
   const focus = QUIET.includes(c.advice.k) ? focusHtml() : '';
-  return `<div class="card hero ckin"><div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
+  return `<div class="card hero ckin" data-band><div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
   ${weekBars(days, T.kcal)}
   <p class="rkey"><span><i style="--c:var(--eaten)"></i><span>Calories</span></span><span><i class="dash"></i><span>Target</span></span><span><i style="--c:var(--pro)"></i><span>Enough protein</span></span></p>
   ${statGrid([

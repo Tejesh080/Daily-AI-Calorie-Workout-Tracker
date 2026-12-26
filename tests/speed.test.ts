@@ -49,7 +49,8 @@ describe('code the first screen does not need', () => {
     ['src/views/quick.ts', /from '\.\/ai'/],
     ['src/views/pro.ts', /from '\.\/ai'/],
     ['src/views/settings.ts', /from '\.\.\/importcsv'|from '\.\.\/export'/],
-    ['src/main.ts', /from '\.\/views\/ai'|from '\.\/importcsv'|from '\.\/export'/],
+    ['src/main.ts', /from '\.\/views\/ai'|from '\.\/importcsv'|from '\.\/export'|from '\.\/barbell3d'/],
+    ['src/views/lift3d.ts', /import \{[^}]*\} from '\.\.\/barbell3d'/],
   ];
   it.each(LAZY)('%s loads them only when needed', (file, re) => {
     expect(readFileSync(file, 'utf8')).not.toMatch(re);
@@ -64,6 +65,6 @@ describe('code the first screen does not need', () => {
   });
   it('fetches them in idle time after start', () => {
     const main = readFileSync('src/main.ts', 'utf8');
-    for (const m of ['./views/ai', './importcsv', './export']) expect(main).toContain(`import('${m}')`);
+    for (const m of ['./views/ai', './importcsv', './export', './barbell3d']) expect(main).toContain(`import('${m}')`);
   });
 });

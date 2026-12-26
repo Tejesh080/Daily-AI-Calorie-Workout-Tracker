@@ -1,3 +1,4 @@
+import { fitBand } from '../band';
 import { aiReady } from '../ai';
 import { anyPhoto, deletePhotos } from '../photos';
 import { remindCard, remindersOn, switchRow } from './remind';
@@ -143,7 +144,7 @@ const grams = (v: number) => String(Math.round(+v || 0));
 const targetSlab = (inUse: Targets, go = false) => {
   const inside = `<p class="hnum num"><span class="big" style="--w:${numEms(fmt(inUse.kcal))}">${fmt(inUse.kcal)}</span><small> calories a day</small></p>${statGrid([statBlock(grams(inUse.protein), 'g', 'protein'), statBlock(grams(inUse.carbs), 'g', 'carbs'), statBlock(grams(inUse.fat), 'g', 'fat')], 3)}`;
   return go
-    ? `<h2 class="sr">Your targets now</h2><a class="card hero tslab" href="#settings?profile"><span class="ct">Your targets now${goSvg}</span>${inside}</a>`
+    ? `<h2 class="sr">Your targets now</h2><a class="card hero tslab" data-band href="#settings?profile"><span class="ct">Your targets now${goSvg}</span>${inside}</a>`
     : `<div class="hero tslab"><h2>Your targets now</h2>${inside}</div>`;
 };
 
@@ -219,11 +220,11 @@ export function vWelcome() {
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
   // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
   const ws = (n: number, name: string) => `<div class="ws s${n}" role="group" aria-label="${name}" tabindex="-1">`;
-  const art = `<div class="wartbox">${welcomePics()}</div>
-   <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
+  const art = `<div class="onband wzband" data-band><div class="wartbox">${welcomePics()}</div>
+   <h2 class="wzt big">See the calories in your dal, roti and chai.</h2></div>
    <p class="kc">Write down what you eat and train, free and without internet. Everything stays on this phone${offered() ? ' unless you sign in' : ''}.</p>`;
   return `<section class="wrap"><form data-form="welcome" class="wz" data-step="${wStep}" novalidate>
-  <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
+  <div class="onband wzh" data-band aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
   <p class="sr" id="wzc" aria-live="polite">${wStep ? 'Step 1 of 3' : ''}</p>
   ${hasHello() ? `${ws(0, APP_NAME)}${art}${helloBox()}</div>` : ''}
   ${ws(1, 'About you')}
@@ -283,6 +284,7 @@ export function wizardStep(f: HTMLFormElement, n: number) {
   if (c) c.textContent = n ? `Step ${n} of 3` : '';
   const t = $('#tprev');
   if (n === 2 && t) showPreview(t, f);
+  fitBand();
   window.scrollTo(0, 0);
   // The goal weight has to be typed, so its keyboard opens at once. On any other step the focus goes to the step itself:
   // on its first button it drew a ring that looked like a choice already made ("Veg").

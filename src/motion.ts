@@ -71,10 +71,10 @@ export const MAX_MS = 300;
 export const CROSS_MS = 900;
 
 /**
- * The light behind the page (`.sky`) takes this long to glide to another tab, to change colour and to breathe when something was
- * logged. It lies behind everything and no tap ever waits for it (owner, 27 December 2026: "cool animations").
+ * The band of colour behind the page (`.band`, src/band.ts) takes at most this long to spring to its next place, to turn red and to dip
+ * when something was logged. It lies behind everything and no tap ever waits for it (owner, 27 December 2026: "cool animations").
  */
-export const SKY_MS = 700;
+export const BAND_MS = 700;
 /** How long a picture is on its way from a row to its place in the sheet that opens. */
 export const FLY_MS = 300;
 
@@ -152,13 +152,13 @@ export function makeEntry(el: { classList: { add(c: string): void; remove(c: str
   };
 }
 
-/** The light behind the page swells once: something was logged. */
-export function breathe(sky = typeof document === 'undefined' ? null : document.querySelector('.sky')) {
-  if (!sky || reduced()) return;
-  sky.classList.remove('breath');
-  void (sky as HTMLElement).offsetWidth;
-  sky.classList.add('breath');
-  setTimeout(() => sky.classList.remove('breath'), SKY_MS);
+/** The edge of the band dips once: something was logged. */
+export function breathe(band = typeof document === 'undefined' ? null : document.querySelector('.band')) {
+  if (!band || reduced()) return;
+  band.classList.remove('breath');
+  void (band as HTMLElement).offsetWidth;
+  band.classList.add('breath');
+  setTimeout(() => band.classList.remove('breath'), BAND_MS);
 }
 
 /** What a picture shows, from its address: the small copy for a row and the large one for a card have one name and end differently. */

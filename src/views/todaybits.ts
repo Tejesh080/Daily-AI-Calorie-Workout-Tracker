@@ -46,8 +46,7 @@ export const CAL_C = +(2 * Math.PI * 46).toFixed(2);
 /**
  * The calorie card's ring: an eaten arc from the top, and the rest of the circle as what is left, stopping a
  * little short so the two read as separate pieces. Over the target, the eaten arc closes the circle, and `more` is a
- * second lap for what is over it: one tick of the 48 at least. `light` is how strongly the card glows red: half at
- * first, in full from a fifth over the target.
+ * second lap for what is over it: one tick of the 48 at least.
  */
 export function calArcs(eaten: number, target: number) {
   const r = target > 0 ? clamp(eaten / target, 0, 1) : 0,
@@ -60,7 +59,6 @@ export function calArcs(eaten: number, target: number) {
     left: (l > 0 ? CAL_C - e - l : CAL_C).toFixed(2),
     over,
     more: (CAL_C * (1 - (over ? clamp(past, 1 / 48, 1) : 0))).toFixed(2),
-    light: over ? String(+(0.5 + 0.5 * Math.min(1, past / 0.2)).toFixed(2)) : '0',
   };
 }
 

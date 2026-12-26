@@ -2,8 +2,8 @@ import { sheet, sheetClosers } from '../app';
 import { CROSS_MS, reduced } from '../motion';
 
 // The moment the day goes over its calorie target. Today's calorie card counts down to nothing left, then everything on
-// it turns red: the number runs up again, the ring's ticks turn one after the other, and a light comes up behind it
-// (`.hero.cross` in src/styles.css). It plays once, before the person's eyes: not behind a sheet, not while the card is
+// it turns red: the number runs up again and the red pours out of the ring over the whole band of colour behind it
+// (`.hero.cross` and `.band b` in src/styles.css). It plays once, before the person's eyes: not behind a sheet, not while the card is
 // scrolled away, and never for a day that was over already when the app was opened.
 
 /** What the card shows: the number that is left, what was eaten, and where the ring's two arcs end. */
@@ -31,6 +31,11 @@ export function crossing(d: string, over: boolean, now: Shown): (Shown & { cls: 
   return { ...before, cls: from === null ? ' cross' : ' cross go', style: `--t:${-Math.round(at)}ms;--e0:${before.eatenArc};--l0:${before.leftArc}` };
 }
 
+/** Whether the band of this day keeps its colour a moment longer: the change to red is still to be shown (crossing() above). */
+export const waitsToCross = (d: string) => before?.d === d && from === null && !reduced();
+/** The red pours when the old number has gone. */
+const POUR_MS = 320;
+
 /** Plays the change as soon as the card can be seen. Called whenever Today was drawn and a sheet closed. */
 export function playCrossing() {
   const card = document.querySelector<HTMLElement>('.hero.cross');
@@ -40,6 +45,7 @@ export function playCrossing() {
     if (from !== null || sheet || !card.isConnected) return;
     const at = (from = performance.now());
     card.classList.add('go');
+    setTimeout(() => from === at && (document.body.dataset.day = 'over'), POUR_MS);
     setTimeout(() => from === at && done(), CROSS_MS + 50);
   };
   const seen = () => {

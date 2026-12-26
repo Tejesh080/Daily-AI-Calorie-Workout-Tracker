@@ -21,7 +21,7 @@ import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '..
 import { amountText, CAL_C, calArcs, clampDay, dayButtonLabel, headDate, latestWeight, macroCol, macroOver, numEms, nutrientRings, ringOff, ringState, stripEnd, tabTapPlan, weekStrip } from './todaybits';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, todayCheckIn } from './checkin';
-import { crossing, playCrossing } from './crossing';
+import { crossing, playCrossing, waitsToCross } from './crossing';
 import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
@@ -180,7 +180,7 @@ export function heroHtml(d: string, isToday: boolean) {
   // The ring says what the number beside it does not: what was eaten today, or how much of the target that was.
   const inRing = isToday ? `<b class="num">${fmt(k)}</b><small>eaten</small>` : `<b class="num">${Math.round((k / (T.kcal || 1)) * 100)}%</b><small>of target</small>`;
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
-  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''}><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
+  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''} data-band><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${macroCols(d)}${nutrientLine(d)}</section>`;
 }
@@ -416,10 +416,11 @@ export function vToday() {
     d = viewDay(),
     isToday = d === t;
   noticeFood(d);
-  if (typeof document !== 'undefined' && document.body?.dataset) document.body.dataset.day = dayLight(d);
+  if (typeof document !== 'undefined' && document.body?.dataset) document.body.dataset.day = waitsToCross(d) ? '' : dayLight(d);
   const hello = quietDay(d) && nothingLogged() ? '<p class="mhello">Nothing logged yet. Tap + beside a meal to add food.</p>' : '';
-  return `<section class="wrap">${movedCard()}${homeCard()}${weekHtml(d)}
+  return `<section class="wrap"><div class="onband">${weekHtml(d)}</div>
   ${heroHtml(d, isToday)}
+  ${movedCard()}${homeCard()}
   ${isToday ? weekLine() : ''}
   <h2 class="sr">Meals</h2>${hello}
   <ul class="diary" aria-label="Meals ${esc(onDay(d, t))}">${SLOTS.map((s) => mealRow(d, s)).join('')}</ul>

@@ -1,5 +1,7 @@
 # A cleaner finish for the design we have
 
+The light behind the page, the black and cream card and the colours of this note were replaced the same day: see `2026-12-27-band-design.md`. What it says about pictures, words, the + menu and how screens come in still holds.
+
 27 December 2026. Built on the work branch; on main once the owner says yes.
 
 The owner, after looking at two prototypes of a whole new look (the plate, and a flower, a number and a sky to choose from): "It is becoming like AI slop again with unwanted complexity in design. I guess sticking to the present design system and improvising it is a better choice … Especially changing the backgrounds to bit more modern … free hat to make the app better and premium and animations and cool effects."

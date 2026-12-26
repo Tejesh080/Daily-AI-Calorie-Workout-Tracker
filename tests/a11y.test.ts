@@ -115,7 +115,7 @@ describe('contrast', () => {
     // it is under the bar with the phone held sideways, and at large text on a small phone.
     const words = prop(rule('.tabs a'), 'color') ?? '';
     const pair = (v: string) => [...v.matchAll(/rgba\((\d+),(\d+),(\d+),([.\d]+)\)/g)].map((m) => m.slice(1).map(Number));
-    const web = pair(root.match(/--gl-fill:([^;}]+)/)?.[1] ?? css.match(/--gl-fill:([^;}]+)/)![1]),
+    const web = pair(css.match(/--gl-fill:(light-dark[^;}]+)/)![1]),
       app = pair(prop(rule('.refract .tabs'), 'background') ?? '');
     for (const [name, fills] of Object.entries({ web, app })) {
       expect(fills.length, name).toBe(2);

@@ -74,17 +74,17 @@ afterEach(() => {
 });
 
 describe('over the target', () => {
-  it('the card is red: its number, its ring and its light', () => {
+  it('the band is red, and the ring closes and starts again', () => {
     day(1900);
     expect(cls(hero())).toBe('card hero');
-    expect(hero()).toMatch(/<i class="hhot"[^>]*style="opacity:0"/);
     expect(hero()).not.toContain('class="o"');
     day(2420);
     const h = hero();
     expect(cls(h)).toContain('over');
     expect(h).toContain('class="e over"');
-    expect(css).toMatch(/\.hero\.over \.hnum:not\(\.hwas\)\{color:var\(--over\)\}/);
-    expect(css).toMatch(/\.hero\.over \.hnum:not\(\.hwas\)>small,[^{]*\{color:color-mix\(in srgb,var\(--over\) 72%,var\(--ink\)\)\}/);
+    expect(css).toMatch(/body\[data-tab=today\]\[data-day=over\]\{--slab:var\(--slab-over\)\}/);
+    // A darker red on the red could not be read: there a limit is in ink, and heavier.
+    expect(css).toMatch(/\.hero\.over\{--over:var\(--slab-ink\)/);
   });
   it('the ring starts a second lap for what is over it', async () => {
     const { calArcs, CAL_C } = await import('../src/views/todaybits');
@@ -99,27 +99,18 @@ describe('over the target', () => {
     day(1900);
     expect(hero()).not.toContain('class="o"');
   });
-  it('has a light as strong as the day is over, never faint', async () => {
-    const { calArcs } = await import('../src/views/todaybits');
-    const light = (kcal: number) => Number(calArcs(kcal, 2000).light);
-    expect([light(1900), light(2000)]).toEqual([0, 0]);
-    expect(light(2005)).toBeGreaterThanOrEqual(0.5);
-    expect(light(2100)).toBeGreaterThan(light(2005));
-    expect([light(2600), light(4000)]).toEqual([1, 1]);
+  it('pours the red out of the ring, as far as the furthest corner', () => {
+    expect(css).toMatch(/\.band b\{[^}]*background:var\(--slab-over\);clip-path:circle\(0 at var\(--cx,75%\) var\(--cy,2800px\)\)\}/);
+    expect(css).toMatch(/\[data-day=over\] \.band b\{clip-path:circle\(var\(--cr,1500px\) at /);
+    expect(css).toMatch(/\.band\.live\.stay b\{transition:clip-path 640ms/);
   });
-  it('the light stands behind the ring at every text size, as the ring grows and moves down', () => {
-    expect(css).toMatch(/\.hhot\{[^}]*--lx:calc\(100% - 19px - min\(62px,54px \* var\(--ts,1\)\)\);--ly:calc\(61px \+ 47px \* var\(--ts,1\)\)/);
-    expect(css.match(/radial-gradient\(circle at var\(--lx\) var\(--ly\),/g)).toHaveLength(1);
-  });
-  it('is red in the browsers of old phones too, where no colours can be mixed', () => {
-    // The card is black on a light page and cream on a dark one there too, so there is one light for each and no exception.
-    const both = (k: string) => [...css.matchAll(new RegExp(`--${k}:light-dark\\((rgba\\([^)]*\\)),(rgba\\([^)]*\\))\\)`, 'g'))].map((m) => [m[1], m[2]]);
-    for (const k of ['hero-hot', 'hero-cool']) {
-      expect(both(k), k).toHaveLength(1);
-    }
-    // Before Chrome 111 the small red numbers would take the ink of the words around them and look within the target again.
-    const none = css.slice(css.indexOf('@supports not (color:color-mix(in srgb,red,blue)){'));
-    expect(none.slice(0, none.indexOf('\n}'))).toContain('\n.danger{color:light-dark(#AB1D3B,#FC6E84)}\n.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:light-dark(#FC6E84,#AB1D3B)}');
+  it('waits with the red until the change is before the person’s eyes', async () => {
+    const { waitsToCross } = await import('../src/views/crossing');
+    day(1900);
+    hero();
+    day(2420);
+    expect(waitsToCross(T)).toBe(true);
+    expect(waitsToCross(Y)).toBe(false);
   });
   it('another day that went over is red as well, and nothing plays', () => {
     day(2600, Y);

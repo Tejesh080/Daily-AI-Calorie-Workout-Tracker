@@ -181,7 +181,7 @@ describe('the Train week strip', () => {
     const { today, addDays } = await import('../src/util');
     S.lifts = { old: done('old', addDays(today(), -7)), mid: done('mid', addDays(today(), -3)) };
     const html = vTrain();
-    const strip = html.slice(html.indexOf('role="list"'), html.indexOf('<h2 class="sr">Your plan</h2>'));
+    const strip = html.slice(html.indexOf('role="list"'), html.indexOf('data-band'));
     expect(strip.match(/<button/g)).toHaveLength(1);
     expect(strip).toContain('data-act="pastw" data-k="mid"');
     expect(strip).not.toContain('data-k="old"');
@@ -258,7 +258,7 @@ describe('the Train screen between workouts', () => {
     const { defaultProgramme } = await import('../src/data/workouts');
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('<small class="num">7 exercises<br>about 50 min</small>');
+    expect(html).toMatch(/<h2>Next: [^<]+<\/h2><p class="note">\d+ sets, 7 exercises, about 50 min<\/p>/);
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();

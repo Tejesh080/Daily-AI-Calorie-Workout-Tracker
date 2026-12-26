@@ -83,10 +83,10 @@ describe('an iPhone with an older iOS', () => {
     // `@supports (color:light-dark(…))`, so nothing may stand in one.
     expect(css).not.toMatch(/@supports \(color:light-dark\([^)]*\)\)\{/);
     // since 27 December 2026 the card is one flat colour, with no gradient to get stuck
-    expect(css).toMatch(/\n\.hero\{background:light-dark\(#141517,#F6F6F3\);/);
+    expect(css).toMatch(/\n\.hero\{background:var\(--slab\);/);
     // The bars of the card are striped with its own `--track`.
     expect(css).toMatch(/\.track\{[^}]*repeating-linear-gradient\([^;]*var\(--track\)/);
-    expect(css).toMatch(/\n\.hero\{--card:[^}]*--track:var\(--hero-track\)/);
+    expect(css).toMatch(/\n\.hero,\.onband,[^{]*\{--card:[^}]*--track:var\(--slab-tint2\)/);
   });
   it('keeps what a food gives inside its card', () => {
     // On iOS 15 a line across a whole row was measured as if it never wrapped when it stood on the baseline of that row:

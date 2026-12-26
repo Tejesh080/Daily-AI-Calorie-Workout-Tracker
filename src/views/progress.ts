@@ -151,7 +151,7 @@ function trendCard() {
   // A new phone had a dash, "nothing logged" twice and a choice of ranges over a blank card (26 December 2026).
   if (sum0.now == null && now.v == null && !trendSeries(metric, 364, today(), S.weights, eaten).some((p) => p.v != null)) {
     const [say, label, act] = FIRST[metric];
-    return `<section class="card hero trend"><h2>${CHART[part]}</h2>${pick}${emptyState('trend', say, { label, act })}</section>`;
+    return `<section class="card hero trend" data-band><h2>${CHART[part]}</h2>${pick}${emptyState('trend', say, { label, act })}</section>`;
   }
   let head: string;
   if (sum0.now == null && now.v != null)
@@ -164,7 +164,7 @@ function trendCard() {
     head = `<small>Daily average</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span class="tu">${unit()}</span></b><small class="num">${goalLine(T!)}, logged ${sum0.days} of ${range} days</small>${now.v != null ? '<small>Today is not counted yet.</small>' : ''}`;
   }
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
-  return `<section class="card hero trend"><h2>${CHART[part]}</h2>
+  return `<section class="card hero trend" data-band><h2>${CHART[part]}</h2>
   ${pick}
   <div class="thead">${head}</div>
   ${rangeSeg('trange', range, far)}
@@ -492,7 +492,7 @@ function overview() {
 
 export function vProgress() {
   const html = { over: overview, body: () => `${trendCard()}${weightCard()}${tapeCard()}`, food: () => `${trendCard()}${weekdayCard()}${mealsCard()}`, activity: () => `${trendCard()}${workouts()}` }[part]();
-  return `<section class="wrap pg">${seg('pgpart', PARTS.map(([k, l]) => [k, l]), part, 'Part of Progress')}${html}</section>`;
+  return `<section class="wrap pg"><div class="onband" data-band>${seg('pgpart', PARTS.map(([k, l]) => [k, l]), part, 'Part of Progress')}</div>${html}</section>`;
 }
 
 // ---------- chart events ----------

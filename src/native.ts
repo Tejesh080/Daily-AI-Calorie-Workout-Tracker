@@ -1,5 +1,5 @@
 // Everything that differs between the website and the Android app lives here.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -22,6 +22,15 @@ export function showPresses() {
 }
 /** Safari cannot make the phone vibrate. */
 export const canVibrate = () => isNative() || typeof nav()?.vibrate === 'function';
+
+let clock = '';
+/** The clock and the signs beside it in the Android app: dark on the band of colour, in both modes, else as the phone has them. */
+export function clockOn(ink: string) {
+  const style = ink ? (/^\s*#[0-4]/.test(ink) ? SystemBarsStyle.Light : SystemBarsStyle.Dark) : SystemBarsStyle.Default;
+  if (!isNative() || clock === style) return;
+  clock = style;
+  SystemBars.setStyle({ style, bar: 'StatusBar' as never }).catch(() => {});
+}
 
 // ---------- haptics ----------
 /** tap and press: small changes; success and warning: an outcome; alert: a long buzz felt in a pocket (rest over). */

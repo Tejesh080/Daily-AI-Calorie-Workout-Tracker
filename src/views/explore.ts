@@ -161,8 +161,10 @@ function results() {
 const counted = (n: number) => `${n} ${n === 1 ? 'dish' : 'dishes'}`;
 const more = (total: number, n: number, a: string) => (total > n ? `<button class="ghost wide dmore" data-act="${a}">Show ${Math.min(PAGE, total - n)} more</button>` : '');
 
-export const exploreHtml = () =>
-  `<div class="xfind" role="search"><input id="exq" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Dish or ingredient" aria-label="Search dishes and ingredients" value="${esc(E.q)}"><button class="chip xdiet" data-act="exeats" aria-haspopup="dialog"><span class="sr">How you eat: </span><span>${dietLabel()}</span>${downSvg}</button></div><p class="sr" role="status" id="exsaid"></p><div id="exres">${searching() ? results() : landing()}</div>`;
+/** The search box and how the person eats: they stand on the band, with the switch between the parts of Meals. */
+export const findHtml = () =>
+  `<div class="xfind" role="search"><input id="exq" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Dish or ingredient" aria-label="Search dishes and ingredients" value="${esc(E.q)}"><button class="chip xdiet" data-act="exeats" aria-haspopup="dialog"><span class="sr">How you eat: </span><span>${dietLabel()}</span>${downSvg}</button></div>`;
+export const exploreHtml = () => `<p class="sr" role="status" id="exsaid"></p><div id="exres">${searching() ? results() : landing()}</div>`;
 
 /** Opens Explore at a meal, from the log sheet. */
 export function exploreMeal(slot: Slot) {

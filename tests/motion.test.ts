@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROSS_MS, FLY_MS, MAX_MS, SKY_MS, flash, makeEntry, makeLoop, picKey, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
+import { CROSS_MS, FLY_MS, MAX_MS, BAND_MS, flash, makeEntry, makeLoop, picKey, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
@@ -18,8 +18,8 @@ describe('motion timing', () => {
   it('keeps every transition within the limit', () => {
     expect(MAX_MS).toBeLessThanOrEqual(300);
     for (const d of decls('transition')) {
-      // The light behind the page may take longer to glide over: nothing is ever waiting for it.
-      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(/^(?:\/\*[\s\S]*\*\/\s*)?\.sky /.test(d.sel) ? SKY_MS : MAX_MS);
+      // The band of colour behind the page may take longer: nothing is ever waiting for it.
+      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(/^(?:\/\*[\s\S]*\*\/\s*)?\.band\./.test(d.sel) ? BAND_MS : MAX_MS);
     }
   });
 
@@ -29,7 +29,7 @@ describe('motion timing', () => {
       // Several on one element are each looked at by themselves; a curve's own commas do not part them.
       for (const one of d.v.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, (x) => x.replace(/,/g, ';')).split(',')) {
         const [dur = 0, delay = 0] = times(one);
-        expect(dur + delay, `${d.sel} { animation:${one} }`).toBeLessThanOrEqual(d.sel.startsWith('.cross ') ? CROSS_MS : d.sel.startsWith('.sky.breath ') ? SKY_MS : MAX_MS);
+        expect(dur + delay, `${d.sel} { animation:${one} }`).toBeLessThanOrEqual(d.sel.startsWith('.cross ') ? CROSS_MS : /(?:^|\s)\.band\.breath /.test(d.sel) ? BAND_MS : MAX_MS);
       }
     }
     const longest = Math.max(...decls('animation-delay').flatMap((d) => times(d.v)));
@@ -42,9 +42,9 @@ describe('motion timing', () => {
     expect(CROSS_MS).toBeLessThanOrEqual(900);
     const long = [...decls('animation'), ...decls('animation-duration')].filter((d) => !/\binfinite\b/.test(d.v) && times(d.v).some((t) => t > MAX_MS));
     expect(long.length).toBeGreaterThan(0);
-    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross |^\.sky\.breath /);
-    expect(SKY_MS).toBeLessThanOrEqual(700);
-    for (const s of ['.hhot', '.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
+    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross |^\.band\.breath /);
+    expect(BAND_MS).toBeLessThanOrEqual(700);
+    for (const s of ['.band', '.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
     // The last digits run a little longer than the others: they too have to be done in time.
     const start = 320;
     for (const d of decls('animation-duration').filter((x) => x.sel.startsWith('.cross '))) for (const t of times(d.v)) expect(start + t, d.sel).toBeLessThanOrEqual(CROSS_MS);

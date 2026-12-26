@@ -58,11 +58,13 @@ describe('a phone whose browser part was never updated', () => {
 
 // 23 December 2026, after the owner asked why the app looked different on a friend's phone.
 describe('the same look on a phone with an older browser', () => {
-  it('the calorie card is in the other colour, black on a light page and cream on a dark one', () => {
+  it('the first card of a screen has the app’s colour, with one ink on it in both modes', () => {
     // It was kept plain before light-dark() (Chrome 123, iOS 17.5), though the build translates it for older browsers.
     expect(css).not.toContain('@supports (color:light-dark(');
-    expect(value('.hero', '--card')).toEqual(['light-dark(#141513,#F1EEE5)']);
-    expect(value('.hero', '--ink')).toEqual(['light-dark(#F4F4F1,#141513)']);
+    expect(value('.hero', 'background')).toEqual(['var(--slab)']);
+    expect(css).toMatch(/\n\.hero,\.onband,body\[data-band\] \.top\{[^}]*--ink:var\(--slab-ink\)/);
+    // Browsers before light-dark() get both colours of it written out.
+    expect(css.match(/--slab0:#[0-9A-F]{6}/g)).toEqual(['--slab0:#FFB01F', '--slab0:#F7A61B', '--slab0:#F7A61B']);
   });
   it('the picture and the video of an exercise have a height before Chrome 88 and iOS 15, which brought aspect-ratio', () => {
     // Everything in the box is laid over it, so without that line it was 0 px high and nothing of it showed.

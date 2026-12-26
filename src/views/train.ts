@@ -74,7 +74,8 @@ import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
-import { isBarbell, plateText, warmupText } from '../plates';
+import { BAR, isBarbell, plateText, warmupText } from '../plates';
+import { barBox, loadFor } from './lift3d';
 import { askRestAlerts, haptic, isNative } from '../native';
 import { videoSrc } from '../video';
 import { numEms } from './todaybits';
@@ -171,7 +172,7 @@ export function walkCard(d: string) {
     avg = past.length ? Math.round(past.reduce((a, w) => a + (w.n ?? 0), 0) / past.length) : null,
     up = avg != null && past.length >= 4 && avg >= goal && goal < 20000 ? Math.min(20000, goal + 1000) : null;
   const days = stepWeek(d, S.days, goal).map((w) => ({ letter: DAYS[dowOf(w.date)][0], kcal: w.n, pro: false }));
-  return `<div class="card hero walkc"><h2>Walking</h2>
+  return `<div class="card hero walkc" data-band><h2>Walking</h2>
   <div class="wkn"><b class="num">${fmt(stepsShown(S.days[d], goal))}</b><span>steps today</span></div>
   <small class="num">Goal ${fmt(goal)}${avg != null ? `. About ${fmt(avg)} a day this week.` : ''}</small>
   ${weekBars(days, goal, true)}
@@ -195,6 +196,25 @@ export function plansSheet() {
 }
 sheetView('plans', plansSheet);
 
+/**
+ * The first barbell lift of a workout with the weight it asks for today: more than last time when every set went well, else the same,
+ * and the empty bar for someone who has never done it. Null for a workout without one.
+ */
+export function firstLift(x: Prescription[]): { k: string; kg: number } | null {
+  const row = x.find(([k, , range]) => isBarbell(k, exOf(k).n) && !isTimed(range));
+  if (!row) return null;
+  const [k, n, range] = row,
+    last = lastSets(k);
+  return { k, kg: Math.max(BAR, last ? (nextWeight(last, n, topOfRange(range), false) ?? Math.max(0, ...last.map((s) => +s.kg || 0))) : 0) };
+}
+/** What the next workout begins with: the loaded bar, its weight and the plates. */
+function liftHtml({ k, kg }: { k: string; kg: number }) {
+  const box = barBox(k, kg),
+    n = withUnits(String(kg)),
+    on = plateText(kg).replace(/^Plates each side: (.*) \(.*$/, '$1 kg on each side');
+  return `<div class="lift3${box ? '' : ' flat'}">${box}<div class="l3w"><span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small> kg</small></span><b>${esc(exOf(k).n)}</b><small class="num">${withUnits(on)}</small></div></div>`;
+}
+
 export function vTrain() {
   const a = S.active ? S.lifts[S.active] : null;
   if (a) return vSession(a);
@@ -217,7 +237,8 @@ export function vTrain() {
   };
   const next = p.s[nd],
     est = aboutMinutes(next.x),
-    nSets = next.x.reduce((a, x) => a + x[1], 0);
+    nSets = next.x.reduce((a, x) => a + x[1], 0),
+    lift = firstLift(next.x);
   const walker = moveOf(S.prefs) === 'walk';
   // How many workouts those days hold is the line under the screen's title.
   const strip = `<h2 class="sr">Last 7 days</h2>
@@ -232,12 +253,13 @@ export function vTrain() {
     .join('')}</div>`;
   // Walkers: their steps first, and a strength plan only if they choose one.
   if (walker)
-    return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
-  return `<section class="wrap">${strip}${planCard(false)}
-  <div class="card hero nextup"><h2>Next: ${esc(next.n)}</h2><p class="note">${esc(next.t)}</p>
-  ${next.x.length ? `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(String(nSets))}">${nSets}</span><small> set${nSets === 1 ? '' : 's'}</small></span> <small class="num">${exCount(next.x.length)}${est ? `<br>${est}` : ''}</small></p>` : ''}
+    return `<section class="wrap"><div class="onband">${strip}</div>${walkCard(d)}${planCard(true)}</section>`;
+  return `<section class="wrap"><div class="onband">${strip}</div>
+  <div class="card hero nextup" data-band><h2>Next: ${esc(next.n)}</h2><p class="note">${lift ? [`${nSets} set${nSets === 1 ? '' : 's'}`, exCount(next.x.length), est].filter(Boolean).join(', ') : esc(next.t)}</p>
+  ${lift ? liftHtml(lift) : next.x.length ? `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(String(nSets))}">${nSets}</span><small> set${nSets === 1 ? '' : 's'}</small></span> <small class="num">${exCount(next.x.length)}${est ? `<br>${est}` : ''}</small></p>` : ''}
   <div class="row">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
   ${next.x.length ? `<div class="card"><h2>Exercises</h2>${exl(nd)}</div>` : ''}
+  ${planCard(false)}
   <button class="ghost wide actrow" data-act="actopen">Log a walk or sport</button>
   ${muscleCard(d)}
   <div class="sec"><h2>Coming up</h2></div>
@@ -266,7 +288,7 @@ export function progressCard(s: Session) {
   // The bar of a set that was just ticked comes up; one drawn again with the screen does not.
   const ticked = metered.id === s.id ? did.findIndex((n, i) => n > (metered.did[i] ?? n)) : -1;
   metered = { id: s.id, did };
-  return `<div class="card hero sprog">
+  return `<div class="card hero sprog" data-band>
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
   <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, at, ticked)}</div>
   <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
@@ -335,9 +357,14 @@ export const setsLine = (sets: SetRow[], timed: boolean) => withUnits(esc(setsTe
 /** The plates line for a barbell lift: for the next set not yet done, or the last set with a weight. */
 function plateLine(k: string, sets: SetRow[]) {
   if (!isBarbell(k, exOf(k).n)) return '';
-  const w = sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0);
-  return w ? plateText(+w.kg) : '';
+  const kg = onBar(sets);
+  return kg == null ? '' : plateText(kg);
 }
+/** What is on the bar now: the weight of the next set to do, or of the last one that has any. */
+const onBar = (sets: SetRow[]) => {
+  const w = sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0);
+  return w ? +w.kg : null;
+};
 
 /** A quiet row's small label and its words: the "Plates each side: " and "Warm up: " the text starts with move to the label. */
 function lineParts(text: string, prefix: string, label: string): [string, string] {
@@ -440,7 +467,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   // Read aloud, a card is a group with the exercise's name, and its buttons say whose they are.
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m, drawnIn(s))}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
-  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
+  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${isCur ? barBox(k, onBar(sets) ?? BAR) : ''}${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">How to${of('do')}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set${of('to')}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
@@ -1259,6 +1286,7 @@ if (typeof document !== 'undefined') {
     const [k] = cut(t.dataset.set, 2);
     const pl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .plates`) : null;
     if (pl && s) paintPlates(pl, plateLine(k, s.ex[k] ?? []));
+    if (pl && s) loadFor(k, onBar(s.ex[k] ?? []) ?? BAR);
     const wl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .warm`) : null;
     if (wl && s) paintWarm(wl, warmLine(k, s.ex[k] ?? []));
   });
@@ -1308,6 +1336,7 @@ if (typeof document !== 'undefined') {
       // The plates line follows the next set to do, which may be one that just took the new weight.
       const pl = moved.length ? document.querySelector(`#${CSS.escape(exDomId(ex))} .plates`) : null;
       if (pl) paintPlates(pl, plateLine(ex, rows));
+      if (pl) loadFor(ex, onBar(rows) ?? BAR);
       kgWas = { key: t.dataset.set, kg: rows[+i].kg }; // a second change in the same box carries from here
     }
     save();

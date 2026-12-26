@@ -20,8 +20,8 @@ const mark = readFileSync('public/icons/favicon.svg', 'utf8');
 
 // The page, ink and small text of src/styles.css, the still wash of data colours behind the page, and the phone's frame.
 const T = {
-  light: { bg: '#F1F1EF', ink: '#141513', mute: '#5D5C55', frame: '#141513', rim: 'rgba(255,255,255,.5)', wash: ['rgba(255,90,40,.16)', 'rgba(110,122,240,.18)', 'rgba(150,200,30,.14)'], shade: 'rgba(41,40,30,.45)' },
-  dark: { bg: '#0B0C0D', ink: '#F2F1EA', mute: '#A4A49C', frame: '#2A2B2D', rim: 'rgba(255,255,255,.16)', wash: ['rgba(255,90,40,.12)', 'rgba(110,122,240,.14)', 'rgba(150,200,30,.10)'], shade: 'rgba(0,0,0,.8)' },
+  light: { bg: '#FFFFFF', ink: '#141513', mute: '#5D5C55', frame: '#141513', rim: 'rgba(255,255,255,.5)', wash: ['rgba(255,90,40,.16)', 'rgba(110,122,240,.18)', 'rgba(150,200,30,.14)'], shade: 'rgba(41,40,30,.45)' },
+  dark: { bg: '#0D0D0E', ink: '#F2F1EA', mute: '#A4A49C', frame: '#2A2B2D', rim: 'rgba(255,255,255,.16)', wash: ['rgba(255,90,40,.12)', 'rgba(110,122,240,.14)', 'rgba(150,200,30,.10)'], shade: 'rgba(0,0,0,.8)' },
 };
 
 function page(theme, [left, right]) {

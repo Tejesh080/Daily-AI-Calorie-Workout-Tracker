@@ -2,7 +2,7 @@ import { S, act, go, inMeals, leavers, newDay, partOf, render, replaced, save, v
 import { dayKcal, dayTotals } from '../logic';
 import { DIETS, dietOf, val } from '../nutrients';
 import { fmt, today } from '../util';
-import { exploreHtml, refit, resetExplore, searching, setSearch } from './explore';
+import { exploreHtml, findHtml, refit, resetExplore, searching, setSearch } from './explore';
 import { hadPlan, planHtml, planInside, resetPlanView } from './myplan';
 import { resetSaved, savedHtml } from './saved';
 import { seg } from './statblock';
@@ -52,7 +52,7 @@ export function mealsBack(): boolean {
 export const mealsInside = () => !!S?.profile && (shown() === 'plan' ? planInside() : shown() === 'explore' && searching());
 
 export const vMeals = () =>
-  `<section class="wrap meals">${seg('msec', [['explore', 'Explore'], ['plan', 'My plan'], ['saved', 'Saved']], shown(), 'Part of Meals')}${{ explore: exploreHtml, plan: planHtml, saved: savedHtml }[shown()]()}</section>`;
+  `<section class="wrap meals"><div class="onband" data-band>${seg('msec', [['explore', 'Explore'], ['plan', 'My plan'], ['saved', 'Saved']], shown(), 'Part of Meals')}${shown() === 'explore' ? findHtml() : ''}</div>${{ explore: exploreHtml, plan: planHtml, saved: savedHtml }[shown()]()}</section>`;
 
 /** The line under the title: what is left of today, to choose a dish by, or whose plan it is. */
 export function mealsSub(): string {

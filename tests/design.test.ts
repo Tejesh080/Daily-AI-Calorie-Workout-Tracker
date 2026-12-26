@@ -250,10 +250,9 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(card).toContain('background:var(--gl-card)');
     expect(card).toContain('border:1px solid transparent'); // one clean surface: no outline, no rim of light (27 December 2026)
     expect(card).not.toMatch(/backdrop-filter/);
-    // the light lives only behind everything, fixed and untouchable (the lamps are masks, not gradients); the one light in a
-    // card is the red one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.sky i', '.hhot']);
-    expect(bare).toMatch(/\.sky\{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var\(--bg\)\}/);
+    // no light behind the page or in a card: one flat band of colour lies behind it, and takes no tap (27 December 2026)
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual([]);
+    expect(bare).toMatch(/\.band\{position:absolute;top:0;left:0;right:0;z-index:-1;height:0;pointer-events:none\}/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
   });
@@ -289,7 +288,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(bare).toMatch(/\n\.glass::before,\.gear::before,\.sheet-p::before\{[^}]*pointer-events:none;background:linear-gradient\(135deg,var\(--gl-spec\)[^}]*mask-composite:exclude\}/);
     expect(bare).not.toMatch(/--grain|feTurbulence|background-blend-mode/);
-    expect(bare).toMatch(/\n\.hero\{background:light-dark\(#141517,#F6F6F3\);border-color:transparent;box-shadow:none\}/);
+    expect(bare).toMatch(/\n\.hero\{background:var\(--slab\);border-color:transparent;box-shadow:none\}/);
     for (const flat of ['.btn', '.qask', '.wk button.now', '.tabs .add']) expect([...bare.matchAll(/([^{}]+)\{([^{}]*linear-gradient[^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === flat)).map((m) => m[1].trim()), flat).toEqual([]);
     // the pills keep their ::after for the larger tap area, so glass draws its rim on ::before
     expect(bare).toMatch(/\.pill::after/);
@@ -666,7 +665,7 @@ describe('one scale of corners and one feel of a press', () => {
     expect([px('r'), px('rm'), px('ri'), px('rs')]).toEqual([28, 18, 14, 8]);
     // Smoother corners only where the browser draws them, and then on the rim of light too, or it leaves the edge.
     expect(css).toMatch(/@supports \(corner-shape:superellipse\(1\.4\)\)\{\n:root\{--r:32px\}/);
-    expect(css).toMatch(/\.hhot,\.wlevel,\.sheet-p::before\{corner-shape:inherit\}/);
+    expect(css).toMatch(/\.wlevel,\.sheet-p::before\{corner-shape:inherit\}/);
   });
   it('presses buttons, small round ones and cards by one depth each', () => {
     const pressed = [...bare.matchAll(/([^{}]*:active[^{}]*)\{([^{}]*)\}/g)].filter((m) => /scale\(/.test(m[2]));
@@ -682,12 +681,12 @@ describe('one scale of corners and one feel of a press', () => {
   it('begins the page in the colour of the strip behind an iPhone’s clock, and keeps photos in proportion', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
       strip = readFileSync('index.html', 'utf8').match(/theme-color" content="(#\w+)"[^>]*light|light[^>]*theme-color[^>]*content="(#\w+)"/);
-    // The page's own colour is what the phone paints there; the wash comes up from it, except under the clock of the Android app.
-    expect(bare).toContain('--bg:light-dark(#F1F1EF,#0B0C0D)');
-    expect(strip?.[1] ?? strip?.[2]).toBe('#F1F1EF');
-    expect(bare).toMatch(/--fade:max\(0px,96px - 9\*var\(--safe-t\)\)/);
-    expect(bare).toMatch(/\.sky::after\{[^}]*background:linear-gradient\(var\(--bg\),var\(--bg0\)\)/);
-    expect(bare).toMatch(/\.top\.scrolled\{background:linear-gradient\(var\(--bg\),/);
+    // With no band (Groceries, a page of Settings) the phone paints the page's own colour there; with one, the band's: src/band.ts says so
+    // in the page's head, and Safari, which goes by the page itself, has the band's colour under a plain page.
+    expect(bare).toContain('--bg:light-dark(#FFFFFF,#0D0D0E)');
+    expect(strip?.[1] ?? strip?.[2]).toBe('#FFFFFF');
+    expect(bare).toMatch(/@supports \(hanging-punctuation:first\)\{html\[data-band\]\{background-color:var\(--slab0\)\}html\[data-band\] \.band::before\{[^}]*position:fixed;inset:0;background:var\(--bg\)\}\}/);
+    expect(bare).toMatch(/body\[data-band\] \.top\.scrolled\{background:var\(--slab\)/);
     expect(bare).toMatch(/\.player i\{[^}]*background-size:200% auto/);
   });
 });

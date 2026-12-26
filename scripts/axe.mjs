@@ -119,6 +119,13 @@ async function look(dark) {
       // A message caught while it fades is as pale as that moment: it is looked at in full.
       document.querySelectorAll('.toast').forEach((t) => t.style.setProperty('animation', 'none'));
       document.querySelectorAll('.toast').forEach((t) => t.style.setProperty('opacity', '1'));
+      // The band of colour lies behind the page, where the scan does not look: what stands on it gets its colour, once it is
+      // sure that the band is really behind it.
+      document.querySelector('.top').style.cssText = 'transition:none'; // without what the screen before left there
+      const band = document.querySelector('.band i')?.getBoundingClientRect();
+      const on = document.body.dataset.band === '' ? [...document.querySelectorAll('#view [data-band], #view .onband, .top')].filter((x) => x.offsetHeight) : [];
+      const bare = on.filter((x) => !x.matches('.top') && x.getBoundingClientRect().bottom > band.bottom + 1);
+      on.filter((x) => !bare.includes(x)).forEach((x) => x.style.setProperty('background', 'var(--slab)'));
       // eslint-disable-next-line no-undef
       const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
       return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 40).map((n) => `${n.target.join(' ')}  ${n.failureSummary.split('\n').slice(1, 2).join('').trim()}`) }));
