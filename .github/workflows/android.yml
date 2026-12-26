@@ -109,41 +109,33 @@ jobs:
 
   release-aab:
     name: Build signed Play Store bundle
-    # Runs only once the upload key has been added as repository secrets (see docs/ANDROID.md).
+    # Until the upload key is in the repository's secrets (docs/ANDROID.md) the same bundle is built with a key made on the
+    # spot and thrown away with it: a fault in the version for Google Play shows now, not in the week of the launch.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
-      - name: Skip when no signing key is configured
-        if: env.HAS_KEY != 'true'
-        run: echo "No ANDROID_KEYSTORE_BASE64 secret yet, so no signed bundle is built."
       - uses: actions/checkout@v7
-        if: env.HAS_KEY == 'true'
       - uses: actions/setup-node@v7
-        if: env.HAS_KEY == 'true'
         with:
           node-version: 22
           cache: npm
       - uses: actions/setup-java@v6
-        if: env.HAS_KEY == 'true'
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
       - name: Install
-        if: env.HAS_KEY == 'true'
         run: npm ci
       - name: Build the web app
         # The bundle is "production" from the start: Google Play hands the very same file on from the closed test to everyone.
-        if: env.HAS_KEY == 'true'
         env:
-          APP_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+          APP_ENV: ${{ github.ref == 'refs/heads/main' && env.HAS_KEY == 'true' && 'production' || 'preview' }}
           SENTRY_AUTH_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.SENTRY_AUTH_TOKEN || '' }}
         run: APP_BUILD=$(grep -oP 'versionCode \K\d+' android/app/build.gradle) npm run build
       - name: Build the signed bundle
-        if: env.HAS_KEY == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -151,7 +143,14 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           npx cap sync android
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          if [ "$HAS_KEY" = true ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          else
+            ANDROID_KEYSTORE_PASSWORD=$(openssl rand -hex 16) ANDROID_KEY_ALIAS=trial
+            ANDROID_KEY_PASSWORD=$ANDROID_KEYSTORE_PASSWORD
+            keytool -genkeypair -keystore "$RUNNER_TEMP/upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" \
+              -alias trial -keyalg RSA -keysize 2048 -validity 1 -dname CN=trial
+          fi
           cd android
           ./gradlew bundleRelease --no-daemon \
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.jks" \
@@ -159,7 +158,6 @@ jobs:
             -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
       - name: Check that no source map and no key is in the bundle
-        if: env.HAS_KEY == 'true'
         run: node scripts/check-build.mjs android/app/build/outputs/bundle/release/app-release.aab
       - name: Upload the bundle
         if: env.HAS_KEY == 'true'
