@@ -1,6 +1,6 @@
 import { emptyState, mealMark } from '../illustrations';
 import { isBigText } from '../textscale';
-import { act, adopted, go, leavers, openSheet, render, renderSheet, replaced, S, sheetView, tab, view } from '../app';
+import { act, adopted, go, leavers, openSheet, pulled, render, renderSheet, replaced, S, sheetView, tab, view } from '../app';
 import { dayEst, dayGaps, dayKcal, dayTotals, firstDay, peekDay, totals } from '../logic';
 import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry, type Slot, type State } from '../state';
@@ -80,8 +80,10 @@ export const foldAll = () => {
   shown.clear();
   drawn.clear();
 };
-// Other data (a restored backup), and what another window of the website saved, was not logged here: it opens nothing.
+// Other data (a restored backup), what came from the account and what another window of the website saved was not logged
+// here: it opens nothing.
 replaced.push(seeDiary);
+pulled.push(seeDiary);
 adopted.push((before) => {
   hadOf = S;
   for (const [d, x] of Object.entries(S.days)) {

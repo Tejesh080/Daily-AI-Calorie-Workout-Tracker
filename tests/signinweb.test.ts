@@ -5,7 +5,7 @@ import { standIn } from './page';
 // Signing in on the website: the page is left for Google's and comes back with a one-time code, or with a reason why not.
 // Nothing was said after that before 26 December 2026. The library is stood in for; the real one, a real browser and the
 // real database rules were tried with scripts/signin-check.mjs.
-const web = vi.hoisted(() => ({ session: null as unknown, error: null as unknown, asked: [] as { options: Record<string, unknown> }[], rows: [] as unknown[], left: Infinity }));
+const web = vi.hoisted(() => ({ session: null as unknown, error: null as unknown, asked: [] as { options: Record<string, unknown> }[], rows: [] as unknown[], left: Infinity, after: null as number | null }));
 vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client' }));
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
@@ -16,7 +16,7 @@ vi.mock('@supabase/supabase-js', () => ({
       signOut: async () => ((web.session = null), { error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
     },
-    rpc: async (fn: string, a: { after_rev?: number }) => (web.left-- > 0 ? { data: fn === 'sync_pull' && !a.after_rev ? web.rows : [], error: null } : { data: null, error: { message: 'fetch failed' } }),
+    rpc: async (fn: string, a: { after_rev?: number }) => (web.left-- > 0 ? { data: fn === 'sync_pull' && (!a.after_rev || web.after === 0) ? web.rows : [], error: null } : { data: null, error: { message: 'fetch failed' } }),
   }),
 }));
 
@@ -28,7 +28,7 @@ vi.stubGlobal('removeEventListener', () => {});
 const app = await import('../src/app');
 const { defaultState, kvClear } = await import('../src/state');
 const settings = await import('../src/views/settings');
-await import('../src/views/today');
+const { seeDiary, vToday } = await import('../src/views/today');
 const { setSync } = await import('../src/sync/hook');
 const profile = { sex: 'f' as const, age: 34, heightCm: 160, startKg: 72, goalKg: 62, activity: 1.375, pace: 0.5, diet: 'veg' as const };
 const said = () => page.message().replace(/<[^>]+>/g, '');
@@ -41,11 +41,12 @@ async function back(search: string, used: boolean) {
   await kvClear([]);
   vi.stubGlobal('location', { hash: '', search, pathname: '/', origin: 'https://calsandreps.vercel.app', hostname: 'calsandreps.vercel.app' });
   app.setState({ ...defaultState(), ...(used && { profile }) });
+  seeDiary(); // as at every start (src/main.ts)
   app.route();
   await settings.backFromGoogle();
 }
 beforeEach(() => {
-  Object.assign(web, { session: null, error: null, asked: [], rows: [], left: Infinity });
+  Object.assign(web, { session: null, error: null, asked: [], rows: [], left: Infinity, after: null });
   vi.stubGlobal('history', { replaceState: (_s: unknown, _t: string, url: string) => (address = url) });
   setSync(null);
   page.clear();
@@ -75,6 +76,25 @@ describe('back from Google', () => {
     await back('?code=once', false);
     expect(app.tab).toBe('today');
     expect(said()).toBe('Everything in your account is now on this phone');
+  });
+  it('on a new phone opens the meal eaten last, not every meal that came down', async () => {
+    web.session = priya;
+    const d = new Date().toLocaleDateString('en-CA'),
+      food = (id: string, slot: string, t: number, rev: number) => ({ kind: 'entry', id, rev, deleted: false, data: { id, slot, name: `Food ${id}`, fid: null, g: 100, v: [100], t, day: d } });
+    web.rows = [{ kind: 'profile', id: 'profile', rev: 1, deleted: false, data: { value: profile } }, food('a', 'b', Date.now() - 2000, 2), food('b', 'l', Date.now() - 1000, 3)];
+    await back('?code=once', false);
+    expect(vToday().match(/data-act="mealopen"[^>]*aria-expanded="\w+"/g)!.map((x) => /expanded="true"/.test(x))).toEqual([false, true]);
+  });
+  it('closes a sheet when everything was deleted on the other phone, and shows the welcome', async () => {
+    web.session = priya;
+    await back('?code=once', true);
+    app.openSheet('signin');
+    web.rows = [{ kind: 'profile', id: 'profile', rev: 9, deleted: true, data: null }];
+    const { syncNow } = await import('../src/sync/hook');
+    web.after = 0;
+    await syncNow();
+    expect(app.tab).toBe('welcome');
+    expect(app.sheet).toBeNull();
   });
   it('on a new phone says so when the account is empty, or when not all of it came', async () => {
     web.session = priya;

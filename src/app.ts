@@ -30,7 +30,7 @@ function adopt(next: State) {
   setState(next);
   adopted.forEach((f) => f(before));
 }
-/** Draws what another window saved. When it deleted everything, or somebody began there, this one changes to the welcome or away from it: no screen can be drawn for nobody. */
+/** Draws what another window saved, or another phone. When it deleted everything, or somebody began there, this one changes to the welcome or away from it: no screen can be drawn for nobody. */
 export function drawAdopted() {
   if (!S.profile === (tab === 'welcome')) return render();
   closeGuard = null;

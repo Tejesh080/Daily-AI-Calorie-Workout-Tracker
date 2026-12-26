@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
-import { S, flushSave, followPrefs, pulled, render, route, save, tab, toast } from '../app';
+import { S, drawAdopted, flushSave, followPrefs, pulled, render, save, toast } from '../app';
 import { clearPhone } from '../clear';
 import { noteError } from '../crash';
 import { prune } from '../logic';
@@ -124,11 +124,10 @@ const onVisible = () => {
 /** Something came down from the account: settings apply now, not at the next start, and the screen shows it. */
 function showPulled() {
   followPrefs();
-  // On a new phone the welcome makes way for Today, and without the person's details only the welcome can show.
-  // Otherwise never under someone typing in a box.
-  if (S.profile && tab !== 'welcome') render();
-  else route();
   pulled.forEach((f) => f());
+  // On a new phone the welcome makes way for Today. When everything was deleted on another one it comes back, and nothing
+  // stays open over it. Otherwise never under someone typing in a box.
+  drawAdopted();
 }
 
 /**
