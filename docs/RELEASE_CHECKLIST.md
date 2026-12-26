@@ -39,7 +39,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [x] Targets Android 16 (API level 36). Required for new apps from 31 August 2026. (`android/variables.gradle`)
 - [x] Application id changed to `com.calsandreps.app` in `capacitor.config.ts`, `android/app/build.gradle` and the Java package (`android/app/src/main/java/com/calsandreps/app/`). (Claude)
 - [ ] Create the upload key on your own PC and add the four GitHub secrets, following `docs/ANDROID.md`. (Owner)
-- [ ] Confirm the next push to `main` produces the signed `cals-and-reps-release-aab` artifact. (Claude)
+- [ ] Confirm the next push to `main` produces the signed `cals-and-reps-release-aab` artifact. (Claude) The bundle itself is built on every push already, until then with a key made on the spot and thrown away (first on 26 December 2026), so a fault in it shows early.
 - [ ] Use Play App Signing (the default for new apps).
 - [ ] Raise `versionCode` by one for every upload; keep `versionName` in step with `package.json`. (Claude)
 - [ ] After the first upload, check Play Console's app bundle explorer and pre-launch report for warnings (for example 16 KB memory page support). (Owner shares, Claude fixes)
@@ -133,12 +133,12 @@ The website on an iPhone (not part of the Play release)
 | Blocker | Status | Who |
 |---|---|---|
 | INDB permission for the 956 Indian dishes | Email drafted, not yet sent | Owner sends |
-| App name and application id | Not decided | Owner |
+| App name and application id | Decided: Cals and Reps, `com.calsandreps.app` | Done |
 | Play Console account | Not created | Owner |
 | Upload key and GitHub secrets | Not created | Owner |
 | Testers | Not recruited | Owner |
-| Sign-in and sync | Built, switched off; see “Switching Google sign-in on” | Owner sets Google up, Claude switches on |
-| Privacy policy and Data safety for sign-in | Drafted; published with sign-in | Owner reads them, a lawyer if possible |
+| Sign-in and sync | Live since 26 December 2026; not yet tried on a real phone | Owner tries it |
+| Privacy policy and Data safety for sign-in | Policy live, form not sent | Owner reads and sends, a lawyer if possible |
 
 ## Roadmap change (25 November 2026)
 
