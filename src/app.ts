@@ -434,6 +434,7 @@ act({ reload: () => location.reload() });
 
 // ---------- toast ----------
 let toastTimer: number | undefined;
+let toastNo = 0;
 /** How long a toast stays: 3.2 s, longer for a long message (about 4 words a second), at most 8 s. */
 export function toastMs(msg: string): number {
   const words = msg.trim().split(/\s+/).filter(Boolean).length;
@@ -463,6 +464,15 @@ export function toast(msg: string, opts?: { undo: () => void; what?: string; but
   const btn = opts ? `<button type="button" class="toast-undo" data-act="undo">${opts.button ?? 'Undo'}<span class="sr">: ${esc(opts.what ?? msg)}</span></button>` : '';
   b.innerHTML = `<div class="toast${opts ? ' hasundo' : ''}${top ? ' no' : ''}" role="status">${opts ? `<span>${esc(msg)}</span>` : esc(msg)}${btn}</div>`;
   clearTimeout(toastTimer);
+  toastTimer = undefined;
+  // How long it stays is counted from when it can be seen: a slow phone can take seconds to draw the screen after a tap,
+  // and Undo was gone before anybody could reach it (26 December 2026). Two frames: into the first, and that one is drawn.
+  const no = ++toastNo,
+    stays = opts ? Math.max(5000, toastMs(msg)) : toastMs(msg);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => no === toastNo && leaveAfter(b, stays)));
+  else leaveAfter(b, stays);
+}
+function leaveAfter(b: Element, ms: number) {
   toastTimer = window.setTimeout(() => {
     const t = b.firstElementChild;
     if (!t || reduced()) {
@@ -478,7 +488,7 @@ export function toast(msg: string, opts?: { undo: () => void; what?: string; but
         undoNow = null;
       }
     }, 180);
-  }, opts ? Math.max(5000, toastMs(msg)) : toastMs(msg));
+  }, ms);
 }
 
 // ---------- bottom sheet ----------

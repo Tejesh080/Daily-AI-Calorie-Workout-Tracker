@@ -114,3 +114,35 @@ describe('undo', () => {
     expect(set.mock.calls[1][1]).toBe(3200);
   });
 });
+
+// 26 December 2026, on a slow test phone: nothing was drawn for two seconds after a tap on Delete, and the message's five
+// seconds ran all the same. Undo was gone almost as soon as it could be seen.
+describe('how long a message stays', () => {
+  const frames: (() => void)[] = [],
+    timers: { f: () => void; ms: number }[] = [];
+  const draw = () => frames.splice(0).forEach((f) => f());
+  beforeEach(() => {
+    frames.length = timers.length = 0;
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    vi.stubGlobal('window', { setTimeout: (f: () => void, ms: number) => timers.push({ f, ms }), addEventListener: () => {} });
+    vi.stubGlobal('clearTimeout', (n: number) => timers[n - 1] && (timers[n - 1]!.ms = -1)); // or one of the test before
+  });
+  const running = () => timers.map((t) => t.ms).filter((ms) => ms > 0);
+
+  it('is counted from when it can be seen', () => {
+    toast('Deleted Dosa', { undo: () => {} });
+    draw(); // the frame it is put into
+    expect(running()).toEqual([]);
+    draw(); // that frame is on the screen
+    expect(running()).toEqual([5000]);
+  });
+
+  it('is counted for the message on screen only', () => {
+    toast('Deleted Dosa', { undo: () => {} });
+    draw();
+    toast('Undone');
+    draw();
+    draw();
+    expect(running()).toEqual([3200]);
+  });
+});
