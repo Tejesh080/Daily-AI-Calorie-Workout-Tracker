@@ -345,6 +345,35 @@ async function calm() {
   );
   if (ms > 3000) note(`the page was busy for ${ms - 1000} ms`);
 }
+/**
+ * Runs `fn` and writes down what the page went through meanwhile: taps, messages that came and went, and every stretch in
+ * which nothing was drawn. A message with a button is there for five seconds; if the page stood still for them, nobody could
+ * have tapped it, and that is a fault of the app or of the emulator which "Timeout exceeded" does not tell.
+ */
+async function recorded(fn) {
+  await page.evaluate(() => {
+    const at = performance.now(),
+      seen = (window.__rec = []),
+      say = (t) => seen.push(`${Math.round(performance.now() - at)} ${t}`),
+      box = document.querySelector('#toastbox');
+    for (const k of ['pointerdown', 'pointercancel', 'click']) addEventListener(k, (e) => say(`${k} on ${e.target?.closest?.('[data-act]')?.dataset.act ?? e.target?.className}`), { capture: true });
+    new MutationObserver((m) => m.forEach((x) => (x.addedNodes.forEach((n) => say(`message: ${n.textContent}`)), x.removedNodes.forEach((n) => say(`message gone: ${n.textContent}`))))).observe(box, { childList: true });
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => seen.push(`${Math.round(e.startTime - at)} the code ran for ${Math.round(e.duration)} ms`))).observe({ entryTypes: ['longtask'] });
+    let last = at;
+    const frame = () => {
+      const now = performance.now();
+      if (now - last > 250) seen.push(`${Math.round(last - at)} nothing drawn for ${Math.round(now - last)} ms`);
+      last = now;
+      if (now - at < 60_000) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  try {
+    return await fn();
+  } finally {
+    note(`what the page went through (ms): ${await page.evaluate(() => __rec.join(' | ')).catch((e) => e.message)}`);
+  }
+}
 /** Pulls a row to the left with a real finger, as a person does. */
 async function pullLeft(sel) {
   lastSel = sel;
@@ -969,11 +998,14 @@ await step('the photo of a meal', async () => {
     await whole('light row pulled');
     await tap('.swb:nth-child(2)');
     if (!(await pullLeft('.diary .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
-    // Undo stays for 5 seconds. Waiting for the slow emulator's own answer to the tap first, the check came too late for it.
-    const undo = await tap('.swb.del', '.toast-undo'),
-      now = await lines();
-    await page.click('.toast-undo', { timeout: 5000 });
-    note(`Undo came ${undo.came} ms after the tap was sent. The phone said that it had tapped ${await undo.done} ms later.`);
+    // Undo stays for 5 seconds.
+    const now = await recorded(async () => {
+      const undo = await tap('.swb.del', '.toast-undo'),
+        n = await lines();
+      note(`Undo was seen ${undo.came} ms after the tap was sent. The phone said that it had tapped ${await undo.done} ms later.`);
+      await page.click('.toast-undo', { timeout: 5000 });
+      return n;
+    });
     if (now !== had - 1) throw new Error('Delete on the pulled row did not take the meal out');
     await sleep(800);
     if ((await lines()) !== had) throw new Error('Undo did not bring the meal back');
