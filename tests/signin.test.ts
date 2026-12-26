@@ -141,7 +141,9 @@ describe('signing out and deleting the account', () => {
 describe('agreeing before Google opens', () => {
   const src = () => readFileSync('src/views/settings.ts', 'utf8');
   it('the button on the card opens the sheet and signs nobody in', () => {
-    expect(src()).toMatch(/\n {2}signin\(\) \{\n {4}openSheet\('signin'\);\n {2}\},/);
+    const [, does] = /\n {2}signin\(\) \{\n([\s\S]*?)\n {2}\},/.exec(src())!;
+    expect(does).toMatch(/^ {4}openSheet\('signin'\);/);
+    expect(does).not.toContain('signIn('); // what the next tap needs may load meanwhile, no more
   });
   it('is the only way to sign in', () => {
     expect(src().match(/\.signIn\(/g)).toHaveLength(1);

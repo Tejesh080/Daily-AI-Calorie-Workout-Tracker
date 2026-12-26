@@ -20,12 +20,11 @@ import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, setCurrency, toda
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { goSvg } from './menudish';
-import { refuse, wrongBox } from '../feedback';
+import { pill, refuse, wrongBox } from '../feedback';
+import { cookiesCome, homeFirst } from './homecard';
 import { planForMove } from '../logic';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
-import { GOOGLE_WEB_CLIENT_ID } from '../config';
-import { onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
-import { atOldAddress } from '../moved';
+import { accountsHere, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 import { movedCard, saveWord } from './moved';
 
 declare const __APP_VERSION__: string;
@@ -198,44 +197,39 @@ let wCrash = false;
 let wStep = 1;
 const W_TITLES = [APP_NAME, 'Your goal', 'How you eat and move'];
 /** The header for a welcome step: the step's name, with its place in the three steps as the small line. */
-export const welcomeHead = (n: number) => ({ title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 3` });
+export const welcomeHead = (n: number) => (n ? { title: n === 1 && offered() ? 'About you' : (W_TITLES[n - 1] ?? W_TITLES[0]), sub: `Step ${n} of 3` } : { title: APP_NAME, sub: 'Food, workouts and weight' });
 
 /** The button that opens a backup, on the welcome and in Settings, and the file box behind it. */
 const pickBackup = (look: string, text: string) =>
   `<button type="button" class="${look}" data-act="pickfile" data-k="importf">${text}</button><input id="importf" type="file" accept="application/json,.json" hidden>`;
-/**
- * In a tab of an iPhone's browser: put the app on the Home Screen before anything is typed. Safari and the Home Screen app
- * keep their data apart, so whoever filled in the welcome here would do it again there, and Safari deletes what a website
- * keeps after 7 days of use without a visit.
- */
-const homeFirst = () =>
-  `<div class="card" style="margin-bottom:12px"><h2>Add it to your Home Screen first</h2><ol class="cues"><li>Tap Share. If you don’t see it, tap <span aria-hidden="true">•••</span><span class="sr">Page Menu</span> first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Cals and Reps from its new icon and start there.</li></ol><p class="note" style="margin:8px 0 0">What you log in the browser stays in the browser, which may delete it after a week without a visit.</p></div>`;
-/** The same for someone who has logged in the browser already: the account or a backup carries it over. */
+/** In a tab of an iPhone's browser, for someone who has logged there already: the account or a backup carries it over. */
 const homeMove = () =>
   inAccount()
-    ? '<p class="note">The browser may delete what is on this phone after a week without a visit. The app on your Home Screen keeps it. Tap the browser’s Share, then Add to Home Screen, and sign in there.</p>'
-    : `<p class="note">The browser may delete all of it after a week without a visit. The app on your Home Screen keeps it. To move there:</p><ol class="cues" style="margin:0 0 14px"><li>Tap Save backup, then Save to Files.</li><li>Tap the browser’s Share, then Add to Home Screen.</li><li>Open the new icon and tap Restore a backup.</li></ol>`;
+    ? `<p class="note">The browser may delete what is on this phone after a week without a visit. The app on your Home Screen keeps it. <button type="button" class="link" data-act="homehow">Show me how</button>${cookiesCome() ? '' : ' Sign in there with the same Google account.'}</p>`
+    : `<p class="note">The browser may delete all of it after a week without a visit. The app on your Home Screen keeps it. To move there:</p><ol class="cues" style="margin:0 0 14px"><li>Tap Save backup, then Save to Files.</li><li>Put the app on your Home Screen. <button type="button" class="link" data-act="homehow">Show me how</button></li><li>Open the new icon and tap Restore a backup.</li></ol>`;
 
 export function vWelcome() {
   // Nothing chosen yet, also when someone else starts after "Delete all my data".
   sexPick = dietPick = movePick = null;
   wDays.splice(0, wDays.length, 0, 1, 3, 4);
   wCrash = false;
-  wStep = 1;
+  // Whoever is signed in already, or cannot be here, starts with the questions.
+  wStep = hasHello() ? 0 : 1;
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
   // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
   const ws = (n: number, name: string) => `<div class="ws s${n}" role="group" aria-label="${name}" tabindex="-1">`;
-  return `<section class="wrap"><form data-form="welcome" class="wz" data-step="1" novalidate>
-  <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
-  <p class="sr" id="wzc" aria-live="polite">Step 1 of 3</p>
-  ${ws(1, 'About you')}
-   <div class="wartbox">${welcomeArt()}</div>
+  const art = `<div class="wartbox">${welcomeArt()}</div>
    <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
-   <p class="kc">Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone${offered() ? ' unless you sign in' : ''}.</p>
-   ${iosTab() ? homeFirst() : ''}<div class="card"><h2>About you</h2><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
-   <div class="row wzn">${next(2)}</div>
-   ${wzBack()}
+   <p class="kc">Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone${offered() ? ' unless you sign in' : ''}.</p>`;
+  return `<section class="wrap"><form data-form="welcome" class="wz" data-step="${wStep}" novalidate>
+  <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
+  <p class="sr" id="wzc" aria-live="polite">${wStep ? 'Step 1 of 3' : ''}</p>
+  ${hasHello() ? `${ws(0, APP_NAME)}${art}${helloBox()}</div>` : ''}
+  ${ws(1, 'About you')}
+   ${offered() ? '' : art}${offered() ? wzBack() : ''}${homeFirst()}<div class="card">${offered() ? '' : '<h2>About you</h2>'}<div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
+   <div class="row wzn">${hasHello() ? back(0) : ''}${next(2)}</div>
+   ${offered() ? '' : wzBack()}
   </div>
   ${ws(2, W_TITLES[1])}
    <div class="card form">${goalField({})}${planFields({})}</div>
@@ -286,7 +280,7 @@ export function wizardStep(f: HTMLFormElement, n: number) {
   renderHead();
   f.querySelectorAll('.steps i').forEach((d, i) => d.classList.toggle('on', i < n));
   const c = $('#wzc');
-  if (c) c.textContent = `Step ${n} of 3`;
+  if (c) c.textContent = n ? `Step ${n} of 3` : '';
   const t = $('#tprev');
   if (n === 2 && t) showPreview(t, f);
   window.scrollTo(0, 0);
@@ -298,7 +292,7 @@ export function wizardStep(f: HTMLFormElement, n: number) {
 /** Goes to a step of the welcome. Forward only once what this step asks for is there; back always. */
 function toStep(f: HTMLFormElement, to: number) {
   const from = wStep;
-  if (to > from) {
+  if (from && to > from) {
     const why = from === 1 ? bodyIssue(new FormData(f), 'current') : readProfile(f);
     if (why && typeof why === 'string') {
       const spot = spotOf(why);
@@ -312,8 +306,10 @@ export const welcomeStep = () => wStep;
 /** The phone's back button at the welcome does what its own Back button does. */
 export function welcomeBack() {
   const f = $<HTMLFormElement>('form[data-form="welcome"]');
-  if (f && wStep > 1) toStep(f, wStep - 1);
+  if (f && canGoBack()) toStep(f, wStep - 1);
 }
+/** Whether there is a step before this one. */
+export const canGoBack = () => wStep > 1 || (wStep === 1 && offered());
 
 view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
 
@@ -351,24 +347,51 @@ export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
 /** Sign-in and sync load on first use, not with the app. */
 const account = () => import('../sync/account');
 
-/** Whether an account is offered here. Not under the website's old address: Google brings people back to the new one. */
-const offered = () => !!GOOGLE_WEB_CLIENT_ID && !atOldAddress();
+const offered = accountsHere;
 /** Signed in, also in the first seconds after a start, while the code for the account is still being loaded. */
 const inAccount = () => syncRunning() || signedInHere();
 const whose = () => mail(syncEmail() || savedUser().email || '');
 
+/** Whether the welcome opens with the choice between an account and none. */
+const hasHello = () => offered() && !inAccount();
+/** What the opening screen is waiting for, or why nobody is signed in: it stays there, where a message would be gone in a moment. */
+const hello = { wait: '', why: '' };
+const G =
+  '<svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.8 24c0-1.6.3-3.1.8-4.6l-8-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
+/** The first choice of the welcome: an account, none, or a backup from before. */
+const helloBox = () =>
+  `<div class="stack12 wzhello">${
+    hello.wait
+      ? `<div role="status">${pill(hello.wait)}</div>`
+      : `${hello.why ? `<p class="warn" role="alert">${esc(hello.why)}</p>` : ''}<button type="button" class="btn wide gbtn" data-act="signin">${G}Continue with Google</button>
+   <p class="note">Keeps a copy of what you log, brings it to your next phone, and turns on AI logging.</p>
+   <button type="button" class="ghost wide" data-act="wstep" data-k="1">Start without an account</button>
+   <div class="row wzfile">${pickBackup('link', 'Restore a backup')}</div>`
+  }</div>`;
+/** Says on the opening screen what is going on; the rest of the welcome stays as it is. False when it is not on show. */
+function sayHello(wait: string, why = ''): boolean {
+  Object.assign(hello, { wait, why });
+  const el = tab === 'welcome' && wStep === 0 ? $('.wzhello') : null;
+  if (el) el.outerHTML = helloBox();
+  return !!el;
+}
+
 /**
- * Under the first step of the welcome: the ways back for who had the app before. Signed in there, it says who that is and
- * how far the account's data has come, and lets the person take the other of two Google accounts.
+ * Under the first step of the welcome. Signed in there, it says who that is and how far the account's data has come, and lets
+ * the person take the other of two Google accounts. Where no account is offered, the way back is a backup.
  */
 const wzBack = () =>
-  offered() && inAccount()
-    ? `<div class="note wzback"><span>Signed in${whose() && ` as <b>${whose()}</b>`}</span><span id="syncst">${statusLine(syncStatus())}</span><button type="button" class="link" data-act="wzout">Sign out</button></div>`
-    : `<div class="note wzback"><span>Used Cals and Reps before?</span>${offered() ? '<button type="button" class="link" data-act="signin">Sign in with Google</button>' : ''}${pickBackup('link', 'Restore a backup')}</div>`;
+  offered()
+    ? !inAccount()
+      ? '<div class="note wzback" hidden></div>'
+      : `<div class="note wzback"><span>Signed in${whose() && ` as <b>${whose()}</b>`}</span><span id="syncst">${statusLine(syncStatus())}</span><button type="button" class="link" data-act="wzout">Sign out</button></div>`
+    : `<div class="note wzback"><span>Used Cals and Reps before?</span>${pickBackup('link', 'Restore a backup')}</div>`;
 /** The welcome itself is drawn once, so this line is drawn again by itself. */
 function drawBack() {
   const el = document.querySelector('.wzback');
   if (el) el.outerHTML = wzBack();
+  // Signed in, everything typed here comes along.
+  if (inAccount()) document.querySelector('.homec.first')?.remove();
 }
 
 const ACCOUNT = 'Back up and sync';
@@ -412,24 +435,49 @@ function signedIn() {
   if (isNative()) haptic('success'); // the website has started afresh, and a browser buzzes only after a tap
   render(true);
   drawBack();
-  toast(S.profile ? 'Signed in. Your data is syncing.' : 'Signed in. Getting what is in your account.');
+  if (!sayHello('Getting what is in your account')) toast(S.profile ? 'Signed in. Your data is syncing.' : 'Signed in. Getting what is in your account.');
 }
+/** Nobody is signed in, and this is why. */
+function notSignedIn(why: string) {
+  if (sayHello('', why === CANCELLED ? '' : why)) return haptic('warning');
+  refuse(why);
+}
+const CANCELLED = 'Sign-in cancelled';
 /**
  * The first sync is over. A new phone (`had` nothing of its own) shows Today by now, with what came down (showPulled() in
  * src/sync/account.ts); with nothing in the account the welcome stays, to be filled in.
  */
 function caughtUp(had: boolean) {
   if (had) return;
-  if (syncStatus()?.state !== 'synced') return refuse(`Couldn’t get ${S.profile ? 'all of ' : ''}your data yet. It tries again by itself.`);
-  toast(S.profile ? 'Everything in your account is now on this phone' : 'There is nothing in this account yet. Fill in the form to start.');
+  const f = $<HTMLFormElement>('form[data-form="welcome"]'),
+    late = syncStatus()?.state !== 'synced';
+  hello.wait = '';
+  // The questions come next. With a bad signal too: once the account's own answers come, they take the place of these.
+  if (!S.profile && f && wStep === 0) wizardStep(f, 1);
+  drawBack();
+  if (late) return refuse(`Couldn’t get ${S.profile ? 'all of ' : ''}your data yet. It tries again by itself.`);
+  // The questions have who is signed in over them: a message would lie on their boxes.
+  if (S.profile) toast('Everything in your account is now on this phone');
 }
 /** Back from Google on the website, where the page was left for Google's and has started afresh. */
-export async function backFromGoogle() {
+export async function backFromGoogle(note: Parameters<typeof import('../sync/account').finishSignIn>[1] = null) {
   const had = !!S.profile;
-  toast('Signing you in');
-  const r = await (await account()).finishSignIn(signedIn);
-  if (r !== 'ok') return refuse(r);
+  if (!sayHello('Signing you in')) toast('Signing you in');
+  const r = await account()
+    .then((m) => m.finishSignIn(signedIn, note))
+    .catch((e: unknown) => (reportError(e), 'Couldn’t sign in with Google. Try again.'));
+  if (r === 'redirect') return;
+  if (r !== 'ok') return notSignedIn(r);
   caughtUp(had);
+}
+/** The app on an iPhone's Home Screen opens for the first time, and Safari left it the sign-in (src/sync/handover.ts). */
+export async function fromSafari(code: string) {
+  sayHello('Bringing your account over from Safari');
+  const r = await account()
+    .then((m) => m.takeOver(code, signedIn))
+    .catch((e: unknown) => (reportError(e), 'gone'));
+  if (r !== 'ok') return void sayHello('', r === 'gone' ? '' : r);
+  caughtUp(false);
 }
 
 /** Signing out asks what to do with this phone's data, keeping it by default (shared family phones are common). */
@@ -542,7 +590,7 @@ function parts(): Part[] {
     {
       k: 'about', title: 'About', line: `Version ${VERSION}, privacy, credits`,
       html: () => `<div class="card"><p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
-  <p class="note">AI logging is being tested. <button class="link" data-act="pro">${testerOn() ? 'It is on for this phone' : 'Have a tester code?'}</button></p>
+  <p class="note"><button class="link" data-act="pro">AI logging: ${testerOn() ? 'on with a tester code' : inAccount() ? 'on for your account' : 'how to turn it on'}</button></p>
   <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p></div>
   <div class="card"><h2>Food data and credits</h2>
   <dl class="credits"><div><dt>US food data</dt><dd>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain</dd></div>
@@ -734,14 +782,19 @@ act({
   },
   signin() {
     openSheet('signin');
+    // What the next tap needs is on its way while the sheet is read.
+    void account().catch(() => {});
+    if (!isNative() && !$('link[data-g]')) document.head.insertAdjacentHTML('beforeend', '<link data-g rel="preconnect" href="https://accounts.google.com">');
   },
   async signinok() {
     const had = !!S.profile;
     closeSheet();
-    toast('Opening Google');
-    const r = await (await account()).signIn(signedIn);
+    if (!sayHello('Opening Google')) toast('Opening Google');
+    const r = await account()
+      .then((m) => m.signIn(signedIn))
+      .catch((e: unknown) => (reportError(e), 'Couldn’t sign in with Google. Try again.'));
     if (r === 'redirect') return;
-    if (r !== 'ok') return refuse(r);
+    if (r !== 'ok') return notSignedIn(r);
     caughtUp(had);
   },
   syncnow() {
@@ -754,7 +807,9 @@ act({
     const r = await (await account()).signOut(false);
     if (r !== 'ok') return refuse(r);
     haptic('tap');
-    drawBack();
+    // Back to the choice between an account and none, with nothing typed: it may have been somebody else.
+    document.body.dataset.tab = '';
+    render(true);
     toast('Signed out');
   },
   signout() {
@@ -1016,7 +1071,6 @@ forms({
     letCrashReports(wCrash);
     save();
     haptic('success');
-    toast('You’re set. Log your first meal.');
     go('today');
   },
   profile(f) {

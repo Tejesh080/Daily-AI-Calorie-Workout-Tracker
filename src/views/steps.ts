@@ -1,7 +1,7 @@
 import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetTyped, sheetView, toast } from '../app';
 import { askSteps, canReadSteps, healthAvailable, openHealthSettings, readSteps } from '../health';
 import { dayLog, peekDay } from '../logic';
-import { haptic, isNative } from '../native';
+import { haptic, isNative, onIos } from '../native';
 import { STEP_GOAL_HELP, applySteps, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
 import { DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
 import { NO_BAR } from './statblock';
@@ -77,6 +77,9 @@ function weekBars(d: string, goal: number) {
     .join('')}</div>`;
 }
 
+/** Apple lets only apps from its App Store read the steps an iPhone counts, no website. */
+const IPHONE = 'Find the number in your iPhone’s Health app, under Steps. Apple doesn’t let a website read it.';
+
 export function stepsSheet() {
   const d = date || today(),
     goal = stepGoal(S.prefs),
@@ -85,7 +88,7 @@ export function stepsSheet() {
     ticked = n == null && stepsDone(L, goal), // done before counts existed: no number was ever typed
     // The phone knows the last two weeks (readSteps()).
     typed = !!L?.typed && !!S.prefs.health && isNative() && d > addDays(today(), -14),
-    hint = ticked ? 'Ticked as done, without a number. Type one to replace the tick.' : typed ? 'You typed this count. Empty the box and save to go back to the phone’s.' : '';
+    hint = ticked ? 'Ticked as done, without a number. Type one to replace the tick.' : typed ? 'You typed this count. Empty the box and save to go back to the phone’s.' : onIos() ? IPHONE : '';
   return {
     title: 'Steps',
     sub: d === today() ? '' : esc(dayLabel(d)),

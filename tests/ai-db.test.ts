@@ -99,3 +99,28 @@ describe('AI allowance for testers (no sign-in yet)', () => {
     await expect(asUser(db, A, () => db.query('select * from public.ai_tester_usage'))).rejects.toThrow();
   });
 });
+
+// The owner, 26 December 2026: "why the hell do we need AI testers code logging ... even after signing up".
+describe('AI allowance for everyone signed in', () => {
+  const free = async (u: string, cap = 3, all = 100) => (await db.query<{ n: number }>('select public.ai_take_free($1, $2, $3) as n', [u, cap, all])).rows[0].n;
+  it('gives each person their own few a day, without Pro', async () => {
+    expect([await asServer(() => free(A)), await asServer(() => free(A)), await asServer(() => free(A)), await asServer(() => free(A))]).toEqual([1, 2, 3, -2]);
+    expect(await asServer(() => free(B))).toBe(1);
+  });
+  it('stops for everyone at the limit for all, so that no day costs more than it', async () => {
+    expect(await asServer(() => free(A, 10, 3))).toBe(1);
+    expect(await asServer(() => free(B, 10, 3))).toBe(1);
+    expect(await asServer(() => free(A, 10, 3))).toBe(2);
+    expect(await asServer(() => free(A, 10, 3))).toBe(-3);
+    expect(await asServer(() => free(B, 10, 3))).toBe(-3);
+    await asServer(() => db.query('select public.ai_refund($1)', [A])); // the AI could not be reached: that one counts for nobody
+    expect(await asServer(() => free(B, 10, 3))).toBe(2);
+  });
+  it('is off with a limit of 0, or one that is not a number', async () => {
+    for (const [cap, all] of [[0, 100], [3, 0], [null, 100], [3, null]] as [number, number][]) expect(await asServer(() => free(A, cap, all))).toBe(-3);
+  });
+  it('cannot be taken from the app itself', async () => {
+    await expect(asUser(db, A, () => db.query('select public.ai_take_free($1, 100, 100)', [A]))).rejects.toThrow(/permission denied/);
+    await expect(asUser(db, null, () => db.query('select public.ai_take_free($1, 100, 100)', [A]))).rejects.toThrow(/permission denied/);
+  });
+});

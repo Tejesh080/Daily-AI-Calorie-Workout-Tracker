@@ -53,7 +53,7 @@ describe('the log sheet', () => {
     expect(mod.foodSheet().title).toBe('Log dinner');
     expect(read(mod.foodSheet().sub)).toBe('Today. Change day or meal');
     expect(mod.foodSheet().sub).toContain('data-act="fwhen" aria-expanded="false"');
-    expect(mod.foodSheet().body.trimStart()).toMatch(/^<input id="fq"/);
+    expect(mod.foodSheet().body.trimStart()).toMatch(/^<div id="fai">(?:(?!<input)[\s\S])*<\/div><input id="fq"/); // only the way into AI logging before it
     expect(mod.foodSheet().body).not.toMatch(/aria-label="(?:Day|Meal)"/);
     const tap = (a: string, k = '') => {
       try {

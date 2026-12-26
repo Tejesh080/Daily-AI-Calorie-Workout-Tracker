@@ -52,7 +52,7 @@ describe('the policy and Google sign-in', () => {
     expect(off.md).not.toMatch(/sign in|signed in|your account|Mumbai/i);
   });
   it('with accounts says what is kept, where, why, for how long, and how to take it back', () => {
-    for (const s of ['your name, your email address, a link to your profile picture', 'food log', 'steps', 'Mumbai', 'Supabase', 'only to keep your copy', 'within 7 days', 'Signing out', 'https://calsandreps.vercel.app/delete-account.html', 'Data Protection Board of India', 'IP address'])
+    for (const s of ['your name, your email address, a link to your profile picture', 'food log', 'steps', 'Mumbai', 'Supabase', 'to keep your copy, to bring it to the phones you sign in on', 'one-time code in a cookie', 'the only cookie the website sets', 'AI food logging is on for everyone who is signed in', 'within 7 days', 'Signing out', 'https://calsandreps.vercel.app/delete-account.html', 'Data Protection Board of India', 'IP address'])
       expect(on.md, s).toContain(s);
     expect(on.md).not.toMatch(/There are no accounts|only on your device|not sent to us/);
     expect(on.html).toContain('<a href="https://calsandreps.vercel.app/delete-account.html">');

@@ -1495,8 +1495,9 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 
 /* ---------- welcome steps ---------- */
 .wz .ws{display:none}
-.wz[data-step="1"] .s1,.wz[data-step="2"] .s2,.wz[data-step="3"] .s3{display:block;animation:rise 240ms var(--out) both}
+.wz[data-step="0"] .s0,.wz[data-step="1"] .s1,.wz[data-step="2"] .s2,.wz[data-step="3"] .s3{display:block;animation:rise 240ms var(--out) both}
 .wzh{padding:6px 0 14px}
+.wz[data-step="0"] .wzh{display:none}
 .wzh .steps{margin:0}
 .wzt{margin:10px 0 8px}
 /* The first welcome line: an h2 under the header h1, sized like the old h1. */
@@ -1520,8 +1521,30 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 .wmac .stb:nth-child(3) b{color:color-mix(in srgb,var(--fat) 70%,var(--ink))}
 .ws>.kc{margin:0 0 14px}
 .wzn{margin-top:16px;flex-wrap:nowrap}
+/* The opening screen: an account, none, or a backup. Google asks for its sign on white. */
+.wzhello{margin-top:20px}
+.wzhello .note{margin:-4px 4px 6px;text-align:center}
+.wzhello .tpill{margin:24px auto}
+.wzhello .wzfile{justify-content:center}
+.glogo{width:24px;height:24px;padding:4px;flex:none;border-radius:50%;background:#fff}
+/* On an iPhone, over Today and on the first step of the welcome: the way to the Home Screen, in one line. */
+.homec{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-block:6px}
+.homeb{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.homeb>span{flex:1;min-width:0}
+.homeb b,.homeb small{display:block}
+.homeb small{color:var(--mute)}
+.homeb .go{flex:none}
+/* The steps, with Safari's own buttons in the words. */
+.hsteps{margin:0 0 14px;padding:0;list-style:none;counter-reset:h}
+.hsteps li{display:flex;gap:12px;padding:12px 0;counter-increment:h}
+.hsteps li+li{border-top:1px solid var(--line)}
+.hsteps li::before{content:counter(h);flex:none;width:1.2em;color:var(--mute);font-weight:var(--wm)}
+.skey{display:inline-flex;vertical-align:-.45em;padding:4px;margin:0 2px;border-radius:var(--rs);background:var(--track)}
+.skey svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* The ways back for who had the app before: a line of words, then the two links beside each other. */
 .wzback{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:20px}
+.wzback[hidden]{display:none}
+.wzh+.sr+.ws .wzback,.s1>.wzback:first-child{margin:0 0 14px}
 .wzback>span{flex:1 0 100%;overflow-wrap:anywhere}
 /* Under the website's old address, over the days of Today. */
 .moved .row{margin-top:14px}

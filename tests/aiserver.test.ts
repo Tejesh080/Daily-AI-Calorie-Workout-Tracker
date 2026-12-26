@@ -15,10 +15,15 @@ type Handler = (r: Request) => Promise<Response>;
 
 let env: Record<string, string>, user: { id: string } | null, used: number, asked: Record<string, unknown>[], sent: { url: string; auth: string | null }[], service: () => Promise<Response>, page: () => Promise<Response>, lookups: Record<string, unknown>[], dbDown: boolean, logs: string[], notes: string[], opened: string[], shelf: () => Promise<Response>, shelves: { q: string; headers: Record<string, string> }[];
 
+/** Whether the person has Pro, and what everybody together has used today. */
+let pro = true,
+  everyone = 0;
 /** The function started afresh, with the secrets as they are now. */
 function start(): Handler {
   let handler!: Handler;
-  const rpc = (name: string, a: { p_cap?: number }): number | null => {
+  const rpc = (name: string, a: { p_cap?: number; p_all?: number }): number | null => {
+    if (name === 'ai_take' && !pro) return -1;
+    if (name === 'ai_take_free' && !(a.p_cap! > 0 && a.p_all! > everyone)) return -3;
     const cap = a.p_cap ?? null; // a cap that is not a number arrives as null, and nothing is under null
     if (name.startsWith('ai_refund')) {
       used = Math.max(0, used - 1);
@@ -74,9 +79,40 @@ const times = async (n: number, body: unknown) => {
 beforeEach(() => {
   env = { SUPABASE_URL: 'http://db', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', AI_TESTER_CODE: CODE, AI_WEB_SEARCH: '1', ELEVENVOICE_API_KEY_FOR_GPT: 'k', ELEVENVOICE_BASE_URL: 'https://ai.example/v1', AI_TESTER_DAILY_CAP: '3' };
   [used, asked, sent, logs, user, lookups, notes, dbDown, opened, shelves] = [0, [], [], [], null, [], [], false, [], []];
+  [pro, everyone] = [true, 0];
   shelf = async () => new Response('{"count":0,"hits":[]}');
   page = async () => new Response('{}', { status: 404 });
   service = says(JSON.stringify({ items: [{ name: 'Roti', grams: 80, kcal: 240 }], note: '' }));
+});
+
+describe('someone who is signed in', () => {
+  const jwt = async (h: Handler) => h(new Request('http://f/ai-food', { method: 'POST', headers: { Authorization: 'Bearer jwt' }, body: JSON.stringify({ text: 'dal' }) }));
+  beforeEach(() => {
+    user = { id: 'u1' };
+    pro = false;
+  });
+  it('has ten free meals a day without a code, and is told when they are used up', async () => {
+    const h = start(),
+      first = await jwt(h);
+    expect(first.status).toBe(200);
+    expect(await first.json()).toMatchObject({ left: 9 });
+    used = 10;
+    const no = await jwt(h);
+    expect([no.status, (await no.json()).message]).toEqual([429, 'You’ve used today’s 10 AI logs. They reset at midnight.']);
+  });
+  it('is told when everyone together has used the day up, or when it is switched off, in words that are true', async () => {
+    everyone = 200;
+    expect((await (await jwt(start())).json()).message).toMatch(/^So many people used AI logging today/);
+    env.AI_FREE_ALL = '0';
+    everyone = 0;
+    const off = await jwt(start());
+    expect([off.status, (await off.json()).message]).toEqual([429, 'AI logging is switched off for now. Search works meanwhile.']);
+    expect(asked).toHaveLength(0);
+  });
+  it('has the larger allowance with Pro', async () => {
+    pro = true;
+    expect(await (await jwt(start())).json()).toMatchObject({ left: 29 });
+  });
 });
 
 describe('who may ask', () => {

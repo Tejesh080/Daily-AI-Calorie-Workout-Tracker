@@ -53,7 +53,7 @@ describe('file pickers on Settings', () => {
     expect(ids.sort()).toEqual(['importcsv', 'importf']);
     for (const id of ids) expect(src).toMatch(new RegExp(`<button [^>]*data-act="pickfile" data-k="${id}"[^>]*>([A-Z][^<]+|\\$\\{text\\})</button>`));
     // The backup's button stands on the welcome too, with words of its own in each place.
-    expect([...src.matchAll(/pickBackup\('[\w ]+', '([^']+)'\)/g)].map((m) => m[1]).sort()).toEqual(['Restore a backup', 'Restore backup']);
+    expect([...src.matchAll(/pickBackup\('[\w ]+', '([^']+)'\)/g)].map((m) => m[1]).sort()).toEqual(['Restore a backup', 'Restore a backup', 'Restore backup']);
   });
 });
 

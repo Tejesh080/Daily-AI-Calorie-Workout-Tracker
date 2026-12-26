@@ -20,9 +20,10 @@ Signing in is optional. If you sign in with Google to back up and sync, a copy o
 - **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, meal plan, water and steps, weigh-ins, body measurements, finished workouts, training plan and shopping list. Steps include those read from Health Connect, if you connected it.
 - **From the connection:** when you signed in, your IP address, and the kind of browser or phone, as sign-in systems note to keep accounts safe. The server's logs hold the same about each request, for a short time.
 - **Where it is kept:** in a database in Mumbai, India, run for us by Supabase. It travels there over an encrypted connection.
-- **What it is for:** only to keep your copy and to bring it to the phones you sign in on. It is not used for advertising and is not sold.
+- **What it is for:** to keep your copy, to bring it to the phones you sign in on, and to turn on AI food logging with a number of free meals a day for each account. It is not used for advertising and is not sold.
 - **Who can see it:** the server gives your data only to someone signed in to your account. The developer runs the database and can reach it too, and does so only to keep it working, to answer a request from you, or where the law requires it.
 - **How long:** for as long as you have the account. Food logs older than about 13 months are taken off your phone to save space and stay in the account.
+- **On an iPhone:** while you are signed in, in the browser, the website keeps a one-time code in a cookie, so that the app you add to your Home Screen can sign you in as well. The code says nothing about you, is good for one use, and ends after a day. It is the only cookie the website sets.
 - **What stays on your phone:** the photos of your meals. They are not copied to your account.
 - **How to stop:** Signing out in Settings stops the copying and leaves the account as it is. Deleting the account removes it and everything in it. You can do that in the app (Settings, Back up and sync, Delete account) or on the web page [Delete your account](https://calsandreps.vercel.app/delete-account.html). It is gone from the server at once and from its backups within 7 days. What is on your phone stays there until you delete it too.
 
@@ -49,7 +50,7 @@ AI food logging is optional and only runs when you use it. When you describe a m
 
 For a packaged food with a brand, the server also looks for the product's nutrition panel. It first sends the product's name and brand to Open Food Facts (openfoodfacts.org), and nothing else. If the product is not there, the AI service may search the web for it, using the food's name, the words you typed and the country your request came from. The server works out the country from the connection, only to find the product as it is sold there, and does not keep it. Open Food Facts and the websites see a request from the server or from the AI service, not from your phone. The check screen names the website the numbers came from and links to it.
 
-If you are signed in, our server sees which account is asking, so that it can count its logs. The AI service, Open Food Facts and the websites are never told.
+AI food logging is on for everyone who is signed in, and for testers with a code. If you are signed in, our server sees which account is asking, so that it can count its logs. The AI service, Open Food Facts and the websites are never told.
 
 Nothing is saved to your log until you check it and tap Add.
 

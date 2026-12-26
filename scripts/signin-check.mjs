@@ -147,7 +147,7 @@ const only = process.argv[2]; const step = async (name, f) => { if (only && !nam
 await step('blank phone first', async () => {
   const b = await w.phone('blank', { google: [P, M] }), a = await w.phone('real', { save: state });
   await b.open(); await b.tap('[data-act="signin"]'); await b.google(P); await wait(1500);
-  ok(/nothing in this account yet/.test(await b.toast()), 'an empty account is said to be empty', await b.toast());
+  ok(await b.p.locator('.s1').isVisible(), 'with an empty account the questions come next', await b.text('#view'));
   ok(await b.tab() === 'welcome' && /Signed in as priya@example.com/.test(await b.text('.wzback')), 'the welcome stays and says who is signed in', await b.text('.wzback'));
  
   ok((await w.rows(P)).length === 0, 'nothing of the blank phone is in the account', await w.rows(P));
@@ -161,7 +161,7 @@ await step('wrong account', async () => {
   const b = await w.phone('wrong', { google: [P, M] });
   await b.open(); await b.tap('[data-act="signin"]'); await b.google(M); await wait(1500);
   await b.tap('[data-act="wzout"]'); await wait(800);
-  ok(/Used Cals and Reps before/.test(await b.text('.wzback')), 'signed out again from the welcome', await b.text('.wzback'));
+  ok(/Continue with Google/.test(await b.text('.wzhello')), 'signed out again from the welcome, back at the first choice', await b.text('#view'));
   ok(!(await b.p.evaluate(() => localStorage.getItem('calsandreps-auth'))), 'no session is left');
   await b.tap('[data-act="signin"]'); await b.google(P); await wait(2500);
   ok(await b.tab() === 'today' && core(await b.state()).targets.kcal === 1730, 'the right account brings the data', await b.tab());
@@ -170,7 +170,7 @@ await step('wrong account', async () => {
 await step('cancelled', async () => {
   const b = await w.phone('cancel'), a = await w.phone('cancel2', { save: state });
   await b.open(); await b.tap('[data-act="signin"]'); await b.google('Cancel'); await wait(900);
-  ok(/Sign-in cancelled/.test(await b.toast()) && b.p.url() === NEW, 'said so on the welcome, address clean', [await b.toast(), b.p.url()]);
+  ok(/Continue with Google/.test(await b.text('.wzhello')) && b.p.url() === NEW, 'back at the choice, address clean', [await b.text('.wzhello'), b.p.url()]);
   await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google('Cancel'); await wait(900);
   ok(/Sign-in cancelled/.test(await a.toast()) && a.p.url() === NEW + '#settings', 'and in Settings', [await a.toast(), a.p.url()]);
   await a.p.goto(NEW + '?code=used-before'); await wait(1500);

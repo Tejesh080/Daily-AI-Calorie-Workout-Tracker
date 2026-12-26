@@ -220,6 +220,7 @@ describe('why a form cannot be sent', () => {
 describe('the welcome', () => {
   it('says in the app’s own words what its first two steps still need', async () => {
     vWelcome();
+    app.ACT.wstep('1', { closest: () => ({ dataset: {}, querySelectorAll: () => [], querySelector: () => null }) } as never, {} as Event);
     const data: Record<string, string> = { age: '', height: '', start: '', goal: '', activity: '', pace: '0.5' };
     vi.stubGlobal('FormData', class { get = (k: string) => data[k] ?? null; }); // prettier-ignore
     const age = box({ validity: { ...OK, valueMissing: true } }),

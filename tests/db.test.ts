@@ -242,11 +242,11 @@ describe('what the app may do in the database', () => {
     ).toEqual(['authenticated: ai_usage SELECT', 'authenticated: entitlements SELECT', 'authenticated: sync_records SELECT']);
   });
 
-  it('is calling three functions when signed in, and none when signed out', async () => {
+  it('is calling four functions when signed in, and none when signed out', async () => {
     expect(
       await held(`select grantee as who, routine_name as what from information_schema.role_routine_grants
         where routine_schema = 'public' and grantee in ('anon', 'authenticated', 'PUBLIC')`),
-    ).toEqual(['authenticated: delete_my_account', 'authenticated: sync_pull', 'authenticated: sync_push']);
+    ).toEqual(['authenticated: delete_my_account', 'authenticated: handover_make', 'authenticated: sync_pull', 'authenticated: sync_push']);
   });
 
   it('is nothing on the counter that numbers the changes', async () => {

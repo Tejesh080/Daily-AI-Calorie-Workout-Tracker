@@ -59,9 +59,9 @@ export type BackResult = 'closed-sheet' | 'step' | 'meals' | 'before' | 'inside'
  * What the back button should do: close the sheet, else go back a step in the welcome, to the screen Settings was opened
  * from (`from`) or to Today, else leave the app.
  */
-export function backAction(s: { sheetOpen: boolean; tab: string; step?: number; from?: string; inside?: boolean }): BackResult {
+export function backAction(s: { sheetOpen: boolean; tab: string; step?: boolean; from?: string; inside?: boolean }): BackResult {
   if (s.sheetOpen) return 'closed-sheet';
-  if (s.tab === 'welcome' && (s.step ?? 1) > 1) return 'step';
+  if (s.tab === 'welcome' && s.step) return 'step';
   // The shopping list and a list of dishes are opened from Meals, so back goes there.
   if (s.tab === 'shop' || s.tab === 'dishes') return 'meals';
   if ((s.tab === 'meals' || s.tab === 'settings') && s.inside) return 'inside';
@@ -72,10 +72,10 @@ export function backAction(s: { sheetOpen: boolean; tab: string; step?: number; 
 
 interface NativeHooks {
   /**
-   * `step`: which step of the welcome is showing. `from`: the screen Settings was opened from. `inside`: Meals shows
+   * `step`: whether the welcome has a step before the one that is showing. `from`: the screen Settings was opened from. `inside`: Meals shows
    * something that was opened in it, the week or another day of the plan or a search, and Settings one of its parts.
    */
-  state: () => { sheetOpen: boolean; tab: string; step?: number; from?: string; inside?: boolean };
+  state: () => { sheetOpen: boolean; tab: string; step?: boolean; from?: string; inside?: boolean };
   closeSheet: () => void;
   goStepBack: () => void;
   goToday: () => void;

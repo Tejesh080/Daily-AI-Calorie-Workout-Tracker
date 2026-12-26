@@ -44,7 +44,7 @@ const set = (s: string) => new Set(s.split(/\s+/));
 export const SCREENS = set(`today meals train progress shop dishes settings welcome explore plan saved over body food activity
   profile targets goals habits app data about account
   ai dish done eats edit exchange foodlog importunit lifthist liftpick mealmore mealmove mealphoto menudish mpset nutrition pastw pexchange
-  pickdish plans pro prog quick recipe reports restore savemeal signin signout steps tape toplan water weight
+  home pickdish plans pro prog quick recipe reports restore savemeal signin signout steps tape toplan water weight
   search detail custom scan describe photo thinking review error`);
 /** The kinds of error of browsers, of the app and of the libraries in it. */
 const TYPES = set(`Error TypeError RangeError ReferenceError SyntaxError URIError EvalError AggregateError SuppressedError InternalError

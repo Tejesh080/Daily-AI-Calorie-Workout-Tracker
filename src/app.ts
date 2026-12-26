@@ -1,6 +1,6 @@
 import { merge } from './merge';
 import { loadState, migrate, savedElsewhere, writeState, type State } from './state';
-import { $, esc, setCurrency, today } from './util';
+import { $, esc, setCurrency, today, xSvg } from './util';
 import { MAX_MS, makeEntry, reduced, settle } from './motion';
 import { dropMove, lensUp } from './glass';
 import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
@@ -488,7 +488,6 @@ export const sheetView = (k: string, fn: SheetFn) => (sheets[k] = fn);
 export let sheet: string | null = null;
 let lastFocus: HTMLElement | null = null;
 let outTimer: number | undefined;
-const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /** Everything on screen outside the sheet. While a sheet is open it is inert: no taps, no focus, and screen readers skip it. */
 export const BEHIND_SHEET = ['header', '#view', '.tabs', '#restbar'];

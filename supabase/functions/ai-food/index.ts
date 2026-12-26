@@ -1,12 +1,14 @@
 // ai-food: turns a meal description or photo into food items with portions.
-// Checks the caller is signed in and has Pro, takes one use from today's allowance, then asks the AI service.
+// Checks that the caller is signed in, takes one use from today's allowance, then asks the AI service. Who is signed in has
+// AI_FREE_DAILY a day (default 10), and all of them together AI_FREE_ALL (default 200), so that no day costs more than that;
+// Pro has AI_DAILY_CAP. 0 switches either off.
 // Only the description or photo is sent there: never the user's name, email, id or body data. For a packaged product the
 // AI had to guess, its name goes to Open Food Facts (product.ts), and if it is not there to the AI service's web search
 // with the country the request comes from.
 // Secrets (set in Supabase, never in the app): ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL, the key and the
 // address of a service that answers as OpenAI's chat completions do. Optional: AI_MODEL, AI_DAILY_CAP (default 30), and
 // AI_WEB_SEARCH=1 for a service that has a web search of its own.
-// Until sign-in and billing exist, a tester can be let in with a code: set the AI_TESTER_CODE secret (12 characters
+// A tester can be let in without an account by a code: set the AI_TESTER_CODE secret (12 characters
 // or more) and enter the same code in the app. Testers share one daily allowance, AI_TESTER_DAILY_CAP (default 40).
 // Nothing is loaded from outside: with supabase-js for three small calls, the first meal in a while waited seconds more.
 import { findProducts, productUrls } from './product.ts';
@@ -18,6 +20,8 @@ const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
  * without a search, or not at all within 24 s, and the person waited for that with every packaged food.
  */
 const WEB = Deno.env.get('AI_WEB_SEARCH') === '1';
+const FREE_CAP = Number(Deno.env.get('AI_FREE_DAILY') ?? 10);
+const FREE_ALL = Number(Deno.env.get('AI_FREE_ALL') ?? 200);
 const TESTER_CAP = Number(Deno.env.get('AI_TESTER_DAILY_CAP') ?? 40);
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -158,7 +162,7 @@ Deno.serve(async (req) => {
     userId = await whoAsks(auth);
     if (!userId) return reply(401, { error: 'signin', message: 'Sign in to use AI logging' });
   }
-  const cap = tester ? TESTER_CAP : CAP;
+  let cap = tester ? TESTER_CAP : CAP;
 
   let body: unknown;
   try {
@@ -180,12 +184,14 @@ Deno.serve(async (req) => {
   let used: number;
   try {
     used = Number(await (tester ? rpc('ai_take_tester', { p_cap: cap }) : rpc('ai_take', { p_user: userId, p_cap: cap })));
+    // Not Pro: one of the free ones.
+    if (used === -1) used = Number(await rpc('ai_take_free', { p_user: userId, p_cap: (cap = FREE_CAP), p_all: FREE_ALL }));
   } catch (e) {
     console.error('ai-food', String(e).slice(0, 200));
     return reply(500, { error: 'server', message: 'The AI didn’t answer. Try again, or search instead.' });
   }
   const t1 = Date.now();
-  if (used === -1) return reply(402, { error: 'pro', message: 'AI logging is part of Cals and Reps Pro' });
+  if (used === -3) return reply(429, { error: 'limit', message: FREE_CAP > 0 && FREE_ALL > 0 ? 'So many people used AI logging today that it has reached its limit. It starts again at midnight in India. Search works meanwhile.' : 'AI logging is switched off for now. Search works meanwhile.', left: 0 });
   if (used === -2) return reply(429, { error: 'limit', message: `You’ve used today’s ${cap} AI log${cap === 1 ? '' : 's'}. They reset at midnight.`, left: 0 });
 
   const key = cleanCode(Deno.env.get('ELEVENVOICE_API_KEY_FOR_GPT'));

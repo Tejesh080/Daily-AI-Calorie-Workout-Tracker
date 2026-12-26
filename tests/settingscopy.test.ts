@@ -65,10 +65,10 @@ describe('Pro sheet text', () => {
     expect(pro).not.toContain('the way you\'d tell a friend');
     expect(pro).toContain('Write what you ate, or take a photo of your plate. You check everything before it’s saved.');
     expect(pro).not.toContain('<ul');
-    // No price, "coming soon" or billing line before Play Billing exists: the sheet is for testers until then.
+    // No price, "coming soon" or billing line before Play Billing exists. What turns it on is an account.
     expect(pro).not.toContain('Coming soon');
     expect(pro).not.toContain('Billed through Google Play');
-    expect(pro).toContain('Being tested now. Everything else in the app is free.');
+    expect(pro).toContain('AI logging needs an account, so that everyone gets their share.');
     expect(pro).not.toContain('Every item shown for you to edit');
   });
 });

@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
-import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
+import { GOOGLE_WEB_CLIENT_ID, HANDOVER_FN, SUPABASE_ANON, SUPABASE_URL } from '../config';
 import { S, drawAdopted, flushSave, followPrefs, pulled, render, save, toast } from '../app';
 import { clearPhone } from '../clear';
 import { noteError } from '../crash';
@@ -12,6 +12,9 @@ import { recKey, recName } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
 import { loadBackup, loadMeta, saveBackup, saveMeta } from './store';
+import { followAi } from '../tester';
+import { goesDirect, sha256Hex, toGoogle, type Back } from './google';
+import { dropCode, leaveCode, leavesCode } from './handover';
 import { AUTH_KEY, forgetSession, savedUser, setSync, setSyncStatus, signedInHere } from './hook';
 
 // Google sign-in, backup and sync (design: docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md). Loaded
@@ -42,11 +45,6 @@ function sb(): SupabaseClient {
 const SAY_MS = 1500;
 const SIGNED_OUT = 'This phone was signed out of your account. Everything you logged is still on this phone.';
 
-async function sha256Hex(s: string): Promise<string> {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
-
 /** How long signing in and deleting the account wait for an answer. On a connection that stalls, the app then says something. */
 const GIVE_UP_MS = 20_000;
 const NO_ANSWER = 'No answer';
@@ -65,6 +63,30 @@ function failed(e: unknown): string {
   return 'Couldn’t sign in with Google. Try again.';
 }
 
+/** To Google by way of the sign-in server, where our own address is not known to Google. */
+const throughServer = (queryParams: Record<string, string>) => sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams } });
+
+/** How often a sign-in the server lost was tried again, so that it ends. For this tab only. */
+const AGAIN = 'calsandreps-again',
+  TRIES = 3;
+/**
+ * The sign-in server did not let the person through who came back from Google. That happens when an iPhone looks at the link
+ * back by itself, in the same moment: both make the new account and one is told that it is there already, or the phone's
+ * visit uses the link up. Google goes through the next time without asking anything. True when the page is on its way.
+ */
+async function onceMore(e: unknown): Promise<boolean> {
+  const said = (e as { details?: { error?: string } | null } | null)?.details?.error;
+  if (!said || said === 'access_denied') return false;
+  try {
+    const n = +(sessionStorage.getItem(AGAIN) ?? 0);
+    sessionStorage.setItem(AGAIN, String(n + 1));
+    if (n >= TRIES) return false;
+  } catch {
+    return false;
+  }
+  return !(await throughServer({})).error;
+}
+
 /**
  * Signs in with Google. On Android it resolves once signed in and after the first sync ('ok'); on the website the page goes
  * to Google and comes back ('redirect', then finishSignIn()). Any other answer is the reason it failed, in plain words.
@@ -76,9 +98,9 @@ export async function signIn(begun = () => {}): Promise<string> {
   if (navigator.onLine === false) return 'You’re offline. Connect to the internet to sign in.';
   if (!Capacitor.isNativePlatform()) {
     await flushSave();
-    // The choice of account is always offered. Google goes on by itself with the only one it knows, and who has two, or
-    // signed in with the wrong one, could never take the other.
-    const { error } = await sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
+    if (goesDirect() && (await toGoogle())) return 'redirect';
+    // The choice of account is always offered (toGoogle()).
+    const { error } = await throughServer({ prompt: 'select_account' });
     return error ? failed(error) : 'redirect';
   }
   try {
@@ -99,17 +121,58 @@ export async function signIn(begun = () => {}): Promise<string> {
 }
 
 /**
- * Back from Google on the website, with a one-time code in the address, which the library trades for a session, or with
- * the reason why there is none. 'ok' once signed in and after the first sync, else why not, in plain words.
+ * Back from Google on the website: with its note about the person (`back`, src/sync/google.ts), or by way of the server with a
+ * one-time code in the address, which the library trades for a session, or with the reason why there is neither. 'ok' once
+ * signed in and after the first sync, 'redirect' when the page leaves once more, else why not, in plain words.
  */
-export async function finishSignIn(begun = () => {}): Promise<string> {
+export async function finishSignIn(begun = () => {}, back: Back | null = null): Promise<string> {
   const { auth } = sb();
+  if (back) {
+    if (!back.token) return back.error === 'state' ? 'Google didn’t finish the sign-in. Try again.' : failed(new Error(back.error));
+    const { error } = await inTime(auth.signInWithIdToken({ provider: 'google', token: back.token, nonce: back.nonce })).catch((e: unknown) => ({ error: e }));
+    if (error) return failed(error);
+    begun();
+    await startSync(!(await loadBackup()));
+    return 'ok';
+  }
   const { why, session } = await inTime(auth.initialize().then(async (r) => ({ why: r.error as unknown, session: (await auth.getSession()).data.session }))).catch((e: unknown) => ({ why: e, session: null }));
   // Used or refused, the code has no more business in the address.
   history.replaceState(null, '', location.pathname + location.hash);
-  if (!session) return why ? failed(why) : 'Google didn’t finish the sign-in. Try again.';
+  if (!session) {
+    if (why && (await onceMore(why))) return 'redirect';
+    return why ? failed(why) : 'Google didn’t finish the sign-in. Try again.';
+  }
+  try {
+    sessionStorage.removeItem(AGAIN);
+  } catch {
+    /* nothing was kept */
+  }
   begun();
   await startSync(!(await loadBackup()));
+  return 'ok';
+}
+
+/** The signed-in person's key for our own server, renewed when it has to be; null when nobody is signed in. */
+export const accessToken = async () => (await sb().auth.getSession()).data.session?.access_token ?? null;
+
+/**
+ * On an iPhone's Home Screen: signs in with the code Safari left (src/sync/handover.ts). 'ok' once signed in and after the
+ * first sync; 'gone' for a code that is used or too old, which is no news to anybody; else why not, in plain words. Without
+ * a signal the code stays for the next start.
+ */
+export async function takeOver(code: string, begun = () => {}): Promise<string> {
+  try {
+    const res = await inTime(fetch(HANDOVER_FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` }, body: JSON.stringify({ code }) }));
+    const { token } = ((await res.json().catch(() => null)) ?? {}) as { token?: string };
+    if (res.status < 500) dropCode();
+    if (!token) return res.status < 500 ? 'gone' : failed(new Error(NO_ANSWER));
+    const { error } = await inTime(sb().auth.verifyOtp({ type: 'magiclink', token_hash: token }));
+    if (error) return failed(error);
+  } catch (e) {
+    return failed(e instanceof TypeError ? new Error(NO_ANSWER) : e);
+  }
+  begun();
+  await startSync(true);
   return 'ok';
 }
 
@@ -210,6 +273,8 @@ async function begin(first: boolean) {
   });
   runner = r;
   setSync({ changed: () => r.changed(), now: () => r.syncNow() }, user.email ?? '');
+  followAi();
+  if (leavesCode()) void sb().rpc('handover_make').then(({ data: code }) => typeof code === 'string' && leaveCode(code), () => {});
   addEventListener('online', wake);
   document.addEventListener('visibilitychange', onVisible);
   await r.syncNow();
@@ -237,6 +302,8 @@ async function leave() {
     .auth.signOut({ scope: 'local' })
     .catch(() => {});
   forgetSession();
+  dropCode();
+  followAi();
   leaving = false;
   // Google's part of the Android app keeps a token of its own, and would offer the same account first the next time.
   if (Capacitor.isNativePlatform())

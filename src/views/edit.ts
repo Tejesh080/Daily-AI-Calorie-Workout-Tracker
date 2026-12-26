@@ -7,7 +7,7 @@ import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, typedGrams } f
 import { I, META, macroIssue, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS, wholePieces } from '../data/plan';
-import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today } from '../util';
+import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today, xSvg } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
 import { photoAt, smallPhoto } from '../photos';
@@ -72,7 +72,6 @@ function done() {
 
 const MAIN: NKey[] = ['kcal', 'protein', 'carbs', 'fat'];
 const MORE: NKey[] = ['fibre', 'sugar', 'satfat', 'sodium'];
-const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /** A stored value as it should sit in a number box: whole calories and milligrams, one decimal for grams. */
 function shown(d: Draft, k: NKey): string {

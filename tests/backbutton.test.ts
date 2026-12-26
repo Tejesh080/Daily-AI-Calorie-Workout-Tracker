@@ -17,7 +17,7 @@ vi.mock('@capacitor/app', () => ({
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { addListener: async () => ({ remove: async () => {} }) } }));
 
 const { initNative } = await import('../src/native');
-let at: { sheetOpen: boolean; tab: string; step?: number; from?: string; inside?: boolean };
+let at: { sheetOpen: boolean; tab: string; step?: boolean; from?: string; inside?: boolean };
 const say = (what: string) => () => void did.push(what);
 
 describe('a press of the back button', () => {
@@ -39,7 +39,7 @@ describe('a press of the back button', () => {
 
   it('closes a sheet, goes back a step in the welcome, and to Meals or Today', () => {
     expect(back({ sheetOpen: true, tab: 'today' })).toEqual(['sheet']);
-    expect(back({ sheetOpen: false, tab: 'welcome', step: 3 })).toEqual(['step']);
+    expect(back({ sheetOpen: false, tab: 'welcome', step: true })).toEqual(['step']);
     for (const tab of ['shop', 'dishes']) expect(back({ sheetOpen: false, tab }), tab).toEqual(['meals']);
     for (const tab of ['meals', 'train', 'progress']) expect(back({ sheetOpen: false, tab }), tab).toEqual(['today']);
   });
@@ -59,6 +59,6 @@ describe('a press of the back button', () => {
 
   it('leaves the app from Today and the first step of the welcome only', () => {
     expect(back({ sheetOpen: false, tab: 'today' })).toEqual(['left the app']);
-    expect(back({ sheetOpen: false, tab: 'welcome', step: 1 })).toEqual(['left the app']);
+    expect(back({ sheetOpen: false, tab: 'welcome', step: false })).toEqual(['left the app']);
   });
 });

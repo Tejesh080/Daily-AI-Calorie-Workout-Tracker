@@ -11,12 +11,14 @@ export const AI_TESTER_MIGRATION = readFileSync(new URL('../supabase/migrations/
 export const SYNC_READD_MIGRATION = readFileSync(new URL('../supabase/migrations/20261222000000_sync_readd.sql', import.meta.url), 'utf8');
 export const SYNC_LIMIT_MIGRATION = readFileSync(new URL('../supabase/migrations/20261223000000_sync_limit.sql', import.meta.url), 'utf8');
 export const APP_RIGHTS_MIGRATION = readFileSync(new URL('../supabase/migrations/20261223000100_app_rights.sql', import.meta.url), 'utf8');
+export const HANDOVER_MIGRATION = readFileSync(new URL('../supabase/migrations/20261227000000_handover.sql', import.meta.url), 'utf8');
+export const AI_FREE_MIGRATION = readFileSync(new URL('../supabase/migrations/20261227000100_ai_free.sql', import.meta.url), 'utf8');
 export const SUPABASE_STUBS = `
   create role anon nologin;
   create role authenticated nologin;
   create role service_role nologin bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
@@ -36,6 +38,8 @@ export async function freshDb(users: string[]): Promise<PGlite> {
   await db.exec(SYNC_READD_MIGRATION);
   await db.exec(SYNC_LIMIT_MIGRATION);
   await db.exec(APP_RIGHTS_MIGRATION);
+  await db.exec(HANDOVER_MIGRATION);
+  await db.exec(AI_FREE_MIGRATION);
   if (users.length) await db.exec(`insert into auth.users (id) values ${users.map((u) => `('${u}')`).join(', ')}`);
   return db;
 }

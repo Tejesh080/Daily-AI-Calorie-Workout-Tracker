@@ -132,7 +132,7 @@ describe('while the AI reads a meal', () => {
     // the words are in the pill, the moving dots are not read out
     expect(src).toContain("${pill('Reading your meal')}");
     expect(src).toContain("pill('Reading the label', 'sm')");
-    expect(src).toContain('<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>');
+    expect(readFileSync('src/feedback.ts', 'utf8')).toContain('<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>');
   });
   it('draws the glow over everything but messages, never takes a tap, and turns only while it shows', () => {
     const html = readFileSync('index.html', 'utf8');
@@ -151,7 +151,7 @@ describe('while the AI reads a meal', () => {
     expect(css).not.toMatch(/\.aura::before/);
   });
   it('has its three dots on the line of the words, right after the last one: they hung 8 px under it', () => {
-    expect(readFileSync('src/views/ai.ts', 'utf8')).toMatch(/<span class="tdots">\$\{words\.slice\(at\)\}<i aria-hidden="true"><\/i>/);
+    expect(readFileSync('src/feedback.ts', 'utf8')).toMatch(/<span class="tdots">\$\{words\.slice\(at\)\}<i aria-hidden="true"><\/i>/);
     const dot = css.match(/\n\.tpill i\{([^}]*)\}/)![1];
     expect(dot).toContain('display:inline-block');
     expect(dot).not.toMatch(/align-self|margin-bottom/);

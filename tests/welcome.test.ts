@@ -9,7 +9,7 @@ import { CAL_C } from '../src/views/todaybits';
 // small calorie card on step 2, and error reports asked once on step 3 instead of being on by default.
 let m: typeof import('../src/views/settings');
 beforeAll(async () => {
-  vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => ({ innerHTML: '', classList: { add() {}, remove() {} } }), querySelectorAll: () => [] });
+  vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => ({ innerHTML: '', classList: { add() {}, remove() {}, toggle() {} }, style: { setProperty() {}, getPropertyValue: () => '' } }), querySelectorAll: () => [], body: { dataset: {} } });
   vi.stubGlobal('window', { addEventListener: () => {}, setTimeout: () => 0, scrollTo: () => {} });
   m = await import('../src/views/settings');
 });
@@ -20,7 +20,7 @@ const pressedSex = (h: string) => [...h.matchAll(/data-act="psex" data-k="([^"]*
 
 describe('welcome step 1', () => {
   it('opens with the plate and dumbbell drawing, hidden from screen readers, and says what the app shows you', () => {
-    const s1 = step(m.vWelcome(), 1);
+    const s1 = step(m.vWelcome(), 0);
     expect(s1).toContain('class="art wart"');
     expect(s1).toMatch(/<svg class="art wart"[^>]*aria-hidden="true"/);
     // What this app is for, in food its users eat. It was "Food, training and weight in one place." and a row of three
@@ -28,13 +28,18 @@ describe('welcome step 1', () => {
     expect(s1).toContain('See the calories in your dal, roti and chai.</h2>');
     expect(s1).toContain('Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone unless you sign in.</p>');
     expect(s1).not.toContain('<li>');
-    expect(s1).toContain('<h2>About you</h2>');
+    // An account first, none next, a backup last (26 December 2026): the sign-in stood under the form as a small link.
+    const at = ['data-act="signin"', 'data-act="wstep" data-k="1"', 'data-act="pickfile"'].map((x) => s1.indexOf(x));
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(m.vWelcome()).toContain('data-step="0"');
   });
   it('has nothing chosen for sex', () => {
     expect(pressedSex(m.vWelcome())).toEqual([]);
   });
   it('will not continue until sex is chosen, then does', () => {
     m.vWelcome();
+    ACT.wstep!('1', { closest: () => ({ dataset: {}, querySelectorAll: () => [], querySelector: () => null }) } as never, new Event('click'));
     const f = { dataset: { step: '1' }, querySelectorAll: () => [] as never[], querySelector: () => null };
     const el = { closest: () => f };
     expect(m.sexMissing()).toBe('Choose male or female');
@@ -58,6 +63,7 @@ describe('going from step to step', () => {
   /** The welcome form as the page holds it, on a step. */
   const form = (at: number) => {
     m.vWelcome();
+    ACT.wstep!('1', { closest: () => ({ dataset: {}, querySelectorAll: () => [], querySelector: () => null }) } as never, new Event('click'));
     const f = { dataset: { form: 'welcome', step: '1' } as Record<string, string>, querySelectorAll: () => [] as never[], querySelector: () => null };
     vi.stubGlobal('document', { ...document, querySelector: (q: string) => (q.includes('data-form') ? f : q === '#toastbox' ? { innerHTML: '' } : null) });
     ACT.psex!('m', { setAttribute() {}, closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] as never[] } } as never, new Event('click'));
@@ -103,7 +109,7 @@ describe('going from step to step', () => {
     expect([f.dataset.step, m.welcomeStep()]).toEqual(['2', 2]);
     m.welcomeBack();
     m.welcomeBack();
-    expect([f.dataset.step, m.welcomeStep()]).toEqual(['1', 1]);
+    expect([f.dataset.step, m.welcomeStep()]).toEqual(['0', 0]); // the choice between an account and none;
   });
 });
 
@@ -111,7 +117,8 @@ describe('welcome header', () => {
   it('names the step in the title and counts it in the small line', () => {
     m.vWelcome();
     // The first screen of a new phone says whose app it is.
-    expect(m.welcomeHead(1)).toEqual({ title: 'Cals and Reps', sub: 'Step 1 of 3' });
+    expect(m.welcomeHead(0)).toEqual({ title: 'Cals and Reps', sub: 'Food, workouts and weight' });
+    expect(m.welcomeHead(1)).toEqual({ title: 'About you', sub: 'Step 1 of 3' });
     expect(m.welcomeHead(2)).toEqual({ title: 'Your goal', sub: 'Step 2 of 3' });
     expect(m.welcomeHead(3)).toEqual({ title: 'How you eat and move', sub: 'Step 3 of 3' });
   });
@@ -148,7 +155,7 @@ describe('welcome step 3', () => {
     expect(asked.pop()).toBe('.ws.s3');
     m.wizardStep(f as never, 2); // the goal weight must be typed, so its keyboard opens at once
     expect(asked.pop()).toBe('.s2 input[name=goal]');
-    expect(m.vWelcome().match(/<div class="ws s\d" role="group" aria-label="[^"]+" tabindex="-1">/g)).toHaveLength(3);
+    expect(m.vWelcome().match(/<div class="ws s\d" role="group" aria-label="[^"]+" tabindex="-1">/g)).toHaveLength(4);
   });
 });
 

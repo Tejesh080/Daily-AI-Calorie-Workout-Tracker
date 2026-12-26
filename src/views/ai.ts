@@ -9,7 +9,7 @@ import { NIGHT_ENDS, dayKcal, dayLog, dayTotals, logFood, logTime, night, pickNi
 import { I, add, macroIssue, scale, val, zero, type NKey, type NVec } from '../nutrients';
 import { DISH_NAME, SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, clamp, esc, fmt, num, today, uid } from '../util';
-import { logged, refuse } from '../feedback';
+import { logged, pill, refuse } from '../feedback';
 import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, nutrientFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { SHORT_CODE, codeBox, setTester, testerOn } from '../tester';
 import { haptic } from '../native';
@@ -118,12 +118,6 @@ function photoBody() {
   <button class="btn wide aigo" data-act="aiask" style="margin-top:12px">Estimate calories</button>
   <p class="note" style="margin-top:10px">Only the photo and your note are sent to the AI. You check everything before it’s saved. ${S.prefs.photos === false ? 'The photo is not kept.' : 'The photo is kept with the meal, on this phone only.'}</p>`;
 }
-
-/** What the AI is doing, in a pill of dark glass with the data colours flowing through it (styles.css). */
-const pill = (words: string, size = '') => {
-  const at = words.lastIndexOf(' ') + 1;
-  return `<p class="tpill${size ? ' ' + size : ''}"><span>${words.slice(0, at)}<span class="tdots">${words.slice(at)}<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></p>`;
-};
 
 function thinkingBody() {
   return `<div class="aithink" role="status" aria-live="polite">

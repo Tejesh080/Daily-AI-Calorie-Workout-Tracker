@@ -16,6 +16,11 @@ describe('Pro promises match the server', () => {
     expect(settings).not.toContain('procard');
     // testers still reach the code from About
     expect(settings).toContain('data-act="pro"');
-    expect(settings).toContain('Have a tester code?');
+    expect(read('src/views/pro.ts')).toContain('Have a tester code?');
+  });
+  it('says as many free meals a day as the server gives, and everyone together has a limit', () => {
+    const fn = read('supabase/functions/ai-food/index.ts');
+    expect(/FREE_DAILY_AI = (\d+)/.exec(read('src/views/pro.ts'))![1]).toBe(/AI_FREE_DAILY'\) \?\? (\d+)/.exec(fn)![1]);
+    expect(+/AI_FREE_ALL'\) \?\? (\d+)/.exec(fn)![1]).toBeLessThanOrEqual(200);
   });
 });

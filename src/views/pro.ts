@@ -1,6 +1,7 @@
 import { act, arm, drawSheet, forms, isArmed, openSheet, renderSheet, sheet, sheetView, toast } from '../app';
 import { SHORT_CODE, checkTester, codeBox, setTester, testerOn } from '../tester';
 import { aiReady } from '../ai';
+import { accountsHere } from '../sync/hook';
 import { noteFault } from '../crash';
 import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
@@ -18,12 +19,16 @@ export async function openAi(...a: Parameters<typeof import('./ai').openAi>) {
   else refuse('Couldn’t open AI logging. Check your connection and try again.');
 }
 
-// AI logging, the part of Cals and Reps Pro that is built. Until Play Billing exists it is only for testers: the
-// sheet shows what it does and takes a tester code, and says nothing about a price or "coming soon". Once billing is
-// live, PRO_PRICE goes on this sheet with the button that starts the purchase.
+// AI logging: free for whoever is signed in, up to FREE_DAILY_AI meals a day (owner, 26 December 2026: "why the hell do we
+// need AI testers code logging ... even after signing up"). The sheet says what it does and how to turn it on, and nothing
+// about a price: once billing is live, PRO_PRICE goes on it for whoever wants more.
 
 export const PRO_PRICE = '₹30';
 export const PRO_DAILY_AI = 30;
+/** As AI_FREE_DAILY on the server (supabase/functions/ai-food). */
+export const FREE_DAILY_AI = 10;
+/** Whether the way into AI logging shows: it is on, or an account can turn it on here. */
+export const aiOffered = () => aiReady() || accountsHere();
 
 sheetView('pro', () => ({
   title: 'AI logging',
@@ -34,8 +39,8 @@ sheetView('pro', () => ({
     <div class="prorow"><span><b>Paneer curry</b><small>1 bowl, 202 g</small></span><span class="num">358 kcal</span></div>
     <div class="prosum">Check it, then save<b class="num">503 kcal, 20 g protein</b></div>
   </div>
-  <p class="prosay">Write what you ate, or take a photo of your plate. You check everything before it’s saved. You can do this ${PRO_DAILY_AI} times a day.</p>
-  ${aiReady() ? `<button class="btn wide aigo" data-act="protry">Try AI logging</button>` : '<p class="note">Being tested now. Everything else in the app is free.</p>'}
+  <p class="prosay">Write what you ate, or take a photo of your plate. You check everything before it’s saved. It’s free, up to ${testerOn() ? 40 : FREE_DAILY_AI} meals a day.</p>
+  ${aiReady() ? `<button class="btn wide aigo" data-act="protry">Try AI logging</button>` : accountsHere() ? '<button class="btn wide" data-act="signin">Continue with Google</button><p class="note" style="margin-top:10px">AI logging needs an account, so that everyone gets their share. Your account also keeps a copy of your log.</p>' : ''}
   ${testerHtml()}`,
 }));
 

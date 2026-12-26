@@ -614,6 +614,9 @@ await launch('light-first');
 await shot('light-welcome');
 await metrics('welcome');
 await step('onboarding', async () => {
+  await page.click('[data-act=wstep][data-k="1"]'); // without an account
+  await sleep(600);
+  await shot('light-welcome-step1');
   await page.click('[data-act=psex][data-k=m]');
   await tap('input[name=age]');
   await shot('light-welcome-keyboard');
@@ -1336,6 +1339,10 @@ await step('bigtext onboarding', async () => {
   await sh(`pm clear ${PKG}`);
   await launch('bigtext-fresh');
   await shot('bigtext-welcome-1');
+  await whole('bigtext welcome 0');
+  await page.click('[data-act=wstep][data-k="1"]');
+  await sleep(900);
+  await shot('bigtext-welcome-1b');
   await whole('bigtext welcome 1');
   await page.click('[data-act=psex][data-k=m]');
   for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);

@@ -194,8 +194,8 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   it('the welcome says to add the app first, before anything is typed, only in a browser tab on an iPhone', () => {
     on(iphone);
     const h = settings.vWelcome();
-    expect(plain(h)).toContain('Add it to your Home Screen first');
-    expect(h.indexOf('Home Screen first')).toBeLessThan(h.indexOf('<h2>About you</h2>'));
+    expect(plain(h)).toContain('Put it on your Home Screen first');
+    expect(h.indexOf('Home Screen first')).toBeLessThan(h.indexOf('data-act="psex"'));
     for (const nav of [homeScreen, android, mac]) {
       on(nav);
       expect(settings.vWelcome()).not.toContain('Home Screen');
@@ -203,7 +203,7 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   });
   it('Settings says how to move what is already there', () => {
     on(iphone);
-    expect(plain(settings.settingsAll())).toMatch(/To move there: Tap Save backup, then Save to Files\. Tap the browser’s Share, then Add to Home Screen\. Open the new icon and tap Restore a backup\./);
+    expect(plain(settings.settingsAll())).toMatch(/To move there: Tap Save backup, then Save to Files\. Put the app on your Home Screen\. Show me how Open the new icon and tap Restore a backup\./);
     for (const nav of [homeScreen, android, mac]) {
       on(nav);
       expect(settings.settingsAll()).not.toContain('Home Screen');

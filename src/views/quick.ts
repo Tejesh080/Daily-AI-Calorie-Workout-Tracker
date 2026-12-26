@@ -4,7 +4,7 @@ import { barcodeWay, openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
 import { aiReady } from '../ai';
 import { aiFirst } from './aifirst';
-import { openAi, openPro } from './pro';
+import { aiOffered, openAi, openPro } from './pro';
 import { openWeight } from './weight';
 import { openWater } from './water';
 import { openSteps } from './steps';
@@ -13,7 +13,7 @@ import { esc, today } from '../util';
 import { forDayLabel } from '../foodlog';
 import { moveOf } from '../state';
 
-/** Opens AI logging when it is available (a tester code for now); otherwise the sheet that explains it. */
+/** Opens AI logging when it is on; otherwise the sheet that says what it is and that an account turns it on. */
 function aiOr(open: () => void) {
   if (aiReady()) return open();
   openPro();
@@ -30,8 +30,8 @@ interface Tile {
   c: string;
 }
 const I = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-// Snap and Describe are not tiles: they only show, as "What did you eat?", once AI logging is on for the phone, so
-// the menu never offers something that cannot be used yet.
+// Snap and Describe are not tiles: they lead the menu as "What did you eat?", wherever AI logging is on or an account can
+// turn it on (aiOffered()). Who has neither is offered nothing that cannot be used.
 export const QUICK: Tile[] = [
   { act: 'qsearch', name: 'Search food', sub: '', icon: I('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>'), c: 'eaten' },
   { act: 'qscan', name: 'Scan barcode', sub: '', icon: I('<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/>'), c: 'eaten' },
@@ -50,7 +50,7 @@ export const quickSheet = () => ({
   // On a day other than today, say so before anything is logged.
   sub: esc(forDayLabel(logDay(), today())) || undefined,
   // Someone who walks has no workout to start, only activities to log.
-  body: `${aiReady() ? aiFirst() : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
+  body: `${aiOffered() ? aiFirst() : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
     (t) => `<button class="card qt" data-act="${t.act}" style="--c:var(--${t.c})"><span class="qi">${t.icon}</span><span><b>${tileName(t)}</b>${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
   ).join('')}</div>`,
 });

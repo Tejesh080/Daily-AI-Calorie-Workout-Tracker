@@ -23,6 +23,8 @@ vi.mock('@supabase/supabase-js', () => ({
 const page = standIn();
 vi.stubGlobal('navigator', { onLine: true });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+const tabStore = new Map<string, string>();
+vi.stubGlobal('sessionStorage', { getItem: (k: string) => tabStore.get(k) ?? null, setItem: (k: string, v: string) => tabStore.set(k, v), removeItem: (k: string) => tabStore.delete(k) });
 vi.stubGlobal('addEventListener', () => {});
 vi.stubGlobal('removeEventListener', () => {});
 const app = await import('../src/app');
@@ -100,7 +102,7 @@ describe('back from Google', () => {
     web.session = priya;
     await back('?code=once', false);
     expect(app.tab).toBe('welcome');
-    expect(said()).toBe('There is nothing in this account yet. Fill in the form to start.');
+    expect(said()).toBe('Signed in. Getting what is in your account.'); // then the questions, with who is signed in over them: no message on their boxes
     web.left = 0;
     await back('?code=once', false);
     expect(said()).toBe('Couldn’t get your data yet. It tries again by itself.');
@@ -109,6 +111,23 @@ describe('back from Google', () => {
     await back('?code=once', false);
     expect(app.tab).toBe('today');
     expect(said()).toBe('Couldn’t get all of your data yet. It tries again by itself.');
+  });
+  // A friend's iPhone on 26 December 2026: iOS opened the link back as well, both made the new account, and the person got the error.
+  it('goes once more, without asking, when the sign-in server lost it, but not for ever', async () => {
+    web.error = { name: 'AuthImplicitGrantRedirectError', message: 'Database error saving new user', details: { error: 'server_error', code: 'unexpected_failure' } };
+    for (let n = 1; n <= 3; n++) {
+      await back('?error=server_error', true);
+      expect(web.asked).toHaveLength(n);
+      expect(web.asked[n - 1].options.queryParams).toEqual({}); // Google goes through with the account that was just chosen
+      expect(said()).toBe('Signing you in');
+    }
+    await back('?error=server_error', true);
+    expect(web.asked).toHaveLength(3);
+    expect(said()).toBe('Couldn’t sign in with Google. Try again.');
+    web.error = null;
+    web.session = priya;
+    await back('?code=once', true);
+    expect(tabStore.size).toBe(0);
   });
   it('says why nobody is signed in, and cleans the address as well', async () => {
     const why = async (error: unknown) => {
@@ -129,7 +148,7 @@ describe('the welcome', () => {
     vi.stubGlobal('location', { hash: '', search: '', pathname: '/', origin: 'https://calsandreps.vercel.app', hostname: 'calsandreps.vercel.app' });
     app.setState(defaultState());
     const out = settings.vWelcome();
-    expect(out).toMatch(/<span>Used Cals and Reps before\?<\/span><button type="button" class="link" data-act="signin">Sign in with Google<\/button><button type="button" class="link" data-act="pickfile" data-k="importf">Restore a backup<\/button>/);
+expect(out).toMatch(/data-act="signin"><svg class="glogo"[\s\S]*?<\/svg>Continue with Google<\/button>[\s\S]*Start without an account<\/button>[\s\S]*Restore a backup/);
     expect(out).toContain('everything stays on this phone unless you sign in');
     setSync({ changed: () => {}, now: async () => {} }, 'priya@example.com');
     const inn = settings.vWelcome();

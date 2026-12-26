@@ -21,7 +21,7 @@ import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, tickSvg,
 import { haptic } from '../native';
 import { logged, refuse } from '../feedback';
 import { flashLater } from '../motion';
-import { openAi } from './pro';
+import { aiOffered, openAi, openPro } from './pro';
 import { showDay, slotNow, viewDay } from './today';
 import { aiFirst } from './aifirst';
 import { foodUrl, lined, rowPic, withPic } from './dishpic';
@@ -359,7 +359,7 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
       return {
         title: `Log ${where}`,
         sub: whenLine(),
-        body: `${addedHtml()}${F.when ? `<div class="fwhen">${dayChips()}${slotChips()}</div>` : ''}${nightChip(F.date, 'fnight')}${aiReady() ? `<div id="fai"${F.q.trim() ? ' hidden' : ''}>${aiFirst('logdescribe', 'logsnap')}</div>` : ''}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${isBigText() ? 'Search foods' : 'Search 13,000+ foods'}" aria-label="Search foods" value="${esc(F.q)}">
+        body: `${addedHtml()}${F.when ? `<div class="fwhen">${dayChips()}${slotChips()}</div>` : ''}${nightChip(F.date, 'fnight')}${aiOffered() ? `<div id="fai"${F.q.trim() ? ' hidden' : ''}>${aiFirst('logdescribe', 'logsnap')}</div>` : ''}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${isBigText() ? 'Search foods' : 'Search 13,000+ foods'}" aria-label="Search foods" value="${esc(F.q)}">
         <div id="fmore"${F.q.trim() ? ' hidden' : ''}>${more}</div><div id="fres">${resultsHtml()}</div>`,
       };
     }
@@ -434,8 +434,8 @@ export function backToSearch() {
 }
 
 act({
-  logdescribe: () => void openAi('describe', F.slot, F.date),
-  logsnap: () => void openAi('photo', F.slot, F.date),
+  logdescribe: () => (aiReady() ? void openAi('describe', F.slot, F.date) : openPro()),
+  logsnap: () => (aiReady() ? void openAi('photo', F.slot, F.date) : openPro()),
   fwhen() {
     F.when = !F.when;
     renderSheet();

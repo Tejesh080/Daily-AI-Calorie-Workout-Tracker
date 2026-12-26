@@ -30,7 +30,7 @@ describe('what the stylesheet names', () => {
     expect(named.filter((n) => !new RegExp(`${n}(?![\\w-])`).test(uses))).toEqual([]);
   });
   it('is a class that some screen has', () => {
-    const BUILT = ['c2', 'c3', 'c4', 's1', 's3', 'dn', 'dv'], // put together from a letter and a number or a kind
+    const BUILT = ['c2', 'c3', 'c4', 's0', 's1', 's3', 'dn', 'dv'], // put together from a letter and a number or a kind
       named = [...new Set([...css.replace(/\{[^{}]*\}/g, '{}').replace(/url\([^)]*\)/g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]))];
     expect(named.length).toBeGreaterThan(200);
     expect(named.filter((n) => !BUILT.includes(n) && !word(n).test(all))).toEqual([]);

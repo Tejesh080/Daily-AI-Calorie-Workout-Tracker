@@ -59,11 +59,12 @@ describe('how do you like to move', () => {
 });
 
 describe('the + menu', () => {
-  it('offers nothing about AI without AI logging: no locked tiles, no Pro badges', () => {
+  // The owner, 26 December 2026: "I'm not able to find the main feature of this app, logging through AI". On a friend's phone
+  // it was not there at all without a tester code.
+  it('leads with "What did you eat?" also before AI logging is on, because an account turns it on; no Pro badges', () => {
     const h = quick.quickSheet().body;
-    expect(h).not.toContain('What did you eat?');
-    expect(h).not.toContain('data-act="qsnap"');
-    expect(h).not.toContain('data-act="qdescribe"');
+    expect(h.indexOf('What did you eat?')).toBeLessThan(h.indexOf('data-act="qsearch"'));
+    expect(h).toContain('data-act="qsnap"');
     expect(h).not.toContain('PRO');
     for (const a of ['qsearch', 'qscan', 'qweight', 'qwater', 'qsteps', 'qtrain', 'qactivity']) expect(h).toContain(`data-act="${a}"`);
   });

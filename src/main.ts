@@ -5,6 +5,8 @@ import { bounced } from './bounce';
 import { submitForm } from './feedback';
 import { pushWidget } from './widget';
 import { signedInHere, syncChanged, syncRunning } from './sync/hook';
+import { fromGoogle } from './sync/google';
+import { codeHere } from './sync/handover';
 import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
@@ -30,7 +32,7 @@ import { mealsBack, mealsInside } from './views/meals';
 import { restNow } from './views/train';
 import { openProgress } from './views/progress';
 import './views/shop';
-import { askReports, backFromGoogle, reportsLater, welcomeBack, welcomeStep } from './views/settings';
+import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
 import './views/mealmove';
 import './views/quick';
 import './views/recipe';
@@ -173,7 +175,10 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   markSaved();
   // Back from Google on the website: Settings has the line that says who is signed in, and a new phone stays at the welcome
   // until its data is there. The code stays in the address for the library, which is not loaded yet.
-  const back = /[?&](code|error)=/.test(location.search);
+  // Coming straight from Google, its note is taken out of the address at once (src/sync/google.ts).
+  const note = isNative() ? null : fromGoogle(),
+    back = !!note || /[?&](code|error)=/.test(location.search),
+    left = back || S.profile || signedInHere() ? '' : codeHere();
   if (back) history.replaceState(null, '', location.pathname + location.search + (S.profile ? '#settings' : ''));
   // The splash screen never hides by itself (capacitor.config.ts), so it goes even if the first screen fails to draw.
   try {
@@ -197,7 +202,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   });
   pushWidget(S, today());
   void initNative({
-    state: () => ({ sheetOpen: !!sheet, tab, step: welcomeStep(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : mealsInside() }),
+    state: () => ({ sheetOpen: !!sheet, tab, step: canGoBack(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : mealsInside() }),
     closeSheet,
     goStepBack: welcomeBack,
     goToday: () => go('today'),
@@ -226,7 +231,8 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   idle(() => loadDB().catch(() => {}));
   idle(() => void tidyPhotos());
   // Sign-in and sync load only for someone signed in on this phone, or coming back from Google on the website.
-  if (back) void backFromGoogle();
+  if (back) void backFromGoogle(note);
+  else if (left) void fromSafari(left);
   else if (signedInHere()) idle(resume);
   // Code loaded on first use (the AI sheet, importing, the food log export): fetch it now, in
   // idle time, so it is there offline and opens without a wait. The dishes are sized for the person in the same way, so

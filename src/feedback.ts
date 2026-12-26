@@ -206,3 +206,9 @@ export function undoable(date: string, fn: () => void, msg: string | ((added: st
   const text = typeof msg === 'function' ? msg(added) : msg;
   if (text) toast(text, undoOf(date, snap, added, opts, text));
 }
+
+/** What is being waited for, in a pill of dark glass (styles.css): the AI reading a meal, Google signing someone in. */
+export const pill = (words: string, size = '') => {
+  const at = words.lastIndexOf(' ') + 1;
+  return `<p class="tpill${size ? ' ' + size : ''}"><span>${words.slice(0, at)}<span class="tdots">${words.slice(at)}<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></p>`;
+};

@@ -196,3 +196,5 @@ export const canName = (k: string) => !!k && !(k in {});
  * that, so the app says its grams instead (owner, 26 December 2026).
  */
 export const asParts = (amount: string) => /[\u00bc-\u00be\u2153\u2154\u215b]|\d\s*\/\s*\d|\d\.\d|\b(?:half|halves|quarters?|thirds?)\b/i.test(amount);
+
+export const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';

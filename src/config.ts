@@ -10,3 +10,12 @@ export const AI_FN = `${SUPABASE_URL}/functions/v1/ai-food`;
  * has set Google sign-in up: the Back up and sync card stays hidden until then. Set up on 26 December 2026.
  */
 export const GOOGLE_WEB_CLIENT_ID = '144903721223-no7nit0t5qb6spdbomrtdu4hg809526p.apps.googleusercontent.com';
+/**
+ * Whether the website goes straight to Google (src/sync/google.ts). It needs https://calsandreps.vercel.app/ among the
+ * "Authorized redirect URIs" of the web client in Google Cloud: without it Google shows an error page in place of the
+ * accounts. Until then the way goes through the sign-in server.
+ */
+const DIRECT_IS_SET_UP = false;
+export const GOOGLE_DIRECT = DIRECT_IS_SET_UP || (import.meta.env?.VITE_GOOGLE_DIRECT as string | undefined) === '1'; // for a try-out on a test machine
+/** Trades the code Safari left for a sign-in on the iPhone's Home Screen (src/sync/handover.ts). */
+export const HANDOVER_FN = `${SUPABASE_URL}/functions/v1/handover`;

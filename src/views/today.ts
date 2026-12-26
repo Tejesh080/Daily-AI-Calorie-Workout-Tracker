@@ -31,6 +31,7 @@ import { openSaveMeal } from './savemeal';
 import { openWeight } from './weight';
 import { NO_BAR, rangeSeg, seg } from './statblock';
 import { movedCard } from './moved';
+import { homeCard } from './homecard';
 
 // ---------- drawing ----------
 
@@ -413,7 +414,7 @@ export function vToday() {
     isToday = d === t;
   noticeFood(d);
   const hello = quietDay(d) && nothingLogged() ? '<p class="mhello">Nothing logged yet. Tap + beside a meal to add food.</p>' : '';
-  return `<section class="wrap">${movedCard()}${weekHtml(d)}
+  return `<section class="wrap">${movedCard()}${homeCard()}${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${isToday ? weekLine() : ''}
   <h2 class="sr">Meals</h2>${hello}

@@ -1,10 +1,12 @@
-import { resetAiTransport, setAiTransport, testerTransport } from './ai';
+import { httpTransport, resetAiTransport, setAiTransport, testerTransport } from './ai';
 import { AI_FN, SUPABASE_ANON } from './config';
 import { kvGet, kvPut, within } from './state';
+import { signedInHere } from './sync/hook';
 import { esc, timedOut, timeLimit } from './util';
 import { TESTER_REFUSED } from '../supabase/functions/ai-food/sanitize';
 
-// A tester code turns on AI logging on this phone before sign-in and billing exist. The code is checked by the
+// AI logging is on for everyone who is signed in (since 27 December 2026), with a few meals a day free. A tester code turns it
+// on without an account, with the testers' larger allowance. The code is checked by the
 // server on every request. It is kept apart from the app's saved data, so it never ends up in a backup file.
 
 const KEY = 'tester';
@@ -19,17 +21,26 @@ function apply(code: string) {
     // An empty meal wakes the server: it is refused before it counts for anything (as in checkTester() below).
     setAiTransport(ask, () => ask({}).catch(() => {}));
   }
-  else resetAiTransport();
+  else if (signedInHere()) {
+    // The code for the account loads after the first screen, but the way into AI logging is there from the start.
+    const ask = httpTransport(AI_FN, async () => (await import('./sync/account')).accessToken());
+    setAiTransport(ask, () => ask({}).catch(() => {}));
+  } else resetAiTransport();
 }
+/** Someone signed in or out: AI logging follows, unless a tester code keeps it on. */
+export const followAi = () => {
+  if (!on) apply('');
+};
 
 /** At start-up: turn AI logging on if a tester code was saved earlier. The first screen waits for this, but never longer than `ms`. */
 export async function loadTester(ms = 2000) {
   try {
     const c = await within(kvGet(KEY), ms);
-    if (typeof c === 'string' && c) apply(c);
+    if (typeof c === 'string' && c) return apply(c);
   } catch {
-    /* no storage: stay off */
+    /* no storage: no code */
   }
+  followAi();
 }
 
 /**
