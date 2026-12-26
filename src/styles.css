@@ -449,11 +449,12 @@ details.card>summary{margin:-4px 0}
 .dpic{display:block;flex:none;object-fit:cover;background:var(--track)}
 .psm{width:64px;height:64px;border-radius:var(--rm)}
 .ptop{width:calc(100% + 32px);height:148px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0}
-.pbig{width:100%;height:min(54vw,240px,calc(var(--vh) * .3));margin-top:12px;border-radius:var(--r)}
+/* Never a flat strip: taller where the page is wide, and narrower on a phone held sideways. */
+.pbig{width:min(100%,calc(var(--vh) * .55));height:min(54vw,320px,calc(var(--vh) * .3));margin:12px auto 0;border-radius:var(--r)}
 .dishes.pics>.dsh>.dsht:first-child,.dishes.pics>.dsh>.dsho>.dsht:first-child{padding-left:76px}
 .bigtext .dishes.pics>.dsh>.dsht:first-child,.bigtext .dishes.pics>.dsh>.dsho>.dsht:first-child{padding-left:0}
 .pxs{width:44px;height:44px;border-radius:var(--ri)}
-.pbig.tall{height:min(80vw,360px,calc(var(--vh) * .42))}
+.pbig.tall{height:min(80vw,440px,calc(var(--vh) * .42))}
 .ptop.tall{object-position:50% 12%}
 /* What a dish is made of, as a ring in the place of its picture until there is one. */
 .dring{display:block;flex:none;width:48px;height:48px}
