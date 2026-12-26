@@ -45,9 +45,7 @@ const lineName = (es: readonly Entry[], dish?: string) => {
  * no photo of theirs, so a tap does what the row does and opens nothing large. The row says it all, so it is for the eye only.
  */
 export function linePic(es: readonly Entry[], act: string, k: string, dish?: string): string {
-  const name = lineName(es, dish);
-  const own = photoBtn(es, dish ?? entryName(es[0]));
-  if (own) return own;
-  const pic = foodPic(name, (x) => smallOf.has(x));
-  return pic ? `<span class="mpic" data-act="${act}" data-k="${esc(k)}" aria-hidden="true"><img src="${esc(smallOf.get(pic)!)}" alt="" loading="lazy" decoding="async"></span>` : '';
+  const pic = foodPic(lineName(es, dish), (x) => smallOf.has(x));
+  const app = pic ? `<span class="mpic" data-act="${act}" data-k="${esc(k)}" aria-hidden="true"><img src="${esc(smallOf.get(pic)!)}" alt="" loading="lazy" decoding="async"></span>` : '';
+  return photoBtn(es, dish ?? entryName(es[0]), es[0].id, app) || app;
 }

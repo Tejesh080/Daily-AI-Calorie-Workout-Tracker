@@ -10,25 +10,29 @@ const pic = (name: string) => foodPic(name, (k) => have.has(k));
 it('finds the picture under the names people, the AI and the food list have for a food', () => {
   const want: [string, string][] = [
     ['Protein Pasta with Red Sauce', 'pasta-red-sauce'], ['Penne pasta in tomato sauce', 'pasta-red-sauce'], ['Oats with whey and milk', 'oatmeal-porridge'],
-    ['Boiled egg', 'boiled-eggs'], ['Hard-boiled eggs', 'boiled-eggs'], ['Omelette', 'plain-omelette'], ['Steamed basmati rice', 'rice'], ['Whole wheat roti', 'roti'],
+    ['Boiled egg', 'boiled-egg'], ['Hard-boiled eggs', 'boiled-eggs'], ['Omelette', 'plain-omelette'], ['Steamed basmati rice', 'rice'], ['Whole wheat roti', 'roti'],
     ['Chapati', 'roti'], ['Plain curd (dahi)', 'curd'], ['Toned milk', 'milk'], ['Masala chai', 'chai'], ['Tea with milk', 'chai'], ['Black coffee', 'black-coffee'],
     ['Greek yogurt, low fat, plain', 'low-fat-hung-curd'], ['Bananas', 'banana'], ['Tomatoes', 'tomato'], ['Raw onion', 'onion'], ['Dal tadka', 'plain-dal'],
     ['Whey protein powder', 'protein-shake-in-water'], ['Whey protein with milk', 'protein-shake-in-toned-milk'], ['Grilled chicken breast', 'roasted-chicken-breast'],
     ['Palak Paneer', 'palak-paneer'], ['Matar paneer with jeera pulao', 'matar-paneer'], ['Chicken curry with rice', 'chicken-curry'], ['Vegetable sandwich', 'veg-sandwich'],
+    ['Butter Chicken', 'butter-chicken'], ['Chicken biryani', 'chicken-biryani'], ['Egg curry with rice', 'egg-curry'], ['Rajma', 'rajma-curry'], ['Boiled rajma', 'plain-rajma'], ['Chole', 'chole'],
+    ['Aloo paratha with curd', 'aloo-paratha'], ['Brown rice, cooked', 'brown-rice'], ['Jeera rice', 'jeera-rice'], ['Veg pulao', 'vegetable-pulao'], ['Masala chaas', 'buttermilk'], ['Cappuccino', 'milk-coffee'],
+    ['Strawberries', 'strawberries'], ['Peanut butter, smooth', 'peanut-butter'], ['Egg whites', 'egg-white'], ['Milk chocolate', 'chocolate'], ['Corn flakes with milk', 'cornflakes'], ['Moong dal khichdi', 'poshtik-khichdi'],
+    ['Pizza, cheese', 'pizza'], ['Idli with sambar', 'idli'], ['Kanda poha', 'poha'], ['Aloo gobi', 'aloo-gobi'], ['Plain dosa', 'dosa'], ['Tofu', 'tofu'], ['Marie biscuit', 'biscuits'],
   ]; // prettier-ignore
   for (const [name, k] of want) expect(pic(name), name).toBe(k);
 });
 it('shows none where the food is another one, or one it does not know', () => {
   for (const name of [
     'Oat milk', 'Coconut milk', 'Almond milk', 'Milk powder', 'Milk cake', 'Banana chips', 'Mango pickle', 'Mango lassi', 'Raw mango', 'Raw banana', 'Orange juice', 'Apple pie',
-    'Curd rice', 'Jeera rice', 'Brown rice, cooked', 'Rice cake', 'White rice, raw', 'Potato chips', 'Potato with curd', 'Aloo paratha', 'Tomato soup', 'Ladyfinger', 'Fried okra',
-    'Paneer butter masala', 'Paneer tikka masala', 'Egg curry', 'Egg whites', 'Poached egg', 'Raw egg', 'Butter chicken', 'Chicken biryani', 'Peanut butter', 'Soybean oil', 'Tofu',
-    'Pasta with cream sauce', 'Pasta with meat sauce', 'Pasta salad', 'Black coffee with milk', 'Cappuccino', 'Iced tea', 'Green tea', 'White bread', 'Masala dosa', 'Rajma curry', '', 'constructor',
+    'Curd rice', 'Rajma chawal', 'Rice cake', 'White rice, raw', 'Potato with curd', 'Potato bread', 'Tomato soup', 'Sweet potato fries', 'Ladyfinger', 'Fried okra',
+    'Paneer butter masala', 'Paneer tikka masala', 'Poached egg', 'Raw egg', 'Mutton biryani', 'Soybean oil', 'Tofu bhurji roll', 'Garlic naan', 'Keema naan', 'Chicken burger', 'Burger', 'Pepperoni pizza', 'Pizza with pepperoni', 'Pizza with ham', 'Egg noodles', 'Chicken noodles', 'Chocolate milk', 'Hot chocolate', 'Chocolate cake', 'Ice cream cake', 'Butter cookies', 'Cheese sauce', 'Cream cheese', 'Date syrup', 'Spinach soup', 'Mushroom soup', 'Keema samosa',
+    'Pasta with cream sauce', 'Pasta with meat sauce', 'Pasta salad', 'Black coffee with milk', 'Iced tea', 'Green tea', 'White bread', 'Masala dosa', '', 'constructor',
   ]) expect(pic(name), name).toBeUndefined(); // prettier-ignore
 });
 it('never shows meat, fish or egg for a veg food, nor a veg dish for a meal that has them', () => {
-  const flesh = /chicken|fish|egg|omelette/;
-  const said = /chicken|fish|egg|omelett?e|meat|poultry|seafood|squid|shrimp|prawn|beef|pork|lamb|mutton|turkey|bacon|\bham\b|sausage|tuna|salmon|crab|clam|oyster/i;
+  const flesh = /chicken|fish|egg|omelette|tuna|mutton|keema-matar|anda/;
+  const said = /chicken|fish|egg|omelett?e|meat|poultry|seafood|squid|shrimp|prawn|beef|pork|lamb|mutton|turkey|bacon|\bham\b|sausage|tuna|salmon|crab|clam|oyster|duck|veal|steak|liver|pepperoni|salami|chorizo|frankfurter|lobster|anchov|sardine|venison|goose|\banda\b|macher|machli/i;
   const { f } = JSON.parse(readFileSync('public/foods.json', 'utf8')) as { f: [number | string, string][] };
   let n = 0;
   for (const [id, name] of f)

@@ -2,7 +2,7 @@
 
 The owner makes the pictures. The app shows one wherever its dish stands (Explore, lists, My plan, Saved, the opened dish) as soon as the file is in `src/dishes/`. Nothing else has to change, and a dish without a picture simply has none.
 
-49 of the 132 are there (26 December 2026), and 24 everyday foods beside them.
+All 132 are there (26 December 2026), and 70 everyday foods beside them.
 
 ## Adding pictures
 
@@ -16,14 +16,12 @@ The full-size pictures are not in this repository. The owner keeps them.
 
 - **One for each main dish**, 132 in all, 89 of them veg. "Paneer tikka" is one picture, whatever comes with it. So show only the main dish: no roti, no rice, no salad beside it, because those change from dish to dish.
 - **Square, at least 1024 x 1024 px.** The dish in the middle, filling about two thirds: the top and bottom are cut in some places.
-- **Easy to tell at 48 px.** One or two small things beside it say what it is: the dry beans beside boiled beans, a milk jug beside curd.
+- **Easy to tell at 48 px.** One or two small things behind it say what it is: the dry beans beside boiled beans, a milk jug beside curd. A drink with whey has a plain white packet that says only WHEY PROTEIN, and a scoop (the owner, the same day). Soya chunks are torn open so that their pores show, or they look like meatballs.
 - **The same look for all** (the owner, 26 December 2026: "a bit brighter and easy to identify"): bright morning light from the left on a cream stone table, a round white bowl or a steel plate, no text, no hands, no logos.
 
 One text for all of them keeps the look the same (made with Nano Banana 3). Change only the first sentence:
 
-> Bright, appetising food photo of [the dish as it truly looks, in what it is served; on the side one or two small things that say what it is]. The food is the clear hero, large and in the middle, easy to recognise even as a tiny thumbnail. Seen from above at 45 degrees, bright soft morning daylight from the left, light warm cream stone table, the same clean and airy look in every picture, fresh true-to-life colours, gentle shadow, real home-cooked Indian food as it truly looks, not plastic or glossy. The items on the side are small, slightly out of focus and only those named here: add no other food, spice, herb, cloth or tool. No text, no logos, no people, no hands, square.
-
-To make again: soya chunk curry (looks like meatballs), boiled eggs (a cracked yolk), boiled white beans (pinkish).
+> Bright, appetising food photo of [the dish as it truly looks, in what it is served]. The food is the clear hero, large and in the middle, fully in the picture with some space above it, easy to recognise even as a tiny thumbnail. Behind it and to the side, smaller and slightly out of focus: [one or two small things that say what it is]. These things only help to tell what the food is: add no other food, spice, herb, cloth or tool. Seen from above at 45 degrees, bright soft morning daylight from the left, light warm cream stone table, the same clean and airy look in every picture, fresh true-to-life colours, gentle shadow, real home-cooked Indian food as it truly looks, not plastic or glossy. No text, no logos, no people, no hands, square.
 
 ## Which first
 

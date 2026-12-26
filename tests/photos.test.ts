@@ -251,10 +251,16 @@ describe('on screen', () => {
     }
   });
   it('leaves no gap once it is known that the photo is not on this phone', async () => {
-    put(food('a', { pic: 'mjl2k3f8abcde' }));
+    put(food('a', { name: 'Aunty’s special', pic: 'mjl2k3f8abcde' }));
     expect(mealRows(day())).toContain('data-pic="mjl2k3f8abcde"');
     await settle();
     expect(mealRows(day())).not.toContain('mpic');
+  });
+  it('shows the app’s picture of such a food in its place, if there is one, which opens the food', async () => {
+    put(food('a', { pic: 'mjl2k3f8abcdf' }));
+    expect(mealRows(day())).toContain('<button class="mpic" data-act="photo"');
+    await settle();
+    expect(mealRows(day())).toMatch(/<span class="mpic" data-act="entry" data-k="a" aria-hidden="true"><img src="[^"]*rajma-curry/);
   });
   it('opens large with what the meal gave, and goes back to where it was opened', async () => {
     await kept(food('a'));

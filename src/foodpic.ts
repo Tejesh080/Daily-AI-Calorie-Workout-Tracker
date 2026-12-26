@@ -3,7 +3,7 @@
 // know: every word of the name has to belong to the picture. "Mango" has one and "Mango pickle" has none.
 
 /** Words that say nothing about what a food looks like. */
-const SOFT = 'nfs plain fresh home homemade made style indian large medium small piece slice sliced bowl cup glass plate of the a no added fat unsalted without salt ns as to form type regular organic';
+const SOFT = 'nfs plain fresh home homemade made style indian large medium small piece slice sliced bowl cup glass plate of the a no added fat unsalted without salt ns as to form type regular organic ka ki ke';
 interface Rule {
   /** One of these has to be in the name, with all its words. */
   is: string[];
@@ -39,13 +39,59 @@ const RULES: Record<string, Rule> = {
   ghee: { is: ['ghee'], may: 'clarified butter desi cow buffalo pure' },
   'pasta-red-sauce': { is: ['pasta', 'penne'], may: 'cooked protein penne red tomato sauce with in arrabbiata whole wheat' },
   'veg-sandwich': { is: ['veg sandwich', 'vegetable sandwich'] },
+  grapes: { is: ['grape', 'angoor'], may: 'raw green seedless' },
+  pomegranate: { is: ['pomegranate', 'anar'], may: 'raw seed aril' },
+  guava: { is: ['guava', 'amrood'], may: 'raw ripe common' },
+  pineapple: { is: ['pineapple', 'ananas'], may: 'raw' },
+  strawberries: { is: ['strawberry'], may: 'raw' },
+  carrot: { is: ['carrot', 'gajar'], may: 'raw', alone: true },
+  spinach: { is: ['spinach', 'palak'], may: 'raw leaf', alone: true },
+  cauliflower: { is: ['cauliflower', 'gobhi', 'gobi', 'phool gobhi'], may: 'raw boiled steamed cooked', alone: true },
+  broccoli: { is: ['broccoli'], may: 'raw boiled steamed cooked', alone: true },
+  capsicum: { is: ['capsicum', 'shimla mirch', 'bell pepper'], may: 'raw green sweet', alone: true },
+  'green-peas': { is: ['green pea', 'matar'], may: 'raw boiled steamed cooked frozen', alone: true },
+  'sweet-potato': { is: ['sweet potato', 'shakarkandi'], may: 'raw boiled baked roasted cooked', alone: true },
+  mushrooms: { is: ['mushroom', 'khumb'], may: 'raw white button', alone: true },
+  sweetcorn: { is: ['sweetcorn', 'sweet corn', 'corn cob', 'bhutta'], may: 'raw boiled steamed cooked yellow on kernel', alone: true },
+  'green-salad': { is: ['green salad', 'garden salad', 'vegetable salad', 'veg salad', 'mixed salad', 'kachumber'], may: 'salad vegetable veg mixed' },
+  cashews: { is: ['cashew', 'kaju'], may: 'raw roasted whole nut' },
+  walnuts: { is: ['walnut', 'akhrot'], may: 'raw half nut kernel english' },
+  dates: { is: ['date', 'khajoor', 'khajur'], may: 'dried medjool' },
+  'peanut-butter': { is: ['peanut butter'], may: 'smooth creamy natural unsweetened salted' },
+  butter: { is: ['butter', 'makhan'], may: 'salted' },
+  cheese: { is: ['cheese'], may: 'cheddar processed' },
+  tofu: { is: ['tofu', 'soya paneer'], may: 'raw firm soft', alone: true },
+  'brown-rice': { is: ['brown rice', 'brown chawal'], may: 'cooked boiled steamed basmati long grain' },
+  'jeera-rice': { is: ['jeera rice', 'cumin rice'], may: 'basmati white cooked' },
+  'vegetable-pulao': { is: ['vegetable pulao', 'veg pulao', 'vegetable pulav', 'veg pulav'], may: 'basmati mixed' },
+  'chicken-biryani': { is: ['chicken biryani', 'chicken biriyani'], may: 'hyderabadi dum' },
+  paratha: { is: ['paratha', 'parantha'], may: 'wheat whole tawa' },
+  'aloo-paratha': { is: ['aloo paratha', 'potato paratha', 'aloo parantha', 'potato parantha'], may: 'stuffed' },
+  naan: { is: ['naan'], may: 'butter tandoori bread' },
+  dosa: { is: ['dosa'], may: 'sada' },
+  samosa: { is: ['samosa'], may: 'aloo potato vegetable veg punjabi' },
+  chole: { is: ['chole', 'chana masala', 'channa masala', 'chickpea curry'], may: 'masala punjabi' },
+  'rajma-curry': { is: ['rajma', 'rajma curry', 'rajma masala', 'kidney bean curry'], may: 'rajmah punjabi' },
+  'aloo-gobi': { is: ['aloo gobi', 'aloo gobhi'], may: 'sabzi sabji dry' },
+  'bhindi-sabzi': { is: ['bhindi sabzi', 'bhindi sabji', 'bhindi fry', 'bhindi masala', 'stir fried okra'], may: 'dry okra' },
+  sambar: { is: ['sambar', 'sambhar'], may: 'vegetable veg' },
+  pizza: { is: ['pizza'], may: 'veg vegetable cheese thin crust' },
+  'veg-burger': { is: ['veg burger', 'vegetable burger', 'veggie burger', 'aloo tikki burger'] },
+  noodles: { is: ['noodle', 'chow mein', 'chowmein'], may: 'veg vegetable hakka stir fried cooked' },
+  'potato-chips': { is: ['potato chip', 'aloo chip', 'potato crisp'], may: 'salted' },
+  biscuits: { is: ['biscuit'], may: 'marie tea glucose digestive' },
+  chocolate: { is: ['chocolate'], may: 'dark milk bar', not: /chocolate milk|hot chocolate|milk with/i },
+  'ice-cream': { is: ['ice cream'], may: 'vanilla chocolate strawberry scoop' },
+  cornflakes: { is: ['cornflake', 'corn flake'], may: 'cereal milk with' },
+  buttermilk: { is: ['buttermilk', 'chaas', 'chaach'], may: 'masala spiced salted low skim' },
+  'milk-coffee': { is: ['milk coffee', 'latte', 'cappuccino', 'filter coffee', 'flat white'], may: 'coffee milk with hot sugar' },
   // The app's dishes under the other names people have for them.
   'boiled-eggs': { is: ['egg', 'anda', 'egg boiled or poached'], may: 'whole boiled hard soft cooked', not: /^poached|cooked, poached/i },
   'plain-omelette': { is: ['omelette', 'omelet', 'omlet', 'egg omelet or scrambled egg'], may: 'egg whole cooked anda' },
   'plain-dal': { is: ['dal', 'daal'], may: 'cooked tadka fry toor tur arhar yellow lentil' },
   'oatmeal-porridge': { is: ['oats porridge', 'oatmeal', 'oats'], may: 'porridge cooked rolled quick or' },
   'boiled-chickpeas': { is: ['chickpea', 'kabuli chana'], may: 'boiled cooked from canned dried' },
-  'plain-rajma': { is: ['kidney bean'], may: 'red boiled cooked from canned dried rajma' },
+  'plain-rajma': { is: ['kidney bean', 'boiled rajma'], may: 'red boiled cooked from canned dried rajma' },
   'boiled-soybeans': { is: ['soybean cooked', 'soybean boiled'] },
   'boiled-lobia': { is: ['black eyed pea', 'boiled lobia'], may: 'boiled cooked from canned dried' },
   'low-fat-hung-curd': { is: ['hung curd', 'greek yogurt', 'greek yoghurt', 'greek curd'], may: 'whole milk low nonfat reduced full high protein' },
@@ -56,10 +102,28 @@ const RULES: Record<string, Rule> = {
   'khaman-dhokla': { is: ['dhokla', 'khaman'] },
   'besan-chilla': { is: ['chilla', 'cheela', 'chila'], may: 'besan chickpea flour' },
   'rava-upma': { is: ['upma'], may: 'rava suji semolina' },
+  'egg-white': { is: ['egg white'], may: 'boiled cooked' },
+  'egg-bhurji': { is: ['egg bhurji', 'anda bhurji'] },
+  'egg-curry': { is: ['egg curry', 'anda curry'] },
+  'butter-chicken': { is: ['butter chicken', 'murgh makhani', 'chicken makhani'] },
+  'roast-chicken': { is: ['roast chicken', 'roasted chicken'] },
+  tuna: { is: ['tuna'], may: 'canned in water oil drained light chunk fish' },
+  'keema-matar': { is: ['keema matar', 'mutton keema'] },
+  idli: { is: ['idli', 'idly'], may: 'steamed rice cake' },
+  poha: { is: ['poha'], may: 'kanda onion flattened rice' },
+  uttapam: { is: ['uttapam', 'uthappam'], may: 'vegetable veg onion' },
+  'kadhai-paneer': { is: ['kadhai paneer', 'kadai paneer', 'karahi paneer'] },
+  'methi-thepla': { is: ['thepla'], may: 'methi' },
+  'moong-dal': { is: ['moong dal', 'mung dal'], may: 'yellow cooked tadka' },
+  'chana-dal': { is: ['chana dal', 'channa dal'], may: 'cooked tadka' },
+  'poshtik-khichdi': { is: ['khichdi', 'khichri'], may: 'dal moong vegetable veg masala' },
+  'seviyan-porridge': { is: ['seviyan', 'sevai', 'vermicelli kheer'], may: 'kheer porridge vermicelli sweet milk' },
+  'stir-fried-moong-sprouts': { is: ['moong sprout', 'sprouted moong'], may: 'stir fried steamed boiled cooked' },
+  'sprouted-moong-salad': { is: ['sprout salad'], may: 'moong sprouted' },
 };
 
 /** A word as it is compared: one of several and one alone are the same. */
-const one = (w: string) => (w.length > 3 && w.endsWith('oes') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+const one = (w: string) => (w.length > 4 && w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.length > 3 && w.endsWith('oes') ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
 const words = (s: string) =>
   s
     .toLowerCase()
@@ -71,7 +135,7 @@ const words = (s: string) =>
     .map(one);
 const set = (s: string) => new Set(words(s));
 const soft = set(SOFT);
-const MEAT = /\b(chicken|mutton|lamb|beef|pork|bacon|ham|sausages?|turkey|poultry|seafood|squid|clams?|oysters?|meat|meatballs?|keema|fish|tuna|salmon|prawns?|shrimps?|crab|eggs?|omelette?s?)\b/i;
+const MEAT = /\b(chicken|mutton|lamb|beef|pork|bacon|ham|sausages?|turkey|poultry|duck|veal|steak|liver|pepperoni|salami|chorizo|frankfurters?|seafood|squid|clams?|oysters?|lobster|anchov(?:y|ies)|sardines?|meat|meatballs?|keema|fish|tuna|salmon|prawns?|shrimps?|crab|eggs?|omelette?s?)\b/i;
 /** Said first, these are green and cooked as a vegetable: "Raw mango", but not the "Mango, raw" of the food list. */
 const UNRIPE = /^(raw|green|unripe|kach+[ai]) (banana|kela|mango|aam|papaya|papita)/i;
 

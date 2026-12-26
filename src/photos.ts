@@ -228,14 +228,25 @@ function place() {
   for (const img of document.querySelectorAll<HTMLImageElement>('img[data-pic]')) {
     const src = small.get(img.dataset.pic!);
     if (src && img.getAttribute('src') !== src) img.src = src;
-    else if (src === '') img.closest('.mpic')?.remove(); // taken on another phone, or gone
+    else if (src === '') {
+      // Taken on another phone, or gone: the app's picture of such a food takes its place, if there is one.
+      const btn = img.closest('.mpic'),
+        other = instead.get(img.dataset.pic!);
+      if (btn && other) btn.outerHTML = other;
+      else btn?.remove();
+    }
   }
 }
-/** The button with the small photo of a line of a meal, or '' when it has none on this phone. */
-export function photoBtn(es: readonly { id?: string; pic?: string }[], name: string, k = es[0].id ?? ''): string {
+/** What stands in the place of a photo that turns out not to be on this phone. */
+const instead = new Map<string, string>();
+/** The button with the small photo of a line of a meal, or '' when it has none on this phone. `other`: what to show when the photo is not found. */
+export function photoBtn(es: readonly { id?: string; pic?: string }[], name: string, k = es[0].id ?? '', other = ''): string {
   const id = photoOf(es),
     src = id && small.get(id);
   if (!id || src === '') return '';
-  if (!src) ask(id);
+  if (!src) {
+    if (other) instead.set(id, other);
+    ask(id);
+  }
   return `<button class="mpic" data-act="photo" data-k="${esc(k)}"><img${src ? ` src="${esc(src)}"` : ''} data-pic="${id}" alt="" decoding="async"><span class="sr">Photo of ${esc(name)}</span></button>`;
 }
