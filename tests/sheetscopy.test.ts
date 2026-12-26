@@ -73,9 +73,9 @@ describe('the small sheets', () => {
     expect(s).not.toContain('Save as a meal');
   });
 
-  it('Edit food: times chips, More nutrients, short notes', () => {
+  it('Edit food: grams and no parts, More nutrients, short notes', () => {
     const s = read('edit');
-    for (const c of ['× ½', '× ¾', '× 1½', '× 2']) expect(s).toContain(`'${c}'`);
+    expect(s).not.toMatch(/[¼½¾]|× 2/);
     for (const old of ["'Half'", "'1½ times'", "'Double'"]) expect(s).not.toContain(old);
     expect(s).toContain('More nutrients');
     expect(s).toContain('Logged without a weight');

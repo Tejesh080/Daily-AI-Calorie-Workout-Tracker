@@ -187,3 +187,9 @@ export const shortId = (id: string) => (id.length <= MAX_ID ? whole(id) : `${cut
  * them already, so a look-up finds those instead of nothing.
  */
 export const canName = (k: string) => !!k && !(k in {});
+
+/**
+ * Whether an amount is said in parts of something: "½ cup", "1/3 pack", "1.5 bowls", "half the pack". Nobody can measure
+ * that, so the app says its grams instead (owner, 26 December 2026).
+ */
+export const asParts = (amount: string) => /[\u00bc-\u00be\u2153\u2154\u215b]|\d\s*\/\s*\d|\d\.\d|\b(?:half|halves|quarters?|thirds?)\b/i.test(amount);

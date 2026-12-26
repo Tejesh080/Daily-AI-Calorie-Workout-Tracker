@@ -202,7 +202,7 @@ describe('with the food database read', () => {
       await settle();
       expect([names()[1], kcals()[1]]).toEqual(['Food Envy tiramisu', '536']);
       await correct('The tiramisu was half the pack');
-      expect([names()[1], kcals()[1], amounts()[1]]).toEqual(['Food Envy tiramisu', '670', 'half the pack, about 250 g']);
+      expect([names()[1], kcals()[1], amounts()[1]]).toEqual(['Food Envy tiramisu', '670', 'about 250 g']);
     });
   });
 

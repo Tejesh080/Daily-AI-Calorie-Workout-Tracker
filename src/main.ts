@@ -1,6 +1,6 @@
 import { tidyPhotos } from './photos';
 import './styles.css';
-import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer, inner } from './app';
+import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, drawAdopted, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
 import { pushWidget } from './widget';
@@ -118,7 +118,7 @@ function dayCheck() {
 }
 dayCheck();
 /** Another window of the website has saved: show that, and never save older data over it. */
-const lookAgain = () => void takeNewer().then((got) => got && render());
+const lookAgain = () => void takeNewer().then((got) => got && drawAdopted());
 // Two windows side by side are never hidden, so each tells the others when it has saved.
 const windows = isNative() || typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('cutto90');
 if (windows) windows.onmessage = lookAgain;

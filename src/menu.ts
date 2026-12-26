@@ -1,5 +1,5 @@
 import { S } from './app';
-import { PLAN_FOODS, planFor, scalePlanDay, type PlanMeal } from './data/plan';
+import { PLAN_FOODS, mealNutrients, planFor, scalePlanDay, shareGrams, type PlanMeal } from './data/plan';
 import { norm, stem, tokens, type Food } from './foods';
 import { dayLog, logTime, peekDay, planIndexFor } from './logic';
 import { NKEYS, dietOf, val, type Diet } from './nutrients';
@@ -36,7 +36,7 @@ export interface MenuDish {
   /** In whole numbers, as the screens show them: lists are ordered and totals added up by these. */
   kcal: number;
   protein: number;
-  /** How many servings this is, when it is not one (`serve()`). */
+  /** How much of it this is, against the amount it is made for, when it is not that (`serve()`). */
   n?: number;
 }
 
@@ -110,18 +110,20 @@ export const plannedByDate = (date: string, slot: Slot): MenuDish | null => {
 /** The foods this person can leave out: those that some dish for their way of eating has. */
 export const canLeaveOut = () => OUT.filter((o) => S.prefs.out?.includes(o.k) || dishes().whole.some((d) => o.has.test(namesIn(d))));
 
-// ---------- servings ----------
-const PARTS = ['', '¼', '½', '¾'];
-/** A number of servings in words: "½ serving", "1¼ servings". */
-export const servings = (n: number) => `${Math.floor(n) || ''}${PARTS[Math.round((n % 1) * 4)]} serving${n > 1 ? 's' : ''}`;
-/** A dish by another number of servings: its amounts, its numbers and what is logged change together. */
+// ---------- how much of it ----------
+/** What a dish weighs, all its foods together. */
+export const dishGrams = (d: Pick<MenuDish, 'meal'>) => sum(d.meal.items, (i) => i[1]);
+/** Another amount of a dish, `n` times the one it is made for: its foods, its numbers and what is logged change together. */
 export function serve(d: MenuDish, n: number): MenuDish {
   if (n === 1) return d;
-  const meal: PlanMeal = { ...d.meal, items: d.meal.items.map(([id, g]): [number | string, number] => [id, Math.round(g * n)]), v: d.meal.v.map((x, i) => (x == null ? null : WHOLE.has(i) ? Math.round(x * n) : x * n)) };
-  return { ...d, meal, kcal: val(meal.v, 'kcal'), protein: val(meal.v, 'protein'), n };
+  const items = Number.isInteger(n) ? d.meal.items.map(([id, g]): [number | string, number] => [id, Math.round(g * n * 10) / 10]) : shareGrams(d.meal.items, dishGrams(d) * n),
+    // From the foods as they are now, or the numbers jumped when one of them was changed later.
+    v = mealNutrients(items).map((x, i) => (x != null && WHOLE.has(i) ? Math.round(x) : x)),
+    meal: PlanMeal = { ...d.meal, items, v };
+  return { ...d, meal, kcal: val(v, 'kcal'), protein: val(v, 'protein'), n };
 }
-/** How many servings of a dish a logged food is, to the nearest quarter that can be chosen. */
-export const servedAs = (d: MenuDish, e: Entry) => Math.min(4, Math.max(0.25, Math.round(((e.g ?? 0) / sum(d.meal.items, (i) => i[1])) * 4) / 4));
+/** How much of a dish a logged food is, against the amount it is made for. */
+export const servedAs = (d: MenuDish, e: Entry) => (e.g ? e.g / dishGrams(d) : 1);
 
 // ---------- kinds ----------
 const kind = (k: string, label: string, words: string) => ({ k, label, has: new RegExp(`\\b(?:${words})`, 'i') });

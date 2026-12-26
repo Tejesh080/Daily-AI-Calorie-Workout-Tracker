@@ -1,7 +1,7 @@
 import { S } from './app';
 import { entryName } from './foods';
 import { listNames } from './names';
-import { findEntry, totals } from './logic';
+import { ateOn, findEntry, totals } from './logic';
 import { EDIT_DAYS_BACK } from './entryedit';
 import { I, val, type NKey, type NVec } from './nutrients';
 import { SLOT_NAME, type DayLog, type Entry, type Slot } from './state';
@@ -34,7 +34,7 @@ export function logDays(limit = Infinity, days: Record<string, DayLog> = S.days)
 export function weekSummary(todayIso: string, days: Record<string, DayLog> = S.days) {
   const to = addDays(todayIso, -1),
     from = addDays(to, -6);
-  const week = logDays(Infinity, days).filter((d) => d.date >= from && d.date <= to);
+  const week = logDays(Infinity, days).filter((d) => d.date >= from && d.date <= to && ateOn(days[d.date]));
   const n = week.length;
   const avg = (f: (d: LogDay) => number) => (n ? Math.round(week.reduce((a, d) => a + f(d), 0) / n) : 0);
   return { days: n, kcal: avg((d) => d.kcal), protein: avg((d) => d.protein) };
@@ -128,7 +128,7 @@ export interface SeriesPt {
 export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days: Record<string, DayLog> = S.days, todayIso: string = today()): { pts: SeriesPt[]; avg: number | null; logged: number; known: number; total: number } {
   const value = (d: string): number | null => {
     const es = days[d]?.e ?? [];
-    if (!es.length) return null;
+    if (!ateOn(days[d])) return null;
     let total = 0,
       known = false;
     for (const e of es) {
@@ -145,7 +145,7 @@ export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days:
   const all = Array.from({ length: n + before }, (_, i): SeriesPt => {
     const d = addDays(end, i - n - before + 1),
       v = value(d);
-    return v == null && days[d]?.e.length ? { d, v, blank: true } : { d, v };
+    return v == null && ateOn(days[d]) ? { d, v, blank: true } : { d, v };
   });
   const daily = all.slice(before),
     done = all.filter((p) => p.d !== todayIso);

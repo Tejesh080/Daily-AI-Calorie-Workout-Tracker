@@ -1,7 +1,7 @@
 import { noteFault } from './crash';
 import { NKEYS, macroIssue, type NKey, type NVec } from './nutrients';
 import { plainPortions, servingName, severalOf } from './portions';
-import { cut, esc, grams, portionName, sig, timeLimit, withUnits } from './util';
+import { cut, esc, grams, portionName, sig, timeLimit, withUnits, asParts } from './util';
 import { plainName, shownName } from './names';
 import type { Est } from './estimate';
 
@@ -626,6 +626,8 @@ export function chipLabel(label: string, grams: number) {
 
 /** The words on a portion's button: its name and its grams, or the weight alone where that is all it is ("85 g"). */
 export function chipText(label: string, g: number) {
+  // An amount in parts of something, kept from before, is its weight.
+  if (asParts(chipLabel(label, g))) return esc(withUnits(grams(g)));
   const only = /^[\d.,]+ g$/.test(label) && Math.abs(parseFloat(label.replace(/,/g, '')) - g) < 0.6;
   return only ? esc(withUnits(label)) : `${esc(withUnits(chipLabel(label, g)))} <small>${grams(g)}</small>`;
 }
@@ -636,7 +638,7 @@ export function chipText(label: string, g: number) {
  */
 function wholePortion(f: Pick<Food, 'portions'>, g: number, min: number): { n: number; one: string; label: string; grams: number } | null {
   for (const [l, pg] of f.portions) {
-    if (!(pg > 0) || /^([\d.,]+ (g|ml)$|from |about |enough )/.test(l)) continue;
+    if (!(pg > 0) || asParts(chipLabel(l, pg)) || /^([\d.,]+ (g|ml)$|from |about |enough )/.test(l)) continue;
     const n = Math.round(g / pg),
       one = chipLabel(l, pg);
     if (n >= min && n <= 20 && Math.abs(g - n * pg) <= Math.min(0.5, pg / 10)) return { n, one, label: one.replace(/^1\s+/, ''), grams: pg };

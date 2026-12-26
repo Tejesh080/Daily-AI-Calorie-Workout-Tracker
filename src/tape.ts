@@ -21,10 +21,16 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 export const tapeUnit = (p: State['prefs']): TapeUnit => p.tape ?? (p.heightUnit === 'ftin' ? 'in' : 'cm');
 export const fromCm = (cm: number, u: TapeUnit) => r1(u === 'in' ? cm / CM_PER_IN : cm);
 export const toCm = (n: number, u: TapeUnit) => r1(u === 'in' ? n * CM_PER_IN : n);
+/** The least and the most a part can measure, in the unit shown, to a tenth: exactly what is taken, no more and no less. */
+export function tapeRange(p: { lo: number; hi: number }, u: TapeUnit): [number, number] {
+  const fits = (n: number) => toCm(n, u) >= p.lo && toCm(n, u) <= p.hi,
+    edge = (cm: number, out: number) => [2, 1, 0, -1, -2].map((i) => r1(fromCm(cm, u) + (i * out) / 10)).find(fits)!;
+  return [edge(p.lo, -1), edge(p.hi, 1)];
+}
 /** Why a measurement cannot be taken, or ''. */
 export function tapeIssue(k: TapePart, cm: number, u: TapeUnit): string {
   const p = TAPE.find((x) => x.k === k)!;
-  return cm >= p.lo && cm <= p.hi ? '' : `Enter your ${p.label.toLowerCase()} between ${Math.ceil(fromCm(p.lo, u))} and ${Math.floor(fromCm(p.hi, u))} ${u === 'in' ? 'inches' : 'cm'}`;
+  return cm >= p.lo && cm <= p.hi ? '' : `Enter your ${p.label.toLowerCase()} between ${tapeRange(p, u).join(' and ')} ${u === 'in' ? 'inches' : 'cm'}`;
 }
 
 /** The measurements of a day made safe; undefined when none can be read. */

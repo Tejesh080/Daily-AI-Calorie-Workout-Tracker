@@ -5,7 +5,7 @@
 // one that cannot be said in plain words is offered by its weight. The Indian recipes have such amounts already, but a
 // quarter of them had none at all, so one tap logged 100 g of pickle or of garam masala: INDIAN has one for each.
 // Foods go through here as they are read (toFood() in src/foods.ts), and so do the copies saved on a phone (cleanFood()).
-import { cut, fmt, portionName } from './util';
+import { cut, fmt, asParts, portionName } from './util';
 
 export type Portion = [label: string, grams: number];
 interface Of { name: string; src: string; v: (number | null)[]; portions: Portion[] }
@@ -420,6 +420,10 @@ function apart(out: Portion[]) {
   });
 }
 
+/** Half a cup and a third of a pack are said by their weight, which can be measured. */
+const noParts = (out: Portion[]): Portion[] =>
+  out.map((p): Portion => (asParts(p[0]) ? weight(p[1]) : p)).filter((p, i, all) => all.findIndex((o) => o[0] === p[0]) === i);
+
 /** The amounts offered for a food, in everyday words. The person's own foods and most Indian ones already have theirs. */
 export function plainPortions(f: Of): Portion[] {
   if (f.src === 'i' && !f.portions.length) return indian(f);
@@ -469,7 +473,7 @@ export function plainPortions(f: Of): Portion[] {
   if (!out.length) out.push(f.portions[0][0] === '1 unit' ? ['1 piece', f.portions[0][1]] : weight(f.portions[0][1]));
   const all = apart(out);
   usualFirst(f, all, drink);
-  return all;
+  return noParts(all);
 }
 
 /** Words that only say how big something is: two of them are "2 large". */
@@ -497,23 +501,19 @@ function many(thing: string): string | null {
 }
 
 /**
- * `n` of an amount (its name without the 1 in front) as people say it: "8 cubes", "2 glasses (500 ml)", and "1½ cups"
- * for three of "½ cup". What cannot be told is counted as it is: "2 × pack (2 cups)".
+ * `n` of an amount (its name without the 1 in front) as people say it: "8 cubes", "2 glasses (500 ml)". What cannot be
+ * told is counted as it is: "2 × pack (2 cups)".
  */
 export function severalOf(n: number, label: string): string {
   const plain = `${n} × ${label}`,
-    m = /^(?:([¼½¾]|\d+) )?([a-z][^(,]*?)((?:,| \(| of | in | with | without ).*)?$/.exec(label);
+    m = /^(?:(\d+) )?([a-z][^(,]*?)((?:,| \(| of | in | with | without ).*)?$/.exec(label);
   if (!m || / of 1 /.test(label)) return plain;
   const [, num, thing, after = ''] = m,
-    inside = /\(([^)]*)\)/.exec(after)?.[1] ?? '',
-    several = /^\d/.test(num ?? '');
-  if ((/[\d¼½¾]/.test(inside) && !/^\d+ ml$| cm (wide|long)$/.test(inside)) || (several && / or /.test(label))) return plain;
-  // In quarters, so that halves add up.
-  const all = n * (!num ? 4 : several ? 4 * +num : '¼½¾'.indexOf(num) + 1),
-    what = several || all <= 4 ? thing : many(thing);
-  if (!what) return plain;
-  const count = `${Math.floor(all / 4) || ''}${['', '¼', '½', '¾'][all % 4]}`;
-  return `${count} ${what}${after.replace(/\((\d+) ml\)/, (_, ml: string) => `(${fmt(+ml * n)} ml)`)}`;
+    inside = /\(([^)]*)\)/.exec(after)?.[1] ?? '';
+  if (asParts(inside) || (/\d/.test(inside) && !/^\d+ ml$| cm (wide|long)$/.test(inside)) || (num && / or /.test(label))) return plain;
+  const all = n * +(num ?? 1),
+    what = num || all <= 1 ? thing : many(thing);
+  return what ? `${all} ${what}${after.replace(/\((\d+) ml\)/, (_, ml: string) => `(${fmt(+ml * n)} ml)`)}` : plain;
 }
 
 /**
@@ -526,7 +526,7 @@ export function servingName(size: string): string {
     .replace(/[()]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return /^[\d.,/½¼¾]+ (?!(?:portions?|servings?|serves?|units?)$)\p{L}/iu.test(said) ? cut(said, 24) : '1 serving';
+  return !asParts(said) && /^\d+ (?!(?:portions?|servings?|serves?|units?)$)\p{L}/iu.test(said) ? cut(said, 24) : '1 serving';
 }
 /** The same for a food that was scanned before that, whose amount is saved as "1 serving (1 portion (160 g))". */
 export const mendServing = (label: string) => (/^1 serving \(/.test(label) ? servingName(label.slice(11)) : label);

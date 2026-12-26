@@ -2,7 +2,7 @@ import { fillFrom } from './estimate';
 import { search, forGrams, type Food } from './foods';
 import { I, NKEYS, val, type NKey, type NVec } from './nutrients';
 import { severalOf } from './portions';
-import { cut, printed, timedOut, timeLimit } from './util';
+import { cut, printed, timedOut, timeLimit, asParts } from './util';
 import { MAX_GRAMS, MAX_IMAGE, MAX_LAST, MAX_TEXT, sanitizeReply, withPage, type AiItem, type AiReply, type Pieces } from '../supabase/functions/ai-food/sanitize';
 
 // AI food logging, app side. The AI names the foods and portions. Numbers read off a nutrition label are used as
@@ -320,10 +320,10 @@ export function setPieces(r: AiRow, n: number) {
 }
 /** What the AI said of a food when it read the meal: its words for the amount, and how sure it was. */
 export const mealItem = (r: AiRow): AiItem => r.meal ?? r.it;
-/** Its words for the amount without the grams, which are shown beside them: "1 bowl" for "1 bowl (180 g)", '' for "200 g". */
-export function portionSaid(it: AiItem): string {
+/** Its words for the amount without the grams, which are shown beside them: "1 bowl" for "1 bowl (180 g)", '' for "200 g", and for "half a pack", whose grams say it. `parts`: those too, for the AI to go on from. */
+export function portionSaid(it: AiItem, parts = false): string {
   const t = (it.portion || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
-  return /^(about|around|approx\.?|approximately|roughly|~)?\s*[\d.,]+\s*(g|gm|gms|gr|grams?)\.?$/i.test(t) ? '' : t;
+  return /^(about|around|approx\.?|approximately|roughly|~)?\s*[\d.,]+\s*(g|gm|gms|gr|grams?)\.?$/i.test(t) || (!parts && asParts(t)) ? '' : t;
 }
 
 /**
@@ -375,7 +375,7 @@ export function rowFood(r: AiRow, id: string): Food {
     src = r.use === 'food' ? r.food : null,
     p = r.it.pieces,
     // Its usual amount: one piece of a pack, what the label calls a serving, else the AI's words for what was eaten.
-    usual: [string, number] = p ? [`1 ${p.name}`, p.grams] : r.meal && r.it.portion ? [r.it.portion, r.it.grams] : [portionSaid(m) || '1 serving', m.grams];
+    usual: [string, number] = p ? [`1 ${p.name}`, p.grams] : r.meal && r.it.portion && !asParts(r.it.portion) ? [r.it.portion, r.it.grams] : [portionSaid(m) || '1 serving', m.grams];
   const own: Food = { id, name: r.name.trim() || r.it.name, src: 'u', v: rowPer100(r), portions: [usual] };
   if (!src) {
     // What the label, the AI or the person gave stays as it is; vitamins and minerals it lacks come from the closest
@@ -461,7 +461,7 @@ export const lastSaid = (rows: readonly AiRow[]): string =>
       .map((r) => {
         const p = r.it.pieces,
           n = countOf(r.g, p),
-          how = p && n ? piecesSaid(n, p) : r.g === mealItem(r).grams ? portionSaid(mealItem(r)) : '';
+          how = p && n ? piecesSaid(n, p) : r.g === mealItem(r).grams ? portionSaid(mealItem(r), true) : '';
         const v = rowVec(r).map((x) => Math.round(x ?? 0));
         return `${r.name.trim() || r.it.name}: ${how ? `${how}, ` : ''}${Math.round(r.g * 10) / 10} g, ${v[0]} calories, ${v[1]} g protein, ${v[2]} g carbs, ${v[3]} g fat, ${v[4]} g saturated fat, ${v[5]} g sugar, ${v[6]} g fibre, ${v[7]} mg sodium${p ? ` (the pack has ${p.in}, ${p.grams} g each)` : ''}`;
       })

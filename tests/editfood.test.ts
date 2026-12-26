@@ -271,7 +271,7 @@ describe('Edit food closed with changes in it', () => {
     expect(app.sheet).toBeNull(); // nothing changed, nothing to ask
 
     edit.openEntry(id);
-    act('escale', '2');
+    page.type('eg', '316');
     app.closeSheet();
     expect(app.sheet).toBe('edit');
     expect(page.html()).toContain('Leave without saving?');
@@ -302,7 +302,7 @@ describe('Edit food closed with changes in it', () => {
   it('does not ask again the next time when it was saved with the question on screen', () => {
     const { id } = logFood(T, 'b', poha, 158);
     edit.openEntry(id);
-    act('escale', '2');
+    page.type('eg', '316');
     app.closeSheet();
     save();
     expect(app.sheet).toBeNull();

@@ -89,6 +89,8 @@ export interface State {
   used: Used; // how often each food was logged, the amount last time and when
   prog?: Programme; // the person's own training programme; undefined means the built-in one (PROG and ORDER)
   mealplan?: MealPlan; // the meal plan they follow; undefined means none
+  /** A mark of its own each time everything on this phone is deleted, so another window of the website knows and puts nothing back (persist() in src/app.ts). */
+  wiped?: string;
   favs?: Fav[]; // foods and meals kept to log again (src/favs.ts); undefined means none
 }
 
@@ -158,11 +160,12 @@ const num = (x: unknown, min = 0): number | undefined => {
   return typeof n === 'number' && Number.isFinite(n) && n >= min ? n : undefined;
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-export const isDate = (x: unknown): x is string => typeof x === 'string' && DATE.test(x);
+/** A day of the calendar as it is saved. 30 February is none, though JavaScript reads it as 2 March. */
+export const isDate = (x: unknown): x is string => typeof x === 'string' && DATE.test(x) && iso(parseDate(x)) === x;
 /** A row of nutrient numbers: a value that is not a number becomes null (no data); a short row reads as 0 for what it lacks (val()). */
 const cleanVec = (v: unknown): NVec => {
   const a = Array.isArray(v) ? v : [];
-  return a.every((n) => n === null || typeof n === 'number') ? a : a.map((n) => num(n, -Infinity) ?? null);
+  return a.every((n) => n === null || Number.isFinite(n)) ? a : a.map((n) => num(n, -Infinity) ?? null);
 };
 /** Nutrient names a list may hold; undefined when there is none, so the key can be left out. */
 const cleanKeys = (x: unknown): NKey[] | undefined => {
@@ -175,7 +178,7 @@ const put = <T extends object, K extends keyof T>(o: T, key: K, v: T[K] | undefi
   else o[key] = v;
 };
 const text = (x: unknown): string | undefined => (typeof x === 'string' ? whole(x) : undefined);
-const foodId = (x: unknown): number | string | undefined => (typeof x === 'number' || (typeof x === 'string' && x) ? x : undefined);
+const foodId = (x: unknown): number | string | undefined => (Number.isFinite(x) || (typeof x === 'string' && x) ? (x as number | string) : undefined);
 let fixId = 0;
 
 /** A logged food made safe for every screen, or null when it is not one: a name, a meal, a time and a row of numbers (null where unknown). */
@@ -283,7 +286,7 @@ export function cleanShop(x: unknown, dflt: State['shop'] = defaultState().shop)
     return [it];
   };
   const items = (Array.isArray(r.items) ? r.items : dflt.items).flatMap(line);
-  const have = Object.fromEntries(Object.entries(isObj(r.have) ? r.have : {}).filter(([, on]) => on)) as Record<string, 1>;
+  const have = Object.fromEntries(Object.entries(isObj(r.have) ? r.have : {}).filter(([id, on]) => on && canName(id))) as Record<string, 1>;
   const out: State['shop'] = { ...dflt, ...r, items, have, trim: r.trim === true, checked: isDate(r.checked) ? r.checked : dflt.checked };
   const p = isObj(r.plan) ? r.plan : {},
     diet = DIETS.find((d) => d.v === p.diet)?.v,
@@ -369,7 +372,8 @@ export function cleanDay(L: Record<string, unknown>, e: Entry[]): DayLog {
   put(day, 'typed', st !== undefined && L.typed === 1 ? 1 : undefined);
   put(day, 'steps', L.steps === 0 || L.steps === 1 ? L.steps : undefined);
   put(day, 'w', w ? Math.round(w) : undefined);
-  put(day, 'hide', isObj(L.hide) ? L.hide : undefined);
+  const hide = Object.fromEntries(SLOTS.filter((s) => isObj(L.hide) && Object.hasOwnProperty.call(L.hide, s) && L.hide[s]).map((s) => [s, 1 as const]));
+  put(day, 'hide', Object.keys(hide).length ? hide : undefined);
   return day;
 }
 
@@ -469,12 +473,13 @@ export function migrate(raw: unknown): State {
     myFoods: cleanFoods(r.myFoods),
     recent: cleanFoods(r.recent),
     lifts,
-    prep: Object.fromEntries(Object.entries(isObj(r.prep) ? r.prep : {}).filter(([, ticks]) => isObj(ticks))) as State['prep'],
+    prep: Object.fromEntries(Object.entries(isObj(r.prep) ? r.prep : {}).filter(([k, ticks]) => canName(k) && isObj(ticks))) as State['prep'],
     used: cleanUsed(r.used),
     active,
     prog,
     mealplan: cleanMealPlan(r.mealplan),
     favs: cleanFavs(r.favs),
+    wiped: text(r.wiped) || undefined,
   };
 }
 
@@ -666,6 +671,7 @@ export async function writeState(s: State, json = JSON.stringify(s), timeout = 8
       localStorage.removeItem(WAITING);
       spare();
     }
+    localStorage.removeItem(LS_KEY); // where the first versions kept it: older than this, and still there after "Delete all my data"
     if (!noDb(why)) noteFault('save-spare', why);
     return true;
   } catch {

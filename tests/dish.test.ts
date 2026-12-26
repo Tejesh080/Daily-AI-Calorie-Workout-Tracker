@@ -228,6 +228,8 @@ describe('the lists', () => {
   });
 });
 
+/** Types the grams of everything in the meal. */
+const all = (g: string) => page.type('dall', g);
 describe('Edit meal', () => {
   const open = (id = 'd1') => act('dishedit', id);
   const submit = (name: string) => app.FORMS[name]({} as HTMLFormElement);
@@ -277,9 +279,12 @@ describe('Edit meal', () => {
     expect(app.S.days[T].e[0].dish!.n).toBe('Mixed kebab with rice');
   });
 
-  it('halves or doubles everything in it once it is saved', () => {
+  it('changes the amount of everything in it, in grams, once it is saved', () => {
     open();
-    act('dishscale', '0.5');
+    expect(page.html()).toMatch(/<input id="dall"[^>]*value="985"/);
+    expect(page.html()).not.toMatch(/[¼½¾]/);
+    all('492.5');
+    app.renderSheet();
     expect(read(page.html())).toContain('7 foods, 493 g, today 810 kcal 52 g protein, 75 g carbs, 33 g fat');
     expect(app.S.days[T].e[0].g).toBe(300);
     submit('dishsave');
@@ -291,7 +296,7 @@ describe('Edit meal', () => {
   it('logs the meal again today, as it is on screen', () => {
     app.S.days = { '2026-12-20': { e: copy(named) } };
     open();
-    act('dishscale', '2');
+    all('1970');
     page.type('dname', 'Party platter');
     act('dishagain');
     expect(app.S.days['2026-12-20'].e[0]).toMatchObject({ g: 300, dish: { id: 'd1', n: 'Mixed kebab with rice' } });
@@ -338,7 +343,7 @@ describe('Edit meal', () => {
   it('is left as it was, its amount and name too, when the day it is to go to cannot be', () => {
     open();
     const was = copy(app.S.days[T].e);
-    act('dishscale', '2');
+    all('1970');
     page.type('dname', 'Kebabs');
     page.fire('input', { target: { name: 'date', value: '2027-02-01' } });
     submit('dishsave');
@@ -369,26 +374,33 @@ describe('Edit meal', () => {
 
   it('takes no more of a food than the app takes anywhere, and says so at the tap', () => {
     open();
-    for (let i = 0; i < 4; i++) act('dishscale', '2');
-    expect(page.message()).toBe('');
-    act('dishscale', '2'); // 300 g of rice, 32 times
-    expect(page.message()).toContain('That is more than 5 kg of basmati rice. Check the amount.');
-    expect(read(page.html())).toContain('7 foods, 15,760 g');
-    act('dishscale', '0.5');
-    act('dishscale', '0.5');
+    all('15760');
     submit('dishsave');
-    expect(app.S.days[T].e[0].g).toBe(1200);
+    expect(app.S.days[T].e[0].g).toBe(4800);
+    page.clear();
+    open();
+    act('dishscale', '1');
+    expect(page.message()).toBe('');
+    all('31520'); // 9,600 g of rice
+    submit('dishsave');
+    expect(page.message()).toContain('That is more than 5 kg of basmati rice. Check the amount.');
+    expect(app.S.days[T].e[0].g).toBe(4800);
+    // an empty box is no amount
+    all('');
+    submit('dishsave');
+    expect(app.sheet).toBe('dish');
     // calories have a limit of their own, also for a food without a weight
     app.S.days[T] = { e: [food('a', 'Wedding buffet', 0, vec(6000), { g: null, dish: { id: 'd1', n: 'Party' } }), food('b', 'Kheer', 100, vec(130), { dish: { id: 'd1', n: 'Party' } })] };
     page.clear();
     open();
-    act('dishscale', '2');
+    all('200');
+    submit('dishsave');
     expect(page.message()).toContain('That is more than 10,000 calories of wedding buffet. Check the number.');
     // one that was over it already can still be made less
     app.S.days[T].e[1].g = 12000;
     page.clear();
     open();
-    act('dishscale', '0.5');
+    all('500');
     expect(page.message()).toBe('');
   });
 
@@ -413,11 +425,11 @@ describe('Edit meal', () => {
     // other amounts are a change too, and one that was put back is none
     open();
     expect(read(page.html())).not.toContain('Leave without saving?');
-    act('dishscale', '0.5');
+    all('500');
     app.closeSheet();
     expect(app.sheet).toBe('dish');
     act('ekeep');
-    act('dishscale', '2');
+    all('985');
     app.closeSheet();
     expect(app.sheet).toBeNull();
     // saved with the question on screen, it is not asked again the next time

@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, S, setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { addDays, today } from '../src/util';
@@ -22,7 +22,11 @@ beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: (t: string, f: (e: unknown) => void) => void (t === 'input' && inputListeners.push(f)), querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, activeElement: null });
   mod = await import('../src/views/food');
 });
-beforeEach(() => setState(defaultState()));
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-12-26T19:40:00'), toFake: ['Date'] }); // before five in the morning the sheet has a line more
+  setState(defaultState());
+});
+afterEach(() => void vi.useRealTimers());
 
 describe('the log sheet', () => {
   it('puts the other ways to add on one wrapping row of chips', () => {

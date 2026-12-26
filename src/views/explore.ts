@@ -1,7 +1,7 @@
 import { S, act, drawn, go, openSheet, render, renderSheet, save, sheetView, showMore, view } from '../app';
 import { fitting, room, type Fits } from '../fits';
 import { boxToTop } from '../keyboard';
-import { KINDS, bestOf, canLeaveOut, findDishes, foodWith, leftOut, menu, ofKind, ofTheDay, quarter, searchDishes, servings, sortDishes, theyLeftOut, type DishSort, type MenuDish } from '../menu';
+import { KINDS, bestOf, canLeaveOut, dishGrams, findDishes, foodWith, leftOut, menu, ofKind, ofTheDay, quarter, searchDishes, sortDishes, theyLeftOut, type DishSort, type MenuDish } from '../menu';
 import { haptic } from '../native';
 import { DIETS, dietOf } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
@@ -63,11 +63,13 @@ const dietWord = () => (dietLabel() === 'Jain' ? 'Jain' : dietLabel().toLowerCas
 const downSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 // ---------- a dish as it is shown ----------
+/** How much of a dish that fits only in part: "215 g". */
+const amountOf = (d: MenuDish) => `${fmt(dishGrams(d))}&nbsp;g`;
 const meal = (s?: Slot) => (s ? ` data-s="${s}"` : '');
 const part = (d: MenuDish) => (d.n ? ` data-n="${d.n}"` : '');
 /** A dish to swipe to: its picture, its name, what comes with it, its numbers, and the + that logs it. */
 const card = (d: MenuDish, s: Slot) =>
-  `<div class="card xcard"><button class="xco" data-act="mdish" data-k="${esc(d.name)}"${meal(s)}${part(d)}>${picOf(d, 'ptop') || dishRing(d, 'big')}<b>${esc(d.title)}</b>${d.rest ? `<small>${esc(d.rest)}</small>` : ''}<small class="num"><b>${fmt(d.kcal)}&nbsp;kcal</b><br>${d.protein}&nbsp;g protein${d.n ? `<br>${servings(d.n)}` : ''}</small></button>${dishPlus(d, s)}</div>`;
+  `<div class="card xcard"><button class="xco" data-act="mdish" data-k="${esc(d.name)}"${meal(s)}${part(d)}>${picOf(d, 'ptop') || dishRing(d, 'big')}<b>${esc(d.title)}</b>${d.rest ? `<small>${esc(d.rest)}</small>` : ''}<small class="num"><b>${fmt(d.kcal)}&nbsp;kcal</b><br>${d.protein}&nbsp;g protein${d.n ? `<br>${amountOf(d)}` : ''}</small></button>${dishPlus(d, s)}</div>`;
 
 /** What was typed, in ink, where it stands in a name. */
 function marked(text: string, q: string): string {
@@ -87,7 +89,7 @@ export function dishRow(d: MenuDish, by: DishSort, o: RowOpts = {}) {
   const p = by === 'protein',
     q = o.q ?? '',
     why = q && foodWith(d, q);
-  return `<li><button class="xrow" data-act="${o.act ?? 'mdish'}" data-k="${esc(d.name)}"${meal(o.slot)}${part(d)}>${faceOf(d, 'psm')}<span class="xrt"><span class="xrn">${o.over ? `<small class="xov">${o.over}</small>` : ''}<b>${marked(d.title, q)}</b>${d.rest ? `<small>${marked(d.rest, q)}</small>` : ''}${why ? `<small>Made with ${marked(why, q)}</small>` : ''}<small class="num"><b>${p ? `${fmt(d.kcal)}&nbsp;kcal` : `${d.protein}&nbsp;g protein`}</b>${d.n ? `, ${servings(d.n).replace(' ', '&nbsp;')}` : ''}${o.mixed ? `, ${sidesOf(d)}` : ''}</small></span><span class="xrk num"><b>${p ? `${d.protein}<small>g</small>` : fmt(d.kcal)}</b><small>${p ? 'protein' : 'kcal'}</small></span></span></button>${o.plus ? dishPlus(d, o.plus) : ''}</li>`;
+  return `<li><button class="xrow" data-act="${o.act ?? 'mdish'}" data-k="${esc(d.name)}"${meal(o.slot)}${part(d)}>${faceOf(d, 'psm')}<span class="xrt"><span class="xrn">${o.over ? `<small class="xov">${o.over}</small>` : ''}<b>${marked(d.title, q)}</b>${d.rest ? `<small>${marked(d.rest, q)}</small>` : ''}${why ? `<small>Made with ${marked(why, q)}</small>` : ''}<small class="num"><b>${p ? `${fmt(d.kcal)}&nbsp;kcal` : `${d.protein}&nbsp;g protein`}</b>${d.n ? `, ${amountOf(d)}` : ''}${o.mixed ? `, ${sidesOf(d)}` : ''}</small></span><span class="xrk num"><b>${p ? `${d.protein}<small>g</small>` : fmt(d.kcal)}</b><small>${p ? 'protein' : 'kcal'}</small></span></span></button>${o.plus ? dishPlus(d, o.plus) : ''}</li>`;
 }
 function rows(ds: readonly MenuDish[], by: DishSort, o: RowOpts = {}) {
   const t = ofToday();
@@ -116,7 +118,7 @@ function landing() {
   if (row !== rowOf) {
     swiped = 0;
     fits = fitting(on);
-  }
+  } else if (room(on).left > fits!.left + 0.5) fits = fitting(on); // a food was taken out of the day, so more fits
   rowOf = row;
   // Once something was logged from here the line would not be true any more, and says no more than it knows.
   const shelf = fits!.list.length ? fits!.list : all,

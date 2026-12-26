@@ -134,7 +134,7 @@ const weight = (x: unknown): number | null => {
   return n && n <= MAX_GRAMS ? n : null;
 };
 /** Whether this much food can hold these calories: a gram of pure fat has 9, with room for rounding. */
-const believable = (kcal: number, grams: number) => kcal <= Math.min(MAX_KCAL, grams * 9.5 + 10);
+const believable = (kcal: number, grams: number) => kcal >= 0 && kcal <= Math.min(MAX_KCAL, grams * 9.5 + 10);
 const str = (x: unknown, max: number) =>
   typeof x === 'string'
     ? [...x]
@@ -577,7 +577,13 @@ export function asSaid(r: AiReply, text: string): AiReply {
         const have = sum(it, open),
           left = is.kcal - sum(is, parts.filter((k) => !open.includes(k)));
         for (const k of open) by[k] = have > 0 && left > 0 ? left / have : 1;
-      } else is.kcal = Math.round(it.kcal + sum(is, parts) - sum(it, parts));
+      } else {
+        // The change in the calories is the change in what was said. The AI's own numbers do not always add up ("50 calories,
+        // 20 g protein"), and taking 15 g off that came to -10: then the calories are what the protein, carbs and fat give.
+        const rest = Math.round(it.kcal + sum(is, parts) - sum(it, parts)),
+          own = Math.round(sum(is, parts));
+        is.kcal = rest < own / 2 ? own : rest;
+      }
       const at = (x: number | null | undefined, k: Said) => (x == null ? x : Math.round(x * (by[k] ?? 1) * 10) / 10);
       for (const k of open) is[k] = at(is[k], k)!;
       Object.assign(is, { satfat: at(is.satfat, 'fat'), sugar: at(is.sugar, 'carbs'), fibre: at(is.fibre, 'carbs') });

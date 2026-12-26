@@ -1,7 +1,7 @@
 import { S } from './app';
 import { dayKcal, dayTotals, peekDay } from './logic';
 import { menu, serve, sortDishes, type MenuDish } from './menu';
-import { microTargets, val, type NKey } from './nutrients';
+import { META, microTargets, shownAmount, val, type NKey } from './nutrients';
 import { SLOTS, type Slot } from './state';
 import { sum, today } from './util';
 
@@ -32,7 +32,7 @@ const ENOUGH = 5;
 export interface Fits { left: number; upTo: number; list: MenuDish[]; /** Whether they also keep saturated fat and sodium within the day's limits. */ kept: boolean }
 /**
  * The dishes for a meal that fit, the most protein first. Whole servings only, as long as there are enough of them; else
- * three quarters or half of one too, but not on top of a meal that has food already: that would be a second dinner. Those that would take saturated fat or sodium past the day's limit are left out
+ * three quarters or half of one too, said in grams, but not on top of a meal that has food already: that would be a second dinner. Those that would take saturated fat or sodium past the day's limit are left out
  * while enough others fit. Never more than one serving: the app does not tell anyone to eat more.
  */
 export function fitting(slot: Slot, date = today()): Fits {
@@ -43,7 +43,9 @@ export function fitting(slot: Slot, date = today()): Fits {
   const some = has || whole.length >= ENOUGH ? whole : ds.flatMap((d) => [1, 0.75, 0.5].map((n) => serve(d, n)).find((x) => x.kcal <= upTo) ?? []);
   const eaten = dayTotals(date),
     limits = S.profile ? microTargets(S.profile, S.targets).filter((m) => m.kind === 'max') : [];
-  const inside = some.filter((d) => limits.every((m) => val(eaten, m.key as NKey) > m.v || val(eaten, m.key as NKey) + val(d.meal.v, m.key as NKey) <= m.v)),
+  // By the numbers as Today shows them: 22.3 g of a limit of 22 g is 22 g there, and not past it.
+  const past = (m: (typeof limits)[number], more: number) => shownAmount(val(eaten, m.key as NKey) + more, META[m.key as NKey].unit) > shownAmount(m.v, META[m.key as NKey].unit);
+  const inside = some.filter((d) => limits.every((m) => past(m, 0) || !past(m, val(d.meal.v, m.key as NKey)))),
     kept = inside.length >= ENOUGH;
   return { left, upTo, kept, list: sortDishes(kept ? inside : some, 'protein') };
 }

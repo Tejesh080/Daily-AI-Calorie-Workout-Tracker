@@ -1,12 +1,12 @@
 import { estNote } from '../estimate';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetView, toast } from '../app';
-import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, scaleDraft, snapshotDraft, setDate, setGrams, setItem, setSlot, setValue, type Draft } from '../entryedit';
+import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, snapshotDraft, setDate, setGrams, setItem, setSlot, setTotal, setValue, type Draft } from '../entryedit';
 import { chipText, entryName, getFood, stepAmount } from '../foods';
 import { findEntry, removeEntry } from '../logic';
 import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, typedGrams } from '../foodlog';
 import { I, META, macroIssue, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { PLAN_FOODS } from '../data/plan';
+import { PLAN_FOODS, wholePieces } from '../data/plan';
 import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
@@ -21,6 +21,9 @@ let D: Draft | null = null;
 let timeTouched = false;
 /** The Amount box was emptied: there is no amount to save until one is typed or a button sets it. */
 let noAmount = false;
+/** The food of a dish whose box was emptied, and the foods as they were before an amount for all of them was begun. */
+let noItem = -1;
+let before: Draft['items'];
 /** Calories, protein, carbs or fat were typed, so they are checked. A food that came with odd numbers can still be moved. */
 let typedMain = false;
 /** The sheet this one was opened from (the food log), to go back to when done. */
@@ -36,6 +39,8 @@ export function openEntry(id: string) {
   D = hit ? draftOf(hit.date, hit.e) : null;
   disarm('edel');
   timeTouched = noAmount = typedMain = false;
+  noItem = -1;
+  before = undefined;
   start = D && snapshotDraft(D);
   back = sheet && sheet !== 'edit' ? sheet : null;
   openAsking('edit', changed, done);
@@ -50,12 +55,6 @@ function done() {
 
 const MAIN: NKey[] = ['kcal', 'protein', 'carbs', 'fat'];
 const MORE: NKey[] = ['fibre', 'sugar', 'satfat', 'sodium'];
-const FRACTIONS: [number, string][] = [
-  [0.5, '× ½'],
-  [0.75, '× ¾'],
-  [1.5, '× 1½'],
-  [2, '× 2'],
-];
 const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /** A stored value as it should sit in a number box: whole calories and milligrams, one decimal for grams. */
@@ -86,29 +85,40 @@ function portionsOf(fid: number | string | null) {
   return f?.portions ?? [];
 }
 
-/** What + and − change a plan meal's item by: one piece, or 10 g. */
-const itemStep = (id: number | string) => PLAN_FOODS[String(id)].u?.[0] ?? 10;
+/** What + and − make of a dish's food: the next whole piece ("2 rotis"), or 10 g more or less. Nothing below that: the box takes any number. */
+const nextItem = (id: number | string, g: number, way: number) => {
+  const u = PLAN_FOODS[String(id)].u?.[0];
+  return u ? (way > 0 ? Math.floor(g / u + 0.05) + 1 : Math.ceil(g / u - 0.05) - 1) * u : g + way * 10;
+};
+/** How many whole ones a food of a dish is, in words: "2 rotis"; '' for what is not counted, and for a part of one. */
+const piecesOf = (id: number | string, g: number) => {
+  const u = PLAN_FOODS[String(id)].u,
+    n = wholePieces(id, g);
+  return u && n ? `${n} ${n === 1 ? u[1] : u[2]}` : '';
+};
+/** What a food of a dish gives, beside its amount. */
+const itemGives = (id: number | string, g: number) => {
+  const { v } = PLAN_FOODS[String(id)];
+  return `<b>${fmt(((v[0] ?? 0) * g) / 100)}</b><small>kcal, ${Math.round(((v[1] ?? 0) * g) / 100)}&nbsp;g protein</small>`;
+};
+const stepper = (act: string, box: string, k = '', what = '', least = false) =>
+  `<div class="estep"><button type="button" data-act="${act}" data-k="${k}-1" aria-label="Less${what}"${least ? ' disabled' : ''}>−</button>${box}<button type="button" data-act="${act}" data-k="${k}1" aria-label="More${what}">+</button></div>`;
 
 function amountHtml(d: Draft, fid: number | string | null) {
-  const fractions = `<div class="chips amt" role="group" aria-label="Change the amount">${FRACTIONS.map(([f, l]) => `<button type="button" class="chip" data-act="escale" data-k="${f}">${l}</button>`).join('')}</div>`;
   if (d.items) {
     const rows = d.items
       .map(([id, g], i) => {
-        const f = PLAN_FOODS[String(id)];
-        const step = itemStep(id);
-        const count = f.u ? Math.max(1, Math.round(g / f.u[0])) : 0;
-        const name = f.l[0].toUpperCase() + f.l.slice(1);
-        const amount = f.u ? `<b>${count} ${count === 1 ? f.u[1] : f.u[2]}</b><small>${fmt(g)} g</small>` : `<b>${fmt(g)} g</b>`;
-        const kcal = ((f.v[0] ?? 0) * g) / 100,
-          protein = ((f.v[1] ?? 0) * g) / 100;
-        return `<li class="airow"><div class="aih"><span><b>${esc(name)}</b></span>${
+        const f = PLAN_FOODS[String(id)],
+          name = f.l[0].toUpperCase() + f.l.slice(1);
+        return `<li class="airow"><div class="aih"><span><b>${esc(name)}</b><small class="num" data-ep="${i}">${esc(piecesOf(id, g))}</small></span>${
           d.items!.length > 1 ? `<button type="button" class="x sm" data-act="eirm" data-k="${i}" data-f="${esc(String(id))}" aria-label="Remove ${esc(f.l)}">${xSvg}</button>` : ''
         }</div>
-        <div class="aiq"><div class="stepper" role="group" aria-label="Amount of ${esc(f.l)}"><button type="button" data-act="eistep" data-k="${i}|-1" aria-label="Less" ${g - step <= 0 ? 'disabled' : ''}>−</button><span class="num">${amount}</span><button type="button" data-act="eistep" data-k="${i}|1" aria-label="More">+</button></div>
-        <span class="num aik"><b>${fmt(kcal)}</b><small>kcal, ${Math.round(protein)}&nbsp;g protein</small></span></div></li>`;
+        <div class="aiq">${stepper('eistep', `<input data-ei="${i}" type="number" inputmode="decimal" min="1" step="any" aria-label="${esc(name)} in grams" value="${noItem === i ? '' : g}">`, `${i}|`, `: ${esc(f.l)}`, nextItem(id, g, -1) <= 0)}
+        <span class="num aik" data-eg="${i}">${itemGives(id, g)}</span></div></li>`;
       })
       .join('');
-    return `<h3 class="eh">What was in it</h3><ul class="ailist">${rows}</ul><p class="note" style="margin:0 0 4px">Whole meal</p>${fractions}`;
+    return `<h3 class="eh">What was in it, in grams</h3><ul class="ailist">${rows}</ul>
+    <label class="eamt" for="eg">All of it (g)</label>${stepper('estep', `<input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}">`)}`;
   }
   if (d.g) {
     const por = portionsOf(fid);
@@ -116,10 +126,10 @@ function amountHtml(d: Draft, fid: number | string | null) {
       ? `<div class="chips wrapc" role="group" aria-label="Portions">${por.map(([l, g]) => `<button type="button" class="chip" data-act="epor" data-k="${g}" aria-pressed="${Math.abs((d.g ?? 0) - g) < 0.05}">${chipText(l, g)}</button>`).join('')}</div>`
       : '';
     return `<label class="eamt" for="eg">Amount (g)</label>
-    <div class="estep"><button type="button" data-act="estep" data-k="-1" aria-label="Less">−</button><input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}"><button type="button" data-act="estep" data-k="1" aria-label="More">+</button></div>
-    ${chips}${fractions}`;
+    ${stepper('estep', `<input id="eg" type="number" inputmode="decimal" min="1" step="any" value="${noAmount ? '' : d.g}">`)}
+    ${chips}`;
   }
-  return `<p class="note" style="margin:12px 0 4px">Logged without a weight${d.serv !== 1 ? `, and now counted ${d.serv} times` : ''}. Choose how much of it you had, or type the numbers.</p>${fractions}`;
+  return '<p class="note" style="margin:12px 0 4px">Logged without a weight. If you had more or less, type the numbers.</p>';
 }
 
 function body() {
@@ -158,6 +168,16 @@ function refresh(skip?: Element | null) {
   const d = D;
   const sum = $('#esum');
   if (sum) sum.innerHTML = sumHtml(d);
+  d.items?.forEach(([id, g], i) => {
+    const box = $<HTMLInputElement>(`.ef [data-ei="${i}"]`),
+      n = $(`.ef [data-ep="${i}"]`),
+      v = $(`.ef [data-eg="${i}"]`);
+    if (box && box !== skip) box.value = String(g);
+    if (n) n.textContent = noItem === i ? '' : piecesOf(id, g);
+    if (v) v.innerHTML = itemGives(id, g);
+  });
+  const all = $<HTMLInputElement>('.ef #eg');
+  if (d.items && all && all !== skip) all.value = String(d.g);
   document.querySelectorAll<HTMLInputElement>('.ef [data-nk]').forEach((el) => {
     if (el !== skip) el.value = shown(d, el.dataset.nk as NKey);
   });
@@ -182,10 +202,32 @@ if (typeof document !== 'undefined') {
     } else if (t.id === 'eg') {
       const g = typedGrams(t.value);
       noAmount = !g;
-      if (g) setGrams(D, g);
-      refresh();
+      if (D.items) {
+        // A food that falls under a gram on the way ("2" of "250") comes back with the next figure: the list is drawn again then.
+        const had = D.items.length;
+        before ??= D.items.map(([id, x]) => [id, x]);
+        if (g) setTotal(D, g, before);
+        noItem = -1;
+        if (D.items.length !== had) {
+          const list = $('.ef .ailist'),
+            made = document.createElement('div');
+          made.innerHTML = amountHtml(D, null);
+          list?.replaceWith(made.querySelector('.ailist')!);
+        }
+      } else if (g) setGrams(D, g);
+      refresh(t);
       if (g)
         document.querySelectorAll('[data-act=epor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.05)));
+    } else if (t.dataset.ei) {
+      const i = +t.dataset.ei,
+        g = typedGrams(t.value);
+      noItem = g ? -1 : i;
+      before = undefined;
+      if (g) {
+        setItem(D, i, g);
+        noAmount = false;
+      }
+      refresh(t);
     } else if (t.dataset.nk) {
       // An emptied box is a number that is not known; the calories have to be there to save.
       setValue(D, t.dataset.nk as NKey, num(t.value));
@@ -200,16 +242,21 @@ if (typeof document !== 'undefined') {
 /** What is wrong with the numbers on screen, or ''. A food that never had calories does not need them now. */
 function issue(d: Draft): string {
   const kcal = d.v[I.kcal];
-  return (d.g && !d.items && gramsIssue(noAmount ? null : d.g)) || (start?.v[I.kcal] != null || kcal != null ? kcalIssue(kcal) : '') || (typedMain ? macroIssue(d.v, d.g) : '');
+  const item = d.items ? (noItem >= 0 ? gramsIssue(null) : d.items.map((x) => gramsIssue(x[1])).find(Boolean)) : '';
+  return item || (d.g && gramsIssue(noAmount ? null : d.g)) || (start?.v[I.kcal] != null || kcal != null ? kcalIssue(kcal) : '') || (typedMain ? macroIssue(d.v, d.g) : '');
 }
 
 /** The box a reason is about: the amount, the calories, or the last of protein, carbs and fat. */
-const spotOf = (why: string) => (!D ? undefined : why === gramsIssue(noAmount ? null : D.g) ? '#eg' : why === kcalIssue(D.v[I.kcal]) ? '.ef [data-nk="kcal"]' : why === macroIssue(D.v, D.g) ? '.ef [data-nk="fat"]' : '.ef [name="time"]');
+const spotOf = (why: string) => (!D ? undefined : D.items && why === gramsIssue(noItem >= 0 ? null : Math.max(...D.items.map((x) => x[1]))) ? `.ef [data-ei="${noItem >= 0 ? noItem : D.items.findIndex((x) => gramsIssue(x[1]))}"]` : why === gramsIssue(noAmount ? null : D.g) ? '#eg' : why === kcalIssue(D.v[I.kcal]) ? '.ef [data-nk="kcal"]' : why === macroIssue(D.v, D.g) ? '.ef [data-nk="fat"]' : '.ef [name="time"]');
 
 /** Runs a change on the draft, then redraws the sheet. An emptied amount stays empty unless the change is the amount. */
 function change(fn: (d: Draft) => void, amount = true) {
   if (!D) return;
-  if (amount) noAmount = false;
+  if (amount) {
+    noAmount = false;
+    noItem = -1;
+    before = undefined;
+  }
   fn(D);
   disarm('edel');
   haptic('tap');
@@ -220,10 +267,13 @@ act({
   // The step is worked out from the amount at the tap: one typed in since the sheet was drawn has a step of its own.
   estep: (k) => change((d) => setGrams(d, stepAmount({ portions: [] }, d.g ?? 0, +k))),
   epor: (k) => change((d) => setGrams(d, +k)),
-  escale: (k) => change((d) => scaleDraft(d, +k)),
   eistep(k) {
     const [i, way] = k.split('|').map(Number);
-    change((d) => d.items?.[i] && setItem(d, i, d.items[i][1] + way * itemStep(d.items[i][0])));
+    change((d) => {
+      const it = d.items?.[i],
+        g = it ? nextItem(it[0], it[1], way) : 0;
+      if (g > 0) setItem(d, i, g);
+    });
   },
   eirm: (k) => change((d) => setItem(d, +k, 0)),
   emeal: (k) => change((d) => setSlot(d, k as Slot, timeTouched), false),

@@ -57,6 +57,28 @@ export function planFactorFor(dayMeals: PlanMeal[], targetKcal: number, currency
   return dayKcal > 0 ? targetKcal / dayKcal : 1;
 }
 
+/** How many whole pieces of a food an amount is: 2 for 72 g of a 36 g roti. 0 when it is not whole ones, which are said in grams alone. */
+export function wholePieces(id: number | string, g: number): number {
+  const u = PLAN_FOODS[String(id)]?.u?.[0] ?? 0,
+    n = u ? Math.round(g / u) : 0;
+  return n > 0 && Math.abs(g - n * u) <= Math.min(0.5, u / 10) ? n : 0;
+}
+
+/**
+ * A meal's foods for another weight of the whole: each keeps its share, in whole grams that add up to exactly that weight.
+ * What comes to less than half a gram is left out.
+ */
+export function shareGrams(items: readonly [number | string, number][], total: number): [number | string, number][] {
+  const all = sum(items, (x) => x[1]),
+    to = Math.max(1, Math.round(total));
+  if (!(all > 0)) return items.map(([id, g]) => [id, g]);
+  const raw = items.map((x) => (x[1] * to) / all),
+    out = raw.map(Math.floor),
+    most = raw.map((x, i) => i).sort((a, b) => raw[b] - out[b] - (raw[a] - out[a]));
+  for (let i = 0, left = to - sum(out, (x) => x); i < left; i++) out[most[i]]++;
+  return items.map(([id], i): [number | string, number] => [id, out[i]]).filter((x) => x[1] > 0);
+}
+
 /** Round a scaled item gram amount to a practical serving (whole countable unit or nearest 10 g, keeping main dishes >= 100 g). */
 export function roundItemGrams(id: number | string, rawGrams: number): number {
   const f = PLAN_FOODS[String(id)];

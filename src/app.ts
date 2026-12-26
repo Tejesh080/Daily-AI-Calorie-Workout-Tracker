@@ -28,6 +28,13 @@ function adopt(next: State) {
   setState(next);
   adopted.forEach((f) => f(before));
 }
+/** Draws what another window saved. When it deleted everything, or somebody began there, this one changes to the welcome or away from it: no screen can be drawn for nobody. */
+export function drawAdopted() {
+  if (!S.profile === (tab === 'welcome')) return render();
+  closeGuard = null;
+  if (sheet) closeSheet();
+  route();
+}
 /** A backup is restored, or everything on this phone is deleted (clearPhone()). */
 export function replaceState(s: State) {
   setState(s);
@@ -72,9 +79,13 @@ async function persist(): Promise<boolean> {
   // Another window of the website saved in the same moment: what was changed here goes into its data, not over it.
   const theirs = wrote === 'newer' ? await loadState([]).catch(() => null) : null;
   if (theirs) {
-    adopt(migrate(merge(saved ? JSON.parse(saved) : null, S, theirs)));
+    const was = saved ? (JSON.parse(saved) as State) : null;
+    // Everything was deleted in the other window: what was still waiting here is not put back into it.
+    // And deleted here, what the other window saved meanwhile goes as well.
+    const wiped = (s: State) => !!s.wiped && s.wiped !== was?.wiped;
+    if (!wiped(S)) adopt(wiped(theirs) ? theirs : migrate(merge(was, S, theirs)));
     saved = JSON.stringify(theirs);
-    render();
+    drawAdopted();
     return persist();
   }
   if (ok) {
@@ -478,8 +489,21 @@ const xSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18
 /** Everything on screen outside the sheet. While a sheet is open it is inert: no taps, no focus, and screen readers skip it. */
 export const BEHIND_SHEET = ['header', '#view', '.tabs', '#restbar'];
 export function setBehindInert(on: boolean, doc: Document = document) {
-  doc.querySelectorAll<HTMLElement>(BEHIND_SHEET.join(',')).forEach((el) => (el.inert = on));
+  doc.querySelectorAll<HTMLElement>(BEHIND_SHEET.join(',')).forEach((el) => {
+    el.inert = on;
+    // Before Chrome 102 and Safari 15.5 there is no inert: a screen reader is told in the older way, and focus is held by holdFocus().
+    if (canInert) return;
+    if (on) el.setAttribute('aria-hidden', 'true');
+    else el.removeAttribute('aria-hidden');
+  });
 }
+const canInert = typeof HTMLElement === 'undefined' || 'inert' in HTMLElement.prototype;
+/** In a browser without inert: focus that leaves an open sheet with the Tab key goes back into it. */
+export function holdFocus(e: Event) {
+  const to = e.target as HTMLElement;
+  if (sheet && to.closest?.(BEHIND_SHEET.join(','))) $('#sheet .x')?.focus();
+}
+if (!canInert) document.addEventListener('focusin', holdFocus);
 
 /** Asked before the open sheet closes, by any route (X, background, Escape, back button): false keeps it open. */
 let closeGuard: ((left: HTMLElement | null) => boolean) | null = null;

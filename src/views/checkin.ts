@@ -1,6 +1,6 @@
 import { S, act, render, save, toast } from '../app';
 import { retarget, setTargets, weekCheckIn, type Advice, type CheckIn } from '../checkin';
-import { dayTotals, sessions, wEntries } from '../logic';
+import { ateOn, dayTotals, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
 import { moveOf, workoutDays } from '../state';
@@ -24,7 +24,7 @@ export function checkIn(): CheckIn | null {
     sex: p.sex,
     eaten: (d) => {
       const t = dayTotals(d);
-      return { kcal: val(t, 'kcal'), protein: val(t, 'protein'), n: S.days[d]?.e.length ?? 0 };
+      return { kcal: val(t, 'kcal'), protein: val(t, 'protein'), n: ateOn(S.days[d]) ? S.days[d].e.length : 0 };
     },
     es: wEntries(S.weights),
     workouts: sessions()

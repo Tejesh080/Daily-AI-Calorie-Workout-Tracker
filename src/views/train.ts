@@ -401,7 +401,7 @@ const worksWords = (m: string) => m.toLowerCase().replace(/, ([^,]+)$/, ' and $1
 function firstTime(range: string, hold: boolean, bodyweight: boolean) {
   const n = rangeText(range).match(/^\d+(?:–\d+)?/)?.[0];
   const parts = hold
-    ? [n ? `one set is one hold of ${withUnits(rangeText(range))}` : '', 'stop when you can’t keep the position']
+    ? [n ? `one set is one hold of ${withUnits(esc(rangeText(range)))}` : '', 'stop when you can’t keep the position']
     : [bodyweight ? '' : 'start light', n ? `one set is ${n} in a row` : '', 'stop when you could still do 2 more'];
   return `First time: ${parts.filter(Boolean).map((p, i) => (i ? p[0].toUpperCase() + p.slice(1) : p)).join('. ')}.`;
 }

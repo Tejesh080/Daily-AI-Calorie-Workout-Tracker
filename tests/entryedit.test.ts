@@ -5,7 +5,7 @@ import { logQuick, logTime, scaledPlanDay } from '../src/logic';
 import { logDish, menuDish } from '../src/menu';
 import { mealNutrients } from '../src/data/plan';
 import { val } from '../src/nutrients';
-import { againFrom, applyDraft, clockOf, draftChanged, draftOf, itemsOf, scaleDraft, setDate, setGrams, setItem, setSlot, setValue, slotClock, stampOf } from '../src/entryedit';
+import { againFrom, applyDraft, clockOf, draftChanged, draftOf, itemsOf, scaleDraft, setDate, setGrams, setItem, setSlot, setTotal, setValue, slotClock, stampOf } from '../src/entryedit';
 
 const NV = (kcal: number, protein: number, carbs = 0, fat = 0) => [kcal, protein, carbs, fat, ...new Array<number>(25).fill(0)];
 const food = (over: Partial<Entry> = {}): Entry => ({ id: 'e1', slot: 'b', name: 'Dal', fid: 172421, g: 100, v: NV(200, 10, 30, 4), t: stampOf('2026-11-26', '09:49'), ...over });
@@ -163,16 +163,20 @@ describe('editing what was in a plan meal', () => {
     setItem(d, 0, 0);
     expect(d.items).toHaveLength(1);
   });
-  it('scales the whole meal to practical portions', () => {
+  it('scales the whole meal by its grams, each food keeping its share', () => {
     const e = planLunch('2026-11-26');
     const d = draftOf('2026-11-26', e);
-    const kcal = val(d.v, 'kcal');
-    scaleDraft(d, 0.5);
-    // Whole rotis and a 100 g floor for dal mean "half" is only roughly half.
-    expect(val(d.v, 'kcal')).toBeGreaterThan(kcal * 0.35);
-    expect(val(d.v, 'kcal')).toBeLessThan(kcal * 0.7);
+    const kcal = val(d.v, 'kcal'),
+      from = d.items!.map(([id, g]): [number | string, number] => [id, g]);
+    setTotal(d, 250);
+    expect(d.g).toBe(250);
+    expect(d.items!.reduce((a, x) => a + x[1], 0)).toBe(250);
+    expect(val(d.v, 'kcal') / kcal).toBeCloseTo(250 / e.g!, 1);
     expect(d.v).toEqual(mealNutrients(d.items!));
-    expect(d.g).toBe(d.items!.reduce((a, x) => a + x[1], 0));
+    // "2" on the way to "250" leaves nothing of the small foods, so every figure is worked out from the foods as they were.
+    const typed = draftOf('2026-11-26', e);
+    for (const g of [2, 25, 250]) setTotal(typed, g, from);
+    expect(typed.items).toEqual(d.items);
   });
   it('saves the changed items with the meal', () => {
     const e = planLunch('2026-11-26');

@@ -137,7 +137,6 @@ describe('large text', () => {
       expect(src(f), f).toMatch(/class="chips wrapc[^"]*" role="group" aria-label="Meal"/);
       expect(src(f), f).not.toMatch(/class="chips( full)?" role="group" aria-label="Meal"/);
     }
-    expect(src('edit')).toContain('class="chips amt" role="group" aria-label="Change the amount"');
     // "90 days" was cut to "90 da" on Progress; now both charts have the one row of choices, which wraps
     expect(src('progress')).toContain("rangeSeg('trange', range, far)");
     expect(src('today')).toContain("rangeSeg('nrange', nRange)");

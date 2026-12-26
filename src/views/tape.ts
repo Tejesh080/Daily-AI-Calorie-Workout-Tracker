@@ -3,7 +3,7 @@ import { refuse } from '../feedback';
 import { pickedDay } from '../foodlog';
 import { emptyState } from '../illustrations';
 import { haptic } from '../native';
-import { TAPE, fromCm, tapeIssue, tapeOf, tapeUnit, toCm, type Tape, type TapePart, type TapeUnit } from '../tape';
+import { TAPE, fromCm, tapeIssue, tapeOf, tapeRange, tapeUnit, toCm, type Tape, type TapePart, type TapeUnit } from '../tape';
 import { dayLabel, dayWord, esc, nice, num, signedKg, today } from '../util';
 import { sparkRow } from './sparkrow';
 import { seg } from './statblock';
@@ -87,8 +87,9 @@ sheetView('tape', () => {
   T.fresh = false;
   const box = (p: (typeof TAPE)[number]) => {
     const last = tapeOf(S.tape, p.k).pop(),
+      [lo, hi] = tapeRange(p, u),
       v = T.typed?.[p.k] ?? savedText(p.k, u);
-    return `<label>${p.label} (${unitWord(u)})<input id="tp-${p.k}" name="${p.k}" type="number" inputmode="decimal" step="any" min="${Math.ceil(fromCm(p.lo, u))}" max="${Math.floor(fromCm(p.hi, u))}" value="${esc(v)}"${last ? ` placeholder="${fromCm(last.cm, u)}"` : ''}></label>`;
+    return `<label>${p.label} (${unitWord(u)})<input id="tp-${p.k}" name="${p.k}" type="number" inputmode="decimal" step="any" min="${lo}" max="${hi}" value="${esc(v)}"${last ? ` placeholder="${fromCm(last.cm, u)}"` : ''}></label>`;
   };
   return {
     title: has ? 'Change body size' : 'Log body size',

@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
+import { PLAN_FOODS, mealNutrients } from '../src/data/plan';
 import { setDB } from '../src/foods';
 import { SLOTS, defaultState, migrate, type Slot } from '../src/state';
 
 // Finding a dish and logging it with as few taps as there can be (25 December 2026): a + on every dish, the dishes that
-// fit what is left of today, how many servings, kinds of dish, and foods to leave out.
+// fit what is left of today, how many kinds of dish, and foods to leave out.
 const page = standIn();
 const app = await import('../src/app');
 const meals = await import('../src/views/meals');
 const explore = await import('../src/views/explore');
-const { KINDS, OUT, findDishes, logDish, menu, menuDish, ofKind, plannedByDate, serve, servings } = await import('../src/menu');
+const { KINDS, OUT, dishGrams, findDishes, logDish, menu, menuDish, ofKind, plannedByDate, serve } = await import('../src/menu');
 const { fitting, room } = await import('../src/fits');
 const { startPlan, plannedDish } = await import('../src/mealplan');
 const { dayTotals } = await import('../src/logic');
@@ -113,7 +114,7 @@ describe('what fits today', () => {
       expect(p).toEqual([...p].sort((a, b) => b - a));
     }
   });
-  it('offers part of a serving only when too few fit whole, and says so on the dish', () => {
+  it('offers less of a dish only when too few fit whole, and says how many grams on the dish', () => {
     eat('l', 1430);
     expect(fitting('d').list.every((d) => !d.n)).toBe(true);
     eat('s', 420);
@@ -122,7 +123,10 @@ describe('what fits today', () => {
     expect(f.upTo).toBe(390);
     expect(f.list.length).toBeGreaterThan(4);
     expect(f.list.some((d) => d.n === 0.5)).toBe(true);
-    expect(read(explore.exploreHtml())).toMatch(/½ serving/);
+    const part = f.list.find((d) => d.n)!;
+    expect(read(explore.exploreHtml())).toMatch(/\d+ g protein \d+ g/);
+    expect(read(explore.exploreHtml())).not.toMatch(/serving|[¼½¾]/);
+    expect(part.meal.items.reduce((t, x) => t + x[1], 0)).toBe(Math.round(dishGrams(menuDish(part.name)!) * part.n!));
     // The + logs what the card says.
     const m = explore.exploreHtml().match(/data-act="dadd" data-k="([^"]+)" data-s="d" data-n="([\d.]+)"/)!,
       d = serve(menuDish(m[1])!, +m[2]),
@@ -135,7 +139,7 @@ describe('what fits today', () => {
     const f = fitting('d');
     expect(f.list.length).toBeGreaterThan(4);
     expect(f.kept).toBe(true);
-    for (const d of f.list) expect(20 + val(d.meal.v, 'satfat'), d.name).toBeLessThanOrEqual(25);
+    for (const d of f.list) expect(Math.round(20 + val(d.meal.v, 'satfat')), d.name).toBeLessThanOrEqual(25); // as Today shows it
   });
   it('stands first on Explore with its number, and "All" opens the whole list', () => {
     eat('l', 1430);
@@ -160,7 +164,13 @@ describe('what fits today', () => {
     // On the way back to Meals it is worked out anew: with dinner eaten, no half of a second one.
     tap('dadd', was[0], { s: 'd' });
     explore.refit();
-    expect(read(explore.exploreHtml())).not.toContain('serving');
+    expect(explore.exploreHtml()).not.toContain('data-n=');
+  });
+  it('is worked out anew when a food is taken out of the day: "up to 440 kcal" stood under "2,240 kcal left"', () => {
+    eat('l', 1800);
+    expect(read(explore.exploreHtml())).toContain('Fits today, up to 440 kcal');
+    app.S.days[T].e = [];
+    expect(read(explore.exploreHtml())).not.toContain('up to 440 kcal');
   });
   it('keeps its list as it is when a dish of it is logged, until it is opened again', () => {
     eat('l', 1430);
@@ -192,51 +202,71 @@ describe('what fits today', () => {
   });
 });
 
-describe('servings', () => {
-  it('are said as people say them', () => {
-    expect([0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5].map(servings)).toEqual(['¼ serving', '½ serving', '¾ serving', '1 serving', '1¼ servings', '1½ servings', '2 servings', '2½ servings']);
-  });
-  it('change the numbers, the amounts and what is logged together, and one serving is the dish itself', () => {
+// The owner, 26 December 2026: "completely eliminate option of 1/2, 3/4 all such silly measurements. Just leave the grams".
+describe('how much of a dish', () => {
+  const box = () => page.html().match(/<input id="dg"[^>]*value="([^"]*)"/)?.[1];
+  const type = (v: string) => page.type('dg', v);
+  const dinner = () => menu().find((x) => x.slots.includes('d') && x.meal.items.some(([id]) => id === 'roti' || /roti/.test(x.name)))!;
+  it('is in grams, and its foods add up to exactly that; the numbers are those of its foods', () => {
+    for (const d of menu())
+      for (const n of [0.5, 0.75, 1.3]) {
+        const s = serve(d, n),
+          g = s.meal.items.map((i) => i[1]);
+        expect(g.reduce((a, b) => a + b, 0), d.name).toBe(Math.round(dishGrams(d) * n));
+        expect(g.every(Number.isInteger), d.name).toBe(true);
+        // Editing it later works the numbers out from the foods: they must not jump then.
+        expect(Math.abs(s.kcal - val(mealNutrients(s.meal.items), 'kcal')), d.name).toBeLessThanOrEqual(0.5);
+      }
     const d = menu()[0];
     expect(serve(d, 1)).toBe(d);
-    const two = serve(d, 2);
-    expect(two.kcal).toBe(d.kcal * 2);
-    expect(two.meal.items.map((i) => i[1])).toEqual(d.meal.items.map((i) => i[1] * 2));
-    logDish(T, 'd', two);
-    expect(kcal()).toBe(d.kcal * 2);
-    expect(app.S.days[T].e[0]).toMatchObject({ plan: d.name, name: d.name });
+    expect(serve(d, 2).meal.items.map((i) => i[1])).toEqual(d.meal.items.map((i) => i[1] * 2));
   });
-  it('are chosen on the opened dish, between a quarter and four, and shown on its card', () => {
-    const d = menu().find((x) => x.slots.includes('d'))!;
+  it('is typed or stepped on the opened dish, and that is what is logged', () => {
+    const d = dinner();
     tap('mdish', d.name, { s: 'd' });
-    expect(read(page.html())).toContain('1 serving');
-    tap('dserv', '1');
-    expect(read(page.html())).toContain('1¼ servings');
-    expect(page.html()).toContain(`>${serve(d, 1.25).kcal}<`);
-    for (let i = 0; i < 20; i++) tap('dserv', '1');
-    expect(read(page.html())).toContain('4 servings');
-    for (let i = 0; i < 40; i++) tap('dserv', '-1');
-    expect(read(page.html())).toContain('¼ serving');
-    tap('dserv', '1');
+    expect(box()).toBe(String(dishGrams(d)));
+    tap('dserv', '-1');
+    expect(+box()!).toBeLessThan(dishGrams(d));
+    type('150');
     tap('dlog');
-    expect(kcal()).toBe(serve(d, 0.5).kcal);
-    // The next dish begins at one again.
+    const e = app.S.days[T].e[0];
+    expect(e.g).toBe(150);
+    expect(e.items!.reduce((t, x) => t + x[1], 0)).toBe(150);
+    expect(kcal()).toBe(serve(d, 150 / dishGrams(d)).kcal);
+    // The next dish begins at its own amount again.
     tap('mdish', menu()[1].name, { s: 'd' });
-    expect(read(page.html())).toContain('1 serving');
+    expect(box()).toBe(String(dishGrams(menu()[1])));
   });
-  it('shows a dish that is logged with the servings it was logged with', () => {
-    const d = menu().find((x) => x.slots.includes('d'))!;
+  it('is not logged while the box is empty, and says why', () => {
+    tap('mdish', dinner().name, { s: 'd' });
+    type('');
+    tap('dlog');
+    expect(app.S.days[T]?.e ?? []).toEqual([]);
+    expect(page.message() + page.html()).toMatch(/amount/i);
+  });
+  it('shows a dish that is logged with the grams it was logged with', () => {
+    const d = dinner();
     logDish(T, 'd', serve(d, 0.5));
     tap('mdish', d.name, { s: 'd' });
     expect(read(page.html())).toContain('Logged to dinner');
-    expect(read(page.html())).toContain('½ serving');
+    expect(box()).toBe(String(Math.round(dishGrams(d) / 2)));
+  });
+  it('counts whole rotis and says a part of one in grams alone', () => {
+    const d = menu().find((x) => x.meal.items.some(([id, g]) => PLAN_FOODS[String(id)].u?.[1] === 'roti' && g === PLAN_FOODS[String(id)].u![0]))!;
+    tap('mdish', d.name, { s: 'd' });
+    expect(read(page.html())).toMatch(/Roti[^0-9]*1 \(\d+ g\)/);
+    type(String(Math.round(dishGrams(d) * 0.75)));
+    tap('dslot', 'd');
+    expect(read(page.html())).toMatch(/Roti[^0-9]*\d+ g/);
+    expect(read(page.html())).not.toMatch(/[¼½¾]|serving/);
   });
   it('says on the card what would be left of today, before it is logged', () => {
     eat('l', 1430);
     const d = menu().find((x) => x.slots.includes('d') && x.kcal < 800)!;
     tap('mdish', d.name, { s: 'd' });
     expect(read(page.html())).toContain(`Leaves ${810 - d.kcal} kcal today`);
-    for (let i = 0; i < 3; i++) tap('dserv', '1');
+    type(String(dishGrams(d) * 2));
+    tap('dslot', 'd');
     expect(read(page.html())).toMatch(/\d+ kcal over today/);
   });
 });

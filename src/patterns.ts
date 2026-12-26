@@ -1,5 +1,5 @@
 import { S } from './app';
-import { dayGaps, dayTotals, peekDay, totals } from './logic';
+import { ateOn, dayGaps, dayTotals, peekDay, totals } from './logic';
 import { META, hasGap, microTargets, shownAmount, val, type NKey } from './nutrients';
 import { SLOTS, type Entry, type Slot } from './state';
 import { stepGoal, stepsShown } from './steps';
@@ -10,7 +10,7 @@ import { addDays, dowOf, sum, today } from './util';
 
 const mean = (xs: number[]) => (xs.length ? sum(xs, (x) => x) / xs.length : null);
 /** The days before today with food in them, newest first. */
-const eatenDays = (n: number, t = today()) => Array.from({ length: n }, (_, i) => addDays(t, -i - 1)).filter((d) => peekDay(d)?.e.length);
+const eatenDays = (n: number, t = today()) => Array.from({ length: n }, (_, i) => addDays(t, -i - 1)).filter((d) => ateOn(peekDay(d)));
 
 export interface ByWeekday {
   /** Average calories from Monday to Sunday; null for a day that was never logged. */

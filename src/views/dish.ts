@@ -1,7 +1,8 @@
 import { act, arm, closeSheet, disarm, drawSheet, forms, isArmed, keepFocus, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetClosers, sheetView, toast } from '../app';
 import { isMade, nameDish } from '../dish';
 import { againFrom, applyDraft, clockOf, draftOf, moveMeal, sameClock, scaleDraft, slotClock, type Draft } from '../entryedit';
-import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, pickedDay } from '../foodlog';
+import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, pickedDay, typedGrams } from '../foodlog';
+import { stepAmount } from '../foods';
 import { findDish, removeEntry, totals } from '../logic';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
@@ -46,11 +47,11 @@ export function dishBox(d: Dish, es: readonly Entry[], place: Place, cls: string
 
 // ---------- the sheet ----------
 
-/** The dish being changed, its name as typed and as it was, how much of the meal is meant (× the amounts logged), and the sheet to go back to. */
-const D = { id: '', name: '', was: '', f: 1, back: null as string | null, slot: 'l' as Slot, date: '', time: '', from: { slot: 'l' as Slot, date: '', time: '' }, typed: false };
+/** The dish being changed, its name as typed and as it was, how much of the meal is meant (× the amounts logged; `empty`: no amount in the box), and the sheet to go back to. */
+const D = { id: '', name: '', was: '', f: 1, empty: false, back: null as string | null, slot: 'l' as Slot, date: '', time: '', from: { slot: 'l' as Slot, date: '', time: '' }, typed: false };
 /** Whether it is to stand in another meal, on another day or at another time. */
 const moved = () => D.slot !== D.from.slot || D.date !== D.from.date || D.time !== D.from.time;
-const changed = () => !!findDish(D.id) && (D.f !== 1 || D.name.trim() !== D.was || moved());
+const changed = () => !!findDish(D.id) && (D.f !== 1 || D.empty || D.name.trim() !== D.was || moved());
 const ids = () => findDish(D.id)?.line.es.map((e) => e.id) ?? [];
 /** Another meal or day takes the time that goes with it, until a time was typed. */
 function follow() {
@@ -64,7 +65,7 @@ export function openDish(id: string) {
   // A title made here is only a suggestion: it stands in the box as a hint, not as something to delete first.
   const name = hit && !isMade(hit.line.dish!) ? hit.line.dish!.n : '';
   const from = { slot: hit?.slot ?? 'l', date: hit?.date ?? today(), time: hit ? clockOf(hit.line.es[0].t) : '' };
-  Object.assign(D, { id, name, was: name, f: 1, back: sheet && sheet !== 'dish' ? sheet : null, ...from, from, typed: false });
+  Object.assign(D, { id, name, was: name, f: 1, empty: false, back: sheet && sheet !== 'dish' ? sheet : null, ...from, from, typed: false });
   disarm('dishdel');
   openAsking('dish', changed, done);
 }
@@ -87,24 +88,29 @@ const drafts = (date: string, es: readonly Entry[], f = D.f): Draft[] =>
 const tooMuch = (ds: readonly Draft[]) =>
   ds.map((d) => (d.g && !d.items && gramsIssue(d.g, lower(d.name))) || (d.v[I.kcal] != null && kcalIssue(d.v[I.kcal], lower(d.name))) || '').find(Boolean) ?? '';
 
-const PARTS: [number, string][] = [[0.5, '× ½'], [0.75, '× ¾'], [1.5, '× 1½'], [2, '× 2']];
+/** What the foods of the meal that have a weight come to, as logged. */
+const logged = (es: readonly Entry[]) => sum(es, (e) => e.g ?? 0);
+/** What the meal comes to with the amount on screen. */
+function sumHtml(date: string, es: readonly Entry[]) {
+  const ds = drafts(date, es),
+    v = totals(ds),
+    g = sum(ds, (d) => d.g ?? 0);
+  return `<small class="num">${esc([`${ds.length} foods`, g ? grams(g) : '', dayWord(date, today())].filter(Boolean).join(', '))}</small><p class="hnum num"><span class="big">${fmt(val(v, 'kcal'))}</span><small> kcal</small></p><p class="akmacl num">${factLine(macroFacts(v))}</p>`;
+}
 
 sheetView('dish', () => {
   const hit = findDish(D.id);
   if (!hit) return { title: 'Edit meal', body: '<p class="empty">This meal no longer exists.</p>' };
   const { date, slot, line } = hit,
-    ds = drafts(date, line.es),
-    v = totals(ds),
-    g = sum(ds, (d) => d.g ?? 0),
+    g = logged(line.es),
     dish = line.dish!;
   return {
     title: 'Edit meal',
     sub: `${SLOT_NAME[slot]}, ${clock12(line.es[0].t)}`,
     body: `${unsavedHtml('meal')}<form data-form="dishsave" class="ef" novalidate>
-  <div class="card aitot">${favButton(line.es, 'dishfav')}<small class="num">${esc([`${ds.length} foods`, g ? grams(g) : '', dayWord(date, today())].filter(Boolean).join(', '))}</small><p class="hnum num"><span class="big">${fmt(val(v, 'kcal'))}</span><small> kcal</small></p><p class="akmacl num">${factLine(macroFacts(v))}</p></div>
+  <div class="card aitot">${favButton(line.es, 'dishfav')}<div class="dsum">${sumHtml(date, line.es)}</div></div>
   <label>Name<input id="dname" maxlength="${DISH_NAME}" autocomplete="off" value="${esc(D.name)}" placeholder="${esc(isMade(dish) ? dish.n : 'e.g. Rajma chawal')}"></label>
-  <p class="note eamt">Amount of everything in it</p>
-  <div class="chips amt" role="group" aria-label="Change the amount of the whole meal">${PARTS.map(([f, l]) => `<button type="button" class="chip" data-act="dishscale" data-k="${f}">${l}</button>`).join('')}</div>
+  ${g ? `<label class="eamt" for="dall">Amount of everything (g)</label><div class="estep"><button type="button" data-act="dishscale" data-k="-1" aria-label="Less">−</button><input id="dall" type="number" inputmode="decimal" min="1" step="any" value="${D.empty ? '' : Math.round(g * D.f)}"><button type="button" data-act="dishscale" data-k="1" aria-label="More">+</button></div>` : ''}
   <h3 class="eh">Meal</h3>
   ${whenHtml('dishslot', D.slot, D.date, D.time, D.from.date)}
   <div class="esave"><button class="btn wide">Save changes</button></div>
@@ -118,6 +124,16 @@ if (typeof document !== 'undefined')
   document.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.id === 'dname') D.name = t.value;
+    if (t.id === 'dall' && sheet === 'dish') {
+      const hit = findDish(D.id),
+        g = typedGrams(t.value);
+      if (!hit) return;
+      D.empty = !g;
+      if (g) D.f = g === Math.round(logged(hit.line.es)) ? 1 : g / logged(hit.line.es);
+      const box = document.querySelector('.dsum');
+      if (box) box.innerHTML = sumHtml(hit.date, hit.line.es);
+      return;
+    }
     if (sheet !== 'dish' || !t.value) return;
     if (t.name === 'date') {
       D.date = t.value;
@@ -133,7 +149,9 @@ function ready() {
   if (!hit) return closeSheet(), null;
   const name = D.name.trim();
   // Nothing typed for a meal that never had a name: it keeps the title made for it.
-  if (!name && !isMade(hit.line.dish!)) return refuse('Give the meal a name', '.ef [name="name"]'), null;
+  if (!name && !isMade(hit.line.dish!)) return refuse('Give the meal a name', '#dname'), null;
+  const wrong = D.empty ? gramsIssue(null) : tooMuch(drafts(hit.date, hit.line.es));
+  if (D.f !== 1 || D.empty ? wrong : '') return refuse(wrong, '#dall'), null;
   return { ...hit, name };
 }
 
@@ -161,11 +179,13 @@ act({
     if (hit) favTap(hit.line.es, hit.line.dish!.n);
   },
   dishscale(k) {
-    const f = D.f * (+k || 1),
-      hit = findDish(D.id),
-      wrong = hit && f > D.f && tooMuch(drafts(hit.date, hit.line.es, f));
-    if (wrong) return refuse(wrong);
-    D.f = f;
+    const hit = findDish(D.id),
+      all = hit ? logged(hit.line.es) : 0;
+    if (!hit || !all) return;
+    const f = stepAmount({ portions: [] }, Math.round(all * D.f), +k) / all,
+      wrong = f > D.f && tooMuch(drafts(hit.date, hit.line.es, f));
+    if (wrong) return refuse(wrong, '#dall');
+    Object.assign(D, { f: Math.abs(f - 1) * all < 0.5 ? 1 : f, empty: false });
     disarm('dishdel');
     haptic('tap');
     keepFocus(() => renderSheet());

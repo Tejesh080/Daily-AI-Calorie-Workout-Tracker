@@ -157,7 +157,7 @@ function trendCard() {
   ${rangeSeg('trange', range, far)}
   ${firstOnly ? `<div class="tfirst">${emptyState('trend', 'Your trend starts with your second weigh-in.')}</div>` : `<div class="fig tfig" id="tfig" role="slider" tabindex="0" aria-label="${METRIC[metric]}, last ${spanWords()}" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${sel < 0 ? pts.length - 1 : sel}" aria-valuetext="${esc(spoken(pts))}"><svg id="tchart" aria-hidden="true"></svg></div>
   ${chartKey(pts)}
-  <p id="tday" class="tday num">${dayLine(pts)}</p>`}</section>`;
+  <p id="tday" class="tday num">${pts.some((p) => p.v != null || p.a != null) ? dayLine(pts) : ''}</p>`}</section>`;
 }
 
 /** The small button at the end of the picked day's line: opens that day where its numbers can be seen or changed. Nothing for a day with nothing logged, or for a week. */

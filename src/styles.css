@@ -26,11 +26,15 @@
 --bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#4B4A44,#BDBCB3);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
 --ui:Text,Rupee,system-ui,sans-serif;--disp:Figures,Text,Rupee,system-ui,sans-serif;--wt:450;--ws:480;--wm:570;--wb:650;--wn:500;
 --r:28px;--rm:18px;--ri:14px;--rs:8px;--rp:24px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
+--snappy:cubic-bezier(.22,.9,.3,1);--bouncy:cubic-bezier(.3,1.5,.5,1);--gentle:cubic-bezier(.25,.7,.35,1);--roll:cubic-bezier(.24,.8,.32,1);
+--out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1);--vh:100vh}
+/* The same four as true springs, where the browser knows linear() (Chrome 113, Safari 17.2). A transition with a token it cannot
+   read is dropped whole: on an older phone nothing moved at all. */
+@supports (transition-timing-function:linear(0,1)){:root{
 --snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
 --bouncy:linear(0,.059,.205,.387,.575,.749,.899,1.008,1.081,1.122,1.138,1.133,1.115,1.091,1.064,1.04,1.019,1.002,.991,.984,.981,.981,.983,.987,.99,.994,.997,.999,1.001,1.002,1.003,1.003,1.002,1.002,1.001,1.001,1);
 --gentle:linear(0,.022,.074,.148,.227,.31,.39,.467,.541,.606,.663,.714,.758,.798,.831,.86,.883,.904,.921,.936,.947,.957,.965,.972,.978,.982,.986,.988,.991,.993,.994,.996,.997,.997,.998,.998,1);
---roll:linear(0,.025,.085,.165,.256,.349,.44,.525,.603,.673,.734,.786,.83,.867,.898,.923,.943,.959,.971,.981,.988,.993,.997,1,1.002,1.003,1.003,1.004,1.004,1.004,1.003,1.003,1.003,1.002,1.002,1.002,1);
---out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1);--vh:100vh}
+--roll:linear(0,.025,.085,.165,.256,.349,.44,.525,.603,.673,.734,.786,.83,.867,.898,.923,.943,.959,.971,.981,.988,.993,.997,1,1.002,1.003,1.003,1.004,1.004,1.004,1.003,1.003,1.003,1.002,1.002,1.002,1)}}
 /* The height of the screen: what is left of it beside a phone browser's own bar, where the browser can say (Chrome 108).
    It is a token because a line that mixes a unit the browser does not know with a var() leaves the property empty: the
    line before it does not step in, and a long sheet grew past the top of the screen. */
@@ -588,9 +592,7 @@ details.card>summary{margin:-4px 0}
 .dgives .nmac{cursor:default}
 .dgives .nmac:active{transform:none}
 /* How many servings, beside the amounts it changes. */
-.serv{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
-.serv h3{margin:0}
-.serv .stepper span{min-width:104px}
+.dgives~.eamt{display:block;margin:0 0 6px}
 .goes{list-style:none;margin:4px 0 14px;padding:0}
 .goes li{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 0}
 .goes li+li{border-top:1px solid var(--rule)}
@@ -849,6 +851,9 @@ details.card>summary{margin:-4px 0}
 .radd:active,.rbtn:active{transform:scale(var(--press-s))}
 .radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:color-mix(in srgb,var(--pro) 70%,var(--ink));font-size:var(--fs-note);font-weight:var(--wm);white-space:nowrap}
 /* A row that copies a whole meal: the tick takes the +’s place without growing, so the row keeps its height. */
+/* At the largest text the word took so much of a narrow row that "chapati" broke in two: the tick says it, and the word stays for a screen reader. */
+.hugetext .radd.done{width:40px;padding:0}
+.hugetext .radd.done span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .radd.ok{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 .radd svg,.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .fadded{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 10px 10px 14px;margin-bottom:10px;border-radius:var(--rm)}
@@ -862,8 +867,6 @@ details.card>summary{margin:-4px 0}
 .ef,.akform{display:flex;flex-direction:column;gap:10px}
 .ef .aitot{margin:0}
 .ef .chips{padding-bottom:2px}
-.chips.amt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
-.chips.amt>.chip{min-width:0;padding:0 4px}
 .ef .ailist{margin:0}
 .eh{padding-top:10px;margin-bottom:-2px}
 #fmic{margin-top:10px}
@@ -1350,6 +1353,11 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .aiq .estep{flex:1;max-width:220px;gap:6px}
 .aiq .estep input{min-height:48px;font-size:var(--fs-title);padding:6px 8px}
 .aiq .estep button{width:44px;height:44px}
+/* With large text the box beside what the food gives was a slit: the amount has the row to itself, and the numbers stand under it. */
+.bigtext .aiq{flex-wrap:wrap}
+.bigtext .aiq .estep{flex:1 0 100%;max-width:none}
+.bigtext .aiq .aik{align-items:flex-start}
+.bigtext .aiq .aik small{text-align:start;max-width:none}
 .aik small{white-space:normal;text-align:right;max-width:9em}
 /* A photo of a pack's label, for the exact numbers of a packaged food the AI only estimated. */
 .ailbl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px}
@@ -1883,7 +1891,8 @@ body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
 .tabs .ind{background:linear-gradient(180deg,var(--gl-sheen),rgba(255,255,255,0) 70%),light-dark(rgba(20,21,19,.07),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 -1px 0 var(--gl-edge)}
 /* It moves like a drop of water: springs over to the tab, a little past and back, stretched by how far it goes
    (dropMove() in src/glass.ts). */
-.tabs .ind{transition:left 280ms linear(0,.38 10%,.76 24%,1.04 42%,1.03 56%,1 76%),opacity 160ms var(--out)}
+.tabs .ind{transition:left 280ms cubic-bezier(.3,1.2,.4,1),opacity 160ms var(--out)}
+@supports (transition-timing-function:linear(0,1)){.tabs .ind{transition:left 280ms linear(0,.38 10%,.76 24%,1.04 42%,1.03 56%,1 76%),opacity 160ms var(--out)}}
 .tabs .ind.go{animation:drop 280ms var(--out)}
 @keyframes drop{35%{scale:var(--sx,1.2) .86}}
 .tabs a[aria-current=page] svg,.tabs a[aria-current=true] svg{color:var(--ink)}

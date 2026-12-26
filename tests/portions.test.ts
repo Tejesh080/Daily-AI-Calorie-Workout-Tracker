@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { amountSaid, chipText, defaultGrams, getFood, search, setDB, stepAmount, type Food } from '../src/foods';
 import { mendServing, plainPortions, servingName, severalOf, type Portion } from '../src/portions';
 import { cleanFood } from '../src/state';
-import { portionName } from '../src/util';
+import { asParts, portionName } from '../src/util';
 
 /* The food database was built with 40 letters of each portion's name, so 139 of them end in the middle of a note or a word, and
    a name that long is wider than the sheet: with 44 foods on a 360 px phone the amount screen could be pushed sideways. */
@@ -219,11 +219,15 @@ describe('several of a thing', () => {
     ];
     for (const [n, label, out] of said) expect(severalOf(n, label), label).toBe(out);
   });
-  it('adds halves and quarters up', () => {
-    expect([2, 3, 4].map((n) => severalOf(n, '½ cup, sliced'))).toEqual(['1 cup, sliced', '1½ cups, sliced', '2 cups, sliced']);
-    expect([2, 3, 5].map((n) => severalOf(n, '¼ block'))).toEqual(['½ block', '¾ block', '1¼ blocks']);
-    expect(severalOf(2, '¾ cup')).toBe('1½ cups');
-    expect(severalOf(3, '½ cup (120 ml)')).toBe('1½ cups (360 ml)');
+  // The owner, 26 December 2026: "completely eliminate option of 1/2, 3/4 all such silly measurements. Just leave the grams".
+  it('is never offered in parts of something: that is a weight, for every food there is', () => {
+    const parts = all.flatMap((f) => f.portions.filter(([l]) => asParts(l)).map(([l]) => `${f.name}: ${l}`));
+    expect(parts).toEqual([]);
+    expect(plainPortions({ name: 'Carrots', src: 'f', v: [41], portions: [['0.5 cup slices', 61], ['1 cup slices', 122]] })).toEqual([['60 g', 60], ['1 cup, sliced', 122]]);
+  });
+  it('of a food kept from before is a weight too, on its button and in a list', () => {
+    const f = { portions: [['½ cup', 60], ['half the pack', 205]] as Portion[] };
+    expect([amountSaid(f, 60), amountSaid(f, 205), chipText('½ cup', 60), chipText('1/3 pack', 40)]).toEqual(['60 g', '205 g', '60\u00a0g', '40\u00a0g']);
   });
   it('gives the millilitres of all of them', () => {
     expect(severalOf(2, 'glass (250 ml)')).toBe('2 glasses (500 ml)');
@@ -234,7 +238,6 @@ describe('several of a thing', () => {
     // One of it as well: a food eaten before said "212 g" beside others that said "1 bowl".
     expect(amountSaid(milk, 258)).toBe('1 glass (250 ml)');
     expect(amountSaid({ portions: [['1 cheela (212 g)', 212]] }, 212)).toBe('1 cheela (212 g)');
-    expect(amountSaid({ portions: [['½ cup', 60]] }, 60)).toBe('½ cup (60 g)');
   });
   it('keeps to "2 × ..." where it cannot tell', () => {
     for (const l of ['1/3 pack', '1¼ cups', '10–12 nuts', 'juice of 1 lemon', 'slices', 'pack (2 cups)', 'roast whole', 'burrito cooked', 'thigh bone and skin removed', "McDonald's Big Mac", 'Nabisco Chips Ahoy!', '4 tablespoons or 1 sachet', '4 tablespoons (¼ cup)', 'रोटी'])
@@ -270,7 +273,7 @@ describe('one serving of a scanned product', () => {
     ['25 g (2 biscuits)', '2 biscuits'],
     ['1 bottle (330 ml)', '1 bottle'],
     ['250ml', '1 serving'],
-    ['3/4 cup (55 g)', '3/4 cup'],
+    ['3/4 cup (55 g)', '1 serving'], // the grams stand beside it
   ])('%s reads %s', (size, said) => expect(servingName(size)).toBe(said));
   it('is mended where it was saved in the old way', () => {
     expect(mendServing('1 serving (1 portion (160 g))')).toBe('1 serving');

@@ -343,13 +343,13 @@ describe('the space between things before Chrome 84, which brought it for rows a
       rule('.chips.wrapc', { flexWrap: 'wrap' }), // says neither what it is nor its space
       rule('.legend', { display: 'flex', flexWrap: 'wrap', rowGap: '4px', columnGap: '14px' }),
       rule('.name', { display: 'flex', flexWrap: 'wrap', rowGap: '0px', columnGap: '8px' }),
-      rule('.chips.amt', { display: 'grid', rowGap: '8px', columnGap: '8px' }), // four equal cells, with a space of their own
+      rule('.chips.old4', { display: 'grid', rowGap: '8px', columnGap: '8px' }), // four equal cells, with a space of their own
     ]);
     // half above and half below, so a single line stays in the middle
     expect(added).toContain('.chips.wrapc>*{margin-top:calc(8px / 2);margin-bottom:calc(8px / 2)}');
     expect(added).toContain('.legend>*{margin-top:calc(4px / 2);margin-bottom:calc(4px / 2)}');
     expect(added.filter((r) => r.startsWith('.name>*{'))).toEqual([]);
-    expect(added).toContain('.chips.amt>*{margin:0}');
+    expect(added).toContain('.chips.old4>*{margin:0}');
   });
   it('puts space between a picture and the words beside it, which are not counted as a part', () => {
     const added = run('80', false, sheet);

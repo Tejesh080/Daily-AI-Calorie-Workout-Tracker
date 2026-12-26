@@ -15,6 +15,11 @@ export { programme };
 
 // ---------- food log ----------
 export const dayLog = (d: string): DayLog => (touched.add(d), (S.days[d] ??= { e: [] }));
+/**
+ * Whether a day was eaten on: food with calories. A black coffee alone is no day of food, and an average that counted it
+ * said 1,000 calories a day for one of 2,000. Every average goes by this.
+ */
+export const ateOn = (L: DayLog | null | undefined): boolean => !!L?.e.some((e) => (e.v[0] ?? 0) > 0);
 export const peekDay = (d: string): DayLog | undefined => S.days[d];
 
 export function totals(entries: readonly { v: NVec }[]): NVec {

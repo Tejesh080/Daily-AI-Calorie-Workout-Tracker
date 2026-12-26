@@ -250,7 +250,7 @@ describe('Edit food', () => {
   it('closes when its food is gone, even with changes made', () => {
     app.S.days[t] = { e: [entry()] };
     tap('entry', 'e1');
-    tap('escale', '2');
+    tap('estep', '1');
     app.closeSheet();
     expect(app.sheet).toBe('edit'); // it asks first: the change is not saved
     app.S.days[t].e = [];

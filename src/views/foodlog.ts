@@ -8,7 +8,7 @@ import { dishBox, dishCount } from './dish';
 import { val, type NVec } from '../nutrients';
 import { photoBtn } from '../photos';
 import { SLOT_NAME, type Entry } from '../state';
-import { DAYS, addDays, clock12, dayLabel, dowOf, esc, fmt, today } from '../util';
+import { DAYS, addDays, clock12, dayLabel, dayWord, dowOf, esc, fmt, today } from '../util';
 import { showDay, slotNow } from './today';
 import { openLog } from './food';
 import { amountText } from './todaybits';
@@ -73,7 +73,7 @@ function barsHtml(t: string, all: LogDay[]) {
   return `<div class="flbars" style="--g:${(T / top).toFixed(3)}">${days
     .map((d) => {
       const k = by.get(d) ?? 0;
-      const label = `${dayLabel(d, t)}, ${k ? fmt(k) + ' calories' : 'nothing logged'}`;
+      const label = `${dayLabel(d, t).startsWith(DAYS[dowOf(d)]) ? dayLabel(d, t) : `${DAYS[dowOf(d)]}, ${dayWord(d, t)}`}, ${k ? fmt(k) + ' calories' : 'nothing logged'}`;
       return `<button data-act="flday" data-k="${d}" aria-label="${esc(label)}"><span>${k ? `<i class="${k > T * 1.05 ? 'over' : ''}" style="height:${((k / top) * 100).toFixed(1)}%"></i>` : NO_BAR}</span>${d === t ? `<b>${DAYS[dowOf(d)][0]}</b>` : DAYS[dowOf(d)][0]}</button>`;
     })
     .join('')}</div>`;

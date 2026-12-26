@@ -5,7 +5,7 @@ import { entryName } from './foods';
 import { NIGHT_ENDS, SLOT_TIME, dayLog, findEntry, logTime, peekDay, scaledPlanDay } from './logic';
 import { I, val, type NKey, type NVec } from './nutrients';
 import type { Entry, Slot } from './state';
-import { PLAN_FOODS, mealGaps, mealNutrients, roundItemGrams } from './data/plan';
+import { PLAN_FOODS, mealGaps, mealNutrients, shareGrams } from './data/plan';
 import { noteUse } from './usage';
 import { addDays, iso, pad, parseDate, sig, sum, uid } from './util';
 
@@ -110,12 +110,11 @@ function recount(d: Draft) {
   else delete d.x;
 }
 
-/** Scale the whole food: plan items go to practical portions (whole rotis, nearest 10 g), anything else scales exactly. */
+/** Scale the whole food: the foods of a dish in whole grams, anything else exactly. */
 export function scaleDraft(d: Draft, f: number) {
   if (!(f > 0) || !Number.isFinite(f)) return;
   if (d.items) {
-    d.items = d.items.map(([id, g]): PlanItem => [id, roundItemGrams(id, g * f)]);
-    return recount(d);
+    return setTotal(d, sum(d.items, (x) => x[1]) * f);
   }
   if (d.g) {
     // The numbers go with the amount as it is kept, to a tenth of a gram, or small amounts drift from their numbers.
@@ -126,6 +125,13 @@ export function scaleDraft(d: Draft, f: number) {
     d.v = scaled(d.v, f);
     d.serv = Math.round(d.serv * f * 100) / 100;
   }
+}
+
+/** Another weight for everything in a dish, each food keeping its share. `from`: the foods before the first figure was typed, or "2" on the way to "250" would round them away. */
+export function setTotal(d: Draft, grams: number, from: readonly PlanItem[] = d.items ?? []) {
+  if (!d.items || !(grams > 0)) return;
+  d.items = shareGrams(from, grams);
+  recount(d);
 }
 
 /** Change how many grams were eaten; nutrients follow. Ignored for foods logged without grams. */

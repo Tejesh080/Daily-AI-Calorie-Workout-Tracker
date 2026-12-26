@@ -173,18 +173,22 @@ export class SyncEngine {
 
   /**
    * Uploads what is waiting. `gone`: how many records left this phone because they had been deleted on another.
-   * `full`: the account refused a batch for want of room; it stays in the outbox with everything after it.
+   * `full`: the account refused something for want of room; that stays in the outbox. The rest still goes: a refused batch is
+   * sent again in parts, first what was deleted, which makes room, then what was changed, then what is new. Or one new
+   * weigh-in held back every deletion after it, and a full account could never be made emptier.
    */
   private async pushAll(): Promise<{ pushed: number; gone: number; full: boolean }> {
     let pushed = 0,
       gone = 0;
-    while (this.meta.outbox.length) {
-      const batch = this.meta.outbox.slice(0, PUSH_BATCH);
+    /** What there is no room for in this round. */
+    const waits = new Set<Op>();
+    /** Sends these changes; false when the account has no room for them. */
+    const send = async (batch: Op[]): Promise<boolean> => {
       let res: PushedRow[];
       try {
         res = await this.server.push(batch);
       } catch (e) {
-        if (e instanceof Error && e.message === ACCOUNT_FULL) return { pushed, gone, full: true };
+        if (e instanceof Error && e.message === ACCOUNT_FULL) return false;
         throw e;
       }
       const sent = new Map(batch.map((op) => [recKey(op.kind, op.id), op]));
@@ -195,8 +199,28 @@ export class SyncEngine {
       // deletion may have come down already, while the change was being made, and would not come again.
       gone += this.applyRows(res.filter((r) => r.deleted && !sent.get(recKey(r.kind, r.id))?.deleted).map((r) => ({ ...r, data: null })), false);
       pushed += res.length;
+      return true;
+    };
+    /** Changes of records the account has: in halves, until only those that made one larger are left waiting. */
+    const changed = async (ops: Op[]): Promise<void> => {
+      if (!ops.length || (await send(ops))) return;
+      if (ops.length === 1) return void waits.add(ops[0]);
+      const half = ops.length >> 1;
+      await changed(ops.slice(0, half));
+      await changed(ops.slice(half));
+    };
+    for (;;) {
+      const batch = this.meta.outbox.filter((op) => !waits.has(op)).slice(0, PUSH_BATCH);
+      if (!batch.length) break;
+      if (await send(batch)) continue;
+      const away = batch.filter((op) => op.deleted),
+        fresh = batch.filter((op) => !op.deleted && op.fresh);
+      if (away.length && !(await send(away))) away.forEach((op) => waits.add(op));
+      await changed(batch.filter((op) => !op.deleted && !op.fresh));
+      // Still no room for a new record: no other new one is tried in this round.
+      if (fresh.length && (fresh.length === batch.length || !(await send(fresh)))) this.meta.outbox.filter((op) => !op.deleted && op.fresh).forEach((op) => waits.add(op));
     }
-    return { pushed, gone, full: false };
+    return { pushed, gone, full: waits.size > 0 };
   }
 
   /** Downloads what is new, page by page; returns how many records changed here. `first`: the first download on this phone. */

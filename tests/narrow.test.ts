@@ -392,14 +392,13 @@ describe('the card that fills in steps (only in the Android app)', () => {
 
 describe('four short choices', () => {
   it('share one row as equal cells, so the fourth never sits alone under the others', () => {
-    // At 320 px and 150% text "3+" and "× 2" had a line of their own.
+    // At 320 px and 150% text "3+" had a line of its own.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const sel of ['.rirq', '.chips.amt']) {
+    for (const sel of ['.rirq']) {
       const r = css.match(new RegExp(`\\n${sel.replace(/\./g, '\\.')}(?:,[^{]*)?\\{([^}]*)\\}`))?.[1] ?? '';
       expect(r, sel).toMatch(/display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
       expect(css, sel).toMatch(new RegExp(`${sel.replace(/\./g, '\\.')}[ >]\\.chip\\{min-width:0;`));
     }
-    expect(readFileSync('src/views/edit.ts', 'utf8')).toContain('<div class="chips amt" role="group" aria-label="Change the amount">');
   });
 });
 

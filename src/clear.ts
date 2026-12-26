@@ -5,7 +5,7 @@ import { clearPhotos } from './photos';
 import { defaultState, kvClear, kvGet, kvPut } from './state';
 import { META_KEY, syncRunning } from './sync/hook';
 import { forgetTester } from './tester';
-import { today } from './util';
+import { today, uid } from './util';
 
 /**
  * "Delete all my data" and "Sign out and remove it from this phone": everything the app keeps on this phone goes, as
@@ -15,7 +15,7 @@ import { today } from './util';
  * out they go too, or signing in again would delete the account's copy.
  */
 export async function clearPhone() {
-  replaceState(defaultState());
+  replaceState({ ...defaultState(), wiped: uid() });
   forgetTester();
   await flushSave();
   await Promise.allSettled([kvClear(syncRunning() ? [META_KEY] : []), dropFiles(), clearPhotos()]);

@@ -1,11 +1,12 @@
 import { S, act, closeSheet, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast } from '../app';
-import { PLAN_FOODS } from '../data/plan';
+import { PLAN_FOODS, wholePieces } from '../data/plan';
 import { EDIT_DAYS_BACK } from '../entryedit';
-import { logged, undoable } from '../feedback';
-import { whereLabel } from '../foodlog';
+import { logged, refuse, undoable } from '../feedback';
+import { gramsIssue, typedGrams, whereLabel } from '../foodlog';
+import { stepAmount } from '../foods';
 import { dayKcal, findEntry, forgetFood, peekDay, removeEntry, totals } from '../logic';
 import { following, loggedFor, plannedDish, setPlanned } from '../mealplan';
-import { dishOf, logDish, loggedDish, loggedDishes, menu, menuDish, plannedByDate, saveDish, savedDish, serve, servedAs, servings, sortDishes, type MenuDish } from '../menu';
+import { dishGrams, dishOf, logDish, loggedDish, loggedDishes, menu, menuDish, plannedByDate, saveDish, savedDish, serve, servedAs, sortDishes, type MenuDish } from '../menu';
 import { flashLater } from '../motion';
 import { haptic } from '../native';
 import { META, val } from '../nutrients';
@@ -32,7 +33,7 @@ export const planned = (date: string, slot: Slot) => {
 const loggable = (date: string) => date <= today() && date >= addDays(today(), -EDIT_DAYS_BACK);
 
 /** A dish's numbers in one line, the same in every list. */
-export const dishFacts = (d: MenuDish) => `<b>${fmt(d.kcal)}&nbsp;kcal</b>, ${d.protein}&nbsp;g&nbsp;protein${d.n ? `, ${servings(d.n).replace(' ', '&nbsp;')}` : ''}`;
+export const dishFacts = (d: MenuDish) => `<b>${fmt(d.kcal)}&nbsp;kcal</b>, ${d.protein}&nbsp;g&nbsp;protein${d.n ? `, ${fmt(dishGrams(d))}&nbsp;g` : ''}`;
 /** A dish's name as a row shows it: the dish, then what comes with it. */
 export const dishName = (d: MenuDish) => `<b>${esc(d.title)}</b>${d.rest ? `<span class="with">${esc(d.rest)}</span>` : ''}`;
 /**
@@ -94,10 +95,10 @@ export function logDishTo(date: string, slot: Slot, d: MenuDish) {
 }
 
 // ---------- the opened dish ----------
-/** How many servings the row that was tapped is for: "½ serving" on it opens and logs a half. */
+/** How much of the dish the row that was tapped is for: what fits today can be less than all of it. */
 const partOf = (el?: HTMLElement) => ([0.5, 0.75].includes(Number(el?.dataset?.n)) ? Number(el!.dataset.n) : 1);
-/** The dish in the sheet. `plan`: it was opened from the plan, as the dish of that day and meal. `n`: how many servings. */
-const D = { name: '', date: '', slot: 'd' as Slot, plan: false, n: 1 };
+/** The dish in the sheet. `plan`: it was opened from the plan, as the dish of that day and meal. `n`: how much of it, against the amount it is made for; null while the box is empty. */
+const D = { name: '', date: '', slot: 'd' as Slot, plan: false, n: 1 as number | null };
 /** Opens a dish: for today and the meal of this time of day (or the one whose list it was in), or as the plan's of a day. */
 export function openDish(name: string, slot = slotNow(), plan?: string, n = 1) {
   const d = menuDish(name);
@@ -111,31 +112,58 @@ newDay.push((was, left) => (D.date = sheetDay(D.date, was, left)));
 /** The food in the log that is the dish in the sheet. */
 const eaten = () => (!loggable(D.date) ? undefined : D.plan ? loggedFor(D.date, D.slot) : loggedDish(D.date, D.name));
 
-/** From a quarter of a serving to four: by quarters up to two, then by halves. */
-const step = (n: number, by: number) => Math.min(4, Math.max(0.25, n + by * (n + by / 100 > 2 ? 0.5 : 0.25)));
 const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.7 12 20 12 20Z"/></svg>';
-/** Rotis are counted by the quarter when there is less than a serving: "1½". */
-const count = (n: number) => `${Math.floor(n) || (n % 1 ? '' : 0)}${['', '¼', '½', '¾'][(n % 1) * 4]}`;
-/** What goes into a dish, each food with its amount, and how many servings of it. */
+/** What goes into a dish, each food with its grams, and how many that is where it is whole ones. */
+const foodsOf = (d: MenuDish) =>
+  d.meal.items
+    .map(([id, g]) => {
+      const { l, u, s } = PLAN_FOODS[String(id)],
+        n = wholePieces(id, g),
+        name = u && n > 1 ? u[2] : l;
+      return `<li><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}${s ? '<small>salt to taste</small>' : ''}</span><span class="num">${n ? `${n} <small>(${fmt(g)}&nbsp;g)</small>` : `${fmt(g)}&nbsp;g`}</span></li>`;
+    })
+    .join('');
+/** How much of it, in grams, and what goes in. */
 function goesIn(d: MenuDish) {
-  const rows = d.meal.items.map(([id, g]) => {
-    const { l, u, s } = PLAN_FOODS[String(id)],
-      n = u ? Math.round((g / u[0]) * 4) / 4 : 0,
-      name = u && n > 1 ? u[2] : l;
-    return `<li><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}${s ? '<small>salt to taste</small>' : ''}</span><span class="num">${u ? `${count(n)} <small>(${fmt(g)}&nbsp;g)</small>` : `${fmt(g)}&nbsp;g`}</span></li>`;
-  });
-  const by = (k: string, label: string, off: boolean, sign: string) => `<button data-act="dserv" data-k="${k}" aria-label="${label}"${off ? ' disabled' : ''}>${sign}</button>`;
-  return `<div class="serv"><h3>What goes in</h3><div class="stepper" role="group" aria-label="Servings">${by('-1', 'Less', D.n <= 0.25, '−')}<span aria-live="polite"><b>${servings(D.n)}</b></span>${by('1', 'More', D.n >= 4, '+')}</div></div><ul class="goes">${rows.join('')}</ul>`;
+  const by = (k: string, label: string, sign: string) => `<button type="button" data-act="dserv" data-k="${k}" aria-label="${label}">${sign}</button>`;
+  return `<label class="eamt" for="dg">Amount (g)</label><div class="estep">${by('-1', 'Less', '−')}<input id="dg" type="number" inputmode="decimal" min="1" step="any" value="${D.n == null ? '' : dishGrams(d)}">${by('1', 'More', '+')}</div>
+  <h3 class="eh">What goes in</h3><ul class="goes">${foodsOf(d)}</ul>`;
 }
+/** The dish as much of it as is on screen; with the box empty, the amount it is made for. */
+const onScreen = (one: MenuDish) => serve(one, D.n ?? 1);
+/** Why what stands in the box cannot be logged, said under it. */
+function wrongAmount(d: MenuDish): boolean {
+  const why = gramsIssue(D.n == null ? null : dishGrams(onScreen(d)));
+  if (why) refuse(why, '#dg');
+  return !!why;
+}
+if (typeof document !== 'undefined')
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement,
+      one = t.id === 'dg' && sheet === 'menudish' ? menuDish(D.name) : undefined;
+    if (!one) return;
+    const g = typedGrams(t.value);
+    D.n = g ? g / dishGrams(one) : null;
+    // The box being typed in stays as it is; what depends on it is drawn again.
+    const d = onScreen(one),
+      put = (q: string, html: string) => {
+        const el = document.querySelector(`#sheet ${q}`);
+        if (el) el.innerHTML = html;
+      };
+    put('.dgives', givesIn(d, loggable(D.date) && !eaten()));
+    put('.goes', foodsOf(d));
+    put('.dnut', nutriKv(d.meal.v));
+  });
 /** What a dish gives of the day's targets, on the calorie card of Today, and what it would leave of today. */
-function gives(d: MenuDish, open: boolean) {
+function givesIn(d: MenuDish, open: boolean) {
   const T = S.targets,
     v = d.meal.v,
     n = fmt(d.kcal),
     left = T.kcal - dayKcal(D.date) - d.kcal,
     after = !open ? `of ${fmt(T.kcal)} a day` : `${left < 0 ? '' : 'Leaves '}${fmt(Math.abs(left))}&nbsp;kcal ${left < 0 ? 'over ' : ''}${D.date === today() ? 'today' : dayWord(D.date)}`;
-  return `${picOf(d, 'pbig')}<div class="card hero dgives"><p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small> kcal</small></span> <small class="num">${after}</small></p><div class="nmac">${macroCol('Protein', 'protein', val(v, 'protein'), T.protein, 'var(--pro)')}${macroCol('Carbs', 'carbs', val(v, 'carbs'), T.carbs, 'var(--carb)')}${macroCol('Fat', 'fat', val(v, 'fat'), T.fat, 'var(--fat)')}</div></div>`;
+  return `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small> kcal</small></span> <small class="num">${after}</small></p><div class="nmac">${macroCol('Protein', 'protein', val(v, 'protein'), T.protein, 'var(--pro)')}${macroCol('Carbs', 'carbs', val(v, 'carbs'), T.carbs, 'var(--carb)')}${macroCol('Fat', 'fat', val(v, 'fat'), T.fat, 'var(--fat)')}</div>`;
 }
+const gives = (d: MenuDish, open: boolean) => `${picOf(d, 'pbig')}<div class="card hero dgives">${givesIn(d, open)}</div>`;
 const mealChips = (a: string, on: Slot) =>
   `<div class="chips wrapc dslots" role="group" aria-label="Meal">${SLOTS.map((s) => `<button class="chip" data-act="${a}" data-k="${s}" aria-pressed="${s === on}">${SLOT_NAME[s]}</button>`).join('')}</div>`;
 
@@ -143,7 +171,7 @@ sheetView('menudish', () => {
   const one = menuDish(D.name);
   // How someone eats can change on their other phone while a dish is open here.
   if (!one) return { title: 'Dish', body: '<p class="empty">This dish isn’t among yours any more.</p>' };
-  const d = serve(one, D.n),
+  const d = onScreen(one),
     can = loggable(D.date),
     e = eaten(),
     there = can && !e ? alreadyThere(D.date, D.slot) : '',
@@ -169,7 +197,7 @@ sheetView('menudish', () => {
     sub: [esc(d.rest), D.plan ? `${SLOT_NAME[D.slot]}, ${dayWord(D.date)}` : ''].filter(Boolean).join('<br>'),
     body: `${gives(d, can && !e)}${goesIn(d)}${D.plan || e ? '' : mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
   <div class="dfoot">${main}</div><div class="row two">${other}${keep}</div>${less ? `<div class="row dless">${less}</div>` : ''}
-  <h3 class="eh">More nutrients</h3>${nutriKv(d.meal.v)}${gaps}`,
+  <h3 class="eh">More nutrients</h3><div class="dnut">${nutriKv(d.meal.v)}</div>${gaps}`,
   };
 });
 
@@ -183,7 +211,10 @@ act({
     logDishTo(today(), slot, serve(d, partOf(el)));
   },
   dserv(k) {
-    D.n = step(D.n, k === '-1' ? -1 : 1);
+    const one = menuDish(D.name);
+    if (!one) return;
+    const all = dishGrams(one);
+    D.n = stepAmount({ portions: [] }, Math.round(all * (D.n ?? 1)), k === '-1' ? -1 : 1) / all;
     haptic('tap');
     renderSheet();
   },
@@ -195,16 +226,16 @@ act({
   },
   dlog() {
     const d = menuDish(D.name);
-    if (!d || !loggable(D.date) || eaten()) return;
+    if (!d || !loggable(D.date) || eaten() || wrongAmount(d)) return;
     closeSheet();
-    logDishTo(D.date, D.slot, serve(d, D.n));
+    logDishTo(D.date, D.slot, onScreen(d));
   },
   /** A second helping: only for a dish that is logged already, on a button of its own. */
   dagain() {
     const d = menuDish(D.name);
-    if (!d || !eaten()) return;
+    if (!d || !eaten() || wrongAmount(d)) return;
     closeSheet();
-    logDishTo(D.date, D.slot, serve(d, D.n));
+    logDishTo(D.date, D.slot, onScreen(d));
   },
   dunlog(k) {
     const hit = findEntry(k);
