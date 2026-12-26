@@ -1,4 +1,4 @@
-import { S, act, render, replaced, reportError, save, tab, toast } from '../app';
+import { S, act, render, pulled, replaced, reportError, save, tab, toast } from '../app';
 import { nextDay, programme, sessions } from '../logic';
 import { haptic, isNative, notificationsAllowed, scheduleReminders } from '../native';
 import { moveOf, workoutDays } from '../state';
@@ -22,11 +22,14 @@ export const remindersOn = () => rows().filter((r) => S.prefs.remind?.[r.k]).len
 /** A reminder is on but the phone shows nothing from this app: after a restore on a new phone, or switched off in Android. */
 let silent = false;
 
+/** How many were on when they were last planned on this phone. */
+let planned = 0;
 /** Re-plans the next 7 days of reminders. Safe to call often; does nothing on the website. */
 export async function syncReminders() {
   if (!isNative()) return;
   try {
     const prefs = S.prefs.remind ?? {};
+    planned = remindersOn();
     const any = rows().some((r) => prefs[r.k]);
     const was = silent;
     silent = any && !(await notificationsAllowed(false));
@@ -60,6 +63,9 @@ export function remindCard() {
   ).join('')}</div>${silent ? '<p class="warn">Notifications are off for this app, so reminders can’t show. <button class="link" data-act="remindon">Turn on notifications</button></p>' : ''}</div>`;
 }
 replaced.push(() => void askReminders());
+// They come with the account as well. One that is new here needs this phone's permission; otherwise the plan is only made
+// again, because what was done on another phone today needs no reminder on this one.
+pulled.push(() => void askReminders(remindersOn() > planned));
 /** Reminders that came with a backup need this phone's permission too: ask for it once, then plan them. */
 async function askReminders(ask = rows().some((r) => S.prefs.remind?.[r.k])) {
   const ok = !ask || !isNative() || (await notificationsAllowed(true));

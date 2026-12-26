@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
-import { S, flushSave, followPrefs, render, route, save, tab, toast } from '../app';
+import { S, flushSave, followPrefs, pulled, render, route, save, tab, toast } from '../app';
 import { clearPhone } from '../clear';
 import { noteError } from '../crash';
 import { prune } from '../logic';
@@ -128,6 +128,7 @@ function showPulled() {
   // Otherwise never under someone typing in a box.
   if (S.profile && tab !== 'welcome') render();
   else route();
+  pulled.forEach((f) => f());
 }
 
 /**

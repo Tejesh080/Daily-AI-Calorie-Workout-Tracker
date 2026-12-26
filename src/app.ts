@@ -21,6 +21,8 @@ export function followPrefs() {
 }
 /** Told when other data takes the place of this phone's, so that nothing half done with the old data is left. */
 export const replaced: (() => void)[] = [];
+/** Told when something came down from the account: what this phone does with the settings and the day may change. */
+export const pulled: (() => void)[] = [];
 /** Told when another window of the website's save comes into this page, with what was here before. */
 export const adopted: ((before: State) => void)[] = [];
 function adopt(next: State) {

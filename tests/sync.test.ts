@@ -4,6 +4,7 @@ import { defaultState, migrate, type State } from '../src/state';
 import { applyRecord, diffRecords, toRecords } from '../src/sync/records';
 import { SyncEngine, emptyMeta, type SyncServer } from '../src/sync/engine';
 import { FakeServer } from './fakeserver';
+import { buildRecipe } from '../src/recipe';
 
 const entry = (id: string, kcal: number, g = 100) => ({ id, slot: 'b' as const, name: 'Dal', fid: 'i-1', g, v: [kcal, 5], t: 1 });
 
@@ -753,5 +754,64 @@ describe('an answer that gets lost after the account has taken what was sent', (
     server.push = async (ops) => ((sent = ops.flatMap((o) => Object.keys(o))), push(ops));
     await a.engine.sync();
     expect([...new Set(sent)].sort()).toEqual(['data', 'fresh', 'id', 'kind']);
+  });
+});
+
+// Found by tapping two phones of one account at random (26 December 2026).
+describe('what a phone makes, and reads again at its next start', () => {
+  /** The app closed and opened again on this phone. */
+  const restart = (server: SyncServer, p: ReturnType<typeof phone>) => {
+    const s = migrate(JSON.parse(JSON.stringify(p.s))),
+      meta = JSON.parse(JSON.stringify(p.meta));
+    return { s, meta, engine: new SyncEngine({ server, meta, getState: () => s }) };
+  };
+  /** A recipe and a saved dish, made by the app's own code. */
+  function cooked(): State {
+    const s = sampleState();
+    s.myFoods.unshift(buildRecipe('u-9', 'My dal', [{ f: { id: 'i-1', name: 'Dal makhani', src: 'i', v: [120, 6], portions: [] }, g: 200 }], 2, null));
+    return s;
+  }
+  it('is no change, so a recipe that another phone has renamed since keeps its new name', async () => {
+    const server = new FakeServer();
+    const a = phone(server, cooked()),
+      b = phone(server);
+    await a.engine.sync();
+    await b.engine.sync();
+    b.s.myFoods.find((f) => f.id === 'u-9')!.name = 'Mum’s dal';
+    await b.engine.sync();
+    const again = restart(server, a);
+    await again.engine.sync();
+    expect(again.s.myFoods.find((f) => f.id === 'u-9')!.name).toBe('Mum’s dal');
+  });
+  it('is sent once and not again', async () => {
+    const server = new FakeServer();
+    const a = phone(server, cooked());
+    await a.engine.sync();
+    const calls = server.pushCalls;
+    await restart(server, a).engine.sync();
+    expect(server.pushCalls).toBe(calls);
+  });
+});
+
+describe('lists that stand newest first', () => {
+  const fav = (id: string, t: number) => ({ id, name: `Fav ${id}`, t, es: [{ name: 'Dal', fid: 'i-1', g: 100, v: [100] }] });
+  const own = (id: string) => ({ id, name: id, src: 'u' as const, v: [100], portions: [] });
+  it('stand in the same order on every phone', async () => {
+    const server = new FakeServer();
+    const s = sampleState();
+    s.favs = [fav('f3', 3), fav('f2', 2), fav('f1', 1)];
+    s.myFoods = [own('u-3'), own('u-2'), own('u-1')];
+    const a = phone(server, s),
+      b = phone(server);
+    await a.engine.sync();
+    await b.engine.sync();
+    b.s.favs = [fav('f4', 4), ...b.s.favs!];
+    b.s.myFoods.unshift(own('u-4'));
+    await b.engine.sync();
+    await a.engine.sync();
+    for (const p of [a, b]) {
+      expect(p.s.favs!.map((f) => f.id)).toEqual(['f4', 'f3', 'f2', 'f1']);
+      expect(p.s.myFoods.map((f) => f.id)).toEqual(['u-4', 'u-3', 'u-2', 'u-1']);
+    }
   });
 });

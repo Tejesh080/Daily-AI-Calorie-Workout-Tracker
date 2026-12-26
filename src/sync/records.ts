@@ -57,7 +57,9 @@ export function toRecords(s: State): RecMap {
   // weigh-in, the phone that sent last took the other one's number out.
   for (const [day, tape] of Object.entries(s.tape ?? {})) put('weight', TAPE_ID + day, { ...tape });
   for (const [id, session] of Object.entries(s.lifts)) if (session.done) put('session', id, { ...session });
-  for (const f of s.myFoods) put('food', String(f.id), { ...f });
+  // As they are read again at the next start, or that start would take them for changed and send them over newer ones. The
+  // oldest first: a phone puts what comes down on top, where the newest stands.
+  for (const f of [...s.myFoods].reverse()) put('food', String(f.id), { ...(cleanFood(f) ?? f) });
   for (const f of s.favs ?? []) put('food', FAV_ID + f.id, { ...f });
   put('shop', 'shop', { ...s.shop });
   for (const [week, done] of Object.entries(s.prep)) put('prep', week, { done });
@@ -150,9 +152,8 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
         const f = data && cleanFav(data),
           rest = (s.favs ?? []).filter((x) => FAV_ID + x.id !== id);
         if (data && (!f || FAV_ID + f.id !== id)) return;
-        const at = (s.favs ?? []).findIndex((x) => FAV_ID + x.id === id);
-        if (f) rest.splice(at < 0 ? rest.length : at, 0, f);
-        if (rest.length) s.favs = rest;
+        if (f) rest.push(f);
+        if (rest.length) s.favs = rest.sort((a, b) => b.t - a.t); // the newest first, as on the phone it was made on
         else delete s.favs;
         return;
       }
@@ -161,7 +162,7 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       if (!data) {
         if (i >= 0) s.myFoods.splice(i, 1);
       } else if (f && i >= 0) s.myFoods[i] = f;
-      else if (f) s.myFoods.push(f);
+      else if (f) s.myFoods.unshift(f);
       return;
     }
     case 'shop':
