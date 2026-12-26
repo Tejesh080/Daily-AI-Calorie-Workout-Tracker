@@ -314,12 +314,36 @@ async function tap(sel) {
   await sh(`input tap ${Math.round(wv.x + (b.x + b.width / 2) * dpr)} ${Math.round(wv.y + (b.y + b.height / 2) * dpr)}`);
   await sleep(1200);
 }
+/**
+ * Waits until the page draws without a stop for a second, at most 20 s. A slow emulator is still reading the food list long
+ * after a restart, and a finger or a click then waits behind that (26 December 2026: twice on Android 35, on a machine that
+ * took a third longer for everything). It makes no step pass that would fail on a phone that is not busy.
+ */
+async function calm() {
+  const ms = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const t0 = performance.now();
+        let quiet = t0,
+          last = t0;
+        const look = (now) => {
+          if (now - last > 150) quiet = now;
+          last = now;
+          if (now - quiet >= 1000 || now - t0 > 20000) done(Math.round(now - t0));
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  if (ms > 3000) note(`the page was busy for ${ms - 1000} ms`);
+}
 /** Pulls a row to the left with a real finger, as a person does. */
 async function pullLeft(sel) {
   lastSel = sel;
   const el = page.locator(sel).first();
   await el.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await sleep(400);
+  await calm();
   const b = await el.boundingBox(),
     dpr = await page.evaluate(() => devicePixelRatio),
     wv = await webviewBox(),
@@ -854,6 +878,7 @@ await step('the photo of a meal', async () => {
     await page.reload();
     await page.waitForSelector('#view .hero', { timeout: 20000 });
     await sleep(1500);
+    await calm();
   };
   const files = () => page.evaluate(() => window.Capacitor.Plugins.Filesystem.readdir({ path: 'photos', directory: 'DATA' }).then((r) => r.files.map((f) => `${f.name} ${f.size}`), () => []));
   const seenAs = (sel) => page.waitForFunction((q) => document.querySelector(q)?.naturalWidth > 0, sel, { timeout: 10000 }).then(() => page.$eval(sel, (i) => `${i.naturalWidth} px from ${i.src.replace(/[a-z0-9]{13}/, '…').slice(0, 90)}`));
@@ -870,8 +895,8 @@ await step('the photo of a meal', async () => {
   if (!(await page.evaluate(() => window.__aiStandIn))) throw new Error('The stand-in for the AI is not in place, so no photo is sent');
   try {
     await page.click('.tabs .add');
-    await page.locator('#sheet button', { hasText: 'Photo' }).first().click({ timeout: 8000 });
-    await page.waitForSelector('#aifpick', { state: 'attached', timeout: 8000 });
+    await page.locator('#sheet button', { hasText: 'Photo' }).first().click({ timeout: 20000 });
+    await page.waitForSelector('#aifpick', { state: 'attached', timeout: 20000 });
     await page.evaluate(async () => {
       const c = document.createElement('canvas');
       c.width = 1600;
