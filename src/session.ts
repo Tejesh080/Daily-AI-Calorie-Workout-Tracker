@@ -143,6 +143,9 @@ export const setIssue = (x: SetRow, timed: boolean): string => {
   return '';
 };
 
+/** Why a set without reps cannot be done, or ''. One ticked with an empty box is given the plan's own number first. */
+export const repsMissing = (x: SetRow, timed: boolean) => (+x.r > 0 ? '' : timed ? 'Type how many seconds it was.' : 'Type how many reps you did.');
+
 /** Reps left in the tank for a set, 0 to 3, or null when not given (old sets, or a bad value from a backup). */
 export const rirOf = (x: SetRow): number | null => (typeof x.rir === 'number' && Number.isInteger(x.rir) && x.rir >= 0 && x.rir <= 3 ? x.rir : null);
 

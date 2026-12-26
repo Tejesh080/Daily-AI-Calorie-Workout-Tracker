@@ -196,6 +196,9 @@ export const SYN: Record<string, string | string[]> = {
  * database calls the food before the search runs. Whole words only: "fries" is rewritten, "fried" is not.
  */
 const PHRASES: [string, string][] = [
+  // Not among the ALIASES: kheer, a sweet, is the beginning of kheera.
+  ['kheera', 'cucumber'],
+  ['kakdi', 'cucumber'],
   ['spring onion', 'green onion'],
   ['flat white', 'latte'],
   ['long black', 'coffee brewed'],
@@ -273,7 +276,7 @@ export const ALIASES: Record<string, string> = {
   'Sapodilla, raw': 'chikoo chiku sapota', 'Watermelon, raw': 'tarbooz tarbuj', 'Pear, raw': 'nashpati', 'Pineapple, raw': 'ananas',
   'Sugar-apples, (sweetsop), raw': 'sitaphal custard apple sharifa', 'Cantaloupe, raw': 'kharbuja kharbooja', 'Lemon, raw': 'nimbu',
   'Almonds, unsalted': 'badam', 'Cashews, unsalted': 'kaju', 'Walnuts, excluding honey roasted': 'akhrot', 'Pistachio nuts, unsalted': 'pista',
-  Raisins: 'kishmish', 'Dates, medjool': 'khajur khajoor', 'Fig, dried': 'anjeer', 'Cucumber, raw': 'kheera kakdi', 'Onions, raw': 'pyaz pyaaz kanda',
+  Raisins: 'kishmish', 'Dates, medjool': 'khajur khajoor', 'Fig, dried': 'anjeer', 'Onions, raw': 'pyaz pyaaz kanda',
   'Tomatoes, raw': 'tamatar', 'Carrots, raw': 'gajar', 'Sweet potato, boiled, no added fat': 'shakarkandi', 'Pumpkin, cooked': 'kaddu sabzi',
   'Butter, NFS': 'makkhan', Honey: 'shahad', 'Sugar, white, granulated or lump': 'cheeni', 'Coconut, fresh': 'nariyal',
   'Chai (tea with milk and sugar)': 'masala chai',

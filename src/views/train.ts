@@ -60,6 +60,7 @@ import {
   rirOf,
   sessionProgress,
   sessionSummary,
+  repsMissing,
   setIssue,
   swapExercise,
   tookMinutes,
@@ -1094,7 +1095,7 @@ act({
     const x = s?.ex[ex]?.[+i];
     if (!s || !x) return;
     const rx = planOf(s).find((e) => e[0] === ex)!;
-    const slip = x.ok ? '' : setIssue(x, isTimed(rx[2]));
+    const slip = x.ok ? '' : setIssue(x, isTimed(rx[2])) || (x.r === 0 ? repsMissing(x, isTimed(rx[2])) : '');
     if (slip) return refuse(slip);
     restartIfStale(s);
     x.ok = x.ok ? 0 : 1;
@@ -1283,8 +1284,12 @@ if (typeof document !== 'undefined') {
     const row = s.ex[ex][+i],
       now = String(row[f as 'kg' | 'r'] ?? '');
     if (t.value !== now) t.value = now;
-    // A ticked set changed to a number that can only be a slip is not done any more, until the number is right.
-    const slip = row.ok ? setIssue(row, isTimed(planOf(s).find((e) => e[0] === ex)?.[2] ?? '')) : '';
+    // A ticked set changed to a number that can only be a slip, or to none, is not done any more, until the number is right.
+    // A plan that asks for no number ("as many as you can") takes a set without one.
+    const range = planOf(s).find((e) => e[0] === ex)?.[2] ?? '',
+      timed = isTimed(range),
+      gone = f === 'r' && (row.r === 0 || (row.r === '' && topOfRange(range)));
+    const slip = row.ok ? setIssue(row, timed) || (gone ? repsMissing(row, timed) : '') : '';
     if (slip) {
       row.ok = 0;
       delete row.rir;

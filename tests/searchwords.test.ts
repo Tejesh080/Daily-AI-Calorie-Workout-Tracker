@@ -234,6 +234,7 @@ describe('Indian foods by the word people type', () => {
     expect(said('gajar ka halwa')).toMatch(/^Carrot halwa/);
     expect(said('makhana kheer')).toMatch(/^Makhana kheer/);
     expect(said('kaju katli')).toMatch(/kaju/i);
+    expect(search('kheer').slice(0, 5).map(shownName).join()).not.toMatch(/cucumber/i);
     expect(said('aam panna')).toMatch(/panna/i);
   });
   it('shows both foods of two that are eaten together and are two foods in the tables', () => {

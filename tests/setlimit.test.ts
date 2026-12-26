@@ -60,6 +60,20 @@ describe('numbers of a set that can only be a slip of the finger', () => {
     expect(said).toEqual(['That is more than 1,000 reps. Check the number.']);
     expect(s.ex.bench).toEqual([set(60, 80000), set(60, 8, 1)]);
   });
+  it('are 0 reps and none at all: such a set is not done', () => {
+    const s = open({ bench: [set(60, 0), set(60, 8, 1), set(60, 8, 1)], plank: [set('', 40, 1)] });
+    tap('tickset', 'bench|0');
+    type('bench|1|r', '0');
+    type('bench|2|r', '');
+    type('plank|0|r', '');
+    expect(said).toEqual(['Type how many reps you did.', 'Type how many reps you did.', 'Type how many reps you did.', 'Type how many seconds it was.']);
+    expect(Object.values(s.ex).flat().map((x) => x.ok)).toEqual([0, 0, 0, 0]);
+    // One that was never started may keep its 0, and does not stand in the way of finishing.
+    said.length = 0;
+    s.ex.bench[1] = set(60, 8, 1);
+    tap('finish');
+    expect(said.join()).not.toMatch(/how many/);
+  });
   it('leaves the heaviest and the longest real sets alone', () => {
     const s = open({ bench: [set(600, 12), set('', 250)], plank: [set('', 1200)] });
     tap('tickset', 'bench|0');
