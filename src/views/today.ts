@@ -30,6 +30,7 @@ import { GLASS, mlText, waterDone, waterGoal, waterOf } from '../water';
 import { openSaveMeal } from './savemeal';
 import { openWeight } from './weight';
 import { NO_BAR, rangeSeg, seg } from './statblock';
+import { movedCard } from './moved';
 
 // ---------- drawing ----------
 
@@ -410,7 +411,7 @@ export function vToday() {
     isToday = d === t;
   noticeFood(d);
   const hello = quietDay(d) && nothingLogged() ? '<p class="mhello">Nothing logged yet. Tap + beside a meal to add food.</p>' : '';
-  return `<section class="wrap">${weekHtml(d)}
+  return `<section class="wrap">${movedCard()}${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${isToday ? weekLine() : ''}
   <h2 class="sr">Meals</h2>${hello}

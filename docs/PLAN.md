@@ -12,7 +12,7 @@ Written 10 December 2026, after pull request #155. It replaces the "batches" way
   - Your decisions, 13 December: Sex needs a tap and crash reports are asked on set-up (D1, D2, in #214), Undo after one-tap logging (D3, #222), "Discard changes?" in Edit food (D4, #217), dollars change prices only (D5, #223), Send list on Shop (D6, #215), Training under the meals (D16, #220), Most used ranked for the meal (D17, #218), averages leave out today (D18, #219), your own meals on the Meals tab (D19, #221), the weekly check-in on Today (D20, #224).
   - Waiting on you: D21 (an empty workout off the programme: the app has no way to start one yet; add a "Start an empty workout" button?) and D22 (check on your phone whether the keyboard pops up when the log sheet opens). D23 kept, D24 waits for the tier's name.
   - Not started: list your own exercises, a simpler programme editor, regrouped Settings, pantry items grouped and a card per store on Shop, and the three dollar-only shopping bugs (after the India launch).
-- **Part E (launch work): not started.** Sign-in is Google, once the app works fully and the UI and UX are finished; the paid AI tier waits on its name.
+- **Part E (launch work): begun.** Google sign-in was switched on on 26 December 2026 (`docs/RELEASE_CHECKLIST.md`, section 2b); the paid AI tier waits on its name.
 
 ## 1. Where we are
 

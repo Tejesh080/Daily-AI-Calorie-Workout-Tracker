@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 25 December 2026
+Last updated: 26 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information stays on your device.
 {accounts}
@@ -32,7 +32,7 @@ Signing in is optional. If you sign in with Google to back up and sync, a copy o
 - **Who can see it:** the server gives your data only to someone signed in to your account. The developer runs the database and can reach it too, and does so only to keep it working, to answer a request from you, or where the law requires it.
 - **How long:** for as long as you have the account. Food logs older than about 13 months are taken off your phone to save space and stay in the account.
 - **What stays on your phone:** the photos of your meals. They are not copied to your account.
-- **How to stop:** Signing out in Settings stops the copying and leaves the account as it is. Deleting the account removes it and everything in it. You can do that in the app (Settings, Delete account) or on the web page [Delete your account](https://calsandreps.vercel.app/delete-account.html). It is gone from the server at once and from its backups within 7 days. What is on your phone stays there until you delete it too.
+- **How to stop:** Signing out in Settings stops the copying and leaves the account as it is. Deleting the account removes it and everything in it. You can do that in the app (Settings, Back up and sync, Delete account) or on the web page [Delete your account](https://calsandreps.vercel.app/delete-account.html). It is gone from the server at once and from its backups within 7 days. What is on your phone stays there until you delete it too.
 
 You can see and correct your data in the app at any time, and save all of it as a file (Settings, Your data, Save backup). For anything else, write to us at the address under Contact. If you are in India and are not satisfied with our answer, you can complain to the Data Protection Board of India.
 {end}
@@ -95,7 +95,7 @@ Reminders (weigh-in, food log, gym days) are off unless you turn them on in Sett
 - **Export:** Settings, Your data, Export food log saves your food log as a CSV file you control.
 - **Delete:** Settings, Your data, Delete all my data erases everything the app has stored on the device. Uninstalling the app or clearing site data also removes it.
 {accounts}
-- **Signed in:** Delete all my data also empties your account and your other phones. Uninstalling does not. To remove the account itself, use Delete account in Settings or the web page above.
+- **Signed in:** Delete all my data also empties your account and your other phones. Uninstalling does not. To remove the account itself, use Settings, Back up and sync, Delete account, or the web page above.
 {end}
 
 ## Health information
@@ -113,3 +113,7 @@ If this policy changes, the new version will be published at this address with a
 ## Contact
 
 Questions about this policy can be sent to the developer contact email shown on the app's Google Play store listing.
+
+{accounts}
+Until the app is there, use the support address that Google shows when you sign in: on its page, tap the name after “to continue to”.
+{end}

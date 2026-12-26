@@ -4,7 +4,7 @@ import { FORMS, S, actOn, actionFor, beforeSettings, closeSheet, dayChanged, dra
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
 import { pushWidget } from './widget';
-import { signedInHere, syncChanged } from './sync/hook';
+import { signedInHere, syncChanged, syncRunning } from './sync/hook';
 import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
@@ -19,6 +19,7 @@ import { loadDB } from './foods';
 import { syncReminders } from './views/remind';
 import { loadState, requestPersist, type State } from './state';
 import { loadTester } from './tester';
+import { goesOn } from './moved';
 import { selectOnFocus, today } from './util';
 import { onTabTap, seeDiary } from './views/today';
 import './views/food';
@@ -29,7 +30,7 @@ import { mealsBack, mealsInside } from './views/meals';
 import { restNow } from './views/train';
 import { openProgress } from './views/progress';
 import './views/shop';
-import { askReports, reportsLater, welcomeBack, welcomeStep } from './views/settings';
+import { askReports, backFromGoogle, reportsLater, welcomeBack, welcomeStep } from './views/settings';
 import './views/mealmove';
 import './views/quick';
 import './views/recipe';
@@ -117,6 +118,8 @@ function dayCheck() {
   pushWidget(S, day);
 }
 dayCheck();
+/** Goes on syncing with the account whose session is on this phone. */
+const resume = () => void import('./sync/account').then((m) => m.resumeSync()).catch(() => {});
 /** Another window of the website has saved: show that, and never save older data over it. */
 const lookAgain = () => void takeNewer().then((got) => got && drawAdopted());
 // Two windows side by side are never hidden, so each tells the others when it has saved.
@@ -130,6 +133,7 @@ document.addEventListener('visibilitychange', () => {
   applyTextScale(); // the phone's text size may have changed while the app was in the background
   void syncSteps(); // pick up the steps walked since the app was last open
   if (!isNative()) lookAgain(); // another tab may have logged something meanwhile
+  if (S && signedInHere() && !syncRunning()) resume(); // or signed in
   dayCheck();
 });
 window.addEventListener('pagehide', () => void flushSave());
@@ -161,11 +165,16 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     idle(() => noteClosed(e, isNative() ? 'android' : 'web'));
     return;
   }
+  if (goesOn(data)) return;
   setState(data);
   seeDiary(); // food added from here on opens its meal on Today, wherever it was added
   await loadTester();
   if (!signedInHere()) await pruneSignedOut();
   markSaved();
+  // Back from Google on the website: Settings has the line that says who is signed in, and a new phone stays at the welcome
+  // until its data is there. The code stays in the address for the library, which is not loaded yet.
+  const back = /[?&](code|error)=/.test(location.search);
+  if (back) history.replaceState(null, '', location.pathname + location.search + (S.profile ? '#settings' : ''));
   // The splash screen never hides by itself (capacitor.config.ts), so it goes even if the first screen fails to draw.
   try {
     route();
@@ -217,8 +226,8 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   idle(() => loadDB().catch(() => {}));
   idle(() => void tidyPhotos());
   // Sign-in and sync load only for someone signed in on this phone, or coming back from Google on the website.
-  if (/[?&]code=/.test(location.search)) void import('./sync/account').then((m) => m.resumeSync()).catch(() => {});
-  else if (signedInHere()) idle(() => void import('./sync/account').then((m) => m.resumeSync()).catch(() => {}));
+  if (back) void backFromGoogle();
+  else if (signedInHere()) idle(resume);
   // Code loaded on first use (the AI sheet, importing, the food log export): fetch it now, in
   // idle time, so it is there offline and opens without a wait. The dishes are sized for the person in the same way, so
   // that the first tap on Meals finds them ready.

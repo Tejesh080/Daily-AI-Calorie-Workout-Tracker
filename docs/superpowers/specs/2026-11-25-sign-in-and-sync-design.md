@@ -1,5 +1,7 @@
 # Google sign-in and cloud sync: design
 
+Switched on on 26 December 2026. How it works today is in `AGENTS.md` (Sync, Accounts); this is the design it began with.
+
 Status: approved and partly built, 25 November 2026. Built: the database (`supabase/migrations/20261125000000_sync.sql`, PR #10) and the phone-side sync engine (`src/sync/`, PR #11). Not built yet: the Supabase connection in the app, Google sign-in, Settings. Sections 6 to 8 describe what was built.
 Implements phase 2 of `2026-11-24-india-launch-design.md`. AI logging and the paid tier are out of scope (moved to after the first launch on 25 November 2026).
 

@@ -212,7 +212,7 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   it('says when to back up: a Home Screen app has no browser data to clear, but goes with its icon', () => {
     for (const [nav, when] of [[homeScreen, 'delete the app'], [iphone, 'clear browser data'], [android, 'clear browser data']] as const) {
       on(nav);
-      expect(settings.settingsAll()).toContain(`Back up before you change phones or ${when}. The website counts anonymous page views, nothing from your log.`);
+      expect(settings.settingsAll()).toContain(`Sign in with Google or save a backup before you change phones or ${when}. The website counts anonymous page views, nothing from your log.`);
     }
   });
   it('the welcome can put a backup back, so nobody has to make up an answer to get to Settings', () => {

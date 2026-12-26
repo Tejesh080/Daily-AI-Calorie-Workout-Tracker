@@ -1,4 +1,4 @@
-import type { State } from '../state';
+import { defaultState, type State } from '../state';
 import { MAX_ID, hash } from '../util';
 import { applyRecord, mergeFirst, recKey, toRecords, type Kind, type Op, type Rec, type RecData } from './records';
 
@@ -33,6 +33,8 @@ export interface SyncMeta {
   started: boolean;
   /** Whose account this progress belongs to: another account starts afresh. */
   user?: string;
+  /** What this phone uploaded since the last download that was finished, as the server numbered it: its own changes, when they come back down. */
+  mine?: string[];
 }
 export const emptyMeta = (): SyncMeta => ({ cursor: 0, outbox: [], base: {}, started: false });
 
@@ -80,6 +82,9 @@ function inOrder(x: unknown): unknown {
  */
 const text = (data: RecData) => JSON.stringify(inOrder(data));
 const hashData = (data: RecData) => hash(text(data));
+let asNew: Map<string, string> | undefined;
+/** Whether a record says what it says on a phone nobody has set up: the targets, settings and empty shopping list the app starts with. */
+const untouched = (key: string, json: string) => (asNew ??= new Map([...toRecords(defaultState())].map(([k, r]) => [k, text(r.data)]))).get(key) === json;
 /** The record a change came from: its key and where it stands in the server's order. */
 const stamp = (r: PushedRow) => `${recKey(r.kind, r.id)}@${r.rev}`;
 
@@ -88,12 +93,12 @@ export class SyncEngine {
   private readonly meta: SyncMeta;
   private readonly getState: () => State;
   private readonly pageSize: number;
-  /** What this phone uploaded, as the server numbered it, so its own changes are known when they come back down. */
-  private mine = new Set<string>();
   /** Records the account cannot take (see MAX_ID, MAX_ROOM): they live on this phone only. */
   private held: Rec[] = [];
   /** Whether the account had no room for what this phone sent at the last round. It waits here, and `unsent()` stays true. */
   full = false;
+  /** How many records changed here on the account's word since that was last asked (`took()`). */
+  private came = 0;
 
   constructor(o: { server: SyncServer; meta: SyncMeta; getState: () => State; pageSize?: number }) {
     this.server = o.server;
@@ -106,19 +111,28 @@ export class SyncEngine {
    * One full round: (first time only) download, then record local changes, upload them, download others'. `full`: the
    * account had no room for what was sent. That is no error: the rest of the round is done, so what other phones
    * changed still comes down, and what could not go up waits on this phone.
+   *
+   * What still waits from an earlier round may have arrived then, with only the answer lost. So what other phones did
+   * since is looked at first: sent again as new, a food that one of them has deleted would come back.
    */
   async sync(): Promise<{ pushed: number; pulled: number; full: boolean }> {
-    let pulled = 0;
     if (!this.meta.started) {
       // A new phone takes the account's copy first, so its empty defaults never overwrite real data.
-      pulled += await this.pullAll(true);
+      await this.pullAll(true);
       this.meta.started = true;
-    }
+    } else if (this.meta.outbox.length) await this.pullAll();
     this.capture();
-    const { pushed, gone, full } = await this.pushAll();
-    pulled += gone + (await this.pullAll());
+    const { pushed, full } = await this.pushAll();
+    await this.pullAll();
     this.full = full;
-    return { pushed, pulled, full };
+    return { pushed, pulled: this.took(), full };
+  }
+
+  /** How many records changed here on the account's word and were not told of yet. A round that breaks off part-way has changed some. */
+  took(): number {
+    const n = this.came;
+    this.came = 0;
+    return n;
   }
 
   /**
@@ -136,13 +150,21 @@ export class SyncEngine {
     return this.meta.outbox.length ? undefined : this.held[0];
   }
 
-  /** Queue every record that changed since it was last synced or captured. */
-  capture(): void {
-    const recs = toRecords(this.getState());
+  /**
+   * Queue every record that changed since it was last synced or captured. `known`: only what the account has given this
+   * phone already, while the first download is still coming; the phone's own goes up after it.
+   */
+  capture(known = false): void {
+    const s = this.getState();
+    const recs = toRecords(s);
     const base = this.meta.base;
     this.held = [];
     for (const [key, rec] of recs) {
+      if (known && (!(key in base) || SHARED_ID.has(rec.kind))) continue;
       const json = text(rec.data);
+      // Nobody has filled in the form on this phone, so these are nobody's targets and settings. In an account made here
+      // they would take the place of the real ones, as soon as the phone that has those signs in.
+      if (!s.profile && !(key in base) && untouched(key, json)) continue;
       if (rec.id.length < 1 || rec.id.length > MAX_ID || !fits(rec.data, json)) {
         this.held.push(rec);
         continue;
@@ -166,38 +188,39 @@ export class SyncEngine {
   private queue(op: Op) {
     const key = recKey(op.kind, op.id);
     const i = this.meta.outbox.findIndex((o) => recKey(o.kind, o.id) === key);
+    if (i < 0) return void this.meta.outbox.push(op);
+    const was = this.meta.outbox[i];
     // Changed again before it was sent: it is still one the account has not had.
-    if (i >= 0) this.meta.outbox[i] = this.meta.outbox[i].fresh && !op.deleted ? { ...op, fresh: true } : op;
-    else this.meta.outbox.push(op);
+    if (!op.deleted && was.fresh) op = { ...op, fresh: true };
+    if (!op.deleted && (was.deleted || was.again)) op = { ...op, again: true };
+    this.meta.outbox[i] = op;
   }
 
   /**
-   * Uploads what is waiting. `gone`: how many records left this phone because they had been deleted on another.
-   * `full`: the account refused something for want of room; that stays in the outbox. The rest still goes: a refused batch is
-   * sent again in parts, first what was deleted, which makes room, then what was changed, then what is new. Or one new
-   * weigh-in held back every deletion after it, and a full account could never be made emptier.
+   * Uploads what is waiting. `full`: the account refused something for want of room; that stays in the outbox. The rest
+   * still goes: a refused batch is sent again in parts, first what was deleted, which makes room, then what was changed,
+   * then what is new. Or one new weigh-in held back every deletion after it, and a full account could never be made emptier.
    */
-  private async pushAll(): Promise<{ pushed: number; gone: number; full: boolean }> {
-    let pushed = 0,
-      gone = 0;
+  private async pushAll(): Promise<{ pushed: number; full: boolean }> {
+    let pushed = 0;
     /** What there is no room for in this round. */
     const waits = new Set<Op>();
     /** Sends these changes; false when the account has no room for them. */
     const send = async (batch: Op[]): Promise<boolean> => {
       let res: PushedRow[];
       try {
-        res = await this.server.push(batch);
+        res = await this.server.push(batch.map(({ again: _ours, ...op }) => op));
       } catch (e) {
         if (e instanceof Error && e.message === ACCOUNT_FULL) return false;
         throw e;
       }
       const sent = new Map(batch.map((op) => [recKey(op.kind, op.id), op]));
-      for (const r of res) this.mine.add(stamp(r));
+      (this.meta.mine ??= []).push(...res.map(stamp));
       // Remove only the ops that were sent; a newer change queued meanwhile stays.
       this.meta.outbox = this.meta.outbox.filter((op) => !batch.includes(op));
       // The account keeps deleted what another phone deleted, whatever was changed here. It is taken out at once: the
       // deletion may have come down already, while the change was being made, and would not come again.
-      gone += this.applyRows(res.filter((r) => r.deleted && !sent.get(recKey(r.kind, r.id))?.deleted).map((r) => ({ ...r, data: null })), false);
+      this.applyRows(res.filter((r) => r.deleted && !sent.get(recKey(r.kind, r.id))?.deleted).map((r) => ({ ...r, data: null })), false);
       pushed += res.length;
       return true;
     };
@@ -220,35 +243,38 @@ export class SyncEngine {
       // Still no room for a new record: no other new one is tried in this round.
       if (fresh.length && (fresh.length === batch.length || !(await send(fresh)))) this.meta.outbox.filter((op) => !op.deleted && op.fresh).forEach((op) => waits.add(op));
     }
-    return { pushed, gone, full: waits.size > 0 };
+    return { pushed, full: waits.size > 0 };
   }
 
-  /** Downloads what is new, page by page; returns how many records changed here. `first`: the first download on this phone. */
-  private async pullAll(first = false): Promise<number> {
-    let changed = 0;
+  /** Downloads what is new, page by page. `first`: the first download on this phone. */
+  private async pullAll(first = false): Promise<void> {
+    const mine = new Set(this.meta.mine);
     for (;;) {
       const rows = await this.server.pull(this.meta.cursor, this.pageSize);
       if (!rows.length) break;
-      const theirs = rows.filter((r) => !this.mine.has(stamp(r)));
+      const theirs = rows.filter((r) => !mine.has(stamp(r)));
       if (theirs.length) {
         // What was changed on this phone while the answer was on its way goes up next, and is never overwritten by it.
-        if (!first) this.capture();
+        this.capture(first);
+        // Made here and deleted by another phone: it did arrive, whatever this phone heard of it. Not so for what is named
+        // after a day, which every phone can have made for itself.
+        const dead = new Set(theirs.filter((r) => r.deleted && !SHARED_ID.has(r.kind)).map((r) => recKey(r.kind, r.id)));
+        this.meta.outbox = this.meta.outbox.filter((o) => !(o.fresh && !o.again && dead.has(recKey(o.kind, o.id))));
         const pending = new Set(this.meta.outbox.map((o) => recKey(o.kind, o.id)));
-        changed += this.applyRows(theirs.filter((r) => !pending.has(recKey(r.kind, r.id))), first);
+        this.applyRows(theirs.filter((r) => !pending.has(recKey(r.kind, r.id))), first);
       }
       this.meta.cursor = Math.max(this.meta.cursor, ...rows.map((r) => r.rev));
       if (rows.length < this.pageSize) break;
     }
     // Everything uploaded so far has come back, or is behind the cursor.
-    this.mine.clear();
-    return changed;
+    delete this.meta.mine;
   }
 
   /** Apply server rows to the save and remember them as synced. */
-  private applyRows(rows: PulledRow[], first: boolean): number {
-    // A deletion on the account says nothing about a day this phone logged for itself before it ever signed in.
-    const news = first ? rows.filter((r) => !(r.deleted && SHARED_ID.has(r.kind))) : rows;
-    if (!news.length) return 0;
+  private applyRows(rows: PulledRow[], first: boolean): void {
+    const news = first ? this.aboutHere(rows) : rows;
+    if (!news.length) return;
+    this.came += news.length;
     const s = this.getState();
     for (const r of news) applyRecord(s, r.kind, r.id, r.deleted ? null : first ? mergeFirst(s, r.kind, r.id, r.data!) : r.data);
     const recs = toRecords(s);
@@ -259,7 +285,25 @@ export class SyncEngine {
       if (rec) this.meta.base[key] = first && (r.kind === 'day' || r.kind === 'weight' || r.kind === 'shop') ? hashData(this.asApplied(r)) : hashData(rec.data);
       else delete this.meta.base[key];
     }
-    return news.length;
+  }
+
+  /**
+   * On the first download, without the deletions that say nothing about this phone: of a day it had logged for itself before
+   * it ever signed in. A day that only came from the account, in an earlier part of the same download, does go.
+   */
+  private aboutHere(rows: PulledRow[]): PulledRow[] {
+    const shared = (r: PulledRow) => r.deleted && SHARED_ID.has(r.kind);
+    if (!rows.some(shared)) return rows;
+    const recs = toRecords(this.getState()),
+      base = this.meta.base;
+    return rows.filter((r) => {
+      if (!shared(r)) return true;
+      const key = recKey(r.kind, r.id),
+        rec = recs.get(key);
+      if (rec && base[key] === hashData(rec.data)) return true;
+      delete base[key]; // the account has it no more, so what is here goes up as something new
+      return false;
+    });
   }
 
   /** The account's own version of a record, the way it would stand on a phone with nothing else. */

@@ -60,7 +60,7 @@ describe('the app name', () => {
   it('leaves the old name in no file of the repository, but for the old web address where it is needed', () => {
     const MAY = [
       'AGENTS.md', // says that the old address has to stay
-      'src/moved.ts', 'vercel.json', 'tests/moved.test.ts', // send people on from there
+      'src/moved.ts', 'vercel.json', 'tests/moved.test.ts', 'scripts/signin-check.mjs', // send people on from there
       'supabase/migrations/20261125000000_sync.sql', 'supabase/migrations/20261126000000_ai.sql', // applied: never edited
       'tests/appname.test.ts',
     ];

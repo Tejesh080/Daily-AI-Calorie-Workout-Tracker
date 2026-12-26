@@ -45,6 +45,7 @@ export function standIn() {
     body: fake(),
     documentElement: fake(),
     addEventListener: (k: string, f: (e: unknown) => void) => void (heard[k] ??= []).push(f),
+    removeEventListener: (k: string, f: (e: unknown) => void) => void (heard[k] = (heard[k] ?? []).filter((x) => x !== f)),
     querySelector(q: string) {
       if (fixed[q]) return fixed[q];
       if (/^#[\w-]+$/.test(q)) return byId(q.slice(1));

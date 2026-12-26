@@ -2,8 +2,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
-import { S, flushSave, followPrefs, render, route, save, toast } from '../app';
+import { S, flushSave, followPrefs, render, route, save, tab, toast } from '../app';
 import { clearPhone } from '../clear';
+import { noteError } from '../crash';
 import { prune } from '../logic';
 import { timeLimit, today } from '../util';
 import { SyncEngine, emptyMeta, type SyncMeta } from './engine';
@@ -11,7 +12,7 @@ import { recKey, recName } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
 import { loadBackup, loadMeta, saveBackup, saveMeta } from './store';
-import { AUTH_KEY, savedUser, setSync, setSyncStatus, signedInHere } from './hook';
+import { AUTH_KEY, forgetSession, savedUser, setSync, setSyncStatus, signedInHere } from './hook';
 
 // Google sign-in, backup and sync (design: docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md). Loaded
 // with import() only when the person signs in or is already signed in, so the free offline app never loads the
@@ -46,30 +47,69 @@ async function sha256Hex(s: string): Promise<string> {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+/** How long signing in and deleting the account wait for an answer. On a connection that stalls, the app then says something. */
+const GIVE_UP_MS = 20_000;
+const NO_ANSWER = 'No answer';
+const GOOGLE = { google: { webClientId: GOOGLE_WEB_CLIENT_ID } };
+/** The answer, or an error once it has been waited for long enough. */
+const inTime = <T>(p: PromiseLike<T>): Promise<T> => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error(NO_ANSWER)), GIVE_UP_MS))]);
+
+/** Why nobody is signed in, in plain words. That someone changed their mind, or has no signal, is no fault and not reported. */
+function failed(e: unknown): string {
+  const { name = '', message = String(e), details } = (e ?? {}) as { name?: string; message?: string; details?: { error?: string } | null };
+  if (/cancel|access_denied/i.test(`${message} ${details?.error}`)) return 'Sign-in cancelled';
+  if (message === NO_ANSWER || name === 'AuthRetryableFetchError') return 'Couldn’t reach the server. Check your connection and try again.';
+  noteError(e);
+  // The key this build was signed with is not in the project at Google yet, or not for long (docs/RELEASE_CHECKLIST.md, 2b).
+  if (/not configured for this installed build/i.test(message)) return 'Google doesn’t know this version of the app yet. Try again in a few hours.';
+  return 'Couldn’t sign in with Google. Try again.';
+}
+
 /**
- * Signs in with Google. On Android it resolves once signed in ('ok'); on the website the page goes to Google and
- * comes back ('redirect'). Any other answer is the reason it failed, in plain words.
+ * Signs in with Google. On Android it resolves once signed in and after the first sync ('ok'); on the website the page goes
+ * to Google and comes back ('redirect', then finishSignIn()). Any other answer is the reason it failed, in plain words.
+ * `begun`: told as soon as the person is signed in, because the first sync can take a while.
  */
-export async function signIn(): Promise<string> {
+export async function signIn(begun = () => {}): Promise<string> {
   if (!GOOGLE_WEB_CLIENT_ID) return 'Google sign-in is not set up yet';
+  // Without a connection the website would leave for a page that does not come.
+  if (navigator.onLine === false) return 'You’re offline. Connect to the internet to sign in.';
   if (!Capacitor.isNativePlatform()) {
-    const { error } = await sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-    return error ? error.message : 'redirect';
+    await flushSave();
+    // The choice of account is always offered. Google goes on by itself with the only one it knows, and who has two, or
+    // signed in with the wrong one, could never take the other.
+    const { error } = await sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
+    return error ? failed(error) : 'redirect';
   }
   try {
-    await SocialLogin.initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID } });
+    await SocialLogin.initialize(GOOGLE);
     // Google gets the hashed nonce and puts it in the token; Supabase gets the plain one and checks they match.
     const raw = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
     const res = await SocialLogin.login({ provider: 'google', options: { nonce: await sha256Hex(raw) } });
     const token = (res.result as { idToken?: string | null }).idToken;
     if (!token) return 'Google didn’t finish the sign-in. Try again.';
-    const { error } = await sb().auth.signInWithIdToken({ provider: 'google', token, nonce: raw });
-    if (error) return error.message;
+    const { error } = await inTime(sb().auth.signInWithIdToken({ provider: 'google', token, nonce: raw }));
+    if (error) return failed(error);
   } catch (e) {
-    const m = String((e as Error)?.message ?? e);
-    return /cancel/i.test(m) ? 'Sign-in cancelled' : 'Couldn’t sign in with Google. Try again.';
+    return failed(e);
   }
+  begun();
   await startSync(true);
+  return 'ok';
+}
+
+/**
+ * Back from Google on the website, with a one-time code in the address, which the library trades for a session, or with
+ * the reason why there is none. 'ok' once signed in and after the first sync, else why not, in plain words.
+ */
+export async function finishSignIn(begun = () => {}): Promise<string> {
+  const { auth } = sb();
+  const { why, session } = await inTime(auth.initialize().then(async (r) => ({ why: r.error as unknown, session: (await auth.getSession()).data.session }))).catch((e: unknown) => ({ why: e, session: null }));
+  // Used or refused, the code has no more business in the address.
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (!session) return why ? failed(why) : 'Google didn’t finish the sign-in. Try again.';
+  begun();
+  await startSync(!(await loadBackup()));
   return 'ok';
 }
 
@@ -84,8 +124,9 @@ const onVisible = () => {
 /** Something came down from the account: settings apply now, not at the next start, and the screen shows it. */
 function showPulled() {
   followPrefs();
-  // Without the person's details only the welcome screen can show. Otherwise never under someone typing in a box.
-  if (S.profile) render();
+  // On a new phone the welcome makes way for Today, and without the person's details only the welcome can show.
+  // Otherwise never under someone typing in a box.
+  if (S.profile && tab !== 'welcome') render();
   else route();
 }
 
@@ -115,13 +156,7 @@ function accountGone() {
   endedElsewhere('Your account was deleted, so this phone is signed out. Everything you logged is still on this phone.');
   // Nothing is in an account any more: with one made later, everything on this phone goes up again.
   void saveMeta(emptyMeta()).catch(() => {});
-  leaving = true;
-  void sb()
-    .auth.signOut({ scope: 'local' })
-    .catch(() => {})
-    .then(() => {
-      leaving = false;
-    });
+  void leave();
 }
 
 /**
@@ -129,7 +164,7 @@ function accountGone() {
  * engine downloads the account's data before uploading the phone's, so the two are combined and nothing is lost.
  * Signed in but with no way to renew the session (no network), it starts all the same and tries until it can.
  */
-async function startSync(first: boolean) {
+async function begin(first: boolean) {
   const { data } = await sb().auth.getSession();
   const user = data.session?.user ?? (signedInHere() ? savedUser() : null);
   if (!user) return;
@@ -154,7 +189,13 @@ async function startSync(first: boolean) {
   const e = new SyncEngine({ server: rpcServer(sb()), meta: m, getState: () => S });
   engine = e;
   const r = new SyncRunner({
-    sync: () => e.sync(),
+    sync: () =>
+      e.sync().catch((err: unknown) => {
+        // The signal was lost part-way. What has come down by then is on this phone, so the screen shows it: a new phone
+        // stood at the welcome with everything loaded behind it.
+        if (e.took()) showPulled();
+        throw err;
+      }),
     // The app's data first, then the sync progress: if the app closes in between, or the data cannot be saved, the
     // next sync repeats the step. Signed out meanwhile, this progress is no longer the phone's.
     persist: async () => {
@@ -174,12 +215,14 @@ async function startSync(first: boolean) {
   await r.syncNow();
 }
 
-/** At start-up on a phone with a saved session, or back from Google on the website: carry on syncing. */
+/** The start that is under way. Asked for twice at once, two engines would run side by side on one log. */
+let starting: Promise<void> | null = null;
+const startSync = (first: boolean): Promise<void> => (starting ??= begin(first).finally(() => (starting = null)));
+
+/** At start-up on a phone with a saved session, and in a window of the website when another one has signed in: carry on syncing. */
 export async function resumeSync(): Promise<void> {
   const was = signedInHere();
   const { data } = await sb().auth.getSession();
-  // Back from Google on the website: the one-time code has been used, so take it out of the address.
-  if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
   // No session can also mean it ran out and there is no network to renew it: the person is still signed in.
   if (data.session || signedInHere()) await startSync(!(await loadBackup()));
   // The saved session could not be renewed, and the library took it off the phone: the account was deleted on the
@@ -190,11 +233,16 @@ export async function resumeSync(): Promise<void> {
 /** Takes this phone's session away. Asked for here, so it is not taken for one that ended somewhere else. */
 async function leave() {
   leaving = true;
-  try {
-    await sb().auth.signOut({ scope: 'local' });
-  } finally {
-    leaving = false;
-  }
+  await sb()
+    .auth.signOut({ scope: 'local' })
+    .catch(() => {});
+  forgetSession();
+  leaving = false;
+  // Google's part of the Android app keeps a token of its own, and would offer the same account first the next time.
+  if (Capacitor.isNativePlatform())
+    void SocialLogin.initialize(GOOGLE)
+      .then(() => SocialLogin.logout({ provider: 'google' }))
+      .catch(() => {});
 }
 
 /**
@@ -218,9 +266,6 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
 }
 
 /** Deletes the account and everything in it on the server. This phone keeps its own copy of the data. */
-/** How long deleting the account waits for an answer. On a connection that stalls, the button then says something. */
-const GIVE_UP_MS = 20_000;
-
 export async function deleteAccount(): Promise<'ok' | string> {
   const { error } = await sb().rpc('delete_my_account', {}).abortSignal(timeLimit(GIVE_UP_MS));
   if (error) return 'Couldn’t delete the account. Check your connection and try again.';

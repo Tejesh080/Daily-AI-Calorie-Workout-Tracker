@@ -8,7 +8,7 @@
 **Cals and Reps: daily AI calories and workouts tracker.**<br>
 A free app for losing fat while eating the food you already eat.<br>
 Log your food with its vitamins and minerals, follow a workout plan you can change,<br>
-and see your weight over time. Your log stays on your phone, and the app works without internet.
+and see your weight over time. You don’t need an account, and the app works without internet.
 
 [![CI](https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker/actions/workflows/ci.yml)
 [![Android build](https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker/actions/workflows/android.yml)
@@ -35,7 +35,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 - **Nutrients.** Calories, protein, carbs and fat, and up to 25 more: vitamins, minerals, fibre, sugars, saturated fat, cholesterol and omega-3.
 - **Workouts.** A gym plan for 3 or 4 days a week, or a plan for home that needs no equipment. Every exercise comes with a video, and the gym ones with a photo too.
 - **Weight.** The average of the last 7 days, so one salty dinner doesn’t worry you, and around when you reach your goal.
-- **Your data.** No account and no ads. Your log stays on your phone, and the app works without internet.
+- **Your data.** Your log stays on your phone, and the app works without internet. No ads. If you want a copy for your next phone, sign in with Google.
 
 ## Screens
 
@@ -312,7 +312,7 @@ docs/                plans, specs, the privacy policy, store listing and release
 
 Before the first launch, a free app on Google Play in India:
 
-- [ ] Google sign-in and cloud sync, with account deletion in the app and on the web (the database and sync engine are built and tested)
+- [x] Google sign-in and cloud sync, with account deletion in the app and on the web
 - [ ] Google Play release: final icon and feature graphic, then a 14-day closed test with at least 12 testers
 
 After the launch:

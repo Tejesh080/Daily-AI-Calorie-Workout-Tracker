@@ -18,6 +18,15 @@ export function signedInHere(): boolean {
   }
 }
 
+/** Takes the saved session off this phone, whatever the library made of it. */
+export function forgetSession() {
+  try {
+    localStorage.removeItem(AUTH_KEY);
+  } catch {
+    /* a browser that keeps nothing has nothing to take away */
+  }
+}
+
 /** The account whose session is saved on this phone, read without the Supabase library or the network. */
 export function savedUser(): { id?: string; email?: string } {
   try {

@@ -4,7 +4,9 @@ Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, af
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
 
-## Start here: what is waiting, 25 December 2026
+## Start here: what is waiting, 26 December 2026
+
+**Google sign-in and the old name.** Sign-in, backup and sync are switched on, with a line in Settings and a way in on the welcome, and the old project name is gone from everything but the data on the phone and the old web address. How it works: AGENTS.md (Sync, Accounts, the first paragraph). Not tried yet: Google’s own dialog on a real phone. Open: `docs/RELEASE_CHECKLIST.md`, section 2b (Supabase Pro, a contact address, more keys at Google for the Play build, an own web address).
 
 **Factory AI's second report and amounts in grams** are on main since 26 December 2026 (`tests/provenfaults.test.ts`, `tests/easydish.test.ts`). Of its 24 faults 20 were still there and are fixed; one was fixed already, one was about buttons that have moved, and two do not happen: `behavior: 'instant'` works in Chrome 80 to 104, and a browser keeps the order of two saves (300 of 300). In the same go every ½, ¾ and quarter serving went, at the owner's wish: amounts are whole pieces or grams. The fix for calories below zero is in `supabase/functions/ai-food/sanitize.ts`, live as version 30 of the server since the same day (version 29: `65c06a0`). The device check then found a fault of its own: a pulled row fell shut on a busy phone (10 of 48 pulls), because the finger's last moves come with its lift. Fixed for rows and sheets, 0 of 48 since.
 
@@ -152,7 +154,7 @@ The owner had also forgotten the tester code. Nobody but Supabase has it, and Su
 
 ## Waiting on the owner
 
-- Before Google sign-in goes live: `docs/RELEASE_CHECKLIST.md`, section 2b. Built on 23 December 2026 and waiting for it: room for one account (50,000 records, 25 MB), the web page for deleting an account, the policy with accounts, the data safety answers and the sheet that asks before Google opens. All six migrations are on the live database since 25 December 2026.
+- What Google sign-in still needs before the store: `docs/RELEASE_CHECKLIST.md`, section 2b.
 - Name the AI service in the privacy policy. AI logging left DeepSeek on 23 December 2026 for the service whose key and address the owner saved in Supabase as `ELEVENVOICE_API_KEY_FOR_GPT` and `ELEVENVOICE_BASE_URL`. The policy says "an outside AI service" until the owner says who runs it and in which country.
 - The AI test set has not run with the new service. It needs the same two secrets in GitHub, and skips itself until then.
 - Packaged foods are looked up online after the estimate shows (AGENTS.md, AI logging): in Open Food Facts first, which costs nothing, then with the AI service's own web search. Whether that one works is still not known: the service answered the two look-ups it has had (23 December) with "not found". Since then the log says how often it searched: `ai-food lookup … searches=0`, `400` or `404` means that the service offers no web search. At OpenAI’s price a search is 1 US cent plus what it reads, many times what a meal costs: count that in with the ₹30 tier.

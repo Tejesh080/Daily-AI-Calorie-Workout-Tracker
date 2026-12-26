@@ -116,6 +116,9 @@ async function look(dark) {
     await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((done) => setTimeout(done, 1000))]));
     await p.addScriptTag({ content: axeSrc });
     const res = await p.evaluate(async () => {
+      // A message caught while it fades is as pale as that moment: it is looked at in full.
+      document.querySelectorAll('.toast').forEach((t) => t.style.setProperty('animation', 'none'));
+      document.querySelectorAll('.toast').forEach((t) => t.style.setProperty('opacity', '1'));
       // eslint-disable-next-line no-undef
       const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
       return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 40).map((n) => `${n.target.join(' ')}  ${n.failureSummary.split('\n').slice(1, 2).join('').trim()}`) }));

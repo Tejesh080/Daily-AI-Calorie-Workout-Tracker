@@ -1,0 +1,119 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { standIn } from './page';
+
+// Signing in on the website: the page is left for Google's and comes back with a one-time code, or with a reason why not.
+// Nothing was said after that before 26 December 2026. The library is stood in for; the real one, a real browser and the
+// real database rules were tried with scripts/signin-check.mjs.
+const web = vi.hoisted(() => ({ session: null as unknown, error: null as unknown, asked: [] as { options: Record<string, unknown> }[], rows: [] as unknown[], left: Infinity }));
+vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client' }));
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => ({
+    auth: {
+      initialize: async () => ({ error: web.error }),
+      getSession: async () => ({ data: { session: web.session } }),
+      signInWithOAuth: async (o: { options: Record<string, unknown> }) => (web.asked.push(o), { error: null }),
+      signOut: async () => ((web.session = null), { error: null }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+    },
+    rpc: async (fn: string, a: { after_rev?: number }) => (web.left-- > 0 ? { data: fn === 'sync_pull' && !a.after_rev ? web.rows : [], error: null } : { data: null, error: { message: 'fetch failed' } }),
+  }),
+}));
+
+const page = standIn();
+vi.stubGlobal('navigator', { onLine: true });
+vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+vi.stubGlobal('addEventListener', () => {});
+vi.stubGlobal('removeEventListener', () => {});
+const app = await import('../src/app');
+const { defaultState, kvClear } = await import('../src/state');
+const settings = await import('../src/views/settings');
+await import('../src/views/today');
+const { setSync } = await import('../src/sync/hook');
+const profile = { sex: 'f' as const, age: 34, heightCm: 160, startKg: 72, goalKg: 62, activity: 1.375, pace: 0.5, diet: 'veg' as const };
+const said = () => page.message().replace(/<[^>]+>/g, '');
+let address = '';
+
+/** The website opened again by Google with this address, by someone who has a log here (`used`) or on a new phone. */
+async function back(search: string, used: boolean) {
+  address = `/${search}`;
+  setSync(null);
+  await kvClear([]);
+  vi.stubGlobal('location', { hash: '', search, pathname: '/', origin: 'https://calsandreps.vercel.app', hostname: 'calsandreps.vercel.app' });
+  app.setState({ ...defaultState(), ...(used && { profile }) });
+  app.route();
+  await settings.backFromGoogle();
+}
+beforeEach(() => {
+  Object.assign(web, { session: null, error: null, asked: [], rows: [], left: Infinity });
+  vi.stubGlobal('history', { replaceState: (_s: unknown, _t: string, url: string) => (address = url) });
+  setSync(null);
+  page.clear();
+});
+const priya = { user: { id: 'u1', email: 'priya@example.com' } };
+
+describe('going to Google', () => {
+  it('comes back to this page, and always offers the choice of account', async () => {
+    vi.stubGlobal('location', { hash: '#settings', search: '', pathname: '/', origin: 'https://calsandreps.vercel.app', hostname: 'calsandreps.vercel.app' });
+    app.setState({ ...defaultState(), profile });
+    const { signIn } = await import('../src/sync/account');
+    expect(await signIn()).toBe('redirect');
+    expect(web.asked).toEqual([{ provider: 'google', options: { redirectTo: 'https://calsandreps.vercel.app/', queryParams: { prompt: 'select_account' } } }]);
+  });
+});
+
+describe('back from Google', () => {
+  it('says that the person is signed in, and takes the one-time code out of the address', async () => {
+    web.session = priya;
+    await back('?code=once', true);
+    expect(said()).toBe('Signed in. Your data is syncing.');
+    expect(address).toBe('/');
+  });
+  it('on a new phone brings what is in the account', async () => {
+    web.session = priya;
+    web.rows = [{ kind: 'profile', id: 'profile', rev: 1, deleted: false, data: { value: profile } }];
+    await back('?code=once', false);
+    expect(app.tab).toBe('today');
+    expect(said()).toBe('Everything in your account is now on this phone');
+  });
+  it('on a new phone says so when the account is empty, or when not all of it came', async () => {
+    web.session = priya;
+    await back('?code=once', false);
+    expect(app.tab).toBe('welcome');
+    expect(said()).toBe('There is nothing in this account yet. Fill in the form to start.');
+    web.left = 0;
+    await back('?code=once', false);
+    expect(said()).toBe('Couldn’t get your data yet. It tries again by itself.');
+    web.left = 1;
+    web.rows = [{ kind: 'profile', id: 'profile', rev: 1, deleted: false, data: { value: profile } }];
+    await back('?code=once', false);
+    expect(app.tab).toBe('today');
+    expect(said()).toBe('Couldn’t get all of your data yet. It tries again by itself.');
+  });
+  it('says why nobody is signed in, and cleans the address as well', async () => {
+    const why = async (error: unknown) => {
+      web.error = error;
+      await back('?error=access_denied', true);
+      expect(address).toBe('/');
+      return said();
+    };
+    expect(await why({ name: 'AuthImplicitGrantRedirectError', message: 'The user denied the request', details: { error: 'access_denied', code: 'access_denied' } })).toBe('Sign-in cancelled');
+    expect(await why({ name: 'AuthRetryableFetchError', message: 'Failed to fetch' })).toBe('Couldn’t reach the server. Check your connection and try again.');
+    expect(await why({ name: 'AuthApiError', message: 'invalid flow state, flow state has expired' })).toBe('Couldn’t sign in with Google. Try again.');
+    expect(await why(null)).toBe('Google didn’t finish the sign-in. Try again.');
+  });
+});
+
+describe('the welcome', () => {
+  it('offers the ways back, and says who is signed in once someone is', async () => {
+    vi.stubGlobal('location', { hash: '', search: '', pathname: '/', origin: 'https://calsandreps.vercel.app', hostname: 'calsandreps.vercel.app' });
+    app.setState(defaultState());
+    const out = settings.vWelcome();
+    expect(out).toMatch(/<span>Used Cals and Reps before\?<\/span><button type="button" class="link" data-act="signin">Sign in with Google<\/button><button type="button" class="link" data-act="pickfile" data-k="importf">Restore a backup<\/button>/);
+    expect(out).toContain('everything stays on this phone unless you sign in');
+    setSync({ changed: () => {}, now: async () => {} }, 'priya@example.com');
+    const inn = settings.vWelcome();
+    expect(inn).toMatch(/<span>Signed in as <b>priya@<wbr>example\.<wbr>com<\/b><\/span><span id="syncst">Starting<\/span><button type="button" class="link" data-act="wzout">Sign out<\/button>/);
+    expect(inn).not.toContain('data-act="signin"');
+  });
+});

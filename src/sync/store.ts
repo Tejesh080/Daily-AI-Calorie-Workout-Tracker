@@ -13,9 +13,10 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 
 function isMeta(v: unknown): v is SyncMeta {
   if (!isObj(v)) return false;
-  const { cursor, outbox, base, started, user } = v;
+  const { cursor, outbox, base, started, user, mine } = v;
   return (
     (user === undefined || typeof user === 'string') &&
+    (mine === undefined || (Array.isArray(mine) && mine.every((x) => typeof x === 'string'))) &&
     typeof cursor === 'number' &&
     Number.isFinite(cursor) &&
     cursor >= 0 &&

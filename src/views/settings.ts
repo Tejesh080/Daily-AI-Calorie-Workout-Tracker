@@ -16,7 +16,7 @@ import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { WATER_GOAL_HELP, mlText, waterGoal } from '../water';
 import { stepGoal } from '../steps';
-import { $, DAYS, addDays, backSvg, esc, fmt, nice, num, setCurrency, today, withUnits } from '../util';
+import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, setCurrency, today, withUnits } from '../util';
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { goSvg } from './menudish';
@@ -24,7 +24,9 @@ import { refuse, wrongBox } from '../feedback';
 import { planForMove } from '../logic';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
 import { GOOGLE_WEB_CLIENT_ID } from '../config';
-import { onSyncStatus, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
+import { onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
+import { atOldAddress } from '../moved';
+import { movedCard, saveWord } from './moved';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -208,9 +210,11 @@ const pickBackup = (look: string, text: string) =>
  */
 const homeFirst = () =>
   `<div class="card" style="margin-bottom:12px"><h2>Add it to your Home Screen first</h2><ol class="cues"><li>Tap Share. If you don’t see it, tap <span aria-hidden="true">•••</span><span class="sr">Page Menu</span> first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Cals and Reps from its new icon and start there.</li></ol><p class="note" style="margin:8px 0 0">What you log in the browser stays in the browser, which may delete it after a week without a visit.</p></div>`;
-/** The same for someone who has logged in the browser already: the backup carries it over. */
+/** The same for someone who has logged in the browser already: the account or a backup carries it over. */
 const homeMove = () =>
-  `<p class="note">The browser may delete all of it after a week without a visit. The app on your Home Screen keeps it. To move there:</p><ol class="cues" style="margin:0 0 14px"><li>Tap Save backup, then Save to Files.</li><li>Tap the browser’s Share, then Add to Home Screen.</li><li>Open the new icon and tap Restore a backup.</li></ol>`;
+  inAccount()
+    ? '<p class="note">The browser may delete what is on this phone after a week without a visit. The app on your Home Screen keeps it. Tap the browser’s Share, then Add to Home Screen, and sign in there.</p>'
+    : `<p class="note">The browser may delete all of it after a week without a visit. The app on your Home Screen keeps it. To move there:</p><ol class="cues" style="margin:0 0 14px"><li>Tap Save backup, then Save to Files.</li><li>Tap the browser’s Share, then Add to Home Screen.</li><li>Open the new icon and tap Restore a backup.</li></ol>`;
 
 export function vWelcome() {
   // Nothing chosen yet, also when someone else starts after "Delete all my data".
@@ -228,10 +232,10 @@ export function vWelcome() {
   ${ws(1, 'About you')}
    <div class="wartbox">${welcomeArt()}</div>
    <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
-   <p class="kc">Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone.</p>
+   <p class="kc">Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone${offered() ? ' unless you sign in' : ''}.</p>
    ${iosTab() ? homeFirst() : ''}<div class="card"><h2>About you</h2><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
    <div class="row wzn">${next(2)}</div>
-   <p class="note">Used Cals and Reps before? ${pickBackup('link', 'Restore a backup')}</p>
+   ${wzBack()}
   </div>
   ${ws(2, W_TITLES[1])}
    <div class="card form">${goalField({})}${planFields({})}</div>
@@ -347,21 +351,40 @@ export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
 /** Sign-in and sync load on first use, not with the app. */
 const account = () => import('../sync/account');
 
+/** Whether an account is offered here. Not under the website's old address: Google brings people back to the new one. */
+const offered = () => !!GOOGLE_WEB_CLIENT_ID && !atOldAddress();
+/** Signed in, also in the first seconds after a start, while the code for the account is still being loaded. */
+const inAccount = () => syncRunning() || signedInHere();
+const whose = () => mail(syncEmail() || savedUser().email || '');
+
 /**
- * The Back up and sync card: signed out, what an account is for and the Google button, which opens signInSheet();
- * signed in, the account, how sync is going, and sign-out and account deletion. Hidden until the owner has set
- * Google sign-in up (GOOGLE_WEB_CLIENT_ID).
+ * Under the first step of the welcome: the ways back for who had the app before. Signed in there, it says who that is and
+ * how far the account's data has come, and lets the person take the other of two Google accounts.
  */
-export function syncCard() {
-  if (!GOOGLE_WEB_CLIENT_ID) return '';
-  const head = '<h2>Back up and sync</h2>';
-  if (!syncRunning())
-    return `<div class="card synccard">${head}<p class="note">Sign in with Google to keep a copy of your data in an account. You can then use it on another phone, or get it back if you lose this one.</p><button class="btn" data-act="signin">Sign in with Google</button></div>`;
-  return `<div class="card synccard">${head}<p class="syncwho"><b>${esc(syncEmail()) || 'Signed in'}</b><small id="syncst">${statusLine(syncStatus())}</small></p>
-  <div class="row"><button class="ghost" data-act="syncnow">Sync now</button><button class="ghost" data-act="signout">Sign out</button></div>
-  <div class="row" style="margin-top:8px"><button class="ghost danger" data-act="delacct">${isArmed('delacct') ? 'Tap again to delete your account' : 'Delete account'}</button></div>
-  <p class="note" style="margin-top:8px">Deleting your account removes everything in it within 7 days, backups included. This phone keeps its own copy.</p></div>`;
+const wzBack = () =>
+  offered() && inAccount()
+    ? `<div class="note wzback"><span>Signed in${whose() && ` as <b>${whose()}</b>`}</span><span id="syncst">${statusLine(syncStatus())}</span><button type="button" class="link" data-act="wzout">Sign out</button></div>`
+    : `<div class="note wzback"><span>Used Cals and Reps before?</span>${offered() ? '<button type="button" class="link" data-act="signin">Sign in with Google</button>' : ''}${pickBackup('link', 'Restore a backup')}</div>`;
+/** The welcome itself is drawn once, so this line is drawn again by itself. */
+function drawBack() {
+  const el = document.querySelector('.wzback');
+  if (el) el.outerHTML = wzBack();
 }
+
+const ACCOUNT = 'Back up and sync';
+/** Signed out: the line of the list that opens what an account is for (signInSheet()). */
+const signRow = () =>
+  offered() && !inAccount()
+    ? `<button type="button" class="setrow" data-act="signin"><span><b>${ACCOUNT}</b><small>Sign in with Google to keep a copy of your data</small></span>${goSvg}</button>`
+    : '';
+/** Signed in: whose account it is, how far syncing is, and the two ways out. */
+const accountPart = (): Part => ({
+  k: 'account', title: ACCOUNT, line: syncStatus()?.state === 'full' ? 'Your account is full' : syncEmail() || savedUser().email || 'Signed in',
+  html: () => `<div class="card"><p class="syncwho"><b>${whose() || 'Signed in'}</b><small id="syncst">${statusLine(syncStatus())}</small></p>
+  <div class="row"><button class="ghost" data-act="syncnow">Sync now</button><button class="ghost" data-act="signout">Sign out</button></div></div>
+  <div class="row del"><button class="ghost danger" data-act="delacct">${isArmed('delacct') ? 'Tap again to delete your account' : 'Delete account'}</button></div>
+  <p class="note" style="margin-top:8px">Deleting your account removes everything in it within 7 days, backups included. This phone keeps its own copy.</p>`,
+}); // prettier-ignore
 // The status line changes after every sync: only its own text is updated, so a form being typed in is left alone.
 onSyncStatus(() => {
   const el = typeof document !== 'undefined' ? document.getElementById('syncst') : null;
@@ -383,6 +406,31 @@ export const signInSheet = () => ({
   <div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signinok">Agree and sign in</button><button class="ghost wide" data-act="closesheet">Not now</button></div>`,
 });
 sheetView('signin', signInSheet);
+
+/** Google has said yes. Settings shows the account at once, and a new phone hears that its data is on its way. */
+function signedIn() {
+  if (isNative()) haptic('success'); // the website has started afresh, and a browser buzzes only after a tap
+  render(true);
+  drawBack();
+  toast(S.profile ? 'Signed in. Your data is syncing.' : 'Signed in. Getting what is in your account.');
+}
+/**
+ * The first sync is over. A new phone (`had` nothing of its own) shows Today by now, with what came down (showPulled() in
+ * src/sync/account.ts); with nothing in the account the welcome stays, to be filled in.
+ */
+function caughtUp(had: boolean) {
+  if (had) return;
+  if (syncStatus()?.state !== 'synced') return refuse(`Couldn’t get ${S.profile ? 'all of ' : ''}your data yet. It tries again by itself.`);
+  toast(S.profile ? 'Everything in your account is now on this phone' : 'There is nothing in this account yet. Fill in the form to start.');
+}
+/** Back from Google on the website, where the page was left for Google's and has started afresh. */
+export async function backFromGoogle() {
+  const had = !!S.profile;
+  toast('Signing you in');
+  const r = await (await account()).finishSignIn(signedIn);
+  if (r !== 'ok') return refuse(r);
+  caughtUp(had);
+}
 
 /** Signing out asks what to do with this phone's data, keeping it by default (shared family phones are common). */
 sheetView('signout', () => ({
@@ -407,9 +455,9 @@ const targetBox = (k: keyof typeof TARGET_RANGE, label: string) =>
 /** Where the person's data is. Signed in, there is a copy in the account, so nothing has to be backed up by hand. */
 export const dataNote = () =>
   `<p class="note">${
-    syncRunning()
+    inAccount()
       ? 'Your log, weight and workouts are on this phone, with a copy in your account.'
-      : `Your log, weight and workouts stay on this phone. ${isNative() ? 'Back up before you change phones or uninstall.' : `Back up before you change phones or ${onIos() && !iosTab() ? 'delete the app' : 'clear browser data'}.`}`
+      : `Your log, weight and workouts stay on this phone. ${offered() ? 'Sign in with Google or save a backup' : 'Back up'} before you change phones or ${isNative() ? 'uninstall' : onIos() && !iosTab() ? 'delete the app' : 'clear browser data'}.`
   }${isNative() ? '' : ' The website counts anonymous page views, nothing from your log.'}</p>`;
 
 /** Settings is a short list; each line says what it is set to and opens to a page of its own ("#settings?data"). It was one page six screens long. */
@@ -470,6 +518,7 @@ function parts(): Part[] {
   <label style="margin-top:10px">Currency for grocery prices<span class="pick"><select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>`,
     },
+    ...(offered() && inAccount() ? [accountPart()] : []),
     {
       k: 'app', title: onIos() ? 'App' : 'App and reminders', line: appLine(),
       html: () => `<div class="card">${onIos() ? '' : '<h2>App</h2>'}
@@ -480,15 +529,15 @@ function parts(): Part[] {
   ${onIos() ? '' : remindCard()}`,
     },
     {
-      k: 'data', title: 'Your data', line: syncRunning() ? 'On this phone and in your account' : iosTab() ? 'In this browser only. How to keep it safe' : 'On this phone. Back up, restore, import',
+      k: 'data', title: 'Your data', line: inAccount() ? 'On this phone and in your account' : iosTab() ? 'In this browser only. How to keep it safe' : 'On this phone. Back up, restore, import',
       html: () => `<div class="card dset"><h2>Backup</h2>${dataNote()}${anyPhoto() ? '<p class="note">Your meal photos are kept on this phone only. They aren’t in the backup file.</p>' : ''}
   ${iosTab() ? homeMove() : ''}
-  <button class="ghost wide" data-act="export">${isNative() || onIos() ? 'Save backup' : 'Download backup'}</button>${pickBackup('ghost wide', 'Restore backup')}</div>
+  <button class="ghost wide" data-act="export">${saveWord()}</button>${pickBackup('ghost wide', 'Restore backup')}</div>
   <div class="card dset"><h2>Export and import</h2>
   <button class="ghost wide" data-act="exportcsv">Export food log</button><p class="note">A file for Excel or Google Sheets.</p>
   <button class="ghost wide" data-act="pickfile" data-k="importcsv">Import from another app</button><p class="note">Strong, Hevy or MyFitnessPal exports.</p><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
   <div id="wipe"><div class="row del"><button class="ghost danger" data-act="wipe">${isArmed('wipe') ? 'Tap again to delete everything' : 'Delete all my data'}</button></div>
-  ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${syncRunning() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div>`,
+  ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${inAccount() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div>`,
     },
     {
       k: 'about', title: 'About', line: `Version ${VERSION}, privacy, credits`,
@@ -510,12 +559,12 @@ function parts(): Part[] {
   ]; // prettier-ignore
 }
 const partNow = () => parts().find((x) => x.k === inner());
-const setRow = (x: Part) => `<a class="setrow" href="#settings?${x.k}"><span><b>${x.title}</b><small>${x.form && unsaved.has(x.form) ? 'Changed, not saved yet' : esc(withUnits(x.line))}</small></span>${goSvg}</a>`;
+const setRow = (x: Part) => `<a class="setrow" href="#settings?${x.k}"><span><b>${x.title}</b><small>${x.form && unsaved.has(x.form) ? 'Changed, not saved yet' : x.k === 'account' ? mail(x.line) : esc(withUnits(x.line))}</small></span>${goSvg}</a>`;
 function settingsList() {
   const all = parts();
-  return `${syncCard()}${targetSlab(S.targets, true)}
+  return `${movedCard()}${targetSlab(S.targets, true)}
   <div class="card setlist">${all.slice(0, 4).map(setRow).join('')}</div>
-  <div class="card setlist">${all.slice(4).map(setRow).join('')}</div>`;
+  <div class="card setlist">${signRow()}${all.slice(4).map(setRow).join('')}</div>`;
 }
 export const vSettings = () => `<section class="wrap">${partNow()?.html() ?? settingsList()}</section>`;
 /** The list and every part of it, one after the other, for tests. */
@@ -687,17 +736,26 @@ act({
     openSheet('signin');
   },
   async signinok() {
+    const had = !!S.profile;
     closeSheet();
     toast('Opening Google');
-    const r = await (await account()).signIn();
+    const r = await (await account()).signIn(signedIn);
     if (r === 'redirect') return;
     if (r !== 'ok') return refuse(r);
-    haptic('success');
-    render(true);
-    toast('Signed in. Your data is syncing.');
+    caughtUp(had);
   },
   syncnow() {
-    void syncNow();
+    // Another window of the website has signed in, and this one has not begun yet.
+    if (syncRunning()) void syncNow();
+    else void account().then((m) => m.resumeSync());
+  },
+  /** On the welcome nothing is on this phone yet that would have to be kept or removed. */
+  async wzout() {
+    const r = await (await account()).signOut(false);
+    if (r !== 'ok') return refuse(r);
+    haptic('tap');
+    drawBack();
+    toast('Signed out');
   },
   signout() {
     openSheet('signout');

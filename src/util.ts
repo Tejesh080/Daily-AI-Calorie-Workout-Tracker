@@ -95,6 +95,9 @@ export const sum = <T>(a: readonly T[], f: (x: T) => number) => a.reduce((s, x) 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** A deep copy of saved data (plain values, lists and objects). structuredClone came to phone browsers only in 2022. */
 export const copyOf = <T>(x: T): T => (typeof structuredClone === 'function' ? structuredClone(x) : JSON.parse(JSON.stringify(x)));
+/** Where an email address may go to the next line when it is too long for one: after a dot or the @. */
+export const breaks = (escaped: string) => escaped.replace(/[.@]/g, '$&<wbr>');
+export const mail = (s: string) => breaks(esc(s));
 /**
  * A signal that ends a request after `ms`, so a stalled connection says something. AbortSignal.timeout came with Chrome
  * 103: in an older phone browser the call itself failed, nothing was sent, and that read as "You're offline".

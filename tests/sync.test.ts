@@ -1,47 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { retarget, setTargets } from '../src/checkin';
 import { defaultState, migrate, type State } from '../src/state';
-import { applyRecord, diffRecords, toRecords, type Op } from '../src/sync/records';
-import { SyncEngine, emptyMeta, type PulledRow, type PushedRow, type SyncServer } from '../src/sync/engine';
-
-/** What Postgres gives back for a jsonb value: the same content as a copy, with shorter keys first. */
-const jsonb = <T>(x: T): T =>
-  JSON.parse(JSON.stringify(x), (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map((k) => [k, v[k]])) : v));
-
-/** In-memory stand-in for sync_push / sync_pull with the same rules as the SQL migrations. */
-class FakeServer implements SyncServer {
-  rows = new Map<string, PulledRow>();
-  rev = 0;
-  failNext = 0;
-  failPull = false;
-  pushCalls = 0;
-  /** How many records the account has room for (sync_room() in the migrations): a batch that takes it past that is refused whole. */
-  room = Infinity;
-  async push(ops: Op[]): Promise<PushedRow[]> {
-    this.pushCalls++;
-    if (this.failNext > 0) {
-      this.failNext--;
-      throw new Error('network down');
-    }
-    if (ops.length > 500) throw new Error('at most 500 changes per batch');
-    const added = ops.filter((op) => !this.rows.has(`${op.kind}/${op.id}`)).length;
-    if (added && this.rows.size + added > this.room) throw new Error('account full');
-    return ops.map((op) => {
-      const key = `${op.kind}/${op.id}`;
-      const old = this.rows.get(key);
-      if (!old?.deleted || (op.fresh && !op.deleted)) this.rows.set(key, { kind: op.kind, id: op.id, data: op.deleted ? null : jsonb(op.data!), rev: ++this.rev, deleted: !!op.deleted });
-      const row = this.rows.get(key)!;
-      return { kind: row.kind, id: row.id, rev: row.rev, deleted: row.deleted };
-    });
-  }
-  async pull(afterRev: number, limit: number): Promise<PulledRow[]> {
-    if (this.failPull) throw new Error('network down');
-    return [...this.rows.values()].filter((r) => r.rev > afterRev).sort((a, b) => a.rev - b.rev).slice(0, limit).map((r) => ({ ...r, data: r.data && jsonb(r.data) }));
-  }
-  live() {
-    return [...this.rows.values()].filter((r) => !r.deleted);
-  }
-}
+import { applyRecord, diffRecords, toRecords } from '../src/sync/records';
+import { SyncEngine, emptyMeta, type SyncServer } from '../src/sync/engine';
+import { FakeServer } from './fakeserver';
 
 const entry = (id: string, kcal: number, g = 100) => ({ id, slot: 'b' as const, name: 'Dal', fid: 'i-1', g, v: [kcal, 5], t: 1 });
 
@@ -248,10 +210,11 @@ describe('sync engine', () => {
   it('uploads a large existing log in batches of 500', async () => {
     const server = new FakeServer();
     const s = defaultState();
+    s.profile = sampleState().profile;
     s.days['2026-01-01'] = { e: Array.from({ length: 1200 }, (_, i) => entry(`e${i}`, i)) };
     await phone(server, s).engine.sync();
     expect(server.pushCalls).toBe(3);
-    expect(server.live()).toHaveLength(1200 + 3); // plus targets, prefs and the shopping list
+    expect(server.live()).toHaveLength(1200 + 4); // plus the profile, targets, prefs and the shopping list
   });
 });
 
@@ -554,5 +517,241 @@ describe('records from another phone are made safe like a backup', () => {
     applyRecord(fresh, 'profile', 'targets', { value: { ...s.targets, kcal: 1250 } });
     applyRecord(fresh, 'profile', 'profile', { value: man });
     expect(fresh.targets.kcal).toBe(1500);
+  });
+});
+
+// Since 26 December 2026 the welcome has "Sign in with Google", so an account can be made on a phone nobody has set up.
+describe('an account made on a new phone, before its form was filled in', () => {
+  it('holds nothing of that phone, so the phone with the real targets and settings keeps them', async () => {
+    const server = new FakeServer();
+    const blank = phone(server);
+    await blank.engine.sync();
+    expect(server.live()).toEqual([]);
+    // Nothing of the person's waits on it either: signing out may take everything off.
+    expect(blank.engine.unsent()).toBe(false);
+    const s = sampleState();
+    s.prefs = { ...s.prefs, currency: 'AUD', gymDays: [2] };
+    const was = structuredClone(s);
+    const real = phone(server, s);
+    await real.engine.sync();
+    expect([real.s.targets, real.s.prefs, real.s.shop]).toEqual([was.targets, was.prefs, was.shop]);
+    await blank.engine.sync();
+    expect([blank.s.profile, blank.s.targets, blank.s.prefs, blank.s.shop]).toEqual([was.profile, was.targets, was.prefs, was.shop]);
+  });
+
+  it('gets its targets and settings as soon as the form is filled in', async () => {
+    const server = new FakeServer();
+    const p = phone(server);
+    await p.engine.sync();
+    Object.assign(p.s, { profile: sampleState().profile, targets: sampleState().targets });
+    await p.engine.sync();
+    expect(server.live().map((r) => r.id).sort()).toEqual(['prefs', 'profile', 'shop', 'targets']);
+  });
+
+  it('is told when everything on a phone is deleted, the shopping list and the targets too', async () => {
+    const server = new FakeServer();
+    let s = sampleState();
+    const engine = new SyncEngine({ server, meta: emptyMeta(), getState: () => s });
+    await engine.sync();
+    s = defaultState();
+    await engine.sync();
+    const left = server.live();
+    expect(left.map((r) => r.id).sort()).toEqual(['prefs', 'shop', 'targets']);
+    expect(JSON.stringify(left)).not.toMatch(/Atta|1500/);
+  });
+
+  it('is sent whatever a phone without a form does hold', async () => {
+    const server = new FakeServer();
+    const s = defaultState();
+    s.weights = { '2026-11-24': 71.6 };
+    s.shop.items = sampleState().shop.items;
+    await phone(server, s).engine.sync();
+    expect(server.live().map((r) => r.id).sort()).toEqual(['2026-11-24', 'shop']);
+  });
+});
+
+describe('a round that breaks off', () => {
+  it('says how much had come down by then, once', async () => {
+    const server = new FakeServer();
+    await phone(server, sampleState()).engine.sync();
+    const p = phone(server, defaultState(), 4);
+    let asked = 0;
+    const pull = server.pull.bind(server);
+    server.pull = async (a, n) => {
+      if (++asked === 3) throw new Error('network down');
+      return pull(a, n);
+    };
+    await expect(p.engine.sync()).rejects.toThrow('network down');
+    expect(p.engine.took()).toBe(8);
+    expect(p.engine.took()).toBe(0);
+    const { pulled } = await p.engine.sync();
+    expect(pulled).toBe(server.live().length - 8);
+    expect(p.engine.took()).toBe(0);
+    expect(p.s.days).toEqual(sampleState().days);
+  });
+
+  // What has come of the first download is on the screen (src/sync/account.ts), so it can be changed before the rest is there.
+  it('takes what is deleted or changed on a new phone meanwhile for what it is', async () => {
+    const server = new FakeServer();
+    const old = phone(server, sampleState());
+    await old.engine.sync();
+    const p = phone(server);
+    const pull = server.pull.bind(server);
+    let asked = 0;
+    server.pull = async (a, n) => {
+      if (++asked === 2) throw new Error('network down');
+      return pull(a, n);
+    };
+    p.engine = new SyncEngine({ server, meta: p.meta, getState: () => p.s, pageSize: server.rows.size });
+    await expect(p.engine.sync()).rejects.toThrow('network down');
+    const [first, second] = p.s.days['2026-11-24'].e;
+    p.s.days['2026-11-24'].e = [Object.assign(first, { g: 150 })];
+    // At the same time the old phone changes both.
+    old.s.days['2026-11-24'].e[0].g = 90;
+    old.s.days['2026-11-24'].e[1].g = 80;
+    await old.engine.sync();
+    await p.engine.sync();
+    await old.engine.sync();
+    expect(second.id).toBe('a2');
+    for (const s of [p.s, old.s]) expect(s.days['2026-11-24'].e.map((e) => [e.id, e.g])).toEqual([['a1', 150]]);
+  });
+
+  it('hears of a day that was deleted while the first download was coming, and keeps what a phone had logged itself', async () => {
+    const server = new FakeServer();
+    const old = phone(server, sampleState());
+    old.s.days['2026-11-25'].w = 1000;
+    await old.engine.sync();
+    const own = defaultState();
+    own.weights['2026-11-20'] = 73; // logged here before the account was ever heard of
+    own.days['2026-11-24'] = { e: [], w: 500 };
+    const p = phone(server, own, server.rows.size);
+    const pull = server.pull.bind(server);
+    let asked = 0;
+    server.pull = async (a, n) => {
+      if (++asked === 2) throw new Error('network down');
+      return pull(a, n);
+    };
+    await expect(p.engine.sync()).rejects.toThrow('network down');
+    expect(p.s.days['2026-11-25'].w).toBe(1000);
+    delete old.s.days['2026-11-25'].w;
+    delete old.s.days['2026-11-25'].steps;
+    delete old.s.days['2026-11-24'].hide;
+    delete old.s.weights['2026-11-25'];
+    old.s.weights['2026-11-20'] = 74;
+    await old.engine.sync();
+    delete old.s.weights['2026-11-20'];
+    await old.engine.sync();
+    await p.engine.sync();
+    await old.engine.sync();
+    for (const s of [p.s, old.s]) {
+      expect(s.days['2026-11-25'].w).toBeUndefined();
+      expect(s.weights).toEqual({ '2026-11-20': 73, '2026-11-24': 71.6 });
+      expect(s.days['2026-11-24'].w).toBe(500);
+    }
+  });
+});
+
+// Found by tests/syncrandom.test.ts on 26 December 2026.
+describe('an answer that gets lost after the account has taken what was sent', () => {
+  /** The next push arrives, but the phone never hears of it. */
+  const deaf = (server: FakeServer) => {
+    const push = server.push.bind(server);
+    server.push = async (ops) => {
+      server.push = push;
+      await push(ops);
+      throw new Error('network down');
+    };
+  };
+  const ids = (s: State) => (s.days['2026-11-25']?.e ?? []).map((e) => e.id);
+
+  it('does not bring back a food that another phone has deleted since', async () => {
+    const server = new FakeServer();
+    const a = phone(server, sampleState()),
+      b = phone(server);
+    await a.engine.sync();
+    a.s.days['2026-11-25'].e.push(entry('b2', 200));
+    deaf(server);
+    await expect(a.engine.sync()).rejects.toThrow('network down');
+    await b.engine.sync();
+    b.s.days['2026-11-25'].e = b.s.days['2026-11-25'].e.filter((e) => e.id !== 'b2');
+    await b.engine.sync();
+    await a.engine.sync();
+    await b.engine.sync();
+    expect([ids(a.s), ids(b.s)]).toEqual([['b1'], ['b1']]);
+    expect(a.engine.unsent()).toBe(false);
+  });
+
+  it('keeps a food that was deleted here and put back with Undo', async () => {
+    const server = new FakeServer();
+    const a = phone(server, sampleState()),
+      b = phone(server);
+    await a.engine.sync();
+    await b.engine.sync();
+    const day = a.s.days['2026-11-25'],
+      was = day.e;
+    day.e = [];
+    deaf(server);
+    await expect(a.engine.sync()).rejects.toThrow('network down');
+    day.e = was;
+    await a.engine.sync();
+    await b.engine.sync();
+    expect([ids(a.s), ids(b.s)]).toEqual([['b1'], ['b1']]);
+  });
+
+  it('knows its own deletion again after a restart, so that Undo is kept', async () => {
+    const server = new FakeServer();
+    const a = phone(server, sampleState()),
+      b = phone(server);
+    await a.engine.sync();
+    await b.engine.sync();
+    const day = a.s.days['2026-11-25'],
+      was = day.e;
+    day.e = [];
+    server.failPull = true; // the deletion goes through, what comes after it does not
+    await expect(a.engine.sync()).rejects.toThrow('network down');
+    server.failPull = false;
+    day.e = was;
+    // The app is closed and opened again, and the first try fails.
+    const again = new SyncEngine({ server, meta: JSON.parse(JSON.stringify(a.meta)), getState: () => a.s });
+    server.failNext = 1;
+    await expect(again.sync()).rejects.toThrow('network down');
+    await again.sync();
+    await b.engine.sync();
+    expect([ids(a.s), ids(b.s)]).toEqual([['b1'], ['b1']]);
+  });
+
+  it('keeps a weigh-in of this phone, though another one deleted its own of that day', async () => {
+    const server = new FakeServer();
+    const a = phone(server, sampleState()),
+      b = phone(server);
+    await a.engine.sync();
+    await b.engine.sync();
+    b.s.weights['2026-11-26'] = 71.2;
+    await b.engine.sync();
+    delete b.s.weights['2026-11-26'];
+    await b.engine.sync();
+    a.s.weights['2026-11-26'] = 71;
+    server.failNext = 1; // never arrived
+    await expect(a.engine.sync()).rejects.toThrow('network down');
+    await a.engine.sync();
+    await b.engine.sync();
+    expect([a.s.weights['2026-11-26'], b.s.weights['2026-11-26']]).toEqual([71, 71]);
+  });
+
+  it('sends the account nothing but what it knows', async () => {
+    const server = new FakeServer();
+    const a = phone(server, sampleState());
+    await a.engine.sync();
+    const day = a.s.days['2026-11-25'],
+      was = day.e;
+    day.e = [];
+    server.failNext = 1;
+    await expect(a.engine.sync()).rejects.toThrow('network down');
+    day.e = was;
+    let sent: string[] = [];
+    const push = server.push.bind(server);
+    server.push = async (ops) => ((sent = ops.flatMap((o) => Object.keys(o))), push(ops));
+    await a.engine.sync();
+    expect([...new Set(sent)].sort()).toEqual(['data', 'fresh', 'id', 'kind']);
   });
 });

@@ -11,7 +11,7 @@ Only the latest version of the app gets fixes.
 ## What the app protects
 
 - **Your log stays on your phone.** Food, weight, workouts and profile live in the app's own storage. Nothing is
-  sent anywhere unless you use a feature that needs it or turn error reports on (the website also counts page views);
+  sent anywhere unless you sign in, use a feature that needs it or turn error reports on (the website also counts page views);
   every service the app talks to, and what it sends, is in
   [docs/PRIVACY.md](docs/PRIVACY.md).
 - **Only the app's own code runs.** The page carries a strict Content-Security-Policy (`index.html`, and the same

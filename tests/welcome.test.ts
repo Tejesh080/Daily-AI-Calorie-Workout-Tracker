@@ -26,7 +26,7 @@ describe('welcome step 1', () => {
     // What this app is for, in food its users eat. It was "Food, training and weight in one place." and a row of three
     // ticks, which could stand on any app.
     expect(s1).toContain('See the calories in your dal, roti and chai.</h2>');
-    expect(s1).toContain('Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone.</p>');
+    expect(s1).toContain('Log (write down) your meals, workouts and weight. It’s free, it works without internet, and everything stays on this phone unless you sign in.</p>');
     expect(s1).not.toContain('<li>');
     expect(s1).toContain('<h2>About you</h2>');
   });

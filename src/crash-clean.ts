@@ -62,14 +62,16 @@ const TECH = set(`undefined null object function constructor property properties
   unexpected token valid json input unterminated literal identifier eof unrecognized parse error pattern expression failed fetch fetching network
   connection server request response timeout cancelled canceled signal url dynamically module script import importing preload css execute construct
   transaction database quota cloned document parameter selector unsupported permission device unreachable executed mime wasm async sync disallowed
-  plugin implemented exception notifications barcode unhandled uncaught captured thrown unreadable`);
+  plugin implemented exception notifications barcode unhandled uncaught captured thrown unreadable credential credentials oauth provider
+  developer console reauth nonce configured audience unacceptable`);
 /** Words anybody may type. They stay only next to one of the others. */
 const EVERYDAY = set(`a an and are as at be been but by cannot cant could couldnt did didnt does doesnt for from had has have if in into is isnt
   it its must no non not of on only or out should so than that the then there this to too was wasnt were when which while with without after
   already because before between during allowed android answer app argument available bad browser call called character closed closing constant
   constraint constraints create define delete denied element enabled encountered entry event exceeded exist exists expected find finished found
   illegal initial internal internet interrupted load loading message occurred offline policy position provided read reader reading refused
-  rejection reply requested required requires resource security set setting supported timed unable unknown user value version video web`);
+  rejection reply requested required requires resource security set setting supported timed unable unknown user value version video web
+  google sign account installed build up correctly flow state expired`);
 /** Names of the browsers' own parts. */
 const PARTS = set(`HTTP WebAssembly structuredClone IDBDatabase IDBObjectStore IDBTransaction IDBFactory IDBRequest indexedDB objectStore
   createObjectStore getAllKeys localStorage sessionStorage setItem getItem removeItem Document HTMLElement HTMLInputElement HTMLMediaElement

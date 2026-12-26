@@ -22,6 +22,8 @@ export interface Op {
   deleted?: true;
   /** Made on this phone, not an edit of a record the account had: it may take the place of a deleted one. */
   fresh?: true;
+  /** Deleted on this phone and put back (Undo) before the account had confirmed that it was gone. Only the phone's own note. */
+  again?: true;
 }
 export type RecMap = Map<string, Rec>;
 

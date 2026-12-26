@@ -4,7 +4,7 @@
 
 import { APP_NAME } from '../brand';
 import { GOOGLE_WEB_CLIENT_ID, SUPABASE_ANON, SUPABASE_URL } from '../config';
-import { esc, iso, nice, timeLimit } from '../util';
+import { breaks, esc, iso, mail, nice, timeLimit } from '../util';
 
 /**
  * The page's sign-in has a name of its own and lasts as long as its tab (sessionStorage). The web app lives at the
@@ -37,9 +37,6 @@ const PRIVACY = '<a class="link" href="privacy.html">Privacy policy</a>';
 const ON_PHONE = 'open the app and go to Settings, Your data, Delete all my data';
 const BACKUPS = 'Copies in the server’s backups are gone within 7 days.';
 const NOT_IN = 'You were not signed in, so nothing was deleted. Tap Sign in with Google to try again.';
-/** Where an email address may go to the next line when it is too long for one: after a dot or the @. */
-const breaks = (escaped: string) => escaped.replace(/[.@]/g, '$&<wbr>');
-const mail = (s: string) => breaks(esc(s));
 /** A message, with the same breaks in an address it names: at twice the text size one was cut inside "com". */
 const said = (say?: string) => (say ? `<p class="warn" role="alert">${esc(say).replace(/\S+@\S*\w/g, breaks)}</p>` : '');
 

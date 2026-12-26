@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import { defaultState } from '../src/state';
+
+vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client' }));
 
 // Settings as a short list (the owner, 25 December 2026, idea 1): it was one page almost six screens long, with three save
 // buttons. Each topic is a line that says what it is set to and opens a page of its own; everything that was there still is.
@@ -17,7 +19,7 @@ const at = (hash: string) => {
   app.route();
 };
 const read = (h: string) => h.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ').replace(/ ([,.])/g, '$1').trim();
-const lines = () => Object.fromEntries([...settings.vSettings().matchAll(/<a class="setrow" href="#settings\?(\w+)"><span><b>([^<]+)<\/b><small>([^<]*)</g)].map((m) => [m[1], `${m[2]}: ${read(m[3])}`]));
+const lines = () => Object.fromEntries([...settings.vSettings().replace(/<wbr>/g, '').matchAll(/<a class="setrow" href="#settings\?(\w+)"><span><b>([^<]+)<\/b><small>([^<]*)</g)].map((m) => [m[1], `${m[2]}: ${read(m[3])}`]));
 
 beforeEach(() => {
   const s = defaultState();
@@ -110,6 +112,44 @@ describe('the list', () => {
     // An address nobody knows shows the list.
     at('#settings?nonsense');
     expect(settings.vSettings()).toContain('setrow');
+  });
+});
+
+// The account is a line like every other. As a card it stood over the targets, signed in with three buttons (26 December 2026).
+describe('Back up and sync', () => {
+  const hook = async () => import('../src/sync/hook'),
+    kept = globalThis.localStorage;
+  afterEach(async () => {
+    (await hook()).setSync(null);
+    vi.stubGlobal('localStorage', kept);
+  });
+  it('is a line that opens what an account is for, and has no page while nobody is signed in', () => {
+    const list = settings.vSettings();
+    expect(list).toMatch(/<button type="button" class="setrow" data-act="signin"><span><b>Back up and sync<\/b><small>Sign in with Google to keep a copy of your data<\/small>/);
+    at('#settings?account');
+    expect(settings.vSettings()).toBe(list);
+  });
+  it('says whose account it is, and leads to how sync is going and the ways out', async () => {
+    const { setSync, setSyncStatus } = await hook();
+    setSync({ changed: () => {}, now: async () => {} }, 'person@example.com');
+    expect(lines().account).toBe('Back up and sync: person@example.com');
+    expect(settings.vSettings()).not.toMatch(/data-act="(signin|signout|delacct)"/);
+    at('#settings?account');
+    expect(settings.vSettings()).toContain('person@<wbr>example.<wbr>com');
+    const h = settings.vSettings().replace(/<wbr>/g, '');
+    expect(settings.settingsHead().title).toBe('Back up and sync');
+    for (const w of ['person@example.com', 'id="syncst"', 'data-act="syncnow"', 'data-act="signout"', 'within 7 days']) expect(h, w).toContain(w);
+    // Deleting stands under everything else, in a row of its own, as everywhere.
+    expect(h).toMatch(/data-act="signout">Sign out<\/button><\/div><\/div>\s*<div class="row del"><button class="ghost danger" data-act="delacct">Delete account</);
+    at('#settings');
+    setSyncStatus({ state: 'full' });
+    expect(lines().account).toBe('Back up and sync: Your account is full');
+  });
+  it('is there from the first second after a start, before the code for the account is loaded', () => {
+    vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'calsandreps-auth' ? JSON.stringify({ user: { id: 'u1', email: 'person@example.com' } }) : null), setItem: () => {}, removeItem: () => {} });
+    expect(lines()).toMatchObject({ account: 'Back up and sync: person@example.com', data: 'Your data: On this phone and in your account' });
+    at('#settings?account');
+    expect(settings.vSettings()).toContain('<small id="syncst">Starting</small>');
   });
 });
 

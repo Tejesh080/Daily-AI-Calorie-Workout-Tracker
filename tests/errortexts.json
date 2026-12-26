@@ -259,6 +259,11 @@
 "nothing",
 "",
 ""
+],
+[
+"a name and an address beside the words of signing in",
+"User priya.nair@gmail.com signed in as Priya Nair with Google",
+"\u2026"
 ]
 ],
 "real": [
@@ -604,7 +609,7 @@
 ],
 [
 "Failed to execute 'pushState' on 'History': A history state object with URL 'https://other.example/Paneer%20tikka?q=ravi@example.com' cannot be created in a document with origin 'http://localhost' and URL 'http://localhost/run'.",
-"Failed to execute \u2026 on 'History': A \u2026 object with URL \u2026 in a document with \u2026 and URL \u2026"
+"Failed to execute \u2026 on 'History': A \u2026 state object with URL \u2026 in a document with \u2026 and URL \u2026"
 ],
 [
 "Blocked attempt to use history.pushState() to change session history URL from http://localhost/run to https://other.example/Paneer%20tikka?q=ravi@example.com. Protocols, domains, ports, usernames, and passwords must match.",
@@ -1068,7 +1073,7 @@
 ],
 [
 "Aborted(both async and sync fetching of the wasm failed). Build with -sASSERTIONS for more info.",
-"\u2026 async and sync fetching of the wasm failed). \u2026"
+"\u2026 async and sync fetching of the wasm failed). Build with \u2026"
 ],
 [
 "Failed to allocate 921600 bytes in WASM memory",
@@ -1104,7 +1109,7 @@
 ],
 [
 "Failed to find configured root that contains /data/data/com.calsandreps.app/files/x.json",
-"Failed to find \u2026"
+"Failed to find configured \u2026"
 ],
 [
 "Notifications are not enabled on this device.",
@@ -1124,11 +1129,11 @@
 ],
 [
 "Google Sign-In cancelled by user",
-"\u2026 cancelled by user"
+"Google Sign-In cancelled by user"
 ],
 [
 "Google Sign-In failed: [28433] Cannot find a matching credential.",
-"\u2026 failed: # Cannot find a \u2026"
+"Google Sign-In failed: # Cannot find a \u2026 credential."
 ],
 [
 "Auth session missing!",
@@ -1201,6 +1206,34 @@
 [
 "You\u2019ve used today\u2019s 40 AI logs. They reset at midnight.",
 "\u2026"
+],
+[
+"Google Sign-In failed: Google Cloud OAuth is not configured for this installed build ([28444] Developer console is not set up correctly.). Check Logcat tag GoogleProvider for package, signingSha1, and webClientId, then see the Android troubleshooting section in the plugin README.",
+"Google Sign-In failed: Google \u2026 OAuth is not configured for this installed build # Developer console is not set up correctly.). \u2026 in the plugin \u2026"
+],
+[
+"Google Sign-In failed: [16] Account reauth failed. The plugin cleared Credential Manager credential-selection state and retried once.",
+"Google Sign-In failed: # Account reauth failed. The plugin \u2026 Credential \u2026"
+],
+[
+"Google Sign-In failed: No credentials available",
+"Google Sign-In failed: No credentials available"
+],
+[
+"invalid flow state, flow state has expired",
+"invalid flow state, flow state has expired"
+],
+[
+"Unacceptable audience in id_token: [144903721223-abc.apps.googleusercontent.com]",
+"Unacceptable audience in \u2026"
+],
+[
+"Passed nonce and nonce in id_token should either both exist or not.",
+"\u2026 nonce and nonce in \u2026"
+],
+[
+"PKCE code verifier not found in storage. This can happen if the auth flow was initiated in a different browser or device, or if the storage was cleared.",
+"\u2026 browser or device, or if the \u2026"
 ]
 ]
 }

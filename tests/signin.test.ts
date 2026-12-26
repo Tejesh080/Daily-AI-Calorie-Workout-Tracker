@@ -14,6 +14,7 @@ vi.mock('@capacitor/core', async (orig) => {
 vi.mock('@capgo/capacitor-social-login', () => ({
   SocialLogin: {
     initialize: async (o: unknown) => void calls.google.push(['init', o]),
+    logout: async () => {},
     login: async (o: { options: { nonce: string } }) => (calls.google.push(['login', o]), { provider: 'google', result: { idToken: 'google-id-token', responseType: 'online' } }),
   },
 }));
@@ -135,20 +136,6 @@ describe('signing out and deleting the account', () => {
   // That nothing is removed while changes wait to upload is tested with real records in tests/account.test.ts.
 });
 
-describe('the Back up and sync card', () => {
-  it('shows what signing in uploads, then the account and its buttons once signed in', async () => {
-    const { syncCard } = await import('../src/views/settings');
-    const { setSync } = await import('../src/sync/hook');
-    setSync(null);
-    const out = syncCard();
-    expect(out).toContain('Sign in with Google');
-    setSync({ changed: () => {}, now: async () => {} }, 'person@example.com');
-    const inn = syncCard();
-    for (const w of ['person@example.com', 'data-act="syncnow"', 'data-act="signout"', 'data-act="delacct"', 'within 7 days']) expect(inn, w).toContain(w);
-    setSync(null);
-  });
-});
-
 // Google Play and India's data law ask for the same: say what is collected before it is, and let the person agree to
 // it with a tap of their own. A tap beside the sheet, Back or "Not now" is not a yes.
 describe('agreeing before Google opens', () => {
@@ -157,8 +144,8 @@ describe('agreeing before Google opens', () => {
     expect(src()).toMatch(/\n {2}signin\(\) \{\n {4}openSheet\('signin'\);\n {2}\},/);
   });
   it('is the only way to sign in', () => {
-    expect(src().match(/\.signIn\(\)/g)).toHaveLength(1);
-    expect(src()).toMatch(/async signinok\(\) \{[^}]*\.signIn\(\)/);
+    expect(src().match(/\.signIn\(/g)).toHaveLength(1);
+    expect(src()).toMatch(/async signinok\(\) \{[^}]*\.signIn\(/);
   });
   it('says what goes into the account, where it is kept, why, and how to stop', async () => {
     const { signInSheet } = await import('../src/views/settings');

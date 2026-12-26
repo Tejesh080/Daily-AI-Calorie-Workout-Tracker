@@ -23,11 +23,14 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 ## 2b. Switching Google sign-in on (in this order)
 
 - [x] (Done 25 December 2026) Apply the waiting migrations to the live database, in filename order (`supabase/README.md`). (Owner says yes, Claude applies)
-- [ ] In Supabase Auth, switch Google on and allow the addresses `https://calsandreps.vercel.app/` and `https://calsandreps.vercel.app/delete-account.html` as redirects; without the second, the page for deleting an account sends people to the app instead. (Owner)
+- [x] (Done 26 December 2026) In Supabase Auth, switch Google on, switch sign-up by email off, and allow the addresses `https://calsandreps.vercel.app/` and `https://calsandreps.vercel.app/delete-account.html` as redirects; without the second, the page for deleting an account sends people to the app instead. (Owner; Claude checked it from outside: Google is the only way in, both addresses are kept, any other goes to the website)
 - [ ] Supabase Pro. The app, the policy and the deletion page all say that backups are gone within 7 days, which is how long Pro keeps them. Check how long it keeps logs too: the policy says “a short time”. (Owner)
 - [ ] Read the policy with accounts: `node scripts/privacy.mjs --accounts`. (Owner, and a lawyer if possible: India’s data protection rules on notice and consent apply from about May 2027, and also ask for the notice in Indian languages on request)
-- [ ] Put a contact email into `docs/privacy-policy.md` if the store listing is not live yet. (Owner)
-- [ ] Set `GOOGLE_WEB_CLIENT_ID`, change the date in `docs/privacy-policy.md`, run `npm run privacy`. A test fails until the published policy is the one with accounts. (Claude)
+- [ ] Put a contact email into `docs/privacy-policy.md` if the store listing is not live yet. Until then it points to the support address that Google shows on its sign-in page. (Owner)
+- [x] (Done 26 December 2026) Set `GOOGLE_WEB_CLIENT_ID`, change the date in `docs/privacy-policy.md`, run `npm run privacy`. A test fails until the published policy is the one with accounts. (Claude)
+- [ ] Sign in once with the test app on a real phone, which nobody but Google can check. “Google doesn’t know this version of the app yet” means that the key it was signed with has no Android client in the Google project, or not for long. The test app and the website are in it since 26 December 2026. (Owner)
+- [ ] Before the first build goes to Google Play: two more Android clients in Google Cloud, one with the SHA-1 of the upload key and one with that of Play App Signing (Play Console, App integrity). Without them nobody who installs from the store can sign in. (Owner, Claude gives the numbers)
+- [ ] An own web address (like calsandreps.com), then Google’s brand verification. Until then Google’s page says “to continue to yqgvnqeexiytedrwjkzw.supabase.co” in place of the app’s name. (Owner)
 - [ ] The two-phone test of the sign-in design, section 12, plus: delete the account on the web page while a phone is still signed in, and see that phone sign itself out and say so. (Owner)
 - [ ] Send the data safety answers for sign-in with that build (`docs/STORE_LISTING.md`). (Owner)
 
@@ -54,14 +57,14 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 ## 5. App content declarations (Claude drafts the answers, Owner submits)
 
 - [ ] **Privacy policy** in the listing and inside the app (in the app already, under Settings).
-- [ ] **Data safety form**. Today the developer collects no personal data: everything stays on the phone; barcode numbers go to Open Food Facts and videos load from YouTube. This changes completely once sign-in ships (see `docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md`, section 11). Error reports (Sentry, off unless turned on) mean declaring **Crash logs**, **Diagnostics** and **App interactions**: collected, not shared, optional, purpose Analytics. Every answer is in `docs/STORE_LISTING.md`.
+- [ ] **Data safety form**. Who signs in has a copy of their log in an account (`docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md`, section 11); barcode numbers go to Open Food Facts and videos load from YouTube. Error reports (Sentry, off unless turned on) mean declaring **Crash logs**, **Diagnostics** and **App interactions**: collected, not shared, optional, purpose Analytics. Every answer is in `docs/STORE_LISTING.md`.
 - [x] In Sentry, **Prevent storing of IP addresses** is on (Project settings, Security and privacy), and the token for readable reports is in Vercel and in GitHub as `SENTRY_AUTH_TOKEN` (owner, 25 December 2026).
 - [ ] In Sentry, accept the Data Processing Addendum (Organization settings, Legal and compliance): it makes Sentry a company that works for you, which the answer “not shared” rests on.
-- [ ] **Account deletion questions**. Today: the app has no accounts. Once sign-in is on, the web link is `https://calsandreps.vercel.app/delete-account.html`; the answers are in `docs/STORE_LISTING.md`.
+- [ ] **Account deletion questions**. The web link is `https://calsandreps.vercel.app/delete-account.html`; the answers are in `docs/STORE_LISTING.md`.
 - [ ] **Health apps declaration**. Every app must complete it. Select "Nutrition and weight management" and "Activity and fitness". The app reads steps from Health Connect, so also answer the Health Connect questions: data type Steps, read only, used to show the daily step count against the user's goal. No Health Connect access.
 - [ ] **Content rating** questionnaire.
 - [ ] **Target audience**: 18 and over (onboarding already blocks under-18s).
-- [ ] Ads: none. App access: no sign-in needed (until sign-in ships, then describe how a reviewer can test it).
+- [ ] Ads: none. App access: nothing needs a sign-in. Back up and sync is optional and takes any Google account, so say that a reviewer can use their own.
 - [ ] Keep the "not medical advice" wording already in the app (Settings, Explore and My plan) and add a line to the full description.
 
 ## 6. Real-phone tests (Owner runs, Claude fixes)

@@ -23,6 +23,13 @@ const net = vi.hoisted(() => ({
   revoked: false,
   /** The connection stalls: a request to delete the account gets no answer until it is given up. */
   stalled: false,
+  /** How many more requests are answered before the signal is gone. */
+  left: Infinity,
+  /** How often the account was asked for what is new. */
+  asked: 0,
+  /** What Google's own sign-in answers with instead of a sign-in, and what it was told on signing out. */
+  no: '',
+  google: [] as unknown[],
 }));
 /** The library found that the session cannot be renewed, and has taken it off the phone. */
 function sessionEnded() {
@@ -35,7 +42,7 @@ vi.mock('@capacitor/core', async (orig) => {
   const m = await orig<Record<string, any>>();
   return { ...m, Capacitor: { ...m.Capacitor, isNativePlatform: () => true } };
 });
-vi.mock('@capgo/capacitor-social-login', () => ({ SocialLogin: { initialize: async () => {}, login: async () => ({ result: { idToken: 't' } }) } }));
+vi.mock('@capgo/capacitor-social-login', () => ({ SocialLogin: { initialize: async () => {}, logout: async (o: unknown) => void net.google.push(o), login: async () => (net.no ? Promise.reject(new Error(net.no)) : { result: { idToken: 't' } }) } }));
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: {
@@ -70,7 +77,8 @@ vi.mock('@supabase/supabase-js', () => ({
 const answer = vi.hoisted(
   () =>
     async function answer(fn: string, a: { ops?: Op[]; after_rev?: number }) {
-      if (!net.online) return { data: null, error: { message: 'fetch failed' } };
+      if (fn === 'sync_pull') net.asked++;
+      if (!net.online || net.left-- <= 0) return { data: null, error: { message: 'fetch failed' } };
       if (fn === 'delete_my_account') return (net.rows.clear(), { data: null, error: null });
       if (net.gone) return fn === 'sync_push' ? { data: null, error: { message: 'insert or update on table "sync_records" violates foreign key constraint "sync_records_user_id_fkey"', code: '23503' } } : { data: [], error: null };
       if (fn === 'sync_push' && net.full && a.ops!.some((op) => !net.rows.has(`${op.kind}/${op.id}`))) return { data: null, error: { message: 'account full', code: 'P0001' } };
@@ -117,7 +125,7 @@ let page: { innerHTML: string };
 const said = () => page.innerHTML.replace(/<[^>]+>/g, '');
 
 beforeEach(() => {
-  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false, gone: false, heard: [], revoked: false, stalled: false });
+  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false, gone: false, heard: [], revoked: false, stalled: false, left: Infinity, asked: 0, no: '', google: [] });
   ls.clear();
   globalThis.indexedDB = new IDBFactory();
   vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) });
@@ -170,6 +178,13 @@ describe('signing out', () => {
     expect(await p.account.signOut(false)).toBe('ok');
     expect(net.signedOut).toEqual([{ scope: 'local' }]);
     expect(p.hook.signedInHere()).toBe(false);
+  });
+
+  it('also tells Google’s part of the app, which keeps a token of its own', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    expect(await p.account.signOut(false)).toBe('ok');
+    await vi.waitFor(() => expect(net.google).toEqual([{ provider: 'google' }]));
   });
 
   it('and removing the data leaves no copy of it on the phone', async () => {
@@ -449,6 +464,73 @@ describe('opening the app signed in', () => {
     await again.hook.syncNow();
     expect(inAccount('entry/old1')).toBeTruthy();
     expect(inAccount(`day/${old}`)).toBeTruthy();
+  });
+});
+
+// The welcome has had "Sign in with Google" since 26 December 2026, so a phone can sign in before it has anything of its own.
+describe('signing in on a new phone', () => {
+  const theirs = () => {
+    other('profile', 'targets', { value: { kcal: 1730, protein: 120, carbs: 180, fat: 50, fibre: 30, custom: true } });
+    other('profile', 'profile', { value: profile });
+    other('weight', '2026-12-01', { kg: 84 });
+  };
+  it('shows Today with what is in the account', async () => {
+    theirs();
+    const p = await open();
+    p.app.route();
+    expect(p.app.tab).toBe('welcome');
+    const told: string[] = [];
+    expect(await p.account.signIn(() => told.push(p.app.tab))).toBe('ok');
+    expect(told).toEqual(['welcome']); // the person hears that it worked before the data is there
+    expect(p.app.tab).toBe('today');
+    expect([p.app.S.targets.kcal, p.app.S.weights]).toEqual([1730, { '2026-12-01': 84 }]);
+  });
+  it('shows what has come when the signal goes in the middle, and gets the rest later', async () => {
+    theirs();
+    const p = await open();
+    p.app.route();
+    net.left = 1;
+    expect(await p.account.signIn()).toBe('ok');
+    expect(p.hook.syncStatus()?.state).toBe('error');
+    expect(p.app.tab).toBe('today');
+    net.left = Infinity;
+    await p.hook.syncNow();
+    expect(p.hook.syncStatus()?.state).toBe('synced');
+  });
+  it('stays at the welcome when the account is empty, and puts nothing into it', async () => {
+    const p = await open();
+    p.app.route();
+    expect(await p.account.signIn()).toBe('ok');
+    expect(p.app.tab).toBe('welcome');
+    expect(net.rows.size).toBe(0);
+  });
+});
+
+describe('why nobody is signed in', () => {
+  it('is said in plain words', async () => {
+    const p = await open((d) => (d.profile = profile));
+    const why = async (no: string) => ((net.no = no), p.account.signIn());
+    expect(await why('Google Sign-In cancelled by user')).toBe('Sign-in cancelled');
+    expect(await why('Google Sign-In failed: [16] Account reauth failed.')).toBe('Couldn’t sign in with Google. Try again.');
+    // The key a build was signed with is not in the project at Google, or not for long.
+    expect(await why('Google Sign-In failed: Google Cloud OAuth is not configured for this installed build ([28444] Developer console is not set up correctly.).')).toBe('Google doesn’t know this version of the app yet. Try again in a few hours.');
+    net.online = false;
+    expect(await why('')).toBe('You’re offline. Connect to the internet to sign in.');
+    expect(p.hook.signedInHere()).toBe(false);
+  });
+});
+
+// A window of the website that is looked at again starts syncing when another one has signed in, and so does the start itself.
+describe('two starts at the same time', () => {
+  it('make one engine, not two side by side on the same log', async () => {
+    const first = await open((d) => (d.profile = profile));
+    await first.account.signIn();
+    await first.app.flushSave();
+    net.asked = 0;
+    const p = await open();
+    await Promise.all([p.account.resumeSync(), p.account.resumeSync()]);
+    expect(net.asked).toBe(1);
+    expect(p.hook.syncStatus()?.state).toBe('synced');
   });
 });
 

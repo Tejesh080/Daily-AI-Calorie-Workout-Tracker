@@ -9,6 +9,30 @@
       "audit/**": false
     }
   },
+  "redirects": [
+    {
+      "source": "/privacy.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "cut-to-90.vercel.app"
+        }
+      ],
+      "destination": "https://calsandreps.vercel.app/privacy.html",
+      "permanent": true
+    },
+    {
+      "source": "/delete-account.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "cut-to-90.vercel.app"
+        }
+      ],
+      "destination": "https://calsandreps.vercel.app/delete-account.html",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/((?!yt\\.html$|yt\\.js$).*)",
@@ -85,6 +109,21 @@
         {
           "key": "Content-Type",
           "value": "application/json"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "cut-to-90.vercel.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     }
