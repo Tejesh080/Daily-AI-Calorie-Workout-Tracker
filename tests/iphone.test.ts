@@ -190,6 +190,13 @@ describe('a backup and a food log on an iPhone', () => {
   });
 });
 
+describe('the arrow of a row', () => {
+  // The new card for the Home Screen had one without a size: in Safari it took the whole row (26 December 2026).
+  it('has a size of its own wherever it stands', () => {
+    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/\nsvg\.go\{flex:none;width:18px;height:18px;/);
+  });
+});
+
 describe('Safari and the Home Screen app keep their data apart', () => {
   it('the welcome says to add the app first, before anything is typed, only in a browser tab on an iPhone', () => {
     on(iphone);
@@ -200,6 +207,18 @@ describe('Safari and the Home Screen app keep their data apart', () => {
       on(nav);
       expect(settings.vWelcome()).not.toContain('Home Screen');
     }
+  });
+  it('on Today is one row that can be put away, with Safari’s own buttons behind it, and nowhere else', async () => {
+    const { homeCard, cookiesCome } = await import('../src/views/homecard');
+    on(iphone);
+    expect(plain(homeCard())).toMatch(/Sign in to keep your log/); // signed out, nothing would come along
+    expect(homeCard()).toContain('data-act="homelater" aria-label="Not now"');
+    for (const nav of [homeScreen, android, mac]) {
+      on(nav);
+      expect(homeCard()).toBe('');
+    }
+    // Apple copies cookies to the Home Screen since iOS 17.2.
+    expect(['Version/17.1 Mobile', 'Version/16.6', 'Version/17.2', 'Version/18.0', 'Version/27.2', 'no version'].map((x) => cookiesCome(x))).toEqual([false, false, true, true, true, true]);
   });
   it('Settings says how to move what is already there', () => {
     on(iphone);

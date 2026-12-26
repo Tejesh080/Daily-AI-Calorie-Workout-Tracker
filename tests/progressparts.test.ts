@@ -93,6 +93,8 @@ describe('half a year and a year', () => {
     expect(ranges()).toEqual(['7', '30', '90', '182', '364']);
     tap('trange', '364');
     app.S.days = {};
+    expect(ranges()).toEqual([]); // nothing to look back on at all
+    good(60);
     expect(ranges()).toEqual(['7', '30', '90']);
     expect(progress.vProgress()).toContain('data-k="90" aria-pressed="true"');
   });

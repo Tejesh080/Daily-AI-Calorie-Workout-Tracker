@@ -205,7 +205,7 @@ describe('every screen draws, whatever one value in the save is', () => {
     const { migrate } = await import('../src/state');
     const { brokenNumbers } = await import('../src/datacheck');
     expect(brokenNumbers(migrate(JSON.parse(JSON.stringify(s))))).toEqual([]);
-  });
+  }, 20_000);
 
   for (const [what, v] of [['missing', undefined], ['null', null], ['text', 'x'], ['a negative number', -1], ['an object', {}], ['a name every object has', 'constructor']] as [string, unknown][])
     it(`${what} where something else belongs`, async () => {

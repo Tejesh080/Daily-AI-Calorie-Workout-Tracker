@@ -130,6 +130,14 @@ const goalLine = (T: number) => `${goalWord()} ${fmt(T)}&nbsp;${unit()}`;
 const EMPTY: Record<Metric, string> = { w: 'Log a weigh-in to start your trend.', k: 'Log food to see it here.', p: 'Log food to see it here.', s: 'Log steps to see them here.', h: 'Log water to see it here.' };
 
 const CHART: Record<ProgressPart, string> = { over: '', body: 'Weight', food: 'Trends', activity: 'Steps' };
+/** Nothing of this kind was ever logged: what starts the trend, and the button for it. */
+const FIRST: Record<Metric, [say: string, label: string, act: string]> = {
+  w: ['Your trend starts with your first weigh-in.', 'Log weight', 'qweight'],
+  k: ['Your trend starts with the first food you log.', 'Log food', 'qsearch'],
+  p: ['Your trend starts with the first food you log.', 'Log food', 'qsearch'],
+  s: ['Your trend starts with the first day of steps you log.', 'Log steps', 'qsteps'],
+  h: ['Your trend starts with the first glass you log.', 'Log water', 'qwater'],
+};
 function trendCard() {
   const far = farBack();
   if (!far && range > DAILY_MAX) range = DAILY_MAX;
@@ -139,6 +147,12 @@ function trendCard() {
     T = target(),
     // Today by itself: in a chart of weeks the last point is a week.
     now = weekly() ? trendSeries(metric, 1, today(), S.weights, eaten)[0] : pts[pts.length - 1];
+  const pick = part === 'food' ? seg('tmetric', (['k', 'p', 'h'] as Metric[]).map((m) => [m, METRIC[m]]), metric, 'What to show') : '';
+  // A new phone had a dash, "nothing logged" twice and a choice of ranges over a blank card (26 December 2026).
+  if (sum0.now == null && now.v == null && !trendSeries(metric, 364, today(), S.weights, eaten).some((p) => p.v != null)) {
+    const [say, label, act] = FIRST[metric];
+    return `<section class="card hero trend"><h2>${CHART[part]}</h2>${pick}${emptyState('trend', say, { label, act })}</section>`;
+  }
   let head: string;
   if (sum0.now == null && now.v != null)
     // The first day: there is no average yet, but there is a bar.
@@ -150,7 +164,6 @@ function trendCard() {
     head = `<small>Daily average</small><b class="tbig num"><span aria-hidden="true">${rollDigits('pga', fmt(sum0.now))}</span><span class="sr">${fmt(sum0.now)}</span><span class="tu">${unit()}</span></b><small class="num">${goalLine(T!)}, logged ${sum0.days} of ${range} days</small>${now.v != null ? '<small>Today is not counted yet.</small>' : ''}`;
   }
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1;
-  const pick = part === 'food' ? seg('tmetric', (['k', 'p', 'h'] as Metric[]).map((m) => [m, METRIC[m]]), metric, 'What to show') : '';
   return `<section class="card hero trend"><h2>${CHART[part]}</h2>
   ${pick}
   <div class="thead">${head}</div>

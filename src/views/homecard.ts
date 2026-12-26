@@ -33,9 +33,11 @@ const MENU = I('<path d="M4 7h16M4 12h16M4 17h10"/>', 'Page Menu, three lines'),
   SHARE = I('<path d="M12 15V3.5M8 7l4-3.5L16 7"/><path d="M8.5 10.5H6V20h12v-9.5h-2.5"/>', 'Share, a box with an arrow'),
   PLUS = I('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>', 'a box with a plus');
 
+/** One step: what to do, and the buttons it is about in a column of their own. */
+const li = (say: string, keys = '') => `<li><span>${say}</span>${keys && `<span class="skeys">${keys}</span>`}</li>`;
 sheetView('home', () => ({
   title: 'Put it on your Home Screen',
-  body: `<ol class="hsteps"><li><span>Beside the address, tap ${MENU} or ${DOTS}, then Share ${SHARE}. If you see ${SHARE} already, tap it.</span></li><li><span>Scroll down and tap Add to Home Screen ${PLUS}</span></li><li><span>Leave Open as Web App on, and tap Add</span></li><li><span>From now on, open Cals and Reps from its icon</span></li></ol>
+  body: `<ol class="hsteps">${li('Beside the address, tap one of these', MENU + DOTS)}${li('Tap Share. On some iPhones it is at the foot of the screen', SHARE)}${li('Scroll down and tap Add to Home Screen', PLUS)}${li('Leave Open as Web App on, and tap Add')}</ol>
   <p class="note">${signedIn() ? (cookiesCome() ? 'You stay signed in there, and everything you logged comes along.' : 'Sign in there with the same Google account, and everything you logged is there.') : 'What you typed here does not come along, unless you sign in first.'}</p>
   <div class="stack12" style="margin-top:16px"><button class="btn wide" data-act="closesheet">Got it</button></div>`,
 }));

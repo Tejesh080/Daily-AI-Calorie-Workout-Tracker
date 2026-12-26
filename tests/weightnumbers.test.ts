@@ -166,7 +166,11 @@ describe('the Trends card with little to show', () => {
     tap('tmetric', 's');
     expect(trends()).toContain('Today so far 4,000 steps Goal');
     tap('tmetric', 'h');
-    expect(trends()).toContain('Nothing logged in this range yet');
+    // Never any water: one sentence and its button, in place of a dash and a choice of ranges over a blank card.
+    expect(trends()).toBe('Calories Protein Water Your trend starts with the first glass you log. Log water');
+    app.S.days[addDays(T, -60)] = { e: [], w: 500 };
+    tap('trange', '7');
+    expect(trends()).toContain('Nothing logged in this range yet'); // but there is some further back
   });
   it('gives the food log no average of 0', () => {
     app.S.days[T] = { e: [food(420)] };
@@ -252,6 +256,8 @@ describe('what the marks in the chart mean', () => {
 describe('how far back a chart looks', () => {
   it('is one control in the same words on Progress and on the Nutrients sheet', async () => {
     const { rangeSeg } = await import('../src/views/statblock');
+    app.S.days[addDays(T, -1)] = { e: [food(1800, 120)] };
+    tap('tmetric', 'k');
     const words = (h: string) => h.match(/>(Week|Month|3 months)</g)?.join('');
     expect(words(progress.vProgress())).toBe('>Week<>Month<>3 months<');
     expect(words(rangeSeg('nrange', 7))).toBe('>Week<>Month<>3 months<');

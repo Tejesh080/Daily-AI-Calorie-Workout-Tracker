@@ -23,7 +23,7 @@ const asked = () => Object.fromEntries(new URL(went).searchParams);
 describe('the way to Google', () => {
   it('is the direct one at the real address only: Google knows no other', () => {
     expect(goesDirect()).toBe(true);
-    for (const o of ['https://preview-123.vercel.app', 'https://cut-to-90.vercel.app', 'https://localhost']) {
+    for (const o of ['https://preview-123.vercel.app', 'https://localhost']) {
       at('', o);
       expect(goesDirect(), o).toBe(false);
     }

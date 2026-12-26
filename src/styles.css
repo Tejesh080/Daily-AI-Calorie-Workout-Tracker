@@ -145,6 +145,8 @@ section.wrap>.card+h2.sr+.card{margin-top:12px}
 .card,.ex,.res,.rlist,.ailist,.aklist,.skel{background:var(--card);border:1px solid var(--edge);border-radius:var(--r)}
 .card{padding:18px}
 .card h2:not(.sr),.card h3{margin-bottom:6px}
+/* The arrow of a row that opens something. A drawing without a size takes the whole row, and its words stood one letter to a line. */
+svg.go{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .stack12{display:flex;flex-direction:column;gap:12px}
 /* Spacing: 4, 8, 12, 16, 24 and 28 px. A heading over several cards sits 28 px under the card before it and 12 px over
    its own. Two left edges only: what stands on the page (titles, headings, notes) starts at the edge of the cards, and
@@ -1533,14 +1535,15 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 .homeb>span{flex:1;min-width:0}
 .homeb b,.homeb small{display:block}
 .homeb small{color:var(--mute)}
-.homeb .go{flex:none}
-/* The steps, with Safari's own buttons in the words. */
+/* The steps, with Safari's own buttons beside them. */
 .hsteps{margin:0 0 14px;padding:0;list-style:none;counter-reset:h}
-.hsteps li{display:flex;gap:12px;padding:12px 0;counter-increment:h}
+.hsteps li{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;counter-increment:h}
+.hsteps li>span:first-child{flex:1;min-width:0}
+.skeys{display:flex;flex:none;gap:8px}
 .hsteps li+li{border-top:1px solid var(--line)}
 .hsteps li::before{content:counter(h);flex:none;width:1.2em;color:var(--mute);font-weight:var(--wm)}
-.skey{display:inline-flex;vertical-align:-.45em;padding:4px;margin:0 2px;border-radius:var(--rs);background:var(--track)}
-.skey svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.skey{display:flex;padding:8px;border-radius:var(--rs);background:var(--track)}
+.skey svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* The ways back for who had the app before: a line of words, then the two links beside each other. */
 .wzback{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:20px}
 .wzback[hidden]{display:none}

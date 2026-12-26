@@ -72,7 +72,7 @@ For every build since 26 December 2026, when Google sign-in was switched on. The
 | Can users delete some of their data without deleting the account? | Yes, in the app: each entry, or Settings, Your data, Delete all my data. |
 | How long is anything kept after deletion? | Backups, 7 days at most. |
 
-When AI logging is opened to everyone, add, each processed ephemerally: **Photos** (the meal or label photo), **Other user-generated content** (the typed meal) and **Approximate location** (the country, worked out from the connection to find a packaged product). Not settled: whether the AI service keeps what it is sent. Ask it, or read its terms, before calling this ephemeral.
+AI logging is open to everyone who is signed in since 27 December 2026, so add, each processed ephemerally: **Photos** (the meal or label photo), **Other user-generated content** (the typed meal) and **Approximate location** (the country, worked out from the connection to find a packaged product). Not settled: whether the AI service keeps what it is sent. Ask it, or read its terms, before calling this ephemeral.
 
 ## Content rating
 Answer the IARC questionnaire as a Health & Fitness reference app: no violence, no user-to-user communication, no gambling, no ads. Expected rating: Everyone / 3+. The app is intended for adults 18 and over, which onboarding enforces.
