@@ -964,6 +964,9 @@ await step('the photo of a meal', async () => {
         else bad++;
       }
       note(`pulled 24 times: ${bad} did nothing`);
+      // It has to be a favourite again for what follows.
+      if ((await pullLeft('.diary .swpic')) && !(await page.locator('.swb.on').count())) await tap('.swb:nth-child(2)');
+      else await tap('.diary .swpic .mfood, .diary .swpic button:not(.mpic)');
     }
     if (!(await pullLeft('.diary .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
     await tap('.swb.del');

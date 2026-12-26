@@ -144,9 +144,15 @@ function close(el = open) {
 export const rests = (dx: number, width: number, speed: number) => (dx < -width / 3 || (dx < -16 && speed < -0.4) ? -width : 0);
 /** How far a row goes with the finger. Past its buttons, and to the right, it gives only a little. */
 export const pulls = (to: number, width: number) => (to > 0 ? to / 6 : to < -width ? -width + (to + width) / 6 : to);
+/**
+ * Where a row comes to rest when the finger leaves it at `x`: it began at `x0`, `ms` ago, with the row at `from`. It goes by where
+ * the finger left, not by the last move that was seen: a phone that is still drawing the first of the pull has had the rest of
+ * it come with the lift, and the row fell shut under a finger that had gone 247 px (26 December 2026, 10 of 48 on Android).
+ */
+export const leftAt = (x: number, x0: number, from: number, width: number, ms: number) => rests(pulls(from + x - x0, width), width, (x - x0) / Math.max(1, ms));
 
 if (typeof document !== 'undefined') {
-  let drag: { el: HTMLElement; x: number; y: number; t: number; from: number; dx: number; w: number; going: boolean } | null = null,
+  let drag: { el: HTMLElement; x: number; y: number; t: number; from: number; w: number; going: boolean } | null = null,
     /** A pull ends in a click on the row under the finger: that one is not a tap. */
     pulled = false;
   document.addEventListener('pointerdown', (e) => {
@@ -155,7 +161,7 @@ if (typeof document !== 'undefined') {
       el = t.closest?.<HTMLElement>('.swp');
     if (open && el !== open) close();
     if (!el || t.closest('.swa') || (e.pointerType === 'mouse' && e.button)) return;
-    drag = { el, x: e.clientX, y: e.clientY, t: Date.now(), from: el === open ? at(el) : 0, dx: 0, w: 0, going: false };
+    drag = { el, x: e.clientX, y: e.clientY, t: Date.now(), from: el === open ? at(el) : 0, w: 0, going: false };
   });
   document.addEventListener('pointermove', (e) => {
     if (!drag) return;
@@ -175,8 +181,7 @@ if (typeof document !== 'undefined') {
       drag.w = el.querySelector<HTMLElement>('.swa')!.scrollWidth + GAP;
       el.setPointerCapture?.(e.pointerId);
     }
-    drag.dx = pulls(drag.from + dx, drag.w);
-    set(el, drag.dx);
+    set(el, pulls(drag.from + dx, drag.w));
   });
   const end = (e: PointerEvent) => {
     const d = drag;
@@ -185,7 +190,7 @@ if (typeof document !== 'undefined') {
     pulled = true;
     setTimeout(() => (pulled = false), 60);
     d.el.classList.remove('drag');
-    const x = e.type === 'pointercancel' ? d.from : rests(d.dx, d.w, (e.clientX - d.x) / Math.max(1, Date.now() - d.t));
+    const x = e.type === 'pointercancel' ? d.from : leftAt(e.clientX, d.x, d.from, d.w, Date.now() - d.t);
     if (!x) return close(d.el);
     open = d.el;
     glide(d.el, x);

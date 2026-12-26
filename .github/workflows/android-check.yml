@@ -31,7 +31,7 @@ on:
     branches: ['audit/**']
 
 concurrency:
-  group: android-check-${{ github.ref }}-${{ inputs.gpu }}-${{ inputs.part }}
+  group: android-check-${{ github.ref }}-${{ inputs.gpu }}-${{ inputs.part }}-${{ inputs.only }}
   cancel-in-progress: true
 
 jobs:

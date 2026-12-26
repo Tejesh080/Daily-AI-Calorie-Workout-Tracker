@@ -162,6 +162,13 @@ describe('a row pulled to the left', () => {
   });
   it('stays open past a third of its buttons or with a flick, and gives only a little beyond them', () => {
     expect([swipe.rests(-60, 226, 0), swipe.rests(-80, 226, 0), swipe.rests(-30, 226, -0.6), swipe.rests(40, 226, 0.6)]).toEqual([0, -226, -226, 0]);
+    // The finger as the Android phones of the check told it: seen last at 245, 75 px on, and lifted at 73.
+    expect(swipe.leftAt(73, 320, 0, 238, 650)).toBe(-238);
+    expect(swipe.leftAt(245, 320, 0, 238, 650)).toBe(0);
+    // And a sheet pulled down to close it, the same way.
+    expect([app.shuts(90, 600), app.shuts(40, 60), app.shuts(40, 600), app.shuts(-200, 100)]).toEqual([true, true, false, false]);
+    // An open row pushed back shuts, and one only touched stays open.
+    expect([swipe.leftAt(310, 100, -238, 238, 400), swipe.leftAt(102, 100, -238, 238, 400)]).toEqual([0, -238]);
     expect(swipe.pulls(-100, 226)).toBe(-100);
     expect(swipe.pulls(-286, 226)).toBe(-236);
     expect(swipe.pulls(60, 226)).toBe(10);

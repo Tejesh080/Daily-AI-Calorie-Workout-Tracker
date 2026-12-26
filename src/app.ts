@@ -715,17 +715,19 @@ act({
     if (e.target === el) closeSheet();
   },
 });
+/** Whether a sheet let go `dy` px further down, after `ms`, closes: far enough, or flicked. Up it gives only a little. */
+export const shuts = (dy: number, ms: number) => dy > 80 || (dy > 24 && dy / Math.max(1, ms) > 0.5);
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && sheet) closeSheet();
   });
   // Drag the sheet's header down to close it; a short drag springs back.
-  let drag: { y: number; t: number; dy: number; p: HTMLElement } | null = null;
+  let drag: { y: number; t: number; p: HTMLElement } | null = null;
   document.addEventListener('pointerdown', (e) => {
     const h = (e.target as HTMLElement).closest?.('.sheet-h');
     if (!h || (e.target as HTMLElement).closest('button,a,input')) return;
     const p = h.closest<HTMLElement>('.sheet-p')!;
-    drag = { y: e.clientY, t: Date.now(), dy: 0, p };
+    drag = { y: e.clientY, t: Date.now(), p };
     p.style.transition = 'none';
     p.style.animation = 'none';
     (h as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -733,16 +735,15 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointermove', (e) => {
     if (!drag) return;
     const raw = e.clientY - drag.y;
-    drag.dy = raw > 0 ? raw : raw / 6;
-    drag.p.style.transform = `translateY(${drag.dy.toFixed(1)}px)`;
+    drag.p.style.transform = `translateY(${(raw > 0 ? raw : raw / 6).toFixed(1)}px)`;
   });
-  const end = () => {
+  const end = (e: PointerEvent) => {
     if (!drag) return;
     const d = drag;
     drag = null;
-    const speed = d.dy / Math.max(1, Date.now() - d.t);
     d.p.style.transition = `transform ${MAX_MS}ms var(--drawer)`;
-    if (d.dy > 80 || (d.dy > 24 && speed > 0.5)) {
+    // By where the finger left it: on a busy phone its last moves come only with the lift (leftAt() in src/views/swipe.ts).
+    if (e.type === 'pointerup' && shuts(e.clientY - d.y, Date.now() - d.t)) {
       d.p.style.transform = 'translateY(105%)';
       closeSheet();
       if (sheet) d.p.style.transform = ''; // it asked to stay open
