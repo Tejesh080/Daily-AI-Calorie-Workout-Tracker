@@ -112,8 +112,4 @@ If this policy changes, the new version will be published at this address with a
 
 ## Contact
 
-Questions about this policy can be sent to the developer contact email shown on the app's Google Play store listing.
-
-{accounts}
-Until the app is there, use the support address that Google shows when you sign in: on its page, tap the name after “to continue to”.
-{end}
+Questions about this policy, or about your data, can be sent to the developer at [tejesht08@gmail.com](mailto:tejesht08@gmail.com).
