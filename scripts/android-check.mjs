@@ -939,8 +939,11 @@ await step('the photo of a meal', async () => {
     await page.waitForSelector('.aishot.has', { timeout: 15000 });
     await page.click('[data-act=aiask]');
     await page.click('#aiadd', { timeout: 15000 });
-    await sleep(2500);
-    note(`photo files after adding: ${(await files()).join(', ')}`);
+    // Both sizes, however slow the emulator is: a restart after a fixed 2.5 s cut the saving off (26 December 2026).
+    const from = Date.now();
+    while ((await files()).length < 2 && Date.now() - from < 30_000) await sleep(500);
+    note(`photo files after adding: ${(await files()).join(', ')} (${((Date.now() - from) / 1000).toFixed(1)} s)`);
+    if ((await files()).length < 2) throw new Error('The photo was not saved within 30 s');
     await again();
     note(`small photo after a restart: ${await seenAs('#view button.mpic img')}`);
     await page.locator('#view button.mpic').first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
