@@ -69,7 +69,10 @@ async function shot(name, fast = false) {
   });
   note(`shot ${f}`);
 }
+/** Only the steps with these words in their name, and the set-up they need: for one fault, in minutes (the `only` input of the workflow). */
+const ONLY = (process.env.ONLY ?? '').trim();
 async function step(name, fn) {
+  if (ONLY && !name.includes(ONLY) && !['onboarding', 'seed'].includes(name)) return;
   doing = `on the step "${name}"`;
   try {
     await fn();
@@ -349,8 +352,24 @@ async function pullLeft(sel) {
     wv = await webviewBox(),
     x = (k) => Math.round(wv.x + (b.x + b.width * k) * dpr),
     y = Math.round(wv.y + (b.y + b.height / 2) * dpr);
+  // What reaches the page while the finger is down, and whether the screen is drawn again under it: without this a pull that
+  // does nothing (26 December 2026) looks the same whoever is at fault, the emulator or the app.
+  await page.evaluate(() => {
+    const say = (t) => __pull.push(`${Math.round(performance.now() - __pullAt)} ${t}`);
+    window.__pull = [];
+    window.__pullAt = performance.now();
+    if (window.__pullOn) return;
+    window.__pullOn = true;
+    for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click', 'contextmenu', 'dragstart'])
+      addEventListener(k, (e) => say(`${k} ${Math.round(e.clientX ?? e.changedTouches?.[0]?.clientX ?? -1)},${Math.round(e.clientY ?? e.changedTouches?.[0]?.clientY ?? -1)} ${e.target?.isConnected ? '' : 'GONE '}${(e.target?.className?.baseVal ?? e.target?.className) || e.target?.nodeName}`), { capture: true, passive: true });
+    addEventListener('scroll', () => say('scroll'), { capture: true, passive: true });
+    new MutationObserver(() => say('DRAWN AGAIN')).observe(document.querySelector('#view'), { childList: true });
+  });
   await sh(`input swipe ${x(0.8)} ${y} ${x(0.15)} ${y} 350`);
   await sleep(1000);
+  if (await page.locator('.swp.on .swb').count()) return true;
+  note(`a pull from ${Math.round(b.x + b.width * 0.8)},${Math.round(b.y + b.height / 2)} did nothing. What reached the page: ${(await page.evaluate(() => __pull.join(' | '))) || 'nothing'}`);
+  return false;
 }
 const back = async () => {
   await sh('input keyevent 4');
@@ -934,12 +953,19 @@ await step('the photo of a meal', async () => {
     // The row of that meal pulled to the left: kept as a favourite, deleted, and back with Undo, its photo too.
     const lines = () => page.locator('.diary .swp').count(),
       had = await lines();
-    await pullLeft('.diary .swpic');
-    if (!(await page.locator('.swp.on .swb').count())) throw new Error('A finger pulled the row, and no buttons came');
+    if (!(await pullLeft('.diary .swpic'))) throw new Error('A finger pulled the row, and no buttons came');
     await shot('light-row-pulled');
     await whole('light row pulled');
     await tap('.swb:nth-child(2)');
-    await pullLeft('.diary .swpic');
+    if (ONLY) {
+      let bad = 0;
+      for (let i = 0; i < 24; i++) {
+        if (await pullLeft('.diary .swpic')) await tap('.swb:nth-child(2)');
+        else bad++;
+      }
+      note(`pulled 24 times: ${bad} did nothing`);
+    }
+    if (!(await pullLeft('.diary .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
     await tap('.swb.del');
     if ((await lines()) !== had - 1) throw new Error('Delete on the pulled row did not take the meal out');
     await page.click('.toast-undo');

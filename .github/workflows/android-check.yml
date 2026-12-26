@@ -23,6 +23,10 @@ on:
         type: choice
         options: [both, main, bigtext]
         default: both
+      only:
+        description: 'Only the steps with these words in their name (and the set-up), to look into one fault in minutes'
+        type: string
+        default: ''
   push:
     branches: ['audit/**']
 
@@ -82,6 +86,7 @@ jobs:
         env:
           OUT: emu-out
           PART: ${{ matrix.part }}
+          ONLY: ${{ inputs.only }}
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
