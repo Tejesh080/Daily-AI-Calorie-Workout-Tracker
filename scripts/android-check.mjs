@@ -297,7 +297,8 @@ async function webviewBox() {
 }
 /** A real finger tap on an element, so Android opens the keyboard the way it does for a person. */
 let lastSel = '';
-async function tap(sel) {
+/** `seen`: something that shows for a few seconds only. Go on as soon as it is there, not when the phone says that it has tapped. */
+async function tap(sel, seen = '') {
   lastSel = sel;
   const el = page.locator(sel).first();
   await el.scrollIntoViewIfNeeded();
@@ -314,8 +315,12 @@ async function tap(sel) {
   if (under) throw new Error(`a tap on ${sel} would land on ${under}`);
   const dpr = await page.evaluate(() => devicePixelRatio);
   const wv = await webviewBox();
-  await sh(`input tap ${Math.round(wv.x + (b.x + b.width / 2) * dpr)} ${Math.round(wv.y + (b.y + b.height / 2) * dpr)}`);
-  await sleep(1200);
+  const tapped = sh(`input tap ${Math.round(wv.x + (b.x + b.width / 2) * dpr)} ${Math.round(wv.y + (b.y + b.height / 2) * dpr)}`);
+  if (!seen) return void (await tapped, await sleep(1200));
+  const from = Date.now();
+  await page.waitForSelector(seen, { timeout: 15000 });
+  const there = Date.now();
+  return { came: there - from, done: tapped.then(() => Date.now() - there) };
 }
 /**
  * Waits until the page draws without a stop for a second, at most 20 s. A slow emulator is still reading the food list long
@@ -964,9 +969,12 @@ await step('the photo of a meal', async () => {
     await whole('light row pulled');
     await tap('.swb:nth-child(2)');
     if (!(await pullLeft('.diary .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
-    await tap('.swb.del');
-    if ((await lines()) !== had - 1) throw new Error('Delete on the pulled row did not take the meal out');
-    await page.click('.toast-undo');
+    // Undo stays for 5 seconds. Waiting for the slow emulator's own answer to the tap first, the check came too late for it.
+    const undo = await tap('.swb.del', '.toast-undo'),
+      now = await lines();
+    await page.click('.toast-undo', { timeout: 5000 });
+    note(`Undo came ${undo.came} ms after the tap was sent. The phone said that it had tapped ${await undo.done} ms later.`);
+    if (now !== had - 1) throw new Error('Delete on the pulled row did not take the meal out');
     await sleep(800);
     if ((await lines()) !== had) throw new Error('Undo did not bring the meal back');
     note(`its photo after Undo: ${await seenAs('#view button.mpic img')}`);
