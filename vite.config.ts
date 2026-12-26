@@ -29,7 +29,7 @@ const made = new Date((Number(git('show', '-s', '--format=%ct', 'HEAD')) || Date
  * never notice that a mended error is back. The website and the Android app made from one commit share one name. What is not
  * for real people is "3.0.0-preview", which Sentry puts before 3.0.0.
  */
-const release = `cut-to-90@${pkg.version}${real ? '' : `-${stage}`}+${made}.${commit}`;
+const release = `cals-and-reps@${pkg.version}${real ? '' : `-${stage}`}+${made}.${commit}`;
 
 /** The page says which build it is (read in src/crash.ts). Not in the code: every file would get a new name with every commit. */
 const nameTheBuild: Plugin = {
@@ -45,7 +45,7 @@ const key = (real && env.SENTRY_AUTH_TOKEN) || undefined;
 env.SENTRY_CLI_NO_TELEMETRY = '1'; // the uploader inside the plugin reports about itself, whatever `telemetry` says
 const readable = sentryVitePlugin({
   org: 'tejesh-25',
-  project: 'cut-to-90',
+  project: 'cals-and-reps',
   authToken: key,
   silent: !key,
   telemetry: false,
@@ -55,7 +55,7 @@ const readable = sentryVitePlugin({
 });
 
 // base './' keeps every asset path relative, so the same build works on
-// GitHub Pages (/cut-to-90/), a custom domain, or inside a Play Store TWA.
+// GitHub Pages (in a folder of its own), a custom domain, or inside a Play Store TWA.
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __SENTRY_DEBUG__: false, __SENTRY_TRACING__: false },

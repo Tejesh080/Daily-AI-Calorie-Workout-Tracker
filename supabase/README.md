@@ -39,7 +39,7 @@ Apply migrations in filename order, either with the Supabase CLI (`supabase db p
 
 ## The live project
 
-- Project `Cut-to-90`, ref `yqgvnqeexiytedrwjkzw`, region `ap-south-1` (Mumbai), in the free organization "Tejesh". Upgrade the organization to Pro in place before public launch (daily backups).
+- Project `Cals and Reps`, ref `yqgvnqeexiytedrwjkzw`, region `ap-south-1` (Mumbai), in the free organization "Tejesh". Upgrade the organization to Pro in place before public launch (daily backups).
 - 25 November 2026: `20261125000000_sync.sql` applied (recorded in Supabase as migration `sync`). A rolled-back smoke test on the live database confirmed: a signed-in user can push and pull their own records, cannot insert into the table directly, cannot see another user's records, and signed-out requests are refused.
 - Security advisor: two warnings that signed-in users can run `SECURITY DEFINER` functions (`sync_push`, `delete_my_account`). Both are intended: each acts only on the caller's own `auth.uid()`, and direct writes to the table are revoked. Performance advisor: the `sync_records_user_rev` index is unused only because there is no data yet.
 - 26 November 2026: `20261126000000_ai.sql` applied (recorded as migration `ai`) and Edge Function `ai-food` deployed (JWT required). A rolled-back smoke test confirmed: no Pro returns -1, uses count up to the cap then return -2, and signed-in users cannot call `ai_take`. A request without sign-in is refused with 401. The security advisor shows only the two intended warnings above.

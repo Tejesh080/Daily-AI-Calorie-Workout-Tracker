@@ -29,7 +29,7 @@ Anti-goals (would be a failure even if it works)
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
-| D1 | Where the Supabase project lives | A: new project in the existing Pro organization. B: new free organization. C: new Pro organization. See section 4. | **Decided 25 November 2026: B**, a free organization, upgraded to Pro in place when the free limits are reached or before public launch. Keeps Cut to 90 separate from the unrelated product in the existing organization. |
+| D1 | Where the Supabase project lives | A: new project in the existing Pro organization. B: new free organization. C: new Pro organization. See section 4. | **Decided 25 November 2026: B**, a free organization, upgraded to Pro in place when the free limits are reached or before public launch. Keeps Cals and Reps separate from the unrelated product in the existing organization. |
 | D2 | What sign-out does on a phone | Keep the data on the phone, or remove it | **Ask every time**, defaulting to keep. Shared family phones are common. |
 | D3 | First sign-in when both the phone and the account already have data | Merge, or replace the phone's data with the account's | **Merge by default**, with replace as a second choice. |
 | D4 | Which data syncs | Everything, or skip some | Everything except the in-progress workout timer and the recent-foods list, which stay per phone. |
@@ -44,7 +44,7 @@ Anti-goals (would be a failure even if it works)
 
 Free plan limits: 2 active projects, 500 MB database, 50,000 monthly active users, 5 GB egress. Pro: 100,000 monthly active users included, 8 GB disk per project, 250 GB egress, and a spend cap that is on by default.
 
-Recommendation: option B for development and the closed test (free, separate, Mumbai region `ap-south-1`), then upgrade that organization to Pro (option C, US$25 a month) before the public launch, so real users get daily backups and the project never pauses. Option A is cheaper over time but mixes Cut to 90 with another product's billing and admins; choose it only if that organization is yours and you are happy to keep them together.
+Recommendation: option B for development and the closed test (free, separate, Mumbai region `ap-south-1`), then upgrade that organization to Pro (option C, US$25 a month) before the public launch, so real users get daily backups and the project never pauses. Option A is cheaper over time but mixes Cals and Reps with another product's billing and admins; choose it only if that organization is yours and you are happy to keep them together.
 
 A rough size check: one active user logs about 15 entries a day. At 1,000 users that is about 5.5 million rows a year of small records, well under the Pro disk allowance.
 
@@ -170,7 +170,7 @@ Manual, on two real phones (one low-end), before the closed test
 
 ## 13. Build order (each step its own pull request)
 
-1. Done (#10): tables, RLS, `sync_push`, `sync_pull`, `delete_my_account`, tests. Migrations in `supabase/migrations/`. Applied on 25 November 2026 to the live project `Cut-to-90` (free organization, Mumbai); details in `supabase/README.md`.
+1. Done (#10): tables, RLS, `sync_push`, `sync_pull`, `delete_my_account`, tests. Migrations in `supabase/migrations/`. Applied on 25 November 2026 to the live project `Cals and Reps` (free organization, Mumbai); details in `supabase/README.md`.
 2. Done (#11): the sync engine and its tests, not yet wired into the app.
 3. Built 21 December 2026, waiting on the owner's Google Cloud setup (`GOOGLE_WEB_CLIENT_ID` in `src/config.ts`): Google sign-in (Android with `@capgo/capacitor-social-login` 8, web with Supabase's PKCE redirect), the backup before the first sync, and combining the phone's data with the account's (the engine pulls first). Replace on first sign-in is left out: combine never loses anything. `src/sync/account.ts` (loaded with `import()` only when signing in or signed in) and `src/sync/hook.ts`.
 4. Sign-out (keep or remove this phone's data; removing waits until everything is uploaded), account deletion in the app (`delete_my_account()`), and the Settings status line: built 21 December 2026. The account deletion web page (`delete-account.html`, `src/pages/`): built 23 December 2026.

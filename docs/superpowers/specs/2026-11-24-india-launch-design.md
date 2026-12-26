@@ -1,4 +1,4 @@
-# Cut to 90: India Play Store launch, design
+# Cals and Reps: India Play Store launch, design
 
 Approved by Shivam on 24 November 2026 (chat). Supersedes the Bubblewrap/TWA plan in `docs/PLAY_STORE.md`.
 

@@ -65,9 +65,9 @@
 **Files:** Create `capacitor.config.ts`, `android/` (generated, committed), `.github/workflows/android.yml`. Modify `.gitignore`, `src/styles.css`, `index.html`, `README.md`.
 
 - [x] `npx cap add android`; `AndroidManifest.xml` gets `android.permission.CAMERA` and `<uses-feature android:name="android.hardware.camera" android:required="false"/>`.
-- [x] `capacitor.config.ts`: `appId 'com.cutto90.app'`, `appName 'Cut to 90'`, `webDir 'dist'`, `plugins.SystemBars.insetsHandling 'css'`, splash `launchAutoHide:false`.
+- [x] `capacitor.config.ts`: the first `appId` and `appName`, `webDir 'dist'`, `plugins.SystemBars.insetsHandling 'css'`, splash `launchAutoHide:false`.
 - [x] CSS: header and bottom areas pad with `var(--safe-area-inset-top, env(safe-area-inset-top, 0px))` and the bottom equivalent; `viewport-fit=cover` in `index.html`.
-- [x] Workflow `android.yml` on push and PR: Node 22, JDK 21, `npm ci`, `npm run build`, `npx cap sync android`, `./gradlew assembleDebug`, upload `app-debug.apk` as an artifact named `cut-to-90-debug-apk`. Release AAB job runs only when secret `ANDROID_KEYSTORE_BASE64` exists.
+- [x] Workflow `android.yml` on push and PR: Node 22, JDK 21, `npm ci`, `npm run build`, `npx cap sync android`, `./gradlew assembleDebug`, upload `app-debug.apk` as an artifact. Release AAB job runs only when secret `ANDROID_KEYSTORE_BASE64` exists.
 - [x] Verify: the workflow run is green and the APK targets API 36 (checked with aapt2). Local Gradle builds are blocked by Maven Central rate limits through this workspace's proxy, so GitHub Actions is the build of record.
 - [x] Commit.
 
@@ -79,7 +79,7 @@
 
 - [x] Test: web returns `https://www.youtube-nocookie.com/embed/<id>?autoplay=1&playsinline=1&rel=0`; native returns `<relayOrigin>/yt.html?v=<id>`; ids with characters outside `[A-Za-z0-9_-]` return `''`.
 - [x] `yt.html` validates `v` with the same pattern and embeds the player with `referrerpolicy="strict-origin-when-cross-origin"`; `vercel.json` serves `/yt.html` with `frame-ancestors *`.
-- [x] Iframe gets `referrerpolicy="strict-origin-when-cross-origin"`. Relay origin from `VITE_RELAY_ORIGIN`, default `https://cut-to-90.vercel.app`.
+- [x] Iframe gets `referrerpolicy="strict-origin-when-cross-origin"`. Relay origin from `VITE_RELAY_ORIGIN`, default `https://calsandreps.vercel.app`.
 - [x] Commit.
 
 ### Task 5: Synonyms that expand instead of replace

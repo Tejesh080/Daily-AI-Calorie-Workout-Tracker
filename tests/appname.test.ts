@@ -1,5 +1,6 @@
 // The app is called Cals and Reps. Everywhere a person can see the name, it is that name; the old project name
 // (Cut to 90) is left only where changing it would lose data or break a live address.
+import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -55,18 +56,17 @@ describe('the app name', () => {
     expect(read('src/state.ts')).toContain("const LS_KEY = 'cutto90.state'");
   });
 
-  it('leaves no "Cut to 90" anywhere a person reads', () => {
-    const files = [
-      ...walk('src'),
-      ...walk('android/app/src/main/res'),
-      ...walk('.github'),
-      'index.html', 'public/manifest.webmanifest', 'public/privacy.html',
-      'README.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md', 'AGENTS.md',
-      ...readdirSync('docs').filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`),
-      'docs/screenshots/README.md', 'docs/screenshots/india/README.md',
-      'scripts/readme-art.mjs', 'supabase/functions/ai-food/index.ts',
-    ].filter((f) => !/\.(png|jpg|webp|ico)$/.test(f));
-    const left = files.filter((f) => /cut to 90/i.test(read(f)));
-    expect(left).toEqual([]);
+  // The owner, 26 December 2026: "I don't want that silly name to appear anywhere".
+  it('leaves the old name in no file of the repository, but for the old web address where it is needed', () => {
+    const MAY = [
+      'AGENTS.md', // says that the old address has to stay
+      'src/moved.ts', 'vercel.json', 'tests/moved.test.ts', // send people on from there
+      'supabase/migrations/20261125000000_sync.sql', 'supabase/migrations/20261126000000_ai.sql', // applied: never edited
+      'tests/appname.test.ts',
+    ];
+    const files = execFileSync('git', ['ls-files'], { encoding: 'utf8', maxBuffer: 1e7 }).split('\n').filter((f) => f && !/\.(png|jpe?g|webp|ico|woff2|jar|keystore|gz|xlsx)$/.test(f));
+    expect(files.length).toBeGreaterThan(300);
+    const old = /cut[ _-]?(?:to|2)[ _-]90/i;
+    expect(files.filter((f) => old.test(f) || (!MAY.includes(f) && old.test(read(f))))).toEqual([]);
   });
 });

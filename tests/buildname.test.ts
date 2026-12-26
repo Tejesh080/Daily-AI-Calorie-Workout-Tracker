@@ -25,19 +25,19 @@ afterEach(() => {
 
 describe('the name of a build', () => {
   it.each([
-    ['the website', { VERCEL_ENV: 'production' }, 'cut-to-90@3.0.0+20261225072752.63c097e production'],
-    ['the test app', { APP_ENV: 'test-app', APP_BUILD: '575' }, 'cut-to-90@3.0.0+20261225072752.63c097e test-app 575'],
-    ['the Play bundle', { APP_ENV: 'production', APP_BUILD: '7' }, 'cut-to-90@3.0.0+20261225072752.63c097e production 7'],
-    ['a preview of the website', { VERCEL_ENV: 'preview' }, 'cut-to-90@3.0.0-preview+20261225072752.63c097e preview'],
-    ['an app from another branch', { APP_ENV: 'preview', APP_BUILD: '576' }, 'cut-to-90@3.0.0-preview+20261225072752.63c097e preview 576'],
-    ['this computer', {}, 'cut-to-90@3.0.0-development+20261225072752.63c097e development'],
+    ['the website', { VERCEL_ENV: 'production' }, 'cals-and-reps@3.0.0+20261225072752.63c097e production'],
+    ['the test app', { APP_ENV: 'test-app', APP_BUILD: '575' }, 'cals-and-reps@3.0.0+20261225072752.63c097e test-app 575'],
+    ['the Play bundle', { APP_ENV: 'production', APP_BUILD: '7' }, 'cals-and-reps@3.0.0+20261225072752.63c097e production 7'],
+    ['a preview of the website', { VERCEL_ENV: 'preview' }, 'cals-and-reps@3.0.0-preview+20261225072752.63c097e preview'],
+    ['an app from another branch', { APP_ENV: 'preview', APP_BUILD: '576' }, 'cals-and-reps@3.0.0-preview+20261225072752.63c097e preview 576'],
+    ['this computer', {}, 'cals-and-reps@3.0.0-development+20261225072752.63c097e development'],
   ])('is right for %s', async (_what, vars, name) => {
     expect((await built(vars)).name).toBe(name);
   });
   it('without git is the commit the server names and the time of the build', async () => {
-    expect((await built({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_SHA: '7f82faee1995050520e4314ca106cfec7c6580a0' }, {})).name).toMatch(/^cut-to-90@3\.0\.0\+20\d{12}\.7f82fae production$/);
+    expect((await built({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_SHA: '7f82faee1995050520e4314ca106cfec7c6580a0' }, {})).name).toMatch(/^cals-and-reps@3\.0\.0\+20\d{12}\.7f82fae production$/);
     // Never a word straight after the +: letters come after every time, and nothing would ever be newer.
-    expect((await built({ VERCEL_ENV: 'production' }, {})).name).toMatch(/^cut-to-90@3\.0\.0\+20\d{12}\.unknown production$/);
+    expect((await built({ VERCEL_ENV: 'production' }, {})).name).toMatch(/^cals-and-reps@3\.0\.0\+20\d{12}\.unknown production$/);
   });
   it('puts later commits after earlier ones, whatever their ids', async () => {
     const at = async (sha: string, time: number) => (await built({ VERCEL_ENV: 'production' }, { 'rev-parse': sha.repeat(40), show: String(time) })).name.split(/[+ ]/)[1];
@@ -55,7 +55,7 @@ describe('the name of a build', () => {
 describe('source maps', () => {
   it('are sent for what real people get, and never written into dist', async () => {
     const { sentry, config } = await built({ VERCEL_ENV: 'production', SENTRY_AUTH_TOKEN: 'k' });
-    expect(sentry).toMatchObject({ authToken: 'k', telemetry: false, release: { name: 'cut-to-90@3.0.0+20261225072752.63c097e', inject: false }, sourcemaps: { upload: true, delete: true } });
+    expect(sentry).toMatchObject({ authToken: 'k', telemetry: false, release: { name: 'cals-and-reps@3.0.0+20261225072752.63c097e', inject: false }, sourcemaps: { upload: true, delete: true } });
     expect(sentry.sourcemaps.filesToDeleteAfterUpload).toBeUndefined();
     expect(config.build.sourcemap).toBeUndefined(); // set here, they would be written first
     expect(process.env.SENTRY_CLI_NO_TELEMETRY).toBe('1');

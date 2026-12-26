@@ -11,7 +11,7 @@ Rules below were checked in November 2026. Play policies change, so re-read the 
 The TWA verifies ownership through `https://YOUR-DOMAIN/.well-known/assetlinks.json`, which must sit at the **root** of the domain.
 
 - Easiest: Cloudflare Pages, Netlify or Vercel (free, work with private repos). Build command `npm run build`, output folder `dist`. The site is served at the root, so `public/.well-known/assetlinks.json` ends up in the right place.
-- GitHub Pages project sites live under `/cut-to-90/`, so the asset links file would have to go in a separate `USERNAME.github.io` repo, or you use a custom domain.
+- GitHub Pages project sites live under a folder with the name of the repository, so the asset links file would have to go in a separate `USERNAME.github.io` repo, or you use a custom domain.
 
 Check the deployed site in Chrome DevTools (Lighthouse, PWA / installability) and confirm it loads offline after one visit.
 

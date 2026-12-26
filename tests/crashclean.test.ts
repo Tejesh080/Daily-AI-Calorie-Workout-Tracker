@@ -8,7 +8,7 @@ import { cleanReport, cleanText, engine, ownFile, type Moment } from '../src/cra
 const BASE = 'https://localhost/';
 const texts = JSON.parse(readFileSync('tests/errortexts.json', 'utf8')) as { real: [string, string][]; hostile: [string, string, string][] };
 const at = (more: Partial<Moment> = {}): Moment => ({
-  release: 'cut-to-90@3.0.0+20261225.0733.7f82fae',
+  release: 'cals-and-reps@3.0.0+20261225.0733.7f82fae',
   env: 'production',
   dist: '245',
   app: 'android',
@@ -87,7 +87,7 @@ describe('an error report is built from nothing', () => {
       timestamp: 1798184064.98,
       platform: 'javascript',
       level: 'error',
-      release: 'cut-to-90@3.0.0+20261225.0733.7f82fae',
+      release: 'cals-and-reps@3.0.0+20261225.0733.7f82fae',
       environment: 'production',
       dist: '245',
       transaction: 'today',
@@ -214,7 +214,7 @@ describe('the place of an error', () => {
     expect(ownFile('https://localhost/old.js', BASE)).toBe('app:///old.js');
     expect(ownFile('https://localhost/', BASE)).toBe('app:///index.html');
     expect(ownFile('https://localhost/?code=secret#today', BASE)).toBe('app:///index.html');
-    expect(ownFile('https://x.github.io/cut-to-90/assets/a-Z0OAfdQA.js', 'https://x.github.io/cut-to-90/')).toBe('app:///assets/a-Z0OAfdQA.js');
+    expect(ownFile('https://x.github.io/calsandreps/assets/a-Z0OAfdQA.js', 'https://x.github.io/calsandreps/')).toBe('app:///assets/a-Z0OAfdQA.js');
   });
   it('is nothing for any other address', () => {
     for (const u of ['', 'https://evil.com/assets/index-Z0OAfdQA.js', 'chrome-extension://x/y.js', 'blob:https://localhost/uuid', 'data:text/js,Paneer', '<anonymous>', '[native code]', 'https://localhost/assets/Paneer tikka.js', 'https://localhost/Paneer', 'https://localhost.evil.com/old.js', 'https://localhost/assets/../../Paneer.js'])

@@ -117,7 +117,7 @@ The website on an iPhone (not part of the Play release)
 - [ ] Recruit 15 to 20 testers (Google needs at least 12 opted in for 14 days in a row; spares cover drop-outs). Family, friends, gym mates, colleagues.
 - [ ] Create a closed testing track, upload the signed bundle, add testers by email list or Google Group, share the opt-in link.
 - [ ] Ask testers to actually use the app every few days and send feedback; Google asks about your testing when you apply for production.
-- [ ] Watch Play Console's crash and ANR reports and the Sentry project `tejesh-25/cut-to-90` during the test.
+- [ ] Watch Play Console's crash and ANR reports and the Sentry project `tejesh-25/cals-and-reps` during the test.
 - [ ] After 14 full days with 12 or more opted in, apply for production access and answer the questions.
 
 ## 8. Production

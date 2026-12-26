@@ -44,8 +44,8 @@ After that, Obtainium checks for a new build in the background (every few hours;
 1. Install Node 22 and Android Studio (any 2025 or later version), then open Android Studio once so it installs the Android SDK.
 2. In a terminal:
    ```bash
-   git clone https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker.git Cut-to-90
-   cd Cut-to-90
+   git clone https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker.git Cals-and-Reps
+   cd Cals-and-Reps
    npm ci
    npm run android             # builds the web app and copies it into android/
    ```

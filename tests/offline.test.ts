@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // 2026: the app did not open offline after a first visit, and after reading the privacy policy the offline app opened
 // as the privacy policy.
 
-const BASE = 'https://app.example/cut-to-90/';
+const BASE = 'https://app.example/calsandreps/';
 type Handler = (e: any) => void;
 let handlers: Record<string, Handler>;
 let store: Map<string, Response>;

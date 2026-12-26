@@ -7,7 +7,7 @@
 | Who sends | Everyone who set up before 13 December, unasked; who said no still sent a count | Only who said yes, on the phone where they said it; who was never asked is asked once |
 | What a report is | What the client gathered, less a list of known personal fields. A food's name and an email came through in the error's text | Built from nothing: only what is on a list goes in |
 | Where it happened | Files as the build made them, "index-Z0OAfdQA.js, line 348" | Our own file and line; Sentry has the maps, nobody else |
-| Which version | `cut-to-90@3.0.0` for hundreds of builds | One name for each commit, in the order of time, so Sentry notices when a mended error is back |
+| Which version | The name of the app and `@3.0.0` for hundreds of builds | One name for each commit, in the order of time, so Sentry notices when a mended error is back |
 | The person's place | IP address, country and city | None |
 
 ## How it works

@@ -8,7 +8,7 @@ import type { Moment } from '../src/crash-clean';
 const WORDS = ['Paneer', 'tikka', 'Ravi', 'ravi@example.com', '62.5', '103.4', 'rajma', 'secret'];
 /** Those of them that stand in `s`. A number counts only whole: the time of a report can be 1798186103.4. */
 const personal = (s: string) => WORDS.filter((w) => new RegExp(/^\d/.test(w) ? `(^|[^\\d.])${w.replace('.', '\\.')}(?!\\d)` : w, 'i').test(s));
-const moment: Moment = { release: 'cut-to-90@3.0.0+1.abc', env: 'production', app: 'web', screens: ['today'], base: 'https://localhost/', agent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8 Pro) Chrome/143.0.1.2', online: true };
+const moment: Moment = { release: 'cals-and-reps@3.0.0+1.abc', env: 'production', app: 'web', screens: ['today'], base: 'https://localhost/', agent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8 Pro) Chrome/143.0.1.2', online: true };
 let calls: { url: string; init: RequestInit }[] = [],
   now: Moment | null = moment;
 /** What the network answers. The client takes hold of fetch when it is made, so a test changes this and not fetch. */
