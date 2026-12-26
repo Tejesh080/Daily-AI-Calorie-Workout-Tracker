@@ -963,19 +963,6 @@ await step('the photo of a meal', async () => {
     await shot('light-row-pulled');
     await whole('light row pulled');
     await tap('.swb:nth-child(2)');
-    if (ONLY) {
-      let bad = 0;
-      for (let i = 0; i < 24; i++) {
-        if (await pullLeft('.diary .swpic')) await tap('.swb:nth-child(2)');
-        else bad++;
-      }
-      note(`pulled 24 times: ${bad} did nothing`);
-      // It has to be a favourite again for what follows.
-      await pullLeft('.diary .swpic');
-      const is = await page.locator('.swb.on').count();
-      await tap('.swb:nth-child(2)');
-      if (is && (await pullLeft('.diary .swpic'))) await tap('.swb:nth-child(2)');
-    }
     if (!(await pullLeft('.diary .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
     await tap('.swb.del');
     if ((await lines()) !== had - 1) throw new Error('Delete on the pulled row did not take the meal out');
