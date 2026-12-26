@@ -85,7 +85,7 @@ function sumHtml(d: Draft) {
   const when = d.date ? `${SLOT_NAME[d.slot]}, ${dayWord(d.date, today())}` : SLOT_NAME[d.slot];
   // With the amount box empty there is no amount yet, so there are no numbers either.
   const hit = findEntry(d.id);
-  return `${hit ? favButton([hit.e], 'efav') : ''}<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
+  return `${hit ? favButton([hit.e], 'efav', !!(photo || lineUrl(hit.e))) : ''}<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
   <p class="akmacl num">${noAmount ? 'Type the amount to see what is in it' : factLine(macroFacts(d.v))}</p>`;
 }
 

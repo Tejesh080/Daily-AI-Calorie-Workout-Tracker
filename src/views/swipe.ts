@@ -37,7 +37,8 @@ export const swipeFav = (id: string, row: string, pic = false) => swipe(`fav:${i
 
 const lineName = (es: readonly Entry[], dish?: string) => dish ?? entryName(es[0]);
 /** The same as a star in the corner of an edit sheet's card, filled while the food is a favourite. */
-export const favButton = (es: readonly Entry[], a: string) => `<button type="button" class="favb" data-act="${a}" aria-pressed="${!!favOf(es)}">${starSvg}<span>Favourite</span></button>`;
+/** `star`: only the star is seen, where a picture takes the room; its word is still spoken. */
+export const favButton = (es: readonly Entry[], a: string, star = false) => `<button type="button" class="favb" data-act="${a}" aria-pressed="${!!favOf(es)}">${starSvg}<span${star ? ' class="sr"' : ''}>Favourite</span></button>`;
 /** Draws the screen and the open sheet again, each where it was scrolled. */
 function redraw() {
   render(true);

@@ -1,9 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { actOn } from '../src/app';
-import type { Entry, Fav } from '../src/state';
+import { actOn, setState } from '../src/app';
+import { type Entry, type Fav, defaultState } from '../src/state';
 import { foodUrl, lined, linePic, picOf, rowPic } from '../src/views/dishpic';
 import type { Food } from '../src/foods';
 import { favRow } from '../src/views/favrow';
+import { favButton } from '../src/views/swipe';
 import { foodLine, mealRows } from '../src/views/foodlog';
 
 // A photo of the person's own is looked up after the line is drawn, and put into the page.
@@ -71,4 +72,9 @@ it('gives a favourite the picture of its food too', () => {
   const fav = (name: string) => favRow({ id: 'f1', name, t: 1, es: [e(name)] } as unknown as Fav, 'favnow', () => '');
   expect(fav('Masala chai')).toMatch(/<span class="mpic ofrow" aria-hidden="true"><img src="[^"]*chai/);
   expect(fav('Something nobody drew')).not.toContain('mpic');
+});
+it('keeps the word of the star for a screen reader where only the star is seen', () => {
+  setState(defaultState());
+  expect(favButton([e('Idli')], 'efav', true)).toContain('<span class="sr">Favourite</span>');
+  expect(favButton([e('Idli')], 'efav')).toContain('<span>Favourite</span>');
 });

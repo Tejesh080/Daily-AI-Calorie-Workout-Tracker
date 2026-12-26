@@ -1363,7 +1363,6 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .ftw .aitot>small~.hnum{clear:right;min-height:calc(var(--fp) - 26px)}
 /* The star alone, so that the meal and the day fit beside it. Its word is still spoken. */
 .ftw .favb{width:40px;padding:0;justify-content:center}
-.ftw .favb span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ailist{list-style:none;margin:10px 0 8px;padding:0 16px}
 .airow{padding:12px 0;border-top:1px solid var(--line);transition:opacity 220ms}
 .airow:first-child{border-top:0}
