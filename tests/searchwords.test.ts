@@ -68,6 +68,18 @@ describe('the food that was typed comes first', () => {
       expect(first(q), q).toBe(want);
   });
 
+  it('millets are found by every name for them, and the roti comes first', () => {
+    const jowar = 'Jowar roti (sorghum)', bajra = 'Bajra roti (pearl millet)', ragi = 'Ragi roti (finger millet)', java = 'Ragi porridge with water (ragi java)', malt = 'Ragi porridge with milk and sugar (ragi malt)';
+    for (const [q, want] of [
+      ['jowar', jowar], ['jowar roti', jowar], ['jowar ki roti', jowar], ['jowar bhakri', jowar], ['bhakri', jowar], ['jolada rotti', jowar],
+      ['bajra', bajra], ['bajra roti', bajra], ['bajre ki roti', bajra], ['bajra bhakri', bajra], ['ragi', ragi], ['ragi roti', ragi], ['nachni roti', ragi],
+      ['ragi malt', malt], ['ragi java', java], ['ragi ambali', java], ['jowar atta', 'Jowar flour (sorghum)'], ['ragi flour', 'Ragi flour (finger millet)'],
+      // The everyday foods stay where they were.
+      ['flour', 'Whole wheat flour (atta)'], ['roti', 'Roti (chapati)'], ['porridge', 'Maize porridge'], ['malt', 'Malt beverage, includes non-alcoholic beer'],
+    ])
+      expect(first(q), q).toBe(want);
+  });
+
   it('a word still being typed leads to the everyday food', () => {
     for (const [q, want] of [['pan', 'Paneer'], ['alm', 'Almonds, unsalted'], ['pean', 'Peanuts, roasted, unsalted'], ['waterm', 'Watermelon'], ['straw', 'Strawberries'], ['oatm', 'Oatmeal, regular or quick, made with water, no added fat'], ['biry', 'Biryani with meat']]) expect(first(q), q).toBe(want);
     // A finished word is that word: "gur" is jaggery, not the middle of yogurt.

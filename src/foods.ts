@@ -304,6 +304,15 @@ export const ALIASES: Record<string, string> = {
   'Chicken breast, stewed, skin not eaten': 'boiled chicken breast',
   'Chicken, ground': 'chicken keema',
   'Lamb, ground': 'keema mutton keema',
+  // Millets by the names of the states that eat them.
+  'Jowar roti (sorghum)': 'jowar ki roti chapati bhakri jolada rotti jonna rotte',
+  'Bajra roti (pearl millet)': 'bajre ki roti chapati bhakri rotla',
+  'Ragi roti (finger millet)': 'ragi ki roti chapati bhakri nachni rotti',
+  'Ragi porridge with water (ragi java)': 'ragi ambali kanji ganji nachni',
+  'Ragi porridge with milk and sugar (ragi malt)': 'nachni ragi milk',
+  'Jowar flour (sorghum)': 'jowar atta',
+  'Bajra flour (pearl millet)': 'bajra atta bajre ka',
+  'Ragi flour (finger millet)': 'ragi atta nachni',
 };
 
 /** Everyday foods that should beat mixed dishes when the search is a single word like 'rice' or 'egg'. */
@@ -397,6 +406,11 @@ export const STAPLES = new Set([
   "Pigeon peas (red gram), mature seeds, cooked, boiled, without salt",
   "Chickpeas, from dried, no added fat",
   "Chapati/Roti",
+  "Jowar roti (sorghum)",
+  "Bajra roti (pearl millet)",
+  "Ragi roti (finger millet)",
+  "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+  "Wheat flour, white, all-purpose, enriched, unbleached",
   "Plain dosa",
   "Idli",
   "Poha",

@@ -19,7 +19,7 @@ it('finds the picture under the names people, the AI and the food list have for 
     ['Aloo paratha with curd', 'aloo-paratha'], ['Brown rice, cooked', 'brown-rice'], ['Jeera rice', 'jeera-rice'], ['Veg pulao', 'vegetable-pulao'], ['Masala chaas', 'buttermilk'], ['Cappuccino', 'milk-coffee'],
     ['Strawberries', 'strawberries'], ['Peanut butter, smooth', 'peanut-butter'], ['Egg whites', 'egg-white'], ['Milk chocolate', 'chocolate'], ['Corn flakes with milk', 'cornflakes'], ['Moong dal khichdi', 'poshtik-khichdi'],
     ['Pizza, cheese', 'pizza'], ['Idli with sambar', 'idli'], ['Kanda poha', 'poha'], ['Aloo gobi', 'aloo-gobi'], ['Plain dosa', 'dosa'], ['Tofu', 'tofu'], ['Marie biscuit', 'biscuits'],
-    ['Jowar roti', 'jowar-roti'], ['Bajra roti with ghee', 'bajra-roti'], ['Ragi roti', 'ragi-roti'], ['Ragi malt', 'ragi-porridge'], ['Sabudana khichdi', 'sabudana-khichdi'], ['Roasted makhana', 'makhana'],
+    ['Jowar roti', 'jowar-roti'], ['Bajra roti with ghee', 'bajra-roti'], ['Ragi roti', 'ragi-roti'], ['Ragi malt', 'ragi-porridge'], ['Jowar roti (sorghum)', 'jowar-roti'], ['Ragi porridge with milk and sugar (ragi malt)', 'ragi-porridge'], ['Ragi porridge with water (ragi java)', 'ragi-porridge'], ['Sabudana khichdi', 'sabudana-khichdi'], ['Roasted makhana', 'makhana'],
     ['Tomato rasam', 'rasam'], ['Masala dosa', 'masala-dosa'], ['Curd rice (dahi chawal)', 'curd-rice'], ['Ven pongal', 'pongal'], ['Mix veg sabzi', 'mixed-vegetable-sabzi'], ['Kadhi pakora', 'kadhi'],
     ['Cucumber raita', 'raita'], ['Mutton curry with rice', 'mutton-curry'], ['Prawn curry (with coconut)', 'prawn-curry'], ['Poori', 'puri'], ['Sweet lassi', 'sweet-lassi'], ['Jeera aloo', 'jeera-aloo'], ['Pumpkin seeds, unsalted', 'pumpkin-seeds'],
   ]; // prettier-ignore

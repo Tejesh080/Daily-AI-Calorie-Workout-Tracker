@@ -3,6 +3,7 @@
 
 Usage:
   python3 scripts/build_foods.py <sr_legacy_csv_dir> <fndds_survey_csv_dir> public/foods.json
+  python3 scripts/build_foods.py --ours public/foods.json   (only adds new rows of IFCT and RECIPES, without the USDA files)
 
 Sources (public domain, CC0):
   SR Legacy (2018-04):  https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip
@@ -202,6 +203,14 @@ IFCT = [
     # 19 mg sodium at 47% water), scaled to IFCT's 52% water.
     ["n-L003", "Paneer", {"kcal": 305, "protein": 18.9, "carbs": 2.41, "sugar": 2.41, "fat": 24.8, "satfat": 14.9, "fibre": 0, "calcium": 487, "sodium": 17},
      [["1 serving (50 g)", 50], ["1 cube (15 g)", 15]]],
+    # IFCT 2017 food codes A005, A003 and A010: the whole grain, which is what the flour of a mill (chakki) is. The
+    # table's vitamin D of plants (D2) is left out, as everywhere in the app.
+    ["n-A005", "Jowar flour (sorghum)", {"kcal": 334, "protein": 9.97, "carbs": 67.7, "fat": 1.73, "satfat": 0.163, "sugar": 1.27, "fibre": 10.2, "sodium": 5.42, "potassium": 328, "calcium": 27.6, "iron": 3.95, "magnesium": 133, "zinc": 1.96, "phosphorus": 274, "selenium": 26.3, "vitE": 0.04, "vitK": 43.8, "thiamin": 0.35, "riboflavin": 0.14, "niacin": 2.1, "vitB6": 0.28, "folate": 39.4, "vitA": 1, "vitD": 0, "vitC": 0, "vitB12": 0, "cholesterol": 0, "epa": 0, "dha": 0},
+     [["1 cup", 120], ["1 tablespoon", 8]]],
+    ["n-A003", "Bajra flour (pearl millet)", {"kcal": 348, "protein": 11, "carbs": 61.8, "fat": 5.43, "satfat": 0.875, "sugar": 0.81, "fibre": 11.5, "sodium": 4.11, "potassium": 365, "calcium": 27.4, "iron": 6.42, "magnesium": 124, "zinc": 2.76, "phosphorus": 289, "selenium": 30.4, "vitE": 0.1, "vitK": 2.85, "thiamin": 0.25, "riboflavin": 0.2, "niacin": 0.86, "vitB6": 0.27, "folate": 36.1, "vitA": 2, "vitD": 0, "vitC": 0, "vitB12": 0, "cholesterol": 0, "epa": 0, "dha": 0},
+     [["1 cup", 120], ["1 tablespoon", 8]]],
+    ["n-A010", "Ragi flour (finger millet)", {"kcal": 321, "protein": 7.16, "carbs": 66.8, "fat": 1.92, "satfat": 0.317, "sugar": 0.34, "fibre": 11.2, "sodium": 4.75, "potassium": 443, "calcium": 364, "iron": 4.62, "magnesium": 146, "zinc": 2.53, "phosphorus": 210, "selenium": 15.3, "vitE": 0.09, "vitK": 3, "thiamin": 0.37, "riboflavin": 0.17, "niacin": 1.34, "vitB6": 0.05, "folate": 34.7, "vitA": 0, "vitD": 0, "vitC": 0, "vitB12": 0, "cholesterol": 0, "epa": 0, "dha": 0},
+     [["1 cup", 120], ["1 tablespoon", 8]]],
 ]
 
 
@@ -239,6 +248,17 @@ RECIPES = [
     ("Instant noodles (Maggi style), cooked", [("Soup, ramen noodle, any flavor, dry", 70), (WATER, 160)], [("1 pack, cooked", 230)], 1.0),
     # The potato vada counts the 12 g of oil it absorbs; the pav is a soft white roll.
     ("Vada pav, home style", [("Potato, boiled, NFS", 70), ("Chickpea flour (besan)", 15), (WATER, 12), ("Canola oil", 12), ("Roll, white, soft", 40), ("Spices, turmeric, ground", 1)], [("1 vada pav", 145)], 0.97),
+    # Millet rotis (26 December 2026): flour and the water that is left in them. ICRISAT's table of a cooked jowar roti
+    # (Murty and Subramanian 1982, oar.icrisat.org/4091: 292 kcal, 8 g protein, 1.2 g fat in 100 g) leaves 24% water,
+    # which is 100 g of flour in 120 g of roti; this recipe comes to 278 kcal and 8.3 g. Its standard roti of 17 cm takes
+    # 30 g of flour, a thick one at home about 50 g. No such table was found for bajra and ragi, so they get the same
+    # water: what one roti gives comes from its flour alone. No ghee and no salt in them.
+    ("Jowar roti (sorghum)", [("Jowar flour (sorghum)", 100), (WATER, 20)], [("1 roti", 36), ("1 thick bhakri", 60)], 1.0),
+    ("Bajra roti (pearl millet)", [("Bajra flour (pearl millet)", 100), (WATER, 20)], [("1 roti", 36), ("1 thick bhakri", 60)], 1.0),
+    ("Ragi roti (finger millet)", [("Ragi flour (finger millet)", 100), (WATER, 20)], [("1 roti", 36), ("1 thick bhakri", 60)], 1.0),
+    # The amounts of the oat porridge in the Indian recipe tables (INDB ASC050), with ragi in place of the oats.
+    ("Ragi porridge with milk and sugar (ragi malt)", [("Ragi flour (finger millet)", 20), ("Milk, whole", 258), ("Sugar, white, granulated or lump", 8.4), (WATER, 120)], [("1 bowl", 250)], 1.0),
+    ("Ragi porridge with water (ragi java)", [("Ragi flour (finger millet)", 40), (WATER, 360), ("Salt, table", 1)], [("1 bowl", 250)], 1.0),
 ]
 
 
@@ -264,7 +284,21 @@ def recipes(foods):
     return out
 
 
+def add_ours(dest):
+    """Put the app's own rows (IFCT, RECIPES) that are missing into a finished foods.json; no other row is touched."""
+    data = json.loads(Path(dest).read_text(encoding="utf-8"))
+    usda, indb = [f for f in data["f"] if f[2] != "i"], [f for f in data["f"] if f[2] == "i"]
+    had = {f[0] for f in data["f"]}
+    usda += [f for f in ifct_rows() if f[0] not in had]
+    new = [f for f in recipes(usda) if f[0] not in had]
+    data["f"] = sorted(usda + new, key=lambda r: (r[2] != "f", r[1].lower())) + indb
+    Path(dest).write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+    print(f"{len(data['f']) - len(had)} foods added, {len(data['f'])} -> {dest}")
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--ours":
+        return add_ours(sys.argv[2])
     if len(sys.argv) != 4:
         print(__doc__)
         sys.exit(1)

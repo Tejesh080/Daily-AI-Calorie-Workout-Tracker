@@ -168,3 +168,26 @@ describe('numbers nobody means', () => {
     expect(app.S.myFoods).toEqual([]);
   });
 });
+
+// ICRISAT's table of a cooked jowar roti: 292 calories, 8.0 g protein and 1.2 g fat in 100 g (oar.icrisat.org/4091).
+describe('millet rotis', () => {
+  const food = (name: string) => {
+    const f = (JSON.parse(readFileSync('public/foods.json', 'utf8')) as { f: [number, string, string, number[], [string, number][]][] }).f.find((x) => x[1] === name)!;
+    return { kcal: f[3][0], protein: f[3][1], fat: f[3][3], calcium: f[3][9], one: f[4][0] };
+  };
+
+  it('a jowar roti is close to the one that was measured', () => {
+    const j = food('Jowar roti (sorghum)');
+    expect(Math.abs(j.kcal - 292) / 292).toBeLessThan(0.06);
+    expect(Math.abs(j.protein - 8)).toBeLessThan(0.5);
+    expect(Math.abs(j.fat - 1.2)).toBeLessThan(0.5);
+  });
+
+  it('one roti has the calories of its 30 g of flour', () => {
+    for (const [roti, flour] of [['Jowar roti (sorghum)', 'Jowar flour (sorghum)'], ['Bajra roti (pearl millet)', 'Bajra flour (pearl millet)'], ['Ragi roti (finger millet)', 'Ragi flour (finger millet)']]) {
+      expect(food(roti).one, roti).toEqual(['1 roti', 36]);
+      expect((food(roti).kcal * 36) / 100, roti).toBeCloseTo(food(flour).kcal * 0.3, 0);
+    }
+    expect(food('Ragi flour (finger millet)').calcium).toBe(364);
+  });
+});

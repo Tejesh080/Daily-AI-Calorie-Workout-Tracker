@@ -44,7 +44,7 @@ Vanilla TypeScript (strict) with Vite 8. No UI framework. Capacitor 8 wraps the 
 - `src/state.ts`: the `State` shape, `migrate()` for old saves, IndexedDB with a localStorage fallback
 - `src/native.ts`, `src/feedback.ts`, `src/video.ts`: Android back button, haptics, YouTube relay. A technique video closes when Train is left and when the workout ends (`videoOn` in `src/views/train.ts`, `tests/demovideo.test.ts`), or it starts again with sound on the way back
 - `src/data/`: meal plan, workouts, shopping template
-- `public/foods.json`: generated food database (USDA plus Indian Nutrient Databank). Rebuild with `npm run data`; never edit by hand. It kept 40 letters of each portion's name, so `portionName()` in `src/util.ts` mends the ones cut in the middle as foods are read (`tests/portions.test.ts`)
+- `public/foods.json`: generated food database (USDA plus Indian Nutrient Databank). Rebuild with `npm run data`; never edit by hand. A plain Indian food (`IFCT`) or home recipe (`RECIPES`) written at the end of its list in `scripts/build_foods.py` goes in with `python3 scripts/build_foods.py --ours public/foods.json`, without the USDA files and without touching another row; a recipe's id is its place in the list, so never put one in between. It kept 40 letters of each portion's name, so `portionName()` in `src/util.ts` mends the ones cut in the middle as foods are read (`tests/portions.test.ts`)
 - `scripts/`: Python data builders and the icon generator
 - `tests/`: Vitest. Add or update a test with every behaviour change
 
