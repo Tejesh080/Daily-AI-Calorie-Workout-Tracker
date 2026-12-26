@@ -10,6 +10,8 @@ import { PLAN_FOODS, wholePieces } from '../data/plan';
 import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
+import { photoAt, smallPhoto } from '../photos';
+import { lineUrl, withPic } from './dishpic';
 import { favButton, favTap } from './swipe';
 import { openAsking, unsavedHtml } from './unsaved';
 
@@ -28,6 +30,8 @@ let before: Draft['items'];
 let typedMain = false;
 /** The sheet this one was opened from (the food log), to go back to when done. */
 let back: string | null = null;
+/** The person's own photo of this food, once the phone has read it. */
+let photo = '';
 /** The draft as it was when the sheet opened, to tell whether anything changed. */
 let start: Draft | null = null;
 
@@ -37,6 +41,19 @@ const changed = () => !!D && !!start && !!findEntry(D.id) && draftChanged(start,
 export function openEntry(id: string) {
   const hit = findEntry(id);
   D = hit ? draftOf(hit.date, hit.e) : null;
+  photo = '';
+  // Their own photo, unless it shows a whole meal and this is only one food of it.
+  const pic = hit?.e.dish ? '' : hit?.e.pic;
+  if (pic) {
+    photo = smallPhoto(pic) ?? '';
+    void photoAt(pic, 'l').then((src) => {
+      if (!src || D?.id !== id) return;
+      photo = src;
+      const img = $<HTMLImageElement>('.ef .ftp');
+      if (img) img.src = src;
+      else if (sheet === 'edit') renderSheet();
+    });
+  }
   disarm('edel');
   timeTouched = noAmount = typedMain = false;
   noItem = -1;
@@ -138,7 +155,7 @@ function body() {
   if (!d || !hit) return '<p class="empty">This food no longer exists.</p>';
   const t = today();
   return `${unsavedHtml('food')}<form data-form="esave" class="ef" novalidate>
-  <div class="card aitot" id="esum">${sumHtml(d)}</div>
+  ${withPic(`<div class="card aitot" id="esum">${sumHtml(d)}</div>`, photo || lineUrl(hit.e))}
   <label>Name<input name="name" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>
   ${amountHtml(d, hit.e.fid)}
   <h3 class="eh">Nutrition</h3>

@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { actOn } from '../src/app';
 import type { Entry, Fav } from '../src/state';
-import { linePic, picOf } from '../src/views/dishpic';
+import { foodUrl, lined, linePic, picOf, rowPic } from '../src/views/dishpic';
+import type { Food } from '../src/foods';
 import { favRow } from '../src/views/favrow';
 import { foodLine, mealRows } from '../src/views/foodlog';
 
@@ -38,6 +39,20 @@ it('shows the first food of a meal that is named after its foods', () => {
   expect(meal('Rice and chicken curry')).toBe(''); // a veg picture never stands for a meal with meat
   // A food by itself has commas of its own, which say what kind it is.
   expect(linePic([e('Rice, brown and wild')])).toBe('');
+});
+it('has the picture of a food that is only searched for, and of a meal of their own', () => {
+  const f = (name: string) => ({ id: 'x', name, src: 'u', v: [], portions: [] }) as unknown as Food;
+  expect(rowPic(foodUrl(f('Bajra roti (pearl millet)')))).toMatch(/^<span class="mpic ofrow" aria-hidden="true"><img src="[^"]*bajra-roti/);
+  expect(rowPic(foodUrl(f('Something nobody drew')))).toBe('');
+  expect(foodUrl(f('My lunch'), { dish: 'Matar paneer, roti and cucumber', items: [] })).toContain('matar-paneer');
+  expect(foodUrl(f('Rajma, rice and salad'), { items: [1, 2] })).toContain('rajma-curry');
+});
+it('leaves room for a picture only where most rows have one', () => {
+  const pic = rowPic('/a.webp');
+  expect(lined(`${pic}<b>a</b>${pic}<b>b</b><b>c</b>`, 3)).toBe(' pics');
+  expect(lined(`${pic}<b>a</b><b>b</b><b>c</b>`, 3)).toBe('');
+  expect(lined(`${pic}<b>a</b><b>b</b><b>c</b>`)).toBe(' pics'); // a day of the log
+  expect(lined('<b>a</b>')).toBe('');
 });
 it('knows a dish of the app by its main dish, whatever it was logged with', () => {
   expect(linePic([e('Boiled soybeans, toned milk and banana', { plan: 'Boiled soybeans, toned milk and banana' })])).toContain('boiled-soybeans');

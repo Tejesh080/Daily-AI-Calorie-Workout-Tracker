@@ -21,14 +21,16 @@ it('finds the picture under the names people, the AI and the food list have for 
     ['Pizza, cheese', 'pizza'], ['Idli with sambar', 'idli'], ['Kanda poha', 'poha'], ['Aloo gobi', 'aloo-gobi'], ['Plain dosa', 'dosa'], ['Tofu', 'tofu'], ['Marie biscuit', 'biscuits'],
     ['Jowar roti', 'jowar-roti'], ['Bajra roti with ghee', 'bajra-roti'], ['Ragi roti', 'ragi-roti'], ['Ragi malt', 'ragi-porridge'], ['Jowar roti (sorghum)', 'jowar-roti'], ['Ragi porridge with milk and sugar (ragi malt)', 'ragi-porridge'], ['Ragi porridge with water (ragi java)', 'ragi-porridge'], ['Sabudana khichdi', 'sabudana-khichdi'], ['Roasted makhana', 'makhana'],
     ['Tomato rasam', 'rasam'], ['Masala dosa', 'masala-dosa'], ['Curd rice (dahi chawal)', 'curd-rice'], ['Ven pongal', 'pongal'], ['Mix veg sabzi', 'mixed-vegetable-sabzi'], ['Kadhi pakora', 'kadhi'],
-    ['Cucumber raita', 'raita'], ['Mutton curry with rice', 'mutton-curry'], ['Prawn curry (with coconut)', 'prawn-curry'], ['Poori', 'puri'], ['Sweet lassi', 'sweet-lassi'], ['Jeera aloo', 'jeera-aloo'], ['Pumpkin seeds, unsalted', 'pumpkin-seeds'],
+    ['Cucumber raita', 'raita'], ['Mutton curry with rice', 'mutton-curry'], ['Prawn curry (with coconut)', 'prawn-curry'], ['Poori', 'puri'], ['Sweet lassi', 'sweet-lassi'], ['Jeera aloo', 'jeera-aloo'], ['Lauki sabzi (bottle gourd curry), home style', 'lauki-sabzi'], ['Makhana roasted in ghee (fox nuts)', 'makhana'], ['Paneer bhurji, home style', 'paneer-bhurji'],
+    // By either of its two names, but one word in brackets says what kind it is.
+    ['Spinach paneer (palak paneer)', 'palak-paneer'], ['Fish curry (machli curry)', 'fish-curry'], ['Boiled rice (uble chawal)', 'rice'], ['Semolina dosa (rava dosa)', 'rava-dosa'], ['Chapati or roti, ready-made', 'roti'], ['Pumpkin seeds, unsalted', 'pumpkin-seeds'],
   ]; // prettier-ignore
   for (const [name, k] of want) expect(pic(name), name).toBe(k);
 });
 it('shows none where the food is another one, or one it does not know', () => {
   for (const name of [
     'Oat milk', 'Coconut milk', 'Almond milk', 'Milk powder', 'Milk cake', 'Banana chips', 'Mango pickle', 'Mango lassi', 'Raw mango', 'Raw banana', 'Orange juice', 'Apple pie',
-    'Rajma chawal', 'Dahi vada', 'Vada pav', 'Bhel puri', 'Ragi biscuit', 'Makhana kheer', 'Mixed vegetable pickle', 'Mixed vegetable juice', 'Salted lassi', 'Lauki kheer', 'Potato raita', 'Banana appam', 'Rice cake', 'White rice, raw', 'Potato with curd', 'Potato bread', 'Tomato soup', 'Sweet potato fries', 'Ladyfinger', 'Fried okra',
+    'Rajma chawal', 'Dahi vada', 'Vada pav', 'Bhel puri', 'Ragi biscuit', 'Makhana kheer', 'Mixed vegetable pickle', 'Mixed vegetable juice', 'Salted lassi', 'Lauki kheer', 'Potato raita', 'Banana appam', 'Soup (tomato)', 'Whole moong (moong ki dal)', 'Mango pickle (aam ka achaar)', 'Makhana kheer (fox nut pudding)', 'Rice cake', 'White rice, raw', 'Potato with curd', 'Potato bread', 'Tomato soup', 'Sweet potato fries', 'Ladyfinger', 'Fried okra',
     'Paneer butter masala', 'Paneer tikka masala', 'Poached egg', 'Raw egg', 'Mutton biryani', 'Soybean oil', 'Tofu bhurji roll', 'Garlic naan', 'Keema naan', 'Chicken burger', 'Burger', 'Pepperoni pizza', 'Pizza with pepperoni', 'Pizza with ham', 'Egg noodles', 'Chicken noodles', 'Chocolate milk', 'Hot chocolate', 'Chocolate cake', 'Ice cream cake', 'Butter cookies', 'Cheese sauce', 'Cream cheese', 'Date syrup', 'Spinach soup', 'Mushroom soup', 'Keema samosa',
     'Pasta with cream sauce', 'Pasta with meat sauce', 'Pasta salad', 'Black coffee with milk', 'Iced tea', 'Green tea', 'White bread', '', 'constructor',
   ]) expect(pic(name), name).toBeUndefined(); // prettier-ignore

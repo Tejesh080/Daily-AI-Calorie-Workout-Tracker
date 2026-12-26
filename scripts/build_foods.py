@@ -211,6 +211,11 @@ IFCT = [
      [["1 cup", 120], ["1 tablespoon", 8]]],
     ["n-A010", "Ragi flour (finger millet)", {"kcal": 321, "protein": 7.16, "carbs": 66.8, "fat": 1.92, "satfat": 0.317, "sugar": 0.34, "fibre": 11.2, "sodium": 4.75, "potassium": 443, "calcium": 364, "iron": 4.62, "magnesium": 146, "zinc": 2.53, "phosphorus": 210, "selenium": 15.3, "vitE": 0.09, "vitK": 3, "thiamin": 0.37, "riboflavin": 0.17, "niacin": 1.34, "vitB6": 0.05, "folate": 34.7, "vitA": 0, "vitD": 0, "vitC": 0, "vitB12": 0, "cholesterol": 0, "epa": 0, "dha": 0},
      [["1 cup", 120], ["1 tablespoon", 8]]],
+    # Makhana as it is sold, popped: the row of the older Indian table (Nutritive Value of Indian Foods, NIN 2004), as the
+    # reviews of makhana quote it (12.8% water, 9.7% protein, 76.9% carbohydrate, 0.1% fat). Studies of its minerals and
+    # fibre differ by several times, so those stay unknown.
+    ["n-makhana", "Makhana (fox nuts), plain", {"kcal": 347, "protein": 9.7, "carbs": 76.9, "fat": 0.1, "satfat": 0, "vitB12": 0, "cholesterol": 0, "epa": 0, "dha": 0},
+     [["1 bowl", 25], ["1 handful", 10]]],
 ]
 
 
@@ -259,6 +264,10 @@ RECIPES = [
     # The amounts of the oat porridge in the Indian recipe tables (INDB ASC050), with ragi in place of the oats.
     ("Ragi porridge with milk and sugar (ragi malt)", [("Ragi flour (finger millet)", 20), ("Milk, whole", 258), ("Sugar, white, granulated or lump", 8.4), (WATER, 120)], [("1 bowl", 250)], 1.0),
     ("Ragi porridge with water (ragi java)", [("Ragi flour (finger millet)", 40), (WATER, 360), ("Salt, table", 1)], [("1 bowl", 250)], 1.0),
+    # Added on 26 December 2026 as well: everyday foods with a picture that a search did not find.
+    ("Lauki sabzi (bottle gourd curry), home style", [("Gourd, white-flowered (calabash), raw", 500), ("Onions, raw", 50), ("Tomatoes, raw", 80), ("Canola oil", 15), ("Spices, cumin seed", 2), ("Spices, turmeric, ground", 1), ("Peppers, hot chili, green, raw", 5), ("Salt, table", 4)], [("1 bowl", 200)], 0.85),
+    ("Jeera aloo (cumin potatoes), home style", [("Potatoes, boiled, cooked without skin, flesh, without salt", 400), ("Canola oil", 20), ("Spices, cumin seed", 5), ("Spices, turmeric, ground", 1), ("Peppers, hot chili, green, raw", 5), ("Coriander (cilantro) leaves, raw", 5), ("Salt, table", 4)], [("1 bowl", 150)], 0.95),
+    ("Makhana roasted in ghee (fox nuts)", [("Makhana (fox nuts), plain", 25), ("Ghee, clarified butter", 5), ("Salt, table", 0.3)], [("1 bowl", 30), ("1 handful", 12)], 1.0),
 ]
 
 
@@ -270,6 +279,7 @@ def recipes(foods):
     for i, (name, parts, portions, yf) in enumerate(RECIPES):
         tot = [0.0] * len(NUTRIENTS)
         weight = 0.0
+        unknown = set()  # not known of the food most of it is made of, and nothing from the rest: not known of the dish, never 0
         for ing, g in parts:
             weight += g
             if ing == WATER:
@@ -277,10 +287,12 @@ def recipes(foods):
             f = by_name.get(ing)
             if not f:
                 raise SystemExit(f"Recipe '{name}': ingredient not found: {ing}")
+            if g > sum(x for i, x in parts if i != WATER) / 2:
+                unknown = {j for j, v in enumerate(f[3]) if v is None}
             for j, v in enumerate(f[3]):
                 tot[j] += (v or 0) * g / 100
         cooked = weight * yf
-        out.append([9000000 + i, name, "r", [rd(t * 100 / cooked) for t in tot], [[l, g] for l, g in portions]])
+        out.append([9000000 + i, name, "r", [None if j in unknown and not t else rd(t * 100 / cooked) for j, t in enumerate(tot)], [[l, g] for l, g in portions]])
     return out
 
 

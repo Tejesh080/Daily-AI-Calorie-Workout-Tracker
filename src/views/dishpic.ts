@@ -1,8 +1,9 @@
 import { foodPic } from '../foodpic';
-import { entryName } from '../foods';
+import { type Food, entryName } from '../foods';
 import { type MenuDish, dishOf, splitName } from '../menu';
 import { photoBtn } from '../photos';
 import type { Entry, Fav } from '../state';
+import { shownName } from '../names';
 import { esc } from '../util';
 import { dishRing } from './emblems';
 
@@ -41,6 +42,11 @@ export const mealPic = (name: string): string => {
   const url = smallFor(name, true);
   return url ? `<img class="dpic psm" src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '';
 };
+/** The app's picture of something logged: its address, or nothing. */
+export function lineUrl(e: Entry, meal = false): string | undefined {
+  const app = dishOf(e);
+  return app ? smallFor(splitName(app)[0]) : smallFor(entryName(e), meal);
+}
 /**
  * What stands at the start of a line of the log: the person's own photo, or else the app's picture of such a food, which is
  * no photo of theirs and opens nothing large: a tap on it is a tap on the row it stands before (actOn() in src/app.ts). It has
@@ -49,11 +55,21 @@ export const mealPic = (name: string): string => {
  */
 export function linePic(es: readonly (Entry | Fav['es'][number])[], dish?: string, photo?: string): string {
   const one = es[0] as Entry,
-    app = dish ? undefined : dishOf(one),
     name = dish ?? entryName(one);
-  const url = app ? smallFor(splitName(app)[0]) : smallFor(name, es.length > 1);
-  const pic = url ? `<span class="mpic ofrow" aria-hidden="true"><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></span>` : '';
+  const url = dish ? smallFor(name, es.length > 1) : lineUrl(one, es.length > 1);
+  const pic = rowPic(url);
   return photoBtn(es, name, photo ?? one.id, pic) || pic;
 }
-/** The class of rows that have pictures, some or all of them: the names of the others are lined up with theirs. */
-export const lined = (rows: string) => (rows.includes('class="mpic') ? ' pics' : '');
+/** The app's picture of a food that is not logged yet, in the search and in its own sheet: the address, or nothing. */
+export function foodUrl(f: Food, own?: { dish?: string; items: readonly unknown[] }): string | undefined {
+  return own?.dish ? smallFor(splitName(own.dish)[0]) : smallFor(shownName(f), (own?.items.length ?? 0) > 1);
+}
+/** Before a row of the search. A tap on it is a tap on the row (actOn() in src/app.ts). */
+export const rowPic = (url?: string) => (url ? `<span class="mpic ofrow" aria-hidden="true"><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></span>` : '');
+/** A card with what a food gives, with the food's picture beside the calories. `card` is drawn again as the amount is typed, the picture is not. */
+export const withPic = (card: string, url?: string) => (url ? `<div class="ftw">${card}<img class="ftp" src="${esc(url)}" alt="" decoding="async"></div>` : card);
+/**
+ * The class of rows that have pictures, some or all of them: the names of the others are lined up with theirs. Not where
+ * fewer than half of `all` have one (a search for "aloo"), or an empty column stands before a page of names.
+ */
+export const lined = (rows: string, all = 0) => (rows.split('class="mpic').length - 1 > all / 2 ? ' pics' : '');

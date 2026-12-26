@@ -175,6 +175,12 @@ describe('the words on the log sheet', () => {
     expect(mod.foodSheet().body).not.toContain('Mine');
   });
 
+  it('shows the food’s picture beside its calories, outside of what is drawn again as the amount is typed', () => {
+    const body = (f: Food) => (mod.showFood(f), mod.foodSheet().body);
+    expect(body(food('9000022', 'Jowar roti (sorghum)', 'r'))).toMatch(/<div class="ftw"><div id="fprev">.*<\/div><img class="ftp" src="[^"]*jowar-roti[^"]*" alt=""/s);
+    expect(body(food('x1', 'Something nobody drew', 'r'))).not.toContain('ftp');
+  });
+
   it('has the four numbers of Calories only two by two, with none alone on a row', () => {
     expect(mod.quickBody()).toContain('<form data-form="quick" class="form two"');
   });

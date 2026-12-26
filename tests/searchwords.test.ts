@@ -74,6 +74,8 @@ describe('the food that was typed comes first', () => {
       ['jowar', jowar], ['jowar roti', jowar], ['jowar ki roti', jowar], ['jowar bhakri', jowar], ['bhakri', jowar], ['jolada rotti', jowar],
       ['bajra', bajra], ['bajra roti', bajra], ['bajre ki roti', bajra], ['bajra bhakri', bajra], ['ragi', ragi], ['ragi roti', ragi], ['nachni roti', ragi],
       ['ragi malt', malt], ['ragi java', java], ['ragi ambali', java], ['jowar atta', 'Jowar flour (sorghum)'], ['ragi flour', 'Ragi flour (finger millet)'],
+      ['lauki sabzi', 'Lauki sabzi (bottle gourd curry), home style'], ['doodhi', 'Lauki sabzi (bottle gourd curry), home style'], ['jeera aloo', 'Jeera aloo (cumin potatoes), home style'],
+      ['makhana', 'Makhana (fox nuts), plain'], ['phool makhana', 'Makhana (fox nuts), plain'], ['roasted makhana', 'Makhana roasted in ghee (fox nuts)'],
       // The everyday foods stay where they were.
       ['flour', 'Whole wheat flour (atta)'], ['roti', 'Roti (chapati)'], ['porridge', 'Maize porridge'], ['malt', 'Malt beverage, includes non-alcoholic beer'],
     ])

@@ -190,4 +190,11 @@ describe('millet rotis', () => {
     }
     expect(food('Ragi flour (finger millet)').calcium).toBe(364);
   });
+
+  it('what is not known of makhana is not known of roasted makhana either, and never 0', () => {
+    const m = food('Makhana roasted in ghee (fox nuts)');
+    expect(m.kcal).toBeGreaterThan(food('Makhana (fox nuts), plain').kcal);
+    const { n, f } = JSON.parse(readFileSync('public/foods.json', 'utf8')) as { n: string[]; f: [number, string, string, (number | null)[]][] };
+    expect(f.find((x) => x[1] === 'Makhana roasted in ghee (fox nuts)')![3][n.indexOf('fibre')]).toBeNull();
+  });
 });

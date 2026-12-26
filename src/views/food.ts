@@ -24,7 +24,7 @@ import { flashLater } from '../motion';
 import { openAi } from './pro';
 import { showDay, slotNow, viewDay } from './today';
 import { aiFirst } from './aifirst';
-import { lined } from './dishpic';
+import { foodUrl, lined, rowPic, withPic } from './dishpic';
 import { favRow } from './favrow';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
@@ -141,6 +141,9 @@ const unmark = (entryId: string) => {
 /** What the + beside a food logs, in words: the amount eaten last time, or the usual portion of a food that is new. */
 const plusAmount = (f: Food) => withUnits(usedBefore(S.used, f) ? amountSaid(f, lastGrams(S.used, f)) : (f.portions[0]?.[0] ?? '100 g'));
 
+/** The picture of a food, or of one of their own meals. */
+const picFor = (f: Food) => foodUrl(f, S.myFoods.find((m) => m.id === f.id)?.recipe);
+
 function foodRow(f: Food, i: number) {
   const g = lastGrams(S.used, f),
     v = forGrams(f, g),
@@ -152,7 +155,7 @@ function foodRow(f: Food, i: number) {
     ? `<button class="radd done" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="${word}: add ${name} again">${tickSvg}<span>${word}</span></button>`
     : `<button class="radd" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="Add ${por} of ${name} now">${plusSvg}</button>`;
   // The row opens the amount screen; the + beside it adds the usual portion straight away.
-  return `<div class="rq"><button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por}, ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))}<small>&nbsp;kcal</small></span></button>${add}</div>`;
+  return `<div class="rq">${rowPic(picFor(f))}<button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por}, ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))}<small>&nbsp;kcal</small></span></button>${add}</div>`;
 }
 
 /** What has been added since the sheet opened, with a way out and a way back. */
@@ -202,7 +205,8 @@ function resultsHtml() {
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
   if (!results.length) return `${note}${noMatchHtml(F.q, dbReady())}`;
   const sort = `<div class="chips wrapc fsort" role="group" aria-label="Sort">${SORTS.map((o) => `<button class="chip" data-act="fsort" data-k="${o.k}" aria-pressed="${o.k === sortBy}">${o.label}</button>`).join('')}</div>${sortBy === 'best' ? '' : '<p class="note" style="margin:0 0 6px">Sorted per 100 g</p>'}`;
-  return `${note}${sort}<div class="res">${results.map(foodRow).join('')}</div>`;
+  const rows = results.map(foodRow).join('');
+  return `${note}${sort}<div class="res${lined(rows, results.length)}">${rows}</div>`;
 }
 /** Sets the search words and redraws the results. */
 export function setQuery(q: string) {
@@ -261,7 +265,7 @@ function detailBody() {
   return `<div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
   <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
   <div class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions">${chips}</div>
-  <div id="fprev">${foodTotal(forGrams(f, F.grams))}</div>
+  ${withPic(`<div id="fprev">${foodTotal(forGrams(f, F.grams))}</div>`, picFor(f))}
   ${slotChips()}
   <button class="btn wide" data-act="fadd">Add to ${where()}</button>
   <button class="ghost wide" data-act="faddmore" style="margin-top:8px">Add and pick another</button>

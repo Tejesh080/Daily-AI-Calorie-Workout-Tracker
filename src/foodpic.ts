@@ -21,7 +21,7 @@ const RULES: Record<string, Rule> = {
   tomato: { is: ['tomato', 'tamatar'], may: 'raw red ripe', alone: true },
   okra: { is: ['okra', 'bhindi'], may: 'raw', alone: true },
   rice: { is: ['rice', 'chawal'], may: 'white basmati cooked boiled steamed long grain' },
-  roti: { is: ['roti', 'chapati', 'chapatti', 'chappatti', 'phulka'], may: 'wheat whole atta flour bread soft commercially prepared ready' },
+  roti: { is: ['roti', 'chapati', 'chapatti', 'chappatti', 'phulka'], may: 'wheat whole atta flour bread soft commercially prepared ready or' },
   curd: { is: ['curd', 'dahi', 'yogurt', 'yoghurt'], may: 'whole milk low nonfat reduced full toned skim skimmed cow' },
   milk: { is: ['milk', 'doodh'], may: 'whole low reduced free skim skimmed toned double full cream cow buffalo lactose 1 2 3 25 % hot warm cold' },
   bread: { is: ['wheat bread', 'brown bread', 'atta bread'], may: 'whole wheat brown atta' },
@@ -142,7 +142,7 @@ const RULES: Record<string, Rule> = {
   uttapam: { is: ['uttapam', 'uthappam'], may: 'vegetable veg onion' },
   'kadhai-paneer': { is: ['kadhai paneer', 'kadai paneer', 'karahi paneer'] },
   'methi-thepla': { is: ['thepla'], may: 'methi' },
-  'moong-dal': { is: ['moong dal', 'mung dal'], may: 'yellow cooked tadka' },
+  'moong-dal': { is: ['moong dal', 'mung dal'], may: 'yellow cooked tadka', not: /\b(whole|sabut|sprouted)\b/i },
   'chana-dal': { is: ['chana dal', 'channa dal'], may: 'cooked tadka' },
   'poshtik-khichdi': { is: ['khichdi', 'khichri'], may: 'dal moong vegetable veg masala' },
   'seviyan-porridge': { is: ['seviyan', 'sevai', 'vermicelli kheer'], may: 'kheer porridge vermicelli sweet milk' },
@@ -169,13 +169,13 @@ const UNRIPE = /^(raw|green|unripe|kach+[ai]) (banana|kela|mango|aam|papaya|papi
 
 const KNOWN = Object.entries(RULES).map(([k, r]) => ({ k, is: r.is.map(words), all: new Set([...soft, ...r.is.flatMap(words), ...words(r.may ?? '')]) }));
 /** The picture whose words are the words of this name, the closest one: "Greek yogurt" is more than "yogurt". */
-function whole(name: string, has: (k: string) => boolean): string | undefined {
+function whole(name: string, has: (k: string) => boolean, full = name): string | undefined {
   const ws = new Set(words(name));
   if (UNRIPE.test(name.trim())) return undefined;
   let best: string | undefined,
     most = 0;
   for (const { k, is, all } of KNOWN) {
-    if (!has(k) || RULES[k].not?.test(name) || [...ws].some((x) => !all.has(x))) continue;
+    if (!has(k) || RULES[k].not?.test(full) || [...ws].some((x) => !all.has(x))) continue;
     const n = Math.max(...is.map((p) => (p.every((x) => ws.has(x)) ? p.length : 0)));
     if (n > most) [best, most] = [k, n];
   }
@@ -189,9 +189,17 @@ const file = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
  * which goes by the first one it names ("Rajma, rice and salad"). A food by itself has commas that say what kind it is.
  */
 export function foodPic(name: string, has: (k: string) => boolean, meal = false): string | undefined {
-  const as = (s: string) => (has(file(s)) ? file(s) : whole(s, has));
+  const as = (s: string) => (has(file(s)) ? file(s) : whole(s, has, name));
+  name = name.replace(/, (home style|homemade)$/i, '');
   const all = as(name);
   if (all) return all;
+  // "Spinach paneer (palak paneer)": the same dish by two names, and one of them is enough. Two words at least, because one
+  // word in brackets often says what kind it is: "Soup (tomato)".
+  const two = /^([^()]+) \(([^()]+)\)$/.exec(name);
+  for (const s of two ? [two[1], ...two[2].split(/ or |, /)] : []) {
+    const one = words(s).length > 1 ? as(s) : undefined;
+    if (one) return one;
+  }
   const main = name.split(meal ? /,? with |, | and | & /i : /,? with /i)[0],
     beside = name.slice(main.length),
     pic = beside ? as(main) : undefined;

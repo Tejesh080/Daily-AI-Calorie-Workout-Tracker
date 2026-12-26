@@ -7,7 +7,7 @@ All 132 are there (26 December 2026), and 97 everyday foods beside them.
 ## Adding pictures
 
 1. Name the full-size picture after its dish, from the list below: `paneer-tikka.jpg`. An everyday food (`banana.jpg`) also gets a line in `RULES` in `src/foodpic.ts`, with the names people have for it.
-2. `python3 scripts/food_pics.py <folder>` makes the files of the app from it: 192 px in `src/foodpics/` for rows, and 800 px in `src/dishes/` for a dish of the app.
+2. `python3 scripts/food_pics.py <folder>` makes the files of the app from it: 288 px in `src/foodpics/` for rows, and 800 px in `src/dishes/` for a dish of the app.
 3. `npm test` finds a slip in a name, a file that is too heavy, and a picture that would show for the wrong food.
 
 The full-size pictures are not in this repository. The owner keeps them.
