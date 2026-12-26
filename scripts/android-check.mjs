@@ -939,11 +939,11 @@ await step('the photo of a meal', async () => {
     await sleep(2500);
     note(`photo files after adding: ${(await files()).join(', ')}`);
     await again();
-    note(`small photo after a restart: ${await seenAs('#view .mpic img')}`);
-    await page.locator('#view .mpic').first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    note(`small photo after a restart: ${await seenAs('#view button.mpic img')}`);
+    await page.locator('#view button.mpic').first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await shot('light-meal-photo');
     await whole('light meal photo');
-    await tap('#view .mpic');
+    await tap('#view button.mpic');
     await sleep(1200);
     note(`large photo: ${await seenAs('.mpl')}`);
     await shot('light-meal-photo-large');
@@ -976,7 +976,7 @@ await step('the photo of a meal', async () => {
     await page.click('.toast-undo');
     await sleep(800);
     if ((await lines()) !== had) throw new Error('Undo did not bring the meal back');
-    note(`its photo after Undo: ${await seenAs('#view .mpic img')}`);
+    note(`its photo after Undo: ${await seenAs('#view button.mpic img')}`);
     // The log sheet of a meal begins with the AI, then the favourites.
     await page.click('.diary [data-act=logslot] >> nth=0');
     await page.waitForSelector('#fai .qask', { timeout: 8000 });
@@ -985,14 +985,14 @@ await step('the photo of a meal', async () => {
     await shot('light-log-sheet-ai');
     await whole('light log sheet with AI');
     await back();
-    await page.click('#view .mpic >> nth=0');
+    await page.click('#view button.mpic >> nth=0');
     await page.click('[data-act=photodel]');
     await sleep(700);
     await page.click('[data-act=photodel]');
     await sleep(1500);
     const left = await files();
     if (left.length) throw new Error(`Delete photo left files behind: ${left.join(', ')}`);
-    if (await page.locator('#view .mpic').count()) throw new Error('The photo is still on Today after Delete photo');
+    if (await page.locator('#view button.mpic').count()) throw new Error('The photo is still on Today after Delete photo');
   } finally {
     await put('');
     await again();
