@@ -502,6 +502,7 @@ function parts(): Part[] {
   <div><dt>Nutrient targets</dt><dd>ICMR-NIN Nutrient Requirements for Indians, 2020</dd></div>
   <div><dt>Barcodes</dt><dd>Open Food Facts (Open Database Licence)</dd></div>
   <div><dt>Barcode reader in Safari</dt><dd>zxing-wasm, <a class="about-link" href="licences.html">its licences</a></dd></div>
+  <div><dt>Food pictures</dt><dd>Made with AI. They show an example of the food, not what is on your plate</dd></div>
   <div><dt>Exercise photos</dt><dd>Free Exercise DB</dd></div>
   <div><dt>Technique videos</dt><dd>Played from YouTube, they belong to their creators</dd></div>
   <div><dt>Typefaces</dt><dd>Google Sans Flex, the figures of Red Hat Display and the rupee sign of Figtree, <a class="about-link" href="licences.html">their licence</a></dd></div></dl></div>`,

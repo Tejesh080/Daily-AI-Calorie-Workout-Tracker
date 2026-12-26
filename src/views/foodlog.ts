@@ -5,8 +5,8 @@ import { factLine, logDays, macroFacts, weekSummary, type Fact, type LogDay } fr
 import { peekDay, totals } from '../logic';
 import { byMeal, mealLines, type MealLine } from '../dish';
 import { dishBox, dishCount } from './dish';
+import { linePic } from './dishpic';
 import { val, type NVec } from '../nutrients';
-import { photoBtn } from '../photos';
 import { SLOT_NAME, type Entry } from '../state';
 import { DAYS, addDays, clock12, dayLabel, dayWord, dowOf, esc, fmt, today } from '../util';
 import { showDay, slotNow } from './today';
@@ -30,9 +30,9 @@ const own = (t: number, began: number) => (Math.abs(t - began) >= LATER ? clock1
 /** The calories at the end of a row, and under them a line with what it gave, if there is one. */
 const rowEnd = (v: NVec, line: string) => `<span class="num">${fmt(val(v, 'kcal'))}<small>&nbsp;kcal</small></span>${line ? `<span class="facts">${line}</span>` : ''}`;
 
-/** The row of a food by itself, with its photo if it has one, to be pulled for more (src/views/swipe.ts). */
+/** The row of a food by itself, with its photo or the app's picture of it if there is one, to be pulled for more (src/views/swipe.ts). */
 export function foodLine(e: Entry, row: string) {
-  const pic = photoBtn([e], entryName(e));
+  const pic = linePic([e], 'entry', e.id);
   return swipeLine([e], pic + row, !!pic);
 }
 /** One logged food as a row that opens it for editing: name and amount, calories, and a line with what it gave. */

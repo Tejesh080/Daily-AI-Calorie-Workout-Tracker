@@ -116,7 +116,7 @@ describe('Settings rows', () => {
     expect(settings).toContain('<p class="note about-v">Cals and Reps ${esc(VERSION)}</p>');
     expect(settings).not.toContain('<p>Cals and Reps ${esc(VERSION)}</p>');
     const list = settings.match(/<dl class="credits">([\s\S]*?)<\/dl>/)?.[1] ?? '';
-    expect(list.match(/<div><dt>[^<]+<\/dt><dd>/g)).toHaveLength(9);
+    expect(list.match(/<div><dt>[^<]+<\/dt><dd>/g)).toHaveLength(10);
     for (const x of ['USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain', 'Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)', 'Indian Food Composition Tables 2017 (ICMR-NIN)', 'ICMR-NIN Nutrient Requirements for Indians, 2020', 'Open Food Facts (Open Database Licence)', 'zxing-wasm', 'Free Exercise DB', 'YouTube', 'Red Hat']) expect(list).toContain(x);
     expect(settings).not.toContain('<br>');
     expect(css).toMatch(/\.credits\{display:grid;gap:10px/);

@@ -40,7 +40,7 @@ Stage 1 (the calmer Today) went to main on 25 December (`691f2c0`). Stage 2 is b
 
 Stage 2 went to main on 25 December (`27865c8`). What was planned as Stage 3 is part of it.
 
-Waiting on the owner: the pictures of the dishes, which they make themselves (`docs/DISH_IMAGES.md` has the names, sizes and one text for all). They go into `src/dishes/` and show by themselves.
+Pictures of food (26 December 2026): 73 are in, 49 dishes of Meals and 24 everyday foods, made with AI as the owner asked. A food logged without a photo shows the one that fits on Today and in the food log (`src/foodpic.ts`). Still to come: 83 dishes, about 46 everyday foods, and three to make again (`docs/DISH_IMAGES.md`).
 
 ## Today B+, Stage 1, 24 December 2026
 

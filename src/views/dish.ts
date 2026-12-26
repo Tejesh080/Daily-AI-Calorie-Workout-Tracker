@@ -9,10 +9,10 @@ import { refuse } from '../feedback';
 import { reduced } from '../motion';
 import { lower } from '../names';
 import { I, val } from '../nutrients';
-import { photoBtn } from '../photos';
 import { DISH_NAME, SLOT_NAME, type Dish, type Entry, type Slot } from '../state';
 import { clock12, dayWord, esc, fmt, grams, sum, today } from '../util';
 import { openMealMove } from './mealmove';
+import { linePic } from './dishpic';
 import { favButton, favTap, swipeLine } from './swipe';
 import { whenHtml } from './when';
 import { openAsking, unsavedHtml } from './unsaved';
@@ -35,7 +35,7 @@ export const dishCount = (es: readonly Entry[], more = '') => `${es.length}&nbsp
 
 /** A dish in a list: a button of class `cls` with `head` in it, and once it is open its foods, each drawn by `food`. */
 export function dishBox(d: Dish, es: readonly Entry[], place: Place, cls: string, head: string, food: (e: Entry) => string): string {
-  const pic = photoBtn(es, d.n);
+  const pic = linePic(es, 'dish', d.id, d.n);
   const id = esc(d.id),
     on = open[place].has(d.id);
   const foods = on

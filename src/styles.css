@@ -437,6 +437,8 @@ details.card>summary{margin:-4px 0}
 .psm{width:64px;height:64px;border-radius:var(--rm)}
 .ptop{width:calc(100% + 32px);height:148px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0}
 .pbig{width:100%;height:min(54vw,240px,calc(var(--vh) * .3));margin-top:12px;border-radius:var(--r)}
+.pbig.tall{height:min(80vw,360px,calc(var(--vh) * .42))}
+.ptop.tall{object-position:50% 12%}
 /* What a dish is made of, as a ring in the place of its picture until there is one. */
 .dring{display:block;flex:none;width:48px;height:48px}
 .dring.big{width:54px;height:54px;margin:0 0 12px -2px}
