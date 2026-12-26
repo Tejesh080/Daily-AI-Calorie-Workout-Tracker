@@ -69,6 +69,14 @@ const throughServer = (queryParams: Record<string, string>) => sb().auth.signInW
 /** How often a sign-in the server lost was tried again, so that it ends. For this tab only. */
 const AGAIN = 'calsandreps-again',
   TRIES = 3;
+/** The person tapped the button, or got in: the next sign-in that gets lost has all its tries. */
+const freshTries = () => {
+  try {
+    sessionStorage.removeItem(AGAIN);
+  } catch {
+    /* nothing is kept here */
+  }
+};
 /**
  * The sign-in server did not let the person through who came back from Google. That happens when an iPhone looks at the link
  * back by itself, in the same moment: both make the new account and one is told that it is there already, or the phone's
@@ -98,6 +106,7 @@ export async function signIn(begun = () => {}): Promise<string> {
   if (navigator.onLine === false) return 'You’re offline. Connect to the internet to sign in.';
   if (!Capacitor.isNativePlatform()) {
     await flushSave();
+    freshTries();
     if (goesDirect() && (await toGoogle())) return 'redirect';
     // The choice of account is always offered (toGoogle()).
     const { error } = await throughServer({ prompt: 'select_account' });
@@ -142,11 +151,7 @@ export async function finishSignIn(begun = () => {}, back: Back | null = null): 
     if (why && (await onceMore(why))) return 'redirect';
     return why ? failed(why) : 'Google didn’t finish the sign-in. Try again.';
   }
-  try {
-    sessionStorage.removeItem(AGAIN);
-  } catch {
-    /* nothing was kept */
-  }
+  freshTries();
   begun();
   await startSync(!(await loadBackup()));
   return 'ok';

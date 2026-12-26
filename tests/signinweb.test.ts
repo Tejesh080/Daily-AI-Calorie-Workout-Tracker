@@ -65,6 +65,24 @@ describe('going to Google', () => {
   });
 });
 
+// 26 December 2026: after its three tries the app says so and leaves the button. Whoever tapped that got no try of the app's own any more.
+describe('a sign-in the server lost', () => {
+  it('is tried three times by itself, and three times again when the person taps the button', async () => {
+    const lost = { name: 'AuthPKCEGrantCodeExchangeError', message: 'Database error saving new user', details: { error: 'server_error', code: 'unexpected_failure' } };
+    const { signIn } = await import('../src/sync/account');
+    tabStore.clear();
+    for (const _ of [1, 2]) {
+      expect(await signIn()).toBe('redirect');
+      for (const tries of [2, 3, 4, 4]) {
+        web.error = lost;
+        await back('?error=server_error', false);
+        expect(web.asked.length).toBe(tries);
+      }
+      web.asked = [];
+    }
+  });
+});
+
 describe('back from Google', () => {
   it('says that the person is signed in, and takes the one-time code out of the address', async () => {
     web.session = priya;
