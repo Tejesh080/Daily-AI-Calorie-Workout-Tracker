@@ -24,6 +24,7 @@ import { flashLater } from '../motion';
 import { openAi } from './pro';
 import { showDay, slotNow, viewDay } from './today';
 import { aiFirst } from './aifirst';
+import { lined } from './dishpic';
 import { favRow } from './favrow';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
@@ -192,7 +193,7 @@ function resultsHtml() {
       fav = favRows();
     results = allFoods ? all : all.slice(0, FEW);
     if (!results.length && !fav) return '<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log will show up here.</p>';
-    const sec = (title: string, rows: string) => (rows ? `<h3 class="eh">${title}</h3><div class="res">${rows}</div>` : '');
+    const sec = (title: string, rows: string) => (rows ? `<h3 class="eh">${title}</h3><div class="res${lined(rows)}">${rows}</div>` : '');
     const none = fav ? '' : '<p class="note favnone">Nothing in your favourites yet. On Today or in the food log, swipe a food to the left and tap Favourite.</p>';
     const more = results.length < all.length ? '<button class="ghost wide" data-act="fall">Show more</button>' : '';
     return `${sec('Favourites', fav)}${sec('Your foods', results.map(foodRow).join(''))}${more}${none}<div class="row fromlog"><button class="link" data-act="foodlog">Log again from your food log</button></div>`;

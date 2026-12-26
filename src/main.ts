@@ -1,6 +1,6 @@
 import { tidyPhotos } from './photos';
 import './styles.css';
-import { FORMS, S, actionFor, beforeSettings, closeSheet, dayChanged, drawAdopted, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer, inner } from './app';
+import { FORMS, S, actOn, actionFor, beforeSettings, closeSheet, dayChanged, drawAdopted, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
 import { pushWidget } from './widget';
@@ -50,7 +50,7 @@ document.addEventListener('click', (e) => {
   // The lit Meals tab goes back to where Meals begins, as the lit Today tab goes back to today.
   if (link?.dataset.k === 'meals' && S && tab === 'meals') mealsBack();
   if (link && S) onTabTap(link.dataset.k ?? (link.classList.contains('gear') ? 'settings' : ''));
-  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+  const el = actOn(e.target as HTMLElement);
   if (!el || (el as HTMLButtonElement).disabled) return;
   const fn = actionFor(el.dataset.act);
   if (!fn) return;

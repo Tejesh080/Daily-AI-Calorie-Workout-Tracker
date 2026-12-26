@@ -9,6 +9,7 @@ import { openLog } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
 import { foodLine, mealRows } from './foodlog';
+import { lined } from './dishpic';
 import { dishBox, dishCount } from './dish';
 import './mealphoto';
 import { byMeal, mealLines } from '../dish';
@@ -398,7 +399,7 @@ export function mealRow(d: string, slot: Slot) {
     .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<span class="wsp"> </span><small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : foodLine(l.es[0], food(l.es[0]))))
     .join('');
   const [more, words] = es.length > 1 ? ['mealmore', 'Move, copy or save'] : ['mealmove', 'Move or copy'];
-  return `<li class="dmeal open">${head}<div class="mfoods">${foods}</div><div class="dacts"><button class="link" data-act="${more}" data-k="${slot}">${words}<span class="sr"> ${low}</span></button></div></li>`;
+  return `<li class="dmeal open">${head}<div class="mfoods${lined(foods)}">${foods}</div><div class="dacts"><button class="link" data-act="${more}" data-k="${slot}">${words}<span class="sr"> ${low}</span></button></div></li>`;
 }
 /** The tick beside "Logged" on a plan meal on the Meals tab. */
 export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>';

@@ -5,7 +5,7 @@ import { factLine, logDays, macroFacts, weekSummary, type Fact, type LogDay } fr
 import { peekDay, totals } from '../logic';
 import { byMeal, mealLines, type MealLine } from '../dish';
 import { dishBox, dishCount } from './dish';
-import { linePic } from './dishpic';
+import { linePic, lined } from './dishpic';
 import { val, type NVec } from '../nutrients';
 import { SLOT_NAME, type Entry } from '../state';
 import { DAYS, addDays, clock12, dayLabel, dayWord, dowOf, esc, fmt, today } from '../util';
@@ -32,7 +32,7 @@ const rowEnd = (v: NVec, line: string) => `<span class="num">${fmt(val(v, 'kcal'
 
 /** The row of a food by itself, with its photo or the app's picture of it if there is one, to be pulled for more (src/views/swipe.ts). */
 export function foodLine(e: Entry, row: string) {
-  const pic = linePic([e], 'entry', e.id);
+  const pic = linePic([e]);
   return swipeLine([e], pic + row, !!pic);
 }
 /** One logged food as a row that opens it for editing: name and amount, calories, and a line with what it gave. */
@@ -55,7 +55,8 @@ export const mealRows = (es: readonly Entry[], facts: (v: NVec) => Fact[] = macr
           t = own(es[0].t, m.t);
         return dishBox(dish, es, 'log', 'ri fle', `<b>${esc(dish.n)} <small>${dishCount(es, t && `, ${t}`)}</small></b>${rowEnd(v, factLine(facts(v)))}`, (e) => entryRow(e, inside ? factLine(facts(e.v)) : '', es[0].t));
       };
-      return `<div class="flm"><p>${SLOT_NAME[m.slot]}, ${clock12(m.t).replace(' ', '&nbsp;')}</p>${mealLines(m.es).map(line).join('')}</div>`;
+      const rows = mealLines(m.es).map(line).join('');
+      return `<div class="flm${lined(rows)}"><p>${SLOT_NAME[m.slot]}, ${clock12(m.t).replace(' ', '&nbsp;')}</p>${rows}</div>`;
     })
     .join('');
 

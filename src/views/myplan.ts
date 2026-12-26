@@ -7,7 +7,7 @@ import { DIETS, add, dietOf, nutrientGaps, val, zero } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { DAYS, addDays, backSvg, dayLabel, daySpan, daysBetween, dowOf, esc, fmt, onDay, parseDate, today } from '../util';
 import { mealMark } from '../illustrations';
-import { faceOf } from './dishpic';
+import { faceOf, picOf } from './dishpic';
 import { leaveOutHtml } from './explore';
 import { alreadyThere, dayStrip, dishFacts, dishName, goSvg, logDishTo, openDish, openPick } from './menudish';
 import { microCard } from './micro';
@@ -112,7 +112,7 @@ function weekHtml() {
   const rows = Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((date) => {
     const d = plannedDay(date),
       names = d.flatMap((x) => (x ? [esc(x.title)] : []));
-    return `<li><button class="mpw" data-act="mpday" data-k="${date}"><span class="mpwd${date === today() ? ' tdy' : ''}"><small>${DAYS[dowOf(date)]}</small><b class="num">${parseDate(date).getDate()}</b></span><span class="dsht"><span class="mpwn">${names.length ? names.join(', ') : 'Nothing planned'}</span>${names.length ? `<small class="num">${planned(d)}</small>` : ''}</span>${goSvg}</button></li>`;
+    return `<li><button class="mpw" data-act="mpday" data-k="${date}"><span class="mpwd${date === today() ? ' tdy' : ''}"><small>${DAYS[dowOf(date)]}</small><b class="num">${parseDate(date).getDate()}</b></span><span class="dsht">${names.length ? `<span class="mpwp" aria-hidden="true">${d.map((x) => (x ? picOf(x, 'pxs') : '')).join('')}</span>` : ''}<span class="mpwn">${names.length ? names.join(', ') : 'Nothing planned'}</span>${names.length ? `<small class="num">${planned(d)}</small>` : ''}</span>${goSvg}</button></li>`;
   });
   return `<div class="wknav" role="group" aria-label="Week">${arrow(-1, 'Earlier days', !V.off, backSvg)}<h2>${V.off ? daySpan(from, addDays(from, 6)) : 'The next 7 days'}</h2>${arrow(1, 'Later days', V.off >= AHEAD, goSvg)}</div>
   <ul class="dishes">${rows.join('')}</ul>

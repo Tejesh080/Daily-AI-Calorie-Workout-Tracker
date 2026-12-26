@@ -45,6 +45,8 @@ type Action = (k: string, el: HTMLElement, e: Event) => void;
 export const ACT: Record<string, Action> = {};
 export const FORMS: Record<string, (f: HTMLFormElement) => void> = {};
 export const act = (a: Record<string, Action>) => Object.assign(ACT, a);
+/** What a tap is on: the button around it, or for the app's picture at the start of a row (linePic()) the row's own button. */
+export const actOn = (at: HTMLElement) => ((at.closest('.ofrow')?.nextElementSibling as HTMLElement | null) ?? at).closest<HTMLElement>('[data-act]');
 /**
  * What a tap on a button does, or null for nothing. Until the saved data is read only "Try again" works: on the website
  * the + is on the screen before that, and its menu could not be drawn.

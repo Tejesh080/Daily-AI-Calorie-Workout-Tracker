@@ -2,7 +2,7 @@ import { foodPic } from '../foodpic';
 import { entryName } from '../foods';
 import { type MenuDish, dishOf, splitName } from '../menu';
 import { photoBtn } from '../photos';
-import type { Entry } from '../state';
+import type { Entry, Fav } from '../state';
 import { esc } from '../util';
 import { dishRing } from './emblems';
 
@@ -28,24 +28,32 @@ const nameOf = (path: string) => path.split('/').pop()!.replace(/\.\w+$/, '');
 export const picUrl = (title: string, files = FILES): string | undefined => files[Object.keys(files).find((f) => nameOf(f) === picName(title)) ?? ''];
 /** A dish's picture, or nothing. For the eye only: the name beside it says what it is. */
 export function picOf(d: Pick<MenuDish, 'title'>, cls: string, files?: Record<string, string>): string {
-  const url = cls === 'psm' && !files ? smallOf.get(picName(d.title)) : picUrl(d.title, files);
+  const url = (cls === 'psm' || cls === 'pxs') && !files ? smallOf.get(picName(d.title)) : picUrl(d.title, files);
   return url ? `<img class="dpic ${cls}${TALL.test(d.title) ? ' tall' : ''}" src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '';
 }
 /** The picture of a dish, or until there is one the ring of what it is made of, in the same place. */
 export const faceOf = (d: Pick<MenuDish, 'title' | 'meal'>, cls: string): string => picOf(d, cls) || dishRing(d);
 
-/** The name a logged line goes by for its picture: a dish of the app by its main dish, anything else by the name on screen. */
-const lineName = (es: readonly Entry[], dish?: string) => {
-  if (dish || es.length > 1) return dish ?? '';
-  const app = dishOf(es[0]);
-  return app ? splitName(app)[0] : entryName(es[0]);
+/** The small picture that goes with a name, of a food or of a meal (`meal`: named after its foods), or nothing. */
+const smallFor = (name: string, meal = false) => smallOf.get(foodPic(name, (x) => smallOf.has(x), meal) ?? '');
+/** The same as a picture in a list of dishes, for the person's own meals. */
+export const mealPic = (name: string): string => {
+  const url = smallFor(name, true);
+  return url ? `<img class="dpic psm" src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '';
 };
 /**
  * What stands at the start of a line of the log: the person's own photo, or else the app's picture of such a food, which is
- * no photo of theirs, so a tap does what the row does and opens nothing large. The row says it all, so it is for the eye only.
+ * no photo of theirs and opens nothing large: a tap on it is a tap on the row it stands before (actOn() in src/app.ts). It has
+ * no action of its own, or whatever looks for a row by its action would find the picture. The row says it all, so it is for the eye only.
+ * `dish`: the name of the meal it is a line of. `photo`: what opens the person's photo, where that is not the food itself.
  */
-export function linePic(es: readonly Entry[], act: string, k: string, dish?: string): string {
-  const pic = foodPic(lineName(es, dish), (x) => smallOf.has(x));
-  const app = pic ? `<span class="mpic" data-act="${act}" data-k="${esc(k)}" aria-hidden="true"><img src="${esc(smallOf.get(pic)!)}" alt="" loading="lazy" decoding="async"></span>` : '';
-  return photoBtn(es, dish ?? entryName(es[0]), es[0].id, app) || app;
+export function linePic(es: readonly (Entry | Fav['es'][number])[], dish?: string, photo?: string): string {
+  const one = es[0] as Entry,
+    app = dish ? undefined : dishOf(one),
+    name = dish ?? entryName(one);
+  const url = app ? smallFor(splitName(app)[0]) : smallFor(name, es.length > 1);
+  const pic = url ? `<span class="mpic ofrow" aria-hidden="true"><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></span>` : '';
+  return photoBtn(es, name, photo ?? one.id, pic) || pic;
 }
+/** The class of rows that have pictures, some or all of them: the names of the others are lined up with theirs. */
+export const lined = (rows: string) => (rows.includes('class="mpic') ? ' pics' : '');

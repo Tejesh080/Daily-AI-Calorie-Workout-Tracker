@@ -126,9 +126,10 @@ function landing() {
   const top = `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}`;
   // Leaving out milk, curd, nuts and a few more takes every breakfast or snack there is.
   if (!all.length) return `${top}<div class="xnone"><p>Every ${ONE[on]} here has a food you leave out.</p><div class="row"><button class="ghost" data-act="exeats">Change what you leave out</button></div></div></section>${kinds()}${healthNote}`;
+  const cards = ofTheDay(shelf, today(), 8).map((d) => card(d, on)).join('');
   return `${top}
   ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, counting(fits!.list.length, `${MANY[on]} that fit today`)) : sub('A few to look at, others every day', `all ${on}`, counting(all.length, MANY[on]))}
-  <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${ofTheDay(shelf, today(), 8).map((d) => card(d, on)).join('')}</div>${ringKey()}</section>
+  <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${cards}</div>${cards.includes('"dring') ? ringKey() : ''}</section>
   <section class="xsec"><h2 class="sr">${LIST[E.by]}</h2>${head('exby', [['protein', LIST.protein], ['kcal', LIST.kcal]], E.by, 'By what they give')}
   ${sub(`${cap(MANY[on])} with ${bound(E.by, best)}, ${E.by === 'protein' ? 'most' : 'fewest'} first`, `all ${on} ${E.by}`, MANY[on])}
   ${rows(best, E.by, { slot: on })}</section>

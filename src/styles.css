@@ -400,6 +400,13 @@ details.card>summary{margin:-4px 0}
 .diary .haspic>.dfoods{margin-left:8px}
 .hugetext .diary .swpic{margin-left:0}
 .hugetext .haspic>.dfoods{margin-left:0}
+/* A line without a picture among lines that have one: its name starts where theirs do. */
+.pics .swp:not(.swpic){padding-left:60px}
+.pics>.dish:not(.haspic)>.dfoods{margin-left:44px}
+.diary .pics .swp:not(.swpic){padding-left:24px}
+.diary .pics>.dish:not(.haspic)>.dfoods{margin-left:8px}
+.bigtext .pics .swp:not(.swpic){padding-left:0}
+.bigtext .pics>.dish:not(.haspic)>.dfoods{margin-left:0}
 /* A row that is pulled to the left (src/views/swipe.ts). Its buttons are put there as it goes and grow
    out of the edge behind it. The row fades where it leaves, or half a number stood there. */
 .swp{position:relative;touch-action:pan-y;--dx:0px}
@@ -421,6 +428,12 @@ details.card>summary{margin:-4px 0}
 .swp .ri{border-bottom:0}
 .res>.swp>.swi{display:flex;align-items:center;gap:8px}
 .res>.swp>.swi>.ri{flex:1 1 0;width:auto;min-width:0}
+/* At the largest text a favourite's number goes under its name, and its two buttons under both. */
+.hugetext .res>.swp>.swi>.ri,.favs .ri{grid-template-columns:minmax(0,1fr)}
+.hugetext .res>.swp>.swi>.ri .num{grid-row:auto;grid-column:1;text-align:left}
+.hugetext .favs>.swp>.swi{flex-wrap:wrap;padding-bottom:10px}
+.hugetext .favs>.swp>.swi>.ri{flex-basis:calc(100% - 60px)}
+.favs small b{font-size:inherit;font-weight:var(--wm);color:var(--ink)}
 .favx{position:relative;flex:none;margin:0;display:grid;place-items:center;width:40px;height:48px;border:0;background:none;color:var(--ink);cursor:pointer}
 .favx svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
 .favnone{margin:14px 0 0}
@@ -437,6 +450,9 @@ details.card>summary{margin:-4px 0}
 .psm{width:64px;height:64px;border-radius:var(--rm)}
 .ptop{width:calc(100% + 32px);height:148px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0}
 .pbig{width:100%;height:min(54vw,240px,calc(var(--vh) * .3));margin-top:12px;border-radius:var(--r)}
+.dishes.pics>.dsh>.dsht:first-child,.dishes.pics>.dsh>.dsho>.dsht:first-child{padding-left:76px}
+.bigtext .dishes.pics>.dsh>.dsht:first-child,.bigtext .dishes.pics>.dsh>.dsho>.dsht:first-child{padding-left:0}
+.pxs{width:44px;height:44px;border-radius:var(--ri)}
 .pbig.tall{height:min(80vw,360px,calc(var(--vh) * .42))}
 .ptop.tall{object-position:50% 12%}
 /* What a dish is made of, as a ring in the place of its picture until there is one. */
@@ -581,6 +597,9 @@ details.card>summary{margin:-4px 0}
 .mpwd.tdy{background:var(--acc);color:var(--acc-ink)}
 .mpwd.tdy small{color:inherit}
 .mpwn{line-height:1.4}
+/* The dishes of a day at a glance, in the order they are eaten. */
+.mpwp{display:flex;gap:6px;margin:2px 0 6px}
+.mpwp:empty{display:none}
 .mpback{margin:14px 0}
 .mppause{margin:18px 0 0}
 .mpstart .btn.wide{margin:16px 0 10px}

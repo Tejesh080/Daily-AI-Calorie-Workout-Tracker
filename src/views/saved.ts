@@ -13,7 +13,7 @@ import { SLOTS, SLOT_NAME, type Entry, type Slot } from '../state';
 import { lastGrams, missingFrom, usualMeals } from '../usage';
 import { esc, fmt, grams, today } from '../util';
 import { favList, logFav } from '../favs';
-import { faceOf } from './dishpic';
+import { faceOf, lined, mealPic } from './dishpic';
 import { favRow } from './favrow';
 import { starSvg } from './swipe';
 import { showFood, startLog } from './food';
@@ -62,7 +62,7 @@ function ownRow(f: Food) {
   const n = portionCount(f, g),
     amount = Math.abs(g - (f.portions[0]?.[1] ?? g)) < 0.5 ? '' : `${esc(n ? severalOf(n.n, n.label) : grams(g))}, `;
   const d = kept(f);
-  return `<li class="dsh"><button class="dsho" data-act="ownopen" data-k="${k}">${d ? faceOf(d, 'psm') : ''}<span class="dsht"><b>${esc(title)}</b>${rest ? `<span class="with">${esc(rest)}</span>` : ''}<small class="num">${amount}${facts(val(v, 'kcal'), val(v, 'protein'))}</small></span></button>${inIt(f) ? isLogged : `<button class="ghost sm" data-act="ownlog" data-k="${k}">Log<span class="sr">: ${esc(f.name)}</span></button>`}</li>`;
+  return `<li class="dsh"><button class="dsho" data-act="ownopen" data-k="${k}">${d ? faceOf(d, 'psm') : mealPic(title)}<span class="dsht"><b>${esc(title)}</b>${rest ? `<span class="with">${esc(rest)}</span>` : ''}<small class="num">${amount}${facts(val(v, 'kcal'), val(v, 'protein'))}</small></span></button>${inIt(f) ? isLogged : `<button class="ghost sm" data-act="ownlog" data-k="${k}">Log<span class="sr">: ${esc(f.name)}</span></button>`}</li>`;
 }
 
 /** The meals eaten on two days or more in the last four weeks, the most often first; not one that stands above by itself. */
@@ -80,11 +80,13 @@ function oftenRow(m: Usual) {
   const t = totals(m.es),
     name = esc(mealName(m.es));
   const log = left(m).length ? `<button class="ghost sm" data-act="uslog" data-k="${m.date} ${m.slot}">Log<span class="sr">: ${name}</span></button>` : isLogged;
-  return `<li class="dsh"><span class="dsht"><b>${name}</b><small>${SLOT_NAME[m.slot]}, ${m.n} times in 4 weeks</small><small class="num">${facts(val(t, 'kcal'), val(t, 'protein'))}</small></span>${log}</li>`;
+  return `<li class="dsh">${mealPic(mealName(m.es))}<span class="dsht"><b>${name}</b><small>${SLOT_NAME[m.slot]}, ${m.n} times in 4 weeks</small><small class="num">${facts(val(t, 'kcal'), val(t, 'protein'))}</small></span>${log}</li>`;
 }
 
+/** The favourites in their card. */
+const favs = (rows: string) => `<div class="res favs${lined(rows)}">${rows}</div>`;
 /** A heading over its rows, with one line or one button beside it. */
-const part = (title: string, beside: string, rows: string) => `<section class="xsec"><div class="sec"><h2>${title}</h2>${beside}</div><ul class="dishes">${rows}</ul></section>`;
+const part = (title: string, beside: string, rows: string) => `<section class="xsec"><div class="sec"><h2>${title}</h2>${beside}</div><ul class="dishes${rows.includes('"dpic') ? ' pics' : ''}">${rows}</ul></section>`;
 export function savedHtml() {
   const all = ownMeals(),
     fav = favList(),
@@ -97,7 +99,7 @@ export function savedHtml() {
   const where = `<p class="note where">Log adds to ${SLOT_NAME[slotNow()].toLowerCase()}</p>`;
   const more = shown.length < all.length ? `<button class="ghost wide" data-act="ownall">Show all (${all.length - shown.length} more)</button>` : '';
   // The one list the person made by hand comes first.
-  const favourites = fav.length ? `<section class="xsec"><div class="sec"><h2>Favourites</h2></div><div class="res">${fav.map((f) => favRow(f, 'favnow', () => `<button class="ghost sm" data-act="favnow" data-k="${esc(f.id)}">Log<span class="sr">: ${esc(f.name)}</span></button><button class="favx on" data-act="favdrop" data-k="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from favourites">${starSvg}</button>`)).join('')}</div></section>` : '';
+  const favourites = fav.length ? `<section class="xsec"><div class="sec"><h2>Favourites</h2></div>${favs(fav.map((f) => favRow(f, 'favnow', () => `<button class="ghost sm" data-act="favnow" data-k="${esc(f.id)}">Log<span class="sr">: ${esc(f.name)}</span></button><button class="favx on" data-act="favdrop" data-k="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from favourites">${starSvg}</button>`, 0, true)).join(''))}</section>` : '';
   return `${all.length || fav.length ? where : empty}${favourites}${mine.length ? part('Your recipes and meals', add, mine.map(ownRow).join('')) : ''}${dishes.length ? part('Dishes you saved', mine.length ? '' : add, dishes.map(ownRow).join('')) : ''}${more}${usual.length ? part('Your usual meals', '', usual.map(oftenRow).join('')) : ''}`;
 }
 

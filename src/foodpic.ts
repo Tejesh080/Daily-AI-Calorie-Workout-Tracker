@@ -101,6 +101,7 @@ const RULES: Record<string, Rule> = {
   'chicken-curry': { is: ['chicken curry', 'murgh curry'] },
   'khaman-dhokla': { is: ['dhokla', 'khaman'] },
   'besan-chilla': { is: ['chilla', 'cheela', 'chila'], may: 'besan chickpea flour' },
+  'paneer-chilla': { is: ['paneer chilla', 'paneer cheela'], may: 'stuffed besan' },
   'rava-upma': { is: ['upma'], may: 'rava suji semolina' },
   'egg-white': { is: ['egg white'], may: 'boiled cooked' },
   'egg-bhurji': { is: ['egg bhurji', 'anda bhurji'] },
@@ -118,7 +119,7 @@ const RULES: Record<string, Rule> = {
   'chana-dal': { is: ['chana dal', 'channa dal'], may: 'cooked tadka' },
   'poshtik-khichdi': { is: ['khichdi', 'khichri'], may: 'dal moong vegetable veg masala' },
   'seviyan-porridge': { is: ['seviyan', 'sevai', 'vermicelli kheer'], may: 'kheer porridge vermicelli sweet milk' },
-  'stir-fried-moong-sprouts': { is: ['moong sprout', 'sprouted moong'], may: 'stir fried steamed boiled cooked' },
+  'stir-fried-moong-sprouts': { is: ['moong sprout', 'sprouted moong', 'bean sprout'], may: 'stir fried steamed boiled cooked' },
   'sprouted-moong-salad': { is: ['sprout salad'], may: 'moong sprouted' },
 };
 
@@ -157,13 +158,14 @@ const file = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 
 /**
  * The picture for a food by its name, or none. A dish is shown by what stands before "with" ("Oats with whey and milk"),
- * as in Meals, but never a veg picture for a meal that has meat, fish or egg beside it.
+ * as in Meals, but never a veg picture for a meal that has meat, fish or egg beside it. `meal`: the name of several foods,
+ * which goes by the first one it names ("Rajma, rice and salad"). A food by itself has commas that say what kind it is.
  */
-export function foodPic(name: string, has: (k: string) => boolean): string | undefined {
+export function foodPic(name: string, has: (k: string) => boolean, meal = false): string | undefined {
   const as = (s: string) => (has(file(s)) ? file(s) : whole(s, has));
   const all = as(name);
   if (all) return all;
-  const main = name.split(/,? with /i)[0],
+  const main = name.split(meal ? /,? with |, | and | & /i : /,? with /i)[0],
     beside = name.slice(main.length),
     pic = beside ? as(main) : undefined;
   // What a sauce is made of changes the look of all of it: a pasta with cream sauce is not the red one.
