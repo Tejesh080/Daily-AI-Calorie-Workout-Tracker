@@ -82,7 +82,7 @@ describe('over the target', () => {
     day(2420);
     const h = hero();
     expect(cls(h)).toContain('over');
-    expect(h).toContain('class="lq lqb over"');
+    expect(h).toContain('class="e over"');
     expect(css).toMatch(/\.hero\.over \.hnum:not\(\.hwas\)\{color:var\(--over\)\}/);
     expect(css).toMatch(/\.hero\.over \.hnum:not\(\.hwas\)>small\{color:color-mix\(in srgb,var\(--over\) 72%,var\(--ink\)\)\}/);
   });
@@ -90,12 +90,12 @@ describe('over the target', () => {
     const { calArcs, CAL_C } = await import('../src/views/todaybits');
     expect(calArcs(1900, 2000).more).toBe(CAL_C.toFixed(2)); // none
     expect(calArcs(2400, 2000).more).toBe((CAL_C * 0.8).toFixed(2)); // a fifth of the way round
-    expect(calArcs(2003, 2000).more).toBe((CAL_C * (47 / 48)).toFixed(2)); // a 48th of it at least, or it would say nothing
+    expect(calArcs(2003, 2000).more).toBe((CAL_C * (47 / 48)).toFixed(2)); // one tick at least, or it would say nothing
     expect(calArcs(5000, 2000).more).toBe('0.00'); // no more than a full lap
     // It grows from where it was, as every ring does, and is not there on a day within the target.
     day(2400);
     expect(hero()).toMatch(/<circle class="o"[^>]*data-tw="ro" style="stroke-dashoffset:[\d.]+"/);
-    expect(css).toMatch(/\.cring \.o\{transition:stroke-dashoffset 300ms/);
+    expect(css).toMatch(/\.cring \.l,\.cring \.e,\.cring \.o\{transition:stroke-dashoffset 300ms/);
     day(1900);
     expect(hero()).not.toContain('class="o"');
   });

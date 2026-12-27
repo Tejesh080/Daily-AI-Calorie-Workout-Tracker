@@ -234,17 +234,18 @@ describe('dashboard tiles', () => {
 });
 
 describe('the calorie card', () => {
-  it('fills its ring with what was eaten', async () => {
+  it('splits its ring into what was eaten and what is left, with a small gap where the two meet', async () => {
     const { calArcs, CAL_C } = await import('../src/views/todaybits');
     expect(CAL_C).toBeCloseTo(2 * Math.PI * 46, 1);
-    // 1,430 of 2,240 kcal: the ring is 64% full.
+    // 1,430 of 2,240 kcal: the eaten arc covers 64%, the rest of the circle is left, less an 8-unit gap.
     const a = calArcs(1430, 2240);
     expect(+a.eaten).toBeCloseTo(CAL_C * (1 - 1430 / 2240), 1);
+    expect(+a.left).toBeCloseTo(8, 1);
     expect(a.over).toBe(false);
-    // Nothing eaten: the ring is empty.
-    expect(calArcs(0, 2240)).toMatchObject({ eaten: CAL_C.toFixed(2), over: false });
-    // Over the target: the ring is closed.
-    expect(calArcs(2500, 2240)).toMatchObject({ eaten: '0.00', over: true });
+    // Nothing eaten: the whole ring is what is left.
+    expect(calArcs(0, 2240)).toMatchObject({ eaten: CAL_C.toFixed(2), left: '8.00', over: false });
+    // Over the target: the eaten arc closes the circle and nothing is left.
+    expect(calArcs(2500, 2240)).toMatchObject({ eaten: '0.00', left: CAL_C.toFixed(2), over: true });
     // A target of zero (an unreadable save) draws an empty ring rather than dividing by zero.
     expect(calArcs(100, 0)).toMatchObject({ eaten: CAL_C.toFixed(2), over: false });
   });

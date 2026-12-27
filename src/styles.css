@@ -249,27 +249,18 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 /* --ts is the phone's text scale (src/textscale.ts): the ring grows only a little, so it stays beside the number, which keeps its normal size. */
 .cring{grid-area:ring;position:relative;width:calc(108px * min(var(--ts,1), 1.15));aspect-ratio:1;flex:none;margin-left:auto}
 .cring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
-.cring circle{fill:none}
-.cring .m,.cring .t{stroke-width:12}
-/* A dark channel that fills with liquid, like the ring of the step counter (liquid() in src/views/things.ts). */
-.cring .o,.cring .s{stroke-linecap:round;stroke-dasharray:289.03}
-.cring .o{transition:stroke-dashoffset 300ms var(--gentle)}
-/* Over the target the full circle is a softer red, and a second lap in full red shows how far over. */
-/* The liquid itself: its colour, a shade along the inner side, and two lines of light along the outer one. */
-.well{stroke:var(--well);stroke-width:27}
-.lq{fill:none;stroke-linecap:round;transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms}
-.lqb{stroke:var(--c);stroke-width:21}
-.lqs{stroke:rgba(0,0,0,.17);stroke-width:6}
-.lqg{stroke:rgba(255,255,255,.26);stroke-width:8}
-.lql{stroke:rgba(255,255,255,.72);stroke-width:2.6}
-.cring .well{stroke-width:14}
-.cring .lqb{stroke:var(--eaten);stroke-width:11}
-.cring .lqs{stroke-width:3}.cring .lqg{stroke-width:4}.cring .lql{stroke-width:1.4}
-.cring .redge{stroke-width:.8}
-.cring .lqb.over{stroke:#A92C45}
-/* What lies in a dark channel is lit the same on every ground. */
-.track,.prog,.dial,.hero .cring{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
-.cring .o{stroke:var(--over);stroke-width:11}
+.cring circle{fill:none;stroke-width:12}
+.cring .t{stroke:var(--track)}
+/* The arcs are seen through 48 ticks, so the ring is a gauge and what lies behind it shows between them. */
+.cring .tk{stroke:#fff;stroke-width:16;stroke-dasharray:4.12 1.9;stroke-dashoffset:-1.9}
+.cring .l,.cring .e,.cring .o,.cring .s{stroke-linecap:butt;stroke-dasharray:289.03}
+.cring .l,.cring .e,.cring .o{transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms,stroke-opacity 300ms}
+/* Only what was eaten is coloured; what is left is the dim ticks of a dial. */
+.cring .l{stroke:color-mix(in srgb,var(--ink) 16%,transparent)}
+.cring .e{stroke:var(--eaten)}
+/* Over the target the full circle is a softer red, and a second, thicker lap in full red shows how far over. */
+.cring .e.over{stroke:var(--over);stroke-opacity:.62}
+.cring .o{stroke:var(--over);stroke-width:16}
 .cring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
 .cring .c b{font-family:var(--disp);font-size:calc(var(--fs-num) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.1}
@@ -292,6 +283,15 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule);width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .mc{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
 .mc em{margin-top:7px;font-style:normal;font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25;color:var(--ink)}
+/* The liquid itself: its colour, a shade along the inner side, and two lines of light along the outer one. */
+.well{stroke:var(--well);stroke-width:27}
+.lq{fill:none;stroke-linecap:round;transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms}
+.lqb{stroke:var(--c);stroke-width:21}
+.lqs{stroke:rgba(0,0,0,.17);stroke-width:6}
+.lqg{stroke:rgba(255,255,255,.26);stroke-width:8}
+.lql{stroke:rgba(255,255,255,.72);stroke-width:2.6}
+/* What lies in a dark channel is lit the same on every ground. */
+.track,.prog,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
 /* A small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
 .dial{order:-1;position:relative;text-align:center;display:block;width:calc(78px * min(var(--ts,1),1.15));max-width:100%}
 .dial::before{content:"";display:block;padding-top:100%}
@@ -1986,8 +1986,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .hero.over{--mute:color-mix(in srgb,var(--ink) 76%,transparent)}
 .hero.over .hnum:not(.hwas)>small{color:color-mix(in srgb,var(--over) 72%,var(--ink))}
 /* The moment today goes over (src/views/crossing.ts), at most CROSS_MS long: what the card said before lies on top (.hwas) and
-   counts down to nothing while the ring fills; at 320 ms it is gone, the new number runs up in red, the ring turns red
-   from the top on, a ring of light leaves the gauge and the red light comes up; then the ring dims to its lap.
+   counts down to nothing while the ring fills; at 320 ms it is gone, the new number runs up in red, the ticks turn red one
+   after the other from the top, a ring of light leaves the gauge and the red light comes up; then the ring dims to its lap.
    --t is how long it has been playing, as a delay below zero, so a card drawn again meanwhile goes on where it was. */
 .hero .hl{position:relative}
 .hwas{pointer-events:none}
@@ -1999,8 +1999,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .cross .hnum:not(.hwas) .dstack{animation:hup 420ms cubic-bezier(.2,.8,.2,1) calc(320ms + var(--t)) backwards}
 .cross .hnum:not(.hwas) .dcol:nth-last-child(2) .dstack{animation-duration:500ms}
 .cross .hnum:not(.hwas) .dcol:last-child .dstack{animation-duration:580ms}
-.cross .cring .lq{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards}
-.cross .cring .lqb{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards,hkeep 760ms linear var(--t) backwards}
+.cross .cring .l{animation:hrest 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards}
+.cross .cring .e{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards,hkeep 760ms linear var(--t) backwards}
 .cross .cring .o{animation:hlate 760ms linear var(--t) backwards}
 .cross .cring .s{animation:hsweep 420ms cubic-bezier(.3,0,.2,1) calc(320ms + var(--t)) backwards,hcool 160ms ease-out calc(740ms + var(--t)) backwards}
 .cross .cring::before{content:"";position:absolute;inset:0;border:2px solid var(--over);border-radius:50%;opacity:0;pointer-events:none;animation:hpulse 460ms cubic-bezier(.2,.7,.2,1) calc(320ms + var(--t))}
@@ -2011,8 +2011,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @keyframes hlate{0%,99%{opacity:0}}
 @keyframes hdown{to{transform:translateY(0)}}
 @keyframes hup{from{transform:translateY(0)}}
+@keyframes hrest{from{stroke-dashoffset:var(--l0)}}
 @keyframes hfill{from{stroke-dashoffset:var(--e0)}}
-@keyframes hkeep{0%,99%{stroke:var(--eaten)}}
+@keyframes hkeep{0%,99%{stroke:var(--eaten);stroke-opacity:1}}
 @keyframes hsweep{from{stroke-dashoffset:289.03}}
 @keyframes hcool{from{opacity:1}}
 @keyframes hpulse{from{opacity:.8;transform:scale(.98)}to{opacity:0;transform:scale(1.3)}}
@@ -2103,7 +2104,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 @supports not (color:color-mix(in srgb,red,blue)){
 .danger{color:light-dark(#AB1D3B,#FC6E84)}
 .hero.over .hnum:not(.hwas)>small{color:light-dark(#FC6E84,#AB1D3B)}
-.wk button.now .tr{stroke:rgba(127,127,127,.4)}
+.wk button.now .tr,.cring .l{stroke:rgba(127,127,127,.4)}
 .wk .fg{stroke:var(--mute)}
 .ptick{stroke:currentColor}
 .nsr u{background:var(--mute)}
