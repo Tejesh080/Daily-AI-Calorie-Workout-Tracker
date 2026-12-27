@@ -8,8 +8,7 @@ import { reduced } from './motion';
 /** The longest any of these takes, from the tap to the last of it. */
 export const FX_MS = 900;
 const FLY = 520,
-  GLIDE = 320,
-  POUR = 380;
+  GLIDE = 320;
 const OUT = 'cubic-bezier(.23,1,.32,1)';
 
 const can = (el: Element | null | undefined): el is HTMLElement => !!el && typeof (el as HTMLElement).animate === 'function' && !reduced();
@@ -89,26 +88,6 @@ export function land() {
   });
 }
 
-// ---------- the + opens into its menu ----------
-/** The menu pours out of the round +: a disc of its colour that grows into the sheet. */
-export function pour(p: HTMLElement | null, out: Element | null) {
-  if (!can(p) || !out) return;
-  p.style.animation = 'none';
-  const r = p.getBoundingClientRect(),
-    a = out.getBoundingClientRect(),
-    { x, y } = { x: mid(a).x - r.left, y: mid(a).y - r.top };
-  if (!r.width || !a.width) return;
-  const far = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)),
-    disc = (rad: number) => ({ clipPath: `circle(${rad.toFixed(0)}px at ${x.toFixed(0)}px ${y.toFixed(0)}px)` });
-  const ink = document.createElement('i');
-  ink.className = 'fxpour';
-  p.append(ink);
-  p.animate([disc(a.width / 2), disc(far)], { duration: POUR, easing: 'cubic-bezier(.32,.72,.2,1)' });
-  const fade = ink.animate([{ opacity: 1 }, { opacity: 0 }], { duration: POUR * 0.7, easing: 'ease-in' });
-  fade.onfinish = fade.oncancel = () => ink.remove();
-  setTimeout(() => ink.remove(), POUR + 80);
-}
-
 // ---------- rows glide to their new places ----------
 /** Where everything that may move stands (`data-flip`), before the screen is drawn again. */
 export function places(root: ParentNode | null): Map<string, number> {
@@ -131,7 +110,6 @@ export function glide(root: ParentNode | null, was: Map<string, number>) {
 /** What is under a row that was just opened: it unrolls as the rows below make room, its lines one after the other. */
 export function unroll(li: Element | null | undefined) {
   if (!can(li)) return;
-  li.querySelectorAll<HTMLElement>('.dacts').forEach((el) => el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: GLIDE }));
   li.querySelectorAll<HTMLElement>('.mfoods').forEach((el) => {
     el.animate([{ clipPath: 'inset(0 -20px 100% -20px)' }, { clipPath: 'inset(0 -20px 0 -20px)' }], { duration: GLIDE, easing: OUT });
     [...el.children].slice(0, 8).forEach((x, i) => (x as HTMLElement).animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 28, easing: OUT, fill: 'backwards' }));

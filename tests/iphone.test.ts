@@ -81,9 +81,8 @@ describe('an iPhone with an older iOS', () => {
     // the app was opened again. The build writes light-dark() out as colours that change with the phone, but not inside
     // `@supports (color:light-dark(…))`, so nothing may stand in one.
     expect(css).not.toMatch(/@supports \(color:light-dark\([^)]*\)\)\{/);
-    // What changes with the mode is one flat colour; the shading over it is the same white and black in both, and so is its light a mask.
+    // What changes with the mode is one flat colour; the shading over it is the same white and black in both.
     expect(css).toMatch(/\n\.hero\{background:linear-gradient\((?:rgba\([\d.,]+\)(?: \d+%)?,?)+\),light-dark\(#161715,#F3F0E7\);/);
-    expect(css).toMatch(/\.hero::after\{[^}]*background:light-dark\([^}]*;mask:linear-gradient/);
     // The bars of the card are striped with its own `--track`.
     expect(css).toMatch(/\.track\{[^}]*repeating-linear-gradient\([^;]*var\(--track\)/);
     expect(css).toMatch(/\n\.hero\{--card:[^}]*--track:var\(--hero-track\)/);

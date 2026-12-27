@@ -94,7 +94,7 @@ describe('a meal of the diary', () => {
   });
   it('keeps what is under it in line with its name, and gives it the whole width at the largest text', () => {
     expect(rule('.diary .mfoods')).toContain('padding-left:36px');
-    expect(css).toContain('.hugetext .diary .mfoods,.hugetext .dacts{padding-left:0}');
+    expect(css).toContain('.hugetext .diary .mfoods{padding-left:0}');
   });
 });
 

@@ -185,12 +185,12 @@ describe('the words on the log sheet', () => {
     expect(mod.quickBody()).toContain('<form data-form="quick" class="form two"');
   });
 
-  it('labels the amount box the same for a new food and in Edit food, and heads the list More nutrients', () => {
+  it('labels the amount box the same for a new food and in Edit food, and heads the list Micronutrients', () => {
     const detail = (f: Food) => (mod.showFood(f), mod.foodSheet().body);
     const dtl = detail(food('i1', 'Dal tadka', 'i'));
     expect(dtl).toContain('>Amount (g)<');
     expect(dtl).not.toContain('Amount in grams');
-    expect(dtl).toContain('More nutrients');
+    expect(dtl).toContain('Micronutrients');
     expect(dtl).not.toContain('>Vitamins and minerals<');
     expect(dtl).toContain('Estimate for a standard recipe (Indian Nutrient Databank). Your oil and ghee may differ. No vitamin B12 data.');
     expect(detail(food('r1', 'Curry', 'r'))).toContain('Estimate for a typical home recipe.');

@@ -6,6 +6,8 @@ Read this first in a new session, then `AGENTS.md`. Updated 27 December 2026. Wh
 
 ## Start here: what is waiting, 27 December 2026
 
+**The owner's six points of 27 December 2026** are built on the work branch: no light that moves over cards, no flash of the +, no "Move, copy or save", icons in Settings, a new swipe on foods, and Micronutrients with tiles, a dial and a page for each: `docs/superpowers/specs/2026-12-27-micronutrients-design.md`. Main has the clean-up of the same day (`7a40660`).
+
 **Android first, iOS waits** (owner, 27 December 2026). My plan and Groceries are gone, the protein target, the weight steps and the search are put right, and the Android check proves more: `docs/superpowers/specs/2026-12-27-what-earns-its-place.md`. What stands between the app and the store is in `docs/RELEASE_CHECKLIST.md`, nearly all of it for the owner. After that: plain everyday dishes in Explore, if the owner wants them, then the iPhone app (`docs/superpowers/specs/2026-12-27-iphone-app-design.md`).
 
 **An iPhone's first day** (27 December 2026) is on main: a friend of the owner lost everything typed in Safari, because iOS had opened Google's link back a second time and the sign-in failed with a message nobody read. The welcome now starts with the account, a failed sign-in is tried again and says so, the website goes straight to Google, AI logging is on for everyone signed in (10 a day each, 200 for all), and a message's seconds are counted from when it can be seen. The app on the Home Screen signs in by itself, with a one-time code from Safari. All of it is live, the database too (`supabase/README.md`). Not tried on a real iPhone.

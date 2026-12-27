@@ -405,6 +405,39 @@ async function pullLeft(sel) {
   note(`a pull from ${Math.round(b.x + b.width * 0.8)},${Math.round(b.y + b.height / 2)} did nothing. What reached the page: ${(await page.evaluate(() => __pull.join(' | '))) || 'nothing'}`);
   return false;
 }
+/** Takes an open row back with a finger that starts on its buttons, in the middle of the screen, where it was not heard until 27 December 2026. */
+async function pushBack(sel) {
+  const b = await page.locator(sel).first().boundingBox(),
+    dpr = await page.evaluate(() => devicePixelRatio),
+    wv = await webviewBox(),
+    x = (k) => Math.round(wv.x + (b.x + b.width * k) * dpr),
+    y = Math.round(wv.y + (b.y + b.height / 2) * dpr);
+  await sh(`input swipe ${x(0.6)} ${y} ${x(0.9)} ${y} 300`);
+  await sleep(1000);
+  if (await page.locator('.swp.on').count()) throw new Error('A finger from the middle of the screen did not take the row back');
+  if (await page.locator('#sheet .sheet-p').count()) throw new Error('Taking the row back opened something');
+}
+/** Micronutrients: all of them, one of them, and the phone's own button one step back at a time. */
+async function micronutrients(pre) {
+  await go('today');
+  await tap('.hero [data-act=nutri][data-k=n]');
+  await sleep(900);
+  await shot(`${pre}-micronutrients`);
+  await whole(`${pre} micronutrients`);
+  await page.locator('.mts.named').evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await sleep(500);
+  await shot(`${pre}-micronutrients-minerals`);
+  for (const k of ['calcium', 'sodium']) {
+    await tap(`[data-act=nutr][data-k=${k}]`);
+    await sleep(900);
+    await shot(`${pre}-micronutrient-${k}`);
+    await whole(`${pre} ${k}`);
+    await back();
+    if (!(await page.locator('#sheet .mts').count())) throw new Error('Back did not lead from the nutrient to all of them');
+  }
+  await back();
+  if (await page.locator('#sheet > :not(.out) .sheet-p').count()) throw new Error('Back did not close Micronutrients');
+}
 const back = async () => {
   await sh('input keyevent 4');
   await sleep(1000);
@@ -977,6 +1010,8 @@ await step('the photo of a meal', async () => {
     if (!(await pullLeft('.diary .swpic'))) throw new Error('A finger pulled the row, and no buttons came');
     await shot('light-row-pulled');
     await whole('light row pulled');
+    await pushBack('.diary .swpic');
+    if (!(await pullLeft('.diary .swpic'))) throw new Error('After it was taken back, the row could not be pulled again');
     await tap('.swb:nth-child(2)');
     if (!(await pullLeft('.diary .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
     // Undo stays for 5 seconds.
@@ -1012,6 +1047,7 @@ await step('the photo of a meal', async () => {
     await again();
   }
 });
+await step('micronutrients', () => micronutrients('light'));
 await step('meals', () => mealsParts('light'));
 await step('progress', () => progressParts('light'));
 await step('workout editor', () => workoutEditor('light'));
@@ -1300,6 +1336,7 @@ await step('narrow sheets', async () => {
   }
 });
 await step('narrow meal in one line', () => mealInOneLine('narrow'));
+await step('narrow micronutrients', () => micronutrients('narrow'));
 await step('narrow meals', () => mealsParts('narrow'));
 await step('narrow settings, every part', () => settingsParts('narrow'));
 await step('narrow workout editor', () => workoutEditor('narrow'));
@@ -1342,6 +1379,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
     await shot(`bigtext-${t}-bottom`);
   });
 }
+await step('bigtext micronutrients', () => micronutrients('bigtext'));
 await step('bigtext meals', () => mealsParts('bigtext'));
 await step('bigtext progress', () => progressParts('bigtext'));
 await step('bigtext settings, every part', () => settingsParts('bigtext'));

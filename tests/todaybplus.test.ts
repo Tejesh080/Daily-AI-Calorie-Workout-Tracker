@@ -93,15 +93,6 @@ describe('the diary', () => {
     app.S.days[y].e.push(at(y, 'b', 'Banana', 90, 8));
     expect(isOpen(today.vToday(), 'Breakfast')).toBe(true);
   });
-  it('gives an open meal one quiet button to move, copy or save it', () => {
-    someDays();
-    let h = today.vToday();
-    expect(meal(h, 'Lunch')).toContain('data-act="mealmore" data-k="l">Move, copy or save<span class="sr"> lunch</span>');
-    app.S.days[T].e = [at(T, 'l', 'Roti', 145, 13)];
-    today.foldAll();
-    h = today.vToday();
-    expect(meal(h, 'Lunch')).toContain('data-act="mealmove" data-k="l">Move or copy<span class="sr"> lunch</span>');
-  });
   it('says what to do on the very first day, and not on a later empty one', () => {
     expect(today.vToday()).toContain('Nothing logged yet. Tap + beside a meal to add food.');
     app.S.days[addDays(T, -1)] = { e: [at(addDays(T, -1), 'b', 'Poha', 250, 8)] };
@@ -119,12 +110,13 @@ describe('the nutrient line in the calorie card', () => {
   });
   it('says what is past a limit, close to one, or that nothing is too high, and opens the nutrients', () => {
     eat({ satfat: limit('satfat') * 1.2, sodium: 100, fibre: 5 });
-    expect(card()).toContain('class="nfoot over" data-act="nutri" data-k="n"><span><i class="ndot" aria-hidden="true"></i>Too much saturated fat</span>');
+    expect(card()).toMatch(/class="nfoot over" data-act="nutri" data-k="n"><svg class="mdial"/);
+    expect(card()).toContain('<small><i class="ndot" aria-hidden="true"></i>Too much saturated fat</small>');
     today.foldAll();
     eat({ satfat: limit('satfat') * 0.95, sodium: 100, fibre: 5 });
-    expect(card()).toContain('<span><i class="ndot" aria-hidden="true"></i>Saturated fat is close to its limit</span>');
+    expect(card()).toContain('<small><i class="ndot" aria-hidden="true"></i>Saturated fat is close to its limit</small>');
     eat({ satfat: 2, sodium: 100, fibre: 5 });
-    expect(card()).toContain('<span>Nutrients: nothing too high</span>');
+    expect(card()).toContain('<b>Micronutrients</b><span class="sr">. </span><small>0 of 20 reached, nothing too high</small>');
   });
 });
 

@@ -8,8 +8,7 @@ import { estimatedIn, fillFrom } from '../src/estimate';
 import { aiRow, rowFood, type AiItem } from '../src/ai';
 import { dayEst, logFood, logQuick } from '../src/logic';
 import { applyDraft, draftOf, setValue } from '../src/entryedit';
-import { microRows as rowsOf } from '../src/views/micro';
-import { mealFromEntries } from '../src/recipe';
+import { microList, microNote, microTiles, reachedOf, VITAMINS } from '../src/views/micro';
 
 // A food from a nutrition label, a typed meal the AI estimated or a quick add carries only energy and a few
 // macros. The vitamins and minerals it lacks are filled from the closest food in the database (measured values),
@@ -17,10 +16,7 @@ import { mealFromEntries } from '../src/recipe';
 
 /** The list as it is read: the joined spaces that keep a number with its unit are plain ones here. */
 const plain = (h: string) => h.replace(/&nbsp;/g, ' ');
-const microRows = (...a: Parameters<typeof rowsOf>) => {
-  const m = rowsOf(...a);
-  return m && { ...m, rows: plain(m.rows), low: plain(m.low), below: plain(m.below), met: plain(m.met) };
-};
+const said = (...a: Parameters<typeof microList>) => Object.fromEntries(microList(...a).map((m) => [m.key, `${m.state}: ${plain(m.text)}`]));
 
 beforeAll(() => setDB(JSON.parse(readFileSync('public/foods.json', 'utf8'))));
 beforeEach(() => {
@@ -116,48 +112,43 @@ describe('editing and saving as a meal', () => {
     expect(applyDraft(d, '2026-11-29')).toBeNull();
     expect(S.days['2026-11-29'].e[0].est?.k).not.toContain('iron');
   });
-  it('a meal saved from estimated foods stays estimated', () => {
-    const e = logQuick('2026-11-29', 'b', 'Poha', 300, 6, 50, 8, search('poha')[0]);
-    const m = mealFromEntries('m1', 'My breakfast', [e])!;
-    expect(m.est?.k).toContain('iron');
-  });
 });
 
 describe('the vitamins and minerals list', () => {
   it('says not known when no food has data, about when part is estimated, maybe more when some foods lack it', () => {
     const tot = vec({ kcal: 500, iron: 4, calcium: 100 });
     const gaps = new Set(['phosphorus', 'calcium'] as const);
-    const html = microRows(tot, gaps, new Set(['iron'] as const))!.rows;
-    expect(html).toMatch(/Phosphorus<\/span><small>not known/);
-    expect(html).toMatch(/Iron<\/span><small>about 4\.0 of /);
-    expect(html).toMatch(/Calcium<\/span><small>100 of [\d,]+ mg, maybe more</);
-    expect(html).not.toContain('at least');
-    expect(html, 'nothing known is not a zero').not.toMatch(/Phosphorus<\/span><small>0/);
+    const m = said(tot, gaps, new Set(['iron'] as const));
+    expect(m.phosphorus, 'nothing known is not a zero').toBe('unk: not known');
+    expect(m.iron).toBe(': about 4.0 of 19 mg');
+    expect(m.calcium).toBe('part: 100 of 1,000 mg, maybe more');
   });
   it('explains what about and not known mean', () => {
-    const m = microRows(vec({ kcal: 1 }), new Set(['phosphorus'] as const), new Set(['iron'] as const))!;
-    expect(m.note).toMatch(/About/);
-    expect(m.note).toMatch(/Not known/);
+    const note = microNote(microList(vec({ kcal: 1 }), new Set(['phosphorus'] as const), new Set(['iron'] as const)));
+    expect(note).toMatch(/About/);
+    expect(note).toMatch(/Not known/);
+    expect(note).not.toMatch(/Maybe more/);
   });
   it('counts a vitamin as at target when the amount shown has reached the target shown', () => {
     S.profile!.age = 29;
     // 2.47 mg of riboflavin shows as "2.5 of 2.5 mg": at target, in green, and counted.
-    const m = microRows(vec({ kcal: 2000, riboflavin: 2.47, vitB6: 2.34 }))!;
-    expect(m.rows).toMatch(/<div class="mi ok"><span>Vitamin B2<\/span><small>2\.5 of 2\.5 mg<\/small>/);
+    const v = vec({ kcal: 2000, riboflavin: 2.47, vitB6: 2.34 }),
+      list = microList(v);
+    expect(said(v).riboflavin).toBe('ok: 2.5 of 2.5 mg');
     // 2.34 mg of vitamin B6 shows as "2.3 of 2.4 mg": still short.
-    expect(m.rows).toMatch(/<div class="mi "><span>Vitamin B6<\/span><small>2\.3 of 2\.4 mg<\/small>/);
-    // In the Nutrients sheet's groups: riboflavin at target, B6 below it.
-    expect(m.met).toContain('Vitamin B2');
-    expect(m.below).toContain('Vitamin B6');
-    expect(m.below).not.toContain('Riboflavin');
-    expect(m).toMatchObject({ onTarget: 1, counted: 20 });
-    expect(microRows(vec({ kcal: 2000, riboflavin: 2.44 }))!.onTarget).toBe(0);
+    expect(said(v).vitB6).toBe(': 2.3 of 2.4 mg');
+    // On the tiles: one is lit and says so, the other is never rounded up to full.
+    const tiles = microTiles(list, VITAMINS);
+    expect(tiles).toMatch(/<button class="mt ok" data-act="nutr" data-k="riboflavin">.*?<small class="num">Reached<\/small>/);
+    expect(tiles).toMatch(/<button class="mt" data-act="nutr" data-k="vitB6">.*?<small class="num">95%<\/small>/);
+    expect(reachedOf(list)).toEqual({ on: 1, of: 20 });
+    expect(reachedOf(microList(vec({ kcal: 2000, riboflavin: 2.44 }))).on).toBe(0);
   });
   it('marks a limit as passed only when the amount shown is past it', () => {
     // At the limit is not past it: orange, as within a tenth of it, never red.
-    expect(microRows(vec({ kcal: 2000, sodium: 2000.4 }))!.rows).toMatch(/<div class="mi near"><span>Sodium<\/span><small>2,000 mg, limit 2,000 mg<\/small>/);
-    expect(microRows(vec({ kcal: 2000, sodium: 1500 }))!.rows).toMatch(/<div class="mi "><span>Sodium<\/span>/);
-    expect(microRows(vec({ kcal: 2000, sodium: 2000.6 }))!.rows).toMatch(/<div class="mi over"><span>Sodium<\/span><small>2,001 mg, limit 2,000 mg<\/small>/);
+    expect(said(vec({ kcal: 2000, sodium: 2000.4 })).sodium).toBe('near: 2,000 mg, limit 2,000 mg');
+    expect(said(vec({ kcal: 2000, sodium: 1500 })).sodium).toBe(': 1,500 mg, limit 2,000 mg');
+    expect(said(vec({ kcal: 2000, sodium: 2000.6 })).sodium).toBe('over: 2,001 mg, limit 2,000 mg');
   });
   it('writes thousands the same way for every unit', () => {
     expect(fmtAmount(1026, 'µg')).toBe('1,026');
@@ -173,14 +164,9 @@ describe('the vitamins and minerals list', () => {
     expect(fmtAmount(0.42, 'mg')).toBe('0.42');
     expect(fmtAmount(0, 'mg')).toBe('0');
     // In the list: vitamin A beside potassium.
-    const rows = microRows(vec({ kcal: 2000, vitA: 1000, potassium: 1794 }))!.rows;
-    expect(rows).toContain('<small>1,000 of 1,000 µg</small>');
-    expect(rows).toContain('<small>1,794 of 3,800 mg</small>');
-  });
-  it('wraps a long amount under its name instead of running into it', () => {
-    const css = readFileSync('src/styles.css', 'utf8');
-    const rule = css.slice(css.indexOf('.mi{'), css.indexOf('}', css.indexOf('.mi{')));
-    expect(rule).toContain('flex-wrap:wrap');
+    const rows = said(vec({ kcal: 2000, vitA: 1000, potassium: 1794 }));
+    expect(rows.vitA).toBe('ok: 1,000 of 1,000 µg');
+    expect(rows.potassium).toBe(': 1,794 of 3,800 mg');
   });
 });
 

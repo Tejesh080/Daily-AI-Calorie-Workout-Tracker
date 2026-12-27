@@ -20,7 +20,7 @@ const { openMealMove } = await import('../src/views/mealmove');
 const { logActivity } = await import('../src/logic');
 const { openActivity } = await import('../src/views/train');
 const { programme } = await import('../src/logic');
-for (const v of ['today', 'progress', 'settings', 'meals', 'recipe']) await import(`../src/views/${v}.ts`);
+for (const v of ['today', 'nutrition', 'progress', 'settings', 'meals', 'recipe']) await import(`../src/views/${v}.ts`);
 
 const T = '2026-12-21',
   Y = addDays(T, -1);

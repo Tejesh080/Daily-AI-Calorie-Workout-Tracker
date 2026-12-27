@@ -118,7 +118,8 @@ const handler = (text: string, name: string) => {
 describe('vibration', () => {
   it('stays still when moving around Today', () => {
     const today = srcOf('views/today.ts');
-    for (const h of ['wkday', 'daytoday', 'foodlog', 'nutri', 'mealopen']) expect(handler(today, h), h).not.toContain('haptic(');
+    for (const h of ['wkday', 'daytoday', 'foodlog', 'mealopen']) expect(handler(today, h), h).not.toContain('haptic(');
+    for (const h of ['nutri', 'nutr', 'nutrback', 'nsrc', 'nkey', 'nrange']) expect(handler(srcOf('views/nutrition.ts'), h), h).not.toContain('haptic(');
     expect(handler(srcOf('views/foodlog.ts'), 'flday')).not.toContain('haptic(');
     expect(handler(srcOf('views/quick.ts'), 'quickadd')).not.toContain('haptic(');
   });

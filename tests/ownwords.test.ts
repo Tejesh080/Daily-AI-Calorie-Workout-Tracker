@@ -9,9 +9,10 @@ const buzz = vi.hoisted(() => vi.fn());
 vi.mock('../src/native', async (orig) => ({ ...(await orig<Record<string, unknown>>()), haptic: buzz }));
 const page = standIn();
 const app = await import('../src/app');
-for (const f of ['today', 'food', 'steps', 'meals', 'train', 'progress', 'settings', 'mealmove', 'pro', 'water', 'weight', 'savemeal', 'ai']) await import(`../src/views/${f}.ts`);
+for (const f of ['today', 'food', 'steps', 'meals', 'train', 'progress', 'settings', 'mealmove', 'pro', 'water', 'weight', 'ai']) await import(`../src/views/${f}.ts`);
 const { submitForm } = await import('../src/feedback');
 const { openLog } = await import('../src/views/food');
+const { openMealMove } = await import('../src/views/mealmove');
 const { settingsAll, vWelcome } = await import('../src/views/settings');
 const { defaultState } = await import('../src/state');
 const { logActivity, programme } = await import('../src/logic');
@@ -60,10 +61,9 @@ describe('a form with nothing in it', () => {
     ['tape', () => tap('tapeopen'), 'Pick a day'],
     ['actsave', () => {}, 'Pick a day'],
     ['prename', () => tap('prog', programme().order[0]), 'Type a name for this workout'],
-    ['savemeal', () => tap('savemeal', 'l'), 'Give the meal a name'],
     ['exown', () => {}, 'Type the name of the exercise'],
     ['pexown', () => {}, 'Type the name of the exercise'],
-    ['mealmove', () => tap('mealmove', 'l'), 'Pick a day'],
+    ['mealmove', () => openMealMove(today(), 'l'), 'Pick a day'],
     ['profile', () => void settingsAll(), 'Enter your age'],
     ['targets', () => {}, 'Enter a number for calories'],
     ['goals', () => {}, 'Set'],
@@ -128,7 +128,7 @@ describe('every form', () => {
       late = box({ validity: { ...OK, valueMissing: true } });
     submitForm(form(fine, high, late), () => refuse('Fat must be between 20 and 300'));
     expect([fine, high, late].map((b) => b.focus.mock.calls.length)).toEqual([0, 1, 0]);
-    expect(closed.open).toBe(true); // "More nutrients" has boxes nobody sees while it is closed
+    expect(closed.open).toBe(true); // "Micronutrients" has boxes nobody sees while it is closed
     submitForm(form(fine, high), () => {}); // taken: 2.3 l is no step of the water box, and nothing to complain about
     expect(high.focus).toHaveBeenCalledOnce();
   });

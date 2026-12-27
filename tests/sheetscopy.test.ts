@@ -63,19 +63,11 @@ describe('the small sheets', () => {
     expect(s).not.toContain('truest servings');
   });
 
-  it('Save as meal: short title and toast, no note', () => {
-    const s = read('savemeal');
-    expect(s).toContain("title: 'Save as meal'");
-    expect(s).toContain("toast('Saved to your meals')"); // the log sheet's 'Your meals' section, where it waits
-    expect(s).not.toContain('It will be with your own foods');
-    expect(s).not.toContain('Save as a meal');
-  });
-
-  it('Edit food: grams and no parts, More nutrients, short notes', () => {
+  it('Edit food: grams and no parts, Micronutrients, short notes', () => {
     const s = read('edit');
     expect(s).not.toMatch(/[¼½¾]|× 2/);
     for (const old of ["'Half'", "'1½ times'", "'Double'"]) expect(s).not.toContain(old);
-    expect(s).toContain('More nutrients');
+    expect(s).toContain('Micronutrients');
     expect(s).toContain('Logged without a weight');
     expect(s).toContain('These update when you change a food above.');
     expect(s).not.toContain('recounts');

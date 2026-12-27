@@ -22,6 +22,7 @@ async function load() {
   try {
     return {
       ...(await import('../src/views/today')),
+      ...(await import('../src/views/nutrition')),
       ...(await import('../src/views/meals')),
       ...(await import('../src/views/train')),
       ...(await import('../src/views/progress')),
@@ -80,7 +81,7 @@ describe('tab outlines', () => {
 describe('sheet outlines', () => {
   it('put groups under the sheet title at h3', async () => {
     const v = await load();
-    const sheets = [v.nutritionSheet('n'), v.nutritionSheet('m'), v.waterSheet(), v.weightSheet('2026-11-28')].map((s) => (typeof s === 'string' ? s : s.body));
+    const sheets = [v.nutritionSheet('n'), v.nutritionSheet('m'), v.nutrientSheet('iron'), v.nutrientSheet('sodium'), v.waterSheet(), v.weightSheet('2026-11-28')].map((s) => (typeof s === 'string' ? s : s.body));
     for (const body of sheets) expect(jumps([2, ...levels(body)], 1)).toEqual([]);
   });
 });

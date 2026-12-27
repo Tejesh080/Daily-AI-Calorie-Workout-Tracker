@@ -11,7 +11,7 @@ import type { Food } from '../src/foods';
 // a goal of 76), one thing counted two ways on two screens, and words nobody had explained.
 const page = standIn();
 const app = await import('../src/app');
-const today = await import('../src/views/today');
+const today = { ...(await import('../src/views/today')), ...(await import('../src/views/nutrition')) };
 const train = await import('../src/views/train');
 const progress = await import('../src/views/progress');
 const settings = await import('../src/views/settings');
@@ -20,7 +20,7 @@ const steps = await import('../src/views/steps');
 const food = await import('../src/views/food');
 const { foodLogSheet } = await import('../src/views/foodlog');
 const { quickSheet } = await import('../src/views/quick');
-const { microRows } = await import('../src/views/micro');
+const { microList, microNote } = await import('../src/views/micro');
 const { nutrientSeries } = await import('../src/foodlog');
 const { checkinCard, checkIn } = await import('../src/views/checkin');
 const { planFor } = await import('../src/data/plan');
@@ -50,8 +50,9 @@ beforeEach(() => {
 describe('an amount that is only partly known', () => {
   const some = new Set<NKey>(['sugar', 'sodium', 'fibre']);
   it('reads "16 g, maybe more", never "at least 16 g", which sounds like an order', () => {
-    const h = read(Object.values(microRows(vec({ sugar: 16, sodium: 151, fibre: 15 }), some)!).join(' '));
-    expect(h).toContain('Sugars 16 g, maybe more');
+    const list = microList(vec({ sugar: 16, sodium: 151, fibre: 15 }), some),
+      h = read(`${list.map((m) => `${m.name} ${m.text}`).join(' ')} ${microNote(list)}`);
+    expect(h).toContain('Sugar 16 g, maybe more');
     expect(h).toContain('Sodium 151 mg, maybe more, limit 2,000 mg');
     expect(h).toContain('15 of 30 g, maybe more');
     expect(h).toContain('Maybe more: for some foods this is not known.');

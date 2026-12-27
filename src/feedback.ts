@@ -62,7 +62,7 @@ export function refuse(msg: string, at?: Spot) {
 }
 function say(msg: string, at?: HTMLElement | null) {
   const box = at && 'type' in at; // choices take no cursor
-  const closed = box && at.closest('details'); // "More nutrients" has some
+  const closed = box && at.closest('details'); // "Micronutrients" has some
   if (closed) closed.open = true;
   const line = at && sayUnder(at, msg);
   if (box) at.focus();

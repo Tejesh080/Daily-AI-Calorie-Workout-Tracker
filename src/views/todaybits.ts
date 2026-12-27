@@ -3,7 +3,7 @@ import { mealName } from '../dish';
 import { entryName } from '../foods';
 import { tw, twAttr } from '../motion';
 import { dayTotals, firstDay, peekDay, planDayFor } from '../logic';
-import { META, hasGap, microAmount, microTargets, shownAmount, val, type NKey, type NVec } from '../nutrients';
+import { val, type NKey } from '../nutrients';
 import { SLOTS, type Entry, type Slot } from '../state';
 import { DAYN, DAYS, MON, addDays, clamp, dowOf, fmt, grams, nice, parseDate } from '../util';
 
@@ -127,59 +127,6 @@ export function macroCol(label: string, key: NKey, x: number, max: number, c: st
     hit = key === 'protein' && max > 0 && Math.round(x) >= max,
     w = clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%';
   return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> <span class="of">/ ${max}&nbsp;g</span></span><i class="track"><i ${id && twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${id ? tw(id, 'width', w, '0%') : `width:${w}`}"></i></i></span>`;
-}
-
-export interface Ring {
-  key: 'fibre' | 'satfat' | 'sodium' | 'vitamins';
-  label: string;
-  /** The name written out, for rows with room for it. */
-  name: string;
-  /** What sits inside the ring. */
-  text: string;
-  unit: string;
-  /** How full the ring is, 0 to 1. */
-  frac: number;
-  /** Past a limit (saturated fat and sodium have one; fibre and vitamins are targets to reach). */
-  over: boolean;
-  /** Some foods had no data for this, so the real amount is likely higher. */
-  gap: boolean;
-  /** Vitamins only: how many are at target, out of how many with one. */
-  on?: number;
-  of?: number;
-  /** The target to reach, or the limit to stay under (a count for vitamins). */
-  target: number;
-  /** A limit to stay under (saturated fat, sodium), not a target to reach. */
-  limit: boolean;
-}
-/**
- * How a nutrient cell is coloured: met (a target reached), near (within 10% of a limit), over (past a limit), or
- * plain. The words beside the number say the same, so the colour never carries the meaning alone.
- */
-export function ringState(r: Ring): 'met' | 'near' | 'over' | '' {
-  if (r.limit) return r.over ? 'over' : r.frac >= 0.9 ? 'near' : '';
-  return r.frac >= 1 ? 'met' : '';
-}
-/** The Nutrients tile: fibre against its target, saturated fat and sodium against their limits, and how many vitamins and minerals are at target. */
-export function nutrientRings(tot: NVec, gaps: ReadonlySet<NKey> = new Set()): Ring[] {
-  const p = S.profile;
-  if (!p) return [];
-  const list = microTargets(p, S.targets);
-  const ring = (key: 'fibre' | 'satfat' | 'sodium', label: string, name: string, unit: string, limit: boolean): Ring => {
-    const x = val(tot, key),
-      t = list.find((m) => m.key === key)?.v ?? 0;
-    // Met and past a limit go by the rounded numbers on screen, as the list does.
-    const shown = t ? shownAmount(x, unit) / shownAmount(t, unit) : 0;
-    return { key, label, name, text: fmt(x), unit, frac: clamp(shown, 0, 1), over: limit && shownAmount(x, unit) > shownAmount(t, unit), gap: hasGap(gaps, key), target: t, limit };
-  };
-  const mins = list.filter((m) => m.kind === 'min');
-  // At target by the rounded numbers the list shows, so this count and the list's (microRows()) are the same.
-  const on = mins.filter((m) => shownAmount(microAmount(tot, m.key), META[m.key].unit) >= shownAmount(m.v, META[m.key].unit)).length;
-  return [
-    ring('fibre', 'Fibre', 'Fibre', 'g', false),
-    ring('satfat', 'Sat fat', 'Saturated fat', 'g', true),
-    ring('sodium', 'Sodium', 'Sodium', 'mg', true),
-    { key: 'vitamins', label: 'Vitamins', name: 'Vitamins and minerals', text: `${on}/${mins.length}`, unit: '', frac: mins.length ? on / mins.length : 0, over: false, gap: false, on, of: mins.length, target: mins.length, limit: false },
-  ];
 }
 
 /** The most recent weigh-in on or before a day. */

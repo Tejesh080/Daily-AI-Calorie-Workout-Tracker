@@ -156,22 +156,48 @@ describe('a row pulled to the left', () => {
     app.S.days[Y] = { e: two() };
     tap('swfav', 'a');
     expect(app.S.favs![0].name).toBe('Rajma chawal');
-    expect(swipe.swipeButtons('a')).toContain('class="swb on" data-act="swfav"');
+    expect(swipe.swipeButtons('a')).toContain('class="swb fav on" data-act="swfav"');
     tap('swfav', 'a');
     expect(app.S.favs).toEqual([]);
   });
-  it('stays open past a third of its buttons or with a flick, and gives only a little beyond them', () => {
-    expect([swipe.rests(-60, 226, 0), swipe.rests(-80, 226, 0), swipe.rests(-30, 226, -0.6), swipe.rests(40, 226, 0.6)]).toEqual([0, -226, -226, 0]);
-    // The finger as the Android phones of the check told it: seen last at 245, 75 px on, and lifted at 73.
+  it('stays open past a quarter of its buttons or with a flick, and gives only a little beyond them', () => {
+    expect([swipe.rests(-50, 226, 0), swipe.rests(-60, 226, 0), swipe.rests(-30, 226, -0.6), swipe.rests(0, 226, 0.6)]).toEqual([0, -226, -226, 0]);
+    // The finger as the Android phones of the check told it: seen last at 265, 55 px on, and lifted at 73.
     expect(swipe.leftAt(73, 320, 0, 238, 650)).toBe(-238);
-    expect(swipe.leftAt(245, 320, 0, 238, 650)).toBe(0);
+    expect(swipe.leftAt(265, 320, 0, 238, 650)).toBe(0);
     // And a sheet pulled down to close it, the same way.
     expect([app.shuts(90, 600), app.shuts(40, 60), app.shuts(40, 600), app.shuts(-200, 100)]).toEqual([true, true, false, false]);
     // An open row pushed back shuts, and one only touched stays open.
     expect([swipe.leftAt(310, 100, -238, 238, 400), swipe.leftAt(102, 100, -238, 238, 400)]).toEqual([0, -238]);
     expect(swipe.pulls(-100, 226)).toBe(-100);
-    expect(swipe.pulls(-286, 226)).toBe(-236);
-    expect(swipe.pulls(60, 226)).toBe(10);
+    expect(swipe.pulls(-286, 226)).toBe(-238);
+    expect(swipe.pulls(60, 226)).toBe(0);
+  });
+  // The owner on 27 December 2026: "when I swipe it back from the middle of the screen it's not going back to its place".
+  it('goes back as easily as it opened: a short pull or a flick to the right, from anywhere on the row', () => {
+    expect([swipe.rests(-226, 226, 0, true), swipe.rests(-215, 226, 0, true), swipe.rests(-190, 226, 0, true), swipe.rests(-210, 226, 0.4, true)]).toEqual([-226, -226, 0, 0]);
+    // A short flick is told by how fast it went at the end, not by its whole way: the first moves of a finger are slow.
+    expect([swipe.leftAt(318, 300, -226, 226, 300), swipe.leftAt(318, 300, -226, 226, 300, 0.4)]).toEqual([-226, 0]);
+    // The buttons lie over the right half of the row, so a pull that begins on them counts too.
+    const src = readFileSync('src/views/swipe.ts', 'utf8');
+    expect(src.slice(src.indexOf("addEventListener('pointerdown'"), src.indexOf("addEventListener('pointermove'"))).not.toContain('.swa');
+  });
+  it('comes to rest like a spring: a hair too far as it opens, never as it closes', () => {
+    const run = (from: number, to: number, v: number) => Array.from({ length: 30 }, (_, i) => swipe.spring(from, to, v, i / 100));
+    const opens = run(-90, -226, -600),
+      shuts = run(-226, 0, 1500);
+    expect(Math.min(...opens)).toBeLessThan(-226);
+    expect(Math.min(...opens)).toBeGreaterThan(-240);
+    expect(Math.abs(opens[29] + 226)).toBeLessThan(1);
+    expect(Math.max(...shuts)).toBeLessThanOrEqual(0);
+    expect(Math.abs(shuts[29])).toBeLessThan(1.5);
+  });
+  it('has a colour for each button, the same in both modes, that black can be read on', () => {
+    const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const tok = (n: string) => css.match(new RegExp(`--v-${n}:(#[0-9A-F]{6})`))![1];
+    for (const n of ['lime', 'gold', 'red']) expect((lum(tok(n)) + 0.05) / (lum(tok('ink')) + 0.05), n).toBeGreaterThan(6);
+    app.S.days[Y] = { e: two() };
+    expect([...swipe.swipeButtons('a').matchAll(/class="swb (\w+)"/g)].map((m) => m[1])).toEqual(['again', 'fav', 'del']);
   });
   it('leaves scrolling up and down to the phone', () => {
     expect(css).toMatch(/\.swp\{[^}]*touch-action:pan-y/);

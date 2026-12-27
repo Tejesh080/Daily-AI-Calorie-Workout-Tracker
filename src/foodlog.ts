@@ -3,7 +3,7 @@ import { entryName } from './foods';
 import { listNames } from './names';
 import { ateOn, findEntry, totals } from './logic';
 import { EDIT_DAYS_BACK } from './entryedit';
-import { I, val, type NKey, type NVec } from './nutrients';
+import { I, val, type NKey, type NVec, omega3mg } from './nutrients';
 import { SLOT_NAME, type DayLog, type Entry, type Slot } from './state';
 import { addDays, dayLabel, dayWord, fmt, num, today } from './util';
 
@@ -118,6 +118,8 @@ export interface SeriesPt {
   blank?: true;
 }
 
+/** How much of a nutrient a food has, or null where nobody knows. */
+export const knownAmount = (v: NVec, key: NKey | 'omega3'): number | null => (key === 'omega3' ? (v[I.epa] == null && v[I.dha] == null ? null : omega3mg(v)) : v[I[key]]);
 /**
  * One nutrient over the last week (7 points), month (30 points) or three months (13 weeks, each the average of
  * its days with food), ending on `end`. A day with no food, or whose foods have no data for the nutrient (`blank`), is
@@ -125,14 +127,14 @@ export interface SeriesPt {
  * food. Today is still being eaten, so while `end` is `todayIso` it is drawn as a day but left out of everything else:
  * the average is of the 7, 30 or 90 whole days before it, as in the food log, on Progress and in the check-in.
  */
-export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days: Record<string, DayLog> = S.days, todayIso: string = today()): { pts: SeriesPt[]; avg: number | null; logged: number; known: number; total: number } {
+export function nutrientSeries(key: NKey | 'omega3', range: 7 | 30 | 90, end: string, days: Record<string, DayLog> = S.days, todayIso: string = today()): { pts: SeriesPt[]; avg: number | null; logged: number; known: number; total: number } {
   const value = (d: string): number | null => {
     const es = days[d]?.e ?? [];
     if (!ateOn(days[d])) return null;
     let total = 0,
       known = false;
     for (const e of es) {
-      const x = e.v[I[key]];
+      const x = knownAmount(e.v, key);
       if (x != null) {
         total += x;
         known = true;
@@ -150,7 +152,9 @@ export function nutrientSeries(key: NKey, range: 7 | 30 | 90, end: string, days:
   const daily = all.slice(before),
     done = all.filter((p) => p.d !== todayIso);
   const have = done.filter((p) => p.v != null);
-  const mean = (ps: SeriesPt[]) => (ps.length ? Math.round(ps.reduce((a, p) => a + p.v!, 0) / ps.length) : null);
+  // Whole numbers, but a day's vitamin B12 is 2.2 µg: what is small keeps two places.
+  const whole = (x: number) => (x >= 10 ? Math.round(x) : Math.round(x * 100) / 100),
+    mean = (ps: SeriesPt[]) => (ps.length ? whole(ps.reduce((a, p) => a + p.v!, 0) / ps.length) : null);
   const pts =
     range === 90
       ? Array.from({ length: 13 }, (_, w): SeriesPt => {

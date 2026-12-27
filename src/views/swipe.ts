@@ -19,14 +19,17 @@ import { slotNow } from './today';
 const I = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 export const againSvg = I('<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M4.5 4.5v4h4"/>');
 export const starSvg = I('<path d="m12 4 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8Z"/>');
-const binSvg = I('<path d="M5 7h14M9.5 7V5h5v2M7 7l.8 12h8.4L17 7M10.3 10.5v5M13.7 10.5v5"/>');
+// On the coloured buttons: a plus with the turn of "again" round it, a star with soft points, a bin with its lid off. `.f` is a filled part.
+const more = I('<path d="M19.6 9.2A8.2 8.2 0 1 0 20.2 12"/><path d="M20.3 4.6v4.7h-4.7"/><path d="M12 8.6v6.8M8.6 12h6.8"/>'),
+  star = I('<path d="M11.1 4.3a1 1 0 0 1 1.8 0l1.9 3.9 4.3.6a1 1 0 0 1 .6 1.7l-3.1 3 .7 4.3a1 1 0 0 1-1.5 1.1L12 16.9l-3.8 2a1 1 0 0 1-1.5-1.1l.7-4.3-3.1-3a1 1 0 0 1 .6-1.7l4.3-.6Z"/>'),
+  bin = I('<path class="f" d="M6.2 9.4h11.6l-.8 9.2a2.2 2.2 0 0 1-2.2 2H9.2A2.2 2.2 0 0 1 7 18.6Z"/><path d="m4.8 7.2 14.2-2.5M10 6.2l-.25-1.45a1 1 0 0 1 .8-1.15l1.95-.35a1 1 0 0 1 1.15.8l.25 1.45"/>');
 
 const button = (a: string, k: string, icon: string, word: string, cls = '') => `<button class="swb${cls}" data-act="${a}" data-k="${esc(k)}" tabindex="-1">${icon}<span>${word}</span></button>`;
 /** The buttons behind the right edge of a row. They are made when it is pulled: a food log has a hundred rows and more. */
 export function swipeButtons(k: string): string {
-  if (k.startsWith('fav:')) return button('favdrop', k.slice(4), binSvg, 'Remove', ' del');
+  if (k.startsWith('fav:')) return button('favdrop', k.slice(4), bin, 'Remove', ' del');
   const es = findLine(k)?.line.es;
-  return es ? button('swagain', k, againSvg, 'Log again') + button('swfav', k, starSvg, 'Favourite', favOf(es) ? ' on' : '') + button('swdel', k, binSvg, 'Delete', ' del') : '';
+  return es ? button('swagain', k, more, 'Log again', ' again') + button('swfav', k, star, 'Favourite', favOf(es) ? ' fav on' : ' fav') + button('swdel', k, bin, 'Delete', ' del') : '';
 }
 /** A row that can be pulled. `pic`: a photo stands before it. */
 const swipe = (k: string, row: string, pic: boolean) => `<div class="swp${pic ? ' swpic' : ''}" data-sw="${esc(k)}"><div class="swi${pic ? ' prow' : ''}">${row}</div></div>`;
@@ -109,60 +112,91 @@ act({
 });
 
 // ---------- the finger ----------
+// The food stays where it is, so it is always seen what the buttons are for. They grow out of the right edge with the finger, each a
+// part of the room it gives them, and a finger can take them back from anywhere, the buttons too.
 /** The row that is pulled open. */
 let open: HTMLElement | null = null;
 const at = (el: HTMLElement) => parseFloat(el.style.getPropertyValue('--dx')) || 0;
-const set = (el: HTMLElement, x: number) => el.style.setProperty('--dx', `${Math.round(x)}px`);
-/** The space between a row and its buttons (.swa in src/styles.css). */
+/** How wide the buttons of a row are when it is open, with the space before them. */
+const wide = new WeakMap<HTMLElement, number>();
+function set(el: HTMLElement, x: number) {
+  el.style.setProperty('--dx', `${x.toFixed(1)}px`);
+  // How far open, 0 to 1: the icons and the words come up with it.
+  el.style.setProperty('--p', Math.min(1, -x / (wide.get(el) || 1)).toFixed(3));
+}
+/** How wide one button is with the space beside it: a little wider with larger text, and closer on a narrow phone, for the food's name. */
+const buttonWide = () => (innerWidth < 345 ? 70 : 74) * Math.min(1.2, Math.max(1, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1));
+/** The space between the food and its buttons (.swa in src/styles.css). */
 const GAP = 10;
 /** How long a row takes to come to rest. */
-const REST_MS = 200;
-/** Lets a row come to rest at `to`, unless a finger takes it again meanwhile. */
-function glide(el: HTMLElement, to: number, then?: () => void) {
+const REST_MS = 290;
+/**
+ * Where a spring is `s` seconds after it was let go at `from` with `v` px a second, on its way to `to`. Opening it goes a hair too
+ * far and comes back; closing it never does, or the buttons would show once more.
+ */
+export function spring(from: number, to: number, v: number, s: number): number {
+  const w = 31,
+    d = from - to;
+  if (!to) return Math.min(0, (d + (v + w * d) * s) * Math.exp(-w * s));
+  const z = 0.8,
+    f = w * Math.sqrt(1 - z * z);
+  return to + Math.exp(-z * w * s) * (d * Math.cos(f * s) + ((v + z * w * d) / f) * Math.sin(f * s));
+}
+/** Lets a row come to rest at `to`, unless a finger takes it again meanwhile. `v`: how fast the finger left it, in px a millisecond. */
+function glide(el: HTMLElement, to: number, v = 0, then?: () => void) {
   const from = at(el),
     t0 = performance.now(),
     ms = reduced() ? 0 : REST_MS;
   const step = () => {
     if (el.classList.contains('drag')) return;
-    const p = ms ? Math.min(1, (performance.now() - t0) / ms) : 1;
-    set(el, from + (to - from) * (1 - (1 - p) ** 3));
-    if (p < 1) requestAnimationFrame(step);
+    const t = performance.now() - t0;
+    set(el, t < ms ? spring(from, to, v * 1000, t / 1000) : to);
+    if (t < ms) requestAnimationFrame(step);
     else then?.();
   };
   step();
 }
-function close(el = open) {
+function close(el = open, v = 0) {
   if (el === open) open = null;
   if (!el) return;
-  // The buttons go out with the row, and are taken away behind it.
-  glide(el, 0, () => {
+  // The buttons go back into the edge, and are taken away behind it.
+  glide(el, 0, v, () => {
     if (el === open) return;
     el.classList.remove('on');
     el.querySelector('.swa')?.remove();
   });
 }
-/** Where a pulled row comes to rest: open once it was pulled past a third of its buttons, or flicked. */
-export const rests = (dx: number, width: number, speed: number) => (dx < -width / 3 || (dx < -16 && speed < -0.4) ? -width : 0);
+/**
+ * Where a row comes to rest when it is let go at `dx`. A closed one opens once it was pulled a quarter of the way, or flicked. An open
+ * one goes back as easily: until 27 December 2026 it had to be pushed two thirds of the way, and a flick to the right did nothing.
+ */
+export const rests = (dx: number, width: number, speed: number, wasOpen = false) => {
+  if (wasOpen) return dx > -width * 0.86 || (dx > -width + 6 && speed > 0.15) ? 0 : -width;
+  return dx < -width / 4 || (dx < -12 && speed < -0.15) ? -width : 0;
+};
 /** How far a row goes with the finger. Past its buttons, and to the right, it gives only a little. */
-export const pulls = (to: number, width: number) => (to > 0 ? to / 6 : to < -width ? -width + (to + width) / 6 : to);
+export const pulls = (to: number, width: number) => (to > 0 ? 0 : to < -width ? -width + (to + width) / 5 : to);
 /**
  * Where a row comes to rest when the finger leaves it at `x`: it began at `x0`, `ms` ago, with the row at `from`. It goes by where
  * the finger left, not by the last move that was seen: a phone that is still drawing the first of the pull has had the rest of
  * it come with the lift, and the row fell shut under a finger that had gone 247 px (26 December 2026, 10 of 48 on Android).
+ * `v`: how fast it went at the end, which tells a short flick better than its whole way does.
  */
-export const leftAt = (x: number, x0: number, from: number, width: number, ms: number) => rests(pulls(from + x - x0, width), width, (x - x0) / Math.max(1, ms));
+export function leftAt(x: number, x0: number, from: number, width: number, ms: number, v = 0) {
+  const all = (x - x0) / Math.max(1, ms);
+  return rests(pulls(from + x - x0, width), width, Math.abs(v) > Math.abs(all) ? v : all, from < 0);
+}
 
 if (typeof document !== 'undefined') {
-  let drag: { el: HTMLElement; x: number; y: number; t: number; from: number; w: number; going: boolean } | null = null,
-    /** A pull ends in a click on the row under the finger: that one is not a tap. */
+  let drag: { el: HTMLElement; x: number; y: number; t: number; from: number; w: number; going: boolean; seen: [t: number, x: number][] } | null = null,
+    /** A pull ends in a click on what is under the finger: that one is not a tap. */
     pulled = false;
   document.addEventListener('pointerdown', (e) => {
     pulled = false;
-    const t = e.target as HTMLElement,
-      el = t.closest?.<HTMLElement>('.swp');
+    const el = (e.target as HTMLElement).closest?.<HTMLElement>('.swp');
     if (open && el !== open) close();
-    if (!el || t.closest('.swa') || (e.pointerType === 'mouse' && e.button)) return;
-    drag = { el, x: e.clientX, y: e.clientY, t: Date.now(), from: el === open ? at(el) : 0, w: 0, going: false };
+    if (!el || (e.pointerType === 'mouse' && e.button)) return;
+    drag = { el, x: e.clientX, y: e.clientY, t: Date.now(), from: el === open ? at(el) : 0, w: 0, going: false, seen: [[e.timeStamp, e.clientX]] };
   });
   document.addEventListener('pointermove', (e) => {
     if (!drag) return;
@@ -171,18 +205,25 @@ if (typeof document !== 'undefined') {
       dy = e.clientY - drag.y;
     if (!drag.going) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return void (drag = null);
-      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      // To the right there is nothing on a row that is closed.
+      if (dx > 0 && !drag.from) return void (drag = null);
       if (!el.querySelector('.swa')) {
         const all = swipeButtons(el.dataset.sw ?? '');
         if (!all) return void (drag = null);
         el.insertAdjacentHTML('beforeend', `<div class="swa" aria-hidden="true">${all}</div>`);
       }
       drag.going = true;
+      // Without the 8 px that told a pull from a tap, or the row would jump by them. Only by them: of a quick flick the first move that is
+      // seen can be most of the way.
+      drag.x += Math.sign(dx) * 8;
+      drag.w = el.querySelectorAll('.swb').length * buttonWide() + GAP;
+      wide.set(el, drag.w);
       el.classList.add('on', 'drag');
-      drag.w = el.querySelector<HTMLElement>('.swa')!.scrollWidth + GAP;
       el.setPointerCapture?.(e.pointerId);
     }
-    set(el, pulls(drag.from + dx, drag.w));
+    drag.seen = [...drag.seen.slice(-4), [e.timeStamp, e.clientX]];
+    set(el, pulls(drag.from + e.clientX - drag.x, drag.w));
   });
   const end = (e: PointerEvent) => {
     const d = drag;
@@ -191,10 +232,14 @@ if (typeof document !== 'undefined') {
     pulled = true;
     setTimeout(() => (pulled = false), 60);
     d.el.classList.remove('drag');
-    const x = e.type === 'pointercancel' ? d.from : leftAt(e.clientX, d.x, d.from, d.w, Date.now() - d.t);
-    if (!x) return close(d.el);
+    // How fast it was going at the end: from the last moves, and nothing when the finger stood still.
+    const [t0, x0] = d.seen[0] ?? [0, 0],
+      last = d.seen[d.seen.length - 1]?.[0] ?? 0,
+      v = e.timeStamp - t0 > 8 && e.timeStamp - last < 60 ? (e.clientX - x0) / (e.timeStamp - t0) : 0,
+      x = e.type === 'pointercancel' ? d.from : leftAt(e.clientX, d.x, d.from, d.w, Date.now() - d.t, v);
+    if (!x) return close(d.el, v);
     open = d.el;
-    glide(d.el, x);
+    glide(d.el, x, Math.max(-2, Math.min(2, v)));
   };
   document.addEventListener('pointerup', end);
   document.addEventListener('pointercancel', end);
@@ -202,7 +247,7 @@ if (typeof document !== 'undefined') {
     'click',
     (e) => {
       const t = e.target as HTMLElement;
-      if (t.closest?.('.swa')) return void (pulled = false);
+      if (!pulled && t.closest?.('.swa')) return;
       // A tap on the row that is open closes it, and does nothing else.
       const on = !!open && open.contains(t);
       if (!pulled && !on) return;

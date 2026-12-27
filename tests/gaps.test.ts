@@ -5,9 +5,9 @@ import { INDIAN_PLANS, PLAN_FOODS, mealGaps, mealNutrients, scalePlanDay } from 
 import { setDB } from '../src/foods';
 import { dayGaps, logQuick, scaledPlanDay, totals } from '../src/logic';
 import { logDish, menuDish } from '../src/menu';
-import { I, META, NKEYS, hasGap, nutrientGaps, type NKey, type NVec } from '../src/nutrients';
+import { I, NKEYS, hasGap, nutrientGaps, type NKey, type NVec } from '../src/nutrients';
 import { migrate, type Entry } from '../src/state';
-import { microCard } from '../src/views/micro';
+import { microList } from '../src/views/micro';
 
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 
@@ -107,22 +107,20 @@ describe('missing nutrient data in meal plans', () => {
 });
 
 describe('missing nutrient data on screen', () => {
-  const rowFor = (html: string, key: NKey) => html.replace(/&nbsp;/g, ' ').match(new RegExp(`<div class="mi ([a-z]*)"><span>${META[key].label}</span><small>([^<]*)</small>`));
+  const rowFor = (v: Parameters<typeof microList>[0], key: NKey, gaps?: ReadonlySet<NKey>) => microList(v, gaps).find((m) => m.key === key)!;
 
   it('says "maybe more" for a nutrient with missing data and does not call it low', () => {
     freshState();
     const tot = vec({ vitB12: 0.5 });
-    const plain = rowFor(microCard(tot), 'vitB12')!;
-    expect(plain[1]).toBe('low');
-    const partial = rowFor(microCard(tot, false, 'Vitamins and minerals', new Set<NKey>(['vitB12'])), 'vitB12')!;
-    expect(partial[1]).toBe('part');
-    expect(partial[2]).toMatch(/^0\.50 of .*, maybe more$/);
+    expect(rowFor(tot, 'vitB12').state).toBe('');
+    const partial = rowFor(tot, 'vitB12', new Set<NKey>(['vitB12']));
+    expect(partial.state).toBe('part');
+    expect(partial.text.replace(/&nbsp;/g, ' ')).toMatch(/^0\.50 of .*, maybe more$/);
   });
 
   it('still shows a nutrient as on target when the known amount alone meets it', () => {
     freshState();
-    const row = rowFor(microCard(vec({ vitB12: 3 }), false, 'Vitamins and minerals', new Set<NKey>(['vitB12'])), 'vitB12')!;
-    expect(row[1]).toBe('ok');
+    expect(rowFor(vec({ vitB12: 3 }), 'vitB12', new Set<NKey>(['vitB12'])).state).toBe('ok');
   });
 
 });

@@ -23,12 +23,11 @@ describe('what flies, opens and goes out', () => {
     const { FX_MS } = await import('../src/effects');
     expect(FX_MS).toBeLessThanOrEqual(900);
     expect(css).toMatch(/\.fxfood,\.fxring\{[^}]*pointer-events:none/);
-    expect(css).toMatch(/\.fxpour\{[^}]*pointer-events:none/);
     for (const [, ms] of src.matchAll(/duration: (\d+)/g)) expect(+ms).toBeLessThanOrEqual(420);
-    for (const [, k, ms] of src.matchAll(/\b(FLY|GLIDE|POUR) = (\d+)/g)) expect(+ms, k).toBeLessThanOrEqual(520);
+    for (const [, k, ms] of src.matchAll(/\b(FLY|GLIDE) = (\d+)/g)) expect(+ms, k).toBeLessThanOrEqual(520);
   });
   it('does nothing for someone who asked for less motion, nor where the browser cannot move it', async () => {
-    const { land, noteFood, places, pour, unroll } = await import('../src/effects');
+    const { land, noteFood, places, unroll } = await import('../src/effects');
     const add = vi.fn();
     vi.stubGlobal('document', { body: { classList: { add, remove() {} }, animate() {} }, querySelector: () => null });
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
@@ -37,11 +36,19 @@ describe('what flies, opens and goes out', () => {
     land();
     expect(add).not.toHaveBeenCalled();
     expect(places({ querySelectorAll: () => [] } as never).size).toBe(0);
-    expect(() => (pour({} as never, {} as never), unroll({} as never))).not.toThrow();
+    expect(() => unroll({} as never)).not.toThrow();
   });
   it('holds the numbers of the day back only while the food is on its way', () => {
     expect(css).toMatch(/\.late \.cring circle,\.late \.hero \.dstack,\.late \.hero \.track i\{transition-delay:430ms\}/);
     expect(src).toMatch(/classList\.add\('late'\);\s+setTimeout\(\(\) => document\.body\.classList\.remove\('late'\), FLY\)/);
+  });
+});
+
+// The owner on 27 December 2026: "What is shimmering effect doing here? Remove it", and of the + "there's a green light shade that is hurting my eyes".
+describe('what the owner had taken out', () => {
+  it('is no light that wanders over a card, and no flash of lime as the + opens', () => {
+    expect(css).not.toMatch(/sheen linear|animation-timeline|\.hero::after|fxpour/);
+    expect(src + readFileSync('src/app.ts', 'utf8')).not.toMatch(/\bpour\(/);
   });
 });
 

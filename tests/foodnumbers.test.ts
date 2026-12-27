@@ -4,7 +4,8 @@ import { standIn } from './page';
 import { I, NKEYS, macroIssue, val, type NKey } from '../src/nutrients';
 import { defaultState } from '../src/state';
 import { amountSaid, forGrams, fromOFF, search, setDB, stepAmount, type Food } from '../src/foods';
-import { buildRecipe, mealFromEntries, recipeIssue, recipeServing } from '../src/recipe';
+import { buildRecipe, recipeIssue, recipeServing } from '../src/recipe';
+import { mealFromEntries } from './savedmeal';
 import { aiRow, rowFood, rowVec, type AiItem } from '../src/ai';
 import { fmt } from '../src/util';
 

@@ -81,7 +81,7 @@ First run
 Logging
 - [ ] Search "dal", "roti", "paneer", "poha", "chai": sensible Indian results first.
 - [ ] Barcode scan of an Indian packet (camera permission prompt, then the product).
-- [ ] Log calories only, then the Nutrients sheet shows "maybe more" for what is not known.
+- [ ] Log calories only, then Micronutrients shows "maybe more" for what is not known.
 - [ ] Meals, Explore: log a dish with its +, open another, change its grams and log it. Today shows both.
 - [ ] Edit an entry's grams; delete an entry.
 - [ ] Home recipe: build a dal from 3 or 4 ingredients with a cooked weight, save it, log a serving, then find it again in search.

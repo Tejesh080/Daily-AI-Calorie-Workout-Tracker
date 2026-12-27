@@ -17,7 +17,7 @@ const recipe = await import('../src/views/recipe');
 const today = await import('../src/views/today');
 const { foodLogSheet } = await import('../src/views/foodlog');
 const { logFood, logQuick } = await import('../src/logic');
-const { mealFromEntries } = await import('../src/recipe');
+const { mealFromEntries } = await import('./savedmeal');
 const raw = JSON.parse(readFileSync('public/foods.json', 'utf8'));
 setDB(raw);
 

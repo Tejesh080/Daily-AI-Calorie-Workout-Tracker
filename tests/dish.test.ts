@@ -11,10 +11,9 @@ const page = standIn();
 const app = await import('../src/app');
 const logic = await import('../src/logic');
 const { copyMeal, moveMeal } = await import('../src/entryedit');
-const today = await import('../src/views/today');
+const today = { ...(await import('../src/views/today')), ...(await import('../src/views/nutrition')) };
 const { foodLogSheet } = await import('../src/views/foodlog');
 const dishView = await import('../src/views/dish');
-const { openSaveMeal } = await import('../src/views/savemeal');
 const { logged } = await import('../src/feedback');
 const { applyRecord, toRecords } = await import('../src/sync/records');
 
@@ -461,14 +460,6 @@ describe('Edit meal', () => {
 });
 
 describe('saving and logging', () => {
-  it('"Save as meal" starts with the name the meal has', () => {
-    app.S.days[T] = { e: copy(named) };
-    openSaveMeal(T, 'l');
-    expect(page.html()).toMatch(/<input name="name"[^>]*value="Mixed kebab with rice"/);
-    app.S.days[T].e.push(food('chai', 'Chai', 150, vec(90), { fid: 5, t: at(15, 0) }));
-    openSaveMeal(T, 'l');
-    expect(page.html()).toMatch(/<input name="name"[^>]*value=""/);
-  });
 
   it('the row of the meal lights up when it was logged, since its foods are folded', () => {
     app.S.days[T] = { e: [] };

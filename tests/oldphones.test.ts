@@ -115,8 +115,6 @@ describe('what Chrome 80 draws differently without a word', () => {
     // what pushes the three bars down to one line is not the bar's own margin, which would take the place of the space
     expect(value('.mc .track', 'margin-top')).toEqual([]);
     expect(value('.mc .num', 'margin-bottom')).toEqual(['auto']);
-    // and a number at the end of its row stays there, though the bar comes after it
-    expect(value('.mi>small:not(:last-child)', 'margin-right')).toEqual(['0']);
   });
   it('every button that is a grid of several parts has a plain row too: before Chrome 83 a button is no grid', () => {
     // the block asks for selector(), which came with the same version

@@ -12,7 +12,7 @@ import { addDays } from '../src/util';
 // nobody knows the salt of; the sugar chart said "nothing logged" on days of dosa.
 standIn();
 const app = await import('../src/app');
-const today = await import('../src/views/today');
+const today = { ...(await import('../src/views/today')), ...(await import('../src/views/nutrition')) };
 const { logFood, logQuick } = await import('../src/logic');
 const { widgetData } = await import('../src/widget');
 const { nutrientSeries } = await import('../src/foodlog');
@@ -60,10 +60,8 @@ describe('targets set by hand', () => {
   it('are used for fibre everywhere', () => {
     app.S.targets = { ...app.S.targets, fibre: 45, custom: true };
     app.S.days[T] = { e: [entry('b', { kcal: 900, fibre: 31 })] };
-    tap('nutri', 'n');
-    const b = today.nutritionSheet('n').body;
-    expect(b.match(/<span>Fibre<\/span><small>([^<]*)/)![1].replace(/&nbsp;/g, ' ')).toBe('31 of 45 g');
-    expect(read(b)).toContain('Target 45 g');
+    expect(today.nutritionSheet('n').body).toMatch(/data-k="fibre">.*?<small class="num">68%<\/small>/); // 31 of 45 g
+    expect(read(today.nutrientSheet('fibre').body)).toMatch(/^31 g Target 45 g a day 14 g to go/);
   });
   it('are the usual ones for fibre when calculated', () => {
     expect(microTargets({ sex: 'f', age: 30 }, { kcal: 1800, fibre: 25 }).find((m) => m.key === 'fibre')!.v).toBe(25);
@@ -132,10 +130,10 @@ describe('what is not known is not said', () => {
   it('does not call food without data within limits', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30); // "Calories only"
     const card = read(today.heroHtml(T, true));
-    expect(card).toContain('Nutrients not known for what you logged');
+    expect(card).toContain('Micronutrients . Not known for what you logged');
     expect(card).not.toMatch(/too high/i);
     logFood(T, 'b', search('Banana, raw', [], [], 5)[0], 120);
-    expect(read(today.heroHtml(T, true))).toContain('Nutrients: nothing too high, as far as known');
+    expect(read(today.heroHtml(T, true))).toMatch(/Micronutrients \. \d+ of 20 reached, nothing too high as far as known/);
   });
   it('still says when a limit is passed', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30);
@@ -146,14 +144,10 @@ describe('what is not known is not said', () => {
     const dish = search('Plain dosa', [], [], 60).find((f) => f.src === 'i')!;
     for (let i = 0; i < 7; i++) logFood(addDays(T, -i), 'l', dish, 150);
     app.S.days[addDays(T, -7)] = { e: [entry('l', { kcal: 300, sugar: 12 })] };
-    tap('nutri', 'n');
-    tap('nkey', 'sugar');
-    const b = today.nutritionSheet('n').body;
+    const b = today.nutrientSheet('sugar').body;
     expect(b).toContain('aria-label="Fri 18\u00a0Dec, sugar not known. Open that day"');
     expect(read(b)).toContain('12 g Logged 7 of 7 days, sugar known for 1');
-    tap('nkey', 'satfat');
-    expect(read(today.nutritionSheet('n').body)).toContain('Daily average, saturated fat');
-    tap('nkey', 'fibre');
+    expect(read(today.nutrientSheet('satfat').body)).toContain('Daily average, saturated fat');
   });
   it('leaves today out of the last week of the three-month chart while it is being eaten', () => {
     for (let i = 1; i < 14; i++) app.S.days[addDays(T, -i)] = { e: [entry('l', { kcal: 2000 })] };

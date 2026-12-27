@@ -1,6 +1,6 @@
 import { tidyPhotos } from './photos';
 import './styles.css';
-import { FORMS, S, actOn, actionFor, beforeSettings, closeSheet, dayChanged, drawAdopted, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, storeFailed, tab, takeNewer, inner } from './app';
+import { FORMS, S, actOn, actionFor, beforeSettings, dayChanged, drawAdopted, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, sheetBack, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
 import { pushWidget } from './widget';
@@ -34,6 +34,7 @@ import { restNow } from './views/train';
 import { openProgress } from './views/progress';
 import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
 import './views/mealmove';
+import './views/nutrition';
 import './views/quick';
 import './views/recipe';
 import './views/pro';
@@ -206,7 +207,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   pushWidget(S, today());
   void initNative({
     state: () => ({ sheetOpen: !!sheet, tab, step: canGoBack(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : mealsInside() }),
-    closeSheet,
+    closeSheet: sheetBack,
     goStepBack: welcomeBack,
     goToday: () => go('today'),
     goMeals: () => go('meals'),

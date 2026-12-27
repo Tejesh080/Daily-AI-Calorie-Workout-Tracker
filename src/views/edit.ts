@@ -159,7 +159,7 @@ function body() {
   ${amountHtml(d, hit.e.fid)}
   <h3 class="eh">Nutrition</h3>
   <div class="evals">${MAIN.map((k) => field(d, k)).join('')}</div>
-  <details class="emore"><summary>More nutrients</summary><div class="evals">${MORE.map((k) => field(d, k)).join('')}</div></details>
+  <details class="emore"><summary>Micronutrients</summary><div class="evals">${MORE.map((k) => field(d, k)).join('')}</div></details>
   ${d.items ? '<p class="note" style="margin-top:6px">These update when you change a food above.</p>' : ''}
   ${d.est ? `<p class="note" style="margin-top:6px">${esc(estNote(d.est))}</p>` : ''}
   <h3 class="eh">Meal</h3>

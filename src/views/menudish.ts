@@ -163,7 +163,7 @@ sheetView('menudish', () => {
     sub: esc(d.rest),
     body: `${gives(d, can && !e)}${goesIn(d)}${e ? '' : mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
   <div class="dfoot">${main}</div><div class="row two">${keep}</div>${less ? `<div class="row dless">${less}</div>` : ''}
-  <h3 class="eh">More nutrients</h3><div class="dnut">${nutriKv(d.meal.v)}</div>${gaps}`,
+  <h3 class="eh">Micronutrients</h3><div class="dnut">${nutriKv(d.meal.v)}</div>${gaps}`,
   };
 });
 

@@ -1,9 +1,9 @@
 import { merge } from './merge';
 import { loadState, migrate, savedElsewhere, writeState, type State } from './state';
-import { $, esc, today, xSvg } from './util';
+import { $, backSvg, esc, today, xSvg } from './util';
 import { MAX_MS, flash, flyIn, makeEntry, reduced, settle } from './motion';
 import { tumblers } from './tumbler';
-import { follow, glide, places, pour } from './effects';
+import { follow, glide, places } from './effects';
 import { dropMove, lensUp } from './glass';
 import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
 import { haptic, setHaptics } from './native';
@@ -504,10 +504,13 @@ function leaveAfter(b: Element, ms: number) {
 }
 
 // ---------- bottom sheet ----------
-type SheetFn = () => { title: string; body: string; sub?: string };
+/** `back`: the sheet this one was opened from, said on a round button before the title; Android's back goes there too. */
+type SheetFn = () => { title: string; body: string; sub?: string; back?: { act: string; to: string } };
 const sheets: Record<string, SheetFn> = {};
 export const sheetView = (k: string, fn: SheetFn) => (sheets[k] = fn);
 export let sheet: string | null = null;
+/** What the open sheet's back button does, or ''. */
+let backAct = '';
 let lastFocus: HTMLElement | null = null;
 let outTimer: number | undefined;
 
@@ -549,8 +552,7 @@ export function openSheet(k: string, back = false) {
   sheet = k;
   clearTimeout(outTimer);
   renderSheet(fresh);
-  if (fresh && k === 'quick') pour($('.sheet-p'), $('.tabs .add'));
-  else if (fresh) flyIn($('.sheet-p'));
+  if (fresh) flyIn($('.sheet-p'));
   // Drawn over another sheet it would keep the scroll of that one, with its own main box off the screen.
   const b = other && !fresh ? $('.sheet-b') : null;
   if (b) b.scrollTop = back ? (scrolled[k] ?? 0) : 0;
@@ -575,11 +577,12 @@ export function renderSheet(fresh = false) {
     throw e;
   }
   const sub = s.sub ? `<p>${s.sub}</p>` : '';
+  backAct = s.back?.act ?? '';
   const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0,
     was = document.activeElement as HTMLElement | null,
     held = !fresh && was && el.contains(was) ? was : null;
   el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
-  <div class="sheet-h"><div><div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div><button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
+  <div class="sheet-h"><div>${s.back ? `<button class="x" data-act="${s.back.act}" aria-label="Back to ${s.back.to}">${backSvg}</button>` : ''}<div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div><button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
   <div class="sheet-b">${s.body}</div></div></div>`;
   if (!fresh) {
     const b = el.querySelector('.sheet-b');
@@ -596,6 +599,11 @@ export function renderSheet(fresh = false) {
   settle(el);
   tumblers();
   drawn.forEach((f) => f());
+}
+/** Android's back button with a sheet open: one step back inside it where there is one, else it closes. */
+export function sheetBack() {
+  if (sheet && backAct) ACT[backAct]('', document.body, new Event('click'));
+  else closeSheet();
 }
 /** Run when any sheet closes, however it was closed (the camera must stop, for example), with the name of that sheet. */
 export const sheetClosers: ((closed: string) => void)[] = [];

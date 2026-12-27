@@ -1,38 +1,35 @@
 import { tumbler } from '../tumbler';
 import { scaleOf, stepRing } from './things';
-import { emptyState, mealMark } from '../illustrations';
+import { mealMark } from '../illustrations';
 import { isBigText } from '../textscale';
-import { act, adopted, go, leavers, openSheet, pulled, render, renderSheet, replaced, S, sheetView, tab, view } from '../app';
-import { dayEst, dayGaps, dayKcal, dayTotals, firstDay, peekDay, totals } from '../logic';
-import { hasGap, microTargets, shownAmount, val, type NKey } from '../nutrients';
+import { act, adopted, go, leavers, openSheet, pulled, render, replaced, S, tab, view } from '../app';
+import { dayGaps, dayKcal, dayTotals, firstDay, peekDay, totals } from '../logic';
+import { hasGap, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry, type Slot, type State } from '../state';
-import { DAYS, addDays, backSvg, clamp, dayLabel, daysBetween, dowOf, esc, fmt, nice, onDay, plusSvg, today, withUnits } from '../util';
+import { addDays, backSvg, clamp, daysBetween, esc, fmt, nice, onDay, plusSvg, today, withUnits } from '../util';
 import { openLog } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
-import { foodLine, mealRows } from './foodlog';
+import { foodLine } from './foodlog';
 import { lined, mealFace } from './dishpic';
 import { dishBox, dishCount } from './dish';
 import './mealphoto';
 import { byMeal, mealLines } from '../dish';
 import { EDIT_DAYS_BACK } from '../entryedit';
-import { macroFacts, nutrientFacts, nutrientSeries, pickedDay } from '../foodlog';
+import { pickedDay } from '../foodlog';
 import { openEntry } from './edit';
-import { microRows } from './micro';
+import { microDial, microList, reachedOf } from './micro';
 import { atRest, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
-import { amountText, CAL_C, calArcs, clampDay, dayButtonLabel, headDate, latestWeight, macroCol, macroOver, numEms, nutrientRings, ringOff, ringState, stripEnd, tabTapPlan, weekStrip } from './todaybits';
+import { amountText, CAL_C, calArcs, clampDay, dayButtonLabel, headDate, latestWeight, macroCol, macroOver, numEms, ringOff, stripEnd, tabTapPlan, weekStrip } from './todaybits';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, todayCheckIn } from './checkin';
 import { crossing, playCrossing } from './crossing';
 import { pullDays, unroll } from '../effects';
-import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
 import { atGoal } from '../trend';
 import { GLASS, mlText, waterDone, waterGoal, waterOf } from '../water';
-import { openSaveMeal } from './savemeal';
 import { openWeight } from './weight';
-import { NO_BAR, rangeSeg, seg } from './statblock';
 import { movedCard } from './moved';
 import { homeCard } from './homecard';
 
@@ -192,7 +189,7 @@ export function heroHtml(d: string, isToday: boolean) {
  * The three macro rows with what is left or over, as shown in the Macros sheet. Left and over are worked out from
  * the whole grams beside them. Protein is a minimum, so past its target it keeps its colour and reads "past target".
  */
-function macroRows(d: string) {
+export function macroRows(d: string) {
   const T = S.targets,
     tot = dayTotals(d),
     gaps = dayGaps(d);
@@ -212,115 +209,33 @@ function macroRows(d: string) {
   return `${row('Protein', 'protein', T.protein, 'var(--pro)')}${row('Carbs', 'carbs', T.carbs, 'var(--carb)')}${row('Fat', 'fat', T.fat, 'var(--fat)')}${note}`;
 }
 
-// Macros and Nutrients each open the numbers for the day with the food behind them underneath:
-// one tap changes a food, or add one for that day.
-let nutriMode: 'm' | 'n' = 'm';
-// The chart at the top of each sheet: which nutrient, and over a week, a month or three months.
-let nRange: 7 | 30 | 90 = 7;
-const nKey: Record<'m' | 'n', NKey> = { m: 'protein', n: 'fibre' };
-const NKEYSETS: Record<'m' | 'n', [NKey, string, string][]> = {
-  m: [['kcal', 'Calories', 'kcal'], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['fat', 'Fat', 'g']],
-  n: [['fibre', 'Fibre', 'g'], ['sugar', 'Sugar', 'g'], ['satfat', 'Saturated fat', 'g'], ['sodium', 'Sodium', 'mg']],
-};
-// The chart's bars take the nutrient's colour, as on the rest of Today; the other nutrients are grey.
-const TREND_COLOR: Partial<Record<NKey, string>> = { kcal: 'var(--eaten)', protein: 'var(--pro)', carbs: 'var(--carb)', fat: 'var(--fat)' };
-/** What to aim for with a nutrient, and whether it is a target to reach or a limit to stay under. */
-function aimFor(key: NKey): { v: number; limit: boolean } | null {
-  const T = S.targets;
-  if (key === 'kcal') return { v: T.kcal, limit: false };
-  if (key === 'protein') return { v: T.protein, limit: false };
-  if (key === 'carbs') return { v: T.carbs, limit: false };
-  if (key === 'fat') return { v: T.fat, limit: false };
-  const m = S.profile ? microTargets(S.profile, T).find((x) => x.key === key) : null;
-  return m && m.kind !== 'info' ? { v: m.v, limit: m.kind === 'max' } : null;
-}
-/** The chart card: average, bars for each day (or week), a line at the target, and the two switches. */
-function trendCard(mode: 'm' | 'n') {
-  const t = today(),
-    key = nKey[mode],
-    [, label, unit] = NKEYSETS[mode].find((k) => k[0] === key)!,
-    name = label.toLowerCase(),
-    s = nutrientSeries(key, nRange, t),
-    aim = aimFor(key);
-  const top = Math.max(aim?.v ?? 0, ...s.pts.map((p) => p.v ?? 0)) * 1.08 || 1;
-  const weekly = nRange === 90;
-  const bars = s.pts
-    .map((p) => {
-      const h = p.v != null ? Math.max(3, (p.v / top) * 100) : 0;
-      const over = aim?.limit && p.v != null && shownAmount(p.v, unit) > shownAmount(aim.v, unit);
-      const text = `${weekly ? 'Week of ' : ''}${dayLabel(p.d, t)}, ${p.v != null ? `${fmt(Math.round(p.v))} ${unit}` : p.blank ? `${name} not known` : 'nothing logged'}`;
-      const bar = `<span>${h ? `<i class="${over ? 'over' : ''}" style="height:${h.toFixed(1)}%"></i>` : NO_BAR}</span>`;
-      // A day opens on Today when tapped. A week is only a summary.
-      return weekly ? `<span class="ntb" role="img" aria-label="${esc(text)}">${bar}</span>` : `<button class="ntb" data-act="flday" data-k="${p.d}" aria-label="${esc(text)}. Open that day">${bar}</button>`;
-    })
-    .join('');
-  // Under the bars: the letter of each day of a week, or where a longer stretch begins and ends.
-  const ends = [s.pts[0].d, s.pts[s.pts.length - 1].d];
-  const axis = nRange === 7 ? s.pts.map((p) => (p.d === t ? `<b>${DAYS[dowOf(p.d)][0]}</b>` : `<span>${DAYS[dowOf(p.d)][0]}</span>`)).join('') : `<span>${nice(ends[0])}</span><span>${weekly || ends[1] === t ? 'Today' : nice(ends[1])}</span>`;
-  return `<section class="card ntrend" aria-label="${label} over time">
-  ${seg('nkey', NKEYSETS[mode].map(([k, l]): [string, string] => [k, l]), key, 'Nutrient')}
-  ${rangeSeg('nrange', nRange)}
-  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${fmt(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${fmt(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
-  <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
-  <div class="ntaxis${nRange === 7 ? '' : ' ends'}" aria-hidden="true">${axis}</div></section>`;
-}
-/**
- * The Macros or the Nutrients sheet for the day on screen. Nutrients leads with the vitamins and minerals in their
- * groups, then the chart and the day's food; Macros with its three rows.
- */
-export function nutritionSheet(mode: 'm' | 'n') {
-  const d = viewDay(),
-    isToday = d === today(),
-    n = mode === 'n',
-    m = microRows(dayTotals(d), dayGaps(d), dayEst(d));
-  const es = peekDay(d)?.e ?? [];
-  // The Nutrients sheet opens on its lists: the four cells it was opened from are on Today right behind it.
-  const top = n ? '' : `<section class="card macros nsum" aria-label="Protein, carbs and fat">${macroRows(d)}</section>`;
-  const food = `<div class="sec"><h3>${isToday ? 'Food today' : 'Food that day'}</h3><button class="link seclink" data-act="nutriadd">Add food</button></div>${
-    es.length
-      ? `<div class="res flms">${mealRows(es, n ? nutrientFacts : macroFacts, true)}</div>`
-      : emptyState('food', `Nothing logged ${isToday ? 'yet today' : 'on this day'}.`)
-  }`;
-  // Vitamins and minerals in three groups, each only when it has rows: what to keep low, what is below target (the
-  // furthest first), and what is at target. The notes on the numbers fold away under them.
-  const group = (title: string, count: string, rows: string) => (rows ? `<div class="sec"><h3>${title}</h3>${count ? `<small>${count}</small>` : ''}</div><div class="card mgrp"><div class="micros">${rows}</div></div>` : '');
-  const micros =
-    n && m
-      ? `${group('Keep low', '', m.low)}${group('Not enough yet', `${m.belowCount} of ${m.counted}`, m.below)}${group('Reached', `${m.onTarget} of ${m.counted}`, m.met)}<details class="mnote"><summary>About these numbers</summary><p class="note">${m.note}</p></details>`
-      : '';
-  return { title: n ? 'Nutrients' : 'Protein, carbs and fat', sub: isToday ? '' : esc(dayLabel(d)), body: `${top}${micros}${trendCard(mode)}${food}` };
-}
-sheetView('nutrition', () => nutritionSheet(nutriMode));
-
 // ---------- dashboard tiles ----------
 const chev = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 /**
- * The foot of the calorie card: one line on the nutrients, which opens them. It says what is past a limit or close to one,
- * or that nothing is too high as far as the foods say. The sheet has the lists. Nothing before anything was eaten.
+ * The foot of the calorie card: the vitamins and minerals as a small dial, and beside it how many the day has reached and what is
+ * past a limit or close to one. It opens them. Nothing before anything was eaten.
  */
 export function nutrientLine(d: string) {
   if (quietDay(d)) return '';
-  const tot = dayTotals(d),
-    rings = nutrientRings(tot, dayGaps(d));
-  if (!rings.length) return '';
-  const watch = rings.filter((r) => r.limit && ringState(r));
-  const over = watch.filter((r) => r.over),
-    near = watch.filter((r) => !r.over),
-    names = (rs: typeof watch) => rs.map((r) => r.name.toLowerCase()).join(' and '),
-    cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-  // Food logged as calories only, or from a label without them, says nothing about salt or fat.
-  const limits = rings.filter((r) => r.limit),
-    unknown = limits.every((r) => r.gap && !val(tot, r.key as NKey));
+  const list = microList(dayTotals(d), dayGaps(d));
+  if (!list.length) return '';
+  const limits = list.filter((m) => m.kind === 'max'),
+    // A limit is a warning also where some foods have no number: what is known is past it already.
+    over = limits.filter((m) => m.state === 'over'),
+    near = limits.filter((m) => m.part >= 0.9 && m.part <= 1),
+    names = (ms: typeof list) => ms.map((m) => m.name.toLowerCase()).join(' and '),
+    cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1),
+    { on, of } = reachedOf(list);
+  // Food logged as calories only, or from a label without them, says nothing about vitamins, salt or fat.
   const text = over.length
     ? `Too much ${names(over)}`
     : near.length
       ? `${cap(names(near))} ${near.length > 1 ? 'are close to their limits' : 'is close to its limit'}`
-      : unknown
-        ? 'Nutrients not known for what you logged'
-        : `Nutrients: nothing too high${limits.some((r) => r.gap) ? ', as far as known' : ''}`;
+      : list.every((m) => m.state === 'unk')
+        ? 'Not known for what you logged'
+        : `${on} of ${of} reached, nothing too high${limits.some((m) => m.gap) ? ' as far as known' : ''}`;
   const st = over.length ? ' over' : near.length ? ' near' : '';
-  const dot = st ? '<i class="ndot" aria-hidden="true"></i>' : '';
-  return `<button class="nfoot${st}" data-act="nutri" data-k="n"><span>${dot}${text}</span>${chev}<span class="sr">. Open the food behind these nutrients</span></button>`;
+  return `<button class="nfoot${st}" data-act="nutri" data-k="n">${microDial(list, 'dt')}<span><b>Micronutrients</b><span class="sr">. </span><small>${st ? '<i class="ndot" aria-hidden="true"></i>' : ''}${text}</small></span>${chev}<span class="sr">. Open the vitamins and minerals</span></button>`;
 }
 
 /** Water, steps and weight for the day on screen in one small card: each opens its own sheet, and a glass of water takes one tap. */
@@ -361,32 +276,11 @@ function weekLine() {
   return c && todayCheckIn(c) ? `<button class="wkline" data-act="ckweek"><span>Your week has a suggestion</span>${chev}</button>` : '';
 }
 
-let more = { date: '', slot: 'b' as Slot };
-/** The small sheet behind a meal's More button. */
-export function openMealMore(date: string, slot: Slot) {
-  more = { date, slot };
-  openSheet('mealmore');
-}
-/** Which meal the More sheet is for (split out so it can be drawn without opening a sheet). */
-export function pickMealMore(date: string, slot: Slot) {
-  more = { date, slot };
-}
-export function mealMoreSheet() {
-  const n = (peekDay(more.date)?.e ?? []).filter((e) => e.slot === more.slot).length;
-  const k = more.slot;
-  return {
-    title: SLOT_NAME[k],
-    sub: `${n} food${n === 1 ? '' : 's'} in this meal`,
-    body: `<div class="card mmore"><button class="mmrow" data-act="mealmove" data-k="${k}"><b>Move or copy</b><small>To another meal, day or time</small></button>${n > 1 ? `<button class="mmrow" data-act="mealsave" data-k="${k}"><b>Save as meal</b><small>Log it again in one tap</small></button>` : ''}</div>`,
-  };
-}
-sheetView('mealmore', mealMoreSheet);
-
 /** A food's calories at the right of its row. */
 const kcalAt = (x: number) => `<span class="num">${fmt(x)}<span class="sr"> calories</span></span>`;
 /**
  * One meal of the diary: its name, what it came to and a + to add to it. Opened, its foods, each one tap from being
- * changed, and one quiet button to move, copy or save them. An empty meal is only its name and the +.
+ * changed. An empty meal is only its name and the +.
  */
 export function mealRow(d: string, slot: Slot) {
   const es = byMeal(peekDay(d)?.e ?? []).find((m) => m.slot === slot)?.es ?? [],
@@ -405,8 +299,7 @@ export function mealRow(d: string, slot: Slot) {
   const foods = mealLines(es)
     .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<span class="wsp"> </span><small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : foodLine(l.es[0], food(l.es[0]))))
     .join('');
-  const [more, words] = es.length > 1 ? ['mealmore', 'Move, copy or save'] : ['mealmove', 'Move or copy'];
-  return `<li class="dmeal open" data-flip="${slot}">${head}<div class="mfoods${lined(foods)}">${foods}</div><div class="dacts"><button class="link" data-act="${more}" data-k="${slot}">${words}<span class="sr"> ${low}</span></button></div></li>`;
+  return `<li class="dmeal open" data-flip="${slot}">${head}<div class="mfoods${lined(foods)}">${foods}</div></li>`;
 }
 /** The tick beside "Logged" on a plan meal on the Meals tab. */
 export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>';
@@ -484,19 +377,6 @@ act({
   foodlog() {
     openSheet('foodlog');
   },
-  nutri(k) {
-    nutriMode = k === 'n' ? 'n' : 'm';
-    openSheet('nutrition');
-  },
-  nutriadd: () => openLog(slotNow(), viewDay()),
-  nrange(k) {
-    nRange = k === '30' ? 30 : k === '90' ? 90 : 7;
-    renderSheet();
-  },
-  nkey(k) {
-    if (NKEYSETS[nutriMode].some((x) => x[0] === k)) nKey[nutriMode] = k as NKey;
-    renderSheet();
-  },
   wopen: () => openWeight(viewDay()),
   logslot: (k) => openLog((k as Slot) || slotNow(), viewDay()),
   entry: (k) => openEntry(k),
@@ -508,9 +388,6 @@ act({
     render(true);
     if (open) unroll(document.querySelector(`.diary [data-act="mealopen"][data-k="${k}"]`)?.closest('li'));
   },
-  mealmore: (k) => openMealMore(viewDay(), k as Slot),
-  mealsave: (k) => openSaveMeal(viewDay(), k as Slot),
-  mealmove: (k) => openMealMove(viewDay(), k as Slot),
   stopen: () => openSteps(viewDay()),
   goTrain: () => go('train'),
   totop: () => window.scrollTo({ top: 0, behavior: scrollBehavior() }),

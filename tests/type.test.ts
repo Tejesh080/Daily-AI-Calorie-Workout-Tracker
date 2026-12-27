@@ -148,7 +148,7 @@ describe('numbers', () => {
       expect(said(s), s).toContain('color:var(--mute)');
     }
     // With no number before it, "None yet" starts where the lines over and under it do.
-    expect(readFileSync('src/views/today.ts', 'utf8')).toContain('<small class="nonum">${s.logged ? \'Not known\' : \'None yet\'}</small>');
+    expect(readFileSync('src/views/nutrition.ts', 'utf8')).toContain('<small class="nonum">${s.logged ? \'Not known\' : \'None yet\'}</small>');
     expect(said('.nth b small.nonum')).toBe('margin-left:0');
   });
 });

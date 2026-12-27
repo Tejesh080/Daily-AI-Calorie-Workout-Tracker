@@ -13,6 +13,7 @@ import { progressAll } from './progressall';
 standIn();
 const app = await import('../src/app');
 const today = await import('../src/views/today');
+const { nutritionSheet } = await import('../src/views/nutrition');
 const settings = await import('../src/views/settings');
 const train = await import('../src/views/train');
 const food = await import('../src/views/food');
@@ -166,14 +167,14 @@ describe('the small charts of a week', () => {
     expect(stubs(steps.stepsSheet().body)).toBe(6);
     expect(stubs(water.waterSheet().body)).toBe(6);
     expect(stubs(foodLogSheet().body)).toBe(6);
-    expect(stubs(today.nutritionSheet('m').body)).toBe(6);
+    expect(stubs(nutritionSheet('m').body)).toBe(6);
     for (const s of ['.stbars i.none', '.flbars i.none', '.ntb i.none']) expect(said(s), s).toMatch(/height:4px/);
   });
 });
 
 describe('a button that deletes', () => {
   it('has one look everywhere: a red pill of its own width, never a link and never across the sheet', () => {
-    const src = ['edit', 'food', 'progress', 'settings', 'train', 'weight', 'water', 'recipe', 'savemeal'].map((f) => readFileSync(`src/views/${f}.ts`, 'utf8')).join('\n');
+    const src = ['edit', 'food', 'progress', 'settings', 'train', 'weight', 'water', 'recipe'].map((f) => readFileSync(`src/views/${f}.ts`, 'utf8')).join('\n');
     // ("Use this exercise" turns red to ask once more: that one is the form's own button, not one that deletes)
     const reds = [...src.matchAll(/<button[^>]*class="([^"]*\bdanger\b[^"]*)"/g)].map((m) => m[1]).filter((c) => !c.includes('${'));
     expect(reds.length).toBeGreaterThan(8);

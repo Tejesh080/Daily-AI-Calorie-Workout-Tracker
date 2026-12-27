@@ -136,7 +136,7 @@ describe('large text', () => {
     }
     // "90 days" was cut to "90 da" on Progress; now both charts have the one row of choices, which wraps
     expect(src('progress')).toContain("rangeSeg('trange', range, far)");
-    expect(src('today')).toContain("rangeSeg('nrange', nRange)");
+    expect(src('nutrition')).toContain("rangeSeg('nrange', nRange)");
     expect(css).toMatch(/\n\.seg\{display:flex;flex-wrap:wrap;/);
   });
   it('wraps every fixed chip row that used to scroll choices out of sight (audit WRAP)', () => {
@@ -408,11 +408,12 @@ describe('the other screens in the warm paper system', () => {
     expect(at('.tline')).toMatch(/stroke:var\(--pro\)/);
     expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
     expect(at('.mring .v')).toMatch(/stroke:var\(--pro\)/);
-    // The nutrients line and the vitamins list: orange at or near a limit, red past it, ink otherwise.
+    // The nutrients line and what to keep low: orange at or near a limit, red past it, grey otherwise. A jar is lime once it is full.
     expect(at('.ndot')).toContain('background:var(--eaten)');
     expect(at('.nfoot.over .ndot')).toBe('background:var(--over)');
-    expect(at('.mi i b')).toMatch(/background:color-mix\(in srgb,var\(--ink\)/);
-    expect(css).not.toMatch(/\.mi\.low i b\{background/);
+    expect(at('.ml u')).toContain('background:var(--mute)');
+    expect(css).toContain('.ml.near u{background:var(--eaten)}.ml.over u{background:var(--over)}');
+    expect(at('.mt.ok')).toContain('background:var(--v-lime)');
     expect(readFileSync('src/views/progress.ts', 'utf8')).not.toMatch(/class="lift"[^\n]*color:var\(--ink\)/);
   });
   it('writes the unit of a big number small and quiet everywhere, a meal on Today included', () => {
@@ -483,7 +484,7 @@ describe('contrast and colour as data (audit, December 2026)', () => {
   });
   it("draws each nutrient chart in that nutrient's colour: calories amber, protein sage, carbs tan, fat gold, the rest grey", () => {
     expect(at('.ntb i')).toContain('background-color:var(--c,var(--pro))');
-    const today = readFileSync('src/views/today.ts', 'utf8');
+    const today = readFileSync('src/views/nutrition.ts', 'utf8');
     const map = today.match(/const TREND_COLOR[^\n]*/)?.[0] ?? '';
     expect(map).toContain("kcal: 'var(--eaten)'");
     expect(map).toContain("protein: 'var(--pro)'");

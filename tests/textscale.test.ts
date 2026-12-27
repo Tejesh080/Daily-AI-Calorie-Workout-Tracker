@@ -88,9 +88,8 @@ describe('names and numbers at 1.3 times and more', () => {
 });
 
 describe('the vitamins and minerals at large text', () => {
-  const css = readFileSync('src/styles.css', 'utf8');
   it('has its count under its name, as every card that opens: beside it, "Vitamins" and "minerals" broke in two', () => {
-    for (const f of ['src/views/micro.ts', 'src/views/train.ts']) {
+    for (const f of ['src/views/train.ts']) {
       const cards = [...readFileSync(f, 'utf8').matchAll(/<details class="card[^>]*>.*?<\/summary>/g)].map((m) => m[0]);
       expect(cards.length, f).toBeGreaterThan(0);
       for (const c of cards) expect(c, f).toMatch(/^<details class="card sesd"[^>]*><summary><span><span class="ct">.*<\/span><small>.*<\/small><\/span><\/summary>$/);
@@ -98,13 +97,10 @@ describe('the vitamins and minerals at large text', () => {
   });
   it('breaks a long amount only after its comma: on one line, "0.35 of 160 mg, maybe more" pushed the sheet sideways', () => {
     // At every size: with the two largest only, "1,072 mg, maybe more, limit 2,000 mg" ran 39 px out of its card at 150%.
-    const own = [...css.matchAll(/^\.mi small\{([^}]*)\}/gm)].map((m) => m[1]).join(';');
-    expect(own).toContain('text-align:right');
-    expect(own).not.toContain('nowrap');
     const src = readFileSync('src/views/micro.ts', 'utf8');
     expect(src).toContain("const MORE = ', maybe&nbsp;more';");
     // a number never parts from its unit
-    expect(src).not.toMatch(/fmtAmount\([^)]*\)\} \$\{meta\.unit\}/);
+    expect(src).toContain('${amount}&nbsp;${unit}${more}');
   });
 });
 

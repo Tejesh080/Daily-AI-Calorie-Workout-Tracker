@@ -12,7 +12,7 @@ const entry = (slot: Entry['slot'], kcal: number, protein: number): Entry => ({ 
 async function views() {
   vi.stubGlobal('document', { addEventListener: () => {} });
   try {
-    return { ...(await import('../src/views/today')), ...(await import('../src/views/meals')) };
+    return { ...(await import('../src/views/today')), ...(await import('../src/views/meals')), ...(await import('../src/views/nutrition')) };
   } finally {
     vi.unstubAllGlobals();
   }
@@ -169,26 +169,6 @@ describe('food log', () => {
 });
 
 describe('dashboard tiles', () => {
-  it('sums up fibre, saturated fat, sodium and vitamins as four rings', async () => {
-    const { nutrientRings } = await import('../src/views/todaybits');
-    const { I, zero } = await import('../src/nutrients');
-    const v = zero();
-    v[I.fibre] = 15;
-    v[I.satfat] = 30;
-    v[I.sodium] = 1000;
-    v[I.vitC] = 80;
-    const r = nutrientRings(v);
-    expect(r.map((x) => x.key)).toEqual(['fibre', 'satfat', 'sodium', 'vitamins']);
-    // A man aiming for 30 g fibre: half way there.
-    expect(r[0]).toMatchObject({ label: 'Fibre', text: '15', unit: 'g', frac: 0.5, over: false });
-    // Saturated fat is capped at 10% of the 2,200 kcal target (24 g), so 30 g is over.
-    expect(r[1]).toMatchObject({ label: 'Sat fat', text: '30', unit: 'g', frac: 1, over: true });
-    expect(r[2]).toMatchObject({ label: 'Sodium', text: '1,000', unit: 'mg', frac: 0.5, over: false });
-    // Vitamin C alone is at target, out of the 20 vitamins and minerals with a target.
-    expect(r[3]).toMatchObject({ label: 'Vitamins', text: '1/20', unit: '', over: false });
-    expect(r[3].frac).toBeCloseTo(0.05);
-    expect(nutrientRings(zero())[0]).toMatchObject({ text: '0', frac: 0 });
-  });
   it('finds the latest weigh-in on or before a day', async () => {
     const { S } = await import('../src/app');
     const { latestWeight } = await import('../src/views/todaybits');
@@ -268,15 +248,6 @@ describe('the calorie card', () => {
     expect(calArcs(2500, 2240)).toMatchObject({ eaten: '0.00', left: CAL_C.toFixed(2), over: true });
     // A target of zero (an unreadable save) draws an empty ring rather than dividing by zero.
     expect(calArcs(100, 0)).toMatchObject({ eaten: CAL_C.toFixed(2), over: false });
-  });
-  it('names the nutrients in full for the rows under the macros, and counts vitamins at target', async () => {
-    const { nutrientRings } = await import('../src/views/todaybits');
-    const { I, zero } = await import('../src/nutrients');
-    const v = zero();
-    v[I.vitC] = 80;
-    const r = nutrientRings(v);
-    expect(r.map((x) => x.name)).toEqual(['Fibre', 'Saturated fat', 'Sodium', 'Vitamins and minerals']);
-    expect(r[3]).toMatchObject({ on: 1, of: 20 });
   });
 });
 
@@ -405,51 +376,45 @@ describe('a meal of the diary', () => {
   });
 });
 
-describe('the Nutrients sheet', () => {
-  it('leads with the vitamins and minerals, before the chart and the food', async () => {
+const read = (h: string) => h.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+describe('Micronutrients', () => {
+  it('leads with how many the day has reached, then what to keep low, then a tile for each', async () => {
     const { S } = await import('../src/app');
     const { today } = await import('../src/util');
     const { nutritionSheet } = await views();
     S.days[today()] = { e: [entry('b', 600, 40)] };
-    const n = nutritionSheet('n');
-    expect(n.title).toBe('Nutrients');
-    // It opens on the lists: the four cells it was opened from are on Today behind it, not repeated.
-    const vit = n.body.indexOf('class="card mgrp"'),
-      chart = n.body.indexOf('class="card ntrend"'),
-      food = n.body.indexOf('Food today');
-    expect(n.body).not.toContain('class="nc ');
-    expect(vit).toBeGreaterThan(-1);
-    expect(vit).toBeLessThan(chart);
-    expect(chart).toBeLessThan(food);
-    // The vitamins and minerals come in groups: keep low, then not enough yet (the furthest first); the notes fold away.
-    const low = n.body.indexOf('<h3>Keep low</h3>'),
-      below = n.body.indexOf('<h3>Not enough yet</h3>');
-    expect(low).toBeGreaterThan(-1);
-    expect(low).toBeLessThan(below);
-    expect(n.body).toContain('<summary>About these numbers</summary>');
-    // In the chart, what to show comes before over what period.
-    expect(n.body.indexOf('aria-label="Nutrient"')).toBeLessThan(n.body.indexOf('aria-label="How far back"'));
-    // The Macros sheet has no vitamins list and keeps its order: the rows, the chart, the food.
+    const n = nutritionSheet('n'),
+      at = (s: string) => n.body.indexOf(s);
+    expect(n.title).toBe('Micronutrients');
+    expect(read(n.body)).toMatch(/^0 of 20 reached/);
+    const order = ['class="card hero mnh"', '<h3>Keep low</h3>', '<h3>Vitamins and omega-3</h3>', '<h3>Minerals and fibre</h3>', '<summary>About these numbers</summary>'].map(at);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(-1);
+    // Twenty with a target and four to keep low, each a button to its own page. Both groups fill their rows.
+    expect([...n.body.matchAll(/class="mt[ "]/g)]).toHaveLength(20);
+    expect([...n.body.matchAll(/class="ml[ "]/g)]).toHaveLength(4);
+    expect(new Set([...n.body.matchAll(/data-act="nutr" data-k="(\w+)"/g)].map((m) => m[1])).size).toBe(24);
+    // Protein, carbs and fat keep their order: the rows, the chart, the food.
     const m = nutritionSheet('m');
     expect(m.title).toBe('Protein, carbs and fat');
-    expect(m.body).not.toContain('Vitamins and minerals');
     expect(m.body.indexOf('class="card ntrend"')).toBeLessThan(m.body.indexOf('Food today'));
+    // In the chart, what to show comes before over what period.
+    expect(m.body.indexOf('aria-label="Nutrient"')).toBeLessThan(m.body.indexOf('aria-label="How far back"'));
   });
-  it('counts the same vitamins at target on Today as in the list it opens', async () => {
-    const { nutrientRings } = await import('../src/views/todaybits');
-    const { microRows } = await import('../src/views/micro');
+  it('counts the same as reached on Today as in the list it opens', async () => {
+    const { microList, reachedOf } = await import('../src/views/micro');
     const { I, zero } = await import('../src/nutrients');
     const v = zero();
-    // Shown as "2.5 / 2.5 mg" and "80 / 80 mg" for a man of 30: both count, on Today and in the list.
+    // Shown as "2.5 of 2.5 mg" and "80 of 80 mg" for a man of 30: both count.
     v[I.riboflavin] = 2.47;
     v[I.vitC] = 79.6;
     // Shown as "24 g" against a 24 g limit: not over. One more gram is.
     v[I.satfat] = 24.4;
-    expect(nutrientRings(v)[3]).toMatchObject({ on: 2, of: 20 });
-    expect(microRows(v)).toMatchObject({ onTarget: 2, counted: 20 });
-    expect(nutrientRings(v)[1]).toMatchObject({ text: '24', over: false });
+    expect(reachedOf(microList(v))).toEqual({ on: 2, of: 20 });
+    const fat = () => microList(v).find((m) => m.key === 'satfat')!.state;
+    expect(fat()).toBe('near');
     v[I.satfat] = 24.6;
-    expect(nutrientRings(v)[1]).toMatchObject({ text: '25', over: true });
+    expect(fat()).toBe('over');
   });
 });
 
@@ -526,18 +491,6 @@ describe('Today copy', () => {
     expect(head).not.toContain('protein');
     expect(html.match(/<button class="mfood" data-act="entry" data-k="[^"]+">/g)).toHaveLength(2);
   });
-  it('opens a More sheet titled with the meal, with Move or copy and Save as meal rows', async () => {
-    const { S } = await import('../src/app');
-    const { pickMealMore, mealMoreSheet } = await views();
-    S.days[D] = { e: [entry('l', 300, 10), entry('l', 100, 5)] };
-    pickMealMore(D, 'l');
-    const sh = mealMoreSheet();
-    expect(sh.title).toBe('Lunch');
-    expect(sh.body).toContain('data-act="mealmove" data-k="l"');
-    expect(sh.body).toContain('data-act="mealsave" data-k="l"');
-    expect(sh.body).toContain('Move or copy');
-    expect(sh.body).toContain('Save as meal');
-  });
   it('shows the calorie card without "Today\'s budget" and says "eaten" once', async () => {
     const { S } = await import('../src/app');
     const { heroHtml } = await views();
@@ -565,9 +518,9 @@ describe('Today copy', () => {
     // the Food log link moved into the card, so it is the only one
     expect(hero).toContain('data-act="foodlog"');
     expect(hero).toContain('Food log');
-    // the nutrients are one line at the foot of the card, which opens the Nutrients sheet
+    // the vitamins and minerals are one line at the foot of the card, which opens them
     expect(hero).toContain('data-act="nutri" data-k="n"');
-    expect(hero).toMatch(/<span>(?:<i class="ndot" aria-hidden="true"><\/i>)?(Too much [a-z ]+|[A-Za-z ]+ is close to its limit|Nutrients[^<]*)<\/span>/);
+    expect(hero).toMatch(/<b>Micronutrients<\/b><span class="sr">\. <\/span><small>(?:<i class="ndot" aria-hidden="true"><\/i>)?(Too much [a-z ]+|[A-Za-z ]+ is close to its limit|\d+ of 20 reached, nothing too high)<\/small>/);
   });
   it('marks protein reached with a tick beside its label, not a black note', async () => {
     const { S } = await import('../src/app');

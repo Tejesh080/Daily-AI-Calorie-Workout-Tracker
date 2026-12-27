@@ -13,7 +13,7 @@ export const I = Object.fromEntries(NKEYS.map((k, i) => [k, i])) as Record<NKey,
 
 export const META: Record<NKey | 'omega3', { label: string; unit: string }> = {
   kcal: { label: 'Energy', unit: 'kcal' }, protein: { label: 'Protein', unit: 'g' }, carbs: { label: 'Carbs', unit: 'g' },
-  fat: { label: 'Fat', unit: 'g' }, satfat: { label: 'Saturated fat', unit: 'g' }, sugar: { label: 'Sugars', unit: 'g' },
+  fat: { label: 'Fat', unit: 'g' }, satfat: { label: 'Saturated fat', unit: 'g' }, sugar: { label: 'Sugar', unit: 'g' },
   fibre: { label: 'Fibre', unit: 'g' }, sodium: { label: 'Sodium', unit: 'mg' }, potassium: { label: 'Potassium', unit: 'mg' },
   calcium: { label: 'Calcium', unit: 'mg' }, iron: { label: 'Iron', unit: 'mg' }, magnesium: { label: 'Magnesium', unit: 'mg' },
   zinc: { label: 'Zinc', unit: 'mg' }, phosphorus: { label: 'Phosphorus', unit: 'mg' }, selenium: { label: 'Selenium', unit: 'µg' },

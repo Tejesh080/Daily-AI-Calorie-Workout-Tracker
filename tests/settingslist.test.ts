@@ -19,7 +19,7 @@ const at = (hash: string) => {
   app.route();
 };
 const read = (h: string) => h.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ').replace(/ ([,.])/g, '$1').trim();
-const lines = () => Object.fromEntries([...settings.vSettings().replace(/<wbr>/g, '').matchAll(/<a class="setrow" href="#settings\?(\w+)"><span><b>([^<]+)<\/b><small>([^<]*)</g)].map((m) => [m[1], `${m[2]}: ${read(m[3])}`]));
+const lines = () => Object.fromEntries([...settings.vSettings().replace(/<wbr>/g, '').matchAll(/<a class="setrow" href="#settings\?(\w+)"><svg class="setic"[\s\S]*?<\/svg><span><b>([^<]+)<\/b><small>([^<]*)</g)].map((m) => [m[1], `${m[2]}: ${read(m[3])}`]));
 
 beforeEach(() => {
   const s = defaultState();
@@ -125,7 +125,7 @@ describe('Back up and sync', () => {
   });
   it('is a line that opens what an account is for, and has no page while nobody is signed in', () => {
     const list = settings.vSettings();
-    expect(list).toMatch(/<button type="button" class="setrow" data-act="signin"><span><b>Back up and sync<\/b><small>Sign in with Google to keep a copy of your data<\/small>/);
+    expect(list).toMatch(/<button type="button" class="setrow" data-act="signin"><svg class="setic"[\s\S]*?<\/svg><span><b>Back up and sync<\/b><small>Sign in with Google to keep a copy of your data<\/small>/);
     at('#settings?account');
     expect(settings.vSettings()).toBe(list);
   });

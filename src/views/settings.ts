@@ -1,6 +1,7 @@
 import { aiReady } from '../ai';
 import { anyPhoto, deletePhotos } from '../photos';
 import { remindCard, remindersOn, switchRow } from './remind';
+import { SET_ICON } from './seticons';
 import { S, act, adopted, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, partOf, render, replaceState, reportError, save, sheet, sheetClosers, sheetView, tab, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, TARGET_RANGE, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
@@ -403,7 +404,7 @@ const ACCOUNT = 'Back up and sync';
 /** Signed out: the line of the list that opens what an account is for (signInSheet()). */
 const signRow = () =>
   offered() && !inAccount()
-    ? `<button type="button" class="setrow" data-act="signin"><span><b>${ACCOUNT}</b><small>Sign in with Google to keep a copy of your data</small></span>${goSvg}</button>`
+    ? `<button type="button" class="setrow" data-act="signin">${SET_ICON.account}<span><b>${ACCOUNT}</b><small>Sign in with Google to keep a copy of your data</small></span>${goSvg}</button>`
     : '';
 /** Signed in: whose account it is, how far syncing is, and the two ways out. */
 const accountPart = (): Part => ({
@@ -611,7 +612,7 @@ function parts(): Part[] {
   ]; // prettier-ignore
 }
 const partNow = () => parts().find((x) => x.k === inner());
-const setRow = (x: Part) => `<a class="setrow" href="#settings?${x.k}"><span><b>${x.title}</b><small>${x.form && unsaved.has(x.form) ? 'Changed, not saved yet' : x.k === 'account' ? mail(x.line) : esc(withUnits(x.line))}</small></span>${goSvg}</a>`;
+const setRow = (x: Part) => `<a class="setrow" href="#settings?${x.k}">${SET_ICON[x.k] ?? ''}<span><b>${x.title}</b><small>${x.form && unsaved.has(x.form) ? 'Changed, not saved yet' : x.k === 'account' ? mail(x.line) : esc(withUnits(x.line))}</small></span>${goSvg}</a>`;
 function settingsList() {
   const all = parts();
   return `${movedCard()}${targetSlab(S.targets, true)}

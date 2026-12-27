@@ -23,7 +23,7 @@
 @font-face{font-family:Rupee;font-weight:300 900;font-display:swap;src:url(./fonts/rupee.woff2) format("woff2-variations");unicode-range:U+20B9}
 :root{color-scheme:light dark;
 --fs-label:clamp(13px,9.41px + 1.136vw,14.5px);--fs-input:clamp(16px,12.41px + 1.136vw,17.5px);--fs-note:clamp(14px,10.41px + 1.136vw,15.5px);--fs-body:clamp(15.5px,11.91px + 1.136vw,17px);--fs-title:clamp(18.3px,12.87px + 1.7vw,20.5px);--fs-num:clamp(20px,12.82px + 2.27vw,23px);--fs-head:clamp(22.3px,13.27px + 2.84vw,26px);--fs-big:clamp(31px,16.6px + 4.55vw,37px);--fs-hero:clamp(57.5px,21.1px + 11.36vw,72px);
---bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#4B4A44,#BDBCB3);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
+--bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#4B4A44,#BDBCB3);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--v-lime:#D4FF3A;--v-gold:#FFB23F;--v-red:#FF5A73;--v-ink:#0E0F0C;--jar:light-dark(#E6F2AE,#39441B);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
 --ui:Text,Rupee,system-ui,sans-serif;--disp:Figures,Text,Rupee,system-ui,sans-serif;--wt:450;--ws:480;--wm:570;--wb:650;--wn:500;
 --r:28px;--rm:18px;--ri:14px;--rs:8px;--rp:24px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
 --snappy:cubic-bezier(.22,.9,.3,1);--bouncy:cubic-bezier(.3,1.5,.5,1);--gentle:cubic-bezier(.25,.7,.35,1);--roll:cubic-bezier(.24,.8,.32,1);
@@ -321,18 +321,81 @@ details.card>summary{margin:-4px 0}
 .macros details{border-top:1px solid var(--line);margin:0 -16px;padding:0 16px}
 .macros details summary{font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
 .macros details summary small{margin-left:auto;white-space:nowrap}
-/* One column, so the bars start at one edge and can be read against each other. */
-.micros{display:grid;gap:12px;margin-top:8px}
-/* Name and amount share a line when they fit; a long amount at large text goes under the name */
-.mi{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;font-size:var(--fs-note);align-items:baseline}
-.mi span{font-weight:var(--wt)}
-.mi small{text-align:right;font-size:var(--fs-note);margin-left:auto}
-.mi>small:not(:last-child){margin-right:0} /* at the end of its row, though the bar comes after it (public/old.js) */
-.mi.unk small{color:var(--mute)}
-.mi i{flex:0 0 100%;display:block;height:4px;border-radius:var(--rp);background:var(--track);overflow:hidden}
-.mi i b{display:block;height:100%;border-radius:var(--rp);background:color-mix(in srgb,var(--ink) 70%,transparent)}
-/* Lime at target, red past a limit, ink otherwise (the group heading says below target): one meaning per colour. */
-.mi.ok i b{background:var(--pro)}.mi.near i b{background:var(--eaten)}.mi.over i b{background:var(--over)}.mi.part i b{opacity:.5}
+/* ---------- vitamins and minerals (src/views/micro.ts, src/views/nutrition.ts) ---------- */
+/* A jar for each: the light in it rises to how much of the target the day has, and the whole jar lights up once it is reached.
+   Four in a row for the vitamins; the minerals are wide, with the name beside a sign few people know, and fill from the left. The lit
+   one is lime with black on it in both modes. */
+.mts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.mt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:calc(80px * min(var(--ts,1),1.4));padding:10px 4px 9px 10px;overflow:hidden;isolation:isolate;border:1px solid var(--edge);border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.mt:active,.ml:active{transform:scale(var(--press))}
+.mt i{position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;background:var(--jar);transform-origin:50% 100%;transition:transform 300ms var(--gentle)}
+.mt b{font-size:var(--fs-num);font-weight:var(--wm);line-height:1.1}
+.mt svg{display:block;width:26px;height:26px;margin:-1px 0 0 -2px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mtn,.mt small{font-size:calc(var(--fs-label) * min(var(--ts,1),1.4) / var(--ts,1));line-height:1.25;white-space:nowrap}
+.mt small{margin-top:auto;color:var(--mute)}
+.mt.ok{border-color:transparent;background:var(--v-lime);color:var(--v-ink)}
+.mt.ok i{background:none}
+.mt.ok small{color:inherit;font-weight:var(--wm)}
+.mt.unk{border-style:dashed;border-color:var(--field);background:none;color:var(--mute)}
+.mts.named{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mts.named .mt{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:calc(60px * min(var(--ts,1),1.4));padding:8px 8px 8px 12px}
+.mts.named .mt i{transform-origin:0 50%}
+.mts.named .mt b{flex:none;min-width:calc(33px * min(var(--ts,1),1.4))}
+.mts.named .mtn{display:flex;flex-direction:column;min-width:0;font-size:var(--fs-note);font-weight:var(--wm)}
+.mts.named small{margin:0;font-weight:var(--wt)}
+.mts+.note,.nsl+.ghost{margin-top:12px}
+@media (max-width:345px){.mts:not(.named){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bigtext .mts:not(.named){grid-template-columns:repeat(3,minmax(0,1fr))}
+.hugetext .mts:not(.named){grid-template-columns:repeat(2,minmax(0,1fr))}
+.hugetext .mts.named{grid-template-columns:minmax(0,1fr)}
+/* What to keep low: two with a limit and a bar that fills towards it, two without. */
+.mls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ml{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:13px 14px 12px;border:1px solid var(--edge);border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.ml>span{font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25}
+.ml b{font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.1}
+.ml b small{font-family:var(--ui);font-weight:var(--wt);letter-spacing:0;color:var(--mute);font-size:var(--fs-note)}
+.ml>small{margin-top:auto;font-size:var(--fs-label);line-height:1.25;color:var(--mute)}
+.ml i{display:block;align-self:stretch;height:6px;margin:3px 0 1px;overflow:hidden;border-radius:var(--rp);background:var(--track)}
+.ml u{display:block;height:100%;border-radius:var(--rp);background:var(--mute);transition:width 300ms var(--gentle)}
+.ml.near u{background:var(--eaten)}.ml.over u{background:var(--over)}
+.ml.over b{color:var(--over)}
+.hugetext .mls{grid-template-columns:minmax(0,1fr)}
+/* The slab over them, and the one of a single nutrient: the number, what it is out of, and the dial. */
+.mnh,.mno{padding:18px}
+.mnh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px}
+.mnt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mnt b{font-family:var(--disp);font-size:calc(min(var(--fs-hero), 17vw) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1}
+.mno .mnt b{font-size:calc(min(var(--fs-hero), 13.5vw) / var(--ts,1))}
+.mnt b small{font-family:var(--ui);font-size:calc(var(--fs-title) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
+.mnt span{font-weight:var(--wm)}
+.mnh p,.mno p{flex:1 0 100%;margin:0;font-size:var(--fs-note);color:var(--mute)}
+.mno{display:flex;flex-direction:column;gap:14px}
+.mno .track{--c:var(--pro)}
+.mno.lim .track{--c:var(--mute)}
+.mno.near .track{--c:var(--eaten)}
+.mno.past .track{--c:var(--over)}
+.mno.past .mnt b{color:var(--over)}
+.mdial{flex:none;width:112px;height:112px}
+.mdial path{fill:none;stroke:var(--track);stroke-width:5.4;stroke-linecap:round}
+.mdial .v{stroke:var(--pro);stroke-opacity:.55;stroke-dasharray:100 200;transition:stroke-dashoffset 300ms var(--gentle)}
+.mdial .ok{stroke-opacity:1}
+/* Foods with how much each gave: the name, its amount, and how that compares. */
+.nsl{padding:2px 14px}
+.nsr{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule)}
+.nsr:last-child{border-bottom:0}
+.nsr>.mpic{width:44px;height:44px}
+.pics>.nsr>button:first-child{padding-left:54px}
+.bigtext .pics>.nsr>button:first-child{padding-left:0}
+.nsr>button:not(.mpic){flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0;min-height:56px;padding:9px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.nsr>button:not(.mpic):active{opacity:.6}
+.nsn{flex:1 1 auto;width:min-content;min-width:0;display:flex;flex-direction:column;gap:1px;overflow-wrap:break-word}
+.nsn b{font-weight:var(--wt);line-height:1.25}
+.nsn small{font-size:var(--fs-note);color:var(--mute)}
+.nsr em{margin-left:auto;font-style:normal;font-weight:var(--wm);white-space:nowrap}
+.nsr em:not(:last-child){margin-right:0} /* at the end of its row, though the bar comes after it (public/old.js) */
+.nsr i{flex:0 0 100%;display:block;height:4px;overflow:hidden;border-radius:var(--rp);background:var(--track)}
+.nsr u{display:block;height:100%;border-radius:var(--rp);background:color-mix(in srgb,var(--ink) 60%,transparent)}
+.sheet-h .x+div{margin-left:0}
 
 /* ---------- food rows ---------- */
 .mfoods{display:flex;flex-direction:column;margin-top:4px}
@@ -357,11 +420,6 @@ details.card>summary{margin:-4px 0}
 /* The name, with the amount logged under it. */
 .mfood .mn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:1px}
 .mfood .mn small{font-size:var(--fs-note);color:var(--mute)}
-.mmore{display:flex;flex-direction:column;padding:4px 18px}
-.mmrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--rule);background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
-.mmrow:first-child{border-top:0}
-.mmrow b{font-size:var(--fs-body);font-weight:var(--wm)}
-.mmrow small{font-size:var(--fs-note);color:var(--mute)}
 /* ---------- the diary on Today ---------- */
 /* What was eaten, straight on the page with a line between meals: a meal's drawing, name and calories, and the same round +
    on every meal. Opened, its foods stand under its name, their calories in a column under the meal's. */
@@ -388,10 +446,8 @@ details.card>summary{margin:-4px 0}
 .diary .mfood .mn small{white-space:nowrap}
 /* A wider space before the amount, which stays behind when the amount goes to a line of its own. */
 .wsp{padding-right:4px}
-.dacts{display:flex;padding:0 0 12px 36px}
-.dacts .link{min-height:34px;padding:0;font-size:var(--fs-note)}
 .mhello{margin:14px 0 -6px;font-size:var(--fs-body);line-height:1.4;color:var(--mute)}
-.hugetext .diary .mfoods,.hugetext .dacts{padding-left:0}
+.hugetext .diary .mfoods{padding-left:0}
 /* The photo of a meal (src/photos.ts) stands before its row, on Today in the column of the drawings. */
 .prow{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:4px 0}
 .prow>.mfood,.prow>.ri{flex:1 1 0;width:auto;min-width:0}
@@ -411,19 +467,20 @@ details.card>summary{margin:-4px 0}
 .diary .pics>.dish:not(.haspic)>.dfoods{margin-left:8px}
 .bigtext .pics .swp:not(.swpic){padding-left:0}
 .bigtext .pics>.dish:not(.haspic)>.dfoods{margin-left:0}
-/* A row that is pulled to the left (src/views/swipe.ts). Its buttons are put there as it goes and grow
-   out of the edge behind it. The row fades where it leaves, or half a number stood there. */
-.swp{position:relative;touch-action:pan-y;--dx:0px}
-.swp.on>.swi{transform:translateX(var(--dx));-webkit-mask-image:linear-gradient(90deg,transparent calc(0px - var(--dx)),#000 calc(min(28px,0px - var(--dx)) - var(--dx)));mask-image:linear-gradient(90deg,transparent calc(0px - var(--dx)),#000 calc(min(28px,0px - var(--dx)) - var(--dx)))}
-.swa{position:absolute;right:0;top:50%;display:flex;width:calc(0px - var(--dx) - 10px);height:max(100%,54px);transform:translateY(-50%);overflow:hidden;border-radius:var(--ri);z-index:1}
-.swb{flex:1 0 76px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:calc(var(--fs-label) * min(var(--ts,1),1.1) / var(--ts,1));line-height:1.1;font-weight:var(--wm);cursor:pointer}
-.swb:first-child{border-radius:var(--ri) 0 0 var(--ri)}
-.swb:last-child{border-radius:0 var(--ri) var(--ri) 0}
-.swb:only-child{border-radius:var(--ri)}
-.swb+.swb{border-left:1px solid color-mix(in srgb,var(--bg) 22%,transparent)}
-.swb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* A row that is pulled to the left (src/views/swipe.ts). The food stays, and its buttons grow out of the right edge with the finger
+   (--dx: how far, --p: 0 to 1). The food fades where they begin, or half a number stood there. Their colours are the same in both
+   modes, with black on them: 6 to 1 on the red, more on the others. */
+.swp{position:relative;touch-action:pan-y;--dx:0px;--p:0}
+.swp.on>.swi{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% + var(--dx) - 30px),rgba(0,0,0,0) calc(100% + var(--dx)));mask-image:linear-gradient(90deg,#000 calc(100% + var(--dx) - 30px),rgba(0,0,0,0) calc(100% + var(--dx)))}
+.swa{position:absolute;right:0;top:50%;display:flex;gap:6px;width:calc(0px - var(--dx) - 10px);height:max(100% - 8px,56px);max-height:72px;transform:translateY(-50%);z-index:1}
+.swb{flex:1 1 0;min-width:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;overflow:hidden;border:0;border-radius:var(--rm);color:var(--v-ink);font:inherit;font-size:calc(var(--fs-label) * min(var(--ts,1),1.1) / var(--ts,1));line-height:1.1;font-weight:var(--wm);white-space:nowrap;cursor:pointer;transition:filter 120ms var(--out)}
+.swb.again{background:var(--v-lime)}.swb.fav{background:var(--v-gold)}.swb.del{background:var(--v-red)}
+/* While there is no room for the word yet, the icon stands in the middle. */
+.swb svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:translateY(calc((1 - var(--p)) * 9px)) scale(calc(.5 + .5 * var(--p)))}
+.swb svg .f{fill:currentColor}
+.swb>span{opacity:calc(var(--p) * 2.5 - 1.5)}
 .swb.on svg,.favx.on svg,.favb[aria-pressed=true] svg{fill:currentColor}
-.swb:active{opacity:.75}
+.swb:active{filter:brightness(.86)}
 /* The star in the corner of an edit sheet's card. */
 .favb{position:relative;float:right;display:flex;align-items:center;gap:6px;min-height:40px;margin:-6px -6px 0 10px;padding:0 14px 0 11px;border:1px solid var(--btn-edge);border-radius:var(--rp);background:none;color:var(--ink);font:inherit;font-size:var(--fs-note);font-weight:var(--wm);cursor:pointer}
 .favb svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
@@ -622,9 +679,14 @@ details.card>summary{margin:-4px 0}
 /* One line that opens something: the nutrients at the foot of the calorie card, and the week's suggestion under it. */
 .nfoot,.wkline{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.25;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
 .nfoot:active,.wkline:active{opacity:.6}
-.nfoot{margin:12px 0 -10px;padding:6px 0 0;border-top:1px solid var(--rule)}
+.nfoot{gap:12px;margin:14px 0 -8px;padding:10px 0 0;border-top:1px solid var(--rule)}
 .wkline{margin:8px 0 -8px;padding:0}
 .nfoot>span:not(.sr),.wkline>span{flex:1;min-width:0}
+.nfoot>span:not(.sr){display:flex;flex-direction:column;gap:1px}
+.nfoot b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
+.nfoot small{font-size:var(--fs-note);line-height:1.25;color:var(--mute)}
+.nfoot .mdial{width:38px;height:38px;margin-left:-2px}
+.nfoot .mdial path{stroke-width:6.4}
 .nfoot>svg.go,.wkline>svg.go{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ndot{display:inline-block;width:8px;height:8px;margin-right:9px;vertical-align:1px;border-radius:50%;background:var(--eaten)}
 .nfoot.over .ndot{background:var(--over)}
@@ -693,7 +755,6 @@ details.card>summary{margin:-4px 0}
 
 /* ---------- small pieces ---------- */
 .sw{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
-.micros+.note{margin-top:10px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chips.tools{margin-top:8px}
@@ -1130,11 +1191,17 @@ h2[tabindex]:focus{outline:0}
 .setrow+.setrow{border-top:1px solid var(--rule)}
 button.setrow{width:calc(100% + 16px);border:0;background:none;text-align:left;cursor:pointer}
 .setrow:active{transform:scale(var(--press-l))}
+/* What each line is about, as a thing (src/views/seticons.ts): flat, in the data colours, details in ink or cut out of it. */
+.setrow{gap:14px}
+.setic{flex:none;width:36px;height:36px}
+.setic .fat{fill:var(--fat)}.setic .eat{fill:var(--eaten)}.setic .wat{fill:var(--water)}.setic .carb{fill:var(--carb)}.setic .pro{fill:var(--pro)}.setic .fib{fill:var(--fib)}.setic .ink{fill:var(--ink)}.setic .card{fill:var(--card)}
+.setic .line,.setic .cut{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.setic .cut{stroke:var(--card)}
 .setrow:focus-visible{outline-offset:-2px;border-radius:var(--ri)}
 .setrow>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;overflow-wrap:break-word}
 .setrow b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
 .setrow small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.setrow svg,.tslab .ct svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.setrow svg.go,.tslab .ct svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 a.tslab{display:block;border-radius:var(--r);color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
 a.tslab:active{transform:scale(var(--press-l))}
 .tslab .ct{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}
@@ -1776,7 +1843,6 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* At the largest text the two are one above the other, or "keyboard’s" breaks in the narrow one. */
 .hugetext .qai{flex-direction:column}
 .hugetext .qcam{display:flex;flex-direction:row;gap:10px}
-.mgrp{padding:16px 18px}
 .mnote{margin:12px 0 0}
 .mnote>summary{min-height:48px;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
 .mnote .note{margin:0 0 4px}
@@ -1885,14 +1951,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b{corner-shape:superellipse(1.4)}
 .hhot,.sheet-p::before{corner-shape:inherit}
 }
-/* The slab: the one card in the other colour. A thick piece: lit along its top edge, with a deep shadow under it. A band of light lies
-   across it and moves as the page scrolls or the card is pulled (--sheen, src/effects.ts), so it reads as a surface and not as a box. */
+/* The slab: the one card in the other colour. A thick piece: lit along its top edge, with a deep shadow under it. A band of light
+   that lay across it and moved as the page scrolled went on 27 December 2026 (the owner: "very unprofessional"). */
 .hero{background:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,0) 60%,rgba(0,0,0,.05)),light-dark(#161715,#F3F0E7);border-color:transparent;box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.16),#FFFFFF),0 2px 4px light-dark(rgba(30,26,14,.16),rgba(0,0,0,.4)),0 26px 44px -22px light-dark(rgba(30,26,14,.55),rgba(0,0,0,.9))}
 /* Over the target: a red light behind the ring (--lx, --ly: its middle at every text size), which the edge of the slab nearest to it catches. How strong it is says how far
    over the day is (--tw 'hot', calArcs()). The number and its word are red with it. */
-.hero::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:light-dark(rgba(255,255,255,.075),rgba(255,255,255,.75));-webkit-mask:linear-gradient(112deg,rgba(0,0,0,0) 38%,#000 50%,rgba(0,0,0,0) 62%) 24% 0/260% 100% no-repeat;mask:linear-gradient(112deg,rgba(0,0,0,0) 38%,#000 50%,rgba(0,0,0,0) 62%) 24% 0/260% 100% no-repeat}
-@supports (animation-timeline:scroll()){.hero::after{animation:sheen linear both;animation-timeline:scroll();animation-range:0 420px}}
-@keyframes sheen{from{-webkit-mask-position:24% 0;mask-position:24% 0}to{-webkit-mask-position:88% 0;mask-position:88% 0}}
 .hero[data-days]{touch-action:pan-y;transform-origin:50% 100%}
 /* The day beside the one on screen, while the card is pulled. What is off the screen makes the page no wider, or the tab bar moves. */
 .hero.nextday{position:absolute;margin:0;z-index:1}
@@ -1942,13 +2005,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @keyframes hcool{from{opacity:1}}
 @keyframes hpulse{from{opacity:.8;transform:scale(.98)}to{opacity:0;transform:scale(1.3)}}
 @keyframes hbloom{from{opacity:0}40%{opacity:1}}
-/* What src/effects.ts puts on the page for a moment: food on its way to the ring, the ring that goes out where it lands, the colour of the +
-   as its menu pours out of it. None of it takes a tap. */
+/* What src/effects.ts puts on the page for a moment: food on its way to the ring, the ring that goes out where it lands. None of it takes a tap. */
 .fxfood,.fxring{position:fixed;z-index:80;pointer-events:none;will-change:transform}
 .fxfood{object-fit:cover;box-shadow:0 14px 30px -12px rgba(0,0,0,.45)}
 i.fxfood{border-radius:50%;background:var(--eaten)}
 .fxring{border-radius:50%;border:2.5px solid currentColor}
-.fxpour{position:absolute;inset:0;z-index:5;border-radius:inherit;background:var(--acc);pointer-events:none}
 /* The numbers of the day wait until the food has landed. */
 .late .cring circle,.late .hero .dstack,.late .hero .track i{transition-delay:430ms}
 /* The calorie card made small, in the header (follow()). It stands over nothing and moves nothing as it comes. */
@@ -2034,7 +2095,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .wk .fg{stroke:var(--mute)}
 .ptick{stroke:currentColor}
 .track,.prog{background:var(--track)}
-.mi i b{background:var(--mute)}
+.nsr u{background:var(--mute)}
 .tgt.ok{background:var(--panel)}
 .rest button,.rest.go button,.rbar{background:rgba(127,127,127,.3)}
 .akday .b{background:rgba(127,127,127,.5)}

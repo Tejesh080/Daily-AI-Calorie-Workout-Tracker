@@ -275,7 +275,7 @@ function detailBody() {
   <button class="ghost wide" data-act="faddmore" style="margin-top:8px">Add and pick another</button>
   <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="fmode" data-k="search">Back to search</button>${recipe ? '<button class="link" data-act="redit">Edit recipe</button>' : ''}</div>
   <div id="fgoes">${goesIn(f, F.grams)}</div>
-  <h3 class="eh">More nutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
+  <h3 class="eh">Micronutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
   ${f.src === 'r' ? '<p class="note">Estimate for a typical home recipe.</p>' : ''}
   ${f.src === 'o' ? '<p class="note">From Open Food Facts, added by users. Check it against the pack.</p>' : ''}
   ${f.src === 'n' ? '<p class="note">Measured, from the official Indian food tables. What was not measured is left blank.</p>' : ''}
@@ -292,8 +292,8 @@ export function customBody() {
   <div class="full"><small id="cbasisl">Numbers on the pack are</small><div class="seg" role="group" aria-labelledby="cbasisl" style="margin-top:4px"><button type="button" data-act="cbasis" data-k="100" aria-pressed="true">Per 100 g</button><button type="button" data-act="cbasis" data-k="serv" aria-pressed="false">Per serving</button></div></div>
   <label id="servwrap" hidden>Serving size (g)<input name="serv" type="number" inputmode="decimal" step="any" min="1" disabled></label>
   ${field('kcal', 'Calories (kcal)', 'required')}${field('protein', 'Protein (g)', 'required')}${field('carbs', 'Carbs (g)')}${field('fat', 'Fat (g)')}
-  ${field('satfat', 'Saturated fat (g)')}${field('sugar', 'Sugars (g)')}${field('fibre', 'Fibre (g)')}${field('sodium', 'Sodium (mg)')}
-  <details class="full"><summary>More nutrients (optional)</summary><div class="form">${field('calcium', 'Calcium (mg)')}${field('iron', 'Iron (mg)')}${field('potassium', 'Potassium (mg)')}${field('magnesium', 'Magnesium (mg)')}${field('zinc', 'Zinc (mg)')}${field('vitC', 'Vitamin C (mg)')}${field('vitD', 'Vitamin D (µg)')}${field('vitA', 'Vitamin A (µg)')}${field('vitB12', 'Vitamin B12 (µg)')}${field('folate', 'Folate (µg)')}</div></details>
+  ${field('satfat', 'Saturated fat (g)')}${field('sugar', 'Sugar (g)')}${field('fibre', 'Fibre (g)')}${field('sodium', 'Sodium (mg)')}
+  <details class="full"><summary>Micronutrients (optional)</summary><div class="form">${field('calcium', 'Calcium (mg)')}${field('iron', 'Iron (mg)')}${field('potassium', 'Potassium (mg)')}${field('magnesium', 'Magnesium (mg)')}${field('zinc', 'Zinc (mg)')}${field('vitC', 'Vitamin C (mg)')}${field('vitD', 'Vitamin D (µg)')}${field('vitA', 'Vitamin A (µg)')}${field('vitB12', 'Vitamin B12 (µg)')}${field('folate', 'Folate (µg)')}</div></details>
   <button class="btn wide full">Save food</button></form>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }
@@ -418,11 +418,12 @@ export function pick(f: Food) {
 /** The food on the amount screen, if any. */
 export const selectedFood = () => F.sel;
 /** Shows a food's amount screen in the food sheet, for logging it to the meal the sheet was opened for. It may be a new or changed recipe, which belongs in the lists. */
-export function showFood(f: Food) {
+/** Opens a food to log, with `g` grams of it, or as much as was had last time. */
+export function showFood(f: Food, g?: number) {
   disarm('fforget');
   quick.reset();
   F.sel = f;
-  F.grams = lastGrams(S.used, f);
+  F.grams = g ?? lastGrams(S.used, f);
   F.mode = 'detail';
   F.msg = '';
   openSheet('food');

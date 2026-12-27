@@ -51,7 +51,8 @@ async function load() {
   const { migrate, defaultState } = await import('../src/state');
   const { setDB } = await import('../src/foods');
   setDB(JSON.parse(readFileSync('public/foods.json', 'utf8')));
-  for (const f of ['today', 'food', 'foodlog', 'steps', 'meals', 'train', 'progress', 'settings', 'mealmove', 'quick', 'recipe', 'pro', 'water', 'weight', 'edit', 'savemeal', 'ai']) await import(`../src/views/${f}.ts`);
+  for (const f of ['today', 'food', 'foodlog', 'steps', 'meals', 'train', 'progress', 'settings', 'mealmove', 'nutrition', 'quick', 'recipe', 'pro', 'water', 'weight', 'edit', 'ai']) await import(`../src/views/${f}.ts`);
+  const { openMealMove } = await import('../src/views/mealmove');
   const logic = await import('../src/logic');
   const { widgetData } = await import('../src/widget');
   const { foodLogCsv } = await import('../src/export');
@@ -140,7 +141,11 @@ async function load() {
       tap('lifthist', 'bench');
       for (const a of ['h2oopen', 'stopen', 'wopen', 'foodlog']) tap(a);
       for (const a of ['dish', 'dishedit']) tap(a, 'd0');
-      for (const a of ['mealmore', 'mealmove', 'savemeal']) tap(a, 'l');
+      try {
+        openMealMove(day(0), 'l');
+      } catch {
+        // there is no page to draw on here; what it opened is drawn below
+      }
       tap('nutri', 'n');
       tap('exchg', 'squat');
       tap('prog', 'UA');

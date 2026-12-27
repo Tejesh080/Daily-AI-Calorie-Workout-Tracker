@@ -19,10 +19,13 @@ The colours are the ones the live app has: a warm page, a black calorie card in 
 | log from another tab | it flies to the Today tab | the same |
 | scroll Today | the card draws back, and "810 left" stands in the header | what is left, while you go through the meals |
 | pull the calorie card sideways | the day beside it comes along | there is a day before this one |
-| tap + | the menu pours out of the button | where it came from |
 | open a meal | its foods unroll and the rows below glide down | nothing jumped |
 | add water | it is poured into a glass, which fills and comes to rest (`2026-12-27-3d-things-design.md`) | there is more now |
 | tick a set | the tick is drawn, a ring goes out, the row is swept | it counts |
 | choose a tab | its icon moves once | you are here |
 
 Limits: nothing holds a tap up, everything ends within 0.9 s, and with less motion none of it runs.
+
+## Taken out again on 27 December 2026
+
+The owner, after using it: the band of light that moved over the slab ("What is shimmering effect doing here? ... It is very unprofessional") and the lime that poured out of the + into its menu ("there's a green light shade that is hurting my eyes"). Nothing glints or moves by itself on a card, and no surface flashes in lime.
