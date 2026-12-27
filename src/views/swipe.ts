@@ -124,8 +124,8 @@ function set(el: HTMLElement, x: number) {
   // How far open, 0 to 1: the icons and the words come up with it.
   el.style.setProperty('--p', Math.min(1, -x / (wide.get(el) || 1)).toFixed(3));
 }
-/** How wide one button is with the space beside it: a little wider with larger text, and closer on a narrow phone, for the food's name. */
-const buttonWide = () => (innerWidth < 345 ? 70 : 74) * Math.min(1.2, Math.max(1, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1));
+/** How wide one button is with the space beside it: wider with larger text and on a wider phone, where the words are larger too. */
+const buttonWide = () => Math.max(70, Math.min(82, 74 + (innerWidth - 360) * 0.12)) * Math.min(1.2, Math.max(1, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1));
 /** The space between the food and its buttons (.swa in src/styles.css). */
 const GAP = 10;
 /** How long a row takes to come to rest. */
