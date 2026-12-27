@@ -1,6 +1,7 @@
 # Contributing to Cals and Reps
 
-Thanks for helping. This page is the short version; [AGENTS.md](AGENTS.md) has every rule in full and
+Thanks for helping. This page is the short version; [AGENTS.md](AGENTS.md) has the rules for every job and
+says which file of [docs/rules](docs/rules) to read for the part you change, and
 [docs/NEXT.md](docs/NEXT.md) says where the build stands and what comes next. Everyone taking part follows the
 [code of conduct](CODE_OF_CONDUCT.md).
 

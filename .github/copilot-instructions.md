@@ -1,6 +1,6 @@
 # Instructions for GitHub Copilot (code review and chat)
 
-Cals and Reps is a fat-loss tracker for Indian users: food logging with micronutrients, a strength program, weight trend and a grocery list. It ships as an Android app (Capacitor) and a website from the same Vite build. Read `AGENTS.md` for the full rules; the ones that matter most in review:
+Cals and Reps is a fat-loss tracker for Indian users: food logging with micronutrients, a strength program, weight trend and a grocery list. It ships as an Android app (Capacitor) and a website from the same Vite build. Read `AGENTS.md` for the rules, and the file of `docs/rules/` it names for the part that changed; the ones that matter most in review:
 
 ## Correctness and safety
 - Views are HTML template strings. Every user or database string put into HTML must go through `esc()`. Flag any `${...}` of user data without it.

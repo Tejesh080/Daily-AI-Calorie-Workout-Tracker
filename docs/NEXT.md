@@ -1,10 +1,12 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 27 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 27 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
 
 ## Start here: what is waiting, 27 December 2026
+
+**Evening of 27 December.** The mic of the keyboard works in the app (`captureInput`), the four meals have a thing in 3D and say how they stand, protein, carbs and fat are dials of liquid like the step ring, and the big calorie ring keeps its ticks: the owner said yes to all of it for main once the Android check passes. The rules were split up by topic (`docs/rules/`). An opened dish with its picture on top is on the work branch and waits for the owner's yes.
 
 **The owner's six points of 27 December 2026** are on main and live (`8aaefff`): no light that moves over cards, no flash of the +, no "Move, copy or save", icons in Settings, a new swipe on foods, and Micronutrients with tiles, a dial and a page for each: `docs/superpowers/specs/2026-12-27-micronutrients-design.md`. The clean-up of the same day went before them (`7a40660`).
 
