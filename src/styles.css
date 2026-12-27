@@ -23,8 +23,7 @@
 @font-face{font-family:Rupee;font-weight:300 900;font-display:swap;src:url(./fonts/rupee.woff2) format("woff2-variations");unicode-range:U+20B9}
 :root{color-scheme:light dark;
 --fs-label:clamp(13px,9.41px + 1.136vw,14.5px);--fs-input:clamp(16px,12.41px + 1.136vw,17.5px);--fs-note:clamp(14px,10.41px + 1.136vw,15.5px);--fs-body:clamp(15.5px,11.91px + 1.136vw,17px);--fs-title:clamp(18.3px,12.87px + 1.7vw,20.5px);--fs-num:clamp(20px,12.82px + 2.27vw,23px);--fs-head:clamp(22.3px,13.27px + 2.84vw,26px);--fs-big:clamp(31px,16.6px + 4.55vw,37px);--fs-hero:clamp(57.5px,21.1px + 11.36vw,72px);
---bg:light-dark(#FFFFFF,#0D0D0E);--card:light-dark(#F4F4F2,#1A1A1C);--panel:light-dark(#EBEBE8,#262628);--panel2:light-dark(#E1E1DD,#313134);--line:light-dark(#DADAD6,rgba(255,255,255,.10));--rule:light-dark(#E8E8E5,rgba(255,255,255,.08));--ink:light-dark(#17150F,#F5F4F0);--mute:light-dark(#5A5A55,#B4B5B1);--onink:light-dark(#FFFFFF,#0D0D0E);--pro:light-dark(#00826A,#4FD1B8);--carb:light-dark(#4F55CF,#A3A6FF);--fat:light-dark(#B53C78,#FF93BE);--fib:light-dark(#7D7C74,#9A9992);--water:light-dark(#1779BA,#63BDF5);--over:light-dark(#C6202E,#FF7468);--amber:light-dark(#17150F,#FFB01F);--okc:light-dark(#006B57,#4FD1B8);--eaten:light-dark(#17150F,#FFB01F);--warnbg:light-dark(#FBE7E4,#331613);--track:light-dark(#E1E1DD,#313134);--acc:light-dark(#17150F,#FFB01F);--acc-ink:light-dark(#FFFFFF,#1A1306);
---slab0:light-dark(#FFB01F,#F7A61B);--slab-over:#FF5A45;--slab:var(--slab0);--slab-ink:#1A1306;--slab-mute:#4A380C;--slab-line:rgba(26,19,6,.24);--slab-rule:rgba(26,19,6,.17);--slab-tint:rgba(26,19,6,.1);--slab-tint2:rgba(26,19,6,.17);--slab-warn:#8F0A1C;--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
+--bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#4B4A44,#BDBCB3);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
 --ui:Text,Rupee,system-ui,sans-serif;--disp:Figures,Text,Rupee,system-ui,sans-serif;--wt:450;--ws:480;--wm:570;--wb:650;--wn:500;
 --r:28px;--rm:18px;--ri:14px;--rs:8px;--rp:24px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
 --snappy:cubic-bezier(.22,.9,.3,1);--bouncy:cubic-bezier(.3,1.5,.5,1);--gentle:cubic-bezier(.25,.7,.35,1);--roll:cubic-bezier(.24,.8,.32,1);
@@ -41,9 +40,9 @@
    line before it does not step in, and a long sheet grew past the top of the screen. */
 @supports (height:100dvh){:root{--vh:100dvh}}
 @supports not (color:light-dark(#000,#fff)){
- :root{--edge:rgba(20,21,19,.05);--bg:#FFFFFF;--card:#F4F4F2;--panel:#EBEBE8;--panel2:#E1E1DD;--line:#DADAD6;--rule:#E8E8E5;--ink:#17150F;--mute:#5A5A55;--onink:#FFFFFF;--pro:#00826A;--carb:#4F55CF;--fat:#B53C78;--fib:#7D7C74;--water:#1779BA;--over:#C6202E;--amber:#17150F;--okc:#006B57;--eaten:#17150F;--warnbg:#FBE7E4;--track:#E1E1DD;--acc:#17150F;--acc-ink:#FFFFFF;--slab0:#FFB01F;--glass-hi:transparent}
- @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0D0D0E;--card:#1A1A1C;--panel:#262628;--panel2:#313134;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.08);--ink:#F5F4F0;--mute:#B4B5B1;--onink:#0D0D0E;--pro:#4FD1B8;--carb:#A3A6FF;--fat:#FF93BE;--fib:#9A9992;--water:#63BDF5;--over:#FF7468;--amber:#FFB01F;--okc:#4FD1B8;--eaten:#FFB01F;--warnbg:#331613;--track:#313134;--acc:#FFB01F;--acc-ink:#1A1306;--slab0:#F7A61B;--glass-hi:transparent}}
- :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0D0D0E;--card:#1A1A1C;--panel:#262628;--panel2:#313134;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.08);--ink:#F5F4F0;--mute:#B4B5B1;--onink:#0D0D0E;--pro:#4FD1B8;--carb:#A3A6FF;--fat:#FF93BE;--fib:#9A9992;--water:#63BDF5;--over:#FF7468;--amber:#FFB01F;--okc:#4FD1B8;--eaten:#FFB01F;--warnbg:#331613;--track:#313134;--acc:#FFB01F;--acc-ink:#1A1306;--slab0:#F7A61B;--glass-hi:transparent}}
+ :root{--edge:rgba(20,21,19,.05);--bg:#E8E6DE;--card:#FBFAF6;--panel:#F1EFE8;--panel2:#E5E3DA;--line:#D3D0C5;--rule:#E6E4DC;--ink:#141513;--mute:#4B4A44;--onink:#FBFAF6;--pro:#5E8A00;--carb:#C98512;--fat:#5B67E0;--fib:#8A897F;--water:#0E9DB0;--over:#D11F45;--amber:#E2501A;--okc:#4D6E00;--eaten:#F0561C;--warnbg:#FBE9DF;--track:#E2E0D6;--acc:#141513;--acc-ink:#D4FF3A;--glass-hi:transparent}
+ @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#BDBCB3;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
+ :root[data-theme=dark]{--edge:rgba(255,255,255,.06);--bg:#0E0F0C;--card:#18191A;--panel:#202123;--panel2:#2A2B2D;--line:rgba(255,255,255,.10);--rule:rgba(255,255,255,.07);--ink:#F2F1EA;--mute:#BDBCB3;--onink:#0E0F0C;--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--fib:#8F8F89;--water:#3FD6E8;--over:#FF4D6A;--amber:#FF6A2B;--okc:#D4FF3A;--eaten:#FF5A1F;--warnbg:#2E1A10;--track:#2A2B2D;--acc:#D4FF3A;--acc-ink:#0E0F0C;--glass-hi:transparent}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* Before light-dark() (Chrome 123), a rule that uses it with var() is dropped once values are filled in, so keep the old look there. */
 @supports not (color:light-dark(#000,#fff)){:root .seg{background:var(--panel2)}:root .sheet-p{box-shadow:inset 0 1px 0 var(--glass-hi),0 -18px 40px -16px rgba(41,40,30,.35)}}
@@ -98,7 +97,7 @@ button{cursor:pointer}
 .top{position:sticky;top:0;z-index:20;padding-top:var(--safe-t);background:var(--bg)}
 .top::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line);opacity:0;pointer-events:none;transition:opacity 160ms var(--out)}
 .top.scrolled::after{opacity:1}
-.top .wrap{display:flex;align-items:center;gap:10px;min-height:60px;padding-top:6px;padding-bottom:6px}
+.top .wrap{position:relative;display:flex;align-items:center;gap:10px;min-height:60px;padding-top:6px;padding-bottom:6px}
 .ttl{display:flex;flex-direction:column;flex:1;min-width:0;gap:1px;container-type:inline-size}
 /* The screen's name, with one quiet line under it (the date, the plan). --n is how many letters the name has: a long one
    ("12 days ago", a workout of the person's own) gets the size that fits on one line, down to that of a heading. It
@@ -274,10 +273,11 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .pwr{flex:none;display:flex;align-items:center;gap:2px;text-align:right}
 .pastw svg.go{width:14px;height:14px;margin-left:6px;flex:none;vertical-align:-2px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
-/* What stands on the colour: the first card of a screen, the slab in a sheet, and the header and switches over them. One
-   colour carries it all and everything on it is drawn in one ink, so a bar or a ring needs no second colour to be read.
-   The tokens are swapped here, once. */
-.hero,.onband,body[data-band] .top{--card:var(--slab-tint);--ink:var(--slab-ink);--mute:var(--slab-mute);--line:var(--slab-line);--rule:var(--slab-rule);--track:var(--slab-tint2);--panel:var(--slab-tint);--panel2:var(--slab-tint2);--pro:var(--slab-ink);--carb:var(--slab-ink);--fat:var(--slab-ink);--fib:var(--slab-ink);--water:var(--slab-ink);--eaten:var(--slab-ink);--amber:var(--slab-ink);--okc:var(--slab-ink);--over:var(--slab-warn);--onink:var(--slab);--acc:var(--slab-ink);--acc-ink:var(--slab);--btn-edge:transparent;--field:var(--slab-mute);--gl-fill:var(--slab-tint);--gl-rim:transparent;--gl-edge:transparent;--gl-lift:transparent;--gl-spec:transparent;--gl-spec2:transparent;--gl-sheen:transparent;color:var(--ink)}
+/* The calorie card is the one card in the other colour: black on the light page, cream on the dark one. Its tokens are
+   swapped here, so everything in it (ring, bars, text) follows, on every phone: the build writes light-dark() out for browsers
+   that do not have it. Never inside `@supports (color:light-dark(…))`, where it leaves it as it is: older phones then had a
+   plain card, and iOS 17 never repainted a gradient that holds one when the phone turned dark. */
+.hero{--card:light-dark(#141513,#F1EEE5);--water:light-dark(#4FD8E8,#0E7F92);--line:light-dark(rgba(255,255,255,.12),rgba(20,21,19,.12));--ink:light-dark(#F4F4F1,#141513);--mute:light-dark(#B4B5B1,#54554F);--track:var(--hero-track);--panel:light-dark(#212326,#E6E2D7);--panel2:light-dark(#2C2E31,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FFB23F,#B87A10);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0B0C0D,#D4FF3A);background:var(--card);color:var(--ink)}
 
 /* ---------- Today: macros and nutrients ---------- */
 /* The macro columns (protein, carbs, fat) inside the calorie card; they open the food behind them. */
@@ -294,6 +294,9 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .mc .of{white-space:nowrap}
 .bigtext .mc .of{display:block}
 .mc .track{display:block}
+.mc.just .track{position:relative}
+.mc.just .track::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.9),rgba(255,255,255,0)) 0 0/40% 100% no-repeat;animation:barShine 300ms linear}
+@keyframes barShine{from{background-position:-60% 0}to{background-position:160% 0}}
 .ri.to small{grid-column:1;grid-row:2}
 .ri>svg.go{grid-row:1/3;grid-column:2;align-self:center;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* ---------- macro card ---------- */
@@ -390,7 +393,6 @@ details.card>summary{margin:-4px 0}
 .wsp{padding-right:4px}
 .dacts{display:flex;padding:0 0 12px 36px}
 .dacts .link{min-height:34px;padding:0;font-size:var(--fs-note)}
-.dmeal.opened>.mfoods,.dmeal.opened>.dacts{animation:rise 240ms var(--out) backwards}
 .mhello{margin:14px 0 -6px;font-size:var(--fs-body);line-height:1.4;color:var(--mute)}
 .hugetext .diary .mfoods,.hugetext .dacts{padding-left:0}
 /* The photo of a meal (src/photos.ts) stands before its row, on Today in the column of the drawings. */
@@ -448,7 +450,7 @@ details.card>summary{margin:-4px 0}
 .mpk{margin-top:16px}
 .mpk~.eacts{margin-top:18px}
 /* ---------- Meals: Explore, My plan, Saved ---------- */
-
+.meals>.seg,.pg>.seg{margin-bottom:16px}
 /* The picture of a dish (src/views/dishpic.ts), where there is one: over a card, before a name in a list, over an opened dish.
    Its box has its height before the file is there, so nothing moves. */
 .dpic{display:block;flex:none;object-fit:cover;background:var(--track)}
@@ -497,10 +499,6 @@ details.card>summary{margin:-4px 0}
 .xshelf{--el:max(calc(16px + var(--safe-l)),calc(50vw - 344px));--er:max(calc(16px + var(--safe-r)),calc(50vw - 344px));display:flex;gap:12px;margin:0 calc(-1 * var(--er)) 0 calc(-1 * var(--el));padding:4px var(--er) 14px var(--el);overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--el);scrollbar-width:none;overscroll-behavior-x:contain}
 .xshelf::-webkit-scrollbar{display:none}
 /* The + stands beside the numbers, at the same place on every card, so it can be tapped without reading where it is. */
-/* The cards stand in a round: the one in front is flat, those that come and go at the sides turn away from it, by how far they are
-   swiped and by nothing else (Chrome 115, Safari 26; elsewhere they are flat). */
-@supports (animation-timeline:view(inline)){.xshelf>.xcard{animation:xturn linear both;animation-timeline:view(inline)}}
-@keyframes xturn{0%{transform:perspective(700px) rotateY(-38deg) scale(.9);transform-origin:0 50%}40%,66%{transform:perspective(700px) rotateY(0) scale(1)}100%{transform:perspective(700px) rotateY(38deg) scale(.9);transform-origin:100% 50%}}
 .card.xcard{display:flex;flex:none;width:calc(min(58vw,250px) * min(var(--ts,1),1.4));margin-top:0;margin-bottom:0;padding:0;scroll-snap-align:start}
 .xco{display:flex;flex-direction:column;width:100%;padding:16px;border:0;border-radius:inherit;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .xco:active{transform:scale(var(--press-l))}
@@ -1329,7 +1327,7 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 .qt{overflow:hidden}
 /* The light of what a tile is for, in its corner: food, water, body, training. */
 .qt .qi{display:flex}
-.qt .qi svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.qt .qi svg{width:26px;height:26px;fill:none;stroke:color-mix(in srgb,var(--c) 82%,var(--ink));stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qt b{display:block;font-size:calc(min(var(--fs-note) * var(--ts,1), 8.2vw) / var(--ts,1));font-weight:var(--wm);line-height:1.25}
 .qt small{display:block;font-size:var(--fs-note);line-height:1.25}
 
@@ -1509,8 +1507,7 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 /* ---------- welcome steps ---------- */
 .wz .ws{display:none}
 .wz[data-step="0"] .s0,.wz[data-step="1"] .s1,.wz[data-step="2"] .s2,.wz[data-step="3"] .s3{display:block;animation:rise 240ms var(--out) both}
-.wzh{padding:6px 0 18px;margin-bottom:16px}
-.wzband{padding-bottom:22px;margin-bottom:16px}
+.wzh{padding:6px 0 14px}
 .wz[data-step="0"] .wzh{display:none}
 .wzh .steps{margin:0}
 .wzt{margin:10px 0 8px}
@@ -1619,22 +1616,7 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 
 /* ---------- Training and Meals ---------- */
 /* The next workout is what this screen is for, so its title is a size up. */
-/* The loaded barbell (src/barbell3d.ts), from edge to edge of the page, with its weight in the corner the bar leaves free. It is turned
-   with a finger; up and down still scrolls the page. The box says in its outline's colour what it stands on, for the light from below. */
-.bar3{outline:0 solid var(--slab);touch-action:pan-y;cursor:grab}
-.bar3 canvas{display:block;width:100%;height:100%;-webkit-user-select:none;user-select:none}
-.bar3:active{cursor:grabbing}
-.lift3{position:relative;height:clamp(210px,62vw,270px);margin:-6px 0 0}
-.lift3 .bar3{position:absolute;top:0;bottom:0;left:50%;width:100vw;max-width:760px;margin-left:max(-50vw,-380px)}
-.l3w{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;max-width:52%;pointer-events:none;line-height:1.25}
-.l3w .hnum{display:flex;flex-direction:row;align-items:baseline;gap:0 6px;margin-bottom:4px}
-.l3w .big{font-size:calc(min(var(--fs-hero), 14vw) / var(--ts,1))}
-.l3w small{color:var(--mute)}
-.lift3.flat,.bigtext .lift3{height:auto}
-.lift3.flat .l3w,.bigtext .l3w{position:static;max-width:none}
-.bigtext .lift3 .bar3{position:relative;height:200px}
-.ex .bar3{height:150px;margin:-6px -14px 6px;outline-color:var(--card)}
-.nextup{gap:0}
+.nextup{margin-top:12px;gap:0}
 .nextup>.note{margin:0 0 10px;color:var(--mute)}
 .nextup .dkcal>small,.sprog .spt{text-align:right}
 .nextup .row{margin-top:16px}
@@ -1687,6 +1669,22 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 
 /* ---------- motion ---------- */
 .chk.just{animation:tickPop 300ms var(--bouncy)}
+.chk.just svg path{stroke-dasharray:26;animation:tickDraw 280ms var(--out)}
+@keyframes tickDraw{from{stroke-dashoffset:26}}
+/* The row of a set just ticked is swept once by the colour of progress. */
+.set.just{position:relative;isolation:isolate}
+.set.just::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:var(--ri);background:var(--pro);opacity:0;transform-origin:0 50%;animation:setSweep 300ms var(--out)}
+@keyframes setSweep{from{opacity:.4;transform:scaleX(.1)}to{opacity:0;transform:none}}
+/* The icon of the tab just chosen moves once: the ring closes on its middle, the bowl steams, the dumbbell is lifted, the line is drawn. */
+.tabs a.just svg{overflow:visible}
+.tabs a[data-k=today].just circle+circle{transform-origin:12px 12px;animation:tabDot 300ms var(--bouncy)}
+.tabs a[data-k=meals].just path+path{animation:tabSteam 300ms var(--out)}
+.tabs a[data-k=train].just svg{animation:tabLift 300ms var(--out)}
+.tabs a[data-k=progress].just path+path{stroke-dasharray:22;animation:tabLine 300ms var(--out)}
+@keyframes tabDot{from{transform:scale(2.1)}40%{transform:scale(.5)}}
+@keyframes tabSteam{from{opacity:0;transform:translateY(5px)}}
+@keyframes tabLift{35%{transform:translateY(-4px) rotate(-14deg)}70%{transform:translateY(0) rotate(5deg)}}
+@keyframes tabLine{from{stroke-dashoffset:22}}
 @keyframes tickPop{40%{transform:scale(1.16)}}
 .fadded.just,.mfood.just,li.just{animation:landed 300ms var(--out)}
 @keyframes landed{from{opacity:.4;transform:translateY(6px) scale(.98)}}
@@ -1889,49 +1887,19 @@ body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-
    translucent fill over the still wash, the rim and a soft shadow. The calorie card is a thick, glossy slab. Text
    keeps its contrast: the fills are light enough in light mode and dark enough in dark mode, and with Reduce
    transparency (or no backdrop-filter) everything turns solid. */
-:root{--gl-fill:light-dark(rgba(255,255,255,.8),rgba(38,38,40,.74));--gl-sheet:light-dark(rgba(255,255,255,.97),rgba(20,20,21,.94));--gl-card:var(--card);--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--btn-edge:light-dark(rgba(20,21,19,.17),rgba(255,255,255,.17));--field:light-dark(rgba(41,40,30,.5),rgba(255,255,255,.34));--sheet:light-dark(rgb(255,255,255),rgb(20,20,21));--sheet0:light-dark(rgba(255,255,255,0),rgba(20,20,21,0));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(255,255,255,.88),rgba(13,13,14,.86));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.2));--dock:var(--safe-b);--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));}
+:root{--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.96),rgba(20,21,22,.94));--gl-card:light-dark(#FBFAF6,#1B1C1D);--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--btn-edge:light-dark(rgba(20,21,19,.17),rgba(255,255,255,.17));--field:light-dark(rgba(41,40,30,.5),rgba(255,255,255,.34));--sheet:light-dark(rgb(240,238,231),rgb(20,21,22));--sheet0:light-dark(rgba(240,238,231,0),rgba(20,21,22,0));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--dawn:light-dark(#F3F1EA,#1A1B18);--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(238,236,229,.9),rgba(14,15,12,.88));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.2));--bg0:light-dark(rgba(232,230,222,0),rgba(14,15,12,0));--fade:max(0px,96px - 9*var(--safe-t));--dock:var(--safe-b);--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--hero-track:light-dark(#2A2B2D,#DCD8CC);--hero-hot:light-dark(rgba(255,60,80,.5),rgba(214,22,34,.38));--hero-cool:light-dark(rgba(255,60,80,0),rgba(214,22,34,0));}
 /* An iPhone keeps 34 px free over its home bar, and the tab bar stood on top of that with half a line of text showing under it.
    Apple's own floating bars stand 21 to 25 px from the edge. */
 @supports (hanging-punctuation:first){:root{--dock:max(0px,var(--safe-b) - 20px)}}
-/* THE BAND (27 December 2026; the owner of the soft light that was here before: "The green shade and red shade looks like shit"). No glow and
-   no black card: the top of every tab is one block of flat colour, from the edge of the screen down to the end of the first card,
-   and the page under it is plain white or black. It is one element behind the page that stays as the tabs change: its lower edge springs
-   to where the next screen's first card ends (fitBand() in src/band.ts), so the app reads as one thing that moves and not as pages.
-   Over the day's target a second layer pours out of the ring (--cx, --cy) and the whole block is red. */
+/* THE PAGE (27 December 2026; the owner: "changing the backgrounds to bit more modern", and of the coloured lights that were tried here:
+   "The green shade and red shade looks like shit"). The page's own colour, a little lighter at the top as a wall is under a window, and
+   nothing else: no hue, no grain, no glow. What is deep is the cards, by their shadow. */
 body{background:transparent}
-body[data-tab=today][data-day=over]{--slab:var(--slab-over)}
-#sheet{--slab:var(--slab0)}
-.band{position:absolute;top:0;left:0;right:0;z-index:-1;height:0;pointer-events:none}
-.band i{position:absolute;left:0;right:0;top:-3000px;height:3000px;overflow:hidden;border-radius:0 0 var(--r) var(--r);background:var(--slab0);transform:translateY(var(--fh,0))}
-.band b{position:absolute;inset:0;background:var(--slab-over);clip-path:circle(0 at var(--cx,75%) var(--cy,2800px))}
-body[data-tab=today][data-day=over] .band b{clip-path:circle(var(--cr,1500px) at var(--cx,75%) var(--cy,2800px))}
-.band.live i{transition:transform 460ms var(--snappy)}
-.band.live.stay b{transition:clip-path 640ms cubic-bezier(.3,0,.2,1)}
-/* Something was logged: the edge dips and comes back (breathe() in src/motion.ts). */
-.band.breath i{animation:banddip 460ms var(--out)}
-@keyframes banddip{35%{translate:0 12px}}
-/* Safari paints the strip behind the clock, and what shows when the page is pulled down, in the colour of the page itself: there that is the
-   band's, and the plain page lies over it. */
-@supports (hanging-punctuation:first){html[data-band]{background-color:var(--slab0)}html[data-band] .band::before{content:"";position:fixed;inset:0;background:var(--bg)}}
-/* The first card of a screen has no box of its own: it stands on the band, on the same left edge as the title above it. */
-.hero[data-band]{padding:10px 0 26px;background:none;border:0;border-radius:0;box-shadow:none}
-.onband[data-band]{padding-bottom:18px}
-.meals>.onband{margin-bottom:12px}
-.onband .seg{margin:0}
-/* A box to type in is white on the band, in both modes: it is where to begin. */
-.onband input{background-color:#FFFFFF;border-color:transparent}
-.onband input::placeholder{color:#5A5A55}
-.onband .chip{background:var(--slab-tint)}
-.onband .xfind{margin-top:12px}
-.onband .tr.miss{stroke:var(--slab-line)}
-.onband .r.miss{border-color:var(--slab-line)}
-body[data-band] .top.scrolled{background:var(--slab);-webkit-backdrop-filter:none;backdrop-filter:none}
-body[data-band] .top.scrolled::after{opacity:0}
-.onband .seg{background:var(--slab-tint)}
-.onband .seg button{color:var(--ink)}
-.onband .seg button[aria-pressed=true]:not(.wasoff),.onband .seg button.wason{background:var(--ink);color:var(--slab);box-shadow:none}
+/* The lighter part is one colour behind a mask, not a gradient of colours: iOS 17 keeps the first colours of a gradient when the phone turns
+   dark. On the website it begins under the strip behind the clock, which the phone paints in the page's own colour (--fade). */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--dawn);-webkit-mask:linear-gradient(rgba(0,0,0,0),#000 var(--fade),rgba(0,0,0,0) 62%);mask:linear-gradient(rgba(0,0,0,0),#000 var(--fade),rgba(0,0,0,0) 62%)}
 /* Frosted cards: the content layer. */
-.card,.ex,.res,.rlist,.ailist,.aklist,.skel{position:relative;background:var(--gl-card);border:1px solid transparent;box-shadow:none}
+.card,.ex,.res,.rlist,.ailist,.aklist,.skel{position:relative;background:var(--gl-card);border:1px solid transparent;box-shadow:inset 0 1px 0 light-dark(#FFFFFF,rgba(255,255,255,.05)),0 1px 2px light-dark(rgba(60,54,36,.07),rgba(0,0,0,.3)),0 12px 28px -18px light-dark(rgba(60,54,36,.28),rgba(0,0,0,.8))}
 /* The rim of light, drawn on the edge itself: bright where it faces the light, a fainter catch at the far corner. */
 .glass::before,.gear::before,.sheet-p::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(135deg,var(--gl-spec),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 64%,var(--gl-spec2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .sheet-p::before{inset:0;background:linear-gradient(180deg,var(--gl-spec),rgba(255,255,255,0) 64px)}
@@ -1940,22 +1908,35 @@ body[data-band] .top.scrolled::after{opacity:0}
 @supports (corner-shape:superellipse(1.4)){
 :root{--r:32px}
 .card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b{corner-shape:superellipse(1.4)}
-.wlevel,.sheet-p::before{corner-shape:inherit}
+.hhot,.wlevel,.sheet-p::before{corner-shape:inherit}
 }
-/* The slab in a sheet: one flat block of the app's colour. */
-.hero{background:var(--slab);border-color:transparent;box-shadow:none}
-.hero .nw svg{stroke:var(--ink)}
-.hero .ghost{background:var(--slab-tint);border-color:transparent}
-.hero .seg{background:var(--slab-tint)}
-.hero .seg button{color:var(--ink)}
-.hero .seg button[aria-pressed=true]:not(.wasoff),.hero .seg button.wason{background:var(--slab-tint2);box-shadow:none}
+/* The slab: the one card in the other colour. A thick piece: lit along its top edge, with a deep shadow under it. A band of light lies
+   across it and moves as the page scrolls or the card is pulled (--sheen, src/effects.ts), so it reads as a surface and not as a box. */
+.hero{background:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,0) 60%,rgba(0,0,0,.05)),light-dark(#161715,#F3F0E7);border-color:transparent;box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.16),#FFFFFF),0 2px 4px light-dark(rgba(30,26,14,.16),rgba(0,0,0,.4)),0 26px 44px -22px light-dark(rgba(30,26,14,.55),rgba(0,0,0,.9))}
+/* Over the target: a red light behind the ring (--lx, --ly: its middle at every text size), which the edge of the slab nearest to it catches. How strong it is says how far
+   over the day is (--tw 'hot', calArcs()). The number and its word are red with it. */
+.hero::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:light-dark(rgba(255,255,255,.075),rgba(255,255,255,.75));-webkit-mask:linear-gradient(112deg,rgba(0,0,0,0) 38%,#000 50%,rgba(0,0,0,0) 62%) 24% 0/260% 100% no-repeat;mask:linear-gradient(112deg,rgba(0,0,0,0) 38%,#000 50%,rgba(0,0,0,0) 62%) 24% 0/260% 100% no-repeat}
+@supports (animation-timeline:scroll()){.hero::after{animation:sheen linear both;animation-timeline:scroll();animation-range:0 420px}}
+@keyframes sheen{from{-webkit-mask-position:24% 0;mask-position:24% 0}to{-webkit-mask-position:88% 0;mask-position:88% 0}}
+.hero[data-days]{touch-action:pan-y;transform-origin:50% 100%}
+/* The day beside the one on screen, while the card is pulled. What is off the screen makes the page no wider, or the tab bar moves. */
+.hero.nextday{position:absolute;margin:0;z-index:1}
+@supports (overflow:clip){body.pulling #view{overflow-x:clip}}
+.hero{isolation:isolate}
+/* What stands on the slab: its tick, its main button, its quiet buttons and its switches take the slab's own light, not the page's. */
+.hero .nw svg{stroke:var(--pro)}
+.hero .ghost{background:light-dark(rgba(255,255,255,.1),rgba(255,255,255,.75));border-color:light-dark(rgba(255,255,255,.17),rgba(20,21,19,.17))}
+.hero .seg{background:light-dark(rgba(255,255,255,.09),rgba(20,21,19,.07))}
+.hero .seg button[aria-pressed=true]:not(.wasoff),.hero .seg button.wason{background:light-dark(rgba(255,255,255,.17),rgba(255,255,255,.95))}
 .card.hero>h2{color:var(--ink)}
-/* On the red of a day over its target a darker red could not be read: what is past its limit is in ink there, and heavier. */
-.hero.over{--over:var(--slab-ink);--mute:#3D120A}
-.hero.over .nmac .ov{font-weight:var(--wm)}
+.hhot{--lx:calc(100% - 19px - min(62px,54px * var(--ts,1)));--ly:calc(61px + 47px * var(--ts,1));position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--lx) var(--ly),var(--hero-hot),var(--hero-cool) 180px);transition:opacity 300ms}
+.hero.over .hnum:not(.hwas){color:var(--over)}
+/* The light takes contrast from the words on it: the grey ones get nearer to the ink, small red ones have ink mixed in. */
+.hero.over{--mute:color-mix(in srgb,var(--ink) 76%,transparent)}
+.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:color-mix(in srgb,var(--over) 72%,var(--ink))}
 /* The moment today goes over (src/views/crossing.ts), at most CROSS_MS long: what the card said before lies on top (.hwas) and
-   counts down to nothing while the ring fills; at 320 ms it is gone, the new number runs up, a ring of light leaves the gauge
-   and the red pours out of it over the whole band (.band b); then the ring dims to its lap.
+   counts down to nothing while the ring fills; at 320 ms it is gone, the new number runs up in red, the ticks turn red one
+   after the other from the top, a ring of light leaves the gauge and the red light comes up; then the ring dims to its lap.
    --t is how long it has been playing, as a delay below zero, so a card drawn again meanwhile goes on where it was. */
 .hero .hl{position:relative}
 .hwas{pointer-events:none}
@@ -1972,6 +1953,7 @@ body[data-band] .top.scrolled::after{opacity:0}
 .cross .cring .o{animation:hlate 760ms linear var(--t) backwards}
 .cross .cring .s{animation:hsweep 420ms cubic-bezier(.3,0,.2,1) calc(320ms + var(--t)) backwards,hcool 160ms ease-out calc(740ms + var(--t)) backwards}
 .cross .cring::before{content:"";position:absolute;inset:0;border:2px solid var(--over);border-radius:50%;opacity:0;pointer-events:none;animation:hpulse 460ms cubic-bezier(.2,.7,.2,1) calc(320ms + var(--t))}
+.cross .hhot{animation:hbloom 580ms cubic-bezier(.2,.7,.3,1) calc(320ms + var(--t)) backwards}
 .cross:not(.go) *,.cross:not(.go) *::before{animation-play-state:paused!important}
 @keyframes hgone{0%,99%{visibility:visible}to{visibility:hidden}}
 @keyframes hcome{0%,99%{visibility:hidden}}
@@ -1984,6 +1966,27 @@ body[data-band] .top.scrolled::after{opacity:0}
 @keyframes hsweep{from{stroke-dashoffset:289.03}}
 @keyframes hcool{from{opacity:1}}
 @keyframes hpulse{from{opacity:.8;transform:scale(.98)}to{opacity:0;transform:scale(1.3)}}
+@keyframes hbloom{from{opacity:0}40%{opacity:1}}
+/* What src/effects.ts puts on the page for a moment: food on its way to the ring, the ring that goes out where it lands, the colour of the +
+   as its menu pours out of it, and water that has not come to rest. None of it takes a tap. */
+.fxfood,.fxring{position:fixed;z-index:80;pointer-events:none;will-change:transform}
+.fxfood{object-fit:cover;box-shadow:0 14px 30px -12px rgba(0,0,0,.45)}
+i.fxfood{border-radius:50%;background:var(--eaten)}
+.fxring{border-radius:50%;border:2.5px solid currentColor}
+.fxpour{position:absolute;inset:0;z-index:5;border-radius:inherit;background:var(--acc);pointer-events:none}
+.fxwater{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.wlevel{color:var(--water)}
+.wlevel.sloshing{background-image:none}
+/* The numbers of the day wait until the food has landed. */
+.late .cring circle,.late .hero .dstack,.late .hero .track i{transition-delay:430ms}
+/* The calorie card made small, in the header (follow()). It stands over nothing and moves nothing as it comes. */
+.pill.mini{position:absolute;right:calc(max(4vw,16px) + 54px);top:50%;margin-top:-17px;z-index:1;padding:0 13px 0 8px;font-weight:var(--wm);white-space:nowrap;pointer-events:auto}
+.mini svg{width:22px;height:22px;transform:rotate(-90deg)}
+.mini .t{stroke:var(--track);stroke-width:4}
+.mini .e{stroke:var(--eaten);stroke-width:4;stroke-linecap:butt;stroke-dasharray:56.55;transition:stroke-dashoffset 300ms var(--gentle)}
+.mini.over{color:color-mix(in srgb,var(--over) 72%,var(--ink))}
+.mini.over .e{stroke:var(--over)}
+.bigtext .pill.mini{display:none}
 /* The glass material, for everything that floats. */
 .glass,.tabs,.top.scrolled,.toast,.rest,.gear{-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
 .glass,.gear{position:relative;background:var(--gl-fill);border:1px solid var(--gl-edge);box-shadow:inset 0 1px 0 var(--gl-rim),0 6px 18px -10px var(--gl-lift)}
@@ -2007,7 +2010,7 @@ body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}
 .tabs a[aria-current=page] svg,.tabs a[aria-current=true] svg{color:var(--ink)}
 /* The header is clear at the top and turns to glass once the content runs under it. */
 .top{background:transparent;transition:background-color 200ms var(--out)}
-.top.scrolled{background:var(--gl-head)}
+.top.scrolled{background:linear-gradient(var(--bg),var(--bg0) calc(var(--fade)*.6)),var(--gl-head)}
 .top.scrolled::after{background:var(--gl-edge)}
 /* Sheets: thick glass over the dimmed page, lit along the top edge. */
 .sheet-p{background:var(--gl-sheet);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 var(--gl-rim),0 -18px 40px -16px light-dark(rgba(41,40,30,.35),rgba(0,0,0,.7))}
@@ -2046,7 +2049,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 @keyframes dots{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 
 /* Reduce transparency, or no glass at all: solid surfaces, the same layout. */
-@media (prefers-reduced-transparency:reduce){:root{--sheet:var(--bg)}.card,.ex,.res,.rlist,.ailist,.aklist,.skel{background:var(--card)}.glass,.gear,.top.scrolled,.refract .tabs{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.ph{background:#0A0C10}.ph,.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p,.gear,.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce){:root{--sheet:var(--bg)}body::before{background:var(--bg)}.card,.ex,.res,.rlist,.ailist,.aklist,.skel{background:var(--card)}.glass,.gear,.top.scrolled,.refract .tabs{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.ph{background:#0A0C10}.ph,.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p,.gear,.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--sheet:var(--bg)}.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}}
 
 /* Before color-mix() (Chrome 111) a line that uses it is dropped once its values are filled in. Words keep the colour of
@@ -2054,6 +2057,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
    button's ground would not be drawn at all, so these step in. */
 @supports not (color:color-mix(in srgb,red,blue)){
 .danger{color:light-dark(#AB1D3B,#FC6E84)}
+.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:light-dark(#FC6E84,#AB1D3B)}
 .wk button.now .tr,.cring .l{stroke:rgba(127,127,127,.4)}
 .wk .fg{stroke:var(--mute)}
 .ptick{stroke:currentColor}
@@ -2062,6 +2066,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .tgt.ok{background:var(--panel)}
 .rest button,.rest.go button,.rbar{background:rgba(127,127,127,.3)}
 .akday .b{background:rgba(127,127,127,.5)}
+.qt .qi svg{stroke:var(--c)}
 .berr{color:light-dark(#AB1D3B,#FC6E84)}
 .wlevel{background-image:linear-gradient(rgba(63,214,232,.3),rgba(63,214,232,.3))}
 }

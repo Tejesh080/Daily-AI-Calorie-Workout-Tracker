@@ -1,7 +1,8 @@
 import { merge } from './merge';
 import { loadState, migrate, savedElsewhere, writeState, type State } from './state';
 import { $, esc, setCurrency, today, xSvg } from './util';
-import { MAX_MS, flyIn, makeEntry, reduced, settle } from './motion';
+import { MAX_MS, flash, flyIn, makeEntry, reduced, settle } from './motion';
+import { follow, glide, places, pour } from './effects';
 import { dropMove, lensUp } from './glass';
 import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
 import { haptic, setHaptics } from './native';
@@ -192,6 +193,8 @@ export function renderHead() {
     const x = TAB_X[tab] ?? 0;
     const was = tabs.style.getPropertyValue('--tx');
     if (was !== '' && i != null && !tabs.classList.contains('noind')) dropMove(tabs, x - +was);
+    // The icon of the tab that was chosen moves once, each in its own way (`.tabs a.just` in src/styles.css).
+    if (was !== '' && +was !== x) flash(tabs.querySelector(`a[data-k="${IN_MEALS.includes(tab) ? 'meals' : tab}"]`));
     tabs.style.setProperty('--tx', String(x));
     tabs.style.setProperty('--tg', x > 1 ? '64px' : '0px');
     tabs.classList.toggle('noind', i == null);
@@ -302,8 +305,9 @@ export function render(force = false) {
   }
   pending = false;
   entry?.rendered();
+  const v = $('#view')!,
+    was = document.body.dataset.tab === tab ? places(v) : null;
   document.body.dataset.tab = tab;
-  const v = $('#view')!;
   try {
     const html = (views[tab] ?? views.today!)();
     keepFocus(() => keepTyped(v, () => keepPlaying(v, () => (v.innerHTML = html))));
@@ -321,6 +325,8 @@ export function render(force = false) {
   });
   after[tab]?.();
   settle(v);
+  if (was) glide(v, was);
+  follow();
   drawn.forEach((f) => f());
 }
 /** Told when a screen or a sheet has been drawn, before the browser shows it. */
@@ -542,7 +548,8 @@ export function openSheet(k: string, back = false) {
   sheet = k;
   clearTimeout(outTimer);
   renderSheet(fresh);
-  if (fresh) flyIn($('.sheet-p'));
+  if (fresh && k === 'quick') pour($('.sheet-p'), $('.tabs .add'));
+  else if (fresh) flyIn($('.sheet-p'));
   // Drawn over another sheet it would keep the scroll of that one, with its own main box off the screen.
   const b = other && !fresh ? $('.sheet-b') : null;
   if (b) b.scrollTop = back ? (scrolled[k] ?? 0) : 0;
@@ -608,6 +615,8 @@ export function closeSheet() {
   const el = $('#sheet')!;
   const bg = el.firstElementChild as HTMLElement | null;
   if (bg && !reduced()) {
+    // A sheet that was drawn again carries `animation:none`, and then it was gone at once instead of sliding down.
+    for (const x of [bg, bg.querySelector<HTMLElement>('.sheet-p')]) x?.style?.removeProperty?.('animation');
     bg.classList.add('out');
     bg.style.pointerEvents = 'none';
     outTimer = window.setTimeout(() => !sheet && (el.innerHTML = ''), 260);

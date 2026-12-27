@@ -15,6 +15,7 @@ import { applyTextScale } from './textscale';
 import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
 import { glideFrom, noteTap } from './motion';
+import { follow, noteFood } from './effects';
 
 import { pruneSignedOut } from './clear';
 import { loadDB } from './foods';
@@ -35,7 +36,6 @@ import './views/shop';
 import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
 import './views/mealmove';
 import './views/quick';
-import './band';
 import './views/recipe';
 import './views/pro';
 
@@ -61,6 +61,7 @@ document.addEventListener('click', (e) => {
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
   const glide = glideFrom(el);
   noteTap(el);
+  noteFood(el);
   fn(el.dataset.k ?? '', el, e);
   glide?.();
 });
@@ -102,6 +103,7 @@ showPresses();
 // Benign browser noise that is not our bug: cross-origin "Script error." and ResizeObserver loop notices.
 const NOISE = /^(Script error\.?|ResizeObserver loop)/;
 window.addEventListener('scroll', markScrolled, { passive: true });
+window.addEventListener('scroll', follow, { passive: true });
 window.addEventListener('error', (e) => {
   if (!e.error && NOISE.test(e.message ?? '')) return;
   reportError(e.error ?? e.message, true);
@@ -239,7 +241,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   // Code loaded on first use (the AI sheet, importing, the food log export): fetch it now, in
   // idle time, so it is there offline and opens without a wait. The dishes are sized for the person in the same way, so
   // that the first tap on Meals finds them ready.
-  idle(() => Promise.all([import('./views/ai'), import('./importcsv'), import('./export'), import('./barbell3d')]).catch(() => {}));
+  idle(() => Promise.all([import('./views/ai'), import('./importcsv'), import('./export')]).catch(() => {}));
   idle(() => S.profile && void menu());
   // The Android app ships its files inside the app, so it needs no service worker.
   if (import.meta.env.PROD && !isNative() && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

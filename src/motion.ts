@@ -12,11 +12,31 @@ const pending = new Map<string, { prop: string; to: string }>();
  * first time it is shown (for example an empty ring).
  */
 export function tw(id: string, prop: string, to: string, from = to): string {
+  if (resting) {
+    resting.set(id, to);
+    return `${prop}:${to}`;
+  }
   const start = last.get(id) ?? from;
   want.set(id, to);
   if (start !== to) pending.set(id, { prop, to });
   else last.set(id, to);
   return `${prop}:${start}`;
+}
+let resting: Map<string, string> | null = null;
+/**
+ * Something drawn a second time, to stand beside the first: every number and bar in it is where it ends, and what the
+ * screen remembers is left alone. `keep()` when the second takes the place of the first, so nothing runs once more.
+ */
+export function atRest(draw: () => string): { html: string; keep(): void } {
+  const at = (resting = new Map<string, string>());
+  try {
+    return {
+      html: draw().replace(/ data-tw="[^"]*"/g, ''),
+      keep: () => at.forEach((v, id) => (last.set(id, v), want.set(id, v), pending.delete(id))),
+    };
+  } finally {
+    resting = null;
+  }
 }
 /** The attribute that lets settle() find the element again. */
 export const twAttr = (id: string) => `data-tw="${id}"`;
@@ -70,11 +90,6 @@ export const MAX_MS = 300;
  */
 export const CROSS_MS = 900;
 
-/**
- * The band of colour behind the page (`.band`, src/band.ts) takes at most this long to spring to its next place, to turn red and to dip
- * when something was logged. It lies behind everything and no tap ever waits for it (owner, 27 December 2026: "cool animations").
- */
-export const BAND_MS = 700;
 /** How long a picture is on its way from a row to its place in the sheet that opens. */
 export const FLY_MS = 300;
 
@@ -150,15 +165,6 @@ export function makeEntry(el: { classList: { add(c: string): void; remove(c: str
       else el.classList.remove(cls);
     },
   };
-}
-
-/** The edge of the band dips once: something was logged. */
-export function breathe(band = typeof document === 'undefined' ? null : document.querySelector('.band')) {
-  if (!band || reduced()) return;
-  band.classList.remove('breath');
-  void (band as HTMLElement).offsetWidth;
-  band.classList.add('breath');
-  setTimeout(() => band.classList.remove('breath'), BAND_MS);
 }
 
 /** What a picture shows, from its address: the small copy for a row and the large one for a card have one name and end differently. */

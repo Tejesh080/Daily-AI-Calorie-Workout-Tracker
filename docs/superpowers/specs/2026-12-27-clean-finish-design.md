@@ -1,6 +1,6 @@
 # A cleaner finish for the design we have
 
-The light behind the page, the black and cream card and the colours of this note were replaced the same day: see `2026-12-27-band-design.md`. What it says about pictures, words, the + menu and how screens come in still holds.
+The light behind the page and the colours of this note were replaced the same day: see `2026-12-27-effects-design.md`. What it says about pictures, words, the + menu and how screens come in still holds.
 
 27 December 2026. Built on the work branch; on main once the owner says yes.
 

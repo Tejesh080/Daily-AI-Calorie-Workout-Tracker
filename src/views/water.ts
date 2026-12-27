@@ -1,3 +1,4 @@
+import { slosh } from '../effects';
 import { tw, twAttr } from '../motion';
 import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast } from '../app';
 import { dayLog, peekDay } from '../logic';
@@ -37,7 +38,11 @@ export function logWater(d: string, ml: number) {
   }
   save();
   render(true);
-  if (sheet === 'water') renderSheet();
+  if (sheet === 'water') {
+    renderSheet();
+    const goal = waterGoal(S.prefs);
+    slosh(document.querySelector('#sheet .wlevel'), clamp(before / goal, 0, 1), clamp(n / goal, 0, 1));
+  }
   haptic(ml > 0 ? 'success' : 'tap');
 }
 

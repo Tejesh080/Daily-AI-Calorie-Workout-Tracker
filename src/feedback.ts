@@ -3,7 +3,8 @@ import { S, render, renderSheet, save, sheet, sheetClosers, toast, send } from '
 import { dayTotals, findEntry, peekDay } from './logic';
 import { val } from './nutrients';
 import { haptic } from './native';
-import { breathe, flashLater } from './motion';
+import { land } from './effects';
+import { flashLater } from './motion';
 import { copyOf } from './util';
 
 // The same words as the note under Today's calorie card, and no praise: the number is the good news.
@@ -20,8 +21,8 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
     before = reached();
   const had = new Set((peekDay(date)?.e ?? []).map((e) => e.id));
   fn();
-  breathe();
   const added = (peekDay(date)?.e ?? []).filter((e) => !had.has(e.id)).map((e) => e.id);
+  if (added.length) land();
   // Show where the food landed: the running total in the log sheet, or the meal on Today. The foods of a meal that was
   // read as one are folded under its row.
   const rowOf = (id: string) => {
@@ -33,6 +34,8 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
     const rows = new Set(added.map(rowOf));
     return [
       document.querySelector('.fadded'),
+      // Protein has just reached its target: light runs along its bar once.
+      !before && reached() ? document.querySelector('#view .nmac .mc') : null,
       // One food among several lights up on its own; a meal's only food lights up the whole meal.
       ...[...rows].map((el) => (el && el.closest('.mfoods') && el.closest('.mfoods')!.querySelectorAll('.mfood').length > 1 ? el : el?.closest('li'))),
     ];
@@ -203,8 +206,8 @@ export function undoable(date: string, fn: () => void, msg: string | ((added: st
   const snap = snapshot(date);
   const had = new Set((peekDay(date)?.e ?? []).map((e) => e.id));
   fn();
-  breathe();
   const added = (peekDay(date)?.e ?? []).filter((e) => !had.has(e.id)).map((e) => e.id);
+  if (added.length) land();
   const text = typeof msg === 'function' ? msg(added) : msg;
   if (text) toast(text, undoOf(date, snap, added, opts, text));
 }

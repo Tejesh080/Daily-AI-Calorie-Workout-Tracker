@@ -941,7 +941,7 @@ describe('A quiet morning', () => {
     const html = vToday();
     expect(html).toContain('class="track"');
     expect(html).not.toContain('Nothing logged yet');
-    expect(html).toContain('<li class="dmeal open">');
+    expect(html).toContain('<li class="dmeal open" data-flip=');
   });
 });
 

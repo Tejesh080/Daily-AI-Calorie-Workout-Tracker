@@ -17,11 +17,12 @@ import { EDIT_DAYS_BACK } from '../entryedit';
 import { macroFacts, nutrientFacts, nutrientSeries, pickedDay } from '../foodlog';
 import { openEntry } from './edit';
 import { microRows } from './micro';
-import { reduced, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
+import { atRest, rollDigits, scrollBehavior, stillDigits, tw, twAttr } from '../motion';
 import { amountText, CAL_C, calArcs, clampDay, dayButtonLabel, headDate, latestWeight, macroCol, macroOver, numEms, nutrientRings, ringOff, ringState, stripEnd, tabTapPlan, weekStrip } from './todaybits';
 import { stepGoal, stepsDone, stepsOf, stepsShown } from '../steps';
 import { checkIn, todayCheckIn } from './checkin';
-import { crossing, playCrossing, waitsToCross } from './crossing';
+import { crossing, playCrossing } from './crossing';
+import { pullDays, unroll } from '../effects';
 import { openMealMove } from './mealmove';
 import { openSteps } from './steps';
 import { setWaterDay } from './water';
@@ -180,7 +181,7 @@ export function heroHtml(d: string, isToday: boolean) {
   // The ring says what the number beside it does not: what was eaten today, or how much of the target that was.
   const inRing = isToday ? `<b class="num">${fmt(k)}</b><small>eaten</small>` : `<b class="num">${Math.round((k / (T.kcal || 1)) * 100)}%</b><small>of target</small>`;
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
-  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''} data-band><h2 class="sr">Calories</h2>
+  return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''} data-days><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${macroCols(d)}${nutrientLine(d)}</section>`;
 }
@@ -345,7 +346,7 @@ export function habits(d: string) {
   const ticked = (words: string) => words.replace(/[^ ]+$/, (last) => `<span class="nw">${last}${tick()}</span>`);
   const cell = (act: string, name: string, hint: string, big: string, sub: string, met: boolean, id: string, frac: number) =>
     `<button class="habv" data-act="${act}"><span class="habn">${name}</span>${big}<small class="num${met ? ' stdone' : ''}">${met ? ticked(sub) : sub}</small><span class="prog" aria-hidden="true"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span><span class="sr">. ${hint}</span></button>`;
-  return `<section class="card habits" aria-label="Water, steps and weight">
+  return `<section class="card habits" data-flip="habits" aria-label="Water, steps and weight">
   <div class="hab water">${cell('h2oopen', 'Water', 'Open for another amount, the week and your goal', num('wtn', wnum, wunit), `of ${withUnits(mlText(wg))}`, wdone, 'wtr', clamp(wml / (wg || 1), 0, 1))}<button class="radd habp" data-act="h2oadd" data-k="${GLASS}" aria-label="Add a glass of water, ${GLASS} ml">${plusSvg}</button></div>
   <div class="hab">${cell('stopen', 'Steps', 'Log or change steps', num('stn', steps), done ? 'Goal reached' : `of ${fmt(goal)}`, done, 'stp', walked)}</div>
   <div class="hab">${cell('wopen', 'Weight', 'Log or change weight', num('wgn', kg.toFixed(1), 'kg'), !last ? 'Start weight' : toGo ? withUnits(`${+toGo.toFixed(1)} kg to\u00a0goal`) : 'At your goal', false, 'wgt', way)}</div>
@@ -390,10 +391,10 @@ export function mealRow(d: string, slot: Slot) {
     name = SLOT_NAME[slot],
     low = name.toLowerCase();
   if (!es.length)
-    return `<li class="dmeal"><h3><button class="dmt" data-act="logslot" data-k="${slot}">${mealMark(slot)}<span class="dmn">${name}</span><span class="sr">, add food</span><span class="radd" aria-hidden="true">${plusSvg}</span></button></h3></li>`;
+    return `<li class="dmeal" data-flip="${slot}"><h3><button class="dmt" data-act="logslot" data-k="${slot}">${mealMark(slot)}<span class="dmn">${name}</span><span class="sr">, add food</span><span class="radd" aria-hidden="true">${plusSvg}</span></button></h3></li>`;
   const open = !!shown.get(d + slot);
   const head = `<div class="dmh"><h3><button class="dmt" data-act="mealopen" data-k="${slot}" aria-expanded="${open}">${mealFace(es) || mealMark(slot)}<span class="dmn">${name}</span>${chev}<span class="dmk num">${fmt(val(totals(es), 'kcal'))}<span class="sbu"> kcal</span></span></button></h3><button class="radd" data-act="logslot" data-k="${slot}" aria-label="Add food to ${low}">${plusSvg}</button></div>`;
-  if (!open) return `<li class="dmeal">${head}</li>`;
+  if (!open) return `<li class="dmeal" data-flip="${slot}">${head}</li>`;
   const food = (e: Entry) => {
     const g = amountText(e);
     return `<button class="mfood" data-act="entry" data-k="${esc(e.id)}"><span class="sr">Edit </span><span class="mn">${esc(entryName(e))}${g ? `<span class="wsp"> </span><small class="num">${g}</small>` : ''}</span>${kcalAt(val(e.v, 'kcal'))}</button>`;
@@ -403,24 +404,19 @@ export function mealRow(d: string, slot: Slot) {
     .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<span class="wsp"> </span><small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : foodLine(l.es[0], food(l.es[0]))))
     .join('');
   const [more, words] = es.length > 1 ? ['mealmore', 'Move, copy or save'] : ['mealmove', 'Move or copy'];
-  return `<li class="dmeal open">${head}<div class="mfoods${lined(foods)}">${foods}</div><div class="dacts"><button class="link" data-act="${more}" data-k="${slot}">${words}<span class="sr"> ${low}</span></button></div></li>`;
+  return `<li class="dmeal open" data-flip="${slot}">${head}<div class="mfoods${lined(foods)}">${foods}</div><div class="dacts"><button class="link" data-act="${more}" data-k="${slot}">${words}<span class="sr"> ${low}</span></button></div></li>`;
 }
 /** The tick beside "Logged" on a plan meal on the Meals tab. */
 export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>';
-
-/** What the light behind Today says of the day: red once it is over its target (`body[data-day]` in src/styles.css). */
-export const dayLight = (d: string): '' | 'over' => (S.targets.kcal - dayKcal(d) < 0 ? 'over' : '');
 
 export function vToday() {
   const t = today(),
     d = viewDay(),
     isToday = d === t;
   noticeFood(d);
-  if (typeof document !== 'undefined' && document.body?.dataset) document.body.dataset.day = waitsToCross(d) ? '' : dayLight(d);
   const hello = quietDay(d) && nothingLogged() ? '<p class="mhello">Nothing logged yet. Tap + beside a meal to add food.</p>' : '';
-  return `<section class="wrap"><div class="onband">${weekHtml(d)}</div>
+  return `<section class="wrap">${movedCard()}${homeCard()}${weekHtml(d)}
   ${heroHtml(d, isToday)}
-  ${movedCard()}${homeCard()}
   ${isToday ? weekLine() : ''}
   <h2 class="sr">Meals</h2>${hello}
   <ul class="diary" aria-label="Meals ${esc(onDay(d, t))}">${SLOTS.map((s) => mealRow(d, s)).join('')}</ul>
@@ -444,9 +440,32 @@ export function headToday() {
     const title = ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true);
     return { sub, title, extra: `<button class="pill glass back" data-act="daytoday">${backSvg}<span class="sr">Back to </span>Today</button>` };
   }
-  // The screen's name, as on every other tab; the date is the line under it.
-  return { sub, title: 'Today' };
+  // The screen's name, as on every other tab; the date is the line under it. What is left of the day waits beside the settings until
+  // the calorie card has been scrolled away (follow() in src/effects.ts). The card says it to a screen reader.
+  return { sub, title: 'Today', extra: smallCard(d) };
 }
+/** The calorie card made small: its ring and what is left. A tap goes back up to the card. */
+function smallCard(d: string) {
+  const T = S.targets.kcal,
+    k = dayKcal(d),
+    left = T - k;
+  return `<button class="pill glass mini${left < 0 ? ' over' : ''}" data-act="totop" tabindex="-1" aria-hidden="true" style="visibility:hidden"><svg viewBox="0 0 24 24"><circle class="t" cx="12" cy="12" r="9"/><circle class="e" cx="12" cy="12" r="9" style="stroke-dashoffset:${(56.55 * (1 - clamp(k / (T || 1), 0, 1))).toFixed(1)}"/></svg><span class="num">${fmt(Math.abs(left))}&nbsp;${left < 0 ? 'over' : 'left'}</span></button>`;
+}
+/** Whether the calorie card can be pulled to the day before or after this one, as far as the date picker goes. */
+const canTurn = (by: -1 | 1) => {
+  const to = addDays(viewDay(), by),
+    t = today();
+  return to <= t && to >= (firstDay(t) > addDays(t, -EDIT_DAYS_BACK) ? firstDay(t) : addDays(t, -EDIT_DAYS_BACK));
+};
+if (typeof document !== 'undefined')
+  pullDays({
+    has: canTurn,
+    card(by) {
+      const d = addDays(viewDay(), by);
+      return atRest(() => heroHtml(d, d === today()));
+    },
+    go: (by) => canTurn(by) && pickWeekDay(addDays(viewDay(), by)) && render(true),
+  });
 
 view('today', vToday, playCrossing, headToday);
 
@@ -485,11 +504,12 @@ act({
       open = !shown.get(key);
     shown.set(key, open);
     render(true);
-    if (open && !reduced()) document.querySelector(`.diary [data-act="mealopen"][data-k="${k}"]`)?.closest('li')?.classList.add('opened');
+    if (open) unroll(document.querySelector(`.diary [data-act="mealopen"][data-k="${k}"]`)?.closest('li'));
   },
   mealmore: (k) => openMealMore(viewDay(), k as Slot),
   mealsave: (k) => openSaveMeal(viewDay(), k as Slot),
   mealmove: (k) => openMealMove(viewDay(), k as Slot),
   stopen: () => openSteps(viewDay()),
   goTrain: () => go('train'),
+  totop: () => window.scrollTo({ top: 0, behavior: scrollBehavior() }),
 });
