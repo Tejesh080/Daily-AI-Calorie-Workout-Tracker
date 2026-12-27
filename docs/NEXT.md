@@ -6,7 +6,7 @@ Read this first in a new session, then `AGENTS.md`. Updated 27 December 2026. Wh
 
 ## Start here: what is waiting, 27 December 2026
 
-**The owner's six points of 27 December 2026** are built on the work branch: no light that moves over cards, no flash of the +, no "Move, copy or save", icons in Settings, a new swipe on foods, and Micronutrients with tiles, a dial and a page for each: `docs/superpowers/specs/2026-12-27-micronutrients-design.md`. Main has the clean-up of the same day (`7a40660`).
+**The owner's six points of 27 December 2026** are on main and live (`8aaefff`): no light that moves over cards, no flash of the +, no "Move, copy or save", icons in Settings, a new swipe on foods, and Micronutrients with tiles, a dial and a page for each: `docs/superpowers/specs/2026-12-27-micronutrients-design.md`. The clean-up of the same day went before them (`7a40660`).
 
 **Android first, iOS waits** (owner, 27 December 2026). My plan and Groceries are gone, the protein target, the weight steps and the search are put right, and the Android check proves more: `docs/superpowers/specs/2026-12-27-what-earns-its-place.md`. What stands between the app and the store is in `docs/RELEASE_CHECKLIST.md`, nearly all of it for the owner. After that: plain everyday dishes in Explore, if the owner wants them, then the iPhone app (`docs/superpowers/specs/2026-12-27-iphone-app-design.md`).
 
