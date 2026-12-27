@@ -10,7 +10,7 @@ import { standIn } from './page';
 // The photo of a meal the AI read (the owner, 25 December 2026: "the food gets logged, but there is no image that is being
 // shown. If I want to see later what exactly have I tracked"). It is kept apart from the food log, so nothing that
 // goes wrong with a photo can touch what was eaten.
-const phone = vi.hoisted(() => ({ native: false, files: new Map<string, string>(), full: false }));
+const phone = vi.hoisted(() => ({ native: false, files: new Map<string, string>(), full: false, /** how many times the large size will not be deleted */ stuck: 0 }));
 vi.mock('@capacitor/core', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   Capacitor: { isNativePlatform: () => phone.native, getPlatform: () => (phone.native ? 'android' : 'web'), isPluginAvailable: () => true, convertFileSrc: (u: string) => u.replace('file://', 'https://localhost/_capacitor_file_') },
@@ -33,6 +33,7 @@ vi.mock('@capacitor/filesystem', () => ({
       return { files: names.map((name) => ({ name, type: 'file' })) };
     },
     deleteFile: async (o: { path: string; directory: string }) => {
+      if (phone.stuck && !/-s\.jpg$/.test(o.path) && phone.stuck--) throw new Error('EBUSY');
       if (!phone.files.delete(`${o.directory}/${o.path}`)) throw new Error('File does not exist');
     },
     rmdir: async (o: { path: string; directory: string }) => void [...phone.files.keys()].filter((k) => k.startsWith(`${o.directory}/${o.path}/`)).forEach((k) => phone.files.delete(k)),
@@ -72,7 +73,7 @@ const words = (html: string) => html.replace(/<svg.*?<\/svg>/gs, '').replace(/<[
 
 beforeEach(() => {
   vi.useFakeTimers({ now: AT, toFake: ['Date'] });
-  Object.assign(phone, { native: false, full: false });
+  Object.assign(phone, { native: false, full: false, stuck: 0 });
   phone.files.clear();
   globalThis.indexedDB = new IDBFactory();
   // A photo is drawn on a canvas at two sizes: here each says how large it was asked for.
@@ -161,6 +162,34 @@ describe('a phone that cannot keep the photo', () => {
     expect(day()).toEqual([food('a')]);
     expect(words(page.message())).toContain('Couldn’t keep the photo');
     vi.stubGlobal('navigator', was);
+  });
+});
+
+// On 27 December 2026 the check on Android 15 found the large size of a photo still there after "Delete photo".
+describe('a phone that will not delete a file', () => {
+  beforeEach(() => void (phone.native = true));
+  const left = () => [...phone.files.keys()].filter((k) => k.includes('photos/')).length;
+  it('is asked a second time', async () => {
+    const id = await kept(food('a'));
+    phone.stuck = 1;
+    photos.deletePhoto(id);
+    await settle();
+    expect(left()).toBe(0);
+  });
+  it('has it cleared with "Delete all photos", and at the next start', async () => {
+    for (const later of [() => photos.clearPhotos(), () => (photos.forgetPhotos(), vi.setSystemTime(AT + 900_000), photos.tidyPhotos())]) {
+      phone.files.clear();
+      photos.forgetPhotos();
+      const id = await kept(food('a'));
+      phone.stuck = 2;
+      photos.deletePhoto(id);
+      await settle();
+      expect(left()).toBe(1);
+      expect(day()[0].pic).toBeUndefined();
+      await later();
+      await settle();
+      expect(left()).toBe(0);
+    }
   });
 });
 

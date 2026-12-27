@@ -85,12 +85,12 @@ const files: Shelf = {
   },
   ids: async () => [...new Set([...(await listed())].map((n) => n.replace(/(-s)?\.jpg$/, '')))],
   async drop(ids) {
-    const names = await listed();
-    for (const id of ids)
-      for (const size of ['s', 'l'] as const) {
-        const name = file(id, size);
-        if (names.delete(name)) await Filesystem.deleteFile({ path: `${FOLDER}/${name}`, directory }).catch(() => {});
-      }
+    const names = await listed(),
+      gone = ids.flatMap((id) => (['s', 'l'] as const).map((size) => file(id, size))).filter((name) => names.delete(name));
+    // Both sizes at once, and a second try for one the phone would not delete. If that fails too it stays on the list, or
+    // "Delete all photos" would find nothing to clear; the next start tries once more (tidyPhotos()).
+    const away = (name: string) => Filesystem.deleteFile({ path: `${FOLDER}/${name}`, directory });
+    await Promise.all(gone.map((name) => away(name).catch(() => away(name)).catch(() => names.add(name))));
   },
   async clear() {
     if (!(await listed()).size) return;

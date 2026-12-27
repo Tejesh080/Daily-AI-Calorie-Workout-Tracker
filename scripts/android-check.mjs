@@ -1038,8 +1038,15 @@ await step('the photo of a meal', async () => {
     await page.click('[data-act=photodel]');
     await sleep(700);
     await page.click('[data-act=photodel]');
-    await sleep(1500);
-    const left = await files();
+    // The policy says within a minute. Until 27 December 2026 this looked once, after 1.5 s, and one slow phone still had the large one.
+    const asked = Date.now();
+    let left = await files();
+    while (left.length && Date.now() - asked < 15000) {
+      await sleep(500);
+      left = await files();
+    }
+    note(`the photo’s files ${left.length ? 'were still there' : 'were gone'} ${Date.now() - asked} ms after Delete photo`);
+    await sleep(700);
     if (left.length) throw new Error(`Delete photo left files behind: ${left.join(', ')}`);
     if (await page.locator('#view button.mpic').count()) throw new Error('The photo is still on Today after Delete photo');
   } finally {
