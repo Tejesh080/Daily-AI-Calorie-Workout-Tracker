@@ -1,0 +1,62 @@
+name: Daily check
+
+# Looks once a day whether the live website and its server answer as they should (scripts/daily-check.mjs). When something is
+# still wrong at the third try it opens one issue that names the owner, and GitHub sends that as an email; the issue closes by
+# itself when all is well again. GitHub stops timed runs in a repository where nothing was pushed for 60 days, and writes before.
+on:
+  schedule:
+    - cron: '41 20 * * *'
+  workflow_dispatch:
+    inputs:
+      alarm:
+        description: Try the alarm itself, with an issue that is closed again at once
+        type: boolean
+        default: false
+  # The check looks after itself when it is changed.
+  push:
+    paths: [scripts/daily-check.mjs, .github/workflows/daily-check.yml]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: daily-check-${{ github.ref }}
+
+jobs:
+  look:
+    name: Look at the website and the server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: 'Daily check: something needs a look'
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Look
+        id: look
+        run: node scripts/daily-check.mjs
+      - name: Say what is wrong
+        if: failure() && github.ref == 'refs/heads/main'
+        env:
+          WRONG: ${{ steps.look.outputs.wrong }}
+        run: |
+          body="$(printf '@%s\n\n%s\n\nLooked at three times. [What the check saw](%s). This closes by itself when all is well again.' "$OWNER" "${WRONG:-- The check itself did not run to its end}" "$RUN")"
+          n="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$TITLE" --body "$body"; fi
+      - name: All is well again
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          n="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')"
+          if [ -n "$n" ]; then gh issue close "$n" --comment "All is well again: $RUN"; fi
+      - name: Try the alarm
+        if: success() && inputs.alarm && github.ref == 'refs/heads/main'
+        run: |
+          url="$(gh issue create --title 'Daily check: this is only a test' --body "$(printf '@%s\n\nNothing is wrong. This is how the daily check would write to you if the website or the server stopped answering.' "$OWNER")")"
+          gh issue close "$url" --comment 'Only a test, so closed again.'
