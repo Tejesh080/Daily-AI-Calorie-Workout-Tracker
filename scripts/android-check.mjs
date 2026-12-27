@@ -1073,6 +1073,7 @@ await step('the numbers of the home screen widget', async () => {
   note(`the widget says "${kcal}", known to the phone: ${known}`);
   if (!known) throw new Error('The phone does not know the widget');
   const n = kcal.match(/^[\d,]+/)?.[0];
+  await go('train'); // the open workout, where the next step plays a video
   if (!n || !today.includes(n)) throw new Error(`The widget says "${kcal}", Today "${today.slice(0, 80)}"`);
 });
 
