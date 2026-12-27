@@ -80,10 +80,12 @@ describe('names and numbers at 1.3 times and more', () => {
     expect(+least).toBeGreaterThanOrEqual(5 * 13);
     expect(css).toMatch(/\.mrn\{white-space:nowrap\}/);
   });
-  it('puts a target on a line of its own under each of the three numbers: "48 / ⏎ 140 g"', () => {
-    expect(readFileSync('src/views/todaybits.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
-    expect(css).toMatch(/\n\.mc \.of\{white-space:nowrap\}/);
-    expect(css).toMatch(/\n\.bigtext \.mc \.of\{display:block\}/);
+  it('puts a target on a line of its own under each of the three dials, and beside them from 1.65 times on', () => {
+    expect(css).toMatch(/\n\.mc \.of\{[^}]*white-space:nowrap\}/);
+    expect(css).toMatch(/\n\.hugetext \.nmac\{grid-template-columns:minmax\(0,1fr\)\}/);
+    // the dial and the number in it grow by the same, so the number stays inside
+    expect(css).toMatch(/\n\.dial\{[^}]*width:calc\(78px \* min\(var\(--ts,1\),1\.15\)\)/);
+    expect(css).toMatch(/\n\.dial b\{[^}]*font-size:calc\(var\(--fs-num\) \* min\(var\(--ts,1\), 1\.15\)/);
   });
 });
 

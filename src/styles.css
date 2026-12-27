@@ -249,18 +249,27 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 /* --ts is the phone's text scale (src/textscale.ts): the ring grows only a little, so it stays beside the number, which keeps its normal size. */
 .cring{grid-area:ring;position:relative;width:calc(108px * min(var(--ts,1), 1.15));aspect-ratio:1;flex:none;margin-left:auto}
 .cring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
-.cring circle{fill:none;stroke-width:12}
-.cring .t{stroke:var(--track)}
-/* The arcs are seen through 48 ticks, so the ring is a gauge and what lies behind it shows between them. */
-.cring .tk{stroke:#fff;stroke-width:16;stroke-dasharray:4.12 1.9;stroke-dashoffset:-1.9}
-.cring .l,.cring .e,.cring .o,.cring .s{stroke-linecap:butt;stroke-dasharray:289.03}
-.cring .l,.cring .e,.cring .o{transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms,stroke-opacity 300ms}
-/* Only what was eaten is coloured; what is left is the dim ticks of a dial. */
-.cring .l{stroke:color-mix(in srgb,var(--ink) 16%,transparent)}
-.cring .e{stroke:var(--eaten)}
-/* Over the target the full circle is a softer red, and a second, thicker lap in full red shows how far over. */
-.cring .e.over{stroke:var(--over);stroke-opacity:.62}
-.cring .o{stroke:var(--over);stroke-width:16}
+.cring circle{fill:none}
+.cring .m,.cring .t{stroke-width:12}
+/* A dark channel that fills with liquid, like the ring of the step counter (liquid() in src/views/things.ts). */
+.cring .o,.cring .s{stroke-linecap:round;stroke-dasharray:289.03}
+.cring .o{transition:stroke-dashoffset 300ms var(--gentle)}
+/* Over the target the full circle is a softer red, and a second lap in full red shows how far over. */
+/* The liquid itself: its colour, a shade along the inner side, and two lines of light along the outer one. */
+.well{stroke:var(--well);stroke-width:27}
+.lq{fill:none;stroke-linecap:round;transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms}
+.lqb{stroke:var(--c);stroke-width:21}
+.lqs{stroke:rgba(0,0,0,.17);stroke-width:6}
+.lqg{stroke:rgba(255,255,255,.26);stroke-width:8}
+.lql{stroke:rgba(255,255,255,.72);stroke-width:2.6}
+.cring .well{stroke-width:14}
+.cring .lqb{stroke:var(--eaten);stroke-width:11}
+.cring .lqs{stroke-width:3}.cring .lqg{stroke-width:4}.cring .lql{stroke-width:1.4}
+.cring .redge{stroke-width:.8}
+.cring .lqb.over{stroke:#A92C45}
+/* What lies in a dark channel is lit the same on every ground. */
+.track,.prog,.dial,.hero .cring{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
+.cring .o{stroke:var(--over);stroke-width:11}
 .cring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
 .cring .c b{font-family:var(--disp);font-size:calc(var(--fs-num) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.1}
@@ -274,26 +283,23 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
    swapped here, so everything in it (ring, bars, text) follows, on every phone: the build writes light-dark() out for browsers
    that do not have it. Never inside `@supports (color:light-dark(…))`, where it leaves it as it is: older phones then had a
    plain card, and iOS 17 never repainted a gradient that holds one when the phone turned dark. */
-.hero{--card:light-dark(#141513,#F1EEE5);--water:light-dark(#4FD8E8,#0E7F92);--line:light-dark(rgba(255,255,255,.12),rgba(20,21,19,.12));--ink:light-dark(#F4F4F1,#141513);--mute:light-dark(#B4B5B1,#54554F);--track:var(--hero-track);--panel:light-dark(#212326,#E6E2D7);--panel2:light-dark(#2C2E31,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FFB23F,#B87A10);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0B0C0D,#D4FF3A);background:var(--card);color:var(--ink)}
+.hero{--card:light-dark(#141513,#F1EEE5);--well:light-dark(#36393C,#2A2C2D);--water:light-dark(#4FD8E8,#0E7F92);--line:light-dark(rgba(255,255,255,.12),rgba(20,21,19,.12));--ink:light-dark(#F4F4F1,#141513);--mute:light-dark(#B4B5B1,#54554F);--track:var(--hero-track);--panel:light-dark(#212326,#E6E2D7);--panel2:light-dark(#2C2E31,#DCD8CC);--rule:light-dark(rgba(255,255,255,.09),rgba(0,0,0,.09));--pro:light-dark(#D4FF3A,#5E8A00);--eaten:light-dark(#FF5A1F,#E04A12);--carb:light-dark(#FFB23F,#B87A10);--fat:light-dark(#9EA8FF,#4F5AD6);--over:light-dark(#FF4D6A,#C8143C);--acc:light-dark(#D4FF3A,#141513);--acc-ink:light-dark(#0B0C0D,#D4FF3A);background:var(--card);color:var(--ink)}
 
 /* ---------- Today: macros and nutrients ---------- */
 /* The macro columns (protein, carbs, fat) inside the calorie card; they open the food behind them. */
 .ptick{width:13px;height:13px;margin-left:5px;vertical-align:-1px;fill:none;stroke:color-mix(in srgb,var(--pro) 70%,var(--ink));stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .nmac:active{transform:scale(var(--press-l))}
 .nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule);width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
-.mc{display:flex;flex-direction:column;gap:4px;min-width:0}
-.mc em{font-style:normal;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
-.mc .num{margin-bottom:auto;font-size:var(--fs-label);font-variant-numeric:proportional-nums;color:var(--mute)} /* bars line up at the bottom when one number wraps at large text; the column's gap keeps them apart */
-.mc .num b{margin-right:1px;color:var(--ink);font-weight:var(--wn);font-family:var(--disp);font-size:var(--fs-num);letter-spacing:-.02em}.mc .num b.ov{color:var(--over)}
-/* On a page 320 px wide a third of the card has no room for "208 / 250 g" in full size: the number gets a little smaller. */
-@supports (width:1cqi){.mc{container-type:inline-size}.mc .num b{font-size:calc(min(var(--fs-num) * var(--ts,1), 22cqi) / var(--ts,1))}.bigtext .mc .num b{font-size:var(--fs-num)}}
-/* What it is out of stays whole, and from 1.3 times on stands under all three: beside two of them the line ended in "48 /". */
-.mc .of{white-space:nowrap}
-.bigtext .mc .of{display:block}
-.mc .track{display:block}
-.mc.just .track{position:relative}
-.mc.just .track::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.9),rgba(255,255,255,0)) 0 0/40% 100% no-repeat;animation:barShine 300ms linear}
-@keyframes barShine{from{background-position:-60% 0}to{background-position:160% 0}}
+.mc{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+.mc em{margin-top:7px;font-style:normal;font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25;color:var(--ink)}
+/* A small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
+.dial{order:-1;position:relative;text-align:center;display:block;width:calc(78px * min(var(--ts,1),1.15));max-width:100%}
+.dial::before{content:"";display:block;padding-top:100%}
+.dial svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
+.dial circle{fill:none;transform:rotate(-90deg);transform-origin:100px 100px}
+.dial b{position:absolute;left:0;right:0;top:50%;margin-top:-.55em;font-family:var(--disp);font-size:calc(var(--fs-num) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.1;color:var(--ink)}
+.dial b.ov{color:light-dark(#FF4D6A,#C8143C)}
+.mc .of{font-size:var(--fs-label);line-height:1.25;color:var(--mute);white-space:nowrap}
 .ri.to small{grid-column:1;grid-row:2}
 .ri>svg.go{grid-row:1/3;grid-column:2;align-self:center;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* ---------- macro card ---------- */
@@ -308,9 +314,10 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .mrow.over small:first-of-type{color:var(--over)}
 /* Protein past its target is good news: in ink, never the warning colour, and the bar keeps its sage. */
 .mrow.past small:first-of-type{color:var(--ink)}
-.track{height:10px;border-radius:var(--rp);background:repeating-linear-gradient(135deg,var(--track) 0 3px,color-mix(in srgb,var(--track) 45%,transparent) 3px 6px);overflow:hidden}
-.track i{display:block;height:100%;border-radius:var(--rp);background:var(--c);transition:width 300ms var(--gentle)}
-.mrow.over .track i{background:var(--over)}
+/* A bar is the same channel laid flat, and what is in it the same liquid. */
+.track{height:10px;border-radius:var(--rp);background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well);overflow:hidden}
+.track i{display:block;height:100%;border-radius:var(--rp);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.62) 24%,rgba(255,255,255,.1) 50%,rgba(0,0,0,.16)),var(--c);transition:width 300ms var(--gentle)}
+.mrow.over .track i{--c:var(--over)!important}
 
 /* details used as an expanding section */
 details summary{cursor:pointer;font-weight:var(--wm);min-height:48px;display:flex;align-items:center;gap:8px;list-style:none}
@@ -372,7 +379,7 @@ details.card>summary{margin:-4px 0}
 .mnh p,.mno p{flex:1 0 100%;margin:0;font-size:var(--fs-note);color:var(--mute)}
 .mno{display:flex;flex-direction:column;gap:14px}
 .mno .track{--c:var(--pro)}
-.mno.lim .track{--c:var(--mute)}
+.mno.lim .track{--c:#BDBCB3}
 .mno.near .track{--c:var(--eaten)}
 .mno.past .track{--c:var(--over)}
 .mno.past .mnt b{color:var(--over)}
@@ -428,17 +435,22 @@ details.card>summary{margin:-4px 0}
 .dmeal+.dmeal{border-top:1px solid var(--line)}
 .dmh{display:flex;align-items:center;gap:10px}
 .dmh>h3{flex:1;min-width:0}
-.dmt{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;width:100%;min-height:60px;padding:6px 0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
+.dmt{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;width:100%;min-height:68px;padding:6px 0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
 .dmt:active{opacity:.6}
 .dmn{overflow-wrap:normal}
+/* Under the name of a meal without food: that it is still to be logged. */
+.dmx{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px}
+.dmx small{font-size:var(--fs-label);line-height:1.25;color:var(--mute)}
+.dmx small.now{color:var(--ink)}
 .dmt>svg.go{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg);transition:transform 200ms var(--out)}
 .dmt[aria-expanded=true]>svg.go{transform:rotate(-90deg)}
 .dmk{margin-left:auto;font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);letter-spacing:-.02em;font-variant-numeric:proportional-nums;white-space:nowrap}
 .dmt>.radd{margin-left:auto}
-.mmk{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:var(--ri);background:var(--gl-card);color:var(--mute)}
-/* The food of a meal, in a box as wide as the drawing of an empty meal's, so the names stand in one line. */
-.mface{flex:none;width:46px;height:46px;object-fit:cover;border-radius:var(--ri);background:var(--track)}
-.mmk svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* The picture of a meal in 3D stands on the page as it is; a meal with food has a photo of it in a box as wide, so the names stand in one line. */
+.mmk{display:block;flex:none;width:54px;height:48px}
+.mmk img{display:block;width:100%;height:100%;object-fit:contain}
+.mface{flex:none;width:54px;height:54px;object-fit:cover;border-radius:var(--ri);background:var(--track)}
+.tight .mmk{width:46px;height:41px}.tight .mface{width:46px;height:46px}
 .diary .mfoods{margin-top:-4px;padding-left:36px}
 .diary .mfood{align-items:baseline;padding:9px 0}
 /* The calories stand in from the edge, under the meal's. A long name takes the whole row and its calories go under it. */
@@ -447,7 +459,6 @@ details.card>summary{margin:-4px 0}
 .diary .mfood .mn small{white-space:nowrap}
 /* A wider space before the amount, which stays behind when the amount goes to a line of its own. */
 .wsp{padding-right:4px}
-.mhello{margin:14px 0 -6px;font-size:var(--fs-body);line-height:1.4;color:var(--mute)}
 .hugetext .diary .mfoods{padding-left:0}
 /* The photo of a meal (src/photos.ts) stands before its row, on Today in the column of the drawings. */
 .prow{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:4px 0}
@@ -704,16 +715,14 @@ details.card>summary{margin:-4px 0}
 .ring{position:relative;display:block;flex:none;width:68px;height:68px;margin:-6px 0 0 -2px}
 .ring svg{display:block;width:100%;height:100%;overflow:visible}
 .ring circle{fill:none;transform:rotate(-90deg);transform-origin:100px 100px}
-.rtrack{stroke:light-dark(#2A2C2D,#33363A);stroke-width:27}
 .redge{stroke:rgba(255,255,255,.2);stroke-width:1.5}
 .rmark{fill:none;stroke:rgba(255,255,255,.16);stroke-width:2}
-.rarc{stroke:#C9F232;stroke-width:21;stroke-linecap:round;transition:stroke-dashoffset 300ms var(--gentle)}
-.rlit{stroke:rgba(255,255,255,.6);stroke-width:2.5;stroke-linecap:round;transition:stroke-dashoffset 300ms var(--gentle)}
+.ring{--c:#C9F232}
 .rprint{fill:rgba(24,38,8,.62)}
 .ring img{position:absolute;left:4%;top:12%;width:92%;height:auto}
 .ring.big{align-self:center;width:164px;height:164px;margin:0 2px 0 0}
 .tight .ring.big{width:132px;height:132px}
-.ring.big .rarc{filter:drop-shadow(0 0 9px rgba(201,242,50,.5))}
+.ring.big .lqb{filter:drop-shadow(0 0 9px rgba(201,242,50,.5))}
 .wsum>.ring{grid-column:2;grid-row:1/3}
 /* The scale, and the weight on its display. */
 .th-scale{position:relative;display:block;flex:none;width:80px;margin-left:-4px}
@@ -729,11 +738,11 @@ details.card>summary{margin:-4px 0}
 .habv b{font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);letter-spacing:-.02em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
 .habv b.long{font-size:var(--fs-note)}
 .habv b small{margin-left:2px;font-family:var(--ui);font-size:var(--fs-label);font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
-.habv>small{font-size:var(--fs-label);line-height:1.25;color:var(--mute);overflow-wrap:normal}
+.habv>small{padding-bottom:5px;font-size:var(--fs-label);line-height:1.25;color:var(--mute);overflow-wrap:normal}
 .habv>small.stdone{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 .habv>small svg{width:1em;height:1em;margin-left:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.habv .prog{display:block;width:100%;height:6px;margin:auto 0 0}
-.hab.water .prog i{background:var(--water)}
+.habv .prog{display:block;width:100%;height:7px;margin:auto 0 0}
+.hab.water .prog i{--c:var(--water)}
 .radd.habp{position:absolute;z-index:1;top:-4px;right:4px;width:32px;height:32px}
 /* Its room to tap is above it and to the right: under it and beside it are the cell's own words. */
 .radd.habp::after{left:-2px;top:-20px;width:48px;height:52px;transform:none}
@@ -832,7 +841,10 @@ details.card>summary{margin:-4px 0}
 .bigtext .exl li>span:nth-child(2){flex-basis:60%}.hugetext .prs li span{flex-basis:100%}
 .hugetext .htop{grid-template-areas:"lab lab" "hl ring" "go go"}
 .hugetext .hgo{justify-self:start}
-.hugetext .nmac{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(49px * var(--ts,1))),1fr))}
+/* Three names of that size do not stand side by side: each dial has its words beside it then. */
+.hugetext .nmac{grid-template-columns:minmax(0,1fr)}
+.hugetext .mc{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;text-align:left}
+.hugetext .mc .dial{grid-row:1/3}.hugetext .mc em{align-self:end;margin:0}.hugetext .mc .of{align-self:start}
 .hugetext .planopt b{padding-right:0}
 .hugetext .plnow{position:static}
 .hugetext .lift{grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"n n" "v g" "c c"}
@@ -870,7 +882,7 @@ details.card>summary{margin:-4px 0}
 .stgoal label{flex:1}
 .stgoal .ghost{min-height:48px}
 /* The water sheet: glass and bottle buttons; it reuses the steps layout. */
-.prog.wt{display:block}.prog.wt i{background:var(--water)}
+.prog.wt{display:block}.prog.wt i{--c:var(--water)}
 .wbtns{display:flex;gap:8px;flex:1 1 100%;justify-content:flex-end;flex-wrap:nowrap}
 .bigtext .wbtns{flex-wrap:wrap}
 .wbtns>button{flex:1 1 0;min-width:calc(64px * var(--ts,1));min-height:48px;padding:4px 8px;white-space:nowrap;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
@@ -1303,8 +1315,8 @@ body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc
 /* ---------- charts ---------- */
 .fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .axis{font-size:var(--fs-label);fill:var(--mute)}.grid{stroke:var(--line)}
-.prog{height:8px;border-radius:var(--rp);background:repeating-linear-gradient(135deg,var(--track) 0 3px,color-mix(in srgb,var(--track) 45%,transparent) 3px 6px);overflow:hidden;margin:8px 0 4px}
-.prog i{display:block;height:100%;background:var(--pro);border-radius:var(--rp);transition:width 300ms var(--gentle)}
+.prog{height:8px;border-radius:var(--rp);background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well);overflow:hidden;margin:8px 0 4px}
+.prog i{--c:var(--pro);display:block;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.62) 24%,rgba(255,255,255,.1) 50%,rgba(0,0,0,.16)),var(--c);border-radius:var(--rp);transition:width 300ms var(--gentle)}
 .lift{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;grid-template-areas:"n v g" "c c c";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .lift{width:100%;border-left:0;border-right:0;border-top:0;background:none;font:inherit;color:inherit;text-align:left;min-height:48px;cursor:pointer}
 .lname{grid-area:n;font-size:var(--fs-body);font-weight:var(--wm);overflow-wrap:anywhere}
@@ -1929,7 +1941,7 @@ body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-
    translucent fill over the still wash, the rim and a soft shadow. The calorie card is a thick, glossy slab. Text
    keeps its contrast: the fills are light enough in light mode and dark enough in dark mode, and with Reduce
    transparency (or no backdrop-filter) everything turns solid. */
-:root{--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.96),rgba(20,21,22,.94));--gl-card:light-dark(#FBFAF6,#1B1C1D);--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--btn-edge:light-dark(rgba(20,21,19,.17),rgba(255,255,255,.17));--field:light-dark(rgba(41,40,30,.5),rgba(255,255,255,.34));--sheet:light-dark(rgb(240,238,231),rgb(20,21,22));--sheet0:light-dark(rgba(240,238,231,0),rgba(20,21,22,0));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--dawn:light-dark(#F3F1EA,#1A1B18);--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(238,236,229,.9),rgba(14,15,12,.88));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.2));--bg0:light-dark(rgba(232,230,222,0),rgba(14,15,12,0));--fade:max(0px,96px - 9*var(--safe-t));--dock:var(--safe-b);--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--hero-track:light-dark(#2A2B2D,#DCD8CC);--hero-hot:light-dark(rgba(255,60,80,.5),rgba(214,22,34,.38));--hero-cool:light-dark(rgba(255,60,80,0),rgba(214,22,34,0));}
+:root{--well:light-dark(#2A2C2D,#33363A);--gl-fill:light-dark(rgba(251,250,246,.8),rgba(38,39,41,.74));--gl-sheet:light-dark(rgba(240,238,231,.96),rgba(20,21,22,.94));--gl-card:light-dark(#FBFAF6,#1B1C1D);--gl-rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--gl-edge:light-dark(rgba(20,21,19,.07),rgba(255,255,255,.07));--btn-edge:light-dark(rgba(20,21,19,.17),rgba(255,255,255,.17));--field:light-dark(rgba(41,40,30,.5),rgba(255,255,255,.34));--sheet:light-dark(rgb(240,238,231),rgb(20,21,22));--sheet0:light-dark(rgba(240,238,231,0),rgba(20,21,22,0));--gl-blur:blur(22px) saturate(180%);--gl-lift:light-dark(rgba(41,40,30,.22),rgba(0,0,0,.55));--dawn:light-dark(#F3F1EA,#1A1B18);--gl-dark:light-dark(rgba(20,21,19,.9),rgba(36,37,39,.92));--gl-head:light-dark(rgba(238,236,229,.9),rgba(14,15,12,.88));--gl-spec:light-dark(#FFFFFF,rgba(255,255,255,.2));--bg0:light-dark(rgba(232,230,222,0),rgba(14,15,12,0));--fade:max(0px,96px - 9*var(--safe-t));--dock:var(--safe-b);--gl-spec2:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.1));--gl-sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--hero-track:light-dark(#2A2B2D,#DCD8CC);--hero-hot:light-dark(rgba(255,60,80,.5),rgba(214,22,34,.38));--hero-cool:light-dark(rgba(255,60,80,0),rgba(214,22,34,0));}
 /* An iPhone keeps 34 px free over its home bar, and the tab bar stood on top of that with half a line of text showing under it.
    Apple's own floating bars stand 21 to 25 px from the edge. */
 @supports (hanging-punctuation:first){:root{--dock:max(0px,var(--safe-b) - 20px)}}
@@ -1972,10 +1984,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .hero.over .hnum:not(.hwas){color:var(--over)}
 /* The light takes contrast from the words on it: the grey ones get nearer to the ink, small red ones have ink mixed in. */
 .hero.over{--mute:color-mix(in srgb,var(--ink) 76%,transparent)}
-.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:color-mix(in srgb,var(--over) 72%,var(--ink))}
+.hero.over .hnum:not(.hwas)>small{color:color-mix(in srgb,var(--over) 72%,var(--ink))}
 /* The moment today goes over (src/views/crossing.ts), at most CROSS_MS long: what the card said before lies on top (.hwas) and
-   counts down to nothing while the ring fills; at 320 ms it is gone, the new number runs up in red, the ticks turn red one
-   after the other from the top, a ring of light leaves the gauge and the red light comes up; then the ring dims to its lap.
+   counts down to nothing while the ring fills; at 320 ms it is gone, the new number runs up in red, the ring turns red
+   from the top on, a ring of light leaves the gauge and the red light comes up; then the ring dims to its lap.
    --t is how long it has been playing, as a delay below zero, so a card drawn again meanwhile goes on where it was. */
 .hero .hl{position:relative}
 .hwas{pointer-events:none}
@@ -1987,8 +1999,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .cross .hnum:not(.hwas) .dstack{animation:hup 420ms cubic-bezier(.2,.8,.2,1) calc(320ms + var(--t)) backwards}
 .cross .hnum:not(.hwas) .dcol:nth-last-child(2) .dstack{animation-duration:500ms}
 .cross .hnum:not(.hwas) .dcol:last-child .dstack{animation-duration:580ms}
-.cross .cring .l{animation:hrest 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards}
-.cross .cring .e{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards,hkeep 760ms linear var(--t) backwards}
+.cross .cring .lq{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards}
+.cross .cring .lqb{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards,hkeep 760ms linear var(--t) backwards}
 .cross .cring .o{animation:hlate 760ms linear var(--t) backwards}
 .cross .cring .s{animation:hsweep 420ms cubic-bezier(.3,0,.2,1) calc(320ms + var(--t)) backwards,hcool 160ms ease-out calc(740ms + var(--t)) backwards}
 .cross .cring::before{content:"";position:absolute;inset:0;border:2px solid var(--over);border-radius:50%;opacity:0;pointer-events:none;animation:hpulse 460ms cubic-bezier(.2,.7,.2,1) calc(320ms + var(--t))}
@@ -1999,9 +2011,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @keyframes hlate{0%,99%{opacity:0}}
 @keyframes hdown{to{transform:translateY(0)}}
 @keyframes hup{from{transform:translateY(0)}}
-@keyframes hrest{from{stroke-dashoffset:var(--l0)}}
 @keyframes hfill{from{stroke-dashoffset:var(--e0)}}
-@keyframes hkeep{0%,99%{stroke:var(--eaten);stroke-opacity:1}}
+@keyframes hkeep{0%,99%{stroke:var(--eaten)}}
 @keyframes hsweep{from{stroke-dashoffset:289.03}}
 @keyframes hcool{from{opacity:1}}
 @keyframes hpulse{from{opacity:.8;transform:scale(.98)}to{opacity:0;transform:scale(1.3)}}
@@ -2012,7 +2023,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 i.fxfood{border-radius:50%;background:var(--eaten)}
 .fxring{border-radius:50%;border:2.5px solid currentColor}
 /* The numbers of the day wait until the food has landed. */
-.late .cring circle,.late .hero .dstack,.late .hero .track i{transition-delay:430ms}
+.late .cring circle,.late .hero .dstack,.late .dial circle{transition-delay:430ms}
 /* The calorie card made small, in the header (follow()). It stands over nothing and moves nothing as it comes. */
 .pill.mini{position:absolute;right:calc(max(4vw,16px) + 54px);top:50%;margin-top:-17px;z-index:1;padding:0 13px 0 8px;font-weight:var(--wm);white-space:nowrap;pointer-events:auto}
 .mini svg{width:22px;height:22px;transform:rotate(-90deg)}
@@ -2091,11 +2102,10 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
    button's ground would not be drawn at all, so these step in. */
 @supports not (color:color-mix(in srgb,red,blue)){
 .danger{color:light-dark(#AB1D3B,#FC6E84)}
-.hero.over .hnum:not(.hwas)>small,.hero.over .nmac .ov{color:light-dark(#FC6E84,#AB1D3B)}
-.wk button.now .tr,.cring .l{stroke:rgba(127,127,127,.4)}
+.hero.over .hnum:not(.hwas)>small{color:light-dark(#FC6E84,#AB1D3B)}
+.wk button.now .tr{stroke:rgba(127,127,127,.4)}
 .wk .fg{stroke:var(--mute)}
 .ptick{stroke:currentColor}
-.track,.prog{background:var(--track)}
 .nsr u{background:var(--mute)}
 .tgt.ok{background:var(--panel)}
 .rest button,.rest.go button,.rbar{background:rgba(127,127,127,.3)}
@@ -2128,6 +2138,5 @@ details>summary::after{margin-left:12px}
 .hugetext .htop .ct,.hugetext .ri.fle>b,.hugetext .rq .ri>b,.hugetext .lift .lname{flex-basis:100%}
 .hugetext .htop .hgo{order:5;margin-top:12px}
 .hugetext .ri.fle>.num,.hugetext .rq .ri>.num,.hugetext .lift .lnum{margin-left:0;margin-right:auto}
-.hugetext .nmac{flex-wrap:wrap}
-.hugetext .nmac>.mc{flex-basis:calc(44px * var(--ts,1))}
+.hugetext .nmac{flex-direction:column}
 }

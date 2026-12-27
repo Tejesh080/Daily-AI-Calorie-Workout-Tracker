@@ -93,10 +93,10 @@ describe('the diary', () => {
     app.S.days[y].e.push(at(y, 'b', 'Banana', 90, 8));
     expect(isOpen(today.vToday(), 'Breakfast')).toBe(true);
   });
-  it('says what to do on the very first day, and not on a later empty one', () => {
-    expect(today.vToday()).toContain('Nothing logged yet. Tap + beside a meal to add food.');
+  it('says what to do on an empty day, the first one and every later one', () => {
+    expect(today.vToday()).toContain('Tap to log your dinner');
     app.S.days[addDays(T, -1)] = { e: [at(addDays(T, -1), 'b', 'Poha', 250, 8)] };
-    expect(today.vToday()).not.toContain('Nothing logged yet.');
+    expect(today.vToday()).toContain('Tap to log your dinner');
   });
 });
 

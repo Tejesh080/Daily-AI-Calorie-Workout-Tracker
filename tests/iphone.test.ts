@@ -83,8 +83,8 @@ describe('an iPhone with an older iOS', () => {
     expect(css).not.toMatch(/@supports \(color:light-dark\([^)]*\)\)\{/);
     // What changes with the mode is one flat colour; the shading over it is the same white and black in both.
     expect(css).toMatch(/\n\.hero\{background:linear-gradient\((?:rgba\([\d.,]+\)(?: \d+%)?,?)+\),light-dark\(#161715,#F3F0E7\);/);
-    // The bars of the card are striped with its own `--track`.
-    expect(css).toMatch(/\.track\{[^}]*repeating-linear-gradient\([^;]*var\(--track\)/);
+    // The channel of a meter is its own flat colour too, with the same shade over it in both.
+    expect(css).toMatch(/\.track\{[^}]*background:linear-gradient\(180deg,rgba\([\d.,]+\),rgba\([\d.,]+\) 60%\),var\(--well\)/);
     expect(css).toMatch(/\n\.hero\{--card:[^}]*--track:var\(--hero-track\)/);
   });
   it('keeps what a food gives inside its card', () => {

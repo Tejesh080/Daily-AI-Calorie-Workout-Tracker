@@ -45,12 +45,12 @@ describe('the calorie card of a past day', () => {
     expect(h).toContain('630 eaten');
     expect(h).not.toContain('%');
   });
-  it('has its three bars from the first day: a line of targets in their place looked like another app (23 December 2026)', () => {
+  it('has its three dials from the first day: a line of targets in their place looked like another app (23 December 2026)', () => {
     const h = today.heroHtml(T, true);
-    expect(read(h)).toMatch(/Protein ?0 \/ 150 g ?Carbs ?0 \/ 220 g ?Fat ?0 \/ 60 g/);
-    expect(h.match(/class="track"/g)).toHaveLength(3);
+    expect(read(h)).toMatch(/Protein ?0 ?of 150 g ?Carbs ?0 ?of 220 g ?Fat ?0 ?of 60 g/);
+    expect(h.match(/class="dial"/g)).toHaveLength(3);
     expect(read(h)).not.toContain('Targets:');
-    expect(today.heroHtml(Y, false).match(/class="track"/g)).toHaveLength(3);
+    expect(today.heroHtml(Y, false).match(/class="dial"/g)).toHaveLength(3);
   });
 });
 

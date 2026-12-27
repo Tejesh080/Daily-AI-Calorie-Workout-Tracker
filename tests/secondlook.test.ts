@@ -117,12 +117,12 @@ describe('a question of the welcome that is not answered yet', () => {
 });
 
 describe('Today before the first meal is logged', () => {
-  it('has a drawing on each of the four meals and says where to start above them', () => {
+  it('has a picture on each of the four meals, and each says how it stands', () => {
     const h = today.vToday();
     expect(h).not.toContain('class="quiet"');
     const list = h.match(/<ul class="diary"[\s\S]*?<\/ul>/)![0];
     expect([...list.matchAll(/class="mmk"/g)]).toHaveLength(4);
-    expect(read(h.slice(0, h.indexOf('<ul class="diary"')))).toContain('Nothing logged yet. Tap + beside a meal to add food.');
+    expect(read(list)).toMatch(/Breakfast ?, ?Not logged yet.*Lunch ?, ?Not logged yet.*Snacks ?, ?Not logged yet.*Dinner ?, ?Tap to log your dinner/);
   });
   it('says it only on the very first day', () => {
     eat(addDays(T, -5), 'd', 'Paneer bhurji', 400, 30);

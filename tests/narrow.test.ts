@@ -79,10 +79,9 @@ describe('a name with something beside it', () => {
 });
 
 describe('the macro columns at the largest text', () => {
-  it('are never narrower than the word Protein, which broke in two on a 360 px phone at 200%', () => {
-    // Measured: "Protein" takes 48 px for each step of the text size.
-    const per = Number(rule('.hugetext .nmac').match(/minmax\(min\(100%,calc\((\d+)px \* var\(--ts,1\)\)\),1fr\)/)?.[1] ?? 0);
-    expect(per).toBeGreaterThanOrEqual(48);
+  it('stand one under the other, each dial with its words beside it, so that Protein never breaks in two', () => {
+    expect(rule('.hugetext .nmac')).toContain('grid-template-columns:minmax(0,1fr)');
+    expect(rule('.hugetext .mc')).toContain('grid-template-columns:auto minmax(0,1fr)');
   });
 });
 
@@ -325,8 +324,8 @@ describe('a number and its unit', () => {
     }
     expect(src('views/checkin.ts').match(/<p class="ckw">\$\{withUnits\(w\)\}<\/p>/g)).toHaveLength(1);
   });
-  it("also in the targets of the three bars, a favourite and the finisher", () => {
-    expect(src('views/todaybits.ts')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
+  it("also in the targets of the three dials, a favourite and the finisher", () => {
+    expect(src('views/todaybits.ts')).toContain('<span class="of num">of ${max}&nbsp;g</span></span>');
     expect(src('views/favrow.ts')).toContain('<small>&nbsp;kcal</small>');
     expect(src('views/train.ts')).toContain('about 5&nbsp;km/h');
   });

@@ -2,12 +2,12 @@ import { sheet, sheetClosers } from '../app';
 import { CROSS_MS, reduced } from '../motion';
 
 // The moment the day goes over its calorie target. Today's calorie card counts down to nothing left, then everything on
-// it turns red: the number runs up again, the ring's ticks turn one after the other, and a light comes up behind it
+// it turns red: the number runs up again, the ring turns red from its top on, and a light comes up behind it
 // (`.hero.cross` in src/styles.css). It plays once, before the person's eyes: not behind a sheet, not while the card is
 // scrolled away, and never for a day that was over already when the app was opened.
 
-/** What the card shows: the number that is left, what was eaten, and where the ring's two arcs end. */
-interface Shown { left: string; eaten: string; eatenArc: string; leftArc: string }
+/** What the card shows: the number that is left, what was eaten, and where the ring ends. */
+interface Shown { left: string; eaten: string; eatenArc: string }
 
 /** Today's card as it was while the day was within its target, until the change has been seen. */
 let before: (Shown & { d: string }) | null = null;
@@ -28,7 +28,7 @@ export function crossing(d: string, over: boolean, now: Shown): (Shown & { cls: 
   const at = from === null ? 0 : performance.now() - from;
   if (before?.d !== d || at >= CROSS_MS || reduced()) before = null;
   if (!before) return null;
-  return { ...before, cls: from === null ? ' cross' : ' cross go', style: `--t:${-Math.round(at)}ms;--e0:${before.eatenArc};--l0:${before.leftArc}` };
+  return { ...before, cls: from === null ? ' cross' : ' cross go', style: `--t:${-Math.round(at)}ms;--e0:${before.eatenArc}` };
 }
 
 /** Plays the change as soon as the card can be seen. Called whenever Today was drawn and a sheet closed. */

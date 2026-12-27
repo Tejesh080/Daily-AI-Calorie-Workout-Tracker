@@ -171,20 +171,12 @@ describe('the calorie card', () => {
     expect(today.match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(3);
     expect(readFileSync('src/views/settings.ts', 'utf8')).toMatch(/class="big" style="--w:\$\{numEms\(/);
   });
-  it('says protein, carbs and fat quietly and their grams clearly', () => {
-    expect(said('.mc em')).toContain('font-weight:var(--ws)');
-    expect(said('.mc em')).toContain('color:var(--mute)');
-    expect(said('.mc .num b')).toContain('font-size:var(--fs-num)');
-    expect(said('.mc .num')).toContain('font-size:var(--fs-label)');
-  });
-  it('keeps "208 / 250 g" on one line in the narrowest third of the card, except at large text, where it may break after the slash', () => {
-    // At 320 px a third is 76 px wide: 20 px digits need 85 with the rest of the line. Measured, .22 of the column fits.
-    expect(css).toMatch(/@supports \(width:1cqi\)\{\.mc\{container-type:inline-size\}\.mc \.num b\{font-size:calc\(min\(var\(--fs-num\) \* var\(--ts,1\), 22cqi\) \/ var\(--ts,1\)\)\}\.bigtext \.mc \.num b\{font-size:var\(--fs-num\)\}\}/);
-  });
-  it('spaces the slash evenly: the figures around it are as wide as they are drawn', () => {
-    // "48/ 140 g": figures of one width give the 1 of 140 a hole of its own.
-    expect(said('.mc .num')).toContain('font-variant-numeric:proportional-nums');
-    expect(said('.mc .num b')).toContain('margin-right:1px');
+  it('says the grams clearly, their name under them and the target quietly', () => {
+    expect(said('.mc em')).toContain('color:var(--ink)');
+    expect(said('.dial b')).toContain('font-size:calc(var(--fs-num)');
+    expect(said('.dial b')).toContain('font-variant-numeric:proportional-nums');
+    expect(said('.mc .of')).toContain('color:var(--mute)');
+    expect(said('.mc .of')).toContain('font-size:var(--fs-label)');
   });
 });
 

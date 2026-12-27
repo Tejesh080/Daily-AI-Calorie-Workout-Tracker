@@ -88,8 +88,8 @@ describe('large text', () => {
   });
   it('keeps protein, carbs and fat on one row', () => {
     expect(rule('.nmac')).toContain('grid-template-columns:repeat(3,minmax(0,1fr))');
-    // in a narrow column the unit wraps with its number, never alone
-    expect(readFileSync('src/views/todaybits.ts', 'utf8')).toContain('</b> <span class="of">/ ${max}&nbsp;g</span></span>');
+    // the unit stays with its number
+    expect(readFileSync('src/views/todaybits.ts', 'utf8')).toContain('<span class="of num">of ${max}&nbsp;g</span></span>');
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
     expect(rule('.wk .r')).toMatch(/font-size:calc\(13\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);

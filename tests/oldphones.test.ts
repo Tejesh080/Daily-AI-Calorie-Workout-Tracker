@@ -51,7 +51,7 @@ describe('a phone whose browser part was never updated', () => {
     const none = '@supports not (color:color-mix(in srgb,red,blue))';
     const back = new Set(all.filter((r) => r.at.at(-1) === none).flatMap((r) => r.sel.split(',').flatMap((s) => r.decls.map(([p, v]) => (expect(v).not.toContain('color-mix('), `${s.trim()} {${p}}`)))));
     const need = all.filter((r) => !r.at.some((a) => a.startsWith('@supports'))).flatMap((r) => r.decls.filter(([p, v]) => drawn.test(p) && v.includes('color-mix(')).flatMap(([p]) => r.sel.split(',').map((s) => `${s.trim()} {${p}}`)));
-    expect(need.length).toBeGreaterThan(10);
+    expect(need.length).toBeGreaterThan(8);
     expect(need.filter((x) => !back.has(x))).toEqual([]);
   });
 });
@@ -112,9 +112,6 @@ describe('what Chrome 80 draws differently without a word', () => {
   it('nothing counts on a space that may not be there: the letters of the week slipped under the bars', () => {
     expect(value('.ntaxis', 'margin-top')).toEqual([]);
     expect(value('.ntaxis', 'top')).toEqual(['-6px']);
-    // what pushes the three bars down to one line is not the bar's own margin, which would take the place of the space
-    expect(value('.mc .track', 'margin-top')).toEqual([]);
-    expect(value('.mc .num', 'margin-bottom')).toEqual(['auto']);
   });
   it('every button that is a grid of several parts has a plain row too: before Chrome 83 a button is no grid', () => {
     // the block asks for selector(), which came with the same version

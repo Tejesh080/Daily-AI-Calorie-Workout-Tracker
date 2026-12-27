@@ -1,4 +1,5 @@
 import { tw, twAttr } from '../motion';
+import type { Slot } from '../state';
 import { clamp } from '../util';
 
 // The step counter and the weighing scale (owner, 27 December 2026, with a picture: "Make the step counter look like this so it looks a bit more
@@ -6,7 +7,32 @@ import { clamp } from '../util';
 // The shoe and the scale are pictures of our own models (scripts/objects_3d.py); the ring and the number on the display are drawn here, from what
 // was walked and weighed. All of it is silent for a screen reader: the words beside it say the same.
 
-const PICS: Record<string, string> = import.meta.glob('../objects/{shoe,scale}.webp', { eager: true, query: '?url', import: 'default' });
+const PICS: Record<string, string> = import.meta.glob('../objects/{shoe,scale,breakfast,lunch,snacks,dinner}.webp', { eager: true, query: '?url', import: 'default' });
+
+// ---------- the four meals ----------
+const MEAL_PIC: Record<Slot, string> = { b: 'breakfast', l: 'lunch', s: 'snacks', d: 'dinner' };
+/**
+ * What stands beside a meal that has no food yet, or none with a picture: a cup of chai, a thali, two samosas, a handi (owner, 27 December 2026: "custom
+ * developed 3D icons for breakfast, lunch, snacks and dinner because they look plain"). The name says what it is, so it is not read out.
+ */
+export const mealMark = (s: Slot) => `<span class="mmk"><img src="${PICS[`../objects/${MEAL_PIC[s]}.webp`]}" alt="" draggable="false"></span>`;
+
+// ---------- the liquid of a meter ----------
+/**
+ * What fills a round meter: the colour, a shade along its inner side and two lines of light along its outer one, which move together. `off` is how much
+ * of the circle `c` is still empty; without an `id` it stands where it is.
+ */
+export function liquid(id: string, off: string, c: number, at: { x: number; r: number }, cls = '') {
+  const one = (part: string, r: number) => {
+    const key = id + part;
+    // Each line has a radius of its own, so all go by the part of the circle and not by its length.
+    return `<circle class="lq ${part}${cls && part === 'lqb' ? ` ${cls}` : ''}" cx="${at.x}" cy="${at.x}" r="${+(at.r * r).toFixed(2)}" pathLength="${c}" stroke-dasharray="${c} ${c}" ${id && twAttr(key)} style="${id ? tw(key, 'stroke-dashoffset', off, String(c)) : `stroke-dashoffset:${off}`}"/>`;
+  };
+  return Number(off) >= c ? '' : one('lqb', 1) + one('lqs', 0.915) + one('lqg', 1.045) + one('lql', 1.085);
+}
+/** A small round meter in the finish of the step counter: a dark channel that fills with `c`, and a number in its middle. */
+export const dial = (id: string, part: number, c: string, inside: string) =>
+  `<span class="dial" style="--c:${c}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="well" cx="100" cy="100" r="${R}"/>${liquid(id, (100 - clamp(part, 0, 1) * 100).toFixed(2), 100, { x: 100, r: R })}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/></svg>${inside}</span>`;
 
 /** One sole print for this many steps, so that a day's goal is at most twelve of them. */
 export const printEvery = (goal: number) => [500, 1000, 2000, 2500, 5000, 10000].find((n) => goal / n <= 12) ?? Math.ceil(goal / 12);
@@ -23,8 +49,7 @@ function print(turn: number, i: number) {
  * steps sheet, has the prints of the steps walked in it.
  */
 export function stepRing(id: string, part: number, big?: { count: number; goal: number }): string {
-  const p = clamp(part, 0, 1),
-    arc = (cls: string, r: number) => `<circle class="${cls}" cx="100" cy="100" r="${r}" pathLength="100" stroke-dasharray="100 100" ${twAttr(id + cls)} style="${tw(id + cls, 'stroke-dashoffset', (100 - p * 100).toFixed(2), '100')}"/>`;
+  const p = clamp(part, 0, 1);
   let prints = '';
   if (big) {
     const each = printEvery(big.goal),
@@ -32,7 +57,7 @@ export function stepRing(id: string, part: number, big?: { count: number; goal: 
     for (let i = 0; i < n; i++) prints += print(((i + 0.5) * each * 360) / big.goal, i);
   }
   const marks = Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${i * 45} 100 100)" d="M100 ${100 - R - WIDE / 2}v${WIDE}"/>`).join('');
-  return `<span class="ring${big ? ' big' : ''}${p >= 1 ? ' done' : ''}" aria-hidden="true"><svg viewBox="0 0 200 200"><circle class="rtrack" cx="100" cy="100" r="${R}"/><g class="rmark">${marks}</g>${p > 0 ? arc('rarc', R) + arc('rlit', R + 7.5) : ''}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/><g class="rprint">${prints}</g></svg><img class="th-shoe" src="${PICS['../objects/shoe.webp']}" alt="" draggable="false"></span>`;
+  return `<span class="ring${big ? ' big' : ''}${p >= 1 ? ' done' : ''}" aria-hidden="true"><svg viewBox="0 0 200 200"><circle class="well" cx="100" cy="100" r="${R}"/><g class="rmark">${marks}</g>${liquid(id, (100 - p * 100).toFixed(2), 100, { x: 100, r: R })}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/><g class="rprint">${prints}</g></svg><img class="th-shoe" src="${PICS['../objects/shoe.webp']}" alt="" draggable="false"></span>`;
 }
 
 // ---------- the scale ----------

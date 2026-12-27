@@ -234,18 +234,17 @@ describe('dashboard tiles', () => {
 });
 
 describe('the calorie card', () => {
-  it('splits its ring into what was eaten and what is left, with a small gap where the two meet', async () => {
+  it('fills its ring with what was eaten', async () => {
     const { calArcs, CAL_C } = await import('../src/views/todaybits');
     expect(CAL_C).toBeCloseTo(2 * Math.PI * 46, 1);
-    // 1,430 of 2,240 kcal: the eaten arc covers 64%, the rest of the circle is left, less an 8-unit gap.
+    // 1,430 of 2,240 kcal: the ring is 64% full.
     const a = calArcs(1430, 2240);
     expect(+a.eaten).toBeCloseTo(CAL_C * (1 - 1430 / 2240), 1);
-    expect(+a.left).toBeCloseTo(8, 1);
     expect(a.over).toBe(false);
-    // Nothing eaten: the whole ring is what is left.
-    expect(calArcs(0, 2240)).toMatchObject({ eaten: CAL_C.toFixed(2), left: '8.00', over: false });
-    // Over the target: the eaten arc closes the circle and nothing is left.
-    expect(calArcs(2500, 2240)).toMatchObject({ eaten: '0.00', left: CAL_C.toFixed(2), over: true });
+    // Nothing eaten: the ring is empty.
+    expect(calArcs(0, 2240)).toMatchObject({ eaten: CAL_C.toFixed(2), over: false });
+    // Over the target: the ring is closed.
+    expect(calArcs(2500, 2240)).toMatchObject({ eaten: '0.00', over: true });
     // A target of zero (an unreadable save) draws an empty ring rather than dividing by zero.
     expect(calArcs(100, 0)).toMatchObject({ eaten: CAL_C.toFixed(2), over: false });
   });
@@ -270,11 +269,11 @@ describe('macros past their target', () => {
     v[2] = T.carbs - 64;
     v[3] = T.fat + 9;
     S.days[today()] = { e: [{ ...entry('d', 0, 0), v }] };
-    // Today: the protein number stays in ink and its bar sage; fat past its target is red.
+    // Today: the protein number stays in ink and its dial green; fat past its target is red.
     const card = heroHtml(today(), true);
-    expect(card).toMatch(new RegExp(`<em>Protein[^]*?</em><span class="num"><b>${T.protein + 141}</b>`));
+    expect(card).toMatch(new RegExp(`<em>Protein[^]*?<b class="num">${T.protein + 141}</b>`));
     expect(card).toMatch(/<em>Protein[^]*?<\/em>.*?--c:var\(--pro\)/);
-    expect(card).toMatch(new RegExp(`<em>Fat</em><span class="num"><b class="ov">${T.fat + 9}</b>`));
+    expect(card).toMatch(new RegExp(`<em>Fat</em>[^]*?<b class="num ov">${T.fat + 9}</b>`));
     expect(card).toMatch(/<em>Fat<\/em>.*?--c:var\(--over\)/);
     // The Macros sheet: "past target" for protein, never "over"; fat is over, carbs have some left.
     const rows = nutritionSheet('m').body;
@@ -868,20 +867,20 @@ describe('Choosing the lifts on the Strength card', () => {
 describe('A quiet morning', () => {
   beforeEach(async () => (await views()).foldAll());
   const count = (h: string, re: RegExp) => (h.match(re) ?? []).length;
-  it('shows the three macro bars, empty, and no rings yet', async () => {
+  it('shows the three macro dials, empty', async () => {
     const { vToday } = await views();
     const html = vToday();
-    expect(html.match(/class="track"/g)).toHaveLength(3);
-    expect(html).not.toContain('trings');
+    expect(html.match(/class="dial"/g)).toHaveLength(3);
+    expect(html).not.toContain('class="lq'); // a round end alone would look like something eaten
   });
-  it('says where to start only while nothing is logged on any day', async () => {
+  it('says of every meal how it stands, on the first day and later', async () => {
     const { S } = await import('../src/app');
     const { vToday } = await views();
     const { today, addDays } = await import('../src/util');
-    expect(vToday()).toContain('Nothing logged yet. Tap + beside a meal');
+    expect(vToday()).toMatch(/Tap to log (?:your|a) /);
     S.days[addDays(today(), -3)] = { e: [entry('b', 300, 10)] };
     const html = vToday();
-    expect(html).not.toContain('Nothing logged yet');
+    expect(html).toMatch(/Tap to log (?:your|a) /);
     // every meal adds with the same round +, and none is filled
     expect(count(html, /data-act="logslot"/g)).toBe(4);
     expect(html).not.toContain('class="btn sm" data-act="logslot"');
@@ -892,8 +891,7 @@ describe('A quiet morning', () => {
     const { today } = await import('../src/util');
     S.days[today()] = { e: [entry('b', 300, 10)] };
     const html = vToday();
-    expect(html).toContain('class="track"');
-    expect(html).not.toContain('Nothing logged yet');
+    expect(html).toContain('class="dial"');
     expect(html).toContain('<li class="dmeal open" data-flip=');
   });
 });

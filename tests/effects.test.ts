@@ -39,7 +39,7 @@ describe('what flies, opens and goes out', () => {
     expect(() => unroll({} as never)).not.toThrow();
   });
   it('holds the numbers of the day back only while the food is on its way', () => {
-    expect(css).toMatch(/\.late \.cring circle,\.late \.hero \.dstack,\.late \.hero \.track i\{transition-delay:430ms\}/);
+    expect(css).toMatch(/\.late \.cring circle,\.late \.hero \.dstack,\.late \.dial circle\{transition-delay:430ms\}/);
     expect(src).toMatch(/classList\.add\('late'\);\s+setTimeout\(\(\) => document\.body\.classList\.remove\('late'\), FLY\)/);
   });
 });

@@ -1,6 +1,5 @@
 import { tumbler } from '../tumbler';
-import { scaleOf, stepRing } from './things';
-import { mealMark } from '../illustrations';
+import { liquid, mealMark, scaleOf, stepRing } from './things';
 import { isBigText } from '../textscale';
 import { act, adopted, go, leavers, openSheet, pulled, render, replaced, S, tab, view } from '../app';
 import { dayGaps, dayKcal, dayTotals, firstDay, peekDay, totals } from '../logic';
@@ -58,8 +57,6 @@ leavers.push((left) => {
 // ---------- the diary: which meals are open ----------
 /** A day with no food logged. */
 export const quietDay = (d: string) => !(peekDay(d)?.e.length ?? 0);
-/** Nothing logged on any day yet: the very first day. */
-const nothingLogged = () => !Object.values(S.days).some((x) => x?.e?.length);
 /** The meals opened or closed, by day and meal, kept while Today is on screen. */
 const shown = new Map<string, boolean>();
 /** The days drawn since Today was last left. */
@@ -150,7 +147,7 @@ if (typeof document !== 'undefined')
     }
   });
 
-/** Protein, carbs and fat across the foot of the calorie card, each with its thin bar, from the first day on. They open the Macros sheet. */
+/** Protein, carbs and fat across the foot of the calorie card, each a dial that fills, from the first day on. They open the Macros sheet. */
 function macroCols(d: string) {
   const T = S.targets,
     tot = dayTotals(d);
@@ -170,7 +167,7 @@ export function heroHtml(d: string, isToday: boolean) {
     over = left < 0,
     a = calArcs(k, T.kcal),
     n = fmt(Math.abs(left)),
-    was = isToday ? crossing(d, over, { left: n, eaten: fmt(k), eatenArc: a.eaten, leftArc: a.left }) : null;
+    was = isToday ? crossing(d, over, { left: n, eaten: fmt(k), eatenArc: a.eaten }) : null;
   // Today counts down what is left; another day shows what was eaten.
   const head = isToday
     ? `<span class="hnum num"><span class="big" style="--w:${numEms(n)}" aria-hidden="true">${rollDigits('kc', n)}</span><span class="sr">${n}</span><small> kcal ${over ? 'over' : 'left'}</small></span>${was ? `<span class="hnum num hwas" aria-hidden="true"><span class="big" style="--w:${numEms(was.left)}">${stillDigits(was.left)}</span><small> kcal left</small></span>` : ''}
@@ -179,7 +176,7 @@ export function heroHtml(d: string, isToday: boolean) {
    <small class="num">${quietDay(d) ? 'Nothing logged this day' : `${n} ${over ? 'over' : 'under'} your ${fmt(T.kcal)}&nbsp;kcal target`}</small>`;
   // The ring says what the number beside it does not: what was eaten today, or how much of the target that was.
   const inRing = isToday ? `<b class="num">${fmt(k)}</b><small>eaten</small>` : `<b class="num">${Math.round((k / (T.kcal || 1)) * 100)}%</b><small>of target</small>`;
-  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><mask id="ticks" maskUnits="userSpaceOnUse" x="0" y="0" width="112" height="112"><circle class="tk" cx="56" cy="56" r="46"/></mask><g mask="url(#ticks)"><circle class="t" cx="56" cy="56" r="46"/><circle class="l" cx="56" cy="56" r="46" ${twAttr('rl')} style="${tw('rl', 'stroke-dashoffset', a.left, String(CAL_C))}"/><circle class="e${a.over ? ' over' : ''}" cx="56" cy="56" r="46" ${twAttr('rk')} style="${tw('rk', 'stroke-dashoffset', a.eaten, String(CAL_C))}"/>${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}</g></svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
+  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112"><circle class="well" cx="56" cy="56" r="46"/>${liquid('rk', a.eaten, CAL_C, { x: 56, r: 46 }, a.over ? 'over' : '')}${over ? `<circle class="o" cx="56" cy="56" r="46" ${twAttr('ro')} style="${tw('ro', 'stroke-dashoffset', a.more, String(CAL_C))}"/>` : ''}${was ? '<circle class="s" cx="56" cy="56" r="46"/>' : ''}<circle class="redge" cx="56" cy="56" r="53"/><circle class="redge" cx="56" cy="56" r="39"/></svg><span class="c">${inRing}</span>${was ? `<span class="c hwas"><b class="num">${was.eaten}</b><small>eaten</small></span>` : ''}</span>`;
   return `<section class="card hero${over ? ' over' : ''}${was?.cls ?? ''}"${was ? ` style="${was.style}"` : ''} data-days><i class="hhot" aria-hidden="true" ${twAttr('hot')} style="${tw('hot', 'opacity', a.light, '0')}"></i><h2 class="sr">Calories</h2>
   <button class="htop" data-act="foodlog"><span class="sr">Open the food log. </span><span class="ct">Calories</span><span class="hl">${head}</span>${ring}<span class="hgo" aria-hidden="true">Food log${chev}</span></button>
   ${macroCols(d)}${nutrientLine(d)}</section>`;
@@ -279,15 +276,26 @@ function weekLine() {
 /** A food's calories at the right of its row. */
 const kcalAt = (x: number) => `<span class="num">${fmt(x)}<span class="sr"> calories</span></span>`;
 /**
+ * What an empty meal says under its name (owner, 27 December 2026: "there is no option of saying that you still haven't logged or a sentence saying log
+ * your dinner for today"): the meal of this hour asks for it, one before it says that nothing is there, one after it that its time comes.
+ */
+export function emptyWords(d: string, slot: Slot): string {
+  if (d !== today()) return 'Nothing logged';
+  const now = slotNow();
+  if (slot === now) return slot === 's' ? 'Tap to log a snack' : `Tap to log your ${SLOT_NAME[slot].toLowerCase()}`;
+  // After midnight the day has only begun, though it is snack time.
+  return new Date().getHours() >= 4 && SLOTS.indexOf(slot) < SLOTS.indexOf(now) ? 'Not logged yet' : 'Still to come';
+}
+/**
  * One meal of the diary: its name, what it came to and a + to add to it. Opened, its foods, each one tap from being
- * changed. An empty meal is only its name and the +.
+ * changed. An empty meal is its name, a sentence and the +.
  */
 export function mealRow(d: string, slot: Slot) {
   const es = byMeal(peekDay(d)?.e ?? []).find((m) => m.slot === slot)?.es ?? [],
     name = SLOT_NAME[slot],
     low = name.toLowerCase();
   if (!es.length)
-    return `<li class="dmeal" data-flip="${slot}"><h3><button class="dmt" data-act="logslot" data-k="${slot}">${mealMark(slot)}<span class="dmn">${name}</span><span class="sr">, add food</span><span class="radd" aria-hidden="true">${plusSvg}</span></button></h3></li>`;
+    return `<li class="dmeal" data-flip="${slot}"><h3><button class="dmt" data-act="logslot" data-k="${slot}">${mealMark(slot)}<span class="dmx"><span class="dmn">${name}</span><span class="sr">, </span><small${d === today() && slot === slotNow() ? ' class="now"' : ''}>${emptyWords(d, slot)}</small></span><span class="sr">, add food</span><span class="radd" aria-hidden="true">${plusSvg}</span></button></h3></li>`;
   const open = !!shown.get(d + slot);
   const head = `<div class="dmh"><h3><button class="dmt" data-act="mealopen" data-k="${slot}" aria-expanded="${open}">${mealFace(es) || mealMark(slot)}<span class="dmn">${name}</span>${chev}<span class="dmk num">${fmt(val(totals(es), 'kcal'))}<span class="sbu"> kcal</span></span></button></h3><button class="radd" data-act="logslot" data-k="${slot}" aria-label="Add food to ${low}">${plusSvg}</button></div>`;
   if (!open) return `<li class="dmeal" data-flip="${slot}">${head}</li>`;
@@ -309,11 +317,10 @@ export function vToday() {
     d = viewDay(),
     isToday = d === t;
   noticeFood(d);
-  const hello = quietDay(d) && nothingLogged() ? '<p class="mhello">Nothing logged yet. Tap + beside a meal to add food.</p>' : '';
   return `<section class="wrap">${movedCard()}${homeCard()}${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${isToday ? weekLine() : ''}
-  <h2 class="sr">Meals</h2>${hello}
+  <h2 class="sr">Meals</h2>
   <ul class="diary" aria-label="Meals ${esc(onDay(d, t))}">${SLOTS.map((s) => mealRow(d, s)).join('')}</ul>
   ${habits(d)}</section>`;
 }

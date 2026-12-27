@@ -1,11 +1,11 @@
 import { S } from '../app';
 import { mealName } from '../dish';
 import { entryName } from '../foods';
-import { tw, twAttr } from '../motion';
 import { dayTotals, firstDay, peekDay, planDayFor } from '../logic';
 import { val, type NKey } from '../nutrients';
 import { SLOTS, type Entry, type Slot } from '../state';
 import { DAYN, DAYS, MON, addDays, clamp, dowOf, fmt, grams, nice, parseDate } from '../util';
+import { dial } from './things';
 
 // Today's building blocks that need no page, kept apart from the view so tests can run them.
 
@@ -44,20 +44,17 @@ export const numEms = (n: string) => +[...n].reduce((w, c) => w + (c === ',' || 
 /** Circumference of the calorie card's ring (radius 46). */
 export const CAL_C = +(2 * Math.PI * 46).toFixed(2);
 /**
- * The calorie card's ring: an eaten arc from the top, and the rest of the circle as what is left, stopping a
- * little short so the two read as separate pieces. Over the target, the eaten arc closes the circle, and `more` is a
- * second lap for what is over it: one tick of the 48 at least. `light` is how strongly the card glows red: half at
+ * The calorie card's ring: what was eaten, from the top. Over the target it closes the circle, and `more` is a
+ * second lap for what is over it: a 48th of the circle at least. `light` is how strongly the card glows red: half at
  * first, in full from a fifth over the target.
  */
 export function calArcs(eaten: number, target: number) {
   const r = target > 0 ? clamp(eaten / target, 0, 1) : 0,
     e = r * CAL_C,
-    l = Math.max(0, (1 - r) * CAL_C - 8),
     over = target > 0 && eaten > target,
     past = over ? eaten / target - 1 : 0;
   return {
     eaten: (CAL_C - e).toFixed(2),
-    left: (l > 0 ? CAL_C - e - l : CAL_C).toFixed(2),
     over,
     more: (CAL_C * (1 - (over ? clamp(past, 1 / 48, 1) : 0))).toFixed(2),
     light: over ? String(+(0.5 + 0.5 * Math.min(1, past / 0.2)).toFixed(2)) : '0',
@@ -121,12 +118,12 @@ export function firstWords(s: string, n = 5): string {
  * the target is the aim. Carbs and fat go by the whole grams on screen, so "62 / 62 g" is not over.
  */
 export const macroOver = (key: NKey, x: number, max: number) => key !== 'protein' && Math.round(x) > max;
-/** One of the three columns at the foot of a calorie card: the grams beside the day's target, and a bar. `id`: its bar moves from where it was. */
+/** One of the three columns at the foot of a calorie card: a dial with the grams in it, its name, and the day's target. `id`: it fills from where it was. */
 export function macroCol(label: string, key: NKey, x: number, max: number, c: string, id = '') {
   const ov = macroOver(key, x, max),
     hit = key === 'protein' && max > 0 && Math.round(x) >= max,
-    w = clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%';
-  return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em><span class="num"><b${ov ? ' class="ov"' : ''}>${Math.round(x)}</b> <span class="of">/ ${max}&nbsp;g</span></span><i class="track"><i ${id && twAttr(id)} style="--c:${ov ? 'var(--over)' : c};${id ? tw(id, 'width', w, '0%') : `width:${w}`}"></i></i></span>`;
+    col = ov ? 'var(--over)' : c;
+  return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em> ${dial(id, x / (max || 1), col, `<b class="num${ov ? ' ov' : ''}">${Math.round(x)}</b>`)} <span class="of num">of ${max}&nbsp;g</span></span>`;
 }
 
 /** The most recent weigh-in on or before a day. */

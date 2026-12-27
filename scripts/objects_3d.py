@@ -1,4 +1,4 @@
-"""The 3D things of the app: a glass of water, a running shoe and a digital scale, modelled here from nothing and rendered with Blender.
+"""The 3D things of the app: a glass of water, a running shoe, a digital scale and the four meals, modelled here from nothing and rendered with Blender.
 
     python3 -m venv b3d && b3d/bin/pip install bpy pillow opencv-python-headless      # Blender as a Python package, about 430 MB; nothing of it goes into the app
     b3d/bin/python scripts/objects_3d.py glass-dark-empty ...  # one picture, or none named for all of them
@@ -311,6 +311,110 @@ def scale():
         for x,y,q,l in ((-.52,2.02,.29,.36),(.02,2.12,.21,.27),(.40,1.98,.18,.23),(.70,1.74,.165,.2),(.93,1.42,.15,.18)):
             x*=sx; o=disc('toe',1,.07,P,sx*1.75+x*math.cos(g)-y*math.sin(g),-1.55+x*math.sin(g)+y*math.cos(g),1.12,.03); o.scale=(q,l,1); o.rotation_euler=(0,0,g)
 
+# ---------- the four meals ----------
+def rough(m, scale, strength, dist=.06, spots=None):
+    """Gives a food its skin: a bumpy surface, and `spots` of a second colour in it (how much of it, the colour)."""
+    n=m.node_tree; co=n.nodes.new('ShaderNodeTexCoord'); no=n.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=scale; no.inputs['Detail'].default_value=5; n.links.new(co.outputs['Object'],no.inputs['Vector'])
+    bu=n.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=strength; bu.inputs['Distance'].default_value=dist; b=n.nodes['Principled BSDF']; n.links.new(no.outputs[0],bu.inputs['Height']); n.links.new(bu.outputs[0],b.inputs['Normal'])
+    if spots:
+        s2=n.nodes.new('ShaderNodeTexNoise'); s2.inputs['Scale'].default_value=scale*spots[2]; s2.inputs['Detail'].default_value=3; n.links.new(co.outputs['Object'],s2.inputs['Vector'])
+        c=n.nodes.new('ShaderNodeValToRGB'); e=c.color_ramp.elements; e[0].position=spots[0]; e[0].color=b.inputs['Base Color'].default_value; e[1].position=min(1,spots[0]+.16); e[1].color=(*lin(spots[1]),1); n.links.new(s2.outputs[0],c.inputs[0]); n.links.new(c.outputs[0],b.inputs['Base Color'])
+    return m
+def place(objs, loc=(0,0,0), rot=(0,0,0), k=1):
+    e=bpy.data.objects.new('at',None); bpy.context.scene.collection.objects.link(e)
+    for o in objs: o.parent=e
+    e.location=loc; e.rotation_euler=tuple(math.radians(v) for v in rot); e.scale=(k,k,k); return e
+def ball(m, loc, s, rot=(0,0,0), seg=24):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=seg//2,radius=1,location=loc,rotation=rot); o=bpy.context.object; o.scale=s; o.data.materials.append(m)
+    for p in o.data.polygons: p.use_smooth=True
+    return o
+def cube(m, loc, s, rot, bev=.10):
+    bpy.ops.mesh.primitive_cube_add(size=1,location=loc,rotation=rot); o=bpy.context.object; o.scale=s; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(m)
+    b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=5
+    for p in o.data.polygons: p.use_smooth=True
+    return o
+def leaf(m, loc, turn, k=.3):
+    """A leaf of coriander: three round lobes."""
+    vs=[(0,0,0)]+[((.62+.38*abs(math.cos(1.5*a)))*math.cos(a)*k,(.62+.38*abs(math.cos(1.5*a)))*math.sin(a)*k,.05*k*math.sin(3*a)) for a in [2*math.pi*i/48 for i in range(48)]]
+    o=mesh('leaf',vs,[(0,i+1,(i+1)%48+1) for i in range(48)],m); o.location=loc; o.rotation_euler=(.25*math.cos(turn),.25*math.sin(turn),turn); s=o.modifiers.new('t','SOLIDIFY'); s.thickness=.035; return o
+def katori(m, r=1.15, h=.95):
+    """A small steel bowl."""
+    return lathe('katori',[(0,.03),(r*.62,.03)]+[(r*(.62+.38*math.sin(a)),h*(1-math.cos(a))) for a in [math.pi/2*i/12 for i in range(1,13)]]+arc(r-.045,h,.05,0,180,8)+[((r-.1)*(.62+.38*math.sin(a)),h*(1-math.cos(a))+.07) for a in [math.pi/2*i/12 for i in range(12,0,-1)]]+[(0,.10)],m)
+def fill(m, r, z, dome=.05): return lathe('fill',[(r*i/14, z+dome*(1-(i/14)**2)) for i in range(15)][::-1],m)
+def steel_(): return mat('steel',Base_Color=lin('#DCDBD5'),Metallic=1.0,Roughness=.22)
+def green(): return mat('green',Base_Color=lin('#5E9E22'),Roughness=.5)
+def breakfast():
+    """A cup of chai on its saucer, with a line of lime round the cup."""
+    C=mat('c',Base_Color=lin('#F6F4EC'),Roughness=.16,Coat_Weight=.6,Coat_Roughness=.05); L=mat('l',Base_Color=lin('#C6EE2B'),Roughness=.3,Coat_Weight=.6)
+    lathe('saucer',[(0,.10),(1.5,.10),(1.6,.0),(1.9,.0),(2.0,.12),(3.0,.38),(3.9,.78)]+arc(3.92,.86,.08,-60,130,8)+[(3.0,.56),(2.1,.30),(1.7,.24),(0,.24)],C)
+    out_=[(1.30,.26),(1.36,.42)]+[(1.36+1.24*math.sin(a)**.9,.42+3.0*(1-math.cos(a))**.86) for a in [math.pi/2*i/22 for i in range(1,23)]]
+    lathe('cup',[(0,.26)]+out_+arc(2.52,3.44,.08,0,180,8)+[(r-.17,z+.10) for r,z in out_[:2:-1]]+[(0,.72)],C)
+    band=[(r+.012,z) for r,z in out_ if 1.0<z<1.42]; lathe('line',band+[(r+.03,z) for r,z in band[::-1]]+band[:1],L)
+    fill(mat('chai',Base_Color=lin('#B66A30'),Roughness=.62,Specular_IOR_Level=.25),2.38,2.98,.0)
+    F=mat('foam',Base_Color=lin('#E2B483'),Roughness=.4)
+    import random; q=random.Random(4)
+    for _ in range(46): a=q.uniform(0,6.28); r=q.uniform(2.05,2.31); s=q.uniform(.035,.10); ball(F,(r*math.cos(a),r*math.sin(a),2.99),(s,s,s*.6),seg=12)
+    tube([(2.35,0,2.95),(2.95,0,3.15),(3.62,0,2.85),(3.72,0,2.15),(3.2,0,1.5),(2.4,0,1.25),(1.9,0,1.2)],.19,C).rotation_euler=(0,0,math.radians(-28))
+def lunch():
+    """A thali: rice, two rotis, and dal, spinach and raita in their bowls."""
+    import random; q=random.Random(7); S=steel_()
+    lathe('thali',[(0,.0),(4.3,.0),(4.55,.10),(4.75,.62)]+arc(4.80,.66,.07,-20,170,8)+[(4.62,.62),(4.42,.20),(4.2,.12),(0,.12)],S)
+    dal=rough(mat('dal',Base_Color=lin('#F2B21E'),Roughness=.25,Coat_Weight=.4),3,.35,spots=(.62,'#D9780F',.6)); pal=rough(mat('pal',Base_Color=lin('#5B8F1F'),Roughness=.35,Coat_Weight=.3),4,.9,.12); cur=rough(mat('cur',Base_Color=lin('#D9481C'),Roughness=.4,Coat_Weight=.15),3,.4,spots=(.6,'#F08A2C',.7))
+    for (x,y),m in (((-2.55,1.75),dal),((.05,2.95),pal),((2.62,1.70),cur)):
+        place([katori(S,1.36,1.0),fill(m,1.24,.80,.10)],(x,y,.12))
+    R=mat('rice',Base_Color=lin('#FBFAF2'),Roughness=.55,Subsurface_Weight=.25); ball(R,(-1.75,-1.35,.05),(1.62,1.45,.95),seg=48)
+    for _ in range(720):
+        a=q.uniform(0,6.283); h=q.uniform(0,1)**.8; c=math.sqrt(max(0,1-h*h)); ball(R,(-1.75+1.62*c*math.cos(a),-1.35+1.45*c*math.sin(a),.07+.97*h),(.17,.055,.055),(q.uniform(-.5,.5),q.uniform(-.5,.5),q.uniform(0,3.14)),seg=8)
+    T=rough(mat('roti',Base_Color=lin('#E6BC7C'),Roughness=.8),2.2,.6,.10,spots=(.60,'#8A4E1D',1.0))
+    for k,(turn,x,y,z) in enumerate(((-8,1.75,-1.2,.16),(26,1.95,-1.55,.42))):
+        # folded in half: two half rounds that open a little towards the round edge
+        for up_ in (0,1):
+            n=60; vs=[(0,0,0)]+[(1.95*math.cos(math.pi*i/n),1.95*math.sin(math.pi*i/n),(.05+.18*math.sin(math.pi*i/n))*up_+.03*math.sin(9*i/n*3)) for i in range(n+1)]
+            o=mesh('roti',vs,[(0,i+1,i+2) for i in range(n)],T); s=o.modifiers.new('t','SOLIDIFY'); s.thickness=.09; b=o.modifiers.new('b','BEVEL'); b.width=.04; b.segments=3
+            o.location=(x,y,z+.05*up_); o.rotation_euler=(0,0,math.radians(180+turn))
+    G=green()
+    for x,y,z in ((-2.4,1.9,1.12),(2.75,1.85,1.12),(-1.7,-1.6,1.12)): leaf(G,(x,y,z),q.uniform(0,6),.34)
+def samosa(m, k=1.0):
+    """A pillow with three corners: wide at the foot, drawn up to a point, puffed in between."""
+    vs,fs=[],[]; n,h=96,40
+    for j in range(h+1):
+        t=j/h; w=(1-t**1.55)**.80 if t<1 else 0; z=2.55*t
+        for i in range(n):
+            a=2*math.pi*i/n; c=.5+.5*math.cos(3*a); r=(1.18+.72*c**2.2)*w*(1+.10*math.sin(math.pi*t)*(1-c)); foot=.16*math.sin(math.pi*min(1,t*5)/2)
+            vs.append((r*(.90+foot*.6)*math.cos(a),r*(.90+foot*.6)*math.sin(a),z))
+    for j in range(h):
+        for i in range(n): fs.append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i))
+    fs.append(tuple(range(n))[::-1]); a=mesh('samosa',vs,fs,m,1)
+    seam=[]
+    for j in range(0,h-2):
+        t=j/h; w=(1-t**1.55)**.80; r=1.90*w*.99; seam.append((r,.05*math.sin(j*1.7),2.55*t+.04))
+    b=tube(seam,.085,m); return [a,b]
+def snacks():
+    """Two samosas, and green chutney in a small steel bowl."""
+    M=rough(mat('crust',Base_Color=lin('#DE9A3C'),Roughness=.42,Coat_Weight=.25),2.4,.55,.10,spots=(.55,'#A95A17',.75))
+    place(samosa(M),(-1.15,.75,0),(0,0,38),1.22); place(samosa(M),(1.75,.35,.0),(4,-6,-20),1.06)
+    S=steel_(); C=rough(mat('chutney',Base_Color=lin('#6FA51E'),Roughness=.3,Coat_Weight=.4),5,.7,.08,spots=(.62,'#A9D43A',.8))
+    place([katori(S,1.25,.92),fill(C,1.14,.74,.08)],(.45,-2.75,0))
+def dinner():
+    """Paneer in its gravy, in a copper handi with brass ears."""
+    import random; q=random.Random(3)
+    U=mat('copper',Base_Color=lin('#D9824F'),Metallic=1.0,Roughness=.24); B=mat('brass',Base_Color=lin('#E2BE62'),Metallic=1.0,Roughness=.24); n=U.node_tree; co=n.nodes.new('ShaderNodeTexCoord'); vo=n.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=2.6; bu=n.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=.35; bu.inputs['Distance'].default_value=.10; n.links.new(co.outputs['Object'],vo.inputs['Vector']); n.links.new(vo.outputs['Distance'],bu.inputs['Height']); n.links.new(bu.outputs[0],n.nodes['Principled BSDF'].inputs['Normal'])
+    prof=[(1.5,0),(2.3,.22),(3.0,.75),(3.38,1.45),(3.40,2.05),(3.18,2.55),(3.05,2.80)]; f=spl([(i,r) for i,(r,_) in enumerate(prof)]); g=spl([(i,z) for i,(_,z) in enumerate(prof)]); side=[(f(i/8),g(i/8)) for i in range(49)]
+    lathe('pot',[(0,0)]+side,U); lathe('in',[(r-.14,z) for r,z in side[20:]],mat('tin',Base_Color=lin('#CFCEC7'),Metallic=1.0,Roughness=.3))
+    lathe('rim',[(2.90,2.72),(3.12,2.74),(3.46,2.90)]+arc(3.46,2.98,.08,-60,120,8)+[(3.05,2.96),(2.90,2.90),(2.90,2.72)],B)
+    for s in (-1,1): tube([(s*3.30,-.62,2.15),(s*3.75,-.60,2.30),(s*4.05,-.32,2.42),(s*4.10,0,2.44),(s*4.05,.32,2.42),(s*3.75,.60,2.30),(s*3.30,.62,2.15)],.15,B)
+    fill(rough(mat('gravy',Base_Color=lin('#E0521A'),Roughness=.45,Specular_IOR_Level=.35,Coat_Weight=.12),2.2,.5,.12,spots=(.56,'#F39A35',.7)),2.98,2.48,.12)
+    P=rough(mat('paneer',Base_Color=lin('#FBF3DF'),Roughness=.5,Subsurface_Weight=.2),4,.25,.05,spots=(.68,'#E9A34A',.5))
+    for x,y,t in ((-1.35,-.75,.3),(.15,-1.45,1.0),(1.5,-.55,.55),(-.35,.35,.1),(1.05,.95,.9),(-1.55,.95,.65),(-.2,1.8,.35)): cube(P,(x,y,2.72+q.uniform(0,.10)),(.95,.95,.72),(q.uniform(-.16,.16),q.uniform(-.16,.16),t),.13)
+    W=mat('cream',Base_Color=lin('#FFF9EC'),Roughness=.3); tube([(2.3*(1-i/30)**.8*math.cos(i*.33+3.6)+.2,2.0*(1-i/30)**.8*math.sin(i*.33+3.6),2.63) for i in range(17)],.055,W)
+    G=green()
+    for x,y in ((-.7,-.5),(.7,.15),(.55,-1.0),(-.9,1.25),(1.6,.35),(-1.75,.05)): leaf(G,(x,y,3.16),q.uniform(0,6),.36)
+MEALS={'breakfast':(breakfast,(.1,0,1.6),9.0,30),'lunch':(lunch,(0,0,.35),10.6,47),'snacks':(snacks,(.15,-.2,.95),8.2,24),'dinner':(dinner,(0,0,1.45),9.2,36)}
+def shot_meal(what):
+    make,at,size,pitch=MEALS[what]; s=reset(420,420,48 if FAST else 200,pitch=pitch,target=at,size=size,yaw=0,lens=85)
+    area((-7,-8,12),at,6,6,1250); area((11,-4,7),at,2.5,8,560); area((1,12,9),at,11,3,1000); world((1,1,1),.42)
+    s.cycles.film_transparent_glass=False; make(); shoot(f'{OUT}/{what}.png')
+
 # ---------- the pictures ----------
 GW, GH = (240, 300) if FAST else (480, 600)
 def glass_view(sm):
@@ -351,6 +455,12 @@ def smooth(im):
     q = np.maximum(c, rgb.max(2)).astype(np.float32); q[q < 4] = 0; out = np.zeros_like(a); m = q > 0; out[..., 3] = q; out[..., :3][m] = np.clip(rgb.astype(np.float32)[m] * 255 / q[m][:, None], 0, 255)
     from PIL import Image
     return Image.fromarray(out.astype(np.uint8), 'RGBA')
+def pack_meals():
+    """Each meal cut out and as large as fits in one box, 216 by 192: three times what a row of Today shows."""
+    from PIL import Image
+    for w in MEALS:
+        im = Image.open(f'{OUT}/{w}.png').convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()); k = min(216/im.width, 192/im.height); im = im.resize((round(im.width*k), round(im.height*k)), Image.LANCZOS)
+        box = Image.new('RGBA', (216, 192)); box.paste(im, ((216-im.width)//2, (192-im.height)//2)); box.save(f'src/objects/{w}.webp', quality=86, alpha_quality=92, method=6); print(w, im.size)
 def pack():
     """Writes the pictures of the app and prints where the water stands in them (VIEW in src/tumbler.ts)."""
     from bpy_extras.object_utils import world_to_camera_view as see
@@ -363,6 +473,7 @@ def pack():
     os.makedirs('src/objects', exist_ok=True)
     for g in ('dark', 'light'):
         for w in LEVEL: smooth(Image.open(f'{OUT}/glass-{g}-{w}.png').convert('RGBA')).save(f'src/objects/glass-{g}-{w}.webp', quality=82, alpha_quality=88, method=6)
+    pack_meals()
     s = reset(560, 470, 8, **SCALE_VIEW); bpy.context.view_layer.update(); cam = s.camera
     for w, wide in (('shoe', 460), ('scale', 320)):
         sh = Image.open(f'{OUT}/{w}.png').convert('RGBA'); W, H = sh.size; box = sh.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox(); room = (4, 4)
@@ -379,6 +490,7 @@ def pack():
 if __name__ == '__main__':
     OUT = os.path.abspath(OUT); os.makedirs(OUT, exist_ok=True); names = sys.argv[1:]
     if names == ['--pack']: pack(); sys.exit()
-    for n in names or [f'glass-{g}-{w}' for g in ('dark', 'light') for w in LEVEL] + ['shoe', 'scale', 'scale-shadow']:
+    if names == ['--pack', 'meals']: pack_meals(); sys.exit()
+    for n in names or [f'glass-{g}-{w}' for g in ('dark', 'light') for w in LEVEL] + ['shoe', 'scale', 'scale-shadow', *MEALS]:
         k = n.split('-')
-        shot_glass(k[1], k[2]) if k[0] == 'glass' else shot_thing(k[0], len(k) > 1)
+        shot_glass(k[1], k[2]) if k[0] == 'glass' else shot_meal(n) if n in MEALS else shot_thing(k[0], len(k) > 1)

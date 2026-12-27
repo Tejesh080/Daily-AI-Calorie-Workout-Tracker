@@ -118,7 +118,7 @@ describe('the glass, the shoe and the scale on the page', () => {
     const prints = (h: string) => h.match(/<g transform="rotate/g)?.length ?? 0;
     expect(prints(ring(7820))).toBe(7); // one for each thousand
     expect(prints(ring(25000))).toBe(10);
-    expect(ring(0)).not.toContain('rarc'); // a round end alone looked like a step
+    expect(ring(0)).not.toContain('class="lq'); // a round end alone looked like a step
     expect(ring(10000)).toContain('ring big done');
     for (const goal of [500, 6000, 10000, 20000, 60000, 100000]) expect(goal / printEvery(goal)).toBeLessThanOrEqual(12);
   });
