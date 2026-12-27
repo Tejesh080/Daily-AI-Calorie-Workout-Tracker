@@ -326,7 +326,7 @@ export function liftRow(name: string, pts: LiftPt[], k = ''): string {
     days = Math.max(1, Math.round((parseDate(pts[pts.length - 1].date).getTime() - parseDate(pts[0].date).getTime()) / 864e5)),
     weeks = Math.round(days / 7),
     // Two workouts four days apart are no week.
-    long = days < 14 && days !== 7 ? `${days} ${days === 1 ? 'day' : 'days'}` : `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+    long = days < 7 ? `${days} ${days === 1 ? 'day' : 'days'}` : `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
   const change = flat || pts.length < 2 ? 'steady' : `${signedKg(diff)} kg in ${long}`;
   return sparkRow({
     name,

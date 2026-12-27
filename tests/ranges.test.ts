@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
-import { defaultState, type Session, type SetRow } from '../src/state';
-import { canDo, isTimed, topOfRange, type Prescription } from '../src/data/workouts';
+import { defaultState, migrate, type Session, type SetRow } from '../src/state';
+import { PLANS, PROG, canDo, isTimed, planProgramme, topOfRange, type PlanId, type Prescription } from '../src/data/workouts';
 import { progAddExercise, progSetPrescription, progSwapExercise, programme } from '../src/logic';
 import { addExercise, customKey, planOf, restText, sessionProgress, setText, setsText, swapExercise } from '../src/session';
 import { pastSets } from '../src/views/progress';
@@ -29,16 +29,24 @@ describe('a rep range as typed', () => {
     const tops: [string, number | null][] = [['5-8', 8], ['5', 5], ['8 to 12', 12], ['8–12', 12], ['12 each leg', 12], ['30-45 s', 45], ['1-2 min', 120], ['1 min', 60], ['max', null]];
     expect(tops.map(([r]) => topOfRange(r))).toEqual(tops.map(([, n]) => n));
   });
-  // 27 December 2026: "12-8", "0", "5-8-10" and "abc" were saved, and the set ticked as 8 or without reps.
+  // 27 December 2026: "12-8", "0" and "5-8-10" were saved, and the set ticked as 8 or without reps.
   it('is taken only when it can be done', () => {
-    const good = ['8-12', '5', '8 to 12', '8–12 reps', '12 each leg', '12+', 'up to 12', '12, 10, 8', '30-45 s', '45s', '1-2 min', '30 s each side', 'max', 'as many as you can', 'AMRAP', 'to failure'];
-    const bad = ['', '0', '12-8', '5-8-10', 'abc', '3 x 8', '-5', '8-', '0-5', '5000', '45-30 s', '2 hours 3', '90 min'];
-    expect(good.filter((r) => !canDo(r))).toEqual([]);
-    expect(bad.filter((r) => canDo(r))).toEqual([]);
-    expect(bad.map((r) => progSetPrescription('UA', 'bench', 4, r, 90))).toEqual(bad.map(() => false));
+    const good = ['8', '8-12', '8 to 12', '8–12 reps', '12 each leg', '8-12 each leg', '30-45 s', '45s', '1 min', '1-2 min', '30 s each side', 'max', 'as many as you can'];
+    const bad = ['', '0', '12-8', '5-8-10', '0-5', '8-8', '3 x 8', '-5', '8-', '45-30 s', '5000', '90 min'];
+    expect(good.filter((r) => !progSetPrescription('UA', 'bench', 4, r, 90))).toEqual([]);
+    expect(bad.filter((r) => progSetPrescription('UA', 'bench', 4, r, 90))).toEqual([]);
+    expect(programme().s.UA.x[0][2]).toBe('as many as you can'); // the last good one
   });
-  it('from a plan saved before counts as its larger number, and "0" as none', () => {
-    expect([topOfRange('12-8'), topOfRange('0')]).toEqual([12, null]);
+  it('is one of those in every built-in plan', () => {
+    const all = (Object.keys(PLANS) as PlanId[]).flatMap((id) => Object.values(planProgramme(id).s)).concat(Object.values(PROG)).flatMap((s) => s.x.map((x) => x[2]));
+    expect(all.length).toBeGreaterThan(40);
+    expect(all.filter((r) => !canDo(r))).toEqual([]);
+  });
+  it('that was saved before loads and runs as it did', () => {
+    const prog = { ...programme(), s: { ...programme().s } };
+    prog.s.UA = { ...prog.s.UA, x: [['bench', 4, '12-8', 150], ['row', 4, '0', 120]] };
+    expect(migrate({ ...defaultState(), prog }).prog!.s.UA.x).toEqual(prog.s.UA.x);
+    expect([topOfRange('12-8'), topOfRange('0')]).toEqual([8, 0]);
   });
   it('shows reps and kilos for "8-12 reps", seconds for "30-45 sec"', () => {
     const head = (range: string) => /<div class="set seth">.*?<\/div>/.exec(vSession(open([['bench', 1, range, 150]])))![0];

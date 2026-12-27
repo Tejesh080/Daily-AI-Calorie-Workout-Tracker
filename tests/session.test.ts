@@ -40,8 +40,8 @@ describe('session progress', () => {
 
 describe('last time without reps', () => {
   it('gives no advice to add a rep to them', () => {
-    expect(nextStep([set(40, ''), set(40, '')], 2, null, false)).toBe('Type your reps today, to see what to try next');
-    expect(nextStep([set('', '')], 1, null, true)).toBe('Type your seconds today, to see what to try next');
+    expect([nextStep([set(40, ''), set(40, '')], 2, null, false), nextStep([set('', '')], 1, null, true)]).toEqual(['', '']);
+    expect(nextStep([set(40, 8), set(40, '')], 2, null, false)).toBe('Today, try one more rep on any set');
   });
 });
 

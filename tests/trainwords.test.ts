@@ -169,6 +169,24 @@ describe('the next workout on the Train tab', () => {
   });
 });
 
+describe('the card at the top of a workout', () => {
+  const at = (min: number, done = false) => {
+    workout([['squat', 1, '5-8', 180]]);
+    const s = app.S.lifts.now;
+    s.t0 = Date.now() - min * 60000 - 1000;
+    if (done) s.ex.squat[0] = { kg: 60, r: 8, ok: 1 };
+    return train.progressCard(s);
+  };
+  it('says no minutes until one has passed: it was "1 min" at once', () => {
+    expect(at(0)).toContain('id="spmin" hidden>');
+    expect(at(1)).toContain('id="spmin">1 min<');
+    expect(at(12)).toContain('id="spmin">12 min<');
+  });
+  it('leads to the walk once every set of a gym plan is done', () => {
+    expect(read(at(5, true))).toContain('All sets done. Finish with the walk.');
+  });
+});
+
 describe('the words for muscles and how to move', () => {
   const gym = /\b(quads?|delts?|lats|adductors|hip flexors|hinge|brace|scapula|pelvis|parallel|dead hang|neutral grip|superset|slack|heave|clash)/i;
   it('are the ones people use', () => {

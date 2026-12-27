@@ -159,6 +159,11 @@ describe('editing the rotation', () => {
     expect([programme().order, nextDay()]).toEqual([['LA', 'UA', 'UB', 'LB'], 'LA']);
     // It holds in a saved plan, a backup and on the other phone.
     expect(cleanProgramme(JSON.parse(JSON.stringify(S.prog)))).toEqual(S.prog);
+    expect(migrate(JSON.parse(JSON.stringify(S))).prog).toEqual(S.prog);
+    // One without it, or with one that cannot be, loads without.
+    const { next: _, ...older } = S.prog!;
+    expect(migrate({ ...defaultState(), prog: older }).prog).toEqual(older);
+    for (const next of [null, 'LA', { k: 'gone', after: 'a' }, { k: 'LA' }]) expect(cleanProgramme({ ...older, next })).toEqual(older);
     progMoveSession('LA', 1);
     expect([programme().order, nextDay(), S.prog?.next]).toEqual([ORDER, 'LA', undefined]);
     progMoveSession('UA', 1); // the same places, moved the other way

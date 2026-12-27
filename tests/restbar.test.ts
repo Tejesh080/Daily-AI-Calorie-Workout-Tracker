@@ -94,12 +94,46 @@ describe('the rest bar', () => {
     expect(bar.innerHTML).toContain('2:00');
     expect(bar.innerHTML).toContain('Next: Barbell bench press');
     tap('restskip');
-    // Not one that is over, of another workout, or that cannot be read.
+    // Not one that is over, of another workout, or that cannot be read. What is left of it goes.
     for (const bad of [note.replace(/"end":\d+/, `"end":${Date.now() - 1000}`), note.replace('"one"', '"two"'), '{', 'null']) {
       kept.set('cutto90.rest', bad);
       expect(train.resumeRest()).toBe(false);
+      expect(kept.size).toBe(0);
     }
-    expect([train.restNow(), s.ex.bench[0].ok]).toEqual([null, 1]);
+    // Nor one whose set was unticked, or whose workout is finished or deleted.
+    const none = () => (kept.set('cutto90.rest', note), train.resumeRest());
+    s.ex.bench[0].ok = 0;
+    expect(none()).toBe(false);
+    s.ex.bench[0].ok = 1;
+    s.done = 1;
+    expect(none()).toBe(false);
+    s.done = 0;
+    delete app.S.lifts.one;
+    expect([none(), train.restNow()]).toEqual([false, null]);
+  });
+  it('leaves nothing behind when it ends, the set is unticked, the workout is deleted or the person signs out', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    const begin = () => {
+      open('one', [['bench', 2, '5-8', 180]]);
+      tap('tickset', 'bench|0');
+      expect(kept.size).toBe(1);
+    };
+    begin();
+    vi.advanceTimersByTime(180_500);
+    expect([kept.size, bar.innerHTML.includes('Rest over')]).toEqual([0, true]);
+    begin();
+    vi.advanceTimersByTime(1000);
+    tap('tickset', 'bench|0');
+    expect(kept.size).toBe(0);
+    begin();
+    tap('discard');
+    vi.advanceTimersByTime(1000);
+    tap('discard');
+    expect([kept.size, app.S.lifts.one]).toEqual([0, undefined]);
+    begin();
+    app.replaceState(defaultState());
+    expect([kept.size, train.restNow(), bar.innerHTML]).toEqual([0, null, '']);
   });
   it('stops when the next set of a superset is done before the rest ran out', () => {
     open('one', [['bench', 2, '5-8', 150, 1], ['row', 2, '6-10', 120]]);

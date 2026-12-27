@@ -12,11 +12,14 @@ type Fn = (e: unknown) => void;
 const on: Record<string, Fn[]> = {};
 const order: string[] = [];
 const title = { textContent: '' };
+/** What the messages at the top of the screen said. */
+const said: string[] = [];
+const toasts = { set innerHTML(v: string) { const t = v.replace(/<[^>]+>/g, '').trim(); if (t) said.push(t); }, querySelector: () => null }; // prettier-ignore
 const box = () => ({ innerHTML: '', firstElementChild: null, querySelector: (q: string) => (q === '.sheet-p' ? box() : null), contains: () => true, classList: { add() {}, remove() {}, toggle() {} }, style: {}, focus() {}, tabIndex: 0 });
 let app: typeof import('../src/app'), ACT: typeof ActMap;
 const doc = {
   addEventListener: (t: string, f: Fn) => (on[t] ??= []).push(f),
-  querySelector: (q: string) => (q === '#sheet-t' ? title : box()),
+  querySelector: (q: string) => (q === '#sheet-t' ? title : q === '#toastbox' ? toasts : box()),
   querySelectorAll: () => [],
   getElementById: () => null,
   activeElement: null as unknown,
@@ -32,7 +35,7 @@ beforeAll(async () => {
   await import('../src/views/train');
 });
 beforeEach(() => {
-  order.length = 0;
+  order.length = said.length = 0;
   doc.activeElement = null;
   app.setState(defaultState());
   setState(defaultState());
@@ -73,9 +76,29 @@ describe('the name of a workout in the programme editor', () => {
     expect(t.value).toBe('Push day');
     expect(title.textContent).toBe('Push day');
   });
+  const saveName = (name: string) => {
+    vi.stubGlobal('FormData', class { get = () => name; }); // prettier-ignore
+    app.FORMS.prename({} as HTMLFormElement);
+  };
   it('stays as it was when the box is emptied, and the box stays empty: Save name then says that a name is missing', () => {
-    expect(change('  ').value).toBe('  ');
-    expect(prog()).toBe('Upper body A');
+    for (const empty of ['', '  ', '!!']) {
+      said.length = 0;
+      expect(change(empty).value).toBe(empty);
+      saveName(empty);
+      expect(prog()).toBe('Upper body A');
+      expect(new Set(said)).toEqual(new Set(['Type a name for this workout']));
+    }
+  });
+  it('is said to be renamed once, by Save name, and only when it changed', () => {
+    saveName('Upper body A');
+    expect(said).toEqual([]);
+    change('Push day'); // the tap on the button leaves the box first
+    expect(said).toEqual([]);
+    saveName('Push day');
+    saveName('Push day');
+    expect(said).toEqual(['Workout renamed']);
+    saveName('Pull day'); // Enter in the box
+    expect([said.length, prog()]).toEqual([2, 'Pull day']);
   });
 });
 

@@ -266,8 +266,7 @@ const jump = (last: SetRow[]) => {
  * for sets done with your own weight (ownWeight()).
  */
 export function nextStep(last: SetRow[], n: number, top: number | null, timed: boolean, own = false): string {
-  // Nothing to go by: the reps were never typed.
-  if (!last.some((x) => +x.r > 0)) return timed ? 'Type your seconds today, to see what to try next' : 'Type your reps today, to see what to try next';
+  if (!last.some((x) => +x.r > 0)) return ''; // no reps to add one to
   const hit = hitTop(last, n, top);
   // Your own weight: more reps, then a harder version (hands lower for push-ups, a pause in the squat), never kilos.
   if (own && !timed) {

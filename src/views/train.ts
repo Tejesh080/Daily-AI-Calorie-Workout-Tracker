@@ -1,6 +1,6 @@
 import { muscleRing, setMeter, weekBars } from './emblems';
 import { openProgress } from './progress';
-import { ARM_MIN_MS, S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
+import { ARM_MIN_MS, S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, replaced, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
   followMove,
@@ -253,15 +253,15 @@ export function vTrain() {
   <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.</p></section>`;
 }
 
-/** How long a workout has been going: it said "1 min" the moment it began. */
-const going = (t0: number, now = Date.now()) => (now - t0 < 60000 ? 'Just started' : `${Math.floor((now - t0) / 60000)} min`);
+/** Whole minutes since a workout began. It said "1 min" at once: until one has passed, nothing is shown. */
+const elapsed = (t0: number, now = Date.now()) => Math.max(0, Math.floor((now - t0) / 60000));
 
 /** How many sets of each exercise the meter showed last, to see which one was just ticked. */
 let metered: { id: string; did: number[] } = { id: '', did: [] };
 /** Sets done, time and what is next. Once every set is done it carries the Finish button too, so it is not at the bottom only. */
 export function progressCard(s: Session) {
   const g = sessionProgress(s, planOf(s)),
-    mins = s.done ? tookMinutes(s) : Math.floor((Date.now() - s.t0) / 60000), // one opened to fix it says how long it took, with no clock running
+    mins = s.done ? tookMinutes(s) : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
     plan = planOf(s),
     at = plan.findIndex((x) => x[0] === g.current),
     next = g.current ? `${esc(exOf(g.current).n)}${plan.length > 1 ? `, exercise ${at + 1} of ${plan.length}` : ''}` : gymPlan() ? 'the uphill walk' : 'finishing',
@@ -272,7 +272,7 @@ export function progressCard(s: Session) {
   const ticked = metered.id === s.id ? did.findIndex((n, i) => n > (metered.did[i] ?? n)) : -1;
   metered = { id: s.id, did };
   return `<div class="card hero sprog">
-  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${s.done ? `${mins} min` : going(s.t0)}</span>` : ''}</div>
+  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}${mins ? '' : ' hidden'}>${mins} min</span>` : ''}</div>
   <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, at, ticked)}</div>
   <small>${s.done ? 'A past workout. Change what is wrong, then tap Save changes.' : all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
@@ -429,7 +429,8 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   if (last && s.done) hint = `<span class="lastl num">The time before: ${setsLine(last, sec)}</span>`;
   else if (last) {
     // A hold reads in seconds, with the weight only when some was added: "40 s" or "10 kg × 40 s".
-    hint = `<span class="lastl num">Last time: ${setsLine(last, sec)}</span><span class="aim">${nextStep(last, n, tp, sec, ownWeight(k, last))}</span>`;
+    const aim = nextStep(last, n, tp, sec, ownWeight(k, last));
+    hint = `<span class="lastl num">Last time: ${setsLine(last, sec)}</span>${aim ? `<span class="aim">${aim}</span>` : ''}`;
     // When the advice is to add weight, one tap puts it in every set still to do.
     const kg = nextWeight(last, n, tp, sec);
     if (kg != null && sets.some((x) => !x.ok && (+x.kg || 0) < kg))
@@ -488,12 +489,25 @@ function stopRest() {
 /** Where the rest that is running stands on this phone: closing the app in the middle of one lost its clock, and the workout was back without it. */
 const REST = 'cutto90.rest';
 function keepRest() {
+  if (!rest) return dropRest();
   try {
-    if (rest) localStorage.setItem(REST, JSON.stringify(rest));
-    else localStorage.removeItem(REST);
+    localStorage.setItem(REST, JSON.stringify(rest));
   } catch {
     // No room or no storage: the clock runs as long as the app is open.
   }
+}
+function dropRest() {
+  try {
+    localStorage.removeItem(REST);
+  } catch {
+    // No storage, so nothing is kept in it.
+  }
+}
+/** Whether a rest still belongs to something: its workout is the one in progress, and the set it followed is ticked. */
+function restStands(r: NonNullable<typeof rest>): boolean {
+  const s = S.active === r.s ? S.lifts[r.s] : null,
+    [ex, i] = cut(r.set, 1);
+  return !!s && !s.done && !!s.ex[ex]?.[+i]?.ok;
 }
 /** The rest that was running when the app was closed, picked up at start-up. True while it still runs: the app shows it, and no notification has to. */
 export function resumeRest(now = Date.now()): boolean {
@@ -503,7 +517,11 @@ export function resumeRest(now = Date.now()): boolean {
   } catch {
     // Not readable: there is none.
   }
-  if (rest || !r || !(r.end > now) || !(r.total > 0) || r.end - now > r.total * 1000 || typeof r.name !== 'string' || typeof r.set !== 'string' || !S.active || r.s !== S.active) return false;
+  if (rest) return false;
+  if (!r || !(r.end > now && r.end - now <= r.total * 1000) || typeof r.name !== 'string' || typeof r.set !== 'string' || !restStands(r)) {
+    keepRest(); // over, or of something that is gone
+    return false;
+  }
   rest = r;
   clearInterval(restT);
   restT = window.setInterval(drawRest, 250);
@@ -519,6 +537,7 @@ function renameRest(s: Session) {
   keepRest();
   drawRest();
 }
+replaced.push(stopRest); // signed out, everything deleted or a backup restored: it is not this person's any more
 /** The rest that is still running, for the alert shown while the app is in the background. */
 export const restNow = () => rest;
 function drawRest() {
@@ -540,6 +559,7 @@ function drawRest() {
   restSays = says;
   if (left <= 0) {
     if (!same) el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
+    if (!rest.done) dropRest();
     if (!rest.done) haptic('alert'); // a long buzz you feel with the phone in a pocket, as before; it follows the haptics setting
     rest.done = true;
     return;
@@ -558,7 +578,9 @@ if (typeof document !== 'undefined') {
   setInterval(() => {
     const m = $('#spmin');
     const s = S?.active ? S.lifts[S.active] : null;
-    if (m && s) m.textContent = going(s.t0);
+    if (!m || !s) return;
+    m.textContent = `${elapsed(s.t0)} min`;
+    m.hidden = !elapsed(s.t0);
   }, 20000);
   // The start and end photos swap while one is on screen. The interval exists only then: it is cleared when the
   // photo leaves the page, in the background and with reduced motion.
@@ -823,6 +845,7 @@ function useProgExercise(k: string) {
 act({
   progedit(k) {
     progEdit = k;
+    renamed = '';
     pexOpen = '';
     disarm('progsdel');
     openSheet('prog');
@@ -908,10 +931,17 @@ act({
 });
 
 const NO_NAME = 'Type a name for this workout';
+/** The workout that was renamed by leaving the box, until "Save name" has said so. */
+let renamed = '';
 forms({
   prename(f) {
-    const n = String(new FormData(f).get('name') || '');
+    const n = String(new FormData(f).get('name') || ''),
+      was = programme().s[progEdit]?.n;
     if (!progRename(progEdit, n)) return refuse(NO_NAME);
+    // The tap on the button left the box first, and that has renamed it already. A name nobody changed is no news.
+    const changed = renamed === progEdit || programme().s[progEdit].n !== was;
+    renamed = '';
+    if (!changed) return;
     save();
     renderSheet(); // the sheet's title shows the new name
     render(true); // and so does the card behind it
@@ -933,11 +963,13 @@ if (typeof document !== 'undefined') {
     if (sheet !== 'prog') return;
     if (t.name === 'name' && t.form?.dataset.form === 'prename') {
       // Changed where it is: drawing the sheet again would swallow the tap that left the box.
-      const changed = progRename(progEdit, t.value);
+      const was = programme().s[progEdit]?.n,
+        changed = progRename(progEdit, t.value);
       // An empty box stays empty and says so. It took the old name back, and "Save name" then said "Workout renamed".
       if (!changed) return refuse(NO_NAME, t);
       const n = programme().s[progEdit]?.n ?? '';
       t.value = n;
+      if (n !== was) renamed = progEdit;
       unsay();
       const h = $('#sheet-t');
       if (h) h.textContent = n;
@@ -1141,8 +1173,6 @@ act({
     if (slip) return refuse(slip);
     // The second of two fast taps, a finger that bounced: it took the tick off again.
     if (x.ok && ticked?.id === `${s.id}|${k}` && performance.now() - ticked.at < ARM_MIN_MS) return;
-    // A range with a number counts for the reps when none are typed. One saved before canDo() ("0") has none to give.
-    if (!x.ok && !(+x.r > 0) && !topOfRange(rx[2]) && /\d/.test(rx[2])) return refuse(repsMissing(x, isTimed(rx[2])));
     const odd = x.ok ? null : oddSet(x, beside(s, ex, +i));
     if (odd && !sureOf(`${s.id}|${k}|${odd[1]}`)) return refuse(`${odd[0]} If ${odd[1]} is right, tap the tick again.`, setRow(k));
     if (odd) carryOn(s, ex, +i, slipped?.box === `${k}|kg` ? slipped.was : '');
