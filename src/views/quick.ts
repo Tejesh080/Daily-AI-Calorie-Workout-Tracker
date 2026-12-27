@@ -16,7 +16,7 @@ import { moveOf } from '../state';
 /** Opens AI logging when it is on; otherwise the sheet that says what it is and that an account turns it on. */
 function aiOr(open: () => void) {
   if (aiReady()) return open();
-  openPro();
+  openPro({ slot: slotNow(), date: logDay() });
 }
 
 // The + button: one sheet with every way to log something.

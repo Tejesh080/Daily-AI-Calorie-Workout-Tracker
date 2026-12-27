@@ -16,7 +16,7 @@ const net = vi.hoisted(() => ({
   /** No room left in the account: a batch with something new is refused, as sync_push refuses it. */
   full: false,
   /** The account was deleted on the website or on another phone. This phone's session is good for up to an hour more. */
-  gone: false,
+  gone: false as boolean | 'words',
   /** What the library tells the app about the session (onAuthStateChange). */
   heard: [] as ((event: string) => void)[],
   /** The saved session cannot be renewed any more (the account is gone): the library finds out when it is asked. */
@@ -37,6 +37,14 @@ function sessionEnded() {
   net.heard.forEach((f) => f('SIGNED_OUT'));
 }
 const user = { id: 'u1', email: 'person@example.com' };
+/** Who Google signs in on this phone, and each person's records at the server while somebody else is on. */
+const who = vi.hoisted(() => ({ now: { id: 'u1', email: 'person@example.com' }, rows: new Map<string, unknown>() }));
+function nowIs(u: typeof user) {
+  who.rows.set(who.now.id, net.rows);
+  who.now = u;
+  net.rows = (who.rows.get(u.id) as typeof net.rows) ?? new Map();
+}
+const mum = { id: 'u2', email: 'mum@example.com' };
 vi.mock('../src/config', async (orig) => ({ ...(await orig<Record<string, unknown>>()), GOOGLE_WEB_CLIENT_ID: 'web-client' }));
 vi.mock('@capacitor/core', async (orig) => {
   const m = await orig<Record<string, any>>();
@@ -46,8 +54,9 @@ vi.mock('@capgo/capacitor-social-login', () => ({ SocialLogin: { initialize: asy
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: {
-      signInWithIdToken: async () => (localStorage.setItem('calsandreps-auth', JSON.stringify({ user })), { error: null }),
-      getSession: async () => (net.revoked && localStorage.getItem('calsandreps-auth') && sessionEnded(), !localStorage.getItem('calsandreps-auth') || (net.expired && !net.online) ? { data: { session: null }, error: net.expired ? new Error('fetch failed') : null } : { data: { session: { user } }, error: null }),
+      signInWithIdToken: async () => (localStorage.setItem('calsandreps-auth', JSON.stringify({ user: who.now })), { error: null }),
+      getSession: async () => (net.revoked && localStorage.getItem('calsandreps-auth') && sessionEnded(), !localStorage.getItem('calsandreps-auth') || (net.expired && !net.online) ? { data: { session: null }, error: net.expired ? new Error('fetch failed') : null } : { data: { session: { user: who.now } }, error: null }),
+      getUser: async () => (!net.online ? { data: { user: null }, error: new Error('fetch failed') } : net.gone ? { data: { user: null }, error: net.gone === 'words' ? { message: 'User from sub claim in JWT does not exist', status: 403 } : { code: 'user_not_found', status: 403 } } : { data: { user: who.now }, error: null }),
       // As the real library does: only "local" is sure to sign this phone out with no network.
       signOut: async (o?: { scope?: string }) => {
         net.signedOut.push(o);
@@ -126,6 +135,8 @@ const said = () => page.innerHTML.replace(/<[^>]+>/g, '');
 
 beforeEach(() => {
   Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false, gone: false, heard: [], revoked: false, stalled: false, left: Infinity, asked: 0, no: '', google: [] });
+  who.now = user;
+  who.rows.clear();
   ls.clear();
   globalThis.indexedDB = new IDBFactory();
   vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) });
@@ -312,6 +323,47 @@ describe('an account that was deleted somewhere else', () => {
     expect(again.app.S.weights[today()]).toBe(84.6);
   });
 
+  // 27 December 2026: it said "Synced just now" for up to an hour, and signing out then took the only copy there was.
+  it('is noticed with nothing to send, when the person syncs or the app is opened', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.gone = true;
+    await p.hook.syncNow();
+    expect(p.hook.syncRunning()).toBe(false);
+    expect(p.app.S.profile).toEqual(profile);
+    expect(said()).toContain('Your account was deleted');
+  });
+  it('never takes the last copy with it: signing out asks first whether the account is there', async () => {
+    const p = await open((d) => ((d.profile = profile), (d.weights['2026-12-01'] = 91)));
+    await p.account.signIn();
+    await p.hook.syncNow();
+    expect(p.hook.syncStatus()?.state).toBe('synced');
+    // Deleted a moment after the last look, so nothing on this phone knows of it.
+    const real = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(real + 1000);
+    net.gone = true;
+    expect(await p.account.signOut(true)).toBe('gone');
+    vi.restoreAllMocks();
+    expect(p.app.S.weights).toEqual({ '2026-12-01': 91 });
+    expect(p.hook.syncRunning()).toBe(false);
+    expect(said()).toContain('Everything you logged is still on this phone');
+  });
+  it('is known by the words of the server too, where the library has no code for them', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.gone = 'words';
+    expect(await p.account.signOut(true)).toBe('gone');
+    expect(p.app.S.profile).toEqual(profile);
+  });
+  it('is not taken for one when the server does not answer: then nothing goes either', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.online = false;
+    expect(await p.account.signOut(true)).toMatch(/Couldn’t reach your account/);
+    expect(p.app.S.profile).toEqual(profile);
+    expect(p.hook.syncRunning()).toBe(true);
+  });
+
   it('signs this phone out when its session can no longer be renewed, and keeps everything on it', async () => {
     const p = await open((d) => (d.profile = profile));
     await p.account.signIn();
@@ -325,7 +377,6 @@ describe('an account that was deleted somewhere else', () => {
     expect(said()).toBe('This phone was signed out of your account. Everything you logged is still on this phone.');
   });
 
-  // The likeliest way: the account is deleted on the website, and the app on the phone is opened the next day.
   it('says so when the app is opened after its session ended while it was closed', async () => {
     const p = await open((d) => (d.profile = profile));
     await p.account.signIn();
@@ -568,5 +619,101 @@ describe('deleting the account on a connection that stalls', () => {
     net.stalled = false;
     expect(await p.account.deleteAccount()).toBe('ok');
     expect(p.hook.syncRunning()).toBe(false);
+  });
+});
+
+// 27 December 2026: Priya signed out and kept her log on the family's phone, Mum signed in, and Priya's whole log went into
+// Mum's account without a question, and from there to Mum's own phone.
+describe('two people on one phone', () => {
+  const weights = () => Object.keys(Object.fromEntries([...net.rows].filter(([k, r]) => k.startsWith('weight/') && !r.deleted)));
+  /** Priya logs, signs out and keeps it open; then Mum signs in, and says whose log it is. */
+  async function mumSignsIn(says: 'add' | 'aside', unsent = false) {
+    nowIs(mum);
+    other('profile', 'profile', { value: { ...profile, startKg: 70 } });
+    other('weight', '2026-12-05', { kg: 70 });
+    nowIs(user);
+    const p = await open((d) => ((d.profile = profile), (d.weights['2026-12-01'] = 90)));
+    await p.account.signIn();
+    await p.account.signOut(false);
+    if (unsent) p.app.S.weights['2026-12-02'] = 89.5;
+    nowIs(mum);
+    const asked = vi.fn(async () => says);
+    p.hook.onOtherLog(asked);
+    await p.account.signIn();
+    expect(asked).toHaveBeenCalledTimes(1);
+    return p;
+  }
+  it('keep their logs apart, and what the first one never sent waits for them', async () => {
+    const p = await mumSignsIn('aside', true);
+    expect(p.app.S.weights).toEqual({ '2026-12-05': 70 });
+    expect(p.app.S.profile?.startKg).toBe(70);
+    expect(weights()).toEqual(['weight/2026-12-05']);
+    // Mum signs out, which takes her own from the phone and not what waits here for Priya.
+    expect(await p.account.signOut(true)).toBe('ok');
+    nowIs(user);
+    await p.account.signIn();
+    expect(p.app.S.weights).toEqual({ '2026-12-01': 90, '2026-12-02': 89.5 });
+    expect(weights().sort()).toEqual(['weight/2026-12-01', 'weight/2026-12-02']);
+    const { loadAside } = await import('../src/sync/store');
+    expect(await loadAside('u1')).toBeNull();
+  });
+  it('need nothing kept when the first account has it all', async () => {
+    const p = await mumSignsIn('aside');
+    expect(p.app.S.weights).toEqual({ '2026-12-05': 70 });
+    const { asideWaits } = await import('../src/sync/aside');
+    expect(asideWaits()).toBe(false);
+  });
+  it('are one person with two accounts when they say so', async () => {
+    const p = await mumSignsIn('add');
+    expect(p.app.S.weights).toEqual({ '2026-12-01': 90, '2026-12-05': 70 });
+    expect(weights().sort()).toEqual(['weight/2026-12-01', 'weight/2026-12-05']);
+  });
+  it('give back what waits also to a phone that has a log of its own by then', async () => {
+    const p = await mumSignsIn('aside', true);
+    await p.account.signOut(true);
+    p.app.S.profile = profile;
+    p.app.S.weights['2026-12-10'] = 88; // started without an account
+    nowIs(user);
+    await p.account.signIn();
+    expect(Object.keys(p.app.S.weights).sort()).toEqual(['2026-12-01', '2026-12-02', '2026-12-10']);
+  });
+  it('are not asked about when it is the same account again, and "Delete all my data" leaves nothing behind', async () => {
+    const p = await mumSignsIn('aside', true);
+    const asked = vi.fn(async () => 'add' as const);
+    p.hook.onOtherLog(asked);
+    await p.account.signOut(false);
+    await p.account.signIn();
+    expect(asked).not.toHaveBeenCalled();
+    const { clearPhone } = await import('../src/clear');
+    await clearPhone();
+    const { loadAside } = await import('../src/sync/store');
+    expect(await loadAside('u1')).toBeNull();
+  });
+});
+
+describe('what happens on another phone', () => {
+  it('is said when everything was deleted there, instead of a welcome without a word', async () => {
+    const p = await open((d) => ((d.profile = profile), (d.weights['2026-12-01'] = 90)));
+    await p.account.signIn();
+    for (const r of [...net.rows.values()]) other(r.kind, r.id, null);
+    await p.hook.syncNow();
+    expect(p.app.S.profile).toBeNull();
+    expect(p.hook.wentElsewhere.yes).toBe(true);
+  });
+  it('a full account is said once, at the moment it is full, and the line about it stays until there is room', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    net.full = true;
+    p.app.S.weights[today()] = 84;
+    page.innerHTML = '';
+    await p.hook.syncNow();
+    expect(said()).toContain('Your account is full');
+    expect(p.hook.accountFull()).toBe(true);
+    page.innerHTML = '';
+    await p.hook.syncNow();
+    expect(said()).not.toContain('Your account is full');
+    net.full = false;
+    await p.hook.syncNow();
+    expect(p.hook.accountFull()).toBe(false);
   });
 });

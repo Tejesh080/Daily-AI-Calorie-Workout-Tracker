@@ -563,11 +563,11 @@ export const kvPut = (key: string, value: unknown): Promise<void> =>
     return () => undefined;
   });
 
-/** Empties the app's IndexedDB store but for the saved data itself and the keys given. */
+/** Empties the app's IndexedDB store but for the saved data itself and the keys given; one that ends in / stands for all that begin with it. */
 export const kvClear = (keep: string[] = []): Promise<void> =>
   withStore('readwrite', (kv) => {
     const q = kv.getAllKeys();
-    q.onsuccess = () => q.result.forEach((k) => [KEY, REV, ...keep].includes(String(k)) || kv.delete(k));
+    q.onsuccess = () => q.result.forEach((k) => [KEY, REV, ...keep].includes(String(k)) || keep.some((x) => x.endsWith('/') && String(k).startsWith(x)) || kv.delete(k));
     return () => undefined;
   });
 

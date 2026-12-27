@@ -14,6 +14,7 @@ export const APP_RIGHTS_MIGRATION = readFileSync(new URL('../supabase/migrations
 export const HANDOVER_MIGRATION = readFileSync(new URL('../supabase/migrations/20261227000000_handover.sql', import.meta.url), 'utf8');
 export const AI_FREE_MIGRATION = readFileSync(new URL('../supabase/migrations/20261227000100_ai_free.sql', import.meta.url), 'utf8');
 export const AI_FREE_QUEUE_MIGRATION = readFileSync(new URL('../supabase/migrations/20261227000200_ai_free_queue.sql', import.meta.url), 'utf8');
+export const SYNC_ROOM_LIVE_MIGRATION = readFileSync(new URL('../supabase/migrations/20261227000300_sync_room_live.sql', import.meta.url), 'utf8');
 export const SUPABASE_STUBS = `
   create role anon nologin;
   create role authenticated nologin;
@@ -42,6 +43,7 @@ export async function freshDb(users: string[]): Promise<PGlite> {
   await db.exec(HANDOVER_MIGRATION);
   await db.exec(AI_FREE_MIGRATION);
   await db.exec(AI_FREE_QUEUE_MIGRATION);
+  await db.exec(SYNC_ROOM_LIVE_MIGRATION);
   if (users.length) await db.exec(`insert into auth.users (id) values ${users.map((u) => `('${u}')`).join(', ')}`);
   return db;
 }

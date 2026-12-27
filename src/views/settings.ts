@@ -26,7 +26,10 @@ import { cookiesCome, homeFirst } from './homecard';
 import { followMove, inProgress, planForMove } from '../logic';
 import { healthHere, healthLine, healthPage } from './healthconnect';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
-import { accountsHere, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
+import { accountsHere, onOtherLog, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus, wentElsewhere } from '../sync/hook';
+import { asideWaits } from '../sync/aside';
+import { noteThen, takeThen } from '../comeback';
+import { openAi, wanted } from './pro';
 import { movedCard, saveWord } from './moved';
 
 declare const __APP_VERSION__: string;
@@ -219,7 +222,7 @@ export function vWelcome() {
   wDays.splice(0, wDays.length, 0, 1, 3, 4);
   wCrash = false;
   // Whoever is signed in already, or cannot be here, starts with the questions.
-  wStep = hasHello() ? 0 : 1;
+  wStep = hasHello() || hello.wait ? 0 : 1;
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
   // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
@@ -391,7 +394,7 @@ const wzBack = () =>
   offered()
     ? !inAccount()
       ? '<div class="note wzback" hidden></div>'
-      : `<div class="note wzback"><span>Signed in${whose() && ` as <b>${whose()}</b>`}</span><span id="syncst">${statusLine(syncStatus())}</span><button type="button" class="link" data-act="wzout">Sign out</button></div>`
+      : `<div class="note wzback">${wentElsewhere.yes ? '<b>Everything was deleted on another phone with this account, so it is gone here too.</b>' : ''}<span>Signed in${whose() && ` as <b>${whose()}</b>`}</span><span id="syncst">${statusLine(syncStatus())}</span><button type="button" class="link" data-act="wzout">Sign out</button></div>`
     : `<div class="note wzback"><span>Used Cals and Reps before?</span>${pickBackup('link', 'Restore a backup')}</div>`;
 /** The welcome itself is drawn once, so this line is drawn again by itself. */
 function drawBack() {
@@ -455,6 +458,8 @@ const CANCELLED = 'Sign-in cancelled';
  * src/sync/account.ts); with nothing in the account the welcome stays, to be filled in.
  */
 function caughtUp(had: boolean) {
+  // The log that was here may have been another account's, and left (putAside() in src/sync/account.ts).
+  had &&= !!S.profile;
   // Also when the start page was not on show: after signing out it would say for ever that it is getting the data.
   hello.wait = '';
   if (had) return;
@@ -475,8 +480,14 @@ export async function backFromGoogle(note: Parameters<typeof import('../sync/acc
     .then((m) => m.finishSignIn(signedIn, note))
     .catch((e: unknown) => (reportError(e), 'Couldn’t sign in with Google. Try again.'));
   if (r === 'redirect') return;
-  if (r !== 'ok') return notSignedIn(r);
+  if (r !== 'ok') return takeThen(), notSignedIn(r);
   caughtUp(had);
+  carryOn();
+}
+/** Signed in on the way to logging a meal: that meal is open again, unless something else is by now. */
+function carryOn() {
+  const t = takeThen();
+  if (t?.slot && S.profile && !sheet) void openAi('describe', t.slot, t.date);
 }
 /** The app on an iPhone's Home Screen opens for the first time, and Safari left it the sign-in (src/sync/handover.ts). */
 export async function fromSafari(code: string) {
@@ -502,6 +513,32 @@ sheetView('signout', () => ({
     : `<p class="note">This phone goes back to the start page. Everything you logged stays in your account, and is here again when you sign in.${anyPhoto() ? ' Photos of your meals are only on this phone. They wait here for 30 days.' : ''}</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signoutclear">Sign out</button><button class="ghost wide" data-act="closesheet">Stay signed in</button></div>`,
 }));
 
+/**
+ * Somebody signs in on a phone with the log of another account, signed out without clearing it. Closed without an answer it is
+ * the first button: that one can be undone by signing in again, and a mixed log cannot.
+ */
+let answer: ((a: 'add' | 'aside') => void) | null = null;
+onOtherLog(() => new Promise((r) => {
+  answer = r;
+  openSheet('whose');
+}));
+sheetView('whose', () => ({
+  title: 'Whose log is this?',
+  body: `<p class="note">The log on this phone belongs to another account. It is not in yours.</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="whoseaside">Open my own log</button><button class="ghost wide" data-act="whoseadd">Add it to my account</button></div>
+  <p class="note" style="margin-top:12px">With your own, the other log leaves this phone and is back when its account signs in here. Add it only if both accounts are yours: it then goes to your other phones too.</p>`,
+}));
+function whoIs(a: 'add' | 'aside') {
+  const r = answer;
+  answer = null;
+  if (sheet === 'whose') closeSheet();
+  r?.(a);
+}
+sheetClosers.push((closed) => closed === 'whose' && whoIs('aside'));
+// Back from Google's page with the browser's Back: some browsers show this page as it was left, still "Opening Google".
+if (typeof addEventListener === 'function') addEventListener('pageshow', (e) => {
+  if (e.persisted && hello.wait) sayHello('');
+});
+
 let leaving = false;
 async function doSignOut(removeLocal: boolean) {
   if (leaving) return;
@@ -510,6 +547,8 @@ async function doSignOut(removeLocal: boolean) {
   if (removeLocal) toast('Saving the last changes to your account');
   try {
     const r = await (await account()).signOut(removeLocal);
+    // The account was deleted elsewhere. It says so itself, and everything stays on this phone.
+    if (r === 'gone') return closeSheet(), render(true);
     if (r !== 'ok') {
       if (!removeLocal) return refuse(r);
       stays = r;
@@ -618,7 +657,7 @@ function parts(): Part[] {
   <button class="ghost wide" data-act="exportcsv">Export food log</button><p class="note">A file for Excel or Google Sheets.</p>
   <button class="ghost wide" data-act="pickfile" data-k="importcsv">Import from another app</button><p class="note">Strong, Hevy or MyFitnessPal exports.</p><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
   <div id="wipe"><div class="row del"><button class="ghost danger" data-act="wipe">${isArmed('wipe') ? 'Tap again to delete everything' : 'Delete all my data'}</button></div>
-  ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${inAccount() ? ' It also deletes everything in your account and on your other phones.' : ''} Save a backup first if you might want it back.</p>` : ''}</div>`,
+  ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${inAccount() ? ' It also deletes everything in your account and on your other phones.' : ''}${asideWaits() ? ' So does a log of another account that waits on this phone for its owner.' : ''} Save a backup first if you might want it back.</p>` : ''}</div>`,
     },
     {
       k: 'about', title: 'About', line: `Version ${VERSION}, privacy, credits`,
@@ -814,6 +853,8 @@ act({
     toast(`Meals now shows ${d.v === 'jain' ? d.label : d.label.toLowerCase()} dishes`);
   },
   signin() {
+    const w = wanted();
+    noteThen({ hash: location.hash || '#today', ...w });
     openSheet('signin');
     // What the next tap needs is on its way while the sheet is read.
     void account().catch(() => {});
@@ -827,8 +868,9 @@ act({
       .then((m) => m.signIn(signedIn))
       .catch((e: unknown) => (reportError(e), 'Couldn’t sign in with Google. Try again.'));
     if (r === 'redirect') return;
-    if (r !== 'ok') return notSignedIn(r);
+    if (r !== 'ok') return takeThen(), notSignedIn(r);
     caughtUp(had);
+    carryOn();
   },
   syncnow() {
     // Another window of the website has signed in, and this one has not begun yet.
@@ -849,6 +891,8 @@ act({
     stays = null;
     openSheet('signout');
   },
+  whoseaside: () => whoIs('aside'),
+  whoseadd: () => whoIs('add'),
   signoutkeep: () => void doSignOut(false),
   signoutclear: () => void doSignOut(true),
   async delacct() {
@@ -1105,6 +1149,7 @@ forms({
     letCrashReports(wCrash);
     save();
     haptic('success');
+    wentElsewhere.yes = false;
     go('today');
   },
   profile(f) {

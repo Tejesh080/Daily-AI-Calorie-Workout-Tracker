@@ -447,8 +447,8 @@ export function backToSearch() {
 }
 
 act({
-  logdescribe: () => (aiReady() ? void openAi('describe', F.slot, F.date) : openPro()),
-  logsnap: () => (aiReady() ? void openAi('photo', F.slot, F.date) : openPro()),
+  logdescribe: () => (aiReady() ? void openAi('describe', F.slot, F.date) : openPro({ slot: F.slot, date: F.date })),
+  logsnap: () => (aiReady() ? void openAi('photo', F.slot, F.date) : openPro({ slot: F.slot, date: F.date })),
   fwhen() {
     F.when = !F.when;
     renderSheet();

@@ -97,7 +97,7 @@ async function world() {
         return json(200, await session(email));
       }
       if (u.pathname === '/auth/v1/logout') return json(204);
-      if (u.pathname === '/auth/v1/user') return json(200, { id: uid });
+      if (u.pathname === '/auth/v1/user') return (await admin('select 1 from auth.users where id = $1', [uid])).rows.length ? json(200, { id: uid }) : json(403, { code: 403, error_code: 'user_not_found', msg: 'User from sub claim in JWT does not exist' });
       const fn = u.pathname.split('/').pop();
       try {
         if (fn === 'sync_push') return json(200, (await asUser(uid, 'select coalesce(jsonb_agg(t), $2::jsonb) as rows from public.sync_push($1::jsonb) t', [JSON.stringify(body.ops), '[]'])).rows[0].rows);
@@ -233,6 +233,59 @@ await step('sign out', async () => {
   const after = core(await a.state()), T = Object.keys(after.weights).sort().pop();
   ok(await a.tab() === 'today' && after.weights[T] === 83.3 && Object.keys(after.days).length === Object.keys(before.days).length && after.targets.kcal === before.targets.kcal, 'signing in brings everything back, the last change too', [await a.tab(), after.weights[T]]);
   ok(!a.errors.length, 'no errors', a.errors); await a.ctx.close();
+});
+await step('two people', async () => {
+  // Priya signs out without a signal and goes on without an account, so her log stays open; then Mum signs in on the same phone.
+  const a = await w.phone('family', { save: state, google: [P, M] }), m = await w.phone('mums', { google: [M] });
+  await m.open(); await m.tap('[data-act="signin"]'); await m.google(M); await wait(1500);
+  await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);
+  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '91.7'); await a.tap('form[data-form="wsheet"] .btn'); await wait(600);
+  await a.p.evaluate(() => { location.hash = '#settings?account'; }); await wait(400); await a.tap('[data-act="signout"]'); await a.tap('#sheet [data-act="signoutclear"]'); await wait(1500); await a.tap('#sheet [data-act="signoutkeep"]'); await wait(900);
+  await a.offline(false); const mums = (await w.rows(M)).length;
+  await a.p.evaluate(() => { location.hash = '#settings'; }); await wait(400); await a.tap('[data-act="signin"]'); await a.google(M); await wait(1800);
+  ok(/Whose log is this/.test(await a.text('#sheet')), 'the phone asks whose log it is', await a.text('#sheet')); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/whose.png` });
+  await a.tap('#sheet [data-act="whoseaside"]'); await wait(3000);
+  ok(!Object.keys(core(await a.state()).weights).length && (await w.rows(M)).length <= mums + 3, 'nothing of hers is on the phone or in the other account', [(await w.rows(M)).length, mums, await a.text('#view')]);
+  ok(/Step 1 of 3|Signed in as mum/.test(await a.text('#view')) && !/Getting what/.test(await a.text('#view')), 'an account with nothing in it goes on to the questions', await a.text('#view'));
+  await a.tap('[data-act="wzout"]'); await wait(900); await a.tap('[data-act="signin"]'); await a.google(P); await wait(3000);
+  const back = core(await a.state()), T = Object.keys(back.weights).sort().pop();
+  ok(await a.tab() === 'today' && back.weights[T] === 91.7, 'and all of hers is back when she signs in, with what was never sent', [await a.tab(), back.weights[T]]);
+  ok(!a.errors.length, 'no errors', a.errors); await a.ctx.close(); await m.ctx.close();
+});
+await step('gone without a word', async () => {
+  // The account is deleted elsewhere while this phone has nothing to send.
+  const G = 'gone@example.com', a = await w.phone('gone', { save: state, google: [G] }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(G); await wait(2500);
+  await w.admin('delete from auth.users where id = $1', [w.people[G].id]);
+  await a.p.evaluate(() => { location.hash = '#settings?account'; }); await wait(500); await a.tap('[data-act="signout"]'); await a.tap('#sheet [data-act="signoutclear"]'); await wait(1800);
+  ok(/Your account was deleted/.test(await a.toast()) && Object.keys(core(await a.state()).days).length > 0 && await a.tab() === 'settings', 'signing out keeps the only copy and says so', [await a.toast(), await a.tab()]);
+  ok(/Sign in with Google/.test(await a.text('#view')) || !/gone@example/.test(await a.text('#view')), 'and the account is no longer on the screen', await a.text('#view')); await a.ctx.close();
+});
+await step('back to the meal', async () => {
+  const a = await w.phone('meal', { save: state }); await a.open('#today'); await a.tap('[data-act="logslot"][data-k="d"]'); await a.tap('[data-act="logdescribe"]'); await a.tap('#sheet [data-act="signin"]'); await a.google(P); await wait(3500);
+  ok(await a.tab() === 'today' && /dinner/i.test(await a.text('#sheet')), 'signing in on the way to a meal leads back to that meal', [await a.tab(), await a.text('#sheet')]); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/meal.png` });
+  ok(!a.errors.length, 'no errors', a.errors); await a.ctx.close();
+});
+await step('emptied elsewhere', async () => {
+  const E = 'empty@example.com', a = await w.phone('ea', { save: state, google: [E] }), b = await w.phone('eb', { google: [E] });
+  await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(E); await wait(2500); await b.open(); await b.tap('[data-act="signin"]'); await b.google(E); await wait(2500);
+  await a.p.evaluate(() => { location.hash = '#settings?data'; }); await wait(400); await a.tap('[data-act="wipe"]'); await wait(600); await a.tap('[data-act="wipe"]'); await wait(3500);
+  await b.p.evaluate(() => dispatchEvent(new Event('online'))); await wait(2500);
+  ok(await b.tab() === 'welcome' && /deleted on another phone/.test(await b.text('#view')), 'the other phone says why its log is gone', await b.text('#view')); if (process.env.SHOTS) await b.p.screenshot({ path: `${process.env.SHOTS}/emptied.png` });
+  await a.ctx.close(); await b.ctx.close();
+});
+await step('full account', async () => {
+  const F = 'full@example.com', a = await w.phone('full', { save: state, google: [F] }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(F); await wait(2500);
+  const n = (await w.admin("select count(*)::int as n from public.sync_records where user_id = $1 and deleted_at is null", [w.people[F].id])).rows[0].n;
+  await w.admin(`create or replace function public.sync_room() returns table (max_records integer, max_bytes bigint) language sql stable set search_path = '' as $$ select ${n}, 25000000::bigint $$`);
+  const log = async (q) => { await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="logslot"][data-k="d"]'); await a.p.fill('#fq', q); await wait(900); await a.tap('#fres .radd'); await wait(300); await a.p.evaluate(() => document.querySelector('#sheet [data-act="closesheet"], #sheet .x')?.click()); };
+  await log('banana'); await wait(4500);
+  ok(/Your account is full/.test(await a.text('#view')), 'Today says that the account is full', (await a.text('#view')).slice(0, 200)); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/full.png` });
+  await a.p.evaluate(async () => { document.querySelector('.mealopen, [data-act="mealopen"]'); });
+  await w.admin("update public.sync_records set data = null, deleted_at = now() where ctid in (select ctid from public.sync_records where user_id = $1 and kind = 'entry' and deleted_at is null limit 2)", [w.people[F].id]); // as two foods deleted on another phone
+  await a.p.evaluate(() => { location.hash = '#settings?account'; }); await wait(400); await a.tap('[data-act="syncnow"]'); await wait(2500);
+  ok(/Synced just now/.test(await a.text('#view')), 'what is deleted makes room for the new one', await a.text('#view'));
+  await a.p.evaluate(() => { location.hash = '#today'; }); await wait(500); ok(!/Your account is full/.test(await a.text('#view')), 'and the line is gone', '');
+  await w.admin("create or replace function public.sync_room() returns table (max_records integer, max_bytes bigint) language sql stable set search_path = '' as $$ select 50000, (25 * 1024 * 1024)::bigint $$"); await a.ctx.close();
 });
 await step('old address', async () => {
   const b = await w.phone('oldblank', { at: OLD }), a = await w.phone('oldlog', { at: OLD, save: state });

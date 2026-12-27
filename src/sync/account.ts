@@ -2,20 +2,20 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_WEB_CLIENT_ID, HANDOVER_FN, SUPABASE_ANON, SUPABASE_URL } from '../config';
-import { S, drawAdopted, flushSave, followPrefs, pulled, render, save, toast } from '../app';
+import { S, drawAdopted, flushSave, followPrefs, pulled, render, replaceState, save, toast } from '../app';
 import { clearPhone } from '../clear';
 import { noteError } from '../crash';
-import { prune } from '../logic';
+import { inProgress, prune } from '../logic';
 import { timeLimit, today } from '../util';
 import { SyncEngine, emptyMeta, type SyncMeta } from './engine';
-import { recKey, recName } from './records';
+import { applyRecord, recKey, recName, toRecords } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
-import { loadBackup, loadMeta, saveBackup, saveMeta } from './store';
+import { dropAside, loadAside, loadBackup, loadMeta, saveAside, saveBackup, saveMeta } from './store';
 import { followAi } from '../tester';
 import { goesDirect, sha256Hex, toGoogle, type Back } from './google';
 import { dropCode, leaveCode, leavesCode } from './handover';
-import { AUTH_KEY, forgetSession, savedUser, setSync, setSyncStatus, signedInHere } from './hook';
+import { AUTH_KEY, accountFull, forgetSession, savedUser, setSync, setSyncStatus, signedInHere, wentElsewhere, whoseLog } from './hook';
 
 // Google sign-in, backup and sync (design: docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md). Loaded
 // with import() only when the person signs in or is already signed in, so the free offline app never loads the
@@ -190,7 +190,12 @@ const onVisible = () => {
 };
 
 /** Something came down from the account: settings apply now, not at the next start, and the screen shows it. */
+let hadLog = false;
 function showPulled() {
+  // "Delete all my data" on another phone reaches this one: the welcome alone looked as if the app had lost everything.
+  if (hadLog && !S.profile) wentElsewhere.yes = true;
+  hadLog = !!S.profile;
+  if (hadLog) wentElsewhere.yes = false;
   followPrefs();
   pulled.forEach((f) => f());
   // On a new phone the welcome makes way for Today. When everything was deleted on another one it comes back, and nothing
@@ -220,11 +225,60 @@ function endedElsewhere(msg: string, wait = 0) {
 }
 
 /** The account was deleted on the website or on another phone: this phone's session goes too. */
-function accountGone() {
-  endedElsewhere('Your account was deleted, so this phone is signed out. Everything you logged is still on this phone.');
+let ending: Promise<void> | null = null;
+const accountGone = () => (ending ??= (async () => {
+  if (!runner) return;
+  stopSync();
   // Nothing is in an account any more: with one made later, everything on this phone goes up again.
   void saveMeta(emptyMeta()).catch(() => {});
-  void leave();
+  await leave();
+  if (!S.profile) return;
+  render(); // only now is nobody signed in: Settings showed the account of before
+  toast('Your account was deleted, so this phone is signed out. Everything you logged is still on this phone.');
+})().finally(() => (ending = null)));
+
+/** How long an account that was there is taken to be there still, when nothing is sent that would show it. */
+const LOOK_MS = 5 * 60_000;
+let looked = 0;
+/** Whether the account still exists, as the sign-in server says; null when it did not answer, or the session itself has ended. */
+async function stillThere(): Promise<boolean | null> {
+  try {
+    const { data, error } = await inTime(sb().auth.getUser());
+    if (data.user) return true;
+    const { code = '', message = '' } = (error ?? {}) as { code?: string; message?: string };
+    // The library knows the code only where the answer's header for its version came through, so the words count as well.
+    return code === 'user_not_found' || /user from sub claim in jwt does not exist/i.test(message) ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The log on this phone belongs to another account, which is signed out. It leaves the phone, for the one that signs in now to
+ * have their own. What that account does not hold yet is kept beside, with how far syncing was, until it signs in here again.
+ */
+async function putAside(m: SyncMeta) {
+  const e = new SyncEngine({ server: rpcServer(sb()), meta: m, getState: () => S });
+  // A workout in progress is in no account.
+  if (e.unsent() || inProgress()) await saveAside(m.user!, S, m);
+  await clearPhone(true);
+  drawAdopted();
+}
+/** What was put aside for this account comes back. On a phone that has a log of its own by now, only what the account never got is added to it. */
+async function bringBack(user: string, m: SyncMeta): Promise<SyncMeta> {
+  const kept = await loadAside(user);
+  if (!kept) return m;
+  if (!S.profile) {
+    replaceState(kept.state);
+    await flushSave();
+    await saveMeta({ ...kept.meta, user });
+    drawAdopted();
+    return kept.meta;
+  }
+  const here = toRecords(S);
+  for (const op of kept.meta.outbox) if (!op.deleted && op.data && op.kind !== 'profile' && !here.has(recKey(op.kind, op.id))) applyRecord(S, op.kind, op.id, op.data);
+  save();
+  return m;
 }
 
 /**
@@ -236,13 +290,22 @@ async function begin(first: boolean) {
   const { data } = await sb().auth.getSession();
   const user = data.session?.user ?? (signedInHere() ? savedUser() : null);
   if (!user) return;
-  if (first && !(await loadBackup())) await saveBackup(S, Date.now());
   stopSync();
   let m = await loadMeta();
   // The same account as last time carries on where it stopped, so what changed while signed out goes up as a change,
-  // and what was deleted elsewhere stays deleted. Another account starts afresh.
-  if (m.user && user.id && m.user !== user.id) m = emptyMeta();
-  if (user.id) m.user = user.id;
+  // and what was deleted elsewhere stays deleted. Another account starts afresh, and is asked first whose log this is: on a
+  // family's phone one person's whole log went into the other's account, and from there to their other phones.
+  if (m.user && user.id && m.user !== user.id) {
+    if (S.profile && (await whoseLog()) === 'aside') await putAside(m);
+    m = emptyMeta();
+  }
+  if (user.id) {
+    if (m.user !== user.id) m = await bringBack(user.id, m);
+    m.user = user.id;
+    await dropAside(user.id);
+  }
+  if (first && !(await loadBackup())) await saveBackup(S, Date.now());
+  hadLog = !!S.profile;
   // Old food logs leave the phone once the account has them, and are forgotten here first, so that going from this
   // phone is never taken for a deletion. One that still waits to go up is not in the account yet: the account may have
   // no room for it, for months.
@@ -256,14 +319,23 @@ async function begin(first: boolean) {
   meta = m;
   const e = new SyncEngine({ server: rpcServer(sb()), meta: m, getState: () => S });
   engine = e;
+  looked = 0;
+  let saidFull = false;
   const r = new SyncRunner({
-    sync: () =>
-      e.sync().catch((err: unknown) => {
+    sync: async () => {
+      const round = await e.sync().catch((err: unknown) => {
         // The signal was lost part-way. What has come down by then is on this phone, so the screen shows it: a new phone
         // stood at the welcome with everything loaded behind it.
         if (e.took()) showPulled();
         throw err;
-      }),
+      });
+      // An account that is gone answers "nothing new" for as long as the session lasts: "Synced just now", under its email.
+      if (!round.pushed && Date.now() - looked > LOOK_MS) {
+        looked = Date.now();
+        if ((await stillThere()) === false && meta === m) void accountGone();
+      }
+      return round;
+    },
     // The app's data first, then the sync progress: if the app closes in between, or the data cannot be saved, the
     // next sync repeats the step. Signed out meanwhile, this progress is no longer the phone's.
     persist: async () => {
@@ -271,13 +343,17 @@ async function begin(first: boolean) {
     },
     onPulled: showPulled,
     onStatus: (s) => {
+      const was = accountFull();
       setSyncStatus(s);
-      if (s.state === 'error' && GONE.test(s.error)) accountGone();
+      if (accountFull() !== was && S.profile) render(); // the line about it on Today
+      if (s.state === 'full' && !saidFull) toast('Your account is full. What you log now stays on this phone only.');
+      if (s.state === 'full' || s.state === 'synced') saidFull = s.state === 'full';
+      if (s.state === 'error' && GONE.test(s.error)) void accountGone();
     },
     isOnline: () => navigator.onLine,
   });
   runner = r;
-  setSync({ changed: () => r.changed(), now: () => r.syncNow() }, user.email ?? '');
+  setSync({ changed: () => r.changed(), now: () => ((looked = 0), r.syncNow()) }, user.email ?? '');
   followAi();
   if (leavesCode()) void sb().rpc('handover_make').then(({ data: code }) => typeof code === 'string' && leaveCode(code), () => {});
   addEventListener('online', wake);
@@ -297,7 +373,10 @@ export async function resumeSync(): Promise<void> {
   if (data.session || signedInHere()) await startSync(!(await loadBackup()));
   // The saved session could not be renewed, and the library took it off the phone: the account was deleted on the
   // website or on another phone while the app was closed.
-  else if (was && S.profile) toast(SIGNED_OUT);
+  else if (was && S.profile) {
+    render(); // Settings had the account in it still, with a page behind the line that did not open
+    toast(SIGNED_OUT);
+  }
 }
 
 /** Takes this phone's session away. Asked for here, so it is not taken for one that ended somewhere else. */
@@ -322,12 +401,27 @@ async function leave() {
  * too, but only once the account holds all of it; otherwise the answer says why nothing was removed. The photos of
  * meals are in no account, so they wait here for the person to come back (keepPhotos()).
  */
-export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
+export async function signOut(removeLocal: boolean): Promise<'ok' | 'gone' | string> {
+  const syncing = !!runner;
   await runner?.syncNow();
+  // That very round found the account, or this phone's session, gone. It says so itself.
+  if (syncing && !runner) {
+    await ending;
+    return 'gone';
+  }
   if (removeLocal && (!engine || engine.unsent())) {
     const big = engine?.stuck();
     if (engine?.full) return 'Your account is full, so it does not hold everything on this phone.';
     return big ? `${recName(big)} is too large for your account. Shorten or delete it, then sign out again.` : 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
+  }
+  // Deleted on the web page meanwhile, the account keeps nothing, and this phone has the only copy.
+  if (removeLocal) {
+    const there = await stillThere();
+    if (there === false) {
+      await accountGone();
+      return 'gone';
+    }
+    if (there === null) return 'Couldn’t reach your account to make sure it has everything. Connect to the internet, then try again.';
   }
   const m = meta;
   await leave();

@@ -7,6 +7,8 @@
 export const CHANGE_DELAY_MS = 2000;
 export const FIRST_RETRY_MS = 2000;
 export const MAX_RETRY_MS = 5 * 60 * 1000;
+/** A change while the account is full: it may be what makes room, and is tried soon. */
+export const FULL_DELAY_MS = 10_000;
 
 export type SyncStatus =
   | { state: 'syncing' }
@@ -36,6 +38,8 @@ export class SyncRunner {
   private again = false;
   private stopped = false;
   private failures = 0;
+  /** Whether the account had no room at the last round. */
+  private full = false;
   private changeTimer: Timer | null = null;
   private retryTimer: Timer | null = null;
 
@@ -43,14 +47,17 @@ export class SyncRunner {
     this.o = o;
   }
 
-  /** Call after every local save. While a retry wait is running, the retry picks the change up. */
+  /**
+   * Call after every local save. While a retry wait is running, the retry picks the change up; but a full account is asked
+   * again soon, or what was deleted to make room would wait for five minutes.
+   */
   changed(): void {
-    if (this.stopped || this.retryTimer) return;
-    if (this.changeTimer) clearTimeout(this.changeTimer);
+    if (this.stopped || (this.retryTimer && !this.full)) return;
+    this.clearTimers();
     this.changeTimer = setTimeout(() => {
       this.changeTimer = null;
       void this.syncNow();
-    }, CHANGE_DELAY_MS);
+    }, this.full ? FULL_DELAY_MS : CHANGE_DELAY_MS);
   }
 
   /** Sync now (app start, resume, network back). Resolves when this and any queued run are done. */
@@ -107,6 +114,7 @@ export class SyncRunner {
     }
     if (pulled > 0) this.o.onPulled();
     if (this.stopped) return;
+    this.full = err === null && full;
     if (err === null) this.failures = 0;
     if (err === null && !full) {
       this.o.onStatus({ state: 'synced', at: (this.o.now ?? Date.now)() });

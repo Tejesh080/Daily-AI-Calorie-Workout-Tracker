@@ -1,6 +1,6 @@
 import { act, openSheet, render, sheetView } from '../app';
 import { iosTab } from '../native';
-import { accountsHere, signedInHere, syncRunning } from '../sync/hook';
+import { accountFull, accountsHere, signedInHere, syncRunning } from '../sync/hook';
 import { codeLeft } from '../sync/handover';
 import { xSvg } from '../util';
 import { goSvg } from './menudish';
@@ -60,12 +60,15 @@ export function homeCard(): string {
   if (signedIn()) return row('homehow', 'Put it on your Home Screen', 'Opens like an app and keeps your log', x);
   return accountsHere() ? row('signin', 'Sign in to keep your log', 'Safari may delete it after a week without a visit', x) : '';
 }
+/** The account takes nothing more, and only Settings said so. It stays until there is room again. */
+export const fullCard = () => (accountFull() ? row('acctpage', 'Your account is full', 'What you log now stays on this phone only') : '');
 /** On the first step of the welcome, for who starts without an account. */
 export const homeFirst = () =>
   iosTab() && !signedIn() ? row('homehow', 'Put it on your Home Screen first', 'What you type here stays in Safari, which may delete it after a week without a visit', '', ' first') : '';
 
 act({
   homehow: () => openSheet('home'),
+  acctpage: () => void (location.hash = 'settings?account'),
   homelater() {
     try {
       localStorage.setItem(KEY, String(Date.now() + WEEK));

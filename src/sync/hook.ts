@@ -48,6 +48,9 @@ interface SyncApi {
 }
 let api: SyncApi | null = null;
 let status: SyncStatus | null = null;
+let full = false;
+/** Whether the account has no room. It stays true while a round runs, so that a line about it does not blink. */
+export const accountFull = () => full;
 let email = '';
 let onStatus: (() => void) | null = null;
 
@@ -55,7 +58,10 @@ let onStatus: (() => void) | null = null;
 export function setSync(a: SyncApi | null, who = '') {
   api = a;
   email = a ? who : '';
-  if (!a) status = null;
+  if (!a) {
+    status = null;
+    full = false;
+  }
 }
 /** Called after every save: sync picks the change up 2 seconds later. */
 export const syncChanged = () => api?.changed();
@@ -70,6 +76,8 @@ export const onSyncStatus = (f: (() => void) | null) => {
 };
 export function setSyncStatus(s: SyncStatus) {
   status = s;
+  if (s.state === 'full') full = true;
+  else if (s.state === 'synced') full = false;
   onStatus?.();
 }
 
@@ -83,3 +91,13 @@ export function statusLine(s: SyncStatus | null, now = Date.now()): string {
   const min = Math.floor((now - s.at) / 60000);
   return min < 1 ? 'Synced just now' : min < 60 ? `Synced ${min} min ago` : `Synced ${Math.floor(min / 60)} h ago`;
 }
+
+/**
+ * Asked when the log on this phone belongs to another account than the one that has just signed in: `add` puts it into this
+ * one as well, `aside` leaves it to its own. Settings has the sheet that asks.
+ */
+let ask: (() => Promise<'add' | 'aside'>) | null = null;
+export const onOtherLog = (f: typeof ask) => void (ask = f);
+export const whoseLog = () => ask?.() ?? Promise.resolve('aside' as const);
+/** Everything on this phone went because it was deleted on another one: the welcome says so until it is filled in. */
+export const wentElsewhere = { yes: false };

@@ -102,14 +102,13 @@ describe('when to sync', () => {
     expect(waits).toEqual([2000, 4000, 8000, 16000, 32000, 64000, 128000, 256000, 300000, 300000]);
   });
 
-  // A full account stays full: asking it again every few seconds helps nobody.
-  it('says that the account is full, and asks it again every 5 minutes, never sooner', async () => {
+  // A full account stays full: asking it again every few seconds helps nobody. Only a change here may make room.
+  it('says that the account is full, and asks it again every 5 minutes while nothing changes', async () => {
     const full = { full: true as const, pulled: 0 };
     const t = setup([full, full, 0]);
     await t.runner.syncNow();
     expect(t.log).toEqual(['sync', 'persist']);
     expect(t.statuses).toEqual([{ state: 'syncing' }, { state: 'full' }]);
-    t.runner.changed(); // something logged meanwhile waits for that
     await vi.advanceTimersByTimeAsync(299_999);
     expect(t.syncs()).toBe(1);
     await vi.advanceTimersByTimeAsync(1);
@@ -183,6 +182,21 @@ describe('when to sync', () => {
     await vi.advanceTimersByTimeAsync(600000);
     await t.runner.syncNow();
     expect(t.syncs()).toBe(1);
+  });
+
+  // 27 December 2026: what was deleted to make room waited for up to five minutes.
+  it('tries a change soon while the account is full, and once for many of them', async () => {
+    let syncs = 0;
+    const runner = new SyncRunner({ sync: async () => (syncs++, { pushed: 0, pulled: 0, full: true }), persist: async () => {}, onPulled: () => {}, onStatus: () => {}, isOnline: () => true });
+    await runner.syncNow();
+    for (let i = 0; i < 5; i++) runner.changed();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(syncs).toBe(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(syncs).toBe(2);
+    await vi.advanceTimersByTimeAsync(290_000); // and by itself it still waits the five minutes
+    expect(syncs).toBe(2);
+    runner.stop();
   });
 
   // The account was deleted somewhere else: the app stops the runner from inside the report of the error.

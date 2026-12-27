@@ -7,6 +7,7 @@ import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
 import { haptic } from '../native';
 import { cleanCode } from '../../supabase/functions/ai-food/sanitize';
+import type { Slot } from '../state';
 
 /** The AI sheet's code loads the first time it is opened, not with the app (it is fetched in idle time after start). */
 export const loadAi = { from: () => import('./ai') };
@@ -54,7 +55,12 @@ function testerHtml() {
   return `<form data-form="tester" class="form card protester" novalidate>${codeBox(testerTyped)}<button class="btn wide"${testerBusy ? ' disabled' : ''}>${testerBusy ? 'Checking…' : 'Turn on AI logging'}</button></form>`;
 }
 
-export const openPro = () => {
+/** The meal somebody without an account was about to log: once they are signed in, that is where they are again. */
+export interface Want { slot: Slot; date: string }
+let want: Want | null = null;
+export const wanted = () => (sheet === 'pro' ? want : null);
+export const openPro = (w: Want | null = null) => {
+  want = w;
   openSheet('pro');
 };
 

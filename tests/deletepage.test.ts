@@ -477,3 +477,11 @@ describe('when the page cannot reach the server', () => {
     expect(loc.reload).toHaveBeenCalledOnce();
   });
 });
+
+it('says that there is no connection instead of leaving for a page that does not come', async () => {
+  vi.stubGlobal('navigator', { onLine: false });
+  await open();
+  await (await import('../src/pages/deleteaccount')).tap('signin');
+  expect(words()).toContain('You’re offline. Connect to the internet to sign in.');
+  expect(net.oauth).toEqual([]);
+});

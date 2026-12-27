@@ -1,5 +1,6 @@
 import { kvGet, kvPut, migrate, type State } from '../state';
 import { emptyMeta, type SyncMeta } from './engine';
+import { ASIDE_KEY, markAside } from './aside';
 import { META_KEY } from './hook';
 
 // Sync progress and the pre-sync backup live in the same IndexedDB store as the app's data,
@@ -8,6 +9,20 @@ import { META_KEY } from './hook';
 // in between, the next sync simply repeats the same steps.
 
 const BACKUP_KEY = 'backup-before-sync';
+/**
+ * The log of an account that is signed out, put aside while another one uses this phone. Only one with something its account
+ * does not have yet; everything else is in that account (putAside() in src/sync/account.ts).
+ */
+export interface Aside { state: State; meta: SyncMeta }
+export async function saveAside(user: string, s: State, meta: SyncMeta): Promise<void> {
+  await kvPut(ASIDE_KEY + user, JSON.parse(JSON.stringify({ state: s, meta })));
+  markAside();
+}
+export async function loadAside(user: string): Promise<Aside | null> {
+  const v = await kvGet(ASIDE_KEY + user);
+  return isObj(v) && isObj(v.state) && isMeta(v.meta) ? { state: migrate(v.state), meta: v.meta } : null;
+}
+export const dropAside = (user: string): Promise<void> => kvPut(ASIDE_KEY + user, null);
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 

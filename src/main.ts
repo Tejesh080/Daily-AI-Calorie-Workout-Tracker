@@ -1,3 +1,4 @@
+import { readThen } from './comeback';
 import { tidyPhotos } from './photos';
 import './styles.css';
 import { FORMS, S, actOn, actionFor, beforeSettings, dayChanged, drawAdopted, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, sheetBack, storeFailed, tab, takeNewer, inner } from './app';
@@ -183,7 +184,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   const note = isNative() ? null : fromGoogle(),
     back = !!note || /[?&](code|error)=/.test(location.search),
     left = back || S.profile || signedInHere() ? '' : codeHere();
-  if (back) history.replaceState(null, '', location.pathname + location.search + (S.profile ? '#settings' : ''));
+  if (back) history.replaceState(null, '', location.pathname + location.search + (S.profile ? (readThen()?.hash ?? '#settings') : ''));
   // The splash screen never hides by itself (capacitor.config.ts), so it goes even if the first screen fails to draw.
   try {
     route();

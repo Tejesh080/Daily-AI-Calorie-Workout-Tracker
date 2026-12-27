@@ -188,13 +188,6 @@ describe('room for one account', () => {
     expect(again.rev).toBeGreaterThan(Math.max(...before.map((r) => (r as { rev: number }).rev)));
   });
 
-  it('counts deleted records too, so that deleting and making new ones cannot go on for ever', async () => {
-    await room(2, 1e9);
-    await as(A, () => push([entry('e1', 100), entry('e2', 200)]));
-    await as(A, () => push([{ kind: 'entry', id: 'e1', deleted: true }]));
-    await expect(as(A, () => push([entry('e3', 300)]))).rejects.toThrow(/account full/);
-  });
-
   it('still takes what makes a full account no larger: a deletion, a change of the same size, a smaller one', async () => {
     await as(A, () => push([text('a', 400), text('b', 400), text('c', 400)]));
     await room(2, 1000); // over both: the room was made smaller, or the account is older than the limit
@@ -204,9 +197,23 @@ describe('room for one account', () => {
     await as(A, () => push([text('b', 100)]));
     await as(A, () => push([{ kind: 'entry', id: 'c', deleted: true }]));
     expect(await ids()).toEqual(['a', 'b']);
-    // Under the bytes again, so something may grow. A new record may not: three stand there, the deleted one included.
+    // Under the bytes again, so something may grow. A new record may not: two stand there.
     await as(A, () => push([text('b', 300)]));
     await expect(as(A, () => push([text('d', 10)]))).rejects.toThrow(/account full/);
+  });
+
+  // 27 December 2026: a deleted record was counted for good, so a full account stayed full however much was deleted.
+  it('gives the place of a deleted record to a new one, and still has an end', async () => {
+    await room(2, 1e9);
+    await as(A, () => push([entry('e1', 100), entry('e2', 200)]));
+    for (let i = 1; i <= 6; i++) {
+      await as(A, () => push([{ kind: 'entry', id: `e${i}`, deleted: true }]));
+      await as(A, () => push([entry(`e${i + 2}`, 300)]));
+    }
+    expect(await ids()).toEqual(['e7', 'e8']);
+    // Eight rows are four times the room: making and deleting for ever does not go on.
+    await as(A, () => push([{ kind: 'entry', id: 'e7', deleted: true }]));
+    await expect(as(A, () => push([entry('e9', 300)]))).rejects.toThrow(/account full/);
   });
 
   it('takes a batch that deletes more than it adds, whatever the order', async () => {

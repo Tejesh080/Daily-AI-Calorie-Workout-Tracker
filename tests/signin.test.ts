@@ -24,6 +24,7 @@ vi.mock('@supabase/supabase-js', () => ({
     auth: {
       signInWithIdToken: async (o: unknown) => (calls.idToken.push(o), { error: null }),
       getSession: async () => ({ data: { session } }),
+      getUser: async () => ({ data: { user: session.user }, error: null }),
       signOut: async () => (calls.signOut++, { error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
     },
@@ -142,7 +143,7 @@ describe('agreeing before Google opens', () => {
   const src = () => readFileSync('src/views/settings.ts', 'utf8');
   it('the button on the card opens the sheet and signs nobody in', () => {
     const [, does] = /\n {2}signin\(\) \{\n([\s\S]*?)\n {2}\},/.exec(src())!;
-    expect(does).toMatch(/^ {4}openSheet\('signin'\);/);
+    expect(does).toMatch(/^ {4}openSheet\('signin'\);/m);
     expect(does).not.toContain('signIn('); // what the next tap needs may load meanwhile, no more
   });
   it('is the only way to sign in', () => {

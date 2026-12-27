@@ -127,6 +127,8 @@ const ACTS: Record<string, () => Promise<void> | void> = {
   again: () => location.reload(),
   async signin() {
     if (view.k !== 'out' || view.busy || !client) return;
+    // Without a connection the browser would leave for a page that does not come.
+    if (navigator.onLine === false) return draw({ k: 'out', say: 'You’re offline. Connect to the internet to sign in.' });
     draw({ k: 'out', busy: true });
     clearTimeout(openTimer);
     openTimer = setTimeout(backFromGoogle, OPEN_MS);
