@@ -1,5 +1,6 @@
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, render, save, sheetDay, sheetView, toast } from '../app';
 import type { State } from '../state';
+import { flashLater } from '../motion';
 import { haptic } from '../native';
 import { dayWord, esc, num, today } from '../util';
 import { refuse } from '../feedback';
@@ -69,6 +70,7 @@ forms({
     S.weights[date || today()] = Math.round(v * 10) / 10;
     save();
     closeSheet();
+    flashLater(() => [document.querySelector('#view .th-scale')]); // it is stepped on
     render(true);
     haptic('success');
     toast('Weigh-in saved');

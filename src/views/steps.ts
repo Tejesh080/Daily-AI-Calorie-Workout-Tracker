@@ -1,6 +1,7 @@
 import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetTyped, sheetView, toast } from '../app';
 import { askSteps, canReadSteps, healthAvailable, openHealthSettings, readSteps } from '../health';
 import { dayLog, peekDay } from '../logic';
+import { flashLater } from '../motion';
 import { haptic, isNative, onIos } from '../native';
 import { STEP_GOAL_HELP, applySteps, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
 import { DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
@@ -116,6 +117,7 @@ forms({
     }
     save();
     closeSheet();
+    if (raw) flashLater(() => [document.querySelector('#view .th-shoe')]); // it takes a step
     render(true);
     haptic('success');
     toast(raw ? 'Steps saved' : 'Steps cleared');

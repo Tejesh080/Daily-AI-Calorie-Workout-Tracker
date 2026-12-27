@@ -666,7 +666,7 @@ describe('one scale of corners and one feel of a press', () => {
     expect([px('r'), px('rm'), px('ri'), px('rs')]).toEqual([28, 18, 14, 8]);
     // Smoother corners only where the browser draws them, and then on the rim of light too, or it leaves the edge.
     expect(css).toMatch(/@supports \(corner-shape:superellipse\(1\.4\)\)\{\n:root\{--r:32px\}/);
-    expect(css).toMatch(/\.hhot,\.wlevel,\.sheet-p::before\{corner-shape:inherit\}/);
+    expect(css).toMatch(/\.hhot,\.sheet-p::before\{corner-shape:inherit\}/);
   });
   it('presses buttons, small round ones and cards by one depth each', () => {
     const pressed = [...bare.matchAll(/([^{}]*:active[^{}]*)\{([^{}]*)\}/g)].filter((m) => /scale\(/.test(m[2]));

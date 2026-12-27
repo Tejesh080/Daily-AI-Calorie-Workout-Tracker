@@ -2,6 +2,7 @@ import { merge } from './merge';
 import { loadState, migrate, savedElsewhere, writeState, type State } from './state';
 import { $, esc, setCurrency, today, xSvg } from './util';
 import { MAX_MS, flash, flyIn, makeEntry, reduced, settle } from './motion';
+import { tumblers } from './tumbler';
 import { follow, glide, places, pour } from './effects';
 import { dropMove, lensUp } from './glass';
 import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
@@ -327,6 +328,7 @@ export function render(force = false) {
   settle(v);
   if (was) glide(v, was);
   follow();
+  tumblers();
   drawn.forEach((f) => f());
 }
 /** Told when a screen or a sheet has been drawn, before the browser shows it. */
@@ -593,6 +595,7 @@ export function renderSheet(fresh = false) {
   if (held && !el.contains(document.activeElement)) twinOf(held, el)?.focus({ preventScroll: true });
   if (!el.contains(document.activeElement)) p.focus({ preventScroll: true });
   settle(el);
+  tumblers();
   drawn.forEach((f) => f());
 }
 /** Run when any sheet closes, however it was closed (the camera must stop, for example), with the name of that sheet. */

@@ -256,42 +256,6 @@ export function pullDays({ has, card: other, go }: Days) {
   document.addEventListener('pointercancel', end);
 }
 
-// ---------- water ----------
-/** Water was added or taken away: it runs to its new level and swings until it is still. `was` and `now` are parts of the whole height. */
-export function slosh(level: HTMLElement | null, was: number, now: number) {
-  if (!can(level) || Math.abs(now - was) < 0.005) return;
-  const w = level.offsetWidth, h = level.offsetHeight, c = document.createElement('canvas'), g = c.getContext('2d'); // prettier-ignore
-  if (!g || !w || !h) return;
-  const dpr = Math.min(2, devicePixelRatio || 1),
-    ink = getComputedStyle(level).color;
-  c.className = 'fxwater';
-  c.width = w * dpr;
-  c.height = h * dpr;
-  level.append(c);
-  level.classList.add('sloshing');
-  const t0 = performance.now();
-  const step = (t: number) => {
-    const p = clamp((t - t0) / FX_MS, 0, 1);
-    if (p >= 1 || !level.isConnected) return level.classList.remove('sloshing'), c.remove();
-    const up = 1 - Math.pow(1 - Math.min(1, p * 1.9), 3),
-      y = h * (1 - (was + (now - was) * up)),
-      swing = Math.pow(1 - p, 1.6) * Math.min(20, 9 + Math.abs(now - was) * h * 0.2);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = ink;
-    for (const [k, a] of [[0, 0.16], [1, 0.26]]) {
-      g.globalAlpha = a;
-      g.beginPath();
-      g.moveTo(0, h);
-      for (let i = 0; i <= w; i += 6) g.lineTo(i, y + swing * Math.sin((i / w) * 5.2 + p * 13 + k * 1.9) * (k ? 1 : 0.7));
-      g.lineTo(w + 6, h);
-      g.fill();
-    } // prettier-ignore
-    requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
 // ---------- a set, a target ----------
 /** A set is ticked: the ring round its tick opens and is gone. */
 export function burst(el: Element | null | undefined, color = 'var(--pro)') {

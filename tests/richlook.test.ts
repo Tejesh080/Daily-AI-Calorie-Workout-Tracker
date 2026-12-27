@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
 import { val } from '../src/nutrients';
-import { resetTweens, settle } from '../src/motion';
 import { defaultState } from '../src/state';
 import { standIn } from './page';
 
@@ -102,26 +101,23 @@ describe('one slab for each part', () => {
     expect(src('train').match(/class="card hero (?:nextup|sprog|fslab|walkc)"/g)).toHaveLength(4); // someone who walks has the days walked
     expect(src('checkin')).toContain('class="card hero ckin"');
     expect(src('progress')).toContain('class="card hero trend"');
-    for (const f of ['water', 'steps']) expect(src(f)).toContain('class="card hero stsum"');
+    for (const f of ['water', 'steps']) expect(src(f)).toMatch(/class="card hero stsum(?: wsum)?"/);
     expect(src('settings')).toContain('class="hero tslab"');
   });
-  it('lets the water stand as high as the day has come, and never over the top', async () => {
+  it('holds the water in a glass, full at the goal, in place of a tint behind the words (27 December 2026)', async () => {
     const water = await import('../src/views/water'),
       { today } = await import('../src/util');
     app.S.prefs.waterGoal = 2000;
     const at = (ml: number) => {
-      resetTweens();
       app.S.days[today()] = { e: [], w: ml } as never;
-      water.waterSheet(); // the first drawing starts empty, the next one from where the last ended
-      settle({ querySelector: () => ({ style: { setProperty: (_: string, v: string) => (to = v) } }) } as never);
-      return to;
+      return Number(water.waterSheet().body.match(/data-id="sheet" data-part="([\d.]+)"/)![1]);
     };
-    let to = '';
-    expect(at(1000)).toBe('100% 50.0%');
-    expect(at(5000)).toBe('100% 100.0%');
-    // It fills the slab from the ground up inside the slab's own corners: a box of its own had square ones on a full day.
-    expect(css).toMatch(/\.wlevel\{[^}]*border-radius:inherit;[^}]*background-position:0 100%/);
+    expect(at(0)).toBe(0);
+    expect(at(1000)).toBe(0.5);
+    expect(at(5000)).toBe(2.5); // src/tumbler.ts keeps it under the rim
+    expect(css).not.toContain('.wlevel');
   });
+
   it('turns the colours of what stands on it with it, or a switch and a tick would be lost on cream', () => {
     const hero = css.match(/\n\.hero\{(--card[^}]*)\}/)![1];
     for (const t of ['--water', '--line', '--pro', '--eaten', '--over']) expect(hero, t).toMatch(new RegExp(`${t}:light-dark\\(`));

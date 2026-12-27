@@ -1,11 +1,10 @@
-import { slosh } from '../effects';
-import { tw, twAttr } from '../motion';
+import { emptied, pour, tumbler } from '../tumbler';
 import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast } from '../app';
 import { dayLog, peekDay } from '../logic';
 import { haptic } from '../native';
 import { undoable, refuse } from '../feedback';
 import { GLASS, MAX_DAY, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterDone, waterGoal, waterOf, waterWeek } from '../water';
-import { clamp, DAYS, dayLabel, dayWord, dowOf, esc, onDay, today } from '../util';
+import { DAYS, dayLabel, dayWord, dowOf, esc, onDay, today } from '../util';
 import { NO_BAR } from './statblock';
 
 // The water sheet, opened from the Water card on Today: the day's water, the last week, any amount, and the goal.
@@ -16,6 +15,7 @@ newDay.push((was, left) => (date = sheetDay(date, was, left)));
 /** Opens the water sheet for a day (today unless another day is being looked at). */
 export function openWater(d = today()) {
   date = d;
+  emptied('sheet'); // it fills from the bottom as the sheet comes up
   openSheet('water');
 }
 
@@ -37,12 +37,9 @@ export function logWater(d: string, ml: number) {
     toast(msg());
   }
   save();
+  if (ml > 0) pour(); // into the glass in the sheet, and the small one on Today
   render(true);
-  if (sheet === 'water') {
-    renderSheet();
-    const goal = waterGoal(S.prefs);
-    slosh(document.querySelector('#sheet .wlevel'), clamp(before / goal, 0, 1), clamp(n / goal, 0, 1));
-  }
+  if (sheet === 'water') renderSheet();
   haptic(ml > 0 ? 'success' : 'tap');
 }
 
@@ -65,7 +62,7 @@ export function waterSheet() {
   return {
     title: 'Water',
     sub: d === today() ? '' : esc(dayLabel(d)),
-    body: `<div class="card hero stsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${mlText(ml).replace(/ (\w+)$/, '<span class="sbu"> $1</span>')}</b><small class="num">${waterDone(ml, goal) ? 'Goal reached' : `of ${mlText(goal)}`}</small></div>${weekBars(d, goal)}<i class="wlevel" aria-hidden="true" ${twAttr('wlevel')} style="${tw('wlevel', 'background-size', `100% ${(clamp(ml / goal, 0, 1) * 100).toFixed(1)}%`, '100% 0%')}"></i></div>
+    body: `<div class="card hero stsum wsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${mlText(ml).replace(/ (\w+)$/, '<span class="sbu"> $1</span>')}</b><small class="num">${waterDone(ml, goal) ? 'Goal reached' : `of ${mlText(goal)}`}</small></div>${weekBars(d, goal)}${tumbler('sheet', ml / goal)}</div>
     <div class="wbtns" style="margin-top:14px"><button class="ghost" data-act="h2osub"${ml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="btn" data-act="h2oadd" data-k="${GLASS}">+ Glass<small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500">+ Bottle<small>500 ml</small></button></div>
     <form data-form="h2oamt" class="form stgoal" novalidate><label>Another amount (ml)<input name="ml" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="e.g. 200"></label><button class="ghost">Add</button></form>
     <form data-form="h2ogoal" class="form stgoal" novalidate><label>Daily goal (ml)<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="${goal}"></label><button class="ghost">Set goal</button></form>

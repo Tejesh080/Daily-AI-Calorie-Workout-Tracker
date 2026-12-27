@@ -21,7 +21,7 @@ The colours are the ones the live app has: a warm page, a black calorie card in 
 | pull the calorie card sideways | the day beside it comes along | there is a day before this one |
 | tap + | the menu pours out of the button | where it came from |
 | open a meal | its foods unroll and the rows below glide down | nothing jumped |
-| add water | it rises and swings until it is still | there is more now |
+| add water | it is poured into a glass, which fills and comes to rest (`2026-12-27-3d-things-design.md`) | there is more now |
 | tick a set | the tick is drawn, a ring goes out, the row is swept | it counts |
 | choose a tab | its icon moves once | you are here |
 

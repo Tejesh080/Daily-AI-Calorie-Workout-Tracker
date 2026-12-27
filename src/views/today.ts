@@ -1,3 +1,4 @@
+import { tumbler } from '../tumbler';
 import { emptyState, mealMark } from '../illustrations';
 import { isBigText } from '../textscale';
 import { act, adopted, go, leavers, openSheet, pulled, render, renderSheet, replaced, S, sheetView, tab, view } from '../app';
@@ -321,6 +322,11 @@ export function nutrientLine(d: string) {
   return `<button class="nfoot${st}" data-act="nutri" data-k="n"><span>${dot}${text}</span>${chev}<span class="sr">. Open the food behind these nutrients</span></button>`;
 }
 
+/** The shoe and the scale, rendered from models of our own like the glass (scripts/objects_3d.py). */
+const THINGS: Record<string, string> = import.meta.glob('../objects/{shoe,scale}.webp', { eager: true, query: '?url', import: 'default' });
+const shoe = `<img class="th-shoe" src="${THINGS['../objects/shoe.webp']}" alt="" width="240" height="155" draggable="false">`;
+const scale = `<img class="th-scale" src="${THINGS['../objects/scale.webp']}" alt="" width="240" height="171" draggable="false">`;
+
 /** Water, steps and weight for the day on screen in one small card: each opens its own sheet, and a glass of water takes one tap. */
 export function habits(d: string) {
   const pr = S.profile!,
@@ -344,12 +350,12 @@ export function habits(d: string) {
   const num = (id: string, n: string, unit = '') => `<b class="num${n.length > 6 ? ' long' : ''}"><span aria-hidden="true">${rollDigits(id, n)}</span><span class="sr">${n}</span>${unit ? `<small> ${unit}</small>` : ''}</b>`;
   // The tick stays with the last word: alone on a line of its own it would belong to nothing.
   const ticked = (words: string) => words.replace(/[^ ]+$/, (last) => `<span class="nw">${last}${tick()}</span>`);
-  const cell = (act: string, name: string, hint: string, big: string, sub: string, met: boolean, id: string, frac: number) =>
-    `<button class="habv" data-act="${act}"><span class="habn">${name}</span>${big}<small class="num${met ? ' stdone' : ''}">${met ? ticked(sub) : sub}</small><span class="prog" aria-hidden="true"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span><span class="sr">. ${hint}</span></button>`;
+  const cell = (thing: string, act: string, name: string, hint: string, big: string, sub: string, met: boolean, id: string, frac: number) =>
+    `<button class="habv" data-act="${act}"><span class="hob" aria-hidden="true">${thing}</span><span class="habn">${name}</span>${big}<small class="num${met ? ' stdone' : ''}">${met ? ticked(sub) : sub}</small><span class="prog" aria-hidden="true"><i ${twAttr(id)} style="${tw(id, 'width', (frac * 100).toFixed(1) + '%', '0%')}"></i></span><span class="sr">. ${hint}</span></button>`;
   return `<section class="card habits" data-flip="habits" aria-label="Water, steps and weight">
-  <div class="hab water">${cell('h2oopen', 'Water', 'Open for another amount, the week and your goal', num('wtn', wnum, wunit), `of ${withUnits(mlText(wg))}`, wdone, 'wtr', clamp(wml / (wg || 1), 0, 1))}<button class="radd habp" data-act="h2oadd" data-k="${GLASS}" aria-label="Add a glass of water, ${GLASS} ml">${plusSvg}</button></div>
-  <div class="hab">${cell('stopen', 'Steps', 'Log or change steps', num('stn', steps), done ? 'Goal reached' : `of ${fmt(goal)}`, done, 'stp', walked)}</div>
-  <div class="hab">${cell('wopen', 'Weight', 'Log or change weight', num('wgn', kg.toFixed(1), 'kg'), !last ? 'Start weight' : toGo ? withUnits(`${+toGo.toFixed(1)} kg to\u00a0goal`) : 'At your goal', false, 'wgt', way)}</div>
+  <div class="hab water">${cell(tumbler('today', wml / (wg || 1)), 'h2oopen', 'Water', 'Open for another amount, the week and your goal', num('wtn', wnum, wunit), `of ${withUnits(mlText(wg))}`, wdone, 'wtr', clamp(wml / (wg || 1), 0, 1))}<button class="radd habp" data-act="h2oadd" data-k="${GLASS}" aria-label="Add a glass of water, ${GLASS} ml">${plusSvg}</button></div>
+  <div class="hab">${cell(shoe, 'stopen', 'Steps', 'Log or change steps', num('stn', steps), done ? 'Goal reached' : `of ${fmt(goal)}`, done, 'stp', walked)}</div>
+  <div class="hab">${cell(scale, 'wopen', 'Weight', 'Log or change weight', num('wgn', kg.toFixed(1), 'kg'), !last ? 'Start weight' : toGo ? withUnits(`${+toGo.toFixed(1)} kg to\u00a0goal`) : 'At your goal', false, 'wgt', way)}</div>
   </section>`;
 }
 

@@ -668,6 +668,18 @@ details.card>summary{margin:-4px 0}
 .hab{position:relative;display:flex;flex:1 1 0;min-width:0;padding:0 12px}
 .hab+.hab{border-left:1px solid var(--rule)}
 .habv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:90px;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+/* What each is about, in 3D: a glass that holds today's water, a shoe, a scale. The glass's picture reaches up to the card's edge, from where
+   the water is poured. They stand on one line. */
+.hob{display:flex;align-items:flex-end;height:62px;margin:0 0 8px;pointer-events:none}
+.hob .tumbler{width:54px;height:76px;margin-left:-6px;flex:none}
+.hob img{display:block;width:auto;flex:none}
+.hob .th-shoe{width:78px;height:auto;margin-left:-4px}
+.hob .th-scale{width:74px;height:auto;margin-left:-4px}
+/* A step count was saved, a weigh-in was saved: the shoe takes a step, the scale is stepped on. */
+.th-shoe.just{transform-origin:92% 88%;animation:stride 300ms var(--out)}
+.th-scale.just{transform-origin:50% 100%;animation:trodden 300ms var(--out)}
+@keyframes stride{40%{transform:translate(2px,-3px) rotate(13deg)}}
+@keyframes trodden{35%{transform:translateY(3px) scale(1.03,.88)}70%{transform:translateY(-1px) scale(.99,1.03)}}
 .habn{margin-bottom:4px;font-size:var(--fs-note);line-height:1.25;color:var(--mute)}
 .habv b{font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);letter-spacing:-.02em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
 .habv b.long{font-size:var(--fs-note)}
@@ -688,7 +700,9 @@ details.card>summary{margin:-4px 0}
 .bigtext .habits{flex-direction:column;padding:4px 18px}
 .bigtext .hab{padding:12px 0}
 .bigtext .hab+.hab{border-left:0;border-top:1px solid var(--rule)}
-.bigtext .habv{min-height:0}
+/* With large text each has a row of its own, its picture on the left and the words beside it: over them it made the card a screen high. */
+.bigtext .habv{position:relative;min-height:84px;padding-left:94px}
+.bigtext .hob{position:absolute;left:0;top:0;margin:0}
 .bigtext .radd.habp{top:8px;right:0;width:32px;height:32px}
 
 .exownf{margin-top:12px}
@@ -807,8 +821,11 @@ details.card>summary{margin:-4px 0}
 /* The steps sheet: the day's count beside the last week as bars, with the goal as a line. */
 .stsum{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:16px;margin-top:4px}
 .hero.stsum{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:18px}
-/* The water in its slab stands as high as the day has come. No line where it ends: it lay across the words like a pen. */
-.wlevel{position:absolute;z-index:-1;margin:0!important;left:0;right:0;top:0;bottom:0;border-radius:inherit;background-image:linear-gradient(180deg,color-mix(in srgb,var(--water) 42%,transparent),color-mix(in srgb,var(--water) 16%,transparent));background-position:0 100%;background-repeat:no-repeat;transition:background-size 300ms var(--gentle)}
+/* The glass of today's water (src/tumbler.ts), beside what it holds and the week. What is poured in comes over the edge of the slab. */
+.hero.wsum{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:18px 8px;padding:20px 12px 14px 18px}
+.wsum>.tumbler{grid-column:2;grid-row:1/3;width:148px;height:238px;margin:-20px 0 0}
+.wsum>.stbars{align-self:end;justify-self:start;margin-bottom:4px}
+.tumbler{display:block;color:inherit}
 .stsum>div:first-child{flex:1;display:flex;flex-direction:column;gap:2px;min-width:min-content}
 .stsum>div:first-child>b{white-space:nowrap;font-size:calc(min(var(--fs-hero), 12vw) / var(--ts,1));font-family:var(--disp);font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
 .stsum small{color:var(--mute);font-size:var(--fs-note)}
@@ -1908,7 +1925,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @supports (corner-shape:superellipse(1.4)){
 :root{--r:32px}
 .card,.ex,.res,.rlist,.ailist,.aklist,.skel,.qask,.qcam,.sheet-p,.sheet-b{corner-shape:superellipse(1.4)}
-.hhot,.wlevel,.sheet-p::before{corner-shape:inherit}
+.hhot,.sheet-p::before{corner-shape:inherit}
 }
 /* The slab: the one card in the other colour. A thick piece: lit along its top edge, with a deep shadow under it. A band of light lies
    across it and moves as the page scrolls or the card is pulled (--sheen, src/effects.ts), so it reads as a surface and not as a box. */
@@ -1968,15 +1985,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @keyframes hpulse{from{opacity:.8;transform:scale(.98)}to{opacity:0;transform:scale(1.3)}}
 @keyframes hbloom{from{opacity:0}40%{opacity:1}}
 /* What src/effects.ts puts on the page for a moment: food on its way to the ring, the ring that goes out where it lands, the colour of the +
-   as its menu pours out of it, and water that has not come to rest. None of it takes a tap. */
+   as its menu pours out of it. None of it takes a tap. */
 .fxfood,.fxring{position:fixed;z-index:80;pointer-events:none;will-change:transform}
 .fxfood{object-fit:cover;box-shadow:0 14px 30px -12px rgba(0,0,0,.45)}
 i.fxfood{border-radius:50%;background:var(--eaten)}
 .fxring{border-radius:50%;border:2.5px solid currentColor}
 .fxpour{position:absolute;inset:0;z-index:5;border-radius:inherit;background:var(--acc);pointer-events:none}
-.fxwater{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
-.wlevel{color:var(--water)}
-.wlevel.sloshing{background-image:none}
 /* The numbers of the day wait until the food has landed. */
 .late .cring circle,.late .hero .dstack,.late .hero .track i{transition-delay:430ms}
 /* The calorie card made small, in the header (follow()). It stands over nothing and moves nothing as it comes. */
@@ -2068,7 +2082,6 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .akday .b{background:rgba(127,127,127,.5)}
 .qt .qi svg{stroke:var(--c)}
 .berr{color:light-dark(#AB1D3B,#FC6E84)}
-.wlevel{background-image:linear-gradient(rgba(63,214,232,.3),rgba(63,214,232,.3))}
 }
 
 /* Before Chrome 83 a button is no grid (selector() came with that version), and its parts stood one under the other: the calories
