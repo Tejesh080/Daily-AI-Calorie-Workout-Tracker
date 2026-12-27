@@ -698,6 +698,10 @@ await step('food search', async () => {
   await shot('light-search-open');
   await tap('#fq');
   await shot('light-search-keyboard');
+  // 0x0 is no text box at all: no mic, no swiping, no corrections (captureInput in capacitor.config.ts).
+  const box = (await sh('dumpsys input_method | grep -o "inputType=0x[0-9a-fA-F]*"')).match(/0x[0-9a-f]+/gi) ?? [];
+  note(`what the keyboard is told about the search box: ${box.join(' ')}`);
+  if (!box.some((x) => Number(x) > 0)) throw new Error('the keyboard is not told that this is a text box, so its mic is off');
   await sh('input text dal');
   await sleep(2500);
   await shot('light-search-typed');

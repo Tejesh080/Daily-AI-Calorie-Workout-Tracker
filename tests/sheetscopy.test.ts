@@ -76,7 +76,7 @@ describe('the small sheets', () => {
 
   it('AI sheets: one example, a shorter privacy line, no tin size', () => {
     const s = read('ai');
-    expect(s).toContain('placeholder="What did you eat?"');
+    expect(s).toContain('placeholder="Type or say what you ate"');
     expect(s).not.toContain('For example: 2 rotis, a bowl');
     expect(s).toContain('Only your words go to the AI, never your name or weight.');
     expect(s).not.toContain('Only what you type is sent');

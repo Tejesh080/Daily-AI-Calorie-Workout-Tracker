@@ -98,6 +98,15 @@ describe('an answer that waits for the food database', () => {
 describe('with the food database read', () => {
   beforeAll(() => foods.setDB(JSON.parse(FOODS)));
 
+  it('gives back a meal that was typed or said when an example took its place', () => {
+    view.openAi('describe', 'l');
+    page.type('ait', 'two parathas with curd');
+    act('aiex', '1');
+    expect(view.aiSheet().body).toContain('3 idli with sambar and coconut chutney</textarea>');
+    act('undo');
+    expect(view.aiSheet().body).toContain('two parathas with curd</textarea>');
+  });
+
   describe('a correction', () => {
     it('that fails leaves the checked meal and the words where they were', async () => {
       await meal('3 rotis and dal', (_i, n) => {

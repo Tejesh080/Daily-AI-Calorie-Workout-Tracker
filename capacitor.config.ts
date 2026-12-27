@@ -9,7 +9,9 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: {
     allowMixedContent: false,
-    captureInput: true,
+    // Never true: the keyboard then gets no text box but single key presses, and Google's says "Voice input not supported
+    // here" (owner, 27 December 2026).
+    captureInput: false,
   },
   plugins: {
     SystemBars: { insetsHandling: 'css' },

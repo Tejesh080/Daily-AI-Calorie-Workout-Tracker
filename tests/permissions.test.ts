@@ -11,6 +11,11 @@ import { problems } from '../scripts/check-permissions.mjs';
 const manifest = (perms: string[], app = '') => `<manifest package="com.calsandreps.app"><queries><intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent></queries>${perms.map((p) => `<uses-permission android:name="${p}" />`).join('\n')}<application>${app}</application></manifest>`;
 const GOOD = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.WAKE_LOCK', 'android.permission.health.READ_STEPS', 'android.permission.USE_CREDENTIALS', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'];
 
+// The owner, 27 December 2026: "why can't I use the Google keyboard mic here". With it the keyboard gets single key presses, no text box.
+it('gives the keyboard a real text box, so that its mic works', () => {
+  expect(config.android?.captureInput).toBe(false);
+});
+
 describe('the permissions of the built app', () => {
   it('accepts what the app needs', () => {
     expect(problems(manifest(GOOD))).toEqual([]);
