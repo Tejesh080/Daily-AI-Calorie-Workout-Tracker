@@ -59,6 +59,8 @@ const bound = (by: DishSort, ds: readonly MenuDish[]) => (by === 'protein' ? `${
 
 const dietLabel = () => DIETS.find((d) => d.v === dietOf(S.profile ?? {}))!.label;
 const dietWord = () => (dietLabel() === 'Jain' ? 'Jain' : dietLabel().toLowerCase());
+/** Two sliders: how someone eats is set there, and which foods they leave out. */
+const tuneSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8H11M17 8h3.5M3.5 16H7M13 16h7.5"/><circle cx="14" cy="8" r="3"/><circle cx="10" cy="16" r="3"/></svg>';
 const downSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 // ---------- a dish as it is shown ----------
@@ -129,11 +131,15 @@ function landing() {
   // Once something was logged from here the line would not be true any more, and says no more than it knows.
   const shelf = fits!.list.length ? fits!.list : all,
     fit = shelf !== all && room(on).left >= fits!.left,
-    best = bestOf(E.by, on, shelf === all ? undefined : shelf);
+    of5 = (by: DishSort) => bestOf(by, on, shelf === all ? undefined : shelf),
+    best = of5(E.by),
+    // No dish twice on the screen: what stands in the list below, whichever of the two is open, is not in the row above it.
+    below = new Set([...of5('protein'), ...of5('kcal')].map((d) => d.name)),
+    others = shelf.filter((d) => !below.has(d.name));
   const top = `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}`;
   // Leaving out milk, curd, nuts and a few more takes every breakfast or snack there is.
   if (!all.length) return `${top}<div class="xnone"><p>Every ${ONE[on]} here has a food you leave out.</p><div class="row"><button class="ghost" data-act="exeats">Change what you leave out</button></div></div></section>${kinds()}${healthNote}`;
-  const cards = ofTheDay(shelf, today(), 8).map((d) => card(d, on)).join('');
+  const cards = ofTheDay(others.length < 4 ? shelf : others, today(), 8).map((d) => card(d, on)).join('');
   return `${top}
   ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, counting(fits!.list.length, `${MANY[on]} that fit today`)) : sub('Today’s picks', `all ${on}`, counting(all.length, MANY[on]))}
   <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${cards}</div>${cards.includes('"dring') ? ringKey() : ''}</section>
@@ -163,7 +169,7 @@ const counted = (n: number) => `${n} ${n === 1 ? 'dish' : 'dishes'}`;
 const more = (total: number, n: number, a: string) => (total > n ? `<button class="ghost wide dmore" data-act="${a}">Show ${Math.min(PAGE, total - n)} more</button>` : '');
 
 export const exploreHtml = () =>
-  `<div class="xfind" role="search"><input id="exq" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Dish or ingredient" aria-label="Search dishes and ingredients" value="${esc(E.q)}"><button class="chip xdiet" data-act="exeats" aria-haspopup="dialog"><span class="sr">How you eat: </span><span>${dietLabel()}</span>${downSvg}</button></div><p class="sr" role="status" id="exsaid"></p><div id="exres">${searching() ? results() : landing()}</div>`;
+  `<div class="xfind" role="search"><input id="exq" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Dish or ingredient" aria-label="Search dishes and ingredients" value="${esc(E.q)}"><button class="chip xdiet" data-act="exeats" aria-haspopup="dialog"><span class="sr">How you eat and what you leave out: </span><span>${dietLabel()}</span>${tuneSvg}</button></div><p class="sr" role="status" id="exsaid"></p><div id="exres">${searching() ? results() : landing()}</div>`;
 
 /** Opens Explore at a meal, from the log sheet. */
 export function exploreMeal(slot: Slot) {

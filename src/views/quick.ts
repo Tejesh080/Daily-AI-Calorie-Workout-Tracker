@@ -1,6 +1,6 @@
 import { S, act, closeSheet, go, openSheet, sheetView } from '../app';
 import { openActivity } from './train';
-import { barcodeWay, openLog, openScan } from './food';
+import { barcodeWay, codeSvg, openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
 import { aiReady } from '../ai';
 import { aiFirst } from './aifirst';
@@ -34,7 +34,7 @@ const I = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>
 // turn it on (aiOffered()). Who has neither is offered nothing that cannot be used.
 export const QUICK: Tile[] = [
   { act: 'qsearch', name: 'Search food', sub: '', icon: I('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>'), c: 'eaten' },
-  { act: 'qscan', name: 'Scan barcode', sub: '', icon: I('<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/>'), c: 'eaten' },
+  { act: 'qscan', name: 'Scan barcode', sub: '', icon: codeSvg, c: 'eaten' },
   { act: 'qweight', name: 'Log weight', sub: '', icon: I('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 0 1 6 0M12 10l1.5-1.5"/>'), c: 'pro' },
   { act: 'qwater', name: 'Log water', sub: '', icon: I('<path d="M12 3.5c3.2 4.1 5.5 7.2 5.5 10.2a5.5 5.5 0 0 1-11 0c0-3 2.3-6.1 5.5-10.2Z"/>'), c: 'water' },
   { act: 'qsteps', name: 'Log steps', sub: '', icon: I('<path d="M8 3.5c1.6 0 2.5 1.9 2.5 4.3S9.6 11.5 8 11.5 5.5 10.2 5.5 7.8 6.4 3.5 8 3.5ZM6 14h4v1.5a2 2 0 0 1-4 0ZM16 8c1.6 0 2.5 1.9 2.5 4.3S17.6 16 16 16s-2.5-1.3-2.5-3.7S14.4 8 16 8ZM14 18.5h4V20a2 2 0 0 1-4 0Z"/>'), c: 'pro' },

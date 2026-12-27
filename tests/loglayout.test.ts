@@ -29,18 +29,20 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 describe('the log sheet', () => {
-  it('puts the other ways to add on one wrapping row of chips', () => {
+  it('says of each other way to add when it is the right one, and has the barcode in the search box', () => {
     const { body } = mod.foodSheet();
-    expect(body).toContain('class="chips wrapc tools"');
+    for (const w of ['Food label</b><small>Copy it from a packet', 'Calories only</b><small>If you know the number', 'Home recipe</b><small>From its ingredients']) expect(body).toContain(w);
+    expect(body).toMatch(/<div class="fbox"><input id="fq"[^>]*><button id="fscan"[^>]*data-k="scan" aria-label="Type barcode">/);
     expect(body).toContain('aria-label="Other ways to add"');
     expect(body).not.toContain('class="ghost sm"');
   });
 
   it('shows the other ways to add until something is typed, then gives their room to the results', () => {
     mod.setQuery('');
-    expect(mod.foodSheet().body).toMatch(/<div id="fmore">[\s\S]*Type barcode/);
+    expect(mod.foodSheet().body).toMatch(/<div id="fmore">[\s\S]*Food label/);
     mod.setQuery('paneer');
     expect(mod.foodSheet().body).toMatch(/<div id="fmore" hidden>/);
+    expect(mod.foodSheet().body).toMatch(/id="fscan"[^>]* hidden>/); // the clear button stands there
     mod.setQuery('');
   });
 
@@ -53,7 +55,7 @@ describe('the log sheet', () => {
     expect(mod.foodSheet().title).toBe('Log dinner');
     expect(read(mod.foodSheet().sub)).toBe('Today. Change day or meal');
     expect(mod.foodSheet().sub).toContain('data-act="fwhen" aria-expanded="false"');
-    expect(mod.foodSheet().body.trimStart()).toMatch(/^<div id="fai">(?:(?!<input)[\s\S])*<\/div><input id="fq"/); // only the way into AI logging before it
+    expect(mod.foodSheet().body.trimStart()).toMatch(/^<div id="fai">(?:(?!<input)[\s\S])*<\/div><div class="fbox"><input id="fq"/); // only the way into AI logging before it
     expect(mod.foodSheet().body).not.toMatch(/aria-label="(?:Day|Meal)"/);
     const tap = (a: string, k = '') => {
       try {

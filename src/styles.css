@@ -549,6 +549,7 @@ details.card>summary{margin:-4px 0}
 .bigtext .xfind input{flex-basis:100%}
 .xdiet{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:50px;padding:0 14px 0 16px}
 .xdiet svg,.pickp svg{flex:none;width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.xdiet svg{width:18px;height:18px;stroke-width:2}
 /* A heading that is a choice: words of one size, the chosen one in ink. The four meals run from edge to edge, in the order
    of the day, so nothing moves when another one is tapped. At large text they are two and two. */
 .xsec{margin-top:16px}
@@ -787,7 +788,6 @@ details.card>summary{margin:-4px 0}
 .sw{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chips.tools{margin-top:8px}
 /* In a form the gap between its parts is the form's own. */
 .form>.chips,.form>.chips.wrapc[aria-label]{margin-bottom:0}
 /* Large text: the other ways to add fold into one chip above the results (foodSheet() in src/views/food.ts). */
@@ -833,10 +833,22 @@ details.card>summary{margin:-4px 0}
 .chips.tdays>.chip{justify-content:center;white-space:nowrap;font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}
 .chips.tdays>.chip,.chips.tdays>.chip[aria-pressed=true]{padding:0 2px}
 .tight .chips.tdays>.chip::before{display:none}
-/* The other ways to add: one row of four equal buttons, two rows of two at large text. The sort order is a row of equal cells like day and meal. */
-.chips.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}
-.bigtext .chips.tools{grid-template-columns:repeat(2,minmax(0,1fr))}
-.chips.tools>.chip{min-width:0;min-height:48px;padding:4px;overflow-wrap:normal;font-size:var(--fs-note);line-height:1.1;text-align:center;white-space:normal}
+/* The other ways to add: three equal buttons in a row. The sort order is a row of equal cells like day and meal. */
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.way{overflow-wrap:normal;display:block;width:100%;min-height:48px;margin:0;padding:10px 6px;font:inherit;color:var(--ink);text-align:center;cursor:pointer}
+.way b{display:block;font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25}
+.way small{display:block;margin-top:3px;font-size:var(--fs-label);line-height:1.25;color:var(--mute)}
+/* Too narrow for three: a line each, the name and when to use it. */
+.tight .ways{grid-template-columns:minmax(0,1fr)}
+.tight .way{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;justify-content:space-between;gap:2px 10px;padding:8px 14px;text-align:left}
+.tight .way small{margin:0}
+/* The barcode stands in the search box, until something is typed there. */
+.fbox{position:relative}
+.fbox>input{padding-right:52px}
+.fscan{position:absolute;right:2px;top:0;bottom:0;display:grid;place-items:center;width:48px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
+.fscan[hidden]{display:none}
+.fscan svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.swtip{margin:2px 0 14px;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 /* Four ways to sort of very different length: each is as wide as its words, so all four stand on one line at 360 px. */
 .chips.fsort{grid-auto-columns:auto;margin:10px 0 0}
 .chips.fsort>.chip{font-size:var(--fs-label)}
@@ -931,10 +943,6 @@ details.card>summary{margin:-4px 0}
 .fld{margin-top:16px}
 .fld .res{margin-top:2px}
 .fldh{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 12px;width:100%;border:0;background:none;padding:6px 28px 6px 0;min-height:48px;text-align:left;color:var(--ink)}
-.wform{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:end}
-.wform label{flex:1 1 9em}.wform label+label{flex:1 1 5em}.wform .btn{flex:none}
-/* At 360 px, the most common width in India, three in a row broke "Weight / (kg)" and an older browser cut the year off. */
-@media(max-width:400px){.wform label,.wform label+label{flex:1 1 7em}.wform .btn{flex:1 0 100%}}
 /* The day name is never squeezed under its own width: when the totals do not fit beside it they go to the next line.
    The arrow sits at the right edge whatever wraps, so it never takes a line of its own. */
 .fldh b{flex:1 0 auto;font-family:var(--ui);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.01em}

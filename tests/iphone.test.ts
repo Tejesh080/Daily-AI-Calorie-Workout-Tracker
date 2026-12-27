@@ -277,10 +277,10 @@ describe('only what this phone can do', () => {
     expect(quick.quickSheet().body).toContain('Type barcode');
     expect(quick.quickSheet().body).not.toContain('Scan barcode');
     food.setQuery('');
-    expect(food.foodSheet().body).toContain('>Type barcode</button>');
+    expect(food.foodSheet().body).toContain('aria-label="Type barcode"');
     vi.stubGlobal('window', Object.assign(window, { BarcodeDetector: class {} }));
     on({ ...android, mediaDevices: { getUserMedia() {} } });
     expect(quick.quickSheet().body).toContain('Scan barcode');
-    expect(food.foodSheet().body).toContain('>Scan barcode</button>');
+    expect(food.foodSheet().body).toContain('aria-label="Scan barcode"');
   });
 });

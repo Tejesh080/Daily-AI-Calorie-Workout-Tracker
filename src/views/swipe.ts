@@ -111,6 +111,35 @@ act({
   },
 });
 
+// ---------- the one line that says it ----------
+/** On this phone, not of the person: "done", or the days the line was shown on. */
+const TIP = 'cutto90.swipe',
+  TIP_DAYS = 3;
+/**
+ * Under the food of the first open meal: that a row can be pulled, which nothing else shows (27 December 2026). It goes for good
+ * once a row was pulled open, and after three days in any case. Not read out: every one of the three is a button in the row's sheet.
+ */
+export function swipeTip(): string {
+  try {
+    const was = localStorage.getItem(TIP) ?? '',
+      days = was.split(' ').filter(Boolean),
+      t = today();
+    if (was === 'done' || (!days.includes(t) && days.length >= TIP_DAYS)) return '';
+    if (!days.includes(t)) localStorage.setItem(TIP, [...days, t].join(' '));
+    return '<p class="swtip" aria-hidden="true">Swipe a food to the left to log it again, make it a favourite or delete it.</p>';
+  } catch {
+    return '';
+  }
+}
+/** A row was pulled open. The line stays until the screen is drawn again, so nothing jumps under the finger. */
+export function swiped() {
+  try {
+    localStorage.setItem(TIP, 'done');
+  } catch {
+    /* then it is said again */
+  }
+}
+
 // ---------- the finger ----------
 // The food stays where it is, so it is always seen what the buttons are for. They grow out of the right edge with the finger, each a
 // part of the room it gives them, and a finger can take them back from anywhere, the buttons too.
@@ -239,6 +268,7 @@ if (typeof document !== 'undefined') {
       x = e.type === 'pointercancel' ? d.from : leftAt(e.clientX, d.x, d.from, d.w, Date.now() - d.t, v);
     if (!x) return close(d.el, v);
     open = d.el;
+    swiped();
     glide(d.el, x, Math.max(-2, Math.min(2, v)));
   };
   document.addEventListener('pointerup', end);

@@ -57,7 +57,7 @@ describe('a form with nothing in it', () => {
     ['h2oamt', () => tap('h2oopen', D), 'Type an amount'],
     ['h2ogoal', () => tap('h2oopen', D), 'Set a goal'],
     ['wsheet', () => tap('wopen', D), 'Enter a weight between 30 and 300 kg'],
-    ['weigh', () => {}, 'Pick the day you weighed yourself'],
+    ['wsheet', () => tap('wlog'), 'Pick the day you weighed yourself'],
     ['tape', () => tap('tapeopen'), 'Pick a day'],
     ['actsave', () => {}, 'Pick a day'],
     ['prename', () => tap('prog', programme().order[0]), 'Type a name for this workout'],
@@ -82,7 +82,7 @@ describe('a form with nothing in it', () => {
   it('is every form of the app but the welcome, and those that take an empty box', () => {
     // Emptied steps clear the day; Edit food, Edit meal and a changed activity have tests of their own.
     const other = ['welcome', 'stepsave', 'esave', 'dishsave', 'actedit'];
-    expect(Object.keys(app.FORMS).filter((f) => !other.includes(f)).sort()).toEqual(forms.map(([f]) => f).sort());
+    expect(Object.keys(app.FORMS).filter((f) => !other.includes(f)).sort()).toEqual([...new Set(forms.map(([f]) => f))].sort());
   });
   it('a changed activity', () => {
     const a = logActivity(D, 'Walk', 30)!;

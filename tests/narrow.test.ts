@@ -154,11 +154,6 @@ describe('two boxes beside each other', () => {
   });
 });
 
-describe('the weigh-in form on Progress', () => {
-  it('has its button on a row of its own up to 400 px: three in a row broke "Weight (kg)" in two', () => {
-    expect(css).toContain('@media(max-width:400px){.wform label,.wform label+label{flex:1 1 7em}.wform .btn{flex:1 0 100%}}');
-  });
-});
 
 describe('the button that adds what the AI found', () => {
   it('keeps "1,613 kcal" whole, on a line of its own if it must', () => {

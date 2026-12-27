@@ -45,7 +45,7 @@ describe('the lightest and the heaviest weight', () => {
     const settings = await import('../src/views/settings');
     const limits = (h: string, name: string) => h.match(new RegExp(`<input name="${name}"[^>]*? min="(\\d+)" max="(\\d+)"`))?.slice(1);
     expect(limits(weightBody(T), 'kg')).toEqual(['30', '300']);
-    expect(limits(progress.weightCard(), 'kg')).toEqual(['30', '300']);
+    expect(limits(weightBody(T, true), 'kg')).toEqual(['30', '300']);
     const welcome = settings.vWelcome();
     expect(limits(welcome, 'start')).toEqual(['30', '300']);
     expect(limits(welcome, 'goal')).toEqual(['30', '300']);
@@ -193,7 +193,8 @@ describe('the Trends card with little to show', () => {
 describe('a weigh-in typed with a two-digit year', () => {
   const send = (v: Record<string, string>) => {
     vi.stubGlobal('FormData', class { get = (k: string) => v[k] ?? null; });
-    app.FORMS.weigh({} as never);
+    tap('wlog');
+    app.FORMS.wsheet({} as never);
   };
   it('is refused, not saved in the year 26', () => {
     send({ date: '0026-12-20', kg: '80' });

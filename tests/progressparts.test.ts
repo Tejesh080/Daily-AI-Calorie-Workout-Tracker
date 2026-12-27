@@ -44,6 +44,7 @@ describe('the four parts', () => {
   const titles = () => [...progress.vProgress().matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]);
   it('open at the overview, and hold everything the one long page had', () => {
     for (let i = 0; i < 20; i++) good(i);
+    app.S.weights = { [T]: 82 };
     expect(progress.partOnShow()).toBe('over');
     expect(titles()).toEqual(['Your week', 'For this week', 'Last 30 days']);
     tap('pgpart', 'body');
@@ -70,6 +71,20 @@ describe('the four parts', () => {
       expect(progress.partOnShow()).toBe(part);
       expect(progress.vProgress()).toContain(says);
     }
+  });
+  it('log a weigh-in in a sheet that asks for the day, and say nothing about weigh-ins before the first', () => {
+    progress.showPart('body');
+    expect(titles()).toEqual(['Weight', 'Body size']);
+    expect(progress.vProgress()).toContain('data-act="wlog"'); // the chart has the button
+    app.S.weights = { [T]: 82 };
+    expect(progress.vProgress()).not.toContain('<form');
+    tap('wlog');
+    // The weight of today is not offered as the one of the day that is picked.
+    expect(page.html()).toMatch(/name="date" type="date" value="2026-12-21" max="2026-12-21"/);
+    expect(page.html()).toMatch(/name="kg"[^>]* value=""/);
+    vi.stubGlobal('FormData', class { get = (k: string) => ({ date: '2026-12-15', kg: '83.4' })[k] ?? null; });
+    app.FORMS.wsheet({} as never);
+    expect(app.S.weights).toEqual({ '2026-12-15': 83.4, [T]: 82 });
   });
   it('are opened where they are meant from other screens', () => {
     for (const [f, p] of [['src/main.ts', 'body'], ['src/views/train.ts', 'activity'], ['src/views/checkin.ts', 'over']]) expect(readFileSync(f, 'utf8'), f).toContain(`openProgress('${p}')`);

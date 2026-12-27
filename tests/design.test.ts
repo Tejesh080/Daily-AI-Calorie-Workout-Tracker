@@ -59,12 +59,6 @@ describe('large text', () => {
     expect(rule('.rest .rl')).toContain('min-width:0');
     expect(rule('.rest button')).toContain('flex:none');
   });
-  it('lets the weigh-in date take its own row when it does not fit', () => {
-    const progress = readFileSync('src/views/progress.ts', 'utf8');
-    expect(progress).toContain('<form data-form="weigh" class="wform"');
-    expect(progress).not.toContain('grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto');
-    expect(rule('.wform')).toContain('flex-wrap:wrap');
-  });
   // The large text audit at 1.5 times (December 2026): what overlapped or was cut off at 360 and 393 px.
   it('keeps a day name in the food log clear of its totals, which go under it when both do not fit', () => {
     // flex:1 let "Today" shrink below its own width, so "1,490 kcal" was drawn on top of it
@@ -143,7 +137,7 @@ describe('large text', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
     expect(src('menudish')).toContain('class="chips wrapc dslots" role="group" aria-label="Meal"');
     expect(src('train')).toContain('class="chips wrapc" role="group" aria-labelledby="actq"');
-    expect(src('food')).toContain('class="chips wrapc tools" role="group" aria-label="Other ways to add"');
+    expect(src('food')).toContain('class="ways" role="group" aria-label="Other ways to add"');
     expect(src('food')).toContain('class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions"');
     expect(src('edit')).toContain('class="chips wrapc" role="group" aria-label="Portions"');
     // no other row of plain scrolling chips, except the long example sentences in the AI sheet
@@ -178,8 +172,8 @@ describe('words in a row of narrow buttons', () => {
   // also let a button be narrower than its word: "Toda / y" on Meals on a 360 px phone, "barcod / e" at large text.
   it('are never split: the button is at least as wide as its longest word', () => {
     expect(rule('.chips.fday,.chips.wrapc[aria-label="Meal"],.chips.wrapc[aria-label="Day"],.chips.fsort')).toContain('grid-auto-columns:minmax(min-content,1fr)');
-    for (const s of ['.chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip', '.chips.tools>.chip', '.seg button']) expect(rule(s), s).toContain('overflow-wrap:normal');
-    expect(rule('.bigtext .chips.tools')).toContain('repeat(2,minmax(0,1fr))');
+    for (const s of ['.chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip', '.way', '.seg button']) expect(rule(s), s).toContain('overflow-wrap:normal');
+    expect(rule('.tight .ways')).toContain('grid-template-columns:minmax(0,1fr)');
   });
   it('gives the third of three choices the whole second row at large text, never half of it', () => {
     // "Today | Yesterday" and then "Another day" on the left with nothing beside it read as a choice gone missing.
@@ -625,7 +619,7 @@ describe('headings', () => {
     expect(over(progress)).toEqual([]);
     expect(over(meals)).toEqual([]); // on Explore the headings are the choices themselves
     expect(inCards(train)).toEqual(['Next: Upper body A', 'Exercises']);
-    expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Weigh-ins', 'Body size', 'Trends', 'Steps', 'Strength', 'Workouts']);
+    expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Body size', 'Trends', 'Steps', 'Strength', 'Workouts']);
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
     const base = rule('h1,h2,h3,.ct,.exname');

@@ -222,7 +222,8 @@ function updateResults() {
     more = $('#fmore');
   if (el) el.innerHTML = resultsHtml();
   // The other ways to add step aside while something is typed; where nothing is found, two of them are offered again.
-  for (const x of [more, $('#fai')]) if (x) x.hidden = !!F.q.trim();
+  // The clear button of the search stands where the barcode did.
+  for (const x of [more, $('#fai'), $('#fscan')]) if (x) x.hidden = !!F.q.trim();
 }
 
 const KEY_MICROS: (NKey | 'omega3')[] = ['fibre', 'sugar', 'satfat', 'sodium', 'potassium', 'calcium', 'iron', 'magnesium', 'zinc', 'vitC', 'vitD', 'vitA', 'vitB12', 'folate', 'omega3'];
@@ -317,6 +318,14 @@ function runsOurs() {
 /** Whether the camera can read a barcode here. */
 const canScan = () => typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && (builtIn() || runsOurs());
 /** What the way to a barcode is called: nothing says "Scan" where the number has to be typed. */
+/** Brackets with the lines of a barcode between them: in the search box, and in the + menu. */
+export const codeSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>';
+/** The other ways to add a food, each with when it is the right one: "Food label" and "Scan barcode" both sound like a packet. */
+const WAYS = [
+  { act: 'data-act="fmode" data-k="custom"', name: 'Food label', when: 'Copy it from a packet' },
+  { act: 'data-act="fmode" data-k="quick"', name: 'Calories only', when: 'If you know the number' },
+  { act: 'data-act="recipe"', name: 'Home recipe', when: 'From its ingredients' },
+];
 export const barcodeWay = () => (canScan() ? 'Scan barcode' : 'Type barcode');
 export function scanBody() {
   return `<div id="scanbox" role="status">${camHtml()}</div>
@@ -355,14 +364,14 @@ export function foodSheet(): { title: string; body: string; sub?: string } {
     case 'scan':
       return { title: canScan() ? 'Scan a barcode' : 'Type a barcode', body: scanBody() };
     default: {
-      const tools = `<div class="chips wrapc tools" role="group" aria-label="Other ways to add"><button class="chip" data-act="fmode" data-k="scan">${barcodeWay()}</button><button class="chip" data-act="fmode" data-k="custom">Food label</button><button class="chip" data-act="fmode" data-k="quick">Calories only</button><button class="chip" data-act="recipe">Home recipe</button></div>`;
+      const tools = `<div class="ways" role="group" aria-label="Other ways to add">${WAYS.map((w) => `<button class="card way" ${w.act}><b>${w.name}</b><small>${w.when}</small></button>`).join('')}</div>`;
       // At large text the day and meal chips take several rows, so the other ways to add fold into one chip and the most
       // used foods start right under the search box.
       const more = isBigText() ? `<details class="tmore"><summary>More ways to add</summary>${tools}</details>` : tools;
       return {
         title: `Log ${where}`,
         sub: whenLine(),
-        body: `${addedHtml()}${F.when ? `<div class="fwhen">${dayChips()}${slotChips()}</div>` : ''}${nightChip(F.date, 'fnight')}${aiOffered() ? `<div id="fai"${F.q.trim() ? ' hidden' : ''}>${aiFirst('logdescribe', 'logsnap')}</div>` : ''}<input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${isBigText() ? 'Search foods' : 'Search 13,000+ foods'}" aria-label="Search foods" value="${esc(F.q)}">
+        body: `${addedHtml()}${F.when ? `<div class="fwhen">${dayChips()}${slotChips()}</div>` : ''}${nightChip(F.date, 'fnight')}${aiOffered() ? `<div id="fai"${F.q.trim() ? ' hidden' : ''}>${aiFirst('logdescribe', 'logsnap')}</div>` : ''}<div class="fbox"><input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${isBigText() ? 'Search foods' : 'Search 13,000+ foods'}" aria-label="Search foods" value="${esc(F.q)}"><button id="fscan" class="fscan" data-act="fmode" data-k="scan" aria-label="${barcodeWay()}"${F.q.trim() ? ' hidden' : ''}>${codeSvg}</button></div>
         <div id="fmore"${F.q.trim() ? ' hidden' : ''}>${more}</div><div id="fres">${resultsHtml()}</div>`,
       };
     }

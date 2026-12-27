@@ -110,6 +110,22 @@ describe('Explore', () => {
     }
   });
 
+  it('has no dish twice on the screen: the first of the list stood in the row above it too', () => {
+    const above = () => [...land().matchAll(/<button class="xco" data-act="mdish" data-k="([^"]*)"/g)].map((m) => m[1]);
+    for (const diet of ['veg', 'nonveg', 'jain'] as const)
+      for (const slot of ['b', 'l', 's', 'd']) {
+        app.S.profile = { ...app.S.profile!, diet };
+        tap('exmeal', slot);
+        tap('exby', 'protein');
+        const row = above();
+        expect(row.length, `${diet} ${slot}`).toBeGreaterThanOrEqual(4);
+        expect(rows().filter((n) => row.includes(n)), `${diet} ${slot}`).toEqual([]);
+        tap('exby', 'kcal');
+        expect(above()).toEqual(row); // the row above stays while the list changes
+        expect(rows().filter((n) => row.includes(n)), `${diet} ${slot}`).toEqual([]);
+      }
+  });
+
   it('starts with a different main food each: four of five veg dinners were tofu, and all five snacks were shakes', () => {
     const kinds = () => rows().map((n) => mainFood(menuDish(n)!));
     for (const [diet, slot, least] of [['veg', 'd', 5], ['veg', 'l', 5], ['veg', 's', 4], ['veg', 'b', 5], ['nonveg', 'd', 5], ['nonveg', 's', 5], ['jain', 'd', 5]] as const) {
@@ -138,7 +154,7 @@ describe('Explore', () => {
   it('shows only what the person eats, says so beside the search, and lets them change it without touching a target', () => {
     const says = () => read(land().match(/<button class="chip xdiet"[\s\S]*?<\/button>/)![0]);
     expect(says()).toBe('Veg');
-    expect(land()).toContain('<span class="sr">How you eat: </span><span>Veg</span>');
+    expect(land()).toContain('<span class="sr">How you eat and what you leave out: </span><span>Veg</span>');
     const targets = JSON.stringify(app.S.targets);
     tap('exeats');
     expect(page.html()).toContain('data-act="mpdiet" data-k="egg"');

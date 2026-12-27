@@ -582,6 +582,13 @@ async function mealsParts(name) {
   await look('explore-bottom');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.click('#view .xcard .xco >> nth=0');
+  await page.waitForSelector('#sheet .dgives', { timeout: 15000 });
+  // A dish that is logged has no box for the amount until "Log again" is tapped.
+  if (await page.locator('#sheet [data-act=dmore]').count()) {
+    if (await page.locator('#sheet #dg').count()) throw new Error('A logged dish has a box for the amount beside Edit');
+    await look('dish-logged');
+    await page.click('#sheet [data-act=dmore]');
+  }
   await page.click('#sheet [data-act=dserv][data-k="1"]');
   await look('dish');
   await page.click('#sheet [data-act=dsave]'); // for Saved below
@@ -898,9 +905,12 @@ await step('steps sheet and the Health Connect permission screen', async () => {
 await step('progress weight keyboard', async () => {
   await go('progress');
   await page.click('[data-act=pgpart][data-k=body]');
-  await tap('form[data-form=weigh] input[name=kg]');
+  await tap('[data-act=wlog]');
+  await sleep(600);
+  await tap('form[data-form=wsheet] input[name=kg]');
   await shot('light-progress-weigh-keyboard');
   await hideKeyboard();
+  await back();
 });
 // "Take a photo" opens the phone's camera, not the photo picker. AI logging needs a tester code, so the check puts the
 // same kind of box on the page and taps it with a real finger.

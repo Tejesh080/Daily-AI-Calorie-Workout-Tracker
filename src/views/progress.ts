@@ -8,10 +8,10 @@ import { MAX_LIFTS, moveOf, type Session } from '../state';
 import { exOf, planOf, sessionSummary, timedIn, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
-import { KG_BOX, atGoal, axisLeft, axisNum, datesFit, goalDate, kgIssue, niceStep, peakOf, smoothPath, trendSeries, trendSummary, weeksOf, type Metric, type TrendPt, type WEntry } from '../trend';
+import { atGoal, axisLeft, axisNum, datesFit, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, weeksOf, type Metric, type TrendPt, type WEntry } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
-import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, num, onDay, parseDate, signedKg, today } from '../util';
+import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, onDay, parseDate, signedKg, today } from '../util';
 import { LIB, MAIN_LIFTS, e1rm, isTimed, liftScore } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { mealsCard, trained30, weekdayCard } from './patterns';
@@ -67,19 +67,15 @@ export function paceWords(es: WEntry[], goalKg: number, t = today()): string {
   return g.kind === 'far' ? `${pace} ${goal} is more than 2 years away.` : `${pace} you reach ${goal} around ${nice(g.date, g.date.slice(0, 4) !== t.slice(0, 4))}.`;
 }
 
-/** The weigh-ins: what changed, how fast, and a box to log one. The advice is in the weekly check-in. */
+/** The weigh-ins: what changed, how fast, and the way to log one, which opens a sheet as steps and water do. The advice is in the weekly check-in. */
 export function weightCard() {
   const es = wEntries(S.weights, today()),
     p = S.profile!;
-  let stats = '';
-  if (es.length) {
-    const cur = avg7(es, es[es.length - 1][0])!;
+  // Before the first one the chart above says so, with the button for it.
+  if (!es.length) return '';
+  const cur = avg7(es, es[es.length - 1][0])!,
     stats = `${statGrid([statBlock(signedKg(cur - p.startKg), 'kg', `since start (${p.startKg}&nbsp;kg)`), statBlock(Math.max(0, cur - p.goalKg).toFixed(1), 'kg', `to goal (${p.goalKg}&nbsp;kg)`)])}<p class="wpace num">${paceWords(es, p.goalKg)}</p>`;
-  }
-  return `<div class="card"><h2>Weigh-ins</h2>
-  <form data-form="weigh" class="wform" novalidate><label>Date<input name="date" type="date" value="${today()}" max="${today()}" required></label><label>Weight (kg)<input name="kg" ${KG_BOX} required placeholder="${es.length ? es[es.length - 1][1].toFixed(1) : p.startKg}"></label><button class="btn">Log</button></form>
-  ${es.length ? stats : emptyState('weight', 'No weigh-ins yet. Log one above to start your trend.')}
-  ${weighList()}</div>`;
+  return `<div class="card"><h2>Weigh-ins</h2>${stats}<button class="ghost wide" data-act="wlog">Log weight</button>${weighList()}</div>`;
 }
 
 const WSTEP = 14;
@@ -132,7 +128,7 @@ const EMPTY: Record<Metric, string> = { w: 'Log a weigh-in to start your trend.'
 const CHART: Record<ProgressPart, string> = { over: '', body: 'Weight', food: 'Trends', activity: 'Steps' };
 /** Nothing of this kind was ever logged: what starts the trend, and the button for it. */
 const FIRST: Record<Metric, [say: string, label: string, act: string]> = {
-  w: ['Your trend starts with your first weigh-in.', 'Log weight', 'qweight'],
+  w: ['Your trend starts with your first weigh-in.', 'Log weight', 'wlog'],
   k: ['Your trend starts with the first food you log.', 'Log food', 'qsearch'],
   p: ['Your trend starts with the first food you log.', 'Log food', 'qsearch'],
   s: ['Your trend starts with the first day of steps you log.', 'Log steps', 'qsteps'],
@@ -588,6 +584,7 @@ view('progress', vProgress, hookChart, () => ({ title: 'Progress', sub: progress
 partOf.progress = partOnShow;
 
 act({
+  wlog: () => openWeight(today(), true),
   wedit(k) {
     wOpen = true;
     openWeight(k);
@@ -599,21 +596,6 @@ act({
   },
 });
 forms({
-  weigh(f) {
-    const d = new FormData(f);
-    const date = String(d.get('date') || '');
-    const v = num(d.get('kg'));
-    if (!date) return refuse('Pick the day you weighed yourself', '[name="date"]');
-    if (date > today()) return refuse('That date is in the future', '[name="date"]');
-    // "20/12/26" typed into the browser's date box is the year 26.
-    if (date < '2000') return refuse('Check the year. It needs all 4 digits, like 2026.', '[name="date"]');
-    if (v == null || kgIssue(v)) return refuse(kgIssue(v), '[name="kg"]');
-    S.weights[date] = Math.round(v * 10) / 10;
-    save();
-    render(true);
-    haptic('success');
-    toast('Logged ' + nice(date));
-  },
 });
 
 // ---------- a past workout: what was done, open it again to fix, or delete it ----------

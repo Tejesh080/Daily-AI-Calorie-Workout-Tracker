@@ -10,6 +10,7 @@ import { openLog } from './food';
 import { entryName } from '../foods';
 import { listNames } from '../names';
 import { foodLine } from './foodlog';
+import { swipeTip } from './swipe';
 import { lined, mealFace } from './dishpic';
 import { dishBox, dishCount } from './dish';
 import './mealphoto';
@@ -307,8 +308,10 @@ export function mealRow(d: string, slot: Slot) {
   const foods = mealLines(es)
     .map((l) => (l.dish ? dishBox(l.dish, l.es, 'day', 'mfood', `<span class="mn">${esc(l.dish.n)}<span class="wsp"> </span><small class="num">${dishCount(l.es)}</small></span>${kcalAt(val(totals(l.es), 'kcal'))}`, food) : foodLine(l.es[0], food(l.es[0]))))
     .join('');
-  return `<li class="dmeal open" data-flip="${slot}">${head}<div class="mfoods${lined(foods)}">${foods}</div></li>`;
+  return `<li class="dmeal open" data-flip="${slot}">${head}<div class="mfoods${lined(foods)}">${foods}</div>${firstOpen(d) === slot ? swipeTip() : ''}</li>`;
 }
+/** The first meal of a day that shows its food. */
+const firstOpen = (d: string) => SLOTS.find((s) => shown.get(d + s) && peekDay(d)?.e.some((e) => e.slot === s));
 /** The tick beside "Logged" on a plan meal on the Meals tab. */
 export const checkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5.5"/></svg>';
 
