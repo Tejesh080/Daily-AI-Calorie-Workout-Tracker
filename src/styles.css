@@ -326,23 +326,24 @@ details.card>summary{margin:-4px 0}
    Four in a row for the vitamins; the minerals are wide, with the name beside a sign few people know, and fill from the left. The lit
    one is lime with black on it in both modes. */
 .mts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.mt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:calc(80px * min(var(--ts,1),1.4));padding:10px 4px 9px 10px;overflow:hidden;isolation:isolate;border:1px solid var(--edge);border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.mt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:calc(92px * min(var(--ts,1),1.4));padding:10px 4px 9px 10px;overflow:hidden;isolation:isolate;border:1px solid var(--edge);border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .mt:active,.ml:active{transform:scale(var(--press))}
 .mt i{position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;background:var(--jar);transform-origin:50% 100%;transition:transform 300ms var(--gentle)}
 .mt b{font-size:var(--fs-num);font-weight:var(--wm);line-height:1.1}
 .mt svg{display:block;width:26px;height:26px;margin:-1px 0 0 -2px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.mtn,.mt small{font-size:calc(var(--fs-label) * min(var(--ts,1),1.4) / var(--ts,1));line-height:1.25;white-space:nowrap}
-.mt small{margin-top:auto;color:var(--mute)}
+.mtw{display:flex;flex-direction:column;align-items:flex-start;margin-top:auto;min-width:0;font-size:calc(var(--fs-label) * min(var(--ts,1),1.4) / var(--ts,1));line-height:1.25;white-space:nowrap}
+.mt em{font-style:normal;font-weight:var(--wm)}
+.mt small{font-size:inherit;color:var(--mute)}
 .mt.ok{border-color:transparent;background:var(--v-lime);color:var(--v-ink)}
 .mt.ok i{background:none}
-.mt.ok small{color:inherit;font-weight:var(--wm)}
+.mt.ok small{color:inherit}
 .mt.unk{border-style:dashed;border-color:var(--field);background:none;color:var(--mute)}
 .mts.named{grid-template-columns:repeat(2,minmax(0,1fr))}
-.mts.named .mt{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:calc(60px * min(var(--ts,1),1.4));padding:8px 8px 8px 12px}
+.mts.named .mt{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:calc(74px * min(var(--ts,1),1.4));padding:8px 8px 8px 12px}
 .mts.named .mt i{transform-origin:0 50%}
 .mts.named .mt b{flex:none;min-width:calc(33px * min(var(--ts,1),1.4))}
-.mts.named .mtn{display:flex;flex-direction:column;min-width:0;font-size:var(--fs-note);font-weight:var(--wm)}
-.mts.named small{margin:0;font-weight:var(--wt)}
+.mts.named .mtw{margin:0}
+.mts.named .mtn{font-size:calc(var(--fs-note) * min(var(--ts,1),1.4) / var(--ts,1))}
 .mts+.note,.nsl+.ghost{margin-top:12px}
 @media (max-width:345px){.mts:not(.named){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .bigtext .mts:not(.named){grid-template-columns:repeat(3,minmax(0,1fr))}

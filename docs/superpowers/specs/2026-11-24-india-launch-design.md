@@ -34,7 +34,7 @@ iPhone, Australia, phone-number sign-in, Health Connect, Indian languages, live 
 - Google Play: target API 36; Health apps declaration; account deletion in app and on the web; privacy policy link in the listing and in the app; 12 testers opted in for 14 continuous days on a new personal account.
 - Capacitor 8 (targets API 36, min SDK 24).
 - The app's origin inside the Android WebView must never change after the first release, because on-device data is stored per origin. Keep Capacitor's default `https://localhost`.
-- Indian Nutrient Databank (INDB) data has no licence file. Use it with attribution for development and testing; written permission from the authors is a launch blocker.
+- Indian Nutrient Databank (INDB) data has no licence file. Use it with attribution for development and testing; written permission from the authors is a launch blocker. (27 December 2026: no longer. The paper is under CC BY 4.0 and says that the private sector can use the databank, so credit is what is needed: `docs/PLAY_STORE.md`.)
 - ICMR-NIN 2020 RDA values are the reference for Indian micronutrient targets.
 
 ## Approaches considered

@@ -40,9 +40,19 @@ describe('the tiles', () => {
   });
   it('are read out by name, however far, and the amount; the sign on them is only for the eye', () => {
     const t = microTiles(microList(vec({ vitC: 40, iron: 19 })), VITAMINS);
-    expect(read(t)).toContain('C Vitamin C , 50% , 40 of 80 mg');
+    expect(read(t)).toContain('C Vitamin C , 40 mg of 80 mg, 50%');
     expect(t).toContain('<b aria-hidden="true">C</b>');
-    expect(read(microTiles(microList(vec({ iron: 19 })), MINERALS, true))).toContain('Fe Iron , Reached , 19 of 19 mg');
+    expect(read(microTiles(microList(vec({ iron: 19 })), MINERALS, true))).toContain('Fe Iron , 19 mg of 19 mg, Reached');
+  });
+  // The owner on 27 December 2026: "not only says that you have reached the limit, but also could say how much mg have they consumed".
+  it('show how much the day has had, on each of them, reached or not, and nothing in its place where nobody knows', () => {
+    const v = vec({ calcium: 1948, vitC: 40, vitB12: 3 }),
+      all = microTiles(microList(v, new Set<NKey>(['zinc'])), VITAMINS) + microTiles(microList(v, new Set<NKey>(['zinc'])), MINERALS, true);
+    expect([...all.matchAll(/<em class="num">/g)]).toHaveLength(19);
+    expect(all).toContain('<em class="num">1,948&nbsp;mg</em>');
+    expect(all).toContain('<em class="num">40&nbsp;mg</em>');
+    expect(all).toContain('<em class="num">3.0&nbsp;µg</em>');
+    expect(all).toMatch(/data-k="zinc">(?:(?!<\/button>).)*<small class="num">Not known<\/small>/);
   });
   it('never say a round hundred for what was not reached, and tell a trace from nothing', () => {
     const t = (n: number) => read(microTiles(microList(vec({ vitC: n })), ['vitC']));

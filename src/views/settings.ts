@@ -599,7 +599,7 @@ function parts(): Part[] {
   <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p></div>
   <div class="card"><h2>Food data and credits</h2>
   <dl class="credits"><div><dt>US food data</dt><dd>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain</dd></div>
-  <div><dt>Indian recipes</dt><dd>Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024)</dd></div>
+  <div><dt>Indian recipes</dt><dd>Indian Nutrient Databank by Vijayakumar, Dubasi, Awasthi and Jaacks (<a class="about-link" href="https://doi.org/10.1016/j.cdnut.2024.103790" target="_blank" rel="noopener">their paper, 2024</a>, <a class="about-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with a few dishes corrected</dd></div>
   <div><dt>Indian food tables</dt><dd>Indian Food Composition Tables 2017 (ICMR-NIN)</dd></div>
   <div><dt>Nutrient targets</dt><dd>ICMR-NIN Nutrient Requirements for Indians, 2020</dd></div>
   <div><dt>Barcodes</dt><dd>Open Food Facts (Open Database Licence)</dd></div>

@@ -134,7 +134,7 @@ The website on an iPhone (not part of the Play release)
 
 | Blocker | Status | Who |
 |---|---|---|
-| INDB permission for the 956 Indian dishes | The letter is in `docs/PLAY_STORE.md`, not yet sent | Owner sends |
+| INDB, the 956 Indian dishes | Not a blocker any more: the paper is CC BY 4.0 and names the private sector as a user. The credit in Settings, About stays. The letter in `docs/PLAY_STORE.md` is a courtesy | Owner sends when there is time |
 | App name and application id | Decided: Cals and Reps, `com.calsandreps.app` | Done |
 | Play Console account | Not created | Owner |
 | Upload key and GitHub secrets | Not created | Owner |

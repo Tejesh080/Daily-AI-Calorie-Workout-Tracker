@@ -207,7 +207,7 @@ The app name is decided: Cals and Reps, "Daily AI calories and workouts tracker"
 ## Owner items (not for an agent)
 
 - The release signing key and the four GitHub secrets (`docs/ANDROID.md`).
-- Written permission to use the Indian Nutrient Databank data before a public launch.
+- The Indian Nutrient Databank: credit in the app (there), a letter to its makers as a courtesy. Its paper is CC BY 4.0 (27 December 2026).
 - A real meal photo with known amounts for the AI test set (`evals/cases.ts`).
 - GitHub settings an agent can't change: the repo description and topics, the social preview image (`docs/readme/social-preview.jpg`, under Settings, General), and private vulnerability reporting (Settings, Security), which `SECURITY.md` asks people to use.
 
