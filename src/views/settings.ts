@@ -23,7 +23,8 @@ import { statBlock, statGrid } from './statblock';
 import { goSvg } from './menudish';
 import { pill, refuse, wrongBox } from '../feedback';
 import { cookiesCome, homeFirst } from './homecard';
-import { followMove, planForMove } from '../logic';
+import { followMove, inProgress, planForMove } from '../logic';
+import { healthHere, healthLine, healthPage } from './healthconnect';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
 import { accountsHere, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 import { movedCard, saveWord } from './moved';
@@ -454,10 +455,11 @@ const CANCELLED = 'Sign-in cancelled';
  * src/sync/account.ts); with nothing in the account the welcome stays, to be filled in.
  */
 function caughtUp(had: boolean) {
+  // Also when the start page was not on show: after signing out it would say for ever that it is getting the data.
+  hello.wait = '';
   if (had) return;
   const f = $<HTMLFormElement>('form[data-form="welcome"]'),
     late = syncStatus()?.state !== 'synced';
-  hello.wait = '';
   // The questions come next. With a bad signal too: once the account's own answers come, they take the place of these.
   if (!S.profile && f && wStep === 0) wizardStep(f, 1);
   drawBack();
@@ -486,19 +488,44 @@ export async function fromSafari(code: string) {
   caughtUp(false);
 }
 
-/** Signing out asks what to do with this phone's data, keeping it by default (shared family phones are common). */
+/** Why signing out stopped: the account does not hold everything yet. Null while nothing is wrong. */
+let stays: string | null = null;
+/**
+ * Signing out leads back to the start page, and nothing of the person can be opened on this phone until they sign in again
+ * (owner, 27 December 2026: "I can access everything even after logging out"; until then the first of two buttons kept it
+ * all open). It takes nothing away that the account does not hold: then the sheet says why, and offers to go on without an account.
+ */
 sheetView('signout', () => ({
   title: 'Sign out',
-  body: `<p class="note">Your account keeps everything. What about this phone?</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signoutkeep">Sign out, keep my data here</button><button class="ghost wide danger" data-act="signoutclear">Sign out and remove it from this phone</button></div>`,
+  body: stays
+    ? `<p class="warn" role="alert">${esc(stays)}</p><p class="note">Nothing was removed, and you’re still signed in.</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signoutclear">Try again</button><button class="ghost wide" data-act="signoutkeep">Use the app without an account</button></div><p class="note" style="margin-top:10px">Without an account, everything stays open on this phone.</p>`
+    : `<p class="note">This phone goes back to the start page. Everything you logged stays in your account, and is here again when you sign in.${anyPhoto() ? ' Photos of your meals are only on this phone. They wait here for 30 days.' : ''}</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signoutclear">Sign out</button><button class="ghost wide" data-act="closesheet">Stay signed in</button></div>`,
 }));
 
+let leaving = false;
 async function doSignOut(removeLocal: boolean) {
-  const r = await (await account()).signOut(removeLocal);
-  if (r !== 'ok') return refuse(r);
+  if (leaving) return;
+  if (removeLocal && inProgress()) return refuse('A workout is in progress. Finish or delete it first, then sign out.');
+  leaving = true;
+  if (removeLocal) toast('Saving the last changes to your account');
+  try {
+    const r = await (await account()).signOut(removeLocal);
+    if (r !== 'ok') {
+      if (!removeLocal) return refuse(r);
+      stays = r;
+      haptic('warning');
+      return openSheet('signout');
+    }
+  } finally {
+    leaving = false;
+  }
   closeSheet();
-  if (removeLocal) go('welcome');
-  else render(true);
-  toast(removeLocal ? 'Signed out and removed from this phone' : 'Signed out. Your data is still here.');
+  if (removeLocal) {
+    unsaved.clear();
+    Object.assign(hello, { wait: '', why: '' });
+    go('welcome');
+  } else render(true);
+  toast(removeLocal ? 'Signed out' : 'Signed out. Your data is still here.');
 }
 
 // ---------- settings ----------
@@ -572,6 +599,7 @@ function parts(): Part[] {
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>`,
     },
     ...(offered() && inAccount() ? [accountPart()] : []),
+    ...(healthHere() ? [{ k: 'health', title: 'Health Connect', line: healthLine(), html: healthPage }] : []),
     {
       k: 'app', title: onIos() ? 'App' : 'App and reminders', line: appLine(),
       html: () => `<div class="card">${onIos() ? '' : '<h2>App</h2>'}
@@ -818,6 +846,7 @@ act({
     toast('Signed out');
   },
   signout() {
+    stays = null;
     openSheet('signout');
   },
   signoutkeep: () => void doSignOut(false),
@@ -984,6 +1013,7 @@ act({
     // it say yes to error reports here: that is asked on each phone.
     if (S.prefs.health) next.prefs.health = true;
     else delete next.prefs.health;
+    delete next.hc; // what the backup does not have of the last 30 days is offered once more
     if (S.prefs.crash !== undefined) next.prefs.crash = S.prefs.crash;
     else if (next.prefs.crash) delete next.prefs.crash;
     replaceState(next);

@@ -9,7 +9,7 @@ import config from '../capacitor.config';
 import { problems } from '../scripts/check-permissions.mjs';
 
 const manifest = (perms: string[], app = '') => `<manifest package="com.calsandreps.app"><queries><intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent></queries>${perms.map((p) => `<uses-permission android:name="${p}" />`).join('\n')}<application>${app}</application></manifest>`;
-const GOOD = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.WAKE_LOCK', 'android.permission.health.READ_STEPS', 'android.permission.USE_CREDENTIALS', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'];
+const GOOD = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.WAKE_LOCK', 'android.permission.health.READ_STEPS', 'android.permission.health.READ_WEIGHT', 'android.permission.health.READ_EXERCISE', 'android.permission.health.READ_DISTANCE', 'android.permission.health.READ_ACTIVE_CALORIES_BURNED', 'android.permission.USE_CREDENTIALS', 'android.permission.USE_BIOMETRIC', 'android.permission.USE_FINGERPRINT', 'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'];
 
 // The owner, 27 December 2026: "why can't I use the Google keyboard mic here". With it the keyboard gets single key presses, no text box.
 it('gives the keyboard a real text box, so that its mic works', () => {
@@ -25,6 +25,13 @@ describe('the permissions of the built app', () => {
   });
   it('refuses permissions only newer Android versions ask for', () => {
     expect(problems(manifest(GOOD).replace('<application>', '<uses-permission-sdk-23 android:name="android.permission.READ_CONTACTS" /><application>')).join()).toContain('READ_CONTACTS');
+  });
+  it('has the same kinds in the app, in the manifest and in the check', async () => {
+    const { readFileSync } = await import('node:fs');
+    const kept = [...readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8').matchAll(/<uses-permission android:name="android\.permission\.health\.(\w+)" \/>/g)].map((m) => m[1]).sort();
+    expect(kept).toEqual(['READ_ACTIVE_CALORIES_BURNED', 'READ_DISTANCE', 'READ_EXERCISE', 'READ_STEPS', 'READ_WEIGHT']);
+    const { KINDS } = await import('../src/health');
+    expect([...KINDS].sort()).toEqual(['calories', 'distance', 'steps', 'weight', 'workouts']);
   });
   it('refuses a build without the steps permission, and one with the Facebook SDK in it', () => {
     expect(problems(manifest(GOOD.filter((p) => !p.includes('READ_STEPS')))).join()).toContain('READ_STEPS');

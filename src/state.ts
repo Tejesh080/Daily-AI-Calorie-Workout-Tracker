@@ -57,7 +57,7 @@ export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: numb
 /** plan: this workout's own exercises as [exercise, sets, reps, rest seconds], given when the workout starts so
  * later programme edits never change it, and replaced when an exercise is swapped, added or removed mid-workout.
  * name, min: another activity (day "other"): what it was and for how many minutes. */
-export interface Session { id: string; day: string; date: string; ex: Record<string, SetRow[]>; plan?: Prescription[]; name?: string; min?: number; t0: number; t1?: number; done: 0 | 1 }
+export interface Session { id: string; day: string; date: string; ex: Record<string, SetRow[]>; plan?: Prescription[]; name?: string; min?: number; t0: number; t1?: number; done: 0 | 1; /** Came from Health Connect, with how far it went and what it burned where that is known. */ hc?: 1; km?: number; kcal?: number }
 
 /**
  * The meal plan the person started in an earlier version (see State.shop): since when, `own` for one that began empty, `off` for the day it was
@@ -94,6 +94,8 @@ export interface State {
   /** A mark of its own each time everything on this phone is deleted, so another window of the website knows and puts nothing back (persist() in src/app.ts). */
   wiped?: string;
   favs?: Fav[]; // foods and meals kept to log again (src/favs.ts); undefined means none
+  /** What Health Connect has offered already, on this phone only: the days of weigh-ins, workouts by their id there, and the day they were last read (src/healthin.ts). */
+  hc?: { w: string[]; a: Record<string, string>; at?: string };
 }
 
 export const defaultState = (): State => ({
@@ -157,9 +159,9 @@ const clampInt = (v: unknown, lo: number, hi: number, dflt: number) => {
 
 export const isObj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
 /** A number from a save, also when a hand-edited backup holds it as text. Undefined when it is not a usable number. */
-const num = (x: unknown, min = 0): number | undefined => {
+const num = (x: unknown, min = 0, max = Infinity): number | undefined => {
   const n = typeof x === 'string' && x.trim() ? Number(x) : x;
-  return typeof n === 'number' && Number.isFinite(n) && n >= min ? n : undefined;
+  return typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max ? n : undefined;
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** A day of the calendar as it is saved. 30 February is none, though JavaScript reads it as 2 March. */
@@ -320,6 +322,9 @@ export function cleanSession(id: string, x: unknown): Session | null {
   put(s, 'name', text(x.name));
   put(s, 'min', num(x.min));
   put(s, 't1', num(x.t1));
+  put(s, 'hc', x.hc === 1 ? 1 : undefined);
+  put(s, 'km', num(x.km, 0.1, 1000));
+  put(s, 'kcal', num(x.kcal, 1, 20_000));
   if (s.done && !s.plan && s.day !== 'other' && PROG[s.day]) {
     s.plan = PROG[s.day].x.map((p): Prescription => [...p]);
     s.name ??= PROG[s.day].n;
@@ -434,6 +439,13 @@ export function cleanFav(x: unknown): Fav | null {
   });
   return id && name && es.length ? { id, name, t: num(x.t) ?? 0, es } : null;
 }
+/** What Health Connect has offered, made safe; undefined when nothing was. */
+function cleanHc(x: unknown): State['hc'] {
+  if (!isObj(x)) return undefined;
+  const out: NonNullable<State['hc']> = { w: Array.isArray(x.w) ? x.w.filter(isDate) : [], a: Object.fromEntries(Object.entries(isObj(x.a) ? x.a : {}).filter((e): e is [string, string] => canName(e[0]) && isDate(e[1]))) };
+  put(out, 'at', isDate(x.at) ? x.at : undefined);
+  return out;
+}
 function cleanFavs(raw: unknown): Fav[] | undefined {
   const seen = new Set<string>(),
     out = (Array.isArray(raw) ? raw : []).flatMap((x) => cleanFav(x) ?? []).filter((f) => !seen.has(f.id) && !!seen.add(f.id));
@@ -478,6 +490,7 @@ export function migrate(raw: unknown): State {
     prog,
     mealplan: cleanMealPlan(r.mealplan),
     favs: cleanFavs(r.favs),
+    hc: cleanHc(r.hc),
     wiped: text(r.wiped) || undefined,
   };
 }

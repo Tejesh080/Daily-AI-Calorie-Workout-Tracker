@@ -17,7 +17,7 @@ Your phone's own backup can hold a copy too. If backup is switched on in Android
 Signing in is optional. If you sign in with Google to back up and sync, a copy of your data is kept in your account, so that you still have it if you lose your phone and can use it on another one.
 
 - **From Google:** your name, your email address, a link to your profile picture, and the number Google uses for your account. We never see your Google password.
-- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, water and steps, weigh-ins, body measurements, finished workouts and training plan. If you used an earlier version, its meal plan and shopping list too. Steps include those read from Health Connect, if you connected it.
+- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, water and steps, weigh-ins, body measurements, finished workouts and training plan. If you used an earlier version, its meal plan and shopping list too. Steps, weigh-ins and workouts include those read from Health Connect, if you connected it.
 - **From the connection:** when you signed in, your IP address, and the kind of browser or phone, as sign-in systems note to keep accounts safe. The server's logs hold the same about each request, for a short time.
 - **Where it is kept:** in a database in Mumbai, India, run for us by Supabase. It travels there over an encrypted connection.
 - **What it is for:** to keep your copy, to bring it to the phones you sign in on, and to turn on AI food logging with a number of free meals a day for each account. It is not used for advertising and is not sold.
@@ -25,7 +25,7 @@ Signing in is optional. If you sign in with Google to back up and sync, a copy o
 - **How long:** for as long as you have the account. Food logs older than about 13 months are taken off your phone to save space and stay in the account.
 - **On an iPhone:** while you are signed in, in the browser, the website keeps a one-time code in a cookie, so that the app you add to your Home Screen can sign you in as well. The code says nothing about you, is good for one use, and ends after a day. It is the only cookie the website sets.
 - **What stays on your phone:** the photos of your meals. They are not copied to your account.
-- **How to stop:** Signing out in Settings stops the copying and leaves the account as it is. Deleting the account removes it and everything in it. You can do that in the app (Settings, Back up and sync, Delete account) or on the web page [Delete your account](https://calsandreps.vercel.app/delete-account.html). It is gone from the server at once and from its backups within 7 days. What is on your phone stays there until you delete it too.
+- **How to stop:** Signing out in Settings stops the copying, leaves the account as it is and removes your data from that phone. The photos of your meals, which are in no account, stay on it for 30 days in case you sign in again; the app does not show them until then. Deleting the account removes it and everything in it. You can do that in the app (Settings, Back up and sync, Delete account) or on the web page [Delete your account](https://calsandreps.vercel.app/delete-account.html). It is gone from the server at once and from its backups within 7 days. What is on your phone stays there until you delete it too.
 
 You can see and correct your data in the app at any time, and save all of it as a file (Settings, Your data, Save backup). For anything else, write to us at the address under Contact. If you are in India and are not satisfied with our answer, you can complain to the Data Protection Board of India.
 
@@ -65,9 +65,16 @@ Nothing is saved to your log until you check it and tap Add.
 
 The camera is used only while you scan a barcode or take a photo for AI food logging, and only after you allow it. Barcode images are read on your device and never saved or sent anywhere. A photo for AI food logging is sent as described under AI food logging. Once you add the meal, a small copy is kept with it on your device, unless you switched that off; otherwise the app keeps nothing of it.
 
-## Steps
+## Health Connect
 
-If you connect Health Connect on Android, the app reads your daily step count from it, and nothing else. It never writes to Health Connect. The counts are kept with the rest of your data on your device. If you sign in, they are part of the copy in your account, used only to show them to you, and never for advertising. You can stop this at any time in the app's Steps screen, or remove the permission in Health Connect.
+If you connect Health Connect on Android, the app reads from it what you allow, of these five and nothing else:
+
+- **Steps:** your count for each day, shown against your daily goal.
+- **Weight:** to fill in the days on which you did not log a weigh-in yourself.
+- **Workouts:** walks, runs and sports of 10 minutes or more that a watch or another app recorded, shown in your list of workouts.
+- **Distance and calories burned:** shown with each of those workouts. They do not change your calorie target.
+
+The first time, it reads the last 30 days. It never writes to Health Connect. What it read is kept with the rest of your data on your device. If you sign in, it is part of the copy in your account. It is used only to show it to you, never for advertising, and never given to anybody else. You choose what the app may read in Health Connect, and can stop it at any time in the app (Settings, Health Connect) or there.
 
 ## Notifications
 

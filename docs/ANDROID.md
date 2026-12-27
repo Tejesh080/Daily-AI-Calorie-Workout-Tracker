@@ -89,6 +89,6 @@ From then on, every push to `main` also builds a signed `cals-and-reps-release-a
 - Technique videos play inside the app. They load through `https://calsandreps.vercel.app/yt.html`, so they work once this branch is merged and deployed.
 - Everything except videos and barcode lookups works in flight mode.
 
-## Health Connect (steps)
+## Health Connect
 
-The app reads the daily step count through `@capgo/capacitor-health`. The plugin's manifest declares every health permission it can use; `android/app/src/main/AndroidManifest.xml` removes all of them except `READ_STEPS`, and `scripts/check-permissions.mjs` fails the build if any permission the app does not need is in the merged manifest, a health permission or another. Health Connect needs Android 8 (API 26), so that is now the lowest Android version the app installs on (it was Android 7). On Android 14 and later Health Connect is part of the system and counts steps from the phone itself; on older versions the user needs the Health Connect app.
+The app reads steps, weight, workouts, distance and calories burned (`src/health.ts`) through `@capgo/capacitor-health`. The plugin's manifest declares every health permission it can use; `android/app/src/main/AndroidManifest.xml` removes all others, and `scripts/check-permissions.mjs` fails the build if any permission the app does not need is in the merged manifest, a health permission or another. Health Connect needs Android 8 (API 26), so that is now the lowest Android version the app installs on (it was Android 7). On Android 14 and later Health Connect is part of the system and counts steps from the phone itself; on older versions the user needs the Health Connect app.

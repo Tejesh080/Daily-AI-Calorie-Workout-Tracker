@@ -19,6 +19,7 @@ vi.mock('@capgo/capacitor-health', () => ({
 const page = standIn();
 const app = await import('../src/app');
 const steps = await import('../src/views/steps');
+const health = await import('../src/views/healthconnect');
 const { defaultState } = await import('../src/state');
 const { today } = await import('../src/util');
 beforeEach(() => {
@@ -30,15 +31,15 @@ beforeEach(() => {
 describe('steps from Health Connect', () => {
   it('stay connected when Health Connect does not answer, and fill in once it does', async () => {
     hc.may = 'down';
-    await steps.syncSteps();
+    await health.syncHealth();
     expect(app.S.prefs.health).toBe(true);
     Object.assign(hc, { may: 'yes', steps: 9000 });
-    await steps.syncSteps();
+    await health.syncHealth();
     expect(app.S.days[today()].st).toBe(9000);
   });
   it('stop when the person has taken the permission back', async () => {
     hc.may = 'no';
-    await steps.syncSteps();
+    await health.syncHealth();
     expect(app.S.prefs.health).toBeUndefined();
   });
   it('can be connected as soon as Health Connect is there, without starting the app anew', async () => {
@@ -66,7 +67,7 @@ describe('a count typed by hand', () => {
     steps.openSteps();
     await read();
     type('12000');
-    await steps.syncSteps();
+    await health.syncHealth();
     expect(app.S.days[today()].st).toBe(12000);
     steps.openSteps();
     expect(page.html()).toContain('You typed this count. Empty the box and save to go back to the phone’s.');
@@ -83,7 +84,7 @@ describe('a count typed by hand', () => {
     steps.openSteps();
     expect(page.html()).not.toContain('You typed this count'); // there is no other count to go back to
     app.S.prefs.health = true;
-    await steps.syncSteps();
+    await health.syncHealth();
     expect(app.S.days[today()].st).toBe(12000);
   });
   it('is still known as typed after a restart, in a backup and on another phone', async () => {

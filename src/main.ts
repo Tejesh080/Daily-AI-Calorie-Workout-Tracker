@@ -27,7 +27,7 @@ import { selectOnFocus, today } from './util';
 import { onTabTap, seeDiary } from './views/today';
 import './views/food';
 import './views/foodlog';
-import { syncSteps } from './views/steps';
+import { lookForHealth, syncHealth } from './views/healthconnect';
 import { menu } from './menu';
 import { mealsBack, mealsInside } from './views/meals';
 import { restNow } from './views/train';
@@ -137,7 +137,7 @@ document.addEventListener('visibilitychange', () => {
     return;
   }
   applyTextScale(); // the phone's text size may have changed while the app was in the background
-  void syncSteps(); // pick up the steps walked since the app was last open
+  void syncHealth(); // pick up what the phone measured since the app was last open
   if (!isNative()) lookAgain(); // another tab may have logged something meanwhile
   if (S && signedInHere() && !syncRunning()) resume(); // or signed in
   dayCheck();
@@ -194,7 +194,8 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     lookAtNumbers(() => S, idle);
   }
   askReports();
-  void syncSteps();
+  void lookForHealth();
+  void syncHealth();
   requestPersist();
   // The home screen widget shows today's numbers: refresh it on start and after every save.
   // and tell sync, when signed in, that something changed (it uploads 2 seconds later).

@@ -180,10 +180,8 @@ describe('a button that deletes', () => {
     expect(reds.length).toBeGreaterThan(8);
     for (const c of reds) {
       expect(c, c).toMatch(/\bghost\b/);
-      if (c !== 'ghost wide danger') expect(c, c).not.toMatch(/\bwide\b/);
+      expect(c, c).not.toMatch(/\bwide\b/);
     }
-    // the one across a sheet is one of two full rows to choose from ("Sign out and remove it from this phone")
-    expect(reds.filter((c) => /\bwide\b/.test(c))).toHaveLength(1);
     expect(src).not.toMatch(/class="link[^"]*"[^>]*>(?:\$\{[^}]*\}|[^<])*(?:Delete|Remove) (?:today|that|from)/);
   });
   it('stands on a line of its own at the end, away from what is used every day', () => {

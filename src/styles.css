@@ -1323,7 +1323,8 @@ body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--res
 /* With a sheet open the toast would sit over it (the search box, the buttons): show it at the top instead */
 body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 /* With the keyboard up the bottom of the screen is the keyboard: show it at the top too, so a message with Undo stays visible */
-body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc(12px + var(--safe-t))}
+/* The start page has its buttons where a message would lie. */
+body[data-tab=welcome] .toast,body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc(12px + var(--safe-t))}
 /* A reason why something cannot be done stands at the top, whatever else is open: lower down it lay on the button that was tapped. */
 .toast.no{bottom:auto!important;top:calc(12px + var(--safe-t))!important}
 .toast.hasundo{display:flex;align-items:center;gap:6px;text-align:start;padding-block:2px;padding-inline:18px 6px}
@@ -1813,6 +1814,13 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 form.protester{flex-direction:column;align-items:stretch}
 
 /* Health Connect card in the steps sheet. */
+.hclist{list-style:none;margin:12px 0;padding:0}
+.hclist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.hclist li>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hclist b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
+.hclist small{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
+.hcs{flex:none;font-size:var(--fs-note);color:var(--mute)}
+.hcs.on{color:var(--ink);font-weight:var(--wm)}
 .sthc{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px;padding:14px}
 /* "automatically" and Connect do not fit beside each other on a narrow phone with large text: the button goes under. */
 .sthc span{flex:999 1 auto;width:min-content;min-width:min-content;overflow-wrap:break-word;display:flex;flex-direction:column;gap:3px}

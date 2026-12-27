@@ -53,8 +53,8 @@ For every build since 26 December 2026, when Google sign-in was switched on. The
 |---|---|
 | Does the app collect or share user data? | Yes, collects. Nothing is shared. |
 | Personal info: Name, Email address, User IDs | Collected, optional (only with an account), not processed ephemerally. Purpose: account management, app functionality. The link to the Google profile picture comes with them. |
-| Health and fitness: Health info | Collected, optional. Weight, body measurements, food log, water, age, height. Purpose: app functionality. |
-| Health and fitness: Fitness info | Collected, optional. Workouts and steps, those from Health Connect included. Purpose: app functionality. |
+| Health and fitness: Health info | Collected, optional. Weight (also from Health Connect), body measurements, food log, water, age, height. Purpose: app functionality. |
+| Health and fitness: Fitness info | Collected, optional. Workouts and steps, with distance and calories burned where they come from Health Connect. Purpose: app functionality. |
 | App activity: Other user-generated content | Collected, optional. Names the person gives to foods, recipes, meals and workouts. Purpose: app functionality. |
 | App info and performance: Crash logs | Collected, optional: off until turned on. Not shared: Sentry works only for the developer, as a service provider. Processed ephemerally: no, deleted within 90 days. Purpose: Analytics. |
 | App info and performance: Diagnostics | The same. The versions of the app, the browser part and Android, and whether the phone was online. When the app finds a number that cannot be right, only which kind it is (`src/datacheck.ts`): no number, food or date. |

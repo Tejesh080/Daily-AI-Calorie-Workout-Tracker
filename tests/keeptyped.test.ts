@@ -88,7 +88,9 @@ describe('redraws nobody asked for', () => {
   const main = readFileSync('src/main.ts', 'utf8');
   it('wait for the box being typed in: none is forced', () => {
     expect(main).not.toMatch(/render\(true\)/);
-    expect(readFileSync('src/views/steps.ts', 'utf8').match(/applySteps\(S\.days, by\)\)[\s\S]{0,80}/)?.[0]).toMatch(/render\(\);/);
+    const hc = readFileSync('src/views/healthconnect.ts', 'utf8');
+    expect(hc.match(/came\.workouts\)\) \{[\s\S]{0,60}/)?.[0]).toMatch(/render\(\);/);
+    expect(hc.match(/render\(true\)/g)).toHaveLength(1); // only for the tap that puts the card away
   });
   it('the signal going or coming back only concerns the videos on Train', () => {
     expect(main).toMatch(/for \(const k of \['online', 'offline'\]\) window\.addEventListener\(k, \(\) => tab === 'train' && render\(\)\)/);

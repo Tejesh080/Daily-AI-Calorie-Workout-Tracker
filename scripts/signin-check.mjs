@@ -217,6 +217,23 @@ await step('two windows', async () => {
   ok((await w.rows(P)).filter((r) => !r.deleted).length > 150, 'the account keeps everything', (await w.rows(P)).filter((r) => !r.deleted).length);
   await a.ctx.close();
 });
+await step('sign out', async () => {
+  const a = await w.phone('out', { save: state }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);
+  const before = core(await a.state()), out = async () => { await a.p.evaluate(() => { location.hash = '#settings?account'; }); await wait(500); await a.tap('[data-act="signout"]'); };
+  // No signal, and something the account does not have yet: nothing goes, the sheet says why, and the person is still signed in.
+  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(400); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '83.3'); await a.tap('form[data-form="wsheet"] .btn'); await wait(600);
+  await out(); await a.tap('#sheet [data-act="signoutclear"]'); await wait(1500);
+  ok(/not uploaded yet/.test(await a.text('#sheet')) && /Nothing was removed/.test(await a.text('#sheet')) && await a.tab() === 'settings', 'offline it says why and takes nothing away', await a.text('#sheet'));
+  await a.offline(false); await wait(300); await a.tap('#sheet [data-act="signoutclear"]'); await wait(2500);
+  ok(await a.tab() === 'welcome' && /Continue with Google/.test(await a.text('.wzhello')), 'then it leads to the start page', [await a.tab(), await a.text('#view')]);
+  for (const h of ['#today', '#progress', '#settings', '#settings?account', '#meals']) { await a.p.evaluate((x) => { location.hash = x; }, h); await wait(250); ok(await a.tab() === 'welcome', `${h} opens nothing`, await a.tab()); }
+  await a.p.goBack().catch(() => {}); await wait(400); ok(await a.tab() === 'welcome', 'nor does Back', await a.tab());
+  await a.p.reload(); await wait(1200); ok(await a.tab() === 'welcome' && !Object.keys(core(await a.state()).weights).length, 'nor a new start', core(await a.state()).weights);
+  await a.tap('[data-act="signin"]'); await a.google(P); await wait(2800);
+  const after = core(await a.state()), T = Object.keys(after.weights).sort().pop();
+  ok(await a.tab() === 'today' && after.weights[T] === 83.3 && Object.keys(after.days).length === Object.keys(before.days).length && after.targets.kcal === before.targets.kcal, 'signing in brings everything back, the last change too', [await a.tab(), after.weights[T]]);
+  ok(!a.errors.length, 'no errors', a.errors); await a.ctx.close();
+});
 await step('old address', async () => {
   const b = await w.phone('oldblank', { at: OLD }), a = await w.phone('oldlog', { at: OLD, save: state });
   await b.open('#progress'); await wait(800); ok(b.p.url().startsWith(NEW), 'who has nothing there goes on to the new address', b.p.url());

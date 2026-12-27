@@ -319,19 +319,20 @@ async function leave() {
 
 /**
  * Signs this phone out after a last sync; other phones stay signed in. With `removeLocal`, this phone's data goes
- * too, but only once the account holds all of it; otherwise the answer says why nothing was removed.
+ * too, but only once the account holds all of it; otherwise the answer says why nothing was removed. The photos of
+ * meals are in no account, so they wait here for the person to come back (keepPhotos()).
  */
 export async function signOut(removeLocal: boolean): Promise<'ok' | string> {
   await runner?.syncNow();
   if (removeLocal && (!engine || engine.unsent())) {
     const big = engine?.stuck();
-    if (engine?.full) return 'Your account is full, so it does not hold everything on this phone. Sign out and keep your data here.';
+    if (engine?.full) return 'Your account is full, so it does not hold everything on this phone.';
     return big ? `${recName(big)} is too large for your account. Shorten or delete it, then sign out again.` : 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
   }
   const m = meta;
   await leave();
   stopSync();
-  if (removeLocal) await clearPhone();
+  if (removeLocal) await clearPhone(true);
   // Kept on this phone, the data also keeps its place in the account for the next time this person signs in.
   else await saveMeta(m ?? emptyMeta());
   return 'ok';

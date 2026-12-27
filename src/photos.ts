@@ -186,7 +186,7 @@ export function letGo(id: string) {
 export async function tidyPhotos() {
   try {
     const ids = await shelf().ids();
-    if (!ids.length || (await savedElsewhere())) return;
+    if (!ids.length || waiting() || (await savedElsewhere())) return;
     const used = new Set(everyFood().map((e) => e.pic)),
       old = ids.filter((id) => !used.has(id) && !(Math.abs(Date.now() - takenAt(id)) < 600_000));
     if (old.length) await drop(old);
@@ -194,8 +194,31 @@ export async function tidyPhotos() {
     /* another time */
   }
 }
+/** Until when photos stay that no meal on this phone names: their person has signed out, and signing in brings the meals back. */
+const WAIT = 'cutto90.photoswait';
+const waiting = () => {
+  try {
+    return Date.now() < +(localStorage.getItem(WAIT) ?? 0);
+  } catch {
+    return false;
+  }
+};
+/** Signing out: the photos are in no account, so they wait for 30 days. Nothing in the app shows them meanwhile. */
+export function keepPhotos() {
+  small.clear();
+  try {
+    localStorage.setItem(WAIT, String(Date.now() + 30 * 86_400_000));
+  } catch {
+    /* then the next start takes them away */
+  }
+}
 export async function clearPhotos() {
   small.clear();
+  try {
+    localStorage.removeItem(WAIT);
+  } catch {
+    /* nothing waits */
+  }
   await within(Promise.resolve(shelf().clear()), 15_000);
 }
 /** Forgets what is known about the photos on the phone, as after closing the app (for tests). */

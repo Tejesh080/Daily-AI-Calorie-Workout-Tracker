@@ -172,6 +172,6 @@ describe('the icons of Settings', () => {
     expect(rows.length).toBeGreaterThan(6);
     for (const r of rows) expect(r[1], r[0]).toBeTruthy();
     for (const [k, svg] of Object.entries(SET_ICON)) expect(svg, k).not.toMatch(/#[0-9A-Fa-f]{3}|fill="|stroke="/);
-    expect(new Set(Object.values(SET_ICON)).size).toBe(8);
+    expect(new Set(Object.values(SET_ICON)).size).toBe(9);
   });
 });

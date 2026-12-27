@@ -7,10 +7,10 @@ describe('before the saved data has loaded', () => {
     const { flushSave } = await import('../src/app');
     await expect(flushSave()).resolves.toBe(true);
   });
-  it('reading steps from the phone does nothing and does not fail', async () => {
+  it('reading from Health Connect does nothing and does not fail', async () => {
     vi.resetModules();
-    const { syncSteps } = await import('../src/views/steps');
-    await expect(syncSteps()).resolves.toBeUndefined();
+    const { syncHealth } = await import('../src/views/healthconnect');
+    await expect(syncHealth()).resolves.toEqual({ weights: 0, workouts: 0 });
   });
 });
 

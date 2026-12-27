@@ -1,9 +1,9 @@
-import { S, act, closeSheet, forms, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetTyped, sheetView, toast } from '../app';
-import { askSteps, canReadSteps, healthAvailable, openHealthSettings, readSteps } from '../health';
+import { S, closeSheet, forms, newDay, openSheet, render, save, sheetDay, sheetView, toast } from '../app';
+import { healthCard, lookForHealth, syncHealth } from './healthconnect';
 import { dayLog, peekDay } from '../logic';
 import { flashLater } from '../motion';
 import { haptic, isNative, onIos } from '../native';
-import { STEP_GOAL_HELP, applySteps, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
+import { STEP_GOAL_HELP, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
 import { DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
 import { NO_BAR } from './statblock';
 import { stepRing } from './things';
@@ -13,58 +13,13 @@ import { refuse } from '../feedback';
 
 let date = '';
 newDay.push((was, left) => (date = sheetDay(date, was, left)));
-/** Whether Health Connect is on this phone, as last asked: null before that. */
-let avail: boolean | null = null;
-let busy = false;
-
 /** Opens the steps sheet for a day (today unless another day is being looked at). */
 export function openSteps(d = today()) {
   date = d;
   openSheet('steps');
   if (!isNative()) return;
-  void syncSteps();
-  // Asked each time: the person may have just installed or updated it.
-  void healthAvailable().then((v) => {
-    if (v === avail) return;
-    avail = v;
-    redraw();
-  });
-}
-
-/**
- * Reads the last two weeks of steps from the phone when the person has connected Health Connect.
- * If they have since taken the permission back, the app quietly goes back to typed counts. A question Health Connect
- * did not answer (it is being updated, or still starting) says nothing about that: the next look asks again.
- */
-export async function syncSteps() {
-  if (!S?.prefs.health || !isNative() || busy) return; // S is not there yet if the phone wakes the app mid start-up
-  busy = true;
-  try {
-    const may = await canReadSteps();
-    if (may === false) {
-      delete S.prefs.health;
-      save();
-    }
-    const by = may ? await readSteps() : null;
-    if (by && applySteps(S.days, by)) {
-      save();
-      render();
-    }
-  } finally {
-    busy = false;
-    redraw();
-  }
-}
-/** Draws the steps sheet with what was just read, unless a count is being typed in it. */
-const redraw = () => void (sheet === 'steps' && !sheetTyped() && renderSheet());
-
-/** The card that connects or disconnects Health Connect. Only in the Android app. */
-function healthCard() {
-  if (!isNative()) return '';
-  if (S.prefs.health)
-    return `<div class="card sthc"><span><b>Steps come from Health Connect</b><small>They update when you open the app. A day you type yourself stays as you typed it.</small></span><button class="link" data-act="sthcoff">Stop</button></div>`;
-  if (avail === false) return `<p class="note" style="margin-top:10px">Health Connect can fill in your steps, but it’s not set up on this phone.</p>`;
-  return `<div class="card sthc"><span><b>Fill in steps automatically</b><small>From Health Connect. Cals and Reps reads your step count and nothing else.</small></span><button class="btn" data-act="sthcon"${avail ? '' : ' disabled'}>Connect</button></div>`;
+  void syncHealth();
+  void lookForHealth();
 }
 
 /** Seven bars for the week ending on the day, each as tall as its share of the goal. */
@@ -122,7 +77,7 @@ forms({
     render(true);
     haptic('success');
     toast(raw ? 'Steps saved' : 'Steps cleared');
-    if (!raw) void syncSteps(); // the phone's own count comes back
+    if (!raw) void syncHealth(); // the phone's own count comes back
   },
   stepgoal(f) {
     const n = parseStepGoal(String(new FormData(f).get('goal') || ''));
@@ -133,24 +88,5 @@ forms({
     openSheet('steps');
     haptic('success');
     toast(`Goal set to ${fmt(n)} steps a day`);
-  },
-});
-
-act({
-  async sthcon() {
-    if (!(await askSteps())) return refuse('Steps were not allowed. You can still type them.');
-    S.prefs.health = true;
-    save();
-    haptic('success');
-    toast('Connected. Your steps will fill in by themselves.');
-    await syncSteps();
-    if (sheet === 'steps') renderSheet();
-  },
-  sthcoff() {
-    delete S.prefs.health;
-    save();
-    renderSheet();
-    toast('Stopped reading steps. Health Connect opens next if you also want to remove the permission.');
-    void openHealthSettings();
   },
 });

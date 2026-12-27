@@ -197,6 +197,18 @@ describe('signing out', () => {
     expect((await p.state.loadState()).weights).toEqual({});
   });
 
+  it('leaves the photos of meals, which are in no account, for the day the person comes back', async () => {
+    const p = await open((d) => (d.profile = profile)),
+      kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    await p.account.signIn();
+    expect(await p.account.signOut(true)).toBe('ok');
+    expect(+kept.get('cutto90.photoswait')! - Date.now()).toBeGreaterThan(29 * 86_400_000);
+    const { clearPhone } = await import('../src/clear');
+    await clearPhone(); // "Delete all my data" waits for nobody
+    expect(kept.has('cutto90.photoswait')).toBe(false);
+  });
+
   it('then signing in to the same account again sends what was changed meanwhile, and brings no deleted food back', async () => {
     const p = await open((d) => {
       d.profile = profile;
@@ -238,7 +250,7 @@ describe('an account with no room left', () => {
     await p.account.signIn();
     net.full = true;
     p.app.S.weights[today()] = 84.6;
-    expect(await p.account.signOut(true)).toBe('Your account is full, so it does not hold everything on this phone. Sign out and keep your data here.');
+    expect(await p.account.signOut(true)).toBe('Your account is full, so it does not hold everything on this phone.');
     expect(p.app.S.weights[today()]).toBe(84.6);
     expect(p.hook.syncRunning()).toBe(true);
     expect(await p.account.signOut(false)).toBe('ok');

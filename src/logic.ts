@@ -236,8 +236,10 @@ export const sessions = (): Session[] =>
 
 /** The dates in the last seven days (ending on the given day) with at least one finished session. A day counts once however many it has. */
 export function trainedDates(d: string): Set<string> {
-  const from = addDays(d, -6);
-  return new Set(sessions().filter((s) => s.done && s.date >= from && s.date <= d).map((s) => s.date));
+  const from = addDays(d, -6),
+    // The phone notes a walk to the shop by itself: for someone who trains that is not a workout.
+    byItself = (s: Session) => s.hc && s.name === 'Walk' && moveOf(S.prefs) !== 'walk';
+  return new Set(sessions().filter((s) => s.done && !byItself(s) && s.date >= from && s.date <= d).map((s) => s.date));
 }
 
 /**

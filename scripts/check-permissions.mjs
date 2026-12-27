@@ -16,13 +16,18 @@ const ALLOWED = new Set([
   'android.permission.RECEIVE_BOOT_COMPLETED', // reminders survive a restart of the phone
   'android.permission.WAKE_LOCK',
   'android.permission.VIBRATE',
-  'android.permission.health.READ_STEPS', // the only thing read from Health Connect
+  // What is read from Health Connect, each shown on a screen (src/health.ts; owner, 27 December 2026).
+  'android.permission.health.READ_STEPS',
+  'android.permission.health.READ_WEIGHT',
+  'android.permission.health.READ_EXERCISE',
+  'android.permission.health.READ_DISTANCE',
+  'android.permission.health.READ_ACTIVE_CALORIES_BURNED',
   'android.permission.USE_CREDENTIALS', // Google sign-in
   'android.permission.USE_BIOMETRIC',
   'android.permission.USE_FINGERPRINT',
   'com.calsandreps.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', // Android's own guard, not a request
 ]);
-const NEEDED = ['android.permission.health.READ_STEPS', 'android.permission.ACCESS_NETWORK_STATE'];
+const NEEDED = [...['STEPS', 'WEIGHT', 'EXERCISE', 'DISTANCE', 'ACTIVE_CALORIES_BURNED'].map((k) => `android.permission.health.READ_${k}`), 'android.permission.ACCESS_NETWORK_STATE'];
 
 /** What is wrong with a merged AndroidManifest.xml, in words. Empty when all is well. */
 export function problems(xml) {

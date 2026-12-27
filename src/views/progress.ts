@@ -451,7 +451,7 @@ function workouts() {
     const sets = Object.values(s.ex).flat().filter((x) => x.ok).length,
       mins = tookMinutes(s);
     // How long it took says more than a total of kilos, and a bodyweight workout has none.
-    const right = isGymSession(s) ? `${sets} set${sets === 1 ? '' : 's'}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>Activity</small>`;
+    const right = isGymSession(s) ? `${sets} set${sets === 1 ? '' : 's'}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>${wentAndBurned(s) || 'Activity'}</small>`;
     return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}"><span><b>${esc(sessionName(s))}</b><br><small>${dayLabel(s.date)}</small></span><span class="pwr"><span>${right}</span>${wchev}</span><span class="sr">. See or fix it</span></button></li>`;
   }).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts and activities you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div>`;
 }
@@ -595,14 +595,13 @@ act({
     showMore('[data-act="wedit"]', () => render(true));
   },
 });
-forms({
-});
-
 // ---------- a past workout: what was done, open it again to fix, or delete it ----------
 let past: string | null = null;
 /** How many past workouts the list shows; "Show older" adds to it. */
 const PAST_STEP = 10;
 let pastShown = PAST_STEP;
+/** "5.2 km, 310 kcal" of a workout that came with them. What was burned is only shown: it never raises the calorie target. */
+const wentAndBurned = (s: Session, burned = '') => [s.km && `${s.km}&nbsp;km`, s.kcal && `${fmt(s.kcal)}&nbsp;kcal${burned}`].filter(Boolean).join(', ');
 /** A logged activity can be fixed in place: what it was, for how long and on which day. */
 function activityForm(s: Session) {
   const t = today();
@@ -638,7 +637,7 @@ sheetView('pastw', () => {
   const gym = isGymSession(s);
   return {
     title: esc(sessionName(s)),
-    sub: `${dayLabel(s.date)}${gym ? '' : `, ${s.min ?? 0}&nbsp;min`}`,
+    sub: `${dayLabel(s.date)}${gym ? '' : `, ${s.min ?? 0}&nbsp;min`}${wentAndBurned(s) && `, ${wentAndBurned(s, ' burned')}`}${s.hc ? ', from Health Connect' : ''}`,
     body: `${gym ? pastSets(s) : activityForm(s)}
     ${gym ? `<button class="btn wide" data-act="pastfix" style="margin-top:14px">Edit workout</button>` : ''}
     ${gym && inProgress() ? '<p class="note" style="margin-top:10px">Finish the workout in progress before opening this one.</p>' : ''}

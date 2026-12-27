@@ -11,6 +11,7 @@ import { entryName } from '../foods';
 import { listNames } from '../names';
 import { foodLine } from './foodlog';
 import { swipeTip } from './swipe';
+import { healthOffer } from './healthconnect';
 import { lined, mealFace } from './dishpic';
 import { dishBox, dishCount } from './dish';
 import './mealphoto';
@@ -320,7 +321,7 @@ export function vToday() {
     d = viewDay(),
     isToday = d === t;
   noticeFood(d);
-  return `<section class="wrap">${movedCard()}${homeCard()}${weekHtml(d)}
+  return `<section class="wrap">${movedCard()}${homeCard()}${healthOffer()}${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${isToday ? weekLine() : ''}
   <h2 class="sr">Meals</h2>

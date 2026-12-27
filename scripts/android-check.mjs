@@ -896,6 +896,9 @@ await step('steps sheet and the Health Connect permission screen', async () => {
     await sleep(3500);
     note(`window in front after Connect: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
     await shot('light-health-connect-permission', true);
+    // Five kinds to read, each because a screen of the app shows it. Asked of Android, not read off the picture.
+    const asks = [...new Set((await sh('dumpsys package com.calsandreps.app')).match(/android\.permission\.health\.\w+/g) ?? [])].map((x) => x.split('.').pop()).sort().join(' ');
+    if (asks !== 'READ_ACTIVE_CALORIES_BURNED READ_DISTANCE READ_EXERCISE READ_STEPS READ_WEIGHT') throw new Error(`The app asks Health Connect for: ${asks}`);
     await back();
     await sleep(1500);
   }
