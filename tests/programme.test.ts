@@ -152,6 +152,31 @@ describe('editing the rotation', () => {
     expect(progMoveSession('nope', 1)).toBe(false);
   });
 
+  // "Move earlier" on the next workout put it before the one just done, and so at the back of the order (27 December 2026).
+  it('keep what is next when it trades places with the one done last', () => {
+    S.lifts.a = stamped('a', 'UA');
+    progMoveSession('LA', -1);
+    expect([programme().order, nextDay()]).toEqual([['LA', 'UA', 'UB', 'LB'], 'LA']);
+    // It holds in a saved plan, a backup and on the other phone.
+    expect(cleanProgramme(JSON.parse(JSON.stringify(S.prog)))).toEqual(S.prog);
+    progMoveSession('LA', 1);
+    expect([programme().order, nextDay(), S.prog?.next]).toEqual([ORDER, 'LA', undefined]);
+    progMoveSession('UA', 1); // the same places, moved the other way
+    expect(nextDay()).toBe('LA');
+    // Once it is done, the order of the person goes on.
+    S.lifts.b = { ...stamped('b', 'LA'), t0: Date.now() + 1000, date: '2027-01-01' };
+    expect(nextDay()).toBe('UA');
+  });
+  it('let another workout go before the next one when it is moved there', () => {
+    S.lifts.a = stamped('a', 'UA');
+    progMoveSession('UB', -1);
+    expect(nextDay()).toBe('UB');
+    delete S.lifts.a;
+    S.prog = undefined;
+    progMoveSession('LA', -1); // nothing done yet: the first of the order is the first
+    expect(nextDay()).toBe('LA');
+  });
+
   it('rotates to the next session of the person’s own programme', () => {
     const k = progAddSession('Fifth');
     S.lifts.a = stamped('a', 'LB');

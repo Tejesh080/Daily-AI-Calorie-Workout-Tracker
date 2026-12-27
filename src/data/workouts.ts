@@ -91,7 +91,12 @@ export const MAIN_LIFTS = ['bench', 'squat', 'deadlift', 'row', 'incline', 'ohp'
 /** One session of a programme: a name, a focus line and its exercises. Same shape as a PROG value. */
 export interface ProgSession { n: string; t: string; x: Prescription[] }
 /** A training programme: the sessions by key, and the rotation order of those keys. */
-export interface Programme { order: string[]; s: Record<string, ProgSession> }
+export interface Programme {
+  order: string[];
+  s: Record<string, ProgSession>;
+  /** The workout still to come after workout `after` was done, where moving them would have sent it to the back of the order (progMoveSession()). */
+  next?: { k: string; after: string };
+}
 
 /** The built-in programme as a fresh copy, so editing it never touches PROG or ORDER. */
 export const defaultProgramme = (): Programme => ({
@@ -112,9 +117,28 @@ export const isTimed = (range: string) => /\d\s*(s|secs?|seconds?|mins?|minutes?
  */
 export const topOfRange = (range: string): number | null => {
   const r = String(range),
-    m = /\d+\s*(?:-|–|to)\s*(\d+)/i.exec(r) ?? /(\d+)/.exec(r);
-  return m ? +m[1] * (/\d\s*min/i.test(r) ? 60 : 1) : null;
+    m = /(\d+)\s*(?:-|–|to)\s*(\d+)/i.exec(r) ?? /(\d+)/.exec(r);
+  // The larger one: a plan saved before rangeIssue() can hold "12-8".
+  return m ? Math.max(+m[1], +(m[2] ?? 0)) * (/\d\s*min/i.test(r) ? 60 : 1) || null : null;
 };
+/** More than this in one set is a slip of the finger, and would be a personal best nobody can beat: kilos, reps, seconds. */
+export const MOST_KG = 1000,
+  MOST_REPS = 1000,
+  MOST_SECONDS = 3600;
+/**
+ * Whether a range as typed can be done and counted: "8-12", "10 each leg", "30-45 s", "12, 10, 8", or no number at all, said as
+ * "as many as you can". Anything was taken: "12-8" and "5-8-10" stood on the card and were ticked as 8, "0" and "abc" as a
+ * set without reps (27 December 2026).
+ */
+export function canDo(range: string): boolean {
+  const r = String(range).trim(),
+    most = isTimed(r) ? MOST_SECONDS : MOST_REPS;
+  if (!/\d/.test(r)) return /^(as many|max|amrap|(un)?till? |to failure|failure)/i.test(r);
+  const list = /^\d+(\s*,\s*\d+)+$/.test(r) ? r.split(',').map(Number) : null;
+  if (list) return list.every((n) => n >= 1 && n <= most);
+  const m = /^(?:[a-z]+\s+)*(\d+)(?:\s*(?:-|–|to)\s*(\d+))?\+?(?:\s*[\p{L}(][^\d]*)?$/iu.exec(r);
+  return !!m && +m[1] >= 1 && (m[2] == null || +m[2] >= +m[1]) && (topOfRange(r) ?? 0) <= most;
+}
 /** Exercises held for time, by their name: the plank and the wall sit, and the person's own "Side plank" or "Dead hang" (not "Hang clean"). */
 const HOLD = /\b(planks?|holds?|hangs?|wall sits?|l-?sits?)\s*(\(.*\))?$/i;
 /** The row an exercise starts with when it is added, to change there: three sets of 8 to 12, or of a hold. */

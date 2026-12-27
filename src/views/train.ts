@@ -1,6 +1,6 @@
 import { muscleRing, setMeter, weekBars } from './emblems';
 import { openProgress } from './progress';
-import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
+import { ARM_MIN_MS, S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
   followMove,
@@ -61,10 +61,12 @@ import {
   rirOf,
   sessionProgress,
   sessionSummary,
+  oddSet,
   repsMissing,
   setIssue,
   swapExercise,
   tookMinutes,
+  type Beside,
 } from '../session';
 import { flash, makeLoop, reduced, rollDigits, scrollBehavior } from '../motion';
 import { exThumb, exVisual, finishArt, movementOf, poseArt } from '../illustrations';
@@ -251,14 +253,15 @@ export function vTrain() {
   <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.</p></section>`;
 }
 
-const elapsed = (t0: number, now = Date.now()) => Math.max(1, Math.floor((now - t0) / 60000));
+/** How long a workout has been going: it said "1 min" the moment it began. */
+const going = (t0: number, now = Date.now()) => (now - t0 < 60000 ? 'Just started' : `${Math.floor((now - t0) / 60000)} min`);
 
 /** How many sets of each exercise the meter showed last, to see which one was just ticked. */
 let metered: { id: string; did: number[] } = { id: '', did: [] };
 /** Sets done, time and what is next. Once every set is done it carries the Finish button too, so it is not at the bottom only. */
 export function progressCard(s: Session) {
   const g = sessionProgress(s, planOf(s)),
-    mins = s.done ? tookMinutes(s) : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
+    mins = s.done ? tookMinutes(s) : Math.floor((Date.now() - s.t0) / 60000), // one opened to fix it says how long it took, with no clock running
     plan = planOf(s),
     at = plan.findIndex((x) => x[0] === g.current),
     next = g.current ? `${esc(exOf(g.current).n)}${plan.length > 1 ? `, exercise ${at + 1} of ${plan.length}` : ''}` : gymPlan() ? 'the uphill walk' : 'finishing',
@@ -269,14 +272,14 @@ export function progressCard(s: Session) {
   const ticked = metered.id === s.id ? did.findIndex((n, i) => n > (metered.did[i] ?? n)) : -1;
   metered = { id: s.id, did };
   return `<div class="card hero sprog">
-  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${mins} min</span>` : ''}</div>
+  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}>${s.done ? `${mins} min` : going(s.t0)}</span>` : ''}</div>
   <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, at, ticked)}</div>
-  <small>${all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
+  <small>${s.done ? 'A past workout. Change what is wrong, then tap Save changes.' : all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
   const plan = planOf(s),
-    cur = sessionProgress(s, plan).current;
+    cur = s.done ? null : sessionProgress(s, plan).current; // nothing is next in one that is over
   // A workout changed from the programme can hand its list back, so the next one starts from it. Never a past one
   // opened to fix it: there it is most likely the programme that changed since.
   const keep = !s.done && planChanged(s)
@@ -287,7 +290,7 @@ export function vSession(s: Session) {
   ${plan.map((x) => exCard(s, x, x[0] === cur)).join('')}
   <button class="ghost wide exadd" data-act="exadd">${plusSvg}Add an exercise</button>
   ${keep}
-  ${gymPlan() ? '<div class="ex"><h2>To finish: walk uphill</h2><p class="exs">10 to 15&nbsp;min on the treadmill, at 10 to 12% incline and about 5&nbsp;km/h. Go easy enough to talk.</p></div>' : ''}
+  ${gymPlan() && !s.done ? '<div class="ex"><h2>To finish: walk uphill</h2><p class="exs">10 to 15&nbsp;min on the treadmill, at 10 to 12% incline and about 5&nbsp;km/h. Go easy enough to talk.</p></div>' : ''}
   <button class="btn wide sfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>
   <div class="row del"><button class="ghost danger" data-act="discard">${isArmed('discard') ? 'Tap again to delete' : 'Delete workout'}</button></div></section>`;
 }
@@ -423,7 +426,8 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
     bw = isBodyweight(k);
   // The first time there is nothing to go by, so the exercise to do now says what a set is and how to pick the weight.
   let hint = isCur ? firstTime(range, sec, bw) : '';
-  if (last) {
+  if (last && s.done) hint = `<span class="lastl num">The time before: ${setsLine(last, sec)}</span>`;
+  else if (last) {
     // A hold reads in seconds, with the weight only when some was added: "40 s" or "10 kg × 40 s".
     hint = `<span class="lastl num">Last time: ${setsLine(last, sec)}</span><span class="aim">${nextStep(last, n, tp, sec, ownWeight(k, last))}</span>`;
     // When the advice is to add weight, one tap puts it in every set still to do.
@@ -473,11 +477,38 @@ function startRest(sec: number, name: string, s: string, set: string) {
   clearInterval(restT);
   restT = window.setInterval(drawRest, 250);
   restSays = '';
+  keepRest();
   drawRest();
 }
 function stopRest() {
   rest = null;
+  keepRest();
   drawRest();
+}
+/** Where the rest that is running stands on this phone: closing the app in the middle of one lost its clock, and the workout was back without it. */
+const REST = 'cutto90.rest';
+function keepRest() {
+  try {
+    if (rest) localStorage.setItem(REST, JSON.stringify(rest));
+    else localStorage.removeItem(REST);
+  } catch {
+    // No room or no storage: the clock runs as long as the app is open.
+  }
+}
+/** The rest that was running when the app was closed, picked up at start-up. True while it still runs: the app shows it, and no notification has to. */
+export function resumeRest(now = Date.now()): boolean {
+  let r: typeof rest = null;
+  try {
+    r = JSON.parse(localStorage.getItem(REST) ?? 'null');
+  } catch {
+    // Not readable: there is none.
+  }
+  if (rest || !r || !(r.end > now) || !(r.total > 0) || r.end - now > r.total * 1000 || typeof r.name !== 'string' || typeof r.set !== 'string' || !S.active || r.s !== S.active) return false;
+  rest = r;
+  clearInterval(restT);
+  restT = window.setInterval(drawRest, 250);
+  drawRest();
+  return true;
 }
 /** After an exercise was swapped, removed or added, or a set added: the rest leads to what really comes next. */
 function renameRest(s: Session) {
@@ -485,6 +516,7 @@ function renameRest(s: Session) {
   const t = afterTick(s, planOf(s), cut(rest.set, 1)[0], false);
   if (!t.to && !gymPlan()) return stopRest();
   rest.name = t.name;
+  keepRest();
   drawRest();
 }
 /** The rest that is still running, for the alert shown while the app is in the background. */
@@ -492,7 +524,10 @@ export const restNow = () => rest;
 function drawRest() {
   const el = $('#restbar')!;
   // Gone with its workout (deleted here or on another phone, or a backup restored), and 20 seconds after it ended.
-  if (rest && (S?.active !== rest.s || restLeft(rest, Date.now()).left < -20)) rest = null;
+  if (rest && (S?.active !== rest.s || restLeft(rest, Date.now()).left < -20)) {
+    rest = null;
+    keepRest();
+  }
   document.body.classList.toggle('resting', !!rest);
   if (!rest) {
     el.innerHTML = restSays = '';
@@ -523,7 +558,7 @@ if (typeof document !== 'undefined') {
   setInterval(() => {
     const m = $('#spmin');
     const s = S?.active ? S.lifts[S.active] : null;
-    if (m && s) m.textContent = `${elapsed(s.t0)} min`;
+    if (m && s) m.textContent = going(s.t0);
   }, 20000);
   // The start and end photos swap while one is on screen. The interval exists only then: it is cleared when the
   // photo leaves the page, in the background and with reduced motion.
@@ -872,10 +907,11 @@ act({
   },
 });
 
+const NO_NAME = 'Type a name for this workout';
 forms({
   prename(f) {
     const n = String(new FormData(f).get('name') || '');
-    if (!progRename(progEdit, n)) return refuse('Type a name for this workout');
+    if (!progRename(progEdit, n)) return refuse(NO_NAME);
     save();
     renderSheet(); // the sheet's title shows the new name
     render(true); // and so does the card behind it
@@ -897,10 +933,12 @@ if (typeof document !== 'undefined') {
     if (sheet !== 'prog') return;
     if (t.name === 'name' && t.form?.dataset.form === 'prename') {
       // Changed where it is: drawing the sheet again would swallow the tap that left the box.
-      const changed = progRename(progEdit, t.value),
-        n = programme().s[progEdit]?.n ?? '';
+      const changed = progRename(progEdit, t.value);
+      // An empty box stays empty and says so. It took the old name back, and "Save name" then said "Workout renamed".
+      if (!changed) return refuse(NO_NAME, t);
+      const n = programme().s[progEdit]?.n ?? '';
       t.value = n;
-      if (!changed) return;
+      unsay();
       const h = $('#sheet-t');
       if (h) h.textContent = n;
       save();
@@ -1101,8 +1139,17 @@ act({
     const rx = planOf(s).find((e) => e[0] === ex)!;
     const slip = x.ok ? '' : setIssue(x, isTimed(rx[2])) || (x.r === 0 ? repsMissing(x, isTimed(rx[2])) : '');
     if (slip) return refuse(slip);
+    // The second of two fast taps, a finger that bounced: it took the tick off again.
+    if (x.ok && ticked?.id === `${s.id}|${k}` && performance.now() - ticked.at < ARM_MIN_MS) return;
+    // A range with a number counts for the reps when none are typed. One saved before canDo() ("0") has none to give.
+    if (!x.ok && !(+x.r > 0) && !topOfRange(rx[2]) && /\d/.test(rx[2])) return refuse(repsMissing(x, isTimed(rx[2])));
+    const odd = x.ok ? null : oddSet(x, beside(s, ex, +i));
+    if (odd && !sureOf(`${s.id}|${k}|${odd[1]}`)) return refuse(`${odd[0]} If ${odd[1]} is right, tap the tick again.`, setRow(k));
+    if (odd) carryOn(s, ex, +i, slipped?.box === `${k}|kg` ? slipped.was : '');
+    slipped = sure = null;
     restartIfStale(s);
     x.ok = x.ok ? 0 : 1;
+    ticked = x.ok ? { id: `${s.id}|${k}`, at: performance.now() } : null;
     askRir = x.ok && !isTimed(rx[2]) ? { s: s.id, ex, i: +i } : null;
     const id = `${s.id}|${k}`,
       top = topOfRange(rx[2]);
@@ -1191,6 +1238,10 @@ act({
     for (const [k, , reps] of planOf(s)) {
       const slip = (s.ex[k] ?? []).map((x) => setIssue(x, isTimed(reps))).find(Boolean);
       if (slip) return refuse(`${exOf(k).n}: ${slip[0].toLowerCase()}${slip.slice(1)}`);
+      // A set that was typed and not ticked is about to count: a number that looks like a slip is asked about here too.
+      const at = (s.ex[k] ?? []).findIndex((x, i) => !x.ok && +x.r > 0 && !unticked.has(`${s.id}|${k}|${i}`) && oddSet(x, beside(s, k, i))),
+        odd = at >= 0 ? oddSet(s.ex[k][at], beside(s, k, at)) : null;
+      if (odd) return refuse(`${exOf(k).n}: ${odd[0][0].toLowerCase()}${odd[0].slice(1)} If ${odd[1]} is right, tick the set first.`);
     }
     // Reps typed into a set are a set that was done: the tick is easy to forget, and the reps would be lost.
     for (const [ex, rows] of Object.entries(s.ex)) rows.forEach((x, i) => !x.ok && +x.r > 0 && !unticked.has(`${s.id}|${ex}|${i}`) && (x.ok = 1));
@@ -1231,11 +1282,43 @@ act({
       rest.end += 30000;
       rest.total += 30;
       rest.done = false;
+      keepRest();
       drawRest();
     }
   },
   restskip: stopRest,
 });
+
+/** The set ticked last, and when. */
+let ticked: { id: string; at: number } | null = null;
+/** The number a tick was held back for, and when: the same tick once more says that it is right. */
+let sure: { id: string; at: number } | null = null;
+function sureOf(id: string): boolean {
+  const now = performance.now();
+  if (sure?.id !== id) sure = { id, at: now };
+  return now - sure.at >= ARM_MIN_MS;
+}
+/** The box a weight that looks like a slip was typed in, and the weight that was there: the sets after it still have that one. */
+let slipped: { box: string; was: SetRow['kg'] } | null = null;
+/** What a set is measured by: last time's sets, and the other sets of today that are ticked. */
+const beside = (s: Session, ex: string, i: number): Beside => {
+  const range = planOf(s).find((e) => e[0] === ex)?.[2] ?? '';
+  return { last: lastSets(ex, s), today: (s.ex[ex] ?? []).filter((x, j) => x.ok && j !== i), top: topOfRange(range), timed: isTimed(range) };
+};
+/** The row of a set, for a line under it. */
+const setRow = (k: string) => document.querySelector(`[data-set="${CSS.escape(`${k}|kg`)}"]`)?.closest<HTMLElement>('.set') ?? null;
+/** Carries a weight on to the later sets, in their boxes too: drawing the screen again would swallow the tap that left the box. */
+function carryOn(s: Session, ex: string, i: number, was: SetRow['kg']) {
+  const rows = s.ex[ex],
+    moved = carryWeight(rows, i, was, rows[i].kg);
+  for (const j of moved) {
+    const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${j}|kg`)}"]`);
+    if (el) el.value = String(rows[j].kg);
+  }
+  // The plates line follows the next set to do, which may be one that just took the new weight.
+  const pl = moved.length ? document.querySelector(`#${CSS.escape(exDomId(ex))} .plates`) : null;
+  if (pl) paintPlates(pl, plateLine(ex, rows));
+}
 
 /** The last `n` parts of a button's or box's key, with the exercise first. An exercise key from a backup can hold a "|" itself. */
 const cut = (k: string, n: number): string[] => {
@@ -1276,7 +1359,7 @@ if (typeof document !== 'undefined') {
     if (!t.dataset?.set?.endsWith('|kg')) return;
     const [ex, i] = cut(t.dataset.set, 2);
     const row = cur()?.ex[ex]?.[+i];
-    kgWas = row ? { key: t.dataset.set, kg: row.kg } : null;
+    kgWas = row ? { key: t.dataset.set, kg: slipped?.box === t.dataset.set ? slipped.was : row.kg } : null;
   });
   document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
@@ -1293,29 +1376,26 @@ if (typeof document !== 'undefined') {
     const range = planOf(s).find((e) => e[0] === ex)?.[2] ?? '',
       timed = isTimed(range),
       gone = f === 'r' && (row.r === 0 || (row.r === '' && topOfRange(range)));
-    const slip = row.ok ? setIssue(row, timed) || (gone ? repsMissing(row, timed) : '') : '';
-    if (slip) {
+    const slip = row.ok ? setIssue(row, timed) || (gone ? repsMissing(row, timed) : '') : '',
+      odd = slip || setIssue(row, timed) ? null : oddSet(row, beside(s, ex, +i), f as 'kg' | 'r'),
+      ask = odd && `${odd[0]} Is ${odd[1]} right?`;
+    if (slip || (row.ok && ask)) {
       row.ok = 0;
       delete row.rir;
       save();
       render(true);
-      return refuse(slip);
+      return slip ? refuse(slip) : refuse(`${ask} Then tick the set again.`, setRow(`${ex}|${i}`));
     }
     if (f === 'kg') {
-      // Carry the new weight on to the later sets. Update the inputs in place: re-rendering here would
-      // swallow the tap on the tick button that caused this blur.
-      const rows = s.ex[ex];
       const was = kgWas?.key === t.dataset.set ? kgWas.kg : '';
-      const moved = carryWeight(rows, +i, was, rows[+i].kg);
-      for (const j of moved) {
-        const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${j}|kg`)}"]`);
-        if (el) el.value = String(rows[j].kg);
+      // A weight that looks like a slip stays in its own set until the tick says that it is right.
+      slipped = odd ? { box: t.dataset.set, was } : null;
+      if (!odd) {
+        carryOn(s, ex, +i, was);
+        kgWas = { key: t.dataset.set, kg: row.kg }; // a second change in the same box carries from here
       }
-      // The plates line follows the next set to do, which may be one that just took the new weight.
-      const pl = moved.length ? document.querySelector(`#${CSS.escape(exDomId(ex))} .plates`) : null;
-      if (pl) paintPlates(pl, plateLine(ex, rows));
-      kgWas = { key: t.dataset.set, kg: rows[+i].kg }; // a second change in the same box carries from here
     }
     save();
+    if (ask) refuse(ask, setRow(`${ex}|${i}`));
   });
 }

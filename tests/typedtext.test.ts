@@ -73,8 +73,8 @@ describe('the name of a workout in the programme editor', () => {
     expect(t.value).toBe('Push day');
     expect(title.textContent).toBe('Push day');
   });
-  it('stays as it was when the box is emptied', () => {
-    expect(change('  ').value).toBe('Upper body A');
+  it('stays as it was when the box is emptied, and the box stays empty: Save name then says that a name is missing', () => {
+    expect(change('  ').value).toBe('  ');
     expect(prog()).toBe('Upper body A');
   });
 });

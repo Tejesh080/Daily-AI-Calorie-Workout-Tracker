@@ -83,7 +83,8 @@ function sayUnder(at: HTMLElement, msg: string): HTMLElement | null {
   line.id = line.className = 'berr';
   line.textContent = msg;
   // The cursor is on its way there and reads it out. Where it is already, the line has to speak by itself.
-  if (document.activeElement === at) line.setAttribute('role', 'alert');
+  // So it does under a row, which takes no cursor.
+  if (document.activeElement === at || !('type' in at)) line.setAttribute('role', 'alert');
   let last: Element = cell;
   for (let next = cell.nextElementSibling; next; next = next.nextElementSibling) {
     const r = next.getBoundingClientRect();
@@ -116,7 +117,8 @@ sheetClosers.push(() => {
 });
 if (typeof document !== 'undefined') {
   document.addEventListener('input', (e) => said && e.target === said.at && unsay());
-  document.addEventListener('click', (e) => said && !('type' in said.at) && said.at.contains(e.target as Node) && unsay());
+  // Not the tap that left the box and brought the line up: it ends on the next box of the same row.
+  document.addEventListener('click', (e) => said && !('type' in said.at) && performance.now() - said.t > 400 && said.at.contains(e.target as Node) && unsay());
 }
 
 /**

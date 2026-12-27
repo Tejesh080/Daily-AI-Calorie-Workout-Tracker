@@ -145,7 +145,8 @@ export function cleanProgramme(p: unknown): Programme | undefined {
   }
   const order = r.order.filter((k): k is string => typeof k === 'string' && canName(k) && !!s[k]);
   if (!order.length) return undefined;
-  return { order, s: Object.fromEntries(order.map((k) => [k, s[k]])) };
+  const next = isObj(r.next) && typeof r.next.after === 'string' && order.includes(r.next.k as string) ? { k: r.next.k as string, after: r.next.after } : null;
+  return { order, s: Object.fromEntries(order.map((k) => [k, s[k]])), ...(next && { next }) };
 }
 /** A saved programme made safe, or undefined when it is exactly the built-in one, so a later default applies. */
 const ownProgramme = (p: unknown): Programme | undefined => {

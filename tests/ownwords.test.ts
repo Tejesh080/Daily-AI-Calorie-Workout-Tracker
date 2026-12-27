@@ -211,7 +211,7 @@ describe('why a form cannot be sent', () => {
   it('goes away with the first letter typed into the box, or a choice', () => {
     const src = readFileSync('src/feedback.ts', 'utf8');
     expect(src).toContain("addEventListener('input', (e) => said && e.target === said.at && unsay())");
-    expect(src).toContain("addEventListener('click', (e) => said && !('type' in said.at) && said.at.contains(e.target as Node) && unsay())");
+    expect(src).toContain("addEventListener('click', (e) => said && !('type' in said.at) && performance.now() - said.t > 400 && said.at.contains(e.target as Node) && unsay())"); // not by the tap that brought it up
   });
 });
 

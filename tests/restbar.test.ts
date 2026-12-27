@@ -79,6 +79,28 @@ describe('the rest bar', () => {
     vi.advanceTimersByTime(12_000);
     expect(bar.innerHTML).toBe('');
   });
+  // 27 December 2026: a minute after the app was closed in a rest, the workout was back and its clock was not.
+  it('goes on where it was when the app was closed and opened again', async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    const s = open('one', [['bench', 2, '5-8', 180]]);
+    tap('tickset', 'bench|0');
+    const note = kept.get('cutto90.rest')!;
+    tap('restskip');
+    expect(kept.size).toBe(0);
+    vi.advanceTimersByTime(60_000);
+    kept.set('cutto90.rest', note);
+    expect(train.resumeRest()).toBe(true);
+    expect(bar.innerHTML).toContain('2:00');
+    expect(bar.innerHTML).toContain('Next: Barbell bench press');
+    tap('restskip');
+    // Not one that is over, of another workout, or that cannot be read.
+    for (const bad of [note.replace(/"end":\d+/, `"end":${Date.now() - 1000}`), note.replace('"one"', '"two"'), '{', 'null']) {
+      kept.set('cutto90.rest', bad);
+      expect(train.resumeRest()).toBe(false);
+    }
+    expect([train.restNow(), s.ex.bench[0].ok]).toEqual([null, 1]);
+  });
   it('stops when the next set of a superset is done before the rest ran out', () => {
     open('one', [['bench', 2, '5-8', 150, 1], ['row', 2, '6-10', 120]]);
     tap('tickset', 'bench|0');

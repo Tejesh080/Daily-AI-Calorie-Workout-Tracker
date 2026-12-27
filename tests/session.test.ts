@@ -38,7 +38,21 @@ describe('session progress', () => {
   });
 });
 
+describe('last time without reps', () => {
+  it('gives no advice to add a rep to them', () => {
+    expect(nextStep([set(40, ''), set(40, '')], 2, null, false)).toBe('Type your reps today, to see what to try next');
+    expect(nextStep([set('', '')], 1, null, true)).toBe('Type your seconds today, to see what to try next');
+  });
+});
+
 describe('personal bests', () => {
+  it('are the first weight added to an exercise done with your own weight before', () => {
+    const plan: Prescription[] = [['pullup', 1, '5-8', 90], ['bench', 1, '5-8', 90]],
+      old = [sess('old', '2026-11-20', { pullup: [set('', 8)], bench: [set('', 8)] })],
+      now = sess('new', '2026-11-26', { pullup: [set(5, 6)], bench: [set(40, 6)] }, 0);
+    expect(sessionPrs(now, old, plan)).toEqual([{ k: 'pullup', kg: 5, r: 6 }]); // the bench press only had its weight left out
+    expect(sessionPrs(now, [], plan)).toEqual([]);
+  });
   const history = [sess('old', '2026-11-20', { bench: [set(60, 8)], row: [set(50, 10)] })];
   it('flags a lift whose best estimated one-rep max beats every earlier session', () => {
     const s = sess('new', '2026-11-26', { bench: [set(62.5, 8), set(60, 8)], row: [set(50, 9)] }, 0);

@@ -31,7 +31,7 @@ import './views/foodlog';
 import { lookForHealth, syncHealth } from './views/healthconnect';
 import { menu } from './menu';
 import { mealsBack, mealsInside } from './views/meals';
-import { restNow } from './views/train';
+import { restNow, resumeRest } from './views/train';
 import { openProgress } from './views/progress';
 import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
 import './views/mealmove';
@@ -207,6 +207,8 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     windows?.postMessage('saved');
     lookAtNumbers(() => S, idle);
   });
+  // The rest that ran when the app was closed goes on in the app, which then needs no notification at its end.
+  if (resumeRest()) void cancelRestAlert();
   pushWidget(S, today());
   void initNative({
     state: () => ({ sheetOpen: !!sheet, tab, step: canGoBack(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : mealsInside() }),

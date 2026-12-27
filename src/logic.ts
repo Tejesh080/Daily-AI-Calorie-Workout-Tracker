@@ -4,7 +4,7 @@ import { add, dietOf, nutrientGaps, proteinTarget, val, withProtein, zero, type 
 import { moveOf, touched, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, uid } from './util';
 import { planFor, scalePlanDay, type PlanMeal } from './data/plan';
-import { OLD_NAMES, PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
+import { OLD_NAMES, PROG, blocks, canDo, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
@@ -279,10 +279,14 @@ export function lastSets(k: string, of?: Session) {
 }
 /** The next gym session in the rotation of the person's own programme. Other activities do not move it on. */
 export function nextDay() {
-  const { order } = programme();
-  const done = sessions().find((s) => s.done && order.includes(s.day));
-  return done ? order[(order.indexOf(done.day) + 1) % order.length] : order[0];
+  const p = programme(),
+    done = lastDone(p);
+  return done && p.next?.after === done.id && p.order.includes(p.next.k) ? p.next.k : inOrder(p, done);
 }
+/** The last finished workout that is in the plan. */
+const lastDone = (p: Programme) => sessions().find((s) => s.done && p.order.includes(s.day));
+/** The one after it in the order, or the first. */
+const inOrder = ({ order }: Programme, done?: Session) => (done ? order[(order.indexOf(done.day) + 1) % order.length] : order[0]);
 
 /**
  * What a session is called. A workout keeps the name it was given when it started, so renaming a session never
@@ -450,7 +454,7 @@ export function progSuperset(k: string, key: string): boolean {
 /** Changes an exercise's sets, rep range and rest seconds. False for values a workout cannot use. */
 export function progSetPrescription(k: string, key: string, sets: number, reps: string, rest: number): boolean {
   const range = cut(reps.trim(), 20);
-  if (!Number.isInteger(sets) || sets < 1 || sets > 20 || !range) return false;
+  if (!Number.isInteger(sets) || sets < 1 || sets > 20 || !canDo(range)) return false;
   if (!Number.isInteger(rest) || rest < 0 || rest > 600) return false;
   return editProgramme((p) => {
     const row = p.s[k]?.x.find((r) => r[0] === key);
@@ -492,13 +496,22 @@ export function progRemoveSession(k: string): boolean {
   });
 }
 
-/** Moves a session earlier (-1) or later (1) in the rotation. False at the ends and for an unknown session. */
+/**
+ * Moves a session earlier (-1) or later (1) in the rotation. False at the ends and for an unknown session. One that was
+ * next stays next when it trades places with the one done last: "Move earlier" sent it to the back of the order.
+ */
 export function progMoveSession(k: string, dir: -1 | 1): boolean {
-  return editProgramme(({ order }) => {
+  return editProgramme((p) => {
+    const { order } = p;
     const i = order.indexOf(k);
     const j = i + dir;
     if (i < 0 || j < 0 || j >= order.length) return false;
+    const done = lastDone(p),
+      due = nextDay(),
+      keep = !!done && (p.next?.after === done.id || order[i] === done.day || order[j] === done.day);
     [order[i], order[j]] = [order[j], order[i]];
+    delete p.next;
+    if (keep && inOrder(p, done) !== due) p.next = { k: due, after: done.id };
     return true;
   });
 }

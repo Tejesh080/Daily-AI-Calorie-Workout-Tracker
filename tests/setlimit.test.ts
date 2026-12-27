@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ACT as ActMap } from '../src/app';
 import { defaultState, type Session, type SetRow } from '../src/state';
-import { iso, today } from '../src/util';
+import { addDays, iso, today } from '../src/util';
 
 const said: string[] = [];
 vi.mock('../src/feedback', async (orig) => ({ ...(await orig<Record<string, unknown>>()), refuse: (m: string) => void said.push(m) }));
@@ -36,6 +36,7 @@ const open = (ex: Session['ex']): Session => {
   app.S.active = 'now';
   return s;
 };
+const later = () => vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
 const type = (box: string, value: string) => heard.change.forEach((f) => f({ target: { dataset: { set: box }, value } } as unknown as Event));
 
 describe('numbers of a set that can only be a slip of the finger', () => {
@@ -74,13 +75,99 @@ describe('numbers of a set that can only be a slip of the finger', () => {
     tap('finish');
     expect(said.join()).not.toMatch(/how many/);
   });
-  it('leaves the heaviest and the longest real sets alone', () => {
+  it('takes the heaviest and the longest real sets, after asking once', () => {
     const s = open({ bench: [set(600, 12), set('', 250)], plank: [set('', 1200)] });
+    for (const k of ['bench|0', 'bench|1', 'plank|0']) {
+      tap('tickset', k);
+      tap('tickset', k); // the second of two fast taps is no answer
+      expect(Object.values(s.ex).flat().some((x) => x.ok && x === s.ex[k.split('|')[0]][+k.split('|')[1]])).toBe(false);
+      later();
+      tap('tickset', k);
+    }
+    expect([...new Set(said)]).toEqual(['600 kg is a lot for one set. If 600 kg is right, tap the tick again.', '250 reps is a lot for one set. If 250 is right, tap the tick again.', '1,200 seconds is a long hold. If 1200 s is right, tap the tick again.']);
+    expect(Object.values(s.ex).flat().map((x) => x.ok)).toEqual([1, 1, 1]);
+  });
+});
+
+// A missed dot, 425 for 42.5, was the record, the chart and next time's weights without a word (27 December 2026).
+describe('a weight that looks like a slip', () => {
+  const before = (kg: number) => (app.S.lifts.old = { id: 'old', day: 'UA', date: addDays(today(), -3), name: 'Upper A', plan: [['bench', 2, '5-8', 0]], ex: { bench: [set(kg, 8, 1)] }, t0: Date.now() - 3 * 864e5, done: 1 });
+  const focus = (box: string) => heard.focusin.forEach((f) => f({ target: { dataset: { set: box } } } as unknown as Event));
+  const typed = (box: string, v: string) => (focus(box), type(box, v));
+  it('is asked about, kept to its own set, and right with a second tick', () => {
+    before(42.5);
+    const s = open({ bench: [set(42.5, ''), set(42.5, ''), set(42.5, '')] });
+    typed('bench|0|kg', '425');
+    expect(said).toEqual(['Last time it was 42.5 kg. Is 425 kg right?']);
+    expect(s.ex.bench.map((x) => x.kg)).toEqual([425, 42.5, 42.5]);
+    typed('bench|0|r', '8');
+    tap('tickset', 'bench|0');
+    expect(said.at(-1)).toBe('Last time it was 42.5 kg. If 425 kg is right, tap the tick again.');
+    expect(s.ex.bench[0].ok).toBe(0);
+    later();
+    tap('tickset', 'bench|0');
+    expect(s.ex.bench).toEqual([set(425, 8, 1), set(425, ''), set(425, '')]);
+    // The next sets at that weight are not asked about again.
+    said.length = 0;
+    tap('tickset', 'bench|1');
+    expect([said, s.ex.bench[1].ok]).toEqual([[], 1]);
+  });
+  it('typed right the second time goes on to the later sets, as any other', () => {
+    before(42.5);
+    const s = open({ bench: [set(42.5, ''), set(42.5, '')] });
+    typed('bench|0|kg', '450');
+    typed('bench|0|kg', '45');
+    expect(s.ex.bench.map((x) => x.kg)).toEqual([45, 45]);
+    tap('tickset', 'bench|0');
+    expect(s.ex.bench[0].ok).toBe(1);
+  });
+  it('takes the tick off a set changed to it, and the reps of a right one do not ask about it again', () => {
+    before(42.5);
+    const s = open({ bench: [set(45, 8, 1), set(45, '')] });
+    typed('bench|0|kg', '450');
+    expect(s.ex.bench[0].ok).toBe(0);
+    expect(said).toEqual(['Last time it was 42.5 kg. Is 450 kg right? Then tick the set again.']);
+    tap('tickset', 'bench|0');
+    later();
+    tap('tickset', 'bench|0');
+    typed('bench|0|r', '7');
+    expect(s.ex.bench[0]).toEqual(set(450, 7, 1));
+  });
+  it('is not counted by finishing the workout before it was ticked', () => {
+    before(42.5);
+    const s = open({ bench: [set(425, 8), set(42.5, 8, 1)] });
+    tap('finish');
+    expect(said).toEqual(['Barbell bench press: last time it was 42.5 kg. If 425 kg is right, tick the set first.']);
+    expect(s.done).toBe(0);
+  });
+  it('is none for a normal step up, the first time, or light dumbbells', () => {
+    before(20);
+    const s = open({ bench: [set(60, 8), set(65, 8)] });
     tap('tickset', 'bench|0');
     tap('tickset', 'bench|1');
-    tap('tickset', 'plank|0');
+    delete app.S.lifts.old;
+    const first = open({ bench: [set(20, 8), set(140, 5)] });
+    tap('tickset', 'bench|0');
+    tap('tickset', 'bench|1');
+    before(2);
+    open({ bench: [set(10, 8)] });
+    tap('tickset', 'bench|0');
     expect(said).toEqual([]);
-    expect(Object.values(s.ex).flat().map((x) => x.ok)).toEqual([1, 1, 1]);
+    expect([...s.ex.bench, ...first.ex.bench].map((x) => x.ok)).toEqual([1, 1, 1, 1]);
+  });
+});
+
+describe('two fast taps on a tick', () => {
+  it('are one: the set stays done', () => {
+    const s = open({ bench: [set(60, 8), set(60, '')] });
+    tap('tickset', 'bench|0');
+    tap('tickset', 'bench|0');
+    expect(s.ex.bench[0].ok).toBe(1);
+    later();
+    tap('tickset', 'bench|0');
+    expect(s.ex.bench[0].ok).toBe(0);
+    tap('tickset', 'bench|0');
+    expect(s.ex.bench[0].ok).toBe(1);
   });
 });
 

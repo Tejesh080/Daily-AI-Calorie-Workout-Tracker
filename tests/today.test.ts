@@ -685,6 +685,11 @@ describe('Strength card rows', () => {
     expect(html).toContain('+6.3 kg in 5 weeks');
     expect(html).toContain('class="lchg up"');
   });
+  it('says days for workouts that are days apart, not a week', async () => {
+    const { liftRow } = await lift(),
+      by = (to: string) => liftRow('Squat', [{ date: '2026-12-01', v: 100 }, { date: to, v: 103.2 }]);
+    expect(['2026-12-02', '2026-12-05', '2026-12-08', '2026-12-11', '2026-12-15'].map((d) => by(d).match(/kg in ([^<]+)/)![1])).toEqual(['1 day', '4 days', '1 week', '10 days', '2 weeks']);
+  });
   it('draws an end dot on every line, with one session or many', async () => {
     const { liftRow } = await lift();
     expect(liftRow('Squat', [{ date: '2026-10-26', v: 100 }, { date: '2026-11-30', v: 106.3 }])).toContain('class="lend"');

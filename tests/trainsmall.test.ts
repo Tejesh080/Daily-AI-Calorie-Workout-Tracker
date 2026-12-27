@@ -61,14 +61,18 @@ describe('finishing a workout', () => {
     expect(s.ex.bench.map((x) => x.ok)).toEqual([1, 1]);
     expect(s.ex.row[0].ok).toBe(0); // only the weight, filled in from last time
   });
+  /** Not the second of two fast taps. */
+  const later = () => vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
   it('does not count a set whose tick was taken off again', () => {
     const s = open({ bench: [set(60, 8), set(60, ''), set(60, 5)] });
     tap('tickset', 'bench|0');
     tap('tickset', 'bench|1');
     expect(s.ex.bench[1].r).toBe(8); // the top of the range, as before
+    later();
     tap('tickset', 'bench|1');
     expect(s.ex.bench[1]).toEqual(set(60, '')); // back to how it was
     tap('tickset', 'bench|2');
+    later();
     tap('tickset', 'bench|2');
     expect(s.ex.bench[2].r).toBe(5); // typed by the person, so it stays in the box
     tap('finish');

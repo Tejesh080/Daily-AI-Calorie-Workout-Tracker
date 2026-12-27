@@ -323,8 +323,11 @@ export function liftRow(name: string, pts: LiftPt[], k = ''): string {
     b = pts[pts.length - 1].v,
     diff = b - a,
     flat = Math.abs(diff) < 0.05,
-    weeks = Math.max(1, Math.round((parseDate(pts[pts.length - 1].date).getTime() - parseDate(pts[0].date).getTime()) / 6048e5));
-  const change = flat || pts.length < 2 ? 'steady' : `${signedKg(diff)} kg in ${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+    days = Math.max(1, Math.round((parseDate(pts[pts.length - 1].date).getTime() - parseDate(pts[0].date).getTime()) / 864e5)),
+    weeks = Math.round(days / 7),
+    // Two workouts four days apart are no week.
+    long = days < 14 && days !== 7 ? `${days} ${days === 1 ? 'day' : 'days'}` : `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+  const change = flat || pts.length < 2 ? 'steady' : `${signedKg(diff)} kg in ${long}`;
   return sparkRow({
     name,
     num: b.toFixed(0),

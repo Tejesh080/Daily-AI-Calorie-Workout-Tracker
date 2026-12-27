@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
 import { defaultState, type Session, type SetRow } from '../src/state';
-import { isTimed, topOfRange, type Prescription } from '../src/data/workouts';
+import { canDo, isTimed, topOfRange, type Prescription } from '../src/data/workouts';
 import { progAddExercise, progSetPrescription, progSwapExercise, programme } from '../src/logic';
 import { addExercise, customKey, planOf, restText, sessionProgress, setText, setsText, swapExercise } from '../src/session';
 import { pastSets } from '../src/views/progress';
@@ -29,6 +29,17 @@ describe('a rep range as typed', () => {
     const tops: [string, number | null][] = [['5-8', 8], ['5', 5], ['8 to 12', 12], ['8–12', 12], ['12 each leg', 12], ['30-45 s', 45], ['1-2 min', 120], ['1 min', 60], ['max', null]];
     expect(tops.map(([r]) => topOfRange(r))).toEqual(tops.map(([, n]) => n));
   });
+  // 27 December 2026: "12-8", "0", "5-8-10" and "abc" were saved, and the set ticked as 8 or without reps.
+  it('is taken only when it can be done', () => {
+    const good = ['8-12', '5', '8 to 12', '8–12 reps', '12 each leg', '12+', 'up to 12', '12, 10, 8', '30-45 s', '45s', '1-2 min', '30 s each side', 'max', 'as many as you can', 'AMRAP', 'to failure'];
+    const bad = ['', '0', '12-8', '5-8-10', 'abc', '3 x 8', '-5', '8-', '0-5', '5000', '45-30 s', '2 hours 3', '90 min'];
+    expect(good.filter((r) => !canDo(r))).toEqual([]);
+    expect(bad.filter((r) => canDo(r))).toEqual([]);
+    expect(bad.map((r) => progSetPrescription('UA', 'bench', 4, r, 90))).toEqual(bad.map(() => false));
+  });
+  it('from a plan saved before counts as its larger number, and "0" as none', () => {
+    expect([topOfRange('12-8'), topOfRange('0')]).toEqual([12, null]);
+  });
   it('shows reps and kilos for "8-12 reps", seconds for "30-45 sec"', () => {
     const head = (range: string) => /<div class="set seth">.*?<\/div>/.exec(vSession(open([['bench', 1, range, 150]])))![0];
     expect(head('8-12 reps')).toContain('<span>Reps</span>');
@@ -38,7 +49,7 @@ describe('a rep range as typed', () => {
     expect(pastSets(s)).toContain('60&nbsp;kg&nbsp;×&nbsp;10');
   });
   it('never reaches the page as code', () => {
-    progSetPrescription('UA', 'bench', 4, '<img src=x>', 90);
+    progSetPrescription('UA', 'bench', 4, '8 a <img src=x>', 90);
     expect(vTrain()).not.toContain('<img');
     expect(vTrain()).toContain('&lt;img');
   });

@@ -79,6 +79,12 @@ describe('a past workout opened to fix it', () => {
     expect(card).toContain('50 min');
     expect(card).not.toContain('id="spmin"');
     expect(page).toContain('Save changes');
+    // Nothing in it reads like one in progress.
+    expect(card).toContain('A past workout. Change what is wrong, then tap Save changes.');
+    expect(page).not.toMatch(/All sets done|Up next|walk uphill|Today, try|Now: /);
+    S.lifts.b.ex.bench.push({ kg: 70, r: '', ok: 0 }); // open, not folded to its name
+    expect(train.vSession(S.lifts.b)).toContain('The time before: 60');
+    expect(train.vSession(S.lifts.b)).not.toMatch(/Up next|Today, try|Now: |data-act="usekg"/);
     expect(page).toContain('Delete workout');
   });
 

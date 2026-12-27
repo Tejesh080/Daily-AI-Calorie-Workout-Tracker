@@ -1,8 +1,8 @@
 // Pure helpers for the active workout screen and its finish summary.
 import { S } from './app';
-import { blocks, defaultProgramme, dropRow, HOME_EX, LIB, OWN_WEIGHT, isTimed, liftScore, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { blocks, defaultProgramme, dropRow, HOME_EX, LIB, MOST_KG, MOST_REPS, MOST_SECONDS, OWN_WEIGHT, isTimed, liftScore, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
 import type { Session, SetRow } from './state';
-import { iso } from './util';
+import { fmt, iso } from './util';
 
 const lifted = (x: SetRow) => !!x.ok && +x.kg > 0 && +x.r > 0;
 
@@ -44,7 +44,7 @@ const most = (sets: SetRow[] | undefined) => (sets ?? []).reduce<SetRow | null>(
 
 /**
  * What this session did better than every other finished one: the heaviest lift by its estimated best single; the
- * longest hold; or the most reps with your own weight. A first-ever log is not a best, and neither are reps of a lift
+ * longest hold; the most reps with your own weight, or the first weight added to it. A first-ever log is not a best, and neither are reps of a lift
  * whose weight was left out.
  */
 export function sessionPrs(s: Session, history: Session[], plan: Prescription[]): PR[] {
@@ -56,7 +56,9 @@ export function sessionPrs(s: Session, history: Session[], plan: Prescription[])
       top = timed ? null : best(s.ex[k]);
     if (top) {
       const prev = Math.max(0, ...same.map((h) => best(h.ex[k])).map((b) => (b ? liftScore(+b.kg, +b.r) : 0)));
-      if (prev > 0 && liftScore(+top.kg, +top.r) > prev + 1e-9) out.push({ k, kg: +top.kg, r: +top.r });
+      // The first weight added to a push-up or a pull-up is more than before, once it was done without.
+      const added = !prev && isBodyweight(k) && same.some((h) => most(h.ex[k]));
+      if (added || (prev > 0 && liftScore(+top.kg, +top.r) > prev + 1e-9)) out.push({ k, kg: +top.kg, r: +top.r });
       continue;
     }
     const m = timed || ownWeight(k, s.ex[k] ?? []) ? most(s.ex[k]) : null,
@@ -132,16 +134,35 @@ export function restAlert(r: { end: number; total: number; name: string; done?: 
   return { at: r.end, title: 'Rest over', body: `Next: ${r.name}` };
 }
 
-/** More than this in one set is a slip of the finger, and would be a personal best nobody can beat: kilos, reps, seconds. */
-const MOST_KG = 1000,
-  MOST_REPS = 1000,
-  MOST_SECONDS = 3600;
 /** What is wrong with the numbers of a set, or ''. */
 export const setIssue = (x: SetRow, timed: boolean): string => {
   if (+x.kg > MOST_KG) return 'That is more than 1,000 kg. Check the weight.';
   if (+x.r > (timed ? MOST_SECONDS : MOST_REPS)) return timed ? 'That is more than an hour. Check the seconds.' : 'That is more than 1,000 reps. Check the number.';
   return '';
 };
+
+/** What the numbers of a set are measured by: last time's sets, the other sets done today, and the top of the range. */
+export interface Beside { last: SetRow[] | null; today: SetRow[]; top: number | null; timed: boolean }
+const topKg = (sets: SetRow[] | null) => Math.max(0, ...(sets ?? []).map((x) => +x.kg || 0));
+/**
+ * What makes a number of a set look like a slip that setIssue() lets through, as [why, the number], or null: 425 for 42.5
+ * became the record, the chart and next time's weights without a word (27 December 2026). More than three times what was
+ * lifted before, or with nothing to go by more than 250 kg; for reps and seconds by the plan too. It is asked about, never
+ * refused: a set can be ticked all the same.
+ */
+export function oddSet(x: SetRow, { last, today, top, timed }: Beside, only?: 'kg' | 'r'): [why: string, what: string] | null {
+  const kg = +x.kg || 0,
+    before = topKg(last),
+    now = topKg(today),
+    most = Math.max(before, now);
+  if (only !== 'r' && (before ? kg > most * 3 && kg >= most + 15 : kg > Math.max(250, now)))
+    return [!before ? `${fmt(kg)} kg is a lot for one set.` : now > before ? `The most today was ${now} kg.` : `Last time it was ${before} kg.`, `${kg} kg`];
+  const r = +x.r || 0,
+    usual = Math.max(top ?? 0, ...[...(last ?? []), ...today].map((y) => +y.r || 0));
+  if (only !== 'kg' && r > (timed ? Math.max(usual ? 600 : 1200, usual * 3) : usual ? Math.max(50, usual * 3) : 200))
+    return timed ? [`${fmt(r)} seconds is a long hold.`, `${r} s`] : [`${fmt(r)} reps is a lot for one set.`, `${r}`];
+  return null;
+}
 
 /** Why a set without reps cannot be done, or ''. One ticked with an empty box is given the plan's own number first. */
 export const repsMissing = (x: SetRow, timed: boolean) => (+x.r > 0 ? '' : timed ? 'Type how many seconds it was.' : 'Type how many reps you did.');
@@ -245,6 +266,8 @@ const jump = (last: SetRow[]) => {
  * for sets done with your own weight (ownWeight()).
  */
 export function nextStep(last: SetRow[], n: number, top: number | null, timed: boolean, own = false): string {
+  // Nothing to go by: the reps were never typed.
+  if (!last.some((x) => +x.r > 0)) return timed ? 'Type your seconds today, to see what to try next' : 'Type your reps today, to see what to try next';
   const hit = hitTop(last, n, top);
   // Your own weight: more reps, then a harder version (hands lower for push-ups, a pause in the squat), never kilos.
   if (own && !timed) {
