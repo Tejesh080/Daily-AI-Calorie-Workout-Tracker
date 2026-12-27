@@ -124,7 +124,7 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
     W = c.clientWidth,
     H = c.clientHeight;
   if (!g || !W || !H) return;
-  const dark = onDark(c),
+  const dark = (c.dataset.on ??= onDark(c) ? 'dark' : 'light') === 'dark',
     set = dark ? 'dark' : 'light',
     empty = pic(`${set}-empty`),
     full = pic(`${set}-full`),
@@ -308,8 +308,9 @@ export function tumblers() {
   if (!watching) {
     watching = true;
     // the phone turns dark or light: other pictures
-    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', wake);
-    new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    const turn = () => (all().forEach((c) => delete c.dataset.on), wake());
+    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', turn);
+    new MutationObserver(turn).observe(document.documentElement, { attributeFilter: ['data-theme'] });
     // a finger on the big glass makes a wave there
     document.addEventListener('pointerdown', (e) => {
       const c = e.target as HTMLElement;
@@ -331,11 +332,15 @@ function tick() {
   frame = 0;
   const now = performance.now();
   let busy = false;
-  for (const c of all()) {
+  const cs = all(),
+    sheet = cs.some((c) => c.dataset.id === 'sheet');
+  for (const c of cs) {
     const w = waters.get(c.dataset.id!);
     if (!w) continue;
-    if (w.ms && flow(w, now)) busy = true;
-    paint(c, w, now);
+    const moves = w.ms > 0 && flow(w, now);
+    if (moves) busy = true;
+    // the small one behind the open sheet is drawn once it is still, not sixty times a second
+    if (!moves || !sheet || c.dataset.id === 'sheet') paint(c, w, now);
   }
   if (busy) wake();
 }

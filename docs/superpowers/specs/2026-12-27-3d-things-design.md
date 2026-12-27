@@ -19,4 +19,4 @@ Considered and left out:
 | a film of a glass filling | one speed, one amount; ours has to go from any level to any other |
 | ready-made 3D icons | everybody has them |
 
-What a phone loads: about 120 KB, kept after the first time. At rest it costs nothing: no clock runs.
+What a phone loads: about 120 KB for Today, and about 100 KB more the first time the water sheet opens, whose slab is the other way round; both are kept. At rest it costs nothing: no clock runs.
