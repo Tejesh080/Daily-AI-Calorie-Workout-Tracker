@@ -116,6 +116,16 @@ describe('AI allowance for everyone signed in', () => {
     await asServer(() => db.query('select public.ai_refund($1)', [A])); // the AI could not be reached: that one counts for nobody
     expect(await asServer(() => free(B, 10, 3))).toBe(2);
   });
+  it('is counted one after another: two at the same moment both saw the last one free', async () => {
+    // One connection cannot race itself. Forty at once against a real Postgres: a limit of 50 let 67 to 84 through, and now 50.
+    await asServer(async () => {
+      await db.exec('begin');
+      await free(A);
+      expect((await db.query<{ n: number }>("select count(*)::int as n from pg_locks where locktype = 'advisory' and granted")).rows[0].n).toBe(1);
+      await db.exec('commit');
+      expect((await db.query<{ n: number }>("select count(*)::int as n from pg_locks where locktype = 'advisory'")).rows[0].n).toBe(0);
+    });
+  });
   it('is off with a limit of 0, or one that is not a number', async () => {
     for (const [cap, all] of [[0, 100], [3, 0], [null, 100], [3, null]] as [number, number][]) expect(await asServer(() => free(A, cap, all))).toBe(-3);
   });
