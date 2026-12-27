@@ -6,7 +6,7 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 ## Start here: what is waiting, 27 December 2026
 
-**Evening of 27 December.** The mic of the keyboard works in the app (`captureInput`), the four meals have a thing in 3D and say how they stand, protein, carbs and fat are dials of liquid like the step ring, and the big calorie ring keeps its ticks: the owner said yes to all of it for main once the Android check passes. The rules were split up by topic (`docs/rules/`). An opened dish with its picture on top is on the work branch and waits for the owner's yes.
+**Evening of 27 December.** The mic of the keyboard works in the app (`captureInput`), the four meals have a thing in 3D and say how they stand, protein, carbs and fat are dials of liquid like the step ring, and the big calorie ring keeps its ticks: the owner said yes to all of it. The rules were split up by topic (`docs/rules/`). An opened dish shows its picture on top, whole. All of it is on main.
 
 **The owner's six points of 27 December 2026** are on main and live (`8aaefff`): no light that moves over cards, no flash of the +, no "Move, copy or save", icons in Settings, a new swipe on foods, and Micronutrients with tiles, a dial and a page for each: `docs/superpowers/specs/2026-12-27-micronutrients-design.md`. The clean-up of the same day went before them (`7a40660`).
 
