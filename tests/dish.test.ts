@@ -284,7 +284,7 @@ describe('Edit meal', () => {
     expect(page.html()).not.toMatch(/[¼½¾]/);
     all('492.5');
     app.renderSheet();
-    expect(read(page.html())).toContain('7 foods, 493 g, today 810 kcal 52 g protein, 75 g carbs, 33 g fat');
+    expect(read(page.html())).toContain('7 foods, 493 g, today 812 kcal 52 g protein, 75 g carbs, 33 g fat');
     expect(app.S.days[T].e[0].g).toBe(300);
     submit('dishsave');
     expect(app.S.days[T].e.map((e) => e.g)).toEqual([150, 70, 65, 65, 60, 40, 42.5]);

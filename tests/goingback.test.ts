@@ -72,3 +72,44 @@ describe('a sheet that is open', () => {
     expect([app.sheet, app.tab]).toEqual(['quick', 'progress']);
   });
 });
+
+// 27 December 2026: with a food open on the first screen, Back had no page of the app to go to and closed the website.
+describe('the browser’s Back with no page of the app before', () => {
+  let steps: { state: any }[] = [],
+    now = 0,
+    left = 0;
+  const go = (n: number) => {
+    if (!steps[now + n]) return void left++;
+    now += n;
+    app.stepMoved();
+  };
+  beforeEach(() => {
+    steps = [{ state: null }];
+    now = left = 0;
+    vi.stubGlobal('history', {
+      get state() { return steps[now].state; },
+      replaceState: (s: unknown) => void (steps[now].state = s),
+      pushState: (s: unknown) => void (steps = [...steps.slice(0, ++now), { state: s }]),
+      back: () => go(-1),
+      forward: () => go(1),
+    });
+  });
+  it('closes the sheet and stays, as often as one is opened', () => {
+    for (let i = 0; i < 3; i++) {
+      app.openSheet('quick');
+      go(-1);
+      expect(app.sheet).toBeNull();
+      expect([now, steps.length, left]).toEqual([1, 2, 0]);
+    }
+  });
+  it('leaves with one tap when no sheet is open', () => {
+    app.openSheet('quick');
+    app.closeSheet();
+    go(-1);
+    expect(left).toBe(1);
+  });
+  it('is left alone by a page that is only opened', () => {
+    app.stepMoved();
+    expect([steps, left]).toEqual([[{ state: null }], 0]);
+  });
+});

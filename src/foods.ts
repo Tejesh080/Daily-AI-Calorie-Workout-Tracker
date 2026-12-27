@@ -1,6 +1,6 @@
 import { noteFault } from './crash';
 import { NKEYS, macroIssue, type NKey, type NVec } from './nutrients';
-import { plainPortions, servingName, severalOf } from './portions';
+import { plainPortions, servingName, severalOf, oursIs } from './portions';
 import { cut, esc, grams, portionName, sig, timeLimit, withUnits, asParts } from './util';
 import { plainName, shownName } from './names';
 import type { Est } from './estimate';
@@ -86,7 +86,7 @@ const checkColumns = (raw: Raw) => {
  * weigh the same are one.
  */
 function named(name: string, src: Food['src'], v: NVec, portions: Food['portions']): Food['portions'] {
-  if (src === 'f' || src === 's' || !portions.length) return plainPortions({ name, src, v, portions });
+  if (src === 'f' || src === 's' || !portions.length || oursIs(name)) return plainPortions({ name, src, v, portions });
   if (portions.every(([l]) => portionName(l) === l)) return portions;
   const out: Food['portions'] = [];
   for (const [l, g] of portions) {
@@ -116,7 +116,9 @@ function toFood([id, name, src, v, portions, tags]: RawRow): Food {
 }
 /** The table's name as the search reads it. An American biscuit is a soft bun, not what "biscuit" means here. */
 const asSearched = (name: string) => name.replace(/^(?=Biscuits?\b)/, 'American ').replace(', excluding honey roasted', '');
-const hayOf = (f: Food) => ' ' + norm(asSearched(f.name) + (ALIASES[f.name] ? ' ' + ALIASES[f.name] : '')) + ' ';
+/** A sign for cholesterol, for the search only: a mayonnaise without it came up for "chole". */
+const NO_CHOLE = 'cstrl';
+const hayOf = (f: Food) => ' ' + norm(asSearched(f.name) + (ALIASES[f.name] ? ' ' + ALIASES[f.name] : '')).replace(/\bcholesterol\b/g, NO_CHOLE) + ' ';
 function commit(fs: Food[], h: string[]) {
   foods = fs;
   hay = h;
@@ -173,8 +175,8 @@ export const norm = (s: string) =>
  * common spellings. A search word matches a food if the word itself or any of these alternatives matches.
  */
 export const SYN: Record<string, string | string[]> = {
-  yoghurt: 'yogurt', dahi: ['yogurt', 'curd'], curd: ['yogurt', 'dahi'], chapati: 'roti', chapathi: 'roti', chappati: 'roti',
-  phulka: 'roti', roti: 'chapati', dahl: 'dal', dhal: 'dal', daal: 'dal', capsicum: 'peppers', aubergine: 'eggplant',
+  yoghurt: 'yogurt', dahi: ['yogurt', 'curd'], curd: ['yogurt', 'dahi'], chapati: 'roti',
+  phulka: 'roti', roti: 'chapati', capsicum: 'peppers', aubergine: 'eggplant',
   brinjal: 'eggplant', baingan: ['eggplant', 'brinjal'], courgette: 'zucchini', coriander: 'cilantro', mince: 'ground',
   minced: 'ground', prawn: 'shrimp', prawns: 'shrimp', rockmelon: 'cantaloupe', beetroot: 'beets', silverbeet: 'chard',
   biscuit: 'cookie', biscuits: 'cookies', lollies: 'candy', crisps: 'chips', chickpea: ['chickpeas', 'chana', 'channa'],
@@ -191,15 +193,28 @@ export const SYN: Record<string, string | string[]> = {
   sooji: ['semolina', 'suji', 'rava'], suji: ['semolina', 'sooji', 'rava'], rava: ['semolina', 'suji', 'sooji'],
   rawa: ['semolina', 'rava'], kurma: 'korma', anda: 'egg', ande: 'egg', murgh: 'chicken', murg: 'chicken',
   machli: 'fish', macchi: 'fish', machhi: 'fish', gosht: 'mutton', keema: ['mince', 'ground'], paratha: 'parantha',
-  parantha: 'paratha', khichdi: ['khichri', 'khitchdi'], khichri: ['khichdi', 'khitchdi'], poori: 'puri', puri: 'poori',
-  idly: 'idli', idlis: 'idli', biriyani: 'biryani', briyani: 'biryani', sambhar: 'sambar', uthappam: 'uttapam', dosai: 'dosa', vadai: 'vada',
-  bhajiya: 'pakora', bhajia: 'pakora', bhajji: 'pakora', bajji: 'pakora', pakode: 'pakora', kadai: 'kadhai', karahi: 'kadhai', tinda: 'tinde',
-  bhature: 'bhatura', chhole: 'chole', chola: 'chole', cholay: 'chole',
+  parantha: 'paratha', khichdi: ['khichri', 'khitchdi'], poori: 'puri', puri: 'poori',
+  idly: 'idli', idlis: 'idli', sambhar: 'sambar', uthappam: 'uttapam', dosai: 'dosa', vadai: 'vada',
+  kadai: 'kadhai', karahi: 'kadhai', tinda: 'tinde',
+  bhature: 'bhatura',
   chai: 'tea', chawal: 'rice', bhaat: 'rice', sabji: 'sabzi', subzi: 'sabzi', makhana: ['fox nut', 'lotus seed'],
   whisky: 'whiskey', oat: 'oatmeal', oats: 'oatmeal', veg: 'vegetable',
   // The words src/names.ts shows in place of the American ones.
   grilled: 'broiled', flavour: 'flavor', flavoured: 'flavored', fibre: 'fiber', omelette: 'omelet', chilli: 'chili', chillies: ['chili', 'peppers hot'],
 };
+
+/**
+ * One word written in several ways. Unlike a synonym it is the very word: "daal" must find what "dal" finds, in the same
+ * order, and not the dishes that only have it in their names (27 December 2026: pohe, kichdi, pulav and laddu found nothing).
+ */
+const SPELL: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    dal: 'daal dhal dahl daul', poha: 'pohe pohay pauha', khichdi: 'kichdi kichadi khichadi khichri kitchari khitchdi', pulao: 'pulav pulaav pulaw pulav palav',
+    ladoo: 'laddu laddoo ladu laddus laddoos ladoos', biryani: 'biriyani briyani biriani biryaani', pakora: 'pakoda pakode pakore pakodas pakoras bhajiya bhajia bhajji bajji', chole: 'chhole chola cholay',
+    roti: 'rotti', chapati: 'chapathi chappati chapatti chappathi', jaggery: 'gud gur', basmati: 'basmathi', [NO_CHOLE]: 'cholesterol',
+  }).flatMap(([is, ways]) => ways.split(' ').map((w) => [w, is])),
+);
+const spelt = (t: string) => t.split(' ').map((w) => (Object.prototype.hasOwnProperty.call(SPELL, w) ? SPELL[w] : w)).join(' ');
 
 /**
  * Everyday names made of several words, or words the plain word matcher gets wrong, rewritten to what the
@@ -208,6 +223,9 @@ export const SYN: Record<string, string | string[]> = {
 const PHRASES: [string, string][] = [
   // Not among the ALIASES: kheer, a sweet, is the beginning of kheera.
   ['kheera', 'cucumber'],
+  ['kitkat', 'kit kat'],
+  ['bourbon whisky', 'whiskey'],
+  ['bourbon whiskey', 'whiskey'],
   ['kakdi', 'cucumber'],
   ['spring onion', 'green onion'],
   ['flat white', 'latte'],
@@ -251,7 +269,7 @@ const PHRASES: [string, string][] = [
 
 /** The search text with everyday phrases swapped for the database's words. */
 export function rewriteQuery(q: string): string {
-  let t = ` ${norm(q)} `;
+  let t = ` ${spelt(norm(q))} `;
   const done: string[] = [];
   // Each phrase is swapped for a marker first, so a replacement is never itself rewritten ("fries" inside "french fries").
   PHRASES.forEach(([from], i) => {
@@ -274,7 +292,12 @@ export const ALIASES: Record<string, string> = {
   'Milk, reduced fat (2%)': 'double toned milk',
   'Milk, fat free (skim)': 'skimmed',
   'Milk, indian buffalo, fluid': 'full cream milk',
-  'Rice, white, cooked, no added fat': 'chawal bhaat',
+  'Rice, white, cooked, no added fat': 'chawal bhaat basmati',
+  'Curd rice (Dahi bhaat/Dahi chawal/ Perugu annam/Daddojanam/Thayir saadam)': 'thayir sadam thayir satham',
+  'Nuts, coconut water (liquid from coconuts)': 'nariyal pani nariyal paani',
+  'Chickpea flour (besan)': 'gram flour',
+  'Semolina, unenriched': 'suji sooji rava rawa',
+  'Wheat flour, white, all-purpose, enriched, unbleached': 'maida',
   'Egg, whole, boiled or poached': 'anda ubla anda',
   'Nutritional powder mix, whey based, NFS': 'whey protein powder',
   "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)": 'atta',
@@ -304,7 +327,7 @@ export const ALIASES: Record<string, string> = {
   'Chapati/Roti': 'chapathi chappati phulka fulka tandoori roti tawa roti rumali roti',
   Naan: 'butter naan garlic naan tandoori naan plain naan',
   'Dal tadka (toor dal), home style': 'dal fry yellow dal',
-  'Okra, fresh, cooked, fat added': 'bhindi sabzi bhindi masala bhindi fry',
+  "Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)": 'bhindi masala bhindi fry',
   'Cabbage, green, cooked with oil': 'cabbage sabzi patta gobi pattagobhi band gobi',
   'Gourd, dishcloth (towelgourd), cooked, boiled, drained, without salt': 'turai tori ridge gourd sabzi',
   'Balsam-pear (bitter gourd), pods, cooked, boiled, drained, without salt': 'karela',
@@ -323,7 +346,7 @@ export const ALIASES: Record<string, string> = {
   'Potato chips, plain': 'crisps',
   'Cereal, corn flakes, plain': 'cornflakes',
   'Cereal, granola': 'muesli',
-  'Sugar, brown': 'jaggery gur gud',
+  'Sugar, brown': 'jaggery',
   'Sugar cane beverage': 'sugarcane juice ganne ka ras',
   'Mango nectar': 'mango juice frooti maaza',
   'Water, carbonated, plain': 'soda water club soda',
@@ -357,6 +380,8 @@ export const ALIASES: Record<string, string> = {
   'Cookie, butter or sugar': 'good day butter biscuit',
   'Snacks, corn-based, extruded, puffs or twists, cheese-flavor': 'kurkure cheetos',
   'Candies, milk chocolate': 'cadbury chocolate bar',
+  'Cookie, chocolate sandwich': 'oreo bourbon biscuit chocolate cream biscuit',
+  'Candies, MARS SNACKFOOD US, MILKY WAY Bar': '5 star five star',
   'Bhujia sev (packet namkeen)': 'haldiram bikaji aloo bhujia mixture farsan',
   'Roasted chana (chickpeas)': 'bhuna chana bhune chane phutana sattu',
   'Chicken kathi roll, home style': 'chicken frankie roll',
@@ -480,6 +505,7 @@ export const STAPLES = new Set([
   "Pineapple, raw",
   "Raisins",
   "Dates, medjool",
+  "Chickpea flour (besan)",
 ]);
 
 // The user's own and scanned foods beat even a staple of exactly the name typed (that one can gain about 44).
@@ -522,8 +548,10 @@ const USUAL: Record<string, string> = {
   chocolate: 'Candies, milk chocolate', atta: "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)", 'aloo bhujia': 'Bhujia sev (packet namkeen)',
   'kathi roll': 'Chicken kathi roll, home style', frankie: 'Chicken kathi roll, home style', namkeen: 'Bhujia sev (packet namkeen)', bhujia: 'Bhujia sev (packet namkeen)', sev: 'Bhujia sev (packet namkeen)',
   'soya chunks': 'Textured vegetable protein, dry', 'soy chunks': 'Textured vegetable protein, dry', chana: 'Chickpeas, from dried, no added fat',
+  rasam: 'Rasam with tamarind (Puli rasam/ Chintapandu rasam/ Charu/Saaru)', pakora: 'Mixed vegetable pakora/pakoda', oreo: 'Cookie, chocolate sandwich', bourbon: 'Cookie, chocolate sandwich',
+  besan: 'Chickpea flour (besan)', 'gram flour': 'Chickpea flour (besan)', maida: 'Wheat flour, white, all-purpose, enriched, unbleached', suji: 'Semolina, unenriched', sooji: 'Semolina, unenriched', rava: 'Semolina, unenriched', rawa: 'Semolina, unenriched', semolina: 'Semolina, unenriched',
   pickle: 'Mango pickle (Aam ka achaar)', achar: 'Mango pickle (Aam ka achaar)', achaar: 'Mango pickle (Aam ka achaar)',
-  keema: 'Pea keema curry (Matar keema ki sabzi)', bhindi: 'Okra, fresh, cooked, fat added',
+  keema: 'Pea keema curry (Matar keema ki sabzi)', bhindi: "Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)", 'bhindi masala': "Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)", 'bhindi fry': "Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)",
 };
 
 const PLACE = /, (?:from )?(fast food|restaurant|school lunch|school|other sources)$/i;
@@ -642,7 +670,7 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
   const plainQuery = !qt.some((g) => g.includes('with'));
   // The last word may still be being typed, unless its ending says it is whole ("peas", "strawberry"): "pan" and
   // "straw" are on their way to paneer and strawberries.
-  const typed = norm(q),
+  const typed = spelt(norm(q)),
     last = typed.slice(typed.lastIndexOf(' ') + 1),
     typing = stem(last) === last ? qt.length - 1 : -1;
   const scan = (f: Food, h: string, bonus = 0) => {
@@ -732,6 +760,68 @@ export function findFoods(...[q, ...rest]: Parameters<typeof search>): Food[] {
   return [...new Set([...both, ...all])];
 }
 
+/**
+ * What goes into a pot, by the names on the packet at home, and the raw food of the tables that it is. The recipe weighs
+ * before cooking, and the search of the log is about what is on the plate: 200 g of toor dal counted as 242 calories instead of
+ * 690 (27 December 2026). In the order they are asked for.
+ */
+const RAW: [food: string, words: string][] = [
+  ['Pigeon peas (red gram), mature seeds, raw', 'toor dal tuvar dal tur dal arhar dal'],
+  ['Lentils, pink or red, raw', 'masoor dal malka dal red lentils'],
+  ['Mung beans, mature seeds, raw', 'moong dal mung dal green gram sabut moong'],
+  ['Mungo beans, mature seeds, raw', 'urad dal black gram'],
+  ['Chickpeas (garbanzo beans, bengal gram), mature seeds, raw', 'chana dal kabuli chana kala chana chole chickpeas'],
+  ['Beans, kidney, red, mature seeds, raw', 'rajma kidney beans'],
+  ['Lentils, raw', 'whole masoor lentils'],
+  ['Rice, white, long-grain, regular, raw, unenriched', 'rice chawal basmati rice sona masoori'],
+  ["Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)", 'brown rice'],
+  ["Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)", 'atta whole wheat flour'],
+  ['Wheat flour, white, all-purpose, enriched, unbleached', 'maida white flour'],
+  ['Chickpea flour (besan)', 'besan gram flour'],
+  ['Semolina, unenriched', 'suji sooji rava rawa semolina'],
+  ['Rice flour, white, unenriched', 'rice flour chawal ka atta'],
+  ['Oats, raw', 'oats'],
+  ['Pasta, dry, unenriched', 'pasta macaroni spaghetti'],
+  ['Textured vegetable protein, dry', 'soya chunks soy chunks nutri nuggets'],
+  ['Tapioca, pearl, dry', 'sabudana sago'],
+  ['Potatoes, flesh and skin, raw', 'potato aloo potatoes'],
+  ['Okra, raw', 'bhindi okra'],
+  ['Cauliflower, raw', 'gobi gobhi cauliflower phool gobi'],
+  ['Peas, green, raw', 'matar peas green peas'],
+  ['Spinach, raw', 'palak spinach'],
+  ['Eggplant, raw', 'baingan brinjal eggplant'],
+  ['Egg, whole, raw', 'egg eggs anda'],
+  ['Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw', 'chicken breast'],
+  ['Chicken, broilers or fryers, dark meat, thigh, meat only, raw', 'chicken thigh leg'],
+  ['Game meat, goat, raw', 'mutton goat'],
+  ['Crustaceans, shrimp, raw', 'prawns prawn shrimp jhinga'],
+  ['Cabbage, raw', 'cabbage patta gobi gobhi'],
+  ['Beans, snap, green, raw', 'beans green beans french beans'],
+];
+/** A food that is as it comes from the shop, and not a dish or something cooked. */
+const UNCOOKED = /\b(raw|dry|uncooked|flour|semolina|oil|ghee|butter|paneer|milk|cream|yogurt|sugar|salt|honey|spices?|seeds|almonds|cashews|peanuts|raisins)\b/i,
+  COOKED = /\b(cooked|boiled|fried|baked|roasted|grilled|broiled|braised|stewed|canned|sandwich|soup)\b/i;
+/** The search of the recipe: what goes into the pot raw comes first, then as the log finds it. */
+export function findIngredients(...[q, ...rest]: Parameters<typeof search>): Food[] {
+  const asked = spelt(norm(q)).split(' ').filter(Boolean),
+    all = findFoods(q, ...rest);
+  if (!asked.length) return all;
+  // Every word is one of its names, the last one perhaps still being typed: "toor d".
+  const whole: Food[] = [],
+    begun: Food[] = [];
+  for (const [name, words] of RAW) {
+    const own = words.split(' '),
+      is = asked.every((w) => own.includes(w)),
+      last = asked[asked.length - 1];
+    if (!is && !(last.length > (asked.length > 1 ? 0 : 2) && asked.slice(0, -1).every((w) => own.includes(w)) && own.some((o) => o.startsWith(last)))) continue;
+    const f = foods?.find((x) => x.name === name);
+    if (f) (is ? whole : begun).push(f);
+  }
+  const raw = [...whole, ...(whole.length ? [] : begun)];
+  const rank = (f: Food) => (f.src === 'u' || f.src === 'o' ? 0 : UNCOOKED.test(f.name) && !COOKED.test(f.name) && f.src !== 'i' && f.src !== 'r' ? 1 : 2);
+  return [...new Set([...all.filter((f) => rank(f) === 0), ...raw, ...all.filter((f) => rank(f) === 1), ...all])];
+}
+
 /** Nutrients for `grams` of a food (values are per 100 g). */
 export const forGrams = (f: Pick<Food, 'v'>, grams: number): NVec => f.v.map((x) => (x == null ? null : sig((x * grams) / 100)));
 
@@ -784,8 +874,12 @@ export function amountStep(f: Pick<Food, 'portions'>, g: number): number {
   return m ? m.grams : gramStep(g);
 }
 
-/** The amount after a tap on + or −: never under a gram, or under one portion or what it was when that is less. */
+/**
+ * The amount after a tap on + or −: never under a gram, or what it was when that is less. One piece stays one: it went from
+ * an idli to 1 g, which the row's + then logged again (27 December 2026), and there are no halves here. Less is typed in grams.
+ */
 export function stepAmount(f: Pick<Food, 'portions'>, g: number, way: number): number {
+  if (way < 0 && wholePortion(f, g, 1)?.n === 1) return g;
   const step = amountStep(f, g),
     least = Math.min(1, step, g > 0 ? g : 1);
   return Math.max(least, Math.round((g + way * step) * 10) / 10);
@@ -809,27 +903,44 @@ const OFF_MAP: [string, (typeof NKEYS)[number], number][] = [
   ['vitamin-b9', 'folate', 1e6], ['vitamin-b12', 'vitB12', 1e6], ['cholesterol', 'cholesterol', 1000],
 ];
 
+/**
+ * A product as the app keeps it, or null when it lacks the numbers. An empty field is no number: it made a pack of 0 calories
+ * that could be logged. Where a label was typed in by the serving only, 100 g is worked out from the weight of one.
+ */
 export function fromOFF(code: string, p: Record<string, any>): Food | null {
-  const n = p.nutriments ?? {};
-  const kcal = n['energy-kcal_100g'] ?? (n['energy_100g'] != null ? n['energy_100g'] / 4.184 : null);
-  if (kcal == null || n['proteins_100g'] == null) return null;
+  const all = p.nutriments ?? {},
+    read = (x: unknown) => (x == null || x === '' || !Number.isFinite(+(x as string)) || +(x as string) < 0 ? null : +(x as string)),
+    serving = read(p.serving_quantity) || 0;
+  let per = '_100g',
+    times = 1;
+  const at = (k: string) => {
+    const x = read(all[k + per]);
+    return x == null ? null : x * times;
+  };
+  const energy = () => at('energy-kcal') ?? (at('energy') != null ? at('energy')! / 4.184 : null);
+  if (energy() == null && serving > 0) {
+    per = '_serving';
+    times = 100 / serving;
+  }
+  const kcal = energy();
+  if (kcal == null || at('proteins') == null) return null;
   const v: NVec = NKEYS.map(() => null);
   v[0] = sig(+kcal);
   for (const [k, key, mul] of OFF_MAP) {
-    const x = n[k + '_100g'];
-    if (x != null && Number.isFinite(+x)) v[NKEYS.indexOf(key)] = sig(+x * mul);
+    const x = at(k);
+    if (x != null) v[NKEYS.indexOf(key)] = sig(x * mul);
   }
-  if (v[NKEYS.indexOf('sodium')] == null && n['salt_100g'] != null) v[NKEYS.indexOf('sodium')] = sig(+n['salt_100g'] * 400);
+  if (v[NKEYS.indexOf('sodium')] == null && at('salt') != null) v[NKEYS.indexOf('sodium')] = sig(at('salt')! * 400);
   if (macroIssue(v, 100)) return null; // typed in wrong there: the pack's own label is the way to log it
   const portions: [string, number][] = [];
-  const sq = +p.serving_quantity;
-  if (sq > 0) portions.push([servingName(String(p.serving_size ?? '')), sq]);
+  if (serving > 0) portions.push([servingName(String(p.serving_size ?? '')), serving]);
   const name = cut(String(p.product_name || p.generic_name || 'Product ' + code), 80);
   const brand = Array.isArray(p.brands) ? p.brands[0] : String(p.brands || '').split(',')[0];
   return { id: 'o-' + code, name, brand: brand || undefined, src: 'o', v, portions };
 }
 
-export async function lookupBarcode(code: string): Promise<Food | null> {
+/** The product; null when the code is not on file, and its name alone when it is there without the numbers it takes. */
+export async function lookupBarcode(code: string): Promise<Food | { bare: string } | null> {
   const clean = code.replace(/\D/g, '');
   if (clean.length < 6) return null;
   const r = await fetch(
@@ -840,5 +951,5 @@ export async function lookupBarcode(code: string): Promise<Food | null> {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const d = await r.json();
   if (d.status !== 1 || !d.product) return null;
-  return fromOFF(clean, d.product);
+  return fromOFF(clean, d.product) ?? { bare: cut(String(d.product.product_name || d.product.generic_name || ''), 80) };
 }

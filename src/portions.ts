@@ -375,6 +375,8 @@ function nearest(out: Portion[], to: number, size: (p: Portion) => number, fits:
   return at;
 }
 
+/** A bar for a party bag, one Oreo thin: the first amount in the table, and nobody's helping. */
+const MINI = /\b(mini|miniature|bite|fun size|snack size|thin)\b/i;
 /** Less energy than this is one chip or one kernel, unless it is a thing people do use by the one. */
 const CRUMB = 12;
 const ONE_BY_ONE = /\b(teaspoons?|tablespoons?|cloves?|leaf|leaves|sprigs?|olives?|sachets?|packets?|sprays?|dash|cubes?|dates?|figs?)\b/;
@@ -385,6 +387,10 @@ function usualFirst(f: Of, out: Portion[], drink: boolean) {
     [l, g] = out[0],
     cup = /^1 cup\b/.test(l),
     rich = (f.v[0] ?? 0) > RICH;
+  if (!drink && MINI.test(l) && /^(candies|chocolate|cookies?)\b/i.test(f.name) && out.length > 1) {
+    const at = nearest(out, 200, kcal, (p) => !MINI.test(p[0]) && kcal(p) >= 40 && kcal(p) <= 300);
+    if (at > 0) return first(at);
+  }
   if (!drink && kcal(out[0]) < CRUMB && (f.v[0] ?? 0) >= 80 && !ONE_BY_ONE.test(l) && !/^[\d.]+ (g|ml)$/.test(l)) {
     const at = nearest(out, 150, kcal, (p) => kcal(p) >= 40 && kcal(p) <= 300);
     if (at < 0) out.unshift(['30 g', 30]);
@@ -431,6 +437,21 @@ function apart(out: Portion[]) {
 const noParts = (out: Portion[]): Portion[] =>
   out.map((p): Portion => (asParts(p[0]) ? weight(p[1]) : p)).filter((p, i, all) => all.findIndex((o) => o[0] === p[0]) === i);
 
+const NONE = /^$/;
+const HERE: [is: RegExp, first: Portion[], keeps: RegExp][] = [
+  [/^Rice, (white|brown), cooked, no added fat$/, [['1 bowl', 150], ['1 plate', 250]], /^1 cup/],
+  [/^Biryani with (chicken|meat|vegetables)$/, [['1 plate', 250], ['1 bowl', 150]], /^1 cup/],
+  [/^Potato chips, plain$/, [['1 small packet', 25], ['1 medium packet', 57], ['1 large packet', 85]], /^1 chip/],
+  [/^Textured vegetable protein, dry$/, [['30 g', 30], ['1 cup', 68]], NONE],
+  [/^Cookie, chocolate sandwich$/, [['2 biscuits', 28], ['1 biscuit', 14]], NONE],
+  [/^Okra, (fresh|frozen|NS as to form), cooked/, [['1 bowl', 165]], /^1 pod/],
+  // A plate of these in the recipes is what the whole kadhai makes, 700 calories; one of them weighs 35 g there.
+  [/^(Potato|Onion|Cauliflower|Mixed vegetable|Spinach|Methi|Egg) pakora\/pakoda/, [['3 pakoras', 105], ['1 pakora', 35]], /^1 plate/],
+  [/^(Bread|Paneer) pakora\/pakoda$/, [['1 small plate', 110]], /^1 plate/],
+];
+
+/** Whether the first amounts of a food are written down here, whatever its table says. */
+export const oursIs = (name: string) => HERE.some(([is]) => is.test(name));
 /** The amounts offered for a food, in everyday words. The person's own foods and most Indian ones already have theirs. */
 export function plainPortions(f: Of): Portion[] {
   if (f.src === 'i' && !f.portions.length) return indian(f);
@@ -438,6 +459,10 @@ export function plainPortions(f: Of): Portion[] {
   // As the packets in India have them: a glucose biscuit weighs 5 to 6 g, a small packet of corn puffs about 20 g.
   if (f.name === 'Cookie, animal') return [['4 biscuits', 22], ['1 biscuit', 5.5]];
   if (f.name === 'Snacks, corn-based, extruded, puffs or twists, cheese-flavor') return [['1 small packet', 20], ['1 bowl', 30]];
+  // What + logs has to be one helping, as a plate and a bowl hold it here (27 December 2026). The American cup of rice, chips
+  // and biryani, a pod of okra and 70 g of dry soya were none; the weights are those the app's Indian dishes have.
+  const here = HERE.find(([is]) => is.test(f.name));
+  if (here) return [...here[1], ...f.portions.filter(([l]) => here[2].test(l))];
   if ((f.src !== 'f' && f.src !== 's') || !f.portions.length) return f.portions;
   const glass = glassOf(f),
     hot = HOT.test(f.name),

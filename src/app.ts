@@ -6,7 +6,7 @@ import { tumblers } from './tumbler';
 import { follow, glide, places } from './effects';
 import { dropMove, lensUp } from './glass';
 import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
-import { haptic, setHaptics } from './native';
+import { haptic, isNative, setHaptics } from './native';
 import { trackView } from './analytics';
 
 /** The single app state object. Views read it, actions mutate it and call save() + render(). */
@@ -435,6 +435,28 @@ export function hashMoved() {
 }
 
 /**
+ * On the website the browser's Back goes to the page before, and with a sheet open on the first screen that was no page of
+ * the app: it closed (27 December 2026). So a screen a sheet is opened on becomes two steps with the same address, and Back from
+ * the second to the first closes the sheet. Android's own back never comes here (backAction()).
+ */
+function keepStep() {
+  if (isNative() || typeof history === 'undefined' || !history.pushState || history.state?.step === 2) return;
+  try {
+    history.replaceState({ ...history.state, step: 1 }, '');
+    history.pushState({ step: 2 }, '');
+  } catch {
+    // Safari takes a hundred of these in half a minute. Back then does what it did.
+  }
+}
+/** Back from the second step of a screen to its first: out of the sheet and forward again, or on to what was before. */
+export function stepMoved() {
+  if (history.state?.step !== 1) return;
+  if (!sheet) return history.back();
+  sheetBack();
+  history.forward();
+}
+
+/**
  * What start-up shows when this phone's data could not be read (StoreError). Nothing was loaded, so nothing can be
  * saved over the data, which is most likely still there.
  */
@@ -552,6 +574,7 @@ export function openSheet(k: string, back = false) {
     other = sheet !== k;
   if (fresh) lastFocus = document.activeElement as HTMLElement;
   else if (other) scrolled[sheet!] = $('.sheet-b')?.scrollTop ?? 0;
+  if (fresh) keepStep();
   sheet = k;
   clearTimeout(outTimer);
   renderSheet(fresh);

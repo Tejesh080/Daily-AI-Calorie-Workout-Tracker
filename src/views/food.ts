@@ -6,7 +6,7 @@ import { estNote } from '../estimate';
 import { aiReady, closestFood } from '../ai';
 import { noteFault } from '../crash';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, amountSaid, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { SRC_LABEL, amountSaid, defaultGrams, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
 import { joinNames, shownName } from '../names';
 import { vegMark } from '../vegmark';
@@ -42,7 +42,7 @@ export function startLog(slot: Slot, date = today()) {
   Object.assign(F, { when: false, mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {}, wasUsed: {}, favs: {} });
   sortBy = 'best';
   quick.reset();
-  allFoods = false;
+  allFoods = searched = false;
   favOrder = null;
 }
 export function openLog(slot: Slot, date = today(), search = false) {
@@ -70,6 +70,20 @@ export function openScan(slot: Slot, date = today()) {
   setMode('scan');
 }
 const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.focus(), 60);
+/** A food of this search was added with its +, and when the cursor last left the box (the keyboard is up again then). */
+let searched = false,
+  leftBox = 0;
+/** What is typed next is another search: the words of the one before are marked, and go with the first letter. */
+const markWords = () => searched && $<HTMLInputElement>('#fq')?.select?.();
+if (typeof document !== 'undefined') {
+  const inBox = (e: Event) => (e.target as Element)?.id === 'fq';
+  document.addEventListener('focusout', (e) => void (inBox(e) && (leftBox = Date.now())));
+  document.addEventListener('click', (e) => {
+    // A moment later: a tap on words that are marked puts the cursor between them once it is over.
+    if (inBox(e)) setTimeout(() => (markWords(), (searched = false)));
+  });
+  document.addEventListener('input', (e) => void (inBox(e) && (searched = false)));
+}
 const toTop = () => {
   const b = $('.sheet-b');
   if (b) b.scrollTop = 0;
@@ -268,7 +282,7 @@ function detailBody() {
     .map(([l, g]) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${chipText(l, g)}</button>`)
     .join('');
   return `<div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
-  <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less">−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
+  <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less"${stepAmount(f, F.grams, -1) === F.grams ? ' aria-disabled="true"' : ''}>−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
   <div class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions">${chips}</div>
   ${withPic(`<div id="fprev">${foodTotal(forGrams(f, F.grams))}</div>`, picFor(f))}
   ${slotChips()}
@@ -288,7 +302,7 @@ function detailBody() {
 
 const field = (name: string, label: string, opt = '') => `<label>${label}<input name="${name}" type="number" inputmode="decimal" step="any" min="0" ${opt}></label>`;
 export function customBody() {
-  return `<form data-form="customfood" class="form" data-keep novalidate>
+  return `${F.msg ? `<div role="status">${msgHtml()}</div>` : ''}<form data-form="customfood" class="form" data-keep novalidate>
   <label class="full">Food name<input name="name" required maxlength="80" value="${esc(F.q)}" placeholder="e.g. Amul paneer"></label>
   <div class="full"><small id="cbasisl">Numbers on the pack are</small><div class="seg" role="group" aria-labelledby="cbasisl" style="margin-top:4px"><button type="button" data-act="cbasis" data-k="100" aria-pressed="true">Per 100 g</button><button type="button" data-act="cbasis" data-k="serv" aria-pressed="false">Per serving</button></div></div>
   <label id="servwrap" hidden>Serving size (g)<input name="serv" type="number" inputmode="decimal" step="any" min="1" disabled></label>
@@ -438,6 +452,15 @@ export function showFood(f: Food, g?: number) {
   openSheet('food');
   toTop();
 }
+/** Logs one portion of a food that was just made to the meal the sheet is for, and closes the sheet. */
+export function logServing(f: Food, said: string) {
+  const { date, slot } = F;
+  closeSheet();
+  landOnDay();
+  logged(date, () => logFood(date, slot, f, defaultGrams(f)), `${said} to ${where()}`, { undo: true });
+  save();
+  render(true);
+}
 /** Back to the food search, keeping the meal and date. */
 export function backToSearch() {
   F.mode = 'search';
@@ -535,7 +558,9 @@ act({
   fstep(k) {
     if (!F.sel) return;
     // Re-worked from the amount now in the box, so a typed amount steps by its own size.
-    F.grams = stepAmount(F.sel, F.grams, +k);
+    const to = stepAmount(F.sel, F.grams, +k);
+    if (to === F.grams) return; // one piece is the least
+    F.grams = to;
     haptic('tap');
     renderSheet();
   },
@@ -586,14 +611,19 @@ act({
         }),
     });
     save();
-    // After a search, the next food is another search: empty the box and put the cursor back in it.
-    const searched = !!F.q.trim();
-    if (searched) F.q = '';
+    // The search and the place in the list stay, so a second tap is a second helping: with the box emptied and the sheet at its
+    // top the X stood under the finger, and closed it (27 December 2026). The next search takes the place of this one.
     render(true);
+    // The line that says what was added stands above the list and pushed it down: the row stays under the finger.
+    const row = () => document.querySelector(`#fres [data-act="fquick"][data-f="${CSS.escape(String(f.id))}"]`),
+      was = row()?.getBoundingClientRect().top;
     renderSheet();
-    if (searched) toTop(); // where it says what was added, with Done
-    if (wantsSearchFocus('quick', searched ? 'x' : '')) focusSoon('#fq');
-    flashLater(() => [document.querySelector(`#fres [data-act="fquick"][data-f="${CSS.escape(String(f.id))}"]`)?.closest('.rq')]);
+    const is = row()?.getBoundingClientRect().top,
+      b = $('.sheet-b');
+    if (b && was != null && is != null) b.scrollTop += is - was;
+    searched = !!F.q.trim();
+    if (wantsSearchFocus('quick', Date.now() - leftBox < 1000 ? F.q : '')) setTimeout(() => ($('#fq')?.focus({ preventScroll: true }), markWords()), 60);
+    flashLater(() => [row()?.closest('.rq')]);
   },
   fundo() {
     const id = F.added.pop();
@@ -688,6 +718,13 @@ function say(msg: string) {
   const p = $('#fmsg');
   if (p) p.innerHTML = msgHtml();
 }
+/** The product is on file without its numbers: the label form, with the name filled in and the reason above it. */
+function noNumbers(name: string) {
+  F.q = name;
+  setMode('custom');
+  F.msg = `${name || 'This product'} is on file without its calories or protein. Copy them from the pack.`;
+  renderSheet();
+}
 /** Looks a barcode up, the person's own foods first. Its answer counts only while they still wait for it on this screen. */
 export async function findBarcode(code: string) {
   const clean = code.replace(/\D/g, ''),
@@ -701,6 +738,7 @@ export async function findBarcode(code: string) {
     const food = await lookupBarcode(clean);
     if (!waiting()) return;
     if (!food) return say(noProductText(clean));
+    if ('bare' in food) return noNumbers(food.bare);
     S.myFoods.unshift(food);
     quick.reset();
     save();

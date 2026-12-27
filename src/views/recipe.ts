@@ -1,11 +1,11 @@
 import { S, act, arm, closeSheet, drawSheet, isArmed, openSheet, render, renderSheet, replaced, save, sheetView, toast } from '../app';
-import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, findFoods, type Food } from '../foods';
+import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, findFoods, findIngredients, type Food } from '../foods';
 import { shownName } from '../names';
 import { val } from '../nutrients';
 import { MOST_POT, buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
 import { $, esc, fmt, grams, num, uid, withUnits } from '../util';
 import { haptic } from '../native';
-import { backToSearch, foodTotal, loadingNote, selectedFood, showFood } from './food';
+import { backToSearch, foodTotal, loadingNote, logServing, selectedFood, showFood } from './food';
 import { updateOwnFood } from '../logic';
 import { refuse } from '../feedback';
 import { boxToTop } from '../keyboard';
@@ -71,7 +71,8 @@ function itemsHtml() {
 }
 function foundHtml() {
   if (!R.q.trim()) return '';
-  found = findFoods(R.q, S.myFoods, S.recent.map((r) => r.id)).slice(0, 6);
+  // A dish of the app that was kept is weighed as it is eaten; everything else goes into the pot raw.
+  found = (ofDish() ? findFoods : findIngredients)(R.q, S.myFoods, S.recent.map((r) => r.id)).slice(0, 6);
   if (!found.length) return `<p class="empty">${dbReady() ? 'No match. Try fewer words.' : loadingNote(noFoods)}</p>`;
   return `<div class="res">${found.map((f, i) => `<button class="ri" data-act="radd" data-k="${i}"><b>${esc(shownName(f))}</b><small><span class="tag">${SRC_LABEL[f.src]}</span>${line(f, 100)} per 100 g</small><span class="num">+</span></button>`).join('')}</div>`;
 }
@@ -192,6 +193,8 @@ act({
     save();
     writing.delete(editing);
     R = blank();
+    // The button says that it logs one: it only saved, and the serving still had to be added (27 December 2026).
+    if (editing == null && !fromSaved) return logServing(food, 'Recipe saved, 1 serving added');
     haptic('success');
     toast(editing != null ? 'Recipe updated' : 'Recipe saved to your meals');
     if (!fromSaved) return showFood(food);

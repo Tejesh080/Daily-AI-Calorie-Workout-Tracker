@@ -999,7 +999,7 @@ details.card>summary{margin:-4px 0}
 /* "2 chapatis" beside the word Amount, so it can come and go without moving the sheet. */
 .famt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:14px 0 5px}
 .famt small{font-size:var(--fs-note);color:var(--ink)}
-.estep button:active{transform:scale(var(--press-s))}.estep button:disabled{opacity:.4}
+.estep button:active{transform:scale(var(--press-s))}.estep button:disabled,.estep [aria-disabled=true]{opacity:.4}
 .evals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .hugetext .evals{grid-template-columns:minmax(0,1fr)}
 @media(min-width:520px){.evals{grid-template-columns:repeat(4,minmax(0,1fr))}}

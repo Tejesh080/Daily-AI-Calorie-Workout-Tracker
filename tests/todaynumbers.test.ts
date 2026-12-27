@@ -52,7 +52,7 @@ describe('eaten and left', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 97.3 })] };
     const it: AiItem = { name: 'Zzz soup', search: 'zzz', portion: '1 bowl', grams: 100, kcal: 60.4, protein: 2, carbs: 8, fat: 2, confidence: 'high' };
     ai.showReview([aiRow(it, [])], { slot: 'l', date: T });
-    expect(read(ai.aiSheet().body)).toContain('Leaves 1,842 calories for today'); // 157.7 eaten: 158, as Today says once it is added
+    expect(read(ai.aiSheet().body)).toContain('Leaves 1,843 calories for today'); // 97 and 60 eaten, as the two lines of the day say
   });
 });
 

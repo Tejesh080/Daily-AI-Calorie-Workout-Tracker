@@ -28,6 +28,8 @@ export const zero = (): NVec => NKEYS.map(() => 0);
 export function add(a: NVec, b: NVec): NVec {
   return a.map((x, i) => (x == null && b[i] == null ? null : (x ?? 0) + (b[i] ?? 0)));
 }
+/** The numbers of one food with its calories in whole ones, as its line says them: a sum of lines is then the sum on screen. */
+export const wholeKcal = (v: NVec): NVec => (v[0] == null ? v : [Math.round(v[0]), ...v.slice(1)]);
 export function scale(v: NVec, f: number): NVec {
   return v.map((x) => (x == null ? null : x * f));
 }
@@ -45,6 +47,8 @@ export function macroIssue(v: NVec, grams: number | null = null): string {
     energy = 4 * p + 4 * c + 9 * f;
   if (grams && p + c + f > grams * 1.05 + 1) return 'Protein, carbs and fat weigh more than the food itself. Check the numbers.';
   if (energy > 2 * (v[I.kcal] ?? 10_000) + 400) return `That much protein, carbs and fat comes to about ${fmt(energy)} calories. Check the numbers.`;
+  // Neither protein nor fat has a kind without energy, so they are held to it more closely: 90 g of protein in 100 calories.
+  if (4 * p + 9 * f > 1.25 * (v[I.kcal] ?? 10_000) + 50) return `That much protein and fat comes to about ${fmt(4 * p + 9 * f)} calories. Check the numbers.`;
   return '';
 }
 

@@ -6,7 +6,7 @@ import { nameDish, titleFrom } from '../dish';
 import { joinNames } from '../names';
 import { dbReady, loadDB, stepAmount } from '../foods';
 import { NIGHT_ENDS, dayKcal, dayLog, dayTotals, logFood, logTime, night, pickNight } from '../logic';
-import { I, add, macroIssue, scale, val, zero, type NKey, type NVec } from '../nutrients';
+import { I, add, macroIssue, scale, val, zero, type NKey, type NVec, wholeKcal } from '../nutrients';
 import { DISH_NAME, SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, clamp, esc, fmt, num, today, uid } from '../util';
 import { logged, pill, refuse } from '../feedback';
@@ -130,7 +130,7 @@ const kept = () => A.rows.filter((r) => r.keep);
 /** What a food will be saved with for its amount on screen: its own numbers, and estimates where it has none. */
 const savedVec = (r: AiRow) => scale(rowFood(r, '').v, r.g / 100);
 /** Everything in the items still kept, for the card at the top. What no food has a number for stays unknown. */
-const totals = () => (kept().length ? kept().map(savedVec).reduce(add) : zero());
+const totals = () => (kept().length ? kept().map((r) => wholeKcal(savedVec(r))).reduce(add) : zero());
 /** What the meal is called when the AI gave it no name: from its foods. */
 const madeTitle = () => titleFrom(kept().map((r) => ({ name: r.name.trim() || r.it.name, kcal: val(rowVec(r), 'kcal') })));
 
@@ -352,9 +352,10 @@ function patch(i: number, skip?: Element | null) {
   const r = A.rows[i];
   if (!r) return;
   const v = rowVec(r);
+  // Only what changed is drawn: leaving a box for the Add button drew the button again under the finger, and the tap was lost.
   const set = (id: string, html: string) => {
     const el = document.getElementById(id);
-    if (el) el.innerHTML = html;
+    if (el && el.innerHTML !== html) el.innerHTML = html;
   };
   set('aisum', sumHtml());
   set('aiadd', addHtml());

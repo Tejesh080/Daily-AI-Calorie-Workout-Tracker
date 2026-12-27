@@ -1,6 +1,6 @@
 import { S } from './app';
 import { forGrams, type Food } from './foods';
-import { add, dietOf, nutrientGaps, proteinTarget, val, withProtein, zero, type NKey, type NVec } from './nutrients';
+import { add, dietOf, nutrientGaps, proteinTarget, val, withProtein, zero, type NKey, type NVec, wholeKcal } from './nutrients';
 import { moveOf, touched, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, uid } from './util';
 import { planFor, scalePlanDay, type PlanMeal } from './data/plan';
@@ -22,8 +22,12 @@ export const dayLog = (d: string): DayLog => (touched.add(d), (S.days[d] ??= { e
 export const ateOn = (L: DayLog | null | undefined): boolean => !!L?.e.some((e) => (e.v[0] ?? 0) > 0);
 export const peekDay = (d: string): DayLog | undefined => S.days[d];
 
+/**
+ * What foods come to together. Their calories are added as their lines show them, in whole ones: a lunch of 538 stood over
+ * lines that made 539, and the day was one off from its meals (27 December 2026).
+ */
 export function totals(entries: readonly { v: NVec }[]): NVec {
-  return entries.reduce((acc, e) => add(acc, e.v), zero());
+  return entries.reduce((acc, e) => add(acc, wholeKcal(e.v)), zero());
 }
 export const dayTotals = (d: string) => totals(S.days[d]?.e ?? []);
 /** A day's calories as they are shown, in whole ones, with `more` about to be logged. What is left is the target less this, so eaten and left always add up. */

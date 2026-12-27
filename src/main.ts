@@ -1,7 +1,7 @@
 import { readThen } from './comeback';
 import { tidyPhotos } from './photos';
 import './styles.css';
-import { FORMS, S, actOn, actionFor, beforeSettings, dayChanged, drawAdopted, flushSave, go, hashMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, sheetBack, storeFailed, tab, takeNewer, inner } from './app';
+import { FORMS, S, actOn, actionFor, beforeSettings, dayChanged, drawAdopted, flushSave, go, hashMoved, stepMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, sheetBack, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
 import { pushWidget } from './widget';
@@ -149,6 +149,7 @@ window.addEventListener('resize', applyTextScale);
 // Only the technique videos need the network.
 for (const k of ['online', 'offline']) window.addEventListener(k, () => tab === 'train' && render());
 window.addEventListener('hashchange', hashMoved);
+window.addEventListener('popstate', stepMoved);
 
 const LIVE = import.meta.env.VITE_LIVE_URL as string | undefined;
 if (LIVE && /claude|anthropic/i.test(location.hostname)) {

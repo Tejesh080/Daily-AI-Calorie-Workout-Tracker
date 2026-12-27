@@ -65,7 +65,7 @@ describe('small servings', () => {
     food.openLog('l', T);
     food.pick(r);
     expect(page.html()).toContain('1 serving <small>2.5 g</small>');
-    expect([stepAmount(r, 2.5, 1), stepAmount(r, 5, -1), stepAmount(r, 2.5, -1)]).toEqual([5, 2.5, 1]);
+    expect([stepAmount(r, 2.5, 1), stepAmount(r, 5, -1), stepAmount(r, 2.5, -1)]).toEqual([5, 2.5, 2.5]);
     const pinch = buildRecipe('u-1', 'Masala', [{ f: ghee(), g: 20 }], 50, null);
     expect([stepAmount(pinch, 0.4, 1), stepAmount(pinch, 0.8, -1), stepAmount(pinch, 0.4, -1)]).toEqual([0.8, 0.4, 0.4]);
     expect(amountSaid(r, 5)).toBe('2 servings (5 g)');
