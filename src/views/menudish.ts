@@ -93,11 +93,10 @@ const foodsOf = (d: MenuDish) =>
       return `<li><span>${esc(name.charAt(0).toUpperCase() + name.slice(1))}${s ? '<small>salt to taste</small>' : ''}</span><span class="num">${n ? `${n} <small>(${fmt(g)}&nbsp;g)</small>` : `${fmt(g)}&nbsp;g`}</span></li>`;
     })
     .join('');
-/** How much of it, in grams, and what goes in. */
-function goesIn(d: MenuDish) {
+/** How much of it, in grams. */
+function howMuch(d: MenuDish) {
   const by = (k: string, label: string, sign: string) => `<button type="button" data-act="dserv" data-k="${k}" aria-label="${label}">${sign}</button>`;
-  return `<label class="eamt" for="dg">Amount (g)</label><div class="estep">${by('-1', 'Less', '−')}<input id="dg" type="number" inputmode="decimal" min="1" step="any" value="${D.n == null ? '' : dishGrams(d)}">${by('1', 'More', '+')}</div>
-  <h3 class="eh">What goes in</h3><ul class="goes">${foodsOf(d)}</ul>`;
+  return `<div class="damt"><label for="dg">Amount (g)</label><div class="estep">${by('-1', 'Less', '−')}<input id="dg" type="number" inputmode="decimal" min="1" step="any" value="${D.n == null ? '' : dishGrams(d)}">${by('1', 'More', '+')}</div></div>`;
 }
 /** The dish as much of it as is on screen; with the box empty, the amount it is made for. */
 const onScreen = (one: MenuDish) => serve(one, D.n ?? 1);
@@ -124,16 +123,20 @@ if (typeof document !== 'undefined')
     put('.goes', foodsOf(d));
     put('.dnut', nutriKv(d.meal.v));
   });
-/** What a dish gives of the day's targets, on the calorie card of Today, and what it would leave of today. */
+/**
+ * What a dish gives, in one row on the sheet itself: its calories, and protein, carbs and fat as dials of the day's targets. Under it one line: what it
+ * would leave of today (owner, 27 December 2026: "Let the image be first on top clearly and then the data at the bottom ... should look simpler").
+ */
 function givesIn(d: MenuDish, open: boolean) {
   const T = S.targets,
     v = d.meal.v,
     n = fmt(d.kcal),
     left = T.kcal - dayKcal(D.date) - d.kcal,
-    after = !open ? `of ${fmt(T.kcal)} a day` : `${left < 0 ? '' : 'Leaves '}${fmt(Math.abs(left))}&nbsp;kcal ${left < 0 ? 'over ' : ''}${D.date === today() ? 'today' : dayWord(D.date)}`;
-  return `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small> kcal</small></span> <small class="num">${after}</small></p><div class="nmac">${macroCol('Protein', 'protein', val(v, 'protein'), T.protein, 'var(--pro)')}${macroCol('Carbs', 'carbs', val(v, 'carbs'), T.carbs, 'var(--carb)')}${macroCol('Fat', 'fat', val(v, 'fat'), T.fat, 'var(--fat)')}</div>`;
+    now = D.date === today(),
+    after = !open ? `Your target is ${fmt(T.kcal)}&nbsp;kcal a day` : left < 0 ? `${fmt(-left)}&nbsp;kcal over ${now ? 'today’s' : 'the'} target` : `Leaves ${fmt(left)}&nbsp;kcal ${now ? 'today' : dayWord(D.date)}`;
+  const col = (label: string, key: 'protein' | 'carbs' | 'fat', c: string) => macroCol(label, key, val(v, key), T[key], c, '', true);
+  return `<p class="dkc"><b class="num" style="--w:${numEms(n)}">${n}</b><small>kcal</small></p>${col('Protein', 'protein', 'var(--pro)')}${col('Carbs', 'carbs', 'var(--carb)')}${col('Fat', 'fat', 'var(--fat)')}<p class="dleft num">${after}</p>`;
 }
-const gives = (d: MenuDish, open: boolean) => `${picOf(d, 'pbig')}<div class="card hero dgives">${givesIn(d, open)}</div>`;
 const mealChips = (a: string, on: Slot) =>
   `<div class="chips wrapc dslots" role="group" aria-label="Meal">${SLOTS.map((s) => `<button class="chip" data-act="${a}" data-k="${s}" aria-pressed="${s === on}">${SLOT_NAME[s]}</button>`).join('')}</div>`;
 
@@ -149,7 +152,8 @@ sheetView('menudish', () => {
     where = whereLabel(D.slot, D.date, today());
   const quiet = (a: string, label: string, k = '') => `<button class="ghost" data-act="${a}"${k ? ` data-k="${k}"` : ''}>${label}</button>`;
   // A copy they have changed is a recipe of their own: this button opens it and never takes it away.
-  const keep = own && !own.recipe?.dish ? quiet('dsave', 'In your meals') : `<button class="ghost keep" data-act="dsave" aria-pressed="${!!own}">${heart}${own ? 'Saved' : 'Save'}</button>`;
+  const mine = !!own && !own.recipe?.dish,
+    keep = `<button class="x keep" data-act="dsave" ${mine ? 'aria-label="Open it in your meals"' : `aria-pressed="${!!own}" aria-label="Save to your meals"`}>${heart}</button>`;
   const main = e
     ? `<p class="islog"><span>${checkSvg}Logged to ${whereLabel(e.slot, D.date, today())}</span></p><div class="row two">${quiet('entry', 'Edit', esc(e.id))}${quiet('dunlog', `Remove from ${low(e.slot)}`, esc(e.id))}</div>`
     : `<button class="btn wide" data-act="dlog">Log to ${where}</button>`;
@@ -161,8 +165,11 @@ sheetView('menudish', () => {
   return {
     title: esc(d.title),
     sub: esc(d.rest),
-    body: `${gives(d, can && !e)}${goesIn(d)}${e ? '' : mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
-  <div class="dfoot">${main}</div><div class="row two">${keep}</div>${less ? `<div class="row dless">${less}</div>` : ''}
+    side: keep,
+    cover: picOf(d, 'pcover'),
+    body: `<div class="dgives">${givesIn(d, can && !e)}</div>${howMuch(d)}${e ? '' : mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
+  <div class="dfoot">${main}</div>${less ? `<div class="row dless">${less}</div>` : ''}
+  <h3 class="eh">What goes in</h3><ul class="goes">${foodsOf(d)}</ul>
   <h3 class="eh">Micronutrients</h3><div class="dnut">${nutriKv(d.meal.v)}</div>${gaps}`,
   };
 });

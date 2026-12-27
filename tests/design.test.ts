@@ -89,7 +89,7 @@ describe('large text', () => {
   it('keeps protein, carbs and fat on one row', () => {
     expect(rule('.nmac')).toContain('grid-template-columns:repeat(3,minmax(0,1fr))');
     // the unit stays with its number
-    expect(readFileSync('src/views/todaybits.ts', 'utf8')).toContain('<span class="of num">of ${max}&nbsp;g</span></span>');
+    expect(readFileSync('src/views/todaybits.ts', 'utf8')).toContain('">of ${max}&nbsp;g</span></span>');
   });
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
     expect(rule('.wk .r')).toMatch(/font-size:calc\(13\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
@@ -436,7 +436,7 @@ describe('the other screens in the warm paper system', () => {
     expect(css).not.toContain('.musc .mbar');
   });
   it('shows the picture of a dish wherever it stands: found, opened and saved', () => {
-    for (const f of ['explore', 'menudish', 'saved']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/\$\{(?:d \? )?(?:picOf|faceOf)\(d/);
+    for (const f of ['explore', 'menudish', 'saved']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/(?:\$\{(?:d \? )?|cover: )(?:picOf|faceOf)\(d/);
     // A meal of the day, whatever was in it, has its drawing on Today.
     expect(readFileSync('src/views/today.ts', 'utf8')).toContain('${mealMark(slot)}');
   });
@@ -634,7 +634,7 @@ describe('headings', () => {
     expect(rule('.sheet-h h2')).toContain('font-size:23.5px');
     // No heading goes its own way in a rule of its own, and none is set in a template.
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
-    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.ttl h1', '.ttl h1', 'h2.wzt.big']);
+    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.ttl h1', '.ttl h1', 'h2.wzt.big']);
     for (const f of readdirSync('src/views')) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/<h[1-6][^>]*style="[^"]*font/);
   });
   it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {

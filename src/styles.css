@@ -523,11 +523,11 @@ details.card>summary{margin:-4px 0}
 .psm{width:64px;height:64px;border-radius:var(--rm)}
 .ptop{width:calc(100% + 32px);height:148px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0}
 /* Never a flat strip: taller where the page is wide, and narrower on a phone held sideways. */
-.pbig{width:min(100%,calc(var(--vh) * .55));height:min(54vw,320px,calc(var(--vh) * .3));margin:12px auto 0;border-radius:var(--r)}
+/* An opened dish: its picture fills the top of the sheet, the whole plate in sight, and all that is said about it stands under it on the sheet itself. */
+.pcover{display:block;width:calc(100% + 32px);max-width:none;height:min(100vw,640px,calc(var(--vh) * .4));margin:0 -16px;border-radius:0}
 .dishes.pics>.dsh>.dsht:first-child,.dishes.pics>.dsh>.dsho>.dsht:first-child{padding-left:76px}
 .bigtext .dishes.pics>.dsh>.dsht:first-child,.bigtext .dishes.pics>.dsh>.dsho>.dsht:first-child{padding-left:0}
 .pxs{width:44px;height:44px;border-radius:var(--ri)}
-.pbig.tall{height:min(80vw,440px,calc(var(--vh) * .42))}
 .ptop.tall{object-position:50% 12%}
 /* What a dish is made of, as a ring in the place of its picture until there is one. */
 .dring{display:block;flex:none;width:48px;height:48px}
@@ -650,15 +650,31 @@ details.card>summary{margin:-4px 0}
 .wkpick>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* An opened dish: the calorie card of Today, with what the dish gives of the day. */
-.dgives{margin-top:12px;margin-bottom:18px}
+.dgives{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,calc(62px * min(var(--ts,1),1.15)));gap:0 10px;align-items:start;margin:14px 0 18px}
+.dkc{margin:0;align-self:center;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px}
+.dkc b{font-family:var(--disp);font-size:calc(min(var(--fs-hero), 21.5vw / var(--w,1.89)) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1}
+.dkc small{font-size:var(--fs-note);font-weight:var(--wm)}
+.dgives .dial{width:100%}
+.dgives .dial b{font-size:calc(var(--fs-title) * min(var(--ts,1), 1.15) / var(--ts,1))}
+.dgives .dial b small{margin-left:1px;font-family:var(--ui);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
+.dgives em{font-size:var(--fs-label);color:var(--mute)}
+.dleft{grid-column:1/-1;margin:12px 0 0;font-size:var(--fs-note);line-height:1.25;color:var(--mute)}
+.bigtext .dgives{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bigtext .dkc{grid-column:1/-1;margin-bottom:12px}
+.bigtext .dgives .dial{width:calc(78px * min(var(--ts,1),1.15))}
+.hugetext .dgives{grid-template-columns:minmax(0,1fr);row-gap:10px}
+.hugetext .dgives em{grid-row:1/3;align-self:center}
 .dkcal{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:0}
 .dkcal>small{color:var(--mute)}
 .dkcal .big{white-space:nowrap}
 .dkcal .hnum{display:flex;flex-direction:row;align-items:baseline;gap:0 8px}
-.dgives .nmac{cursor:default}
-.dgives .nmac:active{transform:none}
 /* How many servings, beside the amounts it changes. */
-.dgives~.eamt{display:block;margin:0 0 6px}
+/* The amount in one row with its name; at large text under it. */
+.damt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding-top:14px;border-top:1px solid var(--rule)}
+.damt>label{display:block;margin:0;font-size:var(--fs-body);font-weight:var(--wm);color:var(--ink)}
+.damt .estep{flex:0 1 210px}
+.damt .estep input{min-width:0}
+.bigtext .damt{flex-direction:column;align-items:stretch}.bigtext .damt .estep{flex:none}
 .goes{list-style:none;margin:4px 0 14px;padding:0}
 .goes li{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 0}
 .goes li+li{border-top:1px solid var(--rule)}
@@ -684,6 +700,8 @@ details.card>summary{margin:-4px 0}
 .dless{justify-content:center;gap:4px 22px;margin:6px 0}
 .dfoot~.eh{padding-top:22px}
 .dslots{margin:0 0 6px}
+.keep svg{width:20px;height:20px}
+.keep[aria-pressed=true]{color:var(--over)}
 .keep[aria-pressed=true] svg{fill:currentColor}
 .note.where{margin:0 0 -8px}
 .savadd{justify-content:center;margin-top:4px}
@@ -1357,6 +1375,16 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .sheet-h h2.long{font-size:var(--fs-title);letter-spacing:-.01em}
 .sheet-h p{margin:1px 0 0;font-size:var(--fs-note);color:var(--mute)}
 .sheet-h p .link{text-align:left}
+/* A sheet with a picture on top (`cover`): what belongs to the header lies on the picture, and the title stands under it. */
+.covered .sheet-h{position:absolute;z-index:3;top:0;left:0;right:0;padding-bottom:0;pointer-events:none}
+.covered .sheet-h::before{background:rgba(255,255,255,.92)}
+.covered .sheet-h::after{content:"";position:absolute;top:0;left:0;right:0;height:32px;pointer-events:auto}
+.covered .sheet-h>div{justify-content:flex-end}
+.covered .sheet-h .x{z-index:1;pointer-events:auto;background:rgba(20,21,19,.7);color:#fff}
+.covered .sheet-b{padding-top:0;border-radius:var(--r) var(--r) 0 0}
+.sttl{display:flex;align-items:flex-start;gap:12px;margin-top:18px}
+.sttl h2{font-size:var(--fs-head);letter-spacing:-.02em}
+.sttl p{margin:4px 0 0;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .x{width:44px;height:44px;border-radius:50%;border:0;background:light-dark(rgba(41,40,30,.06),rgba(255,255,255,.08));display:grid;place-items:center;padding:0;flex:none;cursor:pointer}
 .x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .sheet-b{flex:1 1 auto;min-height:0;overflow-y:auto;scroll-padding:12px 0;padding:6px 16px calc(20px + var(--safe-b));overscroll-behavior:contain}

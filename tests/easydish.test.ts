@@ -259,7 +259,7 @@ describe('how much of a dish', () => {
     expect(read(page.html())).toContain(`Leaves ${810 - d.kcal} kcal today`);
     type(String(dishGrams(d) * 2));
     tap('dslot', 'd');
-    expect(read(page.html())).toMatch(/\d+ kcal over today/);
+    expect(read(page.html())).toMatch(/\d+ kcal over today’s target/);
   });
 });
 

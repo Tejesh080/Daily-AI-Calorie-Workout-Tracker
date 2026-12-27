@@ -325,7 +325,7 @@ describe('a number and its unit', () => {
     expect(src('views/checkin.ts').match(/<p class="ckw">\$\{withUnits\(w\)\}<\/p>/g)).toHaveLength(1);
   });
   it("also in the targets of the three dials, a favourite and the finisher", () => {
-    expect(src('views/todaybits.ts')).toContain('<span class="of num">of ${max}&nbsp;g</span></span>');
+    expect(src('views/todaybits.ts')).toContain('">of ${max}&nbsp;g</span></span>');
     expect(src('views/favrow.ts')).toContain('<small>&nbsp;kcal</small>');
     expect(src('views/train.ts')).toContain('about 5&nbsp;km/h');
   });

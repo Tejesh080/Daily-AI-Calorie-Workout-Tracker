@@ -56,3 +56,19 @@ describe('a round meter', () => {
     expect(css).not.toContain('repeating-linear-gradient(135deg');
   });
 });
+
+describe('an opened dish', () => {
+  it('is its picture first, from edge to edge, then its name, its numbers and the amount, without a card of its own', async () => {
+    const page = (await import('./page')).standIn();
+    const { menu } = await import('../src/menu');
+    const { openDish } = await import('../src/views/menudish');
+    openDish(menu().find((d) => d.title === 'Moong dal chilla')!.name);
+    const h = page.html(),
+      at = (s: string) => (expect(h, s).toContain(s), h.indexOf(s));
+    const order = ['class="dpic pcover"', 'id="sheet-t"', 'class="dkc"', 'class="dial"', 'id="dg"', 'data-act="dslot"', 'data-act="dlog"', 'What goes in', 'Micronutrients'].map(at);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(h).not.toContain('class="card hero');
+    // The target of each dial is there for who cannot see how full it is.
+    expect(h.match(/<span class="sr">of \d+&nbsp;g<\/span>/g)).toHaveLength(3);
+  });
+});

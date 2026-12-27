@@ -504,8 +504,11 @@ function leaveAfter(b: Element, ms: number) {
 }
 
 // ---------- bottom sheet ----------
-/** `back`: the sheet this one was opened from, said on a round button before the title; Android's back goes there too. */
-type SheetFn = () => { title: string; body: string; sub?: string; back?: { act: string; to: string } };
+/**
+ * `back`: the sheet this one was opened from, said on a round button before the title; Android's back goes there too. `side`: a button beside the
+ * title. `cover`: a picture that fills the top of the sheet from edge to edge; the title stands under it then, and the round button lies on it.
+ */
+type SheetFn = () => { title: string; body: string; sub?: string; back?: { act: string; to: string }; side?: string; cover?: string };
 const sheets: Record<string, SheetFn> = {};
 export const sheetView = (k: string, fn: SheetFn) => (sheets[k] = fn);
 export let sheet: string | null = null;
@@ -581,9 +584,11 @@ export function renderSheet(fresh = false) {
   const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0,
     was = document.activeElement as HTMLElement | null,
     held = !fresh && was && el.contains(was) ? was : null;
-  el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
-  <div class="sheet-h"><div>${s.back ? `<button class="x" data-act="${s.back.act}" aria-label="Back to ${s.back.to}">${backSvg}</button>` : ''}<div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div><button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
-  <div class="sheet-b">${s.body}</div></div></div>`;
+  const words = `<div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div>`,
+    side = s.side ?? '';
+  el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p${s.cover ? ' covered' : ''}" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
+  <div class="sheet-h"><div>${s.back ? `<button class="x" data-act="${s.back.act}" aria-label="Back to ${s.back.to}">${backSvg}</button>` : ''}${s.cover ? '' : words + side}<button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
+  <div class="sheet-b">${s.cover ? `${s.cover}<div class="sttl">${words}${side}</div>` : ''}${s.body}</div></div></div>`;
   if (!fresh) {
     const b = el.querySelector('.sheet-b');
     if (b) b.scrollTop = scroll;
