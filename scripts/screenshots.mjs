@@ -196,7 +196,7 @@ function sampleState() {
   return {
     v: 2,
     profile: { sex: 'm', age: 29, heightCm: 175, startKg: 88, goalKg: 78, activity: 1.55, pace: 0.5, diet: P.diet },
-    targets: { kcal: 2240, protein: 156, carbs: 264, fat: 62, fibre: 30 },
+    targets: { kcal: 2240, protein: 125, carbs: 296, fat: 62, fibre: 30 }, // what the app works out for this profile
     prefs: { plan: true, gymDays: [0, 1, 3, 4], haptics: true, currency: P.currency, crash: false, stepGoal: 10000, waterGoal: 2500 },
     days, weights, myFoods: [], recent: recent.slice(0, 30), used,
     lifts, active: null, prep: {},

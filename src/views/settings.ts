@@ -241,9 +241,8 @@ export function vWelcome() {
   </div>
   ${ws(3, W_TITLES[2])}
    <div class="card form">${dietSeg(dietPick)}</div>
-   <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
+   <div class="card form" style="margin-top:12px">${moveSeg(movePick)}<p class="note full" id="wprot" aria-live="polite"></p></div>
    <div class="card" id="wdays" style="margin-top:12px"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
-   <p class="note" id="wprot" aria-live="polite"></p>
    <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, ...REPORTS, ' type="button"')}</div>
    <p class="note" style="margin-top:12px">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>

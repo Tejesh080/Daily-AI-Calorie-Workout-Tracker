@@ -16,8 +16,6 @@ The current app with a sample account (a 29-year-old veg user five weeks into a 
 | <img src="10-workout.jpg" width="240" alt="In a workout: last time’s sets, the plates for each side, how many more you could do, and the rest timer"><br>In a workout: last time’s sets, the plates for each side, how many more you could do, and the rest timer |
 | <img src="11-progress.jpg" width="240" alt="Your week, one thing to change, and the last 30 days"><br>Your week, one thing to change, and the last 30 days |
 | <img src="12-weight.jpg" width="240" alt="Your weight over time, and around when you reach your goal"><br>Your weight over time, and around when you reach your goal |
-| <img src="13-shop.jpg" width="240" alt="A grocery list for the week’s meal plan"><br>A grocery list for the week’s meal plan |
-| <img src="17-meal-plan.jpg" width="240" alt="A meal plan if you want one: swap any dish, and only what you log counts"><br>A meal plan if you want one: swap any dish, and only what you log counts |
 | <img src="14-today-dark.jpg" width="240" alt="Today in dark mode"><br>Today in dark mode |
 | <img src="15-workout-dark.jpg" width="240" alt="A workout in dark mode"><br>A workout in dark mode |
 | <img src="16-log-food-dark.jpg" width="240" alt="Food search in dark mode"><br>Food search in dark mode |

@@ -1,6 +1,6 @@
 # Pictures of the dishes
 
-The owner makes the pictures. The app shows one wherever its dish stands (Explore, lists, My plan, Saved, the opened dish) as soon as the file is in `src/dishes/`. Nothing else has to change, and a dish without a picture simply has none.
+The owner makes the pictures. The app shows one wherever its dish stands (Explore, lists, Saved, the opened dish) as soon as the file is in `src/dishes/`. Nothing else has to change, and a dish without a picture simply has none.
 
 All 132 are there (26 December 2026), and 97 everyday foods beside them.
 

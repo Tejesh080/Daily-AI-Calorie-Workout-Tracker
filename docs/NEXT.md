@@ -1,10 +1,12 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`. Updated 25 December 2026, after the look (Stage 4), five things that make every day easier, and private error reports. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`. Updated 27 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
 
-## Start here: what is waiting, 26 December 2026
+## Start here: what is waiting, 27 December 2026
+
+**Android first, iOS waits** (owner, 27 December 2026). My plan and Groceries are gone, the protein target, the weight steps and the search are put right, and the Android check proves more: `docs/superpowers/specs/2026-12-27-what-earns-its-place.md`. What stands between the app and the store is in `docs/RELEASE_CHECKLIST.md`, nearly all of it for the owner. After that: plain everyday dishes in Explore, if the owner wants them, then the iPhone app (`docs/superpowers/specs/2026-12-27-iphone-app-design.md`).
 
 **An iPhone's first day** (27 December 2026) is on main: a friend of the owner lost everything typed in Safari, because iOS had opened Google's link back a second time and the sign-in failed with a message nobody read. The welcome now starts with the account, a failed sign-in is tried again and says so, the website goes straight to Google, AI logging is on for everyone signed in (10 a day each, 200 for all), and a message's seconds are counted from when it can be seen. The app on the Home Screen signs in by itself, with a one-time code from Safari. All of it is live, the database too (`supabase/README.md`). Not tried on a real iPhone.
 

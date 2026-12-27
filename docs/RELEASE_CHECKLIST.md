@@ -51,8 +51,8 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 
 - [ ] App name (up to 30 characters), short description (up to 80), full description (up to 4,000). No medical claims.
 - [ ] App icon 512 x 512 (exists: `public/icons/icon-512.png`).
-- [ ] Feature graphic 1024 x 500.
-- [ ] At least 2 phone screenshots of the current app (`docs/screenshots/india/`, retaken with `scripts/screenshots.mjs --india` after any visible design change).
+- [x] Feature graphic 1024 x 500: `docs/store/feature-graphic.jpg` (27 December 2026, made by `scripts/store-art.mjs`).
+- [x] Seven phone pictures with captions, 1080 x 1920: `docs/store/` (27 December 2026; run `scripts/screenshots.mjs --india` and `scripts/store-art.mjs` again after any visible design change).
 - [ ] Category: Health and Fitness. Countries: India only. Price: free.
 - [ ] Privacy policy URL (today: `https://calsandreps.vercel.app/privacy.html`).
 
@@ -67,7 +67,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [ ] **Content rating** questionnaire.
 - [ ] **Target audience**: 18 and over (onboarding already blocks under-18s).
 - [ ] Ads: none. App access: nothing needs a sign-in. Back up and sync is optional and takes any Google account, so say that a reviewer can use their own.
-- [ ] Keep the "not medical advice" wording already in the app (Settings, Explore and My plan) and add a line to the full description.
+- [ ] Keep the "not medical advice" wording already in the app (Settings and Explore) and add a line to the full description.
 
 ## 6. Real-phone tests (Owner runs, Claude fixes)
 
@@ -82,7 +82,7 @@ Logging
 - [ ] Search "dal", "roti", "paneer", "poha", "chai": sensible Indian results first.
 - [ ] Barcode scan of an Indian packet (camera permission prompt, then the product).
 - [ ] Log calories only, then the Nutrients sheet shows "maybe more" for what is not known.
-- [ ] Meals, My plan: start the plan, Log one meal, Swap another, pause and resume it. Today shows only what was logged.
+- [ ] Meals, Explore: log a dish with its +, open another, change its grams and log it. Today shows both.
 - [ ] Edit an entry's grams; delete an entry.
 - [ ] Home recipe: build a dal from 3 or 4 ingredients with a cooked weight, save it, log a serving, then find it again in search.
 
@@ -100,13 +100,13 @@ Reminders
 - [ ] Restart the phone: reminders still arrive.
 
 Phone behaviour
-- [ ] Back button: closes a sheet, then goes one step back inside Meals (from a search, the week or a list of dishes), then to Today, then exits.
+- [ ] Back button: closes a sheet, then goes one step back inside Meals (from a search or a list of dishes), then to Today, then exits.
 - [ ] Airplane mode for a whole day of logging; everything still works.
 - [ ] Kill the app and reopen; restart the phone; data is all there.
 - [ ] Largest system font size and display size: no cut-off buttons.
 - [ ] Notch and gesture bar: nothing hidden behind them (Android 15 and later draw edge to edge).
 - [ ] Low-end phone: app opens in under 3 seconds and search feels instant.
-- [ ] **Update test**: install version N from the test track, log data, then update to N+1 from the track. All data must survive. Repeat before every release.
+- [ ] **Update test** (the Android check does it with a debug build since 27 December 2026; the store’s own update is still to be seen): install version N from the test track, log data, then update to N+1 from the track. All data must survive. Repeat before every release.
 
 The website on an iPhone (not part of the Play release)
 - [ ] Open the website in Safari, add it to the Home Screen, open it from its icon and fill in the welcome there.
@@ -134,7 +134,7 @@ The website on an iPhone (not part of the Play release)
 
 | Blocker | Status | Who |
 |---|---|---|
-| INDB permission for the 956 Indian dishes | Email drafted, not yet sent | Owner sends |
+| INDB permission for the 956 Indian dishes | The letter is in `docs/PLAY_STORE.md`, not yet sent | Owner sends |
 | App name and application id | Decided: Cals and Reps, `com.calsandreps.app` | Done |
 | Play Console account | Not created | Owner |
 | Upload key and GitHub secrets | Not created | Owner |
@@ -144,4 +144,4 @@ The website on an iPhone (not part of the Play release)
 
 ## Roadmap change (25 November 2026)
 
-Decided by the owner: **AI food logging and the ₹30 a month paid tier move to after the first launch.** The first release is free, works offline, and adds optional Google sign-in with backup and sync. Australia stays a future market; the app keeps its Australian prices and Adelaide shopping list for that, and the Adelaide meal plan behind `AU_PLAN` in `src/data/plan.ts` (off: the plan follows the diet whatever the currency).
+Decided by the owner: **AI food logging and the ₹30 a month paid tier move to after the first launch.** The first release is free, works offline, and adds optional Google sign-in with backup and sync. Australia stays a future market; its prices, shopping list and meal plan were taken out on 27 December 2026 and are in the branch history (before `7ba0e80`).

@@ -1,73 +1,46 @@
-# Publishing Cals and Reps on Google Play
+# Getting Cals and Reps onto Google Play: what only you can do
 
-> **Update, 24 November 2026:** the app now ships as a Capacitor Android app, not a Trusted Web Activity. Ignore the Bubblewrap and Digital Asset Links steps below; see `docs/ANDROID.md` for building and signing. The Play Console sections (Health apps declaration, Data safety, testers, release) still apply.
+In this order. Everything Claude can do for the first upload is done or needs one of these first. The full list with every test is in `docs/RELEASE_CHECKLIST.md`.
 
-Cals and Reps is a Progressive Web App. The quickest way onto Google Play is a **Trusted Web Activity (TWA)**: a small Android wrapper that opens the hosted app full screen in Chrome, with no browser bar. Updates ship by deploying the website; you only rebuild the Android package when the wrapper itself changes.
+## This week
 
-Rules below were checked in November 2026. Play policies change, so re-read the linked Play Console pages before each step.
+1. **Send the letter below** to the makers of the Indian dish data. Without their yes, 956 Indian dishes may not be in an app on the store. They answer when they answer, so this goes first.
+2. **Make a Google Play developer account** at play.google.com/console: US$25 once, and proof of who you are (a few days). Personal account.
+3. **Make the upload key** on your PC and put the four secrets into GitHub: `docs/ANDROID.md`, step by step. From then on every push to main makes a file that Google Play takes.
+4. **Ask 15 to 20 people with Android phones** whether they will test. Google wants 12 of them for 14 days in a row before the app may go public. This is the longest wait of all.
 
-## 1. Host the app over HTTPS at the root of a domain
+## Once the account is there
 
-The TWA verifies ownership through `https://YOUR-DOMAIN/.well-known/assetlinks.json`, which must sit at the **root** of the domain.
+5. Tell Claude the two SHA-1 numbers from Play Console (App integrity), or put them into Google Cloud as two more Android clients. Without them nobody who installs from the store can sign in.
+6. **Upload** the file to a closed test, with the texts of `docs/STORE_LISTING.md` and the pictures of `docs/store/`.
+7. **Answer Google's forms**: privacy, data safety, health apps, content rating, target audience 18 and over. The answers are written down in `docs/STORE_LISTING.md`.
+8. **Supabase Pro** (US$25 a month): the app and the privacy policy promise that backups of a deleted account are gone within 7 days, which only that plan does. Free projects are also put to sleep when nobody uses them for a week.
+9. In Sentry, accept the Data Processing Addendum (Organization settings, Legal and compliance).
 
-- Easiest: Cloudflare Pages, Netlify or Vercel (free, work with private repos). Build command `npm run build`, output folder `dist`. The site is served at the root, so `public/.well-known/assetlinks.json` ends up in the right place.
-- GitHub Pages project sites live under a folder with the name of the repository, so the asset links file would have to go in a separate `USERNAME.github.io` repo, or you use a custom domain.
+## On your own phone, half an hour
 
-Check the deployed site in Chrome DevTools (Lighthouse, PWA / installability) and confirm it loads offline after one visit.
+10. Sign in with Google in the test app, log something, then sign in on a second phone and see it there.
+11. Put the widget on the home screen, connect your steps, scan the barcode of a packet.
 
-## 2. Create the Android package with Bubblewrap
+## Later, before any money is asked for
 
-```bash
-npm install -g @bubblewrap/cli
-bubblewrap init --manifest=https://YOUR-DOMAIN/manifest.webmanifest
-bubblewrap build
-```
+12. Vercel's free plan is for things that earn nothing. Before the paid tier: Vercel Pro or another host.
+13. An own web address. Then Google's sign-in page can say "Cals and Reps" in place of a long technical address.
 
-- Package name: `com.calsandreps.app`. It can never change after release.
-- Bubblewrap creates a signing key the first time. Back it up somewhere safe.
-- New apps and updates must target **Android 16 (API level 36)** or higher (required since 31 August 2026). Check `targetSdkVersion` in the generated project before uploading.
-- Output: `app-release-bundle.aab` (upload this) and `app-release-signed.apk` (for testing on your own phone).
-- PWABuilder (pwabuilder.com) is a point-and-click alternative that produces the same kind of package.
+## The letter
 
-## 3. Digital Asset Links
+To: awasthi@anuvaad.org.in (the contact on anuvaad.org.in/indian-nutrient-databank)
 
-1. In Play Console, after the first upload, open **Test and release, App integrity, App signing** and copy the **SHA-256 certificate fingerprint** of the app signing key.
-2. Copy `docs/assetlinks.template.json` to `public/.well-known/assetlinks.json`, fill in your package name and that fingerprint (add the upload key's fingerprint too if you test with a locally signed APK), and deploy.
-3. If the link is wrong the app still works, but shows a browser address bar. That bar is the sign to fix this step.
+Subject: May we use the Indian Nutrient Databank in a free app?
 
-## 4. Play Console set-up
-
-- **Developer account:** one-time US$25 registration. A personal account needs identity verification.
-- **Create app:** free app, category Health & Fitness.
-- **Store listing:** 512 x 512 icon (`public/icons/icon-512.png`), a 1024 x 500 feature graphic, at least 2 phone screenshots (`docs/screenshots/india/` is a start), short and full descriptions. Keep the wording to general wellness: no medical claims.
-- **Privacy policy URL:** `https://YOUR-DOMAIN/privacy.html` (source in `docs/privacy-policy.md`). Add your support email to the store listing; the policy points people there.
-- **App content, Health apps declaration:** every app must complete it. Choose Health and fitness: *Nutrition and weight management* and *Activity and fitness*. The app reads no Health Connect data.
-- **App content, Data safety:** the answers are in `docs/STORE_LISTING.md`. The app stores data only on the device and has no accounts or ads; it sends error reports for who turned them on. Barcode numbers go to Open Food Facts and videos load from YouTube when the user taps them. With AI logging on, the meal’s words or photo go to an outside AI service through the app’s server, and a packaged product’s name and brand to Open Food Facts (`docs/PRIVACY.md`). Answer the form to match, and re-check it whenever you add features such as cloud sync or AI.
-- **Target audience:** 18 and over (the app enforces 18+ at sign-up).
-- **Content rating questionnaire**, **Ads:** no ads.
-
-## 5. Closed testing (new personal accounts)
-
-Personal developer accounts created after 13 November 2023 must run a **closed test with at least 12 testers who stay opted in for 14 days in a row** before they can apply for production access. Organisation accounts (which need a D-U-N-S number) are exempt.
-
-- Recruit 15 to 20 people (friends, family, gym mates) so drop-outs don't reset you below 12.
-- Ask them to use it for real: log meals and a workout, and send feedback.
-- After 14 days, apply for production in Play Console and answer the questions about your testing.
-
-## 6. Release and update
-
-- Promote the closed-test release to production once approved.
-- Day-to-day updates: deploy the website. Phones pick up the new version the next time the app is opened, and the offline copy keeps the files of the last two versions only (`public/sw.js`).
-- Rebuild the `.aab` only when the wrapper changes (new icon or name, a new target API level each year, new Android permissions).
-
-## Making it stand out ("elite" checklist)
-
-- [x] Works offline, installs to the home screen, light and dark themes
-- [x] Full micronutrients for 13,000+ foods, barcode lookups, custom foods
-- [x] No account, no tracking, data export and delete
-- [ ] Custom domain and a short promo video for the listing
-- [ ] Reminders (TWA notification delegation or a Capacitor build)
-- [x] Steps read from Health Connect (`@capgo/capacitor-health`, read steps only). **At upload:** in the Health apps declaration tick Health Connect, data type Steps (read), purpose "show the user their daily step count against their goal". Steps stay on the device, so Data safety does not list them. Weight import is not built.
-- [ ] Optional cloud sync with sign-in
-- [ ] AI meal parsing through a server function, with the database doing the maths
-- [ ] Australian Food Composition Database for local staples
+> Dear Ananya Awasthi and team,
+>
+> I make Cals and Reps, a free Android app for people in India who want to log what they eat (https://calsandreps.vercel.app). For its Indian dishes it uses values from the Indian Nutrient Databank (Vijayakumar, Dubasi, Awasthi and Jaacks, 2024), which your paper calls open access. I found no licence with the data, so I would like to ask before the app goes to Google Play.
+>
+> May we use the recipe names and their nutrient values in the app? The app names the databank and its authors under Settings, About, and says on each dish that its numbers are an estimate of a standard recipe. The app is free. A paid extra for AI logging may come later; the dishes would stay free.
+>
+> We changed three things: deep-fried dishes count only the oil they take up, two dishes weighed with their cooking water are left out, and five that named no water got the water of a sister recipe.
+>
+> If you would like other words for the credit, or have conditions, please tell me and I will follow them.
+>
+> Kind regards,

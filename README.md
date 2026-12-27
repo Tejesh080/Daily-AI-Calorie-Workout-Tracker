@@ -103,12 +103,10 @@ You log what you eat, follow a workout plan and weigh in each morning.
 - A check-in every week that suggests at most one change to your calories, and never less than the lowest target.
 - Past workouts to look back on, fix or delete.
 
-### Meals and groceries
+### Meals
 
 - 409 dishes to look through, for veg, veg and egg, non-veg or Jain, each sized to your calories. Explore shows those that fit what is left of today, one tap logs a dish, and foods you don’t like can be left out. Search by dish or ingredient, or start with those high in protein or lighter.
-- A meal plan if you want one: start it, swap any dish, pause it or stop it. Nothing counts as eaten until you log it.
 - Your own recipes, the dishes you saved and the meals you often have, each one tap from the log.
-- A grocery list for the next seven days of the plan, in amounts you can buy, grouped like a kitchen. Only the prices you type yourself are added up.
 
 ### On Android
 
@@ -217,7 +215,7 @@ Barcodes add any packaged food from Open Food Facts, and your own foods and reci
 
 Describe a meal in words, or take a photo of the plate or of a nutrition label, and check every item before anything is saved: rename it, set exact grams or change any number. Numbers read off a label are used as printed. It runs through a server function so no key is ever in the app, and it is tested against a set of real meals with known answers (`npm run eval`).
 
-It works today for testers only. It will come with an optional ₹30 a month tier after launch; food search, meal plans, workouts, progress and the shopping list stay free.
+It works today for testers only. It will come with an optional ₹30 a month tier after launch; food search, dishes, workouts and progress stay free.
 
 </details>
 
@@ -264,7 +262,7 @@ Open the address Vite prints. Everything you log is stored in that browser, so t
 - `npm run build`: type check, then a production build into `dist/`
 - `npm run preview`: serve `dist/`, used by the screenshot and accessibility scripts
 - `npm run android`: build, then copy into `android/` to open in Android Studio
-- `npm run data`: rebuild `public/foods.json` and the meal plans (fetch the source data first)
+- `npm run data`: rebuild `public/foods.json` and the dishes (fetch the source data first)
 
 **Food data:** before `npm run data`, download the source data with `scripts/fetch_usda.sh` and `scripts/fetch_indb.sh`.
 
@@ -288,12 +286,11 @@ src/
   menu.ts            the app's dishes: lists, search, logging and saving one
   fits.ts            which dishes fit what is left of today
   leaveout.ts        the foods someone leaves out of the dishes
-  mealplan.ts        the meal plan someone started
   dishes/            a picture for each main dish, named after it
   session.ts         workouts: swaps, paired exercises, next-time advice, rest alerts
   trend.ts           weight trend, goal date and the trend charts
   state.ts           the saved State, migrate() for old saves, IndexedDB
-  data/              built-in workout plans, meal plans and grocery data
+  data/              the built-in workout plans and the dishes
   styles.css         the theme tokens and all styles
 public/
   foods.json         the generated food database
@@ -320,7 +317,7 @@ After the launch:
 - [ ] An optional ₹30 a month tier through Google Play Billing, which switches on AI meal logging
 - [ ] Australia
 
-Recently added: dishes to look through and a meal plan of your own, a calmer Today, foods and amounts in everyday words, three workout plans, trends for every number, steps from Health Connect, a home screen widget, reminders, and imports from Strong, Hevy and MyFitnessPal.
+Recently added: dishes to look through, a calmer Today, foods and amounts in everyday words, three workout plans, trends for every number, steps from Health Connect, a home screen widget, reminders, and imports from Strong, Hevy and MyFitnessPal.
 
 Where the build stands in detail: [docs/NEXT.md](docs/NEXT.md).
 

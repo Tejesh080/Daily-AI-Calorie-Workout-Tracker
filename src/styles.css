@@ -600,6 +600,7 @@ details.card>summary{margin:-4px 0}
 .there{margin:0 0 10px}
 /* The main button stays at the foot of the sheet while the rest scrolls under it. */
 /* The targets in Settings, on a slab of their own inside the card. */
+#wprot:empty{display:none}
 .tslab{padding:18px;border-radius:var(--rm)}
 .tslab+.note{margin-top:12px}
 .tslab h2{margin:0 0 6px}
@@ -838,6 +839,8 @@ details.card>summary{margin:-4px 0}
 .fldh{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 12px;width:100%;border:0;background:none;padding:6px 28px 6px 0;min-height:48px;text-align:left;color:var(--ink)}
 .wform{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:end}
 .wform label{flex:1 1 9em}.wform label+label{flex:1 1 5em}.wform .btn{flex:none}
+/* At 360 px, the most common width in India, three in a row broke "Weight / (kg)" and an older browser cut the year off. */
+@media(max-width:400px){.wform label,.wform label+label{flex:1 1 7em}.wform .btn{flex:1 0 100%}}
 /* The day name is never squeezed under its own width: when the totals do not fit beside it they go to the next line.
    The arrow sits at the right edge whatever wraps, so it never takes a line of its own. */
 .fldh b{flex:1 0 auto;font-family:var(--ui);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.01em}
