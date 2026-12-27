@@ -1,0 +1,62 @@
+import { tw, twAttr } from '../motion';
+import { clamp } from '../util';
+
+// The step counter and the weighing scale (owner, 27 December 2026, with a picture: "Make the step counter look like this so it looks a bit more
+// interesting and instead of just a shoe it looks like step counter ... And change the weighing machine too. It doesn't look like weighing machine").
+// The shoe and the scale are pictures of our own models (scripts/objects_3d.py); the ring and the number on the display are drawn here, from what
+// was walked and weighed. All of it is silent for a screen reader: the words beside it say the same.
+
+const PICS: Record<string, string> = import.meta.glob('../objects/{shoe,scale}.webp', { eager: true, query: '?url', import: 'default' });
+
+/** One sole print for this many steps, so that a day's goal is at most twelve of them. */
+export const printEvery = (goal: number) => [500, 1000, 2000, 2500, 5000, 10000].find((n) => goal / n <= 12) ?? Math.ceil(goal / 12);
+
+const R = 80, WIDE = 27; // prettier-ignore
+/** A sole on its way along the ring, left and right in turn. */
+function print(turn: number, i: number) {
+  const side = i % 2 ? 1 : -1;
+  return `<g transform="rotate(${turn.toFixed(1)} 100 100) translate(100 ${100 - R + side * 4.5}) rotate(90) scale(${side * 1.5} 1.5)"><path d="M-3.2-1.2C-4-6-2.6-9.6.2-9.6S4-6.4 3.1-1.6Z"/><path d="M-2.4 1.6H2.4C3 5.4 1.9 7.6 0 7.6S-3 5.4-2.4 1.6Z"/></g>`;
+}
+
+/**
+ * The step counter: a ring that closes at the goal, with a runner's shoe in it. `id` names it for the movement from where it was. The big one, in the
+ * steps sheet, has the prints of the steps walked in it.
+ */
+export function stepRing(id: string, part: number, big?: { count: number; goal: number }): string {
+  const p = clamp(part, 0, 1),
+    arc = (cls: string, r: number) => `<circle class="${cls}" cx="100" cy="100" r="${r}" pathLength="100" stroke-dasharray="100 100" ${twAttr(id + cls)} style="${tw(id + cls, 'stroke-dashoffset', (100 - p * 100).toFixed(2), '100')}"/>`;
+  let prints = '';
+  if (big) {
+    const each = printEvery(big.goal),
+      n = Math.floor(Math.min(big.count, big.goal) / each);
+    for (let i = 0; i < n; i++) prints += print(((i + 0.5) * each * 360) / big.goal, i);
+  }
+  const marks = Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${i * 45} 100 100)" d="M100 ${100 - R - WIDE / 2}v${WIDE}"/>`).join('');
+  return `<span class="ring${big ? ' big' : ''}${p >= 1 ? ' done' : ''}" aria-hidden="true"><svg viewBox="0 0 200 200"><circle class="rtrack" cx="100" cy="100" r="${R}"/><g class="rmark">${marks}</g>${p > 0 ? arc('rarc', R) + arc('rlit', R + 7.5) : ''}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/><g class="rprint">${prints}</g></svg><img class="th-shoe" src="${PICS['../objects/shoe.webp']}" alt="" draggable="false"></span>`;
+}
+
+// ---------- the scale ----------
+/** Which of the seven bars of a digit are lit: top, the two on the right, bottom, the two on the left, middle. */
+const BARS: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+const LINE: Record<string, string> = { a: 'M.1 0H.8', b: 'M.9.1V.7', c: 'M.9.9V1.5', d: 'M.1 1.6H.8', e: 'M0 .9V1.5', f: 'M0 .1V.7', g: 'M.1.8H.8' };
+/** A number as the display of a scale shows it, in the middle of its place. The size is that of the model: the display is 5.3 wide and 2.15 high. */
+export function digits(text: string): string {
+  let x = 0,
+    out = '';
+  for (const c of text) {
+    if (c === '.') {
+      out += `<path d="M${(x - 0.13).toFixed(2)} 1.6h.02"/>`;
+      x += 0.24;
+    } else if (BARS[c]) {
+      out += `<path transform="translate(${x.toFixed(2)} 0)" d="${[...BARS[c]].map((b) => LINE[b]).join('')}"/>`;
+      x += 1.3;
+    }
+  }
+  return `<g transform="translate(${(-(x - 0.4) / 2).toFixed(2)} -.8)">${out}</g>`;
+}
+/** Where the display lies in the picture, and the size of the picture. scripts/objects_3d.py --pack prints both. */
+const DISPLAY = 'matrix(27.65, -5.16, 6.72, 21.07, 135.73, 49.24)';
+const SIZE = '320 260';
+/** A digital scale with the person's weight on its display. */
+export const scaleOf = (kg: number) =>
+  `<span class="th-scale" aria-hidden="true"><img src="${PICS['../objects/scale.webp']}" alt="" draggable="false"><svg viewBox="0 0 ${SIZE}"><g class="lcd" transform="${DISPLAY}">${digits(kg.toFixed(1))}</g></svg></span>`;

@@ -1,8 +1,8 @@
-"""The 3D things of the app: a glass of water, a running shoe and a bathroom scale, modelled here from nothing and rendered with Blender.
+"""The 3D things of the app: a glass of water, a running shoe and a digital scale, modelled here from nothing and rendered with Blender.
 
     python3 -m venv b3d && b3d/bin/pip install bpy pillow opencv-python-headless      # Blender as a Python package, about 430 MB; nothing of it goes into the app
     b3d/bin/python scripts/objects_3d.py glass-dark-empty ...  # one picture, or none named for all of them
-    b3d/bin/python scripts/objects_3d.py --pack                # the pictures of the app, src/objects/*.webp, and the numbers of src/tumbler.ts
+    b3d/bin/python scripts/objects_3d.py --pack                # the pictures of the app, src/objects/*.webp, and the numbers of src/tumbler.ts and src/views/things.ts
 
 The glass is rendered twice, for a dark ground and for a light one, as a photographer would light it: bright edges on black, dark edges on
 white. Each has three pictures: empty, full to the brim, and half full, from which the app takes the surface of the water. src/tumbler.ts
@@ -61,7 +61,7 @@ def shoot(path):
 def backdrop(stops, k, y=14, z=4.6, w=60, h=26):
     """A soft panel behind the glass that only the water and the glass see: light above, deep below."""
     me=bpy.data.meshes.new('bd'); me.from_pydata([(-w/2,y,z-h/2),(w/2,y,z-h/2),(w/2,y,z+h/2),(-w/2,y,z+h/2)],[],[(0,1,2,3)]); o=bpy.data.objects.new('bd',me); bpy.context.scene.collection.objects.link(o); o.visible_camera=False; o.visible_diffuse=False; o.visible_shadow=False
-    m=bpy.data.materials.new('bd'); m.use_nodes=True; n=m.node_tree; n.nodes.clear(); g=n.nodes.new('ShaderNodeNewGeometry'); s=n.nodes.new('ShaderNodeSeparateXYZ'); r=n.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=z-h/2; r.inputs['From Max'].default_value=z+h/2; c=n.nodes.new('ShaderNodeValToRGB'); e=n.nodes.new('ShaderNodeEmission'); u=n.nodes.new('ShaderNodeOutputMaterial'); e.inputs[1].default_value=k
+    m=bpy.data.materials.new('bd'); m.use_nodes=True; n=m.node_tree; n.nodes.clear(); g=n.nodes.new('ShaderNodeNewGeometry'); s=n.nodes.new('ShaderNodeSeparateXYZ'); r=n.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=z-h/2; r.inputs['From Max'].default_value=z+h/2; c=n.nodes.new('ShaderNodeValToRGB'); e=n.nodes.new('ShaderNodeEmission'); u=n.nodes.new('ShaderNodeOutputMaterial'); x_=n.nodes.new('ShaderNodeMapRange'); x_.interpolation_type='SMOOTHSTEP'; x_.inputs['From Min'].default_value=-7; x_.inputs['From Max'].default_value=5; x_.inputs['To Min'].default_value=.62*k; x_.inputs['To Max'].default_value=1.08*k; n.links.new(s.outputs['X'],x_.inputs[0]); n.links.new(x_.outputs[0],e.inputs[1])
     n.links.new(g.outputs['Position'],s.inputs[0]); n.links.new(s.outputs['Z'],r.inputs[0]); n.links.new(r.outputs[0],c.inputs[0]); n.links.new(c.outputs[0],e.inputs[0]); n.links.new(e.outputs[0],u.inputs[0])
     el=c.color_ramp.elements
     while len(el)<len(stops): el.new(.5)
@@ -70,15 +70,35 @@ def backdrop(stops, k, y=14, z=4.6, w=60, h=26):
 
 # ---------- the glass and its water ----------
 # a tumbler: heavy base, thin wall, slightly wider at the top
-H, RT, RB, WALL, BASE = 10.0, 3.55, 2.85, .2, 1.15
+H, RT, RB, WALL, BASE = 10.0, 4.0, 3.3, .24, 1.2
 def ro(z): return RB + (RT-RB)*z/H
-def ri(z): return ro(z) - WALL
+def ri(z): return 2.66 + .11*z
+FACES = 9
+def cut(a, z):
+    """The outside at an angle: round above, cut flat below. A flat face leans out faster than the wall, so each ends in an arch."""
+    f = 2*math.pi/FACES; p = (a - math.pi/2*3 + f/2) % f - f/2; flat = (2.96 + .137*z)/math.cos(p) - .12*math.cos(math.pi*p/f); r = ro(z); k = .05
+    h = max(0, min(1, .5 + .5*(r-flat)/k)); return r*(1-h) + flat*h - k*h*(1-h)
 def glass():
-    p = [(0,.16),(1.7,.13),(2.15,.04)]
-    p += arc(ro(0)-.42,.42,.42,-90,-4,10); p += [(ro(z),z) for z in [1,2,3,4,5,6,7,8,9]]
-    p += arc((ro(H)+ri(H))/2, H-WALL/2, WALL/2, 0, 180, 10); p += [(ri(z),z) for z in [9,8,7,6,5,4,3,2.4]]
-    rb = ri(BASE); p += arc(rb-.75, BASE+.75, .75, 0, -90, 10); p += [(1,BASE-.03),(0,BASE-.05)]
-    m = mat('glass', Base_Color=(1,1,1), Roughness=0.0, IOR=1.5, Transmission_Weight=1.0); return lathe('glass', p, m)
+    seg, rows = 540, []
+    rows += [('r', r, z) for r, z in [(0,.05),(1.2,.05),(2.0,.03)]] + [('c', -.10, .10)]
+    rows += [('c', 0, z) for z in [.22,.4,.6,.8]] + [('c', 0, 1+.1*k) for k in range(0, 71)] + [('c', 0, z) for z in [8.4,9,9.5,9.75]]
+    rows += [('r', *q) for q in arc((ro(H)+ri(H))/2, H-WALL/2, WALL/2, 0, 180, 10)] + [('r', ri(z), z) for z in [9.5,9,8,7,6,5,4,3,2.4]]
+    rb = ri(BASE); rows += [('r', *q) for q in arc(rb-.75, BASE+.75, .75, 0, -90, 10)] + [('r', 1, BASE-.03), ('r', 0, BASE-.05)]
+    vs, fs = [], []; n = len(rows)
+    for i in range(seg):
+        a = 2*math.pi*i/seg
+        for k, r, z in rows: q = r if k == 'r' else cut(a, z)+r; vs.append((q*math.cos(a), q*math.sin(a), z))
+    for i in range(seg):
+        j = (i+1) % seg
+        for k in range(n-1): fs.append((i*n+k, j*n+k, j*n+k+1, i*n+k+1))
+    me = bpy.data.meshes.new('glass'); me.from_pydata(vs, [], fs); me.update(); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    o = bpy.data.objects.new('glass', me); bpy.context.scene.collection.objects.link(o); me.materials.append(mat('glass', Base_Color=(1,1,1), Roughness=0.0, IOR=1.5, Transmission_Weight=1.0))
+    # the foot: brushed steel, with a line of lime where the glass stands in it
+    steel = mat('steel', Base_Color=lin('#C4C3BC'), Metallic=.85, Roughness=.42, Emission_Color=lin('#8E8D86'), Emission_Strength=.22)
+    lathe('foot', [(0,-.85),(2.85,-.85),(2.96,-.77),(3.03,-.03),(2.98,.02),(2.8,.02),(0,.02)], steel)
+    lathe('line', [(2.78,.0),(3.02,.0),(3.05,.05),(3.02,.10),(2.78,.10)], mat('lime', Base_Color=lin('#CDF03A'), Roughness=.35, Emission_Color=lin('#CDF03A'), Emission_Strength=.2))
+    return o
 def water(z, tint):
     e = .015; rb = ri(BASE)+e; m = mat('water', Base_Color=tint, Roughness=0.0, IOR=1.33, Transmission_Weight=1.0)
     p = [(0,BASE-.05-e),(1,BASE-.03-e)] + arc(rb-.75, BASE+.75-e, .75, -90, 0, 10); k = 2.0
@@ -147,36 +167,120 @@ def tube(pts,r,m,cyc=False):
     cu=bpy.data.curves.new('c','CURVE'); cu.dimensions='3D'; cu.bevel_depth=r; cu.bevel_resolution=6; s=cu.splines.new('NURBS'); s.points.add(len(pts)-1)
     for p,q in zip(s.points,pts): p.co=(*q,1)
     s.use_endpoint_u=not cyc; s.use_cyclic_u=cyc; s.order_u=4; cu.use_fill_caps=True; o=bpy.data.objects.new('c',cu); bpy.context.scene.collection.objects.link(o); cu.materials.append(m); return o
-def shoe(cols):
-    U=mat('u',Base_Color=lin(cols['upper']),Roughness=.62,Sheen_Weight=.25); F=mat('f',Base_Color=lin(cols['foam']),Roughness=.45,Subsurface_Weight=.15); O=mat('o',Base_Color=lin(cols['out']),Roughness=.5)
-    D=mat('d',Base_Color=lin(cols['dark']),Roughness=.75); L=mat('l',Base_Color=lin(cols['lace']),Roughness=.6); A=mat('a',Base_Color=lin(cols['mark']),Roughness=.35)
-    # fine knit on the upper
-    n=U.node_tree; t=n.nodes.new('ShaderNodeTexVoronoi'); t.inputs['Scale'].default_value=7.5; b=n.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value=.16; b.inputs['Distance'].default_value=.05; co=n.nodes.new('ShaderNodeTexCoord'); n.links.new(co.outputs['Object'],t.inputs['Vector']); n.links.new(t.outputs['Distance'],b.inputs['Height']); n.links.new(b.outputs[0],n.nodes['Principled BSDF'].inputs['Normal'])
-    split=lambda x: ZB(x)+.30
-    loft('foam',sole_sec(lambda x: ZB(x)+.16,ZT,1.06),64,48,F); loft('out',sole_sec(ZB,split,1.03),64,48,O)
-    u=loft('upper',lambda x,t: (tuple(up(x,t/.62)) if t<=.62 else (x,CY(x)+wid(x,1.0,1.7)*.95*(1-2*(t-.62)/.38)*1.0,ZT(x)-.25)),72,64,U,sub=1)
-    # the opening for the foot: a rounded shape taken out of the upper, lined in the dark colour
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=48,radius=1,location=(1.98,CY(2),5.35)); k=bpy.context.object; k.scale=(1.72,1.02,3.35); k.rotation_euler=(0,math.radians(-13),0); k.data.materials.append(D)
-    for p in k.data.polygons: p.use_smooth=True
-    q=u.modifiers.new('cut','BOOLEAN'); q.operation='DIFFERENCE'; q.object=k; q.solver='EXACT'; q.material_mode='TRANSFER'; k.hide_render=True; bv=u.modifiers.new('bv','BEVEL'); bv.width=.10; bv.segments=4; bv.limit_method='ANGLE'; bv.angle_limit=math.radians(40)
-    # tongue and laces
-    patch('tongue',lambda a,b:(3.75+2.75*a,.5+(b-.5)*(.30-.06*a)),D,thick=.05)
+def ramp(m, stops, a, b, into='Base Color'):
+    """Colours a material along the shoe, from heel to toe."""
+    n=m.node_tree; co=n.nodes.new('ShaderNodeTexCoord'); s=n.nodes.new('ShaderNodeSeparateXYZ'); r=n.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=a; r.inputs['From Max'].default_value=b; c=n.nodes.new('ShaderNodeValToRGB'); el=c.color_ramp.elements
+    while len(el)<len(stops): el.new(.5)
+    for x,(p,h) in zip(el,stops): x.position=p; x.color=(*lin(h),1)
+    n.links.new(co.outputs['Object'],s.inputs[0]); n.links.new(s.outputs['X'],r.inputs[0]); n.links.new(r.outputs[0],c.inputs[0]); n.links.new(c.outputs[0],n.nodes['Principled BSDF'].inputs[into]); return m
+def ribbon(pts, half, m, thick=.07):
+    """A flat band laid on the upper along points (x, u, height over it)."""
+    vs=[]
+    for k,(x,u,o) in enumerate(pts):
+        a,b=pts[max(0,k-1)],pts[min(len(pts)-1,k+1)]; d=out(b[0],b[1],b[2])-out(a[0],a[1],a[2]); s=d.cross(nrm(min(max(x,.05),10.1),u)).normalized()*half; p=out(x,u,o); vs+=[p-s,p+s]
+    fs=[(2*k,2*k+1,2*k+3,2*k+2) for k in range(len(pts)-1)]; o=mesh('ribbon',vs,fs,m); q=o.modifiers.new('t','SOLIDIFY'); q.thickness=thick; q.offset=0; b=o.modifiers.new('b','BEVEL'); b.width=.025; b.segments=3; return o
+def shoe():
+    W='#F1F0EA'; U=mat('u',Base_Color=lin(W),Roughness=.72,Sheen_Weight=.2); O=mat('o',Base_Color=lin('#FBFAF6'),Roughness=.42); F=mat('f',Base_Color=lin('#FAF9F4'),Roughness=.5,Subsurface_Weight=.1); D=mat('d',Base_Color=lin('#C9D4B4'),Roughness=.85); L=mat('l',Base_Color=lin('#E9E8E1'),Roughness=.75); M=mat('m',Base_Color=lin('#8B8D88'),Metallic=1.0,Roughness=.25); G=mat('g',Base_Color=lin('#C6EE2B'),Roughness=.4)
+    # the upper is a knit with rows of holes in two panels on its side; u and x are stored so the material knows where it is
+    n=72; k=96; vs,fs,at=[],[],[]
+    st=stations(150)
+    for x in st:
+        for j_ in range(k):
+            f=j_/k
+            if f<=.62: u=f/.62; vs.append(tuple(up(x,u)))
+            else: u=1-(f-.62)/.38; vs.append((x,CY(x)+wid(x,1.0,1.7)*.95*(2*u-1),ZT(x)-.25))
+            at.append((x,u if f<=.62 else -1,0))
+    for i in range(len(st)-1):
+        for j_ in range(k): a=i*k+j_; b=i*k+(j_+1)%k; fs.append((a,b,b+k,a+k))
+    me=bpy.data.meshes.new('upper'); me.from_pydata(vs,[],fs); me.update(); A=me.attributes.new('at','FLOAT_VECTOR','POINT'); [setattr(A.data[i],'vector',v) for i,v in enumerate(at)]
+    bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-4); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth=True
+    u_=bpy.data.objects.new('upper',me); bpy.context.scene.collection.objects.link(u_); me.materials.append(U)
+    t=U.node_tree; N=t.nodes; K=t.links; at_=N.new('ShaderNodeAttribute'); at_.attribute_name='at'; sp=N.new('ShaderNodeSeparateXYZ'); K.new(at_.outputs['Vector'],sp.inputs[0])
+    def math_(op,a,b=None,c=None):
+        q=N.new('ShaderNodeMath'); q.operation=op
+        for i_,v in enumerate((a,b,c)):
+            if v is None: continue
+            if isinstance(v,(int,float)): q.inputs[i_].default_value=v
+            else: K.new(v,q.inputs[i_])
+        return q.outputs[0]
+    X,Uo=sp.outputs[0],sp.outputs[1]
+    Us=math_('MINIMUM',Uo,math_('SUBTRACT',1,Uo))                         # the same on both sides
+    row=math_('MULTIPLY',Us,46.0); odd=math_('MULTIPLY',math_('MODULO',math_('FLOOR',row),2),.5); gx=math_('SUBTRACT',math_('FRACT',math_('ADD',math_('MULTIPLY',X,4.2),odd)),.5); gy=math_('SUBTRACT',math_('FRACT',row),.5)
+    hole=math_('LESS_THAN',math_('ADD',math_('MULTIPLY',gx,gx),math_('MULTIPLY',math_('MULTIPLY',gy,gy),2.2)),.075)
+    def box(a,b,c,d): return math_('MULTIPLY',math_('MULTIPLY',math_('GREATER_THAN',X,a),math_('LESS_THAN',X,b)),math_('MULTIPLY',math_('GREATER_THAN',Us,c),math_('LESS_THAN',Us,d)))
+    holes=math_('MULTIPLY',hole,math_('MAXIMUM',box(3.35,5.5,.125,.285),box(6.55,9.15,.15,.44)))
+    mx=N.new('ShaderNodeMix'); mx.data_type='RGBA'; K.new(holes,mx.inputs[0]); mx.inputs[6].default_value=(*lin(W),1); mx.inputs[7].default_value=(*lin('#6E716B'),1); K.new(mx.outputs[2],N['Principled BSDF'].inputs['Base Color'])
+    vo=N.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=9; co=N.new('ShaderNodeTexCoord'); K.new(co.outputs['Object'],vo.inputs['Vector']); h_=math_('SUBTRACT',math_('MULTIPLY',vo.outputs['Distance'],.5),math_('MULTIPLY',holes,1.2)); bu=N.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=.45; bu.inputs['Distance'].default_value=.05; K.new(h_,bu.inputs['Height']); K.new(bu.outputs[0],N['Principled BSDF'].inputs['Normal'])
+    # the opening for the foot
+    c0,s0,tilt=Vector((1.98,CY(2),5.35)),(1.72,1.02,3.35),math.radians(-13)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=48,radius=1,location=c0); q=bpy.context.object; q.scale=s0; q.rotation_euler=(0,tilt,0); q.data.materials.append(D)
+    for p in q.data.polygons: p.use_smooth=True
+    b=u_.modifiers.new('cut','BOOLEAN'); b.operation='DIFFERENCE'; b.object=q; b.solver='EXACT'; b.material_mode='TRANSFER'; q.hide_render=True
+    # and the padding round its edge
+    def inside(x,u):
+        d=up(x,u)-c0; x_=d.x*math.cos(tilt)-d.z*math.sin(tilt); z_=d.x*math.sin(tilt)+d.z*math.cos(tilt); return (x_/s0[0])**2+(d.y/s0[1])**2+(z_/s0[2])**2<1
+    rim=[]
+    for i in range(72):
+        a=2*math.pi*i/72; lo,hi=0,1
+        for _ in range(26):
+            m_=(lo+hi)/2; x=2.0+3.0*m_*math.cos(a); u=.5+.5*m_*math.sin(a)
+            if x>.04 and 0<u<1 and inside(x,u): lo=m_
+            else: hi=m_
+        rim.append(out(2.0+3.0*lo*math.cos(a),.5+.5*lo*math.sin(a),-.03))
+    tube(rim,.155,mat('pad',Base_Color=lin('#E6E5DD'),Roughness=.8),True)
+    # the sole: outsole in blocks, foam with ribs at the heel, and one band that sweeps from dark to lime along it
+    notch=lambda x: max(math.exp(-((x-c)/.07)**2) for c in (1.35,2.6,3.55,5.9,7.0,8.1,9.1))
+    arch=lambda x: math.exp(-((x-4.6)/.75)**2)
+    split=lambda x: ZB(x)+.27+(.50*math.sin(math.pi*min(1,(x-9.2)/1.0))**.7 if 9.2<x<10.2 else 0)
+    out_=ramp(mat('out',Base_Color=(1,1,1),Roughness=.5),[(0,'#C6EE2B'),(.80,'#C6EE2B'),(.83,'#24282B'),(1,'#24282B')],0,10.2)
+    loft('out',sole_sec(lambda x: min(ZB(x)+.24*notch(x)+.2*arch(x),split(x)-.02),split,1.035),420,64,out_,sub=0)
+    fs_=sole_sec(lambda x: ZB(x)+.14+.16*notch(x)+.12*arch(x),ZT,1.06)
+    def foam(x,t):
+        X_,Y_,Z_=fs_(x,t); s=abs(math.sin(2*math.pi*t)); lo,hi=ZB(x),ZT(x); f=(Z_-lo)/(hi-lo); rib=max(0,1-((x-1.5)/1.35)**4) if .15<x<2.85 else 0; side=1 if .22<f<.80 else 0
+        g=1+.016*math.sin((x*1.0+Z_*.75)*17)*rib*side*math.sin(math.pi*(f-.22)/.58 if side else 0); flare=1+.05*math.exp(-((x-1.0)/1.1)**2)*(1-abs(f-.35)); return (X_,CY(x)+(Y_-CY(x))*g*flare,Z_)
+    loft('foam',foam,360,96,F,sub=0)
+    B=ramp(mat('band',Base_Color=(1,1,1),Roughness=.3,Coat_Weight=.4),[(0,'#1D2529'),(.30,'#2B353A'),(.50,'#9CC21F'),(.62,'#CDF23C'),(1,'#CDF23C')],0,10.2)
+    for sg in (-1,1):
+        def bp(a,b_,sg=sg):
+            x=.35+9.0*a; top=1.10-.30*math.sin(math.pi*min(1,a*1.15))**2; w=.50*math.sin(math.pi*min(1,.10+a*.93))**.8+.05; f=top-w*b_; z=ZB(x)+(ZT(x)-ZB(x))*f; c=min(1,abs(2*f-1)); y=(wid(x)*1.06+.10)*(1-c**4.2)**(1/4.2) if f<1 else 0
+            base=(wid(x)*1.06+.10)*(1+.05*c)*(1-min(.995,c)**4.2)**(1/4.2); up_=wid(x,1.0,1.7)*.95; r=max(base,up_ if f>.9 else 0); r*=1+.085*math.exp(-((x-1.0)/1.5)**2)*(1-abs(f-.35)*.6); return Vector((x,CY(x)+sg*(r+.045+.10*math.exp(-((x-5.0)/1.3)**2)),z))
+        vs=[bp(i/90,j_/12) for i in range(91) for j_ in range(13)]; fs=[(i*13+j_,i*13+j_+1,(i+1)*13+j_+1,(i+1)*13+j_) for i in range(90) for j_ in range(12)]
+        o=mesh('band',vs,fs,B); q=o.modifiers.new('t','SOLIDIFY'); q.thickness=.05; q.offset=0
+    # smooth overlays: the part that carries the laces, the heel and the toe
+    for sd in (0,1):
+        s=lambda v,sd=sd: v if sd==0 else 1-v
+        patch('stay',lambda a,b:(3.35+3.55*a,s(.30+.085*b+.025*a+.02*math.sin(math.pi*a))),O,60,10,.055)
+        patch('strut',lambda a,b:(5.55+.95*b-.35*a,s(.03+.30*a)),O,30,10,.045)
+        patch('heel',lambda a,b:(.55+1.35*a*(1-.45*b),s(.02+.27*b)),O,40,24,.05)
+        patch('foot',lambda a,b:(6.3+3.5*a,s(.015+(.11+.10*a**2)*b)),O,50,8,.045)
+        for i in range(5):
+            x=3.72+i*.66; p=out(x,s(.345+.022*i/4),.07); nn=nrm(x,s(.345)); bpy.ops.mesh.primitive_torus_add(major_radius=.115,minor_radius=.04,major_segments=40,minor_segments=12,location=p,rotation=(nn if nn.dot(p-Vector((x,CY(x),ZT(x))))>0 else -nn).to_track_quat('Z','Y').to_euler()); bpy.context.object.data.materials.append(M); [setattr(q_,'use_smooth',True) for q_ in bpy.context.object.data.polygons]
+    # the tongue comes up out of the opening, padded, with a mark on it
+    vs=[]; nx,ny=26,8
+    for i in range(nx+1):
+        a=i/nx
+        if a<.62: x=6.55-3.15*a/.62; c=out(x,.5,.03); nn=nrm(x,.5)
+        else: v=(a-.62)/.38; e=out(3.4,.5,.03); c=e+Vector((-.62*v-.10*v*v,0,.95*v-.28*v*v)); 
+        hw=.42+.50*a if a<.86 else (.42+.50*a)*math.sqrt(max(.06,1-((a-.86)/.145)**2))
+        for j_ in range(ny+1): b_=2*j_/ny-1; vs.append(c+Vector((0,b_*hw,-.30*b_*b_*hw)))
+    fs=[(i*(ny+1)+j_,i*(ny+1)+j_+1,(i+1)*(ny+1)+j_+1,(i+1)*(ny+1)+j_) for i in range(nx) for j_ in range(ny)]
+    o=mesh('tongue',vs,fs,mat('tongue',Base_Color=lin('#ECEBE4'),Roughness=.8,Sheen_Weight=.2)); q=o.modifiers.new('t','SOLIDIFY'); q.thickness=.30; q.offset=0; q=o.modifiers.new('s','SUBSURF'); q.levels=q.render_levels=3
+    e=out(3.4,.5,.03); bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.27,depth=.05,location=e+Vector((-.26,-.05,.66)),rotation=(0,math.radians(37),0)); bpy.context.object.data.materials.append(G)
+    # laces: crossed, flat, over the tongue
     for i in range(5):
-        x=4.0+i*.56; h=.185-.008*i; pts=[out(x+.10*(1-abs(2*j/10-1)),.5-h+2*h*j/10,.03+.13*(1-abs(2*j/10-1)**3)) for j in range(11)]; tube(pts,.115,L)
-    # one line that runs from the laces down to the sole and up to the heel, and a pull tab
-    for side in (0,1):
-        pts=[]
-        for j in range(61):
-            a=j/60; v=.285-.215*math.sin(math.pi*a**.92); pts.append(out(.28+5.6*a,v if side==0 else 1-v,.02))
-        tube(pts,.085,A)
-    pts=[out(.20,.5,.02)+Vector((-.02,0,-.55)),out(.20,.5,.05)+Vector((-.22,0,.05)),out(.25,.5,.05)+Vector((-.10,0,.42)),out(.4,.5,0)+Vector((.10,0,.05))]
-    o=tube([Vector(q) for q in pts],.10,A); o.scale=(1,2.6,1)
-    # a groove round the foam
-    pts=[]
-    n=160
-    for j in range(n):
-        t=2*math.pi*j/n; x=(X0+X1)/2+(X1-X0)/2*math.cos(t)*.999; sg=1 if math.sin(t)>=0 else -1; w=wid(x)*1.06*1.05+.10*min(1,wid(x)/.6); z=ZB(x)+.30+(ZT(x)-ZB(x)-.3)*.42; pts.append((x,CY(x)+sg*w,z))
-    tube(pts,.05,mat('g',Base_Color=lin(cols['groove']),Roughness=.6),True)
+        x=3.72+i*.66; e_=.345+.022*i/4; ribbon([(x+.0*a,e_+(1-2*e_)*a,.09+.17*math.sin(math.pi*a)) for a in [k_/24 for k_ in range(25)]],.115,L)
+        if i<4:
+            for sd in (0,1): ribbon([(x+.66*a,(e_+(1-2*e_)*a) if sd==0 else 1-(e_+(1-2*e_)*a),.10+(.24 if sd==0 else .20)*math.sin(math.pi*a)) for a in [k_/24 for k_ in range(25)]],.10,L)
+    # the loop at the heel
+    a=out(.16,.5,.0); o=tube([a+Vector(v) for v in ((.02,0,-.75),(-.10,0,-.3),(-.26,0,.15),(-.24,0,.62),(.0,0,.78),(.16,0,.5),(.16,0,.02),(.2,0,-.2))],.055,L); o.scale=(1,3.6,1); o.location.y=0
+    # in mid-stride: the heel is up
+    e=bpy.data.objects.new('stride',None); bpy.context.scene.collection.objects.link(e); e.location=(5.1,0,1.9)
+    bpy.context.view_layer.update()
+    for o in list(bpy.context.scene.objects):
+        if o.type in ('MESH','CURVE') and o.parent is None: o.parent=e; o.matrix_parent_inverse=e.matrix_world.inverted()
+    e.rotation_euler=(0,math.radians(24),0)
+
 
 # ---------- the scale ----------
 def slab(name,w,d,h,r,bev,m,z=0,seg=20):
@@ -193,44 +297,50 @@ def disc(name,r,h,m,x=0,y=0,z=0,bev=.05):
     b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=5; b.limit_method='ANGLE'
     for p in o.data.polygons: p.use_smooth=True
     o.modifiers.new('w','WEIGHTED_NORMAL'); return o
-def scale(cols,needle=28):
-    B=mat('b',Base_Color=lin(cols['body']),Roughness=.32,Coat_Weight=.5,Coat_Roughness=.08); T=mat('t',Base_Color=lin(cols['top']),Roughness=.5); D=mat('d',Base_Color=lin(cols['dial']),Roughness=.35); K=mat('k',Base_Color=lin(cols['tick']),Roughness=.4,Emission_Color=lin(cols['tick']),Emission_Strength=.25); N=mat('n',Base_Color=lin(cols['needle']),Roughness=.3,Emission_Color=lin(cols['needle']),Emission_Strength=.5); R=mat('r',Base_Color=lin(cols['ring']),Roughness=.18,Metallic=1.0)
-    slab('base',8.6,8.6,1.15,2.1,.42,B,z=.25); slab('foot',7.6,7.6,.3,1.8,.05,mat('f',Base_Color=lin('#2A2B27'),Roughness=.8))
-    slab('mat',7.3,7.3,.07,1.6,.03,T,z=1.38)
-    for i in range(7): slab('rib',5.6,.11,.06,.05,.02,B,z=1.44).location=(0,-2.9+i*.42,0)
-    x,y=0,1.45; disc('ring',1.98,.30,R,x,y,1.36,.10); disc('dial',1.76,.06,D,x,y,1.63,.01)
-    for i in range(25):
-        a=math.radians(210-10*i); big=i%4==0; r0=1.62-(.34 if big else .20); bpy.ops.mesh.primitive_cube_add(size=1,location=(x+math.cos(a)*(r0+1.62)/2,y+math.sin(a)*(r0+1.62)/2,1.70)); o=bpy.context.object; o.scale=(1.62-r0,.085 if big else .05,.02); o.rotation_euler=(0,0,a); o.data.materials.append(K)
-    a=math.radians(90-needle); L=1.36; me=bpy.data.meshes.new('n'); p=Vector((math.cos(a),math.sin(a),0)); q=Vector((-p.y,p.x,0)); c=Vector((x,y,1.74)); me.from_pydata([c-p*.42+q*.10,c-p*.42-q*.10,c+p*L-q*.035,c+p*L+q*.035],[],[(0,1,2,3)]); o=bpy.data.objects.new('n',me); bpy.context.scene.collection.objects.link(o); me.materials.append(N); s=o.modifiers.new('s','SOLIDIFY'); s.thickness=.07; disc('hub',.22,.14,N,x,y,1.72,.04)
+def scale():
+    """A digital bathroom scale: dark glass in a frame of steel, two plates for the feet, and a display that src/views/things.ts writes on."""
+    S=mat('s',Base_Color=lin('#E3E2DC'),Metallic=1.0,Roughness=.24); G=mat('g',Base_Color=lin('#1C2022'),Roughness=.07,Coat_Weight=1.0,Coat_Roughness=.03); P=mat('p',Base_Color=lin('#CFCEC7'),Metallic=.75,Roughness=.42); D=mat('d',Base_Color=lin('#050706'),Roughness=.12); K=mat('k',Base_Color=lin('#30332F'),Roughness=.8)
+    slab('frame',9.2,8.8,.62,1.35,.20,S,z=.42); slab('glass',8.86,8.46,.16,1.2,.07,G,z=.98); slab('shown',5.3,2.15,.02,.42,.008,D,z=1.135).location=(0,2.72,0)
+    for sx in (-1,1):
+        for sy in (-1,1): disc('foot',.75,.46,K,sx*3.2,sy*3.0,0,.08)
+        # a foot: heel and ball in one outline, and five toes
+        f=spl([(-1,0),(-.93,.34),(-.75,.52),(-.45,.50),(-.1,.47),(.3,.66),(.65,.80),(.85,.70),(.96,.42),(1,0)]); ys=[-math.cos(math.pi*k/40) for k in range(41)]
+        a=[(f(y)*.92+.10*max(0,-y+.1)*-1+.10,y*1.72) for y in ys]+[(-f(y)*.92+.26*math.exp(-((y+.02)/.38)**2)+.10*max(0,-y+.1)*-1+.02,y*1.72) for y in ys[-2:0:-1]]
+        vs=[(x*-sx,y,0) for x,y in a]+[(x*-sx,y,.07) for x,y in a]; n=len(a); fs=[tuple(range(n))[::-1],tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
+        o=mesh('plate',vs,fs,P,smooth=False); g=-sx*.09; o.location=(sx*1.75,-1.55,1.12); o.rotation_euler=(0,0,g); b=o.modifiers.new('b','BEVEL'); b.width=.03; b.segments=3; b.limit_method='ANGLE'
+        for x,y,q,l in ((-.52,2.02,.29,.36),(.02,2.12,.21,.27),(.40,1.98,.18,.23),(.70,1.74,.165,.2),(.93,1.42,.15,.18)):
+            x*=sx; o=disc('toe',1,.07,P,sx*1.75+x*math.cos(g)-y*math.sin(g),-1.55+x*math.sin(g)+y*math.cos(g),1.12,.03); o.scale=(q,l,1); o.rotation_euler=(0,0,g)
 
 # ---------- the pictures ----------
-GW, GH = (204, 300) if FAST else (408, 600)
+GW, GH = (240, 300) if FAST else (480, 600)
 def glass_view(sm):
-    return reset(GW, GH, 48 if FAST else sm, pitch=17, target=(0, 0, 4.86), size=11.9)
+    return reset(GW, GH, 48 if FAST else sm, pitch=17, target=(0, 0, 4.55), size=12.7)
 LEVEL = {'empty': None, 'half': 5.6, 'full': 9.86}
 def shot_glass(ground, what):
     glass_view(150); z = LEVEL[what]
     if ground == 'dark':
         world((.5, .6, .7), .08); area((-9, 1.5, 6), (0, 0, 5), 2.2, 13, 900); area((9, 2.5, 6), (0, 0, 5), 1.2, 13, 520); area((0, -3, 16), (0, 0, 5), 7, 7, 420); area((-5, -12, 9), (0, 0, 5), 1.4, 7, 160)
-        stops = [(.13, '#1289A6'), (.29, '#27B7D1'), (.43, '#6FDFEE'), (.56, '#D2F9FD')]
+        stops = [(.12, '#0F6E9A'), (.27, '#2AA5CC'), (.42, '#6AD6EC'), (.56, '#D6F8FD')]
     else:
         world((1, 1, 1), .10); area((-9, 1.5, 6), (0, 0, 5), 1.0, 13, 200); area((9, 2.5, 6), (0, 0, 5), .7, 13, 120); area((0, -3, 16), (0, 0, 5), 7, 7, 260); area((-5, -12, 9), (0, 0, 5), 1.4, 7, 220)
-        stops = [(.13, '#2FA9C4'), (.29, '#4FCADF'), (.43, '#93E8F3'), (.56, '#E2FBFE')]
+        stops = [(.12, '#2A93BD'), (.27, '#4CBEDC'), (.42, '#8FE3F2'), (.56, '#E4FAFE')]
     glass()
     if z: water(z, (.84, .98, 1)); backdrop(stops, 1.05)
     shoot(f'{OUT}/glass-{ground}-{what}.png')
+SCALE_VIEW = dict(pitch=52, target=(0, 0, .5), size=11.0, yaw=-14, lens=85)
 def shot_thing(what, shadow):
     if what == 'shoe':
-        s = reset(480, 372, 48 if FAST else 128, pitch=19, target=(5.1, 0, 1.75), size=8.7, yaw=24, lens=85); at = (5, 0, 2)
-        area((2, -11, 11), at, 7, 7, 1500); area((14, -3, 7), at, 3, 7, 500); area((-4, 8, 9), at, 8, 4, 700)
+        s = reset(560, 470, 64 if FAST else 160, pitch=13, target=(5.0, 0, 2.55), size=9.6, yaw=16, lens=85); at = (5, 0, 2)
+        area((1, -12, 11), at, 6, 6, 1250); area((14, -5, 6), at, 2.5, 8, 520); area((-5, 7, 9), at, 7, 3, 900); area((4, -8, -5), at, 8, 2, 130)
+        world((1, 1, 1), .34)
     else:
-        s = reset(480, 372, 48 if FAST else 128, pitch=40, target=(0, -.1, .55), size=9.5, yaw=-24, lens=85); at = (0, 0, 1)
-        area((-7, -9, 12), at, 7, 7, 1500); area((10, -4, 8), at, 3, 7, 500); area((2, 10, 10), at, 8, 4, 800)
-    world((1, 1, 1), .45); s.cycles.film_transparent_glass = False
+        s = reset(560, 470, 64 if FAST else 160, **SCALE_VIEW); at = (0, 0, 1)
+        area((-8, -8, 12), at, 6, 6, 1300); area((10, -5, 8), at, 2, 8, 600); area((1, 13, 9), at, 11, 3, 1100)
+        world((1, 1, 1), .5)
+    s.cycles.film_transparent_glass = False
     if shadow:
         bpy.ops.mesh.primitive_plane_add(size=80); bpy.context.object.is_shadow_catcher = True
-    if what == 'shoe': shoe(dict(upper='#CDF03A', foam='#F7F5EE', out='#23241F', dark='#23251F', lace='#F7F5EE', mark='#F7F5EE', groove='#D9D6CB'))
-    else: scale(dict(body='#F6F4EC', top='#E4E1D6', dial='#1B1C19', tick='#F6F4EC', needle='#D4FF3A', ring='#CFCDC4'))
+    shoe() if what == 'shoe' else scale()
     shoot(f'{OUT}/{what}{"-shadow" if shadow else ""}.png')
 
 def smooth(im):
@@ -253,16 +363,22 @@ def pack():
     os.makedirs('src/objects', exist_ok=True)
     for g in ('dark', 'light'):
         for w in LEVEL: smooth(Image.open(f'{OUT}/glass-{g}-{w}.png').convert('RGBA')).save(f'src/objects/glass-{g}-{w}.webp', quality=82, alpha_quality=88, method=6)
-    for w in ('shoe', 'scale'):
-        a, b = (Image.open(f'{OUT}/{w}{k}.png').convert('RGBA') for k in ('', '-shadow'))
-        # only the shadow right under it: further out it would show the edge of the picture as a box
-        W, H = a.size; box = a.getchannel('A').getbbox(); near = Image.new('L', (W, H), 0); near.paste(255, (box[0]+44, (box[1]+box[3])//2, box[2]-44, box[3]-14)); near = near.filter(ImageFilter.GaussianBlur(13))
-        sh = Image.new('RGBA', (W, H), (10, 11, 9, 0)); sh.putalpha(ImageChops.multiply(b.getchannel('A'), near)); sh.alpha_composite(a)
-        sh.crop((max(0, box[0]-10), max(0, box[1]-6), min(W, box[2]+10), min(H, box[3]+16))).resize((240, round(240*(min(H, box[3]+16)-max(0, box[1]-6))/(min(W, box[2]+10)-max(0, box[0]-10)))), Image.LANCZOS).save(f'src/objects/{w}.webp', quality=86, alpha_quality=90, method=6)
+    s = reset(560, 470, 8, **SCALE_VIEW); bpy.context.view_layer.update(); cam = s.camera
+    for w, wide in (('shoe', 460), ('scale', 320)):
+        sh = Image.open(f'{OUT}/{w}.png').convert('RGBA'); W, H = sh.size; box = sh.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox(); room = (4, 4)
+        if w == 'scale':
+            # only the shadow right under it: further out it would show the edge of the picture as a box
+            b = Image.open(f'{OUT}/{w}-shadow.png').convert('RGBA'); near = Image.new('L', (W, H), 0); near.paste(255, (box[0]+44, (box[1]+box[3])//2, box[2]-44, box[3]-10)); near = near.filter(ImageFilter.GaussianBlur(13))
+            a = sh; sh = Image.new('RGBA', (W, H), (10, 11, 9, 0)); sh.putalpha(ImageChops.multiply(b.getchannel('A'), near)); sh.alpha_composite(a); room = (6, 18)
+        c = (max(0, box[0]-room[0]), max(0, box[1]-4), min(W, box[2]+room[0]), min(H, box[3]+room[1])); k = wide/(c[2]-c[0]); size = (wide, round((c[3]-c[1])*k))
+        sh.crop(c).resize(size, Image.LANCZOS).save(f'src/objects/{w}.webp', quality=88, alpha_quality=92, method=6); print(w, size)
+        if w == 'scale':
+            q = [((x*W-c[0])*k, (y*H-c[1])*k) for x, y in (at(0, 2.72, 1.16), at(1, 2.72, 1.16), at(0, 1.72, 1.16))]
+            print('display: matrix(%s)' % ', '.join(f'{v:.2f}' for v in (q[1][0]-q[0][0], q[1][1]-q[0][1], q[2][0]-q[0][0], q[2][1]-q[0][1], q[0][0], q[0][1])))
 
 if __name__ == '__main__':
     OUT = os.path.abspath(OUT); os.makedirs(OUT, exist_ok=True); names = sys.argv[1:]
     if names == ['--pack']: pack(); sys.exit()
-    for n in names or [f'glass-{g}-{w}' for g in ('dark', 'light') for w in LEVEL] + ['shoe', 'shoe-shadow', 'scale', 'scale-shadow']:
+    for n in names or [f'glass-{g}-{w}' for g in ('dark', 'light') for w in LEVEL] + ['shoe', 'scale', 'scale-shadow']:
         k = n.split('-')
         shot_glass(k[1], k[2]) if k[0] == 'glass' else shot_thing(k[0], len(k) > 1)

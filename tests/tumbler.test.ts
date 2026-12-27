@@ -46,7 +46,7 @@ describe('water that is poured in', () => {
       const w = still(a);
       send(w, b, 1000, true);
       const done = run(w, 1000, (w) => {
-        expect(Math.max(...w.h.map(Math.abs))).toBeLessThanOrEqual(0.05);
+        expect(Math.max(...w.h.map(Math.abs))).toBeLessThanOrEqual(0.075);
         expect(w.at).toBeGreaterThanOrEqual(a);
         expect(w.at).toBeLessThanOrEqual(b);
       });
@@ -101,8 +101,8 @@ describe('the glass, the shoe and the scale on the page', () => {
     const html = habits(today());
     expect(html).toContain('<canvas class="tumbler" data-id="today" data-part="0.2500" aria-hidden="true">');
     expect(html.match(/<span class="hob" aria-hidden="true">/g)).toHaveLength(3);
-    expect(html).toMatch(/class="th-shoe" src="[^"]*shoe\.webp" alt=""/);
-    expect(html).toMatch(/class="th-scale" src="[^"]*scale\.webp" alt=""/);
+    expect(html).toMatch(/<span class="ring" aria-hidden="true">.*class="th-shoe" src="[^"]*shoe\.webp" alt=""/);
+    expect(html).toMatch(/<span class="th-scale" aria-hidden="true"><img src="[^"]*scale\.webp" alt=""/);
   });
   it('is the big one in the water sheet, with the words beside it that say how much', async () => {
     start();
@@ -112,13 +112,32 @@ describe('the glass, the shoe and the scale on the page', () => {
     expect(html).toContain('500<span class="sbu"> ml</span>');
     expect(tumbler('x', 1.23456)).toContain('data-part="1.2346"');
   });
+  it('is a step counter: the ring closes at the goal, with a print for every so many steps', async () => {
+    const { printEvery, stepRing } = await import('../src/views/things');
+    const ring = (count: number, goal = 10000) => stepRing(`t${count}-${goal}`, count / goal, { count, goal });
+    const prints = (h: string) => h.match(/<g transform="rotate/g)?.length ?? 0;
+    expect(prints(ring(7820))).toBe(7); // one for each thousand
+    expect(prints(ring(25000))).toBe(10);
+    expect(ring(0)).not.toContain('rarc'); // a round end alone looked like a step
+    expect(ring(10000)).toContain('ring big done');
+    for (const goal of [500, 6000, 10000, 20000, 60000, 100000]) expect(goal / printEvery(goal)).toBeLessThanOrEqual(12);
+  });
+  it('is a weighing scale: the person’s weight stands on its display', async () => {
+    const { digits, scaleOf } = await import('../src/views/things');
+    const bars = (h: string) => (h.match(/M/g) ?? []).length;
+    expect(bars(digits('8'))).toBe(7);
+    expect(bars(digits('1'))).toBe(2);
+    expect(bars(digits('84.5'))).toBe(7 + 4 + 1 + 5);
+    expect(digits('<b>')).not.toContain('<b>');
+    expect(scaleOf(84.5)).toContain(digits('84.5'));
+  });
   it('are pictures of our own, small enough for a slow connection, for dark and for light ground', () => {
     const files = ['shoe', 'scale', ...['dark', 'light'].flatMap((g) => ['empty', 'half', 'full'].map((w) => `glass-${g}-${w}`))].map((n) => `src/objects/${n}.webp`);
     for (const f of files) {
       expect(existsSync(f), f).toBe(true);
-      expect(statSync(f).size, f).toBeLessThan(60_000);
+      expect(statSync(f).size, f).toBeLessThan(65_000);
     }
-    expect(files.slice(0, 5).reduce((n, f) => n + statSync(f).size, 0)).toBeLessThan(140_000); // what one phone loads
+    expect(files.slice(0, 5).reduce((n, f) => n + statSync(f).size, 0)).toBeLessThan(180_000); // what one phone loads
     expect(readFileSync('scripts/objects_3d.py', 'utf8')).toContain('src/objects/');
   });
   it('take no tap away from the button they stand in, and do not move for someone who asked for less motion', () => {

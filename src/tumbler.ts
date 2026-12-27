@@ -9,19 +9,19 @@ import { clamp } from './util';
 
 const PICS: Record<string, string> = import.meta.glob('./objects/glass-*.webp', { eager: true, query: '?url', import: 'default' });
 /** Width to height of the pictures. */
-const WIDE = 408 / 600;
+const WIDE = 480 / 600;
 /**
  * The surface of the water in the pictures, by its height in the model: its middle from the top, half its width, half its height, each as a part
  * of the picture. scripts/objects_3d.py --pack prints it.
  */
 const VIEW: [number, number, number, number][] = [
-  [1.6, 0.7612, 0.3347, 0.0816],
-  [3, 0.6524, 0.3498, 0.0787],
-  [4.5, 0.5336, 0.3663, 0.0748],
-  [5.6, 0.4449, 0.3786, 0.0715],
-  [7, 0.3301, 0.3945, 0.0667],
-  [8.5, 0.2047, 0.4119, 0.0606],
-  [9.6, 0.1110, 0.4248, 0.0557],
+  [1.6, 0.7225, 0.2746, 0.0766],
+  [3, 0.6201, 0.2920, 0.0753],
+  [4.5, 0.5084, 0.3111, 0.0731],
+  [5.6, 0.4251, 0.3252, 0.0709],
+  [7, 0.3174, 0.3436, 0.0674],
+  [8.5, 0.1998, 0.3636, 0.0626],
+  [9.6, 0.1121, 0.3786, 0.0584],
 ];
 /** Heights in the model: just over the base, at the goal, and as full as it ever gets. And the one the picture of the surface was taken at. */
 const LOW = 1.32, FULL = 8.75, BRIM = 9.35, TAKEN = 5.6; // prettier-ignore
@@ -40,7 +40,7 @@ export function surfaceAt(z: number): { y: number; rx: number; ry: number } {
 }
 
 // ---------- the water ----------
-const N = 28, STEP = 1 / 240; // prettier-ignore
+const N = 28, STEP = 1 / 240, TALL = 0.075; // prettier-ignore
 /** The longest that water moves after something was done. Nothing waits for it. */
 export const REST_MS = 2400;
 
@@ -53,10 +53,12 @@ export interface Water {
   /** How far each column of the surface is from rest, and how fast it moves, in parts of the picture's height. */
   h: number[]; v: number[];
   drops: Bit[]; bubbles: Bit[];
+  /** The first of it has not landed yet. */
+  hit: boolean;
   last: number;
 } // prettier-ignore
 
-export const still = (part: number): Water => ({ at: part, from: part, to: part, t0: 0, ms: 0, jet: 0, h: Array(N).fill(0), v: Array(N).fill(0), drops: [], bubbles: [], last: 0 });
+export const still = (part: number): Water => ({ at: part, from: part, to: part, t0: 0, ms: 0, jet: 0, h: Array(N).fill(0), v: Array(N).fill(0), drops: [], bubbles: [], hit: false, last: 0 });
 
 /** The water is on its way to another level: poured in, or (a glass taken off, another day) let in and out from below. */
 export function send(w: Water, to: number, now: number, poured: boolean) {
@@ -64,6 +66,7 @@ export function send(w: Water, to: number, now: number, poured: boolean) {
     pouring = w.jet && now < w.t0 + w.ms; // a second glass while the first still runs: one stream
   Object.assign(w, { from: w.at, to, t0: now, last: w.last && now - w.last < 100 ? w.last : now, ms: poured ? 620 + Math.min(620, far * 1900) : 520 });
   w.jet = poured ? (pouring ? w.jet : now) : 0;
+  w.hit = poured && !pouring;
   // without a jet it swings from side to side, more the further it goes
   if (!poured) w.v.forEach((_, i) => (w.v[i] += (i / (N - 1) - 0.5) * Math.min(0.55, 0.16 + far * 0.6)));
 }
@@ -76,16 +79,22 @@ export function flow(w: Water, now: number): boolean {
   const inside = w.jet && gone > FALL && p < 1,
     dt = Math.min(0.05, Math.max(0, now - w.last) / 1000);
   w.last = now;
+  if (inside && w.hit) {
+    // it lands off the middle: the water runs up the far side, and throws up a few large drops
+    w.hit = false;
+    w.v.forEach((_, i) => (w.v[i] += (i / (N - 1) - 0.42) * 1.15));
+    for (let i = 0; i < 4; i++) w.drops.push({ x: 0.1 + i * 0.03, y: 0, vx: 0.02 + Math.random() * 0.12, vy: -0.5 - i * 0.09, r: 0.008 + (i % 3) * 0.006 });
+  }
   for (let t = 0; t < dt; t += STEP) {
     if (inside) for (const i of [N / 2, N / 2 + 1]) w.v[i] += (Math.sin(now / 41) * 1.1 + Math.random() * 1.6 - 0.8) * STEP * 22;
     const pull = w.h.map((x, i) => (w.h[Math.max(0, i - 1)] - 2 * x + w.h[Math.min(N - 1, i + 1)]) * 13000 - x * 40 - w.v[i] * (p < 1 ? 2.6 : 3.6));
     let mean = 0;
-    for (let i = 0; i < N; i++) mean += (w.h[i] = clamp(w.h[i] + (w.v[i] += pull[i] * STEP) * STEP, -0.05, 0.05));
+    for (let i = 0; i < N; i++) mean += (w.h[i] = clamp(w.h[i] + (w.v[i] += pull[i] * STEP) * STEP, -TALL, TALL));
     mean /= N;
     for (let i = 0; i < N; i++) w.h[i] -= mean;
   }
   // what flies up where it lands, and the air it takes down with it
-  if (inside && w.drops.length < 7 && Math.random() < 0.3) w.drops.push({ x: 0.04, y: 0, vx: (Math.random() - 0.5) * 0.5, vy: -0.28 - Math.random() * 0.3, r: 0.006 + Math.random() * 0.008 });
+  if (inside && w.drops.length < 9 && Math.random() < 0.3) w.drops.push({ x: 0.04, y: 0, vx: (Math.random() - 0.5) * 0.5, vy: -0.3 - Math.random() * 0.4, r: 0.005 + Math.random() * 0.01 });
   if (inside && w.bubbles.length < 12 && Math.random() < 0.35) w.bubbles.push({ x: 0.04 + (Math.random() - 0.5) * 0.24, y: 0.06 + Math.random() * 0.2 * Math.min(1, w.at * 1.5), vx: (Math.random() - 0.5) * 0.06, vy: -0.2 - Math.random() * 0.16, r: 0.004 + Math.random() * 0.007 });
   const move = (b: Bit, fall: number) => ((b.vy += fall * dt), (b.x += b.vx * dt), (b.y += b.vy * dt));
   w.drops.forEach((b) => move(b, 1.9));
@@ -140,9 +149,9 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
   const gh = Math.min(H * 0.87, (W * 0.98) / WIDE),
     gw = gh * WIDE,
     gx = (W - gw) / 2,
-    gy = H - gh * 1.02,
+    gy = H - gh * 1.05,
     X = W / 2,
-    foot = gy + gh * 0.925;
+    foot = gy + gh * 0.945;
 
   // its shadow, and the light the water throws on the ground
   const pool = (col: string, a: number, rx: number, dy: number) => {
@@ -158,7 +167,32 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
   };
   pool('0,0,0', dark ? 0.55 : 0.24, gw * 0.52, 0.012);
   if (w.at > 0) pool('70,212,232', (dark ? 0.34 : 0.3) * Math.min(1, w.at + 0.15), gw * 0.5, 0.02);
-  if (w.at <= 0.002 && !w.jet) return void g.drawImage(empty, gx, gy, gw, gh);
+  /** Marks on the front of the big glass, as on a measuring jug: a short one for a quarter of a litre, a long one with a dot for each litre, the goal in lime. */
+  const marks = () => {
+    const goal = Number(c.dataset.goal) || 0,
+      each = goal > 3000 ? 500 : 250;
+    if (!goal) return;
+    g.lineCap = 'round';
+    for (let ml = each; ml <= goal; ml += each) {
+      const s = surfaceAt(heightFor(ml / goal)),
+        y = gy + (s.y + s.ry * 1.04) * gh,
+        last = ml + each > goal,
+        long = last || ml % 1000 === 0,
+        under = ml / goal < w.at;
+      g.strokeStyle = g.fillStyle = last ? (dark || under ? '#D4FF3A' : '#5E8A00') : dark || under ? 'rgba(255,255,255,.78)' : 'rgba(20,60,76,.5)';
+      g.lineWidth = long ? 1.6 : 1.2;
+      g.beginPath();
+      g.moveTo(X - gw * (long ? 0.065 : 0.024), y);
+      g.lineTo(X + gw * (long ? 0.045 : 0.024), y);
+      g.stroke();
+      if (long) {
+        g.beginPath();
+        g.arc(X + gw * 0.095, y, 2, 0, 7);
+        g.fill();
+      }
+    }
+  };
+  if (w.at <= 0.002 && !w.jet) return void (g.drawImage(empty, gx, gy, gw, gh), marks());
 
   const s = surfaceAt(heightFor(w.at)),
     Y = gy + s.y * gh,
@@ -251,6 +285,8 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
     }
   });
 
+  marks();
+
   // where the water meets the glass
   g.lineCap = 'round';
   g.lineWidth = Math.max(0.6, gh * 0.0045);
@@ -265,11 +301,25 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
   g.beginPath();
   line(back.slice(2, -2));
   g.stroke();
-  g.fillStyle = dark ? '#D9FBFF' : '#3DB7CE';
+  // a drop is a small glass ball: clear in the middle, dark at its edge, with one light on it
   for (const b of w.drops) {
+    const x = X + b.x * gw,
+      y = Y + b.y * gh,
+      r = Math.max(0.6, b.r * gh),
+      ball = g.createRadialGradient(x, y, 0, x, y, r);
+    ball.addColorStop(0, 'rgba(200,244,252,.55)');
+    ball.addColorStop(0.7, dark ? 'rgba(120,214,234,.7)' : 'rgba(60,170,200,.7)');
+    ball.addColorStop(1, dark ? 'rgba(228,252,255,.95)' : 'rgba(20,120,155,.9)');
+    g.fillStyle = ball;
     g.beginPath();
-    g.arc(X + b.x * gw, Y + b.y * gh, Math.max(0.6, b.r * gh), 0, 7);
+    g.arc(x, y, r, 0, 7);
     g.fill();
+    if (r > 1.2) {
+      g.fillStyle = '#fff';
+      g.beginPath();
+      g.arc(x - r * 0.35, y - r * 0.35, r * 0.24, 0, 7);
+      g.fill();
+    }
   }
 }
 
@@ -279,8 +329,8 @@ let frame = 0,
   pouredAt = -1e9,
   watching = false;
 
-/** A glass for a screen. `id` is its name: drawn again under the same one, its water goes on as it was. The words beside it say how much. */
-export const tumbler = (id: string, part: number) => `<canvas class="tumbler" data-id="${id}" data-part="${part.toFixed(4)}" aria-hidden="true"></canvas>`;
+/** A glass for a screen, with marks for the litres on it when it is told the goal in ml. `id` is its name: drawn again under the same one, its water goes on as it was. The words beside it say how much. */
+export const tumbler = (id: string, part: number, goal = 0) => `<canvas class="tumbler" data-id="${id}" data-part="${part.toFixed(4)}"${goal ? ` data-goal="${goal}"` : ''} aria-hidden="true"></canvas>`;
 
 /** What is logged next is poured in from above, wherever a glass is on the page. */
 export const pour = () => void (pouredAt = performance.now());

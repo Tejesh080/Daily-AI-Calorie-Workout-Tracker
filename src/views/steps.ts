@@ -6,6 +6,7 @@ import { haptic, isNative, onIos } from '../native';
 import { STEP_GOAL_HELP, applySteps, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
 import { DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
 import { NO_BAR } from './statblock';
+import { stepRing } from './things';
 import { refuse } from '../feedback';
 
 // The steps sheet, opened from the Steps tile on Today: the count for the day, the last week and the daily goal.
@@ -93,7 +94,7 @@ export function stepsSheet() {
   return {
     title: 'Steps',
     sub: d === today() ? '' : esc(dayLabel(d)),
-    body: `<div class="card hero stsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${fmt(stepsShown(L, goal))}</b><small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div>${weekBars(d, goal)}</div>
+    body: `<div class="card hero stsum wsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${fmt(stepsShown(L, goal))}</b><small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div>${weekBars(d, goal)}${stepRing('sheet', stepsShown(L, goal) / goal, { count: stepsShown(L, goal), goal })}</div>
     <form data-form="stepsave" class="form" style="margin-top:14px" novalidate><label class="full">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${hint ? `<p class="note full" style="margin:0">${hint}</p>` : ''}</form>
     <form data-form="stepgoal" class="form stgoal" novalidate><label>Daily goal<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="${goal}"></label><button class="ghost">Set goal</button></form>
     ${healthCard()}`,

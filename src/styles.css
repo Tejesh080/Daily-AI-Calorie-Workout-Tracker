@@ -672,9 +672,26 @@ details.card>summary{margin:-4px 0}
    the water is poured. They stand on one line. */
 .hob{display:flex;align-items:flex-end;height:62px;margin:0 0 8px;pointer-events:none}
 .hob .tumbler{width:54px;height:76px;margin-left:-6px;flex:none}
-.hob img{display:block;width:auto;flex:none}
-.hob .th-shoe{width:78px;height:auto;margin-left:-4px}
-.hob .th-scale{width:74px;height:auto;margin-left:-4px}
+/* The step counter: a ring of dark glass on every ground, as lime cannot be seen on cream, filled with the day's steps, and a shoe that stands out of it. */
+.ring{position:relative;display:block;flex:none;width:68px;height:68px;margin:-6px 0 0 -2px}
+.ring svg{display:block;width:100%;height:100%;overflow:visible}
+.ring circle{fill:none;transform:rotate(-90deg);transform-origin:100px 100px}
+.rtrack{stroke:light-dark(#2A2C2D,#33363A);stroke-width:27}
+.redge{stroke:rgba(255,255,255,.2);stroke-width:1.5}
+.rmark{fill:none;stroke:rgba(255,255,255,.16);stroke-width:2}
+.rarc{stroke:#C9F232;stroke-width:21;stroke-linecap:round;transition:stroke-dashoffset 300ms var(--gentle)}
+.rlit{stroke:rgba(255,255,255,.6);stroke-width:2.5;stroke-linecap:round;transition:stroke-dashoffset 300ms var(--gentle)}
+.rprint{fill:rgba(24,38,8,.62)}
+.ring img{position:absolute;left:4%;top:12%;width:92%;height:auto}
+.ring.big{align-self:center;width:164px;height:164px;margin:0 2px 0 0}
+.tight .ring.big{width:132px;height:132px}
+.ring.big .rarc{filter:drop-shadow(0 0 9px rgba(201,242,50,.5))}
+.wsum>.ring{grid-column:2;grid-row:1/3}
+/* The scale, and the weight on its display. */
+.th-scale{position:relative;display:block;flex:none;width:80px;margin-left:-4px}
+.th-scale img,.th-scale svg{display:block;width:100%;height:auto}
+.th-scale svg{position:absolute;inset:0;height:100%}
+.lcd{fill:none;stroke:#D4FF3A;stroke-width:.27;stroke-linecap:round}
 /* A step count was saved, a weigh-in was saved: the shoe takes a step, the scale is stepped on. */
 .th-shoe.just{transform-origin:92% 88%;animation:stride 300ms var(--out)}
 .th-scale.just{transform-origin:50% 100%;animation:trodden 300ms var(--out)}

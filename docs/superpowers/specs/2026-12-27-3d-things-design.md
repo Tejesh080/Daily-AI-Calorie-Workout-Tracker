@@ -19,4 +19,14 @@ Considered and left out:
 | a film of a glass filling | one speed, one amount; ours has to go from any level to any other |
 | ready-made 3D icons | everybody has them |
 
-What a phone loads: about 120 KB for Today, and about 100 KB more the first time the water sheet opens, whose slab is the other way round; both are kept. At rest it costs nothing: no clock runs.
+What a phone loads: about 155 KB for Today, and about 130 KB more the first time the water sheet opens, whose slab is the other way round; both are kept. At rest it costs nothing: no clock runs.
+
+## Second round, the same day
+
+The owner sent two pictures (a cut glass with marks and a splash; a white runner's shoe in a glowing ring) and wrote: "instead of just a shoe it looks like step counter", "change the weighing machine too. It doesn't look like weighing machine", "change the texture of water glass to just a bit more realistic".
+
+- **Steps**: a ring of the day's steps with a new shoe in it, modelled again with a knit, holes, laces, eyelets and a sole in blocks. In the sheet each print in the ring is 1,000 steps.
+- **Weight**: a digital scale of dark glass with two plates for the feet, and the person's real weight on its display.
+- **Water**: a heavier glass cut with nine faces, in a steel foot with a lime line, with marks for the litres. What is poured lands off the middle, so the water climbs the side and throws up drops.
+
+The pictures were followed, not copied: the models are ours.
