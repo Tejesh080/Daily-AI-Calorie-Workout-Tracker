@@ -451,6 +451,8 @@ details.card>summary{margin:-4px 0}
 .mmk img{display:block;width:100%;height:100%;object-fit:contain}
 .mface{flex:none;width:54px;height:54px;object-fit:cover;border-radius:var(--ri);background:var(--track)}
 .tight .mmk{width:46px;height:41px}.tight .mface{width:46px;height:46px}
+/* "Breakfast" with "348 kcal" and the + stay on one line at 320 px. */
+.tight .dmh{gap:6px}.tight .dmt{column-gap:7px}.tight .dmt>svg.go{width:13px;margin-left:-2px}
 .diary .mfoods{margin-top:-4px;padding-left:36px}
 .diary .mfood{align-items:baseline;padding:9px 0}
 /* The calories stand in from the edge, under the meal's. A long name takes the whole row and its calories go under it. */
@@ -663,7 +665,7 @@ details.card>summary{margin:-4px 0}
 .bigtext .dkc{grid-column:1/-1;margin-bottom:12px}
 .bigtext .dgives .dial{width:calc(78px * min(var(--ts,1),1.15))}
 .hugetext .dgives{grid-template-columns:minmax(0,1fr);row-gap:10px}
-.hugetext .dgives em{grid-row:1/3;align-self:center}
+.hugetext .dgives .mc em{grid-row:1/3;align-self:center}
 .dkcal{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:0}
 .dkcal>small{color:var(--mute)}
 .dkcal .big{white-space:nowrap}
@@ -1323,6 +1325,8 @@ body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc
 .hugetext .toast.hasundo{flex-wrap:wrap;gap:0;padding:12px 18px 2px;border-radius:var(--r)}
 .hugetext .toast.hasundo>span:first-child{flex-basis:100%}
 .hugetext .toast-undo{margin-left:-12px}
+/* Over a sheet it stands at the top, where the sheet's round button is: it grows less there, or it lay on it at 320 px. */
+.hugetext body.locked .toast{font-size:calc(var(--fs-body) * min(var(--ts,1), 1.3) / var(--ts,1));line-height:1.25}
 /* The message lets taps through; only its Undo button takes them. */
 .toast-undo{pointer-events:auto;min-height:44px;min-width:44px;white-space:nowrap;padding:0 12px;margin:0;border:0;background:none;color:inherit;font:inherit;font-weight:var(--wm);text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:var(--rp)}
 .toast.out .toast-undo{pointer-events:none}

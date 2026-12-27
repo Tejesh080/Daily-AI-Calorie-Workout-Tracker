@@ -123,13 +123,13 @@ export function firstWords(s: string, n = 5): string {
 export const macroOver = (key: NKey, x: number, max: number) => key !== 'protein' && Math.round(x) > max;
 /**
  * One of the three columns at the foot of a calorie card: a dial with the grams in it, its name, and the day's target. `id`: it fills from where it was.
- * `brief`: the target is only said to a screen reader, and the grams have their unit.
+ * `brief`: the target is only said to a screen reader, and the grams have their unit. An `x` that is no number is not known yet: a dash.
  */
 export function macroCol(label: string, key: NKey, x: number, max: number, c: string, id = '', brief = false) {
   const ov = macroOver(key, x, max),
     hit = key === 'protein' && max > 0 && Math.round(x) >= max,
     col = ov ? 'var(--over)' : c;
-  return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em> ${dial(id, x / (max || 1), col, `<b class="num${ov ? ' ov' : ''}">${Math.round(x)}${brief ? '<small>g</small>' : ''}</b>`)} <span class="${brief ? 'sr' : 'of num'}">of ${max}&nbsp;g</span></span>`;
+  return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em> ${dial(id, (x || 0) / (max || 1), col, `<b class="num${ov ? ' ov' : ''}">${Number.isNaN(x) ? '–' : `${Math.round(x)}${brief ? '<small>g</small>' : ''}`}</b>`)} <span class="${brief ? 'sr' : 'of num'}">of ${max}&nbsp;g</span></span>`;
 }
 
 /** The most recent weigh-in on or before a day. */

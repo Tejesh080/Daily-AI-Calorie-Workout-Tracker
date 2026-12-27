@@ -240,8 +240,30 @@ describe('how much of a dish', () => {
     const d = dinner();
     logDish(T, 'd', serve(d, 0.5));
     tap('mdish', d.name, { s: 'd' });
-    expect(read(page.html())).toContain('Logged to dinner');
-    expect(box()).toBe(String(Math.round(dishGrams(d) / 2)));
+    const half = Math.round(dishGrams(d) / 2);
+    expect(read(page.html())).toContain(`Logged to dinner, ${half} g`);
+    // No box for the amount: 500 typed over "Edit" was lost (27 December 2026). Edit is where it is changed.
+    expect(box()).toBeUndefined();
+    expect(page.html()).not.toContain('data-act="dslot"');
+  });
+  it('is asked again for another helping, which goes to the meal that is chosen', () => {
+    const d = dinner();
+    logDish(T, 'd', serve(d, 0.5));
+    tap('mdish', d.name, { s: 'd' });
+    tap('dmore');
+    expect(app.S.days[T].e).toHaveLength(1);
+    type('200');
+    tap('dslot', 's');
+    expect(read(page.html())).toContain('Log again to snacks');
+    tap('dagain');
+    expect(app.S.days[T].e.map((e) => [e.slot, e.g])).toEqual([['d', Math.round(dishGrams(d) / 2)], ['s', 200]]);
+  });
+  it('has no numbers while the box is empty', () => {
+    tap('mdish', dinner().name, { s: 'd' });
+    type('');
+    tap('dslot', 'd');
+    expect(page.html()).toMatch(/class="dkc"><b class="num"[^>]*>–</);
+    expect(page.html()).not.toContain('class="lq');
   });
   it('counts whole rotis and says a part of one in grams alone', () => {
     const d = menu().find((x) => x.meal.items.some(([id, g]) => PLAN_FOODS[String(id)].u?.[1] === 'roti' && g === PLAN_FOODS[String(id)].u![0]))!;

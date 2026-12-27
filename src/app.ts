@@ -423,14 +423,14 @@ export function go(t: Tab) {
   location.hash = t;
 }
 /**
- * The address changed: go(), a tapped tab, or the browser's Back. Back with a sheet open closes the sheet and leaves the
- * screen as it is, as Android's own back does in the app.
+ * The address changed: go(), a tapped tab, or the browser's Back. Back with a sheet open goes one step back in it or closes
+ * it, and leaves the screen as it is, as Android's own back does in the app.
  */
 export function hashMoved() {
   const back = !!sheet && location.hash !== `#${goingTo}`;
   goingTo = null;
   if (!back) return route();
-  closeSheet();
+  sheetBack();
   history.replaceState(history.state, '', `#${tab}${query && `?${query}`}`);
 }
 

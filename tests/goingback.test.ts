@@ -46,6 +46,16 @@ describe('a sheet that is open', () => {
     app.hashMoved();
     expect(app.tab).toBe('train');
   });
+  it('goes one step back with the browser\'s Back where it was opened from another, as with Android\'s', () => {
+    app.go('progress');
+    app.hashMoved();
+    app.sheetView('inner-test', () => ({ title: 'Iron', body: '', back: { act: 'inner-back', to: 'Micronutrients' } }));
+    app.act({ 'inner-back': () => app.openSheet('quick') });
+    app.openSheet('inner-test');
+    was.pop();
+    app.hashMoved();
+    expect([app.sheet, app.tab, location.hash]).toEqual(['quick', 'progress', '#progress']);
+  });
   it('stays, and so does the screen, when it asks first about unsaved changes', () => {
     app.openSheet('quick');
     app.setCloseGuard(() => false);
