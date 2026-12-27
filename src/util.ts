@@ -78,19 +78,6 @@ export const withUnits = (s: string) => s.replace(/(\d) (g|kg|mg|ml|L|kcal|min|s
 /** An amount of food: "1,250 g", and "2.5 g" for a small one. */
 export const grams = (g: number) => `${(g < 100 ? Math.round(g * 10) / 10 : Math.round(g)).toLocaleString(LOCALE)} g`;
 
-export type Currency = 'INR' | 'AUD';
-let currency: Currency = 'INR';
-export const setCurrency = (c: Currency) => {
-  currency = c;
-};
-export const currencySymbol = (c: Currency = currency) => (c === 'INR' ? '₹' : '$');
-/** ₹1,23,456 or ₹45.50 in rupees (Indian grouping, paise only when needed); $9.99 in dollars. */
-export function money(n: number, c: Currency = currency) {
-  const r = Math.round(n * 100) / 100;
-  if (c === 'AUD') return '$' + r.toFixed(2);
-  const whole = Number.isInteger(r);
-  return '₹' + r.toLocaleString('en-IN', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
-}
 export const sum = <T>(a: readonly T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** A deep copy of saved data (plain values, lists and objects). structuredClone came to phone browsers only in 2022. */

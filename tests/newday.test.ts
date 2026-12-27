@@ -10,7 +10,6 @@ let weight: typeof import('../src/views/weight');
 let water: typeof import('../src/views/water');
 let steps: typeof import('../src/views/steps');
 let food: typeof import('../src/views/food');
-let meals: typeof import('../src/views/meals');
 const MON = '2026-12-21',
   TUE = '2026-12-22';
 beforeAll(async () => {
@@ -21,7 +20,7 @@ beforeAll(async () => {
   water = await import('../src/views/water');
   steps = await import('../src/views/steps');
   food = await import('../src/views/food');
-  meals = await import('../src/views/meals');
+  await import('../src/views/meals');
 });
 beforeEach(async () => {
   const { defaultState } = await import('../src/state');
@@ -105,18 +104,5 @@ describe('a sheet in use as midnight passes', () => {
     app.dayChanged(MON);
     expect(page.draws()).toBe(n);
     page.doc.activeElement = null;
-  });
-});
-
-describe('the Meals tab', () => {
-  it('goes to the new day', () => {
-    app.S.mealplan = { from: MON };
-    app.S.prefs.meals = 'plan';
-    meals.resetMeals();
-    const chosen = () => meals.vMeals().match(/data-act="mpday" data-k="([\d-]+)" aria-pressed="true"/)?.[1];
-    expect(chosen()).toBe(MON);
-    at(22, 0, 1);
-    app.dayChanged(MON);
-    expect(chosen()).toBe('2026-12-22');
   });
 });

@@ -126,8 +126,12 @@ export function swapRow(row: Prescription, k: string, name: string): Prescriptio
   if (isTimed(out[2]) !== isTimed(start)) out[2] = start;
   return out;
 }
-/** The heaviest you could lift once, estimated from a set. One rep is that weight itself. */
-export const e1rm = (kg: number, reps: number) => (reps === 1 ? kg : kg * (1 + reps / 30));
+/** From more reps than this nobody can tell what could be lifted once: 20 light reps are endurance, and the formula made 17 kg of 10. */
+const E1RM_REPS = 12;
+/** The heaviest you could lift once, estimated from a set. One rep is that weight itself; more than 12 count as 12, so the estimate is never too high. */
+export const e1rm = (kg: number, reps: number) => (reps === 1 ? kg : kg * (1 + Math.min(reps, E1RM_REPS) / 30));
+/** Which of two sets was the better one: by that estimate, and at the same one by the reps past 12. */
+export const liftScore = (kg: number, reps: number) => e1rm(kg, reps) + (kg * Math.max(0, reps - E1RM_REPS)) / 1e4;
 
 // ---------- built-in plans for everyone (product plan, Phase 4) ----------
 

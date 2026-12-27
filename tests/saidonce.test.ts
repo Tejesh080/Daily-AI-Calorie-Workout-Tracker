@@ -13,7 +13,6 @@ const app = await import('../src/app');
 const today = await import('../src/views/today');
 const water = await import('../src/views/water');
 const steps = await import('../src/views/steps');
-const shop = await import('../src/views/shop');
 const train = await import('../src/views/train');
 
 const T = '2026-12-21',
@@ -68,16 +67,6 @@ describe('the water and steps sheets', () => {
     app.S.days[T] = { e: [], w: 1500 };
     water.openWater(T);
     expect(water.waterSheet().body).toContain('<b class="num">1.5<span class="sbu"> L</span></b>');
-  });
-});
-
-describe('an empty grocery list', () => {
-  it('says once what it makes, and has its button in the middle like every empty screen', () => {
-    app.S.mealplan = { from: T };
-    const h = shop.vShop();
-    expect(h).not.toContain('Groceries for your meal plan');
-    expect(read(h)).toContain('A week of groceries for your veg plan, in amounts you can buy. Make my list');
-    expect(h).toMatch(/<div class="emptyart">(?:(?!<\/div>)[\s\S])*data-act="splan">Make my list<\/button><\/div>/);
   });
 });
 

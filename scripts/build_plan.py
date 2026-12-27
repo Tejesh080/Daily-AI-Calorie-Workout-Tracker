@@ -427,7 +427,8 @@ def main():
     plans = {diet: build_days(p, by_name_in, n, diet=diet, food_meta=food_meta) for diet, p in INDIAN_PLANS.items()}
     import plan_weeks as W
 
-    json.dump({"n": db["n"], "days": legacy, "plans": plans, "foods": food_meta, "prep": W.PREP}, open(dest, "w", encoding="utf-8"), separators=(",", ":"))
+    # "days" (the Adelaide week) and "prep" (Sunday lists) are left out since 27 December 2026: no screen shows them.
+    json.dump({"n": db["n"], "plans": plans, "foods": food_meta}, open(dest, "w", encoding="utf-8"), separators=(",", ":"))
 
     print("=== Legacy AUD plan ===")
     for i, day in enumerate(legacy):

@@ -147,7 +147,7 @@ describe('large text', () => {
     expect(src('food')).toContain('class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions"');
     expect(src('edit')).toContain('class="chips wrapc" role="group" aria-label="Portions"');
     // no other row of plain scrolling chips, except the long example sentences in the AI sheet
-    for (const f of ['meals', 'menudish', 'myplan', 'saved', 'explore', 'train', 'food', 'edit', 'mealmove', 'progress', 'settings']) {
+    for (const f of ['meals', 'menudish', 'saved', 'explore', 'train', 'food', 'edit', 'mealmove', 'progress', 'settings']) {
       for (const m of src(f).matchAll(/class="chips(?![^"]*wrapc)[^"]*"/g)) expect(m[0], f).toMatch(/ (?:fday|amt)"/); // drawn as equal cells, so nothing scrolls
     }
   });
@@ -321,10 +321,10 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(rule('.tabs .add')).toMatch(/top:0;/);
     expect(rule('.tabs .ind')).toContain('(100% - 76px) / 2 * var(--tx,0) + var(--tg,0px)');
     const { TAB_INDEX, TAB_X } = await import('../src/app');
-    // the shopping list lights the Meals tab, which it belongs to
-    expect(TAB_INDEX).toEqual({ today: 0, meals: 1, train: 3, progress: 4, shop: 1, dishes: 1 });
+    // a list of dishes lights the Meals tab, which it belongs to
+    expect(TAB_INDEX).toEqual({ today: 0, meals: 1, train: 3, progress: 4, dishes: 1 });
     // the middle of each tab, in halves of the bar: a quarter and three quarters of each half
-    expect(TAB_X).toEqual({ today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4, dishes: 3 / 4 });
+    expect(TAB_X).toEqual({ today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, dishes: 3 / 4 });
   });
   it('keeps the + in the bar on every screen: taken out, it leaves a hole in the middle', () => {
     // It was hidden in Settings and during a workout from the days when it floated over the ticks of the sets.
@@ -356,7 +356,7 @@ describe("Today's meals card (audit, December 2026)", () => {
     expect(src).not.toMatch(/class="mpro[^"]*">\$\{checkSvg\}/);
     // The tick is kept only for "Logged" on the Meals tab, where it does mean done.
     expect(src.match(/\$\{checkSvg\}/g) ?? []).toEqual([]);
-    for (const f of ['myplan', 'saved', 'menudish']) for (const m of readFileSync(`src/views/${f}.ts`, 'utf8').matchAll(/\$\{checkSvg\}(\w*)/g)) expect(m[1], f).toBe('Logged');
+    for (const f of ['saved', 'menudish']) for (const m of readFileSync(`src/views/${f}.ts`, 'utf8').matchAll(/\$\{checkSvg\}(\w*)/g)) expect(m[1], f).toBe('Logged');
   });
 });
 
@@ -434,8 +434,8 @@ describe('the other screens in the warm paper system', () => {
     expect(css).not.toContain('.mbars{');
     expect(css).not.toContain('.musc .mbar');
   });
-  it('shows the picture of a dish wherever it stands: found, planned, opened and saved', () => {
-    for (const f of ['explore', 'myplan', 'menudish', 'saved']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/\$\{(?:d \? )?(?:picOf|faceOf)\(d/);
+  it('shows the picture of a dish wherever it stands: found, opened and saved', () => {
+    for (const f of ['explore', 'menudish', 'saved']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toMatch(/\$\{(?:d \? )?(?:picOf|faceOf)\(d/);
     // A meal of the day, whatever was in it, has its drawing on Today.
     expect(readFileSync('src/views/today.ts', 'utf8')).toContain('${mealMark(slot)}');
   });

@@ -468,9 +468,9 @@ describe('the amount on every logged food', () => {
   });
   it('shows a plan meal as the weight of everything in it', async () => {
     const { S } = await import('../src/app');
-    const { logDish, plannedByDate } = await import('../src/menu');
+    const { logDish, menu } = await import('../src/menu');
     const { amountText } = await import('../src/views/todaybits');
-    const e = logDish('2026-11-26', 'b', plannedByDate('2026-11-26', 'b')!);
+    const e = logDish('2026-11-26', 'b', menu().find((d) => d.slots.includes('b'))!);
     expect(S.days['2026-11-26'].e).toContain(e);
     expect(e.items?.length).toBeGreaterThan(1);
     const grams = e.items!.reduce((a, [, g]) => a + g, 0);

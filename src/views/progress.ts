@@ -12,7 +12,7 @@ import { KG_BOX, atGoal, axisLeft, axisNum, datesFit, goalDate, kgIssue, niceSte
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, num, onDay, parseDate, signedKg, today } from '../util';
-import { LIB, MAIN_LIFTS, e1rm, isTimed } from '../data/workouts';
+import { LIB, MAIN_LIFTS, e1rm, isTimed, liftScore } from '../data/workouts';
 import { checkIn, checkinCard } from './checkin';
 import { mealsCard, trained30, weekdayCard } from './patterns';
 import { sparkRow } from './sparkrow';
@@ -351,11 +351,11 @@ export function liftHistory(k: string): LiftDay[] {
   const days: LiftDay[] = [];
   for (const s of sessions()) {
     let top: { kg: number; r: number } | null = null;
-    for (const x of liftSets(s, k)) if (!top || e1rm(+x.kg, +x.r) > e1rm(top.kg, top.r)) top = { kg: +x.kg, r: +x.r };
+    for (const x of liftSets(s, k)) if (!top || liftScore(+x.kg, +x.r) > liftScore(top.kg, top.r)) top = { kg: +x.kg, r: +x.r };
     if (top) days.push({ id: s.id, date: s.date, best: top, e1: e1rm(top.kg, top.r), pb: false });
   }
   let pb = -1;
-  for (let i = days.length - 1; i >= 0; i--) if (pb < 0 || days[i].e1 > days[pb].e1) pb = i;
+  for (let i = days.length - 1; i >= 0; i--) if (pb < 0 || liftScore(days[i].best.kg, days[i].best.r) > liftScore(days[pb].best.kg, days[pb].best.r)) pb = i;
   if (pb >= 0) days[pb].pb = true;
   return days;
 }

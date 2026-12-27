@@ -1,7 +1,6 @@
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, render, renderSheet, save, sheetDay, sheetView, showMore, toast } from '../app';
 import { refuse } from '../feedback';
 import { pickedDay } from '../foodlog';
-import { emptyState } from '../illustrations';
 import { haptic } from '../native';
 import { TAPE, fromCm, tapeIssue, tapeOf, tapeRange, tapeUnit, toCm, type Tape, type TapePart, type TapeUnit } from '../tape';
 import { dayLabel, dayWord, esc, nice, num, signedKg, today } from '../util';
@@ -22,7 +21,8 @@ export function tapeCard() {
   const days = Object.keys(S.tape ?? {}).sort().reverse(),
     u = tapeUnit(S.prefs);
   const add = '<button class="ghost wide" data-act="tapeopen" data-k="">Log body size</button>';
-  if (!days.length) return `<div class="card"><h2>Body size</h2>${emptyState('weight', 'Waist, hips, chest, arm and thigh. A tape can show a change that the scale does not.', { label: 'Log body size', act: 'tapeopen' })}</div>`;
+  // One line and a button until it is used: with a drawing it took half a screen from whoever has no tape.
+  if (!days.length) return `<div class="card"><h2>Body size</h2><p class="note" style="margin-bottom:12px">Your waist can shrink while the scale stands still. A tape shows it.</p>${add}</div>`;
   const rows = TAPE.map((p) => {
     const all = tapeOf(S.tape, p.k);
     if (!all.length) return '';

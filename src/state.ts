@@ -1,7 +1,6 @@
 import { validTime, type RemindPrefs } from './reminders';
 import type { Food } from './foods';
 import { ACTIVITY, DIETS, NKEYS, kcalFloor, type Diet, type NKey, type NVec, type Profile, type Targets } from './nutrients';
-import { SHOP_TEMPLATE, type ShopItem } from './data/shop';
 import { OLD_NAMES, OLD_WORDS, PROG, defaultProgramme, sameAsDefault, type Prescription, type ProgSession, type Programme } from './data/workouts';
 import { cleanOut } from './leaveout';
 import { cleanTape, type Tape } from './tape';
@@ -61,7 +60,7 @@ export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: numb
 export interface Session { id: string; day: string; date: string; ex: Record<string, SetRow[]>; plan?: Prescription[]; name?: string; min?: number; t0: number; t1?: number; done: 0 | 1 }
 
 /**
- * The meal plan the person started (src/mealplan.ts): since when, `own` for one that began empty, `off` for the day it was
+ * The meal plan the person started in an earlier version (see State.shop): since when, `own` for one that began empty, `off` for the day it was
  * paused. `days`: what they chose themselves for a date and a meal, a dish of the app by its name or '' for nothing.
  */
 export interface MealPlan {
@@ -71,6 +70,8 @@ export interface MealPlan {
   days?: Record<string, Partial<Record<Slot, string>>>;
 }
 
+/** A line of the shopping list (State.shop), which no screen shows any more. */
+export interface ShopItem { id: string; name: string; qty: string; store: string; product: string; pack: number | null; use: number; weekly?: number; unit?: string; checked?: string } // prettier-ignore
 export interface State {
   v: 2;
   profile: Profile | null;
@@ -82,13 +83,14 @@ export interface State {
   myFoods: Food[];
   recent: Food[];
   /** `plan`: the week (its Monday), diet and calories the plan's lines are for, and `own` for what the person had changed in it. `kept`: plan lines the person filled in that are not in this week's plan. */
+  /** From an earlier version: Groceries and My plan went on 27 December 2026. Kept, synced and backed up as they are, shown nowhere, so nothing anybody saved is lost. */
   shop: { items: ShopItem[]; have: Record<string, 1>; trim: boolean; checked: string; plan?: { week: string; diet: Diet; kcal: number; dishes?: string }; kept?: ShopItem[] };
   lifts: Record<string, Session>;
   active: string | null;
   prep: Record<string, Record<number, 1>>;
   used: Used; // how often each food was logged, the amount last time and when
   prog?: Programme; // the person's own training programme; undefined means the built-in one (PROG and ORDER)
-  mealplan?: MealPlan; // the meal plan they follow; undefined means none
+  mealplan?: MealPlan; // kept from an earlier version, as `shop` is; undefined means none
   /** A mark of its own each time everything on this phone is deleted, so another window of the website knows and puts nothing back (persist() in src/app.ts). */
   wiped?: string;
   favs?: Fav[]; // foods and meals kept to log again (src/favs.ts); undefined means none
@@ -274,7 +276,7 @@ export function cleanTargets(x: unknown, sex: Profile['sex'] = 'f'): Targets {
   return t;
 }
 
-/** The shopping list: items with an id and a name, ticks, and prices as numbers. */
+/** The shopping list of an earlier version (State.shop): items with an id and a name, ticks, and prices as numbers. */
 export function cleanShop(x: unknown, dflt: State['shop'] = defaultState().shop): State['shop'] {
   const r = isObj(x) ? x : {};
   const line = (i: unknown): ShopItem[] => {
@@ -449,9 +451,6 @@ export function migrate(raw: unknown): State {
   const d = defaultState();
   if (!raw || typeof raw !== 'object') return d;
   const r = raw as Partial<State>;
-  // Saves from before version 3 came from the Adelaide app: keep them in dollars with the Adelaide starter list.
-  const legacy = r.prefs?.currency == null;
-  const shop = { ...d.shop, items: legacy ? SHOP_TEMPLATE.map((i) => ({ ...i })) : d.shop.items };
   const lifts = cleanLifts(r.lifts);
   const profile = cleanProfile(r.profile);
   const prog = ownProgramme(r.prog);
@@ -465,8 +464,8 @@ export function migrate(raw: unknown): State {
     v: 2,
     profile,
     targets: cleanTargets(r.targets, profile?.sex),
-    prefs: cleanPrefs({ ...d.prefs, ...(isObj(r.prefs) ? r.prefs : {}), currency: r.prefs?.currency ?? (legacy ? 'AUD' : 'INR') }, d.prefs),
-    shop: cleanShop(r.shop, shop),
+    prefs: cleanPrefs({ ...d.prefs, ...(isObj(r.prefs) ? r.prefs : {}), currency: r.prefs?.currency ?? 'INR' }, d.prefs),
+    shop: cleanShop(r.shop),
     days: cleanDays(r.days),
     weights: Object.fromEntries(Object.entries(isObj(r.weights) ? r.weights : {}).flatMap(([k, kg]) => (isDate(k) && num(kg, 1) != null ? [[k, num(kg, 1)!]] : []))),
     tape: cleanTapes(r.tape),

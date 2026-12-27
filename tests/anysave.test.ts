@@ -51,7 +51,7 @@ async function load() {
   const { migrate, defaultState } = await import('../src/state');
   const { setDB } = await import('../src/foods');
   setDB(JSON.parse(readFileSync('public/foods.json', 'utf8')));
-  for (const f of ['today', 'food', 'foodlog', 'steps', 'meals', 'train', 'progress', 'shop', 'settings', 'mealmove', 'quick', 'recipe', 'pro', 'water', 'weight', 'edit', 'savemeal', 'ai']) await import(`../src/views/${f}.ts`);
+  for (const f of ['today', 'food', 'foodlog', 'steps', 'meals', 'train', 'progress', 'settings', 'mealmove', 'quick', 'recipe', 'pro', 'water', 'weight', 'edit', 'savemeal', 'ai']) await import(`../src/views/${f}.ts`);
   const logic = await import('../src/logic');
   const { widgetData } = await import('../src/widget');
   const { foodLogCsv } = await import('../src/export');

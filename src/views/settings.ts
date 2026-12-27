@@ -16,13 +16,13 @@ import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { WATER_GOAL_HELP, mlText, waterGoal } from '../water';
 import { stepGoal } from '../steps';
-import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, setCurrency, today, withUnits } from '../util';
+import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, today, withUnits } from '../util';
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { goSvg } from './menudish';
 import { pill, refuse, wrongBox } from '../feedback';
 import { cookiesCome, homeFirst } from './homecard';
-import { planForMove } from '../logic';
+import { followMove, planForMove } from '../logic';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
 import { accountsHere, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 import { movedCard, saveWord } from './moved';
@@ -34,6 +34,8 @@ const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 let sexPick: Sex | null = null;
 let dietPick: Diet | null = null;
 let movePick: Move | null = null;
+/** Whether they do workouts, as chosen on the welcome or saved. Before anything is chosen, no: the target then goes up with the choice, never down. */
+const trains = () => (S?.profile ? moveOf(S.prefs) !== 'walk' : movePick === 'home' || movePick === 'gym');
 /** How the person likes to move: walking, home workouts or the gym (product plan, 21 December 2026). */
 export const MOVE_LABEL: Record<Move, string> = { walk: 'Walking', home: 'Home workouts', gym: 'Gym' };
 const moveSeg = (on: Move | null | undefined) =>
@@ -155,8 +157,9 @@ export function targetPreview(form: Profile | string, inUse: Targets) {
   const now = targetSlab(inUse);
   if (typeof form === 'string') return `${now}<p class="note">${esc(form)}</p>`;
   const p = atNow(form),
-    t = calcTargets(p),
-    kept = !!profileTargets(inUse, p).custom,
+    train = trains(),
+    t = calcTargets(p, train),
+    kept = !!profileTargets(inUse, p, train).custom,
     these = `${fmt(t.kcal)} calories and ${t.protein}&nbsp;g protein.`;
   const saving = kept
     ? `<b class="inuse">Saving your profile keeps them.</b> From your profile they would be ${these}`
@@ -172,7 +175,7 @@ export function targetPreview(form: Profile | string, inUse: Targets) {
  * food they are in, for someone who never counted either; in Settings, where the protein comes from.
  */
 export function targetNote(p: Profile, your = 'Your', first = false) {
-  const t = calcTargets(p);
+  const t = calcTargets(p, trains());
   // At the calorie floor the deficit can fall short of the pace asked for: say what it really gives.
   const slow = slowAtFloor(p, t.kcal);
   const pace =
@@ -181,7 +184,7 @@ export function targetNote(p: Profile, your = 'Your', first = false) {
       : slow
         ? `${fmt(t.kcal)} calories is the lowest Cals and Reps suggests, so expect about ${slow} kg a week. More steps or a more active routine will speed that up.`
         : `At ${fmt(t.kcal)} calories your weight may barely move. Walking more is the way to speed it up.`;
-  const why = first ? 'Carbs are your roti, rice and sugar. Protein, from dal, curd and paneer, helps you keep your muscle.' : 'The protein is 2 g for each kg of your goal weight, which helps you keep your muscle.';
+  const why = first ? 'Carbs are your roti, rice and sugar. Protein, from dal, curd and paneer, helps you keep your muscle.' : 'Protein helps you keep your muscle while you lose weight. With workouts the target is higher than with walking.';
   return `<p class="note">${withUnits(`${your} body uses about ${fmt(t.tdee)} calories a day${first ? '' : `, ${fmt(t.bmr)} of them at rest`}. ${pace} ${why}`)}</p>`;
 }
 
@@ -240,6 +243,7 @@ export function vWelcome() {
    <div class="card form">${dietSeg(dietPick)}</div>
    <div class="card form" style="margin-top:12px">${moveSeg(movePick)}</div>
    <div class="card" id="wdays" style="margin-top:12px"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
+   <p class="note" id="wprot" aria-live="polite"></p>
    <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, ...REPORTS, ' type="button"')}</div>
    <p class="note" style="margin-top:12px">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
    <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
@@ -266,7 +270,7 @@ export function macroArcs(t: { protein: number; carbs: number; fat: number }): {
  * day comes from protein, carbs and fat, and the number rolls up.
  */
 export function welcomeReveal(p: Profile) {
-  const t = calcTargets(p);
+  const t = calcTargets(p, trains());
   const arcs = macroArcs(t).map(({ c, len, turn }) => `<circle class="m ${c}" cx="56" cy="56" r="46" transform="rotate(${turn.toFixed(1)} 56 56)" stroke-dasharray="${len.toFixed(2)} ${CAL_C}" ${twAttr('wr' + c)} style="${tw('wr' + c, 'stroke-dashoffset', '0', len.toFixed(2))}"/>`);
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112">${arcs.join('')}</svg></span>`;
   return `<div class="wrh"><span class="hl"><small>Your daily target</small><span class="hnum num"><span class="big" style="--w:${numEms(fmt(t.kcal))}" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small> kcal a day</small></span></span>${ring}</div>
@@ -314,6 +318,8 @@ export const canGoBack = () => wStep > 1 || (wStep === 1 && offered());
 view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
 
 /** What the welcome shows of the target: what is still to answer, then the target as a small calorie card. */
+/** What the way of moving that was just chosen does to the target of the step before. */
+const protWords = (p: Profile) => `Your protein target is ${calcTargets(p, trains()).protein}&nbsp;g a day${trains() ? ', more than without workouts, to help you keep your muscle' : ''}.`;
 export const welcomePreview = (p: Profile | string) => (typeof p === 'string' ? `<p class="note">${esc(p)}</p>` : welcomeReveal(p) + targetNote(p, 'Your', true));
 
 /** Puts the target preview into its box; Settings compares it with the targets in use, the welcome has none yet. */
@@ -337,8 +343,8 @@ function keepProfile(p: Profile) {
 /** What goes into the saved state when the welcome form is done. */
 export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
   S.profile = { ...p, diet };
-  S.targets = calculatedTargets(p);
   S.prefs = { ...S.prefs, gymDays: wDays.slice(), crash, ...(movePick ? { move: movePick } : {}) };
+  S.targets = calculatedTargets(p, trains());
   if (movePick) planForMove(movePick);
   S.weights[today()] ??= p.startKg;
 }
@@ -422,7 +428,7 @@ onSyncStatus(() => {
 export const signInSheet = () => ({
   title: 'Before you sign in',
   body: `<p class="note">Your account keeps a copy of what is in the app, and updates it as you log:</p>
-  <ul class="plist"><li>Your food log, weight, measurements, workouts, water and steps</li><li>Your profile, targets, settings, own foods, favourites, meal plan, training plan and shopping list</li><li>Your name, email address and profile picture, from Google</li></ul>
+  <ul class="plist"><li>Your food log, weight, measurements, workouts, water and steps</li><li>Your profile, targets, settings, own foods, favourites and training plan${S.mealplan || S.shop.items.length ? ', and the meal plan and shopping list of an earlier version' : ''}</li><li>Your name, email address and profile picture, from Google</li></ul>
   <p class="note">It is kept on our server in Mumbai, only to back up your data and bring it to your other phones. No ads, and nothing is sold.</p>
   <p class="note" style="margin-top:10px">You can stop at any time in Settings. Sign out, or delete your account with everything in it.</p>
   <p class="note" style="margin-top:10px"><a class="about-link" href="privacy.html">Privacy policy</a></p>
@@ -563,7 +569,6 @@ function parts(): Part[] {
     {
       k: 'habits', title: 'Meals and training', line: `${DIETS.find((d) => d.v === dietOf(p))!.label}, ${MOVE_LABEL[move].toLowerCase()}${move === 'walk' ? '' : `, ${days} day${days === 1 ? '' : 's'} a week`}`,
       html: () => `<div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
-  <label style="margin-top:10px">Currency for grocery prices<span class="pick"><select id="currency"><option value="INR" ${S.prefs.currency === 'INR' ? 'selected' : ''}>Indian rupees (₹)</option><option value="AUD" ${S.prefs.currency === 'AUD' ? 'selected' : ''}>Australian dollars ($)</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>`,
     },
     ...(offered() && inAccount() ? [accountPart()] : []),
@@ -626,7 +631,7 @@ function keptProfile() {
   showPreview(t, f);
 }
 /** What a screen is called on the way back to it. */
-const SCREEN: Partial<Record<Tab, string>> = { today: 'Today', meals: 'Meals', train: 'Train', progress: 'Progress', shop: 'Groceries', dishes: 'Dishes' };
+const SCREEN: Partial<Record<Tab, string>> = { today: 'Today', meals: 'Meals', train: 'Train', progress: 'Progress', dishes: 'Dishes' };
 /** Settings stands beside the tabs, so its header leads back to the screen it was opened from, where the gear was. */
 export const settingsHead = () => {
   const from = beforeSettings(),
@@ -836,13 +841,19 @@ act({
         days.hidden = m === 'walk';
         days.querySelector('h2')!.textContent = daysTitle(m);
       }
+      // The step before showed the protein of someone who walks: with workouts it is more, and that is said here.
+      const more = document.getElementById('wprot'),
+        f = more?.closest('form'),
+        p = f && readProfile(f);
+      if (more) more.innerHTML = p && typeof p !== 'string' ? protWords(p) : '';
       return;
     }
     S.prefs.move = m;
     planForMove(m);
+    const protein = followMove();
     save();
     render(true);
-    toast(`Today and Train are now set up for ${m === 'gym' ? 'the gym' : MOVE_LABEL[m].toLowerCase()}`);
+    toast(`Train is now set up for ${m === 'gym' ? 'the gym' : MOVE_LABEL[m].toLowerCase()}${protein ? `, and your protein target is ${protein} g` : ''}`);
   },
   pactivity(k, el) {
     pickPlan(el, 'activity', k);
@@ -890,7 +901,7 @@ act({
     const box = $('#tprev');
     if (!arm('userecalc', () => box && showPreview(box, f))) return;
     keepProfile(p);
-    setTargets(S, calculatedTargets(atNow(p)), today());
+    setTargets(S, calculatedTargets(atNow(p), trains()), today());
     delete f.dataset.typed; // saved
     save();
     render(true);
@@ -1028,13 +1039,6 @@ document.addEventListener('change', async (e) => {
     if (two) [t.value, inch.value] = [two.ft, two.inch];
     return;
   }
-  if (t.id === 'currency') {
-    S.prefs.currency = t.value === 'AUD' ? 'AUD' : 'INR';
-    setCurrency(S.prefs.currency);
-    save();
-    toast(S.prefs.currency === 'INR' ? 'Prices now in rupees' : 'Prices now in dollars');
-    return;
-  }
   if (t.id === 'importcsv' && t.files?.[0]) {
     const file = t.files[0];
     t.value = '';
@@ -1078,7 +1082,7 @@ forms({
     if (typeof p === 'string') return refuse(p, spotOf(p));
     keepProfile(p);
     const before = S.targets;
-    setTargets(S, profileTargets(before, atNow(p)), today()); // your own targets (typed in or from a check-in) stay
+    setTargets(S, profileTargets(before, atNow(p), trains()), today()); // your own targets (typed in or from a check-in) stay
     save();
     render(true);
     haptic('success');

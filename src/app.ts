@@ -1,6 +1,6 @@
 import { merge } from './merge';
 import { loadState, migrate, savedElsewhere, writeState, type State } from './state';
-import { $, esc, setCurrency, today, xSvg } from './util';
+import { $, esc, today, xSvg } from './util';
 import { MAX_MS, flash, flyIn, makeEntry, reduced, settle } from './motion';
 import { tumblers } from './tumbler';
 import { follow, glide, places, pour } from './effects';
@@ -15,10 +15,9 @@ export const setState = (s: State) => {
   S = s;
   followPrefs();
 };
-/** What acts outside the screens goes by the settings, now and not at the next start: vibration, the currency sign and error reports. */
+/** What acts outside the screens goes by the settings, now and not at the next start: vibration and error reports. */
 export function followPrefs() {
   setHaptics(S.prefs?.haptics !== false);
-  setCurrency(S.prefs?.currency ?? 'INR');
   letCrashReports(crashWanted(S));
 }
 /** Told when other data takes the place of this phone's, so that nothing half done with the old data is left. */
@@ -143,7 +142,7 @@ export function reportError(e: unknown, uncaught = false) {
 }
 
 // ---------- routing and rendering ----------
-export const TABS = ['today', 'meals', 'train', 'progress', 'shop', 'dishes', 'settings', 'welcome'] as const;
+export const TABS = ['today', 'meals', 'train', 'progress', 'dishes', 'settings', 'welcome'] as const;
 export type Tab = (typeof TABS)[number];
 export let tab: Tab = 'today';
 /** What the header shows for a screen: the title, a small line under it, and optional extra HTML (a pill). */
@@ -160,18 +159,18 @@ export const view = (t: Tab, fn: () => string, afterRender?: () => void, head?: 
   if (afterRender) after[t] = afterRender;
   if (head) heads[t] = head;
 };
-/** The screens that are part of Meals and lead back to it: the shopping list, and a list of dishes. */
-const IN_MEALS: Tab[] = ['shop', 'dishes'];
+/** The screens that are part of Meals and lead back to it: a list of dishes. */
+const IN_MEALS: Tab[] = ['dishes'];
 /** Meals, or a screen that is opened from it. */
 export const inMeals = (t: Tab) => t === 'meals' || IN_MEALS.includes(t);
 // Slots of the tab bar: the round + sits in slot 2, so the pill skips it. While a screen of Meals is open the Meals tab
 // is the one lit.
-export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, shop: 1, dishes: 1 };
+export const TAB_INDEX: Partial<Record<Tab, number>> = { today: 0, meals: 1, train: 3, progress: 4, dishes: 1 };
 /**
  * Where each tab's middle is, in halves of the bar either side of the +: Today and Meals share the left half, Train
  * and Progress the right one, so the + sits in the exact middle of the screen (`.tabs` in src/styles.css).
  */
-export const TAB_X: Partial<Record<Tab, number>> = { today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, shop: 3 / 4, dishes: 3 / 4 };
+export const TAB_X: Partial<Record<Tab, number>> = { today: 1 / 4, meals: 3 / 4, train: 1 + 1 / 4, progress: 1 + 3 / 4, dishes: 3 / 4 };
 
 /** From which side a tab comes in: 1 from the right, -1 from the left, 0 for a screen that has no place in the bar. */
 export const sideOf = (was: Tab, next: Tab): number => (TAB_X[was] == null || TAB_X[next] == null ? 0 : Math.sign(TAB_X[next]! - TAB_X[was]!));
@@ -385,7 +384,7 @@ let query = '';
 export const inner = () => query;
 /** Told when another part of the same screen is about to take this one's place. */
 export const movers: (() => void)[] = [];
-/** How far down Meals was when the shopping list or a list of dishes was opened from it: back from one, it is there again. */
+/** How far down Meals was when a list of dishes was opened from it: back from one, it is there again. */
 let mealsAt = 0;
 export function route() {
   if (!S) return;

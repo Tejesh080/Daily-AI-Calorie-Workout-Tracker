@@ -153,7 +153,7 @@ describe('agreeing before Google opens', () => {
     const { signInSheet } = await import('../src/views/settings');
     const { title, body } = signInSheet();
     expect(title).toBe('Before you sign in');
-    for (const s of ['food log', 'weight', 'workouts', 'water and steps', 'profile', 'shopping list', 'name, email address and profile picture', 'in Mumbai', 'No ads', 'Sign out', 'delete your account', 'href="privacy.html"', 'data-act="signinok"', 'Agree and sign in', 'data-act="closesheet"', 'Not now'])
+    for (const s of ['food log', 'weight', 'workouts', 'water and steps', 'profile', 'training plan', 'name, email address and profile picture', 'in Mumbai', 'No ads', 'Sign out', 'delete your account', 'href="privacy.html"', 'data-act="signinok"', 'Agree and sign in', 'data-act="closesheet"', 'Not now'])
       expect(body, s).toContain(s);
   });
 });

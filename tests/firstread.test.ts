@@ -23,7 +23,7 @@ const { quickSheet } = await import('../src/views/quick');
 const { microRows } = await import('../src/views/micro');
 const { nutrientSeries } = await import('../src/foodlog');
 const { checkinCard, checkIn } = await import('../src/views/checkin');
-const { activePlan } = await import('../src/logic');
+const { planFor } = await import('../src/data/plan');
 
 const T = '2026-12-21'; // a Monday
 const vec = (o: Partial<Record<NKey, number>>) => NKEYS.map((k) => o[k] ?? 0);
@@ -135,17 +135,8 @@ describe('words that explain themselves', () => {
     expect(read(meals.vMeals())).toMatch(/[\d,]+ kcal \d+ g protein/);
     expect(read(meals.vMeals())).not.toMatch(/kcal calories/);
   });
-  it('calls the plan a plan, and says its food covers a vitamin, since nobody ate it yet', () => {
-    app.S.mealplan = { from: '2026-12-01' };
-    app.S.prefs.meals = 'plan';
-    meals.resetMeals();
-    const h = read(meals.vMeals());
-    expect(h).toContain('My plan');
-    expect(h).not.toContain('Meal ideas');
-    expect(h).toMatch(/\d+ of \d+ covered/);
-  });
   it('names the protein drink by what it is, with the whey in the amounts', () => {
-    const all = (['veg', 'nonveg'] as const).flatMap((diet) => ((app.S.profile!.diet = diet), activePlan().flat()));
+    const all = (['veg', 'nonveg'] as const).flatMap((diet) => planFor(diet).flat());
     expect(all.filter((m) => /whey/i.test(m.name)).map((m) => m.name)).toEqual([]);
     expect(all.some((m) => /^Protein shake in toned milk with /.test(m.name) && /^Whey protein \d+ g/.test(m.text))).toBe(true);
   });

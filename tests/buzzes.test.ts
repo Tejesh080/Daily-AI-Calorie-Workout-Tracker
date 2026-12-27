@@ -20,7 +20,7 @@ const { openMealMove } = await import('../src/views/mealmove');
 const { logActivity } = await import('../src/logic');
 const { openActivity } = await import('../src/views/train');
 const { programme } = await import('../src/logic');
-for (const v of ['today', 'progress', 'settings', 'meals', 'shop', 'recipe']) await import(`../src/views/${v}.ts`);
+for (const v of ['today', 'progress', 'settings', 'meals', 'recipe']) await import(`../src/views/${v}.ts`);
 
 const T = '2026-12-21',
   Y = addDays(T, -1);
@@ -37,9 +37,6 @@ const near = { dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, v
 const box = { ...(near as object), closest: () => near, parentElement: near } as never;
 const logSheet = () => (food.openLog('l', T), food.showFood({ id: 'u-1', name: 'Poha', src: 'u', v: NKEYS.map(() => 10), portions: [['1 bowl', 200]] }));
 const DISH = 'Dal dhokli';
-/** Someone who follows the app's meal plan. */
-const follow = () => void (app.S.mealplan = { from: T });
-const groceries = () => void app.S.shop.items.push({ id: 'i-1', name: 'Paneer', store: 'Other', product: '', qty: '', pack: 90, use: 1 });
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 21, 14), toFake: ['Date'] });
   const s = defaultState();
@@ -53,12 +50,8 @@ beforeEach(() => {
 
 describe('a dish that is logged, saved or planned is something done', () => {
   const ways: [string, () => void, string, string?][] = [
-    ['logged from the plan', follow, 'plog', 'd'],
     ['logged from the opened dish', () => tap('mdish', DISH), 'dlog'],
     ['saved', () => tap('mdish', DISH), 'dsave'],
-    ['put into the plan', () => (follow(), tap('padd', 'd')), 'ppick', DISH],
-    ['taken out of it', () => (follow(), tap('pdish', 'd')), 'dremove'],
-    ['a plan that is started', () => {}, 'mpstart', 'app'],
   ];
   it.each(ways)('%s', (_name, open, act, k = '') => {
     open();
@@ -105,6 +98,7 @@ describe('a choice buzzes lightly, once, on every screen', () => {
     ['the day it goes to', () => logSheet(), 'fday', Y],
     ['its amount', () => logSheet(), 'fpor', '100'],
     ['a little more of it', () => logSheet(), 'fstep', '1'],
+    ['how they eat', () => tap('exeats'), 'mpdiet', 'jain'],
     ['what the numbers of a label are for', () => (logSheet(), tap('fmode', 'custom')), 'cbasis', 'serv'],
     ['move or copy a meal', () => openMealMove(Y, 'l'), 'mmcopy', '1'],
     ['the meal it goes to', () => openMealMove(Y, 'l'), 'mmslot', 'd'],
@@ -121,17 +115,7 @@ describe('a choice buzzes lightly, once, on every screen', () => {
     ['the question about error reports', () => {}, 'reports', 'yes'],
     ['what was done', () => openActivity(T), 'actpick', 'Run'],
     ['an ingredient taken out', () => tap('recipe'), 'rdel', '0'],
-    ['a grocery that is bought', groceries, 'have', 'i-1'],
-    ['a grocery taken off the list', groceries, 'sdel', 'i-1'],
-    ['all of them unticked', groceries, 'sclear'],
     ['the meal a dish is logged to', () => tap('mdish', DISH), 'dslot', 'b'],
-    ['the day a dish is planned for', () => (follow(), tap('mdish', DISH), tap('dplan')), 'tpday', addDays(T, 1)],
-    ['the meal it is planned for', () => (follow(), tap('mdish', DISH), tap('dplan')), 'tpslot', 'b'],
-    ['the order of the dishes to swap for', () => (follow(), tap('padd', 'd')), 'psort', 'protein'],
-    ['how they eat, for the plan', () => (follow(), tap('mpset')), 'mpdiet', 'jain'],
-    ['what fills the meals left open', () => (follow(), tap('mpset')), 'mpfill', 'own'],
-    ['a plan that is paused', follow, 'mppause'],
-    ['and goes on', () => (follow(), tap('mppause')), 'mpresume'],
   ];
   it.each(ways)('%s', (_name, open, act, k = '') => {
     open();
@@ -142,8 +126,7 @@ describe('a choice buzzes lightly, once, on every screen', () => {
 });
 
 describe('looking around never buzzes', () => {
-  it.each([['another part of Meals', 'msec', 'saved'], ['another day of the plan', 'mpday', addDays(T, 1)], ['the week of the plan', 'mpweek', ''], ['a dish', 'mdish', DISH], ['a dish of the plan', 'pdish', 'd'], ['plan settings', 'mpset', '']])('%s', (_name, act, k) => {
-    follow();
+  it.each([['another part of Meals', 'msec', 'saved'], ['a dish', 'mdish', DISH]])('%s', (_name, act, k) => {
     tap(act, k);
     expect(buzz).not.toHaveBeenCalled();
   });
@@ -165,7 +148,6 @@ describe('what is saved says so', () => {
     ['the targets', 'targets', { kcal: '1900', protein: '120', carbs: '200', fat: '60', fibre: '30' }],
     ['the goals for water and steps', 'goals', { water: '2.5', steps: '8000' }],
     ['a food from its label', 'customfood', { name: 'Bhujia', kcal: '560', protein: '14' }],
-    ['a price', 'shopitem', { name: 'Paneer', product: '', qty: '200 g', pack: '90' }],
     ['the name of a workout', 'prename', { name: 'Push day' }],
   ];
   it.each(forms)('%s', (_name, form, values) => {

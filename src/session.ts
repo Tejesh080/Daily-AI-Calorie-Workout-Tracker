@@ -1,6 +1,6 @@
 // Pure helpers for the active workout screen and its finish summary.
 import { S } from './app';
-import { blocks, defaultProgramme, dropRow, HOME_EX, LIB, OWN_WEIGHT, e1rm, isTimed, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { blocks, defaultProgramme, dropRow, HOME_EX, LIB, OWN_WEIGHT, isTimed, liftScore, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
 import type { Session, SetRow } from './state';
 import { iso } from './util';
 
@@ -32,7 +32,7 @@ export interface PR { k: string; kg: number; r: number; timed?: true }
 
 const best = (sets: SetRow[] | undefined) => {
   let top: SetRow | null = null;
-  for (const x of sets ?? []) if (lifted(x) && (!top || e1rm(+x.kg, +x.r) > e1rm(+top.kg, +top.r))) top = x;
+  for (const x of sets ?? []) if (lifted(x) && (!top || liftScore(+x.kg, +x.r) > liftScore(+top.kg, +top.r))) top = x;
   return top;
 };
 
@@ -55,8 +55,8 @@ export function sessionPrs(s: Session, history: Session[], plan: Prescription[])
       same = others.filter((h) => h.ex[k] && timedIn(h, k) === timed),
       top = timed ? null : best(s.ex[k]);
     if (top) {
-      const prev = Math.max(0, ...same.map((h) => best(h.ex[k])).map((b) => (b ? e1rm(+b.kg, +b.r) : 0)));
-      if (prev > 0 && e1rm(+top.kg, +top.r) > prev + 1e-9) out.push({ k, kg: +top.kg, r: +top.r });
+      const prev = Math.max(0, ...same.map((h) => best(h.ex[k])).map((b) => (b ? liftScore(+b.kg, +b.r) : 0)));
+      if (prev > 0 && liftScore(+top.kg, +top.r) > prev + 1e-9) out.push({ k, kg: +top.kg, r: +top.r });
       continue;
     }
     const m = timed || ownWeight(k, s.ex[k] ?? []) ? most(s.ex[k]) : null,
@@ -229,6 +229,15 @@ export function afterTick(s: Session, plan: Prescription[], ex: string, asking: 
 const hitTop = (last: SetRow[], n: number, top: number | null) => top != null && last.length >= n && last.every((x) => +x.r >= top);
 /** Every set had 2 or more reps left in the tank. */
 const toSpare = (last: SetRow[]) => last.every((x) => (rirOf(x) ?? 0) >= 2);
+/**
+ * How much weight to add once every set reached the top of its range: about a tenth at most, in steps a gym has. 1 kg under
+ * 10 kg, 2.5 kg from there, and 5 kg from 50 kg when every set had 2 or more reps left. It was 2.5 or 5 kg for everything:
+ * an 8 kg lateral raise was told to try 5 kg more.
+ */
+const jump = (last: SetRow[]) => {
+  const kg = Math.max(0, ...last.map((x) => +x.kg || 0));
+  return kg > 0 && kg < 10 ? 1 : kg >= 50 && toSpare(last) ? 5 : 2.5;
+};
 
 /**
  * The advice for next time from last time's sets: `n` sets were planned and `top` is the top of the rep range
@@ -243,7 +252,7 @@ export function nextStep(last: SetRow[], n: number, top: number | null, timed: b
     return rirOf(last[last.length - 1] ?? {}) === 0 ? 'Today, try one more rep. Rest longer if reps drop.' : 'Today, try one more rep on any set';
   }
   if (hit && timed) return 'Today, try 10 s longer';
-  if (hit) return `Today, try ${toSpare(last) ? 5 : 2.5} kg more`;
+  if (hit) return `Today, try ${jump(last)} kg more`;
   if (timed) return 'Today, try holding 5 s longer on one set';
   const end = last[last.length - 1];
   if (end && rirOf(end) === 0) return 'Today, try the same weight and one more rep. Rest longer if reps drop.';
@@ -251,13 +260,13 @@ export function nextStep(last: SetRow[], n: number, top: number | null, timed: b
 }
 
 /**
- * The weight for every set this time when nextStep() says to add weight: last time's heaviest set plus 2.5 kg, or
- * 5 kg when every set had 2 or more reps left. Null when the advice is something else or nothing was lifted.
+ * The weight for every set this time when nextStep() says to add weight: last time's heaviest set and its
+ * `jump()`. Null when the advice is something else or nothing was lifted.
  */
 export function nextWeight(last: SetRow[], n: number, top: number | null, timed: boolean): number | null {
   if (timed || !hitTop(last, n, top)) return null;
   const kg = Math.max(0, ...last.map((x) => +x.kg || 0));
-  return kg > 0 ? +(kg + (toSpare(last) ? 5 : 2.5)).toFixed(2) : null;
+  return kg > 0 ? +(kg + jump(last)).toFixed(2) : null;
 }
 
 /**

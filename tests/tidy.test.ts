@@ -69,7 +69,7 @@ describe('Settings', () => {
     const h = vSettings();
     expect(h).not.toContain('Cals and Reps Pro');
     expect(h.indexOf('data-act="pro"')).toBeGreaterThan(h.indexOf('class="note about-v"'));
-    expect(h).toContain('Currency for grocery prices');
+    expect(h).not.toMatch(/[Cc]urrency|[Gg]rocer/);
   });
 });
 

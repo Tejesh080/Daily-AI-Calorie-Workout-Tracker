@@ -24,7 +24,7 @@ import { flashLater } from '../motion';
 import { aiOffered, openAi, openPro } from './pro';
 import { showDay, slotNow, viewDay } from './today';
 import { aiFirst } from './aifirst';
-import { foodUrl, lined, rowPic, withPic } from './dishpic';
+import { foodUrl, lined, noPics, rowPic, withPic } from './dishpic';
 import { favRow } from './favrow';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
@@ -196,10 +196,14 @@ function resultsHtml() {
       fav = favRows();
     results = allFoods ? all : all.slice(0, FEW);
     if (!results.length && !fav) return '<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log will show up here.</p>';
-    const sec = (title: string, rows: string) => (rows ? `<h3 class="eh">${title}</h3><div class="res${lined(rows)}">${rows}</div>` : '');
+    // One picture among five foods pushed the names of the other four aside: fewer than half, and the list has none.
+    const sec = (title: string, rows: string, n: number) => {
+      const pics = lined(rows, n);
+      return rows ? `<h3 class="eh">${title}</h3><div class="res${pics}">${pics ? rows : noPics(rows)}</div>` : '';
+    };
     const none = fav ? '' : '<p class="note favnone">Nothing in your favourites yet. On Today or in the food log, swipe a food to the left and tap Favourite.</p>';
     const more = results.length < all.length ? '<button class="ghost wide" data-act="fall">Show more</button>' : '';
-    return `${sec('Favourites', fav)}${sec('Your foods', results.map(foodRow).join(''))}${more}${none}<div class="row fromlog"><button class="link" data-act="foodlog">Log again from your food log</button></div>`;
+    return `${sec('Favourites', fav, S.favs?.length ?? 0)}${sec('Your foods', results.map(foodRow).join(''), results.length)}${more}${none}<div class="row fromlog"><button class="link" data-act="foodlog">Log again from your food log</button></div>`;
   }
   results = sortFoods(findFoods(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
@@ -290,7 +294,6 @@ export function customBody() {
   ${field('kcal', 'Calories (kcal)', 'required')}${field('protein', 'Protein (g)', 'required')}${field('carbs', 'Carbs (g)')}${field('fat', 'Fat (g)')}
   ${field('satfat', 'Saturated fat (g)')}${field('sugar', 'Sugars (g)')}${field('fibre', 'Fibre (g)')}${field('sodium', 'Sodium (mg)')}
   <details class="full"><summary>More nutrients (optional)</summary><div class="form">${field('calcium', 'Calcium (mg)')}${field('iron', 'Iron (mg)')}${field('potassium', 'Potassium (mg)')}${field('magnesium', 'Magnesium (mg)')}${field('zinc', 'Zinc (mg)')}${field('vitC', 'Vitamin C (mg)')}${field('vitD', 'Vitamin D (µg)')}${field('vitA', 'Vitamin A (µg)')}${field('vitB12', 'Vitamin B12 (µg)')}${field('folate', 'Folate (µg)')}</div></details>
-  ${S.prefs.currency === 'AUD' ? '<p class="note full">kJ on the pack? Divide by 4.2</p>' : ''}
   <button class="btn wide full">Save food</button></form>
   <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
 }

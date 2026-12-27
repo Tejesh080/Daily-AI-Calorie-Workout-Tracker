@@ -9,7 +9,7 @@ const buzz = vi.hoisted(() => vi.fn());
 vi.mock('../src/native', async (orig) => ({ ...(await orig<Record<string, unknown>>()), haptic: buzz }));
 const page = standIn();
 const app = await import('../src/app');
-for (const f of ['today', 'food', 'steps', 'meals', 'train', 'progress', 'shop', 'settings', 'mealmove', 'pro', 'water', 'weight', 'savemeal', 'ai']) await import(`../src/views/${f}.ts`);
+for (const f of ['today', 'food', 'steps', 'meals', 'train', 'progress', 'settings', 'mealmove', 'pro', 'water', 'weight', 'savemeal', 'ai']) await import(`../src/views/${f}.ts`);
 const { submitForm } = await import('../src/feedback');
 const { openLog } = await import('../src/views/food');
 const { settingsAll, vWelcome } = await import('../src/views/settings');
@@ -52,8 +52,6 @@ describe('a form with nothing in it', () => {
     ['quick', log('quick'), 'Enter the calories'],
     ['customfood', log('custom'), 'Enter a name, the calories and the protein'],
     ['barcode', log('scan'), 'Type the number under the barcode'],
-    ['shopitem', () => {}, 'Name the item'],
-    ['shopquick', () => {}, 'Type an item to add'],
     ['stepgoal', () => tap('stopen', D), 'Set a goal between 1,000 and 100,000 steps'],
     ['h2oamt', () => tap('h2oopen', D), 'Type an amount'],
     ['h2ogoal', () => tap('h2oopen', D), 'Set a goal'],

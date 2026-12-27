@@ -42,6 +42,12 @@ const OWN: Record<string, string> = {
   'Beverages, Protein powder soy based': 'Protein powder, soy',
   'Beverages, carbonated, orange': 'Orange soda',
   'Alcoholic beverage, rice (sake)': 'Sake (rice wine)',
+  // By what they are in India: the same flour, sugar and fat, and coffee with as much milk.
+  'Cookie, animal': 'Glucose biscuit (Parle-G style)',
+  'Coffee, cafe con leche': 'Filter coffee with milk',
+  'Coffee, cafe con leche, decaffeinated': 'Coffee with milk, decaffeinated',
+  'Candies, milk chocolate': 'Milk chocolate',
+  'Snacks, corn-based, extruded, puffs or twists, cheese-flavor': 'Corn puffs (Kurkure style)',
   'Bread, chappatti or roti': 'Chapati or roti, ready-made',
   'Bread, crumbs, dry, grated, plain': 'Breadcrumbs, dry, plain',
   'Butter, Clarified butter (ghee)': 'Ghee (clarified butter)',

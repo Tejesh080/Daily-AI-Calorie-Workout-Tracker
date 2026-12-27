@@ -4,7 +4,6 @@ import { defaultState } from '../src/state';
 import { NKEYS } from '../src/nutrients';
 import { logFood, peekDay } from '../src/logic';
 import { today } from '../src/util';
-import { SHOP_TEMPLATE } from '../src/data/shop';
 import type { Food } from '../src/foods';
 
 // Drawing the page needs a browser; these handlers only have to change the state and show the message.
@@ -25,7 +24,6 @@ beforeAll(async () => {
   try {
     await import('../src/views/meals');
     await import('../src/views/water');
-    await import('../src/views/shop');
   } finally {
     vi.unstubAllGlobals();
   }
@@ -64,28 +62,4 @@ describe('one-tap deletes offer Undo', () => {
     expect(S.days[d].w).toBe(750);
   });
 
-  it('"Remove from the list" says so, and Undo puts the shopping item back in its place, ticked as it was', () => {
-    S.shop.items = SHOP_TEMPLATE.slice(0, 4).map((i) => ({ ...i }));
-    const items = structuredClone(S.shop.items);
-    const id = items[1].id;
-    S.shop.have[id] = 1;
-    run('sdel', id);
-    expect(S.shop.items.map((i) => i.id)).not.toContain(id);
-    expect(box.innerHTML).toContain('Removed from the list');
-    expect(box.innerHTML).toContain('data-act="undo"');
-    run('undo');
-    expect(S.shop.items).toEqual(items);
-    expect(S.shop.have[id]).toBe(1);
-  });
-
-  it('Untick all clears the ticks and Undo ticks them again', () => {
-    S.shop.items = SHOP_TEMPLATE.slice(0, 4).map((i) => ({ ...i }));
-    const [a, b] = S.shop.items;
-    S.shop.have = { [a.id]: 1, [b.id]: 1 };
-    run('sclear');
-    expect(S.shop.have).toEqual({});
-    expect(box.innerHTML).toContain('data-act="undo"');
-    run('undo');
-    expect(S.shop.have).toEqual({ [a.id]: 1, [b.id]: 1 });
-  });
 });

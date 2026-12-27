@@ -434,17 +434,14 @@ describe('opening the app signed in', () => {
     expect(inAccount(`weight/${today()}`)).toEqual({ kg: 84.6 });
   });
 
-  it('applies the currency and vibration chosen on another phone at once', async () => {
+  it('applies the vibration chosen on another phone at once', async () => {
     const p = await open((d) => (d.profile = profile));
     await p.account.signIn();
-    const util = await import('../src/util');
     const native = await import('../src/native');
     const vibrate = vi.fn();
     Object.assign(navigator, { vibrate });
-    expect(util.currencySymbol()).toBe('₹');
-    other('profile', 'prefs', { value: { ...p.app.S.prefs, currency: 'AUD', haptics: false } });
+    other('profile', 'prefs', { value: { ...p.app.S.prefs, haptics: false } });
     await p.hook.syncNow();
-    expect(util.currencySymbol()).toBe('$');
     native.haptic('tap');
     expect(vibrate).not.toHaveBeenCalled();
   });

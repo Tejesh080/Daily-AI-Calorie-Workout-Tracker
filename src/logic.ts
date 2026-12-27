@@ -1,9 +1,9 @@
 import { S } from './app';
 import { forGrams, type Food } from './foods';
-import { add, dietOf, nutrientGaps, val, zero, type NKey, type NVec } from './nutrients';
+import { add, dietOf, nutrientGaps, proteinTarget, val, withProtein, zero, type NKey, type NVec } from './nutrients';
 import { moveOf, touched, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, uid } from './util';
-import { planFactorFor, planFor, scalePlanDay, type PlanMeal } from './data/plan';
+import { planFor, scalePlanDay, type PlanMeal } from './data/plan';
 import { OLD_NAMES, PROG, blocks, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, planOf, programme } from './session';
 import { noteUse } from './usage';
@@ -74,19 +74,12 @@ export function logFood(date: string, slot: Slot, f: Food, grams: number, name?:
   return e;
 }
 
-/** The active meal plan for the user's diet: 28 days, four weeks of 7 (the currency changes prices only). */
-export function activePlan(s: Pick<State, 'profile' | 'prefs'> = S): PlanMeal[][] {
-  return planFor(dietOf(s.profile ?? {}), s.prefs.currency);
-}
-
-/** Portion scaling factor for a plan day against the user's calorie target (always 1 for the Adelaide plan, which is off for now). */
-export function planFactor(day: number, s: Pick<State, 'profile' | 'prefs' | 'targets'> = S): number {
-  return planFactorFor(activePlan(s)[day], s.targets.kcal, s.prefs.currency);
-}
+/** The 28 days of dishes for the user's diet. */
+const activePlan = (s: Pick<State, 'profile'> = S): PlanMeal[][] => planFor(dietOf(s.profile ?? {}));
 
 /** Scaled, practically rounded and calorie-balanced meals for a single plan day. */
 export function scaledPlanDay(day: number, s: Pick<State, 'profile' | 'prefs' | 'targets'> = S): PlanMeal[] {
-  return scalePlanDay(activePlan(s)[day], s.targets.kcal, s.prefs.currency);
+  return scalePlanDay(activePlan(s)[day], s.targets.kcal);
 }
 
 /**
@@ -194,21 +187,9 @@ export function forgetFood(id: Food['id']) {
   return S.myFoods.length < n;
 }
 
-/** The weekday of a date, Monday = 0. It is not the plan day: use planIndexFor for which meals a date gets. */
+/** The weekday of a date, Monday = 0. */
 export const planDayFor = (date: string) => (parseDate(date).getDay() + 6) % 7;
 
-/** A fixed Monday. Plan day 0 falls on it, and every Monday after it starts the next week of the plan. */
-export const PLAN_EPOCH = '2026-01-05';
-/** Whole days since 1970 for a date written as YYYY-MM-DD, counted on the date and not the clock, so no time zone changes it. */
-const dayNumber = (date: string): number => {
-  const [y, m, d] = date.split('-').map(Number);
-  return Math.round(Date.UTC(y, m - 1, d) / 864e5);
-};
-/** Which plan day a date gets, 0 to the plan's length less one (28 for the Indian plans, so each calendar week shows the next week of the plan). */
-export function planIndexFor(date: string, len: number = activePlan().length): number {
-  const n = dayNumber(date) - dayNumber(PLAN_EPOCH);
-  return ((n % len) + len) % len;
-}
 /**
  * The first day the person used the app: the earliest day with food, a weigh-in or a finished workout, or today when
  * there is none. Days before it are "before you started", never missed.
@@ -538,6 +519,19 @@ export function planForMove(m: Move) {
   if (now === null || m === 'walk') return;
   if (m === 'home' && now !== 'home') choosePlan('home');
   if (m === 'gym' && now === 'home') choosePlan('gym4');
+}
+
+/**
+ * After the way of moving changed: protein that comes from the profile follows it, with the calories as they are. The
+ * person's own targets stay. The new grams, or 0 when nothing changed.
+ */
+export function followMove(): number {
+  const { profile: p, targets: T } = S;
+  if (!p || T.custom) return 0;
+  const g = proteinTarget(p, T.kcal, moveOf(S.prefs) !== 'walk');
+  if (g === T.protein) return 0;
+  S.targets = withProtein(T, g);
+  return g;
 }
 
 /** Whether a workout in progress has exercises that differ from its session in the programme. */

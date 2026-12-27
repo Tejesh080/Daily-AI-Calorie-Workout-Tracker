@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
-import { EX, HOME_EX, LIB, e1rm } from '../src/data/workouts';
+import { EX, HOME_EX, LIB, e1rm, liftScore } from '../src/data/workouts';
 import { typedExercise } from '../src/exercises';
 import { movementOf } from '../src/illustrations';
 import { choosePlan, programme } from '../src/logic';
@@ -124,6 +124,14 @@ describe('Strength on Progress', () => {
   it('one rep is the weight itself', () => {
     expect(e1rm(100, 1)).toBe(100);
     expect(e1rm(100, 2)).toBeGreaterThan(100);
+  });
+  it('is never more than 12 reps would say, and 20 reps still beat 15 of the same weight', () => {
+    expect(e1rm(10, 20)).toBe(e1rm(10, 12));
+    expect(e1rm(10, 20)).toBeCloseTo(14, 5);
+    expect(liftScore(10, 20)).toBeGreaterThan(liftScore(10, 15));
+    expect(liftScore(10, 20)).toBeLessThan(liftScore(12.5, 8));
+    S.lifts = { a: past('a', 0, [['bench', 1, '8-12', 90]], { bench: sets(1, 10, 20) }), b: past('b', 7, [['bench', 1, '8-12', 90]], { bench: sets(1, 10, 15) }) };
+    expect(sessionPrs(S.lifts.a, Object.values(S.lifts), [['bench', 1, '8-12', 90]]).map((p) => p.r)).toEqual([20]);
   });
   it('leaves holds out: a plank with a plate is no lift', () => {
     const p: Session['plan'] = [['plank', 1, '30-45 s', 45], ['bench', 1, '5-8', 150]];

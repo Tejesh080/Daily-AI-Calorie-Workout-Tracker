@@ -21,9 +21,8 @@ export async function openAi(...a: Parameters<typeof import('./ai').openAi>) {
 
 // AI logging: free for whoever is signed in, up to FREE_DAILY_AI meals a day (owner, 26 December 2026: "why the hell do we
 // need AI testers code logging ... even after signing up"). The sheet says what it does and how to turn it on, and nothing
-// about a price: once billing is live, PRO_PRICE goes on it for whoever wants more.
+// about a price.
 
-export const PRO_PRICE = '₹30';
 export const PRO_DAILY_AI = 30;
 /** As AI_FREE_DAILY on the server (supabase/functions/ai-food). */
 export const FREE_DAILY_AI = 10;

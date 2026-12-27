@@ -40,11 +40,18 @@ describe('Reminders text', () => {
   async function card() {
     vi.stubGlobal('document', { addEventListener: () => {} });
     try {
-      return (await import('../src/views/remind')).remindCard();
+      return (await import('../src/views/remind')).remindCard(true);
     } finally {
       vi.unstubAllGlobals();
     }
   }
+  it('has no switches where nothing can be switched on: on the website one line says where they work', async () => {
+    vi.stubGlobal('document', { addEventListener: () => {} });
+    const h = (await import('../src/views/remind')).remindCard(false);
+    vi.unstubAllGlobals();
+    expect(h).toContain('Reminders work in the Android app.');
+    expect(h).not.toMatch(/switch|disabled|<input/);
+  });
   it('says the skipping rule once', async () => {
     const html = await card();
     expect(read('src/views/remind.ts')).toContain('Each one is skipped once you have done it that day.');
@@ -97,7 +104,7 @@ describe('Settings rows', () => {
     expect(html).toContain('data-act="haptoggle"');
     expect(html).toContain('aria-pressed="true"');
     expect(html.indexOf('Vibration')).toBeLessThan(html.indexOf('<i></i>'));
-    const card = remindCard();
+    const card = remindCard(true);
     expect(card).toContain('class="switch srow"');
     expect(card).toContain('data-k="weigh"');
     const view = settings.slice(settings.indexOf('function parts()'), settings.indexOf("view('settings'"));

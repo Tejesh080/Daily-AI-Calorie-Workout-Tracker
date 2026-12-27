@@ -10,7 +10,6 @@ import { faceOf, picOf } from './dishpic';
 import { dishRing, ringKey } from './emblems';
 import { searchFoods } from './food';
 import { dishPlus, goSvg, ofToday, sidesOf } from './menudish';
-import { healthNote } from './myplan';
 import { seg } from './statblock';
 import { slotNow } from './today';
 
@@ -120,7 +119,6 @@ function kinds() {
 function landing() {
   const on = chosen(),
     all = of(on),
-    best = bestOf(E.by, on),
     row = `${on} ${dietLabel()} ${S.prefs.out ?? ''} ${today()}`;
   // Another meal, another way of eating or a new day is another row, and it is seen from its beginning.
   if (row !== rowOf) {
@@ -130,7 +128,8 @@ function landing() {
   rowOf = row;
   // Once something was logged from here the line would not be true any more, and says no more than it knows.
   const shelf = fits!.list.length ? fits!.list : all,
-    fit = shelf !== all && room(on).left >= fits!.left;
+    fit = shelf !== all && room(on).left >= fits!.left,
+    best = bestOf(E.by, on, shelf === all ? undefined : shelf);
   const top = `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}`;
   // Leaving out milk, curd, nuts and a few more takes every breakfast or snack there is.
   if (!all.length) return `${top}<div class="xnone"><p>Every ${ONE[on]} here has a food you leave out.</p><div class="row"><button class="ghost" data-act="exeats">Change what you leave out</button></div></div></section>${kinds()}${healthNote}`;
@@ -143,6 +142,8 @@ function landing() {
   ${rows(best, E.by, { slot: on })}</section>
   ${kinds()}${healthNote}`;
 }
+/** Under every page of dishes the app proposes. */
+export const healthNote = '<p class="note endnote">General meal ideas, not medical advice. Talk to a doctor or dietitian if you have a medical condition, or if hunger or tiredness gets severe.</p>';
 /** What a search finds, or what to do when it finds nothing. */
 function results() {
   const q = E.q.trim(),
@@ -175,7 +176,8 @@ export function setSearch(q: string) {
   E.n = PAGE;
   redraw();
   const said = $('#exsaid');
-  if (said) said.textContent = searching() ? `${counted(findDishes(q).length)} found` : '';
+  // Dishes that are left out are not shown, so they are not counted either: "egg" for someone who eats veg said that 2 were found.
+  if (said) said.textContent = !searching() ? '' : leftOut(q) || theyLeftOut(q) ? 'No dish found' : `${counted(findDishes(q).length)} found`;
 }
 function redraw() {
   const el = $('#exres');
@@ -269,6 +271,15 @@ export function leaveOutHtml() {
 }
 
 act({
+  mpdiet(k) {
+    const d = DIETS.find((x) => x.v === k);
+    if (!d || !S.profile) return;
+    S.profile.diet = d.v;
+    haptic('tap');
+    save();
+    render(true);
+    renderSheet();
+  },
   exmeal(k) {
     E.meal = SLOTS.find((s) => s === k) ?? null;
     render(true);

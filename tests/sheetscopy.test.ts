@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { S, setState } from '../src/app';
+import { setState } from '../src/app';
 import { defaultState } from '../src/state';
 
 // Opening a sheet draws into the page, which a test has none of.
@@ -29,7 +29,7 @@ describe('the small sheets', () => {
     expect(body).not.toContain('estimated from that food in the database');
   });
 
-  it('Add from label shows the kJ tip only with dollars', () => {
+  it('Add from label says what the numbers are', () => {
     expect(mod.customBody()).toContain('Numbers on the pack are');
     // One name per thing: Calories, never Energy, on both forms.
     for (const b of [mod.customBody(), mod.quickBody()]) {
@@ -38,8 +38,6 @@ describe('the small sheets', () => {
     }
     expect(mod.customBody()).not.toContain('Values from the nutrition label');
     expect(mod.customBody()).not.toContain('kJ');
-    S.prefs.currency = 'AUD';
-    expect(mod.customBody()).toContain('kJ on the pack? Divide by 4.2');
   });
 
   it('Scan a barcode says it once', () => {

@@ -183,6 +183,6 @@ describe('the screen an error came up on', () => {
     const src = readdirSync('src', { recursive: true }).map((f) => `src/${String(f)}`).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(f, 'utf8')); // prettier-ignore
     const sheets = src.flatMap((t) => [...t.matchAll(/\bsheetView\('([^']+)'/g)].map((m) => m[1]));
     expect(sheets.length).toBeGreaterThan(30);
-    expect([...sheets, ...app.TABS, 'explore', 'plan', 'saved', 'over', 'body', 'food', 'activity', 'profile', 'targets', 'goals', 'habits', 'app', 'data', 'about', 'search', 'detail', 'custom', 'quick', 'scan', 'describe', 'photo', 'thinking', 'review', 'error'].filter((k) => !SCREENS.has(k))).toEqual([]);
+    expect([...sheets, ...app.TABS, 'explore', 'saved', 'over', 'body', 'food', 'activity', 'profile', 'targets', 'goals', 'habits', 'app', 'data', 'about', 'search', 'detail', 'custom', 'quick', 'scan', 'describe', 'photo', 'thinking', 'review', 'error'].filter((k) => !SCREENS.has(k))).toEqual([]);
   });
 });

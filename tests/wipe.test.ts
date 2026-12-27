@@ -135,7 +135,6 @@ describe('Delete all my data', () => {
     expect(m.tester.testerOn()).toBe(false);
     // The widget has nothing to show, today or tomorrow: it asks to open the app (TodayWidget.java).
     expect(phone.widget).toMatchObject({ kcal: '', protein: '', water: '', emptyKcal: '', emptyProtein: '', emptyWater: '', pct: 0 });
-    expect(m.util.money(45)).toBe('₹45');
   });
   it('sends no error report until the welcome has asked again', async () => {
     const said = vi.spyOn(m.crash, 'letCrashReports');
@@ -175,11 +174,6 @@ describe('Delete all my data', () => {
 });
 
 describe('a backup restored', () => {
-  it('brings its own currency at once', async () => {
-    m.app.setState(person({ currency: 'AUD' }));
-    await restore(person({ currency: 'INR' }));
-    expect(m.util.money(45)).toBe('₹45');
-  });
   // A yes on one phone is no yes on another one, and a file must not undo a no.
   it('leaves the answer about error reports as it is on this phone', async () => {
     const said = vi.spyOn(m.crash, 'letCrashReports');

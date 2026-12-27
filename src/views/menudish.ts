@@ -5,30 +5,20 @@ import { logged, refuse, undoable } from '../feedback';
 import { gramsIssue, typedGrams, whereLabel } from '../foodlog';
 import { stepAmount } from '../foods';
 import { dayKcal, findEntry, forgetFood, peekDay, removeEntry, totals } from '../logic';
-import { following, loggedFor, plannedDish, setPlanned } from '../mealplan';
-import { dishGrams, dishOf, logDish, loggedDish, loggedDishes, menu, menuDish, plannedByDate, saveDish, savedDish, serve, servedAs, sortDishes, type MenuDish } from '../menu';
+import { dishGrams, dishOf, logDish, loggedDish, loggedDishes, menuDish, saveDish, savedDish, serve, servedAs, type MenuDish } from '../menu';
 import { flashLater } from '../motion';
 import { haptic } from '../native';
 import { META, val } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, parseDate, plusSvg, tickSvg, today } from '../util';
+import { addDays, dayWord, esc, fmt, plusSvg, tickSvg, today } from '../util';
 import { picOf } from './dishpic';
-import { dishRow } from './explore';
 import { nutriKv, showFood, startLog } from './food';
-import { seg } from './statblock';
 import { checkSvg, slotNow } from './today';
 import { macroCol, numEms } from './todaybits';
 
-// A dish of the app, opened: what it gives, what goes in, and what can be done with it. The same sheet from Explore and
-// from My plan; from the plan it knows its day and its meal. Only "Log" logs. Swapping, adding and removing change that
-// one meal of the plan and nothing else, each with an Undo.
+// A dish of the app, opened: what it gives, what goes in, and what can be done with it. Only "Log" logs.
 
 const low = (s: Slot) => SLOT_NAME[s].toLowerCase();
-/** A planned meal in words: "today’s dinner", "tomorrow’s dinner", "dinner on Sat 26 Dec". */
-export const planned = (date: string, slot: Slot) => {
-  const w = dayWord(date);
-  return /\d/.test(w) ? `${low(slot)} on ${w}` : `${w}’s ${low(slot)}`;
-};
 /** Whether food can be logged to a day: today and the days before it, not one that has not come yet. */
 const loggable = (date: string) => date <= today() && date >= addDays(today(), -EDIT_DAYS_BACK);
 
@@ -50,13 +40,9 @@ export const goSvg = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><pa
 /** The meals a dish is made for, in words: "dinner", "lunch or dinner". */
 export const sidesOf = (d: MenuDish) => d.slots.map(low).join(' or ');
 
-/** What a dish has to do with today, by its name: logged already, or in the plan. One line above it in the lists. */
+/** The dishes that are logged already today, by their name. One line above each in the lists. */
 export function ofToday(): Map<string, string> {
   const out = new Map<string, string>();
-  for (const s of SLOTS) {
-    const d = plannedDish(today(), s);
-    if (d) out.set(d.name, `In your plan for ${low(s)} today`);
-  }
   for (const e of peekDay(today())?.e ?? []) {
     const name = dishOf(e) ?? (e.fid != null ? S.myFoods.find((f) => f.id === e.fid)?.recipe?.dish : undefined);
     if (name) out.set(name, `Logged to ${low(e.slot)} today`);
@@ -70,22 +56,6 @@ export function alreadyThere(date: string, slot: Slot): string {
   return kcal ? `${SLOT_NAME[slot]} ${slot === 's' ? 'have' : 'has'} ${fmt(kcal)}&nbsp;calories already` : '';
 }
 
-/** Changes one meal of the plan, saves, draws, and says what happened, with an Undo for that one meal. */
-function changeMeal(date: string, slot: Slot, name: string | null, msg: string) {
-  const back = setPlanned(date, slot, name);
-  haptic('success');
-  save();
-  render(true);
-  toast(msg, {
-    undo() {
-      back();
-      haptic('tap');
-      save();
-      render(true);
-    },
-  });
-}
-
 /** Logs a dish to a meal of a day, once, with an Undo. */
 export function logDishTo(date: string, slot: Slot, d: MenuDish) {
   logged(date, () => logDish(date, slot, d), `${d.name} logged to ${whereLabel(slot, date, today())}`, { undo: true });
@@ -97,20 +67,20 @@ export function logDishTo(date: string, slot: Slot, d: MenuDish) {
 // ---------- the opened dish ----------
 /** How much of the dish the row that was tapped is for: what fits today can be less than all of it. */
 const partOf = (el?: HTMLElement) => ([0.5, 0.75].includes(Number(el?.dataset?.n)) ? Number(el!.dataset.n) : 1);
-/** The dish in the sheet. `plan`: it was opened from the plan, as the dish of that day and meal. `n`: how much of it, against the amount it is made for; null while the box is empty. */
-const D = { name: '', date: '', slot: 'd' as Slot, plan: false, n: 1 as number | null };
-/** Opens a dish: for today and the meal of this time of day (or the one whose list it was in), or as the plan's of a day. */
-export function openDish(name: string, slot = slotNow(), plan?: string, n = 1) {
+/** The dish in the sheet. `n`: how much of it, against the amount it is made for; null while the box is empty. */
+const D = { name: '', date: '', slot: 'd' as Slot, n: 1 as number | null };
+/** Opens a dish for today and the meal of this time of day, or the one whose list it was in. */
+export function openDish(name: string, slot = slotNow(), n = 1) {
   const d = menuDish(name);
   if (!d) return;
-  Object.assign(D, { name: d.name, date: plan ?? today(), slot, plan: !!plan, n });
+  Object.assign(D, { name: d.name, date: today(), slot, n });
   const e = eaten();
   if (e) D.n = servedAs(d, e);
   openSheet('menudish');
 }
 newDay.push((was, left) => (D.date = sheetDay(D.date, was, left)));
 /** The food in the log that is the dish in the sheet. */
-const eaten = () => (!loggable(D.date) ? undefined : D.plan ? loggedFor(D.date, D.slot) : loggedDish(D.date, D.name));
+const eaten = () => (loggable(D.date) ? loggedDish(D.date, D.name) : undefined);
 
 const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.7 12 20 12 20Z"/></svg>';
 /** What goes into a dish, each food with its grams, and how many that is where it is whole ones. */
@@ -182,27 +152,23 @@ sheetView('menudish', () => {
   const keep = own && !own.recipe?.dish ? quiet('dsave', 'In your meals') : `<button class="ghost keep" data-act="dsave" aria-pressed="${!!own}">${heart}${own ? 'Saved' : 'Save'}</button>`;
   const main = e
     ? `<p class="islog"><span>${checkSvg}Logged to ${whereLabel(e.slot, D.date, today())}</span></p><div class="row two">${quiet('entry', 'Edit', esc(e.id))}${quiet('dunlog', `Remove from ${low(e.slot)}`, esc(e.id))}</div>`
-    : can
-      ? `<button class="btn wide" data-act="dlog">Log to ${where}</button>`
-      : '<button class="btn wide" data-act="dswap">Swap</button>';
-  // The plan is changed before the meal is eaten, not after: another dish in its place would be logged on top of this one.
-  const other = e ? '' : D.plan ? (can ? quiet('dswap', 'Swap') : '') : following() ? quiet('dplan', 'Add to my plan') : '';
+    : `<button class="btn wide" data-act="dlog">Log to ${where}</button>`;
   const less = [
-    e ? `<button class="link" data-act="dagain">Log again to ${where}</button>` : D.plan ? '<button class="link" data-act="dremove">Remove from the plan</button>' : '',
+    e ? `<button class="link" data-act="dagain">Log again to ${where}</button>` : '',
     own?.recipe?.dish && !e ? '<button class="link" data-act="dmine">Amount and recipe</button>' : '',
   ].join('');
   const gaps = d.meal.x?.length ? `<p class="note">Some of its foods have no data for ${d.meal.x.map((k) => META[k].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(', ')}, so there may be more than shown.</p>` : '';
   return {
     title: esc(d.title),
-    sub: [esc(d.rest), D.plan ? `${SLOT_NAME[D.slot]}, ${dayWord(D.date)}` : ''].filter(Boolean).join('<br>'),
-    body: `${gives(d, can && !e)}${goesIn(d)}${D.plan || e ? '' : mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
-  <div class="dfoot">${main}</div><div class="row two">${other}${keep}</div>${less ? `<div class="row dless">${less}</div>` : ''}
+    sub: esc(d.rest),
+    body: `${gives(d, can && !e)}${goesIn(d)}${e ? '' : mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
+  <div class="dfoot">${main}</div><div class="row two">${keep}</div>${less ? `<div class="row dless">${less}</div>` : ''}
   <h3 class="eh">More nutrients</h3><div class="dnut">${nutriKv(d.meal.v)}</div>${gaps}`,
   };
 });
 
 act({
-  mdish: (k, el) => openDish(k, SLOTS.find((s) => s === el?.dataset?.s), undefined, partOf(el)),
+  mdish: (k, el) => openDish(k, SLOTS.find((s) => s === el?.dataset?.s), partOf(el)),
   /** The + on a dish: logged once, with an Undo. A finger that bounced finds the tick, and nothing is logged twice. */
   dadd(k, el) {
     const d = menuDish(k),
@@ -285,116 +251,5 @@ act({
     if (!own) return;
     startLog(D.slot);
     showFood(own);
-  },
-  dswap() {
-    if (D.plan && following() && !eaten()) openPick(D.date, D.slot);
-  },
-  dremove() {
-    if (!D.plan || !following() || eaten()) return;
-    closeSheet();
-    changeMeal(D.date, D.slot, null, `Removed from ${planned(D.date, D.slot)}`);
-  },
-  dplan() {
-    if (!following()) return;
-    // The meal it is made for: a plan is for a day to come more often than for this hour.
-    const made = menuDish(D.name)?.slots ?? [];
-    Object.assign(P, { name: D.name, date: today(), slot: made.includes(D.slot) ? D.slot : (made[0] ?? D.slot) });
-    openSheet('toplan');
-  },
-});
-
-// ---------- another dish for a planned meal ----------
-type PickSort = 'near' | 'protein' | 'kcal';
-const PAGE = 20;
-const C = { date: today(), slot: 'd' as Slot, sort: 'near' as PickSort, n: PAGE };
-/** The dishes to choose from for a meal of a day: to swap the one that is planned, or to fill an empty meal. */
-export function openPick(date: string, slot: Slot) {
-  Object.assign(C, { date, slot, sort: plannedDish(date, slot) ? 'near' : 'protein', n: PAGE });
-  openSheet('pickdish');
-}
-newDay.push((was, left) => (C.date = sheetDay(C.date, was, left)));
-/** The dish the app's plan has for this meal, once the person has another one there: the way back to it. */
-const fromPlan = () => (S.mealplan?.own || plannedDish(C.date, C.slot)?.name === plannedByDate(C.date, C.slot)?.name ? null : plannedByDate(C.date, C.slot));
-function choices(): MenuDish[] {
-  const now = plannedDish(C.date, C.slot),
-    first = fromPlan(),
-    list = menu().filter((d) => d.slots.includes(C.slot) && d.name !== now?.name && d.name !== first?.name);
-  if (C.sort !== 'near' || !now) return sortDishes(list, C.sort === 'kcal' ? 'kcal' : 'protein');
-  const off = (d: MenuDish) => Math.abs(d.kcal - now.kcal);
-  return sortDishes(list, 'protein').sort((a, b) => off(a) - off(b));
-}
-sheetView('pickdish', () => {
-  const now = plannedDish(C.date, C.slot),
-    first = fromPlan(),
-    list = choices(),
-    by = C.sort === 'protein' ? 'protein' : 'kcal',
-    sorts: [string, string][] = [['protein', 'Most protein'], ['kcal', 'Fewest calories']];
-  return {
-    title: now ? `Swap ${low(C.slot)}` : C.slot === 's' ? 'Add snacks' : `Add a ${low(C.slot)}`,
-    sub: `${now ? `${esc(now.title)}, ${dishFacts(now)}` : dayLabel(C.date)}<br>Only the plan changes, nothing is logged`,
-    body: `${first ? `<ul class="xlist pick1">${dishRow(first, by, { act: 'ppick', over: 'From the plan' })}</ul>` : ''}${seg('psort', now ? [['near', 'Similar calories'], ...sorts] : sorts, C.sort, 'Order')}<ul class="xlist">${list
-      .slice(0, C.n)
-      .map((d) => dishRow(d, by, { act: 'ppick' }))
-      .join('')}</ul>${list.length > C.n ? `<button class="ghost wide" data-act="pmore">Show ${Math.min(PAGE, list.length - C.n)} more</button>` : ''}`,
-  };
-});
-act({
-  psort(k) {
-    C.sort = k === 'kcal' || k === 'protein' ? k : 'near';
-    haptic('tap');
-    renderSheet();
-  },
-  pmore() {
-    C.n += PAGE;
-    renderSheet();
-  },
-  ppick(k) {
-    const d = menuDish(k);
-    if (!d || !following()) return;
-    closeSheet();
-    changeMeal(C.date, C.slot, d.name, `${d.title} is now ${planned(C.date, C.slot)}`);
-  },
-});
-
-// ---------- from Explore into the plan ----------
-const P = { name: '', date: today(), slot: 'd' as Slot };
-/** Seven days as one row of buttons, the chosen one marked: the days of the plan, and where a dish from Explore can go. */
-export const dayStrip = (from: string, on: string, a: string) =>
-  Array.from({ length: 7 }, (_, i) => addDays(from, i))
-    .map((d) => `<button class="${d === on ? 'now' : ''}${d === today() ? ' tdy' : ''}" data-act="${a}" data-k="${d}" aria-pressed="${d === on}" aria-label="${parseDate(d).getDate()}, ${dayLabel(d)}"><span class="wl" data-l="${DAYS[dowOf(d)][0]}"></span><span class="r">${parseDate(d).getDate()}</span></button>`)
-    .join('');
-sheetView('toplan', () => {
-  const d = menuDish(P.name);
-  if (!d || !following()) return { title: 'Add to my plan', body: `<p class="empty">${d ? 'You have no meal plan at the moment.' : 'This dish isn’t among yours any more.'}</p>` };
-  const there = plannedDish(P.date, P.slot);
-  return {
-    title: 'Add to my plan',
-    sub: esc(d.title),
-    body: `<div class="wk plan7" role="group" aria-label="Day">${dayStrip(today(), P.date, 'tpday')}</div>
-  ${mealChips('tpslot', P.slot)}
-  ${there && there.name !== d.name ? `<p class="note there">In place of ${esc(there.title)}</p>` : ''}
-  <button class="btn wide" data-act="tpsave">Add to ${planned(P.date, P.slot)}</button>`,
-  };
-});
-newDay.push(() => (P.date = P.date < today() ? today() : P.date));
-act({
-  tpday(k) {
-    if (daysBetween(today(), k) < 0 || daysBetween(today(), k) > 6) return;
-    P.date = k;
-    haptic('tap');
-    renderSheet();
-  },
-  tpslot(k) {
-    if (!SLOTS.includes(k as Slot)) return;
-    P.slot = k as Slot;
-    haptic('tap');
-    renderSheet();
-  },
-  tpsave() {
-    const d = menuDish(P.name),
-      was = plannedDish(P.date, P.slot);
-    if (!d || !following()) return;
-    closeSheet();
-    changeMeal(P.date, P.slot, d.name, `${d.title} is now ${planned(P.date, P.slot)}${was && was.name !== d.name ? `, in place of ${was.title}` : ''}`);
   },
 });

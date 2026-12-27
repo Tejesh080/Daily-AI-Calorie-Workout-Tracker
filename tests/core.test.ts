@@ -1,13 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ACTIVITY, PACES, calcTargets, microTargets, bmr, I, checkCustomTargets, kcalFloor, dietOf, expectedLoss, profileTargets, slowAtFloor, type Profile } from '../src/nutrients';
+import { ACTIVITY, PACES, calcTargets, proteinTarget, withProtein, microTargets, bmr, I, checkCustomTargets, kcalFloor, dietOf, expectedLoss, profileTargets, slowAtFloor, type Profile } from '../src/nutrients';
 import { retarget } from '../src/checkin';
 import { setDB, search, forGrams, fromOFF, tokens, getFood, defaultGrams } from '../src/foods';
 import { avg7, weeklyRate, stalled, wEntries } from '../src/trend';
 import { migrate } from '../src/state';
-import { weeklyCost, SHOP_TEMPLATE } from '../src/data/shop';
-import { PLAN } from '../src/data/plan';
-import { addDays, fmt, money, selectOnFocus, signedKg, dayWord, onDay } from '../src/util';
+import { addDays, fmt, selectOnFocus, signedKg, dayWord, onDay } from '../src/util';
 
 const raw = JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8'));
 setDB(raw);
@@ -18,44 +16,60 @@ describe('targets', () => {
   it('uses Mifflin-St Jeor for resting energy', () => {
     expect(bmr(me, 103.4)).toBeCloseTo(10 * 103.4 + 6.25 * 178 - 5 * 30 + 5, 5);
   });
-  it('sets a deficit, 2 g/kg goal protein and balanced macros', () => {
-    const t = calcTargets(me);
+  it('sets a deficit, enough protein and balanced macros', () => {
+    const t = calcTargets(me, true);
     expect(t.tdee - t.kcal).toBeGreaterThanOrEqual(540);
     expect(t.tdee - t.kcal).toBeLessThanOrEqual(560);
-    expect(t.protein).toBe(180);
+    expect(t.protein).toBe(144); // 1.6 g for each kg of the goal
     expect(t.protein * 4 + t.carbs * 4 + t.fat * 9).toBeGreaterThan(t.kcal - 20);
     expect(t.protein * 4 + t.carbs * 4 + t.fat * 9).toBeLessThan(t.kcal + 20);
   });
+  it('asks for protein that ordinary food can give: 1.6 g for each kg of the goal with workouts, 1.2 g without', () => {
+    // It was 2 g for everyone, 43% of the calories of a woman on 1,200, and every day read "not enough".
+    const her: Profile = { sex: 'f', age: 35, heightCm: 158, startKg: 72, goalKg: 62, activity: 1.375, pace: 0.5 };
+    expect([proteinTarget(her, 1500, true), proteinTarget(her, 1500, false)]).toEqual([99, 74]);
+    // Never more than 30% of the calories, and never less than ICMR-NIN's daily need.
+    expect(proteinTarget({ ...her, goalKg: 70 }, 1200, true)).toBe(90);
+    expect(proteinTarget({ ...her, goalKg: 32, startKg: 40 }, 1200, false)).toBe(46);
+    for (const kg of [45, 60, 80, 100, 140]) for (const kcal of [1200, 1500, 2000, 2600]) for (const train of [true, false]) {
+      const g = proteinTarget({ sex: 'm', startKg: kg + 5, goalKg: kg }, kcal, train);
+      expect((g * 4) / kcal, `${kg} kg, ${kcal}`).toBeLessThanOrEqual(0.302);
+      expect(g / kg, `${kg} kg, ${kcal}`).toBeLessThanOrEqual(train ? 1.61 : 1.21);
+    }
+    // The same calories with other protein: carbs make up for it.
+    const T = calcTargets(me, true), less = withProtein(T, 108);
+    expect([less.kcal, less.fat, less.protein, less.carbs]).toEqual([T.kcal, T.fat, 108, T.carbs + 36]);
+  });
   it('never goes below a safe floor', () => {
-    const t = calcTargets({ ...me, sex: 'f', heightCm: 150, startKg: 55, goalKg: 50, age: 60, activity: 1.2, pace: 1 });
+    const t = calcTargets({ ...me, sex: 'f', heightCm: 150, startKg: 55, goalKg: 50, age: 60, activity: 1.2, pace: 1 }, true);
     expect(t.kcal).toBe(1200);
   });
   it('works out the weekly loss the targets really give, which the floor can cut short', () => {
     // A smaller woman with a desk job burns about 1,373 kcal, so the 1,200 floor leaves a deficit of about 173.
     const her: Profile = { sex: 'f', age: 45, heightCm: 152, startKg: 58, goalKg: 52, activity: 1.2, pace: 0.5 };
-    expect(calcTargets(her).kcal).toBe(1200);
+    expect(calcTargets(her, true).kcal).toBe(1200);
     expect(expectedLoss(her, 1200)).toBeCloseTo(0.16, 2);
     expect(slowAtFloor(her, 1200)).toBe(0.15);
     // Away from the floor the targets give the pace asked for.
-    expect(Math.abs(expectedLoss(me, calcTargets(me).kcal) - me.pace)).toBeLessThan(0.01);
-    expect(slowAtFloor(me, calcTargets(me).kcal)).toBeNull();
+    expect(Math.abs(expectedLoss(me, calcTargets(me, true).kcal) - me.pace)).toBeLessThan(0.01);
+    expect(slowAtFloor(me, calcTargets(me, true).kcal)).toBeNull();
     // Eating more than the body burns loses nothing, never a negative amount.
     expect(expectedLoss(her, 2000)).toBe(0);
   });
   it('says when the floor leaves almost no deficit, and keeps the pace when the floor costs little', () => {
     // Burns about 1,232 kcal: 1,200 is a deficit of about 32 a day.
     const small: Profile = { sex: 'f', age: 60, heightCm: 150, startKg: 55, goalKg: 50, activity: 1.2, pace: 0.5 };
-    expect(calcTargets(small).kcal).toBe(1200);
+    expect(calcTargets(small, true).kcal).toBe(1200);
     expect(expectedLoss(small, 1200)).toBeGreaterThan(0);
     expect(expectedLoss(small, 1200)).toBeLessThan(0.05);
     expect(slowAtFloor(small, 1200)).toBe(0);
     // The floor for men is 1,500.
     const man: Profile = { sex: 'm', age: 60, heightCm: 160, startKg: 55, goalKg: 50, activity: 1.2, pace: 0.5 };
-    expect(calcTargets(man).kcal).toBe(1500);
+    expect(calcTargets(man, true).kcal).toBe(1500);
     expect(slowAtFloor(man, 1500)).toBe(0);
     // At 0.25 kg a week the floor costs this woman only about 30 kcal a day, so the pace still stands.
     const near: Profile = { sex: 'f', age: 30, heightCm: 155, startKg: 55, goalKg: 50, activity: 1.2, pace: 0.25 };
-    expect(calcTargets(near).kcal).toBe(1200);
+    expect(calcTargets(near, true).kcal).toBe(1200);
     expect(expectedLoss(near, 1200)).toBeGreaterThan(near.pace - 0.05);
     expect(slowAtFloor(near, 1200)).toBeNull();
   });
@@ -80,7 +94,7 @@ describe('targets', () => {
               for (const { v: activity } of ACTIVITY)
                 for (const pace of PACES) {
                   if (goalKg >= startKg || goalKg / (heightCm / 100) ** 2 < 18.5) continue; // the profile form takes neither
-                  const no = checkCustomTargets(calcTargets({ sex, age, heightCm, startKg, goalKg, activity, pace }), sex);
+                  const no = checkCustomTargets(calcTargets({ sex, age, heightCm, startKg, goalKg, activity, pace }, true), sex);
                   if (no) refused.add(no);
                 }
     expect([...refused]).toEqual([]);
@@ -111,29 +125,29 @@ describe('targets', () => {
 
 describe('saving the profile', () => {
   const calc = () => {
-    const { kcal, protein, carbs, fat, fibre } = calcTargets(me);
+    const { kcal, protein, carbs, fat, fibre } = calcTargets(me, true);
     return { kcal, protein, carbs, fat, fibre };
   };
   it('keeps targets the person typed in, such as a dietitian\'s', () => {
     const own = { kcal: 2000, protein: 150, carbs: 200, fat: 60, fibre: 30, custom: true };
-    expect(profileTargets(own, me)).toEqual({ kcal: 2000, protein: 150, carbs: 200, fat: 60, fibre: 30, custom: true });
+    expect(profileTargets(own, me, true)).toEqual({ kcal: 2000, protein: 150, carbs: 200, fat: 60, fibre: 30, custom: true });
   });
   it('keeps a change made at the weekly check-in', () => {
     const fromCheckIn = retarget(calc(), 2100);
-    expect(profileTargets(fromCheckIn, { ...me, startKg: 99 })).toEqual(fromCheckIn);
-    expect(profileTargets(fromCheckIn, me).kcal).toBe(2100);
+    expect(profileTargets(fromCheckIn, { ...me, startKg: 99 }, true)).toEqual(fromCheckIn);
+    expect(profileTargets(fromCheckIn, me, true).kcal).toBe(2100);
   });
   it('never keeps your own calories under the floor for the sex now in the profile', () => {
     const woman = { ...me, sex: 'f' as const };
     const own = { kcal: 1300, protein: 120, carbs: 110, fat: 40, fibre: 25, custom: true };
-    expect(profileTargets(own, woman)).toEqual(own);
-    const t = profileTargets(own, me);
+    expect(profileTargets(own, woman, true)).toEqual(own);
+    const t = profileTargets(own, me, true);
     expect(t.kcal).toBeGreaterThanOrEqual(kcalFloor('m'));
     expect(t.custom).toBeUndefined();
   });
   it('recalculates calculated targets from the profile, without the energy workings', () => {
-    const t = profileTargets({ kcal: 2000, protein: 150, carbs: 200, fat: 60, fibre: 30 }, me);
-    expect(t.kcal).toBe(calcTargets(me).kcal);
+    const t = profileTargets({ kcal: 2000, protein: 150, carbs: 200, fat: 60, fibre: 30 }, me, true);
+    expect(t.kcal).toBe(calcTargets(me, true).kcal);
     expect(t).toEqual(calc());
     expect(t).not.toHaveProperty('bmr');
     expect(t).not.toHaveProperty('tdee');
@@ -256,19 +270,6 @@ describe('Indian food data (November 2026 audit)', () => {
   });
 });
 
-describe('meal plan', () => {
-  it('has 7 days of 4 meals with full nutrient data', () => {
-    expect(PLAN).toHaveLength(7);
-    for (const d of PLAN) {
-      expect(d).toHaveLength(4);
-      for (const m of d) expect(m.v.every((x) => x != null)).toBe(true);
-    }
-  });
-  it('stays high protein', () => {
-    for (const d of PLAN) expect(d.reduce((a, m) => a + (m.v[I.protein] ?? 0), 0)).toBeGreaterThan(160);
-  });
-});
-
 describe('weight trend', () => {
   const start = '2026-10-01';
   const es = wEntries(Object.fromEntries(Array.from({ length: 28 }, (_, i) => [addDays(start, i), 100 - i * (0.5 / 7)])));
@@ -292,38 +293,23 @@ describe('weight trend', () => {
 });
 
 describe('state', () => {
-  it('fills in missing keys from old saves and keeps them in dollars', () => {
+  it('fills in missing keys from old saves', () => {
     const s = migrate({ weights: { '2026-11-01': 100 } });
     expect(s.weights['2026-11-01']).toBe(100);
     expect(s.prefs.gymDays).toEqual([0, 1, 3, 4]);
-    expect(s.prefs.currency).toBe('AUD');
-    expect(s.shop.items.length).toBe(SHOP_TEMPLATE.length);
+    expect(s.shop.items).toEqual([]);
   });
   it('keeps an existing shopping list and profile unchanged', () => {
     const items = [{ id: 'x', name: 'Eggs', qty: '12', store: 'ALDI', product: '', pack: 5, use: 1 }];
     const s = migrate({ profile: { ...me }, shop: { items, have: {}, trim: false, checked: '2026-11-01' } });
-    expect(s.shop.items).toEqual(items);
-    expect(s.prefs.currency).toBe('AUD');
+    expect(s.shop.items).toEqual(items); // no screen shows it any more, and nobody's list is thrown away
     expect(s.profile!.diet).toBeUndefined();
     expect(dietOf(s.profile!)).toBe('nonveg');
-  });
-  it('starts new users in rupees with an empty shopping list', () => {
-    const s = migrate(null);
-    expect(s.prefs.currency).toBe('INR');
-    expect(s.shop.items).toEqual([]);
-  });
-  it('the Adelaide starter list is about $96 a week', () => {
-    const total = SHOP_TEMPLATE.reduce((a, i) => a + weeklyCost(i), 0);
-    expect(total).toBeGreaterThan(95.5);
-    expect(total).toBeLessThan(97);
   });
 });
 
 describe('formatting', () => {
-  it('shows rupees with Indian digit grouping', () => {
-    expect(money(123456, 'INR')).toBe('₹1,23,456');
-    expect(money(45.5, 'INR')).toBe('₹45.50');
-    expect(money(9.99, 'AUD')).toBe('$9.99');
+  it('groups digits as in India', () => {
     expect(fmt(1234567)).toBe('12,34,567');
   });
 });

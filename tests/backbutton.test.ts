@@ -40,14 +40,14 @@ describe('a press of the back button', () => {
   it('closes a sheet, goes back a step in the welcome, and to Meals or Today', () => {
     expect(back({ sheetOpen: true, tab: 'today' })).toEqual(['sheet']);
     expect(back({ sheetOpen: false, tab: 'welcome', step: true })).toEqual(['step']);
-    for (const tab of ['shop', 'dishes']) expect(back({ sheetOpen: false, tab }), tab).toEqual(['meals']);
+    expect(back({ sheetOpen: false, tab: 'dishes' })).toEqual(['meals']);
     for (const tab of ['meals', 'train', 'progress']) expect(back({ sheetOpen: false, tab }), tab).toEqual(['today']);
   });
 
-  it('inside Meals first goes one step back there: from the week to the day, from a search to all dishes', () => {
+  it('inside Meals first goes one step back there: from a search to all dishes', () => {
     expect(back({ sheetOpen: false, tab: 'meals', inside: true })).toEqual(['inside']);
     expect(back({ sheetOpen: true, tab: 'meals', inside: true })).toEqual(['sheet']);
-    expect(back({ sheetOpen: false, tab: 'shop', inside: true })).toEqual(['meals']);
+    expect(back({ sheetOpen: false, tab: 'dishes', inside: true })).toEqual(['meals']);
     expect(back({ sheetOpen: false, tab: 'today', inside: true })).toEqual(['left the app']);
   });
 

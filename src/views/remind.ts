@@ -51,13 +51,14 @@ export function switchRow(act: string, on: boolean, label: string, note = '', ex
   return `<button class="switch srow" data-act="${act}"${extra} aria-pressed="${on}"><span><b>${label}</b>${note ? `<small>${note}</small>` : ''}</span><i></i></button>`;
 }
 
-export function remindCard() {
+export function remindCard(native = isNative()) {
   const on = S.prefs.remind ?? {};
-  const native = isNative();
+  // The website cannot remind anybody: one line says where it works, and there are no switches that cannot be switched.
+  if (!native) return '<div class="card"><h2>Reminders</h2><p class="note">Reminders work in the Android app.</p></div>';
   return `<div class="card"><h2>Reminders</h2>
-  <p class="note">${native ? "Off unless you turn them on. Each one is skipped once you have done it that day." : 'Reminders work in the Android app.'}</p>
+  <p class="note">Off unless you turn them on. Each one is skipped once you have done it that day.</p>
   <div class="rmd">${rows().map(
-    (r) => `<div class="rmrow">${switchRow('remind', !!on[r.k], r.label, r.hint, ` data-k="${r.k}"${native ? '' : ' disabled'}`)}${
+    (r) => `<div class="rmrow">${switchRow('remind', !!on[r.k], r.label, r.hint, ` data-k="${r.k}"`)}${
       on[r.k] ? `<label class="rmat"><span>At</span><input type="time" aria-label="${r.label} time" data-remind="${r.k}" value="${on[r.k]}"></label>` : ''
     }</div>`,
   ).join('')}</div>${silent ? '<p class="warn">Notifications are off for this app, so reminders can’t show. <button class="link" data-act="remindon">Turn on notifications</button></p>' : ''}</div>`;

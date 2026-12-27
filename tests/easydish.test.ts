@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import { PLAN_FOODS, mealNutrients } from '../src/data/plan';
 import { setDB } from '../src/foods';
-import { SLOTS, defaultState, migrate, type Slot } from '../src/state';
+import { defaultState, migrate, type Slot } from '../src/state';
 
 // Finding a dish and logging it with as few taps as there can be (25 December 2026): a + on every dish, the dishes that
 // fit what is left of today, how many kinds of dish, and foods to leave out.
@@ -11,9 +11,8 @@ const page = standIn();
 const app = await import('../src/app');
 const meals = await import('../src/views/meals');
 const explore = await import('../src/views/explore');
-const { KINDS, OUT, dishGrams, findDishes, logDish, menu, menuDish, ofKind, plannedByDate, serve } = await import('../src/menu');
+const { KINDS, OUT, dishGrams, findDishes, logDish, menu, menuDish, ofKind, serve } = await import('../src/menu');
 const { fitting, room } = await import('../src/fits');
-const { startPlan, plannedDish } = await import('../src/mealplan');
 const { dayTotals } = await import('../src/logic');
 const { val } = await import('../src/nutrients');
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
@@ -73,13 +72,6 @@ describe('a + on every dish', () => {
     const row = explore.vDishes().split('<li').find((x) => x.includes(`data-k="${k}"`))!;
     expect(row).toContain(`<button class="radd ok" data-act="mdish" data-k="${k}" data-s="l" aria-label="Logged to lunch: ${k}"`);
     expect(row).not.toContain('data-act="dadd"');
-  });
-  it('is not on the dishes to swap to: there a tap chooses, and nothing is logged', () => {
-    startPlan(false);
-    tap('pdish', 'd');
-    tap('dswap');
-    expect(page.html()).toContain('data-act="ppick"');
-    expect(page.html()).not.toContain('data-act="dadd"');
   });
 });
 
@@ -302,8 +294,7 @@ describe('kinds of dish', () => {
 
 describe('foods to leave out', () => {
   const out = (k: string) => tap('exout', k);
-  it('take every dish with that food off Explore, the lists, the search and the plan, and come back on a second tap', () => {
-    startPlan(false);
+  it('take every dish with that food off Explore, the lists and the search, and come back on a second tap', () => {
     const all = menu().length,
       targets = JSON.stringify(app.S.targets);
     tap('exeats');
@@ -313,13 +304,6 @@ describe('foods to leave out', () => {
     expect(app.S.prefs.out).toEqual(['tofu', 'mushroom']);
     expect(menu().length).toBeLessThan(all);
     for (const d of menu()) expect(`${d.name} ${findDishes(d.title).length}`).not.toMatch(/tofu|soya|mushroom/i);
-    for (let i = 0; i < 28; i++) for (const s of SLOTS) {
-      const day = new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10),
-        d = plannedDish(day, s)!;
-      expect(d.name, `${day} ${s}`).not.toMatch(/tofu|soya|mushroom/i);
-      expect(d.slots).toContain(s);
-      expect(plannedByDate(day, s)).toBe(d); // the same one each time it is asked
-    }
     expect(JSON.stringify(app.S.targets)).toBe(targets);
     out('tofu');
     out('mushroom');
@@ -348,8 +332,7 @@ describe('foods to leave out', () => {
     for (const diet of ['jain', 'veg', 'egg', 'nonveg'] as const) {
       eats(diet);
       app.S.prefs.out = OUT.map((o) => o.k);
-      startPlan(false);
-      for (const part of ['explore', 'plan', 'saved'] as const) {
+        for (const part of ['explore', 'saved'] as const) {
         meals.resetMeals();
         app.S.prefs.meals = part;
         expect(read(meals.vMeals()), `${diet} ${part}`).not.toMatch(/undefined|NaN|null|Infinity/);

@@ -51,9 +51,9 @@ describe('someone who walks', () => {
     expect(train.trainHead().sub).toBe('Walk or sport on 1 of the last 7 days');
   });
   it('is offered no reminder for them, and an old one stays quiet', () => {
-    expect(remind.remindCard()).not.toContain('days</b>');
+    expect(remind.remindCard(true)).not.toContain('days</b>');
     app.S.prefs.remind = { gym: '17:30' };
-    expect(remind.remindCard()).not.toContain('data-remind="gym"');
+    expect(remind.remindCard(true)).not.toContain('data-remind="gym"');
   });
   it('is not told their workouts take turns, or to start one from the + menu', () => {
     expect(quick.quickSheet().body).not.toContain('data-act="qtrain"');
@@ -73,10 +73,10 @@ describe('someone who trains at home', () => {
   it('has workout days, not gym days', () => {
     app.S.prefs.move = 'home';
     expect(workoutDays(app.S.prefs)).toEqual([0, 1, 3, 4]);
-    expect(remind.remindCard()).toContain('<b>Workout</b><small>Only on your workout days</small>');
+    expect(remind.remindCard(true)).toContain('<b>Workout</b><small>Only on your workout days</small>');
     expect(train.vTrain()).not.toContain('gym day');
     app.S.prefs.move = 'gym';
-    expect(remind.remindCard()).toContain('<b>Workout</b><small>Only on your gym days</small>');
+    expect(remind.remindCard(true)).toContain('<b>Workout</b><small>Only on your gym days</small>');
   });
 });
 

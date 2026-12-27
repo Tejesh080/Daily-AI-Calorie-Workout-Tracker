@@ -34,13 +34,13 @@ describe('the profile in Settings', () => {
   });
   it('works out the targets for the latest weight, and says which', () => {
     save({ activity: '1.375' });
-    expect(app.S.targets.kcal).toBe(calcTargets({ ...profile, activity: 1.375 }, 82).kcal);
+    expect(app.S.targets.kcal).toBe(calcTargets({ ...profile, activity: 1.375, startKg: 82 }, true).kcal);
     expect(app.S.profile!.startKg).toBe(100);
     expect(settings.settingsAll()).toContain('At 82\u00a0kg, your body uses about');
   });
   // The check-in called last week "over your target" when the target had been lowered a moment ago.
   it('dates a new target for the check-in, set by the profile or by hand, but not a few calories either way', () => {
-    app.S.targets = calcTargets({ ...profile, activity: 1.375 }, 82);
+    app.S.targets = calcTargets({ ...profile, activity: 1.375, startKg: 82 }, true);
     save({ activity: '1.375', age: '31' });
     expect(app.S.prefs.adjusted).toBeUndefined();
     save({ activity: '1.55' });
@@ -54,13 +54,13 @@ describe('the profile in Settings', () => {
   it('uses the start weight while nothing has been weighed', () => {
     app.S.weights = {};
     save();
-    expect(app.S.targets.kcal).toBe(calcTargets(profile).kcal);
+    expect(app.S.targets.kcal).toBe(calcTargets(profile, true).kcal);
   });
   it('a mistyped start weight is put right in the first weigh-in too, which the welcome logged from it', () => {
     app.S.weights = { '2026-12-21': 100 };
     save({ start: '90' });
     expect(app.S.weights).toEqual({ '2026-12-21': 90 });
-    expect(app.S.targets.kcal).toBe(calcTargets({ ...profile, startKg: 90 }).kcal);
+    expect(app.S.targets.kcal).toBe(calcTargets({ ...profile, startKg: 90 }, true).kcal);
   });
   // Someone who had lost 18 kg typed the weight of now into Start weight, and the first weigh-in became 82 kg with it.
   it('leaves the first weigh-in alone once there are others, or once it is more than a week old', () => {

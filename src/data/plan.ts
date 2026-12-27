@@ -1,6 +1,6 @@
 import raw from './plan.json';
 import { NKEYS, scale, val, type Diet, type NKey, type NVec } from '../nutrients';
-import { sum, type Currency } from '../util';
+import { sum } from '../util';
 
 export interface PlanMeal {
   name: string;
@@ -19,9 +19,6 @@ export interface PlanFood {
   m?: number; // minimum serving grams (100 g for dal, khichdi and curry main dishes)
 }
 
-/** Legacy Adelaide starter plan (7 days, Monday first x 4 meals), kept for the Australian launch (see AU_PLAN). */
-export const PLAN = raw.days as unknown as PlanMeal[][];
-
 /** Base daily calories for the Indian meal plans before scaling to a user's target. */
 export const INDIAN_BASE_KCAL = 2000;
 
@@ -33,26 +30,11 @@ export const PLAN_FOODS = (raw as unknown as { foods?: Record<string, PlanFood> 
 
 const NUTRIENT_COUNT = raw.n.length;
 
-/**
- * The Adelaide plan and prep list are kept for the Australian launch. Until then the plan follows the diet
- * whatever the currency: choosing Australian dollars changes prices only.
- */
-export const AU_PLAN = false;
+/** The 28 days of dishes of a way of eating. Nobody follows them as a plan any more (My plan went on 27 December 2026): they are where the dishes of Explore come from, each sized with its day. */
+export const planFor = (diet: Diet): PlanMeal[][] => INDIAN_PLANS[diet];
 
-/** Whether this currency gets the Adelaide plan (needs AU_PLAN on; `au` is a parameter so tests can switch it). */
-const adelaide = (currency: Currency, au: boolean): boolean => au && currency === 'AUD';
-
-/** Pick the plan for the user's diet: 28 days, or the 7-day Adelaide plan for AUD once AU_PLAN is on. */
-export function planFor(diet: Diet, currency: Currency = 'INR', au: boolean = AU_PLAN): PlanMeal[][] {
-  return adelaide(currency, au) ? PLAN : INDIAN_PLANS[diet];
-}
-
-/** Whether a plan is scaled to the calorie target: the Indian plans are, the dollar plan is a fixed week. */
-export const scalesToTarget = (currency: Currency = 'INR', au: boolean = AU_PLAN): boolean => !adelaide(currency, au);
-
-/** Calorie scale factor for one day of a plan (always 1 for the dollar plan). */
-export function planFactorFor(dayMeals: PlanMeal[], targetKcal: number, currency: Currency = 'INR', au: boolean = AU_PLAN): number {
-  if (!scalesToTarget(currency, au)) return 1;
+/** What a day of dishes is multiplied by to come to the calories. */
+export function planFactorFor(dayMeals: PlanMeal[], targetKcal: number): number {
   const dayKcal = sum(dayMeals, (m) => val(m.v, 'kcal'));
   return dayKcal > 0 ? targetKcal / dayKcal : 1;
 }
@@ -175,11 +157,10 @@ export function scalePlanMeal(m: PlanMeal, factor: number): PlanMeal {
 /**
  * Scale a full day of meals to targetKcal with practical servings, recalculated nutrients,
  * main dishes kept at >= 100 g, and rice/roti trimmed first (then dal) to stay within 5% of targetKcal.
- * The Adelaide plan (AUD with AU_PLAN on) is returned unchanged.
  */
-export function scalePlanDay(dayMeals: PlanMeal[], targetKcal: number, currency: Currency = 'INR', au: boolean = AU_PLAN): PlanMeal[] {
-  if (adelaide(currency, au) || !dayMeals.every(hasPlanFoods)) return dayMeals;
-  const factor = planFactorFor(dayMeals, targetKcal, currency, au);
+export function scalePlanDay(dayMeals: PlanMeal[], targetKcal: number): PlanMeal[] {
+  if (!dayMeals.every(hasPlanFoods)) return dayMeals;
+  const factor = planFactorFor(dayMeals, targetKcal);
   const work = dayMeals.map((m) =>
     m.items.map(([id, g]): [number | string, number] => [id, roundItemGrams(id, g * factor)]),
   );
@@ -279,29 +260,4 @@ export function scalePlanDay(dayMeals: PlanMeal[], targetKcal: number, currency:
     items: work[mi],
     ...planNutrients(work[mi]),
   }));
-}
-
-export const PREP = [
-  'Tray-bake 1.05 kg chicken breast with spices and lemon',
-  'Simmer 350 g red lentils for the week',
-  'Shred carrots and chop baby cos into one tub',
-  'Cook basa and veg on the day, from frozen',
-];
-
-/**
- * Sunday prep, one list for each week of the 28-day plan (week 1 first), worked out from that week's meals by
- * `scripts/solve_plan.py` and stored in plan.json: how much to soak, cook, marinate or set as curd, in grams, kilograms
- * or dozens. Dry weights are for pulses. Each line stays short enough to tick on a phone. `tests/plans.test.ts` checks
- * every line carries a quantity.
- */
-export const INDIAN_PREP = (raw as unknown as { prep: Record<Diet, string[][]> }).prep;
-
-/**
- * The prep list for a plan week (0 is week 1; a number past the last week wraps round). The Adelaide plan has
- * one list.
- */
-export function prepFor(diet: Diet, currency: Currency = 'INR', week: number = 0, au: boolean = AU_PLAN): string[] {
-  if (adelaide(currency, au)) return PREP;
-  const lists = INDIAN_PREP[diet];
-  return lists[((week % lists.length) + lists.length) % lists.length];
 }

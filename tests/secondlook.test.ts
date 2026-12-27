@@ -86,7 +86,6 @@ describe('a circle to tick', () => {
   it('is empty until it is ticked: with a grey tick in it, a set still to do looked done', () => {
     expect(said('.chk svg')).toMatch(/stroke:transparent/);
     expect(said('.done>.chk svg')).toMatch(/stroke:var\(--onink\)/);
-    expect(said('.have>.chk svg')).toMatch(/stroke:var\(--onink\)/);
   });
   it('has a ring that can be seen, 3 to 1 on its card in both modes', () => {
     const [light, dark] = pair(said('.chk').match(/border:1\.5px solid (light-dark\([^;]+\))/)?.[1] ?? '');
@@ -146,12 +145,12 @@ describe('Settings', () => {
     expect(backAction({ sheetOpen: false, tab: 'settings', from: 'train' })).toBe('before');
     expect(backAction({ sheetOpen: true, tab: 'settings', from: 'train' })).toBe('closed-sheet');
     expect(app.beforeSettings()).toBe('train');
-    // and from the list of groceries, by the name that screen has
-    vi.stubGlobal('location', { hash: '#shop' });
+    // and from a list of dishes, by the name that screen has
+    vi.stubGlobal('location', { hash: '#dishes' });
     app.route();
     vi.stubGlobal('location', { hash: '#settings' });
     app.route();
-    expect(read(settings.settingsHead().extra!)).toBe('Back to Groceries');
+    expect(read(settings.settingsHead().extra!)).toBe('Back to Dishes');
     vi.stubGlobal('location', was);
   });
 });
@@ -174,7 +173,7 @@ describe('the small charts of a week', () => {
 
 describe('a button that deletes', () => {
   it('has one look everywhere: a red pill of its own width, never a link and never across the sheet', () => {
-    const src = ['edit', 'food', 'progress', 'settings', 'shop', 'train', 'weight', 'water', 'recipe', 'savemeal'].map((f) => readFileSync(`src/views/${f}.ts`, 'utf8')).join('\n');
+    const src = ['edit', 'food', 'progress', 'settings', 'train', 'weight', 'water', 'recipe', 'savemeal'].map((f) => readFileSync(`src/views/${f}.ts`, 'utf8')).join('\n');
     // ("Use this exercise" turns red to ask once more: that one is the form's own button, not one that deletes)
     const reds = [...src.matchAll(/<button[^>]*class="([^"]*\bdanger\b[^"]*)"/g)].map((m) => m[1]).filter((c) => !c.includes('${'));
     expect(reds.length).toBeGreaterThan(8);
@@ -258,7 +257,7 @@ describe('edges that line up', () => {
   });
   it('lights every main button the same', () => {
     expect(css).not.toMatch(/\.btn\.blue/);
-    for (const f of ['food', 'progress', 'shop']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).not.toMatch(/class="btn blue/);
+    for (const f of ['food', 'progress']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).not.toMatch(/class="btn blue/);
   });
 });
 
@@ -318,11 +317,11 @@ describe('the targets in use', () => {
     const p = { ...app.S.profile!, startKg: 85 };
     const h = settings.targetPreview(p, now);
     expect([...h.matchAll(/(?:<b class="num">|class="big"[^>]*>)([\d,]+)/g)].map((m) => m[1])).toEqual(['1,800', '140', '220', '60']);
-    expect(read(h)).toMatch(/^Your targets now 1,800 calories a day 140 g protein 220 g carbs 60 g fat Saving your profile changes them to [\d,]+ calories and 152 g protein\. /);
+    expect(read(h)).toMatch(/^Your targets now 1,800 calories a day 140 g protein 220 g carbs 60 g fat Saving your profile changes them to [\d,]+ calories and 122 g protein\. /);
   });
   it('stay when they are the person’s own, and can be swapped for the profile’s', () => {
     const h = read(settings.targetPreview(app.S.profile!, { ...now, custom: true }));
-    expect(h).toMatch(/Saving your profile keeps them\. From your profile they would be [\d,]+ calories and 152 g protein\. /);
+    expect(h).toMatch(/Saving your profile keeps them\. From your profile they would be [\d,]+ calories and 122 g protein\. /);
     expect(h).toMatch(/Use [\d,]+ calories from my profile$/);
   });
   it('are still there while a box of the form is empty', () => {
@@ -331,7 +330,7 @@ describe('the targets in use', () => {
   });
   it('are said once when saving would change nothing', () => {
     const p = app.S.profile!;
-    expect(read(settings.targetPreview(p, calculatedTargets(p)))).not.toContain('Saving your profile');
+    expect(read(settings.targetPreview(p, calculatedTargets(p, true)))).not.toContain('Saving your profile');
   });
 });
 
@@ -412,7 +411,7 @@ describe('the rest bar', () => {
 
 describe('a button that deletes, again', () => {
   it('never stands beside the main button: it has a row of its own under it', () => {
-    for (const f of ['train', 'progress', 'shop']) {
+    for (const f of ['train', 'progress']) {
       const src = readFileSync(`src/views/${f}.ts`, 'utf8');
       for (const m of src.matchAll(/<button (?:type="button" )?class="ghost danger"/g)) {
         const row = src.lastIndexOf('<div class="row', m.index);

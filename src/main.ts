@@ -32,7 +32,6 @@ import { menu } from './menu';
 import { mealsBack, mealsInside } from './views/meals';
 import { restNow } from './views/train';
 import { openProgress } from './views/progress';
-import './views/shop';
 import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
 import './views/mealmove';
 import './views/quick';

@@ -49,14 +49,12 @@ it('every address has a screen and a name of its own', () => {
 });
 
 describe('Meals', () => {
-  it('stands where it was when Groceries or a list of dishes is left again', () => {
-    for (const other of ['shop', 'dishes']) {
-      to('meals');
-      win.scrollY = 900;
-      expect(to(other), other).toBe(0);
-      win.scrollY = 40;
-      expect(to('meals'), other).toBe(900);
-    }
+  it('stands where it was when a list of dishes is left again', () => {
+    to('meals');
+    win.scrollY = 900;
+    expect(to('dishes')).toBe(0);
+    win.scrollY = 40;
+    expect(to('meals')).toBe(900);
   });
   it('begins at its top when it is opened from anywhere else', () => {
     to('meals');
@@ -65,7 +63,7 @@ describe('Meals', () => {
     expect(to('meals')).toBe(0);
     // Groceries can be left for another tab as well.
     win.scrollY = 700;
-    to('shop');
+    to('dishes');
     to('train');
     expect(to('meals')).toBe(0);
   });

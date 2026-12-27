@@ -72,7 +72,7 @@ describe('missing nutrient data in meal plans', () => {
   });
 
   it('carries gaps on every scaled plan meal that contains an Indian recipe', () => {
-    for (const m of scalePlanDay(INDIAN_PLANS.veg[0], 1800, 'INR')) {
+    for (const m of scalePlanDay(INDIAN_PLANS.veg[0], 1800)) {
       const hasIndb = m.items.some(([id]) => String(id).startsWith('i-'));
       if (hasIndb) expect(m.x).toContain('vitB12');
     }

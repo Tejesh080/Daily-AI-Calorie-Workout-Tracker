@@ -41,7 +41,7 @@ export interface Report {
 
 const set = (s: string) => new Set(s.split(/\s+/));
 /** The screens and sheets with their parts, as the code calls them. */
-export const SCREENS = set(`today meals train progress shop dishes settings welcome explore plan saved over body food activity
+export const SCREENS = set(`today meals train progress dishes settings welcome explore saved over body food activity
   profile targets goals habits app data about account
   ai dish done eats edit exchange foodlog importunit lifthist liftpick mealmore mealmove mealphoto menudish mpset nutrition pastw pexchange
   home pickdish plans pro prog quick recipe reports restore savemeal signin signout steps tape toplan water weight

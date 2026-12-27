@@ -4,21 +4,16 @@ import { setState } from '../src/app';
 import {
   INDIAN_BASE_KCAL,
   INDIAN_PLANS,
-  PLAN,
   PLAN_FOODS,
   mealNutrients,
-  planFactorFor,
-  AU_PLAN,
-  planFor,
-  prepFor,
   roundItemGrams,
   scalePlanDay,
   scalePlanMeal,
 } from '../src/data/plan';
 import { forGrams, getFood, setDB } from '../src/foods';
-import { PLAN_EPOCH, activePlan, planDayFor, planFactor, planIndexFor, scaledPlanDay } from '../src/logic';
+import { planDayFor, scaledPlanDay } from '../src/logic';
 import { logDish, menuDish } from '../src/menu';
-import { DIETS, I, dietOf, type Diet, type Profile } from '../src/nutrients';
+import { DIETS, I, type Diet } from '../src/nutrients';
 import { migrate } from '../src/state';
 
 const raw = JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8'));
@@ -202,7 +197,7 @@ describe('Indian meal plans', () => {
     for (const target of [1200, 1400, 1500, 1600, 1800, 2000, 2200, 2600]) {
       for (const diet of ALL_DIETS) {
         for (const [di, day] of INDIAN_PLANS[diet].entries()) {
-          const scaled = scalePlanDay(day, target, 'INR');
+          const scaled = scalePlanDay(day, target);
           const dayKcal = scaled.reduce((a, m) => a + (m.v[I.kcal] ?? 0), 0);
           const dayProt = scaled.reduce((a, m) => a + (m.v[I.protein] ?? 0), 0);
           const dayNa = scaled.reduce((a, m) => a + (m.v[I.sodium] ?? 0), 0);
@@ -230,7 +225,7 @@ describe('Indian meal plans', () => {
     let checked = 0;
     for (const diet of ALL_DIETS) {
       for (const day of INDIAN_PLANS[diet]) {
-        for (const [id, g] of scalePlanDay(day, 1200, 'INR').flatMap((m) => m.items)) {
+        for (const [id, g] of scalePlanDay(day, 1200).flatMap((m) => m.items)) {
           if (PLAN_FOODS[String(id)]?.m) {
             checked++;
             expect(g, `${diet}: ${PLAN_FOODS[String(id)].l}`).toBeGreaterThanOrEqual(100);
@@ -239,55 +234,6 @@ describe('Indian meal plans', () => {
       }
     }
     expect(checked).toBeGreaterThan(40);
-  });
-
-  it('plan follows the diet whatever the currency, and the Adelaide plan is off until the Australian launch', () => {
-    expect(AU_PLAN).toBe(false);
-    for (const diet of ALL_DIETS) {
-      expect(planFor(diet, 'INR')).toBe(INDIAN_PLANS[diet]);
-      expect(planFor(diet, 'AUD')).toBe(INDIAN_PLANS[diet]);
-      expect(prepFor(diet, 'AUD')).toEqual(prepFor(diet, 'INR'));
-      expect(planFor(diet, 'AUD', true)).toBe(PLAN);
-    }
-    const day = INDIAN_PLANS.nonveg[0];
-    expect(scalePlanDay(day, 1500, 'AUD')).toEqual(scalePlanDay(day, 1500, 'INR'));
-    expect(scalePlanDay(day, 1500, 'AUD')).not.toBe(day);
-    expect(planFactorFor(day, 1600, 'AUD')).toBe(planFactorFor(day, 1600, 'INR'));
-    // With the Adelaide plan switched on, AUD gets it unscaled.
-    expect(planFactorFor(PLAN[0], 1600, 'AUD', true)).toBe(1);
-    expect(scalePlanDay(PLAN[0], 1500, 'AUD', true)).toBe(PLAN[0]);
-    expect(prepFor('veg', 'AUD', 0, true)).not.toEqual(prepFor('veg', 'AUD'));
-    for (const w of [0, 1, 2, 3]) {
-      expect(prepFor('jain', 'INR', w).join(' ')).not.toMatch(NONVEG_RE);
-      expect(prepFor('jain', 'INR', w).join(' ')).not.toMatch(EGG_RE);
-      expect(prepFor('veg', 'INR', w).join(' ')).not.toMatch(NONVEG_RE);
-      expect(prepFor('egg', 'INR', w).join(' ')).not.toMatch(NONVEG_RE);
-    }
-  });
-
-  it('loads an old save without a diet and still shows a plan', () => {
-    const oldProfile: Profile = { sex: 'm', age: 30, heightCm: 178, startKg: 103.4, goalKg: 90, activity: 1.55, pace: 0.5 };
-    // Pre-v3 Adelaide save (no diet, no currency) keeps AUD prices, but the plan follows the diet.
-    const oldAud = migrate({ profile: oldProfile, weights: { '2026-11-01': 100 } });
-    expect(oldAud.profile!.diet).toBeUndefined();
-    expect(dietOf(oldAud.profile!)).toBe('nonveg');
-    expect(oldAud.prefs.currency).toBe('AUD');
-    expect(activePlan(oldAud)).toBe(INDIAN_PLANS.nonveg);
-    expect(planFactor(0, oldAud)).not.toBe(1);
-    const audMeal = scaledPlanDay(planIndexFor('2026-11-24'), oldAud)[0];
-    expect(audMeal.name).toBe(INDIAN_PLANS.nonveg[planIndexFor('2026-11-24')][0].name);
-    expect(audMeal.v[I.kcal]).toBeGreaterThan(0);
-
-    // An INR save missing diet falls back to non-veg Indian plan and scales to targets.
-    const oldInr = migrate({
-      profile: oldProfile,
-      targets: { kcal: 1800, protein: 150, carbs: 180, fat: 50, fibre: 30 },
-      prefs: { plan: true, gymDays: [0, 1, 3, 4], haptics: true, currency: 'INR' },
-    });
-    expect(activePlan(oldInr)).toBe(INDIAN_PLANS.nonveg);
-    const inrMeal = scaledPlanDay(planIndexFor('2026-11-24'), oldInr)[0];
-    expect(inrMeal.name).toBe(INDIAN_PLANS.nonveg[planIndexFor('2026-11-24')][0].name);
-    expect(inrMeal.v[I.kcal]).toBeGreaterThan(0);
   });
 });
 
@@ -389,15 +335,6 @@ describe('Variety limits in the Indian meal plans', () => {
     // Raitas, dips and buttermilk gave the old plan most of its variety; with curd once a day they are gone.
     expect(jain.size).toBeGreaterThanOrEqual(60);
   });
-
-  it('writes every prep line with a quantity: a number and a unit', () => {
-    const QUANTITY = /\b\d+(?:\.\d+)?\s?(?:kg|g|L|ml|dozen)\b/;
-    for (const diet of ALL_DIETS) {
-      for (const w of [0, 1, 2, 3]) {
-        for (const line of prepFor(diet, 'INR', w)) if (!/^Grind batter/.test(line)) expect(line, `${diet} week ${w + 1}: ${line}`).toMatch(QUANTITY);
-      }
-    }
-  });
 });
 
 describe('Second pass: curd once a day, one main protein, realistic prep', () => {
@@ -498,40 +435,11 @@ describe('Second pass: curd once a day, one main protein, realistic prep', () =>
     }
   });
 
-  it('asks for no more than 2 kg of hung curd, which is 4 kg of curd to set, in a week of prep', () => {
-    const grams = (s: string) => {
-      const m = s.match(/(\d+(?:\.\d+)?) (kg|g)\b/);
-      return m ? Number(m[1]) * (m[2] === 'kg' ? 1000 : 1) : 0;
-    };
-    for (const diet of ALL_DIETS) {
-      for (const w of [0, 1, 2, 3]) {
-        const curd = prepFor(diet, 'INR', w).filter((l) => /\bcurd\b/i.test(l)).reduce((a, l) => a + grams(l), 0);
-        expect(curd, `${diet} week ${w + 1} curd to hang or set`).toBeLessThanOrEqual(4000);
-      }
-    }
-  });
-
-  it('has hung curd on at most 5 days a week, and tells you to hang it in two batches because it keeps 4 days', () => {
+  it('has hung curd on at most 5 days a week, and so it is hung in two batches', () => {
     for (const diet of ALL_DIETS) {
       for (const w of [0, 1, 2, 3]) {
         const days = INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7).filter((day) => day.some((m) => items(m).some((x) => /^Yogurt, Greek/.test(x.name)))).length;
         expect(days, `${diet} week ${w + 1} hung curd days`).toBeLessThanOrEqual(5);
-        const line = prepFor(diet, 'INR', w).find((l) => /^Hang/.test(l));
-        if (days > 0) expect(line, `${diet} week ${w + 1}`).toMatch(/two batches.*keeps 4 days/);
-      }
-    }
-  });
-
-  it('sets curd to hang for about twice the hung curd the week uses', () => {
-    for (const diet of ALL_DIETS) {
-      for (const w of [0, 1, 2, 3]) {
-        let hung = 0;
-        INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7).forEach((day) =>
-          day.forEach((m) => items(m).forEach((x) => { if (/^Yogurt, Greek/.test(x.name)) hung += x.g; })));
-        const line = prepFor(diet, 'INR', w).find((l) => /^Hang/.test(l));
-        const kg = line ? Number(line.match(/Hang (\d+(?:\.\d+)?) (kg|g)/)![1]) * (/ kg /.test(line) ? 1000 : 1) : 0;
-        if (hung === 0) expect(line, `${diet} week ${w + 1}`).toBeUndefined();
-        else expect(Math.abs(kg - hung * 2), `${diet} week ${w + 1}: ${line} for ${hung} g`).toBeLessThanOrEqual(100);
       }
     }
   });
@@ -709,19 +617,6 @@ describe('Variety: base vegetables, Jain and Indian dishes only', () => {
       }
     }
   });
-
-  it('tells you to grind batter on Sunday and Wednesday, or buy it ready, in a week with idli or dosa in more than 4 meals', () => {
-    for (const diet of ALL_DIETS) {
-      for (const w of [0, 1, 2, 3]) {
-        const meals = INDIAN_PLANS[diet].slice(w * 7, w * 7 + 7).flat().filter((m) => m.items.some(([id]) => /idli|dosa|uttapam/i.test(getFood(id)!.name)));
-        const line = prepFor(diet, 'INR', w).find((l) => /batter/i.test(l));
-        if (meals.length > 4) {
-          expect(line, `${diet} week ${w + 1}: ${meals.length} idli or dosa meals`).toMatch(/Sunday and Wednesday.*ready batter/);
-        } else expect(line, `${diet} week ${w + 1}`).toBeUndefined();
-      }
-    }
-    // No shipped week has more than 4 idli or dosa meals today, so this checks the line is left out; a later plan that has one must say so.
-  });
 });
 
 describe('Protein: 125 g (veg, Jain), 130 g (egg) and 140 g (non-veg) on average at 2000 kcal', () => {
@@ -816,77 +711,10 @@ describe('Protein: 125 g (veg, Jain), 130 g (egg) and 140 g (non-veg) on average
   });
 });
 
-describe('the 28 day rotation', () => {
-  it('starts a plan week every Monday, from a fixed Monday', () => {
-    expect(PLAN_EPOCH).toBe('2026-01-05');
-    expect(planIndexFor('2026-01-05', 28)).toBe(0);
-    expect(planIndexFor('2026-01-06', 28)).toBe(1);
-    expect(planIndexFor('2026-01-11', 28)).toBe(6);
-    expect(planIndexFor('2026-01-12', 28)).toBe(7);
-    expect(planIndexFor('2026-01-19', 28)).toBe(14);
-    expect(planIndexFor('2026-01-26', 28)).toBe(21);
-  });
-  it('wraps after 28 days and also counts back from before the start', () => {
-    expect(planIndexFor('2026-02-02', 28)).toBe(0);
-    expect(planIndexFor('2026-02-09', 28)).toBe(7);
-    expect(planIndexFor('2026-01-04', 28)).toBe(27);
-    expect(planIndexFor('2025-12-29', 28)).toBe(21);
-    expect(planIndexFor('2027-01-04', 28)).toBe(planIndexFor('2026-01-05', 28) + ((364 + 0) % 28));
-    // A Monday is always the first day of a plan week, so the weekday and the index agree.
-    for (let i = 0; i < 400; i++) {
-      const d = new Date(Date.UTC(2025, 5, 1 + i)).toISOString().slice(0, 10);
-      expect(planIndexFor(d, 28) % 7, d).toBe(planDayFor(d));
-    }
-  });
-  it('is the same in every time zone, because it counts the date and not the clock', () => {
-    const was = process.env.TZ;
-    try {
-      const seen: number[][] = [];
-      for (const tz of ['Australia/Adelaide', 'Asia/Kolkata', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
-        process.env.TZ = tz;
-        seen.push(['2026-03-29', '2026-10-04', '2026-12-13', '2027-03-15'].map((d) => planIndexFor(d, 28)));
-      }
-      for (const row of seen) expect(row).toEqual(seen[0]);
-    } finally {
-      if (was === undefined) delete process.env.TZ;
-      else process.env.TZ = was;
-    }
-  });
-  it('uses the length of the plan: the Adelaide week stays 7 days', () => {
-    expect(planIndexFor('2026-01-12', 7)).toBe(0);
-    expect(planIndexFor('2026-01-14', 7)).toBe(2);
-    expect(planIndexFor('2026-01-14', 14)).toBe(9);
-  });
+describe('the day of the week', () => {
   it('leaves planDayFor as the weekday, Monday first', () => {
     expect(planDayFor('2026-12-14')).toBe(0);
     expect(planDayFor('2026-12-20')).toBe(6);
     expect(planDayFor('2026-12-21')).toBe(0);
-  });
-  it('picks the meal from the rotation by the date', () => {
-    const s = migrate(null);
-    s.profile = { sex: 'm', age: 30, heightCm: 175, startKg: 85, goalKg: 75, activity: 1.375, pace: 0.5, diet: 'veg' };
-    s.targets = { kcal: 2000, protein: 140, carbs: 160, fat: 45, fibre: 30 };
-    setState(s);
-    expect(activePlan(s)).toHaveLength(28);
-    const monday = '2026-01-12'; // second plan week
-    const planMeal = (date: string, i: number) => scaledPlanDay(planIndexFor(date), s)[i];
-    expect(planMeal(monday, 0).name).toBe(INDIAN_PLANS.veg[7][0].name);
-    expect(planMeal('2026-02-09', 0).name).toBe(INDIAN_PLANS.veg[7][0].name);
-    expect(planMeal('2026-02-02', 0).name).toBe(INDIAN_PLANS.veg[0][0].name);
-    expect(planMeal('2026-02-01', 3).name).toBe(INDIAN_PLANS.veg[27][3].name);
-  });
-  it('writes a different prep list for every plan week, in every diet', () => {
-    for (const diet of ALL_DIETS) {
-      const lists = [0, 1, 2, 3].map((w) => prepFor(diet, 'INR', w));
-      expect(new Set(lists.map((l) => l.join('|'))).size, diet).toBe(4);
-      for (const l of lists) {
-        expect(l.length).toBeGreaterThanOrEqual(4);
-        expect(l.length).toBeLessThanOrEqual(5);
-      }
-      // A week number past the last one wraps round.
-      expect(prepFor(diet, 'INR', 4)).toEqual(lists[0]);
-      expect(prepFor(diet, 'INR', 7)).toEqual(lists[3]);
-    }
-    expect(prepFor('veg', 'INR')).toEqual(prepFor('veg', 'INR', 0));
   });
 });

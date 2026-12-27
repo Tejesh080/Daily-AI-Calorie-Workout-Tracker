@@ -3,6 +3,7 @@ import { openProgress } from './progress';
 import { S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
+  followMove,
   deleteSession,
   finishSession,
   inProgress,
@@ -1007,10 +1008,11 @@ act({
     if (moved) S.prefs.gymDays = [...days];
     // Choosing a plan is choosing how to move: walkers who pick one start training.
     S.prefs.move = id === 'home' ? 'home' : 'gym';
+    const protein = followMove();
     save();
     closeSheet();
     render(true);
-    toast(`Your plan is now ${PLANS[id].name}${moved ? `. Workout days: ${days.map((i) => DAYS[i]).join(', ')}` : ''}`);
+    toast(`Your plan is now ${PLANS[id].name}${moved ? `. Workout days: ${days.map((i) => DAYS[i]).join(', ')}` : ''}${protein ? `. Protein target: ${protein} g` : ''}`);
   },
   stepup(k) {
     const n = Number(k);

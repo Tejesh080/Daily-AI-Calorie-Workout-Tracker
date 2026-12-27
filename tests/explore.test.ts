@@ -7,13 +7,13 @@ import { SLOTS, SLOT_NAME, defaultState } from '../src/state';
 
 // Explore, the first part of Meals, and the lists that open from it (25 December 2026): finding a dish. What must hold:
 // every list is in the order it says, by the numbers on its rows; nobody is shown a dish they do not eat; and nothing here
-// logs, plans or changes a target by itself.
+// logs or changes a target by itself.
 const page = standIn();
 const app = await import('../src/app');
 const meals = await import('../src/views/meals');
 const explore = await import('../src/views/explore');
 const { KINDS, canLeaveOut, findDishes, mainFood, menu, menuDish, quarter, logDish, searchDishes, sortDishes } = await import('../src/menu');
-const { plannedDish, startPlan } = await import('../src/mealplan');
+const { fitting } = await import('../src/fits');
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 
 const T = '2026-12-23';
@@ -92,12 +92,14 @@ describe('Explore', () => {
       tap('exmeal', slot);
       tap('exby', by);
       expect(chosen('exby')).toBe(by);
+      // Of the dishes that fit today: "Fits today, up to 730 kcal" stood over a breakfast of 933 (27 December 2026).
       const all = sortDishes(menu().filter((d) => d.slots.includes(slot)), by),
-        shown = rows().map((n) => menuDish(n)!);
+        fit = sortDishes(fitting(slot).list, by),
+        shown = rows().map((n) => fit.find((d) => d.name === n)!);
       expect(shown).toHaveLength(5);
       expect(shown).toEqual([...shown].sort((a, b) => (by === 'protein' ? b.protein - a.protein : a.kcal - b.kcal)));
-      for (const d of shown) expect(all).toContain(d);
-      expect(shown[0]).toBe(all[0]);
+      expect(shown[0]).toBe(fit[0]);
+      expect(Math.max(...shown.map((d) => d.kcal))).toBeLessThanOrEqual(fitting(slot).upTo);
       const many = { b: 'Breakfasts', l: 'Lunches', s: 'Snacks', d: 'Dinners' }[slot];
       expect(read(land())).toContain(by === 'protein' ? `${Math.min(...shown.map((d) => d.protein))} g protein or more All ${many.toLowerCase()}` : `${Math.max(...shown.map((d) => d.kcal))} kcal or less All ${many.toLowerCase()}`);
       // "All" opens every dish of that meal in the same order, so what is shown here is never missing there.
@@ -246,12 +248,11 @@ describe('a list of dishes', () => {
     expect(names(list())).toHaveLength(20);
   });
   it('says on a dish what it has to do with today', () => {
-    startPlan(false);
-    const d = plannedDish(T, 'd')!;
+    const d = menu().find((x) => x.slots.includes('d'))!;
     open('all d');
     for (let i = 0; i < 9; i++) tap('dxmore');
     const row = () => read(list().split('<li').find((x) => x.includes(`data-k="${d.name}"`))!.replace(/^[^>]*>/, ''));
-    expect(row()).toContain('In your plan for dinner today');
+    expect(row()).not.toContain('today');
     logDish(T, 'l', d);
     expect(row()).toContain('Logged to lunch today');
   });
@@ -339,8 +340,8 @@ describe('searching for a dish', () => {
   });
 });
 
-it('nothing on Explore or in a list logs, plans or changes a target by itself', () => {
-  const was = () => JSON.stringify([app.S.days, app.S.targets, app.S.mealplan ?? null, app.S.myFoods]);
+it('nothing on Explore or in a list logs or changes a target by itself', () => {
+  const was = () => JSON.stringify([app.S.days, app.S.targets, app.S.myFoods]);
   const before = was();
   land();
   for (const k of ['protein', 'kcal', ...SLOTS.map((s) => `all ${s}`)]) {

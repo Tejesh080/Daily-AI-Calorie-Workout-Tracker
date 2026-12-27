@@ -151,21 +151,7 @@ describe('the card on top of Edit food', () => {
 describe('two boxes beside each other', () => {
   it('stay level when the label over one of them takes two lines', () => {
     // "Servings" and "Cooked / weight (g)" at large text: the second box stood lower than the first.
-    for (const g of ['.form', '.rgrid', '.evals', '.edit', '.pexf']) expect(css, g).toMatch(new RegExp(`(^|,)\\${g}>label[,{][^}]*justify-content:flex-end`, 'm'));
-  });
-});
-
-describe('a line of the grocery list', () => {
-  it('has its price under the name at the two largest text sizes, not beside "Vegetable / s"', () => {
-    expect(rule('.bigtext .si')).toContain('grid-template-columns:32px minmax(0,1fr)');
-    expect(rule('.bigtext .pr')).toContain('grid-column:2');
-    // The larger letters of 24 December broke these in two beside each other: "workouts", "carbs", "Saturated", "minutes".
-    for (const r of ['.hugetext .sbg', '.hugetext .evals']) expect(rule(r), r).toContain('grid-template-columns:minmax(0,1fr)');
-    expect(css).toContain('.dstats small{font-size:calc(min(var(--fs-note) * var(--ts,1), 25cqi) / var(--ts,1))}');
-  });
-  it('keeps "200 g packs" and "1 L pouches" together', () => {
-    expect(src('views/shop.ts')).toMatch(/<small>\$\{esc\(withUnits\(/);
-    expect(withUnits('1.25 L, 1 L pouches')).toBe('1.25\u00a0L, 1\u00a0L pouches');
+    for (const g of ['.form', '.rgrid', '.evals', '.pexf']) expect(css, g).toMatch(new RegExp(`(^|,)\\${g}>label[,{][^}]*justify-content:flex-end`, 'm'));
   });
 });
 
@@ -326,7 +312,7 @@ describe('a number and its unit', () => {
   });
   it('also in the lines a day is full of', () => {
     // "about 1,470 calories and 92 / g protein left"
-    for (const [file, line] of [['menudish', 'export const dishFacts'], ['myplan', 'kcal, ${t.protein}'], ['saved', 'const facts'], ['settings', 'calories and ${t.protein}'], ['food', 'data-act="fpick" data-k="${i}"']]) {
+    for (const [file, line] of [['menudish', 'export const dishFacts'], ['saved', 'const facts'], ['settings', 'calories and ${t.protein}'], ['food', 'data-act="fpick" data-k="${i}"']]) {
       const l = src(`views/${file}.ts`).split('\n').find((x) => x.includes(line))!;
       expect(l, line).toMatch(/&nbsp;g(?: |&nbsp;)protein/);
       expect(l, line).not.toMatch(/\} g protein/);
@@ -399,11 +385,5 @@ describe('four short choices', () => {
       expect(r, sel).toMatch(/display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
       expect(css, sel).toMatch(new RegExp(`${sel.replace(/\./g, '\\.')}[ >]\\.chip\\{min-width:0;`));
     }
-  });
-});
-
-describe('changing a grocery on a tablet', () => {
-  it('has its four boxes in two rows of two: in one row of four "Whole wheat atta" lost its last letter', () => {
-    expect(readFileSync('src/styles.css', 'utf8')).toContain('@media(min-width:600px){.edit{grid-template-columns:1fr 1fr}}');
   });
 });

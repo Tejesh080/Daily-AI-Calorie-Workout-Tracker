@@ -11,6 +11,7 @@ const page = standIn();
 const app = await import('../src/app');
 const progress = await import('../src/views/progress');
 const { byMeal, byWeekday, weekFocus } = await import('../src/patterns');
+const { weekdayCard } = await import('../src/views/patterns');
 const { checkIn, checkinCard } = await import('../src/views/checkin');
 const { weeksOf } = await import('../src/trend');
 const { applyRecord, mergeFirst, toRecords } = await import('../src/sync/records');
@@ -48,7 +49,8 @@ describe('the four parts', () => {
     tap('pgpart', 'body');
     expect(titles()).toEqual(['Weight', 'Weigh-ins', 'Body size']);
     tap('pgpart', 'food');
-    expect(titles()).toEqual(['Trends', 'Your days of the week', 'Your meals']);
+    expect(titles()).toEqual(['Trends', 'Your meals']); // every day the same: no chart to say so
+
     tap('pgpart', 'activity');
     expect(titles()).toEqual(['Steps', 'Strength', 'Workouts']);
     tap('pgpart', 'nonsense');
@@ -143,6 +145,7 @@ describe('what the log says', () => {
     app.S.days = {};
     for (let i = 1; i <= 28; i++) good(i, { kcal: [1, 2].includes(((i - 1) % 7) + 1) ? 1300 : 800 }); // yesterday was a Sunday
     expect(byWeekday()!.more).toBe(500);
+    expect(read(weekdayCard())).toContain('On Saturday and Sunday you eat about 500 calories more than on other days.');
     progress.showPart('food');
     expect(read(progress.vProgress())).toContain('On Saturday and Sunday you eat about 500 calories more than on other days.');
     good(0, { kcal: 9000 }); // today is still being lived
@@ -174,7 +177,7 @@ describe('one thing for the week', () => {
     week((i) => eat(i, food('b', { kcal: 600, protein: 9, fibre: 12 }), food('l', { kcal: 700, protein: 30, fibre: 12 }), food('d', { kcal: 700, protein: 35, fibre: 12 })));
     expect(weekFocus()).toEqual({ k: 'protein', short: 7, of: 7, slot: 'b', g: 9 });
     const h = checkinCard(checkIn()!);
-    expect(read(h)).toContain('Protein was short on 7 of 7 days. Breakfast gives you the least, about 9 g. See high protein breakfasts');
+    expect(read(h)).toContain('Protein was short on 7 of 7 days. Of your main meals, breakfast has the least, about 9 g. See high protein breakfasts');
     expect(h).toContain('data-act="dishes" data-k="protein b"');
   });
   it('then what is over its limit and where it came from, fibre, the weekend and steps', () => {
@@ -230,7 +233,7 @@ describe('measurements', () => {
   };
   const body = () => (progress.showPart('body'), read(progress.vProgress()));
   it('are logged for a day, any of them, and the card says what changed', () => {
-    expect(body()).toContain('A tape can show a change that the scale does not.');
+    expect(body()).toContain('Your waist can shrink while the scale stands still. A tape shows it.');
     tap('tapeopen');
     send({ date: '2026-11-01', waist: '96', hips: '104' });
     tap('tapeopen');

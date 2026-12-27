@@ -73,8 +73,7 @@ describe('an iPhone with an older iOS', () => {
     // A list to choose from loses its arrow with that, so each one stands in a `.pick`, which has the app's own, or lies
     // over a pill that shows the choice and an arrow (`.pickp`).
     const views = readdirSync('src/views').map((f) => readFileSync(`src/views/${f}`, 'utf8')).join('');
-    expect(views.match(/<select/g)).toHaveLength(2);
-    expect(views).toMatch(/<span class="pick"[^>]*>\s*<select/);
+    expect(views.match(/<select/g)).toHaveLength(1);
     expect(views).toMatch(/<span class="chip pickp"><span aria-hidden="true">[^`]*?\$\{downSvg\}<select/);
   });
   it('turns the calorie card dark or light with the phone', () => {

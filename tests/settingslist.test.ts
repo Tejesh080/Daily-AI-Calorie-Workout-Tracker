@@ -97,8 +97,8 @@ describe('the list', () => {
       profile: ['data-act="psex"', 'name="age"', 'name="start"', 'name="height"', 'data-act="hunit"', 'name="goal"', 'data-act="pactivity"', 'data-act="ppace"', 'id="tprev"', 'Save profile'],
       targets: ['name="kcal"', 'name="protein"', 'name="carbs"', 'name="fat"', 'name="fibre"', 'Save targets'],
       goals: ['name="water"', 'name="steps"', 'Save goals'],
-      habits: ['data-act="pdiet"', 'data-act="pmove"', 'id="currency"', 'aria-label="Days you train"'],
-      app: ['data-act="crashtoggle"', 'data-act="remind" data-k="weigh"'],
+      habits: ['data-act="pdiet"', 'data-act="pmove"', 'aria-label="Days you train"'],
+      app: ['data-act="crashtoggle"', '<h2>Reminders</h2>'],
       data: ['data-act="export"', 'Restore backup', 'data-act="exportcsv"', 'id="importcsv"', 'data-act="wipe"'],
       about: ['data-act="pro"', 'href="privacy.html"', 'href="licences.html"', '<dl class="credits">'],
     };

@@ -119,7 +119,7 @@ describe('empty states', () => {
     expect(pr).toContain('<button class="ghost" data-act="goTrain">Go to Train</button>');
     expect(pr).toContain('<button class="ghost" data-act="actopen">Log a walk or sport</button>');
   });
-  it('shows the new drawings, hidden from screen readers, in the four empty places', async () => {
+  it('shows the new drawings, hidden from screen readers, in the three empty places', async () => {
     vi.stubGlobal('document', { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, activeElement: null });
     const { noMatchHtml } = await import('../src/views/food');
     const nm = noMatchHtml('xyz', true);
@@ -132,16 +132,8 @@ describe('empty states', () => {
     const { setState } = await import('../src/app');
     const { defaultState } = await import('../src/state');
     const s = defaultState();
-    s.prefs.currency = 'INR';
     s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5, diet: 'veg' };
-    s.mealplan = { from: '2026-12-01' };
     setState(s);
-    const { vShop } = await import('../src/views/shop');
-    const shop = vShop();
-    expect(shop).toContain('class="emptyart"');
-    expect(shop).toContain('data-act="splan"');
-    expect(shop).toContain('A week of groceries for your veg plan');
-
     const progress = await import('../src/views/progress');
     const pr = progressAll(progress);
     expect(pr).toContain('Finish a workout to start tracking your main lifts.');

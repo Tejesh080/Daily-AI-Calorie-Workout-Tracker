@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fitSaid } from '../src/ai';
 import { fromOFF } from '../src/foods';
 import { applyImport, readImport } from '../src/importcsv';
@@ -56,14 +56,4 @@ describe('text that is cut to a length', () => {
     expect(shortId('u-🍕')).toBe('u-🍕');
   });
 
-  it('in an item typed on the shopping list', async () => {
-    const { standIn } = await import('./page');
-    standIn();
-    const app = await import('../src/app');
-    const { quickAdd } = await import('../src/views/shop');
-    app.setState(defaultState());
-    vi.stubGlobal('CSS', { escape: (x: string) => x });
-    quickAdd(longer(60));
-    expect(HALF.test(app.S.shop.items.at(-1)!.name)).toBe(false);
-  });
 });

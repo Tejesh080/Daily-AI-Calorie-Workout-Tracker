@@ -114,8 +114,8 @@ header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1)
 .gear svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 
 /* ---------- tab bar along the bottom, round + button above it ---------- */
-/* Two tabs either side of the +, which has a fixed 64 px slot in the exact middle of the screen. The shopping list
-   lives in Meals (six equal slots with Shop as a tab put the + 32 px left of the middle). */
+/* Two tabs either side of the +, which has a fixed 64 px slot in the exact middle of the screen. Six equal
+   slots had put the + 32 px left of the middle. */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px minmax(0,1fr) minmax(0,1fr);align-items:center;padding:6px 6px calc(6px + var(--safe-b));border-width:1px 0 0;border-radius:0}
 /* The pill under the active tab: --tx is where that tab's middle is, in halves of the bar (TAB_X in src/app.ts), and
    --tg the + slot it is past (64px on the right, 0 on the left). --ti is the slot number. */
@@ -181,9 +181,6 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 /* A button that deletes stands on a line of its own, last, as wide as its words. */
 .row.del{margin-top:16px}
 .btn.sfin{margin-top:18px}
-.edit>.btn,.edit>.row{grid-column:1/-1}
-.edit>.row>.btn{flex:1}
-.edit>.row.del{margin-top:0}
 
 /* ---------- Today: week strip ---------- */
 /* Each day is its weekday letter over a 36 px circle with the date inside (the same anatomy as Train's strip); the day on screen sits on a white card. */
@@ -449,7 +446,7 @@ details.card>summary{margin:-4px 0}
 .mpl{display:block;width:100%;max-height:calc(var(--vh) * .75);object-fit:contain;border-radius:var(--rm)}
 .mpk{margin-top:16px}
 .mpk~.eacts{margin-top:18px}
-/* ---------- Meals: Explore, My plan, Saved ---------- */
+/* ---------- Meals: Explore and Saved ---------- */
 .meals>.seg,.pg>.seg{margin-bottom:16px}
 /* The picture of a dish (src/views/dishpic.ts), where there is one: over a card, before a name in a list, over an opened dish.
    Its box has its height before the file is there, so nothing moves. */
@@ -551,21 +548,19 @@ details.card>summary{margin:-4px 0}
 .chip.pickp{position:relative;display:inline-flex;align-items:center;gap:5px;padding:0 12px}
 .pickp select{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--fs-input);cursor:pointer}
 .pickp:focus-within{outline:2px solid var(--ink);outline-offset:2px}
-/* A dish as a row of the plan, or one of their own meals: its picture, its name, its numbers, and what can be done with it. */
+/* One of their own meals as a row: its picture, its name, its numbers, and what can be done with it. */
 .dishes{list-style:none;margin:0;padding:0}
 /* The button beside a dish goes under it when both do not fit: at large text, and on a narrow page. */
 .dsh{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
 .dishes>li+li{border-top:1px solid var(--line)}
-.dsho,.mpw{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
-.dsho:active,.mpw:active{opacity:.6}
+.dsho{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
+.dsho:active{opacity:.6}
 .dsht{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;overflow-wrap:break-word}
 .dsh>.dsho,.dsh>.dsht{flex:999 1 auto;width:min-content;min-width:min-content}
 /* At the largest text the picture stands over the name, which gets the whole row. */
 .hugetext .dsh>.dsho,.hugetext .dsh>.dsht{flex-basis:100%;min-width:0}
-.hugetext .dsho,.hugetext .mpw{flex-wrap:wrap}
-.hugetext .dsho>.dsht,.hugetext .mpw>.dsht{flex-basis:calc(100% - 40px)}
-.hugetext .mpwd{display:flex;flex-flow:row;gap:8px;width:auto;min-height:0;padding:4px 0}
-.hugetext .mpwd.tdy{padding:4px 12px}
+.hugetext .dsho{flex-wrap:wrap}
+.hugetext .dsho>.dsht{flex-basis:calc(100% - 40px)}
 .hugetext .dsh>button:not(.dsho),.hugetext .dsh>.islog{margin-bottom:14px}
 .hugetext .dsh>.islog{align-items:flex-start}
 .dsht>b{font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25}
@@ -575,47 +570,16 @@ details.card>summary{margin:-4px 0}
 .dsh.none{gap:14px;padding:14px 0}
 .dsh>.dsht{padding:14px 0}
 .dsh.none>.dsht{padding:0}
-.dsho>svg.go,.mpw>svg.go{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dsho>svg.go{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .btn.sm{min-height:38px;padding:0 16px;font-size:var(--fs-note)}
 .dsh>button:not(.dsho),.dsh>.islog{flex:1 0 auto}
 .islog{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin:0;font-size:var(--fs-note);font-weight:var(--wm);color:color-mix(in srgb,var(--pro) 70%,var(--ink));white-space:nowrap}
 .islog>span{display:flex;align-items:center;gap:6px}
 .islog svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .islog small{color:var(--mute);font-weight:var(--ws)}
-/* My plan: seven days and the button for the week, on the grid of Today's strip. */
-.plan8 .r,.plan7 .r{font-size:calc(var(--fs-title) * min(var(--ts,1),1.15) / var(--ts,1));font-family:var(--disp);font-weight:var(--wn)}
-.wk.plan7{grid-template-columns:repeat(7,minmax(0,1fr))}
 .wk button.wkpick{min-height:0;padding:0;align-self:end;justify-content:center;border-radius:50%;border-color:var(--line);color:var(--ink)}
 .wkpick>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.sec.mphd{margin:8px 0 0}
-.note.mpoff{margin:6px 0 0}
-.mpnum{margin-top:20px}
-.mpnum table{margin-top:6px}
-.mpnum th,.mpnum td{padding:7px 0 7px 8px;border-color:var(--rule);text-align:right;vertical-align:baseline}
-.mpnum th:first-child,.mpnum td:first-child{padding-left:0;text-align:left}
-.mpnum tbody th{font-size:var(--fs-body);font-weight:var(--wt);color:var(--ink)}
-.mpnum tbody td{font-size:var(--fs-body);font-weight:var(--wm)}
-.mpnum tbody tr:last-child>*{padding-bottom:0;border:0}
-/* At large text a row is its name, and under it the three numbers in their columns. */
-.bigtext .mpnum tr{display:flex;flex-wrap:wrap;gap:0 8px;padding:6px 0;border-bottom:1px solid var(--rule)}
-.bigtext .mpnum tr>*{flex:1 1 0;min-width:0;padding:2px 0;border:0;text-align:left;font-size:calc(min(var(--fs-body) * var(--ts,1), 7.4vw) / var(--ts,1));overflow-wrap:normal}
-.bigtext .mpnum thead tr>*{font-size:calc(min(var(--fs-label) * var(--ts,1), 6.6vw) / var(--ts,1))}
-.bigtext .mpnum tbody tr>:first-child{flex-basis:100%}
-.bigtext .mpnum thead tr>:first-child{display:none}
-.bigtext .mpnum tbody tr:last-child{border:0;padding-bottom:0}
-.mpnum td.over{color:color-mix(in srgb,var(--over) 72%,var(--ink))}
-.mpwd{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;width:calc(48px * min(var(--ts,1),1.7));white-space:nowrap;min-height:52px;border-radius:var(--ri)}
-.mpwd b{font-family:var(--disp);font-size:var(--fs-title);font-weight:var(--wn);line-height:1.1}
-.mpwd.tdy{background:var(--acc);color:var(--acc-ink)}
-.mpwd.tdy small{color:inherit}
-.mpwn{line-height:1.4}
-/* The dishes of a day at a glance, in the order they are eaten. */
-.mpwp{display:flex;gap:6px;margin:2px 0 6px}
-.mpwp:empty{display:none}
-.mpback{margin:14px 0}
-.mppause{margin:18px 0 0}
-.mpstart .btn.wide{margin:16px 0 10px}
-.mpstart h3{margin-top:18px}
+
 /* An opened dish: the calorie card of Today, with what the dish gives of the day. */
 .dgives{margin-top:12px;margin-bottom:18px}
 .dkcal{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:0}
@@ -653,7 +617,7 @@ details.card>summary{margin:-4px 0}
 .keep[aria-pressed=true] svg{fill:currentColor}
 .note.where{margin:0 0 -8px}
 .savadd{justify-content:center;margin-top:4px}
-.pick1{margin-bottom:12px}
+
 /* One line that opens something: the nutrients at the foot of the calorie card, and the week's suggestion under it. */
 .nfoot,.wkline{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.25;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
 .nfoot:active,.wkline:active{opacity:.6}
@@ -797,8 +761,8 @@ details.card>summary{margin:-4px 0}
 /* Empty until it is tapped: with a grey tick in it, a set or a thing to buy looked done already, or switched off. */
 .chk{width:32px;height:32px;border-radius:50%;border:1.5px solid light-dark(rgba(41,40,30,.55),rgba(255,255,255,.38));background:none;display:grid;place-items:center;padding:0;transition:background-color 220ms,border-color 220ms,transform 300ms var(--bouncy)}
 .chk svg{width:18px;height:18px;fill:none;stroke:transparent;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.have>.chk,.done>.chk{background:var(--ink);border-color:var(--ink)}
-.have>.chk svg,.done>.chk svg{stroke:var(--onink)}
+.done>.chk{background:var(--ink);border-color:var(--ink)}
+.done>.chk svg{stroke:var(--onink)}
 /* Android's two largest text sizes (hugetext, src/textscale.ts): the numbers go under a name instead of beside it, where
    the name was squeezed to a word a line. An exercise in a workout, then a lift on Progress. */
 .hugetext .exh .exw{flex:1 1 60%}
@@ -809,24 +773,6 @@ details.card>summary{margin:-4px 0}
 .hugetext .planopt b{padding-right:0}
 .hugetext .plnow{position:static}
 .hugetext .lift{grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"n n" "v g" "c c"}
-/* Groceries: one card for each kind of food. The amounts to buy stand in one column on the right, with the cost under them. */
-.store{padding:16px 18px 6px}
-.store h2{margin:0 0 4px}
-.sil{list-style:none;margin:0;padding:0}
-.si{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:8px 0}
-.si+.si{border-top:1px solid var(--line)}
-.st{display:flex;flex-direction:column;gap:2px}
-.st b{font-weight:var(--wm);line-height:1.25}
-.have .st b,.have .pr b{text-decoration:line-through;color:var(--mute)}
-.pr{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;border:0;background:none;padding:4px 0 4px 8px;min-width:48px;min-height:48px;font:inherit;color:var(--ink);white-space:nowrap;cursor:pointer}
-.pr b{font-weight:var(--wm)}
-.pr small{border-bottom:1.5px dashed var(--line);color:var(--ink)}
-.pr small.ask{color:var(--mute)}
-/* At the two largest text sizes the amount and the price go under the name, which has no room beside it. */
-.bigtext .si{grid-template-columns:32px minmax(0,1fr)}
-.bigtext .pr{grid-column:2;justify-self:start;display:flex;flex-flow:row wrap;align-items:baseline;gap:0 14px;padding-left:0}
-.edit{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--panel);border-radius:var(--rm);padding:12px;margin:4px 0 8px}
-@media(min-width:600px){.edit{grid-template-columns:1fr 1fr}}
 
 /* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
 /* tap48 */
@@ -892,7 +838,6 @@ details.card>summary{margin:-4px 0}
 .fldh{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 12px;width:100%;border:0;background:none;padding:6px 28px 6px 0;min-height:48px;text-align:left;color:var(--ink)}
 .wform{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:end}
 .wform label{flex:1 1 9em}.wform label+label{flex:1 1 5em}.wform .btn{flex:none}
-.shopq input{flex:1 1 10em;width:auto;min-width:0}.shopq .btn{min-height:48px}
 /* The day name is never squeezed under its own width: when the totals do not fit beside it they go to the next line.
    The arrow sits at the right edge whatever wraps, so it never takes a line of its own. */
 .fldh b{flex:1 0 auto;font-family:var(--ui);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.01em}
@@ -999,7 +944,7 @@ input[type=date]{padding:10px 6px;font-size:var(--fs-input);line-height:1.25}
 .form.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(calc(130px * var(--ts,1)),34%)),1fr))}
 .card.form>h2{margin:0}
 /* Boxes beside each other stay level when the label over one of them takes two lines. */
-.form>label,.rgrid>label,.evals>label,.edit>label,.pexf>label{justify-content:flex-end}
+.form>label,.rgrid>label,.evals>label,.pexf>label{justify-content:flex-end}
 /* A choice is never narrower than its longest word, so no word runs into the next choice. */
 .seg{display:flex;flex-wrap:wrap;padding:3px;gap:3px;border-radius:var(--rm);background:light-dark(var(--panel2),var(--bg))}
 .seg button{flex:1;min-width:min-content;min-height:44px;padding:2px 4px;overflow-wrap:normal;line-height:1.1;border:0;border-radius:calc(var(--rm) - 3px);background:transparent;font-weight:var(--wt);font-size:calc(var(--fs-body) * min(var(--ts,1), 1.5) / var(--ts,1));color:var(--mute);transition:background-color 200ms,color 200ms,box-shadow 200ms}
@@ -1011,8 +956,7 @@ input[type=date]{padding:10px 6px;font-size:var(--fs-input);line-height:1.25}
 .hgt .hseg button{padding:2px 14px;white-space:nowrap}
 .hgt .row.sb{flex-wrap:wrap;margin-bottom:4px}
 /* Meals: the week on show between two arrows, which stay at the ends at any text size; the name wraps instead. */
-.wknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.wknav h2{flex:1;min-width:0;text-align:center}
+
 .hgt .hcm,.hgt .hfi{margin-top:4px}
 .hgt .hfi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:10px}
 .hgt [hidden]{display:none}
@@ -1829,12 +1773,6 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* At the largest text the two are one above the other, or "keyboard’s" breaks in the narrow one. */
 .hugetext .qai{flex-direction:column}
 .hugetext .qcam{display:flex;flex-direction:row;gap:10px}
-/* The shopping list's card on Meals: one line, the week's cost and how much is bought, and an arrow. */
-.shopln{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 18px;color:var(--ink);text-decoration:none;transition:transform 160ms var(--out)}
-.shopln:active{transform:scale(var(--press-l))}
-.shopt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.shopt small{font-size:var(--fs-note);color:var(--mute)}
-.shopln svg.go{width:18px;height:18px;flex:none;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mgrp{padding:16px 18px}
 .mnote{margin:12px 0 0}
 .mnote>summary{min-height:48px;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}

@@ -9,8 +9,7 @@ describe('Android back button', () => {
   });
   it('returns to Today from any other tab', () => {
     expect(backAction({ sheetOpen: false, tab: 'meals' })).toBe('today');
-    // the shopping list is opened from Meals, so back goes there
-    expect(backAction({ sheetOpen: false, tab: 'shop' })).toBe('meals');
+    // a list of dishes is opened from Meals, so back goes there
     expect(backAction({ sheetOpen: false, tab: 'dishes' })).toBe('meals');
     expect(backAction({ sheetOpen: false, tab: 'settings' })).toBe('today');
   });

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { S, setState } from '../src/app';
+import { setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { mealPages } from './mealpages';
 
@@ -25,7 +25,6 @@ async function load() {
       ...(await import('../src/views/meals')),
       ...(await import('../src/views/train')),
       ...(await import('../src/views/progress')),
-      ...(await import('../src/views/shop')),
       ...(await import('../src/views/settings')),
       ...(await import('../src/views/water')),
       ...(await import('../src/views/weight')),
@@ -55,9 +54,7 @@ describe('header', () => {
 describe('tab outlines', () => {
   it('start under the h1 and never skip a level', async () => {
     const v = await load();
-    // A list with something on it: an empty one is a sentence and a button, and the screen's title is heading enough.
-    S.shop.items = [{ id: 'i-1', name: 'Soap', qty: '1', store: 'Local kirana', product: '', pack: null, use: 1 }];
-    const tabs: Record<string, () => string> = { today: v.vToday, meals: v.vMeals, train: v.vTrain, progress: v.vProgress, shop: v.vShop, settings: v.vSettings, welcome: v.vWelcome };
+    const tabs: Record<string, () => string> = { today: v.vToday, meals: v.vMeals, train: v.vTrain, progress: v.vProgress, settings: v.vSettings, welcome: v.vWelcome };
     for (const [name, fn] of Object.entries(tabs)) {
       const ls = levels(fn());
       expect(ls.length, name).toBeGreaterThan(0);

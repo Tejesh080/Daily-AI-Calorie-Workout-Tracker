@@ -4,15 +4,14 @@ import { S, setState } from '../src/app';
 import { INDIAN_PLANS, PLAN_FOODS } from '../src/data/plan';
 import { forGrams } from '../src/foods';
 import { dayTotals, logFood, peekDay, scaledPlanDay } from '../src/logic';
-import { setPlanned, plannedDish, startPlan } from '../src/mealplan';
-import { EATS, OLD_DISH, dishOf, findDishes, searchDishes, foodWith, logDish, loggedDish, menu, menuDish, ofTheDay, plannedByDate, quarter, saveDish, savedDish, savedId, sortDishes, splitName, varied, type MenuDish } from '../src/menu';
+import { OLD_DISH, dishOf, findDishes, searchDishes, foodWith, logDish, loggedDish, menu, menuDish, ofTheDay, quarter, saveDish, savedDish, savedId, sortDishes, splitName, varied, type MenuDish } from '../src/menu';
 import { NKEYS, val, type Diet } from '../src/nutrients';
 import { SLOTS, defaultState, migrate } from '../src/state';
 import { addDays } from '../src/util';
 
 const D = '2026-12-23';
 
-// The app's own dishes, as Explore, the meal plan, the groceries and the log all take them (src/menu.ts).
+// The app's own dishes, as Explore, a list and the log all take them (src/menu.ts).
 
 const eats = (diet: Diet, kcal = 2240, protein = 156) => {
   const s = defaultState();
@@ -348,17 +347,12 @@ describe('a dish that gets another name in a later version', () => {
     NOW = 'Moong dal chilla with low-fat hung curd and papaya';
   beforeEach(() => void (OLD_DISH[OLD] = NOW));
   afterEach(() => void delete OLD_DISH[OLD]);
-  it('is still the dish that was planned, logged and saved', () => {
+  it('is still the dish that was logged and saved', () => {
     S.days[D] = { e: [{ id: 'x', slot: 'b', name: OLD, fid: null, g: 300, v: [400], plan: OLD, t: 1 }] };
-    startPlan(true, D);
-    S.mealplan!.days = { [D]: { b: OLD } };
     S.myFoods = [{ ...saveDish(menuDish(NOW)!), id: savedId(OLD), name: OLD }];
-    expect(plannedDish(D, 'b')?.name).toBe(NOW);
     expect(loggedDish(D, NOW)?.id).toBe('x');
     expect(savedDish(NOW)?.name).toBe(OLD);
     expect(saveDish(menuDish(NOW)!).name).toBe(OLD); // not a second copy
-    setPlanned(D, 'l', NOW, D);
-    expect(S.mealplan!.days![D].l).toBe(NOW);
   });
 });
 
@@ -370,15 +364,5 @@ describe('a copy that was changed', () => {
     expect(back.myFoods[0].recipe!.dish).toBe(f.name);
     back.myFoods[0].recipe!.dish = 5 as never;
     expect(migrate(back).myFoods[0].recipe).not.toHaveProperty('dish');
-  });
-});
-
-describe('the dish of a date', () => {
-  it('is the plan’s own for that day, and goes round after 28 days', () => {
-    for (const [i, slot] of SLOTS.entries()) {
-      expect(plannedByDate('2026-01-14', slot)!.name).toBe(INDIAN_PLANS.veg[9][i].name);
-      expect(plannedByDate('2026-02-11', slot)!.name).toBe(INDIAN_PLANS.veg[9][i].name);
-    }
-    expect(EATS.jain).toEqual(['jain']);
   });
 });

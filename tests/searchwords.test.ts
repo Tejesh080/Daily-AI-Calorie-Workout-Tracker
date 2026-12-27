@@ -63,7 +63,7 @@ describe('the food that was typed comes first', () => {
     for (const [q, want] of [
       ['chana masala', 'Chole (chickpea curry), home style'], ['paneer butter masala', 'Paneer curry'], ['malai kofta', 'Paneer kofta curry'], ['baingan bharta', 'Brinjal bhartha (baingan ka bhartha)'], ['mutton curry', 'Mutton do piaza'],
       ['momos', 'Dumpling, no meat'], ['veg fried rice', 'Rice, fried, meatless'], ['hakka noodles', 'Chow mein or chop suey, meatless, with noodles'], ['white sauce pasta', 'Pasta with cream sauce, homemade'], ['fish fry', 'Fish, fried'],
-      ['aloo tikki', 'Potato patty'], ['boiled chicken', 'Chicken breast, stewed, without skin'], ['bournvita', 'Milk, malted'], ['filter coffee', 'Cafe con leche'], ['jaggery', 'Brown sugar'], ['dry fruits', 'Trail mix with nuts and fruit'],
+      ['aloo tikki', 'Potato patty'], ['boiled chicken', 'Chicken breast, stewed, without skin'], ['bournvita', 'Milk, malted'], ['filter coffee', 'Filter coffee with milk'], ['jaggery', 'Brown sugar'], ['dry fruits', 'Trail mix with nuts and fruit'],
     ])
       expect(first(q), q).toBe(want);
   });
@@ -80,6 +80,22 @@ describe('the food that was typed comes first', () => {
       ['flour', 'Whole wheat flour (atta)'], ['roti', 'Roti (chapati)'], ['porridge', 'Maize porridge'], ['malt', 'Malt beverage, includes non-alcoholic beer'],
     ])
       expect(first(q), q).toBe(want);
+  });
+
+  // 27 December 2026: of 170 everyday searches, 25 found nothing and some the wrong food ("dairy milk" gave non-dairy milk).
+  it('packets and their makers, and the street food of India, are found', () => {
+    const glucose = 'Glucose biscuit (Parle-G style)', bhujia = 'Bhujia sev (packet namkeen)', chana = 'Roasted chana (chickpeas)', shawarma = 'Chicken fillet wrap sandwich, grilled, from fast food';
+    for (const [q, want] of [
+      ['parle-g', glucose], ['parle g', glucose], ['glucose biscuit', glucose], ['good day', 'Butter or sugar cookie'], ['kurkure', 'Corn puffs (Kurkure style)'],
+      ['haldiram', bhujia], ['haldiram bhujia', bhujia], ['aloo bhujia', bhujia], ['namkeen', bhujia], ['bhujia', bhujia], ['dairy milk', 'Milk chocolate'], ['cadbury dairy milk', 'Milk chocolate'], ['chocolate', 'Milk chocolate'],
+      ['lays', 'Potato chips, plain'], ['amul butter', 'Butter'], ['amul milk', 'Whole milk (3.25%)'], ['mother dairy curd', 'Curd (plain yogurt), whole milk'], ['aashirvaad atta', 'Whole wheat flour (atta)'], ['britannia marie biscuit', 'Marie biscuit'],
+      ['hyderabadi biryani', 'Biryani with meat'], ['roasted chana', chana], ['bhuna chana', chana], ['soya chunks', 'Textured vegetable protein, dry'], ['pickle', 'Mango pickle (aam ka achaar)'], ['achar', 'Mango pickle (aam ka achaar)'],
+      ['pani puri', 'Pani puri (golgappa), home style'], ['golgappa', 'Pani puri (golgappa), home style'], ['puchka', 'Pani puri (golgappa), home style'], ['misal pav', 'Misal pav, home style'], ['khandvi', 'Khandvi, home style'],
+      ['bisi bele bath', 'Bisi bele bath, home style'], ['litti chokha', 'Litti chokha, home style'], ['kathi roll', 'Chicken kathi roll, home style'], ['paneer kathi roll', 'Paneer kaathi roll'], ['frankie', 'Chicken kathi roll, home style'], ['shawarma', shawarma], ['rogan josh', 'Mutton do piaza'],
+      // The plain foods stay where they were, and milk that is no milk is still found.
+      ['milk', 'Whole milk (3.25%)'], ['non dairy milk', 'Non-dairy milk'], ['puri', 'Puri'], ['biscuit', 'Marie biscuit'], ['chana', 'Chickpeas, cooked, no added fat'], ['chips', 'Potato chips, plain'], ['roti', 'Roti (chapati)'],
+    ])
+      expect.soft(shownName(findFoods(q)[0] ?? { name: '(nothing)', id: '' }), q).toBe(want);
   });
 
   it('a word still being typed leads to the everyday food', () => {

@@ -13,15 +13,18 @@ import { NO_BAR } from './statblock';
 
 const many: Record<Slot, string> = { b: 'breakfasts', l: 'lunches', s: 'snacks', d: 'dinners' };
 
+/** From how many calories a day the weekend is told from the week: less is what one biscuit more comes to. */
+const DIFFERS = 100;
+/** Only when the weekend is not like the week: a chart of seven bars of one height said nothing (27 December 2026). */
 export function weekdayCard() {
   const w = byWeekday();
-  if (!w) return '';
+  if (!w || Math.abs(w.more) < DIFFERS) return '';
   const T = S.targets.kcal,
     top = Math.max(T, ...w.avg.map((x) => x ?? 0)) * 1.08;
   const bars = w.avg
     .map((x, i) => `<span class="ntb" role="img" aria-label="${DAYN[i]}, ${x == null ? 'nothing logged' : `${fmt(x)} calories`}"><span>${x == null ? NO_BAR : `<i class="${x > T * 1.05 ? 'over' : ''}" style="height:${Math.max(3, (x / top) * 100).toFixed(1)}%"></i>`}</span></span>`)
     .join('');
-  const says = Math.abs(w.more) < 100 ? 'You eat about the same on weekdays and at the weekend.' : `On Saturday and Sunday you eat about ${fmt(Math.abs(w.more))} calories ${w.more > 0 ? 'more' : 'less'} than on other days.`;
+  const says = `On Saturday and Sunday you eat about ${fmt(Math.abs(w.more))} calories ${w.more > 0 ? 'more' : 'less'} than on other days.`;
   return `<div class="card pat"><h2>Your days of the week</h2><p>${says}</p><div class="ntbars" style="--c:var(--eaten);--t:${((T / top) * 100).toFixed(1)}%">${bars}</div><div class="ntaxis" aria-hidden="true">${DAYS.map((d) => `<span>${d[0]}</span>`).join('')}</div><p class="note">Average calories of the last ${WEEKS_BACK} weeks. The dashed line is your target of ${fmt(T)}.</p></div>`;
 }
 
@@ -39,7 +42,7 @@ export function mealsCard() {
 export function focusWords(f: Focus): { text: string; act?: string; k?: string; label?: string } {
   switch (f.k) {
     case 'protein': {
-      const text = `Protein was short on ${f.short} of ${f.of} days.${f.slot ? ` ${SLOT_NAME[f.slot]} gives you the least, about ${f.g}&nbsp;g.` : ''}`;
+      const text = `Protein was short on ${f.short} of ${f.of} days.${f.slot ? ` Of your main meals, ${SLOT_NAME[f.slot].toLowerCase()} has the least, about ${f.g}&nbsp;g.` : ''}`;
       return f.slot && quarter('protein', [f.slot]).length ? { text, act: 'dishes', k: `protein ${f.slot}`, label: `See high protein ${many[f.slot]}` } : { text };
     }
     case 'satfat':

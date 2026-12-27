@@ -233,6 +233,10 @@ const PHRASES: [string, string][] = [
   ['7 up', 'lemon lime'],
   ['limca', 'lemon lime'],
   ['fanta', 'carbonated orange'],
+  ['lays', 'potato chips'],
+  // The chocolate, not milk from a dairy, and never a drink made without milk.
+  ['non dairy milk', 'non dairy milk'],
+  ['dairy milk', 'cadbury'],
 ];
 
 /** The search text with everyday phrases swapped for the database's words. */
@@ -300,7 +304,6 @@ export const ALIASES: Record<string, string> = {
   'Paneer curry': 'paneer butter masala makhani',
   'Shahi paneer': 'paneer butter masala makhani',
   'Brinjal bhartha (Baingan ka bhartha)': 'baingan bharta bhurta',
-  'Mutton do piaza': 'mutton curry',
   'Wonton, dumpling or pot sticker, steamed': 'momo momos chicken momos',
   'Dumpling, no meat': 'momo momos veg momos',
   'Wonton, dumpling or pot sticker, fried': 'fried momo momos',
@@ -324,7 +327,7 @@ export const ALIASES: Record<string, string> = {
   'Pasta with cream sauce, home recipe': 'white sauce pasta',
   'Pasta with tomato-based sauce, home recipe': 'red sauce pasta',
   'Coffee, brewed': 'americano',
-  'Coffee, cafe con leche': 'filter coffee with milk',
+  'Coffee, cafe con leche': 'filter coffee with milk kaapi',
   'Trail mix with nuts and fruit': 'dry fruits dry fruit mix',
   'Chicken breast, stewed, skin not eaten': 'boiled chicken breast',
   'Chicken, ground': 'chicken keema',
@@ -339,6 +342,20 @@ export const ALIASES: Record<string, string> = {
   'Jeera aloo (cumin potatoes), home style': 'zeera aloo sookhi aloo sabzi',
   'Makhana (fox nuts), plain': 'phool makhana makhane',
   'Makhana roasted in ghee (fox nuts)': 'phool makhana makhane bhuna masala',
+  // Packets by the name on them, where a plain food of the tables is the same thing (their labels were compared).
+  'Cookie, animal': 'parle g glucose biscuit tiger biscuit',
+  'Cookie, butter or sugar': 'good day butter biscuit',
+  'Snacks, corn-based, extruded, puffs or twists, cheese-flavor': 'kurkure cheetos',
+  'Candies, milk chocolate': 'cadbury chocolate bar',
+  'Bhujia sev (packet namkeen)': 'haldiram bikaji aloo bhujia mixture farsan',
+  'Roasted chana (chickpeas)': 'bhuna chana bhune chane phutana sattu',
+  'Chicken kathi roll, home style': 'chicken frankie roll',
+  'Paneer kaathi roll': 'paneer kathi roll frankie veg roll',
+  'Mango pickle (Aam ka achaar)': 'achar aam ka achar',
+  'Pani puri (golgappa), home style': 'gol gappa puchka gupchup',
+  'Misal pav, home style': 'usal pav',
+  'Chicken fillet wrap sandwich, grilled, from fast food': 'chicken shawarma',
+  'Mutton do piaza': 'mutton curry rogan josh',
   'Jowar flour (sorghum)': 'jowar atta',
   'Bajra flour (pearl millet)': 'bajra atta bajre ka',
   'Ragi flour (finger millet)': 'ragi atta nachni',
@@ -492,6 +509,10 @@ export function tokens(q: string): string[][] {
 /** What people mean by a dish's one word, where the tables have twenty kinds and none is called just that. */
 const USUAL: Record<string, string> = {
   kheer: 'Rice kheer (Chawal ki kheer)', payasam: 'Rice kheer (Chawal ki kheer)', halwa: 'Semolina halwa (Suji ka halwa)',
+  chocolate: 'Candies, milk chocolate', atta: "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)", 'aloo bhujia': 'Bhujia sev (packet namkeen)',
+  'kathi roll': 'Chicken kathi roll, home style', frankie: 'Chicken kathi roll, home style', namkeen: 'Bhujia sev (packet namkeen)', bhujia: 'Bhujia sev (packet namkeen)', sev: 'Bhujia sev (packet namkeen)',
+  'soya chunks': 'Textured vegetable protein, dry', 'soy chunks': 'Textured vegetable protein, dry', chana: 'Chickpeas, from dried, no added fat',
+  pickle: 'Mango pickle (Aam ka achaar)', achar: 'Mango pickle (Aam ka achaar)', achaar: 'Mango pickle (Aam ka achaar)',
   keema: 'Pea keema curry (Matar keema ki sabzi)', bhindi: 'Okra, fresh, cooked, fat added',
 };
 
@@ -650,8 +671,10 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
   if (scored.some((x) => x[2])) for (const x of scored) if (!x[2]) x[0] -= 12 + x[3];
   scored.sort((a, b) => b[0] - a[0]);
   const is = itself(typed),
-    best = scored.slice(0, 120);
-  const usual = Object.prototype.hasOwnProperty.call(USUAL, typed) ? USUAL[typed] : null;
+    usual = Object.prototype.hasOwnProperty.call(USUAL, typed) ? USUAL[typed] : null,
+    // The usual food of a word is looked at however far down it stands: two hundred foods have "chocolate" in their names.
+    best = scored.filter((x, i) => i < 120 || x[1].name === usual),
+    others = scored.slice(120).filter((x) => x[1].name !== usual);
   for (const x of best) x[0] += is(shownName(x[1])) || is(asSearched(x[1].name)) || (x[1].name === usual ? 30 : 0);
   best.sort((a, b) => b[0] - a[0]);
   const own = new Set(extra);
@@ -660,7 +683,7 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
   // The same food eaten out is listed once for every kind of place. Show the best match only, unless the
   // search names a place.
   const named = /\b(fast food|restaurant|school|other sources)\b/.test(typed);
-  for (const [, f] of best.concat(scored.slice(best.length))) {
+  for (const [, f] of best.concat(others)) {
     // Two foods of the databases that read the same: once is enough. The person's own foods all show, and hide none.
     if (!own.has(f)) {
       const shown = shownName(f),
@@ -678,12 +701,22 @@ export function search(q: string, extra: Food[] = [], recentIds: (number | strin
 const TOGETHER =
   /^(rajma|dal|daal|kadhi|chole|chhole|chola|chana|idli|idly|dosa|vada|bread|roti|chapati|poori|puri)(?: (?:and|aur|with))? (chawal|rice|bhature|bhatura|sambar|sambhar|butter|omelette|omelet|egg|dal|sabzi|puri|poori)$/;
 /**
+ * Who made it, or where it is from: said on the pack or the menu and in no food table. "Amul butter" and "Hyderabadi
+ * biryani" found nothing. Left out only when the whole search finds nothing, for some tables do name a maker.
+ */
+const MAKER =
+  /(^| )(amul|mother dairy|nandini|aavin|verka|gowardhan|milky mist|epigamia|country delight|britannia|parle|sunfeast|unibic|haldirams?|bikaji|bikano|nestle|nestle a|patanjali|aashirvaa?d|pillsbury|fortune|saffola|tata|tata sampann|mtr|itc|id|kissan|cadbury|hershey s|quaker|kellogg s|kelloggs|licious|everest|mdh|hyderabadi|lucknowi|punjabi|bengali|gujarati|kolkata|delhi|bombay|mumbai|homemade|home made|ghar ka|ghar ki)(?= |$)/g;
+/**
  * The search as a person reads it: for two foods in one the first of each comes before the rest. Not in search(), which
  * also finds the food for what the AI saw, and would take rajma alone for a plate of rajma and rice.
  */
 export function findFoods(...[q, ...rest]: Parameters<typeof search>): Food[] {
   const all = search(q, ...rest),
     two = TOGETHER.exec(norm(q));
+  if (!all.length) {
+    const plain = norm(q).replace(MAKER, ' ').trim();
+    if (plain && plain !== norm(q)) return findFoods(plain, ...rest);
+  }
   if (!two) return all;
   const both = [two[1], two[2]].flatMap((x) => search(x, ...rest).slice(0, 1));
   return [...new Set([...both, ...all])];

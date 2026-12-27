@@ -73,6 +73,8 @@ export function foodUrl(f: Food, own?: { dish?: string; items: readonly unknown[
 }
 /** Before a row of the search. A tap on it is a tap on the row (actOn() in src/app.ts). */
 export const rowPic = (url?: string) => (url ? `<span class="mpic ofrow" aria-hidden="true"><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></span>` : '');
+/** Rows without their pictures. */
+export const noPics = (rows: string) => rows.replace(/<span class="mpic ofrow"[^]*?<\/span>/g, '');
 /** A card with what a food gives, with the food's picture beside the calories. `card` is drawn again as the amount is typed, the picture is not. */
 export const withPic = (card: string, url?: string) => (url ? `<div class="ftw">${card}<img class="ftp" src="${esc(url)}" alt="" decoding="async"></div>` : card);
 /**

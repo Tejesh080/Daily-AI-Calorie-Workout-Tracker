@@ -435,6 +435,9 @@ const noParts = (out: Portion[]): Portion[] =>
 export function plainPortions(f: Of): Portion[] {
   if (f.src === 'i' && !f.portions.length) return indian(f);
   if (f.name === 'Papad' && !f.portions.length) return [['1 papad', 10]];
+  // As the packets in India have them: a glucose biscuit weighs 5 to 6 g, a small packet of corn puffs about 20 g.
+  if (f.name === 'Cookie, animal') return [['4 biscuits', 22], ['1 biscuit', 5.5]];
+  if (f.name === 'Snacks, corn-based, extruded, puffs or twists, cheese-flavor') return [['1 small packet', 20], ['1 bowl', 30]];
   if ((f.src !== 'f' && f.src !== 's') || !f.portions.length) return f.portions;
   const glass = glassOf(f),
     hot = HOT.test(f.name),

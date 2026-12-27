@@ -1,7 +1,7 @@
 import { S } from './app';
 import { PLAN_FOODS, mealNutrients, planFor, scalePlanDay, shareGrams, type PlanMeal } from './data/plan';
 import { norm, stem, tokens, type Food } from './foods';
-import { dayLog, logTime, peekDay, planIndexFor } from './logic';
+import { dayLog, logTime, peekDay } from './logic';
 import { NKEYS, dietOf, val, type Diet } from './nutrients';
 import { OUT } from './leaveout';
 import { buildRecipe } from './recipe';
@@ -12,7 +12,7 @@ import { hash, sum, uid } from './util';
 export { OUT };
 
 // The app's own dishes: the meals of the four ways of eating (src/data/plan.json) this person can eat, each sized for
-// their calories the way its plan sizes it. Explore, the meal plan, the groceries and the log all take a dish from here,
+// their calories the way its plan sizes it. Explore, a list, a search and the log all take a dish from here,
 // so its amounts and its numbers are the same everywhere. A dish is known by its name: no two share one, and one name
 // always means the same foods (tests/menu.test.ts).
 
@@ -69,13 +69,13 @@ let made: { key: string; all: MenuDish[]; by: Map<string, MenuDish>; whole: Menu
 function dishes() {
   const diet = dietOf(S.profile ?? {}),
     { kcal } = S.targets,
-    { currency, out } = S.prefs,
-    key = `${diet} ${kcal} ${currency} ${out ?? ''}`;
+    { out } = S.prefs,
+    key = `${diet} ${kcal} ${out ?? ''}`;
   if (made?.key === key) return made;
   const by = new Map<string, MenuDish>();
   for (const d of EATS[diet])
-    for (const day of planFor(d, currency))
-      scalePlanDay(day, kcal, currency).forEach((m, i) => {
+    for (const day of planFor(d))
+      scalePlanDay(day, kcal).forEach((m, i) => {
         const known = by.get(m.name);
         // One dish is a lunch in one plan and a dinner in another. Its amounts are those of the plan that comes first.
         if (!known) by.set(m.name, toDish(m, SLOTS[i]));
@@ -90,23 +90,6 @@ function dishes() {
 export const menu = (): MenuDish[] => dishes().all;
 /** The dish of that name, if this person can eat it and the app still has it. */
 export const menuDish = (name: string): MenuDish | undefined => dishes().by.get(nameNow(name));
-/**
- * The app's own dish for a meal of a date: its 28 days go round and round. In place of one with a food they leave out
- * stands another of that meal with about the same calories, the same one all day long. Null when they leave out so much
- * that the meal has no dish.
- */
-export const plannedByDate = (date: string, slot: Slot): MenuDish | null => {
-  const plan = planFor(dietOf(S.profile ?? {}), S.prefs.currency),
-    { name } = plan[planIndexFor(date, plan.length)][SLOTS.indexOf(slot)],
-    d = menuDish(name);
-  if (d) return d;
-  const kcal = dishes().whole.find((x) => x.name === name)?.kcal ?? 0,
-    near = menu()
-      .filter((x) => x.slots.includes(slot))
-      .sort((a, b) => Math.abs(a.kcal - kcal) - Math.abs(b.kcal - kcal) || a.name.localeCompare(b.name))
-      .slice(0, 8);
-  return near.length ? near[hash(`${date} ${slot}`).split('').reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % near.length] : null;
-};
 /** The foods this person can leave out: those that some dish for their way of eating has. */
 export const canLeaveOut = () => OUT.filter((o) => S.prefs.out?.includes(o.k) || dishes().whole.some((d) => o.has.test(namesIn(d))));
 
@@ -200,11 +183,12 @@ export function varied(list: readonly MenuDish[], n: number): MenuDish[] {
 /**
  * The `n` dishes of a meal to show first for the most protein or the fewest calories: one for each main food as far as they go,
  * in the order of the numbers. The quarter with the most protein is nearly all tofu for a veg dinner and all shakes for a snack,
- * so it is taken from every dish that has at least half the protein of the best one.
+ * so it is taken from every dish that has at least half the protein of the best one. `of`: the dishes that fit today, when some
+ * do. Taken from all of them it stood under "Fits today, up to 730 kcal" with a breakfast of 933.
  */
-export function bestOf(by: DishSort, slot: Slot, n = 5): MenuDish[] {
-  const all = sortDishes(menu().filter((d) => d.slots.includes(slot)), by);
-  return varied(by === 'protein' ? all.filter((d) => d.protein * 2 >= all[0].protein) : quarter(by, [slot]), n);
+export function bestOf(by: DishSort, slot: Slot, of?: readonly MenuDish[], n = 5): MenuDish[] {
+  const all = sortDishes(of ?? menu().filter((d) => d.slots.includes(slot)), by);
+  return varied(by === 'protein' ? all.filter((d) => d.protein * 2 >= all[0].protein) : of ? all : quarter(by, [slot]), n);
 }
 /** A few dishes to look at, others every day and the same all day long. */
 export const ofTheDay = (list: readonly MenuDish[], date: string, n: number): MenuDish[] => {

@@ -521,8 +521,7 @@ async function workoutEditor(name) {
   await back();
   if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the workout editor');
 }
-// Every part of Meals and every sheet of it, with the plan that the seed started: with one part on the screen, a word broken
-// in two in the other two went unseen.
+// Every part of Meals and every sheet of it: with one part on the screen, a word broken in two in the other went unseen.
 async function mealsParts(name) {
   const look = async (what) => {
     await sleep(700);
@@ -553,8 +552,6 @@ async function mealsParts(name) {
   await page.click('#sheet [data-act=dserv][data-k="1"]');
   await look('dish');
   await page.click('#sheet [data-act=dsave]'); // for Saved below
-  await page.click('#sheet [data-act=dplan]');
-  await look('add-to-plan');
   await back();
   await tap('#exq');
   await page.keyboard.type('paneer');
@@ -567,24 +564,8 @@ async function mealsParts(name) {
   await page.click('[data-act=dishes] >> nth=0');
   await look('dishes');
   await back();
-  await part('plan');
-  await look('plan');
-  await page.click('[data-act=pdish][data-k=d]');
-  await look('plan-dish');
-  await page.click('#sheet [data-act=dswap]');
-  await look('swap');
-  await back();
-  await page.click('[data-act=mpset]');
-  await look('plan-settings');
-  await back();
-  await page.click('[data-act=mpweek]');
-  await look('week');
   await part('saved');
   await look('saved');
-  await go('shop');
-  if (await page.locator('[data-act=splan]').count()) await page.click('[data-act=splan] >> nth=0');
-  await page.waitForSelector('.si', { timeout: 8000 });
-  await look('groceries');
 }
 // The four parts of Progress and the sheet for measurements, logged once and taken out again.
 async function progressParts(name) {
@@ -720,18 +701,18 @@ await seen('light onboarding, search, quick add');
 
 // ---------- 4. Seed a realistic 6 weeks of history ----------
 await step('seed', async () => {
-  // A meal plan is started on Meals and its four meals are logged from there (Today suggests nothing). The first tap comes
+  // A dish for each of the four meals is logged with its + on Meals. The first tap comes
   // straight after the welcome, while the app still reads its food list: on a very slow emulator the page took longer than
   // the 2.5 s the other taps get (Android 36 at large text, 22 December), and no meal was logged at all.
   const t0 = Date.now();
   await go('meals');
-  await page.locator('[data-act=msec][data-k=plan]').click({ timeout: 20000 });
-  await page.click('[data-act=mpstart][data-k=app]', { timeout: 8000 });
+  await page.waitForSelector('.xcard .radd', { timeout: 20000 });
   for (const k of ['b', 'l', 's', 'd']) {
-    // Not one of them may be missing: a plan whose Log does nothing was once hidden by a copy of the first meal.
-    await page.click(`[data-act=plog][data-k=${k}]`, { timeout: 12000 });
-    await page.waitForSelector(`[data-slot=${k}] .islog`, { timeout: 8000 });
-    if (k === 'b') note(`plan started and first meal logged after ${Date.now() - t0} ms`);
+    // Not one of them may be missing: a button that logs nothing was once hidden by a copy of the first meal.
+    await page.click(`[data-act=exmeal][data-k=${k}]`, { timeout: 12000 });
+    await page.click('.xcard .radd:not(.ok) >> nth=0', { timeout: 12000 });
+    await page.waitForSelector('.xcard .radd.ok', { timeout: 8000 });
+    if (k === 'b') note(`first dish logged after ${Date.now() - t0} ms`);
   }
   await go('today');
   await sleep(800);
@@ -748,7 +729,7 @@ await step('seed', async () => {
     const t = new Date();
     const logged = s.days[iso(t)]?.e ?? [];
     const base = ['b', 'l', 's', 'd'].flatMap((slot) => logged.filter((e) => e.slot === slot));
-    if (base.length !== 4) throw new Error(`Logged from the plan: ${base.map((e) => e.slot).join('') || 'nothing'}, not all four meals`);
+    if (base.length !== 4) throw new Error(`Logged from Meals: ${base.map((e) => e.slot).join('') || 'nothing'}, not all four meals`);
     for (let i = 1; i <= 45; i++) {
       const d = new Date(t);
       d.setDate(d.getDate() - i);
@@ -775,7 +756,7 @@ await step('seed', async () => {
 
 if (main) {
 // ---------- 5. Every tab, top and bottom ----------
-for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
+for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
   await step(`tab ${t}`, async () => {
     await go(t);
     await shot(`light-${t}`);
@@ -1031,13 +1012,6 @@ await step('the photo of a meal', async () => {
     await again();
   }
 });
-await step('shop list', async () => {
-  await go('shop');
-  await page.click('[data-act=splan]', { timeout: 8000 });
-  await page.waitForSelector('.si', { timeout: 8000 });
-  await sleep(600);
-  await shot('light-shop-list');
-});
 await step('meals', () => mealsParts('light'));
 await step('progress', () => progressParts('light'));
 await step('workout editor', () => workoutEditor('light'));
@@ -1064,6 +1038,42 @@ await step('rest timer and the notification permission', async () => {
   await back();
   await sleep(800);
   await shot('light-rest-timer');
+});
+
+// The rest and the reminders in Settings go to the phone in the same way (LocalNotifications, no exact alarm), and until 27
+// December nothing here had ever seen one arrive. The app is in the background, as with the phone in a pocket.
+await step('"Rest over" arrives while the app is in the background', async () => {
+  await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
+  if (!(await page.locator('.rest [data-act=restadd]').count())) await page.click('.set:not(.done) .chk[data-act=tickset] >> nth=0');
+  await page.waitForSelector('.rest', { timeout: 5000 });
+  const said = async () => (await sh("dumpsys notification --noredact | grep -c 'Rest over'")).trim();
+  const left = () => page.evaluate(() => document.querySelector('.rest b')?.textContent.trim() ?? '');
+  note(`rest left when the app went to the background: ${await left()}`);
+  await sh('input keyevent 3');
+  const t0 = Date.now();
+  let there = '0';
+  while (Date.now() - t0 < 330000 && !(+there > 0)) {
+    await sleep(5000);
+    there = await said();
+  }
+  note(`"Rest over" ${+there > 0 ? `arrived after ${Math.round((Date.now() - t0) / 1000)} s` : 'never arrived'}`);
+  await shot('rest-over-notification', true);
+  await sh(`am start -n ${PKG}/.MainActivity`);
+  await sleep(2500);
+  if (!(+there > 0)) throw new Error('The phone never said that the rest was over');
+});
+// What the home screen widget shows is what the app wrote for it, and the same number that Today has.
+await step('the numbers of the home screen widget', async () => {
+  await go('today');
+  await sleep(800);
+  const known = /TodayWidget/.test(await sh('dumpsys appwidget | grep TodayWidget'));
+  const xml = await sh(`run-as ${PKG} cat shared_prefs/today_widget.xml`),
+    kcal = xml.match(/name="kcal">([^<]*)</)?.[1] ?? '';
+  const today = await page.evaluate(() => document.querySelector('#view .hero')?.textContent.replace(/\s+/g, ' ') ?? '');
+  note(`the widget says "${kcal}", known to the phone: ${known}`);
+  if (!known) throw new Error('The phone does not know the widget');
+  const n = kcal.match(/^[\d,]+/)?.[0];
+  if (!n || !today.includes(n)) throw new Error(`The widget says "${kcal}", Today "${today.slice(0, 80)}"`);
 });
 
 await step('technique video', async () => {
@@ -1104,12 +1114,6 @@ await step('back button', async () => {
     if (now !== hash) throw new Error(`Back ${after} went to ${now}, not to ${hash}`);
   };
   await go('meals');
-  await page.click('[data-act=msec][data-k=plan]');
-  await page.click('[data-act=mpweek]');
-  await at('#meals', 'from the week');
-  if (await page.locator('.wknav').count()) throw new Error('Back from the week left the week on the screen');
-  await go('shop');
-  await at('#meals', 'from Groceries');
   await page.click('[data-act=msec][data-k=explore]');
   await page.click('[data-act=dishes] >> nth=0');
   await sleep(700);
@@ -1183,9 +1187,32 @@ await step('light live switch and back', async () => {
   await metrics('dark live switch again');
 });
 await settle('after the dark mode switches');
+// An update from the Play Store closes the app and puts a new one in its place: everything has to be there afterwards.
+const held = () => page.evaluate(() => new Promise((res) => {
+  const q = indexedDB.open('cutto90', 1);
+  q.onsuccess = () => {
+    const g = q.result.transaction('kv').objectStore('kv').get('state');
+    g.onsuccess = () => {
+      const s = g.result;
+      q.result.close();
+      res({ days: Object.keys(s.days).length, foods: Object.values(s.days).reduce((n, d) => n + (d.e?.length ?? 0), 0), weights: Object.keys(s.weights).length, workouts: Object.keys(s.lifts).length, kcal: s.targets.kcal });
+    };
+  };
+}));
+let before = null;
+await step('before the update', async () => {
+  before = await held();
+  await device.installApk('android/app/build/outputs/apk/debug/app-debug.apk');
+  note(`installed again over ${JSON.stringify(before)}`);
+});
 await launch('dark-cold');
+await step('an update of the app keeps everything', async () => {
+  const now = await held();
+  if (JSON.stringify(now) !== JSON.stringify(before)) throw new Error(`Before the update ${JSON.stringify(before)}, after it ${JSON.stringify(now)}`);
+  if (!now.foods || !now.weights) throw new Error(`Nothing to compare: ${JSON.stringify(now)}`);
+});
 await metrics('dark cold start');
-for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
+for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
   await step(`dark tab ${t}`, async () => {
     await go(t);
     await shot(`dark-${t}`);
@@ -1252,7 +1279,7 @@ await sh(`wm density ${Math.round(wide / 2)}`);
 await settle('after the display size change');
 await launch('narrow');
 await metrics('display size 320 dp');
-for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
+for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
   await step(`narrow ${t}`, async () => {
     await go(t);
     await shot(`narrow-${t}`);
@@ -1305,7 +1332,7 @@ await sh('settings put system font_scale 1.3');
 await settle('after the text size change');
 await launch('bigtext');
 await metrics('font scale 1.3');
-for (const t of ['today', 'meals', 'train', 'progress', 'shop', 'settings']) {
+for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
   await step(`bigtext ${t}`, async () => {
     await go(t);
     await shot(`bigtext-${t}`);

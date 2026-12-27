@@ -216,6 +216,10 @@ IFCT = [
     # fibre differ by several times, so those stay unknown.
     ["n-makhana", "Makhana (fox nuts), plain", {"kcal": 347, "protein": 9.7, "carbs": 76.9, "fat": 0.1, "satfat": 0, "vitB12": 0, "cholesterol": 0, "epa": 0, "dha": 0},
      [["1 bowl", 25], ["1 handful", 10]]],
+    # Bhuna chana as it is sold: "Bengal gram, roasted" of the same older table (Nutritive Value of Indian Foods, NIN), as
+    # reviews of pulses quote it. Its fibre is crude fibre, which is not what the app counts, so it stays unknown.
+    ["n-chana", "Roasted chana (chickpeas)", {"kcal": 369, "protein": 22.5, "carbs": 58.1, "fat": 5.2, "calcium": 58, "iron": 9.5, "phosphorus": 340, "vitB12": 0, "vitD": 0, "cholesterol": 0, "epa": 0, "dha": 0},
+     [["1 handful", 30], ["1 bowl", 60]]],
 ]
 
 
@@ -268,6 +272,17 @@ RECIPES = [
     ("Lauki sabzi (bottle gourd curry), home style", [("Gourd, white-flowered (calabash), raw", 500), ("Onions, raw", 50), ("Tomatoes, raw", 80), ("Canola oil", 15), ("Spices, cumin seed", 2), ("Spices, turmeric, ground", 1), ("Peppers, hot chili, green, raw", 5), ("Salt, table", 4)], [("1 bowl", 200)], 0.85),
     ("Jeera aloo (cumin potatoes), home style", [("Potatoes, boiled, cooked without skin, flesh, without salt", 400), ("Canola oil", 20), ("Spices, cumin seed", 5), ("Spices, turmeric, ground", 1), ("Peppers, hot chili, green, raw", 5), ("Coriander (cilantro) leaves, raw", 5), ("Salt, table", 4)], [("1 bowl", 150)], 0.95),
     ("Makhana roasted in ghee (fox nuts)", [("Makhana (fox nuts), plain", 25), ("Ghee, clarified butter", 5), ("Salt, table", 0.3)], [("1 bowl", 30), ("1 handful", 12)], 1.0),
+    # Added on 27 December 2026: what people in India eat every day and a search found nothing for. Fried parts count the
+    # oil they take up, as above.
+    # The packet kind is fried dry: gram flour and about a third of its weight in oil, as the labels of bhujia say (540 to 580 kcal).
+    ("Bhujia sev (packet namkeen)", [("Chickpea flour (besan)", 100), ("Canola oil", 52), ("Salt, table", 2.5), ("Spices, chili powder", 2)], [("1 handful", 30), ("1 tablespoon", 8)], 1.0),
+    ("Pani puri (golgappa), home style", [("Semolina, enriched", 18), ("Wheat flour, white, all-purpose, enriched, bleached", 6), ("Canola oil", 8), ("Potato, boiled, NFS", 45), ("Chickpeas, from dried, no added fat", 20), ("Tamarinds, raw", 3), ("Sugar, white, granulated or lump", 4), (WATER, 110), ("Salt, table", 1), ("Spices, cumin seed", 1)], [("1 plate (6 pieces)", 216), ("1 piece", 36)], 1.0),
+    ("Misal pav, home style", [("Mothbeans, mature seeds, cooked, boiled, without salt", 120), ("Onions, raw", 30), ("Tomatoes, raw", 40), ("Canola oil", 12), (WATER, 120), ("Spices, chili powder", 2), ("Spices, turmeric, ground", 1), ("Salt, table", 1.5), ("Bhujia sev (packet namkeen)", 25), ("Roll, white, soft", 80)], [("1 plate (2 pav)", 430)], 1.0),
+    ("Chicken kathi roll, home style", [("Chicken thigh, baked, broiled, or roasted, skin not eaten, from raw", 80), ("Wheat flour, white, all-purpose, enriched, bleached", 50), (WATER, 25), ("Canola oil", 12), ("Onions, raw", 25), ("Yogurt, whole milk, plain", 10), ("Lemon juice, 100%, freshly squeezed", 5), ("Salt, table", 1)], [("1 roll", 200)], 0.96),
+    ("Khandvi, home style", [("Chickpea flour (besan)", 100), ("Yogurt, whole milk, plain", 200), (WATER, 250), ("Canola oil", 12), ("Coconut, fresh", 10), ("Spices, turmeric, ground", 1), ("Salt, table", 3)], [("1 plate (6 pieces)", 100)], 0.85),
+    ("Bisi bele bath, home style", [("Rice, white, cooked, no added fat", 150), ("Pigeon peas (red gram), mature seeds, cooked, boiled, without salt", 90), ("Carrots, raw", 20), ("Beans, snap, green, raw", 20), ("Green peas, frozen, cooked, no added fat", 15), ("Tamarinds, raw", 3), ("Ghee, clarified butter", 8), ("Cashews, unsalted", 5), (WATER, 60), ("Salt, table", 2), ("Spices, chili powder", 1)], [("1 bowl", 250)], 1.0),
+    # The filling of a litti is sattu, which is roasted chana ground to flour.
+    ("Litti chokha, home style", [("Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)", 90), ("Roasted chana (chickpeas)", 45), (WATER, 55), ("Ghee, clarified butter", 12), ("Onions, raw", 20), ("Eggplant, cooked, boiled, drained, without salt", 100), ("Potato, boiled, NFS", 50), ("Tomatoes, raw", 40), ("Oil, mustard", 5), ("Salt, table", 3)], [("1 plate (3 litti)", 400)], 0.96),
 ]
 
 
@@ -292,7 +307,9 @@ def recipes(foods):
             for j, v in enumerate(f[3]):
                 tot[j] += (v or 0) * g / 100
         cooked = weight * yf
-        out.append([9000000 + i, name, "r", [None if j in unknown and not t else rd(t * 100 / cooked) for j, t in enumerate(tot)], [[l, g] for l, g in portions]])
+        row = [9000000 + i, name, "r", [None if j in unknown and not t else rd(t * 100 / cooked) for j, t in enumerate(tot)], [[l, g] for l, g in portions]]
+        by_name.setdefault(name, row)  # a dish can be made with one above it: the sev on a misal
+        out.append(row)
     return out
 
 

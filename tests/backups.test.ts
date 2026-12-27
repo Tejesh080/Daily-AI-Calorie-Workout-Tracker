@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
 import { backupSummary, isValidBackup, migrate, type State } from '../src/state';
 import { NKEYS } from '../src/nutrients';
-import { activePlan, scaledPlanDay, dayTotals, sessionName, isGymSession, trainedDates } from '../src/logic';
+import { scaledPlanDay, dayTotals, sessionName, isGymSession, trainedDates } from '../src/logic';
 import { planOf, programme, rirOf } from '../src/session';
 import { stepGoal, stepsShown, stepsDone } from '../src/steps';
 import { waterGoal, waterOf } from '../src/water';
@@ -16,7 +16,6 @@ import { lastGrams } from '../src/usage';
 import { mealLines } from '../src/dish';
 import { brokenNumbers } from '../src/datacheck';
 import { INDIAN_PLANS } from '../src/data/plan';
-import { dietOf } from '../src/nutrients';
 
 // Backups, the app's own save and sync records written by older versions must keep loading, and every screen must
 // work on them. Each test below is a State field added since November: a save from before it, and odd values a
@@ -103,7 +102,6 @@ describe('a backup from 25 November', () => {
     raw.prefs.currency = 'AUD';
     const s = load(raw);
     expect(s.prefs.currency).toBe('AUD');
-    expect(activePlan(s)).toBe(INDIAN_PLANS[dietOf(s.profile ?? {})]);
     const kcal = scaledPlanDay(0, s).reduce((a: number, m) => a + (m.v?.[NKEYS.indexOf('kcal')] ?? 0), 0);
     expect(Math.abs(kcal - s.targets.kcal)).toBeLessThan(s.targets.kcal * 0.06);
     expect(s.days['2026-11-25'].e[0].name).toBe('Plan lunch');

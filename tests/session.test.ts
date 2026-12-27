@@ -392,6 +392,15 @@ describe('the weight to use next time', () => {
   it('starts from the heaviest set', () => {
     expect(nextWeight([set(60, 8), set(62.5, 8), set(60, 8)], 3, 8, false)).toBe(65);
   });
+  it('adds about a tenth at most: 1 kg to a light weight, never 5 kg to an 8 kg raise', () => {
+    // An 8 kg lateral raise with reps to spare was told to try 5 kg more (27 December 2026).
+    const three = (kg: number, rir?: number) => [set(kg, 12, rir), set(kg, 12, rir), set(kg, 12, rir)];
+    expect([5, 8, 9].map((kg) => nextWeight(three(kg, 3), 3, 12, false))).toEqual([6, 9, 10]);
+    expect(nextStep(three(8, 3), 3, 12, false)).toBe('Today, try 1 kg more');
+    expect([10, 20, 40, 47.5].map((kg) => nextWeight(three(kg, 3), 3, 12, false))).toEqual([12.5, 22.5, 42.5, 50]);
+    expect([50, 60, 100].map((kg) => nextWeight(three(kg, 3), 3, 12, false))).toEqual([55, 65, 105]);
+    expect([50, 60, 100].map((kg) => nextWeight(three(kg), 3, 12, false))).toEqual([52.5, 62.5, 102.5]);
+  });
   it('suggests nothing when the advice is not to add weight', () => {
     expect(nextWeight([set(60, 12), set(60, 10), set(60, 9)], 3, 12, false)).toBeNull(); // short of the top
     expect(nextWeight([set(60, 12), set(60, 12)], 3, 12, false)).toBeNull(); // a set was missed

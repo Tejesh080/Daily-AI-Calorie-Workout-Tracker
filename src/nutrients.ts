@@ -133,12 +133,31 @@ export function checkCustomTargets(t: MaybeTargets, sex: Sex): string | null {
   return null;
 }
 
-export function calcTargets(p: Profile, kg = p.startKg): Targets & { bmr: number; tdee: number } {
-  const b = bmr(p, kg);
+/** Grams of protein for each kg of the goal weight: for someone who trains with weights or at home, and for someone who walks. */
+export const PROTEIN_KG = { train: 1.6, walk: 1.2 } as const;
+/** The day's protein is never more than this share of its calories. */
+const PROTEIN_SHARE = 0.3;
+/** ICMR-NIN 2020: what a grown man and woman of the reference weight (65 and 55 kg) need a day. Never less than this. */
+const PROTEIN_LEAST = { m: 54, f: 46 } as const;
+/**
+ * Grams of protein a day. While losing weight, 1.2 to 1.6 g for each kg keeps muscle (reviews of weight loss with more
+ * protein; 0.83 g is what everybody needs). It was 2 g for everyone until 27 December 2026: 130 g for a goal of 65 kg, 43%
+ * of 1,200 calories, which no day of ordinary Indian food reaches, so the app said "not enough" every day.
+ */
+export function proteinTarget(p: Pick<Profile, 'sex' | 'goalKg' | 'startKg'>, kcal: number, train: boolean): number {
+  const want = (train ? PROTEIN_KG.train : PROTEIN_KG.walk) * Math.min(p.goalKg, p.startKg);
+  return Math.round(Math.max(PROTEIN_LEAST[p.sex], Math.min(want, (PROTEIN_SHARE * kcal) / 4)));
+}
+/** The same calories with another amount of protein: fat stays, carbs fill the rest. */
+export const withProtein = (T: Targets, protein: number): Targets => ({ ...T, protein, carbs: Math.max(0, Math.round((T.kcal - protein * 4 - T.fat * 9) / 4)) });
+
+/** `train`: they do workouts, at home or in a gym, which asks for more protein than walking. */
+export function calcTargets(p: Profile, train: boolean): Targets & { bmr: number; tdee: number } {
+  const b = bmr(p, p.startKg);
   const tdee = b * p.activity;
   const floor = kcalFloor(p.sex);
   const kcal = Math.max(floor, Math.round((tdee - (p.pace * 7700) / 7) / 10) * 10);
-  const protein = Math.round(Math.min(2 * p.goalKg, 2.2 * kg));
+  const protein = proteinTarget(p, kcal, train);
   const fat = Math.round((kcal * 0.25) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { kcal, protein, carbs, fat, fibre: p.sex === 'm' ? 30 : 25, bmr: Math.round(b), tdee: Math.round(tdee) };
@@ -159,8 +178,8 @@ export function slowAtFloor(p: Profile, kcal: number): number | null {
 }
 
 /** Targets as kept in the state when they come from the profile: calcTargets() without its workings. */
-export function calculatedTargets(p: Profile): Targets {
-  const { kcal, protein, carbs, fat, fibre } = calcTargets(p);
+export function calculatedTargets(p: Profile, train: boolean): Targets {
+  const { kcal, protein, carbs, fat, fibre } = calcTargets(p, train);
   return { kcal, protein, carbs, fat, fibre };
 }
 
@@ -169,8 +188,8 @@ export function calculatedTargets(p: Profile): Targets {
  * a weekly check-in) are kept; only calculated targets follow the profile. Own calories under the floor for the
  * sex now in the profile are never kept.
  */
-export function profileTargets(prev: Targets, p: Profile): Targets {
-  return prev.custom && prev.kcal >= kcalFloor(p.sex) ? prev : calculatedTargets(p);
+export function profileTargets(prev: Targets, p: Profile, train: boolean): Targets {
+  return prev.custom && prev.kcal >= kcalFloor(p.sex) ? prev : calculatedTargets(p, train);
 }
 
 export interface MicroTarget { key: NKey | 'omega3'; v: number; kind: 'min' | 'max' | 'info' }
