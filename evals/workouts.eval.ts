@@ -23,6 +23,10 @@ async function run(c: WorkoutCase): Promise<Result> {
 }
 
 describe('workouts told in one’s own words', () => {
+  it('can be scored, before any answer is paid for', () => {
+    for (const c of WORKOUTS) expect(scoreWorkout({ moves: [], others: [], note: '' }, c).why.length, c.id).toBe(c.moves.length + (c.others?.length ?? 0));
+  });
+
   it.skipIf(!KEY)('come out as they were said', async () => {
     const results = await few(WORKOUTS, run),
       g = gateWorkouts(results),

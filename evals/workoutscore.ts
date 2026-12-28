@@ -1,5 +1,7 @@
 // Scoring for the workouts of the AI test set (workouts.eval.ts): what the check screen would show against what was said.
+import { setState } from '../src/app';
 import { exOf } from '../src/session';
+import { defaultState } from '../src/state';
 import { missing, tellRows } from '../src/tell';
 import type { Told } from '../supabase/functions/ai-food/workout';
 import type { WorkoutCase } from './workoutcases';
@@ -13,6 +15,7 @@ export interface WorkoutScore {
 const say = (kg: number | '' | null, r: number | '' | null) => `${kg || '-'} x ${r || '-'}`;
 
 export function scoreWorkout(told: Told, c: WorkoutCase): WorkoutScore {
+  setState(defaultState()); // somebody new: no workout from before to compare with
   const why: string[] = [],
     got = tellRows(told, c.text),
     left = [...got.moves];
