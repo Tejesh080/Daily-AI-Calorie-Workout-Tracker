@@ -198,25 +198,26 @@ describe('the arrow of a row', () => {
 });
 
 describe('Safari and the Home Screen app keep their data apart', () => {
-  it('the welcome says to add the app first, before anything is typed, only in a browser tab on an iPhone', () => {
-    on(iphone);
-    const h = settings.vWelcome();
-    expect(plain(h)).toContain('Put it on your Home Screen first');
-    expect(h.indexOf('Home Screen first')).toBeLessThan(h.indexOf('data-act="psex"'));
-    for (const nav of [homeScreen, android, mac]) {
+  it('the start page has the sign-in and nothing about the Home Screen: signed in, everything comes along there', () => {
+    for (const nav of [iphone, homeScreen, android, mac]) {
       on(nav);
       expect(settings.vWelcome()).not.toContain('Home Screen');
     }
   });
-  it('on Today is one row that can be put away, with Safari’s own buttons behind it, and nowhere else', async () => {
+  it('on Today is one row that can be put away: how to keep a log that is in no account, and in Safari the Home Screen', async () => {
     const { homeCard, cookiesCome } = await import('../src/views/homecard');
     on(iphone);
     expect(plain(homeCard())).toMatch(/Sign in to keep your log/); // signed out, nothing would come along
     expect(homeCard()).toContain('data-act="homelater" aria-label="Not now"');
     for (const nav of [homeScreen, android, mac]) {
       on(nav);
-      expect(homeCard()).toBe('');
+      expect(plain(homeCard())).toMatch(/Sign in to keep your log It is on this phone only/);
     }
+    vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'calsandreps-auth' ? '{}' : null), setItem: () => {}, removeItem: () => {} });
+    expect(homeCard()).toBe(''); // signed in, there is nothing to say
+    on(iphone);
+    expect(plain(homeCard())).toMatch(/Put it on your Home Screen/);
+    vi.stubGlobal('localStorage', undefined);
     // Apple copies cookies to the Home Screen since iOS 17.2.
     expect(['Version/17.1 Mobile', 'Version/16.6', 'Version/17.2', 'Version/18.0', 'Version/27.2', 'no version'].map((x) => cookiesCome(x))).toEqual([false, false, true, true, true, true]);
   });
@@ -235,7 +236,7 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   });
   it('Settings says how to move what is already there', () => {
     on(iphone);
-    expect(plain(settings.settingsAll())).toMatch(/To move there: Tap Save backup, then Save to Files\. Put the app on your Home Screen\. Show me how Open the new icon and tap Restore a backup\./);
+    expect(plain(settings.settingsAll())).toMatch(/The browser may delete all of it after a week without a visit\. Sign in with Google first: your account keeps it, and the app on your Home Screen has it too\./);
     for (const nav of [homeScreen, android, mac]) {
       on(nav);
       expect(settings.settingsAll()).not.toContain('Home Screen');

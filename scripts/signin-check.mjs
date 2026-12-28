@@ -55,8 +55,8 @@ async function world() {
       const u = new URL(route.request().url());
       if (net.mode === 'off') return route.abort('internetdisconnected');
       // Playwright does not see what a redirect leads to, so the page goes there by itself.
-      const moved = (vercel.redirects ?? []).find((r) => r.source === u.pathname && r.has.every((h) => h.type === 'host' && h.value === u.host));
-      if (moved) return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(moved.destination)})</script>` });
+      const moved = (vercel.redirects ?? []).find((r) => new RegExp(`^${r.source}$`).test(u.pathname) && r.has.every((h) => h.type === 'host' && h.value === u.host));
+      if (moved) return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(u.pathname.replace(new RegExp(`^${moved.source}$`), moved.destination))} + location.hash)</script>` });
       const path = `${REPO}/dist${u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname)}`;
       if (!existsSync(path) || !statSync(path).isFile()) return route.fulfill({ status: 404, body: 'not found' });
       const headers = Object.assign({}, ...vercel.headers.filter((h) => new RegExp(`^${h.source}$`).test(u.pathname) && (!h.has || h.has.every((x) => x.value === u.host))).map((h) => Object.fromEntries(h.headers.map((x) => [x.key, x.value]))));
@@ -254,13 +254,13 @@ await step('sign out', async () => {
   ok(!a.errors.length, 'no errors', a.errors); await a.ctx.close();
 });
 await step('two people', async () => {
-  // Priya signs out without a signal and goes on without an account, so her log stays open; then Mum signs in on the same phone.
+  // Priya's session ends on this phone with something not sent yet, so her log stays open; then Mum signs in on the same phone.
   const a = await w.phone('family', { save: state, google: [P, M] }), m = await w.phone('mums', { google: [M] });
   await m.open(); await m.tap('[data-act="signin"]'); await m.google(M); await wait(1500);
   await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);
   await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '91.7'); await a.tap('form[data-form="wsheet"] .btn'); await wait(600);
-  await a.p.evaluate(() => { location.hash = '#settings?account'; }); await wait(400); await a.tap('[data-act="signout"]'); await a.tap('#sheet [data-act="signoutclear"]'); await wait(1500); await a.tap('#sheet [data-act="signoutkeep"]'); await wait(900);
-  await a.offline(false); const mums = (await w.rows(M)).length;
+  await a.p.evaluate(() => localStorage.removeItem('calsandreps-auth')); await a.offline(false); await a.p.goto('about:blank'); await a.open('#today');
+  ok(/Sign in to keep your log/.test(await a.text('#view')), 'signed out with a log, Today says how to keep it', (await a.text('#view')).slice(0, 200)); const mums = (await w.rows(M)).length;
   await a.p.evaluate(() => { location.hash = '#settings'; }); await wait(400); await a.tap('[data-act="signin"]'); await a.google(M); await wait(1800);
   ok(/Whose log is this/.test(await a.text('#sheet')), 'the phone asks whose log it is', await a.text('#sheet')); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/whose.png` });
   await a.tap('#sheet [data-act="whoseaside"]'); await wait(3000);
@@ -307,19 +307,12 @@ await step('full account', async () => {
   await w.admin("create or replace function public.sync_room() returns table (max_records integer, max_bytes bigint) language sql stable set search_path = '' as $$ select 50000, (25 * 1024 * 1024)::bigint $$"); await a.ctx.close();
 });
 await step('old address', async () => {
-  const b = await w.phone('oldblank', { at: OLD }), a = await w.phone('oldlog', { at: OLD, save: state });
-  await b.open('#progress'); await wait(800); ok(b.p.url().startsWith(NEW), 'who has nothing there goes on to the new address', b.p.url());
-  await a.open(); ok(a.p.url().startsWith(OLD), 'who has a log there stays', a.p.url());
-  ok(/new address/.test(await a.text('#view')), 'and is told', '');
-  const [d] = await Promise.all([a.p.waitForEvent('download', { timeout: 5000 }), a.tap('.moved [data-act="export"]')]); const file = await d.path();
-  ok(JSON.parse(readFileSync(file, 'utf8')).targets.kcal === 1730, 'the backup downloads', '');
-  await a.p.evaluate(() => { location.hash = '#settings'; }); await wait(500); ok(!/Sign in with Google/.test(await a.text('#view')) && /new address/.test(await a.text('#view')), 'no sign-in there, the card instead');
-  await a.tap('.moved a.btn'); await wait(800); ok(a.p.url().startsWith(NEW) && await a.tab() === 'welcome', 'its button opens the new address', a.p.url());
-  await a.p.setInputFiles('#importf', file); await wait(600); await a.tap('[data-act="restoreok"]'); await wait(900);
-  ok(await a.tab() === 'today' && core(await a.state()).targets.kcal === 1730, 'and the backup comes in there', await a.tab());
-  for (const f of ['privacy.html', 'delete-account.html']) { await b.p.goto(OLD + f); await wait(400); ok(b.p.url() === NEW + f, `${f} is redirected`, b.p.url()); }
-  const r = await b.p.goto(OLD + 'yt.html?v=x').catch((e) => e); ok(b.p.url().startsWith(OLD) && r.status() === 200, 'the video relay is not', b.p.url());
-  await a.ctx.close(); await b.ctx.close();
+  // Closed on 28 December 2026: it leads to the new one, also for a browser that kept a copy of the app and a log there.
+  const b = await w.phone('oldblank', { at: OLD });
+  for (const [f, to] of [['', ''], ['#progress', '#progress'], ['privacy.html', 'privacy.html'], ['delete-account.html', 'delete-account.html']]) { await b.p.goto('about:blank'); await b.p.goto(OLD + f); await wait(500); ok(b.p.url() === NEW + to, `/${f} leads to the new address`, b.p.url()); }
+  const r = await b.p.goto(OLD + 'yt.html?v=x').catch((e) => e); ok(b.p.url().startsWith(OLD) && r.status() === 200, 'the videos of apps installed before still play through it', b.p.url());
+  const sw = await b.p.goto(OLD + 'sw.js').catch((e) => e); ok(b.p.url().startsWith(OLD) && sw.status() === 200, 'and its worker can be replaced by one that goes', b.p.url());
+  await b.ctx.close();
 });
 await step('deleted on the web', async () => {
   const a = await w.phone('del', { save: state }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);

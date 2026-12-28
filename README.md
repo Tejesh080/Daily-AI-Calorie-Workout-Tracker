@@ -8,7 +8,7 @@
 **Cals and Reps: daily AI calories and workouts tracker.**<br>
 A free app for losing fat while eating the food you already eat.<br>
 Log your food with its vitamins and minerals, follow a workout plan you can change,<br>
-and see your weight over time. You don’t need an account, and the app works without internet.
+and see your weight over time. Sign in with Google once, and the app works without internet.
 
 [![CI](https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker/actions/workflows/ci.yml)
 [![Android build](https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Tejesh080/Daily-AI-Calorie-Workout-Tracker/actions/workflows/android.yml)
@@ -35,7 +35,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 - **Nutrients.** Calories, protein, carbs and fat, and up to 25 more: vitamins, minerals, fibre, sugars, saturated fat, cholesterol and omega-3.
 - **Workouts.** A gym plan for 3 or 4 days a week, or a plan for home that needs no equipment. Every exercise comes with a video, and the gym ones with a photo too.
 - **Weight.** The average of the last 7 days, so one salty dinner doesn’t worry you, and around when you reach your goal.
-- **Your data.** Your log stays on your phone, and the app works without internet. No ads. If you want a copy for your next phone, sign in with Google.
+- **Your data.** Your log is on your phone, so the app works without internet, and your Google sign-in keeps a copy for your next phone. No ads.
 
 ## Screens
 
@@ -123,10 +123,10 @@ Your food, weight, workouts and profile stay on your phone. The app talks to oth
 | Service | When | What it gets |
 |---|---|---|
 | Open Food Facts | You scan or type a barcode | The barcode number |
-| Open Food Facts, asked by the app’s server | You describe a packaged product to the AI (testers only today) | The product’s name and brand |
+| Open Food Facts, asked by the app’s server | You describe a packaged product to the AI | The product’s name and brand |
 | YouTube (privacy-enhanced mode) | You play a technique video | The video request |
 | Sentry | Something in the app fails, and you turned error reports on (they are off unless you do) | What broke, on which screens, and the versions of the app, the browser and Android or iOS. Never food, weight, a name or anything typed |
-| AI meal logging (testers only today) | You describe or photograph a meal | The text or photo, through the app’s server (Supabase) to an outside AI service. For a packaged product also the country, to find it as it is sold there |
+| AI meal logging | You describe or photograph a meal | The text or photo, through the app’s server (Supabase) to an outside AI service. For a packaged product also the country, to find it as it is sold there |
 | Vercel Web Analytics | You use the website (not the Android app) | Page views: the screen name, page address, referring site, and the browser, operating system, device type and country worked out from the request, with no cookies |
 
 The website is hosted on Vercel, which, like any web host, sees standard request details. In the Android app a technique video plays through a small page on that website, so Vercel also sees which video was asked for. The full privacy policy is in [docs/PRIVACY.md](docs/PRIVACY.md), and [SECURITY.md](SECURITY.md) explains how to report a security problem.
@@ -215,7 +215,7 @@ Barcodes add any packaged food from Open Food Facts, and your own foods and reci
 
 Describe a meal in words, or take a photo of the plate or of a nutrition label, and check every item before anything is saved: rename it, set exact grams or change any number. Numbers read off a label are used as printed. It runs through a server function so no key is ever in the app, and it is tested against a set of real meals with known answers (`npm run eval`).
 
-It works today for testers only. It will come with an optional ₹30 a month tier after launch; food search, dishes, workouts and progress stay free.
+It is on for everyone who is signed in, with 10 free uses a day. More will come with an optional ₹30 a month tier after launch; food search, dishes, workouts and progress stay free.
 
 </details>
 

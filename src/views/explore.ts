@@ -171,11 +171,6 @@ const more = (total: number, n: number, a: string) => (total > n ? `<button clas
 export const exploreHtml = () =>
   `<div class="xfind" role="search"><input id="exq" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Dish or ingredient" aria-label="Search dishes and ingredients" value="${esc(E.q)}"><button class="chip xdiet" data-act="exeats" aria-haspopup="dialog"><span class="sr">How you eat and what you leave out: </span><span>${dietLabel()}</span>${tuneSvg}</button></div><p class="sr" role="status" id="exsaid"></p><div id="exres">${searching() ? results() : landing()}</div>`;
 
-/** Opens Explore at a meal, from the log sheet. */
-export function exploreMeal(slot: Slot) {
-  resetExplore();
-  E.meal = slot;
-}
 /** Shows what was typed. Only the part under the box is drawn: with the cursor in it, the screen itself waits. */
 export function setSearch(q: string) {
   E.q = q;

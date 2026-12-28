@@ -10,8 +10,8 @@ Only the latest version of the app gets fixes.
 
 ## What the app protects
 
-- **Your log stays on your phone.** Food, weight, workouts and profile live in the app's own storage. Nothing is
-  sent anywhere unless you sign in, use a feature that needs it or turn error reports on (the website also counts page views);
+- **Your log stays on your phone.** Food, weight, workouts and profile live in the app's own storage, with a
+  copy in your account. Nothing else is sent anywhere unless you use a feature that needs it or turn error reports on (the website also counts page views);
   every service the app talks to, and what it sends, is in
   [docs/PRIVACY.md](docs/PRIVACY.md).
 - **Only the app's own code runs.** The page carries a strict Content-Security-Policy (`index.html`, and the same
@@ -19,7 +19,7 @@ Only the latest version of the app gets fixes.
   privacy policy. `tests/csp.test.ts` fails if the two fall out of step or a service the app calls is missing.
 - **Text from food databases, the AI and web pages is escaped** before it reaches the page (`esc()`), and the app
   never links out to a page the AI found.
-- **No secrets in the app or the repository.** The AI provider key and the tester code are Supabase secrets; the key
+- **No secrets in the app or the repository.** The AI provider key and the code of the paid tests are Supabase secrets; the key
   used by the AI test set is a GitHub Actions secret. The Supabase key in `src/config.ts` is the public one, and
   every database function checks the signed-in user (`auth.uid()`) or is closed to the app altogether.
 - **AI logging** is limited per day on the server, refuses anything over the size limits before the provider sees it,

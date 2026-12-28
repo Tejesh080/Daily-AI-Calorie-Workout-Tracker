@@ -22,8 +22,7 @@ import { pruneSignedOut } from './clear';
 import { loadDB } from './foods';
 import { syncReminders } from './views/remind';
 import { loadState, requestPersist, type State } from './state';
-import { loadTester } from './tester';
-import { goesOn } from './moved';
+import { dropOldCode, followAi } from './aiaccount';
 import { selectOnFocus, today } from './util';
 import { onTabTap, seeDiary } from './views/today';
 import './views/food';
@@ -152,14 +151,6 @@ for (const k of ['online', 'offline']) window.addEventListener(k, () => tab === 
 window.addEventListener('hashchange', hashMoved);
 window.addEventListener('popstate', stepMoved);
 
-const LIVE = import.meta.env.VITE_LIVE_URL as string | undefined;
-if (LIVE && /claude|anthropic/i.test(location.hostname)) {
-  const b = document.createElement('div');
-  b.className = 'preview-note';
-  b.innerHTML = `Preview inside Claude: videos, barcode scanning and installing work in the full app at <a href="${LIVE}" target="_blank" rel="noopener">${LIVE.replace('https://', '')}</a>`;
-  document.body.prepend(b);
-}
-
 applyTextScale();
 setGlass();
 /** Work the first screen does not need waits until the phone is idle. */
@@ -174,10 +165,9 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     idle(() => noteClosed(e, isNative() ? 'android' : 'web'));
     return;
   }
-  if (goesOn(data)) return;
   setState(data);
   seeDiary(); // food added from here on opens its meal on Today, wherever it was added
-  await loadTester();
+  followAi();
   if (!signedInHere()) await pruneSignedOut();
   markSaved();
   // Back from Google on the website: Settings has the line that says who is signed in, and a new phone stays at the welcome
@@ -197,6 +187,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     lookAtNumbers(() => S, idle);
   }
   askReports();
+  idle(dropOldCode);
   void lookForHealth();
   void syncHealth();
   requestPersist();

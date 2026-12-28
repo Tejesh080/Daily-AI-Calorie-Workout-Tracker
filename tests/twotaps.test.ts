@@ -6,14 +6,13 @@ import { today } from '../src/util';
 import { standIn } from './page';
 
 // One tap that throws something away, with no way back (the review of 23 December 2026): targets the person had typed, a
-// recipe half written, the tester code, and changes to a food that "Open again" opened over. And water that was not added.
+// recipe half written, and changes to a food that "Open again" opened over. And water that was not added.
 const page = standIn();
 const app = await import('../src/app');
 const { isArmed, disarm } = app;
 const settings = await import('../src/views/settings');
 const { openEntry } = await import('../src/views/edit');
 const { openAi } = await import('../src/views/ai');
-const tester = await import('../src/tester');
 const { logWater } = await import('../src/views/water');
 for (const v of ['recipe', 'pro', 'food', 'unsaved']) await import(`../src/views/${v}.ts`);
 
@@ -62,16 +61,6 @@ describe('takes a second tap', () => {
     expect(page.html()).toContain('>Tap again to empty it<');
     again('rreset');
     expect(page.html()).not.toContain('Dal tadka');
-  });
-
-  it('AI logging turned off, which forgets the code', async () => {
-    await tester.setTester('a-long-tester-code');
-    app.openSheet('pro');
-    tap('protesteroff');
-    expect(tester.testerOn()).toBe(true);
-    expect(page.html()).toContain('>Tap again to turn it off<');
-    again('protesteroff');
-    await vi.waitFor(() => expect(tester.testerOn()).toBe(false));
   });
 });
 

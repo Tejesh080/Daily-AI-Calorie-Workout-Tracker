@@ -12,7 +12,7 @@ import { applyRecord, recKey, recName, toRecords } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
 import { dropAside, loadAside, loadBackup, loadMeta, saveAside, saveBackup, saveMeta } from './store';
-import { followAi } from '../tester';
+import { followAi } from '../aiaccount';
 import { goesDirect, sha256Hex, toGoogle, type Back } from './google';
 import { dropCode, leaveCode, leavesCode } from './handover';
 import { AUTH_KEY, accountFull, forgetSession, savedUser, setSync, setSyncStatus, signedInHere, wentElsewhere, whoseLog } from './hook';

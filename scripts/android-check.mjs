@@ -664,12 +664,28 @@ async function overTheTarget(name) {
   if (!/\bover\b/.test(card.cls) || /\bcross\b/.test(card.cls) || card.old) throw new Error(`the card did not settle in red: ${JSON.stringify(card)}`);
 }
 
+/**
+ * Past the start page. Google is the only way in (owner, 28 December 2026), and an emulator has no Google account: the check says what the
+ * app says itself once somebody is signed in, "go to the first question". What follows is a phone with a log that is in no account.
+ */
+async function pastTheStartPage() {
+  const ways = await page.$$eval('.ws.s0 button', (l) => l.map((b) => b.innerText.trim()));
+  if (ways.join() !== 'Continue with Google') throw new Error(`The start page offers something else than Google: ${ways.join(', ')}`);
+  await page.evaluate(() => {
+    const b = Object.assign(document.createElement('button'), { type: 'button' });
+    Object.assign(b.dataset, { act: 'wstep', k: '1' });
+    document.querySelector('form[data-form=welcome]').append(b);
+    b.click();
+    b.remove();
+  });
+}
+
 // ---------- 1. First launch, light mode, onboarding ----------
 await launch('light-first');
 await shot('light-welcome');
 await metrics('welcome');
 await step('onboarding', async () => {
-  await page.click('[data-act=wstep][data-k="1"]'); // without an account
+  await pastTheStartPage();
   await sleep(600);
   await shot('light-welcome-step1');
   await page.click('[data-act=psex][data-k=m]');
@@ -691,6 +707,11 @@ await step('onboarding', async () => {
   await sleep(1500);
 });
 await shot('light-today-empty');
+await step('a log in no account', async () => {
+  if (!/Sign in to keep your log/.test(await page.innerText('#view'))) throw new Error('Today does not say how to keep a log that is in no account');
+  await page.click('[data-act=homelater]'); // for a week, so for the rest of this check
+  await sleep(600);
+});
 await metrics('today');
 await step('today bottom', async () => {
   await bottom();
@@ -915,7 +936,7 @@ await step('progress weight keyboard', async () => {
   await hideKeyboard();
   await back();
 });
-// "Take a photo" opens the phone's camera, not the photo picker. AI logging needs a tester code, so the check puts the
+// "Take a photo" opens the phone's camera, not the photo picker. AI logging needs somebody signed in, so the check puts the
 // same kind of box on the page and taps it with a real finger.
 await step('camera for a photo', async () => {
   await go('today');
@@ -943,23 +964,25 @@ await step('camera for a photo', async () => {
   await page.evaluate(() => document.getElementById('camtest')?.remove());
   if (!opened) throw new Error(`Take a photo did not open the camera: ${front}`);
 });
-// A meal logged from a photo keeps it, as a file of the app (src/photos.ts), which no check of the website can see. The tester
-// code and the AI's answer are stand-ins, so nothing is sent and nothing is paid for.
+// A meal logged from a photo keeps it, as a file of the app (src/photos.ts), which no check of the website can see. The person
+// signed in and the AI's answer are stand-ins, so nothing is sent and nothing is paid for.
 await step('the photo of a meal', async () => {
-  const put = (code) =>
+  // Somebody signed in, as the app knows it from the session on the phone; afterwards nobody again, with nothing left of them.
+  const signedIn = (yes) =>
     page.evaluate(
-      (code) =>
+      (yes) =>
         new Promise((res, rej) => {
+          if (yes) localStorage.setItem('calsandreps-auth', JSON.stringify({ access_token: 'a.b.c', refresh_token: 'r', token_type: 'bearer', expires_in: 1e9, expires_at: 4e9, user: { id: 'check', email: 'check@example.com' } }));
+          else localStorage.removeItem('calsandreps-auth');
           const q = indexedDB.open('cutto90', 1);
           q.onerror = () => rej(q.error);
           q.onsuccess = () => {
             const t = q.result.transaction('kv', 'readwrite');
-            if (code) t.objectStore('kv').put(code, 'tester');
-            else t.objectStore('kv').delete('tester');
+            if (!yes) for (const k of ['sync', 'backup-before-sync']) t.objectStore('kv').delete(k);
             t.oncomplete = () => (q.result.close(), res());
           };
         }),
-      code,
+      yes,
     );
   const again = async () => {
     await page.reload();
@@ -973,11 +996,11 @@ await step('the photo of a meal', async () => {
   await page.addInitScript(() => {
     const f = window.fetch;
     const item = (name, grams, kcal) => ({ name, search: name, portion: '1 serving', grams, kcal, protein: 9, carbs: 30, fat: 8, from: 'estimate', packaged: false, confidence: 'high' });
-    window.fetch = (u, o) => (String(u).includes('ai-food') ? Promise.resolve(new Response(JSON.stringify(/image/.test(o?.body ?? '') ? { title: 'Dosa with chutney', note: '', left: 9, items: [item('Masala dosa', 180, 320), item('Coconut chutney', 60, 110)] } : { error: 'empty' }), { status: 200 })) : f(u, o));
+    window.fetch = (u, o) => (/supabase\.co/.test(u) && !/ai-food/.test(u) ? Promise.reject(new TypeError('Not in this check')) : String(u).includes('ai-food') ? Promise.resolve(new Response(JSON.stringify(/image/.test(o?.body ?? '') ? { title: 'Dosa with chutney', note: '', left: 9, items: [item('Masala dosa', 180, 320), item('Coconut chutney', 60, 110)] } : { error: 'empty' }), { status: 200 })) : f(u, o));
     window.__aiStandIn = true;
   });
   await go('today');
-  await put('CHECK');
+  await signedIn(true);
   await again();
   if (!(await page.evaluate(() => window.__aiStandIn))) throw new Error('The stand-in for the AI is not in place, so no photo is sent');
   try {
@@ -1067,7 +1090,7 @@ await step('the photo of a meal', async () => {
     if (left.length) throw new Error(`Delete photo left files behind: ${left.join(', ')}`);
     if (await page.locator('#view button.mpic').count()) throw new Error('The photo is still on Today after Delete photo');
   } finally {
-    await put('');
+    await signedIn(false);
     await again();
   }
 });
@@ -1460,7 +1483,7 @@ await step('bigtext onboarding', async () => {
   await launch('bigtext-fresh');
   await shot('bigtext-welcome-1');
   await whole('bigtext welcome 0');
-  await page.click('[data-act=wstep][data-k="1"]');
+  await pastTheStartPage();
   await sleep(900);
   await shot('bigtext-welcome-1b');
   await whole('bigtext welcome 1');

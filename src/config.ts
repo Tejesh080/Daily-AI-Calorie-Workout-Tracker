@@ -4,6 +4,8 @@ export const SUPABASE_URL = 'https://yqgvnqeexiytedrwjkzw.supabase.co';
 export const SUPABASE_ANON =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxZ3ZucWVleGl5dGVkcndqa3p3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1Mzc1MDUsImV4cCI6MjExMTExMzUwNX0.kOKDT-U0rGHfhUyn7-50ROAlxT6qVTjk0_mN1sUlEYE';
 export const AI_FN = `${SUPABASE_URL}/functions/v1/ai-food`;
+/** The website, where Google brings people back to. */
+export const SITE = 'https://calsandreps.vercel.app/';
 /**
  * The Google Cloud "Web application" OAuth client id, used for Google sign-in on Android (Credential Manager) and by
  * Supabase. Public by design, like the key above; the client secret lives only in Supabase. Empty until the owner

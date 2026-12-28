@@ -43,7 +43,7 @@ describe('privacy policy', () => {
 // with accounts once it is on (GOOGLE_WEB_CLIENT_ID). Whoever switches sign-in on and forgets the policy fails here.
 describe('the policy and Google sign-in', () => {
   const source = readFileSync('docs/privacy-policy.md', 'utf8');
-  const off = policy(source, false) as { md: string; html: string }, on = policy(source, true) as { md: string; html: string };
+  const off = policy(source, false) as { md: string; html: string }, on = policy(source, true, TELL_WORKOUT) as { md: string; html: string };
   it('publishes the version that is true today (run npm run privacy after a change)', () => {
     const now = GOOGLE_WEB_CLIENT_ID ? on : off;
     expect(md).toBe(now.md);
@@ -58,6 +58,10 @@ describe('the policy and Google sign-in', () => {
       expect(on.md, s).toContain(s);
     expect(on.md).not.toMatch(/There are no accounts|only on your device|not sent to us/);
     expect(on.html).toContain('<a href="https://calsandreps.vercel.app/delete-account.html">');
+  });
+  it('speaks of workouts told in one’s own words only once that is switched on', () => {
+    expect((policy(source, true, true) as { md: string }).md).toContain('what you did in a workout, those words go the same way');
+    expect((policy(source, true, false) as { md: string }).md).not.toContain('those words go the same way');
   });
   it('leaves no marks of its making behind, and no em dash', () => {
     for (const v of [off.md, off.html, on.md, on.html]) expect(v).not.toMatch(/^\{|\*\*.*<|—/m);

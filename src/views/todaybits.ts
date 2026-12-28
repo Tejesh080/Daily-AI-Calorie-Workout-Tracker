@@ -106,14 +106,6 @@ export function stripEnd(view: string, todayIso: string): string {
   return end > todayIso ? todayIso : end;
 }
 
-const SMALL = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
-/** The start of a sentence, for a spoken name: up to its first comma or full stop, at most `n` words, not ending on a small word. */
-export function firstWords(s: string, n = 5): string {
-  const w = s.split(/[,.](?:\s|$)/)[0].trim().split(/\s+/).slice(0, n);
-  while (w.length > 1 && SMALL.has(w[w.length - 1].toLowerCase())) w.pop();
-  return w.join(' ');
-}
-
 // ---------- dashboard tiles ----------
 
 /**

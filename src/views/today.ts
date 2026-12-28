@@ -31,7 +31,6 @@ import { setWaterDay } from './water';
 import { atGoal } from '../trend';
 import { GLASS, mlText, waterDone, waterGoal, waterOf } from '../water';
 import { openWeight } from './weight';
-import { movedCard } from './moved';
 import { fullCard, homeCard } from './homecard';
 
 // ---------- drawing ----------
@@ -321,7 +320,7 @@ export function vToday() {
     d = viewDay(),
     isToday = d === t;
   noticeFood(d);
-  return `<section class="wrap">${movedCard()}${homeCard()}${fullCard()}${healthOffer()}${weekHtml(d)}
+  return `<section class="wrap">${homeCard()}${fullCard()}${healthOffer()}${weekHtml(d)}
   ${heroHtml(d, isToday)}
   ${isToday ? weekLine() : ''}
   <h2 class="sr">Meals</h2>

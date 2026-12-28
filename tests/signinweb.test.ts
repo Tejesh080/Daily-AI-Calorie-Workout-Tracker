@@ -171,15 +171,17 @@ describe('the welcome', () => {
     app.setState(defaultState());
     await back('?error=access_denied', true);
     const out = settings.vWelcome();
-    expect(out).toContain('<p class="warn" role="alert">Google closed without signing you in. Try again, or start without an account and sign in later.</p>');
-    expect(out).toContain('Start without an account');
+    expect(out).toContain('<p class="warn" role="alert">Google closed without signing you in. Try again, or choose another Google account.</p>');
+    expect(out).toContain('Continue with Google');
   });
-  it('offers the ways back, and says who is signed in once someone is', async () => {
+  it('offers Google and nothing else, and says who is signed in once someone is', async () => {
     vi.stubGlobal('location', { hash: '', search: '', pathname: '/', origin: 'https://calsandreps.vercel.app', hostname: 'calsandreps.vercel.app' });
     app.setState(defaultState());
     const out = settings.vWelcome();
-expect(out).toMatch(/data-act="signin"><svg class="glogo"[\s\S]*?<\/svg>Continue with Google<\/button>[\s\S]*Start without an account<\/button>[\s\S]*Restore a backup/);
-    expect(out).toContain('Everything stays on this phone unless you sign in');
+    expect(out).toMatch(/data-act="signin"><svg class="glogo"[\s\S]*?<\/svg>Continue with Google<\/button>/);
+    expect(out).not.toMatch(/without an account|unless you sign in|data-act="wstep" data-k="0"/);
+    // A backup from before waits behind the sign-in, on the first of the questions.
+    expect(out.indexOf('Restore a backup')).toBeGreaterThan(out.indexOf('data-act="psex"'));
     setSync({ changed: () => {}, now: async () => {} }, 'priya@example.com');
     const inn = settings.vWelcome();
     expect(inn).toMatch(/<span>Signed in as <b>priya@<wbr>example\.<wbr>com<\/b><\/span><span id="syncst">Starting<\/span><button type="button" class="link" data-act="wzout">Sign out<\/button>/);

@@ -6,7 +6,9 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 ## Start here, 28 December 2026
 
-**On main and live:** everything up to `ec54f7f`, the muscles in 3D (#251). **On the work branch, `claude/ecstatic-hawking-tj8ocg`:** what is not on main, which is "Tell it your workout" and these notes. Nothing goes to main, to the live server or to the live database without the owner's yes, each time.
+**Google is the only way in, and the old web address is closed** (owner, 28 December 2026: “there should be only one option to sign in, that’s Google ... remove access via continue without account ... close all the open ends”). The start page has one button; no start without an account and no tester code; a backup is restored after signing in. Whoever has a log without an account keeps it, and Today asks them to sign in. The old address leads straight to the new one. What that asks of the store: a Google account for the reviewers, and Supabase Pro sooner (`docs/RELEASE_CHECKLIST.md`). Rules: `docs/rules/accounts.md`.
+
+**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `claude/ecstatic-hawking-tj8ocg`.
 
 **Ready, and switched off: "Tell it your workout" on Train.** After training, someone types or says what they did, the AI writes it down as exercises and sets, and they check it before it is saved. The app, the server part, the texts and the tests are done, and the real AI read 40 told workouts three times each without a fault (120 of 120). It is off (`TELL_WORKOUT` in `src/config.ts`) until the owner says yes to three things: the cost, the new paragraph in the privacy policy, and the deploy of `ai-food`. The order is in `docs/superpowers/specs/2026-12-28-tell-your-workout-design.md`, "To switch it on".
 

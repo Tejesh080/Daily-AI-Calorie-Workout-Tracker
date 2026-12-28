@@ -2,11 +2,11 @@
 
 Last updated: 28 December 2026
 
-Cals and Reps is a fitness and nutrition tracker. It is built so that your information stays on your device. It works without an account. If you choose to sign in with Google, a copy of what you log is kept in your account.
+Cals and Reps is a fitness and nutrition tracker. It is built so that your information is yours. You sign in with Google to use it. What you log is stored on your device, and a copy is kept in your account.
 
 ## What the app stores
 
-Your profile (sex, age, height, weights), daily targets, food log, custom foods, workout log, weigh-ins and body measurements are stored on your device, in your browser's or app's local storage. Unless you sign in, they are kept nowhere else by us. There is no advertising.
+Your profile (sex, age, height, weights), daily targets, food log, custom foods, workout log, weigh-ins and body measurements are stored on your device, in your browser's or app's local storage. A copy is kept in your account (see Your account), and nowhere else by us. There is no advertising.
 
 Your phone's own backup can hold a copy too. If backup is switched on in Android's settings, Android may save the app's data in your own Google Drive, and an iPhone may include it in its iCloud backup. You control that copy in your phone's settings. We can't see it. In the Android app, the photos of your meals are left out of it.
 
@@ -14,7 +14,7 @@ Your phone's own backup can hold a copy too. If backup is switched on in Android
 
 ## Your account
 
-Signing in is optional. If you sign in with Google to back up and sync, a copy of your data is kept in your account, so that you still have it if you lose your phone and can use it on another one.
+You need an account to start using the app, and signing in with Google is the only way to make one. A copy of your data is kept in it, so that you still have it if you lose your phone and can use it on another one. If you started before 28 December 2026 without an account, your log stays on your phone only, until you sign in.
 
 - **From Google:** your name, your email address, a link to your profile picture, and the number Google uses for your account. We never see your Google password.
 - **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, water and steps, weigh-ins, body measurements, finished workouts and training plan. If you used an earlier version, its meal plan and shopping list too. Steps, weigh-ins and workouts include those read from Health Connect, if you connected it.
@@ -48,11 +48,9 @@ Error reports are off unless you turn them on. You are asked when you set up the
 
 AI food logging is optional and only runs when you use it. When you describe a meal or take a photo for it, the text you typed or the photo is sent over an encrypted connection to the app's server (Supabase), which passes it to an outside AI service to work out the foods and their nutrition. Your name, email, weight, profile and food log are never sent to that service. The server does not keep your text or photo (a small copy of the photo stays on your device, see What the app stores); it keeps only a count of how many AI logs were used on a day, to apply the daily limit. That service's own privacy policy applies to the text or photo it receives.
 
-When you tell the app on Train in your own words what you did in a workout, those words go the same way, to work out the exercises, sets and activities. If you then ask for a change, what the screen shows of that workout goes with it. Your body weight, your earlier workouts and what comes from Health Connect are never sent. The server keeps none of it, and counts it as one AI log of that day.
-
 For a packaged food with a brand, the server also looks for the product's nutrition panel. It first sends the product's name and brand to Open Food Facts (openfoodfacts.org), and nothing else. If the product is not there, the AI service may search the web for it, using the food's name, the words you typed and the country your request came from. The server works out the country from the connection, only to find the product as it is sold there, and does not keep it. Open Food Facts and the websites see a request from the server or from the AI service, not from your phone. The check screen names the website the numbers came from and links to it.
 
-AI food logging is on for everyone who is signed in, and for testers with a code. If you are signed in, our server sees which account is asking, so that it can count its logs. The AI service, Open Food Facts and the websites are never told.
+AI food logging is on for everyone who is signed in. Our server sees which account is asking, so that it can count its logs. The AI service, Open Food Facts and the websites are never told.
 
 Nothing is saved to your log until you check it and tap Add or Save.
 

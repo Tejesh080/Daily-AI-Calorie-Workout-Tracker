@@ -14,9 +14,9 @@ describe('Pro promises match the server', () => {
     expect(settings).not.toContain('Coming soon');
     expect(settings).not.toContain('a month');
     expect(settings).not.toContain('procard');
-    // testers still reach the code from About
+    // what AI logging is, from About; there is no second way in with a code (owner, 28 December 2026)
     expect(settings).toContain('data-act="pro"');
-    expect(read('src/views/pro.ts')).toContain('Have a tester code?');
+    expect(read('src/views/pro.ts')).not.toMatch(/tester code|protester/i);
   });
   it('says as many free meals a day as the server gives, and everyone together has a limit', () => {
     const fn = read('supabase/functions/ai-food/index.ts');

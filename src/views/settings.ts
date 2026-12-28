@@ -6,7 +6,6 @@ import { S, act, adopted, arm, beforeSettings, inner, leavers, movers, putBack, 
 import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, TARGET_RANGE, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, workoutDays, type BackupSummary, type Move, type State } from '../state';
-import { testerOn } from '../tester';
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
 import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } from '../native';
 import { canReport, crashWanted, letCrashReports } from '../crash';
@@ -22,7 +21,7 @@ import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { goSvg } from './menudish';
 import { pill, refuse, wrongBox } from '../feedback';
-import { cookiesCome, homeFirst } from './homecard';
+import { cookiesCome } from './homecard';
 import { followMove, inProgress, planForMove } from '../logic';
 import { healthHere, healthLine, healthPage } from './healthconnect';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
@@ -30,7 +29,6 @@ import { accountsHere, onOtherLog, onSyncStatus, savedUser, signedInHere, status
 import { asideWaits } from '../sync/aside';
 import { noteThen, takeThen } from '../comeback';
 import { openAi, wanted } from './pro';
-import { movedCard, saveWord } from './moved';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -203,10 +201,12 @@ const REPORTS: [title: string, line: string] = ['Send error reports', 'What brok
 /** Off until the person turns it on: error reports are asked once, on the last step. */
 let wCrash = false;
 let wStep = 1;
-const W_TITLES = [APP_NAME, 'Your goal', 'How you eat and move'];
+const W_TITLES = ['About you', 'Your goal', 'How you eat and move'];
 /** The header for a welcome step: the step's name, with its place in the three steps as the small line. */
-export const welcomeHead = (n: number) => (n ? { title: n === 1 && offered() ? 'About you' : (W_TITLES[n - 1] ?? W_TITLES[0]), sub: `Step ${n} of 3` } : { title: APP_NAME, sub: 'Food, workouts and weight' });
+export const welcomeHead = (n: number) => (n ? { title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 3` } : { title: APP_NAME, sub: 'Food, workouts and weight' });
 
+/** What the button that saves a backup says: a phone hands the file to its share sheet, a browser downloads it. */
+const saveWord = () => (isNative() || onIos() ? 'Save backup' : 'Download backup');
 /** The button that opens a backup, on the welcome and in Settings, and the file box behind it. */
 const pickBackup = (look: string, text: string) =>
   `<button type="button" class="${look}" data-act="pickfile" data-k="importf">${text}</button><input id="importf" type="file" accept="application/json,.json" hidden>`;
@@ -214,30 +214,31 @@ const pickBackup = (look: string, text: string) =>
 const homeMove = () =>
   inAccount()
     ? `<p class="note">The browser may delete what is on this phone after a week without a visit. The app on your Home Screen keeps it. <button type="button" class="link" data-act="homehow">Show me how</button>${cookiesCome() ? '' : ' Sign in there with the same Google account.'}</p>`
-    : `<p class="note">The browser may delete all of it after a week without a visit. The app on your Home Screen keeps it. To move there:</p><ol class="cues" style="margin:0 0 14px"><li>Tap Save backup, then Save to Files.</li><li>Put the app on your Home Screen. <button type="button" class="link" data-act="homehow">Show me how</button></li><li>Open the new icon and tap Restore a backup.</li></ol>`;
+    : `<p class="note">The browser may delete all of it after a week without a visit. <button type="button" class="link" data-act="signin">Sign in with Google</button> first: your account keeps it, and the app on your Home Screen has it too.</p>`;
 
 export function vWelcome() {
   // Nothing chosen yet, also when someone else starts after "Delete all my data".
   sexPick = dietPick = movePick = null;
   wDays.splice(0, wDays.length, 0, 1, 3, 4);
   wCrash = false;
-  // Whoever is signed in already, or cannot be here, starts with the questions.
-  wStep = hasHello() || hello.wait ? 0 : 1;
+  // Google first (owner, 28 December 2026: "only one option to sign in"). Whoever is signed in already starts with the questions.
+  const first = !inAccount() || !!hello.wait;
+  wStep = first ? 0 : 1;
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
   // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
   const ws = (n: number, name: string) => `<div class="ws s${n}" role="group" aria-label="${name}" tabindex="-1">`;
   const art = `<div class="wartbox">${welcomePics()}</div>
    <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
-   <p class="kc">Write down what you eat and train, free and without internet. Everything stays on this phone${offered() ? ' unless you sign in' : ''}.</p>`;
+   <p class="kc">Write down what you eat and train. It’s free, and once you’re in it works without internet.</p>`;
   return `<section class="wrap"><form data-form="welcome" class="wz" data-step="${wStep}" novalidate>
   <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
   <p class="sr" id="wzc" aria-live="polite">${wStep ? 'Step 1 of 3' : ''}</p>
-  ${hasHello() ? `${ws(0, APP_NAME)}${art}${helloBox()}</div>` : ''}
-  ${ws(1, 'About you')}
-   ${offered() ? '' : art}${offered() ? wzBack() : ''}${homeFirst()}<div class="card">${offered() ? '' : '<h2>About you</h2>'}<div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
-   <div class="row wzn">${hasHello() ? back(0) : ''}${next(2)}</div>
-   ${offered() ? '' : wzBack()}
+  ${first ? `${ws(0, APP_NAME)}${art}${helloBox()}</div>` : ''}
+  ${ws(1, W_TITLES[0])}
+   ${wzBack()}<div class="card"><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
+   <div class="row wzn">${next(2)}</div>
+   <div class="row wzfile">${pickBackup('link', 'Restore a backup')}</div>
   </div>
   ${ws(2, W_TITLES[1])}
    <div class="card form">${goalField({})}${planFields({})}</div>
@@ -316,8 +317,8 @@ export function welcomeBack() {
   const f = $<HTMLFormElement>('form[data-form="welcome"]');
   if (f && canGoBack()) toStep(f, wStep - 1);
 }
-/** Whether there is a step before this one. */
-export const canGoBack = () => wStep > 1 || (wStep === 1 && offered());
+/** Whether there is a step before this one. Before the first question lies only the way in, and that is behind the person. */
+export const canGoBack = () => wStep > 1;
 
 view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
 
@@ -362,21 +363,17 @@ const offered = accountsHere;
 const inAccount = () => syncRunning() || signedInHere();
 const whose = () => mail(syncEmail() || savedUser().email || '');
 
-/** Whether the welcome opens with the choice between an account and none. */
-const hasHello = () => offered() && !inAccount();
 /** What the opening screen is waiting for, or why nobody is signed in: it stays there, where a message would be gone in a moment. */
 const hello = { wait: '', why: '' };
 const G =
   '<svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.8 24c0-1.6.3-3.1.8-4.6l-8-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
-/** The first choice of the welcome: an account, none, or a backup from before. */
+/** The way in: an account with Google, and nothing else. */
 const helloBox = () =>
   `<div class="stack12 wzhello">${
     hello.wait
       ? `<div role="status">${pill(hello.wait)}</div>`
       : `${hello.why ? `<p class="warn" role="alert">${esc(hello.why)}</p>` : ''}<button type="button" class="btn wide gbtn" data-act="signin">${G}Continue with Google</button>
-   <p class="note">Keeps a copy of what you write down, and turns on AI logging.</p>
-   <button type="button" class="ghost wide" data-act="wstep" data-k="1">Start without an account</button>
-   <div class="row wzfile">${pickBackup('link', 'Restore a backup')}</div>`
+   <p class="note">Your account keeps a copy of what you write down, and turns on AI logging.</p>`
   }</div>`;
 /** Says on the opening screen what is going on; the rest of the welcome stays as it is. False when it is not on show. */
 function sayHello(wait: string, why = ''): boolean {
@@ -388,20 +385,16 @@ function sayHello(wait: string, why = ''): boolean {
 
 /**
  * Under the first step of the welcome. Signed in there, it says who that is and how far the account's data has come, and lets
- * the person take the other of two Google accounts. Where no account is offered, the way back is a backup.
+ * the person take the other of two Google accounts.
  */
 const wzBack = () =>
-  offered()
-    ? !inAccount()
-      ? '<div class="note wzback" hidden></div>'
-      : `<div class="note wzback">${wentElsewhere.yes ? '<b>Everything was deleted on another phone with this account, so it is gone here too.</b>' : ''}<span>Signed in${whose() && ` as <b>${whose()}</b>`}</span><span id="syncst">${statusLine(syncStatus())}</span><button type="button" class="link" data-act="wzout">Sign out</button></div>`
-    : `<div class="note wzback"><span>Used Cals and Reps before?</span>${pickBackup('link', 'Restore a backup')}</div>`;
+  !inAccount()
+    ? '<div class="note wzback" hidden></div>'
+    : `<div class="note wzback">${wentElsewhere.yes ? '<b>Everything was deleted on another phone with this account, so it is gone here too.</b>' : ''}<span>Signed in${whose() && ` as <b>${whose()}</b>`}</span><span id="syncst">${statusLine(syncStatus())}</span><button type="button" class="link" data-act="wzout">Sign out</button></div>`;
 /** The welcome itself is drawn once, so this line is drawn again by itself. */
 function drawBack() {
   const el = document.querySelector('.wzback');
   if (el) el.outerHTML = wzBack();
-  // Signed in, everything typed here comes along.
-  if (inAccount()) document.querySelector('.homec.first')?.remove();
 }
 
 const ACCOUNT = 'Back up and sync';
@@ -454,7 +447,7 @@ function notSignedIn(why: string) {
 }
 const CANCELLED = 'Sign-in cancelled';
 /** On the start page. Google says "cancelled" as well to somebody it does not let in, who has just chosen an account: without a word the buttons looked dead. */
-const NOBODY = 'Google closed without signing you in. Try again, or start without an account and sign in later.';
+const NOBODY = 'Google closed without signing you in. Try again, or choose another Google account.';
 /**
  * The first sync is over. A new phone (`had` nothing of its own) shows Today by now, with what came down (showPulled() in
  * src/sync/account.ts); with nothing in the account the welcome stays, to be filled in.
@@ -506,12 +499,12 @@ let stays: string | null = null;
 /**
  * Signing out leads back to the start page, and nothing of the person can be opened on this phone until they sign in again
  * (owner, 27 December 2026: "I can access everything even after logging out"; until then the first of two buttons kept it
- * all open). It takes nothing away that the account does not hold: then the sheet says why, and offers to go on without an account.
+ * all open). It takes nothing away that the account does not hold: then the sheet says why, and the person stays signed in.
  */
 sheetView('signout', () => ({
   title: 'Sign out',
   body: stays
-    ? `<p class="warn" role="alert">${esc(stays)}</p><p class="note">Nothing was removed, and you’re still signed in.</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signoutclear">Try again</button><button class="ghost wide" data-act="signoutkeep">Use the app without an account</button></div><p class="note" style="margin-top:10px">Without an account, everything stays open on this phone.</p>`
+    ? `<p class="warn" role="alert">${esc(stays)}</p><p class="note">Nothing was removed, and you’re still signed in.</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signoutclear">Try again</button><button class="ghost wide" data-act="closesheet">Stay signed in</button></div>`
     : `<p class="note">This phone goes back to the start page. Everything you logged stays in your account, and is here again when you sign in.${anyPhoto() ? ' Photos of your meals are only on this phone. They wait here for 30 days.' : ''}</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="signoutclear">Sign out</button><button class="ghost wide" data-act="closesheet">Stay signed in</button></div>`,
 }));
 
@@ -542,17 +535,16 @@ if (typeof addEventListener === 'function') addEventListener('pageshow', (e) => 
 });
 
 let leaving = false;
-async function doSignOut(removeLocal: boolean) {
+async function doSignOut() {
   if (leaving) return;
-  if (removeLocal && inProgress()) return refuse('A workout is in progress. Finish or delete it first, then sign out.');
+  if (inProgress()) return refuse('A workout is in progress. Finish or delete it first, then sign out.');
   leaving = true;
-  if (removeLocal) toast('Saving the last changes to your account');
+  toast('Saving the last changes to your account');
   try {
-    const r = await (await account()).signOut(removeLocal);
+    const r = await (await account()).signOut(true);
     // The account was deleted elsewhere. It says so itself, and everything stays on this phone.
     if (r === 'gone') return closeSheet(), render(true);
     if (r !== 'ok') {
-      if (!removeLocal) return refuse(r);
       stays = r;
       haptic('warning');
       return openSheet('signout');
@@ -561,12 +553,10 @@ async function doSignOut(removeLocal: boolean) {
     leaving = false;
   }
   closeSheet();
-  if (removeLocal) {
-    unsaved.clear();
-    Object.assign(hello, { wait: '', why: '' });
-    go('welcome');
-  } else render(true);
-  toast(removeLocal ? 'Signed out' : 'Signed out. Your data is still here.');
+  unsaved.clear();
+  Object.assign(hello, { wait: '', why: '' });
+  go('welcome');
+  toast('Signed out');
 }
 
 // ---------- settings ----------
@@ -664,7 +654,7 @@ function parts(): Part[] {
     {
       k: 'about', title: 'About', line: `Version ${VERSION}, privacy, credits`,
       html: () => `<div class="card"><p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
-  <p class="note"><button class="link" data-act="pro">AI logging: ${testerOn() ? 'on with a tester code' : inAccount() ? 'on for your account' : 'how to turn it on'}</button></p>
+  <p class="note"><button class="link" data-act="pro">AI logging: ${inAccount() ? 'on for your account' : 'how to turn it on'}</button></p>
   <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p></div>
   <div class="card"><h2>Food data and credits</h2>
   <dl class="credits"><div><dt>US food data</dt><dd>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain</dd></div>
@@ -684,7 +674,7 @@ const partNow = () => parts().find((x) => x.k === inner());
 const setRow = (x: Part) => `<a class="setrow" href="#settings?${x.k}">${SET_ICON[x.k] ?? ''}<span><b>${x.title}</b><small>${x.form && unsaved.has(x.form) ? 'Changed, not saved yet' : x.k === 'account' ? mail(x.line) : esc(withUnits(x.line))}</small></span>${goSvg}</a>`;
 function settingsList() {
   const all = parts();
-  return `${movedCard()}${targetSlab(S.targets, true)}
+  return `${targetSlab(S.targets, true)}
   <div class="card setlist">${all.slice(0, 4).map(setRow).join('')}</div>
   <div class="card setlist">${signRow()}${all.slice(4).map(setRow).join('')}</div>`;
 }
@@ -884,7 +874,7 @@ act({
     const r = await (await account()).signOut(false);
     if (r !== 'ok') return refuse(r);
     haptic('tap');
-    // Back to the choice between an account and none, with nothing typed: it may have been somebody else.
+    // Back to the way in, with nothing typed: it may have been somebody else.
     document.body.dataset.tab = '';
     render(true);
     toast('Signed out');
@@ -895,8 +885,7 @@ act({
   },
   whoseaside: () => whoIs('aside'),
   whoseadd: () => whoIs('add'),
-  signoutkeep: () => void doSignOut(false),
-  signoutclear: () => void doSignOut(true),
+  signoutclear: () => void doSignOut(),
   async delacct() {
     if (!arm('delacct', drawTab('settings', '[data-act="delacct"]'))) return;
     const r = await (await account()).deleteAccount();

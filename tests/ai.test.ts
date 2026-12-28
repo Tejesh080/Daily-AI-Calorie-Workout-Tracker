@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { gramStep, setDB } from '../src/foods';
 import { val } from '../src/nutrients';
-import { AiError, httpTransport, itemVec, matchFood, testerTransport, type AiItem } from '../src/ai';
+import { AiError, httpTransport, itemVec, matchFood, type AiItem } from '../src/ai';
 import { buildMessages, checkInput, cleanCode, extractJson, sanitizeReply, SYSTEM_PROMPT, testerCheck, testerOk } from '../supabase/functions/ai-food/sanitize';
 
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
@@ -169,7 +169,7 @@ describe('talking to the Edge Function', () => {
   });
 });
 
-describe('the tester code, used until sign-in exists', () => {
+describe('the tester code on the server, for the paid tests of the AI', () => {
   it('is accepted only when it matches the secret exactly', () => {
     expect(testerOk('open-sesame-4821', 'open-sesame-4821')).toBe(true);
     expect(testerOk('open-sesame-4822', 'open-sesame-4821')).toBe(false);
@@ -200,65 +200,14 @@ describe('the tester code, used until sign-in exists', () => {
     expect(testerCheck('open-sesame-4821', 'open-sesame-4821')).toBe('ok');
   });
 
-  it('is sent with the public project key, never as a user token', async () => {
-    let seen: RequestInit | undefined;
-    const t = testerTransport('https://x/functions/v1/ai-food', 'anon-key', 'open-sesame-4821', (_u, init) => {
-      seen = init;
-      return Promise.resolve(new Response(JSON.stringify({ items: [{ name: 'Dal', grams: 200, kcal: 180, protein: 10, carbs: 24, fat: 4 }], left: 39 }), { status: 200 }));
-    });
-    const r = await t({ text: 'a bowl of dal' });
-    const h = seen!.headers as Record<string, string>;
-    expect(h['x-tester-code']).toBe('open-sesame-4821');
-    expect(h.Authorization).toBe('Bearer anon-key');
-    expect(h.apikey).toBe('anon-key');
-    expect(r.items[0].name).toBe('Dal');
-    expect(r.left).toBe(39);
-  });
-
-  it('passes on the server reason when the code is wrong or AI is not switched on', async () => {
-    const res = (status: number, body: unknown) => () => Promise.resolve(new Response(JSON.stringify(body), { status }));
-    const wrong = testerTransport('u', 'k', 'nope-nope-nope', res(401, { error: 'signin', message: 'That tester code is not right' }));
-    await expect(wrong({ text: 'dal' })).rejects.toMatchObject({ code: 'signin', message: 'That tester code is not right' });
-    const off = testerTransport('u', 'k', 'open-sesame-4821', res(503, { error: 'off', message: 'AI logging is not switched on yet' }));
-    await expect(off({ text: 'dal' })).rejects.toMatchObject({ code: 'off' });
-  });
 });
 
-describe('checking a tester code before saving it', () => {
-  const res = (status: number, body: unknown) => () => Promise.resolve(new Response(JSON.stringify(body), { status }));
+describe('a tester code, which only the paid tests of the AI use', () => {
   it('reads a code pasted with curly quotes or hidden characters, as a chat app sends it', () => {
     for (const x of ['\u201copen-sesame-4821\u201d', '\u2018open-sesame-4821\u2019', ' \u200bopen-sesame-4821\u00a0', '"open-sesame-4821"', '`open-sesame-4821`']) {
       expect(cleanCode(x), x).toBe('open-sesame-4821');
       expect(testerOk('open-sesame-4821', x), x).toBe(true);
     }
     expect(cleanCode('it\u2019s-a-long-code')).toBe('it\u2019s-a-long-code'); // only a pair around the code goes
-  });
-  it('knows without asking that a code with letters no header can carry is wrong, instead of "No connection"', async () => {
-    const { checkTester } = await import('../src/tester');
-    let asked = 0;
-    const strict = (_u: unknown, init?: RequestInit) => (asked++, new Headers(init!.headers), res(400, { error: 'input' })());
-    expect(await checkTester('open\u2019sesame-4821', strict as typeof fetch, 'u', 'k')).toEqual({ r: 'wrong', why: 'That tester code is not right' });
-    expect(asked).toBe(0);
-  });
-  it('gives up after a while when the server never answers', async () => {
-    const { checkTester } = await import('../src/tester');
-    let signal: AbortSignal | null | undefined;
-    const slow = (_u: unknown, init?: RequestInit) => ((signal = init!.signal), Promise.reject(new DOMException('signal timed out', 'TimeoutError')));
-    expect(await checkTester('open-sesame-4821', slow as typeof fetch, 'u', 'k')).toEqual({ r: 'failed' });
-    expect(signal).toBeInstanceOf(AbortSignal);
-  });
-  it('reads the server answer to an empty request: refused as empty means the code is right', async () => {
-    const { checkTester } = await import('../src/tester');
-    expect(await checkTester('open-sesame-4821', res(400, { error: 'input', message: 'Send a description or a photo' }), 'u', 'k')).toEqual({ r: 'ok' });
-    expect(await checkTester('nope-nope-nope', res(401, { error: 'signin', message: 'That tester code is not right' }), 'u', 'k')).toEqual({ r: 'wrong', why: 'That tester code is not right' });
-    expect(await checkTester('x', () => Promise.reject(new TypeError('fetch failed')), 'u', 'k')).toEqual({ r: 'offline' });
-  });
-  it('passes on why the server refused the code, so a missing secret is not mistaken for a typo', async () => {
-    const { checkTester } = await import('../src/tester');
-    const none = await checkTester('open-sesame-4821', res(401, { error: 'signin', message: 'Tester codes are not set up on the server yet' }), 'u', 'k');
-    expect(none).toEqual({ r: 'wrong', why: 'Tester codes are not set up on the server yet' });
-    // and trouble on the server is not mistaken for a wrong code either
-    for (const [status, body] of [[500, null], [546, { code: 'WORKER_LIMIT', message: 'out of memory' }], [401, { code: 401, message: 'Invalid JWT' }], [503, { error: 'off', message: 'off' }]] as [number, unknown][])
-      expect(await checkTester('open-sesame-4821', res(status, body), 'u', 'k')).toEqual({ r: 'failed' });
   });
 });

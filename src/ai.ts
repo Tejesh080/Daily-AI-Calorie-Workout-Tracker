@@ -170,14 +170,6 @@ export function httpTransport(fnUrl: string, token: () => Promise<string | null>
   };
 }
 
-/**
- * Talks to the ai-food Edge Function as a tester, before sign-in exists: the project's public key gets the
- * request through the gateway and the tester code, checked on the server, stands in for a signed-in Pro user.
- */
-export function testerTransport(fnUrl: string, anonKey: string, code: string, fetcher: typeof fetch = fetch): AiTransport {
-  return (input, found) => post(fnUrl, { Authorization: `Bearer ${anonKey}`, apikey: anonKey, 'x-tester-code': code }, input, fetcher, found);
-}
-
 // ---------- matching to our database ----------
 const per100 = (it: AiItem) => (it.kcal / it.grams) * 100;
 

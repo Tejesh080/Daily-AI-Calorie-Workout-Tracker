@@ -24,8 +24,6 @@ const loggable = (date: string) => date <= today() && date >= addDays(today(), -
 
 /** A dish's numbers in one line, the same in every list. */
 export const dishFacts = (d: MenuDish) => `<b>${fmt(d.kcal)}&nbsp;kcal</b>, ${d.protein}&nbsp;g&nbsp;protein${d.n ? `, ${fmt(dishGrams(d))}&nbsp;g` : ''}`;
-/** A dish's name as a row shows it: the dish, then what comes with it. */
-export const dishName = (d: MenuDish) => `<b>${esc(d.title)}</b>${d.rest ? `<span class="with">${esc(d.rest)}</span>` : ''}`;
 /**
  * The + of a dish: one tap logs it to that meal of today, as much of it as its row says. Once it is there it is a tick, and
  * a tap on that opens the dish, where it can be changed, taken back or logged again.

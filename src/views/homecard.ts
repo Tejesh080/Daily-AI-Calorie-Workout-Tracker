@@ -51,21 +51,18 @@ sheetView('home', () => ({
 }));
 
 /** One row that opens something, in a card of its own. */
-const row = (act: string, name: string, say: string, more = '', cls = '') =>
-  `<div class="card homec${cls}"><button type="button" class="homeb" data-act="${act}"><span><b>${name}</b><small>${say}</small></span>${goSvg}</button>${more}</div>`;
+const row = (act: string, name: string, say: string, more = '') =>
+  `<div class="card homec"><button type="button" class="homeb" data-act="${act}"><span><b>${name}</b><small>${say}</small></span>${goSvg}</button>${more}</div>`;
 /** Over Today, in as little room as it can, so that the day stays in sight. */
 export function homeCard(): string {
-  if (!iosTab() || later()) return '';
+  if (later()) return '';
   const x = `<button class="x sm" data-act="homelater" aria-label="Not now">${xSvg}</button>`;
-  if (signedIn()) return row('homehow', 'Put it on your Home Screen', 'Opens like an app and keeps your log', x);
-  return accountsHere() ? row('signin', 'Sign in to keep your log', 'Safari may delete it after a week without a visit', x) : '';
+  // A log from before Google was the only way in (28 December 2026), or one whose account was deleted: it stays open, and this is the way to keep it.
+  if (!signedIn()) return accountsHere() ? row('signin', 'Sign in to keep your log', iosTab() ? 'Safari may delete it after a week without a visit' : 'It is on this phone only', x) : '';
+  return iosTab() ? row('homehow', 'Put it on your Home Screen', 'Opens like an app and keeps your log', x) : '';
 }
 /** The account takes nothing more, and only Settings said so. It stays until there is room again. */
 export const fullCard = () => (accountFull() ? row('acctpage', 'Your account is full', 'What you log now stays on this phone only') : '');
-/** On the first step of the welcome, for who starts without an account. */
-export const homeFirst = () =>
-  iosTab() && !signedIn() ? row('homehow', 'Put it on your Home Screen first', 'What you type here stays in Safari, which may delete it after a week without a visit', '', ' first') : '';
-
 act({
   homehow: () => openSheet('home'),
   acctpage: () => void (location.hash = 'settings?account'),

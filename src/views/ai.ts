@@ -1,5 +1,5 @@
 import { keepPhoto } from '../photos';
-import { S, act, closeSheet, drawSheet, forms, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
+import { S, act, closeSheet, drawSheet, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { aura } from '../glass';
 import { AiError, NO_ANSWER, aiRow, askAi, carryOver, countOf, fitSaid, kindRow, labelFor, labelToDataUrl, lastSaid, mealItem, photoToDataUrl, piecesSaid, portionSaid, setPieces, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, type AiRow, type Found } from '../ai';
 import { nameDish, titleFrom } from '../dish';
@@ -11,10 +11,9 @@ import { DISH_NAME, SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, clamp, esc, fmt, num, today, uid } from '../util';
 import { logged, pill, refuse } from '../feedback';
 import { MOST_GRAMS, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, nutrientFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
-import { SHORT_CODE, codeBox, setTester, testerOn } from '../tester';
 import { haptic } from '../native';
 import { flashLater, scrollBehavior } from '../motion';
-import { TESTER_REFUSED, cleanCode, saysGrams, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
+import { saysGrams, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { barcodeWay, nightChip, openLog, openScan, searchFoods } from './food';
 import { whenHtml } from './when';
 import { afterOthers, clockOf, stampOf } from '../entryedit';
@@ -45,8 +44,6 @@ const A = {
   fixes: [] as string[],
   /** Of several foods, the one that is open to be changed, or -1: one at a time. A food by itself is always open. */
   row: -1,
-  /** How long each step took, in ms, shown to testers: the photo, the AI, and matching to our foods. */
-  ms: { photo: 0, ai: 0, match: 0 },
   note: '',
   /** The AI logs left, and the day in India they are for. */
   left: undefined as number | undefined,
@@ -327,15 +324,13 @@ function noteHtml() {
 function reviewBody() {
   if (!A.rows.length)
     return `<p class="warn">${esc(A.note || 'Couldn’t find any food in that.')}</p>${fixHtml()}<div class="row" style="margin-top:12px">${A.lost.length ? `<button class="btn" data-act="aiscan">${barcodeWay()}</button>` : '<button class="btn" data-act="airestart">Try again</button>'}<button class="ghost" data-act="aisearch">Search instead</button></div>`;
-  const ms = A.ms;
-  const timing = testerOn() ? `<p class="note aitime num">Tester timing: photo ready in ${(ms.photo / 1000).toFixed(1)}&nbsp;s, AI answered in ${(ms.ai / 1000).toFixed(1)}&nbsp;s, matched in ${(ms.match / 1000).toFixed(1)}&nbsp;s</p>` : '';
   // The total first, where it goes, then the foods. Adding stays at the bottom of the sheet, in reach, while the list scrolls.
   return `<section class="card akbill" id="aisum" aria-label="This meal">${sumHtml()}</section>
   ${A.sample ? '<p class="warn">This is a sample. Nothing here came from a real AI.</p>' : ''}
   ${noteHtml()}
   ${foodsHtml()}
   ${fixHtml()}
-  <div class="aklinks"><button class="link" data-act="aisearch">Search foods instead</button></div>${timing}
+  <div class="aklinks"><button class="link" data-act="aisearch">Search foods instead</button></div>
   <h3 class="eh">Meal</h3>
   <div class="akslot">${whenHtml('aislot', A.slot, dayOf(), timeOf())}${nightChip(dayOf(), 'ainight')}</div>
   <div class="akfoot"><button class="btn wide akadd" id="aiadd" data-act="aisave" ${kept().length ? '' : 'disabled'}>${addHtml()}</button></div>`;
@@ -371,17 +366,10 @@ function patch(i: number, skip?: Element | null) {
   });
 }
 
-/** The tester code typed on the error screen, so it is still in the box when it was wrong by one letter. */
-let codeTyped = '';
-
 function errorBody() {
   const offline = A.code === 'network';
-  // The code this phone has is not the server's any more: sent once more it would be refused once more. While the
-  // server has none, or one that is too short, no code typed here would help, and "Try again" is right.
-  if (A.code === 'signin' && testerOn() && A.msg !== TESTER_REFUSED.none && A.msg !== TESTER_REFUSED.short)
-    return `<form data-form="aicode" class="form aierr" novalidate><p class="warn full" role="alert">${esc(A.msg)}</p>${codeBox(codeTyped)}<div class="row full"><button class="btn">Use this code</button><button type="button" class="ghost" data-act="aisearch">Search instead</button></div></form>`;
   return `<div class="aierr"><p class="warn" role="alert">${esc(A.msg)}</p>
-  <div class="row" style="margin-top:12px">${A.code === 'limit' || A.code === 'pro' || A.code === 'off' ? '' : '<button class="btn" data-act="aiask">Try again</button>'}<button class="ghost" data-act="aisearch">${offline ? 'Search foods' : 'Search instead'}</button></div></div>`;
+  <div class="row" style="margin-top:12px">${A.code === 'limit' || A.code === 'pro' || A.code === 'off' ? '' : A.code === 'signin' ? '<button class="btn" data-act="signin">Continue with Google</button>' : '<button class="btn" data-act="aiask">Try again</button>'}<button class="ghost" data-act="aisearch">${offline ? 'Search foods' : 'Search instead'}</button></div></div>`;
 }
 
 /** Puts an answer on the check screen without asking the AI: for tests and the screenshot script. */
@@ -432,15 +420,13 @@ function redraw(parts: string) {
 /** Opens the photo of a meal. The one before it goes at once, so it cannot be the one that is sent. */
 async function openPhoto(file: Blob) {
   const mine = run,
-    before = A.image,
-    t0 = performance.now();
+    before = A.image;
   Object.assign(A, { image: '', opening: true });
   wakeAi();
   redraw('.aishot,.aipick,.aigo');
   const image = await photoToDataUrl(file).catch(() => '');
   if (!here(mine)) return;
   Object.assign(A, { image: image || before, opening: false });
-  A.ms.photo = performance.now() - t0;
   redraw('.aishot,.aipick,.aigo');
   if (image) haptic('tap');
   else refuse('Couldn’t open that photo. Try another one.');
@@ -518,11 +504,9 @@ async function ask() {
   const onScreen = new Promise<void>((r) => (shown = r));
   const found: Found = (x) => void onScreen.then(() => here(mine) && pageFound(x));
   try {
-    const t0 = performance.now(),
-      said = fitSaid(text, ...fixes);
-    const last = fix.trim() && lastSaid(was);
+    const said = fitSaid(text, ...fixes),
+      last = fix.trim() && lastSaid(was);
     const r = await askAi({ text: said, ...(A.from === 'photo' && { image: A.image }), ...(last && { last }) }, found);
-    const t1 = performance.now();
     setLeft(r.left); // counted even when the sheet was closed meanwhile
     if (here(mine) && !dbReady()) await loadDB().catch(() => {});
     if (!here(mine)) return;
@@ -532,11 +516,8 @@ async function ask() {
       was,
       fix,
     );
-    A.ms.ai = t1 - t0;
-    A.ms.match = performance.now() - t1;
     // A food by itself has no "Put back": taken off a larger meal before, it is all that is left of it now.
     if (single()) A.rows[0].keep = true;
-    codeTyped = '';
     // A name typed by hand is the meal's, whatever the AI calls it now.
     if (!A.named || !A.title.trim()) Object.assign(A, { title: r.title ?? '', named: false });
     Object.assign(A, { note: r.note, lost: r.lost ?? [], sample: !!r.sample, mode: 'review', fix: '', fixes, row: single() ? 0 : -1, web: new Set(r.web) });
@@ -559,17 +540,6 @@ function foodId(r: AiRow) {
     old = S.recent.find((f) => String(f.id).startsWith('ai-') && key(f.name) === key(r.name || r.it.name));
   return String(old?.id ?? `ai-${uid()}`);
 }
-
-forms({
-  /** A new tester code, typed where the old one was refused: the meal goes on with it. */
-  async aicode(f) {
-    codeTyped = String(new FormData(f).get('code') || '');
-    const code = cleanCode(codeTyped);
-    if (code.length < 12) return refuse(SHORT_CODE);
-    await setTester(code);
-    if (sheet === 'ai' && A.mode === 'error') void ask();
-  },
-});
 
 act({
   aislot(k) {

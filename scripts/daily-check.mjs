@@ -13,8 +13,8 @@ import { pathToFileURL } from 'node:url';
 const src = (f, re) => re.exec(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))?.[1] ?? '';
 /** Read from the app's own files, so the check cannot go on looking at an address the app has left. */
 export const PLACES = {
-  site: src('src/moved.ts', /NEW_ADDRESS = '([^']+)'/),
-  before: `https://${src('src/moved.ts', /OLD_HOST = '([^']+)'/)}/`,
+  site: src('src/config.ts', /SITE = '([^']+)'/),
+  before: `https://${src('vercel.json', /"type": "host",\s*"value": "([^"]+)"/)}/`,
   server: src('src/config.ts', /SUPABASE_URL = '([^']+)'/),
   key: src('src/config.ts', /SUPABASE_ANON =\s*'([^']+)'/),
 };

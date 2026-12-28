@@ -1,9 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { testerTransport } from '../src/ai';
+import { httpTransport } from '../src/ai';
 import { lookupBarcode } from '../src/foods';
-import { checkTester } from '../src/tester';
 import { numEms } from '../src/views/todaybits';
 
 // Phones whose browser part (Android System WebView) was never updated. Found on 22 December 2026 by using the app in
@@ -155,17 +154,10 @@ describe('asking a server before Chrome 103, which brought AbortSignal.timeout',
 
   it('reads a meal, and says when the AI took too long: both read as "You\'re offline"', async () => {
     const roti = { name: 'Roti', portion: '2 rotis', grams: 80, kcal: 240, protein: 7, carbs: 40, fat: 6, confidence: 'high' };
-    expect((await testerTransport('u', 'k', 'c', answer(200, { items: [roti], left: 4 }))({ text: '2 rotis' })).items).toHaveLength(1);
-    const slow = expect(testerTransport('u', 'k', 'c', never)({ text: '2 rotis' })).rejects.toMatchObject({ code: 'provider', message: 'The AI took too long to answer. Try again, or search instead.' });
+    expect((await httpTransport('u', async () => 'jwt', answer(200, { items: [roti], left: 4 }))({ text: '2 rotis' })).items).toHaveLength(1);
+    const slow = expect(httpTransport('u', async () => 'jwt', never)({ text: '2 rotis' })).rejects.toMatchObject({ code: 'provider', message: 'The AI took too long to answer. Try again, or search instead.' });
     await vi.advanceTimersByTimeAsync(70_000);
     await slow;
-  });
-
-  it('checks a tester code: a right one read as "No connection"', async () => {
-    expect(await checkTester('open-sesame-4821', answer(400, { error: 'input' }), 'u', 'k')).toEqual({ r: 'ok' });
-    const slow = checkTester('open-sesame-4821', never, 'u', 'k');
-    await vi.advanceTimersByTimeAsync(20_000);
-    expect(await slow).toEqual({ r: 'failed' });
   });
 
   it('gives up on a barcode after 15 seconds, instead of "Looking up…" for minutes', async () => {

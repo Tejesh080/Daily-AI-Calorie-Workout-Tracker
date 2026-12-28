@@ -30,15 +30,16 @@ it('has one way out, which leads to the start page and leaves nothing open', asy
   expect(app.sheet).toBeNull();
   expect(location.hash.replace('#', '')).toBe('welcome');
 });
-it('takes nothing away that the account does not hold, says why, and only then offers to go on without an account', async () => {
+it('takes nothing away that the account does not hold, says why, and leaves the person signed in', async () => {
   acc.says = 'Some changes are not uploaded yet. Connect to the internet, then sign out again.';
   await tap('signout');
   await tap('signoutclear');
   expect(app.sheet).toBe('signout');
-  expect(page.html()).toMatch(/not uploaded yet[\s\S]*Nothing was removed, and you’re still signed in[\s\S]*Try again[\s\S]*Use the app without an account/);
+  expect(page.html()).toMatch(/not uploaded yet[\s\S]*Nothing was removed, and you’re still signed in[\s\S]*Try again[\s\S]*Stay signed in/);
+  expect(page.html()).not.toMatch(/without an account|signoutkeep/); // Google is the only way in
   acc.says = 'ok';
-  await tap('signoutkeep');
-  expect(acc.asked).toEqual([true, false]);
+  await tap('closesheet');
+  expect(acc.asked).toEqual([true]);
   expect(app.S.profile).not.toBeNull();
   // The next time it starts with the question again, not with the old reason.
   await tap('signout');

@@ -24,7 +24,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 
 - [x] (Done 25 December 2026) Apply the waiting migrations to the live database, in filename order (`supabase/README.md`). (Owner says yes, Claude applies)
 - [x] (Done 26 December 2026) In Supabase Auth, switch Google on, switch sign-up by email off, and allow the addresses `https://calsandreps.vercel.app/` and `https://calsandreps.vercel.app/delete-account.html` as redirects; without the second, the page for deleting an account sends people to the app instead. (Owner; Claude checked it from outside: Google is the only way in, both addresses are kept, any other goes to the website)
-- [ ] Supabase Pro. The app, the policy and the deletion page all say that backups are gone within 7 days, which is how long Pro keeps them. Check how long it keeps logs too: the policy says “a short time”. (Owner)
+- [ ] Supabase Pro. **It matters more since Google is the only way in** (28 December 2026): while the server is paused, down or blocked, nobody new can start; who is in goes on without it. India’s networks blocked `supabase.co` from 24 February to 3 March 2026. An address of our own in front of it (a custom domain, part of Pro) gets around a block of that name. The app, the policy and the deletion page all say that backups are gone within 7 days, which is how long Pro keeps them. Check how long it keeps logs too: the policy says “a short time”. (Owner)
 - [ ] Read the policy with accounts: `node scripts/privacy.mjs --accounts`. (Owner, and a lawyer if possible: India’s data protection rules on notice and consent apply from about May 2027, and also ask for the notice in Indian languages on request)
 - [x] (Done 26 December 2026) A contact email in `docs/privacy-policy.md`. (Owner chose it)
 - [x] (Done 26 December 2026) Set `GOOGLE_WEB_CLIENT_ID`, change the date in `docs/privacy-policy.md`, run `npm run privacy`. A test fails until the published policy is the one with accounts. (Claude)
@@ -67,7 +67,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [ ] **Health apps declaration**. Every app must complete it. Select "Nutrition and weight management" and "Activity and fitness". The app reads five kinds of data from Health Connect, so also answer the Health Connect questions, read only for each. **Steps**: shows the daily count against the user's goal. **Weight**: fills in weigh-ins on days the user logged none, for the weight trend. **Exercise**: lists walks, runs and sports recorded by a watch or another app among the user's workouts. **Distance** and **Active calories burned**: shown with each of those workouts. No writing, no reading in the background, nothing older than 30 days.
 - [ ] **Content rating** questionnaire.
 - [ ] **Target audience**: 18 and over (onboarding already blocks under-18s).
-- [ ] Ads: none. App access: nothing needs a sign-in. Back up and sync is optional and takes any Google account, so say that a reviewer can use their own.
+- [ ] Ads: none. App access: **all of the app needs a sign-in** (Google only, since 28 December 2026), so Google’s reviewers need a way in: make a Google account only for them, without 2-step verification, sign in with it once in the app, and put its address and password into the App access form, with the words “Continue with Google, then this account”. (Owner; the password goes into the form and nowhere else)
 - [ ] Keep the "not medical advice" wording already in the app (Settings and Explore) and add a line to the full description.
 
 ## 6. Real-phone tests (Owner runs, Claude fixes)
@@ -111,7 +111,7 @@ Phone behaviour
 
 The website on an iPhone (not part of the Play release)
 - [ ] Open the website in Safari, add it to the Home Screen, open it from its icon and fill in the welcome there.
-- [ ] Settings, About, "Have a tester code?": log a meal by text, by the camera and by a photo from the library.
+- [ ] Signed in, log a meal by text, by the camera and by a photo from the library.
 - [ ] The +, Scan barcode: a packet is read from a hand's length away, in Safari and from the Home Screen, on a Pro iPhone too (its main camera sees nothing sharp from near). The light of the camera goes out when the sheet is closed.
 - [ ] Settings, Your data, Save backup opens the share sheet; Save to Files; delete the app from the Home Screen, add it again and restore the backup on the welcome.
 - [ ] A button goes down a little under the finger, the keyboard does not cover the search box, and the date and time in Edit food stay inside their boxes.
@@ -145,4 +145,4 @@ The website on an iPhone (not part of the Play release)
 
 ## Roadmap change (25 November 2026)
 
-Decided by the owner: **AI food logging and the ₹30 a month paid tier move to after the first launch.** The first release is free, works offline, and adds optional Google sign-in with backup and sync. Australia stays a future market; its prices, shopping list and meal plan were taken out on 27 December 2026 and are in the branch history (before `7ba0e80`).
+Decided by the owner: **AI food logging and the ₹30 a month paid tier move to after the first launch.** The first release is free and works offline once somebody is signed in with Google, which is the only way in since 28 December 2026, with backup and sync. Australia stays a future market; its prices, shopping list and meal plan were taken out on 27 December 2026 and are in the branch history (before `7ba0e80`).

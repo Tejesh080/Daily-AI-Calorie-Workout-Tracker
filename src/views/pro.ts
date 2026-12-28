@@ -1,13 +1,10 @@
-import { act, arm, drawSheet, forms, isArmed, openSheet, renderSheet, sheet, sheetView, toast } from '../app';
-import { SHORT_CODE, checkTester, codeBox, setTester, testerOn } from '../tester';
+import { act, openSheet, sheet, sheetView } from '../app';
 import { aiReady } from '../ai';
 import { TELL_WORKOUT } from '../config';
 import { accountsHere } from '../sync/hook';
 import { noteFault } from '../crash';
 import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
-import { haptic } from '../native';
-import { cleanCode } from '../../supabase/functions/ai-food/sanitize';
 import type { Slot } from '../state';
 
 /** The AI sheet's code loads the first time it is opened, not with the app (it is fetched in idle time after start). */
@@ -43,21 +40,9 @@ sheetView('pro', () => ({
     ${DEMO[about][1].map(([name, what, n]) => `<div class="prorow"><span><b>${name}</b><small>${what}</small></span><span class="num">${n}</span></div>`).join('')}
     <div class="prosum">Check it, then save<b class="num">${DEMO[about][2]}</b></div>
   </div>
-  <p class="prosay">${about === 'workout' ? 'Write or say what you did, in your own words.' : 'Write what you ate, or take a photo of your plate.'} You check everything before it’s saved. It’s free, up to ${testerOn() ? 40 : FREE_DAILY_AI} ${TELL_WORKOUT ? 'meals and workouts' : 'meals'} a day.</p>
-  ${aiReady() ? `<button class="btn wide aigo" data-act="protry">Try AI logging</button>` : accountsHere() ? '<button class="btn wide" data-act="signin">Continue with Google</button><p class="note" style="margin-top:10px">AI logging needs an account, so that everyone gets their share. Your account also keeps a copy of your log.</p>' : ''}
-  ${testerHtml()}`,
+  <p class="prosay">${about === 'workout' ? 'Write or say what you did, in your own words.' : 'Write what you ate, or take a photo of your plate.'} You check everything before it’s saved. It’s free, up to ${FREE_DAILY_AI} ${TELL_WORKOUT ? 'meals and workouts' : 'meals'} a day.</p>
+  ${aiReady() ? `<button class="btn wide aigo" data-act="protry">Try AI logging</button>` : accountsHere() ? '<button class="btn wide" data-act="signin">Continue with Google</button><p class="note" style="margin-top:10px">AI logging needs an account, so that everyone gets their share. Your account also keeps a copy of your log.</p>' : ''}`,
 }));
-
-// Testers can turn AI logging on with a code while sign-in and billing are still being built.
-let testerOpen = false;
-let testerBusy = false;
-/** The code as typed, so it is still in the box when it was wrong by one letter. */
-let testerTyped = '';
-function testerHtml() {
-  if (testerOn()) return `<div class="card protester"><span><b>AI logging is on for this phone</b><small>Turned on with a tester code.</small></span><button class="link" data-act="protesteroff">${isArmed('protesteroff') ? 'Tap again to turn it off' : 'Turn off'}</button></div>`;
-  if (!testerOpen) return `<div class="row" style="justify-content:center"><button class="link" data-act="protester">Have a tester code?</button></div>`;
-  return `<form data-form="tester" class="form card protester" novalidate>${codeBox(testerTyped)}<button class="btn wide"${testerBusy ? ' disabled' : ''}>${testerBusy ? 'Checking…' : 'Turn on AI logging'}</button></form>`;
-}
 
 /** The meal somebody without an account was about to log: once they are signed in, that is where they are again. */
 export interface Want { slot: Slot; date: string }
@@ -71,43 +56,7 @@ export const openPro = (w: Want | null = null, what: typeof about = 'meal') => {
   openSheet('pro');
 };
 
-forms({
-  async tester(f) {
-    if (testerBusy) return;
-    testerTyped = String(new FormData(f).get('code') || '');
-    const code = cleanCode(testerTyped);
-    if (code.length < 12) return refuse(SHORT_CODE);
-    // Only the button changes while the code is checked: the box keeps what is in it.
-    const button = drawSheet('pro', '.protester .btn');
-    testerBusy = true;
-    button();
-    const r = await checkTester(code);
-    testerBusy = false;
-    if (r.r !== 'ok') {
-      button();
-      return refuse(r.r === 'wrong' ? r.why : r.r === 'failed' ? 'Couldn’t check the code just now. Try again in a moment.' : 'You’re offline. Try again when you have a connection.', '.protester input');
-    }
-    await setTester(code);
-    testerOpen = false;
-    testerTyped = '';
-    haptic('success');
-    toast('AI logging is on for this phone');
-    if (sheet === 'pro') renderSheet();
-  },
-});
-
 act({
-  protester() {
-    testerOpen = true;
-    renderSheet();
-  },
-  // It forgets the code, which has to be typed again to turn AI logging back on.
-  async protesteroff() {
-    if (!arm('protesteroff', drawSheet('pro', '[data-act="protesteroff"]'))) return;
-    await setTester('');
-    toast('AI logging is off for this phone');
-    if (sheet === 'pro') renderSheet();
-  },
   pro: () => openPro(),
   protry: () => openAi('describe', slotNow(), logDay()),
 });

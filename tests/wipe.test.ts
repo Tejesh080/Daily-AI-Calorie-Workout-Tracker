@@ -6,7 +6,7 @@ import { standIn } from './page';
 
 // "Delete all my data", restoring a backup and signing out with "remove it from this phone". Found on 22 December 2026:
 // the home screen widget went on showing the numbers, the backups and food logs written for the share sheet stayed in
-// the app's files, the next person had the tester code's AI logging, prices stayed in dollars, and error reports went
+// the app's files, the next person had the last one's AI logging, prices stayed in dollars, and error reports went
 // on being sent after a backup had switched them off. The privacy policy says everything stored on the device goes.
 const phone = vi.hoisted(() => ({
   files: new Map<string, string>(),
@@ -52,7 +52,7 @@ const keys = () =>
     };
   });
 
-type Mods = { app: typeof import('../src/app'); tester: typeof import('../src/tester'); crash: typeof import('../src/crash'); native: typeof import('../src/native'); store: typeof import('../src/sync/store'); hook: typeof import('../src/sync/hook'); state: typeof import('../src/state'); util: typeof import('../src/util') };
+type Mods = { app: typeof import('../src/app'); ai: typeof import('../src/ai'); crash: typeof import('../src/crash'); native: typeof import('../src/native'); store: typeof import('../src/sync/store'); hook: typeof import('../src/sync/hook'); state: typeof import('../src/state'); util: typeof import('../src/util') };
 let m: Mods;
 let page: ReturnType<typeof standIn>;
 let now = 0;
@@ -69,7 +69,7 @@ beforeEach(async () => {
   Object.assign(phone, { files: new Map(), widget: null, display: 'granted', answer: 'granted', asked: 0, planned: [] });
   m = {
     app: await import('../src/app'),
-    tester: await import('../src/tester'),
+    ai: await import('../src/ai'),
     crash: await import('../src/crash'),
     native: await import('../src/native'),
     store: await import('../src/sync/store'),
@@ -120,7 +120,7 @@ describe('Delete all my data', () => {
   it('takes everything the app put on the phone', async () => {
     m.app.setState(person({ currency: 'AUD', remind: { log: '20:30' } }));
     await m.app.flushSave();
-    await m.tester.setTester('a-long-tester-code');
+    m.ai.setAiTransport(async () => ({ items: [], note: '' }));
     await m.store.saveBackup(m.app.S, 1);
     await m.native.saveText('cals-and-reps-backup-2026-12-01.json', '{"weights":{"2026-12-21":99.4}}', 'application/json');
     await m.native.saveText('cals-and-reps-food-log-2026-12-02.csv', 'food', 'text/csv');
@@ -132,7 +132,7 @@ describe('Delete all my data', () => {
     expect((await keys()).sort()).toEqual(['state', 'stateRev']);
     expect([...phone.files.keys()]).toEqual([]);
     expect(phone.planned).toEqual([]);
-    expect(m.tester.testerOn()).toBe(false);
+    expect(m.ai.aiReady()).toBe(false);
     // The widget has nothing to show, today or tomorrow: it asks to open the app (TodayWidget.java).
     expect(phone.widget).toMatchObject({ kcal: '', protein: '', water: '', emptyKcal: '', emptyProtein: '', emptyWater: '', pct: 0 });
   });

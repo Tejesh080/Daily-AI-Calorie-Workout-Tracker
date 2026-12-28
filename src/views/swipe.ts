@@ -17,7 +17,6 @@ import { slotNow } from './today';
 // nothing can be done only by swiping: a screen reader and a keyboard find all of it in Edit food and Edit meal.
 
 const I = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-export const againSvg = I('<path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M4.5 4.5v4h4"/>');
 export const starSvg = I('<path d="m12 4 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8Z"/>');
 // On the coloured buttons: a plus with the turn of "again" round it, a star with soft points, a bin with its lid off. `.f` is a filled part.
 const more = I('<path d="M19.6 9.2A8.2 8.2 0 1 0 20.2 12"/><path d="M20.3 4.6v4.7h-4.7"/><path d="M12 8.6v6.8M8.6 12h6.8"/>'),

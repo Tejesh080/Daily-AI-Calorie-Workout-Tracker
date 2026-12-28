@@ -76,7 +76,6 @@ describe('how the app writes', () => {
     }
     expect(src('menudish')).toContain("quiet('entry', 'Edit',");
     expect(src('edit')).toContain("title: 'Edit food'");
-    expect(src('pro')).toMatch(/data-act="protesteroff">\$\{isArmed\('protesteroff'\) \? 'Tap again to turn it off' : 'Turn off'\}<\/button>/);
   });
   it('never says "coming soon"', () => {
     expect(having(/coming (soon|with)|\bPro\b/)).toEqual([]);

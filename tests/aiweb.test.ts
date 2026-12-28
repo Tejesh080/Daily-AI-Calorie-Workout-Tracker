@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
 import { val } from '../src/nutrients';
-import { AiError, aiRow, carryOver, kindRow, rowVec, setRowGrams, setRowValue, testerTransport, wantsLabel, webRow, type AiItem, type Found } from '../src/ai';
+import { AiError, aiRow, carryOver, httpTransport, kindRow, rowVec, setRowGrams, setRowValue, wantsLabel, webRow, type AiItem, type Found } from '../src/ai';
 import { sanitizeLookup, sanitizeReply } from '../supabase/functions/ai-food/sanitize';
 
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
@@ -99,7 +99,7 @@ describe('an answer that comes in parts', () => {
   const parts = (...p: string[]) => new Response(new ReadableStream({ start: (c) => (p.forEach((x) => c.enqueue(enc.encode(x))), c.close()) }), { headers: { 'Content-Type': 'text/event-stream' } });
   const ask = async (res: Response, more?: Found) => {
     let body: Record<string, unknown> = {};
-    const t = testerTransport('https://x/ai-food', 'anon', 'code', (async (_u: string, i: RequestInit) => ((body = JSON.parse(String(i.body))), res)) as typeof fetch);
+    const t = httpTransport('https://x/ai-food', async () => 'jwt', (async (_u: string, i: RequestInit) => ((body = JSON.parse(String(i.body))), res)) as typeof fetch);
     const r = await t({ text: 'Aldi tiramisu' }, more);
     await new Promise((x) => setTimeout(x, 0));
     return { r, body };

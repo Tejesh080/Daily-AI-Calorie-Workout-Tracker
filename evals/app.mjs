@@ -21,7 +21,7 @@ const CODE = 'a-tester-code-for-the-test',
 // ---------- the server, as it runs at Supabase ----------
 const dir = new URL('../node_modules/.cache/ai-app/', import.meta.url).pathname;
 mkdirSync(dir, { recursive: true });
-for (const f of ['index', 'sanitize', 'product']) {
+for (const f of ['index', 'sanitize', 'product', 'workout']) {
   const src = readFileSync(new URL(`../supabase/functions/ai-food/${f}.ts`, import.meta.url), 'utf8').replace(/from '\.\/(\w+)\.ts'/g, "from './$1.mjs'");
   writeFileSync(`${dir}${f}.mjs`, ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText);
 }
@@ -114,16 +114,19 @@ async function meal(c, key) {
   p.on('pageerror', (e) => faults.push(`page error: ${e.message}`));
   p.setDefaultTimeout(8000);
   try {
-    await p.addInitScript(([app, k]) => {
+    // The app takes them for signed in. The server here knows them by the code of the paid tests instead, and the real one is not asked.
+    await ctx.route(/supabase\.co/, (r) => r.abort());
+    await p.addInitScript(([app, k, code]) => {
+      localStorage.setItem('calsandreps-auth', JSON.stringify({ access_token: 'a.b.c', refresh_token: 'r', token_type: 'bearer', expires_in: 1e9, expires_at: 4e9, user: { id: 'eval', email: 'eval@example.com' } }));
       const f = window.fetch;
-      window.fetch = (u, o) => (String(u).includes('/functions/v1/ai-food') ? f(`${app}/ai-food?case=${encodeURIComponent(k)}`, o) : f(u, o));
-    }, [APP, key]);
+      window.fetch = (u, o) => (String(u).includes('/functions/v1/ai-food') ? f(`${app}/ai-food?case=${encodeURIComponent(k)}`, { ...o, headers: { ...o?.headers, 'x-tester-code': code } }) : f(u, o));
+    }, [APP, key, CODE]);
     await p.goto(`${APP}/licences.html`);
-    await p.evaluate(([state, code]) => new Promise((ok) => {
+    await p.evaluate((state) => new Promise((ok) => {
       const q = indexedDB.open('cutto90', 1);
       q.onupgradeneeded = () => q.result.createObjectStore('kv');
-      q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'), s = t.objectStore('kv'); s.put(state, 'state'); s.put(code, 'tester'); t.oncomplete = () => (q.result.close(), ok()); };
-    }), [{ profile: { sex: 'm', age: 30, heightCm: 178, startKg: 82, goalKg: 75, activity: 1.55, pace: 0.5, diet: 'nonveg' }, targets: { kcal: 2240, protein: 156, carbs: 264, fat: 62, fibre: 30 }, days: {}, prefs: { crash: false, move: 'gym', gymDays: [0, 2, 4] } }, CODE]);
+      q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'), s = t.objectStore('kv'); s.put(state, 'state'); t.oncomplete = () => (q.result.close(), ok()); };
+    }), { profile: { sex: 'm', age: 30, heightCm: 178, startKg: 82, goalKg: 75, activity: 1.55, pace: 0.5, diet: 'nonveg' }, targets: { kcal: 2240, protein: 156, carbs: 264, fat: 62, fibre: 30 }, days: {}, prefs: { crash: false, move: 'gym', gymDays: [0, 2, 4] } });
     await p.goto(`${APP}/#today`);
     await p.waitForSelector('#view .hero');
     await p.click('.diary [data-act=logslot] >> nth=1');

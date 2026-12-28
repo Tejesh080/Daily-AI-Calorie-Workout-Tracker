@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import type { AiItem, AiResult, Found } from '../src/ai';
 import { defaultState } from '../src/state';
-import { TESTER_REFUSED, withPage, type Page } from '../supabase/functions/ai-food/sanitize';
+import { withPage, type Page } from '../supabase/functions/ai-food/sanitize';
 
 // AI logging, followed from tap to tap. Found on 22 December 2026: a correction that failed threw the checked meal away,
 // a second correction undid the first, a photo or an answer that came late landed in whatever was open by then, and a
@@ -17,7 +17,6 @@ const ai = await import('../src/ai');
 const foods = await import('../src/foods');
 const view = await import('../src/views/ai');
 const { openWeight } = await import('../src/views/weight');
-const tester = await import('../src/tester');
 
 type Ask = { text?: string; image?: string };
 const FOODS = readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8');
@@ -626,62 +625,16 @@ describe('with the food database read', () => {
   });
 });
 
-// Found on 23 December 2026, when the owner had forgotten the code and was about to set a new one: the phone still had
-// the old one, "Try again" sent it once more, and nothing on the screen said where to change it.
-describe('a tester code the server does not take any more', () => {
-  const sent: string[] = [];
-  let why = '';
-  const code = async (v: string) => {
-    vi.stubGlobal('FormData', class { get = () => v }); // prettier-ignore
-    await app.FORMS.aicode({} as HTMLFormElement);
-    await settle();
-  };
-  beforeEach(async () => {
-    sent.length = 0;
-    why = TESTER_REFUSED.wrong;
-    vi.stubGlobal('fetch', async (_url: string, o: RequestInit) => {
-      const c = (o.headers as Record<string, string>)['x-tester-code'];
-      const { text } = JSON.parse(String(o.body));
-      if (text) sent.push(`${c}: ${text}`); // without one it only wakes the server
-      return c === 'a-new-code-2027' ? new Response(JSON.stringify(answer([item(), dal()]))) : new Response(JSON.stringify({ error: 'signin', message: why }), { status: 401 });
-    });
-    await tester.setTester('open-sesame-4821');
+describe('somebody whose sign-in has ended', () => {
+  it('is told, with the way back in where "Try again" would only be refused again', async () => {
+    ai.setAiTransport(async () => { throw new ai.AiError('signin', 'Sign in to use AI logging'); }); // prettier-ignore
     view.openAi('describe', 'l');
     page.type('ait', '2 rotis and dal');
     act('aiask');
     await settle();
-  });
-  it('is asked for where it was refused, and the meal goes on with the new one', async () => {
-    expect(page.html()).toContain('That tester code is not right');
-    expect(page.html()).toMatch(/<form data-form="aicode"[^>]*>.*<label class="full">Tester code<input name="code"/s);
-    expect(page.html()).not.toContain('Try again'); // the same code would be refused again
-    await code(' a-new-code-2027 ');
-    expect(names()).toEqual(['Roti', 'Dal tadka']);
-    expect(sent).toEqual(['open-sesame-4821: 2 rotis and dal', 'a-new-code-2027: 2 rotis and dal']);
-  });
-  it('stays in its box when it is refused again, and one that is too short is not sent', async () => {
-    await code('a-new-code-2026');
-    expect(page.html()).toContain('That tester code is not right');
-    expect(page.html()).toContain('value="a-new-code-2026"');
-    await code('short');
-    expect(page.message()).toContain('too short');
-    expect(sent).toHaveLength(2);
-    expect(tester.testerOn()).toBe(true);
-  });
-  it.each(['none', 'short'] as const)('is not asked for while the one saved on the server is at fault (%s)', async (k) => {
-    why = TESTER_REFUSED[k];
-    act('aiask');
-    await settle();
-    expect(page.html()).toContain(why);
-    expect(page.html()).not.toContain('data-form="aicode"'); // no code typed here would help
-    expect(page.html()).toContain('data-act="aiask">Try again');
-  });
-  it('goes nowhere once the sheet was closed', async () => {
-    const saving = code('a-new-code-2027');
-    app.closeSheet();
-    await saving;
-    expect(app.sheet).toBe(null);
-    expect(sent).toHaveLength(1);
+    expect(page.html()).toContain('Sign in to use AI logging');
+    expect(page.html()).toContain('data-act="signin">Continue with Google</button>');
+    expect(page.html()).not.toContain('Try again');
   });
 });
 

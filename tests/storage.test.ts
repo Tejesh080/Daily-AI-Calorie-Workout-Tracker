@@ -68,17 +68,13 @@ describe('a database that will not open', () => {
     await expect(a.loadState([], 20)).rejects.toThrow(a.StoreError);
   });
 
-  // Newer data than the database's can be at hand in localStorage while the database itself never answers. The app read
-  // it, then waited for ever for the tester code behind the splash screen (bug hunt, 22 December 2026).
-  it('starts with the newer copy, without waiting for ever for the tester code', async () => {
+  // Newer data than the database's can be at hand in localStorage while the database itself never answers.
+  it('starts with the newer copy, without waiting for ever for the database', async () => {
     const a = await start();
     ls.set('cutto90.fallback', JSON.stringify({ rev: 7, v: { ...a.defaultState(), profile, weights: { '2026-12-02': 91 } } }));
     globalThis.indexedDB = { open: () => ({}) } as never;
     const b = await start();
     expect((await b.loadState([], 20)).weights).toEqual({ '2026-12-02': 91 });
-    const { loadTester, testerOn } = await import('../src/tester');
-    await loadTester(20);
-    expect(testerOn()).toBe(false);
   });
 
   it('keeps what is logged when the database stops answering in the middle of the day', async () => {

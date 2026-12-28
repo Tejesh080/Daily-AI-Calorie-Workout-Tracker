@@ -26,7 +26,7 @@ WEIGHT
 Weigh in each morning and follow the average of 7 days, so one salty dinner doesn’t worry you. After about two weeks, the app works out around when you reach your goal.
 
 YOUR DATA
-You don’t need an account. Your food log and weight stay on your phone, and the app works without internet. If you want a copy for your next phone, sign in with Google. You can delete the account and everything in it at any time.
+Sign in with Google to start. Your log is on your phone, so the app works without internet, and your account keeps a copy for your next phone. No ads, and nothing is sold. You can delete the account and everything in it at any time.
 
 Cals and Reps gives general fitness information, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor before you diet.
 
@@ -47,15 +47,15 @@ Ready to upload in `docs/store/`: the feature graphic (`feature-graphic.jpg`, 10
 A picture of AI logging (the check screen) can go second. The set in `docs/screenshots/` uses everyday foods known everywhere and is for the README.
 
 ## Data safety form
-For every build since 26 December 2026, when Google sign-in was switched on. The form, the privacy policy and the app must say the same, and one form covers every version on Google Play except internal testing, so no older build goes into the closed test. AI logging by tester code (photos, typed meals, the country) still has to be settled before that test. Play counts everything that leaves the phone as collected. A company that only processes data for the developer (Supabase, Sentry, the AI service) is a service provider, and passing data to it is not sharing. The definitions were read on Google’s help page on 25 December 2026, not on the form itself, so compare each line with the words Play Console shows.
+For every build since 26 December 2026, when Google sign-in was switched on. The form, the privacy policy and the app must say the same, and one form covers every version on Google Play except internal testing, so no older build goes into the closed test. Play counts everything that leaves the phone as collected. A company that only processes data for the developer (Supabase, Sentry, the AI service) is a service provider, and passing data to it is not sharing. The definitions were read on Google’s help page on 25 December 2026, not on the form itself, so compare each line with the words Play Console shows.
 
 | Question | Answer |
 |---|---|
 | Does the app collect or share user data? | Yes, collects. Nothing is shared. |
-| Personal info: Name, Email address, User IDs | Collected, optional (only with an account), not processed ephemerally. Purpose: account management, app functionality. The link to the Google profile picture comes with them. |
-| Health and fitness: Health info | Collected, optional. Weight (also from Health Connect), body measurements, food log, water, age, height. Purpose: app functionality. |
-| Health and fitness: Fitness info | Collected, optional. Workouts and steps, with distance and calories burned where they come from Health Connect. Purpose: app functionality. |
-| App activity: Other user-generated content | Collected, optional. Names the person gives to foods, recipes, meals and workouts. Purpose: app functionality. |
+| Personal info: Name, Email address, User IDs | Collected, required (the account is the way in since 28 December 2026), not processed ephemerally. Purpose: account management, app functionality. The link to the Google profile picture comes with them. |
+| Health and fitness: Health info | Collected, required. Weight (also from Health Connect), body measurements, food log, water, age, height. Purpose: app functionality. |
+| Health and fitness: Fitness info | Collected, required. Workouts and steps, with distance and calories burned where they come from Health Connect. Purpose: app functionality. |
+| App activity: Other user-generated content | Collected, required. Names the person gives to foods, recipes, meals and workouts. Purpose: app functionality. |
 | App info and performance: Crash logs | Collected, optional: off until turned on. Not shared: Sentry works only for the developer, as a service provider. Processed ephemerally: no, deleted within 90 days. Purpose: Analytics. |
 | App info and performance: Diagnostics | The same. The versions of the app, the browser part and Android, and whether the phone was online. When the app finds a number that cannot be right, only which kind it is (`src/datacheck.ts`): no number, food or date. |
 | App activity: App interactions | The same. The names of the last ten screens in a report. |
@@ -64,7 +64,7 @@ For every build since 26 December 2026, when Google sign-in was switched on. The
 | Location: Approximate location | Not collected. Every report says that it comes from nowhere (`NOWHERE` in `src/crash-clean.ts`), or Sentry would work out a place from the connection. |
 | Messages, Photos and videos, Files | Not collected. The photos of meals stay on the phone. |
 | Encrypted in transit | Yes |
-| Can users create an account? | Yes, with Google (OAuth). The app works without one. |
+| Can users create an account? | Yes, with Google (OAuth), and it is the only way in. |
 | Delete account URL | `https://calsandreps.vercel.app/delete-account.html`. In the app: Settings, Back up and sync, Delete account. |
 | Can users delete some of their data without deleting the account? | Yes, in the app: each entry, or Settings, Your data, Delete all my data. |
 | How long is anything kept after deletion? | Backups, 7 days at most. |

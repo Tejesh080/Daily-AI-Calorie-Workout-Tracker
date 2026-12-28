@@ -64,7 +64,7 @@ describe('Settings', () => {
     expect(w).not.toContain('>Gym days</p>');
     expect(w).not.toContain('>Workout days</p>');
   });
-  it('opens with the targets in use, not an advert, and keeps the tester code in About', async () => {
+  it('opens with the targets in use, not an advert, and keeps what AI logging is in About', async () => {
     const { settingsAll: vSettings } = await load(() => import('../src/views/settings'));
     const h = vSettings();
     expect(h).not.toContain('Cals and Reps Pro');

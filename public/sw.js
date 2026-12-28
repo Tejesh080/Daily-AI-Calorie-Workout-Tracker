@@ -1,4 +1,13 @@
 // Offline support for the website: the app shell and food database are cached on first visit.
+// The website's old address is closed (28 December 2026): it leads to the new one (vercel.json). A browser that was there before still has
+// a worker with a copy of the app, which would open it without a signal for ever. It fetches this file, and with it goes, copy and all.
+const CLOSED = self.location.hostname === 'cut-to-90.vercel.app';
+if (CLOSED) {
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', (e) => {
+    e.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).then(() => self.registration.unregister()));
+  });
+}
 // The name of the store. A release needs no new one: sweep() takes out the files that older releases leave behind.
 const VERSION = 'c90-3.0.0';
 const CORE = ['./foods.json', './manifest.webmanifest', './icons/icon-192.png', './old.js'];
@@ -51,6 +60,7 @@ async function sweep(c, texts) {
 }
 
 self.addEventListener('install', (e) => {
+  if (CLOSED) return;
   self.skipWaiting();
   e.waitUntil(
     caches.open(VERSION).then(async (c) => {
@@ -63,6 +73,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
+  if (CLOSED) return;
   e.waitUntil(
     caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
@@ -71,6 +82,7 @@ self.addEventListener('activate', (e) => {
 // On the first visit the page's own code and styles load before this worker is there to see them. The page sends their
 // addresses once the worker is ready (src/main.ts), so the app opens offline from the first visit on.
 self.addEventListener('message', (e) => {
+  if (CLOSED) return;
   const list = e.data && Array.isArray(e.data.cache) ? e.data.cache : [];
   e.waitUntil(
     caches.open(VERSION).then((c) =>
@@ -90,6 +102,7 @@ self.addEventListener('message', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
+  if (CLOSED) return;
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);

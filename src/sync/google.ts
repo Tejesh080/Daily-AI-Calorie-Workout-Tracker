@@ -1,5 +1,5 @@
 import { GOOGLE_DIRECT, GOOGLE_WEB_CLIENT_ID } from '../config';
-import { NEW_ADDRESS } from '../moved';
+import { SITE } from '../config';
 
 // The website's way to Google and back without going through the sign-in server (since 27 December 2026). Going through it
 // cost a second or two each way on a phone far from Mumbai, Google's page named the server's address in place of ours, and
@@ -12,7 +12,7 @@ const KEY = 'calsandreps-google';
 const HALF_HOUR = 30 * 60_000;
 
 /** Only the real address is known to Google; a preview build and the test server go through the sign-in server. */
-export const goesDirect = () => GOOGLE_DIRECT && typeof location !== 'undefined' && location.origin + location.pathname === NEW_ADDRESS;
+export const goesDirect = () => GOOGLE_DIRECT && typeof location !== 'undefined' && location.origin + location.pathname === SITE;
 
 const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
 export async function sha256Hex(s: string): Promise<string> {
@@ -32,7 +32,7 @@ export async function toGoogle(): Promise<boolean> {
   const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   // The choice of account is always offered: Google goes on by itself with the only one it knows, and whoever signed in with
   // the wrong one could never take the other.
-  u.search = new URLSearchParams({ client_id: GOOGLE_WEB_CLIENT_ID, redirect_uri: NEW_ADDRESS, response_type: 'id_token', scope: 'openid email profile', state, nonce: await sha256Hex(nonce), prompt: 'select_account' }).toString();
+  u.search = new URLSearchParams({ client_id: GOOGLE_WEB_CLIENT_ID, redirect_uri: SITE, response_type: 'id_token', scope: 'openid email profile', state, nonce: await sha256Hex(nonce), prompt: 'select_account' }).toString();
   location.assign(u.href);
   return true;
 }

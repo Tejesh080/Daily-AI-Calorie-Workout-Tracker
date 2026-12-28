@@ -306,6 +306,7 @@ for (const [file, , run, theme = 'light'] of SHOTS.filter(([f]) => !ONLY || ONLY
   await ctx.addInitScript(
     ([s, theme]) => {
       if (!localStorage.getItem('cutto90.state')) localStorage.setItem('cutto90.state', s);
+      localStorage.setItem('cutto90.home', String(Date.now() + 864e5)); // the line that asks who has no account to sign in
       addEventListener('DOMContentLoaded', () => (document.documentElement.dataset.theme = theme));
     },
     [seed, theme],

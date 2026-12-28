@@ -59,8 +59,8 @@ describe('the app name', () => {
   // The owner, 26 December 2026: "I don't want that silly name to appear anywhere".
   it('leaves the old name in no file of the repository, but for the old web address where it is needed', () => {
     const MAY = [
-      'AGENTS.md', // says that the old address has to stay
-      'src/moved.ts', 'vercel.json', 'tests/moved.test.ts', 'scripts/signin-check.mjs', // send people on from there
+      'AGENTS.md', // says what became of the old address
+      'vercel.json', 'public/sw.js', 'tests/moved.test.ts', 'scripts/signin-check.mjs', // send people on from there
       'supabase/migrations/20261125000000_sync.sql', 'supabase/migrations/20261126000000_ai.sql', // applied: never edited
       'tests/appname.test.ts',
     ];

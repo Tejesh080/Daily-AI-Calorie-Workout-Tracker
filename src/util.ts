@@ -29,9 +29,6 @@ export const nice = (s: string, year = false) => {
   return `${d.getDate()}\u00a0${MON[d.getMonth()]}${year ? ' ' + d.getFullYear() : ''}`;
 };
 
-/** Days in a row in words: "16 to 22 Dec", "28 Dec to 3 Jan". */
-export const daySpan = (from: string, to: string) => `${from.slice(0, 7) === to.slice(0, 7) ? parseDate(from).getDate() : nice(from)} to ${nice(to)}`;
-
 /** "Today", "Yesterday", "Tomorrow", or the day and date ("Tue 24 Nov"), with the year once it is not this year. */
 export function dayLabel(d: string, t = today()): string {
   if (d === t) return 'Today';

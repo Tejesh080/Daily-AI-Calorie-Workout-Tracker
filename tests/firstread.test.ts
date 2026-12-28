@@ -120,7 +120,7 @@ describe('workouts are counted one way', () => {
 
 describe('words that explain themselves', () => {
   it('says what the app is for in words nobody has to learn first', () => {
-    expect(read(settings.vWelcome())).toContain('Write down what you eat and train, free and without internet. Everything stays on this phone unless you sign in.');
+    expect(read(settings.vWelcome())).toContain('Write down what you eat and train. It’s free, and once you’re in it works without internet.');
   });
   it('asks about a normal week in answers that do not overlap, with one for someone on their feet all day', () => {
     const h = read(settings.planFields({}));

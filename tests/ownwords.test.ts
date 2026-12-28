@@ -67,8 +67,6 @@ describe('a form with nothing in it', () => {
     ['profile', () => void settingsAll(), 'Enter your age'],
     ['targets', () => {}, 'Enter a number for calories'],
     ['goals', () => {}, 'Set'],
-    ['tester', () => tap('pro'), 'code'],
-    ['aicode', () => {}, 'code'],
   ];
   it.each(forms)('%s says what is missing, with one warning buzz', async (form, setup, words) => {
     setup();

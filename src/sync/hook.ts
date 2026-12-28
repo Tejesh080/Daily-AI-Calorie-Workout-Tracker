@@ -1,6 +1,5 @@
 import type { SyncStatus } from './runner';
 import { GOOGLE_WEB_CLIENT_ID } from '../config';
-import { atOldAddress } from '../moved';
 
 // The small part of sign-in and sync that loads with the app: whether this phone is signed in (from the saved
 // session, without loading the Supabase library), and a hand-off the sync code fills in once it is running, so a
@@ -11,8 +10,8 @@ export const META_KEY = 'sync';
 /** Where Supabase keeps this phone's session (localStorage). */
 export const AUTH_KEY = 'calsandreps-auth';
 
-/** Whether an account is offered here. Not under the website's old address: Google brings people back to the new one. */
-export const accountsHere = () => !!GOOGLE_WEB_CLIENT_ID && !atOldAddress();
+/** Whether there are accounts at all: without Google's client id nobody can sign in. */
+export const accountsHere = () => !!GOOGLE_WEB_CLIENT_ID;
 
 /** Whether a session is saved on this phone, so sync starts after the app has opened. */
 export function signedInHere(): boolean {

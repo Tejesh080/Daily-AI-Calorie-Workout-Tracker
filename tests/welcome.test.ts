@@ -26,12 +26,10 @@ describe('welcome step 1', () => {
     // What this app is for, in food its users eat. It was "Food, training and weight in one place." and a row of three
     // ticks, which could stand on any app.
     expect(s1).toContain('See the calories in your dal, roti and chai.</h2>');
-    expect(s1).toContain('Write down what you eat and train, free and without internet.');
+    expect(s1).toContain('Write down what you eat and train. It’s free, and once you’re in it works without internet.');
     expect(s1).not.toContain('<li>');
-    // An account first, none next, a backup last (26 December 2026): the sign-in stood under the form as a small link.
-    const at = ['data-act="signin"', 'data-act="wstep" data-k="1"', 'data-act="pickfile"'].map((x) => s1.indexOf(x));
-    expect(at.every((x) => x > 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // Google is the only way in (owner, 28 December 2026: "there should be only one option to sign in").
+    expect([...s1.matchAll(/data-act="([^"]+)"/g)].map((x) => x[1])).toEqual(['signin']);
     expect(m.vWelcome()).toContain('data-step="0"');
   });
   it('has nothing chosen for sex', () => {
@@ -109,7 +107,8 @@ describe('going from step to step', () => {
     expect([f.dataset.step, m.welcomeStep()]).toEqual(['2', 2]);
     m.welcomeBack();
     m.welcomeBack();
-    expect([f.dataset.step, m.welcomeStep()]).toEqual(['0', 0]); // the choice between an account and none;
+    expect([f.dataset.step, m.welcomeStep()]).toEqual(['1', 1]); // before the questions is only the way in, which is done
+    expect(m.canGoBack()).toBe(false);
   });
 });
 
