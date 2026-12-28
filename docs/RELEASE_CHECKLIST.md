@@ -30,7 +30,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [x] (Done 26 December 2026) Set `GOOGLE_WEB_CLIENT_ID`, change the date in `docs/privacy-policy.md`, run `npm run privacy`. A test fails until the published policy is the one with accounts. (Claude)
 - [x] (Done 27 December 2026) `https://calsandreps.vercel.app/` stands under Authorized redirect URIs of the web client in Google Cloud, and `DIRECT_IS_SET_UP` in `src/config.ts` is on: the website goes straight to Google. Whether it is still there can be seen without signing in: the address that `toGoogle()` builds leads to the accounts, not to `redirect_uri_mismatch`.
 - [x] (Done 27 December 2026) `20261227000000_handover.sql` is on the live database: the app on an iPhone’s Home Screen signs in by itself. Not tried on a real iPhone.
-- [ ] In Google Cloud, Google Auth Platform, Audience: the publishing status has to be **In production** (button “Publish app”). While it is “Testing”, Google lets only the listed test users in, and a friend with the test app is back at the start page after choosing an account (28 December 2026: on that day no request of theirs had reached the sign-in server). (Owner; it cannot be seen from outside)
+- [x] (Done by the owner 28 December 2026; still to be seen: a friend signing in) In Google Cloud, Google Auth Platform, Audience: the publishing status has to be **In production** (button “Publish app”). While it is “Testing”, Google lets only the listed test users in, and a friend with the test app is back at the start page after choosing an account (28 December 2026: on that day no request of theirs had reached the sign-in server). (Owner; it cannot be seen from outside)
 - [ ] Sign in once with the test app on a real phone, which nobody but Google can check. “Google doesn’t know this version of the app yet” means that the key it was signed with has no Android client in the Google project, or not for long. The test app and the website are in it since 26 December 2026. (Owner)
 - [ ] Before the first build goes to Google Play: two more Android clients in Google Cloud, one with the SHA-1 of the upload key and one with that of Play App Signing (Play Console, App integrity). Without them nobody who installs from the store can sign in. (Owner, Claude gives the numbers)
 - [ ] An own web address (like calsandreps.com), then Google’s brand verification. Until then Google’s page says “to continue to yqgvnqeexiytedrwjkzw.supabase.co” in place of the app’s name. (Owner)
@@ -51,7 +51,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 ## 4. Store listing (Claude drafts, Owner submits)
 
 - [ ] App name (up to 30 characters), short description (up to 80), full description (up to 4,000). No medical claims.
-- [ ] App icon 512 x 512 (exists: `public/icons/icon-512.png`).
+- [ ] App icon 512 x 512 (`public/icons/icon-512.png` is the old blue one, which no longer looks like the app). A new icon and the rest of the branding are for later (owner, 28 December 2026), with the logo in Google’s sign-in: that needs an own web address first.
 - [x] Feature graphic 1024 x 500: `docs/store/feature-graphic.jpg` (27 December 2026, made by `scripts/store-art.mjs`).
 - [x] Seven phone pictures with captions, 1080 x 1920: `docs/store/` (27 December 2026; run `scripts/screenshots.mjs --india` and `scripts/store-art.mjs` again after any visible design change).
 - [ ] Category: Health and Fitness. Countries: India only. Price: free.
