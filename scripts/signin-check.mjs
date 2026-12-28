@@ -172,6 +172,24 @@ await step('blank phone first', async () => {
   ok(await b.tab() === 'today' && same(await a.state(), await b.state()), 'the blank phone gets everything', diff(await a.state(), await b.state()));
   ok(!a.errors.length && !b.errors.length, 'no errors', [...a.errors, ...b.errors]); await a.ctx.close(); await b.ctx.close();
 });
+await step('new person', async () => {
+  // Nobody has an account yet: from Google's page through the three steps to Today, on a good line, a slow one and one that dies (28 December 2026).
+  for (const [how, net] of [['a good line', {}], ['a slow line', { slow: 1500 }], ['a line that dies after the sign-in', { left: 2 }]]) {
+    const who = `new-${how.length}@example.com`, n = await w.phone(`new ${how}`, { google: [who] });
+    await n.open(); await n.tap('[data-act="signin"]'); await n.tap('[data-act="signinok"]'); await n.p.waitForURL(/accounts\.google/); Object.assign(n.net, net);
+    await n.p.getByRole('link', { name: who }).click(); await n.p.waitForURL(/vercel\.app/);
+    const t0 = Date.now(); await n.p.locator('.s1').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+    ok(await n.p.locator('.s1').isVisible(), `${how}: the questions come after ${Math.round((Date.now() - t0) / 100) / 10} s`, await n.text('#view'));
+    await n.tap('[data-act="psex"][data-k="m"]'); for (const [k, v] of [['age', '29'], ['start', '82'], ['height', '176']]) await n.p.fill(`.s1 [name=${k}]`, v);
+    await n.p.evaluate(() => { dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); });
+    await n.tap('.s1 [data-act="wstep"][data-k="2"]'); await wait(900);
+    ok(await n.p.locator('.s2').isVisible(), `${how}: Continue opens step 2, and it stays open`, [await n.toast(), await n.text('#view')]);
+    await n.p.fill('[name=goal]', '74'); await n.tap('[data-act="pactivity"] >> nth=1'); await n.tap('.s2 [data-act="wstep"][data-k="3"]');
+    await n.tap('[data-act="pdiet"] >> nth=0'); await n.tap('[data-act="pmove"][data-k="gym"]'); await n.tap('.s3 .btn >> nth=-1'); await wait(700);
+    ok(await n.tab() === 'today', `${how}: Start opens Today`, [await n.toast(), await n.tab()]);
+    ok(!n.errors.length, 'no errors', n.errors); await n.ctx.close();
+  }
+});
 await step('wrong account', async () => {
   const b = await w.phone('wrong', { google: [P, M] });
   await b.open(); await b.tap('[data-act="signin"]'); await b.google(M); await wait(1500);
@@ -186,6 +204,7 @@ await step('cancelled', async () => {
   const b = await w.phone('cancel'), a = await w.phone('cancel2', { save: state });
   await b.open(); await b.tap('[data-act="signin"]'); await b.google('Cancel'); await wait(900);
   ok(/Continue with Google/.test(await b.text('.wzhello')) && b.p.url() === NEW, 'back at the choice, address clean', [await b.text('.wzhello'), b.p.url()]);
+  ok(/Google closed without signing you in/.test(await b.text('.wzhello')), 'and it says that nobody is signed in', await b.text('.wzhello')); if (process.env.SHOT) await b.p.screenshot({ path: process.env.SHOT });
   await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google('Cancel'); await wait(900);
   ok(/Sign-in cancelled/.test(await a.toast()) && a.p.url() === NEW + '#settings', 'and in Settings', [await a.toast(), a.p.url()]);
   await a.p.goto(NEW + '?code=used-before'); await wait(1500);

@@ -163,6 +163,17 @@ describe('back from Google', () => {
 });
 
 describe('the welcome', () => {
+  it('says so on the start page when Google closed without signing anybody in, and what else can be done', async () => {
+    // 28 December 2026: a friend of the owner chose an account and was back at the same buttons without a word. Google also says
+    // "cancelled" to somebody it does not let in, so silence was wrong for both.
+    web.error = { name: 'AuthImplicitGrantRedirectError', message: 'The user denied the request', details: { error: 'access_denied', code: 'access_denied' } };
+    web.session = null;
+    app.setState(defaultState());
+    await back('?error=access_denied', true);
+    const out = settings.vWelcome();
+    expect(out).toContain('<p class="warn" role="alert">Google closed without signing you in. Try again, or start without an account and sign in later.</p>');
+    expect(out).toContain('Start without an account');
+  });
   it('offers the ways back, and says who is signed in once someone is', async () => {
     vi.stubGlobal('location', { hash: '', search: '', pathname: '/', origin: 'https://calsandreps.vercel.app', hostname: 'calsandreps.vercel.app' });
     app.setState(defaultState());

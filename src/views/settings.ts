@@ -449,10 +449,12 @@ function signedIn() {
 }
 /** Nobody is signed in, and this is why. */
 function notSignedIn(why: string) {
-  if (sayHello('', why === CANCELLED ? '' : why)) return haptic('warning');
+  if (sayHello('', why === CANCELLED ? NOBODY : why)) return haptic('warning');
   refuse(why);
 }
 const CANCELLED = 'Sign-in cancelled';
+/** On the start page. Google says "cancelled" as well to somebody it does not let in, who has just chosen an account: without a word the buttons looked dead. */
+const NOBODY = 'Google closed without signing you in. Try again, or start without an account and sign in later.';
 /**
  * The first sync is over. A new phone (`had` nothing of its own) shows Today by now, with what came down (showPulled() in
  * src/sync/account.ts); with nothing in the account the welcome stays, to be filled in.
