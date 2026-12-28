@@ -68,8 +68,8 @@ describe('the sets of a workout', () => {
 describe('the muscles of a week', () => {
   it('are a full ring at ten sets, never more than one', () => {
     const on = (n: number) => +em.muscleRing('Back', n).match(/stroke-dasharray="([\d.]+)/)![1];
-    expect(on(5)).toBeCloseTo(Math.PI * 19, 1);
-    expect(on(10)).toBeCloseTo(2 * Math.PI * 19, 1);
+    expect(on(5)).toBeCloseTo(Math.PI * 47, 1);
+    expect(on(10)).toBeCloseTo(2 * Math.PI * 47, 1);
     expect(on(24)).toBe(on(10));
     expect(em.muscleRing('Back', 10)).toContain('mring ok');
     expect(em.muscleRing('Back', 7.5)).toContain('>7.5</b>');

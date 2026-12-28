@@ -1,4 +1,5 @@
 import { tw, twAttr } from '../motion';
+import type { Group } from '../muscles';
 import type { Slot } from '../state';
 import { clamp } from '../util';
 
@@ -8,6 +9,16 @@ import { clamp } from '../util';
 // was walked and weighed. All of it is silent for a screen reader: the words beside it say the same.
 
 const PICS: Record<string, string> = import.meta.glob('../objects/{shoe,scale,breakfast,lunch,snacks,dinner}.webp', { eager: true, query: '?url', import: 'default' });
+
+// ---------- the muscles of the week ----------
+const MUSCLES: Record<string, string> = import.meta.glob('../objects/muscle-*.webp', { eager: true, query: '?url', import: 'default' });
+/** How many pictures lie side by side in the strip of a muscle (FRAMES in scripts/muscles_3d/groups.py). The last one is what stays. */
+export const MUSCLE_FRAMES = 10;
+/**
+ * A muscle on its part of the body (owner, 28 December 2026: "Just create a 3d component for each of the muscle trained clearly with subtle animation").
+ * It stands still on its last picture; tenseMuscles() in src/effects.ts plays the strip once. The name beside it says the same.
+ */
+export const muscleThing = (g: Group) => `<i class="mthing" aria-hidden="true"><img src="${MUSCLES[`../objects/muscle-${g.toLowerCase()}.webp`]}" alt="" draggable="false"></i>`;
 
 // ---------- the four meals ----------
 const MEAL_PIC: Record<Slot, string> = { b: 'breakfast', l: 'lunch', s: 'snacks', d: 'dinner' };
