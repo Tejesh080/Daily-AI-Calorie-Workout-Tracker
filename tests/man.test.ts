@@ -2,8 +2,9 @@ import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SIZE, readBody, readSkin } from '../src/body.worker';
 import { BONES, REST, dist, duals, pose, type Half, type V3 } from '../src/moves/bones';
-import { MOTION, keyAt, repMs, type Motion } from '../src/moves/motions';
-import { MESHES, putsOf } from '../src/moves/props';
+import { MOTION } from '../src/moves/motions';
+import { keyAt, repMs, type Motion } from '../src/moves/play';
+import { meshOf, putsOf } from '../src/moves/props';
 
 // The owner on 28 December 2026, of a flat figure that moved: "it doesn't feel proper and Rich 3D animation just feels something odd", and then:
 // "yes, build it with my 3D man, start with bench and pull-up". Distances here are in decimetres.
@@ -62,8 +63,8 @@ describe('every movement there is', () => {
       const key = keyAt(m, ms);
       for (const q of [key, { ...key, ...key.other }]) {
         const p = pose(q).pts;
-        expect(dist(p.grip, q.grip), `hand at ${ms}`).toBeLessThan(0.12);
-        expect(dist(p.ankle, [q.foot.x, q.foot.y, q.foot.z]), `foot at ${ms}`).toBeLessThan(0.1);
+        if (!q.arm) expect(dist(p.grip, q.grip), `hand at ${ms}`).toBeLessThan(0.12);
+        if (!q.leg) expect(dist(p.ankle, [q.foot.x, q.foot.y, q.foot.z]), `foot at ${ms}`).toBeLessThan(0.1);
         expect(angle(p.hip, p.knee, p.ankle), `knee at ${ms}`).toBeGreaterThan(25);
         expect(angle(p.shoulder, p.elbow, p.wrist), `elbow at ${ms}`).toBeGreaterThan(25);
         for (const j of [p.knee, p.ankle, p.toe, p.elbow, p.wrist, p.hip]) expect(j[2], `floor at ${ms}`).toBeGreaterThan(-0.05);
@@ -76,7 +77,7 @@ describe('every movement there is', () => {
       const key = keyAt(m, t),
         l = pose(key);
       for (const p of putsOf(m, key, l, l)) {
-        expect(MESHES[p.mesh], p.mesh).toBeTruthy();
+        expect(meshOf(p.mesh).f.length, p.mesh).toBeGreaterThan(0);
         expect([...p.at, ...(p.turn ?? []), ...(p.size ?? [])].every(Number.isFinite), p.mesh).toBe(true);
       }
     }

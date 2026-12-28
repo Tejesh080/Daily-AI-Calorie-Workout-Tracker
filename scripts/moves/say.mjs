@@ -14,7 +14,7 @@ for (const k of process.argv.slice(2).length ? process.argv.slice(2) : Object.ke
       const p = pose(q).pts,
         hand = dist(p.grip, q.grip),
         foot = dist(p.ankle, [q.foot.x, q.foot.y, q.foot.z]);
-      console.log(`${k} ${i}${side}: shoulder ${f(p.shoulder)} | elbow ${f(p.elbow)} | wrist ${f(p.wrist)} | grip ${f(p.grip)}${q.on ? '' : hand > 0.1 ? ` MISSES ${hand.toFixed(2)}` : ''} | knee ${f(p.knee)} | ankle ${f(p.ankle)}${foot > 0.1 ? ` MISSES ${foot.toFixed(2)}` : ''} | head ${f(p.head)}
+      console.log(`${k} ${i}${side}: shoulder ${f(p.shoulder)} | elbow ${f(p.elbow)} | wrist ${f(p.wrist)} | grip ${f(p.grip)}${q.on || q.arm ? '' : hand > 0.1 ? ` MISSES ${hand.toFixed(2)}` : ''} | knee ${f(p.knee)} | ankle ${f(p.ankle)}${foot > 0.1 && !q.leg ? ` MISSES ${foot.toFixed(2)}` : ''} | head ${f(p.head)}
     angles: elbow ${angle(p.shoulder, p.elbow, p.wrist)}, knee ${angle(p.hip, p.knee, p.ankle)}, hip ${angle(p.shoulder, p.hip, p.knee)}, arm from body ${angle(p.elbow, p.shoulder, p.hip)}`);
     }
   });

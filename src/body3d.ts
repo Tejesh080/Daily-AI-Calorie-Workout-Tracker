@@ -3,7 +3,7 @@
 // Drawn by a few lines of WebGL and no library. Loaded with import() once the card is near, drawn only while something moves, and let go
 // when Train is left, so that the rest of the app does not notice it.
 import { reduced } from './motion';
-import { SIZE } from './body.worker';
+import { SIZE, type BodyHalf } from './body.worker';
 import { FRAG, read, small } from './studio';
 
 /** Where the camera stands: the turn (0 is the front, in degrees), from above, the height it looks at and how much it sees, in decimetres. */

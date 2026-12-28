@@ -5,16 +5,16 @@
 import { SIZE } from '../body.worker';
 import { FRAG, LIGHT, readMan } from '../studio';
 import { BONES, add, duals, mid, pose, rad, rotate, type Half, type V3 } from './bones';
-import { effort, keyAt, repMs, type Motion } from './motions';
+import { effort, keyAt, repMs, type Motion } from './play';
 import { BLOBS, REACH, meshOf, putsOf, type MeshName, type Put } from './props';
 
 /** Balls that stand for him where only his size counts: 13 for each half. */
 const BALLS = 26;
 const CAM = `
-uniform vec4 turn; uniform vec3 eye; uniform vec2 fit; uniform float away; uniform vec2 roll; varying vec3 N, P;
+uniform vec4 turn; uniform vec3 eye; uniform vec2 fit; uniform float away; uniform vec3 roll; varying vec3 N, P;
 vec3 cam(vec3 v){ vec3 q=vec3(v.x*turn.y+v.y*turn.x, v.z, v.x*turn.x-v.y*turn.y); return vec3(q.x, q.y*turn.w-q.z*turn.z, q.y*turn.z+q.z*turn.w); }
 /** The whole of him tipped to his side, around a line along the floor. */
-vec3 tip(vec3 v){ return vec3(v.x*roll.x+v.z*roll.y, v.y, v.z*roll.x-v.x*roll.y); }
+vec3 tip(vec3 v){ return vec3(v.x*roll.x+v.z*roll.y, v.y, v.z*roll.x-v.x*roll.y+roll.z); }
 void put(){ float w=1.-P.z/away; gl_Position=vec4(P.x*fit.x,P.y*fit.y,-P.z*.02*w,w); }`;
 const MAN = `
 attribute vec3 p; attribute vec3 n; attribute vec2 k; attribute vec2 a; attribute vec2 c; attribute vec4 bi; attribute vec4 bw;
@@ -56,8 +56,8 @@ const GRID = 72,
   WIDE = 15,
   SHADES = 44;
 const FLOOR = `
-attribute vec3 p; uniform vec4 S[${SHADES}]; uniform float mid; varying vec2 F; varying float O;${CAM}${DIM}
-void main(){ vec3 q=vec3(p.x,p.y+mid,0.); F=p.xy; float o=1.; for(int i=0;i<${SHADES};i++) if(S[i].w>0.) o*=dim(q,S[i],.62); O=o; N=vec3(0.); P=cam(q-eye); put(); }`;
+attribute vec3 p; uniform vec4 S[${SHADES}]; uniform vec2 mid; varying vec2 F; varying float O;${CAM}${DIM}
+void main(){ vec3 q=vec3(p.xy+mid,0.); F=p.xy; float o=1.; for(int i=0;i<${SHADES};i++) if(S[i].w>0.) o*=dim(q,S[i],.62); O=o; N=vec3(0.); P=cam(q-eye); put(); }`;
 const FLOORF = `
 precision highp float; varying vec2 F; varying float O;
 void main(){ float pool=1.-smoothstep(3.,13.,length(F)); vec3 c=vec3(.175,.18,.185)*pool*.62*O; gl_FragColor=vec4(c,max((1.-O)*pool*.9,pool*.55)); }`;
@@ -94,7 +94,7 @@ function balls(l: Half, r: Half): Ball[] {
 }
 const blobs = (puts: Put[], all: typeof REACH = BLOBS): Ball[] =>
   puts.flatMap((q) =>
-    (all[q.mesh] ?? BLOBS[q.mesh]).map(([x, y, z, r]): Ball => {
+    (all[q.mesh] ?? BLOBS[q.mesh] ?? []).map(([x, y, z, r]): Ball => {
       const p = add(q.turn ? rotate(q.turn, [x, y, z]) : [x, y, z], q.at);
       return [...(q.side ? mirrored(p) : p), r];
     }),
@@ -163,8 +163,9 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       r = k.other ? pose({ ...k, ...k.other }) : l;
     return { k, l, r, puts: putsOf(m, k, l, r) };
   };
-  const tilt = () => rad(motion?.roll ?? 0);
-  const tipped = ([x, y, z, r]: Ball): Ball => [x * Math.cos(tilt()) + z * Math.sin(tilt()), y, z * Math.cos(tilt()) - x * Math.sin(tilt()), r];
+  const tilt = () => rad(motion?.roll?.[0] ?? 0),
+    lift = () => motion?.roll?.[1] ?? 0;
+  const tipped = ([x, y, z, r]: Ball): Ball => [x * Math.cos(tilt()) + z * Math.sin(tilt()), y, z * Math.cos(tilt()) - x * Math.sin(tilt()) + lift(), r];
   const attributes = (n: number) => { for (let i = 0; i < 7; i++) if (i < n) gl.enableVertexAttribArray(i); else gl.disableVertexAttribArray(i); }; // prettier-ignore
 
   const man: Man = {
@@ -176,13 +177,17 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       by = 0;
       room = [];
       for (let i = 0; i < 12; i++) {
-        const { l, r, puts } = moment(m, (i / 12) * repMs(m));
+        const { k, l, r, puts } = moment(m, (i / 12) * repMs(m));
+        // An open hand reaches further than one that holds something.
+        if (k.flat || (k.fingers?.[0] ?? 90) < 30) room.push(tipped([...l.pts.grip, 1.1]), tipped([...mirrored(r.pts.grip), 1.1]));
         room.push(...balls(l, r).map(tipped).map(([x, y, z, w]): Ball => [x, y, z, w * 1.05]), ...blobs(puts, REACH));
       }
+      room.push(...(m.room ?? []));
       const to = (i: number) => [Math.min(...room.map((b) => b[i] - b[3])), Math.max(...room.map((b) => b[i] + b[3]))],
+        [x1, x2] = to(0),
         [y1, y2] = to(1),
         [z1, z2] = to(2);
-      eye = [0, (y1 + y2) / 2, (z2 + (z1 < 2 ? -0.2 : z1)) / 2]; // from the floor up, unless he hangs
+      eye = [m.roll ? (x1 + x2) / 2 : 0, (y1 + y2) / 2, (z2 + (z1 < 2 ? -0.2 : z1)) / 2]; // from the floor up, unless he hangs
     },
     draw(ms) {
       const m = motion,
@@ -195,10 +200,11 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
         [s, c, ps, pc] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
       // As large as fits, from this side.
       let half = 1, tall = 1; // prettier-ignore
-      const reach = Math.max(...room.map((b) => Math.hypot(b[0], b[1] - eye[1], b[2] - eye[2]) + b[3])),
+      const reach = Math.max(...room.map((b) => Math.hypot(b[0] - eye[0], b[1] - eye[1], b[2] - eye[2]) + b[3])),
         away = reach * 7;
-      for (const [x, y, z, w] of room) {
-        const d = x * s - (y - eye[1]) * c,
+      for (const [bx, y, z, w] of room) {
+        const x = bx - eye[0],
+          d = x * s - (y - eye[1]) * c,
           u = z - eye[2],
           near = 1 - (u * ps + d * pc) / away;
         half = Math.max(half, (Math.abs(x * c + (y - eye[1]) * s) + w) / near);
@@ -206,13 +212,13 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       }
       const scale = Math.min(W / 2 / half, H / 2 / tall) * 0.97,
         fit = [(2 * scale) / W, (2 * scale) / H];
-      const common = (g: Prog, roll = 0) => {
+      const common = (g: Prog, roll = 0, up = 0) => {
         gl.useProgram(g.pr);
         gl.uniform1f(g.u('away'), away);
         gl.uniform4f(g.u('turn'), s, c, ps, pc);
         gl.uniform3fv(g.u('eye'), eye);
         gl.uniform2fv(g.u('fit'), fit);
-        gl.uniform2f(g.u('roll'), Math.cos(roll), Math.sin(roll));
+        gl.uniform3f(g.u('roll'), Math.cos(roll), Math.sin(roll), up);
       };
       const him = balls(l, r).map(tipped),
         spheres = (n: number, list: Ball[]) => new Float32Array(n * 4).map((_, i) => list[i >> 2]?.[i & 3] ?? 0);
@@ -228,7 +234,7 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cells);
       gl.uniform4fv(floor.u('S[0]'), spheres(SHADES, [...him, ...blobs(puts)]));
-      gl.uniform1f(floor.u('mid'), eye[1]);
+      gl.uniform2f(floor.u('mid'), eye[0], eye[1]);
       gl.drawElements(gl.TRIANGLES, GRID * GRID * 6, gl.UNSIGNED_INT, 0);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
@@ -250,7 +256,7 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
         }
       }
 
-      common(skin, tilt());
+      common(skin, tilt(), lift());
       gl.enable(gl.CULL_FACE);
       attributes(7);
       gl.bindBuffer(gl.ARRAY_BUFFER, points);

@@ -121,6 +121,9 @@ export interface Key {
   knee?: V3; elbow: V3;
   /** The middle of what the hand holds, or, with `flat`, where the palm lies on the floor. */
   grip: V3; flat?: 1;
+  /** Or the arm by its angles: raised to the side, raised to the front (0 hangs, 90 level, 180 up), and how far the elbow bends. A curl or a raise
+      then moves in a true arc. The leg the same. The world's down, not the body's: on his back an arm that points up is 180 too. */
+  arm?: V3; leg?: V3;
   /** Which way the thumb points; which way the hand does, if not simply on from the arm; how far it bends at the wrist. */
   thumb: V3; palm?: V3; wrist?: V3;
   /** The shoulder goes up and back, in degrees; how far the fingers close. */
@@ -132,6 +135,8 @@ export interface Key {
 } // prettier-ignore
 export interface Half {
   bones: Bone[];
+  /** Which way his thumb points: what he holds lies along it. */
+  thumb: V3;
   pts: Record<'hip' | 'knee' | 'ankle' | 'toe' | 'shoulder' | 'elbow' | 'wrist' | 'grip' | 'hips' | 'chest' | 'neck' | 'head', V3>;
 }
 
@@ -143,6 +148,16 @@ function reach(a: V3, b: V3, l1: number, l2: number, pole: V3) {
     x = (l1 * l1 - l2 * l2 + D * D) / (2 * D),
     p = nor(off(pole, u));
   return { mid: add(add(a, mul(u, x)), mul(p, Math.sqrt(Math.max(0, l1 * l1 - x * x)))), end: add(a, mul(u, D)), n: cross(u, p) };
+}
+
+/** Which way a limb goes that is raised so far to the side and to the front. */
+const way = (side: number, front: number): V3 => [Math.sin(rad(side)), -Math.sin(rad(front)) * Math.cos(rad(side)), -Math.cos(rad(side)) * Math.cos(rad(front))];
+/** Two bones from a by their angles, the joint between them pointing to `pole`. */
+function limb(a: V3, [side, front, bent]: V3, l1: number, l2: number, pole: V3) {
+  const u = way(side, front),
+    p = nor(off(pole, u)),
+    m = add(a, mul(u, l1));
+  return { mid: m, end: add(m, mul(add(mul(u, Math.cos(rad(bent))), mul(p, -Math.sin(rad(bent)))), l2)), n: cross(u, p) };
 }
 
 /** Where a bar lies that he carries on his back, in this pose. */
@@ -167,7 +182,8 @@ export function pose(k: Key): Half {
   const f = k.foot,
     out = rad(f.out ?? 0),
     hip = on(hips, REST.hip as V3),
-    l = reach(hip, [f.x, f.y, f.z], LONG.thigh, LONG.shin, k.knee ? nor(k.knee) : [Math.sin(out + 0.2), -Math.cos(out + 0.2), 0]),
+    pole: V3 = k.knee ? nor(k.knee) : [Math.sin(out + 0.2), -Math.cos(out + 0.2), 0],
+    l = k.leg ? limb(hip, k.leg, LONG.thigh, LONG.shin, pole) : reach(hip, [f.x, f.y, f.z], LONG.thigh, LONG.shin, pole),
     leg = (r1: V3, r2: V3, p1: V3, p2: V3): Bone => ({ q: between(frame(sub(r2, r1), cross(sub(r2, r1), [0.2, -1, 0])), frame(sub(p2, p1), l.n)), r: r1, p: p1 }),
     foot: Bone = { q: qmul(turn(Z, out), turn(X, rad(f.heel ?? 0))), r: REST.ankle as V3, p: l.end };
   // the arm: where the wrist must be hangs on how the hand lies, and that on the forearm
@@ -175,14 +191,15 @@ export function pose(k: Key): Half {
   if (k.back) clav = { ...clav, q: qmul(clav.q, turn(Z, rad(k.back))) };
   const sh = on(clav, REST.sh as V3),
     thumb = nor(k.thumb);
-  let h = k.palm ? nor(k.palm) : nor(sub(k.grip, sh)),
+  const free = k.arm && limb(sh, k.arm, LONG.arm, LONG.fore, k.elbow);
+  let h = k.palm ? nor(k.palm) : free ? nor(sub(free.end, free.mid)) : nor(sub(k.grip, sh)),
     a: V3 = X,
     palm: V3 = X,
-    arm = { mid: sh, end: sh, n: X };
+    arm = free ?? { mid: sh, end: sh, n: X };
   for (let i = 0; i < 8; i++) {
     a = nor(off(thumb, h));
     palm = cross(h, a);
-    arm = reach(sh, k.flat ? add(k.grip, [0, 0, 0.3]) : sub(sub(k.grip, mul(h, DEEP)), mul(palm, OUT)), LONG.arm, LONG.fore, k.elbow);
+    if (!free) arm = reach(sh, k.flat ? add(k.grip, [0, 0, 0.3]) : sub(sub(k.grip, mul(h, DEEP)), mul(palm, OUT)), LONG.arm, LONG.fore, k.elbow);
     if (!k.palm) h = nor(add(h, nor(add(nor(sub(arm.end, arm.mid)), k.wrist ?? [0, 0, 0]))));
   }
   const u0 = sub(REST.el as V3, REST.sh as V3),
@@ -219,6 +236,7 @@ export function pose(k: Key): Half {
   b.push(leg(REST.hip as V3, REST.knee as V3, hip, l.mid), leg(REST.knee as V3, REST.ankle as V3, l.mid, l.end), foot, next(foot, REST.toe as V3, X, -rad(f.heel ?? 0) * (f.bend ?? 1)));
   return {
     bones: b,
+    thumb: a,
     pts: {
       hip, knee: l.mid, ankle: l.end, toe: on(foot, REST.toe as V3), shoulder: sh, elbow: arm.mid, wrist: arm.end,
       grip: k.flat ? sub(arm.end, [0, 0, 0.3]) : add(add(arm.end, mul(h, DEEP)), mul(palm, OUT)),
