@@ -34,10 +34,14 @@ describe('how fast a phone has to draw the 3D man', () => {
     const r = phone(() => 330);
     expect(r.px).toBe(0);
     expect(r.s).toBeLessThan(3);
-    expect(phone(() => 1200).s).toBeLessThan(10);
+    expect(phone(() => 1200).s).toBeLessThan(5);
+    // Drawn in software the pictures come in bursts: some at once, then a long wait.
+    const bursts = phone((_, n) => (n % 4 === 3 ? 1300 : 16));
+    expect(bursts.px).toBe(0);
+    expect(bursts.s).toBeLessThan(5);
   });
   it('tries fewer pixels first, and stays when that is enough', () => {
-    expect(phone((px) => (px > 0.75 ? 200 : 20)).px).toBe(0.75);
+    expect(phone((px) => (px > 0.75 ? 120 : 20)).px).toBe(0.75);
     expect(phone((px) => (px > 1.7 ? 40 : 16)).px).toBeCloseTo(1.65);
   });
   it('does not mind one hiccup, or the first pictures, in which he is made ready', () => {

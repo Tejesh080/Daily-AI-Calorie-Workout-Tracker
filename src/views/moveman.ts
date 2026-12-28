@@ -17,20 +17,26 @@ export const REPS = 3;
 const SLOW = 26;
 /** Frames looked at before each judgement; the first ones, in which he is made ready, do not count. */
 const LOOK = 15;
-/** So long for one picture (ms) and the page hangs with him: judged after a few of them, or he would hold it up for 20 s. */
+/** So long for one picture (ms) and the page hangs with him: judged after half a second, or he would hold it up for 20 s. */
 const HANGS = 80;
+/** So long, and fewer pixels would not save him either. */
+const HOPELESS = 160;
 /** The fewest pixels he is drawn with for each px of the page. */
 const FEWEST = 0.75;
 
 /** What the last pictures (ms each) say about this phone: null, nothing yet; the pixels he goes on with; 0, back to the two pictures. */
 export function pace(seen: readonly number[], px: number): number | null {
-  // The middle one of three, and later all but the longest: one hiccup says nothing.
-  const inOrder = (from: number) => seen.slice(from).sort((a, b) => a - b),
-    hangs = seen.length === 4 && inOrder(1)[1] > HANGS;
-  if (!hangs && seen.length < LOOK) return null;
-  const most = inOrder(5).slice(0, -1);
-  if (!hangs && most.reduce((a, b) => a + b, 0) / most.length <= SLOW) return px;
-  return px <= FEWEST ? 0 : hangs ? FEWEST : Math.max(FEWEST, px * 0.66);
+  // All but the first ones and the longest: one hiccup says nothing.
+  const sum = (from: number) => {
+      const most = seen.slice(from).sort((a, b) => a - b).slice(0, -1), // prettier-ignore
+        all = most.reduce((a, b) => a + b, 0);
+      return { all, each: all / (most.length || 1) };
+    },
+    soon = sum(1);
+  if (soon.all > 500 && soon.each > HANGS) return px <= FEWEST || soon.each > HOPELESS ? 0 : FEWEST;
+  if (seen.length < LOOK) return null;
+  if (sum(5).each <= SLOW) return px;
+  return px <= FEWEST ? 0 : Math.max(FEWEST, px * 0.66);
 }
 /** Degrees for each px of a finger, as in Muscles this week. */
 const TURN = 0.62;
