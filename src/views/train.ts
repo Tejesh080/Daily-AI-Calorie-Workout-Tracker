@@ -1,6 +1,7 @@
-import { muscleRing, setMeter, weekBars } from './emblems';
+import { setMeter, weekBars } from './emblems';
+import { muscleCard, showBody } from './musclebody';
 import { openProgress } from './progress';
-import { ARM_MIN_MS, S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, leavers, newDay, openSheet, render, renderSheet, replaced, save, sheet, sheetDay, sheetView, toast, view } from '../app';
+import { ARM_MIN_MS, S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, replaced, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
   followMove,
@@ -79,9 +80,8 @@ import { EX, HOME_EX, LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOf
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
-import { weekMuscleSets } from '../muscles';
 import { isBarbell, plateText, warmupText } from '../plates';
-import { burst, relaxMuscles, tenseMuscles } from '../effects';
+import { burst } from '../effects';
 import { askRestAlerts, haptic, isNative } from '../native';
 import { videoSrc } from '../video';
 import { numEms } from './todaybits';
@@ -247,7 +247,7 @@ export function vTrain() {
   ${TELL_WORKOUT && aiOffered() ? tellFirst() : ''}
   ${next.x.length ? `<div class="card"><h2>Exercises</h2>${exl(nd)}</div>` : ''}
   <button class="ghost wide actrow" data-act="actopen">Log a walk or sport</button>
-  ${muscleCard(d)}
+  ${muscleCard()}
   <div class="sec"><h2>Coming up</h2></div>
   <div class="stack12">${p.order
     .filter((k) => k !== nd)
@@ -319,13 +319,6 @@ function player(k: string) {
   const photo = photoOn.has(k);
   const t = playerText(e.n, photo, navigator.onLine);
   return `<button class="player ${photo ? 'photo' : ''}" data-act="vplay" data-k="${esc(k)}"><i class="f0" style="background-image:url(demos/${esc(k)}.jpg)"></i><i class="f1" style="background-image:url(demos/${esc(k)}.jpg)"></i><span class="ph">${t.shown}</span><span class="sr">${esc(t.sr)}</span>${photo ? '' : pb}</button>`;
-}
-
-/** Working sets per muscle group this week, against the 10 to 20 a week most people grow well on. */
-function muscleCard(d: string) {
-  const w = weekMuscleSets(sessions(), d);
-  if (!w.length) return '';
-  return `<div class="card musc"><h2>Muscles this week</h2><ul>${w.map((x) => muscleRing(x.m, x.sets)).join('')}</ul><p class="note">10 to 20 sets a week is a good amount, and a full ring is 10. A second muscle counts half.</p></div>`;
 }
 
 /** What comes after a set of an exercise in a pair: "No rest: go straight to Rope pushdown", "Then back to Biceps curl". */
@@ -466,8 +459,7 @@ export function trainHead() {
     at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
   return { title: sessionName(s), sub: [t, s.date === today() ? '' : nice(s.date), `started ${at}`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) };
 }
-view('train', vTrain, tenseMuscles, trainHead);
-leavers.push((left) => void (left === 'train' && relaxMuscles()));
+view('train', vTrain, showBody, trainHead);
 
 // ---------- rest timer ----------
 // Drawn once, then only the clock and the draining bar change, so a tap on +30 s or Skip is never lost to a

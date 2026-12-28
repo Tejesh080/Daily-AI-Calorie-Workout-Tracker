@@ -246,7 +246,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(card).not.toMatch(/backdrop-filter/);
     // nothing coloured lies behind the page; the one light in a
     // card is the red one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.hhot']);
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.mstage', '.mstage.near', '.hhot']); // the body of the muscles stands in a studio of its own (docs/rules/design.md)
     expect(bare).toMatch(/\nbody::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none;background:var\(--dawn\)/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
@@ -401,7 +401,6 @@ describe('the other screens in the warm paper system', () => {
     expect(css).toMatch(/\.tf\{stop-color:var\(--eaten\)\}\.tf\.over\{stop-color:var\(--over\)\}\.tf\.pro\{stop-color:var\(--pro\)\}\.tf\.wt\{stop-color:var\(--water\)\}/);
     expect(at('.tline')).toMatch(/stroke:var\(--pro\)/);
     expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
-    expect(at('.mring')).toContain('--c:var(--pro)');
     // The nutrients line and what to keep low: orange at or near a limit, red past it, grey otherwise. A jar is lime once it is full.
     expect(at('.ndot')).toContain('background:var(--eaten)');
     expect(at('.nfoot.over .ndot')).toBe('background:var(--over)');
