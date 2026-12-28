@@ -2,7 +2,7 @@
 
 ## In the app: the ten groups on Train
 
-`groups.py` makes the pictures of the card "Muscles this week" (owner, 28 December 2026: "Just create a 3d component for each of the muscle trained clearly with subtle animation"). Each muscle is an outline laid on the body and grown until it meets the next one, raised, with a fine crease between the two and fibres along it. The first look (grey clay, thick furrows, ten pictures) is in commit 2fe88be. One strip of sixteen pictures for each group lands in `src/objects/muscle-<group>.webp`. The rules for them are in `docs/rules/design.md`. Set up as below, then:
+`groups.py` makes the pictures of the card "Muscles this week" (owner, 28 December 2026: "Just create a 3d component for each of the muscle trained clearly with subtle animation"). Each muscle is an outline laid on the body and grown until it meets the next one, raised, with a fine crease between the two and fibres along it. The first look (grey clay, thick furrows, ten pictures) is in commit 2fe88be of the branch `claude/ecstatic-hawking-tj8ocg`. One strip of sixteen pictures for each group lands in `src/objects/muscle-<group>.webp`. The rules for them are in `docs/rules/design.md`. Set up as below, then:
 
 ```bash
 export MPFB=anny/anny/data/mpfb2 OUT=/tmp/muscles
