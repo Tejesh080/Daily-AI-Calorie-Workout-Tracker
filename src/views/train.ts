@@ -69,6 +69,9 @@ import {
   type Beside,
 } from '../session';
 import { flash, makeLoop, reduced, rollDigits, scrollBehavior } from '../motion';
+import { TELL_WORKOUT } from '../config';
+import { tellFirst } from './aifirst';
+import { aiOffered } from './pro';
 import { exThumb, exVisual, finishArt, movementOf, poseArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, downSvg, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
@@ -241,6 +244,7 @@ export function vTrain() {
   <div class="card hero nextup"><h2>Next: ${esc(next.n)}</h2><p class="note">${esc(next.t)}</p>
   ${next.x.length ? `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(String(nSets))}">${nSets}</span><small> set${nSets === 1 ? '' : 's'}</small></span> <small class="num">${exCount(next.x.length)}${est ? `<br>${est}` : ''}</small></p>` : ''}
   <div class="row">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
+  ${TELL_WORKOUT && aiOffered() ? tellFirst() : ''}
   ${next.x.length ? `<div class="card"><h2>Exercises</h2>${exl(nd)}</div>` : ''}
   <button class="ghost wide actrow" data-act="actopen">Log a walk or sport</button>
   ${muscleCard(d)}
@@ -603,6 +607,11 @@ if (typeof document !== 'undefined') {
 
 // ---------- finish summary ----------
 let lastDone: string | null = null;
+/** The finish summary of a workout that was told in one's own words (src/views/tell.ts). */
+export function showDone(id: string) {
+  lastDone = id;
+  openSheet('done');
+}
 const trophy =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>';
 /** The sheet after Finish workout: a drawing, the numbers, this week's circles and any personal bests. */
@@ -612,7 +621,7 @@ export function doneSheet(s: Session | null) {
     out = sessionSummary(s, sessions(), planOf(s), Date.now());
   const stats = [
     ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
-    ...(out.minutes <= MAX_MIN ? [['min', String(out.minutes), out.minutes === 1 ? 'minute' : 'minutes']] : []),
+    ...(s.t1 != null && out.minutes <= MAX_MIN ? [['min', String(out.minutes), out.minutes === 1 ? 'minute' : 'minutes']] : []),
     // Weight times reps, for workouts with weights. A home workout of bodyweight sets has none to show.
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];

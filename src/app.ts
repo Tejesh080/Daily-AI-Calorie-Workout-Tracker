@@ -483,8 +483,13 @@ export function runUndo() {
   const f = undoNow;
   undoNow = null;
   if (!f) return;
+  const no = toastNo;
   f();
-  if (undoSays) toast(undoSays);
+  if (undoSays) return toast(undoSays);
+  // "Open again" was the answer: "was not saved" stood on over the meal or workout that was saved right after.
+  if (no !== toastNo) return;
+  clearTimeout(toastTimer);
+  $('#toastbox')!.innerHTML = '';
 }
 /**
  * `undo`: a button on the message (the only part of it that takes taps); `what` names it for screen readers. The button

@@ -1,10 +1,30 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 27 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 28 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
 
-## Start here: what is waiting, 27 December 2026
+## Start here, 28 December 2026
+
+**On main and live:** everything up to `e25fbe3` (website and test app 3.0.0-test.599). **On the work branch, `claude/ecstatic-hawking-tj8ocg`:** the commits after it, which hold "Tell it your workout" and these notes. Nothing goes to main, to the live server or to the live database without the owner's yes, each time.
+
+**Being built: "Tell it your workout" on Train.** After training, someone types or says what they did, the AI writes it down as exercises and sets, and they check it before it is saved. The app part, the server part and the tests are done, and it is **switched off** (`TELL_WORKOUT` in `src/config.ts`), so nobody sees it. It has not read one real answer yet. What waits, in order: the owner's yes to the cost and to the privacy text, the deploy of `ai-food`, about 20 real sentences, then the switch. All of it is in `docs/superpowers/specs/2026-12-28-tell-your-workout-design.md`, "To switch it on".
+
+**Two small decisions on Train wait for the owner:**
+- A tick with nothing typed: log last time's reps, so one tap is enough on a day like the last one. Recommended.
+- Under 10 kg the advice says a weight that dumbbells do not have: say "try the next weight up" there, without a number. Recommended.
+
+**More AI for Train, in the order I would build it, after the launch:** a photo of the plan a trainer wrote, turned into a plan of the app; "Change today's workout" in one's own words (no bench free, 30 minutes only; pain means stop and see a doctor or physio); "Why am I stuck?", where the app works out every number and the AI only writes the sentence. "Build my plan" and "Scan a machine" need more than the 29 exercises there are now. The AI never sets a weight: progression stays rule based and tested.
+
+**Without AI, and good:** a note for each exercise with the sessions before it, and a card about keeping one's strength while losing weight.
+
+**Parked by the owner:** the muscles in 3D (`scripts/muscles_3d/`: seven styles of a biceps, how to make them, what is undecided), the iPhone app until Android is ready for production, and photos of the exercises.
+
+**Offered, no answer yet:** a line on Train that beginners may like the 3-day plan, splitting the long Android check, comparing cheaper AI models, a rest countdown on the lock screen, plainer everyday dishes in Explore, a new app icon.
+
+**What only the owner can do before the store** is in `docs/RELEASE_CHECKLIST.md`: the Google Play developer account, the upload key and its four GitHub secrets, 15 to 20 testers for 14 days, the two Android clients for Google sign-in, the forms with the five Health Connect kinds, Supabase Pro, Sentry's data agreement, and removing the tester code. To try on a real phone: the keyboard's mic, signing out and in, Health Connect with a watch or a scale, the rest clock after closing the app, and one "Rest over" alert with the phone locked.
+
+## What was done on 27 December 2026
 
 **Evening of 27 December.** The mic of the keyboard works in the app (`captureInput`), the four meals have a thing in 3D and say how they stand, protein, carbs and fat are dials of liquid like the step ring, and the big calorie ring keeps its ticks: the owner said yes to all of it. The rules were split up by topic (`docs/rules/`). An opened dish shows its picture on top, whole. All of it is on main.
 

@@ -10,9 +10,11 @@
 // AI_WEB_SEARCH=1 for a service that has a web search of its own.
 // A tester can be let in without an account by a code: set the AI_TESTER_CODE secret (12 characters
 // or more) and enter the same code in the app. Testers share one daily allowance, AI_TESTER_DAILY_CAP (default 40).
+// The same function reads a workout told in one's own words, when the app asks with `workout` (workout.ts): one use of the same allowance.
 // Nothing is loaded from outside: with supabase-js for three small calls, the first meal in a while waited seconds more.
 import { findProducts, productUrls } from './product.ts';
 import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readLabel, readMeal, sanitizeLookup, searchesIn, testerCheck, toLookUp, withPage, type AiBody, type AiItem, type Page } from './sanitize.ts';
+import { sanitizeWorkout, workoutBody } from './workout.ts';
 
 const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
 /**
@@ -175,7 +177,9 @@ Deno.serve(async (req) => {
     if (body && typeof body === 'object' && !Object.keys(body).length) await openUp();
     return reply(400, { error: 'input', message: bad });
   }
-  const { text, image, web, label, last } = body as { text?: string | null; image?: string | null; web?: unknown; label?: unknown; last?: unknown };
+  const { text, image, web, label, last, workout } = body as { text?: string | null; image?: string | null; web?: unknown; label?: unknown; last?: unknown; workout?: unknown };
+  const training = workout === true;
+  if (training && !text?.trim()) return reply(400, { error: 'input', message: 'Say what you did' });
   // A cap of 0 (or one that is not a number) switches AI logging off: ai_take() lets the first use of a day through
   // whatever the cap is, so it is refused here.
   if (!(cap > 0)) return reply(503, { error: 'off', message: 'AI logging is switched off for now' });
@@ -252,6 +256,13 @@ Deno.serve(async (req) => {
         clearTimeout(timer);
       }
     };
+    if (training) {
+      const ask = workoutBody(text!.trim(), model, typeof last === 'string' ? last : ''),
+        told = sanitizeWorkout(extractJson(await call(ask)));
+      if (!told) throw new Error('unreadable answer');
+      console.log(`ai-food ms take=${t1 - t0} ai=${Date.now() - t1} ${took} workout moves=${told.moves.length} others=${told.others.length}`);
+      return reply(200, { ...told, left: Math.max(0, cap - used) });
+    }
     const pack = label === true && !!image,
       clean = pack ? await readLabel(text?.trim() ?? '', image!, call, model) : await readMeal(text?.trim() ?? '', image ?? undefined, call, model, typeof last === 'string' ? last : '');
     if (!clean) throw new Error('unreadable answer');
@@ -305,6 +316,6 @@ Deno.serve(async (req) => {
       if (unknownModel(e.status, e.code)) await logModels(base, headers);
       return reply(503, { error: 'off', message: tester ? e.why : 'AI logging is off for now. Search works as usual.' });
     }
-    return reply(502, { error: 'provider', message: 'Couldn’t read that meal right now. Try again, or search instead.' });
+    return reply(502, { error: 'provider', message: training ? 'Couldn’t read that workout right now. Try again.' : 'Couldn’t read that meal right now. Try again, or search instead.' });
   }
 });

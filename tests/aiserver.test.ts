@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as product from '../supabase/functions/ai-food/product';
 import * as shared from '../supabase/functions/ai-food/sanitize';
+import * as workout from '../supabase/functions/ai-food/workout';
 
 // The ai-food Edge Function as it is, run here with stand-ins for Supabase and the AI service: nothing leaves this machine.
 // Every answer the AI service sends is paid for, so each has to count, whatever is in it. The counting itself, in SQL, is in
@@ -62,7 +63,7 @@ function start(): Handler {
     // As a real fetch does, it ends when the function gives up.
     return Promise.race([service(), new Promise<Response>((_, no) => init.signal?.addEventListener('abort', () => no(new DOMException('The signal has been aborted', 'AbortError'))))]);
   };
-  const args = { Deno: { env: { get: (k: string) => env[k] }, serve: (h: Handler) => (handler = h) }, fetch: fetcher, console: { error: (...x: unknown[]) => logs.push(x.join(' ')), log: (...x: unknown[]) => notes.push(x.join(' ')) }, ...shared, ...product };
+  const args = { Deno: { env: { get: (k: string) => env[k] }, serve: (h: Handler) => (handler = h) }, fetch: fetcher, console: { error: (...x: unknown[]) => logs.push(x.join(' ')), log: (...x: unknown[]) => notes.push(x.join(' ')) }, ...shared, ...workout, ...product };
   compileFunction(js, Object.keys(args))(...Object.values(args));
   return handler;
 }
@@ -112,6 +113,32 @@ describe('someone who is signed in', () => {
   it('has the larger allowance with Pro', async () => {
     pro = true;
     expect(await (await jwt(start())).json()).toMatchObject({ left: 29 });
+  });
+});
+
+describe('a workout in one’s own words', () => {
+  const TOLD = { moves: [{ name: 'Barbell bench press', sets: [{ kg: 40, reps: 8 }, { reps: 8 }] }], others: [{ name: 'Walk', min: 20 }], note: '' };
+  it('is read with its own instructions, and counts as one use like a meal', async () => {
+    service = says(JSON.stringify(TOLD));
+    const r = await post(start(), { text: ' Bench 40 kg 8, 8 ', workout: true, last: 'x' });
+    expect([r.status, await r.json()]).toEqual([200, { moves: [{ name: 'Barbell bench press', timed: false, sets: [{ kg: 40, r: 8 }, { kg: null, r: 8 }] }], others: [{ name: 'Walk', min: 20 }], note: '', left: 2 }]);
+    expect(used).toBe(1);
+    expect((asked[0].messages as { content: string }[])[0].content).toBe(workout.WORKOUT_PROMPT);
+    expect((asked[0].messages as { content: string }[])[1].content).toMatch(/^Workout: Bench 40 kg 8, 8\n/);
+    expect(notes.join(' ')).toContain('workout moves=1 others=1');
+    expect([...logs, ...notes].join(' ')).not.toMatch(/Bench|Walk/i); // numbers only
+  });
+  it('needs words, and is turned away before it is counted', async () => {
+    const h = start();
+    expect((await post(h, { workout: true })).status).toBe(400);
+    expect((await post(h, { workout: true, image: 'data:image/jpeg;base64,AAAA' })).status).toBe(400);
+    expect([used, asked.length]).toEqual([0, 0]);
+  });
+  it('says so in words for a workout when the answer cannot be read, without a second paid try', async () => {
+    service = says('sorry');
+    const r = await post(start(), { text: 'bench', workout: true });
+    expect([r.status, (await r.json()).message]).toEqual([502, 'Couldn’t read that workout right now. Try again.']);
+    expect(asked).toHaveLength(1);
   });
 });
 

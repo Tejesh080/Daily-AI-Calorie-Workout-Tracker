@@ -37,6 +37,7 @@ import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcom
 import './views/mealmove';
 import './views/nutrition';
 import './views/quick';
+import './views/tell';
 import './views/recipe';
 import './views/pro';
 
