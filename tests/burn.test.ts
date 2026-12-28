@@ -37,6 +37,10 @@ describe('roughly what a workout burned', () => {
     expect(burnOf(activity(' walk ', 40), 70)).toEqual(burnOf(activity('Walk', 40), 70));
     expect(burnText(burnOf(activity('Walk', 40), 70))).toBe('About 90 to 170 kcal burned');
   });
+  it('knows the five that people type in another form, and guesses nothing else', () => {
+    for (const [typed, chip] of [['Walking', 'Walk'], ['running', 'Run'], ['Jogging', 'Run'], ['Cycling', 'Cycle'], [' SWIMMING ', 'Swim']]) expect(burnOf(activity(typed, 30), 70), typed).toEqual(burnOf(activity(chip, 30), 70)); // prettier-ignore
+    for (const typed of ['Walking the dog', 'Sleepwalking', 'Dancing', 'Kabaddi']) expect(burnOf(activity(typed, 30), 70), typed).toBeNull();
+  });
   it('uses the weight of that time', () => {
     S.weights = { '2026-12-01': 80, '2026-12-20': 76 };
     expect(weightOn('2026-12-10')).toBe(80);

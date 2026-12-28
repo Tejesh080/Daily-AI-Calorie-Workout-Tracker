@@ -49,8 +49,8 @@ const canMove = () => {
 };
 
 /** The stage of an exercise: its two poses, of which only the first shows until it is clear that he can't move. '' when nothing is near it. */
-export function manStage(k: string, name: string, muscles: string): string {
-  const as = showsAs(k, name, muscles),
+export function manStage(k: string, name: string): string {
+  const as = showsAs(k, name),
     url = pairOf(as);
   if (!url) return '';
   const img = `<img src="${esc(url)}" alt="" decoding="async">`,
@@ -210,6 +210,14 @@ function turns(at: HTMLElement) {
   for (const end of ['pointerup', 'pointercancel'] as const) at.addEventListener(end, (e) => void (e.pointerId === id && (id = -1)));
 }
 
+/** A picture that did not come (the website without a signal, a page never opened before): its stage goes, or the small one leaves its place empty. */
+export function pictureGone(what: EventTarget | null) {
+  const img = what as HTMLElement | null;
+  if (img?.tagName !== 'IMG') return;
+  img.closest('.manbox')?.classList.add('nopic');
+  if (img.closest('.exthumb')) img.style.visibility = 'hidden';
+}
+
 act({ managain: () => play() });
 // The sheet was drawn: he goes onto its stage, or away when it has none.
 drawn.push(() => {
@@ -218,4 +226,7 @@ drawn.push(() => {
   else if (man || stage) leaveMan();
 });
 sheetClosers.push(() => leaveMan());
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => void (document.hidden && raf && rest()));
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => void (document.hidden && raf && rest()));
+  document.addEventListener('error', (e) => pictureGone(e.target), true); // it does not bubble
+}

@@ -3,7 +3,6 @@ import { S, setState } from '../src/app';
 import { MORE_EX } from '../src/data/moves';
 import { EX, HOME_EX, LIB, e1rm, liftScore } from '../src/data/workouts';
 import { typedExercise } from '../src/exercises';
-import { movementOf } from '../src/illustrations';
 import { choosePlan, programme } from '../src/logic';
 import { alternatives, nextStep, nextWeight, sessionPrs } from '../src/session';
 import { defaultState, type Session, type SetRow } from '../src/state';
@@ -187,19 +186,5 @@ describe('the exercises to choose from', () => {
   it('stay the person\'s own when that name is already in their workouts, so its history goes on', () => {
     S.lifts = { a: past('a', 1, [['u:Lat pulldown', 1, '5-15', 45]], { 'u:Lat pulldown': sets(1, 40, 12) }) };
     expect(typedExercise('Lat pulldown')).toBe('u:Lat pulldown');
-  });
-});
-
-describe('the drawing', () => {
-  it('shows no gym equipment for an exercise that needs none', () => {
-    const own = Object.fromEntries(Object.entries(HOME_EX).map(([k, e]) => [k, movementOf(e.n, e.m)]));
-    expect(own).toEqual({ pushup: 'pushup', bwsquat: 'bwsquat', revlunge: 'bwlunge', bridge: 'bridge', chairdip: 'dip', superman: 'superman', wallsit: 'wallsit' });
-  });
-  it('is a raise for an upright row, and standing for a farmer\'s walk', () => {
-    expect(movementOf('Upright row', '')).toBe('raise');
-    expect(movementOf("Farmer's walk", '')).toBe('stand');
-    expect(movementOf('Incline walk', '')).toBe('cardio');
-    expect(movementOf('Dumbbell lunge', '')).toBe('lunge');
-    expect(movementOf('Bulgarian split squat', '')).toBe('lunge');
   });
 });

@@ -186,7 +186,6 @@ const chair = () =>
     box([2.05, 2, 0.2], 0.14, LEATHER, [0, 0, SEAT - 0.2]),
     both(join(pipe([[1.8, -1.75, SEAT - 0.4], [1.8, -1.85, 0.05]], 0.17, STEEL), pipe(round([[1.8, 2.1, 0.05], [1.8, 1.8, SEAT - 0.3], [1.8, 2.3, 9]], 0.6), 0.17, STEEL))),
     box([1.95, 0.16, 1], 0.12, LEATHER, [0, 2.2, 7.9]),
-    pipe([[-1.8, -1.8, 1.6], [1.8, -1.8, 1.6]], 0.11, STEEL),
   ); // prettier-ignore
 const step = () => join(box([2.7, 2, BOX / 2 - 0.1], 0.16, PAINT, [0, 0, BOX / 2 - 0.1]), box([2.6, 1.9, 0.1], 0.06, RUBBER, [0, 0, BOX - 0.1])); // prettier-ignore
 /** One decimetre of something round, thick or thin as wanted. */

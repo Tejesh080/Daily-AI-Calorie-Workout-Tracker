@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { today } from '../src/util';
-import { EMPTY_KINDS, emptyArt, emptyState, movementOf } from '../src/illustrations';
+import { EMPTY_KINDS, emptyArt, emptyState } from '../src/illustrations';
 import { progressAll } from './progressall';
 
 /** Drawn in the app's style: theme colours only (so light and dark both work), hidden from screen readers, nothing fetched. */
@@ -12,58 +12,6 @@ function expectOwnSvg(svg: string) {
   expect(svg).not.toContain('NaN');
   expect(svg).not.toContain('undefined');
 }
-
-describe('exercise visuals', () => {
-  it('reads the movement from the name', () => {
-    const cases: Record<string, string> = {
-      'Goblet squat': 'squat',
-      'Hack squat': 'squat',
-      'Leg extension': 'squat',
-      'Bulgarian split squat': 'lunge',
-      'Walking lunge': 'lunge',
-      'Step up': 'lunge',
-      'Sumo deadlift': 'hinge',
-      'Kettlebell swing': 'hinge',
-      'Seated leg curl': 'hinge',
-      'Glute bridge': 'bridge',
-      'Barbell hip thrust': 'thrust',
-      'Cable chest fly': 'bench',
-      'Machine chest press': 'bench',
-      'Dips': 'dip',
-      'Push up': 'pushup',
-      'Push-ups': 'pushup',
-      'Arnold press': 'ohp',
-      'Military press': 'ohp',
-      'Chin up': 'vpull',
-      'Close grip pulldown': 'vpull',
-      'T-bar row': 'row',
-      'Reverse fly': 'row',
-      'Rear delt fly': 'row',
-      'Preacher curl': 'curl',
-      'Overhead triceps extension': 'triceps',
-      'Skull crusher': 'triceps',
-      'Front raise': 'raise',
-      'Shrugs': 'raise',
-      'Cable crunch': 'core',
-      'Hanging leg raise': 'core',
-      'Side plank': 'plank',
-      'Seated calf raise': 'calf',
-      'Treadmill': 'cardio',
-      'Cycling': 'cardio',
-      'Rowing machine': 'cardio',
-      "Farmer's carry": 'stand',
-    };
-    for (const [name, pose] of Object.entries(cases)) expect(movementOf(name, ''), name).toBe(pose);
-  });
-
-  it('falls back on the muscles, then on a standing figure', () => {
-    expect(movementOf('Machine thing', 'Chest')).toBe('bench');
-    expect(movementOf('Machine thing', 'Hamstrings')).toBe('hinge');
-    expect(movementOf('Machine thing', 'Lats, upper back')).toBe('row');
-    expect(movementOf('Zercher', 'Your exercise')).toBe('stand');
-  });
-
-});
 
 describe('empty states', () => {
   it('has a drawing for no food, no workouts, no weigh-ins, no list, no lifts, no search match and a chart of one point', () => {

@@ -5,6 +5,7 @@ import { CLOSE, WHOLE } from '../src/body3d';
 import { SIZE, readBody } from '../src/body.worker';
 import { GROUPS, weekMuscleMoves, weekMuscleSets } from '../src/muscles';
 import { defaultState, type Session, type SetRow } from '../src/state';
+import { LIME } from '../src/studio';
 import { today } from '../src/util';
 import { glow, muscleCard } from '../src/views/musclebody';
 
@@ -94,10 +95,17 @@ describe('the card', () => {
     expect(h).toContain('<div class="mview" aria-hidden="true">');
     expect(h).toContain('aria-live="polite"');
   });
-  it('lights a muscle from its first set, brightest from ten', () => {
+  it('lights a muscle from its first set, a little more with each, brightest from ten', () => {
     expect(glow(0)).toBe(0);
-    expect(glow(1)).toBeGreaterThan(0.25);
-    expect(glow(5)).toBeLessThan(glow(10));
+    // How bright the eye finds it, of the brightest: Thighs with 15 sets and Core with 1 looked the same until 28 December 2026.
+    const seen = (sets: number) => {
+      const [r, g, b] = LIME.least.map((x, i) => x + (LIME.most[i] - x) * glow(sets));
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) ** 0.4545;
+    };
+    expect(seen(1) / seen(10)).toBeLessThan(0.6);
+    expect(seen(5) / seen(1)).toBeGreaterThan(1.25);
+    expect(seen(10) / seen(5)).toBeGreaterThan(1.2);
+    expect(LIME.least[1]).toBeGreaterThan(LIME.least[2] * 2); // and it is still green beside a muscle that did nothing
     expect(glow(10)).toBe(1);
     expect(glow(24)).toBe(1);
   });

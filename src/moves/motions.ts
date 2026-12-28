@@ -79,7 +79,7 @@ const floor = (p: Pose, x = 2.7, y = -2.35, h: Partial<Key> = {}): Key => key(p,
 
 export const MOTION: Record<string, Motion> = {
   // ---------- chest ----------
-  bench: { props: ['bench', 'rack', 'bar'], yaw: 52, pitch: 13, ...lower(1700, 250, 1200, 450), keys: [key(lying, { ...press2, grip: [3.45, 5, 11.62] }), key(lying, { ...press2, grip: [3.45, 3.55, 7.72] })] },
+  bench: { props: ['bench', 'rack', 'bar'], yaw: 52, pitch: 13, ...lower(1700, 250, 1200, 450), keys: [key(lying, { ...press2, grip: [3.45, 5, 11.62] }), key(lying, { ...press2, elbow: [0.62, -0.8, -0.35], grip: [3.45, 3.3, 7.72] })] },
   closegrip: { props: ['bench', 'rack', 'bar'], yaw: 52, pitch: 13, ...lower(), keys: [key(lying, { grip: [2, 5, 11.75], elbow: [0.4, -1, -0.3], thumb: IN }), key(lying, { grip: [2, 3.2, 7.65], elbow: [0.45, -1, -0.3], thumb: IN })] },
   dbbench: { props: ['bench', 'bells'], yaw: 48, pitch: 13, ...lower(), keys: [key(lying, { ...press2, grip: [2.1, 5, 11.75] }), key(lying, { ...press2, grip: [4, 4, 7.25] })] },
   dbfloor: { props: ['bells'], yaw: 50, pitch: 14, ...lower(), keys: [key(lay, { ...press2, grip: [2.1, 4.8, 7.1] }), key(lay, { ...press2, grip: [4.05, 3.55, 3.6] })] },
@@ -99,7 +99,7 @@ export const MOTION: Record<string, Motion> = {
     props: [], yaw: -58, pitch: 9, ...lower(1700, 200, 1100, 450),
     keys: [[27, -24, -6, -0.1], [9, -28, 6, 0.35]].map(([up, look, b, e]) => floor({ hips: [5.6 - LONG.thigh * Math.cos(rad(up)), 0.62 + LONG.thigh * Math.sin(rad(up))], lean: 90 - up, look, back: b, foot: { x: 0.95, y: 8.72, z: 3.35, out: 0, heel: 150, bend: 0 }, knee: [0, -0.4, -1] }, 2.7, -2.35, { elbow: [0.75, 1, e] })),
   },
-  highpushup: { props: [boxAt(-2.75)], yaw: -58, pitch: 7, ...lower(1700, 200, 1100, 450), keys: [[33, -0.1], [19.5, 0.3]].map(([up, e]) => key({ ...straight(up, toes), look: -22, back: e > 0 ? 6 : -6 }, { ...palms, grip: [2.4, -1.35, BOX + 0.06], elbow: [0.75, 1, e] })) },
+  highpushup: { props: [chairAt(-3.25, -1)], yaw: -76, pitch: 7, ...lower(1700, 200, 1100, 450), keys: [[36.5, -0.1], [22.5, 0.3]].map(([up, e]) => key({ ...straight(up, { ...toes, y: 10.6 }), look: -26, back: e > 0 ? 6 : -6 }, { ...palms, grip: [1.6, -1.6, 4.56], elbow: [0.75, 1, e] })) },
   dand: {
     props: [], yaw: -74, pitch: 7, hard: 1, beat: [[1, 1100, 0], [2, 800, 350], [0, 1300, 400]],
     keys: [
@@ -168,14 +168,15 @@ export const MOTION: Record<string, Motion> = {
   hacksquat: { props: [hack(28)], yaw: -58, pitch: 7, ...lower(1900, 250, 1300, 400), keys: [0, 3.75].map((d) => at({ hips: [1.35 - d * Math.sin(rad(28)), 8.85 - d * Math.cos(rad(28))], lean: -28, look: 16, foot: { x: 1.6, y: -2.45, z: 1.95, out: 10, heel: -20, bend: 0 }, knee: [0.25, -1, 0.5] }, 1.75, -1.35, 13.9, { elbow: [0.6, -0.3, -1], thumb: IN })) },
   sumo: {
     props: ['bar'], yaw: -34, hard: 0, beat: [[1, 1500, 400, 2], [0, 1900, 450, 2]],
-    keys: [[2.2, 4.32, 48, -26, -0.45, 2.27], [0.05, 8.35, 0, 0, -1.15, 7.7], [1.75, 6.5, 38, -20, -0.8, 5.0]].map(([y, z, lean, look, by, bz]) => key({ hips: [y, z], lean, look, foot: stand(3, 36) }, { grip: [1.05, by, bz], elbow: [0.25, 1, 0], thumb: IN })),
+    keys: [[2.2, 4.4, 48, -26, -0.45, 2.27], [0.05, 8.35, 0, 0, -1.15, 7.7], [1.75, 6.35, 32, -20, -0.75, 4.95]].map(([y, z, lean, look, by, bz]) => key({ hips: [y, z], lean, look, foot: stand(3, 36) }, { grip: [1.05, by, bz], elbow: [0.25, 1, 0], thumb: IN })),
   },
   deadlift: {
+    // The bar hangs from long arms, so its way is that of his shoulders.
     props: ['bar'], yaw: -112, hard: 0, beat: [[1, 1500, 400, 2], [0, 1900, 450, 2]],
-    keys: [[2.7, 4.7, 53.5, -30, -0.35, 2.28, 6], [0.05, 8.83, 0, 0, -1.12, 8.25, 0], [2.75, 7.05, 47, -24, -0.95, 5.35, 4]].map(([y, z, lean, look, by, bz, b]) => key({ hips: [y, z], lean, look, foot: stand(1.45), back: b }, { grip: [2.45, by, bz], elbow: [0.25, 1, 0], thumb: IN, lift: 0 })),
+    keys: [[2.7, 4.7, 53.5, -30, -5.5, 9, 6], [0.05, 8.83, 0, 0, 15.5, 5, 0], [2.75, 7.05, 47, -24, 6, 7, 4]].map(([y, z, lean, look, front, bend, b]) => key({ hips: [y, z], lean, look, foot: stand(1.45), back: b }, { arm: [6.5, front, bend], elbow: [0.25, 1, 0], thumb: IN, lift: 0 })),
   },
-  rdl: { props: ['bar'], yaw: -112, ...bow, keys: [key(tall(1.45), { grip: [2.45, -1.12, 8.35], elbow: [0.25, 1, 0], thumb: IN }), key({ ...bent(2.85, 8.05, 63, -26), back: 2 }, { grip: [2.45, -0.85, 5.15], elbow: [0.25, 1, 0], thumb: IN }), key(bowed, { grip: [2.45, -1.1, 7.35], elbow: [0.25, 1, 0], thumb: IN })] },
-  dbrdl: { props: ['bells'], yaw: -112, ...bow, keys: [key(tall(1.45), { grip: [2.05, -1.35, 8.4], elbow: [0.25, 1, 0], thumb: IN }), key({ ...bent(2.85, 8.05, 63, -26), back: 2 }, { grip: [2.05, -0.95, 5.15], elbow: [0.25, 1, 0], thumb: IN }), key(bowed, { grip: [2.05, -1.3, 7.4], elbow: [0.25, 1, 0], thumb: IN })] },
+  rdl: { props: ['bar'], yaw: -112, ...bow, keys: [key(tall(1.45), { grip: [2.45, -1.12, 8.1], elbow: [0.25, 1, 0], thumb: IN }), key({ ...bent(2.7, 8.35, 66, -26), back: 2 }, { grip: [2.45, -1.1, 4.98], elbow: [0.25, 1, 0], thumb: IN }), key(bowed, { grip: [2.45, -1.15, 7.2], elbow: [0.25, 1, 0], thumb: IN })] },
+  dbrdl: { props: ['bells'], yaw: -112, ...bow, keys: [key(tall(1.45), { grip: [2.05, -1.35, 8.15], elbow: [0.25, 1, 0], thumb: IN }), key({ ...bent(2.7, 8.35, 66, -26), back: 2 }, { grip: [2.05, -1.2, 4.95], elbow: [0.25, 1, 0], thumb: IN }), key(bowed, { grip: [2.05, -1.3, 7.2], elbow: [0.25, 1, 0], thumb: IN })] },
   swing: {
     props: ['kettle'], yaw: -106, hard: 0, beat: [[1, 560, 90, 2], [0, 640, 60, 2]],
     keys: [[2.65, 7.35, 56, -26, 0.75, 5.35], [-0.1, 8.7, -4, 2, -5.05, 13.4], [1.25, 8.25, 26, -12, -2.55, 7.65]].map(([y, z, lean, look, gy, gz]) => key({ hips: [y, z], lean, look, foot: stand(1.95, 14) }, { grip: [0.36, gy, gz], elbow: [0.7, 0.8, 0.1], thumb: IN })),
@@ -197,10 +198,10 @@ export const MOTION: Record<string, Motion> = {
     props: [() => [slab([0, -0.75, PAD - 0.36], [1.42, 4.55, 0.36]), line([0, -3.6, PAD - 0.8], [0, -3.6, 0.2], 0.28, 'post'), line([0, 2.6, PAD - 0.8], [0, 2.6, 0.2], 0.28, 'post'), line([-2, -3.6, 0.22], [2, -3.6, 0.22], 0.22, 'post'), line([-2.4, 2.6, 0.22], [2.4, 2.6, 0.22], 0.22, 'post'), line([0, -3.6, 0.3], [0, 2.6, 0.3], 0.2, 'post')], shinRoll(-1), holds([1.9, -5.9, 3.3])], yaw: 58, pitch: 10, ...lift(1200, 400, 1800, 300),
     keys: [8, 112].map((b) => key({ hips: [0, PAD + 1.02], lean: 89, look: -14, ...free(4, -90, b, 0) }, { grip: [1.9, -5.9, 3.3], elbow: [1, 0.5, 0.2], thumb: FRONT })),
   },
-  abductor: { props: [seat(4.1, 1.1), kneePads, holds([2.1, -0.4, 4.6])], yaw: 16, pitch: 12, ...lift(1200, 400, 1700, 300), keys: [5, 40].map((s) => key({ hips: [0, 5.15], lean: -7, look: 4, ...free(s, 89, 90) }, { grip: [2.1, -0.4, 4.6], elbow: [0.8, 1, 0], thumb: FRONT })) },
+  abductor: { props: [seat(4.1, 1.1, 8, 0), kneePads, holds([2.1, -0.4, 4.6])], yaw: 160, pitch: 16, room: [[0, 2.2, 0.4, 0.4]], ...lift(1200, 400, 1700, 300), keys: [5, 40].map((s) => key({ hips: [0, 5.15], lean: -7, look: 4, ...free(s, 89, 90) }, { grip: [2.1, -0.4, 4.6], elbow: [0.8, 1, 0], thumb: FRONT })) },
   hipthrust: {
-    props: [crossBench, 'bar', 'sleeve'], yaw: 56, pitch: 8, ...lift(1200, 450, 1600, 300),
-    keys: [[0.1, 2.95, -55, 12, -0.75, 4.05], [0.05, 5.3, -91, 42, -0.2, 6.6]].map(([y, z, lean, look, by, bz]) => key({ hips: [y, z], lean, look, foot: stand(1.65, 12, -3.75), knee: [0.25, -0.6, 1] }, { grip: [2.75, by, bz], elbow: [1, 0.3, -0.3], thumb: IN })),
+    props: [crossBench, 'bar', 'sleeve'], yaw: 114, pitch: 3, ...lift(1200, 450, 1600, 300),
+    keys: [[0.1, 2.95, -55, 12, -0.75, 4.05], [0.05, 4.95, -88, 42, -0.2, 6.25]].map(([y, z, lean, look, by, bz]) => key({ hips: [y, z], lean, look, foot: stand(1.65, 12, -3.75), knee: [0.25, -0.6, 1] }, { grip: [2.75, by, bz], elbow: [1, 0.3, -0.3], thumb: IN })),
   },
   bridge: { props: [], yaw: 62, pitch: 9, ...lift(1100, 450, 1500, 300), keys: [[0, 0.9, -81], [0.6, 3.6, -114]].map(([y, z, lean]) => floor({ ...lay, hips: [y, z], lean, look: -115 - lean }, 3, 0.35, { elbow: [1, 0, 0.3] })) },
   onebridge: { props: [], yaw: 62, pitch: 9, ...lift(1100, 450, 1500, 300), keys: [[0, 0.9, -81, 108], [0.6, 3.6, -114, 114]].map(([y, z, lean, f]) => floor({ ...lay, hips: [y, z], lean, look: -115 - lean, other: free(3, f, 5, 0) }, 3, 0.35, { elbow: [1, 0, 0.3] })) },

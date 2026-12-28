@@ -1817,6 +1817,8 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .mp.mb img{left:-100%}
 .mp small{display:none;position:absolute;left:10px;bottom:10px;padding:4px 10px;border-radius:var(--rs);background:rgba(10,12,16,.72);color:#fff;font-size:var(--fs-note);font-weight:var(--ws)}
 .manbox.on .manpics{visibility:hidden}
+/* Without a signal a picture that was never loaded does not come: no empty stage then, unless he comes himself. */
+.manbox.nopic:not(.on),.manbox.nopic:not(.on)+.exlike{display:none}
 /* He can't move here: the two poses beside each other, each a square, and nothing to press. */
 .manbox.still:not(.hold)::before{padding-top:50%}
 .manbox.still .mp.mb{display:block}

@@ -59,13 +59,14 @@ export function keyAt(m: Motion, ms: number): Key {
   const [y, z] = carried(k);
   return { ...k, grip: [k.grip[0], y, z] };
 }
+const REST = 0.75;
 /** How brightly the working muscles shine at a moment: 1 while he works against the weight, less on the way back. */
 export function effort(m: Motion, ms: number): number {
   if (m.hard < 0) return 1;
   let t = ms % repMs(m),
-    was = 0.6;
+    was = REST;
   for (const [i, [, long, wait]] of m.beat.entries()) {
-    const now = i === m.hard ? 1 : 0.6;
+    const now = i === m.hard ? 1 : REST;
     if (t < long + wait) return was + (now - was) * Math.min(1, t / 300);
     t -= long + wait;
     was = now;

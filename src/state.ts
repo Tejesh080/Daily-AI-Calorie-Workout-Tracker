@@ -400,6 +400,12 @@ function cleanLifts(raw: unknown): Record<string, Session> {
 /** Most lifts the Strength card can show. */
 export const MAX_LIFTS = 8;
 
+/** The letters a note on an exercise can have, and how many exercises can have one. */
+export const NOTE_MAX = 200;
+export const NOTES_MAX = 200;
+/** A note on an exercise as it is kept, '' for none. */
+export const cleanNote = (x: unknown): string => (typeof x === 'string' ? cut(x.trim(), NOTE_MAX).trim() : '');
+
 /** Settings, put back to their defaults where a backup holds something a screen cannot read. */
 export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultState().prefs): State['prefs'] {
   const out = { ...dflt, ...p };
@@ -420,9 +426,8 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (!['explore', 'plan', 'saved'].includes(out.meals!)) delete out.meals; // the part of Meals used last
   put(out, 'out', cleanOut(out.out));
   if (out.tape !== 'cm' && out.tape !== 'in') delete out.tape;
-  // Notes on exercises: at most 200 of 200 letters.
-  const notes = isObj(out.notes) ? Object.entries(out.notes).filter((x): x is [string, string] => canName(x[0]) && typeof x[1] === 'string' && !!x[1].trim()) : [];
-  put(out, 'notes', notes.length ? Object.fromEntries(notes.slice(0, 200).map(([k, t]) => [k, t.trim().slice(0, 200)])) : undefined);
+  const notes = isObj(out.notes) ? Object.entries(out.notes).map(([k, t]) => [canName(k) ? k : '', cleanNote(t)]).filter(([k, t]) => k && t) : [];
+  put(out, 'notes', notes.length ? Object.fromEntries(notes.slice(0, NOTES_MAX)) : undefined);
   // Reminder times: "HH:MM" each; anything else is off.
   if (isObj(out.remind)) out.remind = Object.fromEntries(Object.entries(out.remind).filter(([, t]) => typeof t === 'string' && validTime(t))) as RemindPrefs;
   else delete out.remind;

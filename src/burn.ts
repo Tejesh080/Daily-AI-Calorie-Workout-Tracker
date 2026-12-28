@@ -12,7 +12,9 @@ import { fmt, today } from './util';
 export const MET: Record<Effort, number> = { light: 2.8, steady: 3.5, heavy: 5, fast: 7.5 };
 /** By the names of the activity sheet. Any other name gets no number. */
 export const SPORT_MET: Record<string, number> = { Walk: 3.8, Run: 7.5, Cycle: 7, Cricket: 4.8, Badminton: 5.5, Football: 7, Swim: 6, Yoga: 2.3, 'Surya namaskar': 3.5, 'Home workout': 3.8 };
-const SPORT = new Map(Object.entries(SPORT_MET).map(([k, v]) => [k.toLowerCase(), v]));
+/** The same ones in the other form people type. */
+const ALSO: Record<string, string> = { walking: 'Walk', running: 'Run', jogging: 'Run', cycling: 'Cycle', swimming: 'Swim' };
+const SPORT = new Map([...Object.entries(SPORT_MET), ...Object.entries(ALSO).map(([k, of]): [string, number] => [k, SPORT_MET[of]])].map(([k, v]) => [k.toLowerCase(), v]));
 
 /** An estimate from `lo` to `hi`, or what a watch measured. */
 export type Burn = { lo: number; hi: number } | { kcal: number };

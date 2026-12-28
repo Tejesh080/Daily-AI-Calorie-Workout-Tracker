@@ -98,6 +98,26 @@ describe('what a trainer looks for', () => {
     expect(MOTION[k].keys.every((q) => !q.curl)).toBe(true);
     if (k !== 'swing') for (const { ms, l } of film(k)) expect(Math.abs(l.grip[1] - l.ankle[1]), `weight at ${ms}`).toBeLessThan(2);
   });
+  it.each(['rdl', 'dbrdl', 'deadlift', 'sumo'])('%s: long arms, the weight hangs from them', (k) => {
+    for (const { ms, l } of film(k)) expect(elbow(l), `at ${ms}`).toBeGreaterThan(145);
+  });
+  it.each(['rdl', 'dbrdl'])('%s: the knees only bend a little', (k) => {
+    for (const { ms, l } of film(k)) expect(line(l.hip, l.knee, l.ankle), `at ${ms}`).toBeGreaterThan(150);
+  });
+  it.each(['bench', 'dbbench', 'incline'])('%s: at the bottom the elbows are about 45 degrees from the body, as its words say', (k) => {
+    const { l } = still(k, 1);
+    const out = l.elbow[0] - l.shoulder[0],
+      down = Math.hypot(l.hips[1] - l.neck[1], l.hips[2] - l.neck[2]),
+      along = ((l.elbow[1] - l.shoulder[1]) * (l.hips[1] - l.neck[1]) + (l.elbow[2] - l.shoulder[2]) * (l.hips[2] - l.neck[2])) / down;
+    expect(deg(Math.atan2(out, along))).toBeGreaterThan(30);
+    expect(deg(Math.atan2(out, along))).toBeLessThan(55);
+  });
+  it('has a chair in the picture where its words say that one is needed', () => {
+    for (const k of names.filter((x) => FACTS[x].gear.includes('chair') && x !== 'stepup')) { // a step-up is as good on a box
+      const { k: key, l, r } = both(MOTION[k].keys[0]);
+      expect(putsOf(MOTION[k], key, l, r).map((p) => p.mesh), k).toContain('chair');
+    }
+  });
   it.each(['pushup', 'highpushup', 'plank'])('%s: one line from the shoulders to the heels', (k) => {
     for (const { ms, l } of film(k)) expect(line(l.shoulder, l.hip, l.ankle), `at ${ms}`).toBeGreaterThan(168);
   });

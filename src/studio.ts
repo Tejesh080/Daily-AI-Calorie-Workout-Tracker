@@ -21,6 +21,12 @@ vec3 room(vec3 r, float b){
 /** Light that fades out around the side of a round thing, with no edge where it ends. */
 float soft(float d, float w){ d=max((d+w)/(1.+w),0.); return d*d*(1.5-.5*d); }
 `;
+/**
+ * The colour of a muscle that worked, in light as the shader reckons with it: from hardly more than one that did not, to full lime. It goes from the
+ * one to the other by the sets of the week, so what got one set does not look like what got ten (28 December 2026: both were the same lime).
+ */
+export const LIME = { least: [0.058, 0.078, 0.034], most: [0.3, 0.52, 0.008] } as const;
+const vec = (c: readonly number[]) => `vec3(${c.map((x) => x.toFixed(3)).join(',')})`;
 export const FRAG = `
 #extension GL_OES_standard_derivatives : enable
 precision highp float; varying vec3 N, P; varying vec4 V, T; varying vec2 C; uniform float dim;
@@ -47,7 +53,7 @@ void main(){
   float line=1.-smoothstep(.010-ep*.7,.030+ep*.7,e), deep=clamp(furrow+line*mus,0.,1.);
   vec3 skin=mix(vec3(.066,.071,.081),vec3(.014,.015,.018),furrow*.75);
   vec3 cold=vec3(.050,.054,.062);
-  vec3 lime=mix(vec3(.070,.185,.004),vec3(.300,.520,.008),V.x);
+  vec3 lime=mix(${vec(LIME.least)},${vec(LIME.most)},V.x);
   lime*=mix(.62,1.,smoothstep(.0,.22,e))*(1.+slope*.6);
   lime=mix(lime,cold*.55+lime*vec3(.13,.17,.13),dim*(1.-T.y));
   vec3 c=mix(mix(skin,cold,mus),lime,lit); c=mix(c,mix(vec3(.008),vec3(.010,.024,.002),lit),deep*.92*mus);

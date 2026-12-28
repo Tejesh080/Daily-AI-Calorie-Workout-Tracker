@@ -210,7 +210,7 @@ export function vTrain() {
     open = weekDoneIds(d);
   const exl = (k: string) =>
     p.s[k].x.length
-      ? `<ol class="exl">${p.s[k].x.map((x) => `<li><button class="exo" data-act="exshow" data-k="${esc(x[0])}">${exThumb(x[0], exOf(x[0]).n, exOf(x[0]).m)}<span>${esc(exOf(x[0]).n)}</span><span class="xs num">${setsReps(x[1], x[2])}</span><span class="sr">. How to do it</span></button></li>`).join('')}</ol>`
+      ? `<ol class="exl">${p.s[k].x.map((x) => `<li><button class="exo" data-act="exshow" data-k="${esc(x[0])}">${exThumb(x[0], exOf(x[0]).n)}<span>${esc(exOf(x[0]).n)}</span><span class="xs num">${setsReps(x[1], x[2])}</span><span class="sr">. How to do it</span></button></li>`).join('')}</ol>`
       : '<p class="note">No exercises yet.</p>';
   // An empty session cannot be started: the button edits it instead. The next session's is the screen's main button.
   const goBtn = (k: string, main: boolean) => {
@@ -411,7 +411,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}"><button class="exb" data-act="exopen" data-k="${ek}"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span><span class="exs num">${setsLine(sets, sec)}</span><span class="sr">. Open to change</span></button></div>`;
   // Read aloud, a card is a group with the exercise's name, and its buttons say whose they are.
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
-  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m).replace('<span ', `<span data-act="exshow" data-k="${ek}" `)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
+  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n).replace('<span ', `<span data-act="exshow" data-k="${ek}" `)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
   ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
@@ -655,7 +655,7 @@ function exchangeBody(plan: Prescription[], changing: string | null, acts: { to:
   const lost = done === 1 ? '1 done set' : `${done} done sets`;
   // A row waiting for its second tap says so in place of the muscles it works, in the colour of a delete button.
   const row = (k: string) =>
-    `<button class="ri to expic" data-act="${acts.to}" data-k="${k}">${exThumb(k, LIB[k].n, LIB[k].m)}<b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}${chevSvg}</button>`;
+    `<button class="ri to expic" data-act="${acts.to}" data-k="${k}">${exThumb(k, LIB[k].n)}<b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}${chevSvg}</button>`;
   const list = (title: string, ks: string[]) => (ks.length ? `<p class="note" style="margin:12px 0 0">${title}</p><div class="res">${ks.map(row).join('')}</div>` : '');
   const ownArmed = isArmed(acts.own);
   const own = `<form data-form="${acts.own}" class="form exownf" novalidate><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Shrugs"></label><button class="ghost wide full${ownArmed ? ' danger' : ''}">${ownArmed ? `Tap again to swap and delete ${lost}` : 'Use this exercise'}</button></form>`;

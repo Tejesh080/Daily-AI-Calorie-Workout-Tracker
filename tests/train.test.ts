@@ -557,7 +557,7 @@ describe('the small picture of an exercise', () => {
     expect(thumbs).toHaveLength(2);
     for (const t of thumbs) expect(t).toContain('aria-hidden="true"');
     expect(html).toContain(`src="${picOf('bench')}"`);
-    expect(html).toContain(`src="${picOf('squat')}"`); // the nearest movement, for one of your own
+    expect(html).toContain(`src="${picOf('goblet')}"`); // one of your own whose name says which movement it is
   });
 
   it('keeps a folded finished card compact, without a thumbnail', async () => {

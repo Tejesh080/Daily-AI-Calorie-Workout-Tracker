@@ -55,88 +55,119 @@ const standLegs = (hipY = 46): [P, P][] =>
     ],
   );
 
-/** The kinds of movement a name can stand for. For 'cardio' and 'stand' no exercise of the app would be a fair picture. */
-export type Pose = 'squat' | 'bwsquat' | 'hinge' | 'bench' | 'row' | 'vpull' | 'ohp' | 'curl' | 'triceps' | 'raise' | 'calf' | 'core' | 'plank' | 'lunge' | 'bwlunge' | 'bridge' | 'thrust' | 'superman' | 'wallsit' | 'dip' | 'pushup' | 'cardio' | 'stand';
+/**
+ * What a person can call an exercise of their own, and the one of the app that moves in much the same way: the page says so in words, so '' where
+ * none does. The first match wins, so the more exact names come first ("split squat" before "squat"). Until 28 December 2026 a name led to a rough
+ * kind of movement and that to one exercise, and shrugs were shown as a lateral raise.
+ */
+const MOVES_LIKE: [RegExp, string][] = [
+  [/stretch|yoga|warm[\s-]?up|mobility/, ''],
+  // on the hands
+  [/(knee|kneeling) (push|press)[\s-]?ups?\b/, 'kneepushup'],
+  [/handstand/, ''],
+  [/\bpike\b/, 'pike'],
+  [/hindu (push|press)[\s-]?ups?\b|\bdands?\b/, 'dand'],
+  [/(incline|wall|chair|bench|sofa|table|hands? (raised|up)) (push|press)[\s-]?ups?\b|(push|press)[\s-]?ups? .*(chair|bench|sofa|table|wall|hands (raised|up))/, 'highpushup'],
+  [/(push|press)[\s-]?ups?\b/, 'pushup'],
+  [/burpee/, 'burpee'],
+  [/mountain[\s-]?climb/, 'climber'],
+  [/side plank/, 'sideplank'],
+  [/plank/, 'plank'],
+  [/(chair|bench|sofa|tricep|triceps) dips?\b/, 'chairdip'],
+  [/\bdips?\b/, ''],
+  // the belly
+  [/dead ?bug/, 'deadbug'],
+  [/bird ?dog/, 'birddog'],
+  [/hanging (leg|knee)|captain/, 'knee'],
+  [/(side|back|rear|standing|donkey|glute).*leg (raise|lift)/, ''],
+  [/leg (raise|lift)/, 'legraise'],
+  [/(cable|rope|kneeling) crunch/, 'cablecrunch'],
+  [/(reverse|bicycle|side|oblique|standing) crunch/, ''],
+  [/crunch|sit[\s-]?ups?\b/, 'crunch'],
+  [/superman/, 'superman'],
+  // calves
+  [/calf press|donkey calf/, ''],
+  [/seated (calf|calves|heel)/, 'seatedcalf'],
+  [/(calf|calves|heel) raise|^(calf|calves)$/, 'calf'],
+  // legs and hips
+  [/wall (sit|squat)/, 'wallsit'],
+  [/bulgarian|split squat/, 'bss'],
+  [/step[\s-]?ups?\b/, 'stepup'],
+  [/(side|lateral|curtsy|jump|jumping|cossack) (lunge|squat)/, ''],
+  [/(dumb ?bell|\bdb\b|weighted|kettlebell).*lunge/, 'dblunge'],
+  [/lunge/, 'revlunge'],
+  [/carry|farmer|suitcase/, ''],
+  [/jumping jack|star jump/, 'jack'],
+  [/treadmill|\brun|jog|walk|bike|cycl|spin|elliptical|stair|\browing\b|\berg\b|skip|jump rope|swim|hiit|cardio|sprint/, ''],
+  [/hip thrust/, 'hipthrust'],
+  [/(one|single)[\s-]?leg(ged)?.*bridge/, 'onebridge'],
+  [/(hip|glute|floor) bridge|^bridges?$/, 'bridge'],
+  [/nordic|reverse hyper/, ''],
+  [/(leg|hamstring) curl/, 'legcurl'],
+  [/(leg|knee|quad) extension/, 'legext'],
+  [/(back|hyper) ?extension|roman chair/, 'backext'],
+  [/(standing|side|lying|band|banded|cable).*abduct/, ''],
+  [/abduct/, 'abductor'],
+  [/(one|single)[\s-]?leg(ged)? (deadlift|rdl|romanian)/, ''],
+  [/(dumb ?bell|\bdb\b).*(romanian|\brdl\b|stiff|straight[\s-]?leg)|(romanian|\brdl\b|stiff|straight[\s-]?leg).*(dumb ?bell|\bdb\b)/, 'dbrdl'],
+  [/romanian|\brdl\b|stiff[\s-]?leg|straight[\s-]?leg(ged)? dead|good ?morning/, 'rdl'],
+  [/sumo dead/, 'sumo'],
+  [/dead ?lift/, 'deadlift'],
+  [/(kettle ?bell|\bkb\b|dumb ?bell|\bdb\b|russian) swing/, 'swing'],
+  [/baithak|hindu squat/, 'baithak'],
+  [/(pistol|sissy|overhead|one[\s-]?leg(ged)?|single[\s-]?leg(ged)?) squat/, ''],
+  [/front squat/, 'frontsquat'],
+  [/hack/, 'hacksquat'],
+  [/goblet|(dumb ?bell|\bdb\b|kettle ?bell|sumo) squat/, 'goblet'],
+  [/(body ?weight|air|free) squat/, 'bwsquat'],
+  [/squat/, 'squat'],
+  [/leg press/, 'legpress'],
+  // pulling
+  [/kickback|shrug|upright row|(renegade|inverted|australian|body ?weight) row|pull[\s-]?over/, ''],
+  [/(assisted|band|banded) (pull|chin)[\s-]?ups?\b/, 'pullup'],
+  [/chin[\s-]?ups?\b/, 'chinup'],
+  [/pull[\s-]?ups?\b/, 'fullpullup'],
+  [/straight[\s-]?arm/, 'straightarm'],
+  [/pull[\s-]?downs?\b|lat pull/, 'pulldown'],
+  [/face[\s-]?pull/, 'facepull'],
+  [/pull[\s-]?apart/, 'bandapart'],
+  [/reverse pec|(rear|reverse).*(machine|cable)|(machine|cable).*(rear|reverse)/, ''],
+  [/reverse fl(y|ye|yes|ies)\b|rear delt|rear.*raise/, 'revfly'],
+  [/band(ed)? row/, 'bandrow'],
+  [/(seated|cable|low|machine) row/, 'cablerow'],
+  [/(one|single)[\s-]?arm.*row|(dumb ?bell|\bdb\b) row/, 'dbrow'],
+  [/\brows?\b/, 'row'],
+  // shoulders
+  [/(landmine|push) press/, ''],
+  [/arnold|shoulder press|(seated|dumb ?bell|\bdb\b) (overhead|military) press/, 'ohp'],
+  [/overhead press|military press|\bohp\b/, 'barpress'],
+  [/front raise/, 'frontraise'],
+  [/(lateral|side|lat) raise/, 'lateral'],
+  // chest
+  [/close[\s-]?grip.*(bench|press)/, 'closegrip'],
+  [/floor press/, 'dbfloor'],
+  [/pec[\s-]?deck|machine.*fl(y|ye|yes|ies)\b/, 'pecdeck'],
+  [/cable.*fl(y|ye|yes|ies)\b|cross[\s-]?overs?\b/, 'cablefly'],
+  [/\bfl(y|ye|yes|ies)\b/, 'dbfly'],
+  [/incline(?!.*curl).*(bench|press)/, 'incline'],
+  [/(dumb ?bell|\bdb\b).*(bench|chest) press/, 'dbbench'],
+  [/chest press/, 'chestpress'],
+  [/bench press|^(flat |decline )?bench$/, 'bench'],
+  // arms
+  [/overhead.*tricep|(tricep|triceps).*overhead|french press/, 'ohext'],
+  [/push[\s-]?downs?\b|press[\s-]?downs?\b/, 'pushdown'],
+  [/(wrist|reverse) curl/, ''],
+  [/hammer/, 'hammer'],
+  [/(barbell|\bez\b|\bbar\b).*curl/, 'barcurl'],
+  [/curl/, 'curl'],
+]; // prettier-ignore
 
-/** First match wins, so the more specific movements come first ("split squat" before "squat"). */
-const BY_NAME: [RegExp, Pose][] = [
-  [/push[\s-]?ups?|press[\s-]?ups?/, "pushup"],
-  [/plank/, "plank"],
-  [
-    /crunch|sit[\s-]?ups?|leg raise|knee raise|russian twist|hollow|dead ?bug|v[\s-]?ups?|\babs?\b|\bcore\b|ab wheel|rollout/,
-    "core",
-  ],
-  [/calf|calves/, "calf"],
-  [/superman/, "superman"],
-  [/wall sit/, "wallsit"],
-  [/\bdips?\b/, "dip"],
-  [/(reverse|body ?weight) lunge/, "bwlunge"],
-  [/(body ?weight|air|jump) squat/, "bwsquat"],
-  [/lunge|split squat|step[\s-]?ups?|bulgarian/, "lunge"],
-  [/carry|farmer|suitcase/, "stand"],
-  [
-    /treadmill|\brun|jog|walk|bike|cycl|spin|elliptical|stair|rowing machine|\berg\b|skip|jump rope|swim|hiit|cardio|sprint/,
-    "cardio",
-  ],
-  [/hip thrust/, "thrust"],
-  [/\bbridge/, "bridge"],
-  [
-    /deadlift|\brdl\b|good ?morning|swing|hinge|hyperextension|back extension|leg curl|hamstring curl|nordic/,
-    "hinge",
-  ],
-  [/squat|leg press|hack|leg extension|goblet|sissy/, "squat"],
-  [
-    /tricep|pushdown|push-down|skull|kickback|extension|close grip bench/,
-    "triceps",
-  ],
-  [/upright row/, "raise"],
-  [/pull[\s-]?ups?|chin[\s-]?ups?|pull[\s-]?down|\blat\b|lats\b/, "vpull"],
-  [/\brow|face pull|rear delt|reverse fl(y|ye)|pull[\s-]?apart/, "row"],
-  [
-    /overhead|shoulder press|military|arnold|push press|\bohp\b|landmine press/,
-    "ohp",
-  ],
-  [
-    /bench|chest|fl(y|ye)s?\b|pec|incline|decline|cross ?over/,
-    "bench",
-  ],
-  [/raise|shrug/, "raise"],
-  [/curl|bicep/, "curl"],
-];
-const BY_MUSCLE: [RegExp, Pose][] = [
-  [/chest|pec/, "bench"],
-  [/hamstring|lower back/, "hinge"],
-  [/lat|back/, "row"],
-  [/shoulder|delt/, "ohp"],
-  [/thigh|quad|glute|hips|leg|adductor/, "squat"],
-  [/tricep/, "triceps"],
-  [/bicep|forearm/, "curl"],
-  [/core|\babs?\b|oblique/, "core"],
-  [/calf|calves/, "calf"],
-];
-
-/** The kind of movement an exercise is, from its name and then its muscles; a standing figure when unknown. */
-export function movementOf(name: string, muscles: string): Pose {
-  const n = name.toLowerCase(),
-    m = muscles.toLowerCase();
-  return (
-    BY_NAME.find(([re]) => re.test(n))?.[1] ??
-    BY_MUSCLE.find(([re]) => re.test(m))?.[1] ??
-    "stand"
-  );
-}
-
-/** The exercise of the app that moves like it. */
-export const LIKE: Record<Exclude<Pose, 'cardio' | 'stand'>, string> = {
-  squat: 'squat', bwsquat: 'bwsquat', hinge: 'rdl', bench: 'bench', row: 'row', vpull: 'pulldown', ohp: 'barpress', curl: 'curl', triceps: 'pushdown', raise: 'lateral', calf: 'calf',
-  core: 'crunch', plank: 'plank', lunge: 'dblunge', bwlunge: 'revlunge', bridge: 'bridge', thrust: 'hipthrust', superman: 'superman', wallsit: 'wallsit', dip: 'chairdip', pushup: 'pushup',
-}; // prettier-ignore
-/** The exercise the 3D man shows for this one: itself, for one of the person's own the nearest by its name, or '' when none is near. */
-export const showsAs = (key: string, name: string, muscles: string): string => (hasKey(LIB, key) ? key : ((LIKE as Record<string, string>)[movementOf(name, muscles)] ?? ''));
+/** The exercise the 3D man shows for this one: itself, for one of the person's own the one that moves like it by its name, or '' when none does. */
+export const showsAs = (key: string, name: string): string => (hasKey(LIB, key) ? key : (MOVES_LIKE.find(([re]) => re.test(name.toLowerCase()))?.[1] ?? ''));
 
 /** A 44 px picture beside an exercise's name, for the eye only: the 3D man in the middle of the movement, or standing when it could be anything. */
-export const exThumb = (key: string, name: string, muscles: string) =>
-  `<span class="exthumb" aria-hidden="true"><img src="${esc(picOf(showsAs(key, name, muscles) || 'stand'))}" alt="" loading="lazy" decoding="async"></span>`;
+export const exThumb = (key: string, name: string) =>
+  `<span class="exthumb" aria-hidden="true"><img src="${esc(picOf(showsAs(key, name) || 'stand'))}" alt="" loading="lazy" decoding="async"></span>`;
 
 // ---------- empty states ----------
 const EMPTY_DRAW = {
