@@ -76,7 +76,8 @@ import { aiOffered } from './pro';
 import { exThumb, exVisual, finishArt, movementOf, poseArt } from '../illustrations';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, downSvg, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
-import { EX, HOME_EX, LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
+import { factsOf } from '../data/moves';
+import { EX, LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
@@ -691,16 +692,18 @@ const doneSets = (s: Session, k: string | null) => (k ? (s.ex[k] ?? []).filter((
 function exchangeBody(plan: Prescription[], changing: string | null, acts: { to: string; drop: string; own: string }, dropLabel: string, done = 0) {
   const have = new Set(plan.map((x) => x[0]));
   const home = moveOf(S.prefs) === 'home';
-  const alts = changing ? alternatives(changing, home).filter((k) => !have.has(k)) : [];
-  // The ones that need no equipment come first for people who train at home.
-  const rest = Object.keys(home ? { ...HOME_EX, ...EX } : LIB).filter((k) => !have.has(k) && !alts.includes(k));
+  const alts = changing ? alternatives(changing, home ? ['chair'] : null).filter((k) => !have.has(k)) : [];
+  // The ones that need nothing, or a chair, come first for people who train at home.
+  const atHome = (k: string) => factsOf(k).gear.every((x) => x === 'chair'),
+    all = Object.keys(LIB),
+    rest = (home ? [...all.filter(atHome), ...all.filter((k) => !atHome(k))] : all).filter((k) => !have.has(k) && !alts.includes(k));
   const lost = done === 1 ? '1 done set' : `${done} done sets`;
   // A row waiting for its second tap says so in place of the muscles it works, in the colour of a delete button.
   const row = (k: string) =>
     `<button class="ri to" data-act="${acts.to}" data-k="${k}"><b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}${chevSvg}</button>`;
   const list = (title: string, ks: string[]) => (ks.length ? `<p class="note" style="margin:12px 0 0">${title}</p><div class="res">${ks.map(row).join('')}</div>` : '');
   const ownArmed = isArmed(acts.own);
-  const own = `<form data-form="${acts.own}" class="form exownf" novalidate><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Cable fly"></label><button class="ghost wide full${ownArmed ? ' danger' : ''}">${ownArmed ? `Tap again to swap and delete ${lost}` : 'Use this exercise'}</button></form>`;
+  const own = `<form data-form="${acts.own}" class="form exownf" novalidate><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Shrugs"></label><button class="ghost wide full${ownArmed ? ' danger' : ''}">${ownArmed ? `Tap again to swap and delete ${lost}` : 'Use this exercise'}</button></form>`;
   // The only exercise of a workout cannot be removed, only swapped.
   const canDrop = !!changing && plan.length > 1;
   const drop = canDrop ? `<div class="row del"><button class="ghost danger" data-act="${acts.drop}">${isArmed(acts.drop) ? `Tap again to remove it${done ? ` and ${lost}` : ''}` : dropLabel}</button></div>` : '';

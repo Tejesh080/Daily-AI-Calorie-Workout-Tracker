@@ -2,8 +2,8 @@
 // week"; the graphics chip bends it by the 26 bones of src/moves/bones.ts, in the same dark studio. Only the light body moves: across a phone its
 // triangles are three pixels wide, and fibres and weave are worked out for each pixel, so the fine one would add nothing that can be seen.
 // Loaded with import(), draws only when asked to, and gives everything back with end(). When he moves and when he stops: src/views/moveman.ts.
-import { FRAG, LIGHT, readMan } from '../body3d';
 import { SIZE } from '../body.worker';
+import { FRAG, LIGHT, readMan } from '../studio';
 import { BONES, add, duals, mid, pose, rad, rotate, type Half, type V3 } from './bones';
 import { effort, keyAt, repMs, type Motion } from './motions';
 import { BLOBS, REACH, meshOf, putsOf, type MeshName, type Put } from './props';

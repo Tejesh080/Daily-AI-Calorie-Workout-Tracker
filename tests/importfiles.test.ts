@@ -109,7 +109,8 @@ describe('exercise names from other apps', () => {
     expect(k('Incline Bench Press (Dumbbell)')).toBe('incline');
     expect(['Hammer Curl (Dumbbell)', 'Face Pull (Cable)', 'Seated Row (Cable)', 'Seated Cable Row - V Grip (Cable)', 'Push Up', 'Squat (Bodyweight)', 'Bench Dip', 'Leg Press', 'Seated Overhead Press (Dumbbell)', 'Triceps Pushdown', 'Glute Bridge', 'Pull Up (Band)'].map(k)).toEqual(['hammer', 'facepull', 'cablerow', 'cablerow', 'pushup', 'bwsquat', 'chairdip', 'legpress', 'ohp', 'pushdown', 'bridge', 'pullup']);
     expect(k('Pull Up (Assisted)')).toBe('u:Pull Up (Assisted)'); // its weight is taken off, not added
-    expect(k('Bench Press (Dumbbell)')).toBe('u:Bench Press (Dumbbell)');
+    expect(k('Bench Press (Dumbbell)')).toBe('dbbench');
+    expect(k('Bench Press (Smith Machine)')).toBe('u:Bench Press (Smith Machine)');
   });
 });
 

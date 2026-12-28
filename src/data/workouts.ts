@@ -1,3 +1,5 @@
+import { MORE_EX, factsOf } from './moves';
+
 export interface Exercise { n: string; m: string; v: string; c: string[] }
 
 /** v = YouTube video id for the technique demo; demo photos live in public/demos/<key>.jpg */
@@ -138,8 +140,10 @@ export function canDo(range: string): boolean {
 }
 /** Exercises held for time, by their name: the plank and the wall sit, and the person's own "Side plank" or "Dead hang" (not "Hang clean"). */
 const HOLD = /\b(planks?|holds?|hangs?|wall sits?|l-?sits?)\s*(\(.*\))?$/i;
+/** Quick and small, as jumping jacks: eight of them are none. */
+const quick = (k: string) => { const { effort, size } = factsOf(k); return effort === 'fast' && size === 'small'; }; // prettier-ignore
 /** The row an exercise starts with when it is added, to change there: three sets of 8 to 12, or of a hold. */
-export const newRow = (k: string, name: string): Prescription => (HOLD.test(name) ? [k, 3, '30-45 s', 60] : [k, 3, '8-12', 90]);
+export const newRow = (k: string, name: string): Prescription => (HOLD.test(name) ? [k, 3, '30-45 s', 60] : quick(k) ? [k, 3, '20-30', 60] : [k, 3, '8-12', 90]);
 /** A row with another exercise in it. Sets, reps, rest and its superset stay, but a hold is never counted in reps, nor reps in seconds. */
 export function swapRow(row: Prescription, k: string, name: string): Prescription {
   const out = [k, ...row.slice(1)] as Prescription,
@@ -173,9 +177,7 @@ export const HOME_EX: Record<string, Exercise> = {
 };
 
 /** Every exercise the app knows, for picking one, matching a name and finding others for the same muscles. */
-export const LIB: Record<string, Exercise> = { ...EX, ...HOME_EX };
-/** Exercises of the gym list done with your own weight, unless some is added. */
-export const OWN_WEIGHT = ['pullup', 'knee', 'calf', 'bss', 'plank'];
+export const LIB: Record<string, Exercise> = { ...EX, ...HOME_EX, ...MORE_EX };
 
 export type PlanId = 'gym4' | 'gym3' | 'home';
 /** The built-in plans a person can choose on the Train tab: what each is called, what you do in it, and who it suits. */

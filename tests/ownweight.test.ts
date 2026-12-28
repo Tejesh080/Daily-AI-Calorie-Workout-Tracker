@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
+import { MORE_EX } from '../src/data/moves';
 import { EX, HOME_EX, LIB, e1rm, liftScore } from '../src/data/workouts';
 import { typedExercise } from '../src/exercises';
 import { movementOf } from '../src/illustrations';
@@ -165,7 +166,7 @@ describe('Strength on Progress', () => {
 
 describe('the exercises to choose from', () => {
   it('have the home ones too, for the same muscles and in the full list', () => {
-    expect(Object.keys(LIB)).toEqual([...Object.keys(EX), ...Object.keys(HOME_EX)]);
+    expect(Object.keys(LIB)).toEqual([...Object.keys(EX), ...Object.keys(HOME_EX), ...Object.keys(MORE_EX)]);
     expect(alternatives('pushup')).toContain('bench');
     expect(alternatives('bench')).toContain('pushup');
     const h = train.exchangeSheet(past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) }), 'pushup').body;
@@ -176,11 +177,11 @@ describe('the exercises to choose from', () => {
     S.prefs.move = 'home';
     const h = train.exchangeSheet(past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) }), null).body;
     expect(h.indexOf('data-k="superman"')).toBeLessThan(h.indexOf('data-k="squat"'));
-    expect(alternatives('bwsquat', true)[0]).toBe('revlunge');
+    expect(alternatives('bwsquat', ['chair'])[0]).toBe('revlunge');
     expect(alternatives('squat')[0]).toBe('legpress');
   });
   it('are known by the name typed, whatever the capitals, spaces and plurals', () => {
-    for (const [typed, k] of [['Lat pulldown', 'pulldown'], ['push ups', 'pushup'], ['Pushup', 'pushup'], ['  PLANK ', 'plank'], ['Bench press', 'bench'], ['Side plank', 'u:Side plank'], ['Cable fly', 'u:Cable fly']]) expect(typedExercise(typed), typed).toBe(k);
+    for (const [typed, k] of [['Lat pulldown', 'pulldown'], ['push ups', 'pushup'], ['Pushup', 'pushup'], ['  PLANK ', 'plank'], ['Bench press', 'bench'], ['Side plank', 'sideplank'], ['Shrugs', 'u:Shrugs']]) expect(typedExercise(typed), typed).toBe(k);
     expect(typedExercise(' ')).toBeNull();
   });
   it('stay the person\'s own when that name is already in their workouts, so its history goes on', () => {
