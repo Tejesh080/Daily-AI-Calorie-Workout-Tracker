@@ -1,6 +1,19 @@
-# The biceps in 3D, a trial that is parked
+# The muscles in 3D
 
-On 28 December 2026 the owner asked for a 3D picture of the muscles that were trained, first a biceps "in various styles", to pick one. Seven were made ([styles.webp](styles.webp), in this order), and then the owner parked the idea: "Leave the 3D generation of muscle's idea for now." Nothing of it is in the app, and nothing here is part of the build.
+## In the app: the ten groups on Train
+
+`groups.py` makes the pictures of the card "Muscles this week" (owner, 28 December 2026: "Just create a 3d component for each of the muscle trained clearly with subtle animation"). Each muscle is an outline laid on the body and grown until it meets the next one, raised, with a fine crease between the two and fibres along it. The first look (grey clay, thick furrows, ten pictures) is in commit 2fe88be of the branch `claude/ecstatic-hawking-tj8ocg`. One strip of sixteen pictures for each group lands in `src/objects/muscle-<group>.webp`. The rules for them are in `docs/rules/design.md`. Set up as below, then:
+
+```bash
+export MPFB=anny/anny/data/mpfb2 OUT=/tmp/muscles
+b3d/bin/python scripts/muscles_3d/groups.py biceps 1 260 8   # one quick picture, to try something
+for g in chest back shoulders biceps triceps thighs hamstrings hips calves core; do b3d/bin/python scripts/muscles_3d/groups.py $g; done   # about 20 minutes on 4 cores with four at a time (T=1)
+b3d/bin/python scripts/muscles_3d/groups.py --pack
+```
+
+## The trial before it: seven styles of a biceps
+
+Earlier on 28 December 2026 the owner asked for a 3D picture of the muscles that were trained, first a biceps "in various styles", to pick one. Seven were made ([styles.webp](styles.webp), in this order), and then the owner parked the idea: "Leave the 3D generation of muscle's idea for now." None of these seven is in the app.
 
 1. `anatomy`: real anatomy, a red muscle on bones. My pick: it is the only one that shows at a glance what works.
 2. `clay`: clay.
@@ -10,7 +23,7 @@ On 28 December 2026 the owner asked for a 3D picture of the muscles that were tr
 6. `body`: the whole body with the biceps lit. The face has a faint line at the mouth.
 7. `facets`: folded paper.
 
-To go on with it:
+To make them, and to set up for the ten groups:
 
 ```bash
 python3 -m venv b3d && b3d/bin/pip install bpy pillow opencv-python-headless
@@ -19,5 +32,3 @@ MPFB=anny/anny/data/mpfb2 b3d/bin/python scripts/muscles_3d/looks.py anatomy 100
 ```
 
 `body.py` reads the body and bends its joints, `arm.py` cuts out the arm, models the muscle and the bones and sets the light, `looks.py` holds the styles (one function each, by the names above). The pictures land in `/tmp/muscles` (`OUT` changes that). The materials and the light come from `scripts/objects_3d.py`.
-
-What is still to be decided before it can go into the app: the style, whether it is one picture for each of the 11 muscle groups or a body that lights up, and where it stands (the rings on Train and the end of a workout are the two candidates).

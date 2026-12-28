@@ -82,6 +82,7 @@ describe('what the server asks and makes of the answer', () => {
     expect(got.moves).toEqual([
       { name: 'Deadlift', timed: false, sets: [{ kg: 61, r: 5 }, { kg: 62.5, r: 5 }, { kg: null, r: 4 }, { kg: null, r: null }] },
       { name: 'Plank', timed: true, sets: [{ kg: null, r: 60 }] },
+      { name: 'Curl', timed: false, sets: [{ kg: null, r: null }] }, // named and nothing more: kept, and asked about
       { name: 'b Leg extension /b', timed: false, sets: [{ kg: null, r: null }] },
     ]);
     expect(got.others).toEqual([{ name: 'Walk', min: 20 }, { name: 'Yoga', min: null }]);
@@ -96,7 +97,25 @@ describe('what the server asks and makes of the answer', () => {
 
 describe('the rows to check', () => {
   it('hear a number in digits and in words', () => {
-    expect([...tell.numbersIn('forty two kilos, 3 sets of eight, 62,5')].sort((a, b) => a - b)).toEqual([2, 3, 8, 40, 42, 62.5]);
+    expect([...tell.numbersIn('forty two kilos, 3 sets of eight, 62,5')].sort((a, b) => a - b)).toEqual([3, 8, 42, 62.5]);
+    expect([...tell.numbersIn('bench forty two sets')].sort((a, b) => a - b)).toEqual([2, 40, 42]); // 42, or 40 kg and two sets
+    expect([...tell.numbersIn('forty two point five')]).toEqual([42.5]); // 42 or 40 would be misheard
+    for (const [said, n] of [['bench pachaas kilo', 50], ['curls das kilo', 10], ['बेंच ४२.५ किलो', 42.5], ['hundred kilos', 100]] as const) expect(tell.numbersIn(said).has(n), said).toBe(true);
+    expect(tell.numbersIn('walk ke saath').size).toBe(0);
+    expect([tell.numbersIn('two hundred and twenty five').has(225), tell.numbersIn('a hundred eight reps').has(108), tell.numbersIn('one hundred twenty').has(120)]).toEqual([true, false, true]);
+  });
+  // The real AI wrote "Bench 135 lbs" down as 135 kg, and nothing on the screen said so (28 December 2026).
+  it('read pounds from the words, whatever unit the answer has', () => {
+    const at = (kg: number, said: string) => Object.values(tell.weighed(kg, said));
+    expect(at(135, 'Bench 135 lbs 3x8')).toEqual([61, '']); // left as pounds by the AI
+    expect(at(61, 'Bench 135 lbs 3x8')).toEqual([61, '']); // turned by it
+    expect(at(200, 'leg press two hundred pounds')).toEqual([90.5, '']);
+    expect(at(95, 'All in pounds: bench 135, rows 95')).toEqual([43, '']);
+    expect(at(60, 'Bench 60 kg, curls 25 lbs')).toEqual([60, '']);
+    expect(at(25, 'Bench 60 kg, curls 25 lbs')).toEqual([11.5, '']);
+    expect(at(40, 'Rows 40, bench 60 kg, curls 25 lbs')).toEqual([40, 'unit']); // said without a unit, between both
+    expect(at(25, 'Curls 25 kg, then 25 lbs')).toEqual([25, 'unit']);
+    expect(at(18, 'Bench 40 for 8')).toEqual([18, 'new']); // no pounds anywhere: 18 is not 40 lb
   });
   it('are the app’s exercises where it knows them, each once, and one’s own by name', () => {
     const { moves } = tell.tellRows({ moves: [...TOLD.moves, { name: 'bench press', timed: false, sets: reps(45, 5) }, { name: 'Chest press machine', timed: false, sets: reps(25, 10) }], others: [], note: '' }, `${SAID} 45 25`);
@@ -105,6 +124,9 @@ describe('the rows to check', () => {
   it('ask for a weight nobody said, but not for a plank, a push-up or an exercise of one’s own', () => {
     const { moves } = tell.tellRows({ moves: [{ name: 'Barbell bench press', timed: false, sets: reps(null, 8) }, { name: 'Push-up', timed: false, sets: reps(null, 15) }, { name: 'Plank', timed: true, sets: reps(null, 40) }, { name: 'Burpees', timed: false, sets: reps(null, 10) }, { name: 'Leg press', timed: false, sets: reps(100, null) }], others: [], note: '' }, '100');
     expect(moves.map(tell.missing)).toEqual(['kg', null, null, null, 'r']);
+    // Named without a number: a plank is asked for its seconds, a lift for its weight.
+    const none = tell.tellRows({ moves: ['Plank', 'Push-up', 'Deadlift'].map((name) => ({ name, timed: false, sets: reps(null, null) })), others: [], note: '' }, 'planks').moves;
+    expect(none.map((m) => [m.timed, tell.missing(m)])).toEqual([[true, 'r'], [false, 'r'], [false, 'kg']]);
   });
   it('doubt a weight that is not in the words, and one far beyond last time', () => {
     app.S.lifts.old = done(42.5);
@@ -125,6 +147,8 @@ describe('on Train', () => {
     ai.setAiTransport(null);
     act('tellopen');
     expect(app.sheet).toBe('pro');
+    // The sheet shows a workout to who comes from Train, and says that both count.
+    expect(read(page.html())).toMatch(/Log a workout in one sentence.*Barbell bench press.*Write or say what you did, in your own words.*up to 10 meals and workouts a day/);
     app.closeSheet();
   });
   it('shows what it read, and saves it as the workout of the plan, with the walk beside it', async () => {
@@ -166,6 +190,33 @@ describe('on Train', () => {
     page.type({ data: { tl: '0|1|kg' } }, '42,5');
     act('tellsave');
     expect(lifts()[0].ex.bench).toEqual([{ kg: 40, r: 8, ok: 1 }, { kg: 42.5, r: 8, ok: 1 }]);
+  });
+  it('asks whether it was kilos or pounds where it could be either, with a button for each', async () => {
+    answers({ moves: [{ name: 'Bent over barbell row', timed: false, sets: reps(40, 10, 10) }], others: [], note: '' });
+    const said = 'Rows 40 for 10 and 10, bench 60 kg, curls 25 lbs';
+    expect(await checked(said)).toContain('Was that 40 kg or 40 pounds?');
+    act('tellunit', '0|pounds');
+    expect(read(page.html())).toContain('Bent over barbell row 18 kg × 10, 10');
+    expect(read(page.html())).not.toContain('40 pounds');
+    await checked(said);
+    act('tellunit', '0|kg');
+    expect(read(page.html())).toContain('Bent over barbell row 40 kg × 10, 10');
+    expect(read(page.html())).not.toMatch(/40 pounds|is not in your words/);
+  });
+  it('asks for the minutes of a walk, and does not offer to save without them', async () => {
+    answers({ moves: [{ name: 'Barbell bench press', timed: false, sets: reps(40, 8) }], others: [{ name: 'Walk', min: null }], note: '' });
+    const h = await checked('bench 40 for 8, and a walk');
+    expect(h).toContain('One thing is missing. Add it below.');
+    expect(h).toContain('Walk How long was it?');
+    expect(h).not.toContain('save without');
+    act('tellact', '0'); // left out: nothing is missing any more
+    expect(read(page.html())).not.toMatch(/missing|How long/);
+  });
+  it('puts the reason a walk is refused under its row, where it cannot push the sheet sideways', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles.css', 'utf8');
+    // As strong as the rule that keeps the rows of exercises on one line, and after it.
+    expect(css.indexOf('.tlist .tlact{flex-wrap:wrap}')).toBeGreaterThan(css.indexOf('.tlist .akhd{flex-wrap:nowrap}'));
   });
   it('saves without what is missing, when the person wants that', async () => {
     answers({ moves: [{ name: 'Barbell bench press', timed: false, sets: reps(null, 8) }], others: [], note: '' });

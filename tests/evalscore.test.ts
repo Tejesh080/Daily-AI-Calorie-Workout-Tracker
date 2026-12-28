@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gate, score } from '../evals/score';
+import { WORKOUTS, type WorkoutCase } from '../evals/workoutcases';
+import { gateWorkouts, scoreWorkout } from '../evals/workoutscore';
 import { MODEL, providerBody } from '../supabase/functions/ai-food/sanitize';
 
 const got = (o: Partial<Parameters<typeof score>[0]> = {}) => ({ kcal: 536, protein: 7.8, carbs: 68, fat: 22, sodium: 140, label: true, items: 1, ...o });
@@ -46,5 +48,30 @@ describe('what the server sends to the AI provider', () => {
     for (const b of [providerBody('2 rotis'), providerBody('', photo)]) expect(b).toMatchObject({ model: MODEL, reasoning_effort: 'none', max_completion_tokens: 4000, response_format: { type: 'json_object' } });
     expect(providerBody('2 rotis', undefined, 'gpt-b').model).toBe('gpt-b');
     expect(providerBody('2 rotis').messages[1]).toEqual({ role: 'user', content: 'Meal: 2 rotis' });
+  });
+});
+
+describe('scoring a workout told in one’s own words', () => {
+  const bench: WorkoutCase = { id: 'x', text: 'Bench 40 kg 2x8, then a walk of 20 min', moves: [{ name: 'Barbell bench press', sets: [[40, 8], [40, 8]] }], others: [[/walk/i, 20]] };
+  const told = (kg: number | null, r = 8, n = 2) => ({ moves: [{ name: 'Barbell bench press', timed: false, sets: Array.from({ length: n }, () => ({ kg, r })) }], others: [{ name: 'Walk', min: 20 }], note: '' });
+  it('passes only what came out exactly as said', () => {
+    expect(scoreWorkout(told(40), bench)).toEqual({ pass: true, silent: false, why: [], asks: [] });
+    expect(scoreWorkout(told(40, 8, 3), bench).why).toEqual(['Barbell bench press: 3 sets, want 2']);
+    expect(scoreWorkout({ moves: [], others: [], note: '' }, bench).why).toEqual(['no Barbell bench press', 'no /walk/i']);
+  });
+  it('tells a wrong weight the app asks about from one nobody would notice', () => {
+    expect(scoreWorkout(told(45), bench)).toMatchObject({ pass: false, silent: false, asks: ['45 kg right?'] }); // 45 is not in the words: the app doubts it
+    expect(scoreWorkout(told(20), bench)).toMatchObject({ pass: false, silent: true }); // 20 is, but it was the walk
+    expect(scoreWorkout(told(null), bench)).toMatchObject({ pass: false, silent: false, asks: ['Barbell bench press: weight?'] }); // asked for
+  });
+  it('lets nothing in with one unseen wrong weight, or with fewer than nine of ten right', () => {
+    const ok = { pass: true, silent: false };
+    expect(gateWorkouts([...Array(9).fill(ok), { pass: false, silent: false }]).ok).toBe(true);
+    expect(gateWorkouts([...Array(9).fill(ok), { pass: false, silent: true }]).ok).toBe(false);
+    expect(gateWorkouts([...Array(8).fill(ok), { pass: false, silent: false }, { pass: false, silent: false }]).ok).toBe(false);
+  });
+  it('has a different name for every case, and words the app would send whole', () => {
+    expect(new Set(WORKOUTS.map((c) => c.id)).size).toBe(WORKOUTS.length);
+    for (const c of WORKOUTS) expect(c.text.length, c.id).toBeLessThanOrEqual(500);
   });
 });

@@ -6,9 +6,9 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 ## Start here, 28 December 2026
 
-**On main and live:** everything up to `e25fbe3` (website and test app 3.0.0-test.599). **On the work branch, `claude/ecstatic-hawking-tj8ocg`:** the commits after it, which hold "Tell it your workout" and these notes. Nothing goes to main, to the live server or to the live database without the owner's yes, each time.
+**On main and live:** everything up to `ec54f7f`, the muscles in 3D (#251). **On the work branch, `claude/ecstatic-hawking-tj8ocg`:** what is not on main, which is "Tell it your workout" and these notes. Nothing goes to main, to the live server or to the live database without the owner's yes, each time.
 
-**Being built: "Tell it your workout" on Train.** After training, someone types or says what they did, the AI writes it down as exercises and sets, and they check it before it is saved. The app part, the server part and the tests are done, and it is **switched off** (`TELL_WORKOUT` in `src/config.ts`), so nobody sees it. It has not read one real answer yet. What waits, in order: the owner's yes to the cost and to the privacy text, the deploy of `ai-food`, about 20 real sentences, then the switch. All of it is in `docs/superpowers/specs/2026-12-28-tell-your-workout-design.md`, "To switch it on".
+**Ready, and switched off: "Tell it your workout" on Train.** After training, someone types or says what they did, the AI writes it down as exercises and sets, and they check it before it is saved. The app, the server part, the texts and the tests are done, and the real AI read 40 told workouts three times each without a fault (120 of 120). It is off (`TELL_WORKOUT` in `src/config.ts`) until the owner says yes to three things: the cost, the new paragraph in the privacy policy, and the deploy of `ai-food`. The order is in `docs/superpowers/specs/2026-12-28-tell-your-workout-design.md`, "To switch it on".
 
 **Two small decisions on Train wait for the owner:**
 - A tick with nothing typed: log last time's reps, so one tap is enough on a day like the last one. Recommended.
@@ -18,7 +18,7 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 **Without AI, and good:** a note for each exercise with the sessions before it, and a card about keeping one's strength while losing weight.
 
-**Parked by the owner:** the muscles in 3D (`scripts/muscles_3d/`: seven styles of a biceps, how to make them, what is undecided), the iPhone app until Android is ready for production, and photos of the exercises.
+**Parked by the owner:** the iPhone app until Android is ready for production, and photos of the exercises.
 
 **Offered, no answer yet:** a line on Train that beginners may like the 3-day plan, splitting the long Android check, comparing cheaper AI models, a rest countdown on the lock screen, plainer everyday dishes in Explore, a new app icon.
 
@@ -39,6 +39,8 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 **An outside review** (27 December 2026) is on main and live: five faults (a logged dish that lost what was typed, the browser's Back in a sheet, three layouts on small phones and at the largest text), the daily AI limit counted one after another, and four small changes the owner chose: no dish twice on Meals, one line about swiping a food, the weigh-in in a sheet on Progress, and what each other way to log is for. Left out: folding numbers away in the AI check (the owner wants them all seen). Not chosen yet: a line on Train about the 3-day plan for beginners.
 
 **The owner's six points of 27 December 2026** are on main and live (`8aaefff`): no light that moves over cards, no flash of the +, no "Move, copy or save", icons in Settings, a new swipe on foods, and Micronutrients with tiles, a dial and a page for each: `docs/superpowers/specs/2026-12-27-micronutrients-design.md`. The clean-up of the same day went before them (`7a40660`).
+
+**The muscles in 3D** (owner, 28 December 2026: “keep the premium look and put it on main”): the card "Muscles this week" on Train shows each trained muscle on a dark metal body, lit in lime, in a ring of liquid that counts its sets. It plays once when it comes into sight. Not yet seen on a real phone. How the pictures are made: `scripts/muscles_3d/README.md`; the rules: `docs/rules/design.md`.
 
 **A daily check** of the website and the server runs on GitHub (Daily check in the Actions tab) and writes to the owner when something is down.
 

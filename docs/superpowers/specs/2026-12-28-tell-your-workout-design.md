@@ -36,13 +36,24 @@ Logging sets while training is the best way, and many people do not do it: they 
 
 Found on the way and fixed for meals too: "Your meal was not added" stood on over the screen after "Open again" was tapped (`runUndo()` in `src/app.ts`).
 
+## What the real AI showed
+
+Forty workouts told the way people tell them (`evals/workoutcases.ts`: typed, spoken, Hinglish, Hindi, pounds, "20 a side", things nobody said, corrections) were read by the real AI on 28 December 2026, with the test key and without the live server. The last round read each of them three times: **120 of 120 exactly as said**. The rounds before it found four faults, all fixed:
+
+- "Bench 135 lbs" came back as 135 kg in one try of two, and nothing on the screen said so. Pounds are now read from the words by the app (`weighed()` in `src/tell.ts`), whatever unit the answer has. Where it could be either, the app asks, with a button for each.
+- "And then deadlifts" vanished, because it had no sets. It stays now, and the app asks.
+- "Morning walk and 30 min yoga" gave the walk minutes nobody said.
+- "Hamstring curls" were not known as the leg curl.
+
+They run on every pull request that changes this, and alone from the Actions tab (AI test set, "Only the workouts", with how often each). None may come out with a wrong weight the app does not ask about, and nine of ten have to be exactly as said.
+
 ## To switch it on
 
-In this order, each step only with the owner's yes. **No real AI answer has been read by it yet**: everything so far ran on made-up answers.
+Everything is written and tested. What is left needs the owner's yes, and then goes in this order:
 
-1. The owner agrees to the cost: each workout is one AI answer, about as large as a described meal, and a correction is one more. They count into the same 200 a day.
-2. The owner agrees to the privacy text. In `docs/privacy-policy.md`, "AI food logging" has to say that a workout described in words goes the same way (then `npm run privacy`), and the answers for Google Play in `docs/STORE_LISTING.md` have to name it. A workout is fitness information, so "Fitness info" is shared with the AI service there.
-3. The words of the sheet "AI logging" (`src/views/pro.ts`) speak of meals only.
-4. Deploy `ai-food` with its four files (`supabase/README.md`), after comparing the live ones with the repo. Older apps go on as before.
-5. Try about 20 real sentences, Hinglish, pounds and "20 a side" among them, and look at the weights first. Put them into `evals/`.
-6. `TELL_IS_ON = true`, the test at the end of `tests/tellworkout.test.ts`, the Android check, then main.
+1. The owner agrees to the cost (each workout is one AI answer, a correction is one more, all within the same 10 a day for a person and 200 for everybody) and to the new paragraph in "AI food logging" of `docs/privacy-policy.md`.
+2. Deploy `ai-food` with its four files (`supabase/README.md`). On 28 December 2026 the live version 31 was the same as main to the letter. Older apps go on as before.
+3. `TELL_IS_ON = true` in `src/config.ts` with the test at the end of `tests/tellworkout.test.ts`, then main. Never before step 2: the app would ask a server that does not know workouts.
+4. In the Play Console, "Fitness info" is also sent to the AI service (`docs/STORE_LISTING.md`).
+
+Still to be tried on a real phone: the keyboard's mic, and one workout of the owner's own.

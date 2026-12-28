@@ -1,4 +1,5 @@
 import { reduced } from './motion';
+import { MUSCLE_FRAMES } from './views/things';
 
 // What moves because something was done (owner, 27 December 2026: "keep improving after existing design to ultra premium with cool
 // effects and animations"). Each of these says something: where the food went, which card opened, what day comes next, how
@@ -240,4 +241,42 @@ export function burst(el: Element | null | undefined, color = 'var(--pro)') {
   if (!can(el)) return;
   const r = el.getBoundingClientRect();
   if (r.width) ripple(mid(r), r.width / 2 + 3, color);
+}
+
+// ---------- the muscles of the week ----------
+/** From the first picture of a strip to the last, and how much later the next muscle starts. */
+const TENSE = 780,
+  NEXT = 13;
+let watch: IntersectionObserver | null = null,
+  tensed = false;
+/** Train is opened anew: its muscles may play once more. */
+export const relaxMuscles = () => void (tensed = false);
+/**
+ * The muscles trained this week, each on its part of the body: when the card comes into sight they turn to you a little, tense and
+ * light up and their rings fill, one just after the other, and stand still from then on. Once for each time Train is opened. Until then they wait on
+ * their first picture; where nothing can play they are simply lit.
+ */
+export function tenseMuscles() {
+  watch?.disconnect();
+  watch = null;
+  const list = q('#view .musc ul');
+  if (tensed || !can(list) || typeof IntersectionObserver !== 'function') return;
+  const strip = Array.from({ length: MUSCLE_FRAMES }, (_, i) => ({ transform: `translateX(${-i * (100 / MUSCLE_FRAMES)}%)`, offset: i / (MUSCLE_FRAMES - 1), easing: 'steps(1, end)' }));
+  const plays = [...list.querySelectorAll<HTMLElement>('.mring')].flatMap((ring, i) => {
+    const o = { duration: TENSE, delay: i * NEXT, fill: 'backwards' as const };
+    const run = [...ring.querySelectorAll<SVGElement>('.lq')].map((c) => c.animate([{ strokeDashoffset: '100', opacity: 0 }, { opacity: 1, offset: 0.05 }, { strokeDashoffset: c.style.strokeDashoffset }], { ...o, easing: OUT }));
+    return [ring.querySelector('img')!.animate(strip, o), ring.animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.03)', offset: 0.55 }, { transform: 'none' }], { ...o, easing: 'ease-in-out' }), ...run];
+  });
+  plays.forEach((p) => p.pause());
+  watch = new IntersectionObserver(
+    (seen) => {
+      if (!seen.some((e) => e.isIntersecting)) return;
+      watch?.disconnect();
+      watch = null;
+      tensed = true;
+      plays.forEach((p) => p.play());
+    },
+    { rootMargin: '0px 0px -18% 0px', threshold: 0.2 },
+  );
+  watch.observe(list);
 }

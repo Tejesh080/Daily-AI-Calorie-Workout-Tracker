@@ -78,7 +78,7 @@ describe('names and numbers at 1.3 times and more', () => {
     const [, least] = css.match(/\n\.musc ul\{[^}]*repeat\(auto-fill,minmax\(calc\((\d+)px \* var\(--ts,1\)\),1fr\)\)/)!;
     expect(Math.max(...GROUPS.map((g) => g.length))).toBe('Hamstrings'.length); // 5.0 em wide, in the size of a label
     expect(+least).toBeGreaterThanOrEqual(5 * 13);
-    expect(css).toMatch(/\.mrn\{white-space:nowrap\}/);
+    expect(css).toMatch(/\.mrn\{white-space:nowrap[;}]/);
   });
   it('puts a target on a line of its own under each of the three dials, and beside them from 1.65 times on', () => {
     expect(css).toMatch(/\n\.mc \.of\{[^}]*white-space:nowrap\}/);
