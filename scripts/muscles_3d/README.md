@@ -11,6 +11,13 @@ for g in chest back shoulders biceps triceps thighs hamstrings hips calves core;
 b3d/bin/python scripts/muscles_3d/groups.py --pack
 ```
 
+**Biceps and triceps come from the owner's own arm** (28 December 2026, after the first ones: "it doesn't spotlight on bicep"): a flexed arm made in Tripo from a picture. `flexed.py` cuts it into its muscles along the creases, lets the trained one rise and lights only that. The arm is not in this repository: it is the owner's, 66 MB, and the repository is public. The owner has it as "muscular arm 3d model.glb". `groups.py` can still make both on the drawn body.
+
+```bash
+ARM=arm.glb b3d/bin/python scripts/muscles_3d/flexed.py biceps    # the first run cuts the arm up (OUT/arm.npz, about 45 seconds)
+b3d/bin/python scripts/muscles_3d/flexed.py triceps               # then --pack as above
+```
+
 ## The trial before it: seven styles of a biceps
 
 Earlier on 28 December 2026 the owner asked for a 3D picture of the muscles that were trained, first a biceps "in various styles", to pick one. Seven were made ([styles.webp](styles.webp), in this order), and then the owner parked the idea: "Leave the 3D generation of muscle's idea for now." None of these seven is in the app.

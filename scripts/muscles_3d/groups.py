@@ -182,11 +182,12 @@ def skin():
     big,thin=noise(15.,.8,2),noise(44.,1.2,3); inner=m.st(m.at('in'),0.,.14)
     b=m.n('Bump'); m.l(m.ma('ADD',m.ma('MULTIPLY',big,.6),m.ma('MULTIPLY',thin,.4)),b.inputs['Height']); b.inputs['Distance'].default_value=.045; m.l(m.ma('MULTIPLY',inner,m.ma('ADD',m.ma('MULTIPLY',on,.38),.24)),b.inputs['Strength']); m.l(b.outputs[0],m.b.inputs['Normal'])
     body=m.mix(m.st(m.at('wear'),-.01,.02),m.mix(m.at('crease'),lin(BODY),lin('#0D0E10')),lin('#131416'))
-    lime=m.mix(m.st(big,.32,.68),lin('#9AD412'),lin('#DAFF40')); lime=m.mix(m.st(m.at('in'),.0,.16),lin('#4E7A00'),lime); lime=m.mix(m.at('crease'),lime,lin('#2C4600'))
+    lime=m.mix(m.st(big,.34,.66),lin(DEEP),lin(LIGHT)); lime=m.mix(m.st(m.at('in'),.0,EDGE),lin(DARK),lime); lime=m.mix(m.ma('MULTIPLY',m.st(thin,.50,.72),.30),lime,lin(DARK)); lime=m.mix(m.at('crease'),lime,lin('#1C2E00'))
     m.l(m.mix(on,body,lime),m.b.inputs['Base Color']); m.b.inputs['Roughness'].default_value=.40; m.b.inputs['Coat Weight'].default_value=.45; m.b.inputs['Coat Roughness'].default_value=.22
-    m.l(lime,m.b.inputs['Emission Color']); m.l(m.ma('MULTIPLY',on,.19),m.b.inputs['Emission Strength'])
+    m.l(lime,m.b.inputs['Emission Color']); m.l(m.ma('MULTIPLY',on,GLOW),m.b.inputs['Emission Strength'])
     return m.m,front.outputs[0]
 BODY=os.environ.get('BODY','#868A91')
+DEEP,LIGHT,DARK,EDGE,GLOW='#84C400','#D8FF36','#3C6200',.34,.09   # the lime: in its furrows, on its fibres, along its edge, how far in the edge reaches (dm), how much it shines by itself
 def studio(at,span,yaw,pitch,px,spp):
     s=bpy.context.scene; s.render.engine='CYCLES'; s.cycles.samples=spp; s.cycles.use_denoising=True; s.cycles.max_bounces=4; s.render.film_transparent=True; s.render.threads_mode='FIXED'; s.render.threads=int(os.environ.get('T','4')); s.render.use_persistent_data=True
     s.render.resolution_x=s.render.resolution_y=px; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'
