@@ -33,7 +33,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 
 - **Food.** Over 13,000 foods, from oats and salmon to dal and dosa. What you eat most comes first, at the amount you had last time, and one tap logs it.
 - **Nutrients.** Calories, protein, carbs and fat, and up to 25 more: vitamins, minerals, fibre, sugars, saturated fat, cholesterol and omega-3.
-- **Workouts.** A gym plan for 3 or 4 days a week, or a plan for home that needs no equipment. Every exercise comes with a video, and the gym ones with a photo too.
+- **Workouts.** A gym plan for 3 or 4 days a week, or a plan for home that needs no equipment. Every exercise is shown by a 3D man you can turn, also without internet.
 - **Weight.** The average of the last 7 days, so one salty dinner doesn’t worry you, and around when you reach your goal.
 - **Your data.** Your log is on your phone, so the app works without internet, and your Google sign-in keeps a copy for your next phone. No ads.
 
@@ -85,7 +85,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 ### Workouts
 
 - **Three plans:** a gym plan for 4 days a week (upper body one day, legs the next), one for 3 days, and one for home with no equipment. If you like walking, set a step goal instead.
-- 22 gym exercises and 7 for home, each with a YouTube technique video and short tips. The gym ones have a photo too, the home ones a drawing.
+- 74 exercises for the gym and for home, each shown by a 3D man you can turn, with short tips, your best set and your own note. 29 of them have a YouTube technique video too.
 - **Change the plan:** rename workouts, swap, add, remove or move exercises, change sets, reps and rest, or do two exercises with no rest between them.
 - **Change a workout on the day** (when a machine is busy, or with an exercise of your own) without touching the plan, or keep the change for next time.
 - **Plates for each side** of a 20 kg bar and **warm-up sets** under every barbell lift.
@@ -294,7 +294,6 @@ src/
   styles.css         the theme tokens and all styles
 public/
   foods.json         the generated food database
-  demos/             a photo for each gym exercise
 scripts/             data builders, screenshots, accessibility audit, Android device check
 tests/               Vitest tests
 android/             the Capacitor Android project, with the home screen widget
@@ -333,13 +332,13 @@ Ideas and bug reports are welcome as issues. Before a pull request, read [CONTRI
 - **Barcode data:** [Open Food Facts](https://world.openfoodfacts.org/) (Open Database Licence).
 - **Barcode reader**, in browsers without one of their own: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache 2.0), licences in [public/licences.html](public/licences.html).
 - **Nutrient targets:** ICMR-NIN Nutrient Requirements for Indians, 2020.
-- **Exercise photos:** [Free Exercise DB](https://github.com/yuhonas/free-exercise-db). Technique videos play from YouTube and belong to their creators.
+- **Technique videos** play from YouTube and belong to their creators.
 - **Type:** [Google Sans Flex](https://github.com/googlefonts/googlesans-flex), the figures of [Red Hat Display](https://github.com/RedHatOfficial/RedHatFont) and the rupee sign of [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font Licence, in [public/licences.html](public/licences.html)).
 - Exercise figures, empty-state drawings and the icons in this README are original drawings.
 
 ## Licence
 
-The code is open source under the [MIT licence](LICENSE): use it, change it and share it, keeping the copyright notice. The food data, exercise photos, font and barcode reader listed under Credits keep their own terms.
+The code is open source under the [MIT licence](LICENSE): use it, change it and share it, keeping the copyright notice. The food data, font and barcode reader listed under Credits keep their own terms.
 
 ---
 

@@ -9,9 +9,10 @@ import { today } from '../src/util';
 const page = standIn();
 vi.stubGlobal('navigator', { onLine: true });
 const app = await import('../src/app');
+const { openExercise } = await import('../src/views/exercise');
 const { vTrain } = await import('../src/views/train');
-const shows = () => (vTrain().includes('<iframe') ? 'video' : vTrain().includes('data-act="vplay"') ? 'button' : 'nothing');
-const press = (what: string, k = '') => app.ACT[what](k, {} as HTMLElement, {} as Event);
+const shows = () => (page.html().includes('<iframe') ? 'video' : page.html().includes('data-act="vplay"') ? 'button' : 'nothing');
+const press = (what: string, k = '') => app.ACT[what](k, { closest: () => null } as unknown as HTMLElement, {} as Event);
 const leaveTrainAndComeBack = () => {
   for (const hash of ['#today', '#train']) {
     vi.stubGlobal('location', { hash });
@@ -19,78 +20,58 @@ const leaveTrainAndComeBack = () => {
   }
 };
 
-let workout = 0;
 beforeEach(() => {
   const s = defaultState();
   s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 80, activity: 1.55, pace: 0.5, diet: 'veg' };
-  const id = `w${++workout}`;
-  s.lifts[id] = { id, day: 'u1', date: today(), t0: Date.now(), done: 0, plan: [['bench', 2, '5-8', 150]], ex: { bench: [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: '', ok: 0 }] } } as Session;
-  s.active = id;
+  s.lifts.w = { id: 'w', day: 'u1', date: today(), t0: Date.now(), done: 0, plan: [['bench', 2, '5-8', 150]], ex: { bench: [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: '', ok: 0 }] } } as Session;
+  s.active = 'w';
   app.setState(s);
   vi.stubGlobal('location', { hash: '#train' });
-  if (shows() === 'nothing') press('form', 'bench');
-  if (shows() === 'video') press('vstop', 'bench');
+  openExercise('bench');
   expect(shows()).toBe('button');
-  press('vplay', 'bench');
+  press('vplay');
   expect(shows()).toBe('video');
 });
 
 describe('a technique video that is playing', () => {
-  it('is closed when Train is left, and waits for a tap on the way back', () => {
-    leaveTrainAndComeBack();
+  it('stands on the page of the exercise and nowhere in the workout', () => {
+    expect(page.html()).toContain('/embed/vcBig73ojpE?');
+    expect(page.html()).toContain('Close video');
+    expect(vTrain()).not.toContain('<iframe');
+    press('vstop');
     expect(shows()).toBe('button');
   });
-  it('is closed at the end of the workout, so the next one with that exercise starts in silence', () => {
-    vi.useFakeTimers();
-    for (const end of ['finish', 'discard'] as const) {
-      const s = app.S.lifts[app.S.active!];
-      if (shows() === 'button') press('vplay', 'bench');
-      press(end);
-      if (app.S.active) {
-        vi.advanceTimersByTime(600); // the second tap of "Tap again to discard"
-        press(end);
-      }
-      expect(app.S.active, end).toBeNull();
-      app.S.lifts.next = { ...s, id: 'next', t0: Date.now(), done: 0 };
-      app.S.active = 'next';
-      expect(shows(), end).toBe('button');
-    }
-    vi.useRealTimers();
+  it('is closed with the page, so the next look at it starts in silence', () => {
+    app.closeSheet();
+    openExercise('bench');
+    expect(shows()).toBe('button');
   });
-  it('goes on while Train stays open', () => {
-    page.fire('window hashchange');
-    expect(shows()).toBe('video');
+  it('is closed when Train is left', () => {
+    leaveTrainAndComeBack();
+    openExercise('bench');
+    expect(shows()).toBe('button');
+  });
+  it('is closed when another exercise is opened from it, and on the way back', () => {
+    press('exalt', 'dbbench');
+    expect(shows()).not.toBe('video');
+    press('exback');
+    expect(shows()).toBe('button');
   });
 });
 
-// A friend's iPhone, 23 December 2026: "There are no prop images or videos". Home workouts was chosen there, and its seven
-// exercises had a small drawing and nothing to play.
-describe('an exercise without a photo', () => {
-  beforeEach(() => {
-    const s = app.S.lifts[app.S.active!];
-    s.plan = [['bwsquat', 3, '10-20', 60]];
-    s.ex = { bwsquat: [{ kg: '', r: '', ok: 0 }] };
-    if (shows() === 'nothing') press('form', 'bwsquat');
-    if (shows() === 'video') press('vstop', 'bwsquat');
-  });
-  it('has the same large picture with a video to play, on its drawing', () => {
-    const h = vTrain();
-    expect(shows()).toBe('button');
-    expect(h).toMatch(/<button class="player draw"[^>]*data-k="bwsquat"[^>]*><svg class="art"/);
-    expect(h).toContain('Play video');
-    expect(h).not.toContain('demos/bwsquat.jpg');
-    expect(h).not.toContain('Show photos instead');
-    press('vplay', 'bwsquat');
-    expect(shows()).toBe('video');
-    expect(vTrain()).toContain('/embed/l83R5PblSMA?');
-    expect(vTrain()).toContain('Close video');
-  });
-  it('never promises photos it does not have when there is no connection', () => {
+describe('without a connection', () => {
+  it('says there is no video now, and says it again when it is pressed', () => {
+    press('vstop');
     vi.stubGlobal('navigator', { onLine: false });
-    expect(vTrain()).toContain('Offline: no video now');
-    expect(vTrain()).not.toContain('photos');
-    press('vplay', 'bwsquat');
+    openExercise('bwsquat');
+    expect(page.html()).toContain('Offline: no video now');
+    press('vplay');
     expect(shows()).toBe('button');
     vi.stubGlobal('navigator', { onLine: true });
+  });
+  it('an exercise without a video offers none: the man shows it', () => {
+    openExercise('goblet');
+    expect(shows()).toBe('nothing');
+    expect(page.html()).toContain('class="manbox');
   });
 });

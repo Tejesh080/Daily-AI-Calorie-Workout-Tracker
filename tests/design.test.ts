@@ -239,14 +239,14 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
   it('puts live glass only on what floats, frosts the cards without a blur, and turns solid with Reduce transparency', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const blurred = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*backdrop-filter:(?!none)[^;}]+/g)].map((m) => m[1].trim());
-    expect(blurred.sort()).toEqual(['.glass,.tabs,.top.scrolled,.toast,.rest,.gear', '.ph', '.refract .tabs,.refract .glass,.refract .gear', '.sheet-p']);
+    expect(blurred.sort()).toEqual(['.glass,.tabs,.top.scrolled,.toast,.rest,.gear', '.refract .tabs,.refract .glass,.refract .gear', '.sheet-p']);
     const card = [...bare.matchAll(/\n\.card,[^{}]*\.skel\{([^}]*)\}/g)].pop()![1];
     expect(card).toContain('background:var(--gl-card)');
     expect(card).toContain('border:1px solid transparent'); // one clean surface: no outline, no rim of light (27 December 2026)
     expect(card).not.toMatch(/backdrop-filter/);
     // nothing coloured lies behind the page; the one light in a
     // card is the red one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.mstage', '.mstage.near', '.hhot']); // the body of the muscles stands in a studio of its own (docs/rules/design.md)
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.manbox', '.mstage', '.mstage.near', '.hhot']); // the 3D man and the body of the muscles stands in a studio of its own (docs/rules/design.md)
     expect(bare).toMatch(/\nbody::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none;background:var\(--dawn\)/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
@@ -275,7 +275,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(glassy).toContain('.tabs');
     expect(glassy.filter((s) => !off.includes(s))).toEqual([]);
     // Solid as well as clear of blur. A rule for the glass that bends light is the stronger one, so its bar is named with it.
-    expect(['.glass', '.gear', '.sheet-p', '.rest', '.toast', '.top.scrolled', '.refract .tabs', '.ph'].filter((s) => !ground.includes(s))).toEqual([]);
+    expect(['.glass', '.gear', '.sheet-p', '.rest', '.toast', '.top.scrolled', '.refract .tabs'].filter((s) => !ground.includes(s))).toEqual([]);
   });
   // 27 December 2026 (the owner: "changing the backgrounds to bit more modern"): the grain, the wash of three colours and the outline
   // of light round every card were what looked muddy and made by a machine.
@@ -435,7 +435,7 @@ describe('the other screens in the warm paper system', () => {
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.pb svg', '.switch i::after', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus', '.ex.cur', '.hero', '.fxfood', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.switch i::after', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus', '.ex.cur', '.hero', '.fxfood', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
@@ -673,7 +673,7 @@ describe('one scale of corners and one feel of a press', () => {
     const cells = bare.slice(bare.indexOf('.chip,.ghost{'));
     expect(cells).toMatch(/\.chips\.fsort>\.chip\{background:none;box-shadow:none\}/);
   });
-  it('begins the page in the colour of the strip behind an iPhone’s clock, and keeps photos in proportion', () => {
+  it('begins the page in the colour of the strip behind an iPhone’s clock, with nothing between', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
       strip = readFileSync('index.html', 'utf8').match(/theme-color" content="(#\w+)"[^>]*light|light[^>]*theme-color[^>]*content="(#\w+)"/);
     // The page's own colour is what the phone paints there; the wash comes up from it, except under the clock of the Android app.
@@ -682,6 +682,5 @@ describe('one scale of corners and one feel of a press', () => {
     expect(bare).toMatch(/--fade:max\(0px,96px - 9\*var\(--safe-t\)\)/);
     expect(bare).toMatch(/\nbody::before\{[^}]*mask:linear-gradient\(rgba\(0,0,0,0\),#000 var\(--fade\)/);
     expect(bare).toMatch(/\.top\.scrolled\{background:linear-gradient\(var\(--bg\),/);
-    expect(bare).toMatch(/\.player i\{[^}]*background-size:200% auto/);
   });
 });

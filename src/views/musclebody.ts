@@ -24,8 +24,8 @@ const PLACE: Record<Group, { side: 'f' | 'b'; at: 'l' | 'r'; y: number; p: reado
   Calves: { side: 'b', at: 'r', y: 80, p: [-1.4, 0.9, 3.8] },
 };
 const setsText = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)} set${n === 1 ? '' : 's'}`;
-/** How brightly a muscle shines: from the first set on it can be seen, from ten on, a good amount, it is brightest. */
-export const glow = (sets: number) => (sets ? 0.25 + 0.75 * Math.min(1, sets / 10) : 0);
+/** How brightly a muscle shines: a little more with each set, and brightest from ten on, a good amount. */
+export const glow = (sets: number) => Math.min(1, sets / 10);
 
 let near: Group | null = null;
 const week = () => new Map(weekMuscleSets(sessions(), today()).map((x) => [x.m, x.sets]));

@@ -1,11 +1,11 @@
-// Original line drawings in the app's style, drawn here as SVG so they work offline, follow light and dark mode
-// (colours come from classes in styles.css) and cost no download. Two uses:
-// - exercises without a demo photo (your own, or imported ones): a figure doing that kind of movement
-// - empty states: no food, no workouts and no weigh-ins yet
-// Every figure is drawn from joint points by fig(), so all poses share one line weight and one look.
+// Two kinds of pictures. The small one beside an exercise is the owner's 3D man (src/moves/pics.ts), for an exercise of the
+// person's own the one that moves like it. The empty states (no food, no workouts and no weigh-ins yet) and the finish sheet
+// are original line drawings in the app's style, drawn here as SVG so they work offline, follow light and dark mode (colours
+// come from classes in styles.css) and cost no download.
 
-import { EX } from "./data/workouts";
-import { esc } from "./util";
+import { LIB } from "./data/workouts";
+import { picOf } from "./moves/pics";
+import { esc, hasKey } from "./util";
 
 type P = [number, number];
 interface Body {
@@ -40,11 +40,6 @@ function fig(b: Body) {
 const floor = (y = 84) => `<path class="g" d="M8 ${y}H112"/>`;
 const plate = ([x, y]: P, r = 9) =>
   `<circle class="q" cx="${x}" cy="${y}" r="${r}"/><circle class="qd" cx="${x}" cy="${y}" r="2"/>`;
-/** A dumbbell seen end on, centred on a hand. */
-const bell = ([x, y]: P) =>
-  `<rect class="q" x="${x - 4}" y="${y - 6}" width="8" height="12" rx="3"/>`;
-const bench = (x1: number, x2: number, y: number) =>
-  `<path class="q" d="M${x1} ${y}H${x2}M${x1 + 6} ${y}V84M${x2 - 6} ${y}V84"/>`;
 
 const two = (near: [P, P], far: [P, P]): [P, P][] => [near, far];
 /** Standing legs, the far one a little behind. */
@@ -60,592 +55,119 @@ const standLegs = (hipY = 46): [P, P][] =>
     ],
   );
 
-const POSE_DRAW = {
-  squat: () =>
-    floor() +
-    plate([47, 38], 9) +
-    fig({
-      head: [66, 28],
-      neck: [57, 37],
-      hip: [42, 60],
-      arms: [
-        [
-          [46, 47],
-          [52, 37],
-        ],
-      ],
-      legs: [
-        [
-          [64, 62],
-          [60, 84],
-        ],
-      ],
-    }),
-  bwsquat: () =>
-    floor() +
-    fig({
-      head: [66, 28],
-      neck: [57, 37],
-      hip: [42, 60],
-      arms: [
-        [
-          [70, 43],
-          [84, 40],
-        ],
-      ],
-      legs: [
-        [
-          [64, 62],
-          [60, 84],
-        ],
-      ],
-    }),
-  hinge: () =>
-    floor() +
-    fig({
-      head: [75, 35],
-      neck: [66, 40],
-      hip: [40, 46],
-      arms: [
-        [
-          [66, 54],
-          [66, 66],
-        ],
-      ],
-      legs: [
-        [
-          [46, 65],
-          [44, 84],
-        ],
-      ],
-    }) +
-    plate([66, 72], 12),
-  row: () =>
-    floor() +
-    fig({
-      head: [75, 35],
-      neck: [66, 40],
-      hip: [40, 46],
-      arms: [
-        [
-          [55, 52],
-          [63, 58],
-        ],
-      ],
-      legs: [
-        [
-          [46, 65],
-          [44, 84],
-        ],
-      ],
-    }) +
-    plate([63, 62], 10),
-  thrust: () =>
-    floor() +
-    bench(6, 34, 62) +
-    fig({
-      head: [25, 54],
-      neck: [33, 59],
-      hip: [58, 55],
-      arms: [
-        [
-          [45, 60],
-          [56, 50],
-        ],
-      ],
-      legs: [
-        [
-          [76, 58],
-          [78, 84],
-        ],
-      ],
-    }) +
-    plate([57, 45], 9),
-  lunge: () =>
-    floor() +
-    fig({
-      head: [58, 14],
-      neck: [58, 23],
-      hip: [57, 47],
-      arms: [
-        [
-          [58, 36],
-          [58, 50],
-        ],
-      ],
-      legs: two(
-        [
-          [74, 60],
-          [74, 84],
-        ],
-        [
-          [46, 70],
-          [30, 82],
-        ],
-      ),
-    }) +
-    bell([58, 53]),
-  bwlunge: () =>
-    floor() +
-    fig({
-      head: [58, 14],
-      neck: [58, 23],
-      hip: [57, 47],
-      arms: [
-        [
-          [68, 36],
-          [59, 46],
-        ],
-      ],
-      legs: two(
-        [
-          [74, 60],
-          [74, 84],
-        ],
-        [
-          [46, 70],
-          [30, 82],
-        ],
-      ),
-    }),
-  bridge: () =>
-    floor() +
-    fig({
-      head: [21, 76],
-      neck: [31, 78],
-      hip: [60, 60],
-      arms: [
-        [
-          [43, 81],
-          [56, 81],
-        ],
-      ],
-      legs: [
-        [
-          [82, 56],
-          [84, 83],
-        ],
-      ],
-    }),
-  superman: () =>
-    floor() +
-    fig({
-      head: [85, 60],
-      neck: [76, 69],
-      hip: [52, 78],
-      arms: [
-        [
-          [92, 73],
-          [108, 66],
-        ],
-      ],
-      legs: [
-        [
-          [32, 75],
-          [12, 67],
-        ],
-      ],
-    }),
-  dip: () =>
-    floor() +
-    `<path class="q" d="M20 26V84M20 56H46M43 56V84"/>` +
-    fig({
-      head: [60, 27],
-      neck: [57, 37],
-      hip: [58, 66],
-      arms: [
-        [
-          [41, 40],
-          [45, 55],
-        ],
-      ],
-      legs: [
-        [
-          [82, 62],
-          [84, 84],
-        ],
-      ],
-    }),
-  wallsit: () =>
-    floor() +
-    `<path class="q" d="M34 6V84"/>` +
-    fig({
-      head: [46, 21],
-      neck: [43, 32],
-      hip: [43, 58],
-      arms: [
-        [
-          [50, 45],
-          [62, 52],
-        ],
-      ],
-      legs: [
-        [
-          [70, 58],
-          [70, 84],
-        ],
-      ],
-    }),
-  bench: () =>
-    floor() +
-    bench(14, 78, 62) +
-    fig({
-      head: [21, 52],
-      neck: [30, 57],
-      hip: [57, 57],
-      arms: [
-        [
-          [34, 43],
-          [34, 29],
-        ],
-      ],
-      legs: [
-        [
-          [75, 58],
-          [79, 84],
-        ],
-      ],
-    }) +
-    plate([34, 26], 9),
-  pushup: () =>
-    floor() +
-    fig({
-      head: [92, 49],
-      neck: [84, 54],
-      hip: [58, 63],
-      arms: [
-        [
-          [84, 69],
-          [84, 84],
-        ],
-      ],
-      legs: [
-        [
-          [37, 72],
-          [16, 82],
-        ],
-      ],
-    }),
-  plank: () =>
-    floor() +
-    fig({
-      head: [92, 62],
-      neck: [84, 67],
-      hip: [57, 71],
-      arms: [
-        [
-          [84, 82],
-          [100, 82],
-        ],
-      ],
-      legs: [
-        [
-          [36, 77],
-          [16, 82],
-        ],
-      ],
-    }),
-  ohp: () =>
-    floor() +
-    fig({
-      head: [60, 18],
-      neck: [60, 27],
-      hip: [60, 52],
-      arms: [
-        [
-          [71, 22],
-          [70, 8],
-        ],
-      ],
-      legs: two(
-        [
-          [61, 68],
-          [61, 84],
-        ],
-        [
-          [57, 68],
-          [56, 84],
-        ],
-      ),
-    }) +
-    bell([70, 7]),
-  vpull: () =>
-    `<path class="q" d="M36 8H92"/>` +
-    fig({
-      head: [60, 23],
-      neck: [60, 31],
-      hip: [60, 55],
-      arms: [
-        [
-          [71, 22],
-          [66, 9],
-        ],
-      ],
-      legs: two(
-        [
-          [63, 71],
-          [57, 82],
-        ],
-        [
-          [59, 71],
-          [52, 80],
-        ],
-      ),
-    }),
-  curl: () =>
-    floor() +
-    fig({
-      head: [60, 12],
-      neck: [60, 21],
-      hip: [60, 46],
-      arms: [
-        [
-          [60, 36],
-          [72, 28],
-        ],
-      ],
-      legs: standLegs(),
-    }) +
-    bell([73, 27]),
-  triceps: () =>
-    floor() +
-    `<path class="q" d="M86 10L67 50"/><circle class="q" cx="86" cy="8" r="3.5"/>` +
-    fig({
-      head: [61, 12],
-      neck: [60, 21],
-      hip: [59, 46],
-      arms: [
-        [
-          [62, 36],
-          [67, 50],
-        ],
-      ],
-      legs: standLegs(),
-    }),
-  raise: () =>
-    floor() +
-    fig({
-      head: [60, 12],
-      neck: [60, 21],
-      hip: [60, 46],
-      arms: [
-        [
-          [73, 23],
-          [86, 24],
-        ],
-      ],
-      legs: standLegs(),
-    }) +
-    bell([88, 24]),
-  core: () =>
-    floor() +
-    fig({
-      head: [34, 64],
-      neck: [41, 70],
-      hip: [63, 80],
-      arms: [
-        [
-          [46, 61],
-          [38, 58],
-        ],
-      ],
-      legs: [
-        [
-          [75, 62],
-          [90, 82],
-        ],
-      ],
-    }),
-  calf: () =>
-    floor() +
-    `<rect class="q" x="46" y="76" width="32" height="8" rx="2"/>` +
-    fig({
-      head: [60, 9],
-      neck: [60, 18],
-      hip: [60, 43],
-      arms: [
-        [
-          [60, 32],
-          [60, 46],
-        ],
-      ],
-      legs: two(
-        [
-          [61, 60],
-          [63, 75],
-        ],
-        [
-          [57, 60],
-          [59, 75],
-        ],
-      ),
-    }) +
-    bell([60, 49]),
-  cardio: () =>
-    floor() +
-    fig({
-      head: [65, 12],
-      neck: [62, 21],
-      hip: [56, 45],
-      arms: two(
-        [
-          [66, 34],
-          [76, 29],
-        ],
-        [
-          [52, 31],
-          [46, 41],
-        ],
-      ),
-      legs: two(
-        [
-          [72, 53],
-          [67, 71],
-        ],
-        [
-          [50, 64],
-          [37, 80],
-        ],
-      ),
-    }),
-  stand: () =>
-    floor() +
-    fig({
-      head: [60, 12],
-      neck: [60, 21],
-      hip: [60, 46],
-      arms: [
-        [
-          [60, 35],
-          [60, 49],
-        ],
-      ],
-      legs: standLegs(),
-    }) +
-    bell([60, 52]),
-} satisfies Record<string, () => string>;
-
-export type Pose = keyof typeof POSE_DRAW;
-export const POSES = Object.keys(POSE_DRAW) as Pose[];
-
-/** First match wins, so the more specific movements come first ("split squat" before "squat"). */
-const BY_NAME: [RegExp, Pose][] = [
-  [/push[\s-]?ups?|press[\s-]?ups?/, "pushup"],
-  [/plank/, "plank"],
-  [
-    /crunch|sit[\s-]?ups?|leg raise|knee raise|russian twist|hollow|dead ?bug|v[\s-]?ups?|\babs?\b|\bcore\b|ab wheel|rollout/,
-    "core",
-  ],
-  [/calf|calves/, "calf"],
-  [/superman/, "superman"],
-  [/wall sit/, "wallsit"],
-  [/\bdips?\b/, "dip"],
-  [/(reverse|body ?weight) lunge/, "bwlunge"],
-  [/(body ?weight|air|jump) squat/, "bwsquat"],
-  [/lunge|split squat|step[\s-]?ups?|bulgarian/, "lunge"],
-  [/carry|farmer|suitcase/, "stand"],
-  [
-    /treadmill|\brun|jog|walk|bike|cycl|spin|elliptical|stair|rowing machine|\berg\b|skip|jump rope|swim|hiit|cardio|sprint/,
-    "cardio",
-  ],
-  [/hip thrust/, "thrust"],
-  [/\bbridge/, "bridge"],
-  [
-    /deadlift|\brdl\b|good ?morning|swing|hinge|hyperextension|back extension|leg curl|hamstring curl|nordic/,
-    "hinge",
-  ],
-  [/squat|leg press|hack|leg extension|goblet|sissy/, "squat"],
-  [
-    /tricep|pushdown|push-down|skull|kickback|extension|close grip bench/,
-    "triceps",
-  ],
-  [/upright row/, "raise"],
-  [/pull[\s-]?ups?|chin[\s-]?ups?|pull[\s-]?down|\blat\b|lats\b/, "vpull"],
-  [/\brow|face pull|rear delt|reverse fl(y|ye)|pull[\s-]?apart/, "row"],
-  [
-    /overhead|shoulder press|military|arnold|push press|\bohp\b|landmine press/,
-    "ohp",
-  ],
-  [
-    /bench|chest|fl(y|ye)s?\b|pec|incline|decline|cross ?over/,
-    "bench",
-  ],
-  [/raise|shrug/, "raise"],
-  [/curl|bicep/, "curl"],
-];
-const BY_MUSCLE: [RegExp, Pose][] = [
-  [/chest|pec/, "bench"],
-  [/hamstring|lower back/, "hinge"],
-  [/lat|back/, "row"],
-  [/shoulder|delt/, "ohp"],
-  [/thigh|quad|glute|hips|leg|adductor/, "squat"],
-  [/tricep/, "triceps"],
-  [/bicep|forearm/, "curl"],
-  [/core|\babs?\b|oblique/, "core"],
-  [/calf|calves/, "calf"],
-];
-
-/** The kind of movement an exercise is, from its name and then its muscles; a standing figure when unknown. */
-export function movementOf(name: string, muscles: string): Pose {
-  const n = name.toLowerCase(),
-    m = muscles.toLowerCase();
-  return (
-    BY_NAME.find(([re]) => re.test(n))?.[1] ??
-    BY_MUSCLE.find(([re]) => re.test(m))?.[1] ??
-    "stand"
-  );
-}
-
-/** A pose as a whole SVG. Decorative: the exercise's name is right beside it. */
-export const poseArt = (p: Pose) =>
-  `<svg class="art" viewBox="0 0 120 90" aria-hidden="true" focusable="false" data-pose="${p}">${POSE_DRAW[p]()}</svg>`;
-
-/** The drawing for an exercise without a demo photo; empty for the built-in ones, which have photos. */
-export function exVisual(key: string, name: string, muscles: string) {
-  if (key in EX) return "";
-  return `<div class="exart">${poseArt(movementOf(name, muscles))}</div>`;
-}
-
 /**
- * Where an exercise shows best in its photo, which is 960 by 320 and holds two moments side by side: the left edge, the
- * top and the side of a square around the person. The whole of the first moment, 44 px small, was a man standing for a
- * squat and a man kneeling for a plank.
+ * What a person can call an exercise of their own, and the one of the app that moves in much the same way: the page says so in words, so '' where
+ * none does. The first match wins, so the more exact names come first ("split squat" before "squat"). Until 28 December 2026 a name led to a rough
+ * kind of movement and that to one exercise, and shrugs were shown as a lateral raise.
  */
-const FACE: Record<string, [number, number, number]> = {
-  bench: [66, 6, 300],
-  bss: [95, 0, 320],
-  cablerow: [72, 40, 225],
-  calf: [622, 64, 215],
-  curl: [603, 8, 165],
-  deadlift: [112, 30, 225],
-  facepull: [528, 8, 215],
-  hammer: [640, 12, 165],
-  hipthrust: [578, 0, 320],
-  incline: [582, 0, 290],
-  knee: [528, 14, 260],
-  lateral: [622, 38, 178],
-  legcurl: [588, 30, 265],
-  legpress: [82, 28, 250],
-  ohp: [135, 0, 212],
-  plank: [530, 0, 320],
-  pulldown: [212, 72, 205],
-  pullup: [85, 0, 320],
-  pushdown: [655, 44, 165],
-  rdl: [132, 88, 205],
-  row: [622, 12, 250],
-  squat: [640, 85, 235],
-};
-const share = (part: number, of: number) => `${of > 0 ? +((part / of) * 100).toFixed(1) : 0}%`;
-function photo(key: string) {
-  const [x, y, side] = FACE[key] ?? [0, 0, 320];
-  return `background-image:url(demos/${esc(key)}.jpg);background-size:auto ${share(320, side)};background-position:${share(x, 960 - side)} ${share(y, 320 - side)}`;
-}
+const MOVES_LIKE: [RegExp, string][] = [
+  [/stretch|yoga|warm[\s-]?up|mobility/, ''],
+  // on the hands
+  [/(knee|kneeling) (push|press)[\s-]?ups?\b/, 'kneepushup'],
+  [/handstand/, ''],
+  [/\bpike\b/, 'pike'],
+  [/hindu (push|press)[\s-]?ups?\b|\bdands?\b/, 'dand'],
+  [/(incline|wall|chair|bench|sofa|table|hands? (raised|up)) (push|press)[\s-]?ups?\b|(push|press)[\s-]?ups? .*(chair|bench|sofa|table|wall|hands (raised|up))/, 'highpushup'],
+  [/(push|press)[\s-]?ups?\b/, 'pushup'],
+  [/burpee/, 'burpee'],
+  [/mountain[\s-]?climb/, 'climber'],
+  [/side plank/, 'sideplank'],
+  [/plank/, 'plank'],
+  [/(chair|bench|sofa|tricep|triceps) dips?\b/, 'chairdip'],
+  [/\bdips?\b/, ''],
+  // the belly
+  [/dead ?bug/, 'deadbug'],
+  [/bird ?dog/, 'birddog'],
+  [/hanging (leg|knee)|captain/, 'knee'],
+  [/(side|back|rear|standing|donkey|glute).*leg (raise|lift)/, ''],
+  [/leg (raise|lift)/, 'legraise'],
+  [/(cable|rope|kneeling) crunch/, 'cablecrunch'],
+  [/(reverse|bicycle|side|oblique|standing) crunch/, ''],
+  [/crunch|sit[\s-]?ups?\b/, 'crunch'],
+  [/superman/, 'superman'],
+  // calves
+  [/calf press|donkey calf/, ''],
+  [/seated (calf|calves|heel)/, 'seatedcalf'],
+  [/(calf|calves|heel) raise|^(calf|calves)$/, 'calf'],
+  // legs and hips
+  [/wall (sit|squat)/, 'wallsit'],
+  [/bulgarian|split squat/, 'bss'],
+  [/step[\s-]?ups?\b/, 'stepup'],
+  [/(side|lateral|curtsy|jump|jumping|cossack) (lunge|squat)/, ''],
+  [/(dumb ?bell|\bdb\b|weighted|kettlebell).*lunge/, 'dblunge'],
+  [/lunge/, 'revlunge'],
+  [/carry|farmer|suitcase/, ''],
+  [/jumping jack|star jump/, 'jack'],
+  [/treadmill|\brun|jog|walk|bike|cycl|spin|elliptical|stair|\browing\b|\berg\b|skip|jump rope|swim|hiit|cardio|sprint/, ''],
+  [/hip thrust/, 'hipthrust'],
+  [/(one|single)[\s-]?leg(ged)?.*bridge/, 'onebridge'],
+  [/(hip|glute|floor) bridge|^bridges?$/, 'bridge'],
+  [/nordic|reverse hyper/, ''],
+  [/(leg|hamstring) curl/, 'legcurl'],
+  [/(leg|knee|quad) extension/, 'legext'],
+  [/(back|hyper) ?extension|roman chair/, 'backext'],
+  [/(standing|side|lying|band|banded|cable).*abduct/, ''],
+  [/abduct/, 'abductor'],
+  [/(one|single)[\s-]?leg(ged)? (deadlift|rdl|romanian)/, ''],
+  [/(dumb ?bell|\bdb\b).*(romanian|\brdl\b|stiff|straight[\s-]?leg)|(romanian|\brdl\b|stiff|straight[\s-]?leg).*(dumb ?bell|\bdb\b)/, 'dbrdl'],
+  [/romanian|\brdl\b|stiff[\s-]?leg|straight[\s-]?leg(ged)? dead|good ?morning/, 'rdl'],
+  [/sumo dead/, 'sumo'],
+  [/dead ?lift/, 'deadlift'],
+  [/(kettle ?bell|\bkb\b|dumb ?bell|\bdb\b|russian) swing/, 'swing'],
+  [/baithak|hindu squat/, 'baithak'],
+  [/(pistol|sissy|overhead|one[\s-]?leg(ged)?|single[\s-]?leg(ged)?) squat/, ''],
+  [/front squat/, 'frontsquat'],
+  [/hack/, 'hacksquat'],
+  [/goblet|(dumb ?bell|\bdb\b|kettle ?bell|sumo) squat/, 'goblet'],
+  [/(body ?weight|air|free) squat/, 'bwsquat'],
+  [/squat/, 'squat'],
+  [/leg press/, 'legpress'],
+  // pulling
+  [/kickback|shrug|upright row|(renegade|inverted|australian|body ?weight) row|pull[\s-]?over/, ''],
+  [/(assisted|band|banded) (pull|chin)[\s-]?ups?\b/, 'pullup'],
+  [/chin[\s-]?ups?\b/, 'chinup'],
+  [/pull[\s-]?ups?\b/, 'fullpullup'],
+  [/straight[\s-]?arm/, 'straightarm'],
+  [/pull[\s-]?downs?\b|lat pull/, 'pulldown'],
+  [/face[\s-]?pull/, 'facepull'],
+  [/pull[\s-]?apart/, 'bandapart'],
+  [/reverse pec|(rear|reverse).*(machine|cable)|(machine|cable).*(rear|reverse)/, ''],
+  [/reverse fl(y|ye|yes|ies)\b|rear delt|rear.*raise/, 'revfly'],
+  [/band(ed)? row/, 'bandrow'],
+  [/(seated|cable|low|machine) row/, 'cablerow'],
+  [/(one|single)[\s-]?arm.*row|(dumb ?bell|\bdb\b) row/, 'dbrow'],
+  [/\brows?\b/, 'row'],
+  // shoulders
+  [/(landmine|push) press/, ''],
+  [/arnold|shoulder press|(seated|dumb ?bell|\bdb\b) (overhead|military) press/, 'ohp'],
+  [/overhead press|military press|\bohp\b/, 'barpress'],
+  [/front raise/, 'frontraise'],
+  [/(lateral|side|lat) raise/, 'lateral'],
+  // chest
+  [/close[\s-]?grip.*(bench|press)/, 'closegrip'],
+  [/floor press/, 'dbfloor'],
+  [/pec[\s-]?deck|machine.*fl(y|ye|yes|ies)\b/, 'pecdeck'],
+  [/cable.*fl(y|ye|yes|ies)\b|cross[\s-]?overs?\b/, 'cablefly'],
+  [/\bfl(y|ye|yes|ies)\b/, 'dbfly'],
+  [/incline(?!.*curl).*(bench|press)/, 'incline'],
+  [/(dumb ?bell|\bdb\b).*(bench|chest) press/, 'dbbench'],
+  [/chest press/, 'chestpress'],
+  [/bench press|^(flat |decline )?bench$/, 'bench'],
+  // arms
+  [/overhead.*tricep|(tricep|triceps).*overhead|french press/, 'ohext'],
+  [/push[\s-]?downs?\b|press[\s-]?downs?\b/, 'pushdown'],
+  [/(wrist|reverse) curl/, ''],
+  [/hammer/, 'hammer'],
+  [/(barbell|\bez\b|\bbar\b).*curl/, 'barcurl'],
+  [/curl/, 'curl'],
+]; // prettier-ignore
 
-/** A 44 px face for an open workout card: the photo of a built-in exercise, the movement figure for any other, or for all when `drawn`. */
-export function exThumb(key: string, name: string, muscles: string, drawn = false) {
-  const inner = key in EX && !drawn ? `<i style="${photo(key)}"></i>` : poseArt(movementOf(name, muscles));
-  return `<span class="exthumb" aria-hidden="true">${inner}</span>`;
-}
+/** The exercise the 3D man shows for this one: itself, for one of the person's own the one that moves like it by its name, or '' when none does. */
+export const showsAs = (key: string, name: string): string => (hasKey(LIB, key) ? key : (MOVES_LIKE.find(([re]) => re.test(name.toLowerCase()))?.[1] ?? ''));
+
+/** A 44 px picture beside an exercise's name, for the eye only: the 3D man in the middle of the movement, or standing when it could be anything. */
+export const exThumb = (key: string, name: string) =>
+  `<span class="exthumb" aria-hidden="true"><img src="${esc(picOf(showsAs(key, name) || 'stand'))}" alt="" loading="lazy" decoding="async"></span>`;
 
 // ---------- empty states ----------
 const EMPTY_DRAW = {

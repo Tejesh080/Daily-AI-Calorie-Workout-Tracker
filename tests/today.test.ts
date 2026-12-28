@@ -736,7 +736,7 @@ describe('Lift history sheet', () => {
       sess('c', '2026-11-20', [[60, 8]]),
       sess('d', '2026-11-25', [[90, 5]], false),
     ]);
-    const { liftHistory } = await lift();
+    const { liftHistory } = await import('../src/history');
     const h = liftHistory('bench');
     expect(h.map((x) => x.id)).toEqual(['c', 'b', 'a']);
     expect(h[1].best).toEqual({ kg: 62.5, r: 8 });
@@ -745,12 +745,10 @@ describe('Lift history sheet', () => {
   });
   it('shows the sheet with dates, sets, estimates and Best, and an empty state when there is no history', async () => {
     await seed([sess('a', '2026-11-01', [[60, 8]]), sess('b', '2026-11-10', [[62.5, 8]])]);
-    const m = await lift();
-    const { act } = await import('../src/app');
-    expect(act).toBeTypeOf('function');
-    const sheet = m.liftSheet('bench');
+    const { exerciseSheet } = await import('../src/views/exercise');
+    const sheet = exerciseSheet('bench');
     expect(sheet.title).toBe('Barbell bench press');
-    expect(sheet.sub).toBe('Heaviest you could lift once');
+    expect(sheet.body).toContain('Heaviest you could lift once');
     expect(sheet.body).toContain('62.5&nbsp;kg&nbsp;×&nbsp;8');
     expect(sheet.body).toContain('79&nbsp;kg');
     // beside the day, so the weights under each other stay in line
@@ -758,14 +756,14 @@ describe('Lift history sheet', () => {
     expect(sheet.body).toContain('data-act="pastw" data-k="b"');
     expect(sheet.body.match(/class="best"/g)).toHaveLength(1);
     await seed([]);
-    expect(m.liftSheet('bench').body).toContain('Finish a workout');
+    expect(exerciseSheet('bench').body).toContain('Your sets show here after your first workout with it.');
   });
-  it('shows 20 at a time with Show older', async () => {
+  it('shows 5 of them with Show older', async () => {
     await seed(Array.from({ length: 25 }, (_, i) => sess('s' + i, `2026-10-${String(i + 1).padStart(2, '0')}`, [[60, 8]])));
-    const m = await lift();
-    const body = m.liftSheet('bench').body;
-    expect(body.match(/data-act="pastw"/g)).toHaveLength(20);
-    expect(body).toContain('Show older (5 more)');
+    const { exerciseSheet } = await import('../src/views/exercise');
+    const body = exerciseSheet('bench').body;
+    expect(body.match(/data-act="pastw"/g)).toHaveLength(5);
+    expect(body).toContain('Show older (20 more)');
   });
 });
 
@@ -834,8 +832,8 @@ describe('Choosing the lifts on the Strength card', () => {
   });
   it('opens the history of a chosen lift that is not built in', async () => {
     await seed(data());
-    const m = await pick();
-    const sheet = m.liftSheet('u:Lat pulldown');
+    const { exerciseSheet } = await import('../src/views/exercise');
+    const sheet = exerciseSheet('u:Lat pulldown');
     expect(sheet.title).toBe('Lat pulldown');
     expect(sheet.body).toContain('45&nbsp;kg&nbsp;×&nbsp;10');
   });

@@ -1,7 +1,7 @@
-import { cleanDay, cleanEntry, cleanFav, cleanFood, cleanMealPlan, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, touched, type DayLog, type State } from '../state';
+import { NOTES_MAX, cleanDay, cleanEntry, cleanFav, cleanFood, cleanMealPlan, cleanNote, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, touched, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
 import { cleanTape } from '../tape';
-import { canName, cut, nice } from '../util';
+import { canName, cut, hasKey, nice, shortId } from '../util';
 
 // The app's save, split into small records for sync. Each record matches one row in
 // public.sync_records (see supabase/migrations). Kept on this phone only: recent foods and
@@ -31,6 +31,10 @@ export type RecMap = Map<string, Rec>;
 const TAPE_ID = 'tape-';
 /** What the record of a favourite is called, before its id. It is of the kind of the person's own foods, so the server knows no new one. */
 const FAV_ID = 'fav-';
+/** What the record of a note on an exercise is called, before the exercise. It is of the kind of the settings, for the same reason. */
+const NOTE_ID = 'note:';
+/** One of the person's own can have a name too long for an id, so the record says itself which exercise it is of. */
+const noteId = (k: string) => shortId(NOTE_ID + k);
 
 export const recKey = (kind: Kind, id: string) => `${kind}/${id}`;
 
@@ -43,8 +47,11 @@ export function toRecords(s: State): RecMap {
   // Reading steps from Health Connect and sending error reports are allowed phone by phone, so those are not synced. Nor is
   // the part of Meals used last: the settings are one record, and a look at Saved would send this phone's older ones over
   // newer ones.
-  const { health: _thisPhone, crash: _saidHere, meals: _lastPart, ...prefs } = s.prefs;
+  const { health: _thisPhone, crash: _saidHere, meals: _lastPart, notes, ...prefs } = s.prefs;
   put('profile', 'prefs', { value: prefs });
+  // Each note on an exercise is a record of its own. As a part of the settings, a phone that had been without a signal put
+  // its own notes in the place of all that were written on another one since (28 December 2026).
+  for (const [k, value] of Object.entries(notes ?? {})) put('profile', noteId(k), { k, value });
   // The person's own programme, once it differs from the built-in one. The default is in the code, not in sync.
   if (s.prog && !sameAsDefault(s.prog)) put('profile', 'programme', { value: s.prog });
   if (s.mealplan) put('profile', 'mealplan', { value: s.mealplan });
@@ -71,7 +78,7 @@ export function recName(r: Rec): string {
   const { name, date } = r.data;
   if (r.kind === 'session' && typeof date === 'string') return `The workout of ${nice(date, true)}`;
   if (r.kind === 'shop') return 'Your shopping list';
-  if (r.kind === 'profile') return r.id === 'mealplan' ? 'Your meal plan' : 'Your training plan';
+  if (r.kind === 'profile') return r.id.startsWith(NOTE_ID) ? 'Your note on an exercise' : r.id === 'mealplan' ? 'Your meal plan' : 'Your training plan';
   return typeof name === 'string' && name ? cut(name, 40) : 'Something you saved';
 }
 
@@ -91,9 +98,18 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
         if (p) s.targets = cleanTargets(s.targets, p.sex);
       } else if (data && id === 'targets') s.targets = cleanTargets(data.value, s.profile?.sex);
       else if (data && id === 'prefs') {
-        const { health: _otherPhone, crash: _saidThere, meals: _otherPart, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
-        const { health, crash, meals } = s.prefs;
-        s.prefs = { ...prefs, ...(health && { health }), ...(crash !== undefined && { crash }), ...(meals && { meals }) };
+        const { health: _otherPhone, crash: _saidThere, meals: _otherPart, notes: _ownRecords, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
+        const { health, crash, meals, notes } = s.prefs;
+        s.prefs = { ...prefs, ...(health && { health }), ...(crash !== undefined && { crash }), ...(meals && { meals }), ...(notes && { notes }) };
+      } else if (id.startsWith(NOTE_ID)) {
+        const notes = { ...s.prefs.notes },
+          k = data ? data.k : Object.keys(notes).find((x) => noteId(x) === id),
+          note = data && cleanNote(data.value);
+        if (typeof k !== 'string' || !canName(k) || noteId(k) !== id || (data && !note)) return;
+        if (!note) delete notes[k];
+        else if (hasKey(notes, k) || Object.keys(notes).length < NOTES_MAX) notes[k] = note;
+        if (Object.keys(notes).length) s.prefs.notes = notes;
+        else delete s.prefs.notes;
       } else if (id === 'programme') {
         // Deleted on the other phone (or reset to the built-in programme there): go back to the default here too.
         if (!data) delete s.prog;

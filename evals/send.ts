@@ -8,17 +8,26 @@ export const KEY = BASE && (process.env.ELEVENVOICE_API_KEY_FOR_GPT ?? '');
 /** One exchange with the AI, kept for the report: what was sent and every word that came back. */
 export interface Talk { ask: string; reply: string; s: number }
 
-/** One request as the Edge Function makes it, tried twice. Returns the model's text, and keeps the exchange. */
+/** Seconds to wait each time the service is busy: nobody is waiting for a test, and a question turned away says nothing about the answers. */
+const WAITS = [3, 8, 20, 40];
+
+/** One request as the Edge Function makes it, tried twice, and more often while the service is busy. Returns the model's text, and keeps the exchange. */
 export async function send(body: AiBody, log: Talk[]): Promise<string> {
   const t0 = performance.now();
   const user = body.messages[body.messages.length - 1].content;
   const ask = `${typeof user === 'string' ? user : `${(user as { text?: string }[])[0]?.text ?? ''} [with the photo]`}`;
-  let last = '';
+  let last = '',
+    waits = 0;
   for (let tries = 0; tries < 2; tries++) {
     try {
       const res = await fetch(`${BASE}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
       if (!res.ok) {
         last = `provider ${res.status}: ${(await res.text()).slice(0, 200)}`;
+        if ((res.status === 429 || res.status >= 500) && waits < WAITS.length) {
+          const s = WAITS[waits++];
+          await new Promise((ok) => setTimeout(ok, Math.max(s, Math.min(60, Number(res.headers.get('retry-after')) || 0)) * 1000));
+          tries = waits < WAITS.length ? -1 : 0; // after the longest wait, once more
+        }
         continue;
       }
       const out = await res.json();

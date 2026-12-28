@@ -118,8 +118,8 @@ describe('the rows to check', () => {
     expect(at(18, 'Bench 40 for 8')).toEqual([18, 'new']); // no pounds anywhere: 18 is not 40 lb
   });
   it('are the app’s exercises where it knows them, each once, and one’s own by name', () => {
-    const { moves } = tell.tellRows({ moves: [...TOLD.moves, { name: 'bench press', timed: false, sets: reps(45, 5) }, { name: 'Chest press machine', timed: false, sets: reps(25, 10) }], others: [], note: '' }, `${SAID} 45 25`);
-    expect(moves.map((m) => [m.k, m.sets.length, m.worked])).toEqual([['bench', 4, 0], ['pulldown', 3, 0], ['plank', 2, 0], ['u:Chest press machine', 1, 0]]);
+    const { moves } = tell.tellRows({ moves: [...TOLD.moves, { name: 'bench press', timed: false, sets: reps(45, 5) }, { name: 'Shrug machine', timed: false, sets: reps(25, 10) }], others: [], note: '' }, `${SAID} 45 25`);
+    expect(moves.map((m) => [m.k, m.sets.length, m.worked])).toEqual([['bench', 4, 0], ['pulldown', 3, 0], ['plank', 2, 0], ['u:Shrug machine', 1, 0]]);
   });
   it('ask for a weight nobody said, but not for a plank, a push-up or an exercise of one’s own', () => {
     const { moves } = tell.tellRows({ moves: [{ name: 'Barbell bench press', timed: false, sets: reps(null, 8) }, { name: 'Push-up', timed: false, sets: reps(null, 15) }, { name: 'Plank', timed: true, sets: reps(null, 40) }, { name: 'Burpees', timed: false, sets: reps(null, 10) }, { name: 'Leg press', timed: false, sets: reps(100, null) }], others: [], note: '' }, '100');

@@ -75,6 +75,9 @@ export const withUnits = (s: string) => s.replace(/(\d) (g|kg|mg|ml|L|kcal|min|s
 /** An amount of food: "1,250 g", and "2.5 g" for a small one. */
 export const grams = (g: number) => `${(g < 100 ? Math.round(g * 10) / 10 : Math.round(g)).toLocaleString(LOCALE)} g`;
 
+/** Whether an object has this key itself: "constructor" is a name somebody can type. Object.hasOwn came with Chrome 93. */
+export const hasKey = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
+
 export const sum = <T>(a: readonly T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 /** A deep copy of saved data (plain values, lists and objects). structuredClone came to phone browsers only in 2022. */

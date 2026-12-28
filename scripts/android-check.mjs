@@ -69,10 +69,10 @@ async function shot(name, fast = false) {
   });
   note(`shot ${f}`);
 }
-/** Only the steps with these words in their name, and the set-up they need: for one fault, in minutes (the `only` input of the workflow). */
-const ONLY = (process.env.ONLY ?? '').trim();
+/** Only the steps with these words in their name (several with commas), and the set-up they need: for one fault, in minutes (the `only` input of the workflow). */
+const ONLY = (process.env.ONLY ?? '').split(',').map((w) => w.trim()).filter(Boolean);
 async function step(name, fn) {
-  if (ONLY && !name.includes(ONLY) && !['onboarding', 'seed'].includes(name)) return;
+  if (ONLY.length && !ONLY.some((w) => name.includes(w)) && !['onboarding', 'seed'].includes(name)) return;
   doing = `on the step "${name}"`;
   try {
     await fn();
@@ -1160,10 +1160,31 @@ await step('the numbers of the home screen widget', async () => {
   if (!n || !today.includes(n)) throw new Error(`The widget says "${kcal}", Today "${today.slice(0, 80)}"`);
 });
 
+/** How fast the page draws with the 3D man on it, and whether he is still there: a phone too slow for him goes back to his two pictures. */
+const manSpeed = async (when) =>
+  note(`${when}: ${await page.evaluate(() => new Promise((res) => {
+    let n = 0;
+    const t = performance.now(),
+      f = () => {
+        n++;
+        if (performance.now() - t < 1000) return requestAnimationFrame(f);
+        const m = document.querySelector('.manbox'),
+          moving = (document.getAnimations?.() ?? []).filter((a) => a.playState === 'running').map((a) => a.animationName || a.transitionProperty || 'an effect');
+        res(`${n} pictures in ${((performance.now() - t) / 1000).toFixed(1)} s, ${!m ? 'no man' : m.querySelector('canvas') ? 'the man is on it' : 'his two pictures'}${moving.length ? `, moving: ${moving.join()}` : ''}`);
+      };
+    requestAnimationFrame(f);
+  }))}`);
 await step('technique video', async () => {
   // Videos play through the live website's relay page inside the app, so this needs the site deployed.
-  await page.click('[data-act=form] >> nth=0');
+  // How to opens the page of the exercise: the 3D man takes the place of his picture, does three reps and stops.
+  await page.click('[data-act=exshow]:has-text("How to") >> nth=0');
+  const man = await page.waitForSelector('.manbox.on canvas', { timeout: 15000 }).then(() => true, () => false);
+  note(`the 3D man on the page of an exercise: ${man ? 'moves' : 'two pictures'}`);
   await sleep(1200);
+  await shot('light-exercise');
+  await manSpeed('with the exercise open');
+  await sleep(3000);
+  await manSpeed('3 s later');
   await page.click('[data-act=vplay] >> nth=0');
   await sleep(9000);
   note(`video frames: ${JSON.stringify(page.frames().map((f) => f.url()).filter((u) => u && u !== 'about:blank'))}`);
@@ -1179,11 +1200,15 @@ await step('no signal', async () => {
     await page.waitForFunction(() => !navigator.onLine, null, { timeout: 20000 });
     await go('today');
     await go('train');
+    await page.click('[data-act=exshow]:has-text("How to") >> nth=0');
+    await manSpeed('opened again');
     const b = page.locator('[data-act=vplay]').first();
-    note(`the demo button without a signal: ${(await b.innerText()).trim().split('\n')[0]}`);
+    note(`the video button without a signal: ${(await b.innerText()).trim().split('\n')[0]}`);
     await b.click();
-    await page.waitForSelector('.player.photo', { timeout: 5000 });
+    await page.waitForFunction(() => /offline/i.test(document.querySelector('#toastbox')?.textContent ?? ''), null, { timeout: 5000 });
     await shot('light-no-signal');
+    await go('today'); // closes the page of the exercise
+    await go('train');
   } finally {
     await sh('cmd connectivity airplane-mode disable');
     await page.waitForFunction(() => navigator.onLine, null, { timeout: 45000 }).catch(() => note('still offline 45 s after airplane mode'));

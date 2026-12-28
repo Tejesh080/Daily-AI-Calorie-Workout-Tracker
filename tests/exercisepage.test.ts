@@ -1,0 +1,190 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { standIn } from './page';
+import { NOTE_MAX, cleanPrefs, defaultState, type Session, type SetRow } from '../src/state';
+import { addDays, today } from '../src/util';
+import type { Prescription } from '../src/data/workouts';
+
+// The page of an exercise: how it is done, with the 3D man, what was done with it before, a note, and what else works the same muscles.
+const page = standIn();
+vi.stubGlobal('navigator', { onLine: true });
+const app = await import('../src/app');
+const ex = await import('../src/views/exercise');
+const { liftHistory, moveHistory } = await import('../src/history');
+const { vTrain } = await import('../src/views/train');
+const tap = (what: string, k = '') => app.ACT[what](k, { closest: () => null } as unknown as HTMLElement, {} as Event);
+const t = today();
+const set = (kg: number | '', r: number | '', ok: 0 | 1 = 1): SetRow => ({ kg, r, ok });
+const past = (id: string, ago: number, plan: Prescription[], sets: Session['ex']): Session => ({ id, day: 'x', date: addDays(t, -ago), t0: 1, t1: 2, done: 1, plan, ex: sets });
+const SQ: Prescription = ['squat', 2, '5-8', 180];
+
+beforeEach(() => {
+  const s = defaultState();
+  s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 80, activity: 1.55, pace: 0.5, diet: 'veg' };
+  app.setState(s);
+  app.closeSheet();
+  page.clear();
+  vi.stubGlobal('location', { hash: '#train' });
+});
+
+describe('what was done before with an exercise', () => {
+  it('is said in kilos and reps, in reps, or in seconds, by what was done', () => {
+    app.S.lifts = {
+      a: past('a', 9, [SQ, ['plank', 1, '30 s', 45], ['pushup', 1, '10', 45]], { squat: [set(60, 8), set(60, 6)], plank: [set('', 45)], pushup: [set('', 15)] }),
+      b: past('b', 2, [SQ], { squat: [set(70, 5), set(90, 5, 0)] }),
+      now: { ...past('now', 0, [SQ], { squat: [set(100, 5)] }), done: 0 },
+    };
+    const sq = moveHistory('squat');
+    expect(sq.unit).toBe('kg');
+    expect(sq.days.map((d) => d.text)).toEqual(['70 kg × 5', '60 kg × 8']); // newest first; an open workout and a set without a tick don't count
+    expect(sq.days.map((d) => d.best)).toEqual([true, false]);
+    expect(moveHistory('plank').days[0]).toMatchObject({ text: '45 s', v: 45 });
+    expect(moveHistory('pushup').days[0]).toMatchObject({ text: '15 reps', v: 15 });
+    expect(moveHistory('bench').days).toEqual([]);
+  });
+  it('compares by the weight once one was lifted: a day of plain reps stands there and is never the best', () => {
+    const P: Prescription[] = [['pullup', 1, '5-8', 90]];
+    app.S.lifts = { a: past('a', 9, P, { pullup: [set('', 12)] }), b: past('b', 2, P, { pullup: [set(5, 6)] }) };
+    const h = moveHistory('pullup');
+    expect(h.unit).toBe('kg');
+    expect(h.days.map((d) => [d.text, d.best])).toEqual([['5 kg × 6', true], ['12 reps', false]]);
+    expect(h.days[1].v).toBe(0);
+  });
+  it('says of a pull-up with a weight what was added, not what could be lifted once', () => {
+    const P: Prescription[] = [['fullpullup', 1, '5-8', 90]];
+    app.S.lifts = { a: past('a', 9, P, { fullpullup: [set(5, 12)] }), b: past('b', 5, P, { fullpullup: [set(6, 1)] }), c: past('c', 2, P, { fullpullup: [set(5, 6)] }) };
+    expect(moveHistory('fullpullup').days.map((d) => [d.text, d.v, d.best])).toEqual([['5 kg × 6', 5, false], ['6 kg × 1', 6, true], ['5 kg × 12', 5, false]]);
+    expect(liftHistory('fullpullup').map((d) => [d.e1, d.pb])).toEqual([[5, false], [6, true], [5, false]]);
+    const h = ex.exerciseSheet('fullpullup').body;
+    expect(h).toContain('Most weight added');
+    expect(h).not.toContain('Heaviest you could lift once');
+  });
+  it('gives Best to the day it was reached, not to the days it was done again', () => {
+    app.S.lifts = { a: past('a', 9, [SQ], { squat: [set(60, 8)] }), b: past('b', 2, [SQ], { squat: [set(60, 8)] }) };
+    expect(moveHistory('squat').days.map((d) => d.best)).toEqual([false, true]);
+  });
+});
+
+describe('the page of an exercise', () => {
+  const body = (k: string) => ex.exerciseSheet(k).body;
+  it('says what it works and needs, how to do it, and where the sets will show', () => {
+    const h = body('squat');
+    expect(ex.exerciseSheet('squat').title).toBe('Barbell back squat');
+    expect(h).toMatch(/Works your [a-z, ]+( and [a-z ]+)?\. Needs [^.]*a barbell/);
+    expect(h).toContain('<h3>How to</h3><ol class="cues"><li>');
+    expect(h).toContain('Your sets show here after your first workout with it.');
+    expect(body('pushup')).toContain('Needs no equipment.');
+  });
+  it('has the man on his stage for every exercise of the app, and two pictures where he can’t move', () => {
+    // Less movement is on in the stand-in page: both poses, and no button that would do nothing.
+    expect(body('squat')).toContain('class="manbox still" data-man="squat"');
+    expect(body('squat')).toContain('<small>Start</small>');
+    expect(body('squat')).toContain('<small>End</small>');
+    expect(body('plank')).not.toContain('<small>End</small>'); // a hold has one pose
+  });
+  it('says so when the picture is of another exercise, and shows none when nothing is near', () => {
+    const h = body('u:Goblet squat');
+    expect(h).toMatch(/The picture shows [^.]+, which moves in much the same way\./);
+    expect(body('u:Zercher')).not.toContain('manbox');
+  });
+  it('shows no broken picture without a signal: the stage goes, the words stay', async () => {
+    const { pictureGone } = await import('../src/views/moveman');
+    const added: string[] = [],
+      box = { classList: { add: (c: string) => added.push(c) } },
+      img = (inside: string) => ({ tagName: 'IMG', style: {} as Record<string, string>, closest: (q: string) => (q === inside ? box : null) });
+    pictureGone(img('.manbox') as unknown as EventTarget);
+    expect(added).toEqual(['nopic']);
+    const small = img('.exthumb');
+    pictureGone(small as unknown as EventTarget);
+    expect(small.style.visibility).toBe('hidden');
+    const other = img('.dish');
+    pictureGone(other as unknown as EventTarget);
+    pictureGone(null);
+    expect([added.length, other.style.visibility]).toEqual([1, undefined]);
+    // He may still come: with him on it the stage shows again. And no words about a picture that is not there.
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toContain('.manbox.nopic:not(.on),.manbox.nopic:not(.on)+.exlike{display:none}');
+    expect(body('u:Goblet squat')).toContain('</div><p class="exabout exlike">The picture shows');
+    expect(body('squat')).not.toContain('exlike');
+  });
+  it('shows the best with its day, and a line from the third day on', () => {
+    const lifts = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`w${i}`, past(`w${i}`, i * 3, [SQ], { squat: [set(80 - i, 5)] })]));
+    app.S.lifts = lifts(2);
+    expect(body('squat')).toContain('Heaviest you could lift once');
+    expect(body('squat')).toContain('80&nbsp;kg&nbsp;×&nbsp;5, today');
+    expect(body('squat')).not.toContain('<polyline');
+    app.S.lifts = lifts(3);
+    expect(body('squat')).toMatch(/<polyline|<path/);
+    expect(body('squat').match(/data-act="pastw"/g)).toHaveLength(3);
+  });
+  it('shows 5 days, then 20 more with each tap', () => {
+    app.S.lifts = Object.fromEntries(Array.from({ length: 45 }, (_, i) => [`w${i}`, past(`w${i}`, i, [SQ], { squat: [set(80, 5)] })]));
+    ex.openExercise('squat');
+    expect(page.html().match(/data-act="pastw"/g)).toHaveLength(5);
+    expect(page.html()).toContain('Show older (40 more)');
+    tap('exolder');
+    expect(page.html().match(/data-act="pastw"/g)).toHaveLength(25);
+  });
+  it('keeps a note as it is typed, and shows it as text', () => {
+    ex.openExercise('squat');
+    const draws = page.draws();
+    page.type({ data: { exnote: 'squat' } }, '  <b>Seat on 4</b> ');
+    expect(ex.noteOf('squat')).toBe('<b>Seat on 4</b>');
+    expect(page.draws()).toBe(draws); // never drawn again while somebody types
+    expect(body('squat')).toContain('&lt;b&gt;Seat on 4&lt;/b&gt;</textarea>');
+    ex.setNote('squat', '  ');
+    expect(app.S.prefs.notes).toBeUndefined();
+    ex.setNote('squat', 'x'.repeat(500));
+    expect(ex.noteOf('squat')).toHaveLength(NOTE_MAX);
+  });
+  it('opens another exercise from it and comes back', () => {
+    ex.openExercise('squat');
+    const next = page.html().match(/data-act="exalt" data-k="(\w+)"/)![1];
+    tap('exalt', next);
+    expect(page.html()).toContain('data-act="exback"');
+    tap('exback');
+    expect(page.html()).not.toContain('data-act="exback"');
+    expect(ex.exerciseSheet('squat').body).toContain(`data-k="${next}"`);
+  });
+});
+
+describe('from a workout', () => {
+  const start = (ok: 0 | 1) => {
+    app.S.lifts.s1 = { id: 's1', day: 'x', date: t, t0: Date.now(), done: 0, plan: [SQ, ['bench', 1, '5-8', 150]], ex: { squat: [set(60, 8, ok), set('', '', 0)], bench: [set('', '', 0)] } };
+    app.S.active = 's1';
+  };
+  it('opens from How to, and nothing unfolds in the card', () => {
+    start(0);
+    expect(vTrain()).toContain('data-act="exshow" data-k="squat">How to<');
+    expect(vTrain()).not.toContain('class="cues"');
+  });
+  it('swaps to another exercise there, in two taps when a set would be lost', () => {
+    start(0);
+    ex.openExercise('squat');
+    const to = page.html().match(/data-act="exswap" data-k="squat\|(\w+)"/)![1];
+    tap('exswap', `squat|${to}`);
+    expect(app.S.lifts.s1.plan!.map((x) => x[0])).toEqual([to, 'bench']);
+    start(1);
+    ex.openExercise('squat');
+    tap('exswap', `squat|${to}`);
+    expect(app.S.lifts.s1.plan![0][0]).toBe('squat');
+    expect(ex.exerciseSheet('squat').body).toContain('Tap again to swap and delete 1 done set');
+  });
+  it('offers no swap when the exercise is in no open workout', () => {
+    ex.openExercise('squat');
+    expect(page.html()).toContain('Do this instead');
+    expect(page.html()).not.toContain('exswap');
+  });
+});
+
+describe('notes in a save', () => {
+  it('are cleaned: text only, 200 of 200 letters, and none leaves nothing behind', () => {
+    const d = defaultState().prefs;
+    expect(cleanPrefs({ ...d, notes: { squat: ' slow ', bench: 5, plank: '  ' } } as never, d).notes).toEqual({ squat: 'slow' });
+    expect(cleanPrefs({ ...d, notes: 'x' } as never, d).notes).toBeUndefined();
+    const many = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`k${i}`, 'y'.repeat(300)]));
+    const out = cleanPrefs({ ...d, notes: many } as never, d).notes!;
+    expect(Object.keys(out)).toHaveLength(200);
+    expect(out.k0).toHaveLength(200);
+  });
+});

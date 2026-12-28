@@ -1,6 +1,7 @@
 // Pure helpers for the active workout screen and its finish summary.
 import { S } from './app';
-import { blocks, defaultProgramme, dropRow, HOME_EX, LIB, MOST_KG, MOST_REPS, MOST_SECONDS, OWN_WEIGHT, isTimed, liftScore, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { factsOf, type Gear } from './data/moves';
+import { blocks, defaultProgramme, dropRow, LIB, MOST_KG, MOST_REPS, MOST_SECONDS, isTimed, liftScore, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
 import type { Session, SetRow } from './state';
 import { fmt, iso } from './util';
 
@@ -324,7 +325,7 @@ export function setText(x: SetRow, timed: boolean): string {
 }
 
 /** An exercise done with your own weight (the home plan's, a pull-up, a calf raise): its weight is only what is added. */
-export const isBodyweight = (k: string) => k in HOME_EX || OWN_WEIGHT.includes(k);
+export const isBodyweight = (k: string) => !!factsOf(k).own;
 /**
  * Whether these sets of an exercise were done with your own weight, so more reps are the next step and a best. An
  * exercise of the person's own counts while no weight was typed; a lift from the gym list never does.
@@ -459,17 +460,19 @@ const groups = (k: string): string[] => {
 
 /**
  * Library exercises that work this one's main muscle, best match first: same main muscle, then most muscles shared.
- * For someone who trains at `home`, the ones that need no equipment come before the rest.
+ * Only what can be done with the things the person has, or any of them when that is not known (null). Without a barbell,
+ * a cable or a machine they train at home: what needs nothing at all comes first.
  */
-export function alternatives(k: string, home = false): string[] {
+export function alternatives(k: string, have: readonly Gear[] | null = null): string[] {
   const mine = groups(k);
   if (!mine.length) return [];
+  const home = !!have && !have.some((x) => x === 'barbell' || x === 'cable' || x === 'machine');
   return Object.keys(LIB)
-    .filter((o) => o !== k)
+    .filter((o) => o !== k && (!have || factsOf(o).gear.every((x) => have.includes(x))))
     .map((o) => {
       const g = groups(o);
       const shared = g.filter((x) => mine.includes(x)).length;
-      return { o, free: home && o in HOME_EX ? 1 : 0, main: g[0] === mine[0] ? 1 : 0, works: g.includes(mine[0]), shared };
+      return { o, free: home && !factsOf(o).gear.length ? 1 : 0, main: g[0] === mine[0] ? 1 : 0, works: g.includes(mine[0]), shared };
     })
     // It has to work this exercise's main muscle, not just share a helper muscle.
     .filter((x) => x.works)

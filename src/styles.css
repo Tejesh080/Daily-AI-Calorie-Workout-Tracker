@@ -1094,7 +1094,6 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .art .q{stroke:var(--mute);stroke-width:3;fill:var(--card)}.art .qd{fill:var(--mute)}
 .art .g{stroke:var(--line);stroke-width:2.5}
 .art .ln{stroke:var(--mute);stroke-width:2.5}.art .tr{fill:var(--track);stroke:none}
-.exart{width:120px;height:90px;margin:10px auto 2px;padding:6px;box-sizing:content-box;border-radius:var(--rm);background:var(--panel)}
 .emptyart{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 8px 4px}
 .emptyart .art{width:120px;height:90px;flex:none}
 .emptyart .empty{max-width:30em;padding:6px 0 0;text-wrap:balance}
@@ -1141,24 +1140,9 @@ body.resting #view button,body.resting #view input,body.resting #view a,body.res
 .player{position:relative;aspect-ratio:16/9;margin-top:12px;border-radius:var(--rm);overflow:hidden;background:#0b0d10;cursor:pointer;border:0;padding:0;width:100%;display:block}
 /* Everything in it is laid over it, so without aspect-ratio (Chrome 88, iOS 15) it was 0 px high. */
 @supports not (aspect-ratio:1){.player::before{content:"";display:block;padding-top:56.25%}}
-.player i{position:absolute;inset:0;background-size:200% auto;background-repeat:no-repeat;background-position:0 50%}
-/* Built-in photos are shown in warm black and white. One rule, so it is easy to undo; the video iframe is never filtered. */
-.player i,.exthumb i{filter:grayscale(1) contrast(1.05) sepia(.08)}
-.exthumb i{display:block;width:100%;height:100%;background-repeat:no-repeat}
 .exthumb{flex:none;width:44px;height:44px;border-radius:var(--ri);overflow:hidden;background:var(--panel);display:grid;place-items:center}
-.exthumb svg{width:100%;height:100%}
-.player i.f1{background-position:100% 50%;opacity:0;transition:opacity 300ms}
-.player.alt i.f1{opacity:1}
-/* An exercise without a photo: its drawing on the same screen, with the button in the corner, clear of the figure. */
-.player.draw{background:var(--panel)}
-.player.draw .art{position:absolute;left:0;right:0;top:5%;margin:auto;height:90%;width:auto;max-width:100%}
-.bigtext .player.draw .art{top:0;height:72%}
-.player.draw .pb{inset:auto 10px 10px auto;display:block;background:none}
-.player.draw .pb svg{display:block;width:48px;height:48px;padding:13px 11px 13px 15px;fill:var(--acc-ink);background:var(--acc);box-shadow:none}
+.exthumb img{display:block;width:100%;height:100%;object-fit:cover}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.ph{position:absolute;left:10px;bottom:10px;background:rgba(10,12,16,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:var(--fs-note);font-weight:var(--ws);padding:4px 10px;border-radius:var(--rs)}
-.pb{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,12,16,.18)}
-.pb svg{width:64px;height:64px;fill:#111214;background:rgba(255,255,255,.88);border-radius:50%;padding:18px 15px 18px 21px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .cues{margin:10px 0 0;padding-left:20px;font-size:var(--fs-body)}
 .cues li{margin-bottom:4px}
 /* The same list between two paragraphs: what the page for deleting an account takes away (src/pages/). */
@@ -1819,9 +1803,44 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 /* Equal cells across the row, so "Change" never stands alone under the others. */
 .exacts{flex-wrap:wrap;gap:8px}
 .exacts>.ghost{flex:1 1 0;min-width:max-content;padding:0 8px}
-/* How to stays "How to" while it is open, pressed in, so the buttons beside it never move. */
-.exacts .ghost[aria-expanded=true]{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .exacts+.note{margin:14px 0 0}
+/* ---------- the page of an exercise (src/views/exercise.ts) ---------- */
+/* The stage of the 3D man. Its ground is drawn into the pictures of scripts/moves/stills.mjs too, so he takes their place without a seam: change both. */
+.manbox{position:relative;overflow:hidden;border-radius:var(--rm);background:radial-gradient(ellipse 70% 52% at 50% 38%,#3A3D42,#1D1F21 78%,#17181A);touch-action:pan-y;-webkit-user-select:none;user-select:none;max-width:480px;margin:0 auto}
+.manbox::before{content:"";display:block;padding-top:100%}
+.manbox canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+.manpics{position:absolute;top:0;right:0;bottom:0;left:0;display:flex}
+/* A pair is two squares beside each other in one file; each half shows its own. */
+.mp{position:relative;flex:1 1 0;min-width:0;overflow:hidden}
+.mp img{position:absolute;top:0;left:0;height:100%;width:200%;max-width:none}
+.mp.mb{display:none}
+.mp.mb img{left:-100%}
+.mp small{display:none;position:absolute;left:10px;bottom:10px;padding:4px 10px;border-radius:var(--rs);background:rgba(10,12,16,.72);color:#fff;font-size:var(--fs-note);font-weight:var(--ws)}
+.manbox.on .manpics{visibility:hidden}
+/* Without a signal a picture that was never loaded does not come: no empty stage then, unless he comes himself. */
+.manbox.nopic:not(.on),.manbox.nopic:not(.on)+.exlike{display:none}
+/* He can't move here: the two poses beside each other, each a square, and nothing to press. */
+.manbox.still:not(.hold)::before{padding-top:50%}
+.manbox.still .mp.mb{display:block}
+.manbox.still:not(.hold) .mp small{display:block}
+.manbox.still .managain{display:none}
+.manbox .managain{position:absolute;right:10px;bottom:10px;background:rgba(10,12,16,.72);border-color:rgba(255,255,255,.28);color:#fff}
+.managain[hidden]{display:none}
+.expage h3{margin:22px 0 6px}
+.exabout{margin:14px 0 0;color:var(--mute)}
+.expage .cues{margin-top:0}
+.exvid{margin-top:14px}
+.exdays{margin-top:10px}
+.exo{display:flex;flex-wrap:wrap;flex:1 1 auto;align-items:center;gap:2px 12px;width:100%;min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.exo>span:nth-child(2){flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;font-weight:var(--wm)}
+.bigtext .exo>span:nth-child(2){flex-basis:60%}
+.exl li>.exo{padding:0}
+.exalt .exo{flex:1 1 180px;width:auto}
+.ri.expic{grid-template-columns:44px minmax(0,1fr) auto}
+.expic>.exthumb{grid-row:1/3;align-self:center}
+.expic>b{grid-column:2}
+.ri.expic>small{grid-column:2}
+.ri.expic>svg.go{grid-column:3}
 .exadd{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px}
 .exadd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* ---------- editing the programme: one session per sheet ---------- */
@@ -1979,6 +1998,9 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .finwk{margin:14px -2px 4px}
 .finwk .now .r.did{animation:tickPop 300ms var(--bouncy) both}
 .finnote{text-align:center;margin:0 0 12px}
+.finburn{margin-top:8px}
+.finburn summary span{flex:1;display:flex;flex-direction:column}
+.finburn summary small{font-weight:var(--wt);color:var(--mute);font-size:var(--fs-note)}
 .prs li{animation:landed 160ms var(--out) both}
 .prs li:nth-child(2){animation:landed 160ms var(--out) 60ms both}
 .prs li:nth-child(n+3){animation:landed 160ms var(--out) 120ms both}
@@ -2169,7 +2191,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 @keyframes dots{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 
 /* Reduce transparency, or no glass at all: solid surfaces, the same layout. */
-@media (prefers-reduced-transparency:reduce){:root{--sheet:var(--bg)}body::before{background:var(--bg)}.card,.ex,.res,.rlist,.ailist,.aklist,.skel{background:var(--card)}.glass,.gear,.top.scrolled,.refract .tabs{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.ph{background:#0A0C10}.ph,.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p,.gear,.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce){:root{--sheet:var(--bg)}body::before{background:var(--bg)}.card,.ex,.res,.rlist,.ailist,.aklist,.skel{background:var(--card)}.glass,.gear,.top.scrolled,.refract .tabs{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}.glass,.tabs,.top.scrolled,.toast,.rest,.sheet-p,.gear,.refract .tabs,.refract .glass,.refract .gear{-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--sheet:var(--bg)}.glass,.gear,.top.scrolled{background:var(--card)}.sheet-p{background:var(--bg)}.rest,.toast{background:var(--ink);color:var(--onink)}}
 
 /* Before color-mix() (Chrome 111) a line that uses it is dropped once its values are filled in. Words keep the colour of
