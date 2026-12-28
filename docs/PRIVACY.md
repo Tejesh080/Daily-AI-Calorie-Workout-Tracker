@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 26 December 2026
+Last updated: 28 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information stays on your device. It works without an account. If you choose to sign in with Google, a copy of what you log is kept in your account.
 
@@ -20,7 +20,7 @@ Signing in is optional. If you sign in with Google to back up and sync, a copy o
 - **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, water and steps, weigh-ins, body measurements, finished workouts and training plan. If you used an earlier version, its meal plan and shopping list too. Steps, weigh-ins and workouts include those read from Health Connect, if you connected it.
 - **From the connection:** when you signed in, your IP address, and the kind of browser or phone, as sign-in systems note to keep accounts safe. The server's logs hold the same about each request, for a short time.
 - **Where it is kept:** in a database in Mumbai, India, run for us by Supabase. It travels there over an encrypted connection.
-- **What it is for:** to keep your copy, to bring it to the phones you sign in on, and to turn on AI food logging with a number of free meals a day for each account. It is not used for advertising and is not sold.
+- **What it is for:** to keep your copy, to bring it to the phones you sign in on, and to turn on AI food logging with a number of free uses a day for each account. It is not used for advertising and is not sold.
 - **Who can see it:** the server gives your data only to someone signed in to your account. The developer runs the database and can reach it too, and does so only to keep it working, to answer a request from you, or where the law requires it.
 - **How long:** for as long as you have the account. Food logs older than about 13 months are taken off your phone to save space and stay in the account.
 - **On an iPhone:** while you are signed in, in the browser, the website keeps a one-time code in a cookie, so that the app you add to your Home Screen can sign you in as well. The code says nothing about you, is good for one use, and ends after a day. It is the only cookie the website sets.
@@ -48,11 +48,13 @@ Error reports are off unless you turn them on. You are asked when you set up the
 
 AI food logging is optional and only runs when you use it. When you describe a meal or take a photo for it, the text you typed or the photo is sent over an encrypted connection to the app's server (Supabase), which passes it to an outside AI service to work out the foods and their nutrition. Your name, email, weight, profile and food log are never sent to that service. The server does not keep your text or photo (a small copy of the photo stays on your device, see What the app stores); it keeps only a count of how many AI logs were used on a day, to apply the daily limit. That service's own privacy policy applies to the text or photo it receives.
 
+When you tell the app on Train in your own words what you did in a workout, those words go the same way, to work out the exercises, sets and activities. If you then ask for a change, what the screen shows of that workout goes with it. Your body weight, your earlier workouts and what comes from Health Connect are never sent. The server keeps none of it, and counts it as one AI log of that day.
+
 For a packaged food with a brand, the server also looks for the product's nutrition panel. It first sends the product's name and brand to Open Food Facts (openfoodfacts.org), and nothing else. If the product is not there, the AI service may search the web for it, using the food's name, the words you typed and the country your request came from. The server works out the country from the connection, only to find the product as it is sold there, and does not keep it. Open Food Facts and the websites see a request from the server or from the AI service, not from your phone. The check screen names the website the numbers came from and links to it.
 
 AI food logging is on for everyone who is signed in, and for testers with a code. If you are signed in, our server sees which account is asking, so that it can count its logs. The AI service, Open Food Facts and the websites are never told.
 
-Nothing is saved to your log until you check it and tap Add.
+Nothing is saved to your log until you check it and tap Add or Save.
 
 ## Requests the app makes to other services
 

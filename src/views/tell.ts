@@ -9,7 +9,7 @@ import { joinNames } from '../names';
 import { haptic } from '../native';
 import { exOf, isBodyweight, programme, setsText } from '../session';
 import type { SetRow } from '../state';
-import { lastKg, likelyDay, looksOff, missing, saveTold, tellIssue, tellRows, tellSaid, type TellMove, type TellOther } from '../tell';
+import { inKilos, lastKg, likelyDay, looksOff, missing, saveTold, tellIssue, tellRows, tellSaid, type TellMove, type TellOther } from '../tell';
 import { $, addDays, esc, fmt, num, today } from '../util';
 import { openPro } from './pro';
 import { exThumb } from '../illustrations';
@@ -68,7 +68,7 @@ const askBody = () => `${dayPart()}
   <div class="chips aiex" role="group" aria-label="Examples">${EXAMPLES.map((e, i) => `<button class="chip" data-act="tellex" data-k="${i}">${esc(e)}</button>`).join('')}</div>
   <button class="btn wide aigo" data-act="tellask">Read my workout</button>
   <p class="note" style="margin-top:12px">Say the exercise, the weight and the reps, in any order.</p>
-  <p class="note" style="margin-top:10px">Only your words go to the AI, never your name or weight.</p>`;
+  <p class="note" style="margin-top:10px">Only your words go to the AI, never your name or body weight.</p>`;
 
 const thinkingBody = () => `<div class="aithink" role="status" aria-live="polite"><p class="aiquote">“${esc(T.fix.trim() || T.text)}”</p>
   ${pill('Reading your workout')}
@@ -91,11 +91,13 @@ function sumHtml() {
   for (const m of ms) for (const [g, f] of Object.entries(muscleGroups(exOf(m.k).m))) by.set(g, (by.get(g) ?? 0) + (f as number) * m.sets.length);
   const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([g]) => `<b>${esc(g.toLowerCase())}</b>`),
     parts = [kg ? `<b>${fmt(kg)}&nbsp;kg</b> in total` : '', top.length ? `mostly ${top.join(' and ')}` : ''].filter(Boolean).join(', '),
-    ask = ms.filter(missing).length;
+    // A walk without its minutes cannot be saved, a lift without its weight can.
+    late = os.filter((o) => !o.min).length,
+    ask = ms.filter(missing).length + late;
   const what = [ms.length ? nOf(ms.length, 'exercise') : '', os.length ? `${os.length} ${os.length === 1 ? 'activity' : 'activities'}` : ''].filter(Boolean);
   return `<div class="akt"><h3>This workout</h3><small class="num">${esc(joinNames(what))}</small></div>
   ${ms.length ? `<div class="akmain"><p class="hnum num"><span class="big">${nSets()}</span><small> set${nSets() === 1 ? '' : 's'}</small></p></div>` : ''}
-  <p class="akmacl num tlsum">${ask ? `${ask === 1 ? 'One thing is' : `${ask} things are`} missing. Add ${ask === 1 ? 'it' : 'them'} below, or save without.` : parts ? parts[0].toUpperCase() + parts.slice(1) : 'Saved as an activity'}</p>`;
+  <p class="akmacl num tlsum">${ask ? `${ask === 1 ? 'One thing is' : `${ask} things are`} missing. Add ${ask === 1 ? 'it' : 'them'} below${late ? '' : ', or save without'}.` : parts ? parts[0].toUpperCase() + parts.slice(1) : 'Saved as an activity'}</p>`;
 }
 
 /** Which workout of the plan it was, so that the next one moves on. */
@@ -115,7 +117,8 @@ function askHtml(m: TellMove, i: number) {
     last = what === 'kg' ? lastKg(m.k) : null;
   if (what)
     return `<div class="tlq"><p id="tlq${i}">You didn’t say the ${what === 'kg' ? 'weight. How much was it?' : m.timed ? 'time. How many seconds was it?' : 'reps. How many was it?'}</p><div class="row"><input data-tl="${i}|all|${what}" type="text" inputmode="decimal" autocomplete="off" maxlength="7" placeholder="${what === 'kg' ? 'kg' : m.timed ? 'Seconds' : 'Reps'}" aria-labelledby="tlq${i}">${last ? `<button type="button" class="ghost" data-act="telllast" data-k="${i}">Same as last time, ${last}&nbsp;kg</button>` : ''}</div></div>`;
-  const off = looksOff(m) || (m.worked ? (m.unit ? `Was that ${m.worked} kg or ${m.worked} pounds? It is written down as kg.` : `${m.worked} kg is not in your words. Is it right?`) : '');
+  if (m.unit) return `<div class="tlq"><p>Was that ${m.worked} kg or ${m.worked} pounds?</p><div class="row">${(['kg', 'pounds'] as const).map((u) => `<button type="button" class="ghost" data-act="tellunit" data-k="${i}|${u}">${m.worked}&nbsp;${u}</button>`).join('')}</div></div>`;
+  const off = looksOff(m) || (m.worked ? `${m.worked} kg is not in your words. Is it right?` : '');
   return off ? `<p class="tlq">${esc(off)}</p>` : '';
 }
 
@@ -132,7 +135,8 @@ function moveRow(m: TellMove, i: number) {
     open = T.open === i && m.keep;
   return `<li class="akrow${m.keep ? '' : ' off'}" id="tlr${i}"><button class="akhd" data-act="tellopenrow" data-k="${i}" aria-expanded="${open}">${exThumb(m.k, n, exOf(m.k).m)}<span class="akn"><b>${esc(n)}</b><small class="num" id="tls${i}">${m.keep ? esc(setsOf(m)) : 'Left out. Tap to put it back'}</small></span><span class="akk num"><b id="tln${i}">${m.sets.length}</b><small>set${m.sets.length === 1 ? '' : 's'}</small><i class="akch">${chev}</i></span></button><div id="tla${i}">${askHtml(m, i)}</div>${open ? setsHtml(m, i) : ''}</li>`;
 }
-const otherRow = (o: TellOther, i: number) => `<li class="akrow${o.keep ? '' : ' off'}"><div class="akhd tlact"><span class="exthumb tlwalk">${walk}</span><span class="akn"><b>${esc(o.name)}</b><small>Saved as an activity</small></span><label class="tlmin"><span class="sr">Minutes of ${esc(o.name.toLowerCase())}</span><input data-tl="${i}|act|min" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${o.min}"${o.keep ? '' : ' disabled'}><small>min</small></label></div><button type="button" class="link tlout" data-act="tellact" data-k="${i}">${o.keep ? 'Leave this out' : 'Put it back'}</button></li>`;
+const otherSays = (o: TellOther) => (o.keep && !o.min ? '<span class="tlq">How long was it?</span>' : 'Saved as an activity');
+const otherRow = (o: TellOther, i: number) => `<li class="akrow${o.keep ? '' : ' off'}"><div class="akhd tlact"><span class="exthumb tlwalk">${walk}</span><span class="akn"><b>${esc(o.name)}</b><small id="tlo${i}">${otherSays(o)}</small></span><label class="tlmin"><span class="sr">Minutes of ${esc(o.name.toLowerCase())}</span><input data-tl="${i}|act|min" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${o.min}"${o.keep ? '' : ' disabled'}><small>min</small></label></div><button type="button" class="link tlout" data-act="tellact" data-k="${i}">${o.keep ? 'Leave this out' : 'Put it back'}</button></li>`;
 
 const saveHtml = () => {
   const min = T.others.reduce((a, o) => a + (o.keep ? +o.min || 0 : 0), 0);
@@ -194,15 +198,18 @@ function follow(i: number, asked = true) {
     };
   set('tlsum', sumHtml());
   set('tladd', saveHtml());
+  T.others.forEach((o, n) => set(`tlo${n}`, otherSays(o)));
   if (!m) return;
   set(`tls${i}`, esc(setsOf(m)));
   set(`tln${i}`, String(m.sets.length));
   if (asked) set(`tla${i}`, askHtml(m, i));
 }
+/** Its weight was given or confirmed by the person: nothing is left to doubt. */
+const settled = (m: TellMove) => void Object.assign(m, { worked: 0, unit: false });
 const at = (k: string) => T.moves[+k.split('|')[0]];
 
 act({
-  tellopen: () => (aiReady() ? openTell() : openPro()),
+  tellopen: () => (aiReady() ? openTell() : openPro(null, 'workout')),
   tellex(k) {
     T.text = EXAMPLES[+k];
     renderSheet();
@@ -262,7 +269,16 @@ act({
       kg = m && lastKg(m.k);
     if (!m || !kg) return;
     m.sets.forEach((x) => (x.kg = kg));
-    m.worked = 0;
+    settled(m);
+    haptic('tap');
+    renderSheet();
+  },
+  /** Kilos or pounds, where the words could mean either. */
+  tellunit(k) {
+    const m = at(k);
+    if (!m?.unit) return;
+    if (k.endsWith('pounds')) for (const x of [...m.sets, ...m.gone]) if (x.kg === m.worked) x.kg = inKilos(m.worked);
+    settled(m);
     haptic('tap');
     renderSheet();
   },
@@ -314,7 +330,7 @@ if (typeof document !== 'undefined') {
     const m = T.moves[+i];
     if (!m) return;
     for (const x of j === 'all' ? m.sets : [m.sets[+j]]) if (x) x[f as 'kg' | 'r'] = v;
-    if (f === 'kg') m.worked = 0; // typed by the person: right
+    if (f === 'kg') settled(m); // typed by the person: right
     follow(+i, j !== 'all'); // the question stays while it is being answered
   });
   sheetClosers.push((closed) => {

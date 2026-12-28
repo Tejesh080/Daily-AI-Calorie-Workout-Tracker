@@ -1,6 +1,7 @@
 import { act, arm, drawSheet, forms, isArmed, openSheet, renderSheet, sheet, sheetView, toast } from '../app';
 import { SHORT_CODE, checkTester, codeBox, setTester, testerOn } from '../tester';
 import { aiReady } from '../ai';
+import { TELL_WORKOUT } from '../config';
 import { accountsHere } from '../sync/hook';
 import { noteFault } from '../crash';
 import { logDay, slotNow } from './today';
@@ -30,16 +31,19 @@ export const FREE_DAILY_AI = 10;
 /** Whether the way into AI logging shows: it is on, or an account can turn it on here. */
 export const aiOffered = () => aiReady() || accountsHere();
 
+const DEMO = {
+  meal: ['2 rotis and a bowl of paneer curry', [['Roti', '2 pieces, 72 g', '145 kcal'], ['Paneer curry', '1 bowl, 202 g', '358 kcal']], '503 kcal, 20 g protein'],
+  workout: ['Bench 40 kg 3 sets of 8, then a 20 min walk', [['Barbell bench press', '40 kg, 8 reps each', '3 sets'], ['Walk', 'Saved as an activity', '20 min']], '3 sets, 960 kg'],
+} as const;
 sheetView('pro', () => ({
   title: 'AI logging',
-  sub: 'Log a meal in one sentence',
+  sub: `Log a ${about} in one sentence`,
   body: `<div class="card prodemo" aria-hidden="true">
-    <p class="proq">“2 rotis and a bowl of paneer curry”</p>
-    <div class="prorow"><span><b>Roti</b><small>2 pieces, 72 g</small></span><span class="num">145 kcal</span></div>
-    <div class="prorow"><span><b>Paneer curry</b><small>1 bowl, 202 g</small></span><span class="num">358 kcal</span></div>
-    <div class="prosum">Check it, then save<b class="num">503 kcal, 20 g protein</b></div>
+    <p class="proq">“${DEMO[about][0]}”</p>
+    ${DEMO[about][1].map(([name, what, n]) => `<div class="prorow"><span><b>${name}</b><small>${what}</small></span><span class="num">${n}</span></div>`).join('')}
+    <div class="prosum">Check it, then save<b class="num">${DEMO[about][2]}</b></div>
   </div>
-  <p class="prosay">Write what you ate, or take a photo of your plate. You check everything before it’s saved. It’s free, up to ${testerOn() ? 40 : FREE_DAILY_AI} meals a day.</p>
+  <p class="prosay">${about === 'workout' ? 'Write or say what you did, in your own words.' : 'Write what you ate, or take a photo of your plate.'} You check everything before it’s saved. It’s free, up to ${testerOn() ? 40 : FREE_DAILY_AI} ${TELL_WORKOUT ? 'meals and workouts' : 'meals'} a day.</p>
   ${aiReady() ? `<button class="btn wide aigo" data-act="protry">Try AI logging</button>` : accountsHere() ? '<button class="btn wide" data-act="signin">Continue with Google</button><p class="note" style="margin-top:10px">AI logging needs an account, so that everyone gets their share. Your account also keeps a copy of your log.</p>' : ''}
   ${testerHtml()}`,
 }));
@@ -59,8 +63,11 @@ function testerHtml() {
 export interface Want { slot: Slot; date: string }
 let want: Want | null = null;
 export const wanted = () => (sheet === 'pro' ? want : null);
-export const openPro = (w: Want | null = null) => {
+/** What the sheet shows as its example: where somebody came from. */
+let about: 'meal' | 'workout' = 'meal';
+export const openPro = (w: Want | null = null, what: typeof about = 'meal') => {
   want = w;
+  about = what;
   openSheet('pro');
 };
 

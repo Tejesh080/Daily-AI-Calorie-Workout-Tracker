@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GOOGLE_WEB_CLIENT_ID } from '../src/config';
+import { GOOGLE_WEB_CLIENT_ID, TELL_WORKOUT } from '../src/config';
 import { cleanReport } from '../src/crash-clean';
 // @ts-expect-error a plain script, without types
 import { policy } from '../scripts/privacy.mjs';
@@ -34,6 +34,8 @@ describe('privacy policy', () => {
     expect(part(words)).toEqual(part(md));
     expect(part(md).join(' ')).toContain('Open Food Facts');
     expect(part(md).join(' ')).toContain('the country');
+    // A workout told in one's own words goes the same way (src/views/tell.ts), so it is named, with what is never sent.
+    if (TELL_WORKOUT) expect(part(md).join(' ')).toMatch(/what you did in a workout, those words go the same way.*Your body weight, your earlier workouts and what comes from Health Connect are never sent/);
   });
 });
 

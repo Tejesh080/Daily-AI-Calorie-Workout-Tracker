@@ -147,6 +147,8 @@ describe('on Train', () => {
     ai.setAiTransport(null);
     act('tellopen');
     expect(app.sheet).toBe('pro');
+    // The sheet shows a workout to who comes from Train, and says that both count.
+    expect(read(page.html())).toMatch(/Log a workout in one sentence.*Barbell bench press.*Write or say what you did, in your own words.*up to 10 meals and workouts a day/);
     app.closeSheet();
   });
   it('shows what it read, and saves it as the workout of the plan, with the walk beside it', async () => {
@@ -188,6 +190,33 @@ describe('on Train', () => {
     page.type({ data: { tl: '0|1|kg' } }, '42,5');
     act('tellsave');
     expect(lifts()[0].ex.bench).toEqual([{ kg: 40, r: 8, ok: 1 }, { kg: 42.5, r: 8, ok: 1 }]);
+  });
+  it('asks whether it was kilos or pounds where it could be either, with a button for each', async () => {
+    answers({ moves: [{ name: 'Bent over barbell row', timed: false, sets: reps(40, 10, 10) }], others: [], note: '' });
+    const said = 'Rows 40 for 10 and 10, bench 60 kg, curls 25 lbs';
+    expect(await checked(said)).toContain('Was that 40 kg or 40 pounds?');
+    act('tellunit', '0|pounds');
+    expect(read(page.html())).toContain('Bent over barbell row 18 kg × 10, 10');
+    expect(read(page.html())).not.toContain('40 pounds');
+    await checked(said);
+    act('tellunit', '0|kg');
+    expect(read(page.html())).toContain('Bent over barbell row 40 kg × 10, 10');
+    expect(read(page.html())).not.toMatch(/40 pounds|is not in your words/);
+  });
+  it('asks for the minutes of a walk, and does not offer to save without them', async () => {
+    answers({ moves: [{ name: 'Barbell bench press', timed: false, sets: reps(40, 8) }], others: [{ name: 'Walk', min: null }], note: '' });
+    const h = await checked('bench 40 for 8, and a walk');
+    expect(h).toContain('One thing is missing. Add it below.');
+    expect(h).toContain('Walk How long was it?');
+    expect(h).not.toContain('save without');
+    act('tellact', '0'); // left out: nothing is missing any more
+    expect(read(page.html())).not.toMatch(/missing|How long/);
+  });
+  it('puts the reason a walk is refused under its row, where it cannot push the sheet sideways', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles.css', 'utf8');
+    // As strong as the rule that keeps the rows of exercises on one line, and after it.
+    expect(css.indexOf('.tlist .tlact{flex-wrap:wrap}')).toBeGreaterThan(css.indexOf('.tlist .akhd{flex-wrap:nowrap}'));
   });
   it('saves without what is missing, when the person wants that', async () => {
     answers({ moves: [{ name: 'Barbell bench press', timed: false, sets: reps(null, 8) }], others: [], note: '' });

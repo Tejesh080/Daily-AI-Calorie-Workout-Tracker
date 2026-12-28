@@ -16,12 +16,13 @@ const WORD: Record<string, number> = Object.fromEntries('one two three four five
 const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 /** Hindi as it is typed in English letters: the weights people load. Without “saath”, which is also “with”. */
 const HINDI: Record<string, number> = { das: 10, pandrah: 15, bees: 20, pachees: 25, pachis: 25, tees: 30, paintees: 35, chalis: 40, chaalis: 40, paintalis: 45, pachas: 50, pachaas: 50, sattar: 70, assi: 80, nabbe: 90, sau: 100 };
-const POUNDS = /^(lbs?|pounds?|पाउंड)$/,
-  KILOS = /^(kgs?|kilos?|kilograms?|किलो|केजी)$/;
+// The Hindi script stands here as codes, पाउंड for pounds, किलो and केजी for kilos: the app reads it and never writes it (tests/type.test.ts).
+const POUNDS = /^(lbs?|pounds?|\u092a\u093e\u0909\u0902\u0921)$/,
+  KILOS = /^(kgs?|kilos?|kilograms?|\u0915\u093f\u0932\u094b|\u0915\u0947\u091c\u0940)$/;
 type Unit = 'kg' | 'lb' | '';
 interface Heard { n: number; unit: Unit }
 
-const wordsOf = (text: string): string[] => text.toLowerCase().replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).match(/\d+(?:[.,]\d+)?|[a-z]+|[\u0900-\u097f]+/g) ?? [];
+const wordsOf = (text: string): string[] => text.toLowerCase().replace(/[\u0966-\u096f]/g, (d) => String(d.charCodeAt(0) - 0x966)).match(/\d+(?:[.,]\d+)?|[a-z]+|[\u0900-\u097f]+/g) ?? [];
 
 /** Every number in what was said, with the unit right after it: "135 lbs", "forty two point five kilos", "two hundred", "pachaas", "४०". */
 function heardIn(w: readonly string[]): Heard[] {
@@ -55,7 +56,7 @@ function heardIn(w: readonly string[]): Heard[] {
 }
 export const numbersIn = (text: string): Set<number> => new Set(heardIn(wordsOf(text)).map((x) => x.n));
 
-const inKilos = (lb: number) => Math.round(lb * LB * 2) / 2;
+export const inKilos = (lb: number) => Math.round(lb * LB * 2) / 2;
 /**
  * A weight of the answer against the words. The AI wrote "135 lbs" down as 135 kg once in two tries (28 December 2026), so pounds are read
  * here: a number said in pounds is turned into kilos, whatever unit the answer has. `ask` is why the person has to look: it stands nowhere
