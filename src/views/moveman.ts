@@ -17,6 +17,21 @@ export const REPS = 3;
 const SLOW = 26;
 /** Frames looked at before each judgement; the first ones, in which he is made ready, do not count. */
 const LOOK = 15;
+/** So long for one picture (ms) and the page hangs with him: judged after a few of them, or he would hold it up for 20 s. */
+const HANGS = 80;
+/** The fewest pixels he is drawn with for each px of the page. */
+const FEWEST = 0.75;
+
+/** What the last pictures (ms each) say about this phone: null, nothing yet; the pixels he goes on with; 0, back to the two pictures. */
+export function pace(seen: readonly number[], px: number): number | null {
+  // The middle one of three, and later all but the longest: one hiccup says nothing.
+  const inOrder = (from: number) => seen.slice(from).sort((a, b) => a - b),
+    hangs = seen.length === 4 && inOrder(1)[1] > HANGS;
+  if (!hangs && seen.length < LOOK) return null;
+  const most = inOrder(5).slice(0, -1);
+  if (!hangs && most.reduce((a, b) => a + b, 0) / most.length <= SLOW) return px;
+  return px <= FEWEST ? 0 : hangs ? FEWEST : Math.max(FEWEST, px * 0.66);
+}
 /** Degrees for each px of a finger, as in Muscles this week. */
 const TURN = 0.62;
 
@@ -87,12 +102,12 @@ function step(now: number) {
   // A moment the phone was busy with something else is not jumped over.
   t += Math.min(ms, 100);
   if (ms) seen.push(ms);
-  if (seen.length >= LOOK) {
-    const each = seen.slice(5).reduce((a, b) => a + b, 0) / (seen.length - 5);
+  const next = pace(seen, px);
+  if (next === 0) return giveUp();
+  if (next !== null) {
     seen = [];
-    if (each > SLOW) {
-      if (px <= 0.75) return giveUp();
-      px = Math.max(0.75, px * 0.66);
+    if (next !== px) {
+      px = next;
       fit();
     }
   }
