@@ -1,6 +1,6 @@
 import { muscleRing, setMeter, weekBars } from './emblems';
 import { openProgress } from './progress';
-import { ARM_MIN_MS, S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, replaced, save, sheet, sheetDay, sheetView, toast, view } from '../app';
+import { ARM_MIN_MS, S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, leavers, newDay, openSheet, render, renderSheet, replaced, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
   followMove,
@@ -78,7 +78,7 @@ import { typedExercise } from '../exercises';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { weekMuscleSets } from '../muscles';
 import { isBarbell, plateText, warmupText } from '../plates';
-import { burst } from '../effects';
+import { burst, relaxMuscles, tenseMuscles } from '../effects';
 import { askRestAlerts, haptic, isNative } from '../native';
 import { videoSrc } from '../video';
 import { numEms } from './todaybits';
@@ -462,7 +462,8 @@ export function trainHead() {
     at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
   return { title: sessionName(s), sub: [t, s.date === today() ? '' : nice(s.date), `started ${at}`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) };
 }
-view('train', vTrain, undefined, trainHead);
+view('train', vTrain, tenseMuscles, trainHead);
+leavers.push((left) => void (left === 'train' && relaxMuscles()));
 
 // ---------- rest timer ----------
 // Drawn once, then only the clock and the draining bar change, so a tap on +30 s or Skip is never lost to a
