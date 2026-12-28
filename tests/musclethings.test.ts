@@ -16,9 +16,9 @@ describe('the picture of a muscle', () => {
     for (const g of GROUPS) {
       expect(existsSync(file(g)), g).toBe(true);
       const b = readFileSync(file(g));
-      expect(b.toString('latin1', 12, 16), g).toBe('VP8X'); // it has a clear ground, so it stands on dark and on light
-      const w = 1 + b.readUIntLE(24, 3),
-        h = 1 + b.readUIntLE(27, 3);
+      expect(b.toString('latin1', 12, 16), g).toBe('VP8 '); // the studio is in the picture, so it is the same in dark and in light
+      const w = b.readUInt16LE(26) & 0x3fff,
+        h = b.readUInt16LE(28) & 0x3fff;
       expect(w, g).toBe(h * MUSCLE_FRAMES);
       expect(h, g).toBeGreaterThanOrEqual(224);
       all += statSync(file(g)).size;
@@ -48,8 +48,8 @@ describe('the muscles tense', () => {
       plays.push(p);
       return { pause: () => (p.paused = true), play: () => (p.played = true) };
     };
-    const thing = () => ({ animate, querySelector: () => ({ animate }) });
-    const list = { animate, querySelectorAll: () => [thing(), thing()] };
+    const ring = () => ({ animate, querySelector: () => ({ animate }), querySelectorAll: () => [{ animate, style: { strokeDashoffset: '80' } }] });
+    const list = { animate, querySelectorAll: () => [ring(), ring()] };
     let see = (_: { isIntersecting: boolean }[]) => {};
     vi.stubGlobal('document', { querySelector: () => list });
     vi.stubGlobal('matchMedia', () => ({ matches: less }));
@@ -59,16 +59,16 @@ describe('the muscles tense', () => {
   it('once, when the card comes into sight, and not again until Train is opened anew', () => {
     const p = page();
     tenseMuscles();
-    expect(p.plays).toHaveLength(4);
+    expect(p.plays).toHaveLength(6);
     p.see(false);
     expect(p.plays.every((x) => x.paused && !x.played)).toBe(true);
     p.see(true);
     expect(p.plays.every((x) => x.played)).toBe(true);
     tenseMuscles(); // the screen was drawn again
-    expect(p.plays).toHaveLength(4);
+    expect(p.plays).toHaveLength(6);
     relaxMuscles();
     tenseMuscles();
-    expect(p.plays).toHaveLength(8);
+    expect(p.plays).toHaveLength(12);
   });
   it('not at all for someone who asked for less motion', () => {
     const p = page(true);

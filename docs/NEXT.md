@@ -20,7 +20,7 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 **Parked by the owner:** the iPhone app until Android is ready for production, and photos of the exercises.
 
-**The muscles in 3D (28 December, on the branch `claude/ecstatic-hawking-tj8ocg`, not on main).** The card "Muscles this week" on Train shows each trained muscle in 3D, lit, and tensing once when it comes into sight. The owner asked for it and has yet to say whether it goes to main. How they are made: `scripts/muscles_3d/README.md`.
+**The muscles in 3D (28 December, on the branch `claude/ecstatic-hawking-tj8ocg`, not on main).** The card "Muscles this week" on Train shows each trained muscle in 3D, lit, and tensing once when it comes into sight. There are two looks: grey clay (commit 2fe88be) and, after it, dark metal in a studio with a liquid ring. The owner chooses between them (“If I don't like then we'll go with this current version”: then revert the commit of the second) and has yet to say whether it goes to main. How they are made: `scripts/muscles_3d/README.md`.
 
 **Offered, no answer yet:** a line on Train that beginners may like the 3-day plan, splitting the long Android check, comparing cheaper AI models, a rest countdown on the lock screen, plainer everyday dishes in Explore, a new app icon.
 

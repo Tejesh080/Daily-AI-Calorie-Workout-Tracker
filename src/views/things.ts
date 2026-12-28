@@ -13,10 +13,10 @@ const PICS: Record<string, string> = import.meta.glob('../objects/{shoe,scale,br
 // ---------- the muscles of the week ----------
 const MUSCLES: Record<string, string> = import.meta.glob('../objects/muscle-*.webp', { eager: true, query: '?url', import: 'default' });
 /** How many pictures lie side by side in the strip of a muscle (FRAMES in scripts/muscles_3d/groups.py). The last one is what stays. */
-export const MUSCLE_FRAMES = 10;
+export const MUSCLE_FRAMES = 16;
 /**
  * A muscle on its part of the body (owner, 28 December 2026: "Just create a 3d component for each of the muscle trained clearly with subtle animation").
- * It stands still on its last picture; tenseMuscles() in src/effects.ts plays the strip once. The name beside it says the same.
+ * In a studio of its own, dark in both modes. It stands still on its last picture; tenseMuscles() in src/effects.ts plays the strip once. The name beside it says the same.
  */
 export const muscleThing = (g: Group) => `<i class="mthing" aria-hidden="true"><img src="${MUSCLES[`../objects/muscle-${g.toLowerCase()}.webp`]}" alt="" draggable="false"></i>`;
 
@@ -32,18 +32,23 @@ export const mealMark = (s: Slot) => `<span class="mmk"><img src="${PICS[`../obj
 /**
  * What fills a round meter: the colour, a shade along its inner side and two lines of light along its outer one, which move together. `off` is how much
  * of the circle `c` is still empty; without an `id` it stands where it is.
+ * `at.k` is how wide the channel is against that of a dial.
  */
-export function liquid(id: string, off: string, c: number, at: { x: number; r: number }, cls = '') {
+export function liquid(id: string, off: string, c: number, at: { x: number; r: number; k?: number }, cls = '') {
   const one = (part: string, r: number) => {
     const key = id + part;
     // Each line has a radius of its own, so all go by the part of the circle and not by its length.
-    return `<circle class="lq ${part}${cls && part === 'lqb' ? ` ${cls}` : ''}" cx="${at.x}" cy="${at.x}" r="${+(at.r * r).toFixed(2)}" pathLength="${c}" stroke-dasharray="${c} ${c}" ${id && twAttr(key)} style="${id ? tw(key, 'stroke-dashoffset', off, String(c)) : `stroke-dashoffset:${off}`}"/>`;
+    return `<circle class="lq ${part}${cls && part === 'lqb' ? ` ${cls}` : ''}" cx="${at.x}" cy="${at.x}" r="${+(at.r * (1 + (r - 1) * (at.k ?? 1))).toFixed(2)}" pathLength="${c}" stroke-dasharray="${c} ${c}" ${id && twAttr(key)} style="${id ? tw(key, 'stroke-dashoffset', off, String(c)) : `stroke-dashoffset:${off}`}"/>`;
   };
   return Number(off) >= c ? '' : one('lqb', 1) + one('lqs', 0.915) + one('lqg', 1.045) + one('lql', 1.085);
 }
 /** A small round meter in the finish of the step counter: a dark channel that fills with `c`, and a number in its middle. */
 export const dial = (id: string, part: number, c: string, inside: string) =>
   `<span class="dial" style="--c:${c}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="well" cx="100" cy="100" r="${R}"/>${liquid(id, (100 - clamp(part, 0, 1) * 100).toFixed(2), 100, { x: 100, r: R })}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/></svg>${inside}</span>`;
+
+/** The ring round a muscle: the same channel and the same liquid, narrower, so that the picture in it has room. tenseMuscles() lets it run in. */
+export const thinRing = (part: number) =>
+  `<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="well" cx="100" cy="100" r="92"/>${liquid('', (100 - clamp(part, 0, 1) * 100).toFixed(2), 100, { x: 100, r: 92, k: 0.45 })}<circle class="redge" cx="100" cy="100" r="99"/><circle class="redge" cx="100" cy="100" r="85"/></svg>`;
 
 /** One sole print for this many steps, so that a day's goal is at most twelve of them. */
 export const printEvery = (goal: number) => [500, 1000, 2000, 2500, 5000, 10000].find((n) => goal / n <= 12) ?? Math.ceil(goal / 12);

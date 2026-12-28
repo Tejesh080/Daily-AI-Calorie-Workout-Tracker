@@ -1,8 +1,7 @@
 import type { MenuDish } from '../menu';
 import type { Group } from '../muscles';
 import { val } from '../nutrients';
-import { clamp } from '../util';
-import { muscleThing } from './things';
+import { muscleThing, thinRing } from './things';
 
 // Small drawings made of a person's own numbers, one for each part of the app: what a dish is made of, the sets of a
 // workout, the muscles of a week, the seven days of a week. The words beside them say the same, so none is read aloud.
@@ -52,10 +51,8 @@ export function setMeter(sets: number[], done: number[] = [], next = -1, ticked 
 
 /** A muscle trained this week: its place on the body, lit, in a ring that is full at ten sets, a good amount. */
 export function muscleRing(name: Group, sets: number): string {
-  const all = 2 * Math.PI * 47,
-    on = clamp(sets / 10, 0, 1) * all,
-    n = Number.isInteger(sets) ? String(sets) : sets.toFixed(1);
-  return `<li><span class="mring${sets >= 10 ? ' ok' : ''}">${muscleThing(name)}<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="b" r="47" cx="50" cy="50"/><circle class="v" r="47" cx="50" cy="50" stroke-dasharray="${f(on)} ${f(all)}"/></svg></span><span class="mrn">${name}</span> <span class="mrs"><b class="num">${n}</b> set${n === '1' ? '' : 's'}</span></li>`;
+  const n = Number.isInteger(sets) ? String(sets) : sets.toFixed(1);
+  return `<li><span class="mring${sets >= 10 ? ' ok' : ''}">${muscleThing(name)}${thinRing(sets / 10)}</span><span class="mrn">${name}</span> <span class="mrs"><b class="num">${n}</b> set${n === '1' ? '' : 's'}</span></li>`;
 }
 
 export interface WeekDay {
