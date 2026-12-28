@@ -14,7 +14,7 @@
 
 Those of `2026-12-28-train-1-show.md` hold word for word. In addition:
 
-- Needs Part 1, tasks 1 to 4 (`Gear`, `GEAR`, `factsOf`, `LIB` with 74 exercises, `moveThumb`) and task 6 (`burnAhead`, `burnText`).
+- Needs Part 1, tasks 1 to 4 (`Gear`, `GEAR`, `factsOf`, `LIB` with 74 exercises, `exThumb`) and task 6 (`burnAhead`, `burnText`).
 - An idea never changes the person's plan, and `nextDay()` stays where it was: its `Session.day` is `'idea'`, which is in no plan.
 - A weight is never made up here. It comes from `lastSets()`, as in `startSession()`.
 
@@ -129,7 +129,7 @@ export const startWorkout: (name: string, x: Prescription[], now?: number) => Se
 | barbell45 | One barbell | 45 gym | squat, bench, row, rdl |
 | arms30 | Arms and shoulders | 30 gym | ohp, lateral, curl, pushdown, hammer |
 
-The card on Train: “Something else today?”, the name of the best idea, three `moveThumb()`, “20 min, about 40 to 80 kcal”, Start, and “All ideas”. It is not a `.hero`. Somebody without a plan (`move: 'walk'`) sees it first. The sheet “Workout ideas” has two rows of choices (10, 20, 30, 45 minutes; home, gym), the list, and at its end “What you have”. An idea opened shows its exercises with sets and reps, each a tap to its page, and Start.
+The card on Train: “Something else today?”, the name of the best idea, three `exThumb()`, “20 min, about 40 to 80 kcal”, Start, and “All ideas”. It is not a `.hero`. Somebody without a plan (`move: 'walk'`) sees it first. The sheet “Workout ideas” has two rows of choices (10, 20, 30, 45 minutes; home, gym), the list, and at its end “What you have”. An idea opened shows its exercises with sets and reps, each a tap to its page, and Start.
 
 - [ ] **Step 1: Write the failing test**
 

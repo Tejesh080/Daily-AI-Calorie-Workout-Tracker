@@ -537,7 +537,7 @@ describe('a finished exercise folds', () => {
   });
 });
 
-describe('exercise photos in warm black and white', () => {
+describe('the small picture of an exercise', () => {
   it('tones the photo layers with one class and leaves the video iframe in colour', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/styles.css', 'utf8');

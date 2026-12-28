@@ -7,6 +7,7 @@ import { litOf } from '/src/moves/lit.ts';
 import { LIB } from '/src/data/workouts.ts';
 let man;
 window.keys = () => Object.keys(MOTION);
+window.named = (k) => `${Object.keys(LIB).indexOf(k) + 1}. ${LIB[k].n}`; // as on the sheet for the trainer
 window.when = (k, t) => { const m = MOTION[k]; if (t < 1) return t * m.beat[0][1]; let s = 0; for (const [i, [, ms, wait]] of m.beat.entries()) { if (i === Math.floor(t) - 1) return s + ms + wait / 2 + (t % 1) * (m.beat[i + 1]?.[1] ?? 0); s += ms + wait; } return s; }; // 0 is the start, 1 the second pose, 1.5 half way on from it
 window.rep = (k) => repMs(MOTION[k]);
 window.shot = async (k, ms, w, h, by = 0, lit) => {
