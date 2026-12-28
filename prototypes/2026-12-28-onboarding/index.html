@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>Cals and Reps onboarding</title>
+<meta name="claude:search" content="Clickable prototype of the Cals and Reps onboarding: welcome, about you, your goal with the daily target, how you eat and move">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050605">
+<link rel="preload" href="fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="list" aria-label="Screens">
+  <p>Onboarding</p>
+  <a href="#welcome">Welcome</a><a href="#about">About you</a><a href="#goal">Your goal</a><a href="#target">Daily target</a><a href="#habits">How you eat and move</a>
+  <button type="button" id="replay">Play this screen again</button>
+</nav>
+<main id="phone">
+  <aurora-stream id="sky"></aurora-stream>
+
+  <section class="scr" id="s-welcome" aria-labelledby="h-welcome">
+    <div class="stage">
+      <glass-panel tilt id="window">
+        <div class="photo"><div class="plane"><img src="img/table.webp" width="1040" height="1000" alt="Dal makhani, a stack of rotis and a glass of chai on a dark table">
+          <svg class="wires" viewBox="0 0 1040 1000" aria-hidden="true"><path pathLength="1" style="--n:1" d="M357 224 L404 152 H602"/><path pathLength="1" style="--n:2" d="M880 244 L842 152 H700"/><path pathLength="1" style="--n:0" d="M716 800 L772 880 H1010"/></svg>
+          <i class="dot" style="--n:1;left:34.33%;top:22.4%"></i><i class="dot" style="--n:2;left:84.6%;top:24.4%"></i><i class="dot" style="--n:0;left:68.85%;top:80%"></i>
+          <p class="tag" style="--n:1;left:39.6%;bottom:86%"><b>55 kcal</b> 1 chai</p>
+          <p class="tag r" style="--n:2;right:18.6%;bottom:86%"><b>73 kcal</b> 1 roti</p>
+          <p class="tag r" style="--n:0;right:2.9%;bottom:13.2%"><b>261 kcal</b> 1 bowl of dal</p>
+        </div></div>
+        <p class="sum"><span>All three together</span><span class="n"><odo-meter id="sum" value="0"></odo-meter> kcal</span></p>
+      </glass-panel>
+    </div>
+    <h1 id="h-welcome"><span data-in style="--i:0">See the calories in your</span><em data-in style="--i:1">dal, roti and chai.</em></h1>
+    <div class="acts">
+      <button type="button" class="cta google" data-go="about" data-in style="--i:3"><span class="g"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10.1 10.1 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.1Z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.6-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.5 2.1-5.7 0-10.6-3.9-12.3-9.1H4.3v5.7A22 22 0 0 0 24 46Z"/><path fill="#FBBC05" d="M11.7 28.1a13.2 13.2 0 0 1 0-8.4V14H4.3a22 22 0 0 0 0 19.8l7.4-5.7Z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.3 14l7.4 5.7c1.7-5.2 6.6-8.9 12.3-8.9Z"/></svg></span>Continue with Google</button>
+      <button type="button" class="ghost" data-go="about" data-in style="--i:4">Start without an account</button>
+    </div>
+  </section>
+
+  <section class="scr step" id="s-about" aria-labelledby="h-about">
+    <h1 id="h-about" data-in style="--i:0">First, <em>about you</em></h1>
+    <pill-track id="sex" data-in style="--i:1"></pill-track>
+    <glass-panel class="slab" data-in style="--i:2">
+      <tick-dial id="age"></tick-dial><tick-dial id="kg"></tick-dial><tick-dial id="cm"></tick-dial>
+    </glass-panel>
+    <div class="foot" data-in style="--i:4"><p class="note">Sex, age, height and weight decide how much energy your body uses.</p><button type="button" class="cta" data-go="goal">Next<span class="arr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5"/></svg></span></button></div>
+  </section>
+
+  <section class="scr step" id="s-goal" aria-labelledby="h-goal">
+    <h1 id="h-goal" data-in style="--i:0">The weight you <em>want to reach</em></h1>
+    <glass-panel class="slab big" data-in style="--i:1"><tick-dial id="goalkg"></tick-dial><p class="say" id="lose" aria-live="polite"></p></glass-panel>
+    <div class="ask" data-in style="--i:2"><h2>Weight to lose a week</h2><pill-track id="pace"></pill-track><p class="note" id="pacenote" aria-live="polite"></p></div>
+    <div class="ask" data-in style="--i:3"><h2>Workouts in your normal week</h2><pill-track id="act"></pill-track><p class="note" id="actnote" aria-live="polite"></p></div>
+    <div class="foot" data-in style="--i:4"><button type="button" class="cta" data-go="target">See your daily target<span class="arr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5"/></svg></span></button></div>
+  </section>
+
+  <section class="scr step" id="s-target" aria-labelledby="h-target">
+    <h1 id="h-target" data-in style="--i:0">Your <em>daily target</em></h1>
+    <glass-panel class="slab gauge" tilt data-in style="--i:0"><precision-gauge id="gauge"></precision-gauge></glass-panel>
+    <button type="button" class="link" id="unfold" aria-expanded="false" data-in style="--i:9"><span>See what it is made of</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+    <p class="lead-in" id="why" data-in style="--i:10"></p>
+    <glass-panel class="strip" data-in style="--i:12"><p id="infood"></p><div class="foods">
+      <span><img src="img/thumb-roti.webp" width="32" height="32" alt=""><b id="nr"></b></span><span><img src="img/thumb-dal.webp" width="32" height="32" alt=""><b id="nd"></b></span><span><img src="img/thumb-chai.webp" width="32" height="32" alt=""><b id="nc"></b></span></div></glass-panel>
+    <div class="foot" data-in style="--i:14"><button type="button" class="cta" data-go="habits">Next<span class="arr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5"/></svg></span></button></div>
+  </section>
+
+  <section class="scr step" id="s-habits" aria-labelledby="h-habits">
+    <h1 id="h-habits" data-in style="--i:0">How you <em>eat and move</em></h1>
+    <div class="ask" data-in style="--i:1"><h2>What you eat</h2><pill-track id="diet"></pill-track></div>
+    <div class="ask" data-in style="--i:2"><h2>How you like to move</h2><pill-track id="move"></pill-track></div>
+    <div class="fold" id="daysfold"><glass-panel class="slab days" data-in style="--i:3"><div class="td-head"><span class="td-name" id="dayname">Gym days</span></div><p class="hero"><odo-meter id="dayn" value="3"></odo-meter><span id="dayu">days a week</span></p><div class="week" id="week" role="group" aria-labelledby="dayname"></div></glass-panel></div>
+    <p class="say" id="prot" aria-live="polite" data-in style="--i:4"></p>
+    <button type="button" class="sw" id="crash" role="switch" aria-checked="false" data-in style="--i:5"><span><b>Send error reports</b><small>What broke and which screens were open, never your food, weight or name</small></span><i></i></button>
+    <div class="foot" data-in style="--i:6"><p class="note">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p><button type="button" class="cta" id="start">Start today<span class="arr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6.5 18 12l-5.5 5.5"/></svg></span></button></div>
+  </section>
+
+  <header id="bar">
+    <button type="button" id="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11.5 6.5 6 12l5.5 5.5"/></svg></button>
+    <div id="fil" role="progressbar" aria-label="Setup" aria-valuemin="0" aria-valuemax="3"><i class="lit"></i><i class="spark"></i><b></b><b></b><b></b></div>
+    <span id="count"></span>
+  </header>
+  <div id="brand"><svg id="mark" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="12.2" pathLength="1"/><path d="M-6.8 0H6.8M-5 -3.4V3.4M5 -3.4V3.4"/></svg><span>Cals and Reps</span></div>
+  <p id="end" role="status"></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
