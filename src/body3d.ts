@@ -3,7 +3,7 @@
 // Drawn by a few lines of WebGL and no library. Loaded with import() once the card is near, drawn only while something moves, and let go
 // when Train is left, so that the rest of the app does not notice it.
 import { reduced } from './motion';
-import { readBody, type BodyHalf } from './body.worker';
+import { SIZE, readBody, type BodyHalf } from './body.worker';
 
 const FILES: Record<string, string> = import.meta.glob('./objects/body-*.bin', { eager: true, query: '?url', import: 'default' });
 /** Where the camera stands: the turn (0 is the front, in degrees), from above, the height it looks at and how much it sees, in decimetres. */
@@ -16,42 +16,68 @@ export const CLOSE: Eye[] = [
 ].map(([yaw, pitch, z, span]) => ({ yaw, pitch, z, span })); // prettier-ignore
 
 const VERT = `
-attribute vec3 p; attribute vec3 n; attribute vec2 k; attribute vec2 a;
+attribute vec3 p; attribute vec3 n; attribute vec2 k; attribute vec2 a; attribute vec2 c;
 uniform float side, away, pulse, L[12], pick; uniform vec4 turn; uniform vec3 eye; uniform vec2 fit;
-varying vec3 N; varying vec4 V, T;
+varying vec3 N, P; varying vec4 V, T; varying vec2 C;
 vec3 cam(vec3 v){ vec3 q=vec3(v.x*turn.y+v.y*turn.x, v.z, v.x*turn.x-v.y*turn.y); return vec3(q.x, q.y*turn.w-q.z*turn.z, q.y*turn.z+q.z*turn.w); }
 void main(){
-  float end=step(15.5,k.x), g=k.x-16.*end, skin=step(9.5,g), l=0.; for(int i=0;i<10;i++) if(abs(float(i)-g)<.5) l=L[i];
-  float me=abs(g-pick)<.5?1.:0., e=k.y/254.;
-  vec3 q=p*21.8444667+n*pulse*me*e*e*.10; q.x*=side;
-  vec3 c=cam(q-vec3(0.,0.,eye.z)); N=cam(vec3(n.x*side,n.yz)); V=vec4(l,e*(1.-skin),a); T=vec4(e*skin,pick<-.5?1.:me,l>0.?1.:0.,l>0.?1.-end:0.);
-  float w=1.-c.z/away; gl_Position=vec4(c.x*fit.x,c.y*fit.y,-c.z*.045*w,w);
+  float g=k.x, l=0.; for(int i=0;i<10;i++) if(abs(float(i)-g)<.5) l=L[i];
+  float me=abs(g-pick)<.5?1.:0., e=k.y/254.*.4;
+  vec3 q=p*21.8444667+n*pulse*me*smoothstep(0.,.3,e)*.09; q.x*=side;
+  P=cam(q-vec3(0.,0.,eye.z)); N=cam(vec3(n.x*side,n.yz)); V=vec4(l,e,a); C=c*vec2(32.767,327.67);
+  T=vec4(step(10.5,g),pick<-.5?1.:me,g<9.5?1.:0.,abs(g-7.)<.5?1.:0.);
+  float w=1.-P.z/away; gl_Position=vec4(P.x*fit.x,P.y*fit.y,-P.z*.045*w,w);
 }`;
-// The light of a dark studio, fixed to the camera: a soft key from above on the left, a little from the front, two strong ones from behind.
+// A dark studio that stands still while the body turns: a wide window above on the left, a narrow one on the right and two strong ones behind.
+// Edges, fibres and the weave of the cloth are worked out for each pixel, so they stay sharp however close the eye goes.
 const FRAG = `
-precision highp float; varying vec3 N; varying vec4 V, T; uniform float dim;
-float ggx(float nh,float r){ float a=r*r*r*r, d=nh*nh*(a-1.)+1.; return a/(3.1416*d*d); }
+#extension GL_OES_standard_derivatives : enable
+precision highp float; varying vec3 N, P; varying vec4 V, T; varying vec2 C; uniform float dim;
+float win(vec3 r, vec3 d, vec2 h, float b){
+  float k=dot(r,d); if(k<=0.) return 0.; vec3 s=normalize(cross(vec3(0.,1.,0.),d)), u=cross(d,s);
+  vec2 q=abs(vec2(dot(r,s),dot(r,u)))/k, m=1.-smoothstep(max(h-b,0.),h+b,q); return m.x*m.y;
+}
+vec3 room(vec3 r, float b){
+  vec3 c=mix(vec3(.012,.013,.015),vec3(.12,.125,.135),smoothstep(-.5,1.,r.y));
+  c+=vec3(1.,.985,.955)*3.4*win(r,normalize(vec3(-.52,.60,.60)),vec2(.40,.52),b);
+  c+=vec3(.93,.96,1.)*1.5*win(r,normalize(vec3(.84,.16,.52)),vec2(.13,.95),b);
+  c+=vec3(.94,.97,1.)*2.7*win(r,normalize(vec3(.74,.30,-.60)),vec2(.34,1.1),b);
+  c+=vec3(.94,.97,1.)*2.2*win(r,normalize(vec3(-.80,.22,-.56)),vec2(.26,1.1),b);
+  return c;
+}
+/** Light that fades out around the side of a round thing, with no edge where it ends. */
+float soft(float d, float w){ d=max((d+w)/(1.+w),0.); return d*d*(1.5-.5*d); }
+/** The slope of fine lines at x, w of them to a decimetre: gone before they would be finer than a pixel. */
+float rib(float x, float w, float a, float px){ return a*cos(x*w)*(1.-smoothstep(.5,1.7,px*w)); }
 void main(){
-  vec3 n=normalize(N); float e=V.y, ao=V.z, cloth=smoothstep(.35,.75,T.x), h=mix(V.w,.72,cloth);
-  float crease=1.-smoothstep(.12,.42,h), lit=smoothstep(.20,.46,e)*T.z;
-  vec3 base=mix(vec3(.062,.067,.077),vec3(.010,.011,.013),crease*.8); base=mix(base,vec3(.0075,.008,.0095),max(cloth,T.w*(1.-smoothstep(.25,.60,e))));
-  vec3 lime=mix(vec3(.055,.150,.0),vec3(.265,.470,.008),smoothstep(.36,.95,h));
-  lime=mix(vec3(.022,.066,.0),lime,smoothstep(.18,.80,e)); lime=mix(lime,vec3(.007,.022,.0),crease*.85);
-  lime*=mix(.30,1.,V.x)*mix(dim,1.,T.y);
-  vec3 c=mix(base,lime,lit), dif=vec3(0.), sp=vec3(0.); float r=mix(.42,.40,lit);
-  for(int i=0;i<5;i++){
-    vec3 l, t; float w;
-    if(i==0){ l=vec3(-.52,.74,.43); t=vec3(3.3,3.22,3.10); w=.16; }
-    else if(i==1){ l=vec3(.70,.10,.70); t=vec3(.40); w=.45; }
-    else if(i==2){ l=vec3(.74,.40,-.54); t=vec3(4.3,4.5,4.7); w=.02; }
-    else if(i==3){ l=vec3(-.80,.24,-.55); t=vec3(3.3,3.45,3.6); w=.02; }
-    else { l=vec3(0.,.99,.12); t=vec3(.9); w=.10; }
-    float d=dot(n,l), f; vec3 hv=normalize(l+vec3(0.,0.,1.)); float nh=max(dot(n,hv),0.); f=.04+.96*pow(1.-hv.z,5.);
-    dif+=t*max((d+w)/(1.+w),0.); sp+=t*smoothstep(0.,.25,d)*max(d,0.)*(ggx(nh,r)*.8*f+ggx(nh,.24)*.18*f);
-  }
-  dif+=vec3(.20,.215,.24)*(.55+.45*n.y);
-  vec3 o=c*dif*mix(ao*ao,1.,.12)+sp*mix(1.,.35,crease)*ao*.8+lime*lit*.07;
-  o*=1.12; float m=max(o.r,max(o.g,o.b)); if(m>.70) o*=(.70+.30*(1.-exp(-(m-.70)/.30)))/m;
+  vec3 n=normalize(N); float e=V.y, ao=V.z, furrow=V.w, cloth=T.x, mus=T.z, hip=T.w, lit=mus*step(.001,V.x);
+  float fx=C.x, px=length(vec2(dFdx(fx),dFdy(fx))), py=length(vec2(dFdx(C.y),dFdy(C.y))), ep=length(vec2(dFdx(e),dFdy(e)))+1e-5;
+  // across the fibres: thick bundles that wander a little, and fine ones between them
+  float bend=fx+.030*sin(C.y*2.3+fx*3.1)+.012*sin(C.y*6.1+fx*7.);
+  float run=.7+.3*sin(C.y*1.7+fx*4.3), slope=(rib(bend,19.,.07,px)+rib(bend+.3,43.,.09,px)*run+rib(bend,101.,.13,px)+rib(bend,227.,.13,px)+rib(bend,470.,.12,px))*mus*smoothstep(.012,.10,e)*(1.-furrow*.7);
+  float knit=rib(fx,250.,.11,px), row=rib(C.y,250.,.09,py); slope=mix(slope,knit,cloth);
+  vec3 sx=dFdx(P), sy=dFdy(P), r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1); vec3 g=dFdx(fx)*r1+dFdy(fx)*r2, g2=dFdx(C.y)*r1+dFdy(C.y)*r2;
+  n=normalize(n-(slope*g+cloth*row*g2)/(abs(det)+1e-9)*sign(det));
+  // what it is made of
+  float line=1.-smoothstep(.010-ep*.7,.030+ep*.7,e), deep=clamp(furrow+line*mus,0.,1.);
+  vec3 skin=mix(vec3(.066,.071,.081),vec3(.014,.015,.018),furrow*.75);
+  vec3 cold=vec3(.050,.054,.062);
+  vec3 lime=mix(vec3(.070,.185,.004),vec3(.300,.520,.008),V.x);
+  lime*=mix(.62,1.,smoothstep(.0,.22,e))*(1.+slope*.6);
+  lime=mix(lime,cold*.55+lime*vec3(.13,.17,.13),dim*(1.-T.y));
+  vec3 c=mix(mix(skin,cold,mus),lime,lit); c=mix(c,mix(vec3(.008),vec3(.010,.024,.002),lit),deep*.92*mus);
+  float stitch=cloth*(1.-smoothstep(.006,.006+max(.004,ep),abs(e-.072)))*smoothstep(-.2,.3,sin(fx*62.))*(1.-smoothstep(.010,.030,px));
+  c=mix(c,vec3(.0105,.0110,.0125)*(1.+.8*knit+.6*row),cloth); c+=stitch*vec3(.030,.032,.036);
+  // light
+  vec3 dif=vec3(.13,.14,.155)*(.6+.4*n.y);
+  float d1=dot(n,vec3(-.52,.60,.61)), d2=dot(n,vec3(.84,.16,.52)), d3=dot(n,vec3(.74,.30,-.60)), d4=dot(n,vec3(-.80,.22,-.56));
+  dif+=vec3(1.62,1.59,1.52)*soft(d1,.45)+vec3(.34)*soft(d2,.5)+vec3(.95,.98,1.03)*soft(d3,.1)+vec3(.8,.83,.87)*soft(d4,.1);
+  vec3 eyeTo=vec3(0.,0.,1.), r=reflect(-eyeTo,n); float f=pow(1.-max(n.z,0.),5.), open=ao*(1.-deep*.85);
+  vec3 sharp=room(r,mix(.34,.12,max(cloth,1.-mus))), wide=room(r,.55);
+  float s1=mix(.026+.42*f,.010+.14*f,cloth), s2=mix(.018+.18*f,.022+.26*f,cloth); s1*=mix(.75,1.,lit);
+  vec3 o=c*dif*mix(ao*ao,ao,.35)+(sharp*s1+wide*s2)*open;
+  o+=lime*lit*(1.-deep)*.05*T.y;
+  o*=1.05; float m=max(o.r,max(o.g,o.b)); if(m>.62) o=mix(o*((.62+.38*(1.-exp(-(m-.62)/.38)))/m),vec3(.62+.38*(1.-exp(-(m-.62)/.38))),smoothstep(1.1,3.2,m)*.6);
   gl_FragColor=vec4(pow(o,vec3(.4545)),1.);
 }`;
 
@@ -102,7 +128,7 @@ function read(name: string) {
 export async function makeBody(look: (e: Eye) => void, lost: () => void): Promise<Body | null> {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
-  if (!gl || !gl.getExtension('OES_element_index_uint')) return null;
+  if (!gl || !gl.getExtension('OES_element_index_uint') || !gl.getExtension('OES_standard_derivatives')) return null;
   const pr = gl.createProgram()!;
   for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
     const h = gl.createShader(t)!;
@@ -111,7 +137,7 @@ export async function makeBody(look: (e: Eye) => void, lost: () => void): Promis
     if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { if (import.meta.env.DEV) console.error(gl.getShaderInfoLog(h)); return null; }
     gl.attachShader(pr, h);
   } // prettier-ignore
-  ['p', 'n', 'k', 'a'].forEach((a, i) => gl.bindAttribLocation(pr, i, a));
+  ['p', 'n', 'k', 'a', 'c'].forEach((a, i) => gl.bindAttribLocation(pr, i, a));
   gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
   gl.useProgram(pr);
@@ -137,7 +163,7 @@ export async function makeBody(look: (e: Eye) => void, lost: () => void): Promis
     e: Eye = { ...WHOLE },
     lit = new Array<number>(12).fill(0),
     pick = -1,
-    dim = 1,
+    dim = 0,
     pulse = 0;
   const moves = new Map<string, (now: number) => boolean>();
   const take = (b: BodyHalf): Mesh => {
@@ -154,9 +180,9 @@ export async function makeBody(look: (e: Eye) => void, lost: () => void): Promis
     on = m;
     gl.bindBuffer(gl.ARRAY_BUFFER, m.v);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.f);
-    for (const [i, n, t, o] of [[0, 3, gl.SHORT, 0], [1, 3, gl.SHORT, 8], [3, 2, gl.UNSIGNED_BYTE, 14]] as const) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, true, 16, o); }
+    for (const [i, n, t, o] of [[0, 3, gl.SHORT, 0], [1, 3, gl.SHORT, 8], [3, 2, gl.UNSIGNED_BYTE, 14], [4, 2, gl.SHORT, 16]] as const) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, true, SIZE, o); }
     gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 2, gl.UNSIGNED_BYTE, false, 16, 6);
+    gl.vertexAttribPointer(2, 2, gl.UNSIGNED_BYTE, false, SIZE, 6);
   }; // prettier-ignore
   const drop = (m: Mesh) => { gl.deleteBuffer(m.v); gl.deleteBuffer(m.f); }; // prettier-ignore
   const far = () => e.span * 6;
@@ -260,7 +286,7 @@ export async function makeBody(look: (e: Eye) => void, lost: () => void): Promis
     choose(i) {
       const a = dim;
       pick = i;
-      run('dim', 260, (t) => (dim = a + ((i < 0 ? 1 : 0.32) - a) * t));
+      run('dim', 260, (t) => (dim = a + ((i < 0 ? 0 : 1) - a) * t));
       if (i >= 0 && !reduced()) run('pulse', 1100, (t) => (pulse = Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 2));
     },
     eye: () => e,
@@ -271,7 +297,7 @@ export async function makeBody(look: (e: Eye) => void, lost: () => void): Promis
       let best = -1e9,
         hit = -1;
       // The nearest point to the eye within a finger's width of the touch.
-      for (let i = 0; i < v.length; i += 8)
+      for (let i = 0; i < v.length; i += SIZE / 2)
         for (const s of [1, -1]) {
           q[0] = (s * v[i]) / 1500;
           q[1] = v[i + 1] / 1500;

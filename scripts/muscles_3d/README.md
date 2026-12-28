@@ -6,7 +6,7 @@ The card "Muscles this week" shows one body in real 3D that turns with a finger 
 
 The ten strips of pictures that stood there before, and the tools for them (`groups.py`, `flexed.py`), are in commit fa26d87.
 
-To make the two files again (set up as below; about six minutes, nothing is random, so the same model gives the same files):
+To make the two files again (set up as below, with `pip install scipy` too; about six minutes, nothing is random, so the same model gives the same files):
 
 ```bash
 export BODY=body.glb OUT=/tmp/body T=4 && mkdir -p $OUT
@@ -18,9 +18,8 @@ python assign.py             # which piece belongs to which muscle: change the l
 python bodybake.py           # both halves alike, soft shadows; full.png in OUT shows the muscles in ten colours
 python bodyhalf.py           # the fine and the light half, from the full model
 for n in light fine; do
-  python fibres.py $n        # hips and waistband, clean edges, fibres along each muscle
-  python finish.py $n        # the skin beside a muscle, and muscles that end in a tendon
-  python packhalf.py $OUT/end-$n.npz ../../../src/objects/body-$n.bin
+  python shape.py $n         # clean muscles, trunks with drawn hems, every border cut in as a smooth curve
+  python detail.py $n ../../../src/objects/body-$n.bin   # rolled hems, furrows, the run of the fibres, and the file
 done
 ```
 

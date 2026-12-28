@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
 import { CLOSE, WHOLE } from '../src/body3d';
-import { readBody } from '../src/body.worker';
+import { SIZE, readBody } from '../src/body.worker';
 import { GROUPS, weekMuscleMoves, weekMuscleSets } from '../src/muscles';
 import { defaultState, type Session, type SetRow } from '../src/state';
 import { today } from '../src/util';
@@ -20,11 +20,12 @@ const done = (ex: Record<string, SetRow[]>) => {
 beforeEach(() => setState(defaultState()));
 
 describe('the body', () => {
-  for (const [name, least] of [['light', 40_000], ['fine', 180_000]] as const) // prettier-ignore
+  for (const [name, least] of [['light', 40_000], ['fine', 350_000]] as const) // prettier-ignore
     it(`is whole in the ${name} file: every muscle is on it, and every triangle has its points`, () => {
       const { points, faces } = readBody(new Uint8Array(readFileSync(file(name)))),
-        n = points.byteLength / 16,
+        n = points.byteLength / SIZE,
         at = new Int16Array(points),
+        w = SIZE / 2,
         u8 = new Uint8Array(points),
         f = new Uint32Array(faces);
       expect(n).toBeGreaterThan(least);
@@ -33,14 +34,15 @@ describe('the body', () => {
       const found = new Set<number>();
       for (const i of f) top = Math.max(top, i);
       for (let i = 0; i < n; i++) {
-        low = Math.min(low, at[i * 8]);
-        found.add(u8[i * 16 + 6] & 15);
-        worst = Math.max(worst, Math.abs(Math.hypot(at[i * 8 + 4], at[i * 8 + 5], at[i * 8 + 6]) / 32767 - 1));
+        low = Math.min(low, at[i * w]);
+        found.add(u8[i * SIZE + 6]);
+        worst = Math.max(worst, Math.abs(Math.hypot(at[i * w + 4], at[i * w + 5], at[i * w + 6]) / 32767 - 1));
       }
       expect(top).toBe(n - 1);
       expect(low).toBeGreaterThanOrEqual(-15); // one half; the other is its mirror image
       expect(worst).toBeLessThan(0.01);
-      expect([...found].sort((a, b) => a - b)).toEqual([...GROUPS.map((_, i) => i), 10]);
+      expect([...found].sort((a, b) => a - b)).toEqual([...GROUPS.map((_, i) => i), 10, 11]); // 10 is skin, 11 the cloth of the trunks
+      expect(u8.length).toBe(n * SIZE);
     });
   it('stays within the 10 MB the owner allows, and the light one is a quarter of the fine one at most', () => {
     const [l, f] = ['light', 'fine'].map((n) => statSync(file(n)).size);

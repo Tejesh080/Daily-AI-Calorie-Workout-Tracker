@@ -4,7 +4,7 @@ def say(*a): print(*a,round(time.time()-t0),flush=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.environ['BODY']); o=[x for x in bpy.context.scene.objects if x.type=='MESH'][0]; bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); o.data.materials.clear()
 b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-6); bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=(0,0,0),plane_no=(1,0,0),clear_inner=True); bmesh.ops.triangulate(b,faces=b.faces); b.to_mesh(o.data); b.free(); say('half',len(o.data.vertices))
 M=np.load(S+'m.npz'); D=np.load(S+'full.npz'); P0=M['P']; t=kdtree.KDTree(len(P0)); [t.insert(p,i) for i,p in enumerate(P0)]; t.balance(); move=D['P']-P0; one=np.eye(11)[D['g']]
-for name,tris in (('fine',400000),('light',90000)):
+for name,tris in (('fine',720000),('light',120000)):
     q=o.modifiers.new('d','DECIMATE'); q.ratio=tris/len(o.data.polygons); bpy.ops.object.modifier_apply(modifier='d'); me=o.data
     v=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',v); v=v.reshape(-1,3)*17.5; f=np.empty(len(me.polygons)*3,int); me.loops.foreach_get('vertex_index',f); f=f.reshape(-1,3); e=np.sort(np.r_[f[:,:2],f[:,1:],f[:,[0,2]]],1); u,c=np.unique(e,axis=0,return_counts=True); rim=np.unique(u[c==1]); rim=rim[np.abs(v[rim,0])<.08]; say(name,len(v),len(f),'rim',len(rim))
     I=np.empty((len(v),4),int); W=np.empty((len(v),4))
