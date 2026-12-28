@@ -1996,6 +1996,9 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .finwk{margin:14px -2px 4px}
 .finwk .now .r.did{animation:tickPop 300ms var(--bouncy) both}
 .finnote{text-align:center;margin:0 0 12px}
+.finburn{margin-top:8px}
+.finburn summary span{flex:1;display:flex;flex-direction:column}
+.finburn summary small{font-weight:var(--wt);color:var(--mute);font-size:var(--fs-note)}
 .prs li{animation:landed 160ms var(--out) both}
 .prs li:nth-child(2){animation:landed 160ms var(--out) 60ms both}
 .prs li:nth-child(n+3){animation:landed 160ms var(--out) 120ms both}

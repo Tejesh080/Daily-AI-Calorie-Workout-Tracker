@@ -81,6 +81,7 @@ import { factsOf } from '../data/moves';
 import { LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
+import { burnAhead, burnOf, burnText } from '../burn';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { isBarbell, plateText, warmupText } from '../plates';
 import { burst } from '../effects';
@@ -219,7 +220,7 @@ export function vTrain() {
       : `<button ${cls} data-act="progedit" data-k="${esc(k)}">Add exercises</button>`;
   };
   const next = p.s[nd],
-    est = aboutMinutes(next.x),
+    est = [aboutMinutes(next.x), burnText(burnAhead(next.x), true)].filter(Boolean).join('<br>'),
     nSets = next.x.reduce((a, x) => a + x[1], 0);
   const walker = moveOf(S.prefs) === 'walk';
   // How many workouts those days hold is the line under the screen's title.
@@ -558,6 +559,11 @@ export function showDone(id: string) {
 const trophy =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>';
 /** The sheet after Finish workout: a drawing, the numbers, this week's circles and any personal bests. */
+/** Roughly what it burned, with how that was worked out one tap away. Nothing when there is no number. */
+function burnLine(s: Session) {
+  const said = burnText(burnOf(s));
+  return said ? `<details class="finburn"><summary><span>${said}<small>How is this worked out?</small></span></summary><p class="note">An estimate from your weight, the time and the exercises. Your food target already counts your training.</p></details>` : '';
+}
 export function doneSheet(s: Session | null) {
   if (!s) return { title: 'Workout saved', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
   const t = programme().s[s.day]?.t,
@@ -582,13 +588,13 @@ export function doneSheet(s: Session | null) {
     sub: `${t ? `${esc(t)}, ` : ''}${nice(s.date)}`,
     body: `<div class="finart" aria-hidden="true">${finishArt()}</div>
   <div class="card hero fslab"><div class="dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>${setMeter(of, of)}</div>
-  ${week}${prs}<button class="btn wide" data-act="closesheet">Done</button>`,
+  ${burnLine(s)}${week}${prs}<button class="btn wide" data-act="closesheet">Done</button>`,
   };
 }
 sheetView('done', () => doneSheet(lastDone ? S.lifts[lastDone] : null));
 
 // ---------- another activity: a walk, a run, a sport, a home workout ----------
-const ACTIVITIES = ['Walk', 'Run', 'Cycle', 'Cricket', 'Badminton', 'Football', 'Swim', 'Yoga', 'Home workout'];
+const ACTIVITIES = ['Walk', 'Run', 'Cycle', 'Cricket', 'Badminton', 'Football', 'Swim', 'Yoga', 'Surya namaskar', 'Home workout'];
 let actDate = '';
 newDay.push((was, left) => (actDate = sheetDay(actDate, was, left)));
 /** Opens the activity sheet for a day: today from Train, the day being looked at from the + menu. */
