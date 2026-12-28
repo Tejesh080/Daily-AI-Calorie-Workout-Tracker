@@ -1162,8 +1162,12 @@ await step('the numbers of the home screen widget', async () => {
 
 await step('technique video', async () => {
   // Videos play through the live website's relay page inside the app, so this needs the site deployed.
-  await page.click('[data-act=form] >> nth=0');
+  // How to opens the page of the exercise: the 3D man takes the place of his picture, does three reps and stops.
+  await page.click('[data-act=exshow]:has-text("How to") >> nth=0');
+  const man = await page.waitForSelector('.manbox.on canvas', { timeout: 15000 }).then(() => true, () => false);
+  note(`the 3D man on the page of an exercise: ${man ? 'moves' : 'two pictures'}`);
   await sleep(1200);
+  await shot('light-exercise');
   await page.click('[data-act=vplay] >> nth=0');
   await sleep(9000);
   note(`video frames: ${JSON.stringify(page.frames().map((f) => f.url()).filter((u) => u && u !== 'about:blank'))}`);
@@ -1179,11 +1183,14 @@ await step('no signal', async () => {
     await page.waitForFunction(() => !navigator.onLine, null, { timeout: 20000 });
     await go('today');
     await go('train');
+    await page.click('[data-act=exshow]:has-text("How to") >> nth=0');
     const b = page.locator('[data-act=vplay]').first();
-    note(`the demo button without a signal: ${(await b.innerText()).trim().split('\n')[0]}`);
+    note(`the video button without a signal: ${(await b.innerText()).trim().split('\n')[0]}`);
     await b.click();
-    await page.waitForSelector('.player.photo', { timeout: 5000 });
+    await page.waitForFunction(() => /offline/i.test(document.querySelector('#toastbox')?.textContent ?? ''), null, { timeout: 5000 });
     await shot('light-no-signal');
+    await go('today'); // closes the page of the exercise
+    await go('train');
   } finally {
     await sh('cmd connectivity airplane-mode disable');
     await page.waitForFunction(() => navigator.onLine, null, { timeout: 45000 }).catch(() => note('still offline 45 s after airplane mode'));

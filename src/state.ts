@@ -76,7 +76,7 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; photos?: false; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in' }; // tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: whether this phone sends error reports; undefined means not asked yet, and nothing is sent. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; photos?: false; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in'; notes?: Record<string, string> }; // notes: one for each exercise, on its page. tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: whether this phone sends error reports; undefined means not asked yet, and nothing is sent. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   tape?: Record<string, Tape>; // body measurements in cm, by the day (src/tape.ts); undefined means none
@@ -420,6 +420,9 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (!['explore', 'plan', 'saved'].includes(out.meals!)) delete out.meals; // the part of Meals used last
   put(out, 'out', cleanOut(out.out));
   if (out.tape !== 'cm' && out.tape !== 'in') delete out.tape;
+  // Notes on exercises: at most 200 of 200 letters.
+  const notes = isObj(out.notes) ? Object.entries(out.notes).filter((x): x is [string, string] => canName(x[0]) && typeof x[1] === 'string' && !!x[1].trim()) : [];
+  put(out, 'notes', notes.length ? Object.fromEntries(notes.slice(0, 200).map(([k, t]) => [k, t.trim().slice(0, 200)])) : undefined);
   // Reminder times: "HH:MM" each; anything else is off.
   if (isObj(out.remind)) out.remind = Object.fromEntries(Object.entries(out.remind).filter(([, t]) => typeof t === 'string' && validTime(t))) as RemindPrefs;
   else delete out.remind;

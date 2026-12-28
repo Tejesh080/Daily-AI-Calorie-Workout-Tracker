@@ -3,13 +3,14 @@
 import { add, cross, dot, len, mid, mul, nor, rotate, sub, swing, turn, type Half, type Key, type Q4, type V3 } from './bones';
 import type { Motion } from './play';
 
-/** Seven numbers a point: place, direction, stuff. Stuff: 0 rubber, 1 steel, 2 lime, 3 leather, 4 dark paint. */
+/** Seven numbers a point: place, direction, stuff. Stuff: 0 rubber, 1 steel, 2 lime, 3 leather, 4 dark paint, 5 a rubber band, light so that it is seen in front of him. */
 export interface Mesh { v: number[]; f: number[] }
 const RUBBER = 0,
   STEEL = 1,
   LIME = 2,
   LEATHER = 3,
-  PAINT = 4;
+  PAINT = 4,
+  LATEX = 5;
 
 /** Turned on a lathe around the x axis: [x, radius, stuff]. */
 function lathe(line: [number, number, number][], seg = 64): Mesh {
@@ -195,7 +196,7 @@ const wheel = () => join(lathe([[-0.16, 0.14, STEEL], [-0.16, 0.56, STEEL], [0, 
 /** A roll that lies along x, two decimetres long. */
 const roller = () => lathe([[-1, 0, 3], [-1, 0.34, 3], [-0.92, 0.42, 3], [0.92, 0.42, 3], [1, 0.34, 3], [1, 0, 3]], 32);
 
-const MAKE = { barbell, dumbbell, kettle, sleeve, load, bench, rack, pullbar, chair, step, wheel, roller, steel: rod(STEEL), cord: rod(RUBBER), post: rod(PAINT) };
+const MAKE = { barbell, dumbbell, kettle, sleeve, load, bench, rack, pullbar, chair, step, wheel, roller, steel: rod(STEEL), cord: rod(RUBBER), band: rod(LATEX), post: rod(PAINT) };
 /** A thing by its name, or a board of any size: `pad`, `plate`, with half its width, length and height. */
 export type MeshName = keyof typeof MAKE | `${'pad' | 'board'} ${number} ${number} ${number}`;
 const made = new Map<MeshName, Mesh>();
@@ -232,7 +233,7 @@ export const REACH: typeof BLOBS = {
 }; // prettier-ignore
 
 /** From one point to another, `r` thick: a cable or bar of steel, a band, a painted post. */
-export const line = (a: V3, b: V3, r: number, mesh: 'steel' | 'cord' | 'post' = 'steel', flat = 1): Put => {
+export const line = (a: V3, b: V3, r: number, mesh: 'steel' | 'cord' | 'post' | 'band' = 'steel', flat = 1): Put => {
   const d = sub(b, a);
   return { mesh, at: a, turn: swing([0, 0, 1], nor(d)), size: [r, r * flat, len(d)] };
 };
@@ -314,7 +315,17 @@ export const twoCables =
 /** A band between two points for each of his sides. */
 export const band =
   (from: (l: Half) => V3, to: (l: Half) => V3): Prop =>
-  (_, l, r) => [line(from(l), to(l), 0.13, 'cord', 0.45), { ...line(from(r), to(r), 0.13, 'cord', 0.45), side: -1 }];
+  (_, l, r) => [line(from(l), to(l), 0.13, 'band', 0.45), { ...line(from(r), to(r), 0.13, 'band', 0.45), side: -1 }];
+
+/** A band from hand to hand. Once his arms are out to the sides it lies against his chest and bends round it, never through him. */
+export const acrossBand: Prop = (_, l, r) => {
+  const a = l.pts.grip,
+    b = other(r.pts.grip),
+    front = l.pts.chest[1] - 1.5;
+  if (a[1] <= front) return [line(a, b, 0.13, 'band', 0.45)];
+  const [c, d] = [0.95, -0.95].map((x): V3 => [x, front, (a[2] + b[2]) / 2]);
+  return [line(a, c, 0.13, 'band', 0.45), line(c, d, 0.13, 'band', 0.45), line(d, b, 0.13, 'band', 0.45)];
+};
 
 /** What he holds, lies on and hangs from in this pose. */
 export function putsOf(m: Pick<Motion, 'props'>, k: Key, l: Half, r: Half): Put[] {

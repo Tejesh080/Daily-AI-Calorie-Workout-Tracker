@@ -1,18 +1,20 @@
 import { emptyState } from '../illustrations';
 import { rollDigits } from '../motion';
-import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, partOf, render, renderSheet, save, sheetView, showMore, toast, view } from '../app';
+import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, partOf, render, save, sheetView, showMore, toast, view } from '../app';
 import { avg7, dayTotals, deleteSession, firstDay, inProgress, isGymSession, reopenSession, sessionName, sessions, updateActivity, wEntries, weeklyRate } from '../logic';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
 import { MAX_LIFTS, moveOf, type Session } from '../state';
-import { exOf, planOf, sessionSummary, timedIn, tookMinutes } from '../session';
+import { exOf, planOf, sessionSummary, tookMinutes } from '../session';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
 import { atGoal, axisLeft, axisNum, datesFit, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, weeksOf, type Metric, type TrendPt, type WEntry } from '../trend';
 import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, onDay, parseDate, signedKg, today } from '../util';
-import { LIB, MAIN_LIFTS, e1rm, isTimed, liftScore } from '../data/workouts';
+import { MAIN_LIFTS, isTimed } from '../data/workouts';
+import { liftHistory, liftSets } from '../history';
+import { openExercise } from './exercise';
 import { checkIn, checkinCard } from './checkin';
 import { mealsCard, trained30, weekdayCard } from './patterns';
 import { sparkRow } from './sparkrow';
@@ -339,50 +341,6 @@ export function liftRow(name: string, pts: LiftPt[], k = ''): string {
   });
 }
 
-/** One finished workout of a lift: its best set (by estimated 1-rep max), that estimate, and whether it is the best ever. */
-export type LiftDay = { id: string; date: string; best: { kg: number; r: number }; e1: number; pb: boolean };
-
-/** The done sets of an exercise with a weight and reps, in a finished workout. None for a hold: its reps are seconds. */
-const liftSets = (s: Session, k: string) => (s.done && !timedIn(s, k) ? (s.ex[k] ?? []).filter((x) => x.ok && +x.kg > 0 && +x.r > 0) : []);
-
-/** Every finished workout with this lift, newest first. Reads only what is already saved. */
-export function liftHistory(k: string): LiftDay[] {
-  const days: LiftDay[] = [];
-  for (const s of sessions()) {
-    let top: { kg: number; r: number } | null = null;
-    for (const x of liftSets(s, k)) if (!top || liftScore(+x.kg, +x.r) > liftScore(top.kg, top.r)) top = { kg: +x.kg, r: +x.r };
-    if (top) days.push({ id: s.id, date: s.date, best: top, e1: e1rm(top.kg, top.r), pb: false });
-  }
-  let pb = -1;
-  for (let i = days.length - 1; i >= 0; i--) if (pb < 0 || liftScore(days[i].best.kg, days[i].best.r) > liftScore(days[pb].best.kg, days[pb].best.r)) pb = i;
-  if (pb >= 0) days[pb].pb = true;
-  return days;
-}
-
-let liftK = '';
-const LIFT_STEP = 20;
-let liftShown = LIFT_STEP;
-
-/** The sheet behind a Strength row: each day the lift was done, newest first. */
-export function liftSheet(k: string) {
-  const days = liftHistory(k);
-  const rows = days
-    .slice(0, liftShown)
-    .map(
-      (d) =>
-        `<li><button class="row sb pastw lh" data-act="pastw" data-k="${esc(d.id)}"><span class="lhd">${dayLabel(d.date)}${d.pb ? ' <small class="best">Best</small>' : ''}</span><span class="lhe"><span class="lhs num">${d.best.kg}&nbsp;kg&nbsp;×&nbsp;${d.best.r}</span><b class="num">${d.e1.toFixed(0)}&nbsp;kg</b>${wchev}<span class="sr">. Open workout</span></span></button></li>`,
-    )
-    .join('');
-  const more = days.length > liftShown ? `<button class="ghost wide" data-act="lifthmore" style="margin-top:10px">Show older (${days.length - liftShown} more)</button>` : '';
-  return {
-    title: esc(LIB[k] || k.startsWith('u:') ? exOf(k).n : 'Lift'),
-    sub: 'Heaviest you could lift once',
-    body: days.length ? `<div class="card"><ul class="list">${rows}</ul>${more}</div>` : emptyState('rack', 'Finish a workout with this lift to see its history here.'),
-  };
-}
-
-sheetView('lifthist', () => liftSheet(liftK));
-
 /** Every exercise with a ticked weighted set in a finished gym workout, with how many workouts it is in, most used first. */
 export function liftChoices(): { k: string; n: number }[] {
   const n = new Map<string, number>();
@@ -664,11 +622,7 @@ forms({
 });
 
 act({
-  lifthist(k) {
-    liftK = k;
-    liftShown = LIFT_STEP;
-    openSheet('lifthist');
-  },
+  lifthist: (k) => openExercise(k),
   liftpick() {
     openSheet('liftpick');
   },
@@ -677,10 +631,6 @@ act({
     liftsChanged = true;
     save();
     drawSheet('liftpick', `[data-act="liftsw"][data-k="${CSS.escape(k)}"]`)();
-  },
-  lifthmore() {
-    liftShown += LIFT_STEP;
-    showMore('.lh', renderSheet);
   },
   pastmore() {
     pastShown += PAST_STEP * 2;

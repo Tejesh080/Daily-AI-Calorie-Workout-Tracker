@@ -50,13 +50,10 @@ describe('an exercise in a workout', () => {
     expect(read(workout([['pushup', 1, '5-15', 45]]))).toContain('First time: one set is 5–15 in a row. Stop when you could still do 2 more.');
     expect(read(workout([['plank', 1, '20-40 s', 45]]))).toContain('First time: one set is one hold of 20–40 s. Stop when you can’t keep the position.');
   });
-  it('names its muscles with the how-to, where someone looks for them', () => {
-    let h = workout(plan);
-    expect(read(card(h, 'squat'))).not.toContain('hips');
-    app.ACT.form('squat', {} as HTMLElement, {} as Event);
-    h = workout(plan);
-    expect(read(card(h, 'squat'))).toContain('Works your thighs and hips.');
-    app.ACT.form('squat', {} as HTMLElement, {} as Event);
+  it('names its muscles with the how-to, where someone looks for them', async () => {
+    const { exerciseSheet } = await import('../src/views/exercise');
+    expect(read(card(workout(plan), 'squat'))).not.toContain('hips');
+    expect(read(exerciseSheet('squat').body)).toContain('Works your thighs and hips.');
   });
   it('does not repeat the unit inside every empty box', () => {
     const h = workout(plan);
@@ -123,15 +120,10 @@ describe('the buttons of an exercise', () => {
       expect(c).toContain(`<h2 id="ex-${k}-n">`);
     }
   });
-  it('keep their words and their place when the how-to opens', () => {
+  it('are How to, Add set and Change', () => {
     const plan: Prescription[] = [['squat', 2, '5-8', 180]];
-    const row = (h: string) => [...h.matchAll(/<button class="ghost"[^>]*data-act="(?:form|addset|exchg)"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    const row = (h: string) => [...h.matchAll(/<button class="ghost"[^>]*data-act="(?:exshow|addset|exchg)"[^>]*>([^<]*)</g)].map((m) => m[1]);
     expect(row(workout(plan))).toEqual(['How to', 'Add set', 'Change']);
-    app.ACT.form('squat', {} as HTMLElement, {} as Event);
-    const h = workout(plan);
-    expect(row(h)).toEqual(['How to', 'Add set', 'Change']);
-    expect(h).toContain('data-act="form" data-k="squat" aria-expanded="true">How to<');
-    app.ACT.form('squat', {} as HTMLElement, {} as Event);
   });
 });
 

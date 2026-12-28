@@ -1,8 +1,6 @@
-import { existsSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { EX } from '../src/data/workouts';
 import { today } from '../src/util';
-import { EMPTY_KINDS, POSES, emptyArt, emptyState, exVisual, movementOf, poseArt } from '../src/illustrations';
+import { EMPTY_KINDS, emptyArt, emptyState, movementOf } from '../src/illustrations';
 import { progressAll } from './progressall';
 
 /** Drawn in the app's style: theme colours only (so light and dark both work), hidden from screen readers, nothing fetched. */
@@ -16,17 +14,6 @@ function expectOwnSvg(svg: string) {
 }
 
 describe('exercise visuals', () => {
-  it('every built-in exercise has its demo photo, so only the others need a drawing', () => {
-    for (const k of Object.keys(EX)) expect(existsSync(`public/demos/${k}.jpg`), k).toBe(true);
-    for (const k of Object.keys(EX)) expect(exVisual(k, EX[k].n, EX[k].m)).toBe('');
-  });
-
-  it('draws an exercise of your own, by how it moves', () => {
-    const v = exVisual('u:Goblet squat', 'Goblet squat', 'Your exercise');
-    expect(v).toContain('class="exart"');
-    expect(v).toContain('data-pose="squat"');
-  });
-
   it('reads the movement from the name', () => {
     const cases: Record<string, string> = {
       'Goblet squat': 'squat',
@@ -76,15 +63,6 @@ describe('exercise visuals', () => {
     expect(movementOf('Zercher', 'Your exercise')).toBe('stand');
   });
 
-  it('draws every pose cleanly', () => {
-    for (const p of POSES) expectOwnSvg(poseArt(p));
-  });
-
-  it('escapes nothing it should not: the name never goes into the drawing', () => {
-    const v = exVisual('u:<b>x</b> squat', '<b>x</b> squat', '<i>');
-    expect(v).not.toContain('<b>');
-    expect(v).not.toContain('<i>');
-  });
 });
 
 describe('empty states', () => {

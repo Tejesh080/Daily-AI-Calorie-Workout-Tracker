@@ -44,8 +44,8 @@ const THINGF = `
 precision highp float; varying vec3 N, P, W; varying float K; uniform vec4 S[${BALLS}];
 ${LIGHT}${DIM}
 void main(){
-  vec3 n=normalize(N), r=reflect(vec3(0.,0.,-1.),n); float f=pow(1.-max(n.z,0.),5.), steel=step(.5,K)*step(K,1.5), lime=step(1.5,K)*step(K,2.5), hide=step(2.5,K)*step(K,3.5), paint=step(3.5,K);
-  vec3 c=vec3(.018,.019,.021)*(1.-steel-lime-hide-paint)+steel*vec3(.20,.205,.21)+lime*vec3(.26,.46,.012)+hide*vec3(.030,.031,.034)+paint*vec3(.030,.032,.036);
+  vec3 n=normalize(N), r=reflect(vec3(0.,0.,-1.),n); float f=pow(1.-max(n.z,0.),5.), steel=step(.5,K)*step(K,1.5), lime=step(1.5,K)*step(K,2.5), hide=step(2.5,K)*step(K,3.5), paint=step(3.5,K)*step(K,4.5), latex=step(4.5,K);
+  vec3 c=vec3(.018,.019,.021)*(1.-steel-lime-hide-paint-latex)+steel*vec3(.20,.205,.21)+lime*vec3(.26,.46,.012)+hide*vec3(.030,.031,.034)+paint*vec3(.030,.032,.036)+latex*vec3(.36,.26,.15);
   float o=1.; for(int i=0;i<${BALLS};i++) if(S[i].w>0.&&S[i].z>W.z-.4) o*=dim(W,S[i],.62); o=mix(1.,o,1.-.6*steel);
   vec3 dif=vec3(.13,.14,.155)*(.6+.4*n.y)+vec3(1.62,1.59,1.52)*soft(dot(n,vec3(-.52,.60,.61)),.45)+vec3(.34)*soft(dot(n,vec3(.84,.16,.52)),.5)+vec3(.95)*soft(dot(n,vec3(.74,.30,-.60)),.1);
   float blur=mix(mix(.5,.18,steel),.34,paint), much=steel*(.42+.5*f)+(1.-steel)*(.03+.25*f)+paint*.02;
@@ -64,8 +64,8 @@ void main(){ float pool=1.-smoothstep(3.,13.,length(F)); vec3 c=vec3(.175,.18,.1
 
 export interface Man {
   canvas: HTMLCanvasElement;
-  /** Another exercise, and how brightly each muscle shines (in the order of GROUPS, 0 to 1). */
-  show(m: Motion, lit: number[]): void;
+  /** Another exercise, and how brightly each muscle shines (in the order of GROUPS, 0 to 1). Gives how long one rep takes, ms. */
+  show(m: Motion, lit: number[]): number;
   /** One picture, at a moment of the rep. */
   draw(ms: number): void;
   /** Turns him, in degrees from where the exercise is looked at. */
@@ -188,6 +188,7 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
         [y1, y2] = to(1),
         [z1, z2] = to(2);
       eye = [m.roll ? (x1 + x2) / 2 : 0, (y1 + y2) / 2, (z2 + (z1 < 2 ? -0.2 : z1)) / 2]; // from the floor up, unless he hangs
+      return repMs(m);
     },
     draw(ms) {
       const m = motion,

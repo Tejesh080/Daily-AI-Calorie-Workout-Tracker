@@ -1,5 +1,6 @@
 // What each exercise needs and how hard it works you, and the exercises that joined the 29 on 28 December 2026 (owner: "more workout ideas").
 // The facts are the app's own judgement: they say who can do an exercise, roughly what it burns (src/burn.ts) and what may stand in for it.
+import { hasKey } from '../util';
 import type { Exercise } from './workouts';
 
 export type Gear = 'dumbbells' | 'barbell' | 'bench' | 'cable' | 'machine' | 'bar' | 'band' | 'kettlebell' | 'chair';
@@ -35,7 +36,7 @@ export const FACTS: Record<string, Facts> = {
   dand: own('steady', 'middle'), baithak: own('steady', 'middle'), bandrow: f('steady', 'middle', 'band'), bandapart: f('light', 'small', 'band'),
 }; // prettier-ignore
 /** An exercise of the person's own is taken as an ordinary one that needs nothing. */
-export const factsOf = (k: string): Facts => (Object.hasOwn(FACTS, k) ? FACTS[k] : { gear: [], effort: 'steady', size: 'middle' });
+export const factsOf = (k: string): Facts => (hasKey(FACTS, k) ? FACTS[k] : { gear: [], effort: 'steady', size: 'middle' });
 
 /** No video yet: one is added only after it was watched, and plays in India and Australia. */
 export const MORE_EX: Record<string, Exercise> = {

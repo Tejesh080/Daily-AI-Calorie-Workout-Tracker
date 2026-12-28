@@ -134,11 +134,11 @@ describe('Strength on Progress', () => {
     S.lifts = { a: past('a', 0, [['bench', 1, '8-12', 90]], { bench: sets(1, 10, 20) }), b: past('b', 7, [['bench', 1, '8-12', 90]], { bench: sets(1, 10, 15) }) };
     expect(sessionPrs(S.lifts.a, Object.values(S.lifts), [['bench', 1, '8-12', 90]]).map((p) => p.r)).toEqual([20]);
   });
-  it('leaves holds out: a plank with a plate is no lift', () => {
+  it('leaves holds out: a plank with a plate is no lift', async () => {
     const p: Session['plan'] = [['plank', 1, '30-45 s', 45], ['bench', 1, '5-8', 150]];
     S.lifts = { a: past('a', 1, p, { plank: sets(1, 10, 45), bench: sets(1, 60, 8) }) };
     expect(progress.liftChoices().map((c) => c.k)).toEqual(['bench']);
-    expect(progress.liftHistory('plank')).toEqual([]);
+    expect((await import('../src/history')).liftHistory('plank')).toEqual([]);
   });
   it('is not shown to people who train at home or walk while no weight was lifted', () => {
     const p: Session['plan'] = [['pushup', 1, '5-15', 45]];
@@ -158,9 +158,9 @@ describe('Strength on Progress', () => {
     expect(h).not.toContain('Finish a workout to start');
     expect(h).toContain('Type the kilos you lift in a workout to see them here.');
   });
-  it('names a home exercise in its history', () => {
+  it('names a home exercise in its history', async () => {
     S.lifts = { a: past('a', 1, [['pushup', 1, '5-15', 45]], { pushup: sets(1, 10, 12) }) };
-    expect(progress.liftSheet('pushup').title).toBe('Push-up');
+    expect((await import('../src/views/exercise')).exerciseSheet('pushup').title).toBe('Push-up');
   });
 });
 

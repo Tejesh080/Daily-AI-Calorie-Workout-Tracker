@@ -649,10 +649,6 @@ act({
     inp.required = k === 'serv';
     inp.disabled = k !== 'serv';
   },
-  closesheet: () => closeSheet(),
-  sheetbg(_k, el, e) {
-    if (e.target === el) closeSheet();
-  },
 });
 
 forms({

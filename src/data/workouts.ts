@@ -2,7 +2,7 @@ import { MORE_EX, factsOf } from './moves';
 
 export interface Exercise { n: string; m: string; v: string; c: string[] }
 
-/** v = YouTube video id for the technique demo; demo photos live in public/demos/<key>.jpg */
+/** v = YouTube video id for the technique demo. The pictures are the 3D man’s (src/moves/pics.ts). */
 export const EX: Record<string, Exercise> = {
   bench: { n: 'Barbell bench press', m: 'Chest, triceps, shoulders', v: 'vcBig73ojpE', c: ['Eyes under the bar, shoulder blades pulled back and down', 'Feet flat on the floor, hands a little wider than your shoulders', 'Lower the bar to your lower chest, elbows about 45 degrees from your body, then press up'] },
   row: { n: 'Bent over barbell row', m: 'Back, biceps', v: 'rqTOAM8WoeM', c: ['Bend at the hips to about 45 degrees and keep your back flat', 'Pull the bar to your belly button, elbows going back', 'Lower it slowly, without swinging your body'] },
@@ -162,9 +162,8 @@ export const liftScore = (kg: number, reps: number) => e1rm(kg, reps) + (kg * Ma
 
 /**
  * Exercises for the home plan: no equipment, your own weight. Each has a real technique video (checked on 23 December
- * 2026: it may be shown in other apps, and plays in India and Australia) but no photo yet, so their drawing
- * (src/illustrations.ts) stands where the gym exercises have theirs. Muscles use the words src/muscles.ts knows, so
- * they count in sets per muscle.
+ * 2026: it may be shown in other apps, and plays in India and Australia). Muscles use the words src/muscles.ts knows, so they
+ * count in sets per muscle.
  */
 export const HOME_EX: Record<string, Exercise> = {
   pushup: { n: 'Push-up', m: 'Chest, triceps, shoulders', v: 'IODxDxX7oi4', c: ['Hands a little wider than your shoulders', 'Keep your body in one straight line and squeeze your bottom', 'Lower your chest until it is a fist away from the floor, then press up', 'Too hard? Put your hands on a bed or table'] },

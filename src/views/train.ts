@@ -1,7 +1,7 @@
 import { setMeter, weekBars } from './emblems';
 import { muscleCard, showBody } from './musclebody';
 import { openProgress } from './progress';
-import { ARM_MIN_MS, S, act, arm, canKeepPlaying, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, replaced, save, sheet, sheetDay, sheetView, toast, view } from '../app';
+import { ARM_MIN_MS, S, act, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, replaced, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
   followMove,
@@ -69,25 +69,24 @@ import {
   tookMinutes,
   type Beside,
 } from '../session';
-import { flash, makeLoop, reduced, rollDigits, scrollBehavior } from '../motion';
+import { flash, reduced, rollDigits, scrollBehavior } from '../motion';
 import { TELL_WORKOUT } from '../config';
 import { tellFirst } from './aifirst';
 import { aiOffered } from './pro';
-import { exThumb, exVisual, finishArt, movementOf, poseArt } from '../illustrations';
+import { exThumb, finishArt } from '../illustrations';
+import './exercise';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, dowOf, downSvg, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
 import { factsOf } from '../data/moves';
-import { EX, LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
+import { LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { isBarbell, plateText, warmupText } from '../plates';
 import { burst } from '../effects';
-import { askRestAlerts, haptic, isNative } from '../native';
-import { videoSrc } from '../video';
+import { askRestAlerts, haptic } from '../native';
 import { numEms } from './todaybits';
 
-const openEx = new Set<string>();
 /** Finished exercises opened to full size again, as "workout id|exercise key". Kept in memory only. */
 const openFin = new Set<string>();
 /** Opens a finished exercise to full size, or folds it again. Returns whether it is open now. */
@@ -97,10 +96,6 @@ export function toggleFold(s: Session, k: string): boolean {
   openFin.add(id);
   return true;
 }
-/** Videos playing now. Drawn again, one starts from the beginning, with its sound: closed when Train is left and when the workout ends. */
-const videoOn = new Set<string>();
-const photoOn = new Set<string>();
-
 /**
  * The element id of an exercise card. A custom exercise's key has spaces and a colon ("u:Cable fly"), which an id
  * must not have, so anything but letters, digits and "-" is written as _<hex>_. Two keys never share an id.
@@ -214,7 +209,7 @@ export function vTrain() {
     open = weekDoneIds(d);
   const exl = (k: string) =>
     p.s[k].x.length
-      ? `<ol class="exl">${p.s[k].x.map((x) => `<li>${exThumb(x[0], exOf(x[0]).n, exOf(x[0]).m, drawnOf(p.s[k].x.map((y) => y[0])))}<span>${esc(exOf(x[0]).n)}</span><span class="xs num">${setsReps(x[1], x[2])}</span></li>`).join('')}</ol>`
+      ? `<ol class="exl">${p.s[k].x.map((x) => `<li><button class="exo" data-act="exshow" data-k="${esc(x[0])}">${exThumb(x[0], exOf(x[0]).n, exOf(x[0]).m)}<span>${esc(exOf(x[0]).n)}</span><span class="xs num">${setsReps(x[1], x[2])}</span><span class="sr">. How to do it</span></button></li>`).join('')}</ol>`
       : '<p class="note">No exercises yet.</p>';
   // An empty session cannot be started: the button edits it instead. The next session's is the screen's main button.
   const goBtn = (k: string, main: boolean) => {
@@ -300,28 +295,6 @@ export function vSession(s: Session) {
   <div class="row del"><button class="ghost danger" data-act="discard">${isArmed('discard') ? 'Tap again to delete' : 'Delete workout'}</button></div></section>`;
 }
 
-/** The words on the demo button, and what a screen reader hears after them, so its spoken name starts with what is shown. */
-export function playerText(name: string, photo: boolean, online: boolean, hasPhotos = true) {
-  if (photo) return { shown: 'Start position', sr: `. Photos of ${name}, tap to hide them` };
-  return { shown: online ? 'Play video' : hasPhotos ? 'Offline: tap for photos' : 'Offline: no video now', sr: `: ${name}` };
-}
-
-function player(k: string) {
-  const e = exOf(k);
-  const src = videoSrc(e.v, isNative());
-  if (videoOn.has(k) && src)
-    return `<div class="player"><iframe src="${src}" title="${esc(e.n)} technique video" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
-  const pb = '<span class="pb"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></span>';
-  // No photo of it (a home exercise): the same picture to press, with its drawing.
-  if (!(k in EX)) {
-    const t = playerText(e.n, false, navigator.onLine, false);
-    return `<button class="player draw" data-act="vplay" data-k="${esc(k)}">${poseArt(movementOf(e.n, e.m))}<span class="ph">${t.shown}</span><span class="sr">${esc(t.sr)}</span>${pb}</button>`;
-  }
-  const photo = photoOn.has(k);
-  const t = playerText(e.n, photo, navigator.onLine);
-  return `<button class="player ${photo ? 'photo' : ''}" data-act="vplay" data-k="${esc(k)}"><i class="f0" style="background-image:url(demos/${esc(k)}.jpg)"></i><i class="f1" style="background-image:url(demos/${esc(k)}.jpg)"></i><span class="ph">${t.shown}</span><span class="sr">${esc(t.sr)}</span>${photo ? '' : pb}</button>`;
-}
-
 /** What comes after a set of an exercise in a pair: "No rest: go straight to Rope pushdown", "Then back to Biceps curl". */
 function ssLine(s: Session, k: string) {
   const plan = planOf(s),
@@ -396,8 +369,6 @@ function warmLine(k: string, sets: SetRow[]) {
 }
 
 /** The muscles of an exercise in a sentence: "thighs and glutes". */
-const worksWords = (m: string) => m.toLowerCase().replace(/, ([^,]+)$/, ' and $1');
-
 /**
  * What to do the first time, in words for someone who never trained: "First time: start light. One set is 5–8 in a row.
  * Stop when you could still do 2 more." The set is left out for a range typed in words ("as many as you can").
@@ -409,10 +380,6 @@ function firstTime(range: string, hold: boolean, bodyweight: boolean) {
     : [bodyweight ? '' : 'start light', n ? `one set is ${n} in a row` : '', 'stop when you could still do 2 more'];
   return `First time: ${parts.filter(Boolean).map((p, i) => (i ? p[0].toUpperCase() + p.slice(1) : p)).join('. ')}.`;
 }
-
-/** The small pictures of a workout are of one kind: where most of its exercises have no photo (at home), the plank is drawn too. */
-const drawnOf = (keys: readonly string[]) => keys.filter((k) => !(k in EX)).length * 2 > keys.length;
-const drawnIn = (s: Session) => drawnOf(planOf(s).map(([k]) => k));
 
 function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   const e = exOf(k),
@@ -434,8 +401,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
     if (kg != null && sets.some((x) => !x.ok && (+x.kg || 0) < kg))
       hint += `<button class="chip" data-act="usekg" data-k="${ek}|${kg}">Use ${kg}&nbsp;kg for ${sets.some((x) => x.ok) ? 'the sets left' : 'all sets'}</button>`;
   }
-  const open = openEx.has(k),
-    q = asked(s),
+  const q = asked(s),
     fin = sets.length > 0 && sets.every((x) => x.ok);
   // A finished exercise folds to its name and sets, in one button that opens it again. While its reps left question
   // is waiting for an answer it stays open, so the question is not hidden; it folds once that is answered or left.
@@ -444,12 +410,12 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}"><button class="exb" data-act="exopen" data-k="${ek}"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span><span class="exs num">${setsLine(sets, sec)}</span><span class="sr">. Open to change</span></button></div>`;
   // Read aloud, a card is a group with the exercise's name, and its buttons say whose they are.
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
-  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m, drawnIn(s))}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
+  return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n, e.m).replace('<span ', `<span data-act="exshow" data-k="${ek}" `)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
   ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
-  <div class="row exacts" style="margin-top:10px">${e.c.length ? `<button class="ghost" data-act="form" data-k="${ek}" aria-expanded="${open}">How to${of('do')}</button>` : ''}<button class="ghost" data-act="addset" data-k="${ek}">Add set${of('to')}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
-  ${open && e.c.length ? `<p class="note">Works your ${worksWords(e.m)}.</p>${e.v ? player(k) : exVisual(k, e.n, e.m)}<ul class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ul>${videoOn.has(k) ? `<button class="link" data-act="vstop" data-k="${ek}">Close video</button>` : !(k in EX) ? '' : `<button class="link" data-act="vphoto" data-k="${ek}">${photoOn.has(k) ? 'Hide photos' : 'Show photos instead'}</button>`}` : ''}${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
+  <div class="row exacts" style="margin-top:10px"><button class="ghost" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${of('do')}` : `History${of('of')}`}</button><button class="ghost" data-act="addset" data-k="${ek}">Add set${of('to')}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
+  ${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
 }
 
 /** The header: the tab's name and the last seven days, or the open workout's name and when it started. */
@@ -580,23 +546,6 @@ if (typeof document !== 'undefined') {
     m.textContent = `${elapsed(s.t0)} min`;
     m.hidden = !elapsed(s.t0);
   }, 20000);
-  // The start and end photos swap while one is on screen. The interval exists only then: it is cleared when the
-  // photo leaves the page, in the background and with reduced motion.
-  const slides = makeLoop(1300, {
-    has: () => !!document.querySelector('.player.photo'),
-    hidden: () => document.hidden,
-    tick: () =>
-      document.querySelectorAll('.player.photo').forEach((d) => {
-        d.classList.toggle('alt');
-        const p = d.querySelector('.ph');
-        if (p) p.textContent = d.classList.contains('alt') ? 'End position' : 'Start position';
-      }),
-  });
-  if (typeof MutationObserver === 'function' && document.body) {
-    new MutationObserver(slides.sync).observe(document.body, { childList: true, subtree: true });
-    document.addEventListener('visibilitychange', slides.sync);
-    slides.sync();
-  }
 }
 
 // ---------- finish summary ----------
@@ -700,7 +649,7 @@ function exchangeBody(plan: Prescription[], changing: string | null, acts: { to:
   const lost = done === 1 ? '1 done set' : `${done} done sets`;
   // A row waiting for its second tap says so in place of the muscles it works, in the colour of a delete button.
   const row = (k: string) =>
-    `<button class="ri to" data-act="${acts.to}" data-k="${k}"><b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}${chevSvg}</button>`;
+    `<button class="ri to expic" data-act="${acts.to}" data-k="${k}">${exThumb(k, LIB[k].n, LIB[k].m)}<b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}${chevSvg}</button>`;
   const list = (title: string, ks: string[]) => (ks.length ? `<p class="note" style="margin:12px 0 0">${title}</p><div class="res">${ks.map(row).join('')}</div>` : '');
   const ownArmed = isArmed(acts.own);
   const own = `<form data-form="${acts.own}" class="form exownf" novalidate><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Shrugs"></label><button class="ghost wide full${ownArmed ? ' danger' : ''}">${ownArmed ? `Tap again to swap and delete ${lost}` : 'Use this exercise'}</button></form>`;
@@ -1039,11 +988,10 @@ const cur = () => (S.active ? S.lifts[S.active] : null);
 const unticked = new Set<string>();
 /** Sets whose reps came from the tick and were not typed, so taking the tick off empties them again. */
 const filled = new Set<string>();
-// Leaving Train closes a video, and a past workout that was opened to fix it: it was finished all along, and its changes are saved.
+// Leaving Train closes a past workout that was opened to fix it: it was finished all along, and its changes are saved.
 if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
     if (/^#train\b/.test(location.hash)) return;
-    videoOn.clear();
     if (S && leavePast()) save();
   });
 /** A small pop on the set just ticked; the row is new after render, so it is found again by its key. */
@@ -1120,6 +1068,14 @@ act({
     const s = cur();
     if (s && sureToLose(s, chg, `exto|${k}`)) useExercise(k);
   },
+  // "Swap to this" on the page of an exercise (src/views/exercise.ts).
+  exswap(k) {
+    const [from, to] = cut(k, 1),
+      s = cur();
+    if (!s || (doneSets(s, from) && !arm(`exswap|${to}`, drawSheet('exercise', '[data-act="exswap"]')))) return;
+    chg = from;
+    useExercise(to);
+  },
   exdrop() {
     const s = cur();
     if (!s || !chg || !sureToLose(s, chg, 'exdrop')) return;
@@ -1135,11 +1091,6 @@ act({
     if (inProgress()) return go('train');
     startSession(k);
   },
-  form(k) {
-    if (openEx.has(k)) openEx.delete(k);
-    else openEx.add(k);
-    render(true);
-  },
   exopen(k) {
     const s = cur();
     if (!s) return;
@@ -1150,23 +1101,6 @@ act({
     } else toggleFold(s, k);
     render(true);
     reveal(document.getElementById(exDomId(k)));
-  },
-  vplay(k) {
-    if (photoOn.has(k)) photoOn.delete(k);
-    else if (navigator.onLine) videoOn.add(k);
-    else if (!(k in EX)) return refuse('You’re offline. The video plays once you have a connection');
-    else photoOn.add(k);
-    render(true);
-  },
-  vstop(k) {
-    videoOn.delete(k);
-    render(true);
-  },
-  vphoto(k) {
-    videoOn.delete(k);
-    if (photoOn.has(k)) photoOn.delete(k);
-    else photoOn.add(k);
-    render(true);
   },
   tickset(k) {
     const [ex, i] = cut(k, 1);
@@ -1197,7 +1131,6 @@ act({
     if (x.ok) {
       haptic('tap');
       unticked.delete(id);
-      if (!canKeepPlaying()) videoOn.clear(); // it would start again from the beginning, with its sound
       if ((x.r === '' || x.r == null) && top) {
         x.r = top;
         filled.add(id);
@@ -1285,7 +1218,6 @@ act({
       return refuse(again ? 'Tick the sets you did. To remove this workout, tap Delete workout.' : 'Tick the sets you did first. If you did none, tap Delete workout.');
     finishSession(s);
     stopRest();
-    videoOn.clear();
     save();
     haptic('success');
     if (again) {
@@ -1303,7 +1235,6 @@ act({
     if (S.active) deleteSession(S.active);
     S.active = null;
     stopRest();
-    videoOn.clear();
     save();
     if (again) {
       openProgress('activity');

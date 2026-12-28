@@ -58,8 +58,8 @@ describe('a rep range as typed', () => {
   });
   it('never reaches the page as code', () => {
     progSetPrescription('UA', 'bench', 4, '8 a <img src=x>', 90);
-    expect(vTrain()).not.toContain('<img');
-    expect(vTrain()).toContain('&lt;img');
+    expect(vTrain()).not.toContain('<img src=x');
+    expect(vTrain()).toContain('&lt;img src=x');
   });
 });
 

@@ -1,0 +1,10 @@
+// The still pictures of the exercises, drawn with the app's own 3D man by scripts/moves/stills.mjs. The small ones stand in every list; the
+// pairs (first and second pose beside each other) on an exercise's own page until he moves there, and where a phone cannot move him.
+const urls = (all: Record<string, string>) => new Map(Object.entries(all).map(([path, url]) => [path.split('/').pop()!.slice(0, -5), url]));
+const SMALL = urls(import.meta.glob('./pics/*.webp', { eager: true, query: '?url', import: 'default' })),
+  PAIRS = urls(import.meta.glob('./pairs/*.webp', { eager: true, query: '?url', import: 'default' }));
+
+/** The address of the small picture of an exercise of the library, or ''. */
+export const picOf = (k: string) => SMALL.get(k) ?? '';
+/** The address of its two poses, or ''. */
+export const pairOf = (k: string) => PAIRS.get(k) ?? '';

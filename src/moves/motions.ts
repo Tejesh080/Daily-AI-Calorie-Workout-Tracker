@@ -3,7 +3,7 @@
 import { LONG, rad, type Foot, type Key, type V3 } from './bones';
 import { hack, hipPads, holds, kneePads, ledge, levers, press, pressSeat, rowSeat, seat, shinRoll, sole, thighPad, thighRolls, wall } from './machines';
 import type { Beat, Motion } from './play';
-import { BOX, HIGH, PAD, band, boxAt, cable, chairAt, crossBench, line, other, slab, sloped, twoCables, type Prop } from './props';
+import { BOX, HIGH, PAD, acrossBand, band, boxAt, cable, chairAt, crossBench, line, slab, sloped, twoCables, type Prop } from './props';
 
 // ---------- what many of them share ----------
 type Pose = Omit<Key, 'grip' | 'elbow' | 'thumb'>;
@@ -128,9 +128,9 @@ export const MOTION: Record<string, Motion> = {
     props: [band(sole, (h) => h.pts.grip)], yaw: 58, pitch: 9, ...lift(1100, 350, 1600, 350),
     keys: [[6, 1, -3.7, 4.35, -8], [-3, 1.75, -0.6, 4.1, 14]].map(([lean, x, y, z, b]) => key({ hips: [0.9, 1], lean, look: -4, foot: { x: 1.1, y: -6.6, z: 0.95, out: 0, heel: -82, bend: 0 }, knee: [0.2, 0, 1], back: b }, { grip: [x, y, z], elbow: [0.4, 1, -0.4], thumb: [0, -0.2, 1] })),
   },
-  bandapart: { props: [(_, l, r) => [line(l.pts.grip, other(r.pts.grip), 0.13, 'cord', 0.45)]], yaw: 30, pitch: 6, ...lift(1100, 400, 1600, 350), keys: [key({ ...tall(1.6), back: -8 }, { arm: [6, 88, 6], elbow: [1, 0, -0.2], thumb: IN }), key({ ...tall(1.6), back: 14 }, { arm: [73, 88, 6], elbow: [0.2, 1, -0.3], thumb: FRONT })] },
+  bandapart: { props: [acrossBand], yaw: 30, pitch: 6, ...lift(1100, 400, 1600, 350), keys: [key({ ...tall(1.6), back: -8 }, { arm: [6, 88, 6], elbow: [1, 0, -0.2], thumb: IN }), key({ ...tall(1.6), back: 14 }, { arm: [73, 88, 6], elbow: [0.2, 1, -0.3], thumb: FRONT })] },
   pullup: {
-    props: ['pullbar', (_, l) => [0.22, -0.22].map((x) => line([x, -0.25, HIGH - 0.15], [x * 2.2, l.pts.knee[1] + 0.75, l.pts.knee[2] - 0.68], 0.11, 'cord', 0.5))], yaw: 40, pitch: 2, ...lift(1300, 350, 1900, 450),
+    props: ['pullbar', (_, l) => [0.22, -0.22].map((x) => line([x, -0.25, HIGH - 0.15], [x * 2.2, l.pts.knee[1] + 0.75, l.pts.knee[2] - 0.68], 0.12, 'band', 0.5))], yaw: 40, pitch: 2, ...lift(1300, 350, 1900, 450),
     keys: [key({ ...hang(free(-3, 52, 112, 20)), hips: [0.35, 8.35] }, { grip: [3.05, -0.1, HIGH], elbow: [1, 0.1, -0.2], thumb: IN }), key({ ...hung(free(-3, 58, 116, 20)) }, { grip: [3.05, -0.1, HIGH], elbow: [0.75, 0.25, -1], thumb: IN })],
   },
   fullpullup: { props: ['pullbar'], yaw: 146, pitch: 2, ...lift(1300, 350, 1900, 450), keys: [key(hang(), { grip: [3.05, -0.1, HIGH], elbow: [1, 0.1, -0.2], thumb: IN }), key(hung(), { grip: [3.05, -0.1, HIGH], elbow: [0.75, 0.25, -1], thumb: IN })] },
