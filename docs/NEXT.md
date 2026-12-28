@@ -20,6 +20,8 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 **The owner's six points of 27 December 2026** are on main and live (`8aaefff`): no light that moves over cards, no flash of the +, no "Move, copy or save", icons in Settings, a new swipe on foods, and Micronutrients with tiles, a dial and a page for each: `docs/superpowers/specs/2026-12-27-micronutrients-design.md`. The clean-up of the same day went before them (`7a40660`).
 
+**The muscles in 3D** (owner, 28 December 2026: “keep the premium look and put it on main”): the card "Muscles this week" on Train shows each trained muscle on a dark metal body, lit in lime, in a ring of liquid that counts its sets. It plays once when it comes into sight. Not yet seen on a real phone. How the pictures are made: `scripts/muscles_3d/README.md`; the rules: `docs/rules/design.md`.
+
 **A daily check** of the website and the server runs on GitHub (Daily check in the Actions tab) and writes to the owner when something is down.
 
 **Android first, iOS waits** (owner, 27 December 2026). My plan and Groceries are gone, the protein target, the weight steps and the search are put right, and the Android check proves more: `docs/superpowers/specs/2026-12-27-what-earns-its-place.md`. What stands between the app and the store is in `docs/RELEASE_CHECKLIST.md`, nearly all of it for the owner. After that: plain everyday dishes in Explore, if the owner wants them, then the iPhone app (`docs/superpowers/specs/2026-12-27-iphone-app-design.md`).

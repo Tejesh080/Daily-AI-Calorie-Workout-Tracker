@@ -401,7 +401,7 @@ describe('the other screens in the warm paper system', () => {
     expect(css).toMatch(/\.tf\{stop-color:var\(--eaten\)\}\.tf\.over\{stop-color:var\(--over\)\}\.tf\.pro\{stop-color:var\(--pro\)\}\.tf\.wt\{stop-color:var\(--water\)\}/);
     expect(at('.tline')).toMatch(/stroke:var\(--pro\)/);
     expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
-    expect(at('.mring .v')).toMatch(/stroke:var\(--pro\)/);
+    expect(at('.mring')).toContain('--c:var(--pro)');
     // The nutrients line and what to keep low: orange at or near a limit, red past it, grey otherwise. A jar is lime once it is full.
     expect(at('.ndot')).toContain('background:var(--eaten)');
     expect(at('.nfoot.over .ndot')).toBe('background:var(--over)');
