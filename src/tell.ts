@@ -14,17 +14,22 @@ export interface TellOther { name: string; min: number | ''; keep: boolean }
 
 const WORD: Record<string, number> = Object.fromEntries('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i) => [w, i + 1]));
 const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 };
-/** Every number in what was said, in digits or in words: "forty two" is 42. */
+/** Hindi as it is typed in English letters: the weights people load. Without “saath”, which is also “with”. */
+const HINDI: Record<string, number> = { das: 10, pandrah: 15, bees: 20, pachees: 25, pachis: 25, tees: 30, paintees: 35, chalis: 40, chaalis: 40, paintalis: 45, pachas: 50, pachaas: 50, sattar: 70, assi: 80, nabbe: 90, sau: 100 };
+/** Every number in what was said, in digits or in words: "forty two" is 42, "forty two point five" 42.5, "pachaas" 50, "४०" 40. */
 export function numbersIn(text: string): Set<number> {
   const out = new Set<number>();
+  text = text.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966));
   for (const m of text.matchAll(/\d+(?:[.,]\d+)?/g)) out.add(parseFloat(m[0].replace(',', '.')));
   const w = text.toLowerCase().split(/[^a-z]+/);
   w.forEach((x, i) => {
-    if (WORD[x]) out.add(WORD[x]);
-    if (TENS[x]) {
-      out.add(TENS[x]);
-      if (TENS[x] < 100 && WORD[w[i + 1]] < 10) out.add(TENS[x] + WORD[w[i + 1]]);
-    }
+    const two = TENS[x] < 100 && WORD[w[i + 1]] < 10,
+      n = WORD[x] ?? HINDI[x] ?? (two ? TENS[x] + WORD[w[i + 1]] : TENS[x]);
+    if (!n) return;
+    out.add(n);
+    if (two) out.add(TENS[x]);
+    const after = i + (two ? 2 : 1);
+    if (w[after] === 'point' && WORD[w[after + 1]] < 10) out.add(n + WORD[w[after + 1]] / 10);
   });
   return out;
 }
@@ -39,9 +44,11 @@ export function tellRows(told: Told, said: string): { moves: TellMove[]; others:
     const sets = m.sets.map((s): SetRow => ({ kg: s.kg ?? '', r: s.r ?? '', ok: 1 })),
       // As said, or in pounds to the nearest half kilo.
       worked = m.sets.find((s) => s.kg != null && !heard.some((n) => Math.abs(n - s.kg!) < 0.01 || Math.abs(n * 0.45359237 - s.kg!) <= 0.26))?.kg ?? 0,
-      same = moves.find((x) => x.k === k && x.timed === m.timed);
+      // Named without a number: a plank is asked for its seconds, not for reps.
+      timed = m.timed || (m.sets.every((s) => s.r == null) && isTimed(newRow(k, m.name)[2])),
+      same = moves.find((x) => x.k === k && x.timed === timed);
     if (same) Object.assign(same, { sets: [...same.sets, ...sets], worked: same.worked || worked });
-    else if (!moves.some((x) => x.k === k)) moves.push({ k, timed: m.timed, sets, gone: [], keep: true, worked });
+    else if (!moves.some((x) => x.k === k)) moves.push({ k, timed, sets, gone: [], keep: true, worked });
   }
   return { moves, others: told.others.map((o) => ({ name: o.name, min: o.min ?? '', keep: true })) };
 }

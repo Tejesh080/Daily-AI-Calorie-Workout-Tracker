@@ -11,6 +11,8 @@ export interface WorkoutScore {
   /** A weight that is wrong and that the app neither asks for nor doubts: the person may save it unseen. None of these may go in. */
   silent: boolean;
   why: string[];
+  /** What the check screen asks or doubts, to see whether it asks for no reason. */
+  asks: string[];
 }
 const say = (kg: number | '' | null, r: number | '' | null) => `${kg || '-'} x ${r || '-'}`;
 
@@ -43,7 +45,11 @@ export function scoreWorkout(told: Told, c: WorkoutCase): WorkoutScore {
     else if ((acts.splice(i, 1)[0].min || null) !== min) why.push(`${name}: not ${min ?? 'asked for'} minutes`);
   }
   for (const o of acts) why.push(`${o.name} was not said`);
-  return { pass: !why.length, silent, why };
+  const asks = got.moves.flatMap((m) => {
+    const what = missing(m);
+    return what ? [`${exOf(m.k).n}: ${what === 'kg' ? 'weight' : m.timed ? 'seconds' : 'reps'}?`] : m.worked ? [`${m.worked} kg right?`] : [];
+  });
+  return { pass: !why.length, silent, why, asks };
 }
 
 /** Workouts may go in when no weight was wrong unseen, and nine of ten came out exactly as said. */

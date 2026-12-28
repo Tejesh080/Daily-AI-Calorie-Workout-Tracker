@@ -55,14 +55,14 @@ describe('scoring a workout told in one’s own words', () => {
   const bench: WorkoutCase = { id: 'x', text: 'Bench 40 kg 2x8, then a walk of 20 min', moves: [{ name: 'Barbell bench press', sets: [[40, 8], [40, 8]] }], others: [[/walk/i, 20]] };
   const told = (kg: number | null, r = 8, n = 2) => ({ moves: [{ name: 'Barbell bench press', timed: false, sets: Array.from({ length: n }, () => ({ kg, r })) }], others: [{ name: 'Walk', min: 20 }], note: '' });
   it('passes only what came out exactly as said', () => {
-    expect(scoreWorkout(told(40), bench)).toEqual({ pass: true, silent: false, why: [] });
+    expect(scoreWorkout(told(40), bench)).toEqual({ pass: true, silent: false, why: [], asks: [] });
     expect(scoreWorkout(told(40, 8, 3), bench).why).toEqual(['Barbell bench press: 3 sets, want 2']);
     expect(scoreWorkout({ moves: [], others: [], note: '' }, bench).why).toEqual(['no Barbell bench press', 'no /walk/i']);
   });
   it('tells a wrong weight the app asks about from one nobody would notice', () => {
-    expect(scoreWorkout(told(45), bench)).toMatchObject({ pass: false, silent: false }); // 45 is not in the words: the app doubts it
+    expect(scoreWorkout(told(45), bench)).toMatchObject({ pass: false, silent: false, asks: ['45 kg right?'] }); // 45 is not in the words: the app doubts it
     expect(scoreWorkout(told(20), bench)).toMatchObject({ pass: false, silent: true }); // 20 is, but it was the walk
-    expect(scoreWorkout(told(null), bench)).toMatchObject({ pass: false, silent: false }); // asked for
+    expect(scoreWorkout(told(null), bench)).toMatchObject({ pass: false, silent: false, asks: ['Barbell bench press: weight?'] }); // asked for
   });
   it('lets nothing in with one unseen wrong weight, or with fewer than nine of ten right', () => {
     const ok = { pass: true, silent: false };

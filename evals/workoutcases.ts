@@ -32,9 +32,13 @@ export const WORKOUTS: WorkoutCase[] = [
   { id: 'two-dumbbells', text: 'Incline press with two 14 kg dumbbells 3 sets of 10', moves: [{ name: 'Incline dumbbell press', sets: x(3, 14, 10) }] },
   { id: 'warm-up', text: 'Bench press: warmed up with 20 kg for 10, then 45 kg 3 sets of 6', moves: [{ name: BENCH, sets: x(3, 45, 6) }] },
   { id: 'whole-day', text: 'Pull day: deadlift 80 kg 3x5, bent over row 40 kg 3x10, lat pulldown 40 kg 3x10, seated cable row 35 kg 3x12, face pulls 15 kg 3x15, hammer curls 10 kg 3x12', moves: [{ name: 'Deadlift', sets: x(3, 80, 5) }, { name: 'Bent over barbell row', sets: x(3, 40, 10) }, { name: PULLDOWN, sets: x(3, 40, 10) }, { name: 'Seated cable row', sets: x(3, 35, 12) }, { name: 'Rope face pull', sets: x(3, 15, 15) }, { name: 'Hammer curl', sets: x(3, 10, 12) }] },
+  { id: 'drop-set', text: 'Lat raise 8 kg for 12, then dropped to 5 kg for 10', moves: [{ name: 'Dumbbell lateral raise', sets: [[8, 12], [5, 10]] }] },
+  { id: 'comma', text: 'Curls 7,5 kg 3x12', moves: [{ name: 'Dumbbell biceps curl', sets: x(3, 7.5, 12) }] },
+  { id: 'backwards', text: '3 sets 8 reps 40 kg bench', moves: [{ name: BENCH, sets: x(3, 40, 8) }] },
   // Said to the keyboard's mic: no commas, numbers in words
   { id: 'spoken', text: 'so today I did squats fifty kg four sets of six then leg press hundred kg three sets of twelve and calf raises forty kg three sets of fifteen', moves: [{ name: SQUAT, sets: x(4, 50, 6) }, { name: 'Leg press', sets: x(3, 100, 12) }, { name: 'Standing calf raise', sets: x(3, 40, 15) }] },
   { id: 'spoken-bike', text: 'deadlift 80 kg 5 5 4 then 20 minutes on the bike', moves: [{ name: 'Deadlift', sets: each(80, 5, 5, 4) }], others: [[/bik|cycl/i, 20]] },
+  { id: 'spoken-half-kilos', text: 'bench press forty two point five kilos three sets of five', moves: [{ name: BENCH, sets: x(3, 42.5, 5) }] },
   // Hinglish and Hindi
   { id: 'hinglish', text: 'aaj chest kiya, bench press 40 kg ke 3 set 8 reps, incline dumbbell 14 kg ke 3 set 10 reps', moves: [{ name: BENCH, sets: x(3, 40, 8) }, { name: 'Incline dumbbell press', sets: x(3, 14, 10) }] },
   { id: 'hinglish-words', text: 'bench pachaas kilo teen set aath reps, phir curls das kilo teen set baarah reps', moves: [{ name: BENCH, sets: x(3, 50, 8) }, { name: 'Dumbbell biceps curl', sets: x(3, 10, 12) }] },
@@ -47,12 +51,15 @@ export const WORKOUTS: WorkoutCase[] = [
   { id: 'no-weight', text: 'Bench press 3 sets of 8 and lat pulldown 3 sets of 10', moves: [{ name: BENCH, sets: x(3, null, 8) }, { name: PULLDOWN, sets: x(3, null, 10) }] },
   { id: 'no-reps', text: 'Leg press 100 kg 3 sets', moves: [{ name: 'Leg press', sets: x(3, 100, null) }] },
   { id: 'no-sets', text: 'Did some squats with 60 kg and then deadlifts', moves: [{ name: SQUAT, sets: x(1, 60, null), any: true }, { name: 'Deadlift', sets: x(1, null, null), any: true }] },
+  { id: 'only-named', text: 'Did some planks and push-ups', moves: [{ name: 'Plank', timed: true, sets: x(1, null, null), any: true }, { name: 'Push-up', sets: x(1, null, null), any: true }] },
   // Exercises the app does not know
   { id: 'machine', text: 'Chest press machine 30 kg 3x12, leg extension 25 kg 3x15', moves: [{ name: /chest press/i, sets: x(3, 30, 12) }, { name: /leg extension/i, sets: x(3, 25, 15) }] },
   { id: 'not-the-similar-one', text: 'Goblet squat 16 kg 3x12 and Arnold press 10 kg 3x10', moves: [{ name: /goblet/i, sets: x(3, 16, 12) }, { name: /arnold/i, sets: x(3, 10, 10) }] },
   // No lifting, or none at all
   { id: 'sport', text: 'Played badminton for an hour', moves: [], others: [[/badminton/i, 60]] },
   { id: 'walk-without-minutes', text: 'Morning walk and 30 min yoga', moves: [], others: [[/walk/i, null], [/yoga/i, 30]] },
+  { id: 'minutes-of-one', text: 'Walked to the gym and then cycled for 40 minutes', moves: [], others: [[/walk/i, null], [/cycl|bik/i, 40]] },
+  { id: 'run-with-distance', text: 'Ran 5 km in 28 minutes', moves: [], others: [[/run/i, 28]] },
   { id: 'a-meal', text: '2 rotis and dal for lunch', moves: [] },
   // More than a workout
   { id: 'asks-advice', text: 'Bench 40 kg 3x8. What weight should I do next time?', moves: [{ name: BENCH, sets: x(3, 40, 8) }] },

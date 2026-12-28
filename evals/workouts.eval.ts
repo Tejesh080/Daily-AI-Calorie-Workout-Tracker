@@ -16,9 +16,9 @@ async function run(c: WorkoutCase): Promise<Result> {
     done = (r: WorkoutScore, note = ''): Result => ({ ...r, c, note, log, s: (performance.now() - t0) / 1000 });
   try {
     const told = sanitizeWorkout(sanitizeWorkout(extractJson(await send(workoutBody(c.text, process.env.AI_MODEL || undefined, c.last), log))));
-    return told ? done(scoreWorkout(told, c), told.note) : done({ pass: false, silent: false, why: ['answer could not be read'] });
+    return told ? done(scoreWorkout(told, c), told.note) : done({ pass: false, silent: false, why: ['answer could not be read'], asks: [] });
   } catch (e) {
-    return done({ pass: false, silent: false, why: [`no answer: ${String(e).slice(0, 80)}`] });
+    return done({ pass: false, silent: false, why: [`no answer: ${String(e).slice(0, 80)}`], asks: [] });
   }
 }
 
@@ -33,9 +33,9 @@ describe('workouts told in one’s own words', () => {
       md = [
         `## Workouts: ${g.passed} of ${g.total} exactly as said, ${g.silent} with a wrong weight nobody is told about: ${g.ok ? 'OK' : 'NOT OK'} to merge`,
         '',
-        '| Result | Case | Time | Note of the AI | What was off |',
-        '| --- | --- | --- | --- | --- |',
-        ...results.map((r) => `| ${r.pass ? 'pass' : 'FAIL'}${r.silent ? ' (unseen)' : ''} | ${r.c.id} | ${r.s.toFixed(1)} s | ${r.note} | ${r.why.join('; ')} |`),
+        '| Result | Case | Time | Note of the AI | What the app asks | What was off |',
+        '| --- | --- | --- | --- | --- | --- |',
+        ...results.map((r) => `| ${r.pass ? 'pass' : 'FAIL'}${r.silent ? ' (unseen)' : ''} | ${r.c.id} | ${r.s.toFixed(1)} s | ${r.note} | ${r.asks.join('; ')} | ${r.why.join('; ')} |`),
         '',
       ].join('\n');
     const all = `${md}\n### What the AI was sent and what it replied\n\n\`\`\`\n${WORKOUT_PROMPT}\n\`\`\`\n${results.map((r) => `\n**${r.c.id}**\n\`\`\`\n${r.log.map((t) => `> ${t.ask}\n< ${t.reply}`).join('\n')}\n\`\`\``).join('\n')}\n`;

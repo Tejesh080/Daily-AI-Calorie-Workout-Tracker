@@ -82,6 +82,7 @@ describe('what the server asks and makes of the answer', () => {
     expect(got.moves).toEqual([
       { name: 'Deadlift', timed: false, sets: [{ kg: 61, r: 5 }, { kg: 62.5, r: 5 }, { kg: null, r: 4 }, { kg: null, r: null }] },
       { name: 'Plank', timed: true, sets: [{ kg: null, r: 60 }] },
+      { name: 'Curl', timed: false, sets: [{ kg: null, r: null }] }, // named and nothing more: kept, and asked about
       { name: 'b Leg extension /b', timed: false, sets: [{ kg: null, r: null }] },
     ]);
     expect(got.others).toEqual([{ name: 'Walk', min: 20 }, { name: 'Yoga', min: null }]);
@@ -97,6 +98,9 @@ describe('what the server asks and makes of the answer', () => {
 describe('the rows to check', () => {
   it('hear a number in digits and in words', () => {
     expect([...tell.numbersIn('forty two kilos, 3 sets of eight, 62,5')].sort((a, b) => a - b)).toEqual([2, 3, 8, 40, 42, 62.5]);
+    expect([...tell.numbersIn('forty two point five')]).toEqual(expect.arrayContaining([42, 42.5]));
+    for (const [said, n] of [['bench pachaas kilo', 50], ['curls das kilo', 10], ['बेंच ४२.५ किलो', 42.5], ['hundred kilos', 100]] as const) expect(tell.numbersIn(said).has(n), said).toBe(true);
+    expect(tell.numbersIn('walk ke saath').size).toBe(0);
   });
   it('are the app’s exercises where it knows them, each once, and one’s own by name', () => {
     const { moves } = tell.tellRows({ moves: [...TOLD.moves, { name: 'bench press', timed: false, sets: reps(45, 5) }, { name: 'Chest press machine', timed: false, sets: reps(25, 10) }], others: [], note: '' }, `${SAID} 45 25`);
@@ -105,6 +109,9 @@ describe('the rows to check', () => {
   it('ask for a weight nobody said, but not for a plank, a push-up or an exercise of one’s own', () => {
     const { moves } = tell.tellRows({ moves: [{ name: 'Barbell bench press', timed: false, sets: reps(null, 8) }, { name: 'Push-up', timed: false, sets: reps(null, 15) }, { name: 'Plank', timed: true, sets: reps(null, 40) }, { name: 'Burpees', timed: false, sets: reps(null, 10) }, { name: 'Leg press', timed: false, sets: reps(100, null) }], others: [], note: '' }, '100');
     expect(moves.map(tell.missing)).toEqual(['kg', null, null, null, 'r']);
+    // Named without a number: a plank is asked for its seconds, a lift for its weight.
+    const none = tell.tellRows({ moves: ['Plank', 'Push-up', 'Deadlift'].map((name) => ({ name, timed: false, sets: reps(null, null) })), others: [], note: '' }, 'planks').moves;
+    expect(none.map((m) => [m.timed, tell.missing(m)])).toEqual([[true, 'r'], [false, 'r'], [false, 'kg']]);
   });
   it('doubt a weight that is not in the words, and one far beyond last time', () => {
     app.S.lifts.old = done(42.5);
