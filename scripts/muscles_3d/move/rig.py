@@ -30,5 +30,16 @@ bones=[c[0] for c in C]+[s[0] for s in S]; idx={q:i for i,q in enumerate(bones)}
 H=np.zeros((len(av),len(bones)))
 for j,nm in enumerate(names): H[:,idx[nm.split('.')[0]]]+=W[:,j]
 half=re[inv]; Hh=H[half]
+# The new skin in the armpit: its weights follow the edge it hangs on, each row farther in more calmly, down to one even line in the fold
+from scipy.ndimage import gaussian_filter1d as gs
+def calm(c,n):
+    if n<=0: return c
+    t=np.linspace(0,1,len(c))[:,None]; b_=c[0]*(1-t)+c[-1]*t; d=c-b_; return b_+gs(np.r_[-d[::-1][:-1],d,-d[::-1][1:]],n,axis=0)[len(c)-1:2*len(c)-1]
+K,*M=np.load('light2.sheets.npy').tolist(); at=len(Hh)-K*sum(M)
+for m in M:
+    E=Hh[at:at+m]/Hh[at:at+m].sum(1,keepdims=True); t=np.linspace(0,1,m)[:,None]; T=E[0]*(1-t)+E[-1]*t
+    for k in range(1,K):
+        w=k/(K-1); Hh[at+k*m:at+(k+1)*m]=np.maximum(0,calm(E,16*min(1,3*w))*(1-w)+T*w)
+    at+=K*m
 np.savez('w.npz',H=Hh,V=V,bones=np.array(bones)); json.dump({'C':C,'S':S},open('bones.json','w'))
 b=Hh.argmax(1); print({bones[i]:int((b==i).sum()) for i in range(len(bones))}); print(round(time.time()-t0,1))

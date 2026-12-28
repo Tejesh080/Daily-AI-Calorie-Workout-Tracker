@@ -24,13 +24,17 @@ if name=='light':
     ends=[i for i in range(n) if not ia[i] and (ia[i-1]!=ia[(i+1)%n])]; print('turns',[(i,q[i].round(2).tolist(),bool(ia[i-1]),bool(ia[(i+1)%n])) for i in ends], 'arm',ia.sum(),'back',(~ia).sum())
     ends.sort(key=lambda i:q[i][1]); fr,bk=ends; ring=lambda a,b:[(a+i)%n for i in range((b-a)%n+1)]
     A,B=ring(fr,bk),ring(bk,fr)[::-1]; assert ia[A[5]] and not ia[B[5]]; print(len(A),len(B),'apart at most',np.abs(q[A]-q[B]).max().round(4))
-    K=10; pts,tris,sd=[],[],[]; base=len(r); nr=[]
+    K=18; pts,tris,sd=[],[],[]; base=len(r); nr=[]; sizes=[]
+    from scipy.ndimage import gaussian_filter1d as gs
+    def calm(c,n): # the edge zigzags along the muscles; each row farther in follows it less closely, its two ends stay
+        if n<=0: return c
+        t=np.linspace(0,1,len(c))[:,None]; base_=c[0]*(1-t)+c[-1]*t; d=c-base_; return base_+gs(np.r_[-d[::-1][:-1],d,-d[::-1][1:]],n,axis=0)[len(c)-1:2*len(c)-1]
     for ch,s,nx in((A,1,-1.),(B,0,1.)):
         c=q[ch]; d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; t=(d/d[-1])[:,None]; T=c[0]*(1-t)+c[-1]*t; T[:,2]+=.10*np.sin(np.pi*t[:,0]); k0=base+sum(len(p) for p in pts); m=len(c)
-        G=np.stack([c*(1-w)+T*w for w in np.linspace(0,1,K+1)]); G=np.round(G*1500)/1500; pts.append(G.reshape(-1,3)); S=np.zeros((K+1,m),bool); S[:K,1:-1]=bool(s); sd.append(S.ravel())
+        G=np.stack([calm(c,14*min(1,3*w))*(1-w)+T*w for w in np.linspace(0,1,K+1)]); sizes.append(m); G=np.round(G*1500)/1500; pts.append(G.reshape(-1,3)); S=np.zeros((K+1,m),bool); S[:K,1:-1]=bool(s); sd.append(S.ravel())
         a=np.arange(K)[:,None]*m+np.arange(m-1)[None]+k0; quad=np.stack([a,a+1,a+m+1,a+m],-1).reshape(-1,4); tr=np.r_[quad[:,[0,1,2]],quad[:,[0,2,3]]]
         P=np.r_[V,np.concatenate(pts)]; N=np.cross(P[tr[:,1]]-P[tr[:,0]],P[tr[:,2]]-P[tr[:,0]]); ok=np.linalg.norm(N,axis=1)>1e-9; tr=tr[ok]; N=N[ok]
         if (N[:,0].sum()>0)!=(nx>0): tr=tr[:,::-1]
         tris.append(tr); nr.append(np.tile([nx,0,0],(len(G.reshape(-1,3)),1)))
     P=np.concatenate(pts); R=np.zeros((len(P),20),np.uint8); R16=R.view(np.int16); R16[:,:3]=np.round(P*1500); R[:,6]=10; R[:,7]=254; R16[:,4:7]=np.concatenate(nr)*32767; R[:,14]=120
-    np.r_[r.view(np.uint8).reshape(-1,20),R].tofile('light2.pts'); np.r_[F,*tris].astype(np.uint32).tofile('light2.tri'); np.save('light2.side.npy',np.r_[side,np.concatenate(sd)]); print('new points',len(P),'of',len(r))
+    np.r_[r.view(np.uint8).reshape(-1,20),R].tofile('light2.pts'); np.r_[F,*tris].astype(np.uint32).tofile('light2.tri'); np.save('light2.sheets.npy',np.array([K+1,*sizes])); np.save('light2.side.npy',np.r_[side,np.concatenate(sd)]); print('new points',len(P),'of',len(r))
