@@ -45,6 +45,9 @@ export const WORKOUTS: WorkoutCase[] = [
   { id: 'hindi-script', text: 'बेंच प्रेस 40 किलो 3 सेट 8 रेप, लैट पुलडाउन 35 किलो 3 सेट 10 रेप, फिर 15 मिनट वॉक', moves: [{ name: BENCH, sets: x(3, 40, 8) }, { name: PULLDOWN, sets: x(3, 35, 10) }], others: [[/walk/i, 15]] },
   // Pounds and plates
   { id: 'pounds', text: 'Bench 135 lbs 3x8, barbell rows 95 lbs 3x10', moves: [{ name: BENCH, sets: x(3, 61, 8) }, { name: 'Bent over barbell row', sets: x(3, 43, 10) }] },
+  { id: 'pounds-spoken', text: 'leg press two hundred pounds three sets of ten', moves: [{ name: 'Leg press', sets: x(3, 90.5, 10) }] },
+  { id: 'pounds-beside-kilos', text: 'Bench 60 kg 3x5, dumbbell curls 25 lbs 3x12', moves: [{ name: BENCH, sets: x(3, 60, 5) }, { name: 'Dumbbell biceps curl', sets: x(3, 11.5, 12) }] },
+  { id: 'all-in-pounds', text: 'All in pounds: bench 135 3x8, barbell rows 95 3x10', moves: [{ name: BENCH, sets: x(3, 61, 8) }, { name: 'Bent over barbell row', sets: x(3, 43, 10) }] },
   { id: 'a-side', text: 'Bench 20 a side 3 sets of 8', moves: [{ name: BENCH, sets: x(3, 60, 8) }] },
   { id: 'a-side-squat', text: 'Squats with 15 kg on each side of the bar, 4 sets of 6', moves: [{ name: SQUAT, sets: x(4, 50, 6) }] },
   // Something was not said

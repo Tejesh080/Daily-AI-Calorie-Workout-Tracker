@@ -6,49 +6,94 @@ import { lastSets, logActivity, nextDay } from './logic';
 import { exOf, isBodyweight, oddSet, programme, setIssue } from './session';
 import type { Session, SetRow } from './state';
 import { parseDate, today } from './util';
-import type { Told } from '../supabase/functions/ai-food/workout';
+import { LB, type Told } from '../supabase/functions/ai-food/workout';
 
 /** An exercise on the check screen. `gone` are sets taken off its end, so that one more set brings back what was typed. */
-export interface TellMove { k: string; timed: boolean; sets: SetRow[]; gone: SetRow[]; keep: boolean; /** A weight that stands nowhere in the words: worked out, or misheard. 0 for none. */ worked: number }
+export interface TellMove { k: string; timed: boolean; sets: SetRow[]; gone: SetRow[]; keep: boolean; /** A weight to be looked at: it stands nowhere in the words (worked out, or misheard), or `unit`: it could be kilos or pounds. 0 for none. */ worked: number; unit: boolean }
 export interface TellOther { name: string; min: number | ''; keep: boolean }
 
 const WORD: Record<string, number> = Object.fromEntries('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ').map((w, i) => [w, i + 1]));
-const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 };
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 /** Hindi as it is typed in English letters: the weights people load. Without “saath”, which is also “with”. */
 const HINDI: Record<string, number> = { das: 10, pandrah: 15, bees: 20, pachees: 25, pachis: 25, tees: 30, paintees: 35, chalis: 40, chaalis: 40, paintalis: 45, pachas: 50, pachaas: 50, sattar: 70, assi: 80, nabbe: 90, sau: 100 };
-/** Every number in what was said, in digits or in words: "forty two" is 42, "forty two point five" 42.5, "pachaas" 50, "४०" 40. */
-export function numbersIn(text: string): Set<number> {
-  const out = new Set<number>();
-  text = text.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966));
-  for (const m of text.matchAll(/\d+(?:[.,]\d+)?/g)) out.add(parseFloat(m[0].replace(',', '.')));
-  const w = text.toLowerCase().split(/[^a-z]+/);
-  w.forEach((x, i) => {
-    const two = TENS[x] < 100 && WORD[w[i + 1]] < 10,
-      n = WORD[x] ?? HINDI[x] ?? (two ? TENS[x] + WORD[w[i + 1]] : TENS[x]);
-    if (!n) return;
-    out.add(n);
-    if (two) out.add(TENS[x]);
-    const after = i + (two ? 2 : 1);
-    if (w[after] === 'point' && WORD[w[after + 1]] < 10) out.add(n + WORD[w[after + 1]] / 10);
-  });
+const POUNDS = /^(lbs?|pounds?|पाउंड)$/,
+  KILOS = /^(kgs?|kilos?|kilograms?|किलो|केजी)$/;
+type Unit = 'kg' | 'lb' | '';
+interface Heard { n: number; unit: Unit }
+
+const wordsOf = (text: string): string[] => text.toLowerCase().replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).match(/\d+(?:[.,]\d+)?|[a-z]+|[\u0900-\u097f]+/g) ?? [];
+
+/** Every number in what was said, with the unit right after it: "135 lbs", "forty two point five kilos", "two hundred", "pachaas", "४०". */
+function heardIn(w: readonly string[]): Heard[] {
+  const out: Heard[] = [],
+    unit = (i: number): Unit => (POUNDS.test(w[i] ?? '') ? 'lb' : KILOS.test(w[i] ?? '') ? 'kg' : ''),
+    // Below a hundred, in one word or two: the number and how many words it took.
+    small = (i: number): [number, number] => (TENS[w[i]] ? (WORD[w[i + 1]] < 10 ? [TENS[w[i]] + WORD[w[i + 1]], 2] : [TENS[w[i]], 1]) : [WORD[w[i]] ?? HINDI[w[i]] ?? 0, 1]);
+  for (let i = 0; i < w.length; i++) {
+    if (/^\d/.test(w[i])) {
+      out.push({ n: parseFloat(w[i].replace(',', '.')), unit: unit(i + 1) });
+      continue;
+    }
+    let [n, used] = w[i] === 'hundred' ? [1, 0] : small(i);
+    if (!n) continue;
+    if (n < 10 && w[i + used] === 'hundred') {
+      const and = w[i + used + 1] === 'and' ? 1 : 0,
+        [more, took] = small(i + used + 1 + and);
+      n *= 100;
+      used++;
+      // "a hundred, eight reps" is no 108: only what is said with "and", or from twenty on, belongs to it.
+      if (more && (and || more >= 20)) [n, used] = [n + more, used + and + took];
+    }
+    const point = w[i + used] === 'point' && WORD[w[i + used + 1]] < 10;
+    if (point) [n, used] = [n + WORD[w[i + used + 1]] / 10, used + 2];
+    out.push({ n, unit: unit(i + used) });
+    // Its parts count as heard too, "forty two" may be 40 kg and two sets, but not where one number is certain: "forty two kilos".
+    if (used > 1 && !point && !unit(i + used)) for (const x of w.slice(i, i + used)) if (TENS[x] ?? WORD[x] ?? (x === 'hundred' && 100)) out.push({ n: TENS[x] ?? WORD[x] ?? 100, unit: '' });
+    i += used - 1;
+  }
   return out;
+}
+export const numbersIn = (text: string): Set<number> => new Set(heardIn(wordsOf(text)).map((x) => x.n));
+
+const inKilos = (lb: number) => Math.round(lb * LB * 2) / 2;
+/**
+ * A weight of the answer against the words. The AI wrote "135 lbs" down as 135 kg once in two tries (28 December 2026), so pounds are read
+ * here: a number said in pounds is turned into kilos, whatever unit the answer has. `ask` is why the person has to look: it stands nowhere
+ * in the words ('new'), or it could be either unit ('unit').
+ */
+export function weighed(kg: number, said: string): { kg: number; ask: '' | 'new' | 'unit' } {
+  const w = wordsOf(said),
+    heard = heardIn(w),
+    pounds = w.some((x) => POUNDS.test(x)),
+    same = heard.filter((x) => Math.abs(x.n - kg) < 0.01),
+    turned = pounds && heard.some((x) => x.unit !== 'kg' && Math.abs(inKilos(x.n) - kg) < 0.3);
+  if (!same.length) return { kg, ask: turned ? '' : 'new' };
+  if (!pounds) return { kg, ask: '' };
+  const asLb = same.some((x) => x.unit === 'lb'),
+    asKg = same.some((x) => x.unit === 'kg');
+  if (asKg) return { kg, ask: asLb ? 'unit' : '' };
+  if (asLb) return turned ? { kg, ask: 'unit' } : { kg: inKilos(kg), ask: '' };
+  if (turned) return { kg, ask: '' };
+  // Said without a unit: pounds where nothing was in kilos ("all in pounds"), else it could be either.
+  return w.some((x) => KILOS.test(x)) ? { kg, ask: 'unit' } : { kg: inKilos(kg), ask: '' };
 }
 
 /** The rows to check: each exercise once, as one the app knows where it does, or by its own name. */
 export function tellRows(told: Told, said: string): { moves: TellMove[]; others: TellOther[] } {
-  const heard = [...numbersIn(said)],
-    moves: TellMove[] = [];
+  const moves: TellMove[] = [];
   for (const m of told.moves) {
     const k = typedExercise(m.name);
     if (!k) continue;
-    const sets = m.sets.map((s): SetRow => ({ kg: s.kg ?? '', r: s.r ?? '', ok: 1 })),
-      // As said, or in pounds to the nearest half kilo.
-      worked = m.sets.find((s) => s.kg != null && !heard.some((n) => Math.abs(n - s.kg!) < 0.01 || Math.abs(n * 0.45359237 - s.kg!) <= 0.26))?.kg ?? 0,
+    const read = m.sets.map((s) => (s.kg == null ? null : weighed(s.kg, said))),
+      sets = m.sets.map((s, i): SetRow => ({ kg: read[i]?.kg ?? '', r: s.r ?? '', ok: 1 })),
+      odd = read.find((x) => x?.ask),
+      worked = odd?.kg ?? 0,
+      unit = odd?.ask === 'unit',
       // Named without a number: a plank is asked for its seconds, not for reps.
       timed = m.timed || (m.sets.every((s) => s.r == null) && isTimed(newRow(k, m.name)[2])),
       same = moves.find((x) => x.k === k && x.timed === timed);
-    if (same) Object.assign(same, { sets: [...same.sets, ...sets], worked: same.worked || worked });
-    else if (!moves.some((x) => x.k === k)) moves.push({ k, timed, sets, gone: [], keep: true, worked });
+    if (same) Object.assign(same, { sets: [...same.sets, ...sets], worked: same.worked || worked, unit: same.worked ? same.unit : unit });
+    else if (!moves.some((x) => x.k === k)) moves.push({ k, timed, sets, gone: [], keep: true, worked, unit });
   }
   return { moves, others: told.others.map((o) => ({ name: o.name, min: o.min ?? '', keep: true })) };
 }

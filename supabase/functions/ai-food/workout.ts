@@ -20,12 +20,12 @@ export interface Told { moves: Move[]; others: Other[]; note: string }
 
 export const WORKOUT_PROMPT = `You write down a workout that someone tells you, for a training log used mostly by Indians. They may mix Hindi and English.
 Reply with JSON only, no other text, on one line, in exactly this shape:
-{"moves":[{"name":"Barbell bench press","sets":[{"kg":40,"reps":8},{"kg":40,"reps":8}]},{"name":"Plank","sets":[{"sec":40}]}],"others":[{"name":"Walk","min":20}],"note":""}
+{"moves":[{"name":"Barbell bench press","sets":[{"kg":40,"reps":8},{"kg":40,"reps":8}]},{"name":"Leg press","sets":[{"lb":180,"reps":12}]},{"name":"Plank","sets":[{"sec":40}]}],"others":[{"name":"Walk","min":20}],"note":""}
 Rules:
 - Write down only what they say. Never guess a weight, reps, seconds or minutes: leave out kg, reps, sec or min where it was not said. A number belongs only to what it was said for: in "a walk and 30 min yoga" the walk has no min. Add no exercise, no advice and no praise.
 - name: when it is one of these exercises, its name exactly as here: ${MOVES.join('; ')}. "Bench" is Barbell bench press, "shoulder press" Seated dumbbell shoulder press, "curls" Dumbbell biceps curl, "leg curls" and "hamstring curls" Lying leg curl, "squats" with a weight Barbell back squat and without one Bodyweight squat, "RDL" Romanian deadlift. Any other exercise keeps a short plain English name of its own (Chest press machine, Leg extension): never write a similar one from the list in its place.
 - sets: one entry for every single set, in order. "3 sets of 8", "3x8" and "8, 8, 8" are three entries. A weight said once counts for all sets of that exercise until another is said. Leave out sets they call a warm-up. An exercise told without its sets is still written down, with one empty entry: [{}].
-- kg: the weight in kilograms as they say it; for dumbbells the one number they say. A weight in pounds goes into lb instead of kg. Plates on a barbell "20 a side" are both sides and a bar of 20 kg: 60.
+- kg: the weight in kilograms as they say it; for dumbbells the one number they say. A weight in pounds (lb, lbs, pounds) goes into lb as they said it, never into kg. Plates on a barbell "20 a side" are both sides and a bar of 20 kg: 60.
 - sec: for something held, in seconds, in place of reps.
 - others: walks, runs, cycling, swimming, sport, yoga and classes, with min for minutes. Never among moves.
 - note: one short sentence only when their words can be read in two ways, otherwise "". Never use dashes as punctuation.

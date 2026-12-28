@@ -97,10 +97,25 @@ describe('what the server asks and makes of the answer', () => {
 
 describe('the rows to check', () => {
   it('hear a number in digits and in words', () => {
-    expect([...tell.numbersIn('forty two kilos, 3 sets of eight, 62,5')].sort((a, b) => a - b)).toEqual([2, 3, 8, 40, 42, 62.5]);
-    expect([...tell.numbersIn('forty two point five')]).toEqual(expect.arrayContaining([42, 42.5]));
+    expect([...tell.numbersIn('forty two kilos, 3 sets of eight, 62,5')].sort((a, b) => a - b)).toEqual([3, 8, 42, 62.5]);
+    expect([...tell.numbersIn('bench forty two sets')].sort((a, b) => a - b)).toEqual([2, 40, 42]); // 42, or 40 kg and two sets
+    expect([...tell.numbersIn('forty two point five')]).toEqual([42.5]); // 42 or 40 would be misheard
     for (const [said, n] of [['bench pachaas kilo', 50], ['curls das kilo', 10], ['बेंच ४२.५ किलो', 42.5], ['hundred kilos', 100]] as const) expect(tell.numbersIn(said).has(n), said).toBe(true);
     expect(tell.numbersIn('walk ke saath').size).toBe(0);
+    expect([tell.numbersIn('two hundred and twenty five').has(225), tell.numbersIn('a hundred eight reps').has(108), tell.numbersIn('one hundred twenty').has(120)]).toEqual([true, false, true]);
+  });
+  // The real AI wrote "Bench 135 lbs" down as 135 kg, and nothing on the screen said so (28 December 2026).
+  it('read pounds from the words, whatever unit the answer has', () => {
+    const at = (kg: number, said: string) => Object.values(tell.weighed(kg, said));
+    expect(at(135, 'Bench 135 lbs 3x8')).toEqual([61, '']); // left as pounds by the AI
+    expect(at(61, 'Bench 135 lbs 3x8')).toEqual([61, '']); // turned by it
+    expect(at(200, 'leg press two hundred pounds')).toEqual([90.5, '']);
+    expect(at(95, 'All in pounds: bench 135, rows 95')).toEqual([43, '']);
+    expect(at(60, 'Bench 60 kg, curls 25 lbs')).toEqual([60, '']);
+    expect(at(25, 'Bench 60 kg, curls 25 lbs')).toEqual([11.5, '']);
+    expect(at(40, 'Rows 40, bench 60 kg, curls 25 lbs')).toEqual([40, 'unit']); // said without a unit, between both
+    expect(at(25, 'Curls 25 kg, then 25 lbs')).toEqual([25, 'unit']);
+    expect(at(18, 'Bench 40 for 8')).toEqual([18, 'new']); // no pounds anywhere: 18 is not 40 lb
   });
   it('are the app’s exercises where it knows them, each once, and one’s own by name', () => {
     const { moves } = tell.tellRows({ moves: [...TOLD.moves, { name: 'bench press', timed: false, sets: reps(45, 5) }, { name: 'Chest press machine', timed: false, sets: reps(25, 10) }], others: [], note: '' }, `${SAID} 45 25`);

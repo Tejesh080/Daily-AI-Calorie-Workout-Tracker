@@ -26,7 +26,7 @@ on:
         description: "Instead, log meals in the real app with photos from the internet (evals/app.mjs). Kinds: label,button,pack,plate,dish,typed,fix,nofood"
         default: ''
       times:
-        description: How often each meal in the app
+        description: How often each meal in the app, or each workout
         default: '1'
       effort:
         description: For a try with more thinking in the app (low), empty as it is
@@ -79,6 +79,7 @@ jobs:
           ELEVENVOICE_BASE_URL: ${{ secrets.ELEVENVOICE_BASE_URL }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           EVAL_WEB: ${{ inputs.web && '1' || '' }}
+          TIMES: ${{ inputs.workouts && inputs.times || '1' }}
           ONLY_SET: ${{ inputs.workouts && 'workouts' || '' }}
         run: |
           if [ -z "$ELEVENVOICE_API_KEY_FOR_GPT" ] || [ -z "$ELEVENVOICE_BASE_URL" ]; then

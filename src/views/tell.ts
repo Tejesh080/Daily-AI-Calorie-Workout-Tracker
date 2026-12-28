@@ -115,7 +115,7 @@ function askHtml(m: TellMove, i: number) {
     last = what === 'kg' ? lastKg(m.k) : null;
   if (what)
     return `<div class="tlq"><p id="tlq${i}">You didn’t say the ${what === 'kg' ? 'weight. How much was it?' : m.timed ? 'time. How many seconds was it?' : 'reps. How many was it?'}</p><div class="row"><input data-tl="${i}|all|${what}" type="text" inputmode="decimal" autocomplete="off" maxlength="7" placeholder="${what === 'kg' ? 'kg' : m.timed ? 'Seconds' : 'Reps'}" aria-labelledby="tlq${i}">${last ? `<button type="button" class="ghost" data-act="telllast" data-k="${i}">Same as last time, ${last}&nbsp;kg</button>` : ''}</div></div>`;
-  const off = looksOff(m) || (m.worked ? `${m.worked} kg is not in your words. Is it right?` : '');
+  const off = looksOff(m) || (m.worked ? (m.unit ? `Was that ${m.worked} kg or ${m.worked} pounds? It is written down as kg.` : `${m.worked} kg is not in your words. Is it right?`) : '');
   return off ? `<p class="tlq">${esc(off)}</p>` : '';
 }
 
