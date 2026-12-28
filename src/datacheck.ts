@@ -20,7 +20,8 @@ function offTotal(es: Entry[]): boolean {
   const day = totals(es),
     shown = totals(byMeal(es).flatMap((m) => (SLOTS.includes(m.slot) ? m.es : [])));
   return day.some((_, i) => {
-    const sum = es.reduce((a, e) => a + (e.v[i] ?? 0), 0),
+    // Calories come first, and count in whole ones, as each row shows them (totals()).
+    const sum = es.reduce((a, e) => a + (i ? (e.v[i] ?? 0) : Math.round(e.v[0] ?? 0)), 0),
       room = Math.max(0.5, Math.abs(sum) * 1e-6);
     return !(Math.abs((day[i] ?? 0) - sum) <= room && Math.abs((shown[i] ?? 0) - sum) <= room);
   });

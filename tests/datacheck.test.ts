@@ -36,6 +36,14 @@ describe('numbers that cannot be right', () => {
       ),
     ).toEqual([]);
   });
+  // The day adds up the whole calories its rows show since 27 December 2026. This look still added the unrounded ones, and reported
+  // three times in a day that a total was wrong where nothing was.
+  it('are none where the calories of the rows are not whole: the day adds up what they show', () => {
+    for (const kcal of [100.4, 99.6, 33.333333]) {
+      const s = save((s) => (day(s).e = [1, 2, 3, 4, 5, 6].map((n) => food({ id: `f${n}`, slot: n % 2 ? 'b' : 'd', v: v(kcal) }))));
+      expect(brokenNumbers(s), String(kcal)).toEqual([]);
+    }
+  });
   const faults: [string, string, (s: State) => void][] = [
     ['calories that are not a number', 'food-number', (s) => (day(s).e[0].v[0] = NaN)],
     ['negative protein', 'food-number', (s) => (day(s).e[0].v[1] = -4)],
