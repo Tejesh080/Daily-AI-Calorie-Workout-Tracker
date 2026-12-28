@@ -6,45 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
 import { val } from '../src/nutrients';
 import { aiRow, rowVec } from '../src/ai';
-import { SYSTEM_PROMPT, lookupBody, readLabel, readMeal, type AiBody, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
+import { SYSTEM_PROMPT, lookupBody, readLabel, readMeal, type AiItem, type AiReply } from '../supabase/functions/ai-food/sanitize';
 import { CASES, type Case } from './cases';
 import { gate, score, type Got } from './score';
-
-const BASE = (process.env.ELEVENVOICE_BASE_URL ?? '').replace(/\/+$/, '');
-const KEY = BASE && (process.env.ELEVENVOICE_API_KEY_FOR_GPT ?? '');
+import { BASE, KEY, few, send, type Talk } from './send';
 
 setDB(JSON.parse(readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8')));
 
 const dataUrl = (file: string) => `data:image/jpeg;base64,${readFileSync(new URL(`./images/${file}`, import.meta.url)).toString('base64')}`;
-
-/** One exchange with the AI, kept for the report: what was sent and every word that came back. */
-interface Talk { ask: string; reply: string; s: number }
-
-/** One request as the Edge Function makes it, tried twice. Returns the model's text, and keeps the exchange. */
-async function send(body: AiBody, log: Talk[]): Promise<string> {
-  const t0 = performance.now();
-  const user = body.messages[body.messages.length - 1].content;
-  const ask = `${typeof user === 'string' ? user : `${(user as { text?: string }[])[0]?.text ?? ''} [with the photo]`}`;
-  let last = '';
-  for (let tries = 0; tries < 2; tries++) {
-    try {
-      const res = await fetch(`${BASE}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
-      if (!res.ok) {
-        last = `provider ${res.status}: ${(await res.text()).slice(0, 200)}`;
-        continue;
-      }
-      const out = await res.json();
-      const ch = out?.choices?.[0];
-      const text = `${String(ch?.message?.content ?? '')}${ch?.finish_reason && ch.finish_reason !== 'stop' ? ` [finish: ${ch.finish_reason}]` : ''}`;
-      log.push({ ask, reply: text, s: (performance.now() - t0) / 1000 });
-      return text;
-    } catch (e) {
-      last = String(e);
-    }
-  }
-  log.push({ ask, reply: `NO ANSWER: ${last}`, s: (performance.now() - t0) / 1000 });
-  throw new Error(last);
-}
 
 /** What the app would show for an answer: the totals of every item, using the app's own rows and sums. */
 function shown(reply: AiReply, grams?: number): Got {
@@ -70,21 +39,6 @@ async function run(c: Case): Promise<Result> {
   } catch (e) {
     return { c, pass: false, hard: !!c.hard, got: null, why: [`no answer: ${String(e).slice(0, 80)}`], s: secs(), log };
   }
-}
-
-/** Runs cases a few at a time, in the order given. */
-async function all(cases: Case[], at = 4): Promise<Result[]> {
-  const out: Result[] = new Array(cases.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: at }, async () => {
-      while (next < cases.length) {
-        const i = next++;
-        out[i] = await run(cases[i]);
-      }
-    }),
-  );
-  return out;
 }
 
 function report(results: Result[]) {
@@ -136,7 +90,7 @@ describe('the AI test set', () => {
   });
 
   it.skipIf(!KEY)('answers well enough for the change to go in', async () => {
-    const g = report(await all(CASES));
+    const g = report(await few(CASES, run));
     expect(g.hardFails, 'hard cases (labels) that failed').toBe(0);
     expect(g.passed, `cases right out of ${g.total} (70% needed)`).toBeGreaterThanOrEqual(Math.ceil(g.total * 0.7));
   });

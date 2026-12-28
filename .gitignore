@@ -19,7 +19,7 @@ keystore.properties
 cut90-upload*
 supabase/.env
 supabase/.temp/
-evals/report.md
+evals/report*.md
 __pycache__/
 *.pyc
 
