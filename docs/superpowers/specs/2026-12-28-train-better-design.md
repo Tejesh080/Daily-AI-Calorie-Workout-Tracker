@@ -1,6 +1,6 @@
 # Train, made better: design
 
-28 December 2026. For the owner to approve, then for any agent to build from. Nothing of it is built.
+28 December 2026. The owner said yes to Part 1 the same day, with the 3D man in place of the flat figure that stood here first (“doesn’t feel proper”). Part 3, which was the 3D man, is now in Part 1.
 
 ## Why
 
@@ -41,9 +41,11 @@ It has failed if a picture shows wrong form, if the AI gives somebody with chest
 |---|---|---|
 | Pictures from an AI image model, start and end (the owner's choice before, parked) | Look like photos | Two for each of 74 exercises, form errors in hands and joints, no movement, one style is hard to hold |
 | Bought or open sets of pictures and clips | Fast | Look like every other app. The rights to the pictures of the best known open set were asked about and are not clear. The house rule is no stock art |
-| **One description of each movement that moves the app's own bodies (chosen)** | About 250 bytes for an exercise. Turns to any side. Works offline. Form can be tested with numbers. The same description moves a simple figure now and the owner's 3D man later | Somebody who knows the exercises has to look at each one. The simple figure is a symbol, not a person |
+| **The owner's own 3D man, moved by a few numbers for each exercise (chosen)** | The same rich body everywhere. About 500 bytes for an exercise. Turns to any side. Works offline. Form can be tested with numbers | Somebody who knows the exercises has to look at each one. Benches, bars and machines have to be built in code. A slow phone gets still pictures of him |
+| A flat moving figure | Smallest | Tried and refused by the owner: it is a symbol, not a person |
+| YouTube | A real person | Several MB for each view, needs internet, can disappear. Stays one tap further down, where there is one |
 
-It was tried before it was written down: `docs/superpowers/plans/2026-12-28-train-tryout.mjs` holds seven exercises as numbers (squat, push-up, row, press, deadlift, lunge, bridge) and draws them from any side. It is throwaway code, kept for its poses and its sums.
+It was tried before it was chosen: `scripts/muscles_3d/move/README.md`.
 
 **B. What the AI may do**
 
@@ -59,9 +61,9 @@ It was tried before it was written down: `docs/superpowers/plans/2026-12-28-trai
 
 ### Part 1. Show every exercise (no AI, no server)
 
-- **The figure.** A body made of rounded limbs in cream, working muscles in lime, the bar or dumbbells in grey. In lists it stands still beside the name, 44 px. In How to it is large, does three reps when it opens and stops; a tap does three more, a finger across it turns it. With less motion set on the phone it shows start and end side by side.
+- **The 3D man.** The owner's own body from “Muscles this week” does the exercise with its bar, bench or machine, the working muscles in lime, in the same dark studio. On the page of an exercise he does three reps when it opens and stops; a button does three more, a finger across him turns him. In lists he stands still, 44 px. With less motion set on the phone, and on a phone that cannot draw him, start and end stand side by side.
 - **74 exercises instead of 29**, among them dumbbells at home, own weight, machines and bands, and two that Indians know from the akhara: dand and baithak. Each knows what it needs, how hard it is and which muscles it works.
-- **Its own page** (a sheet): the figure, How to, the video if there is one, your best, the last sessions as a line, a note of your own (“seat on 4”), and what to do instead.
+- **Its own page** (a sheet): the man, How to, the video if there is one, your best, the last sessions as a line, a note of your own (“seat on 4”), and what to do instead.
 - **Calories burned**, as a range: “About 90 to 170 kcal burned”. On the next workout, on a finished one, and on a walk or a sport.
 - The 22 photos go.
 
@@ -72,15 +74,11 @@ It was tried before it was written down: `docs/superpowers/plans/2026-12-28-trai
 - **Less typing**: a tick on an empty set logs last time's reps (recommended in `docs/NEXT.md`, waits for the owner). A line “60 kg 8, 8, 7” fills all sets of an exercise at once, typed or through the keyboard's mic.
 - **The bar, drawn**: the plates on each side as a picture, above the words that are there.
 
-### Part 3. The 3D man does the exercise
-
-The owner's own body, the one on “Muscles this week”, does the same movements, with the working muscles lit, turned by a finger. The movement is there from Part 1, so an exercise adds no download; the two files that say which bone each point follows are under 1 MB together. **First a trial**: squat, push-up and shoulder press as a film. The shoulders and the hips are where such a body looks wrong, and only a film shows it. If the owner does not like it, the figure of Part 1 stays, and nothing else changes.
-
 ### Part 4. The AI trainer (needs a yes to cost, privacy text and deploy)
 
 One box on Train, “What do you want to do?”, with a camera beside it. The same daily allowance as meals.
 
-1. **Make a workout**: “30 minutes, only dumbbells, no jumping”. It comes back as a list with figures, minutes and calories, to change or start.
+1. **Make a workout**: “30 minutes, only dumbbells, no jumping”. It comes back as a list with pictures, minutes and calories, to change or start.
 2. **Change today's**: “The bench is taken”, “I only have 20 minutes”.
 3. **Make my plan**: “3 days, at home, more for my shoulders”. Shown day by day; replacing a plan takes two taps.
 4. **Your trainer's sheet**: a photo of the paper becomes a plan. Here sets and reps are copied from the paper, never made up, and what could not be read is asked.
@@ -157,9 +155,8 @@ The person's words, the photo they take, the things they have, minutes, the name
 
 | Part | Plan | Waits for | Needs from the owner |
 |---|---|---|---|
-| 1 | `plans/2026-12-28-train-1-show.md` | nothing | a yes to the figure; a trainer to look at the movements |
+| 1 | `plans/2026-12-28-train-1-show.md` | nothing | a trainer to look at the movements |
 | 2 | `plans/2026-12-28-train-2-ideas.md` | Part 1, tasks 1 to 4 | a yes to “a tick logs last time” |
-| 3 | `plans/2026-12-28-train-3-man.md` | Part 1 | a yes after the film |
 | 4 | `plans/2026-12-28-train-4-ai.md` | Parts 1 and 2 | cost, privacy text, deploy |
 | 5 | `plans/2026-12-28-train-5-return.md` | nothing | a yes to the first medal |
 
@@ -167,7 +164,7 @@ Parts 1 and 2 and the lock screen change nothing in what Google Play is told abo
 
 ## Left to the builder
 
-Bodies of functions, class names, the three cues of a new exercise (in the style of `EX`), the exact poses of the 67 exercises that are not in the try-out, the look within the tokens. Not left: names and numbers in this document and in the plans.
+Bodies of functions, class names, the three cues of a new exercise (in the style of `EX`), the exact poses, the look within the tokens. Not left: names and numbers in this document and in the plans.
 
 ## Sources
 
