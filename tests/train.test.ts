@@ -246,7 +246,7 @@ describe('the Train screen between workouts', () => {
     const ok = (): SetRow[] => [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }];
     S.lifts = { s1: { ...session({ bench: ok() }), date: today(), done: 1 } };
     const html = vTrain();
-    expect(html).toContain('10 to 20 sets a week is a good amount, and a full ring is 10. A second muscle counts half.');
+    expect(html).toContain('10 to 20 sets a week is a good amount, and a muscle is brightest from 10. A second muscle counts half.');
     expect(html).not.toContain('Most people grow well');
     // The next workout and its Start button come before the muscle card.
     expect(html.indexOf('<h2>Up next</h2>')).toBeLessThan(html.indexOf('<h2>Muscles this week</h2>'));
@@ -271,14 +271,14 @@ describe('the Train screen between workouts', () => {
   });
 });
 
-describe('the sets per muscle bars', () => {
+describe('the muscles of the week', () => {
   it('use their own class, not the one Today draws as a strip', async () => {
     const { vTrain } = await import('../src/views/train');
     const { today } = await import('../src/util');
     const ok = (): SetRow[] => [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }];
     S.lifts = { s1: { ...session({ bench: ok() }), date: today(), done: 1 } };
     const html = vTrain();
-    expect(html).toContain('class="mring"');
+    expect(html).toContain('class="mstage"');
     expect(html).not.toContain('class="mbar"');
   });
 });

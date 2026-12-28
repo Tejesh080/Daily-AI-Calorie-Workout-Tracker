@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { applyTextScale, textScaleFrom } from '../src/textscale';
-import { GROUPS } from '../src/muscles';
 
 describe('text scale from the phone setting', () => {
   it('is 1 at the normal size', () => {
@@ -74,12 +73,6 @@ describe('the unit beside a big number', () => {
 // The review of 23 December 2026, at 150% on a 360 px phone.
 describe('names and numbers at 1.3 times and more', () => {
   const css = readFileSync('src/styles.css', 'utf8');
-  it('gives each muscle a ring with room for the longest name under it: "Hamstring / s"', () => {
-    const [, least] = css.match(/\n\.musc ul\{[^}]*repeat\(auto-fill,minmax\(calc\((\d+)px \* var\(--ts,1\)\),1fr\)\)/)!;
-    expect(Math.max(...GROUPS.map((g) => g.length))).toBe('Hamstrings'.length); // 5.0 em wide, in the size of a label
-    expect(+least).toBeGreaterThanOrEqual(5 * 13);
-    expect(css).toMatch(/\.mrn\{white-space:nowrap[;}]/);
-  });
   it('puts a target on a line of its own under each of the three dials, and beside them from 1.65 times on', () => {
     expect(css).toMatch(/\n\.mc \.of\{[^}]*white-space:nowrap\}/);
     expect(css).toMatch(/\n\.hugetext \.nmac\{grid-template-columns:minmax\(0,1fr\)\}/);

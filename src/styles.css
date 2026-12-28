@@ -289,7 +289,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .lqg{stroke:rgba(255,255,255,.26);stroke-width:8}
 .lql{stroke:rgba(255,255,255,.72);stroke-width:2.6}
 /* What lies in a dark channel is lit the same on every ground. */
-.track,.prog,.dial,.mring{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
+.track,.prog,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
 /* A small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
 .dial{order:-1;position:relative;text-align:center;display:block;width:calc(78px * min(var(--ts,1),1.15));max-width:100%}
 .dial::before{content:"";display:block;padding-top:100%}
@@ -1933,26 +1933,43 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .ntaxis.ends{display:flex;justify-content:space-between}
 /* Four words in one row: a little less padding and a smaller cap on large text keeps "Calories" inside its button. */
 .ntrend .seg button{padding:2px;min-width:min-content;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1))}
-/* Sets per muscle this week on the Train tab */
-.musc ul{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(76px * var(--ts,1)),1fr));gap:18px 8px}
-.musc li{display:flex;flex-direction:column;align-items:center;font-size:var(--fs-label);line-height:1.4;text-align:center}
-.mring{--c:var(--pro);position:relative;display:block;width:100%;max-width:calc(96px * min(var(--ts,1),1.3));margin-bottom:8px}
-.mring::before{content:'';display:block;padding-top:100%}
-.mring svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
-.mring circle{fill:none}
-.mring .well{stroke-width:14}
-.mring .lqb{stroke-width:11}
-.mring .lqs{stroke-width:3}
-.mring .lqg{stroke-width:4}
-.mring .lql{stroke-width:1.8}
-.mring.ok .lqb{filter:drop-shadow(0 0 7px rgba(201,242,50,.5))}
-/* The strip of a muscle lies behind a round window that shows one picture of its sixteen, the last one while nothing plays. */
-.mthing{position:absolute;left:7%;top:7%;width:86%;height:86%;overflow:hidden;border-radius:50%;background:var(--well);isolation:isolate}
-.mthing img{display:block;width:1600%;height:100%;max-width:none;transform:translateX(-93.75%)}
-.mrn{white-space:nowrap;font-weight:var(--wm)}
-.mrs{color:var(--mute)}
-.mrs b{color:var(--ink);font-family:var(--disp);font-weight:var(--wn)}
-.musc .note{margin:16px 0 0}
+/* Muscles this week: the body in its own dark studio, the same in both modes, and the names on either side of it */
+.mstage{--sm:#C4C3BC;position:relative;height:clamp(400px,122vw,540px);margin:14px -6px 0;border-radius:var(--rm);overflow:hidden;color:#F4F4F1;background:radial-gradient(ellipse 30% 2.6% at 50% 96.4%,rgba(0,0,0,.62),rgba(0,0,0,0)),radial-gradient(ellipse 70% 52% at 50% 38%,#3A3D42,#1D1F21 78%,#17181A)}
+.mstage.near{background:radial-gradient(ellipse 80% 60% at 50% 42%,#33363B,#1B1D1F 82%,#17181A)}
+.mview{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.mview canvas{display:block;width:100%;height:100%;animation:fadeIn 240ms var(--out) both}
+.mlines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.mlines g{opacity:0;transition:opacity 200ms}
+.mlines path{fill:none;stroke:rgba(255,255,255,.42);stroke-width:1}
+.mlines circle{fill:#fff;stroke:#17181A;stroke-width:1.5}
+.mtag{position:absolute;min-width:56px;min-height:48px;margin-top:-24px;padding:4px 10px;border:0;background:none;color:inherit;font-size:var(--fs-label);line-height:1.4;opacity:0;visibility:hidden;transition:opacity 200ms,visibility 0s 200ms}
+.mtag.l{left:0;text-align:left}
+.mtag.r{right:0;text-align:right}
+.mtag b,.mtag span{display:block;white-space:nowrap}
+.mtag b{font-weight:var(--wm)}
+.mtag span{color:var(--sm)}
+.mtag.on span{color:#C9F232}
+.mstage[data-side=f] .f,.mstage[data-side=b] .b{opacity:1;visibility:visible;transition:opacity 200ms}
+.mside{margin-top:10px}
+.mnow{margin-top:14px}
+.mnow p{margin:0}
+.mnow p b{font-weight:var(--wm)}
+.mnow h3{margin:0}
+.mnow .mnn{color:var(--mute)}
+.mnow .mnn b{color:var(--ink)}
+.mnow ul{list-style:none;margin:8px 0 0;padding:0}
+.mnow li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding:9px 0;border-top:1px solid var(--rule)}
+.mnow li span+span{color:var(--mute)}
+.mnow .ghost{margin-top:10px}
+.musc .note{margin:12px 0 0}
+/* Large text, or a phone that cannot draw the body: the names stand under it, or alone, in rows of their own */
+.bigtext .mstage,.mstage.flat{height:auto;background:#1D1F21}
+.bigtext .mview{position:relative;height:clamp(400px,122vw,540px)}
+.flat .mview,.bigtext .mlines,.flat .mlines,.flat~.mside{display:none}
+.bigtext .mtags,.flat .mtags{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(120px * var(--ts,1))),1fr));padding:6px}
+.bigtext .mstage .mtag,.mstage.flat .mtag{position:static;margin:0;text-align:left;opacity:1;visibility:visible}
+.bigtext .mstage .mtag{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px}
+.bigtext .mtag b,.bigtext .mtag span{white-space:normal}
 
 /* ---------- finish sheet ---------- */
 .finart{width:120px;height:90px;margin:0 auto 6px}

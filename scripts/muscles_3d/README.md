@@ -1,22 +1,30 @@
 # The muscles in 3D
 
-## In the app: the ten groups on Train
+## In the app: the body on Train
 
-`groups.py` makes the pictures of the card "Muscles this week" (owner, 28 December 2026: "Just create a 3d component for each of the muscle trained clearly with subtle animation"). Each muscle is an outline laid on the body and grown until it meets the next one, raised, with a fine crease between the two and fibres along it. The first look (grey clay, thick furrows, ten pictures) is in commit 2fe88be of the branch `claude/ecstatic-hawking-tj8ocg`. One strip of sixteen pictures for each group lands in `src/objects/muscle-<group>.webp`. The rules for them are in `docs/rules/design.md`. Set up as below, then:
+The card "Muscles this week" shows one body in real 3D that turns with a finger (owner, 28 December 2026). The model is the owner's own, made in Tripo from pictures of the front, the back and the side: 3 million faces, 96 MB. **It is not in this repository**, which is public; the owner has it. What the app ships are two files made from it, `src/objects/body-light.bin` and `src/objects/body-fine.bin`: one half of the body, whose mirror image is the other half. `src/body.worker.ts` reads them, `src/body3d.ts` draws them, `src/views/musclebody.ts` is the card. The rules are in `docs/rules/design.md`.
 
-```bash
-export MPFB=anny/anny/data/mpfb2 OUT=/tmp/muscles
-b3d/bin/python scripts/muscles_3d/groups.py biceps 1 260 8   # one quick picture, to try something
-for g in chest back shoulders biceps triceps thighs hamstrings hips calves core; do b3d/bin/python scripts/muscles_3d/groups.py $g; done   # about 20 minutes on 4 cores with four at a time (T=1)
-b3d/bin/python scripts/muscles_3d/groups.py --pack
-```
+The ten strips of pictures that stood there before, and the tools for them (`groups.py`, `flexed.py`), are in commit fa26d87.
 
-**Biceps and triceps come from the owner's own arm** (28 December 2026, after the first ones: "it doesn't spotlight on bicep"): a flexed arm made in Tripo from a picture. `flexed.py` cuts it into its muscles along the creases, lets the trained one rise and lights only that. The arm is not in this repository: it is the owner's, 66 MB, and the repository is public. The owner has it as "muscular arm 3d model.glb". `groups.py` can still make both on the drawn body.
+To make the two files again (set up as below; about six minutes, nothing is random, so the same model gives the same files):
 
 ```bash
-ARM=arm.glb b3d/bin/python scripts/muscles_3d/flexed.py biceps    # the first run cuts the arm up (OUT/arm.npz, about 45 seconds)
-b3d/bin/python scripts/muscles_3d/flexed.py triceps               # then --pack as above
+export BODY=body.glb OUT=/tmp/body T=4 && mkdir -p $OUT
+cd scripts/muscles_3d/body3d
+python bodylight.py          # half a million faces of it, to work on
+python bodymeasure.py        # how far each point lies in a groove or on a bulge
+python pieces.py .06         # cut along the grooves into about 220 pieces
+python assign.py             # which piece belongs to which muscle: change the lists here to move a border
+python bodybake.py           # both halves alike, soft shadows; full.png in OUT shows the muscles in ten colours
+python bodyhalf.py           # the fine and the light half, from the full model
+for n in light fine; do
+  python fibres.py $n        # hips and waistband, clean edges, fibres along each muscle
+  python finish.py $n        # the skin beside a muscle, and muscles that end in a tendon
+  python packhalf.py $OUT/end-$n.npz ../../../src/objects/body-$n.bin
+done
 ```
+
+`python` is the one of the environment below (`b3d/bin/python`). A new model has other pieces, so `assign.py` starts from nothing: `pieces.py` paints their numbers on the body.
 
 ## The trial before it: seven styles of a biceps
 

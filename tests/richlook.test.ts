@@ -65,17 +65,6 @@ describe('the sets of a workout', () => {
   });
 });
 
-describe('the muscles of a week', () => {
-  it('are a full ring at ten sets, never more than one', () => {
-    const empty = (n: number) => +em.muscleRing('Back', n).match(/stroke-dashoffset:([\d.]+)/)![1];
-    expect(empty(5)).toBe(50);
-    expect(empty(10)).toBe(0);
-    expect(empty(24)).toBe(0);
-    expect(em.muscleRing('Back', 10)).toContain('mring ok');
-    expect(em.muscleRing('Back', 7.5)).toContain('>7.5</b>');
-  });
-});
-
 describe('the seven days of Your week', () => {
   it('stand against the target, a day without food as a stub and never as zero', () => {
     const days = [2000, null, 2400, 1000, 2000, 2000, 2000].map((kcal, i) => ({ letter: 'MTWTFSS'[i], kcal, pro: i === 0 }));
