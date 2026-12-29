@@ -76,7 +76,7 @@ From top to bottom: the title with “2 of 4 workouts in the last 7 days”; the
 
 - The search is a box that is never pushed down. “Search, or type what you did”.
 - The large card says “Next in your plan”, the name, “7 exercises, about 50 min”, Start. A tap anywhere else on it opens the workout. Somebody without a plan gets “A good one for today”: what had least this week, the same one all day.
-- On a phone of 360 × 640 the search, the large card and My workouts are on the first screen.
+- On a phone of 360 × 640 the search and the large card with its Start are on the first screen, on a day with something done too.
 
 ### 2. The search, and the one box
 

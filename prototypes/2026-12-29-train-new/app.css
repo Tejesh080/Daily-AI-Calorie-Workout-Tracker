@@ -85,7 +85,7 @@ img,video{display:block;max-width:100%}svg{display:block;flex:none;width:22px;he
 
 /* the exercise */
 .stage{position:relative;margin:0 -16px;border-radius:0 0 var(--r) var(--r);overflow:hidden;background:radial-gradient(ellipse 70% 58% at 50% 44%,#3A3D42,#1D1F21 78%,#17181A);color:#fff}
-.film{height:clamp(228px,41vh,372px);position:relative}.film video{width:100%;height:100%;object-fit:contain}
+.film{height:clamp(228px,41vh,372px);position:relative}.film video{width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 180ms}.film video.on{opacity:1}
 .film .two{position:absolute;inset:0;background-size:200% auto;background-position:0 50%;background-repeat:no-repeat;animation:two 2.2s ease-in-out 3 both}@keyframes two{0%,18%{background-position:0 50%}19%,62%{background-position:100% 50%}63%,100%{background-position:0 50%}}
 .again{position:absolute;left:50%;bottom:12px;translate:-50% 0;min-height:44px;padding:0 18px;border-radius:22px;background:rgba(14,15,12,.72);color:#fff;font-weight:570;font-size:var(--note);opacity:0;pointer-events:none;transition:opacity 200ms}.again.on{opacity:1;pointer-events:auto}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 2px 70px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
