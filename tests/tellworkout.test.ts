@@ -134,6 +134,13 @@ describe('the rows to check', () => {
     expect([rows(60, 'bench, bar and 20 a side').worked, rows(61, 'bench 135 lb').worked, rows(40, 'bench forty').worked]).toEqual([60, 0, 0]);
     expect(tell.looksOff(rows(425, 'bench 425'))).toBe('Last time it was 42.5 kg. Is 425 kg right?');
   });
+  it('doubt a set without a weight among sets that have one, but not a pull-up that got lighter', () => {
+    app.S.lifts.old = done(40);
+    const row = (name: string, ...kg: (number | null)[]) => tell.tellRows({ moves: [{ name, timed: false, sets: kg.map((x) => ({ kg: x, r: 8 })) }], others: [], note: '' }, 'bench 40 kg, shrugs 40, pull ups 40').moves[0];
+    expect(tell.looksOff(row('Barbell bench press', 40, 40, 40, null))).toBe('Set 4 has no weight. Is that right?');
+    expect(tell.looksOff(row('Shrugs', 40, null, null))).toBe('Sets 2 and 3 have no weight. Is that right?');
+    expect([row('Barbell bench press', 40, 40), row('Barbell bench press', null, null), row('Pull-up', 40, null)].map(tell.looksOff)).toEqual(['', '', '']);
+  });
   it('are most likely the workout of the plan that has two of them', () => {
     const at = (...names: string[]) => tell.likelyDay(tell.tellRows({ moves: names.map((name) => ({ name, timed: false, sets: reps(20, 8) })), others: [], note: '' }, '20').moves);
     expect([at('Barbell bench press', 'Lat pulldown', 'Plank'), at('Barbell back squat', 'Leg press'), at('Barbell bench press'), at('Burpees', 'Rowing machine')]).toEqual(['UA', 'LA', null, null]);

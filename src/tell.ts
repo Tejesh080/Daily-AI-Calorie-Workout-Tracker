@@ -3,6 +3,7 @@ import { S } from './app';
 import { isTimed, newRow, type Prescription } from './data/workouts';
 import { typedExercise } from './exercises';
 import { lastSets, logActivity, nextDay } from './logic';
+import { joinNames } from './names';
 import { exOf, isBodyweight, oddSet, ownName, programme, setIssue } from './session';
 import type { Session, SetRow } from './state';
 import { addDays, dowOf, hasKey, parseDate, today } from './util';
@@ -133,7 +134,9 @@ export function looksOff(m: TellMove): string {
     const odd = oddSet(x, { last: lastSets(m.k), today: [], top: null, timed: m.timed });
     if (odd) return `${odd[0]} Is ${odd[1]} right?`;
   }
-  return '';
+  // Among sets that have a weight, one without: "one more set with 6" was written down so once (29 December 2026).
+  const bare = m.timed || isBodyweight(m.k) ? [] : m.sets.flatMap((x, i) => (x.kg === '' ? [`${i + 1}`] : []));
+  return bare.length && bare.length < m.sets.length ? `Set${bare.length === 1 ? '' : 's'} ${joinNames(bare)} ${bare.length === 1 ? 'has' : 'have'} no weight. Is that right?` : '';
 }
 
 /** The workout of the plan this most likely was: at least two of its exercises, and half of what was told. The one that is next wins a tie. */
