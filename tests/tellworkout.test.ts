@@ -377,8 +377,9 @@ it('gives the title of the sum a line of its own at large text: "workout" had br
   expect(readFileSync('src/styles.css', 'utf8')).toContain('.bigtext #tlsum .akt{display:block}');
 });
 
-it('is still switched off for everyone', async () => {
+// The server that knows workouts was deployed first: an app that asks one that does not gets an answer about food.
+it('is on for everyone since the owner said yes (29 December 2026)', async () => {
   const real = await vi.importActual<typeof import('../src/config')>('../src/config');
-  expect(real.TELL_WORKOUT).toBe(false);
+  expect(real.TELL_WORKOUT).toBe(true);
   expect(PROG.UA).toBeDefined();
 });

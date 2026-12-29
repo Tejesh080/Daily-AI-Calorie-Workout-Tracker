@@ -332,6 +332,14 @@ describe('the marks of the days', () => {
   });
 });
 
+describe('the rest between sets', () => {
+  it('is counted in the colour of time, and in lime for its last seconds', () => {
+    expect(css).toMatch(/\.prog,\.rest,\.dial\{[^}]*--fat:#9EA8FF/);
+    expect(css).toMatch(/\.rbar\{[^}]*background-color:var\(--fat\)/);
+    expect(css).toMatch(/\.rest\.soon \.rbar\{background-color:var\(--pro\)\}/);
+  });
+});
+
 describe('the line under the title', () => {
   const sub = () => train.trainHead().sub;
   it('belongs to the part that is on show', () => {

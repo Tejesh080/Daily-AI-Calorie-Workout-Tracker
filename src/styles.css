@@ -290,7 +290,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .lqg{stroke:rgba(255,255,255,.26);stroke-width:8}
 .lql{stroke:rgba(255,255,255,.72);stroke-width:2.6}
 /* What lies in a dark channel is lit the same on every ground. */
-.track,.prog,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
+.track,.prog,.rest,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
 /* A small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
 .dial{order:-1;position:relative;text-align:center;display:block;width:calc(78px * min(var(--ts,1),1.15));max-width:100%}
 .dial::before{content:"";display:block;padding-top:100%}
@@ -1180,9 +1180,9 @@ h2[tabindex]:focus{outline:0}
 .rest.go button{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .rest{overflow:hidden;isolation:isolate;animation:rise 200ms var(--out) both}
 .rest>*:not(.rbar){position:relative}
-/* What is left of the rest is a level that runs out to the left: cyan, and lime for the last seconds. */
-.rbar{position:absolute;inset:0;z-index:-1;background-color:#3FD6E8;opacity:.36;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.28),#000);mask-image:linear-gradient(90deg,rgba(0,0,0,.28),#000);transform:translateX(calc((var(--f,1) - 1) * 100%));transition:transform 250ms linear,background-color 300ms;pointer-events:none}
-.rest.soon .rbar{background-color:#C9F232}
+/* What is left of the rest is a level that runs out to the left: in the colour of time, and lime for the last seconds. */
+.rbar{position:absolute;inset:0;z-index:-1;background-color:var(--fat);opacity:.4;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.28),#000);mask-image:linear-gradient(90deg,rgba(0,0,0,.28),#000);transform:translateX(calc((var(--f,1) - 1) * 100%));transition:transform 250ms linear,background-color 300ms;pointer-events:none}
+.rest.soon .rbar{background-color:var(--pro)}
 /* Large text (bigtext, set by src/textscale.ts): the clock and buttons on top, the label on a row of its own under them. */
 .tight .rest{flex-wrap:wrap;row-gap:4px}
 .tight .rest .rl{order:3;flex-basis:100%}

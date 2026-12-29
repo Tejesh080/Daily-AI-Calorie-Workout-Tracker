@@ -1,6 +1,6 @@
 # Tell it your workout, 28 December 2026
 
-Built on the work branch and switched off. The owner asked for AI in Train that "makes it more significant", saw a mockup of this first, and then asked for it to be done.
+On since 29 December 2026, with the owner's yes to its cost and to the privacy text. The owner asked for AI in Train that "makes it more significant", saw a mockup of this first, and then asked for it to be done.
 
 ## What it is for
 
@@ -8,7 +8,7 @@ Logging sets while training is the best way, and many people do not do it: they 
 
 ## How it goes
 
-1. **Train**, under the next workout: "What did you train? Type it or say it, and the AI logs it". It is quieter than Start, because logging as you go is better. "Log a walk or sport" stays further down.
+1. **Train**, under the next workout and on every earlier day: "What did you train? Type it or say it, and the AI logs it". It is quieter than Start, because logging as you go is better. "Log a walk or sport" stays further down. The same card stands in the + menu under "What did you eat?", for the day that is open (since 29 December 2026: on Train alone the owner had not found it).
 2. **What did you do?** Today, yesterday or another day, a box to type in or say it with the keyboard's mic, and three examples.
 3. **Check your workout.** The sets and kilos in all, which workout of the plan it was (guessed from the exercises, one tap to change, or "Not from my plan"), each exercise with its picture and sets, walks and sports with their minutes, and a box to tell the AI what to change.
 4. **Save** makes it a finished workout with its summary and personal bests. A walk becomes an activity.
@@ -47,13 +47,13 @@ Forty workouts told the way people tell them (`evals/workoutcases.ts`: typed, sp
 
 They run on every pull request that changes this, and alone from the Actions tab (AI test set, "Only the workouts", with how often each). None may come out with a wrong weight the app does not ask about, and nine of ten have to be exactly as said.
 
-## To switch it on
+## How it was switched on
 
-Everything is written and tested. What is left needs the owner's yes, and then goes in this order:
+On 29 December 2026, with the owner's yes, in this order. The same goes for any later change of what the app asks the server:
 
-1. The owner agrees to the cost (each workout is one AI answer, a correction is one more, all within the same 10 a day for a person and 200 for everybody) and to the new paragraph in "AI food logging" of `docs/privacy-policy.md`.
-2. Deploy `ai-food` with its four files (`supabase/README.md`). On 28 December 2026 the live version 31 was the same as main to the letter. Older apps go on as before.
-3. `TELL_IS_ON = true` in `src/config.ts` with the test at the end of `tests/tellworkout.test.ts`, then main. Never before step 2: the app would ask a server that does not know workouts.
-4. In the Play Console, "Fitness info" is also sent to the AI service (`docs/STORE_LISTING.md`).
+1. The owner agreed to the cost (each workout is one AI answer, a correction is one more, all within the same 10 a day for a person and 200 for everybody) and to the new paragraph in "AI food logging" of `docs/privacy-policy.md`.
+2. `ai-food` was deployed with its four files and compared with the repo (`supabase/README.md`). Older apps go on as before.
+3. `TELL_IS_ON = true` in `src/config.ts` with the test at the end of `tests/tellworkout.test.ts` and `npm run privacy`, then main. Never before step 2: the app would ask a server that does not know workouts.
+4. Left for the owner: in the Play Console, "Fitness info" is also sent to the AI service (`docs/STORE_LISTING.md`).
 
 Still to be tried on a real phone: the keyboard's mic, and one workout of the owner's own.
