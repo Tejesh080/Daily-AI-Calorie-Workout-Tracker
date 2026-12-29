@@ -6,6 +6,13 @@ import { defaultState, type Session, type SetRow } from '../src/state';
 const empty = (n: number): SetRow[] => Array.from({ length: n }, () => ({ kg: '', r: '', ok: 0 }));
 const session = (ex: Session['ex'], plan?: Session['plan']): Session => ({ id: 's1', day: 'UA', date: '2026-11-26', ex, ...(plan ? { plan } : {}), t0: Date.now(), done: 0 });
 
+/** The same workout as the one that is open. */
+const opened = (s: Session): Session => {
+  S.lifts[s.id] = s;
+  S.active = s.id;
+  return s;
+};
+
 beforeEach(() => setState(defaultState()));
 
 describe('the workout screen', () => {
@@ -163,28 +170,23 @@ describe('the Train week strip', () => {
     S.lifts = { a: done('a', '2026-11-19'), b: done('b', '2026-11-20'), c: done('c', '2026-11-20', 2), d: done('d', '2026-11-26') };
     expect([...trainedDates('2026-11-26')].sort()).toEqual(['2026-11-20', '2026-11-26']);
   });
-  it('makes only done days of the last seven days buttons that open that workout, and the line agrees', async () => {
-    const { vTrain } = await import('../src/views/train');
+  it('makes every day a button that opens that day, says what was done on it, and marks the one looked at', async () => {
+    const { trainHead, vTrain } = await import('../src/views/train');
     const { today, addDays } = await import('../src/util');
     S.lifts = { old: done('old', addDays(today(), -7)), mid: done('mid', addDays(today(), -3)) };
-    const html = vTrain();
-    const strip = html.slice(html.indexOf('role="list"'), html.indexOf('<h2 class="sr">Your plan</h2>'));
-    expect(strip.match(/<button/g)).toHaveLength(1);
-    expect(strip).toContain('data-act="pastw" data-k="mid"');
-    expect(strip).not.toContain('data-k="old"');
-    expect(strip).toContain('done: open it"');
-    expect(strip.match(/role="listitem"/g)).toHaveLength(7);
-    const { trainHead } = await import('../src/views/train');
+    const html = vTrain(),
+      strip = html.slice(html.indexOf('trwk'), html.indexOf('</label>', html.indexOf('trwk'))),
+      days = strip.match(/<button [^>]*data-act="trday"[^>]*>/g)!;
+    expect(days.map((x) => /data-k="([^"]*)"/.exec(x)![1])).toEqual([6, 5, 4, 3, 2, 1, 0].map((n) => addDays(today(), -n)));
+    expect(days[3]).toMatch(/aria-label="[^"]*, Upper body A"/);
+    expect(days[4]).toMatch(/nothing logged"/);
+    expect(days.filter((x) => x.includes('aria-pressed="true"'))).toEqual([days[6]]);
+    expect(days[6]).toContain(', today, ');
+    expect(strip).toContain('name="trpick"'); // any other day, from the calendar
+    expect(html.indexOf('aria-label="Part of Train"')).toBeLessThan(html.indexOf('trwk')); // the three parts stand in one place, whichever is on show
     expect(trainHead().sub).toBe('1 of 4 workouts in the last 7 days');
   });
-  it('ends the strip on today', async () => {
-    const { vTrain } = await import('../src/views/train');
-    const { today } = await import('../src/util');
-    S.lifts = { t: done('t', today()) };
-    const items = vTrain().match(/<div role="listitem"[^>]*>|<div role="listitem" class="[^"]*">/g)!;
-    expect(items[6]).toContain('now');
-  });
-  it('opens the gym workout when a day also has an activity, else the first by time', async () => {
+  it('names a walk on the day it was done, beside the gym workout of that day', async () => {
     const { vTrain } = await import('../src/views/train');
     const { today, addDays } = await import('../src/util');
     const day = addDays(today(), -2);
@@ -192,14 +194,7 @@ describe('the Train week strip', () => {
       walk: { id: 'walk', day: 'other', name: 'Walk', min: 30, date: day, ex: {}, t0: 1, done: 1 },
       gym: { ...session({}), id: 'gym', date: day, t0: 2, done: 1 },
     };
-    const html = vTrain();
-    expect(html).toContain('data-act="pastw" data-k="gym"');
-    expect(html).not.toContain('data-k="walk"');
-    S.lifts = {
-      b: { id: 'b', day: 'other', name: 'Run', min: 20, date: day, ex: {}, t0: 5, done: 1 },
-      a: { id: 'a', day: 'other', name: 'Walk', min: 30, date: day, ex: {}, t0: 1, done: 1 },
-    };
-    expect(vTrain()).toContain('data-act="pastw" data-k="a"');
+    expect(vTrain()).toMatch(new RegExp(`data-k="${day}"[^>]*aria-label="[^"]*, Walk, Upper body A"`));
   });
 });
 
@@ -213,11 +208,11 @@ describe('the Train screen between workouts', () => {
     expect(trainHead()).toEqual({ title: 'Train', sub: 'No workouts logged yet' });
     expect(html).not.toContain('Ringed days');
     expect(html).not.toContain('sessions done');
-    expect(html).toContain('<h2>Coming up</h2>');
+    expect(html).toContain('<h2>Your workouts</h2>');
+    expect(html).toContain('data-act="picknew"'); // the search, on the first screen
     expect(html).not.toContain('The rotation');
     expect(html).not.toContain('Miss a day');
-    expect(html).toContain('data-act="actopen">Log a walk or sport</button>');
-    expect(html).toContain('Log a walk or sport');
+    expect(html).toMatch(/data-act="actopen" data-k="[\d-]+"><span class="spi" aria-hidden="true" data-i="walk"><svg[^>]*>.*?<\/svg><\/span>Log a walk or sport<\/button>/);
     expect(html).not.toContain('Did something else');
     expect(html).not.toContain('counts for your week too');
     expect(html).not.toContain('Change any session or add your own');
@@ -228,69 +223,69 @@ describe('the Train screen between workouts', () => {
     expect(html).toContain('New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.');
   });
   it('says the weekly set aim in one short line', async () => {
-    const { vTrain } = await import('../src/views/train');
+    const { trainProgress } = await import('../src/views/trainprogress');
     const { today } = await import('../src/util');
     const ok = (): SetRow[] => [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }];
     S.lifts = { s1: { ...session({ bench: ok() }), date: today(), done: 1 } };
-    const html = vTrain();
+    const html = trainProgress();
     expect(html).toContain('10 to 20 sets a week is a good amount, and a muscle is brightest from 10. A second muscle counts half.');
     expect(html).not.toContain('Most people grow well');
-    // The next workout and its Start button come before the muscle card.
-    expect(html.indexOf('<h2>Up next</h2>')).toBeLessThan(html.indexOf('<h2>Muscles this week</h2>'));
     expect(html).not.toContain('Sets per muscle this week');
   });
   it('says how long the next session takes from its own sets and rests, not a fixed hour', async () => {
     const { vTrain } = await import('../src/views/train');
     const { sessionMinutes } = await import('../src/session');
     const { defaultProgramme } = await import('../src/data/workouts');
+    S.lifts = {};
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('<small class="num">7 exercises<br>about 50 min</small>');
+    expect(html).toContain('<p class="note">Chest and back, heavier, 7 exercises</p>');
+    expect(html).toMatch(/<li class="sets"><svg.*?<\/svg><span>\d+ sets<\/span><\/li><li class="time"><svg.*?<\/svg><span>about\s50\smin<\/span><\/li>/);
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     const empty = vTrain();
-    expect(empty).toContain('<p class="note">Chest and back, heavier</p>');
+    expect(empty).toContain('<p class="note">Chest and back, heavier, no exercises yet</p>');
+    expect(empty).not.toContain('0 exercises');
     expect(empty).toContain('>Add exercises</button>');
-    expect(empty).not.toContain('class="smeter"');
+    expect(empty).not.toContain('wfacts');
+    expect(empty).not.toContain('class="bmap big"');
     expect(empty).not.toContain('about 0 min');
   });
 });
 
 describe('the muscles of the week', () => {
   it('use their own class, not the one Today draws as a strip', async () => {
-    const { vTrain } = await import('../src/views/train');
+    const { trainProgress } = await import('../src/views/trainprogress');
     const { today } = await import('../src/util');
     const ok = (): SetRow[] => [{ kg: 60, r: 8, ok: 1 }, { kg: 60, r: 8, ok: 1 }];
     S.lifts = { s1: { ...session({ bench: ok() }), date: today(), done: 1 } };
-    const html = vTrain();
+    const html = trainProgress();
     expect(html).toContain('class="mstage"');
     expect(html).not.toContain('class="mbar"');
   });
 });
 
 describe('changing an exercise', () => {
-  it('puts your own exercise and Remove above the long list of everything else', async () => {
+  it('puts Remove above the list, and first what works the same muscles', async () => {
     const { exchangeSheet } = await import('../src/views/train');
-    const s = session({});
-    const { body } = exchangeSheet(s, 'bench');
-    const at = (x: string) => {
-      const i = body.indexOf(x);
-      expect(i, x).toBeGreaterThanOrEqual(0);
-      return i;
-    };
-    expect(at('These work the same muscles')).toBeLessThan(at('data-form="exown"'));
-    expect(at('data-form="exown"')).toBeLessThan(at('All the others'));
-    expect(at('data-act="exdrop"')).toBeLessThan(at('All the others'));
+    const { alternatives } = await import('../src/session');
+    const { body } = exchangeSheet(opened(session({})), 'bench');
+    expect(body.indexOf('data-act="exdrop"')).toBeGreaterThanOrEqual(0);
+    expect(body.indexOf('data-act="exdrop"')).toBeLessThan(body.indexOf('type="search"'));
+    expect(body).toContain('<h3 class="exh3">These work the same muscles</h3>');
+    expect([...body.matchAll(/data-act="exto" data-k="(\w+)"/g)].map((m) => m[1])).toEqual(alternatives('bench').slice(0, 5));
   });
 
-  it('when adding, offers your own exercise before the list to pick from', async () => {
-    const { exchangeSheet } = await import('../src/views/train');
-    const { body } = exchangeSheet(session({}), null);
-    expect(body.indexOf('data-form="exown"')).toBeGreaterThanOrEqual(0);
-    expect(body.indexOf('data-form="exown"')).toBeLessThan(body.indexOf('data-act="exto"'));
-    expect(body).not.toContain('data-act="exdrop"');
+  it('takes a name nobody knows as it was typed, and has no Remove when one is added', async () => {
+    const { exchangeSheet, pickPlace } = await import('../src/views/train');
+    expect(exchangeSheet(session({}), null).body).not.toContain('data-act="exdrop"');
+    pickPlace.f.q = 'Zorb <lift>';
+    expect(exchangeSheet(session({}), null).body).toMatch(/data-act="exown" data-k="Zorb &lt;lift&gt;">[^<]*“Zorb &lt;lift&gt;”/);
+    pickPlace.f.q = 'bench press';
+    expect(exchangeSheet(session({}), null).body).not.toContain('data-act="exown"');
+    pickPlace.f.q = '';
   });
 });
 
@@ -301,7 +296,7 @@ describe('removing or swapping an exercise with sets done', () => {
     ['bench', 3, '5-8', 150],
     ['squat', 3, '5-8', 150],
   ];
-  const twoDone = () => session({ bench: [...done(2), ...empty(1)], squat: empty(3) }, plan);
+  const twoDone = () => opened(session({ bench: [...done(2), ...empty(1)], squat: empty(3) }, plan));
   /** The second tap, after the pause that tells it from a finger that bounced. */
   const later = () => vi.advanceTimersByTime(ARM_MIN_MS);
   beforeEach(() => {
@@ -359,10 +354,10 @@ describe('removing or swapping an exercise with sets done', () => {
     expect(body).toMatch(/data-act="exto" data-k="incline"><span class="exthumb"[^>]*><img [^>]*><\/span><b>[^<]*<\/b><small class="armed">Tap again to swap and delete 2 done sets<\/small>/);
     // Another row arms instead, so only one row ever says "Tap again".
     later();
-    expect(sureToLose(s, 'bench', 'exto|pushdown')).toBe(false);
+    expect(sureToLose(s, 'bench', 'exto|pushup')).toBe(false);
     expect(exchangeSheet(s, 'bench').body.match(/Tap again/g)).toHaveLength(1);
     later();
-    expect(sureToLose(s, 'bench', 'exto|pushdown')).toBe(true);
+    expect(sureToLose(s, 'bench', 'exto|pushup')).toBe(true);
   });
 
   it('goes ahead on one tap when no set is done', async () => {
@@ -443,7 +438,7 @@ describe('the programme editor and activity sheet text', () => {
 
 describe('the finish sheet', () => {
   const ok = (kg: number): SetRow[] => [{ kg, r: 8, ok: 1 }, { kg, r: 8, ok: 1 }];
-  it('has a hidden drawing, the week circles and every number it had before', async () => {
+  it('has the muscles that were worked, the week circles and every number it had before', async () => {
     const { doneSheet } = await import('../src/views/train');
     const { today } = await import('../src/util');
     const past: Session = { id: 'p0', day: 'UA', date: '2026-01-05', ex: { bench: ok(50) }, t0: 1, t1: 2, done: 1 };
@@ -451,7 +446,8 @@ describe('the finish sheet', () => {
     S.lifts = { p0: past, s1: now };
     const { title, body } = doneSheet(now);
     expect(title).toContain('done');
-    expect(body).toMatch(/<div class="finart"[^>]*aria-hidden="true">/);
+    expect(body).toMatch(/<div class="finmap"><span class="bmap big" aria-hidden="true"><i class="fr"><i style="--x:1;--o:1\.00"><\/i>/); // the chest, most of all
+    expect(body).toMatch(/<span class="fintick" aria-hidden="true"><svg/);
     expect(body).toContain('class="wk tw finwk"');
     expect(body).toMatch(/\d workouts? in the last 7 days/);
     expect(body).toContain('class="r did"');
@@ -469,7 +465,7 @@ describe('the finish sheet', () => {
 
 describe('a past workout', () => {
   it('shows three stats, then each exercise as a name and its sets on a line', async () => {
-    const { pastSets } = await import('../src/views/progress');
+    const { pastSets } = await import('../src/views/pastworkout');
     const s: Session = {
       id: 'p2', day: 'UA', date: '2026-11-23', t0: 0, t1: 45 * 60000, done: 1,
       plan: [['bench', 3, '5-8', 150], ['plank', 2, '30-45 s', 45]],
@@ -498,7 +494,7 @@ describe('a finished exercise folds', () => {
     S.active = 's1';
     return { html: vSession(s), s };
   };
-  const cardOf = (html: string, id: string) => html.slice(html.indexOf(`id="${id}"`)).split(/<div class="ex( cur| fin|")[^h]/)[0];
+  const cardOf = (html: string, id: string) => html.slice(html.indexOf(`id="${id}"`)).split(/<div class="ex( cur| fin| fold|")[^h]/)[0];
 
   it('shows a finished exercise as one button with its sets on a line and no inputs', async () => {
     const { exDomId } = await import('../src/views/train');

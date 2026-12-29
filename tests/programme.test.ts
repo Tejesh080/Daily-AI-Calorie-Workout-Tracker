@@ -312,10 +312,13 @@ describe('the programme in sync', () => {
 
 describe('the Train screen', () => {
   it('shows an Edit button on every session, plus Add a workout, and no Reset (the plan chooser does that)', async () => {
-    const { vTrain } = await import('../src/views/train');
+    const { sessSheet, vTrain } = await import('../src/views/train');
     setState(defaultState());
     let html = vTrain();
-    expect((html.match(/data-act="progedit"/g) ?? []).length).toBe(4); // up next plus the other three
+    // Every workout of the plan is one tap away, and its exercises, Start and Edit are in there.
+    const keys = [...html.matchAll(/<button class="row sb pastw" data-act="sess" data-k="(\w+)"/g)].map((m) => m[1]);
+    expect(keys).toEqual(['UA', 'LA', 'UB', 'LB']);
+    for (const k of keys) expect(sessSheet(k).body).toMatch(new RegExp(`data-act="start" data-k="${k}"[\\s\\S]*data-act="progedit" data-k="${k}"`));
     expect(html).toContain('data-act="progadd"');
     expect(html).not.toContain('data-act="progreset"');
     progRename('UA', 'Push day');

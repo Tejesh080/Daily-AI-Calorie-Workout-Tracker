@@ -147,7 +147,7 @@ describe('small things that did not add up', () => {
       }
   });
   it('the weeks of the last 30 days add up to its workouts', () => {
-    for (const [i, d] of ['2026-11-24', '2026-11-25', '2026-12-20'].entries()) app.S.lifts[`w${i}`] = { id: `w${i}`, day: 'A', date: d, ex: {}, t0: 1, done: 1 };
+    for (const [i, d] of ['2026-11-24', '2026-11-25', '2026-12-20'].entries()) app.S.lifts[`w${i}`] = { id: `w${i}`, day: 'UA', date: d, ex: {}, t0: 1, done: 1 };
     const { n, weeks } = trained30(T);
     expect([n, weeks.reduce((a, b) => a + b, 0)]).toEqual([3, 3]);
   });

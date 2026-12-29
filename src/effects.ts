@@ -241,3 +241,32 @@ export function burst(el: Element | null | undefined, color = 'var(--pro)') {
   const r = el.getBoundingClientRect();
   if (r.width) ripple(mid(r), r.width / 2 + 3, color);
 }
+
+// ---------- Train ----------
+/** Another day, month or part takes the place of the one on show: it comes in from its own side, what is later in time or further right from the right. */
+export function comeFrom(els: Iterable<Element>, side: -1 | 1) {
+  [...els].slice(0, 8).forEach((el, i) => can(el) && el.animate([{ opacity: 0, transform: `translateX(${side * 30}px)` }, { opacity: 1, transform: 'none' }], { duration: 280, delay: i * 24, easing: OUT, fill: 'backwards' }));
+}
+/** What was chosen gives a little, so the eye finds it. */
+export const settleIn = (el: Element | null | undefined) => void (can(el) && el.animate([{ transform: 'scale(.88)' }, { transform: 'none' }], { duration: 260, easing: OUT }));
+/** Columns come up from their ground, one after the other. */
+export function growUp(els: Iterable<Element>) {
+  [...els].slice(0, 12).forEach((el, i) => can(el) && el.animate([{ transform: 'scaleY(.04)' }, { transform: 'none' }], { duration: 420, delay: i * 34, easing: OUT, fill: 'backwards' }));
+}
+/** A line is drawn from its first day to its last. */
+export function drawOut(els: Iterable<Element>) {
+  [...els].slice(0, 8).forEach((el, i) => can(el) && el.animate([{ clipPath: 'inset(-8px 100% -8px -8px)' }, { clipPath: 'inset(-8px -8px -8px -8px)' }], { duration: 420, delay: i * 40, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'backwards' }));
+}
+/** Plates are put on a bar: each slides on from the end, the inner one first. */
+export function slideOn(els: Iterable<Element>) {
+  [...els].slice(0, 8).forEach((el, i) => can(el) && el.animate([{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: i * 50, easing: OUT, fill: 'backwards' }));
+}
+/** The muscles of a workout light up one after the other on the body that shows them, the one that worked most first. */
+export function lightUp(map: Element | null | undefined) {
+  if (!can(map)) return;
+  const on = [...map.querySelectorAll<HTMLElement>('i>i')].map((el) => ({ el, o: Number(el.style.getPropertyValue('--o')) || 1 })),
+    // The same muscle on the front and on the back comes up at once.
+    order = [...new Map(on.sort((a, b) => b.o - a.o).map((x) => [x.el.style.getPropertyValue('--x'), 0])).keys()],
+    step = Math.min(90, 420 / Math.max(1, order.length));
+  for (const { el, o } of on) el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.55 }, { opacity: o }], { duration: 420, delay: order.indexOf(el.style.getPropertyValue('--x')) * step, easing: OUT, fill: 'backwards' });
+}

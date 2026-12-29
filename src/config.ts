@@ -21,11 +21,11 @@ const DIRECT_IS_SET_UP = true;
 const TRY = import.meta.env?.VITE_GOOGLE_DIRECT as string | undefined; // '1' or '0', for a try-out on a test machine
 export const GOOGLE_DIRECT = TRY ? TRY === '1' : DIRECT_IS_SET_UP;
 /**
- * "Tell it your workout" on Train (src/views/tell.ts). Built on 28 December 2026 and off until the owner has said yes to its cost and to sending
- * workout words to the AI service. Before it is switched on: docs/superpowers/specs/2026-12-28-tell-your-workout-design.md, "To switch it on".
+ * "Tell it your workout" on Train and in the + menu (src/views/tell.ts). On since 29 December 2026, with the owner's yes to its cost and to sending
+ * workout words to the AI service. False takes both ways in away; the privacy policy then has to be made again (`npm run privacy`).
  */
-const TELL_IS_ON = false;
-const TRY_TELL = import.meta.env?.VITE_TELL as string | undefined; // '1' to try it in a build of one's own
+const TELL_IS_ON = true;
+const TRY_TELL = import.meta.env?.VITE_TELL as string | undefined; // '1' or '0', for a build of one's own
 export const TELL_WORKOUT = TRY_TELL ? TRY_TELL === '1' : TELL_IS_ON;
 /** Trades the code Safari left for a sign-in on the iPhone's Home Screen (src/sync/handover.ts). */
 export const HANDOVER_FN = `${SUPABASE_URL}/functions/v1/handover`;

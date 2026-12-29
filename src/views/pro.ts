@@ -3,6 +3,7 @@ import { aiReady } from '../ai';
 import { TELL_WORKOUT } from '../config';
 import { accountsHere } from '../sync/hook';
 import { noteFault } from '../crash';
+import { openTell } from './tell';
 import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
 import type { Slot } from '../state';
@@ -30,7 +31,7 @@ export const aiOffered = () => aiReady() || accountsHere();
 
 const DEMO = {
   meal: ['2 rotis and a bowl of paneer curry', [['Roti', '2 pieces, 72 g', '145 kcal'], ['Paneer curry', '1 bowl, 202 g', '358 kcal']], '503 kcal, 20 g protein'],
-  workout: ['Bench 40 kg 3 sets of 8, then a 20 min walk', [['Barbell bench press', '40 kg, 8 reps each', '3 sets'], ['Walk', 'Saved as an activity', '20 min']], '3 sets, 960 kg'],
+  workout: ['Bench 40 kg 3 sets of 8, then a 20 min walk', [['Barbell bench press', '40 kg, 8 reps each', '3 sets'], ['Walk', 'Walk or sport', '20 min']], '3 sets, 960 kg'],
 } as const;
 sheetView('pro', () => ({
   title: 'AI logging',
@@ -44,8 +45,8 @@ sheetView('pro', () => ({
   ${aiReady() ? `<button class="btn wide aigo" data-act="protry">Try AI logging</button>` : accountsHere() ? '<button class="btn wide" data-act="signin">Continue with Google</button><p class="note" style="margin-top:10px">AI logging needs an account, so that everyone gets their share. Your account also keeps a copy of your log.</p>' : ''}`,
 }));
 
-/** The meal somebody without an account was about to log: once they are signed in, that is where they are again. */
-export interface Want { slot: Slot; date: string }
+/** The meal, or the workout (`tell`), somebody without an account was about to log: once they are signed in, that is where they are again. */
+export type Want = { slot: Slot; date: string } | { tell: 1; date: string };
 let want: Want | null = null;
 export const wanted = () => (sheet === 'pro' ? want : null);
 /** What the sheet shows as its example: where somebody came from. */
@@ -58,5 +59,6 @@ export const openPro = (w: Want | null = null, what: typeof about = 'meal') => {
 
 act({
   pro: () => openPro(),
-  protry: () => openAi('describe', slotNow(), logDay()),
+  /** What the sheet was about is what opens: the workout for the day it was opened on, or a meal. */
+  protry: () => (about === 'workout' ? openTell(want?.date) : void openAi('describe', slotNow(), logDay())),
 });

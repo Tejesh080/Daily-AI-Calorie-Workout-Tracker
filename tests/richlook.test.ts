@@ -87,7 +87,7 @@ describe('the seven days of Your week', () => {
 describe('one slab for each part', () => {
   it('holds what the part is about: the next workout, the set count, the week, each chart, water, steps, the targets', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
-    expect(src('train').match(/class="card hero (?:nextup|sprog|fslab|walkc)"/g)).toHaveLength(4); // someone who walks has the days walked
+    expect(src('train').match(/class="card hero (?:nextup|sprog|fslab|walkc)"/g)).toHaveLength(5); // someone who walks has the days walked, and an open workout that was put aside its way back
     expect(src('checkin')).toContain('class="card hero ckin"');
     expect(src('progress')).toContain('class="card hero trend"');
     for (const f of ['water', 'steps']) expect(src(f)).toMatch(/class="card hero stsum(?: wsum)?"/);

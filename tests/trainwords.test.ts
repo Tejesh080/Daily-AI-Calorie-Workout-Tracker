@@ -10,7 +10,8 @@ import { today } from '../src/util';
 standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
-const progress = await import('../src/views/progress');
+const { pastSets } = await import('../src/views/pastworkout');
+const { wideOpen } = await import('./wideopen');
 const { setsText } = await import('../src/session');
 const { programme } = await import('../src/logic');
 
@@ -20,7 +21,7 @@ const workout = (plan: Prescription[]) => {
   const s: Session = { id: 'now', day: 'LA', date: today(), name: 'Lower A', plan, t0: Date.now(), done: 0, ex: Object.fromEntries(plan.map((x) => [x[0], open(x[1])])) };
   app.S.lifts.now = s;
   app.S.active = 'now';
-  return train.vSession(s);
+  return wideOpen(s);
 };
 /** One exercise's card, up to the next one. */
 const card = (html: string, k: string) => html.slice(html.indexOf(`id="${train.exDomId(k)}"`)).split(/<div class="ex(?: [a-z ]+)?" id=/)[0];
@@ -80,14 +81,14 @@ describe('sets that were done, in words', () => {
     app.S.lifts.old = { id: 'old', day: 'UA', date: '2026-12-15', name: 'Upper A', plan, t0: 1, t1: 2, done: 1, ex: { bench: [row(60, 8, 1), row(60, 7, 0)], squat: [row(80, 5), row(80, 5)] } };
     const s: Session = { id: 'now', day: 'UA', date: today(), name: 'Upper A', plan, t0: Date.now(), done: 0, ex: { bench: open(2), squat: [row(90, 5), row(90, 4)] } };
     app.S.lifts.now = s;
-    const h = train.vSession(s);
+    const h = wideOpen(s);
     expect(read(card(h, 'bench'))).toContain('Last time: 60 kg × 8, 7 Today, try the same weight and one more rep.');
     expect(h.match(/60&nbsp;kg&nbsp;×&nbsp;8, 7/g)).toHaveLength(1);
     // a finished one: its name, Done and its sets are what the button says as well
     expect(card(h, 'squat')).not.toContain('aria-label');
     expect(read(card(h, 'squat'))).toContain('Barbell back squat Done 90 kg × 5, 4 . Open to change');
-    expect(read(progress.pastSets(app.S.lifts.old))).toContain('Barbell bench press 60 kg × 8, 7');
-    expect(h + progress.pastSets(app.S.lifts.old)).not.toContain('class="sch');
+    expect(read(pastSets(app.S.lifts.old))).toContain('Barbell bench press 60 kg × 8, 7');
+    expect(h + pastSets(app.S.lifts.old)).not.toContain('class="sch');
   });
   it('ask and show how many more were possible in the same words', () => {
     const plan: Prescription[] = [['bench', 2, '5-8', 180]];
@@ -122,14 +123,16 @@ describe('the buttons of an exercise', () => {
   });
   it('are How to, Add set and Change', () => {
     const plan: Prescription[] = [['squat', 2, '5-8', 180]];
-    const row = (h: string) => [...h.matchAll(/<button class="ghost"[^>]*data-act="(?:exshow|addset|exchg)"[^>]*>([^<]*)</g)].map((m) => m[1]);
-    expect(row(workout(plan))).toEqual(['How to', 'Add set', 'Change']);
+    // One to press between sets; how it is done and changing it are needed once, so they are words under it.
+    const row = (h: string) => [...h.matchAll(/<button class="(ghost|link)[^"]*"[^>]*data-act="(?:exshow|addset|exchg)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)</g)].map((m) => `${m[1]} ${m[2]}`);
+    workout(plan);
+    expect(row(train.vSession(app.S.lifts.now))).toEqual(['ghost Add set', 'link How to', 'link Change']);
   });
 });
 
 describe('the next workout on the Train tab', () => {
   it('lists each exercise with its sets, without a times sign', () => {
-    const h = read(train.vTrain());
+    const h = read(train.sessSheet('UA').body);
     expect(h).toContain('Barbell bench press 4 sets of 5–8');
     expect(h).not.toMatch(/\d × /);
   });

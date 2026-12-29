@@ -1,33 +1,21 @@
 import { emptyState } from '../illustrations';
 import { rollDigits } from '../motion';
-import { S, act, sheetClosers, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, openSheet, partOf, render, save, sheetView, showMore, toast, view } from '../app';
-import { avg7, dayTotals, deleteSession, firstDay, inProgress, isGymSession, reopenSession, sessionName, sessions, updateActivity, wEntries, weeklyRate } from '../logic';
-import { EDIT_DAYS_BACK } from '../entryedit';
-import { pickedDay } from '../foodlog';
-import { MAX_LIFTS, moveOf, type Session } from '../state';
-import { exOf, planOf, sessionSummary, tookMinutes } from '../session';
-import { burnOf, burnText } from '../burn';
+import { S, act, go, partOf, render, showMore, view } from '../app';
+import { avg7, dayTotals, firstDay, wEntries, weeklyRate } from '../logic';
+import { moveOf } from '../state';
 import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
 import { atGoal, axisLeft, axisNum, datesFit, goalDate, niceStep, peakOf, smoothPath, trendSeries, trendSummary, weeksOf, type Metric, type TrendPt, type WEntry } from '../trend';
-import { haptic } from '../native';
 import { val } from '../nutrients';
 import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, onDay, parseDate, signedKg, today } from '../util';
-import { MAIN_LIFTS, isTimed } from '../data/workouts';
-import { liftHistory, liftSets } from '../history';
-import { openExercise } from './exercise';
 import { checkIn, checkinCard } from './checkin';
 import { mealsCard, trained30, weekdayCard } from './patterns';
 import { sparkRow } from './sparkrow';
 import { rangeSeg, seg, statBlock, statGrid } from './statblock';
 import { tapeCard } from './tape';
-import { numEms } from './todaybits';
 import { showDay } from './today';
-import { setsLine } from './train';
-import { switchRow } from './remind';
 import { openWeight } from './weight';
 import { openSteps } from './steps';
-import { refuse } from '../feedback';
 
 // Progress in four parts, each with one question: Overview (is it working?), Body (is my weight moving?), Food (how do I
 // eat?) and Activity (what did I do?). See docs/superpowers/specs/2026-12-25-progress-design.md.
@@ -318,106 +306,6 @@ function drawTrend(s: SVGSVGElement) {
   s.innerHTML = g + body + xl + cur;
 }
 
-type LiftPt = { date: string; v: number };
-
-/** One row of the Strength card: the lift, its estimated one-rep max, how much it changed and a small trend line. */
-export function liftRow(name: string, pts: LiftPt[], k = ''): string {
-  const a = pts[0].v,
-    b = pts[pts.length - 1].v,
-    diff = b - a,
-    flat = Math.abs(diff) < 0.05,
-    days = Math.max(1, Math.round((parseDate(pts[pts.length - 1].date).getTime() - parseDate(pts[0].date).getTime()) / 864e5)),
-    weeks = Math.round(days / 7),
-    // Two workouts four days apart are no week.
-    long = days < 7 ? `${days} ${days === 1 ? 'day' : 'days'}` : `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
-  const change = flat || pts.length < 2 ? 'steady' : `${signedKg(diff)} kg in ${long}`;
-  return sparkRow({
-    name,
-    num: b.toFixed(0),
-    unit: 'kg',
-    vs: pts.map((p) => p.v),
-    note: change,
-    tone: flat || pts.length < 2 ? 'flat' : diff > 0 ? 'up' : 'down',
-    ...(k && { act: 'lifthist', k, more: 'See history' }),
-  });
-}
-
-/** Every exercise with a ticked weighted set in a finished gym workout, with how many workouts it is in, most used first. */
-export function liftChoices(): { k: string; n: number }[] {
-  const n = new Map<string, number>();
-  for (const s of sessions()) {
-    if (!isGymSession(s)) continue;
-    for (const k of Object.keys(s.ex)) if (liftSets(s, k).length) n.set(k, (n.get(k) ?? 0) + 1);
-  }
-  return [...n].map(([k, c]) => ({ k, n: c })).sort((a, b) => b.n - a.n || exOf(a.k).n.localeCompare(exOf(b.k).n));
-}
-
-/** The lifts chosen for the Strength card (the built-in ones when none were chosen), those with data, in the sheet's order. */
-export function chosenLifts(): string[] {
-  const have = new Set(liftChoices().map((c) => c.k));
-  return S.prefs.lifts ? S.prefs.lifts.filter((k) => have.has(k)) : MAIN_LIFTS.filter((k) => have.has(k));
-}
-
-export function shownLifts(): string[] {
-  const chosen = new Set(chosenLifts());
-  return liftChoices().filter((c) => chosen.has(c.k)).map((c) => c.k);
-}
-
-/** Turns a lift on or off for the Strength card. False when it was refused because 8 are already chosen. */
-export function toggleLift(k: string): boolean {
-  const cur = chosenLifts();
-  if (cur.includes(k)) S.prefs.lifts = cur.filter((x) => x !== k);
-  else if (cur.length >= MAX_LIFTS) return false;
-  else S.prefs.lifts = [...cur, k];
-  return true;
-}
-
-export function liftPickSheet() {
-  const on = new Set(chosenLifts());
-  const rows = liftChoices()
-    .map((c) => switchRow('liftsw', on.has(c.k), esc(exOf(c.k).n), `${c.n} ${c.n === 1 ? 'workout' : 'workouts'}`, ` data-k="${esc(c.k)}"`))
-    .join('');
-  return {
-    title: 'Choose exercises',
-    sub: `Up to ${MAX_LIFTS} show under Strength`,
-    body: `<div class="card">${rows}</div><button class="btn wide" data-act="closesheet" style="margin-top:12px">Done</button>`,
-  };
-}
-
-sheetView('liftpick', liftPickSheet);
-// Set when a lift was turned on or off: the Strength rows are drawn again when the sheet closes (the Choose exercises button stays, so focus returns to it).
-let liftsChanged = false;
-sheetClosers.push(() => {
-  if (!liftsChanged) return;
-  liftsChanged = false;
-  drawTab('progress', '#liftrows')();
-});
-
-/** Strength and every workout: the activity part. */
-function workouts() {
-  const done = sessions().filter((s) => s.done);
-  const lifts = shownLifts()
-    .map((k) => {
-      const pts = liftHistory(k).map((d): LiftPt => ({ date: d.date, v: d.e1 })).reverse();
-      return pts.length ? liftRow(exOf(k).n, pts, k) : '';
-    })
-    .join('');
-  const any = liftChoices().length > 0;
-  // This card is about weights lifted: people who train at home or walk see it once there is one.
-  const none = done.some(isGymSession) ? emptyState('rack', 'Type the kilos you lift in a workout to see them here.') : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to Train', act: 'goTrain' });
-  const strength = any || moveOf(S.prefs) === 'gym'
-    ? `<div class="card"><h2>Strength</h2><p class="note" style="margin:0 0 6px">Heaviest you could lift once</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : none)}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>`
-    : '';
-  return `${strength}
-  <div class="card"><h2>Workouts</h2>${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => {
-    const sets = Object.values(s.ex).flat().filter((x) => x.ok).length,
-      mins = tookMinutes(s);
-    // How long it took says more than a total of kilos, and a bodyweight workout has none.
-    const right = isGymSession(s) ? `${sets} set${sets === 1 ? '' : 's'}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>${wentAndBurned(s) || 'Activity'}</small>`;
-    return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}"><span><b>${esc(sessionName(s))}</b><br><small>${dayLabel(s.date)}${guess(s) && `, ${guess(s)}`}</small></span><span class="pwr"><span>${right}</span>${wchev}</span><span class="sr">. See or fix it</span></button></li>`;
-  }).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts and activities you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div>`;
-}
-
 /** The last 30 days in a row each, with the part behind it one tap away. Only what there is something of. */
 function monthCard() {
   const t = today(),
@@ -439,9 +327,12 @@ function monthCard() {
   avg('p', 'Protein', 'See your protein');
   avg('s', 'Steps', 'See your steps');
   const tr = trained30(t);
-  if (tr.n) rows.push(sparkRow({ name: moveOf(S.prefs) === 'walk' ? 'Walks and sport' : 'Workouts', num: String(tr.n), unit: tr.n === 1 ? 'day' : 'days', vs: tr.weeks, note: 'The line is week by week', act: 'pgopen', k: 'x', more: 'See them' }));
+  if (tr.n) rows.push(sparkRow({ name: moveOf(S.prefs) === 'walk' ? 'Walks and sport' : 'Workouts', num: String(tr.n), unit: tr.n === 1 ? 'day' : 'days', vs: tr.weeks, note: 'The line is week by week', act: 'trgo', k: 'progress', more: 'See them' }));
   return rows.length ? `<div class="card"><h2>Last 30 days</h2><div class="lrows">${rows.join('')}</div></div>` : '';
 }
+/** Workouts have their own place, Train: this says where, to someone who looks for them here. */
+const toTrain = () =>
+  `<h2 class="sr">Workouts</h2><button class="card planc" data-act="trgo" data-k="progress"><span><span class="ct">Workouts and strength</span><small>Every workout, your lifts and your muscles, in Train</small></span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`;
 function overview() {
   const ck = checkIn();
   return `${ck ? checkinCard(ck) : `<div class="card"><h2>Your week</h2><p class="note">Once you have used the app for a week, this says how it went and what to change, if anything.</p></div>`}
@@ -449,7 +340,7 @@ function overview() {
 }
 
 export function vProgress() {
-  const html = { over: overview, body: () => `${trendCard()}${weightCard()}${tapeCard()}`, food: () => `${trendCard()}${weekdayCard()}${mealsCard()}`, activity: () => `${trendCard()}${workouts()}` }[part]();
+  const html = { over: overview, body: () => `${trendCard()}${weightCard()}${tapeCard()}`, food: () => `${trendCard()}${weekdayCard()}${mealsCard()}`, activity: () => `${trendCard()}${toTrain()}` }[part]();
   return `<section class="wrap pg">${seg('pgpart', PARTS.map(([k, l]) => [k, l]), part, 'Part of Progress')}${html}</section>`;
 }
 
@@ -555,108 +446,5 @@ act({
     wOpen = true;
     wShown += WSTEP * 2;
     showMore('[data-act="wedit"]', () => render(true));
-  },
-});
-// ---------- a past workout: what was done, open it again to fix, or delete it ----------
-let past: string | null = null;
-/** How many past workouts the list shows; "Show older" adds to it. */
-const PAST_STEP = 10;
-let pastShown = PAST_STEP;
-/** Roughly what a workout burned, where no watch measured it (src/burn.ts). */
-const guess = (s: Session) => (s.kcal ? '' : burnText(burnOf(s), true));
-/** "5.2 km, 310 kcal" of a workout that came with them. What was burned is only shown: it never raises the calorie target. */
-const wentAndBurned = (s: Session, burned = '') => [s.km && `${s.km}&nbsp;km`, s.kcal && `${fmt(s.kcal)}&nbsp;kcal${burned}`].filter(Boolean).join(', ');
-/** A logged activity can be fixed in place: what it was, for how long and on which day. */
-function activityForm(s: Session) {
-  const t = today();
-  return `<form data-form="actedit" class="form" novalidate><label class="full">What did you do?<input name="name" maxlength="40" required autocomplete="off" value="${esc(s.name ?? '')}"></label>
-  <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" value="${s.min ?? ''}"></label>
-  <label>Day<input name="date" type="date" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(s.date)}" required></label>
-  <button class="btn wide full">Save changes</button></form>`;
-}
-
-/** A past gym workout's sets: three stats on top, then each exercise's name and its sets on a line. */
-export function pastSets(s: Session) {
-  const out = sessionSummary(s, [], planOf(s), s.t1 ?? Date.now()),
-    mins = tookMinutes(s);
-  const stats = [
-    ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
-    ...(mins != null ? [['min', String(mins), mins === 1 ? 'minute' : 'minutes']] : []),
-    ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
-  ];
-  const rows = planOf(s)
-    .map(([k, , range]) => {
-      const done = (s.ex[k] ?? []).filter((x) => x.ok);
-      const timed = isTimed(range);
-      return done.length ? `<li class="pwx"><b>${esc(exOf(k).n)}</b><span class="num">${setsLine(done, timed)}</span></li>` : '';
-    })
-    .join('');
-  return `<div class="card dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
-    <div class="card"><ul class="list pwl">${rows || '<li class="empty">No sets were ticked.</li>'}</ul></div>`;
-}
-
-sheetView('pastw', () => {
-  const s = past ? S.lifts[past] : null;
-  if (!s) return { title: 'Workout', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
-  const gym = isGymSession(s);
-  return {
-    title: esc(sessionName(s)),
-    sub: `${dayLabel(s.date)}${gym ? '' : `, ${s.min ?? 0}&nbsp;min`}${wentAndBurned(s) && `, ${wentAndBurned(s, ' burned')}`}${guess(s) && `, ${guess(s)} burned`}${s.hc ? ', from Health Connect' : ''}`,
-    body: `${gym ? pastSets(s) : activityForm(s)}
-    ${gym ? `<button class="btn wide" data-act="pastfix" style="margin-top:14px">Edit workout</button>` : ''}
-    ${gym && inProgress() ? '<p class="note" style="margin-top:10px">Finish the workout in progress before opening this one.</p>' : ''}
-    <div class="row del"><button class="ghost danger" data-act="pastdel">${isArmed('pastdel') ? 'Tap again to delete' : `Delete this ${gym ? 'workout' : 'activity'}`}</button></div>`,
-  };
-});
-
-forms({
-  actedit(f) {
-    if (!past) return closeSheet();
-    const d = new FormData(f);
-    const date = pickedDay(String(d.get('date') || ''), today());
-    if (!date) return refuse('Pick a day in the last year, up to today', '[name="date"]');
-    if (!updateActivity(past, String(d.get('name') || ''), Number(String(d.get('min') || '').trim()), date)) return refuse('Give it a name and the minutes, from 1 to 600');
-    save();
-    closeSheet();
-    render(true);
-    haptic('success');
-    toast('Activity updated');
-  },
-});
-
-act({
-  lifthist: (k) => openExercise(k),
-  liftpick() {
-    openSheet('liftpick');
-  },
-  liftsw(k) {
-    if (!toggleLift(k)) return refuse(`Up to ${MAX_LIFTS} lifts`);
-    liftsChanged = true;
-    save();
-    drawSheet('liftpick', `[data-act="liftsw"][data-k="${CSS.escape(k)}"]`)();
-  },
-  pastmore() {
-    pastShown += PAST_STEP * 2;
-    showMore('#view [data-act="pastw"]', () => render(true));
-  },
-  pastw(k) {
-    past = k;
-    disarm('pastdel');
-    openSheet('pastw');
-  },
-  pastfix() {
-    if (!past || !reopenSession(past)) return refuse('Finish the workout in progress first');
-    save();
-    closeSheet();
-    go('train');
-    window.scrollTo(0, 0);
-  },
-  pastdel() {
-    if (!past || !arm('pastdel', drawSheet('pastw', '[data-act="pastdel"]'))) return;
-    deleteSession(past);
-    save();
-    closeSheet();
-    render(true);
-    toast('Deleted');
   },
 });

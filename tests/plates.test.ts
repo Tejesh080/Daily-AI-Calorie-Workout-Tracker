@@ -14,11 +14,14 @@ describe('plate maths', () => {
     expect(plates(15)).toBeNull();
   });
   it('writes the line shown under the exercise', () => {
-    expect(plateText(100)).toBe('Plates each side: 25 + 15 (20 kg bar)');
-    expect(plateText(20)).toBe('Just the bar');
-    expect(plateText(61)).toBe('Plates each side: 20 (20 kg bar), plus 1 kg the plates can’t make');
-    expect(plateText(21)).toBe('Just the bar, plus 1 kg the plates can’t make');
-    expect(plateText(15)).toBe('Less than the 20 kg bar');
+    // A number never parts from its unit at the end of a line.
+    const text = (kg: number) => plateText(kg).replace(/\u00a0/g, ' ');
+    expect(plateText(100)).toBe('Each side: 25 + 15\u00a0kg, on a 20\u00a0kg\u00a0bar');
+    expect(text(100)).toBe('Each side: 25 + 15 kg, on a 20 kg bar');
+    expect(text(20)).toBe('Just the 20 kg bar');
+    expect(text(61)).toBe('Each side: 20 kg, on a 20 kg bar, 1 kg short of 61');
+    expect(text(21)).toBe('Just the 20 kg bar, 1 kg short of 21');
+    expect(text(15)).toBe('Less than the 20 kg bar');
   });
   it('knows which exercises use a barbell', () => {
     expect(isBarbell('bench', 'Barbell bench press')).toBe(true);

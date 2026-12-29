@@ -185,11 +185,44 @@ export function flyIn(sheet: HTMLElement | null): boolean {
   return true;
 }
 
+/** Where a button of a segmented switch lies in it. */
+const placeIn = (b: HTMLElement, seg: Element) => {
+  const r = b.getBoundingClientRect(),
+    o = seg.getBoundingClientRect();
+  return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
+};
+/** The pill of a segmented switch slides from the answer that was chosen to the one that is now, as one thing. Buttons in two rows, or an old browser: it fades, as before. */
+function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn>) {
+  const seg = on.closest<HTMLElement>('.seg');
+  if (!seg || typeof on.animate !== 'function') return;
+  const to = placeIn(on, seg);
+  if (!to.w || !from.w || Math.abs(to.y - from.y) > 2 || Math.abs(to.x - from.x) < 2) return;
+  const look = getComputedStyle(on), // the stylesheet says how the pill looks, on a card, a sheet and a slab
+    pill = document.createElement('i');
+  pill.className = 'sgl';
+  Object.assign(pill.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px`, backgroundColor: look.backgroundColor, backgroundImage: look.backgroundImage, boxShadow: look.boxShadow, borderRadius: look.borderRadius });
+  seg.querySelectorAll('.sgl').forEach((x) => x.remove());
+  seg.append(pill);
+  seg.classList.add('glid');
+  const done = () => {
+    if (!pill.isConnected) return;
+    pill.remove();
+    seg.classList.add('still'); // the button takes the pill over in the same moment, without fading it in
+    seg.classList.remove('glid');
+    void seg.offsetWidth;
+    seg.classList.remove('still');
+  };
+  const move = pill.animate([{ transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})` }, { transform: 'none' }], { duration: MAX_MS, easing: 'cubic-bezier(.3,.9,.25,1)' });
+  move.onfinish = move.oncancel = done;
+  setTimeout(done, MAX_MS + 80); // a tab in the background never tells
+}
+
 /**
  * Switches and segmented buttons are drawn again in their new state, so their CSS transition would never run. Call
  * before the tap's action: it notes which of the group were on, and returns a function to call after the action. That
  * gives the new elements their old look for one frame (classes wason and wasoff, with no transition), then takes it
- * off, so the knob slides and the pill fades as the stylesheet says. Null for anything else, or with reduced motion.
+ * off, so the knob slides as the stylesheet says; the pill of a segmented switch slides over (slidePill()). Null for
+ * anything else, or with reduced motion.
  */
 export function glideFrom(el: HTMLElement): (() => void) | null {
   if (typeof document === 'undefined' || reduced() || !el.dataset.act) return null;
@@ -199,10 +232,15 @@ export function glideFrom(el: HTMLElement): (() => void) | null {
   const group = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>(`[data-act="${CSS.escape(act)}"]`)].filter((b) => (seg ? b.closest('.seg') : b.classList.contains('switch')));
   const pressed = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true';
   const keyOf = (b: HTMLElement) => b.dataset.k ?? '';
-  const was = new Map(group(seg ?? document).map((b) => [keyOf(b), pressed(b)]));
+  const were = group(seg ?? document),
+    was = new Map(were.map((b) => [keyOf(b), pressed(b)])),
+    lit = seg && were.find(pressed),
+    from = lit && placeIn(lit, seg);
   return () => {
     const now = group(document).filter((b) => was.has(keyOf(b)) && was.get(keyOf(b)) !== pressed(b));
     if (!now.length) return;
+    const on = from && now.find(pressed);
+    if (on) slidePill(on, from);
     for (const b of now) b.classList.add(was.get(keyOf(b)) ? 'wason' : 'wasoff');
     void now[0].offsetWidth; // paint the old look before it goes
     const off = () => now.forEach((b) => b.classList.remove('wason', 'wasoff'));

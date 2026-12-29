@@ -3,9 +3,10 @@ import { S } from './app';
 import { isTimed, newRow, type Prescription } from './data/workouts';
 import { typedExercise } from './exercises';
 import { lastSets, logActivity, nextDay } from './logic';
-import { exOf, isBodyweight, oddSet, programme, setIssue } from './session';
+import { joinNames } from './names';
+import { exOf, isBodyweight, oddSet, ownName, programme, setIssue } from './session';
 import type { Session, SetRow } from './state';
-import { parseDate, today } from './util';
+import { addDays, dowOf, hasKey, parseDate, today } from './util';
 import { LB, type Told } from '../supabase/functions/ai-food/workout';
 
 /** An exercise on the check screen. `gone` are sets taken off its end, so that one more set brings back what was typed. */
@@ -79,6 +80,27 @@ export function weighed(kg: number, said: string): { kg: number; ask: '' | 'new'
   return w.some((x) => KILOS.test(x)) ? { kg, ask: 'unit' } : { kg: inKilos(kg), ask: '' };
 }
 
+const WEEKDAY = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+  /** How many days ago a word means. In Hindi "kal" and "parso" are also tomorrow and the day after: a workout that was done was yesterday. */
+  AGO: Record<string, number> = { today: 0, aaj: 0, '\u0906\u091c': 0, yesterday: 1, kal: 1, '\u0915\u0932': 1, parso: 2, parson: 2, '\u092a\u0930\u0938\u094b\u0902': 2 };
+/**
+ * The day the words name: "yesterday", "kal", "3 days ago", "on Monday" (the last one). Null where they name none, or more than one.
+ * "Yesterday bench 60 kg" was saved for today until 29 December 2026.
+ */
+export function daySaid(text: string, t = today()): string | null {
+  const w = wordsOf(text),
+    ago = new Set<number>();
+  w.forEach((x, i) => {
+    if (x === 'yesterday' && w[i - 1] === 'before') ago.add(2);
+    else if (hasKey(AGO, x)) ago.add(AGO[x]);
+    else if (x === 'night' && w[i - 1] === 'last') ago.add(1);
+    else if (x === 'ago' && /^days?$/.test(w[i - 1] ?? '')) ago.add(+w[i - 2] || WORD[w[i - 2]] || NaN);
+    else if (WEEKDAY.includes(x)) ago.add((dowOf(t) - WEEKDAY.indexOf(x) + 7) % 7 || (w[i - 1] === 'last' ? 7 : 0));
+  });
+  const [n] = ago;
+  return ago.size === 1 && n <= 60 ? addDays(t, -n) : null;
+}
+
 /** The rows to check: each exercise once, as one the app knows where it does, or by its own name. */
 export function tellRows(told: Told, said: string): { moves: TellMove[]; others: TellOther[] } {
   const moves: TellMove[] = [];
@@ -112,7 +134,9 @@ export function looksOff(m: TellMove): string {
     const odd = oddSet(x, { last: lastSets(m.k), today: [], top: null, timed: m.timed });
     if (odd) return `${odd[0]} Is ${odd[1]} right?`;
   }
-  return '';
+  // Among sets that have a weight, one without: "one more set with 6" was written down so once (29 December 2026).
+  const bare = m.timed || isBodyweight(m.k) ? [] : m.sets.flatMap((x, i) => (x.kg === '' ? [`${i + 1}`] : []));
+  return bare.length && bare.length < m.sets.length ? `Set${bare.length === 1 ? '' : 's'} ${joinNames(bare)} ${bare.length === 1 ? 'has' : 'have'} no weight. Is that right?` : '';
 }
 
 /** The workout of the plan this most likely was: at least two of its exercises, and half of what was told. The one that is next wins a tie. */
@@ -151,7 +175,7 @@ export function saveTold(moves: readonly TellMove[], others: readonly TellOther[
         range = isTimed(row[2]) === m.timed ? row[2] : m.timed ? '30-45 s' : '8-12';
       return [m.k, m.sets.length, range, row[3]];
     });
-    session = { id, day: key, date, name: ses?.n ?? 'Workout', plan, ex: Object.fromEntries(kept.map((m) => [m.k, m.sets.map((x): SetRow => ({ kg: x.kg, r: x.r, ok: 1 }))])), t0, done: 1 };
+    session = { id, day: key, date, name: ses?.n ?? ownName(plan), plan, ex: Object.fromEntries(kept.map((m) => [m.k, m.sets.map((x): SetRow => ({ kg: x.kg, r: x.r, ok: 1 }))])), t0, done: 1 };
     S.lifts[id] = session;
   }
   const acts = others.filter((o) => o.keep).flatMap((o) => logActivity(date, o.name, +o.min, t0) ?? []);

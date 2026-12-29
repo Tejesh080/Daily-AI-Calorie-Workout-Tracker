@@ -30,6 +30,7 @@ import './views/foodlog';
 import { lookForHealth, syncHealth } from './views/healthconnect';
 import { menu } from './menu';
 import { mealsBack, mealsInside } from './views/meals';
+import { trainBack, trainInside } from './views/traindays';
 import { restNow, resumeRest } from './views/train';
 import { openProgress } from './views/progress';
 import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
@@ -203,13 +204,13 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   if (resumeRest()) void cancelRestAlert();
   pushWidget(S, today());
   void initNative({
-    state: () => ({ sheetOpen: !!sheet, tab, step: canGoBack(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : mealsInside() }),
+    state: () => ({ sheetOpen: !!sheet, tab, step: canGoBack(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : tab === 'train' ? trainInside() : mealsInside() }),
     closeSheet: sheetBack,
     goStepBack: welcomeBack,
     goToday: () => go('today'),
     goMeals: () => go('meals'),
     goBefore: () => go(beforeSettings()),
-    goInside: () => (tab === 'settings' ? go('settings') : void mealsBack()),
+    goInside: () => (tab === 'settings' ? go('settings') : tab === 'train' ? trainBack() : void mealsBack()),
     onPause: () => {
       void scheduleRestAlert(restAlert(restNow(), Date.now()));
       void flushSave();

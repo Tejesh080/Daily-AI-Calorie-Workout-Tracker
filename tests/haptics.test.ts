@@ -89,7 +89,7 @@ describe('haptics, the rest', () => {
   });
   it('starting a workout buzzes', () => {
     const src = readFileSync('src/views/train.ts', 'utf8');
-    const start = src.slice(src.indexOf('function startSession('), src.indexOf('const cur = () =>'));
+    const start = src.slice(src.indexOf('function openWorkout('), src.indexOf('const cur = () =>'));
     expect(start).toMatch(/haptic\('press'\)/);
   });
   it('a new state (a restore, Delete all data) applies its own vibration setting at once', () => {

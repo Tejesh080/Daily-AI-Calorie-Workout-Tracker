@@ -61,8 +61,6 @@ describe('a form with nothing in it', () => {
     ['tape', () => tap('tapeopen'), 'Pick a day'],
     ['actsave', () => {}, 'Pick a day'],
     ['prename', () => tap('prog', programme().order[0]), 'Type a name for this workout'],
-    ['exown', () => {}, 'Type the name of the exercise'],
-    ['pexown', () => {}, 'Type the name of the exercise'],
     ['mealmove', () => openMealMove(today(), 'l'), 'Pick a day'],
     ['profile', () => void settingsAll(), 'Enter your age'],
     ['targets', () => {}, 'Enter a number for calories'],
@@ -78,8 +76,8 @@ describe('a form with nothing in it', () => {
     expect(buzz.mock.calls).toEqual([['warning']]);
   });
   it('is every form of the app but the welcome, and those that take an empty box', () => {
-    // Emptied steps clear the day; Edit food, Edit meal and a changed activity have tests of their own.
-    const other = ['welcome', 'stepsave', 'esave', 'dishsave', 'actedit'];
+    // Emptied steps clear the day; Edit food, Edit meal, a changed activity and a corrected workout have tests of their own.
+    const other = ['welcome', 'stepsave', 'esave', 'dishsave', 'actedit', 'tellfix'];
     expect(Object.keys(app.FORMS).filter((f) => !other.includes(f)).sort()).toEqual([...new Set(forms.map(([f]) => f))].sort());
   });
   it('a changed activity', () => {

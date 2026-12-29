@@ -667,7 +667,7 @@ describe('Strength card rows', () => {
   async function lift() {
     vi.stubGlobal('document', { addEventListener: () => {} });
     try {
-      return await import('../src/views/progress');
+      return { ...(await import('../src/views/progress')), ...(await import('../src/views/trainprogress')) };
     } finally {
       vi.unstubAllGlobals();
     }
@@ -701,7 +701,7 @@ describe('Lift history sheet', () => {
   async function lift() {
     vi.stubGlobal('document', { addEventListener: () => {} });
     try {
-      return await import('../src/views/progress');
+      return { ...(await import('../src/views/progress')), ...(await import('../src/views/trainprogress')) };
     } finally {
       vi.unstubAllGlobals();
     }
@@ -746,7 +746,7 @@ describe('Lift history sheet', () => {
   it('shows the sheet with dates, sets, estimates and Best, and an empty state when there is no history', async () => {
     await seed([sess('a', '2026-11-01', [[60, 8]]), sess('b', '2026-11-10', [[62.5, 8]])]);
     const { exerciseSheet } = await import('../src/views/exercise');
-    const sheet = exerciseSheet('bench');
+    const sheet = exerciseSheet('bench', 'sets');
     expect(sheet.title).toBe('Barbell bench press');
     expect(sheet.body).toContain('Heaviest you could lift once');
     expect(sheet.body).toContain('62.5&nbsp;kg&nbsp;×&nbsp;8');
@@ -756,12 +756,12 @@ describe('Lift history sheet', () => {
     expect(sheet.body).toContain('data-act="pastw" data-k="b"');
     expect(sheet.body.match(/class="best"/g)).toHaveLength(1);
     await seed([]);
-    expect(exerciseSheet('bench').body).toContain('Your sets show here after your first workout with it.');
+    expect(exerciseSheet('bench', 'sets').body).toContain('Your sets show here after your first workout with it.');
   });
   it('shows 5 of them with Show older', async () => {
     await seed(Array.from({ length: 25 }, (_, i) => sess('s' + i, `2026-10-${String(i + 1).padStart(2, '0')}`, [[60, 8]])));
     const { exerciseSheet } = await import('../src/views/exercise');
-    const body = exerciseSheet('bench').body;
+    const body = exerciseSheet('bench', 'sets').body;
     expect(body.match(/data-act="pastw"/g)).toHaveLength(5);
     expect(body).toContain('Show older (20 more)');
   });
@@ -774,7 +774,7 @@ describe('Choosing the lifts on the Strength card', () => {
   async function pick() {
     vi.stubGlobal('document', { addEventListener: () => {} });
     try {
-      return await import('../src/views/progress');
+      return { ...(await import('../src/views/progress')), ...(await import('../src/views/trainprogress')) };
     } finally {
       vi.unstubAllGlobals();
     }
@@ -833,7 +833,7 @@ describe('Choosing the lifts on the Strength card', () => {
   it('opens the history of a chosen lift that is not built in', async () => {
     await seed(data());
     const { exerciseSheet } = await import('../src/views/exercise');
-    const sheet = exerciseSheet('u:Lat pulldown');
+    const sheet = exerciseSheet('u:Lat pulldown', 'sets');
     expect(sheet.title).toBe('Lat pulldown');
     expect(sheet.body).toContain('45&nbsp;kg&nbsp;×&nbsp;10');
   });

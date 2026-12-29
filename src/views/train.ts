@@ -1,7 +1,9 @@
 import { setMeter, weekBars } from './emblems';
-import { muscleCard, showBody } from './musclebody';
-import { openProgress } from './progress';
-import { ARM_MIN_MS, S, act, arm, closeSheet, disarm, drawSheet, drawTab, forms, go, isArmed, newDay, openSheet, render, renderSheet, replaced, save, sheet, sheetDay, sheetView, toast, view } from '../app';
+import { finderHtml, freshList, goSvg, lately, moveRow, place } from './exlist';
+import { showBody } from './musclebody';
+import { dayDone, dayEmpty, findBtn, forDay, fromCalendar, openTrain, partsBar, showWorkout, shownWorkout, trainDay, trainPart, trainStrip } from './traindays';
+import { sinceLine, trainProgress } from './trainprogress';
+import { act, arm, ARM_MIN_MS, closeSheet, disarm, drawSheet, drawTab, forms, isArmed, keepFocus, leavers, newDay, openSheet, render, renderSheet, replaced, S, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
   followMove,
@@ -29,7 +31,7 @@ import {
   sessionName,
   sessions,
   firstDay,
-  isGymSession,
+  moveSession,
   trainedDates,
   trainedLine,
 } from '../logic';
@@ -45,6 +47,8 @@ import {
   carryWeight,
   exCount,
   exOf,
+  greyReps,
+  loggedBack,
   isBodyweight,
   ownWeight,
   fillWeight,
@@ -68,25 +72,29 @@ import {
   swapExercise,
   tookMinutes,
   type Beside,
+  ownName,
 } from '../session';
 import { flash, reduced, rollDigits, scrollBehavior } from '../motion';
 import { TELL_WORKOUT } from '../config';
 import { tellFirst } from './aifirst';
 import { aiOffered } from './pro';
-import { exThumb, finishArt } from '../illustrations';
+import { exThumb } from '../illustrations';
 import './exercise';
 import type { Session, SetRow } from '../state';
-import { $, DAYN, DAYS, LOCALE, addDays, dowOf, downSvg, esc, fmt, nice, num, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
-import { factsOf } from '../data/moves';
-import { LIB, PLANS, PLAN_DAYS, isTimed, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
+import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
+import { LIB, PLANS, PLAN_DAYS, isTimed, newRow, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
-import { burnAhead, burnOf, burnText } from '../burn';
+import { burnAhead, burnOf, burnShort, burnText } from '../burn';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { isBarbell, plateText, warmupText } from '../plates';
-import { burst } from '../effects';
+import { burst, lightUp, slideOn } from '../effects';
 import { askRestAlerts, haptic } from '../native';
-import { numEms } from './todaybits';
+import { barPic, loadBar, sideOfBar } from './barpic';
+import { bodyMap, doneSets as setsDone, litBy } from './bodymap';
+import { facts, sportIcon } from './sporticons';
+import { chevDown } from './statblock';
+import { headDate, numEms } from './todaybits';
 
 /** Finished exercises opened to full size again, as "workout id|exercise key". Kept in memory only. */
 const openFin = new Set<string>();
@@ -116,19 +124,6 @@ export function setsReps(sets: number, range: string, full = false) {
   return `${n} of <span class="nw">${num}${reps}</span>${esc(rest)}`;
 }
 
-/** The finished workout each of the last seven days opens (by date): a gym workout if there is one, else the first by time. */
-export function weekDoneIds(d: string) {
-  const from = addDays(d, -6),
-    ids = new Map<string, Session>();
-  for (const s of sessions()) {
-    if (!s.done || s.date < from || s.date > d) continue;
-    const cur = ids.get(s.date);
-    const better = !cur || (isGymSession(s) && !isGymSession(cur)) || (isGymSession(s) === isGymSession(cur) && (s.t0 ?? 0) < (cur.t0 ?? 0));
-    if (better) ids.set(s.date, s);
-  }
-  return new Map([...ids].map(([k, s]) => [k, s.id]));
-}
-
 /** The last seven days ending on `d`, oldest first: done, missed or upcoming workout days, and today. */
 export function trainWeek(d: string, gymDays: number[], did: Set<string>, since = '') {
   return Array.from({ length: 7 }, (_, k) => {
@@ -151,8 +146,10 @@ export function trainWeek(d: string, gymDays: number[], did: Set<string>, since 
 
 /** A gym plan (the treadmill finisher belongs to it); home workouts and walking have none. */
 const gymPlan = () => moveOf(S.prefs) === 'gym';
-const chevDown = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-const chevSvg = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+/** The day of a workout put together from nothing, or one that is done again and is not in the plan. */
+const OWN = 'own';
+/** Whether the walk at the end belongs to this workout: one of the gym plan, that is being done now. */
+const uphill = (s: Session) => gymPlan() && !s.done && !loggedBack(s) && s.day !== OWN;
 
 /** The plan the person is on, one tap from choosing another. Walkers are offered one. */
 function planCard(walker: boolean) {
@@ -162,7 +159,7 @@ function planCard(walker: boolean) {
     : id
       ? [`Your plan: ${PLANS[id].name.replace(/^./, (c) => c.toLowerCase())}`, PLANS[id].about]
       : ['Your own plan', 'Changed from a built-in plan'];
-  return `<h2 class="sr">${walker ? 'Workout plan' : 'Your plan'}</h2><button class="card planc" data-act="planopen"><span><span class="ct">${name}</span><small>${about}</small></span>${chevSvg}</button>`;
+  return `<h2 class="sr">${walker ? 'Workout plan' : 'Your plan'}</h2><button class="card planc" data-act="planopen"><span><span class="ct">${name}</span><small>${about}</small></span>${goSvg}</button>`;
 }
 
 /**
@@ -180,7 +177,7 @@ export function walkCard(d: string) {
   <small class="num">Goal ${fmt(goal)}${avg != null ? `. About ${fmt(avg)} a day this week.` : ''}</small>
   ${weekBars(days, goal, true)}
   ${up ? `<p class="note">You beat your goal on average this week. Try ${fmt(up)} a day.</p><button class="btn" data-act="stepup" data-k="${up}">Make ${fmt(up)} my goal</button>` : ''}
-  <div class="row"><button class="ghost" data-act="stopen">Log steps</button><button class="ghost" data-act="actopen">Log a walk or sport</button></div></div>`;
+  <div class="row"><button class="ghost" data-act="stopen">Log steps</button></div></div>`;
 }
 
 const PLAN_IDS: PlanId[] = ['gym4', 'gym3', 'home'];
@@ -199,73 +196,112 @@ export function plansSheet() {
 }
 sheetView('plans', plansSheet);
 
-export function vTrain() {
-  const a = S.active ? S.lifts[S.active] : null;
-  if (a) return vSession(a);
+/** The exercises of a workout of the plan, each opening its page. */
+const exercisesOf = (x: readonly Prescription[]) =>
+  x.length
+    ? `<ol class="exl">${x.map((r) => `<li><button class="exo" data-act="exshow" data-k="${esc(r[0])}">${exThumb(r[0], exOf(r[0]).n)}<span>${esc(exOf(r[0]).n)}</span><span class="xs num">${setsReps(r[1], r[2])}</span><span class="sr">. How to do it</span></button></li>`).join('')}</ol>`
+    : '<p class="note">No exercises yet.</p>';
+
+/** What a workout of the plan is for and how much is in it: "Chest and back, heavier, 7 exercises". */
+const about = (w: { t: string; x: readonly unknown[] }) => [esc(w.t), w.x.length ? exCount(w.x.length) : 'no exercises yet'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
+/** The workout that comes next in the plan, with Start: what the screen is for on a day without one. */
+function nextCard() {
+  const nd = nextDay(),
+    next = programme().s[nd],
+    nSets = next.x.reduce((a, x) => a + x[1], 0),
+    lit = litBy(next.x.map((x) => [x[0], x[1]]));
+  // An empty workout cannot be started: the button fills it instead.
+  const go = next.x.length ? `<button class="btn" style="flex:1 1 auto" data-act="start" data-k="${esc(nd)}">Start<span class="sr"> ${esc(next.n)}</span></button>` : `<button class="btn" style="flex:1 1 auto" data-act="progedit" data-k="${esc(nd)}">Add exercises</button>`;
+  return `<div class="card hero nextup"><h2>Next: ${esc(next.n)}</h2><p class="note">${about(next)}</p>
+  ${next.x.length ? `<div class="nxt">${facts({ sets: `${nSets} set${nSets === 1 ? '' : 's'}`, time: aboutMinutes(next.x), fire: burnShort(burnAhead(next.x)) })}${lit.size ? bodyMap(lit, 'big') : ''}</div>` : ''}
+  <div class="row">${go}${next.x.length ? `<button class="ghost" data-act="sess" data-k="${esc(nd)}">See exercises<span class="sr"> of ${esc(next.n)}</span></button>` : ''}</div></div>`;
+}
+/** The workout in progress while something else in Train is looked at. */
+function runningCard(s: Session) {
+  const g = sessionProgress(s, planOf(s)),
+    mins = elapsed(s.t0),
+    back = loggedBack(s);
+  return `<div class="card hero nextup"><h2>${back ? 'Not saved yet' : 'In progress'}: ${esc(sessionName(s))}</h2><p class="note num">${g.done} of ${g.total} set${g.total === 1 ? '' : 's'} done${back ? `, for ${dayWord(s.date)}` : mins && mins <= MAX_MIN ? `, ${mins}&nbsp;min` : ''}</p>${setMeter(planOf(s).map(([k]) => (s.ex[k] ?? []).length), planOf(s).map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length))}
+  <div class="row"><button class="btn" style="flex:1 1 auto" data-act="trback">Go back to it</button></div></div>`;
+}
+/** Every workout of the plan, one tap from what is in it and from starting it: on another day it is logged there. */
+function plansCard(d: string) {
   const p = programme(),
     nd = nextDay(),
-    d = today(),
-    days = workoutDays(S.prefs);
-  const did = trainedDates(d),
-    open = weekDoneIds(d);
-  const exl = (k: string) =>
-    p.s[k].x.length
-      ? `<ol class="exl">${p.s[k].x.map((x) => `<li><button class="exo" data-act="exshow" data-k="${esc(x[0])}">${exThumb(x[0], exOf(x[0]).n)}<span>${esc(exOf(x[0]).n)}</span><span class="xs num">${setsReps(x[1], x[2])}</span><span class="sr">. How to do it</span></button></li>`).join('')}</ol>`
-      : '<p class="note">No exercises yet.</p>';
-  // An empty session cannot be started: the button edits it instead. The next session's is the screen's main button.
-  const goBtn = (k: string, main: boolean) => {
-    const cls = main ? 'class="btn" style="flex:1 1 auto"' : 'class="ghost"';
-    return p.s[k].x.length
-      ? `<button ${cls} data-act="start" data-k="${esc(k)}">Start ${esc(p.s[k].n)}</button>`
-      : `<button ${cls} data-act="progedit" data-k="${esc(k)}">Add exercises</button>`;
-  };
-  const next = p.s[nd],
-    est = [aboutMinutes(next.x), burnText(burnAhead(next.x), true)].filter(Boolean).join('<br>'),
-    nSets = next.x.reduce((a, x) => a + x[1], 0);
-  const walker = moveOf(S.prefs) === 'walk';
-  // How many workouts those days hold is the line under the screen's title.
-  const strip = `<h2 class="sr">Last 7 days</h2>
-  <div class="wk tw" role="list" aria-label="Last 7 days">${trainWeek(d, days, did, firstDay(d))
-    .map((w) => {
-      const id = open.get(w.date),
-        s = id ? S.lifts[id] : null,
-        inner = `${w.letter}<span class="r ${w.cls}">${w.cls === 'did' ? tickSvg : w.day}</span>`;
-      if (!id || !s) return `<div role="listitem" class="${w.now ? 'now' : ''}" aria-label="${w.label}">${inner}</div>`;
-      return `<div role="listitem" class="${w.now ? 'now' : ''} go"><button class="twb" data-act="pastw" data-k="${esc(id)}" aria-label="${DAYN[w.i]} ${nice(w.date)}, ${esc(sessionName(s))} done: open it">${inner}</button></div>`;
-    })
-    .join('')}</div>`;
-  // Walkers: their steps first, and a strength plan only if they choose one.
-  if (walker)
-    return `<section class="wrap">${strip}${walkCard(d)}${planCard(true)}</section>`;
-  return `<section class="wrap">${strip}${planCard(false)}
-  <div class="card hero nextup"><h2>Next: ${esc(next.n)}</h2><p class="note">${esc(next.t)}</p>
-  ${next.x.length ? `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(String(nSets))}">${nSets}</span><small> set${nSets === 1 ? '' : 's'}</small></span> <small class="num">${exCount(next.x.length)}${est ? `<br>${est}` : ''}</small></p>` : ''}
-  <div class="row">${goBtn(nd, true)}<button class="ghost" data-act="progedit" data-k="${esc(nd)}" aria-label="Edit ${esc(next.n)}">Edit</button></div></div>
-  ${TELL_WORKOUT && aiOffered() ? tellFirst() : ''}
-  ${next.x.length ? `<div class="card"><h2>Exercises</h2>${exl(nd)}</div>` : ''}
-  <button class="ghost wide actrow" data-act="actopen">Log a walk or sport</button>
-  ${muscleCard()}
-  <div class="sec"><h2>Coming up</h2></div>
-  <div class="stack12">${p.order
-    .filter((k) => k !== nd)
-    .map((k) => `<details class="card sesd"><summary><span><span class="ct">${esc(p.s[k].n)}</span><small>${esc(p.s[k].t)}, ${exCount(p.s[k].x.length)}</small></span></summary>${exl(k)}<div class="row" style="margin-top:10px">${goBtn(k, false)}<button class="ghost" data-act="progedit" data-k="${esc(k)}" aria-label="Edit ${esc(p.s[k].n)}">Edit</button></div></details>`)
-    .join('')}</div>
-  <button class="ghost wide addwk" data-act="progadd">${plusSvg}Add a workout</button>
-  <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.</p></section>`;
+    past = d !== today();
+  const row = (k: string) =>
+    `<li><button class="row sb pastw" data-act="sess" data-k="${esc(k)}">${bodyMap(litBy(p.s[k].x.map((x) => [x[0], x[1]])))}<span class="pwt"><b>${esc(p.s[k].n)}</b>${k === nd && !past ? ' <span class="tag">Next</span>' : ''}<br><small>${about(p.s[k])}</small></span><span class="pwr">${goSvg}</span></button></li>`;
+  return `<div class="card planl"><h2>${past ? 'Log a workout of your plan' : 'Your workouts'}</h2><ul class="list">${p.order.map(row).join('')}</ul>${past ? '' : `<button class="ghost wide addwk" data-act="progadd">${plusSvg}Add a workout</button>`}</div>`;
 }
+
+/** A day of Train: what comes next, or what was done, and every way to log. */
+function dayView() {
+  const d = trainDay(),
+    t = today(),
+    past = d !== t,
+    walker = moveOf(S.prefs) === 'walk',
+    open = inProgress(),
+    // The walker's own card has the steps of today on it already.
+    done = dayDone(d, !walker || past),
+    tell = TELL_WORKOUT && aiOffered() ? tellFirst(past ? d : '') : '';
+  const log = `${findBtn()}<button class="ghost wide actrow" data-act="actopen" data-k="${d}">${sportIcon('Walk')}Log a walk or sport</button>`;
+  if (past)
+    return `${open ? runningCard(open) : ''}${done || (open?.date === d ? '' : dayEmpty(d))}<div class="sec"><h2>Add to this day</h2></div>${tell}${log}${walker ? '' : plansCard(d)}`;
+  // Walkers: their steps first, and a strength plan only if they choose one.
+  if (walker) return `${open ? runningCard(open) : ''}${walkCard(d)}${done}${tell}${log}${planCard(true)}`;
+  return `${done}${open ? runningCard(open) : nextCard()}${tell}${log}${plansCard(d)}${planCard(false)}
+  <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.</p>`;
+}
+
+/** The exercises to look through, whatever the plan. */
+const libPlace = place('lib', {
+  row: (k, small) => moveRow(k, 'exshow', small),
+  own: { act: 'exlog', says: (n) => `Log “${n}” as your own exercise` },
+});
+leavers.push((left) => left === 'train' && freshList(libPlace)); // what was searched for last week is not what is looked for now
+
+export function vTrain() {
+  const a = shownWorkout();
+  if (a) return vSession(a);
+  const part = trainPart();
+  return `<section class="wrap trainw">${partsBar()}${part === 'day' ? trainStrip(trainDay()) + dayView() : part === 'progress' ? trainProgress() : finderHtml(libPlace)}</section>`;
+}
+
+/** The workout whose exercises are on show, and the day it would be logged on. */
+let sessKey = '';
+/** One workout of the plan: what is in it, and Start. On another day than today it is logged there. */
+export function sessSheet(k = sessKey, d = trainDay()) {
+  const ses = programme().s[k];
+  if (!ses) return { title: 'Workout', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
+  const open = inProgress(),
+    go = !ses.x.length
+      ? `<button class="btn" style="flex:1 1 auto" data-act="progedit" data-k="${esc(k)}">Add exercises</button>`
+      : open
+        ? `<button class="btn" style="flex:1 1 auto" data-act="start" data-k="${esc(k)}">Go back to ${esc(sessionName(open))}</button>`
+        : `<button class="btn" style="flex:1 1 auto" data-act="start" data-k="${esc(k)}">${d === today() ? 'Start' : `Log it for ${dayWord(d)}`}</button>`;
+  return {
+    title: esc(ses.n),
+    sub: [about(ses), aboutMinutes(ses.x)].filter(Boolean).join(', '),
+    body: `${exercisesOf(ses.x)}<div class="dfoot row">${go}<button class="ghost" data-act="progedit" data-k="${esc(k)}">Edit<span class="sr"> ${esc(ses.n)}</span></button></div>`,
+  };
+}
+sheetView('sess', () => sessSheet());
 
 /** Whole minutes since a workout began. It said "1 min" at once: until one has passed, nothing is shown. */
 const elapsed = (t0: number, now = Date.now()) => Math.max(0, Math.floor((now - t0) / 60000));
 
+/** What the button at the end says: a workout for an earlier day is only saved, nobody has just finished it. */
+const finishWord = (s: Session) => (s.done ? 'Save changes' : loggedBack(s) ? 'Save workout' : 'Finish workout');
 /** How many sets of each exercise the meter showed last, to see which one was just ticked. */
 let metered: { id: string; did: number[] } = { id: '', did: [] };
 /** Sets done, time and what is next. Once every set is done it carries the Finish button too, so it is not at the bottom only. */
 export function progressCard(s: Session) {
   const g = sessionProgress(s, planOf(s)),
-    mins = s.done ? tookMinutes(s) : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
+    back = loggedBack(s),
+    mins = s.done ? tookMinutes(s) : back ? null : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
     plan = planOf(s),
     at = plan.findIndex((x) => x[0] === g.current),
-    next = g.current ? `${esc(exOf(g.current).n)}${plan.length > 1 ? `, exercise ${at + 1} of ${plan.length}` : ''}` : gymPlan() ? 'the uphill walk' : 'finishing',
+    next = g.current ? `${esc(exOf(g.current).n)}${plan.length > 1 ? `, exercise ${at + 1} of ${plan.length}` : ''}` : uphill(s) ? 'the uphill walk' : 'finishing',
     all = g.total > 0 && g.done === g.total;
   const of = plan.map(([k]) => (s.ex[k] ?? []).length),
     did = plan.map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length);
@@ -275,7 +311,7 @@ export function progressCard(s: Session) {
   return `<div class="card hero sprog">
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}${mins ? '' : ' hidden'}>${mins} min</span>` : ''}</div>
   <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, at, ticked)}</div>
-  <small>${s.done ? 'A past workout. Change what is wrong, then tap Save changes.' : all ? (gymPlan() ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>` : ''}</div>`;
+  <small>${s.done ? 'A past workout. Change what is wrong, then tap Save changes.' : back ? `Tick the sets you did ${onDay(s.date)}.` : all ? (uphill(s) ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${finishWord(s)}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
@@ -286,13 +322,18 @@ export function vSession(s: Session) {
   const keep = !s.done && planChanged(s)
     ? `<div class="card actcard" style="margin-top:12px"><span><b>You changed this workout</b></span><button class="ghost" data-act="keepplan">Keep for next time</button></div>`
     : '';
+  // At full size: the exercise to do now, the one it is done back to back with, and any that was begun. The rest are a line each.
+  const now = new Set(cur ? [cur, pairedNext(plan, cur), pairedPrev(plan, cur)] : []);
+  const wide = (k: string) => !!s.done || now.has(k) || (s.ex[k] ?? []).some((x) => x.ok || x.r !== '');
+  const t = today();
   return `<section class="wrap">
   ${progressCard(s)}
-  ${plan.map((x) => exCard(s, x, x[0] === cur)).join('')}
+  ${s.done ? `<label class="card sday">Day<input type="date" name="sday" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(s.date)}"></label>` : ''}
+  ${plan.map((x) => exCard(s, x, x[0] === cur, wide(x[0]))).join('')}
   <button class="ghost wide exadd" data-act="exadd">${plusSvg}Add an exercise</button>
   ${keep}
-  ${gymPlan() && !s.done ? '<div class="ex"><h2>To finish: walk uphill</h2><p class="exs">10 to 15&nbsp;min on the treadmill, at 10 to 12% incline and about 5&nbsp;km/h. Go easy enough to talk.</p></div>' : ''}
-  <button class="btn wide sfin" data-act="finish">${s.done ? 'Save changes' : 'Finish workout'}</button>
+  ${uphill(s) ? '<div class="ex"><h2>To finish: walk uphill</h2><p class="exs">10 to 15&nbsp;min on the treadmill, at 10 to 12% incline and about 5&nbsp;km/h. Go easy enough to talk.</p></div>' : ''}
+  <button class="btn wide sfin" data-act="finish">${finishWord(s)}</button>
   <div class="row del"><button class="ghost danger" data-act="discard">${isArmed('discard') ? 'Tap again to delete' : 'Delete workout'}</button></div></section>`;
 }
 
@@ -309,14 +350,16 @@ function ssLine(s: Session, k: string) {
 /** Sets that were done as a line of HTML ("62.5 kg × 8, 8, 7"); a weight never parts from its unit or its reps. */
 export const setsLine = (sets: SetRow[], timed: boolean) => withUnits(esc(setsText(sets, timed))).replace(/ × /g, '&nbsp;×&nbsp;').replace(/\u00a0/g, '&nbsp;');
 
-/** The plates line for a barbell lift: for the next set not yet done, or the last set with a weight. */
+/** The weight on the bar: of the next set that is not done yet, or of the last one with a weight. */
+const onBar = (sets: SetRow[]) => +(sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0) ?? { kg: 0 }).kg;
+/** The plates line for a barbell lift. */
 function plateLine(k: string, sets: SetRow[]) {
-  if (!isBarbell(k, exOf(k).n)) return '';
-  const w = sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0);
-  return w ? plateText(+w.kg) : '';
+  const kg = isBarbell(k, exOf(k).n) ? onBar(sets) : 0;
+  return kg ? plateText(kg) : '';
 }
 
-/** A quiet row's small label and its words: the "Plates each side: " and "Warm up: " the text starts with move to the label. */
+const ON_BAR = 'Each side: ';
+/** A quiet row's small label and its words: the "Each side: " and "Warm up: " the text starts with move to the label. */
 function lineParts(text: string, prefix: string, label: string): [string, string] {
   return text.startsWith(prefix) ? [label, text.slice(prefix.length)] : ['', text];
 }
@@ -326,7 +369,7 @@ function paintLine(el: Element, text: string, prefix: string, label: string) {
   (el as HTMLElement).dataset.l = l;
   el.textContent = v;
 }
-const paintPlates = (el: Element, text: string) => paintLine(el, text, 'Plates each side: ', 'Plates per side');
+const paintPlates = (el: Element, text: string) => paintLine(el, text, ON_BAR, 'Each side');
 const paintWarm = (el: Element, text: string) => paintLine(el, text, 'Warm up: ', 'Warm up');
 const lineRow = (cls: string, text: string, prefix: string, label: string, live = false) => {
   const [l, v] = lineParts(text, prefix, label);
@@ -369,7 +412,6 @@ function warmLine(k: string, sets: SetRow[]) {
   return warmupText(+(sets[0]?.kg || 0));
 }
 
-/** The muscles of an exercise in a sentence: "thighs and glutes". */
 /**
  * What to do the first time, in words for someone who never trained: "First time: start light. One set is 5–8 in a row.
  * Stop when you could still do 2 more." The set is left out for a range typed in words ("as many as you can").
@@ -382,7 +424,7 @@ function firstTime(range: string, hold: boolean, bodyweight: boolean) {
   return `First time: ${parts.filter(Boolean).map((p, i) => (i ? p[0].toUpperCase() + p.slice(1) : p)).join('. ')}.`;
 }
 
-function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
+function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean, wide = true) {
   const e = exOf(k),
     ek = esc(k), // a key from a restored backup can hold anything, so it is escaped wherever it goes into the page
     sets = s.ex[k] ?? [],
@@ -392,7 +434,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
     bw = isBodyweight(k);
   // The first time there is nothing to go by, so the exercise to do now says what a set is and how to pick the weight.
   let hint = isCur ? firstTime(range, sec, bw) : '';
-  if (last && s.done) hint = `<span class="lastl num">The time before: ${setsLine(last, sec)}</span>`;
+  if (last && (s.done || loggedBack(s))) hint = `<span class="lastl num">The time before: ${setsLine(last, sec)}</span>`;
   else if (last) {
     // A hold reads in seconds, with the weight only when some was added: "40 s" or "10 kg × 40 s".
     const aim = nextStep(last, n, tp, sec, ownWeight(k, last));
@@ -409,23 +451,39 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean) {
   const opened = openFin.has(`${s.id}|${k}`);
   if (fin && !opened && q?.ex !== k)
     return `<div class="ex fin fold${isCur ? ' cur' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}"><button class="exb" data-act="exopen" data-k="${ek}"><span class="exh"><span class="exname">${esc(e.n)}</span><span class="tgt ok">${tickSvg}Done</span></span><span class="exs num">${setsLine(sets, sec)}</span><span class="sr">. Open to change</span></button></div>`;
+  // One that is still to come is a line too, with what to do and what it was last time. A tap opens it, in any order.
+  if (!fin && !wide && !opened && q?.ex !== k)
+    return `<div class="ex fold todo" id="${exDomId(k)}" data-flip="${exDomId(k)}"><button class="exb exbt" data-act="exopen" data-k="${ek}">${exThumb(k, e.n)}<span class="exw"><span class="exname">${esc(e.n)}</span><span class="exs num">${setsReps(n, range)}${last ? `. Last time: ${setsLine(last, sec)}` : ''}</span></span>${chevDown}<span class="sr">. Open it</span></button></div>`;
   // Read aloud, a card is a group with the exercise's name, and its buttons say whose they are.
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n).replace('<span ', `<span data-act="exshow" data-k="${ek}" `)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
-  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
+  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && !s.done && !loggedBack(s) && isBarbell(k, e.n) ? `<div class="barrow">${lineRow('', plateLine(k, sets), ON_BAR, 'Each side', true)}${barPic(sideOfBar(k, onBar(sets)))}</div>${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
-  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
-  <div class="row exacts" style="margin-top:10px"><button class="ghost" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${of('do')}` : `History${of('of')}`}</button><button class="ghost" data-act="addset" data-k="${ek}">Add set${of('to')}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
-  ${fin ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
+  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${greyReps(sets, i, last, range) ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
+  <button class="ghost wide addset" data-act="addset" data-k="${ek}">${plusSvg}Add set${of('to')}</button>
+  <div class="row exlinks"><button class="link" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${of('do')}` : `History${of('of')}`}</button><button class="link" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
+  ${fin || opened ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
 }
 
-/** The header: the tab's name and the last seven days, or the open workout's name and when it started. */
+/** The header: the tab's name and the last seven days, the day that is looked at, or the open workout's name and when it started, each with the way back. */
 export function trainHead() {
-  const s = S.active ? S.lifts[S.active] : null;
-  if (!s) return { title: 'Train', sub: trainedLine(today()) };
-  const t = programme().s[s.day]?.t,
-    at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
-  return { title: sessionName(s), sub: [t, s.date === today() ? '' : nice(s.date), `started ${at}`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) };
+  const s = shownWorkout(),
+    t = today(),
+    back = (doing: string, to: string) => `<button class="pill glass back" data-act="${doing}">${backSvg}<span class="sr">Back to </span>${to}</button>`;
+  if (!s) {
+    const d = trainDay();
+    // The last seven days stood over all three parts, also over "This week", which counts from Monday: 3 of 4 above 1 of 4.
+    if (trainPart() === 'moves') return { title: 'Train', sub: 'How to do each one, and your sets' };
+    if (trainPart() === 'progress') return { title: 'Train', sub: sinceLine() };
+    if (d === t) return { title: 'Train', sub: trainedLine(t) };
+    const ago = daysBetween(d, t);
+    return { title: ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true), sub: headDate(d, 400), extra: fromCalendar() ? back('trcal', 'Progress') : back('trtoday', 'Today') };
+  }
+  const at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' }),
+    // One typed in later, or told, has no end, and nobody knows when it began: it said "started 12:00 pm" (until 29 December 2026).
+    known = !s.done || s.t1 != null,
+    when = s.date === t ? `Started ${at}` : `${nice(s.date)}, started ${at}`;
+  return { title: sessionName(s), sub: loggedBack(s) ? forDay(s.date) : known ? when : dayLabel(s.date), extra: back('traway', 'Train') };
 }
 view('train', vTrain, showBody, trainHead);
 
@@ -497,7 +555,7 @@ export function resumeRest(now = Date.now()): boolean {
 function renameRest(s: Session) {
   if (rest?.s !== s.id) return;
   const t = afterTick(s, planOf(s), cut(rest.set, 1)[0], false);
-  if (!t.to && !gymPlan()) return stopRest();
+  if (!t.to && !uphill(s)) return stopRest();
   rest.name = t.name;
   keepRest();
   drawRest();
@@ -505,6 +563,8 @@ function renameRest(s: Session) {
 replaced.push(stopRest); // signed out, everything deleted or a backup restored: it is not this person's any more
 /** The rest that is still running, for the alert shown while the app is in the background. */
 export const restNow = () => rest;
+/** The last seconds of a rest: the bar takes the colour of the set that is about to begin. */
+const SOON = 10;
 function drawRest() {
   const el = $('#restbar')!;
   // Gone with its workout (deleted here or on another phone, or a backup restored), and 20 seconds after it ended.
@@ -534,9 +594,10 @@ function drawRest() {
   if (live) {
     live.querySelector('b')!.textContent = clock;
     live.style.setProperty('--f', frac.toFixed(3));
+    live.classList.toggle('soon', left <= SOON);
     return;
   }
-  el.innerHTML = `<div class="rest" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Next: ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;
+  el.innerHTML = `<div class="rest${left <= SOON ? ' soon' : ''}" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Next: ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;
 }
 if (typeof document !== 'undefined') {
   // The minutes on the session card tick while the screen is open.
@@ -555,15 +616,16 @@ let lastDone: string | null = null;
 export function showDone(id: string) {
   lastDone = id;
   openSheet('done');
+  lightUp($('#sheet .bmap'));
 }
 const trophy =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>';
-/** The sheet after Finish workout: a drawing, the numbers, this week's circles and any personal bests. */
 /** Roughly what it burned, with how that was worked out one tap away. Nothing when there is no number. */
 function burnLine(s: Session) {
   const said = burnText(burnOf(s));
   return said ? `<details class="finburn"><summary><span>${said}<small>How is this worked out?</small></span></summary><p class="note">An estimate from your weight, the time and the exercises. Your food target already counts your training.</p></details>` : '';
 }
+/** The sheet after Finish workout: the body with what was worked, the numbers, this week's circles and any personal bests. */
 export function doneSheet(s: Session | null) {
   if (!s) return { title: 'Workout saved', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
   const t = programme().s[s.day]?.t,
@@ -574,7 +636,8 @@ export function doneSheet(s: Session | null) {
     // Weight times reps, for workouts with weights. A home workout of bodyweight sets has none to show.
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
-  const of = planOf(s).map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length).filter((n) => n > 0);
+  const of = planOf(s).map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length).filter((n) => n > 0),
+    lit = litBy(setsDone(s));
   const days = workoutDays(S.prefs),
     did = trainedDates(s.date);
   const week = `<div class="wk tw finwk" role="list" aria-label="Last 7 days">${trainWeek(s.date, days, did, firstDay(s.date))
@@ -586,8 +649,7 @@ export function doneSheet(s: Session | null) {
   return {
     title: `${esc(sessionName(s))} done`,
     sub: `${t ? `${esc(t)}, ` : ''}${nice(s.date)}`,
-    body: `<div class="finart" aria-hidden="true">${finishArt()}</div>
-  <div class="card hero fslab"><div class="dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>${setMeter(of, of)}</div>
+    body: `<div class="card hero fslab">${lit.size ? `<div class="finmap">${bodyMap(lit, 'big')}<span class="fintick" aria-hidden="true">${tickSvg}</span></div>` : ''}<div class="dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>${setMeter(of, of)}</div>
   ${burnLine(s)}${week}${prs}<button class="btn wide" data-act="closesheet">Done</button>`,
   };
 }
@@ -595,26 +657,29 @@ sheetView('done', () => doneSheet(lastDone ? S.lifts[lastDone] : null));
 
 // ---------- another activity: a walk, a run, a sport, a home workout ----------
 const ACTIVITIES = ['Walk', 'Run', 'Cycle', 'Cricket', 'Badminton', 'Football', 'Swim', 'Yoga', 'Surya namaskar', 'Home workout'];
-let actDate = '';
+let actDate = '',
+  /** What it was, when that was said already: "running" typed in the search. */
+  actName = '';
 newDay.push((was, left) => (actDate = sheetDay(actDate, was, left)));
-/** Opens the activity sheet for a day: today from Train, the day being looked at from the + menu. */
-export function openActivity(date = today()) {
-  actDate = date;
+/** Opens the sheet for a walk or a sport on a day: today from Train, the day being looked at from the + menu. */
+export function openActivity(date = today(), name = '') {
+  [actDate, actName] = [date, name];
   openSheet('activity');
+  if (name) $<HTMLInputElement>('#sheet input[name=min]')?.focus();
 }
-/** The activity sheet for a day, saying which day when it is not today. */
-export function activitySheet(date: string, t = today()) {
+/** The sheet for a walk or a sport on a day, saying which day when it is not today. */
+export function activitySheet(date: string, t = today(), name = '') {
   const day = forDayLabel(date, t);
   return {
-    title: 'Log an activity',
+    title: 'Log a walk or sport',
     sub: day || undefined,
-    body: `<form data-form="actsave" class="form" novalidate><div class="full"><small id="actq">What did you do?</small><div class="chips wrapc" role="group" aria-labelledby="actq">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}">${a}</button>`).join('')}</div><input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own" aria-labelledby="actq"></div>
+    body: `<form data-form="actsave" class="form" novalidate><div class="full"><small id="actq">What did you do?</small><div class="chips wrapc" role="group" aria-labelledby="actq">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}" aria-pressed="${a === name}">${sportIcon(a)}${a}</button>`).join('')}</div><input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own" aria-labelledby="actq" value="${esc(name)}"></div>
     <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" placeholder="e.g. 45"></label>
     <label>Day<input name="date" type="date" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(date)}" required></label>
     <button class="btn wide full">Save</button></form>`,
   };
 }
-sheetView('activity', () => activitySheet(actDate || today()));
+sheetView('activity', () => activitySheet(actDate || today(), today(), actName));
 
 forms({
   actsave(f) {
@@ -635,46 +700,68 @@ forms({
 // ---------- changing this workout: swap, remove or add an exercise ----------
 /** The exercise being changed, or null when one is being added. */
 let chg: string | null = null;
+/** The exercises added since the sheet was opened: a second tap on one takes it out again. */
+const added = new Set<string>();
+/** The exercises ticked for a workout that does not exist yet. */
+let picks: string[] = [];
 
 /** Sets already done on an exercise of a workout. Removing or swapping the exercise deletes them. */
 const doneSets = (s: Session, k: string | null) => (k ? (s.ex[k] ?? []).filter((x) => x.ok).length : 0);
+const lostSets = (n: number) => (n === 1 ? '1 done set' : `${n} done sets`);
+/** The exercises for the same muscles, first in the list of a swap: with nothing but a chair for someone who trains at home. */
+const sameMuscles = (k: string, have: readonly Prescription[]) => ({ title: 'These work the same muscles', ks: alternatives(k, moveOf(S.prefs) === 'home' ? ['chair'] : null).filter((x) => !have.some((r) => r[0] === x)) });
+const keysOf = (x: readonly Prescription[]) => new Set(x.map((r) => r[0]));
 
-/**
- * The body of a sheet for picking an exercise, shared by a workout in progress and the programme editor. The
- * short choices come first: exercises for the same muscles, your own by name, and removing it. The library of
- * every other exercise is last, since it is long.
- */
-function exchangeBody(plan: Prescription[], changing: string | null, acts: { to: string; drop: string; own: string }, dropLabel: string, done = 0) {
-  const have = new Set(plan.map((x) => x[0]));
-  const home = moveOf(S.prefs) === 'home';
-  const alts = changing ? alternatives(changing, home ? ['chair'] : null).filter((k) => !have.has(k)) : [];
-  // The ones that need nothing, or a chair, come first for people who train at home.
-  const atHome = (k: string) => factsOf(k).gear.every((x) => x === 'chair'),
-    all = Object.keys(LIB),
-    rest = (home ? [...all.filter(atHome), ...all.filter((k) => !atHome(k))] : all).filter((k) => !have.has(k) && !alts.includes(k));
-  const lost = done === 1 ? '1 done set' : `${done} done sets`;
-  // A row waiting for its second tap says so in place of the muscles it works, in the colour of a delete button.
-  const row = (k: string) =>
-    `<button class="ri to expic" data-act="${acts.to}" data-k="${k}">${exThumb(k, LIB[k].n)}<b>${LIB[k].n}</b>${isArmed(`${acts.to}|${k}`) ? `<small class="armed">Tap again to swap and delete ${lost}</small>` : `<small>${LIB[k].m}</small>`}${chevSvg}</button>`;
-  const list = (title: string, ks: string[]) => (ks.length ? `<p class="note" style="margin:12px 0 0">${title}</p><div class="res">${ks.map(row).join('')}</div>` : '');
-  const ownArmed = isArmed(acts.own);
-  const own = `<form data-form="${acts.own}" class="form exownf" novalidate><label class="full">${alts.length ? 'Or type your own' : 'Type your own'}<input name="name" maxlength="40" autocomplete="off" placeholder="e.g. Shrugs"></label><button class="ghost wide full${ownArmed ? ' danger' : ''}">${ownArmed ? `Tap again to swap and delete ${lost}` : 'Use this exercise'}</button></form>`;
-  // The only exercise of a workout cannot be removed, only swapped.
-  const canDrop = !!changing && plan.length > 1;
-  const drop = canDrop ? `<div class="row del"><button class="ghost danger" data-act="${acts.drop}">${isArmed(acts.drop) ? `Tap again to remove it${done ? ` and ${lost}` : ''}` : dropLabel}</button></div>` : '';
-  const how = canDrop ? 'Removing or swapping it' : 'Swapping it';
-  const warn = done ? `<p class="warn" style="margin-top:0">${done === 1 ? `1 set done. ${how} deletes that set.` : `${done} sets done. ${how} deletes them.`}</p>` : '';
-  return `${warn}${list('These work the same muscles. Tap one to use it instead.', alts)}${own}${drop}${list(alts.length ? 'All the others' : 'Or tap one', rest)}`;
+/** Exercises for a workout: the one that is open, or one that is put together here. */
+export const pickPlace = place('pick', {
+  row(k, small) {
+    const s = cur();
+    if (!s) return moveRow(k, 'exto', small, { on: picks.includes(k) });
+    if (!chg) return moveRow(k, 'exto', small, { on: planOf(s).some((x) => x[0] === k) });
+    // A row waiting for its second tap says so in place of the muscles it works, in the colour of a delete button.
+    return moveRow(k, 'exto', small, isArmed(`exto|${k}`) ? { armed: `Tap again to swap and delete ${lostSets(doneSets(s, chg))}` } : {});
+  },
+  own: { act: 'exown', says: (n) => (isArmed('exown') ? `Tap again to swap and delete ${lostSets(doneSets(cur()!, chg))}` : `Use “${n}” as your own exercise`) },
+  first: () => {
+    const s = cur();
+    return s && chg ? sameMuscles(chg, planOf(s)) : lately();
+  },
+  skip: () => (cur() && chg ? keysOf(planOf(cur()!)) : new Set()),
+});
+/** Exercises for a workout of the plan. */
+const planPlace = place('plan', {
+  row: (k, small) => moveRow(k, 'pexto', small),
+  own: { act: 'pexown', says: (n) => `Use “${n}” as your own exercise` },
+  first: () => (pchg ? sameMuscles(pchg, programme().s[progEdit]?.x ?? []) : lately()),
+  skip: () => keysOf(programme().s[progEdit]?.x ?? []),
+  noSport: true,
+});
+
+/** The sheet for a new workout: its exercises are ticked first, and it is there only once Start is tapped. */
+export function newSheet(d = trainDay()) {
+  const n = picks.length;
+  return {
+    title: 'Find an exercise',
+    sub: forDay(d) || 'Tick the ones you do today',
+    body: `${finderHtml(pickPlace)}<div class="dfoot">${n ? `<p class="note pickn">${picks.map((k) => esc(exOf(k).n)).join(', ')}</p>` : ''}<button class="btn wide" data-act="startown"${n ? '' : ' disabled'}>${!n ? 'Tick an exercise' : d === today() ? `Start with ${exCount(n)}` : `Log ${exCount(n)} for ${dayWord(d)}`}</button></div>`,
+  };
 }
 
-/**
- * The sheet for changing or adding an exercise in the workout in progress.
- */
+/** The sheet for changing or adding an exercise in the workout that is open. */
 export function exchangeSheet(s: Session, changing: string | null) {
+  chg = changing; // the list puts what works the same muscles first
+  const plan = planOf(s),
+    done = doneSets(s, changing);
+  // The only exercise of a workout cannot be removed, only swapped.
+  const canDrop = !!changing && plan.length > 1,
+    how = canDrop ? 'Removing or swapping it' : 'Swapping it';
+  const warn = done ? `<p class="warn" style="margin-top:0">${done === 1 ? `1 set done. ${how} deletes that set.` : `${done} sets done. ${how} deletes them.`}</p>` : '';
+  const drop = canDrop ? `<div class="row del"><button class="ghost danger" data-act="exdrop">${isArmed('exdrop') ? `Tap again to remove it${done ? ` and ${lostSets(done)}` : ''}` : 'Remove from this workout'}</button></div>` : '';
+  const foot = changing ? '' : `<div class="dfoot"><button class="btn wide" data-act="closesheet">Done${added.size ? `, ${exCount(added.size)} added` : ''}</button></div>`;
   return {
-    title: changing ? `Change ${esc(exOf(changing).n)}` : 'Add an exercise',
-    sub: changing ? 'Only this workout changes' : 'It goes at the end of this workout',
-    body: exchangeBody(planOf(s), changing, { to: 'exto', drop: 'exdrop', own: 'exown' }, 'Remove from this workout', doneSets(s, changing)),
+    title: changing ? `Change ${esc(exOf(changing).n)}` : 'Add exercises',
+    sub: changing ? 'Only this workout changes' : 'They go at the end of this workout',
+    body: `${warn}${drop}${finderHtml(pickPlace)}${foot}`,
   };
 }
 
@@ -682,42 +769,82 @@ export function exchangeSheet(s: Session, changing: string | null) {
  * Whether removing or swapping exercise `k` may go ahead. With sets done it takes a second tap on the same button
  * (`key`): the first arms it, and the button says what will go.
  */
-export const sureToLose = (s: Session, k: string | null, key: string) => !doneSets(s, k) || arm(key, drawSheet('exchange', '[data-act="exto"],[data-act="exdrop"],.exownf button'));
+export const sureToLose = (s: Session, k: string | null, key: string) => !doneSets(s, k) || arm(key, drawSheet('exchange', '[data-act="exto"],[data-act="exdrop"],[data-act="exown"]'));
 
 sheetView('exchange', () => {
   const s = cur();
-  if (!s) return { title: 'Change exercise', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
-  return exchangeSheet(s, chg);
+  return s ? exchangeSheet(s, chg) : newSheet();
 });
 
-/** Swaps in or adds the chosen exercise, starting from the weight used last time if there is one. */
+/** A workout somebody put together themselves is called after what is in it. */
+const nameOwn = (s: Session) => void (s.day === OWN && (s.name = ownName(planOf(s))));
+/** The weights of last time in the sets of an exercise, where there was one. */
+function lastWeights(s: Session, k: string, last = lastSets(k, s)) {
+  if (last) s.ex[k].forEach((row, i) => (row.kg = last[Math.min(i, last.length - 1)].kg ?? ''));
+}
+/** Puts an exercise at the end of a workout, with as many sets as last time and their weights. */
+function putIn(s: Session, k: string): boolean {
+  const last = lastSets(k, s);
+  if (!addExercise(s, k, last?.length)) return false;
+  lastWeights(s, k, last);
+  nameOwn(s);
+  return true;
+}
+const toExercise = (k: string) => setTimeout(() => document.getElementById(exDomId(k))?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 120);
+
+/** Swaps the chosen exercise in, starting from the weight used last time if there is one, or adds it at the end. */
 function useExercise(k: string) {
   const s = cur();
   if (!s) return;
   const was = chg;
-  const ok = was ? swapExercise(s, was, k) : addExercise(s, k);
-  if (!ok) return refuse('That exercise is already in this workout');
-  const last = lastSets(k, s);
-  if (last) s.ex[k].forEach((row, i) => (row.kg = last[Math.min(i, last.length - 1)].kg ?? ''));
+  if (!(was ? swapExercise(s, was, k) : putIn(s, k))) return refuse('That exercise is already in this workout');
+  if (was) {
+    lastWeights(s, k);
+    nameOwn(s);
+  }
   renameRest(s);
   save();
   closeSheet();
   render(true);
   haptic('tap');
   toast(was ? `Swapped for ${exOf(k).n}` : `Added ${exOf(k).n}`);
-  setTimeout(() => document.getElementById(exDomId(k))?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 120);
+  toExercise(k);
 }
-
-forms({
-  exown(f) {
-    const k = typedExercise(String(new FormData(f).get('name') || ''));
-    if (!k) return refuse('Type the name of the exercise');
-    const s = cur();
-    if (!s) return;
-    if (planOf(s).some((x) => x[0] === k)) return refuse('That exercise is already in this workout');
-    if (sureToLose(s, chg, 'exown')) useExercise(k);
-  },
-});
+/** Draws the rows and the foot again, where nothing jumps under the finger. */
+function pickedAgain() {
+  haptic('tap');
+  keepFocus(drawSheet('exchange', '[data-act="exto"],.dfoot'));
+}
+/** A tap in a list where several can be taken: in, or out again. */
+function pickOne(k: string) {
+  const s = cur();
+  if (!s) {
+    picks = picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k];
+    return pickedAgain();
+  }
+  if (planOf(s).some((x) => x[0] === k)) {
+    // Only what was just added goes with a tap: the rest of the workout is changed where it stands.
+    if (!added.has(k) || doneSets(s, k) || !removeExercise(s, k)) return refuse('That exercise is already in this workout');
+    added.delete(k);
+    nameOwn(s);
+  } else {
+    if (!putIn(s, k)) return;
+    added.add(k);
+  }
+  renameRest(s);
+  save();
+  render(true);
+  pickedAgain();
+}
+/** Opens the exercises to add to the open workout, or to begin one with (`first` is ticked already). */
+function openPicker(first: string[] = []) {
+  chg = null;
+  added.clear();
+  picks = first;
+  freshList(pickPlace);
+  disarm('ex');
+  openSheet('exchange');
+}
 
 // ---------- editing the programme ----------
 /** The session the edit sheet is working on. */
@@ -780,10 +907,12 @@ sheetView('prog', () => progSheet(progEdit));
 function progExchangeSheet() {
   const ses = programme().s[progEdit];
   if (!ses) return { title: 'Change exercise', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
+  // The only exercise of a workout cannot be removed, only swapped.
+  const drop = pchg && ses.x.length > 1 ? `<div class="row del"><button class="ghost danger" data-act="pexdrop">${isArmed('pexdrop') ? 'Tap again to remove it' : 'Remove from this workout'}</button></div>` : '';
   return {
     title: pchg ? `Change ${esc(exOf(pchg).n)}` : 'Add an exercise',
     sub: pchg ? `${esc(ses.n)} changes from the next workout` : `It goes at the end of ${esc(ses.n)}`,
-    body: exchangeBody(ses.x, pchg, { to: 'pexto', drop: 'pexdrop', own: 'pexown' }, 'Remove from this workout'),
+    body: `${drop}${finderHtml(planPlace)}`,
   };
 }
 sheetView('pexchange', progExchangeSheet);
@@ -870,14 +999,20 @@ act({
   },
   pexchg(k) {
     pchg = k;
+    freshList(planPlace);
     disarm('pexdrop');
     openSheet('pexchange');
   },
   pexadd() {
     pchg = null;
+    freshList(planPlace);
     openSheet('pexchange');
   },
   pexto: (k) => useProgExercise(k),
+  pexown(name) {
+    const k = typedExercise(name);
+    if (k) useProgExercise(k);
+  },
   pexdrop() {
     if (!pchg || !arm('pexdrop', drawSheet('pexchange', '[data-act="pexdrop"]'))) return;
     const name = exOf(pchg).n;
@@ -907,11 +1042,6 @@ forms({
     render(true); // and so does the card behind it
     haptic('success');
     toast('Workout renamed');
-  },
-  pexown(f) {
-    const k = typedExercise(String(new FormData(f).get('name') || ''));
-    if (!k) return refuse('Type the name of the exercise');
-    useProgExercise(k);
   },
 });
 
@@ -963,6 +1093,25 @@ if (typeof document !== 'undefined') {
 }
 
 // ---------- actions ----------
+/** Opens a workout on a day with these exercises, and the weights of last time in them. One that was begun there goes on. */
+function openWorkout(day: string, name: string, plan: readonly Prescription[], d: string) {
+  const base = `${d}-${day}`;
+  let id = base,
+    i = 2;
+  while (day === OWN ? S.lifts[id] : S.lifts[id]?.done) id = `${base}-${i++}`;
+  if (!S.lifts[id]) {
+    // The workout is given the name and the exercises it starts with, so later programme edits never change it.
+    const s: Session = (S.lifts[id] = { id, day, date: d, ex: {}, name, plan: plan.map((x): Prescription => [...x]), t0: Date.now(), done: 0, ...(d === today() ? {} : { back: 1 }) });
+    for (const [k, n] of plan) {
+      s.ex[k] = Array.from({ length: n }, () => ({ kg: '', r: '', ok: 0 }));
+      lastWeights(s, k);
+    }
+  }
+  S.active = id;
+  haptic('press');
+  save();
+  showWorkout();
+}
 function startSession(day: string) {
   const ses = programme().s[day];
   if (!ses?.x.length) {
@@ -972,28 +1121,24 @@ function startSession(day: string) {
     openSheet('prog');
     return;
   }
-  const d = today();
-  const ex: Session['ex'] = {};
-  for (const [k, n] of ses.x) {
-    const last = lastSets(k);
-    ex[k] = Array.from({ length: n }, (_, i) => ({ kg: last ? last[Math.min(i, last.length - 1)].kg ?? '' : '', r: '', ok: 0 }));
-  }
-  let id = `${d}-${day}`,
-    i = 2;
-  while (S.lifts[id]?.done) id = `${d}-${day}-${i++}`;
-  // The workout is given the name and the exercises it starts with, so later programme edits never change it.
-  if (!S.lifts[id]) S.lifts[id] = { id, day, date: d, ex, name: ses.n, plan: ses.x.map((x): Prescription => [...x]), t0: Date.now(), done: 0 };
-  S.active = id;
-  haptic('press');
-  save();
-  go('train');
-  window.scrollTo({ top: 0 });
+  openWorkout(day, ses.n, ses.x, trainDay());
+}
+/** Begins a workout with these exercises, each with as many sets as last time. */
+function startOwn(ks: string[]) {
+  if (!ks.length) return;
+  const plan = ks.map((k): Prescription => {
+    const row = newRow(k, exOf(k).n),
+      n = lastSets(k)?.length;
+    if (n) row[1] = Math.min(n, 10);
+    return row;
+  });
+  openWorkout(OWN, ownName(plan), plan, trainDay());
 }
 const cur = () => (S.active ? S.lifts[S.active] : null);
 /** Sets whose tick was taken off again, as "workout id|exercise|set": reps left in one do not count at the finish. */
 const unticked = new Set<string>();
-/** Sets whose reps came from the tick and were not typed, so taking the tick off empties them again. */
-const filled = new Set<string>();
+/** Sets whose reps came from the tick and were not typed, and which they were, so taking the tick off empties them again. */
+const filled = new Map<string, number>();
 // Leaving Train closes a past workout that was opened to fix it: it was finished all along, and its changes are saved.
 if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
@@ -1021,7 +1166,53 @@ const moveOn = (t: AfterTick) => {
 };
 
 act({
-  actopen: () => openActivity(),
+  actopen: (k) => openActivity(k || today()),
+  /** From the search: what was typed is a walk or a sport. */
+  actfor: (k) => openActivity(trainPart() === 'day' ? trainDay() : today(), k),
+  sess(k) {
+    sessKey = k;
+    openSheet('sess');
+  },
+  /** The exercises to begin a workout with. With one open they are added to it. */
+  picknew() {
+    const open = inProgress();
+    // On another day than its own there is nothing to add to: it was opened there and then, without a word about the day.
+    if (open && open.date !== trainDay()) return refuse('Finish the workout in progress first');
+    if (open) showWorkout();
+    openPicker();
+  },
+  startown: () => startOwn(picks),
+  /** One exercise, straight from its page: into the workout that is open, or a new one with it. */
+  exlog(k) {
+    const key = hasKey(LIB, k) || k.startsWith('u:') ? k : typedExercise(k),
+      s = cur();
+    if (!key) return;
+    if (!s) return startOwn([key]);
+    showWorkout();
+    if (planOf(s).some((x) => x[0] === key)) {
+      openFin.add(`${s.id}|${key}`);
+      render(true);
+      return void toExercise(key);
+    }
+    chg = null;
+    useExercise(key);
+  },
+  /** The same exercises once more, with today's date and the weights of that day or later. */
+  again(k) {
+    const s = S.lifts[k];
+    if (!s) return;
+    if (inProgress()) return refuse('Finish the workout in progress first');
+    const all = planOf(s),
+      plan = all.flatMap((x, i): Prescription[] => {
+        if (!doneSets(s, x[0])) return [];
+        const [ex, , range, rest, ss] = x,
+          sets = Math.min(s.ex[ex].length, 20);
+        return [ss === 1 && all[i + 1] && doneSets(s, all[i + 1][0]) ? [ex, sets, range, rest, 1] : [ex, sets, range, rest]];
+      });
+    if (!plan.length) return refuse('No sets were ticked in it');
+    const inPlan = programme().order.includes(s.day);
+    openWorkout(inPlan ? s.day : OWN, inPlan ? sessionName(s) : ownName(plan), plan, today());
+  },
   planopen: () => openSheet('plans'),
   planuse(k) {
     if (!(k in PLANS)) return;
@@ -1062,17 +1253,26 @@ act({
   },
   exchg(k) {
     chg = k;
+    freshList(pickPlace);
     disarm('ex'); // a swap or a removal waiting for its second tap was about another exercise
     openSheet('exchange');
   },
-  exadd() {
-    chg = null;
-    disarm('ex');
-    openSheet('exchange');
-  },
+  exadd: () => openPicker(),
   exto(k) {
     const s = cur();
-    if (s && sureToLose(s, chg, `exto|${k}`)) useExercise(k);
+    if (!s || !chg) return pickOne(k);
+    if (sureToLose(s, chg, `exto|${k}`)) useExercise(k);
+  },
+  /** What was typed in the search, as an exercise of their own. */
+  exown(name) {
+    const k = typedExercise(name),
+      s = cur();
+    if (!k) return;
+    if (s && planOf(s).some((x) => x[0] === k)) return refuse('That exercise is already in this workout');
+    if (s && chg) return void (sureToLose(s, chg, 'exown') && useExercise(k));
+    pickOne(k);
+    freshList(pickPlace); // the box is empty again for the next one
+    renderSheet();
   },
   // "Swap to this" on the page of an exercise (src/views/exercise.ts).
   exswap(k) {
@@ -1087,6 +1287,7 @@ act({
     if (!s || !chg || !sureToLose(s, chg, 'exdrop')) return;
     const name = exOf(chg).n;
     if (!removeExercise(s, chg)) return;
+    nameOwn(s);
     renameRest(s);
     save();
     closeSheet();
@@ -1094,7 +1295,7 @@ act({
     toast(`${name} removed from this workout`);
   },
   start(k) {
-    if (inProgress()) return go('train');
+    if (inProgress()) return showWorkout();
     startSession(k);
   },
   exopen(k) {
@@ -1125,27 +1326,28 @@ act({
     restartIfStale(s);
     x.ok = x.ok ? 0 : 1;
     ticked = x.ok ? { id: `${s.id}|${k}`, at: performance.now() } : null;
-    askRir = x.ok && !isTimed(rx[2]) ? { s: s.id, ex, i: +i } : null;
-    const id = `${s.id}|${k}`,
-      top = topOfRange(rx[2]);
+    askRir = x.ok && !isTimed(rx[2]) && !loggedBack(s) ? { s: s.id, ex, i: +i } : null;
+    const id = `${s.id}|${k}`;
     if (!x.ok) {
       delete x.rir;
-      if (filled.delete(id) && x.r === top) x.r = '';
+      if (filled.get(id) === x.r) x.r = '';
+      filled.delete(id);
       unticked.add(id);
       if (rest?.set === k) stopRest(); // the rest this set started
     }
     if (x.ok) {
       haptic('tap');
       unticked.delete(id);
-      if ((x.r === '' || x.r == null) && top) {
-        x.r = top;
-        filled.add(id);
+      const grey = greyReps(s.ex[ex], +i, lastSets(ex, s), rx[2]);
+      if ((x.r === '' || x.r == null) && grey) {
+        x.r = grey;
+        filled.set(id, grey);
       }
       const t = afterTick(s, planOf(s), ex, !!askRir);
       // A superset goes straight on to the next exercise in it with no rest. Otherwise the rest, and the alert on a
       // locked phone, name what comes next: this exercise, its superset partner, the next one or the walk. There is
       // none in a past workout opened to fix it, and none once nothing is left to rest for.
-      if (t.jump || !(rx[3] > 0) || s.done || (!t.to && !gymPlan())) stopRest();
+      if (t.jump || !(rx[3] > 0) || s.done || loggedBack(s) || (!t.to && !uphill(s))) stopRest();
       else startRest(rx[3], t.name, s.id, k);
       if (askRir) askRir.wait = t.wait;
       save();
@@ -1176,6 +1378,7 @@ act({
     haptic('tap');
     save();
     render(true);
+    slideOn(document.querySelectorAll(`#${CSS.escape(exDomId(k.slice(0, j)))} .barp .pl`));
     toast(`Changed to ${kg} kg`);
   },
   setrir(k) {
@@ -1208,7 +1411,8 @@ act({
   finish() {
     const s = cur();
     if (!s) return;
-    const again = !!s.done; // a past workout that was opened to fix it
+    const again = !!s.done, // a past workout that was opened to fix it
+      back = loggedBack(s);
     for (const [k, , reps] of planOf(s)) {
       const slip = (s.ex[k] ?? []).map((x) => setIssue(x, isTimed(reps))).find(Boolean);
       if (slip) return refuse(`${exOf(k).n}: ${slip[0].toLowerCase()}${slip.slice(1)}`);
@@ -1226,28 +1430,26 @@ act({
     stopRest();
     save();
     haptic('success');
-    if (again) {
-      openProgress('activity');
-      toast('Workout updated');
+    // It is seen on its day, where it was opened from.
+    if (again || back) {
+      openTrain('day', s.date);
+      toast(again ? 'Workout updated' : `Saved for ${dayWord(s.date)}`);
       return;
     }
-    lastDone = s.id;
     render(true);
-    openSheet('done');
+    showDone(s.id);
   },
   discard() {
     if (!arm('discard', drawTab('train', '[data-act="discard"]'))) return;
-    const again = !!cur()?.done; // a past workout that was opened to fix it
+    const s = cur(),
+      past = s && (s.done || loggedBack(s)) ? s.date : null; // one that was opened to fix it, or for an earlier day
     if (S.active) deleteSession(S.active);
     S.active = null;
     stopRest();
     save();
-    if (again) {
-      openProgress('activity');
-      toast('Workout deleted');
-      return;
-    }
-    render(true);
+    if (past) openTrain('day', past);
+    else render(true);
+    toast('Workout deleted');
   },
   restadd() {
     if (rest) {
@@ -1287,9 +1489,25 @@ function carryOn(s: Session, ex: string, i: number, was: SetRow['kg']) {
     const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${j}|kg`)}"]`);
     if (el) el.value = String(rows[j].kg);
   }
-  // The plates line follows the next set to do, which may be one that just took the new weight.
-  const pl = moved.length ? document.querySelector(`#${CSS.escape(exDomId(ex))} .plates`) : null;
+  // The plates follow the next set to do, which may be one that just took the new weight.
+  if (moved.length) paintBar(ex, rows);
+  paintGrey(s, ex);
+}
+/** The plates of an exercise follow its weight: the words at once, the drawn ones when the typing rests (`typing`). */
+function paintBar(ex: string, rows: SetRow[], typing = false) {
+  const at = `#${CSS.escape(exDomId(ex))}`,
+    pl = document.querySelector(`${at} .plates`);
   if (pl) paintPlates(pl, plateLine(ex, rows));
+  loadBar(document.querySelector<HTMLElement>(`${at} .barp`), sideOfBar(ex, onBar(rows)), typing ? 260 : 0);
+}
+/** The grey numbers follow the weight that is typed: what a box shows is what a tap on its circle logs. */
+function paintGrey(s: Session, ex: string) {
+  const last = lastSets(ex, s),
+    range = planOf(s).find((e) => e[0] === ex)?.[2] ?? '';
+  (s.ex[ex] ?? []).forEach((_, i, rows) => {
+    const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${i}|r`)}"]`);
+    if (el) el.placeholder = String(greyReps(rows, i, last, range) ?? '');
+  });
 }
 
 /** The last `n` parts of a button's or box's key, with the exercise first. An exercise key from a backup can hold a "|" itself. */
@@ -1311,6 +1529,18 @@ function setField(t: HTMLInputElement) {
   return s;
 }
 if (typeof document !== 'undefined') {
+  document.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name !== 'sday') return;
+    const s = cur(),
+      d = pickedDay(t.value, today());
+    if (!s) return;
+    if (!d) return refuse('Pick a day in the last year, up to today', t);
+    if (!moveSession(s, d)) return;
+    save();
+    render(true);
+    toast(`Moved to ${dayWord(d)}`);
+  });
   document.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
     if (!t.dataset?.set) return;
@@ -1318,10 +1548,10 @@ if (typeof document !== 'undefined') {
     if (s) unticked.delete(`${s.id}|${t.dataset.set.slice(0, t.dataset.set.lastIndexOf('|'))}`); // a number typed again counts again
     // Keep the plates line in step with the weight being typed.
     const [k] = cut(t.dataset.set, 2);
-    const pl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .plates`) : null;
-    if (pl && s) paintPlates(pl, plateLine(k, s.ex[k] ?? []));
+    if (s) paintBar(k, s.ex[k] ?? [], true);
     const wl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .warm`) : null;
     if (wl && s) paintWarm(wl, warmLine(k, s.ex[k] ?? []));
+    if (s) paintGrey(s, k);
   });
   // The weight a set had when its box took focus. Typing changes the set as it goes, so this is what tells the
   // later sets that still had the old weight from one changed on purpose.

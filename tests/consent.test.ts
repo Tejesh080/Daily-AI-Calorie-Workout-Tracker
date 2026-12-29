@@ -143,7 +143,7 @@ describe('the screen an error came up on', () => {
   const last = () => names.mock.lastCall![0];
   it('is the tab with its part and the sheet over it, by their names in the code', () => {
     at('#train');
-    expect(last()).toBe('train');
+    expect(last()).toBe('train day');
     openProgress('food');
     at('#progress');
     expect(last()).toBe('progress food');

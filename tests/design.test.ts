@@ -614,11 +614,11 @@ describe('headings', () => {
   }
   it('stand over several cards only, and every other title is inside its card', async () => {
     const { train, progress, meals } = await render();
-    expect(over(train)).toEqual(['Coming up']);
+    expect(over(train)).toEqual([]);
     expect(over(progress)).toEqual([]);
     expect(over(meals)).toEqual([]); // on Explore the headings are the choices themselves
-    expect(inCards(train)).toEqual(['Next: Upper body A', 'Exercises']);
-    expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Body size', 'Trends', 'Steps', 'Strength', 'Workouts']);
+    expect(inCards(train)).toEqual(['Next: Upper body A', 'Your workouts']);
+    expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Body size', 'Trends', 'Steps', 'Strength', 'All workouts']);
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
     const base = rule('h1,h2,h3,.ct,.exname');
@@ -652,8 +652,8 @@ describe('one scale of corners and one feel of a press', () => {
     const ok = new RegExp(`^(?:${token}(?: ${token}){0,3}|50%|99px|inherit)$`);
     const all = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) => [...m[2].matchAll(/border-radius:([^;}]+)/g)].map((v) => ({ sel: m[1].trim(), v: v[1] })));
     expect(all.length).toBeGreaterThan(80);
-    // The square of the vegetarian mark is the one drawing with a corner of its own.
-    expect(all.filter((x) => !ok.test(x.v))).toEqual([{ sel: '.diet', v: '2px' }]);
+    // Two drawings have corners of their own: the square of the vegetarian mark, and the loaded end of a barbell.
+    expect(all.filter((x) => !ok.test(x.v)).map((x) => x.sel)).toEqual(['.bsh', '.bco', '.bsl', '.pl', '.diet']);
   });
   it('is bigger for a bigger thing', () => {
     const px = (t: string) => Number(css.match(new RegExp(`--${t}:(\\d+)px`))![1]);

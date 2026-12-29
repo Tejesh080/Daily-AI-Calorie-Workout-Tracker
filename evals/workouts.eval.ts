@@ -2,8 +2,7 @@
 // rows of the check screen. Alone with `npm run eval -- workouts`, or in GitHub's Actions tab (AI test set, "Only the workouts").
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { extractJson } from '../supabase/functions/ai-food/sanitize';
-import { WORKOUT_PROMPT, sanitizeWorkout, workoutBody } from '../supabase/functions/ai-food/workout';
+import { WORKOUT_PROMPT, readWorkout, sanitizeWorkout } from '../supabase/functions/ai-food/workout';
 import { KEY, few, send, type Talk } from './send';
 import { WORKOUTS, type WorkoutCase } from './workoutcases';
 import { gateWorkouts, scoreWorkout, type WorkoutScore } from './workoutscore';
@@ -15,7 +14,7 @@ async function run(c: WorkoutCase): Promise<Result> {
     t0 = performance.now(),
     done = (r: WorkoutScore, note = ''): Result => ({ ...r, c, note, log, s: (performance.now() - t0) / 1000 });
   try {
-    const told = sanitizeWorkout(sanitizeWorkout(extractJson(await send(workoutBody(c.text, process.env.AI_MODEL || undefined, c.last), log))));
+    const told = sanitizeWorkout(await readWorkout(c.text, (body) => send(body, log), process.env.AI_MODEL || undefined, c.last));
     return told ? done(scoreWorkout(told, c), told.note) : done({ pass: false, silent: false, why: ['answer could not be read'], asks: [] });
   } catch (e) {
     return done({ pass: false, silent: false, why: [`no answer: ${String(e).slice(0, 80)}`], asks: [] });

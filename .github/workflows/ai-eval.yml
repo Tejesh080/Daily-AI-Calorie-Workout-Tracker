@@ -23,7 +23,7 @@ on:
         type: boolean
         default: false
       app:
-        description: "Instead, log meals in the real app with photos from the internet (evals/app.mjs). Kinds: label,button,pack,plate,dish,typed,fix,nofood"
+        description: "Instead, log meals and workouts in the real app, the meals with photos from the internet (evals/app.mjs). Kinds: label,button,pack,plate,dish,typed,fix,nofood,told"
         default: ''
       times:
         description: How often each meal in the app, or each workout

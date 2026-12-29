@@ -305,11 +305,13 @@ const workout = (day: string, name: string): Session => {
 
 describe('a row that opens or chooses something', () => {
   it('has an arrow: the exercises to swap to and the past workouts looked like plain text', async () => {
-    const h = train.exchangeSheet(workout('LA', 'Lower body A'), 'squat').body;
+    const w = workout('LA', 'Lower body A');
+    app.setState({ ...app.S, active: w.id, lifts: { [w.id]: w } });
+    const h = train.exchangeSheet(w, 'squat').body;
     const rows = h.match(/<button class="ri to expic" data-act="exto"[\s\S]*?<\/button>/g)!;
-    expect(rows.length).toBeGreaterThan(10);
+    expect(rows.length).toBe(5);
     for (const r of rows) expect(r).toContain('<svg class="go"');
-    expect(read(h)).toContain('These work the same muscles. Tap one to use it instead.');
+    expect(read(h)).toContain('These work the same muscles');
     const { logActivity } = await import('../src/logic');
     app.setState({ ...app.S, active: null, lifts: {} });
     logActivity(T, 'Walk', 40);

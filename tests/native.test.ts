@@ -8,6 +8,8 @@ describe('Android back button', () => {
     expect(backAction({ sheetOpen: true, tab: 'today' })).toBe('closed-sheet');
   });
   it('returns to Today from any other tab', () => {
+    expect(backAction({ sheetOpen: false, tab: 'train', inside: true })).toBe('inside'); // another day, another part, an open workout
+    expect(backAction({ sheetOpen: false, tab: 'train', inside: false })).toBe('today');
     expect(backAction({ sheetOpen: false, tab: 'meals' })).toBe('today');
     // a list of dishes is opened from Meals, so back goes there
     expect(backAction({ sheetOpen: false, tab: 'dishes' })).toBe('meals');

@@ -23,6 +23,8 @@ for n in light fine; do
 done
 ```
 
+After that, draw the still pictures of it again: `node scripts/muscles_3d/tiles.mjs` (half a minute, needs the Chromium of Playwright). It draws the body with the code of the app and writes `src/objects/muscles/NAME.webp`, one muscle close up, for “By muscle” and beside an exercise without a movement, and `src/objects/bodymap.webp`, the whole body with each muscle by itself to lay over it, for the muscles of a workout (`src/views/bodymap.ts`).
+
 `python` is the one of the environment below (`b3d/bin/python`). A new model has other pieces, so `assign.py` starts from nothing: `pieces.py` paints their numbers on the body.
 
 ## The trial before it: seven styles of a biceps

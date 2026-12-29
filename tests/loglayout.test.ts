@@ -105,7 +105,7 @@ describe('the words on the log sheet', () => {
     expect(subs['Log water']).toBe('');
     expect(subs['Log steps']).toBe('');
     expect(subs['Start workout']).toBe('');
-    expect(subs['Log an activity']).toBe('Walk, run or sport');
+    expect(subs['Log a walk or sport']).toBe(''); // one name for it everywhere, and it says all there is to say
     // AI logging is not a tile: without it nothing about it shows, with it the menu leads with "What did you eat?".
     expect(subs['Snap a meal']).toBeUndefined();
     expect(subs['Describe meal']).toBeUndefined();

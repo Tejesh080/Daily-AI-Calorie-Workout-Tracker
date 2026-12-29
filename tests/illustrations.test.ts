@@ -42,7 +42,7 @@ describe('empty states', () => {
     expect(fl).toContain('<button class="ghost" data-act="fllog">Log food</button>');
     const progress = await import('../src/views/progress');
     const pr = progressAll(progress);
-    expect(pr).toContain('<button class="ghost" data-act="goTrain">Go to Train</button>');
+    expect(pr).toContain('<button class="ghost" data-act="trgo" data-k="day">Go to your workouts</button>');
     expect(pr).toContain('<button class="ghost" data-act="actopen">Log a walk or sport</button>');
   });
   it('shows the new drawings, hidden from screen readers, in the three empty places', async () => {

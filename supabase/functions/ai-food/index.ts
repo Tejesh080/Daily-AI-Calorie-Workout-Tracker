@@ -14,7 +14,7 @@
 // Nothing is loaded from outside: with supabase-js for three small calls, the first meal in a while waited seconds more.
 import { findProducts, productUrls } from './product.ts';
 import { MODEL, TESTER_REFUSED, checkInput, cleanCode, extractJson, lookupBody, lookupText, readLabel, readMeal, sanitizeLookup, searchesIn, testerCheck, toLookUp, withPage, type AiBody, type AiItem, type Page } from './sanitize.ts';
-import { sanitizeWorkout, workoutBody } from './workout.ts';
+import { readWorkout } from './workout.ts';
 
 const CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? 30);
 /**
@@ -257,10 +257,9 @@ Deno.serve(async (req) => {
       }
     };
     if (training) {
-      const ask = workoutBody(text!.trim(), model, typeof last === 'string' ? last : ''),
-        told = sanitizeWorkout(extractJson(await call(ask)));
+      const told = await readWorkout(text!.trim(), call, model, typeof last === 'string' ? last : '');
       if (!told) throw new Error('unreadable answer');
-      console.log(`ai-food ms take=${t1 - t0} ai=${Date.now() - t1} ${took} workout moves=${told.moves.length} others=${told.others.length}`);
+      console.log(`ai-food ms take=${t1 - t0} ai=${Date.now() - t1} ${took} workout moves=${told.moves.length} others=${told.others.length}${asks > 1 ? ` asks=${asks}` : ''}`);
       return reply(200, { ...told, left: Math.max(0, cap - used) });
     }
     const pack = label === true && !!image,

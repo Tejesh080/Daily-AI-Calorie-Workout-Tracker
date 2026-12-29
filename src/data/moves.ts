@@ -38,6 +38,25 @@ export const FACTS: Record<string, Facts> = {
 /** An exercise of the person's own is taken as an ordinary one that needs nothing. */
 export const factsOf = (k: string): Facts => (hasKey(FACTS, k) ? FACTS[k] : { gear: [], effort: 'steady', size: 'middle' });
 
+/** Exercises that move in much the same way, each family on a line: what stands in best for one is another of its own. */
+const KIN = `bench dbbench dbfloor incline chestpress pushup kneepushup highpushup dand closegrip
+dbfly pecdeck cablefly
+ohp barpress pike
+lateral frontraise
+facepull revfly bandapart
+pulldown pullup chinup fullpullup straightarm
+row cablerow dbrow bandrow
+curl hammer barcurl
+pushdown ohext chairdip closegrip
+squat goblet frontsquat hacksquat legpress bwsquat baithak wallsit
+bss revlunge dblunge stepup
+deadlift rdl dbrdl sumo swing backext superman
+hipthrust bridge onebridge
+calf seatedcalf
+plank sideplank
+deadbug crunch legraise cablecrunch knee birddog climber`.split('\n').map((x) => x.split(' '));
+export const sameKind = (a: string, b: string): boolean => KIN.some((x) => x.includes(a) && x.includes(b));
+
 /** No video yet: one is added only after it was watched, and plays in India and Australia. */
 export const MORE_EX: Record<string, Exercise> = {
   goblet: { n: 'Goblet squat', m: 'Thighs, hips, core', v: '', c: ['Hold one dumbbell upright against your chest, feet as wide as your shoulders', 'Sit down between your knees, chest up and heels on the floor', 'Go as low as you can with a flat back, then stand up'] },

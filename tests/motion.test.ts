@@ -206,6 +206,61 @@ describe('controls that glide', () => {
     const main = readFileSync('src/main.ts', 'utf8');
     expect(main).toMatch(/glideFrom\(el\)/);
   });
+  /** Two answers of a switch beside each other, in a page of their own. */
+  const aSwitch = (o: { still?: boolean; rows?: boolean } = {}) => {
+    const now = { on: 0 },
+      put: { style: Record<string, string>; cls: string; moves: unknown[][]; gone: boolean; end: () => void }[] = [],
+      seg: Record<string, unknown> = {},
+      segCls = new Set<string>();
+    const names = (set: Set<string>) => ({ add: (...c: string[]) => c.forEach((x) => set.add(x)), remove: (...c: string[]) => c.forEach((x) => set.delete(x)), contains: (c: string) => set.has(c) });
+    const button = (i: number) => {
+      const cls = new Set<string>();
+      return { dataset: { act: 'trpart', k: String(i) }, cls, classList: names(cls), closest: (q: string) => (q === '.seg' ? seg : null), getAttribute: () => String(now.on === i), offsetWidth: 1, animate: () => ({}), getBoundingClientRect: () => ({ left: 10 + 100 * (o.rows ? 0 : i), top: o.rows ? 50 * i : 0, width: 100, height: 44 }) };
+    };
+    const buttons = [button(0), button(1)];
+    Object.assign(seg, { classList: names(segCls), offsetWidth: 1, getBoundingClientRect: () => ({ left: 10, top: 0, width: 200, height: 44 }), querySelectorAll: (q: string) => (q === '.sgl' ? [] : buttons), append: (x: (typeof put)[0]) => void put.push(x) });
+    vi.stubGlobal('CSS', { escape: (x: string) => x });
+    vi.stubGlobal('matchMedia', () => ({ matches: !!o.still }));
+    vi.stubGlobal('getComputedStyle', () => ({ backgroundColor: 'lime', backgroundImage: 'none', boxShadow: 'none', borderRadius: '99px' }));
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => f());
+    vi.stubGlobal('document', {
+      querySelectorAll: () => buttons,
+      createElement: () => {
+        const x = { style: {} as Record<string, string>, className: '', moves: [] as unknown[][], gone: false, isConnected: true, remove: () => void ((x.gone = true), (x.isConnected = false)), animate: (...a: unknown[]) => (x.moves.push(a), { set onfinish(f: () => void) { x.end = f; } }), end: () => {} };
+        return x;
+      },
+    }); // prettier-ignore
+    return { now, put, segCls, buttons };
+  };
+  it('slides the pill from the answer that was chosen to the new one, as one thing, and leaves nothing behind', async () => {
+    const { glideFrom } = await import('../src/motion');
+    const s = aSwitch();
+    const after = glideFrom(s.buttons[1] as unknown as HTMLElement)!;
+    s.now.on = 1; // what the tap did
+    after();
+    expect(s.put).toHaveLength(1);
+    expect(s.put[0].style).toMatchObject({ left: '100px', width: '100px', height: '44px', backgroundColor: 'lime' });
+    const [frames, how] = s.put[0].moves[0] as [{ transform: string }[], { duration: number }];
+    expect(frames.map((f) => f.transform)).toEqual(['translateX(-100px) scaleX(1)', 'none']);
+    expect(how.duration).toBeLessThanOrEqual(MAX_MS);
+    expect(s.segCls.has('glid')).toBe(true); // the button's own ground waits for it
+    s.put[0].end();
+    expect([s.put[0].gone, ...s.segCls]).toEqual([true]);
+    vi.unstubAllGlobals();
+  });
+  it('slides nothing across two rows, for the answer that is chosen already, or for someone who asked for less motion', async () => {
+    const { glideFrom } = await import('../src/motion');
+    const rows = aSwitch({ rows: true });
+    const after = glideFrom(rows.buttons[1] as unknown as HTMLElement)!;
+    rows.now.on = 1;
+    after();
+    expect(rows.put).toEqual([]);
+    const same = aSwitch();
+    glideFrom(same.buttons[0] as unknown as HTMLElement)!();
+    expect(same.put).toEqual([]);
+    expect(glideFrom(aSwitch({ still: true }).buttons[1] as unknown as HTMLElement)).toBeNull();
+    vi.unstubAllGlobals();
+  });
   it('raises the rest bar when it appears', () => {
     expect(css).toMatch(/\.rest\{[^}]*animation:rise 200ms/);
   });

@@ -1,59 +1,13 @@
 // Two kinds of pictures. The small one beside an exercise is the owner's 3D man (src/moves/pics.ts), for an exercise of the
-// person's own the one that moves like it. The empty states (no food, no workouts and no weigh-ins yet) and the finish sheet
+// person's own the one that moves like it, or the muscle it works. The empty states (no food, no workouts and no weigh-ins yet)
 // are original line drawings in the app's style, drawn here as SVG so they work offline, follow light and dark mode (colours
 // come from classes in styles.css) and cost no download.
 
+import { musclesOf } from "./data/names";
 import { LIB } from "./data/workouts";
 import { picOf } from "./moves/pics";
+import { mainMuscle, musclePic } from "./musclepics";
 import { esc, hasKey } from "./util";
-
-type P = [number, number];
-interface Body {
-  head: P;
-  neck: P;
-  hip: P;
-  /** shoulder to elbow to hand, one per visible arm */
-  arms: [P, P][];
-  /** hip to knee to foot, one per visible leg */
-  legs: [P, P][];
-}
-
-const pt = ([x, y]: P) => `${x} ${y}`;
-const line = (a: P, ...rest: P[]) =>
-  `M${pt(a)}${rest.map((p) => "L" + pt(p)).join("")}`;
-
-/** The figure: back limbs first and lighter, so the near arm and leg read in front. */
-function fig(b: Body) {
-  const limb = (from: P, [mid, end]: [P, P], far: boolean) =>
-    `<path class="${far ? "bf" : "b"}" d="${line(from, mid, end)}"/>`;
-  const far = (xs: [P, P][], from: P) =>
-    xs
-      .slice(1)
-      .map((x) => limb(from, x, true))
-      .join("");
-  const near = (xs: [P, P][], from: P) =>
-    xs[0] ? limb(from, xs[0], false) : "";
-  return `${far(b.legs, b.hip)}${far(b.arms, b.neck)}<path class="b t" d="${line(b.neck, b.hip)}"/>${near(b.legs, b.hip)}<circle class="hd" cx="${b.head[0]}" cy="${b.head[1]}" r="7"/>${near(b.arms, b.neck)}`;
-}
-
-// Equipment
-const floor = (y = 84) => `<path class="g" d="M8 ${y}H112"/>`;
-const plate = ([x, y]: P, r = 9) =>
-  `<circle class="q" cx="${x}" cy="${y}" r="${r}"/><circle class="qd" cx="${x}" cy="${y}" r="2"/>`;
-
-const two = (near: [P, P], far: [P, P]): [P, P][] => [near, far];
-/** Standing legs, the far one a little behind. */
-const standLegs = (hipY = 46): [P, P][] =>
-  two(
-    [
-      [61, hipY + 19],
-      [61, 84],
-    ],
-    [
-      [57, hipY + 19],
-      [56, 84],
-    ],
-  );
 
 /**
  * What a person can call an exercise of their own, and the one of the app that moves in much the same way: the page says so in words, so '' where
@@ -165,9 +119,15 @@ const MOVES_LIKE: [RegExp, string][] = [
 /** The exercise the 3D man shows for this one: itself, for one of the person's own the one that moves like it by its name, or '' when none does. */
 export const showsAs = (key: string, name: string): string => (hasKey(LIB, key) ? key : (MOVES_LIKE.find(([re]) => re.test(name.toLowerCase()))?.[1] ?? ''));
 
-/** A 44 px picture beside an exercise's name, for the eye only: the 3D man in the middle of the movement, or standing when it could be anything. */
-export const exThumb = (key: string, name: string) =>
-  `<span class="exthumb" aria-hidden="true"><img src="${esc(picOf(showsAs(key, name) || 'stand'))}" alt="" loading="lazy" decoding="async"></span>`;
+/**
+ * A 44 px picture beside an exercise's name, for the eye only: the 3D man in the middle of the movement. One he does not show has the muscle it works
+ * most, and he stands only where not even that is known: 22 exercises in a row all had the same standing man (until 29 December 2026).
+ */
+export function exThumb(key: string, name: string) {
+  const as = showsAs(key, name),
+    m = as ? null : mainMuscle(musclesOf(name) ?? '');
+  return `<span class="exthumb${m ? ' mus' : ''}" aria-hidden="true"><img src="${esc(m ? musclePic(m) : picOf(as || 'stand'))}" alt="" loading="lazy" decoding="async"></span>`;
+}
 
 // ---------- empty states ----------
 const EMPTY_DRAW = {
@@ -211,27 +171,3 @@ export const emptyArt = (k: EmptyKind) =>
 /** An empty state: the drawing, then the message (already escaped HTML), then optionally one button for the obvious next step (`main`: the screen's main button). */
 export const emptyState = (k: EmptyKind, html: string, action?: { label: string; act: string; k?: string; main?: boolean }) =>
   `<div class="emptyart">${emptyArt(k)}<p class="empty">${html}</p>${action ? `<button class="${action.main ? 'btn' : 'ghost'}" data-act="${esc(action.act)}"${action.k ? ` data-k="${esc(action.k)}"` : ''}>${esc(action.label)}</button>` : ''}</div>`;
-
-/**
- * The drawing at the top of the finish sheet: a figure holding a bar overhead, with a tick badge that pops once.
- * Decorative: the sheet's title says what happened.
- */
-export const finishArt = () =>
-  `<svg class="art" viewBox="0 0 120 90" aria-hidden="true" focusable="false">${floor()}<path class="q" d="M20 8H100"/>${plate([20, 8], 7)}${plate([100, 8], 7)}` +
-  fig({
-    head: [60, 24],
-    neck: [60, 33],
-    hip: [60, 56],
-    arms: two(
-      [
-        [70, 22],
-        [66, 8],
-      ],
-      [
-        [50, 22],
-        [54, 8],
-      ],
-    ),
-    legs: standLegs(56),
-  }) +
-  `<g class="fok"><circle cx="98" cy="62" r="13"/><path d="M91 62.5l5 5 10-11"/></g></svg>`;

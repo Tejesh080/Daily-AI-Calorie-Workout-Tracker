@@ -83,13 +83,6 @@ describe('names and numbers at 1.3 times and more', () => {
 });
 
 describe('the vitamins and minerals at large text', () => {
-  it('has its count under its name, as every card that opens: beside it, "Vitamins" and "minerals" broke in two', () => {
-    for (const f of ['src/views/train.ts']) {
-      const cards = [...readFileSync(f, 'utf8').matchAll(/<details class="card[^>]*>.*?<\/summary>/g)].map((m) => m[0]);
-      expect(cards.length, f).toBeGreaterThan(0);
-      for (const c of cards) expect(c, f).toMatch(/^<details class="card sesd"[^>]*><summary><span><span class="ct">.*<\/span><small>.*<\/small><\/span><\/summary>$/);
-    }
-  });
   it('breaks a long amount only after its comma: on one line, "0.35 of 160 mg, maybe more" pushed the sheet sideways', () => {
     // At every size: with the two largest only, "1,072 mg, maybe more, limit 2,000 mg" ran 39 px out of its card at 150%.
     const src = readFileSync('src/views/micro.ts', 'utf8');
@@ -128,7 +121,7 @@ describe('big numbers in a row of three', () => {
     // The three share one size, as large as the longest of them can be in its column (--w, from numEms()). Set for the longest
     // number there could be, "19", "42" and "11,875" were all a third smaller than they had to be.
     expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:calc\(min\(var\(--fs-big\)[^;}]*, 97cqi \/ var\(--w,3\.37\)\) \/ var\(--ts,1\)\)\}\}/);
-    for (const f of ['train', 'progress']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toContain('--w:${Math.max(...stats.map(([, v]) => numEms(v)))}');
+    for (const f of ['train', 'pastworkout']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toContain('--w:${Math.max(...stats.map(([, v]) => numEms(v)))}');
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
     // and so does the word under it: "minute / s" at 320 px and the largest text
     expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 25cqi\) \/ var\(--ts,1\)\)\}\}/);

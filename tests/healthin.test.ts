@@ -96,7 +96,7 @@ describe('workouts', () => {
     expect(all()).toHaveLength(1);
   });
   it('a walk the phone noticed counts for someone who walks, not as a workout of someone who trains', () => {
-    takeWorkouts(app.S, [w('a', 'walking', at(20, 7), 25), w('b', 'running', at(19, 7), 25)]);
+    takeWorkouts(app.S, [w('a', 'walking', at(20, 7), 25), w('b', 'strengthTraining', at(19, 7), 25)]);
     app.S.prefs.move = 'gym';
     expect([...trainedDates(T)]).toEqual(['2026-12-19']);
     app.S.prefs.move = 'walk';

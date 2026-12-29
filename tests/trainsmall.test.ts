@@ -44,6 +44,8 @@ beforeEach(() => {
   app.setState(s);
 });
 const tap = (a: string, k = '') => ACT[a](k, {} as HTMLElement, {} as Event);
+/** Types in the search box of the list of exercises. */
+const type = (name: string) => void (train.pickPlace.f.q = name);
 const t = today();
 const set = (kg: number | '', r: number | '', ok: 0 | 1 = 0): SetRow => ({ kg, r, ok });
 const open = (ex: Session['ex'], o: Partial<Session> = {}): Session => {
@@ -67,7 +69,7 @@ describe('finishing a workout', () => {
     const s = open({ bench: [set(60, 8), set(60, ''), set(60, 5)] });
     tap('tickset', 'bench|0');
     tap('tickset', 'bench|1');
-    expect(s.ex.bench[1].r).toBe(8); // the top of the range, as before
+    expect(s.ex.bench[1].r).toBe(8); // what was done in the set before
     later();
     tap('tickset', 'bench|1');
     expect(s.ex.bench[1]).toEqual(set(60, '')); // back to how it was
@@ -123,7 +125,7 @@ describe('the programme', () => {
     progAddExercise(k, 'curl');
     expect(train.vTrain()).toContain('1 exercise<');
     for (const d of ['UA', 'LA', 'UB', 'LB']) progRemoveSession(d);
-    expect(train.vTrain()).toMatch(/>1 exercise</);
+    expect(train.vTrain()).toContain('<p class="note">Your own workout, 1 exercise</p>');
     expect(train.vTrain()).not.toContain('1 exercises');
   });
   it('never gives a new workout the name of another one', () => {
@@ -149,7 +151,7 @@ describe('the programme', () => {
 describe('plates', () => {
   it('for a quarter kilo leave exactly what they cannot make', () => {
     expect(plates(61.25)).toEqual({ side: [20], left: 1.25 });
-    expect(plateText(61.25)).toBe('Plates each side: 20 (20 kg bar), plus 1.25 kg the plates can’t make');
+    expect(plateText(61.25)).toBe('Each side: 20\u00a0kg, on a 20\u00a0kg\u00a0bar, 1.25\u00a0kg short of\u00a061.25');
     for (let kg = 20; kg <= 250; kg += 0.25) {
       const p = plates(kg)!;
       expect(20 + 2 * p.side.reduce((a, x) => a + x, 0) + p.left, String(kg)).toBeCloseTo(kg, 6);
@@ -159,8 +161,7 @@ describe('plates', () => {
 
 describe('swapping an exercise for one typed in', () => {
   const form = (name: string) => {
-    vi.stubGlobal('FormData', class { get = () => name; });
-    app.FORMS.exown({} as HTMLFormElement);
+    tap('exown', name);
   };
   beforeEach(() => {
     vi.useFakeTimers();
@@ -175,7 +176,9 @@ describe('swapping an exercise for one typed in', () => {
     tap('exchg', 'bench');
     form('Cable swim');
     expect(Object.keys(s.ex).sort()).toEqual(['bench', 'row']);
+    type('Cable swim');
     expect(train.exchangeSheet(s, 'bench').body).toContain('>Tap again to swap and delete 2 done sets</button>');
+    type('');
     vi.advanceTimersByTime(app.ARM_MIN_MS);
     form('Cable swim');
     expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable swim']);

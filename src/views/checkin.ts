@@ -1,6 +1,6 @@
 import { S, act, render, save, toast } from '../app';
 import { retarget, setTargets, weekCheckIn, type Advice, type CheckIn } from '../checkin';
-import { ateOn, dayTotals, sessions, wEntries } from '../logic';
+import { ateOn, dayTotals, isTraining, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
 import { moveOf, workoutDays } from '../state';
@@ -28,7 +28,7 @@ export function checkIn(): CheckIn | null {
     },
     es: wEntries(S.weights),
     workouts: sessions()
-      .filter((s) => s.done)
+      .filter(isTraining)
       .map((s) => s.date),
     planned: workoutDays(S.prefs).length,
     adjusted: S.prefs.adjusted,

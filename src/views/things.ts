@@ -31,9 +31,11 @@ export function liquid(id: string, off: string, c: number, at: { x: number; r: n
   };
   return Number(off) >= c ? '' : one('lqb', 1) + one('lqs', 0.915) + one('lqg', 1.045) + one('lql', 1.085);
 }
-/** A small round meter in the finish of the step counter: a dark channel that fills with `c`, and a number in its middle. */
-export const dial = (id: string, part: number, c: string, inside: string) =>
-  `<span class="dial" style="--c:${c}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="well" cx="100" cy="100" r="${R}"/>${liquid(id, (100 - clamp(part, 0, 1) * 100).toFixed(2), 100, { x: 100, r: R })}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/></svg>${inside}</span>`;
+/** A small round meter in the finish of the step counter: a dark channel that fills with `c`, and a number in its middle. `of`: in as many parts as there are things to do. */
+export function dial(id: string, part: number, c: string, inside: string, of = 0) {
+  const cuts = of > 1 ? `<g class="rcut">${Array.from({ length: of }, (_, i) => `<path transform="rotate(${((i * 360) / of).toFixed(1)} 100 100)" d="M100 ${100 - R - WIDE / 2 - 2}v${WIDE + 4}"/>`).join('')}</g>` : '';
+  return `<span class="dial${cuts && ' cut'}" style="--c:${c}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="well" cx="100" cy="100" r="${R}"/>${liquid(id, (100 - clamp(part, 0, 1) * 100).toFixed(2), 100, { x: 100, r: R })}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/>${cuts}</svg>${inside}</span>`;
+}
 
 /** One sole print for this many steps, so that a day's goal is at most twelve of them. */
 export const printEvery = (goal: number) => [500, 1000, 2000, 2500, 5000, 10000].find((n) => goal / n <= 12) ?? Math.ceil(goal / 12);

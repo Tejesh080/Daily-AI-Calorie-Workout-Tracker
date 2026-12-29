@@ -26,13 +26,12 @@ export function plates(total: number, bar = BAR): { side: number[]; left: number
 
 const kg = (n: number) => String(n);
 
-/** The line under a barbell exercise: "Plates each side: 25 + 15 (20 kg bar)". */
+/** What to put on the bar, under a barbell exercise: "Each side: 25 + 15 kg, on a 20 kg bar". A number stays with its unit. */
 export function plateText(total: number, bar = BAR): string {
   const p = plates(total, bar);
-  if (!p) return `Less than the ${bar} kg bar`;
-  if (!p.side.length && !p.left) return 'Just the bar';
-  const each = p.side.length ? `Plates each side: ${p.side.map(kg).join(' + ')} (${bar} kg bar)` : 'Just the bar';
-  return p.left ? `${each}, plus ${kg(p.left)} kg the plates can’t make` : each;
+  if (!p) return `Less than the ${bar}\u00a0kg\u00a0bar`;
+  const short = p.left ? `, ${kg(p.left)}\u00a0kg short of\u00a0${kg(total)}` : '';
+  return p.side.length ? `Each side: ${p.side.map(kg).join(' + ')}\u00a0kg, on a ${bar}\u00a0kg\u00a0bar${short}` : `Just the ${bar}\u00a0kg\u00a0bar${short}`;
 }
 
 const RAMP: [number, number][] = [

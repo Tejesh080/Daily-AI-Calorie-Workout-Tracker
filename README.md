@@ -333,6 +333,7 @@ Ideas and bug reports are welcome as issues. Before a pull request, read [CONTRI
 - **Barcode reader**, in browsers without one of their own: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache 2.0), licences in [public/licences.html](public/licences.html).
 - **Nutrient targets:** ICMR-NIN Nutrient Requirements for Indians, 2020.
 - **Technique videos** play from YouTube and belong to their creators.
+- **Drawings of walks and sports**, and of sets, time and calories: [Phosphor Icons](https://phosphoricons.com) (MIT, in [public/licences.html](public/licences.html)).
 - **Type:** [Google Sans Flex](https://github.com/googlefonts/googlesans-flex), the figures of [Red Hat Display](https://github.com/RedHatOfficial/RedHatFont) and the rupee sign of [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font Licence, in [public/licences.html](public/licences.html)).
 - Exercise figures, empty-state drawings and the icons in this README are original drawings.
 

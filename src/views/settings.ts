@@ -29,6 +29,7 @@ import { accountsHere, onOtherLog, onSyncStatus, savedUser, signedInHere, status
 import { asideWaits } from '../sync/aside';
 import { noteThen, takeThen } from '../comeback';
 import { openAi, wanted } from './pro';
+import { openTell } from './tell';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -479,10 +480,12 @@ export async function backFromGoogle(note: Parameters<typeof import('../sync/acc
   caughtUp(had);
   carryOn();
 }
-/** Signed in on the way to logging a meal: that meal is open again, unless something else is by now. */
+/** Signed in on the way to logging a meal or a workout: that is open again, unless something else is by now. */
 function carryOn() {
   const t = takeThen();
-  if (t?.slot && S.profile && !sheet) void openAi('describe', t.slot, t.date);
+  if (!t || !S.profile || sheet) return;
+  if (t.tell) openTell(t.date);
+  else if (t.slot) void openAi('describe', t.slot, t.date);
 }
 /** The app on an iPhone's Home Screen opens for the first time, and Safari left it the sign-in (src/sync/handover.ts). */
 export async function fromSafari(code: string) {
@@ -665,6 +668,7 @@ function parts(): Part[] {
   <div><dt>Barcode reader in Safari</dt><dd>zxing-wasm, <a class="about-link" href="licences.html">its licences</a></dd></div>
   <div><dt>Food pictures</dt><dd>Made with AI. They show an example of the food, not what is on your plate</dd></div>
   <div><dt>Technique videos</dt><dd>Played from YouTube, they belong to their creators</dd></div>
+  <div><dt>Drawings of sports</dt><dd>Phosphor Icons, <a class="about-link" href="licences.html">their licence</a></dd></div>
   <div><dt>Typefaces</dt><dd>Google Sans Flex, the figures of Red Hat Display and the rupee sign of Figtree, <a class="about-link" href="licences.html">their licence</a></dd></div></dl></div>`,
     },
   ]; // prettier-ignore

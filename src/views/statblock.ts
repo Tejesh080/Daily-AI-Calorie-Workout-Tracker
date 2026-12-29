@@ -39,3 +39,9 @@ export const rangeSeg = (act: string, days: number, far = false): string => {
 };
 /** In a small chart of days: nothing was logged on this one. A stub on the ground, where a full-height pillar made an empty week look full. */
 export const NO_BAR = '<i class="none"></i>';
+
+/** The mark of something that opens downwards. */
+export const chevDown = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+/** A choice over a list: a pill with the phone's own list of choices behind it. */
+export const pickPill = (id: string, name: string, items: [string, string][], on: string): string =>
+  `<span class="chip pickp"><span aria-hidden="true">${items.find(([k]) => k === on)![1]}</span>${chevDown}<select id="${id}" aria-label="${name}">${items.map(([k, l]) => `<option value="${k}"${k === on ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`;

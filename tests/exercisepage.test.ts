@@ -57,7 +57,7 @@ describe('what was done before with an exercise', () => {
     app.S.lifts = { a: past('a', 9, P, { fullpullup: [set(5, 12)] }), b: past('b', 5, P, { fullpullup: [set(6, 1)] }), c: past('c', 2, P, { fullpullup: [set(5, 6)] }) };
     expect(moveHistory('fullpullup').days.map((d) => [d.text, d.v, d.best])).toEqual([['5 kg × 6', 5, false], ['6 kg × 1', 6, true], ['5 kg × 12', 5, false]]);
     expect(liftHistory('fullpullup').map((d) => [d.e1, d.pb])).toEqual([[5, false], [6, true], [5, false]]);
-    const h = ex.exerciseSheet('fullpullup').body;
+    const h = ex.exerciseSheet('fullpullup', 'sets').body;
     expect(h).toContain('Most weight added');
     expect(h).not.toContain('Heaviest you could lift once');
   });
@@ -68,13 +68,15 @@ describe('what was done before with an exercise', () => {
 });
 
 describe('the page of an exercise', () => {
-  const body = (k: string) => ex.exerciseSheet(k).body;
+  const body = (k: string) => ex.exerciseSheet(k, 'how').body,
+    did = (k: string) => ex.exerciseSheet(k, 'sets').body;
   it('says what it works and needs, how to do it, and where the sets will show', () => {
     const h = body('squat');
     expect(ex.exerciseSheet('squat').title).toBe('Barbell back squat');
     expect(h).toMatch(/Works your [a-z, ]+( and [a-z ]+)?\. Needs [^.]*a barbell/);
     expect(h).toContain('<h3>How to</h3><ol class="cues"><li>');
-    expect(h).toContain('Your sets show here after your first workout with it.');
+    expect(h).not.toContain('Your sets show here');
+    expect(did('squat')).toContain('Your sets show here after your first workout with it.');
     expect(body('pushup')).toContain('Needs no equipment.');
   });
   it('has the man on his stage for every exercise of the app, and two pictures where he can’t move', () => {
@@ -124,16 +126,16 @@ describe('the page of an exercise', () => {
   it('shows the best with its day, and a line from the third day on', () => {
     const lifts = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`w${i}`, past(`w${i}`, i * 3, [SQ], { squat: [set(80 - i, 5)] })]));
     app.S.lifts = lifts(2);
-    expect(body('squat')).toContain('Heaviest you could lift once');
-    expect(body('squat')).toContain('80&nbsp;kg&nbsp;×&nbsp;5, today');
-    expect(body('squat')).not.toContain('<polyline');
+    expect(did('squat')).toContain('Heaviest you could lift once');
+    expect(did('squat')).toContain('80&nbsp;kg&nbsp;×&nbsp;5, today');
+    expect(did('squat')).not.toContain('class="exch"');
     app.S.lifts = lifts(3);
-    expect(body('squat')).toMatch(/<polyline|<path/);
-    expect(body('squat').match(/data-act="pastw"/g)).toHaveLength(3);
+    expect(did('squat')).toContain('<div class="exch"><svg');
+    expect(did('squat').match(/data-act="pastw"/g)).toHaveLength(3);
   });
   it('shows 5 days, then 20 more with each tap', () => {
     app.S.lifts = Object.fromEntries(Array.from({ length: 45 }, (_, i) => [`w${i}`, past(`w${i}`, i, [SQ], { squat: [set(80, 5)] })]));
-    ex.openExercise('squat');
+    ex.openExercise('squat', 'sets');
     expect(page.html().match(/data-act="pastw"/g)).toHaveLength(5);
     expect(page.html()).toContain('Show older (40 more)');
     tap('exolder');

@@ -24,6 +24,7 @@
 :root{color-scheme:light dark;
 --fs-label:clamp(13px,9.41px + 1.136vw,14.5px);--fs-input:clamp(16px,12.41px + 1.136vw,17.5px);--fs-note:clamp(14px,10.41px + 1.136vw,15.5px);--fs-body:clamp(15.5px,11.91px + 1.136vw,17px);--fs-title:clamp(18.3px,12.87px + 1.7vw,20.5px);--fs-num:clamp(20px,12.82px + 2.27vw,23px);--fs-head:clamp(22.3px,13.27px + 2.84vw,26px);--fs-big:clamp(31px,16.6px + 4.55vw,37px);--fs-hero:clamp(57.5px,21.1px + 11.36vw,72px);
 --bg:light-dark(#E8E6DE,#0E0F0C);--card:light-dark(#FBFAF6,#18191A);--panel:light-dark(#F1EFE8,#202123);--panel2:light-dark(#E5E3DA,#2A2B2D);--line:light-dark(#D3D0C5,rgba(255,255,255,.10));--rule:light-dark(#E6E4DC,rgba(255,255,255,.07));--ink:light-dark(#141513,#F2F1EA);--mute:light-dark(#4B4A44,#BDBCB3);--onink:light-dark(#FBFAF6,#0E0F0C);--pro:light-dark(#5E8A00,#D4FF3A);--carb:light-dark(#C98512,#FFB23F);--fat:light-dark(#5B67E0,#9EA8FF);--fib:light-dark(#8A897F,#8F8F89);--water:light-dark(#0E9DB0,#3FD6E8);--over:light-dark(#D11F45,#FF4D6A);--amber:light-dark(#E2501A,#FF6A2B);--okc:light-dark(#4D6E00,#D4FF3A);--eaten:light-dark(#F0561C,#FF5A1F);--warnbg:light-dark(#FBE9DF,#2E1A10);--track:light-dark(#E2E0D6,#2A2B2D);--v-lime:#D4FF3A;--v-gold:#FFB23F;--v-red:#FF5A73;--v-ink:#0E0F0C;--jar:light-dark(#E6F2AE,#39441B);--acc:light-dark(#141513,#D4FF3A);--acc-ink:light-dark(#D4FF3A,#0E0F0C);--glass-hi:light-dark(transparent,transparent);--edge:light-dark(rgba(20,21,19,.05),rgba(255,255,255,.06));
+--steel:linear-gradient(180deg,#7C8084,#E3E5E7 34%,#A2A6A9 60%,#56595D);--gloss:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.62) 24%,rgba(255,255,255,.1) 50%,rgba(0,0,0,.16));
 --ui:Text,Rupee,system-ui,sans-serif;--disp:Figures,Text,Rupee,system-ui,sans-serif;--wt:450;--ws:480;--wm:570;--wb:650;--wn:500;
 --r:28px;--rm:18px;--ri:14px;--rs:8px;--rp:24px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:66px;--rest-h:68px;--rest-h-big:112px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--rest-top-big:calc(var(--tab-h) + var(--rest-h-big) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
 --snappy:cubic-bezier(.22,.9,.3,1);--bouncy:cubic-bezier(.3,1.5,.5,1);--gentle:cubic-bezier(.25,.7,.35,1);--roll:cubic-bezier(.24,.8,.32,1);
@@ -289,7 +290,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .lqg{stroke:rgba(255,255,255,.26);stroke-width:8}
 .lql{stroke:rgba(255,255,255,.72);stroke-width:2.6}
 /* What lies in a dark channel is lit the same on every ground. */
-.track,.prog,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
+.track,.prog,.rest,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
 /* A small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
 .dial{order:-1;position:relative;text-align:center;display:block;width:calc(78px * min(var(--ts,1),1.15));max-width:100%}
 .dial::before{content:"";display:block;padding-top:100%}
@@ -314,7 +315,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .mrow.past small:first-of-type{color:var(--ink)}
 /* A bar is the same channel laid flat, and what is in it the same liquid. */
 .track{height:10px;border-radius:var(--rp);background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well);overflow:hidden}
-.track i{display:block;height:100%;border-radius:var(--rp);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.62) 24%,rgba(255,255,255,.1) 50%,rgba(0,0,0,.16)),var(--c);transition:width 300ms var(--gentle)}
+.track i{display:block;height:100%;border-radius:var(--rp);background:var(--gloss),var(--c);transition:width 300ms var(--gentle)}
 .mrow.over .track i{--c:var(--over)!important}
 
 /* details used as an expanding section */
@@ -613,7 +614,7 @@ details.card>summary{margin:-4px 0}
 .kind:active{transform:scale(var(--press))}
 .kind .dpic{display:block;width:78px;height:78px;margin:0 0 8px;border-radius:50%}
 .kind span{display:block;overflow-wrap:break-word}
-.eh+.chips{margin-top:8px}
+.eh+.chips,.eh+#tlday{margin-top:8px}
 .xpicks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .chip.pickp{position:relative;display:inline-flex;align-items:center;gap:5px;padding:0 12px}
 .pickp select{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--fs-input);cursor:pointer}
@@ -665,10 +666,6 @@ details.card>summary{margin:-4px 0}
 .bigtext .dgives .dial{width:calc(78px * min(var(--ts,1),1.15))}
 .hugetext .dgives{grid-template-columns:minmax(0,1fr);row-gap:10px}
 .hugetext .dgives .mc em{grid-row:1/3;align-self:center}
-.dkcal{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:0}
-.dkcal>small{color:var(--mute)}
-.dkcal .big{white-space:nowrap}
-.dkcal .hnum{display:flex;flex-direction:row;align-items:baseline;gap:0 8px}
 /* How many servings, beside the amounts it changes. */
 /* The amount in one row with its name; at large text under it. */
 .damt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding-top:14px;border-top:1px solid var(--rule)}
@@ -778,8 +775,6 @@ details.card>summary{margin:-4px 0}
 .bigtext .hob{position:absolute;left:0;top:0;margin:0}
 .bigtext .radd.habp{top:8px;right:0;width:32px;height:32px}
 
-.exownf{margin-top:12px}
-.exownf:first-child{margin-top:0}
 .add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border:0;background:none;color:var(--ink);font-weight:var(--wm);border-radius:var(--ri)}
 
 /* ---------- small pieces ---------- */
@@ -881,8 +876,8 @@ details.card>summary{margin:-4px 0}
 
 /* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
 /* tap48 */
-.ghost,.btn,.chip,.link,.seclink,.pill,.favb,.twb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
-.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.favb::after,.twb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+.ghost,.btn,.chip,.link,.seclink,.pill,.favb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
+.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.favb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
 /* A link right under a main button is only as tall as its word, so its tap area reached over the button's lower edge: the button keeps its own. */
 .btn{z-index:1}
 .tbig small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1))}
@@ -1065,7 +1060,11 @@ input[type=date]{padding:10px 6px;font-size:var(--fs-input);line-height:1.25}
 .hgt [hidden]{display:none}
 .seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{background:var(--card);color:var(--ink);font-weight:var(--wm)}
 /* For one frame after a tap the new button shows its old look with no transition, then glides (glideFrom() in src/motion.ts). */
-.seg button.wason,.seg button.wasoff{transition:none}
+.seg button.wason,.seg button.wasoff,.still button{transition:none}
+/* While the pill slides over it is a thing of its own (.sgl), under the words, and no button has one. */
+.seg{position:relative;isolation:isolate}
+.sgl{position:absolute;z-index:-1;margin:0;pointer-events:none}
+.glid button[aria-pressed]{background:none!important;box-shadow:none!important}
 /* A sheet is the page colour, so in dark a switch on it gets a card track and a lighter chosen pill. */
 .sheet-p .seg{background:light-dark(var(--panel2),var(--card))}
 .sheet-p .seg button[aria-pressed=true]:not(.wasoff),.sheet-p .seg button.wason{background:light-dark(var(--card),var(--panel2))}
@@ -1089,8 +1088,7 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .empty{color:var(--mute);font-size:var(--fs-body);padding:8px 0}
 /* Line drawings (src/illustrations.ts): ink figure, muted equipment, theme colours only */
 .art{display:block;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.art .b{stroke:var(--ink);stroke-width:6}.art .b.t{stroke-width:9}.art .bf{stroke:var(--mute);stroke-width:5.5;opacity:.6}
-.art .hd{fill:var(--ink)}
+.art .b{stroke:var(--ink);stroke-width:6}.art .b.t{stroke-width:9}
 .art .q{stroke:var(--mute);stroke-width:3;fill:var(--card)}.art .qd{fill:var(--mute)}
 .art .g{stroke:var(--line);stroke-width:2.5}
 .art .ln{stroke:var(--mute);stroke-width:2.5}.art .tr{fill:var(--track);stroke:none}
@@ -1112,13 +1110,24 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lastl{font-size:var(--fs-note);color:var(--mute)}
 .dstats+.card{margin-top:12px}
 .pwl{gap:0}
-.pwx{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
+.pwx{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .pwx:first-child{padding-top:0;border-top:0}
 .pwx:last-child{padding-bottom:0}
-.pwx>b{font-size:var(--fs-body);font-weight:var(--wm)}
-.pwx>span{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
+.pwx>span:last-child{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+.pwx b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
+.pwx .num{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
 .rirq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:8px;margin:2px 0 8px;padding:10px 12px;border-radius:var(--ri);background:var(--panel);font-size:var(--fs-note);color:var(--mute)}.rirq span{grid-column:1/-1}.rirq .chip{min-width:0;padding:0 4px;color:var(--ink)}
 .plates{font-size:var(--fs-note);margin:-4px 0 10px;color:var(--mute)}.plates:empty{display:none}
+/* The loaded end of the bar beside the words, with its plates in the colours they have in a gym. */
+.barrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 10px}
+.barrow .plates{flex:1 1 auto;margin:0}
+.barp{flex:none;display:flex;align-items:center;height:56px}
+.barp[hidden]{display:none}
+.barp i{display:block;flex:none}
+.bsh{width:30px;height:7px;border-radius:4px 0 0 4px;background:var(--steel)}
+.bco{width:6px;height:18px;margin-right:1px;border-radius:2px;background:var(--steel)}
+.bsl{width:20px;height:10px;border-radius:0 3px 3px 0;background:var(--steel)}
+.pl{margin-right:1.5px;border-radius:3.5px;background:linear-gradient(180deg,rgba(0,0,0,.26),rgba(255,255,255,.34) 16%,rgba(255,255,255,.08) 40%,rgba(0,0,0,.05) 62%,rgba(0,0,0,.34)),var(--c)}
 .plates[data-l]:not([data-l=""])::before{content:attr(data-l);display:inline-block;margin-right:8px;font-weight:var(--wm)}
 .sets{display:grid;gap:6px;margin-top:14px}
 .set{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center}
@@ -1157,7 +1166,6 @@ h2[tabindex]:focus{outline:0}
 .tw>div.go{padding:0}
 /* No calendar button here, so seven columns and not the eight of the week on Today. */
 .wk.tw{grid-template-columns:repeat(7,minmax(0,1fr))}
-.wk.tw .twb{width:100%;min-height:58px;padding:7px 0 6px;border:0;border-radius:var(--rm);background:transparent;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:5px}
 .tw>div.now{background:var(--card);border-color:var(--line);color:var(--ink)}
 .tw .r{border-radius:50%;border:2.5px solid var(--track);color:var(--mute)}
 .tw .r.gym{border-color:var(--ink);color:var(--ink)}
@@ -1172,7 +1180,9 @@ h2[tabindex]:focus{outline:0}
 .rest.go button{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .rest{overflow:hidden;isolation:isolate;animation:rise 200ms var(--out) both}
 .rest>*:not(.rbar){position:relative}
-.rbar{position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--onink) 13%,transparent);transform-origin:left;transform:scaleX(var(--f,1));transition:transform 250ms linear;pointer-events:none}
+/* What is left of the rest is a level that runs out to the left: in the colour of time, and lime for the last seconds. */
+.rbar{position:absolute;inset:0;z-index:-1;background-color:var(--fat);opacity:.4;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.28),#000);mask-image:linear-gradient(90deg,rgba(0,0,0,.28),#000);transform:translateX(calc((var(--f,1) - 1) * 100%));transition:transform 250ms linear,background-color 300ms;pointer-events:none}
+.rest.soon .rbar{background-color:var(--pro)}
 /* Large text (bigtext, set by src/textscale.ts): the clock and buttons on top, the label on a row of its own under them. */
 .tight .rest{flex-wrap:wrap;row-gap:4px}
 .tight .rest .rl{order:3;flex-basis:100%}
@@ -1336,7 +1346,7 @@ body[data-tab=welcome] .toast,body.kbd .toast,.tight body.kbd.resting:not(.locke
 .lnum{grid-area:v;font-family:var(--disp);font-size:var(--fs-head);font-weight:var(--wn);letter-spacing:-.02em;text-align:right}.lnum small{font-size:var(--fs-note)}
 .lift svg{grid-area:g;width:64px;height:24px;overflow:visible}
 .lift svg polyline{fill:none;stroke:var(--pro);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lift .lbase{stroke:var(--line);stroke-width:1}.lift .lend{fill:var(--pro)}
+.lift .larea{fill:var(--pro);opacity:.16}.lift .lbase{stroke:var(--line);stroke-width:1}.lift .lend{fill:var(--pro)}
 .lchg{grid-area:c;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
 .lchg.up{color:color-mix(in srgb,var(--pro) 70%,var(--ink))}
 /* With large text the name has a line of its own: "Calories" has no room beside its number. */
@@ -1412,6 +1422,7 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 /* The light of what a tile is for, in its corner: food, water, body, training. */
 .qt .qi{display:flex}
 .qt .qi svg{width:26px;height:26px;fill:none;stroke:color-mix(in srgb,var(--c) 82%,var(--ink));stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.qt .qi .spi{width:26px;height:26px;color:var(--c)}.qt .qi .spi svg{fill:currentColor;stroke:none}
 .qt b{display:block;font-size:calc(min(var(--fs-note) * var(--ts,1), 8.2vw) / var(--ts,1));font-weight:var(--wm);line-height:1.25}
 .qt small{display:block;font-size:var(--fs-note);line-height:1.25}
 
@@ -1698,14 +1709,14 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 /* The next workout is what this screen is for, so its title is a size up. */
 .nextup{margin-top:12px;gap:0}
 .nextup>.note{margin:0 0 10px;color:var(--mute)}
-.nextup .dkcal>small,.sprog .spt{text-align:right}
+.sprog .spt{text-align:right}
 .nextup .row{margin-top:16px}
-/* The sets of a workout: a bar for each, those of one exercise together. A done one is in the colour of what was reached. */
-.smeter{display:flex;gap:6px;height:8px;margin-top:14px}
-.smeter>span{display:flex;gap:2px;flex:1 1 0;min-width:0}
-.smeter i{flex:1 1 0;min-width:2px;border-radius:var(--rp);background:var(--track)}
-.smeter i.on{background:var(--pro)}
-.smeter i.next{background:var(--mute)}
+/* The sets of a workout: a dark channel for each exercise with a piece for each of its sets, and what is done lies in it as the liquid of the other meters. */
+.smeter{display:flex;gap:5px;height:14px;margin-top:14px}
+.smeter>span{display:flex;gap:2px;flex:1 1 0;min-width:0;padding:2.5px;border-radius:var(--rp);background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well)}
+.smeter i{flex:1 1 0;min-width:2px;border-radius:var(--rp);background:rgba(255,255,255,.13)}
+.smeter i.on{background:var(--gloss),#C9F232}
+.smeter i.next{background:rgba(255,255,255,.5)}
 .smeter i.new{animation:setup 280ms var(--bouncy)}
 @keyframes setup{from{transform:scaleY(.2);opacity:.3}}
 .enter .nextup .smeter i,.enter .sprog .smeter i{animation:setup 260ms var(--out) backwards}
@@ -1717,9 +1728,6 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 .exl li>span:nth-child(2){flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;font-weight:var(--wm)}
 .exl .xs{color:var(--mute);min-width:min-content;margin-left:auto;text-align:right}
 .nw{white-space:nowrap}
-.sesd summary{min-height:48px}
-.sesd summary>span{flex:1;display:flex;flex-direction:column}
-.sesd summary small{font-weight:var(--wt)}
 
 /* The stat block (src/views/statblock.ts): number, grey unit, grey label, left aligned, no box. Hairlines between blocks. */
 .sbg{display:grid;gap:0;margin:12px 0}
@@ -1845,6 +1853,163 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .expic>b{grid-column:2}
 .ri.expic>small{grid-column:2}
 .ri.expic>svg.go{grid-column:3}
+/* The narrowest phone with the largest text: the words get the room of the picture, or "Bodyweight" breaks in two. */
+@media (max-width:340px){.hugetext .ri.expic{grid-template-columns:minmax(0,1fr) auto}.hugetext .ri.expic>.exthumb{display:none}.hugetext .ri.expic>b,.hugetext .ri.expic>small{grid-column:1}.hugetext .ri.expic>svg.go,.hugetext .ri.expic>.exin{grid-column:2}}
+/* ---------- Train by day, progress and exercises (29 December 2026) ---------- */
+/* The body with the muscles of a workout lit on it, from the front and from the back: one picture with a layer for each muscle (src/views/bodymap.ts). */
+.bmap{--h:58px;flex:none;display:flex;height:var(--h)}
+.bmap>i{position:relative;width:calc(var(--h) / 2)}
+.bmap i{background:url(./objects/bodymap.webp) 0 0/1100% 200% no-repeat}
+.bmap i>i{position:absolute;inset:0;background-position-x:calc(var(--x) * 10%);opacity:var(--o)}
+.bmap>.bk,.bmap>.bk>i{background-position-y:100%}
+.bmap.big{--h:clamp(100px,calc(62vw - 94px),164px)}
+.dcard .nxt .bmap{--h:clamp(88px,26vw,108px)}
+/* Words on the left, and at their right the picture of what they are about. */
+.nxt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nxt>div,.nxt>ul{flex:1 1 auto;min-width:0}
+.hugetext .nxt{flex-wrap:wrap}
+.hugetext .nxt>div,.hugetext .nxt>ul{flex-basis:100%}
+/* How many sets, how long and how many calories, each in the colour it has everywhere in Train. */
+.wfacts{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:var(--fs-body);line-height:1.25}
+.wfacts li{display:flex;align-items:center;gap:10px}
+.wfacts svg{flex:none;width:21px;height:21px;fill:var(--c)}
+.wfacts .sets{--c:var(--pro)}.wfacts .time{--c:var(--fat)}.wfacts .fire{--c:var(--eaten)}
+.dcard .wfacts{margin-top:8px;font-size:var(--fs-note);gap:6px}
+@media (max-width:350px){.wfacts{font-size:var(--fs-note)}.wfacts li{gap:8px}}
+.dcard .nxt{margin-bottom:12px}
+/* A walk or a sport by its drawing. */
+.spi{flex:none;display:grid;place-items:center;width:44px;height:44px;color:var(--water)}
+.spi svg{width:28px;height:28px;fill:currentColor}.spi.wk{color:var(--pro)}
+.pastw>.spi{width:58px}
+.actrow .spi,.chip .spi{width:22px;height:22px}
+.actrow .spi svg,.chip .spi svg{width:22px;height:22px}
+.actrow{display:flex;align-items:center;justify-content:center;gap:10px}
+.chip .spi{display:inline-grid;margin:-2px 7px -2px -2px;vertical-align:middle}
+.chip[aria-pressed=true] .spi{color:inherit}
+/* This week on the slab of the screen: the workouts of the plan as a ring in as many parts, and round meters against last week. */
+.wkc .nxt>.dial{order:1;flex:none;width:calc(clamp(100px,31vw,128px) * min(var(--ts,1),1.15))}
+.wkc .nxt{margin-top:6px}
+.wkc .nxt .note{margin:8px 0 0}
+.rcut path{stroke:var(--card);stroke-width:7}
+.cut .lq{stroke-linecap:butt}
+.dial .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial .c b{position:static;margin:0;font-size:calc(var(--fs-head) * min(var(--ts,1),1.15) / var(--ts,1))}
+.dial .c small{line-height:1.25;font-size:calc(var(--fs-label) * min(var(--ts,1),1.15) / var(--ts,1));color:var(--mute)}
+.dial .c svg{position:static;width:38%;height:38%;fill:none;stroke:var(--pro);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.wkm{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;margin-top:16px;padding-top:16px;border-top:1px solid var(--rule)}
+.wkm .dial .un{margin-top:-.8em}
+.wkm .dial b small{display:block;margin-top:-1px;font-family:var(--ui);font-size:calc(var(--fs-label) * min(var(--ts,1),1.15) / var(--ts,1));font-weight:var(--wt);letter-spacing:0;line-height:1;color:var(--mute)}
+.wkm .of{white-space:normal;text-wrap:balance}
+.hugetext .wkm{grid-template-columns:minmax(0,1fr)}
+/* The week over a day, with the marks of the month: a disc where a workout was done, a ring for a walk or sport, one round the other for both. */
+.trwk{margin-bottom:12px}
+.trwk .r{border-radius:50%;border:2.5px solid transparent}
+.trwk .r.gym{border-color:var(--track)}
+.trwk .r.miss{border-style:dashed;border-color:light-dark(rgba(41,40,30,.35),rgba(255,255,255,.35))}
+.trwk .r.did{border-color:var(--okc);background:var(--okc);color:var(--onink)}
+.trwk button.tdy .r.did{color:var(--onink)}
+.trwk button.now .r{border-color:color-mix(in srgb,var(--acc-ink) 30%,transparent)}
+.trwk button.now .r.did{background:var(--acc-ink);border-color:var(--acc-ink);color:var(--acc)}
+.trwk .r.act{border-style:solid;border-color:var(--water)}
+.trwk .r.did.act{padding:2px;background-clip:content-box}
+.trwk button.now .r.act{border-color:var(--acc-ink)}
+.trainw>.seg{margin-bottom:16px}
+.trainw>.card.hero{margin-top:0}
+.trainw>.exqb{margin-top:16px}
+.actrow{margin-top:10px}
+.dnone{padding:10px 0 2px}
+.dcard .row{margin-top:14px}
+.dcard .row>.ghost{flex:1 1 0;min-width:max-content}
+.dcard>.note{margin:2px 0 12px}
+/* A workout, a walk or a sport in a list: its picture, its words, how much it was and the arrow, on one line: with long words the last two slipped under them. */
+.pastw{gap:12px;flex-wrap:nowrap}
+.pastw>.pwt{flex:1 1 0;min-width:min-content;overflow-wrap:break-word}
+/* The words on the right give way before a word on the left is cut in two ("Yester-day" on a 320 px phone). */
+.pastw>.pwr{flex:0 1 auto;min-width:min-content}
+.hugetext .pastw{flex-wrap:wrap;gap:4px 12px}
+.hugetext .pastw>.pwt{flex:1 1 60%}
+.hugetext .pastw>.pwr:not(:empty){flex:1 1 100%;justify-content:space-between;padding-left:70px;text-align:left}
+@media (max-width:350px){.pastw>.spi{width:44px}.pastw>.bmap{--h:44px}}
+.stepd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.stepd>b{font-size:var(--fs-title);font-weight:var(--wm)}
+.planl .addwk{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.addwk svg,.addset svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* The search for an exercise, and the button on the day that looks like it and opens it. */
+.exq{position:relative;display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 16px;border-radius:var(--rm);border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:text}
+.exq svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round}
+.exq input{flex:1;min-width:0;min-height:50px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0}
+.exq:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.exqb{font:inherit;font-size:var(--fs-input);color:var(--mute);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.exqb:active{transform:scale(var(--press-l))}
+.exf .xpicks{margin:10px 0 0}
+.exn{margin:14px 0 0}
+.exh3{margin:20px 0 8px}
+.exh3+.res{margin-top:0}
+.exmus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.hugetext .exmus{grid-template-columns:minmax(0,1fr)}
+.exm{position:relative;display:block;min-height:92px;padding:14px;border:0;border-radius:var(--rm);overflow:hidden;background:light-dark(rgba(20,22,26,.06),rgba(255,255,255,.08));color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.exm:active{transform:scale(var(--press))}
+.exm>span{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;height:100%}
+.exm b{font-weight:var(--wm);overflow-wrap:break-word}
+.exm small{color:var(--mute);font-size:var(--fs-note)}
+.exm img{position:absolute;top:0;right:-9px;width:clamp(72px,23vw,96px);height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent 2%,#000 30%);mask-image:linear-gradient(90deg,transparent 2%,#000 30%)}
+.exin{grid-row:1/3;grid-column:3;align-self:center;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc)}
+.exin svg{width:16px;height:16px;fill:none;stroke:var(--acc-ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.exin.off{background:none;border:2px solid var(--line)}
+.pickn{margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.exownb{margin-top:14px;white-space:normal;padding:10px 16px}
+.row.del+.exf{margin-top:14px}
+/* An exercise that is still to come is one line with its picture; only the one to do now has its boxes. */
+.exb.exbt{display:flex;flex-direction:row;align-items:center;gap:12px;padding-top:0}
+.exbt .exw{flex:1 1 auto;width:min-content;min-width:0;display:flex;flex-direction:column}
+.exbt>svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ex.todo{padding:12px 16px}
+.addset{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.exlinks{justify-content:center;gap:0 28px;margin-top:6px}
+.exlinks>.link{min-height:48px}
+.sday{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font-weight:var(--wm)}
+.sday input{flex:0 1 auto;width:auto;min-width:0}
+/* Eight weeks beside each other: dark channels that fill from the ground. */
+.w8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;margin-top:14px}
+.w8>span{display:flex;flex-direction:column;align-items:center;gap:6px}
+.w8 b{font-size:calc(var(--fs-label) * min(var(--ts,1),1.15) / var(--ts,1));font-weight:var(--ws);color:var(--mute);line-height:1}
+.w8t{display:flex;align-items:flex-end;width:100%;max-width:30px;height:104px;border-radius:var(--rp);overflow:hidden;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well)}
+.w8t i{display:block;position:relative;width:100%;background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,.55) 26%,rgba(255,255,255,.1) 52%,rgba(0,0,0,.16)),var(--l,#C9F232);transform-origin:bottom}
+/* The surface of what is in the glass, seen a little from above: it is right at every height, where a round end made a sliver of a small week. */
+.w8t i::before{content:'';position:absolute;left:0;right:0;top:-4px;height:8px;border-radius:50%;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,.75) 40%,rgba(255,255,255,.15)),var(--l,#C9F232)}
+.w8.sea{--l:#35C7DC} /* minutes of walks and sport, in their colour */
+.w8 .on b{color:var(--ink);font-weight:var(--wm)}
+.w8f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:6px 0 0;font-size:var(--fs-label);color:var(--mute)}
+/* A month: a disc had a workout, a ring a walk or sport. The dot is under today. */
+.calh{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:8px}
+.calh h2{flex:1 1 0;min-width:min-content}
+.calb{display:flex;gap:8px}
+.calh .next svg{transform:rotate(180deg)}
+.calh .x:disabled{opacity:.35;cursor:default}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center}
+.calw{font-size:calc(var(--fs-label) * min(var(--ts,1),1.3) / var(--ts,1));color:var(--mute);padding-bottom:4px}
+.cday{position:relative;display:grid;place-items:center;width:100%;min-height:48px;padding:0 0 6px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.cday i{display:grid;place-items:center;margin:0 auto;width:36px;height:36px;border-radius:50%;border:2.5px solid transparent;font-style:normal;font-size:calc(var(--fs-note) * min(var(--ts,1),1.2) / var(--ts,1));font-weight:var(--ws);font-variant-numeric:tabular-nums}
+@media (max-width:340px){.cday i{width:33px;height:33px}.trwk .r{width:32px;height:32px}}
+.cday.gym i,.kg{background:var(--okc);border-color:var(--okc);color:var(--onink);font-weight:var(--wm)}
+.cday.act i{border-color:var(--water)}
+.cday.gym.act i{padding:2px;background-clip:content-box}
+.cday.tdy::after{content:"";position:absolute;bottom:1px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--eaten)}
+.cday.off{color:var(--mute);opacity:.5;cursor:default}
+.calk{display:flex;flex-wrap:wrap;gap:4px 18px;margin:10px 0 0;font-size:var(--fs-note);color:var(--mute)}
+.calk span{display:inline-flex;align-items:center;gap:8px}
+.kg,.ka{width:15px;height:15px;border-radius:50%;border:2.5px solid transparent}
+.ka{border-color:var(--water)}
+/* What was done with one exercise, day by day. */
+.expage>.seg{margin-bottom:14px}
+.expage .exbest h3{margin-top:0}
+.exbest .stb{padding:6px 0 0;border:0}
+.exch{margin-top:14px}
+.exch svg{display:block;width:100%;height:auto;overflow:visible}
+.exch path{fill:none;stroke-width:2.5;stroke:var(--pro);stroke-linejoin:round;stroke-linecap:round}
+.exch .grid{stroke:var(--line);stroke-width:1}
+.exch circle{fill:var(--pro);stroke:var(--card);stroke-width:2}
+.exch .top{fill:var(--card);stroke:var(--pro);stroke-width:2.5}
 .exadd{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px}
 .exadd svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* ---------- editing the programme: one session per sheet ---------- */
@@ -1907,6 +2072,8 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--acc);color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .qask:active,.qcam:active{transform:scale(var(--press))}
 .card.tellc{padding:0;margin:12px 0}.qask.tell{width:100%;background:none;color:var(--ink);box-shadow:none}
+/* In the + menu the workout stands under the meal, as near to it as the tiles are to each other. */
+.qai+.tellc{margin:-4px 0 8px}
 .qask.tell small{color:var(--mute);opacity:1}
 /* "Tell it your workout" (src/views/tell.ts): the food check screen with an exercise's picture, and its sets inside a row. */
 .tlist .akhd{flex-wrap:nowrap}.tlist .akn{flex:1 1 0}
@@ -1915,11 +2082,11 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .tlq{margin:0 0 14px;color:light-dark(#AB1D3B,#FC6E84);font-weight:var(--wm);font-size:var(--fs-note);line-height:1.4}
 .tlq p{margin:0}.tlq .row{margin-top:8px;flex-wrap:wrap}.tlq input{flex:0 1 110px;min-width:0;text-align:center}
 .tlsets{padding-bottom:14px}.tlsets .sets{margin-top:10px}.tlsets .set{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr)}.tlsets .set>.num{color:var(--mute);text-align:center}
-.tlstep{display:flex;align-items:center;gap:8px}.tlstep>span{flex:1;font-weight:var(--wm)}.tlstep button{width:48px;min-width:48px;min-height:48px;padding:0;display:grid;place-items:center;border-radius:50%}.tlstep svg,.tlwalk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tlstep{display:flex;align-items:center;gap:8px}.tlstep>span{flex:1;font-weight:var(--wm)}.tlstep button{width:48px;min-width:48px;min-height:48px;padding:0;display:grid;place-items:center;border-radius:50%}.tlstep svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tlsets .link,.tlout{margin-top:8px}.tlout{margin:0 0 10px}
 /* The reason Save was refused stands in this row, under it: beside the box it pushed the sheet sideways. */
 .tlact{cursor:default}.tlist .tlact{flex-wrap:wrap}.tlact:active{transform:none}.tlmin{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;flex:none}.tlmin input{width:64px;text-align:center;min-height:48px;padding:8px 4px}
-.bigtext #tlsum .akt{display:block}.bigtext .tlist .akhd{flex-wrap:wrap}.bigtext .tlist .akn{flex:1 1 100%}
+#tlsum .akt h3{flex:none}#tlsum .akt small{text-align:right}.bigtext #tlsum .akt{display:block}.bigtext .tlist .akhd{flex-wrap:wrap}.bigtext .tlist .akn{flex:1 1 100%}
 .qask .qi{display:grid;place-items:center;flex:none}
 .qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -1995,10 +2162,9 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .bigtext .mtag b,.bigtext .mtag span{white-space:normal}
 
 /* ---------- finish sheet ---------- */
-.finart{width:120px;height:90px;margin:0 auto 6px}
-.finart .fok circle{fill:var(--okc);stroke:none}
-.finart .fok path{stroke:var(--onink);stroke-width:3.5}
-.finart .fok{transform-box:fill-box;transform-origin:center;animation:tickPop 300ms var(--bouncy) both}
+.finmap{position:relative;display:flex;justify-content:center;margin:2px 0 14px}
+.fintick{position:absolute;right:calc(50% - 98px);bottom:4px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--acc-ink);animation:tickPop 300ms var(--bouncy) both}
+.fintick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .finwk{margin:14px -2px 4px}
 .finwk .now .r.did{animation:tickPop 300ms var(--bouncy) both}
 .finnote{text-align:center;margin:0 0 12px}
@@ -2209,7 +2375,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .ptick{stroke:currentColor}
 .nsr u{background:var(--mute)}
 .tgt.ok{background:var(--panel)}
-.rest button,.rest.go button,.rbar{background:rgba(127,127,127,.3)}
+.rest button,.rest.go button{background:rgba(127,127,127,.3)}
 .akday .b{background:rgba(127,127,127,.5)}
 .qt .qi svg{stroke:var(--c)}
 .berr{color:light-dark(#AB1D3B,#FC6E84)}
@@ -2229,7 +2395,7 @@ body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
 .nmac>.mc+.mc{margin-left:12px}
 .exb{display:flex;flex-direction:column;justify-content:center}
 .ri>b{order:1;flex:1 1 60%;min-width:0}
-.ri>.num,.ri>svg.go{order:2;margin-left:12px}
+.ri>.num,.ri>svg.go,.ri>.exin{order:2;margin-left:12px}
 .ri>small,.ri>.facts{order:3;flex:0 0 100%;margin-top:2px}
 .lift .lname{order:1;flex:1 1 40%}
 .lift .lnum{order:2;margin-left:12px}
