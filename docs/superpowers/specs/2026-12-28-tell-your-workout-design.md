@@ -45,6 +45,8 @@ Forty workouts told the way people tell them (`evals/workoutcases.ts`: typed, sp
 - "Morning walk and 30 min yoga" gave the walk minutes nobody said.
 - "Hamstring curls" were not known as the leg curl.
 
+The day it was switched on, three more tries of each gave 117 of 120, and none with a wrong weight that nobody is told about. One answer had a slip in its JSON and could not be read: such a one is asked for again now, within the same one use, as for a meal (`readWorkout()`). "15 kg on each side" came out as 55 kg once (the app asked), and "pull-ups with a band" as a pull-up once: both are said plainly in the instructions now.
+
 They run on every pull request that changes this, and alone from the Actions tab (AI test set, "Only the workouts", with how often each). None may come out with a wrong weight the app does not ask about, and nine of ten have to be exactly as said.
 
 ## How it was switched on
