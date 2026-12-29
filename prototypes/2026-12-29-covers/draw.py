@@ -84,7 +84,7 @@ MAT_X = [v.co.x for v in mat.vertices]
 def bend():
     if soft:
         soft.pose()
-        calm.light()
+        calm.light(tuck)
         update()
 
 
@@ -210,10 +210,13 @@ figure, back = bpy.data.collections.new('figure'), bpy.data.collections.new('bac
 for o in things:
     figure.objects.link(o)
 stage = []
+tuck = False
 
 
 def draw(name, s):
-    global stage
+    global stage, tuck
+    tuck = s.get('tuck', False)
+    s = {**s, **{k: v for k, v in s.get('own', {}).get(WHO, {}).items() if k in ('up', 'floor')}}
     clip = s['clip']
     clean(clip)
     pick(clip)
@@ -244,7 +247,7 @@ def draw(name, s):
         bpy.data.objects.remove(o)
     g = ground(s['color'])
     g.rotation_euler = (0, 0, yaw + math.pi)
-    g.location = (look_at.x, look_at.y, -.001)
+    g.location = (look_at.x, look_at.y, s.get('floor', 0) - .001)
     back.objects.link(g)
     round_ = lambda a, r, z: (look_at.x + math.cos(yaw + math.radians(a)) * r, look_at.y + math.sin(yaw + math.radians(a)) * r, z)
     on = [

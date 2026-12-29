@@ -10,9 +10,9 @@ The two people are the owner's own coaches from Tripo. **Their models are not in
 | File | What it is |
 |---|---|
 | `draw.py` | poses one of the two, lights them and draws the picture |
-| `shots.json` | what each picture shows: the movement and how far into it (`at`), the side it is seen from (`yaw`), the colour of the ground. `aim` points single limbs, for a walk, a run and a jump |
+| `shots.json` | what each picture shows: the movement and how far into it (`at`), the side it is seen from (`yaw`), the colour of the ground. `aim` points single limbs, for a walk, a run and a jump. `own` holds what only one of the two needs: a limb, the height of the floor, a camera a little lower. `tuck` smooths the fold her top makes at the waist, needed in the run only |
 | `soft.py` | her shoulders bend round the joint, so that a raised arm does not fold like a doll's |
-| `tidy.py` | makes her surface calm: small dents and folded slivers go, wrinkles that a pose makes are smoothed, and the line where cloth meets skin is drawn afresh |
+| `tidy.py` | makes her surface calm: small dents and folded slivers go, wrinkles that a pose makes are smoothed, the pocket behind her collar is closed, and the line where cloth meets skin is drawn afresh, with armholes that end just under the armpit |
 
 ## A picture for a new workout
 

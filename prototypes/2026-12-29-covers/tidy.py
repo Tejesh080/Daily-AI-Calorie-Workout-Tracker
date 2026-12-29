@@ -63,12 +63,13 @@ def points(body):
 
 def hem(body, say=True):
     """Draws the line where cloth meets skin afresh. In the picture it is frayed. Within a finger's width of it the colour is mixed from the skin
-    and the cloth around it, along a line that was smoothed over the surface. Head, hands and ankles stay as they are."""
+    and the cloth around it, along a line that was smoothed over the surface. Head and hands stay as they are."""
     import bpy
     me = body.data; first, inv, m, L = points(body); nt = me.materials[0].node_tree; pb = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'); old = pb.inputs['Base Color'].links[0].from_socket
     c, is_ = seen(body, m, inv); names = [g.name for g in body.vertex_groups]; w = np.zeros(len(me.vertices))
     for v in me.vertices: w[v.index] = sum(g.weight for g in v.groups if 'Head' in names[g.group] or 'Hand' in names[g.group])
-    off = w[first]; s = is_.copy()
+    off = w[first]; s = is_.copy(); up = np.zeros(len(me.vertices))
+    for v in me.vertices: up[v.index] = sum(g.weight for g in v.groups if 'Arm' in names[g.group])
     for _ in range(9): s = s + .5 * (L @ s - s)
     s = s + 1.2 * (s - (L @ (L @ s)))  # a narrow place, such as a strap, does not get thinner
 
@@ -82,8 +83,16 @@ def hem(body, say=True):
     for _ in range(6): far = L @ far
     skin, cloth = spread((far > .985) & (off < .5)), spread((far < .015) & (off < .5)); near = 1 - np.abs(2 * far - 1)
     for _ in range(2): near = np.maximum(near, L @ near)
-    x = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', x); z = x.reshape(-1, 3)[first][:, 2]; tall = z.max()
+    x = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', x); x = x.reshape(-1, 3)[first]; z = x[:, 2]; tall = z.max()
     edge = sm(.02, .16, near) * (1 - sm(.12, .45, off)) * sm(.2, .24, z / tall)
+    # in the picture her armholes reach far down her sides. Here they end in a round line just under the armpit, as on an ordinary gym top
+    ahead = x[:, 0] / tall + .012; line, side = tall * np.minimum(.734 + np.where(ahead > 0, 14, 6) * ahead ** 2, .775), (up[first] < .5) & (off < .05) & (z > .5 * tall)
+    low = (z - line) / (.02 * tall) + .5; s = np.where(side, -np.log(np.exp(-7 * np.clip(s, -1, 2)) + np.exp(-7 * np.clip(low, -1, 2))) / 7, s); wide = (side & (far > .02) & (z < line + .012 * tall)).astype(float)
+    for _ in range(2): wide = np.maximum(wide, L @ wide)
+    edge = np.maximum(edge, sm(0, .4, wide))
+    # and her tights end at one height all round, just above the shoe
+    q = z / tall; low = q < .2; s = np.where(low, np.clip((.0829 - q) / .004 + .5, 0, 1), s); edge = np.maximum(edge, sm(.0765, .079, q) * (1 - sm(.093, .097, q)))
+    skin = np.where(low[:, None], c[(is_ > .95) & (q > .056) & (q < .08)].mean(0), skin)
     for name, val in (('hem_skin', skin), ('hem_cloth', cloth)):
         a = me.attributes.new(name, 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[val[inv], np.ones(len(inv))].astype(np.float32).ravel())
     for name, val in (('hem_line', s), ('hem_edge', edge)):
@@ -182,11 +191,26 @@ class Calm:
                 s = i[l == k]; c = p[s].mean(0)
                 if front[s].all() and np.linalg.norm(p[s] - c, axis=1).max() < .004 and set(l[tree.query_ball_point(c, .0095)]) == {k}: go[s] = True; alone += 1
             self.flat(p, go, 0)
+        # at the nape the collar stands off her neck, and behind it is a pocket that one looks into when she leans on her hands
+        from mathutils.bvhtree import BVHTree
+        tree, q, behind = BVHTree.FromPolygons(p.tolist(), self.q.tolist()), p / p[:, 2].max(), np.zeros(self.m, bool)
+        for i in np.flatnonzero((np.abs(q[:, 1]) < .075) & (q[:, 0] < -.015) & (q[:, 2] > .64) & (q[:, 2] < .83) & (self.head < .3)):
+            behind[i] = tree.ray_cast((p[i, 0] - .001, p[i, 1], p[i, 2]), (-1, 0, 0), .05)[0] is not None
+        p = self.close(p, behind)
         p = self.press(p, 3, 1)
         most = np.where((self.arm > .3) & (self.hand < .7), 12, 0) * (~self.line)
         for _ in range(2): once(0, 0)  # what turned over on the way, on the arms
-        if say: print('unfold: spots', count, 'in the face', alone, 'moved most', round(float(np.linalg.norm(p - was, axis=1).max()), 4))
-        self.me.vertices.foreach_set('co', p[self.inv].ravel()); self.me.update()
+        if say: print('unfold: behind the collar', int(behind.sum()), 'spots', count, 'in the face', alone, 'moved most', round(float(np.linalg.norm(p - was, axis=1).max()), 4))
+        self.rest = p.copy(); self.me.vertices.foreach_set('co', p[self.inv].ravel()); self.me.update()
+
+    def close(self, p, go):
+        """These points are laid like a skin over a drum, held by the points around them."""
+        from scipy.sparse.linalg import spsolve
+        j, rest = np.flatnonzero(go), np.flatnonzero(~go); l = self.cg.connected_components(self.A[j][:, j], directed=False)[1]
+        held = np.zeros(l.max(initial=-1) + 1, bool); held[l[np.asarray(self.A[j][:, rest].sum(1)).ravel() > 0]] = True; j = j[held[l]]  # a loose piece stays
+        go = np.zeros(self.m, bool); go[j] = True; rest = np.flatnonzero(~go); L = self.L[j]; p = p.copy()
+        if len(j): p[j] = spsolve((sp.eye(len(j)) - L[:, j]).tocsc(), L[:, rest] @ p[rest])
+        return p
 
     def press(self, p, turns, where):
         """Grooves and wrinkles narrower than a finger are lifted straight out to the surface around them. Nothing moves sideways, or the colours would."""
@@ -197,8 +221,18 @@ class Calm:
             N = self.field(t, 4)[1]; p = p + on * N * ((t - p) * N).sum(1, keepdims=True)
         return p
 
-    def light(self):
-        p = self.press(self.at(), 3, 1 - sm(.05, .4, self.arm)); q = self.q; self.me.vertices.foreach_set('co', p[self.inv].ravel()); self.me.update()  # a bent hip makes new wrinkles; an elbow is a real edge
+    def tuck(self, p):
+        """Where the waist turns against the hips, in a run, her top folds over itself. Those spots, and a little around them, are laid flat; the top is one colour there."""
+        z = self.rest[:, 2] / self.rest[:, 2].max(); waist = (z > .6) & (z < .7) & (self.arm < .02) & ~self.line
+        for _ in range(3):
+            go = np.zeros(self.m, bool); go[self.turned(p, .35)[0]] = True; go &= waist
+            if not go.any(): break
+            for _ in range(2): go = go | (((self.A @ go) > 0) & waist)
+            p = self.close(p, go)
+        return p
+
+    def light(self, tuck=False):
+        p = self.press(self.tuck(self.at()) if tuck else self.at(), 3, 1 - sm(.05, .4, self.arm)); q = self.q; self.me.vertices.foreach_set('co', p[self.inv].ravel()); self.me.update()  # a bent hip makes new wrinkles; an elbow is a real edge
         n, N = self.field(p, 4); a = np.linalg.norm(n, axis=1); f = N[q].sum(1); f /= np.maximum(1e-20, np.linalg.norm(f, axis=1, keepdims=True))
         # a real crease, where much of the surface looks another way, keeps its own light
         g, w = self.F @ (a * (1 - (n * f).sum(1) / np.maximum(1e-20, a))), self.F @ a

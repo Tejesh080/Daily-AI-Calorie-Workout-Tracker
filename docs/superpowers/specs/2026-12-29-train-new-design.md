@@ -2,6 +2,8 @@
 
 29 December 2026. **A plan. Nothing of it is built, and nothing is until the owner says yes.** The drawings, to tap through: `prototypes/2026-12-29-train-new/`. How it would be built: `docs/superpowers/plans/2026-12-29-train-new.md`.
 
+One part has its yes since the same day: the 3D woman and the pictures of the workouts for both (“yes, start with the 3D woman and the covers for both”). They are made: she stands in `prototypes/2026-12-29-woman/`, the pictures of both in `prototypes/2026-12-29-train-new/img/`, and what draws them in `prototypes/2026-12-29-covers/`. The app has none of it yet.
+
 The owner, after using the version of 29 December on a phone: “its still so shitty with that ai feature not making any sense and our app design and layout and the options are dumb too … We have to. Click on edit, and then open the workout. And then tap on the video. Animation. To get played … Why can't there be a search option on top? To track all the workouts easily, and why can't we just create a bunch of different workouts just like other apps? … It's showing 10 kilocalories. Burnt … this whole section of upper body, lower body looks shit. Search internet of how workout app looks, just copy those designs and we'll create AI generated images for the workout sections … make a super kick-ass plan … how the entire section should look.”
 
 ## What is wrong today
@@ -49,7 +51,7 @@ Five rules that decide everything below:
 
 1. Find first. The search never leaves the top, whatever was done today.
 2. One page for each exercise, the same from everywhere, and it is already moving when it opens.
-3. Pictures are for choosing a workout, the 3D man is for showing an exercise. Each has one job.
+3. Pictures are for choosing a workout, the 3D coach is for showing an exercise. Each has one job, and both show whoever was chosen, the woman or the man.
 4. One day, one card.
 5. A number is shown when it makes sense, or not at all.
 
@@ -108,8 +110,8 @@ Its picture on top, and the coach does one rep in it when the page opens. The na
 
 The same page from the search, from a workout, from a kind and from a day in the past.
 
-- On top the 3D man, and he moves at once: three reps, then “Show it again”. No tap is needed to see it.
-- Under him the name and what is asked for (“4 sets of 5–8, rest 2.5 min”).
+- On top the 3D coach, who moves at once: three reps, then “Show it again”. No tap is needed to see it.
+- Under that the name and what is asked for (“4 sets of 5–8, rest 2.5 min”).
 - Then the sets: number, last time, kg, reps, tick. A tick on an empty row takes last time's numbers, and says so with Undo. The done row fills with lime.
 - No kg box where no weight is needed (leg raises, planks, push-ups, bands): only reps or seconds. Where people do hang on a weight (pull-ups, dips, squats at home), “Add a weight” brings the box. Today every one of them has a box “kg, if any” (the owner: “home exercises like this have kg tracking when these workouts don't need any weights”).
 - Then “How to do it”, the line of its best sets, everything done before, and three others for the same muscles.
@@ -153,16 +155,26 @@ New asks for a name and shows the search with ticks to choose several exercises 
 
 There is no stretching or yoga kind, because the 74 exercises hold none. It is worth making later.
 
+## Female or Male: one coach through the whole app
+
+The owner, 29 December 2026: “few animations are women and few are men, and the rest are in 3d mascular man one's”, then “How about female cover pics when someone selects female in the app on boarding and same for men and we'll create an animated female doing workouts too in 3D”.
+
+- Who chose Female when starting sees the woman on every picture and the 3D woman doing every exercise. Who chose Male sees the man. No page ever shows both.
+- Settings has **Coach**, with two pictures to choose from: Woman, Man. It changes who is shown and nothing else. The calories and the vitamin and mineral targets go on with what was chosen when starting. Until somebody changes it, the coach follows that choice.
+- This holds for every place that shows a person: the pictures of the workouts and of their kinds, the short film of one rep, the small picture beside an exercise, its two poses, the figure that moves, “Muscles this week”, and the pictures of single muscles.
+
+**The 3D woman.** She is the woman the owner made in Tripo, with the muscles of the app's own man fitted onto her, so the same muscles light up for the same exercise. She has her own head, tied hair, a sports top and shorts. Muscles under the cloth shine through it. She does the same 74 movements by the same rules as the man (`tests/moveform.test.ts` passes for both), with her own reach, stance and bench height where her body needs it. A trainer or a physio looks at her movements together with his before the Play Store.
+
+**What it costs.** No credits: everything was made here from the two models. The app gets about 4 MB larger to download: her body and its bones 1.2 MB, her small pictures and poses 1.3 MB, the pictures of the workouts for both, with the short film of one rep, 1.3 MB. The body of the other coach is not loaded, so nothing gets slower.
+
 ## The pictures
 
-| | How it looks | Costs | |
-|---|---|---|---|
-| **The owner's own two coaches** (recommended) | the man and the woman made in Tripo, lit like in a photo studio, one ground colour for each kind. The drawings use them | nothing, they are drawn here | the same two people through the whole app, in poses taken from our own movements, and a new workout gets its picture the same day. One can do a rep as a short film |
-| AI photos of people | looks like a real gym or a real home | about ₹2 for each try, so about ₹200 for 24 with four tries each | hands, bars and form come out wrong now and then, and every one has to be looked at |
+The owner's own two coaches, the man and the woman made in Tripo, lit like in a photo studio, one ground colour for each kind. They stand in poses taken from our own movements. They are drawn here and cost nothing, a new workout gets its two pictures the same day, and one coach can do a rep as a short film. AI photos of people were the other way (about ₹2 for each try, and hands, bars and form that come out wrong now and then); they fell away when the owner chose the coaches.
 
+- Every picture is there twice, once with the woman and once with the man, in the same pose, from the same side and on the same ground: 41 pictures each.
 - One ground colour for each kind, all of the same depth: blue upper body, plum lower body, ochre full body, burnt orange cardio, violet core, green at home, teal walk or sport. It stands only inside the pictures. On the pages lime stays a workout and cyan a walk.
 - White names on them reach 4.5 to 1, measured in the drawn picture, not in the colour.
-- Upright (4:5) for a tile, wide (16:10) for the rest. About 20 to 40 KB each as WebP, about 1 MB in all, in the app, so they are there without internet.
+- Upright (4:5) for a tile, wide (16:10) for the rest. 6 to 26 KB each as WebP, about 1 MB for both coaches together, in the app, so they are there without internet.
 - They stand still in lists. On the page of a workout the coach does one rep, once, and not with less motion or data saver.
 
 ## What goes and what stays
@@ -182,7 +194,7 @@ Followers or a feed, prices or locked things, a coach that writes plans, stretch
 ## For the owner to decide
 
 1. Way A, or another one.
-2. The pictures: the two coaches, or AI photos.
+2. The 3D woman: does she look right.
 
 Everything else above is decided by this plan unless the owner says otherwise. The calls most worth a look: one calorie number in place of a range, a tick that takes last time's numbers, and no Edit for days in the past.
 
@@ -192,7 +204,8 @@ Each step can go live alone, and the first already answers half of what was said
 
 1. **The repairs**: the search on top, every exercise can be tapped and moves, one card for each day, time and calories that make sense.
 2. **The exercise page** and a workout that goes from one to the next.
-3. **The ready workouts**, the kinds and the page of a workout, with the pictures.
-4. **My workouts** and New.
-5. **The one box** that logs what is typed, with the AI behind it.
-6. **History.**
+3. **The 3D woman**, and Coach in Settings.
+4. **The ready workouts**, the kinds and the page of a workout, with the pictures of both coaches.
+5. **My workouts** and New.
+6. **The one box** that logs what is typed, with the AI behind it.
+7. **History.**

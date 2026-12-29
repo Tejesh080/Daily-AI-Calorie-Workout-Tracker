@@ -8,39 +8,46 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body data-v="try">
-<div class="switch"><button data-v="try" aria-pressed="true">Try it</button><button data-v="plan" aria-pressed="false">The plan</button></div>
+<div class="switch"><button data-v="try" aria-pressed="true">Try it</button><button data-v="plan" aria-pressed="false">The plan</button><div class="who" role="group" aria-label="What was chosen when starting"><button data-who="f" aria-pressed="true">Female</button><button data-who="m" aria-pressed="false">Male</button></div></div>
 <div class="page">
 <main class="plan">
 <h1>Train, made new</h1>
 <p class="big">You find a workout by its picture and an exercise by its name, and every exercise is already moving when you open it. This is a drawing you can tap through. Nothing in your app has changed.</p>
 
+<h2>Female or Male</h2>
+<p>Who chose Female when starting sees the woman on every picture, and the 3D woman doing all 74 exercises. Who chose Male sees the man. Nobody gets a mix of the two. The switch on top changes it here, and a tap on a picture shows the movement.</p>
+<div class="duo"><button data-see="move" data-w="f"><img src="img/f/four-squat.webp" alt="The 3D woman doing a barbell squat"></button><button data-see="move" data-w="m"><img src="img/m/four-squat.webp" alt="The 3D man doing a barbell squat"></button><button data-see="bench" data-w="f"><img src="img/f/four-bench.webp" alt="The 3D woman doing a bench press"></button><button data-see="bench" data-w="m"><img src="img/m/four-bench.webp" alt="The 3D man doing a bench press"></button><button data-see="pullup" data-w="f"><img src="img/f/four-pullup.webp" alt="The 3D woman doing a pull-up"></button><button data-see="pullup" data-w="m"><img src="img/m/four-pullup.webp" alt="The 3D man doing a pull-up"></button><button data-see="press" data-w="f"><img src="img/f/four-press.webp" alt="The 3D woman doing an overhead press"></button><button data-see="press" data-w="m"><img src="img/m/four-press.webp" alt="The 3D man doing an overhead press"></button></div>
+<p class="dim" style="margin-top:14px">Anybody can change it later: the wheel on the Train page opens Settings, and there it is called Coach. The calories stay as they are. The app gets about 4 MB bigger.</p>
+
 <h2>The screens</h2>
 <div class="shots">
-<button data-see="home"><img src="img/s-home.webp" alt=""><b>First page</b><small>Search on top, and your next workout with Start</small></button>
-<button data-see="tiles"><img src="img/s-tiles.webp" alt=""><b>Choose a workout</b><small>A picture and a colour for each kind</small></button>
-<button data-see="cardio"><img src="img/s-cardio.webp" alt=""><b>One kind</b><small>Its workouts first, its exercises under them</small></button>
-<button data-see="workout"><img src="img/s-workout.webp" alt=""><b>A workout</b><small>What is in it, how long, Start</small></button>
-<button data-see="move"><img src="img/s-move.webp" alt=""><b>An exercise</b><small>Moves at once, and the sets stand under it</small></button>
-<button data-see="run"><img src="img/s-run.webp" alt=""><b>While you train</b><small>Tick, rest, next one, all on one page</small></button>
-<button data-see="line"><img src="img/s-line.webp" alt=""><b>Type what you did</b><small>One line, one tap on Log</small></button>
-<button data-see="make"><img src="img/s-make.webp" alt=""><b>Your own workout</b><small>Any exercises, any number of workouts</small></button>
-<button data-see="day"><img src="img/s-day.webp" alt=""><b>History</b><small>The month, and one card for each day</small></button>
-<button data-see="walk"><img src="img/s-walk.webp" alt=""><b>Walk or sport</b><small>Pick one, set the minutes, Log</small></button>
+<button data-see="home"><img src="img/f/s-home.webp" data-p="s-home" alt=""><b>First page</b><small>Search on top, and your next workout with Start</small></button>
+<button data-see="tiles"><img src="img/f/s-tiles.webp" data-p="s-tiles" alt=""><b>Choose a workout</b><small>A picture and a colour for each kind</small></button>
+<button data-see="cardio"><img src="img/f/s-cardio.webp" data-p="s-cardio" alt=""><b>One kind</b><small>Its workouts first, its exercises under them</small></button>
+<button data-see="workout"><img src="img/f/s-workout.webp" data-p="s-workout" alt=""><b>A workout</b><small>What is in it, how long, Start</small></button>
+<button data-see="move"><img src="img/f/s-move.webp" data-p="s-move" alt=""><b>An exercise</b><small>Moves at once, and the sets stand under it</small></button>
+<button data-see="run"><img src="img/f/s-run.webp" data-p="s-run" alt=""><b>While you train</b><small>Tick, rest, next one, all on one page</small></button>
+<button data-see="line"><img src="img/f/s-line.webp" data-p="s-line" alt=""><b>Type what you did</b><small>One line, one tap on Log</small></button>
+<button data-see="make"><img src="img/f/s-make.webp" data-p="s-make" alt=""><b>Your own workout</b><small>Any exercises, any number of workouts</small></button>
+<button data-see="day"><img src="img/f/s-day.webp" data-p="s-day" alt=""><b>History</b><small>The month, and one card for each day</small></button>
+<button data-see="walk"><img src="img/f/s-walk.webp" data-p="s-walk" alt=""><b>Walk or sport</b><small>Pick one, set the minutes, Log</small></button>
 </div>
 
 <h2>What you said, and what changes</h2>
 <ul class="said">
 <li><q>Why can't there be a search option on top?</q><p>It is always on top, whatever you did that day, and finds exercises and workouts. In the app today it was about one and a half screens down on your day.</p><button class="pill" data-see="search">See it</button></li>
-<li><q>Click on edit, and then open the workout, and then tap on the video</q><p>One tap on any exercise, anywhere, and the 3D man is already moving. The sets to fill in stand right under him. Edit is gone.</p><button class="pill" data-see="move">See it</button></li>
+<li><q>Click on edit, and then open the workout, and then tap on the video</q><p>One tap on any exercise, anywhere, and it is already moving in 3D. The sets to fill in stand right under it. Edit is gone.</p><button class="pill" data-see="move">See it</button></li>
 <li><q>Why can't we just create a bunch of different workouts just like other apps?</q><p>28 ready ones to begin with, sorted by picture. New makes your own from any exercises.</p><button class="pill" data-see="kind">See it</button></li>
 <li><q>That AI feature not making any sense</q><p>Its card is gone. You type “bench 40 3x8” into the search and tap Log, no AI needed. Only a whole workout typed in one go is filled in by the AI.</p><button class="pill" data-see="line">See it</button></li>
 <li><q>It's showing 10 kilocalories</q><p>That was our mistake. The app timed six sets from the first tick to the last, and that was 1 minute. In the plan the time comes from the sets when the clock makes no sense. The two cards below are 7 sets, about 20 min, about 90 kcal.</p><button class="pill" data-see="day">See it</button></li>
-<li><q>This whole section of upper body, lower body</q><p>Large pictures with your own two coaches, one colour for each kind. The grey bodies leave the cards.</p><button class="pill" data-see="tiles">See it</button></li>
+<li><q>This whole section of upper body, lower body</q><p>Large pictures with your coach, one colour for each kind. The grey bodies leave the cards.</p><button class="pill" data-see="tiles">See it</button></li>
+<li><q>Few animations are women and few are men</q><p>One coach now, from the first picture to the last exercise: the one that fits what you chose when starting.</p><button class="pill" data-see="tiles">See it</button></li>
+<li><q>Home exercises like this have kg tracking when these workouts don't need any weights</q><p>No kg box where no weight is needed. Where some people do hang on a weight, “Add a weight” brings it.</p><button class="pill" data-see="bare">See it</button></li>
 <li><q>To track all the workouts easily</q><p>One card for each day, called after what you did. During a workout the sets, last time's numbers and the rest are on one page, and Next takes you on.</p><button class="pill" data-see="run">See it</button></li>
 </ul>
 
 <h2>Your day, now and in the plan</h2>
-<div class="ba"><figure><figcaption>Now: two cards, 1 min, 10 kcal</figcaption><img class="old" src="img/before.webp" alt="Two separate cards for one day in the present app, each with 1 minute and up to 10 kcal"></figure><figure><figcaption>New: one card, and every row opens</figcaption><img class="old" src="img/after.webp" alt="One card for the same day in the plan: every exercise with its sets, about 20 min, about 90 kcal"></figure></div>
+<div class="ba"><figure><figcaption>Now: two cards, 1 min, 10 kcal</figcaption><img class="old" src="img/before.webp" alt="Two separate cards for one day in the present app, each with 1 minute and up to 10 kcal"></figure><figure><figcaption>New: one card, and every row opens</figcaption><img class="old" src="img/f/after.webp" data-p="after" alt="One card for the same day in the plan: every exercise with its sets, about 20 min, about 90 kcal"></figure></div>
 
 <h2>Three ways to do it</h2>
 <div class="ways">
@@ -58,9 +65,8 @@
 </div>
 
 <h2>The pictures</h2>
-<p>These are the man and the woman you made in Tripo, lit like in a photo studio. I drew them here, they cost nothing, and a new workout gets its picture the same day. The coach can also do one rep as a short film: open “Squats and legs” in the phone.</p>
-<div class="pics" style="margin-top:14px"><img src="img/w-run.webp" alt="The man running, burnt orange ground"><img src="img/w-squat.webp" alt="The woman in a barbell squat, plum ground"><img src="img/w-pushup.webp" alt="The man in a push-up, green ground"><img src="img/w-plank.webp" alt="The woman in a plank, violet ground"></div>
-<div class="opt"><div><h3>Your two coaches (my pick)</h3><p>The same two people through the whole app, in the poses of the app's own movements, so a picture and its exercise match. ₹0</p></div><div><h3>AI photos of people</h3><p>Looks like a real gym. About ₹2 for each try, so about ₹200 for 24 pictures with four tries each. Hands, bars and form come out wrong now and then.</p></div></div>
+<p>These are the man and the woman you made in Tripo, lit like in a photo studio. Every picture is there twice, once with each of them. I drew them here, they cost nothing, and a new workout gets its two pictures the same day. The coach can also do one rep as a short film: open “Squats and legs” in the phone.</p>
+<div class="pics" style="margin-top:14px"><img src="img/f/w-run.webp" data-p="w-run" data-alt="running, burnt orange ground" alt="The woman running, burnt orange ground"><img src="img/f/w-squat.webp" data-p="w-squat" data-alt="in a barbell squat, plum ground" alt="The woman in a barbell squat, plum ground"><img src="img/f/w-pushup.webp" data-p="w-pushup" data-alt="in a push-up, green ground" alt="The woman in a push-up, green ground"><img src="img/f/w-plank.webp" data-p="w-plank" data-alt="in a plank, violet ground" alt="The woman in a plank, violet ground"></div>
 
 <h2>28 workouts to begin with</h2>
 <div class="kinds" id="kindlist"></div>
@@ -70,17 +76,18 @@
 <ol class="steps">
 <li><span><b>The repairs.</b> Search on top, every exercise opens and moves, one card a day, time and calories that make sense.</span></li>
 <li><span><b>The exercise page</b>, and a workout that goes from one to the next.</span></li>
-<li><span><b>The ready workouts</b> with their pictures.</span></li>
+<li><span><b>The 3D woman</b>, and Coach in Settings.</span></li>
+<li><span><b>The ready workouts</b> with their pictures, for both.</span></li>
 <li><span><b>My workouts</b> and New.</span></li>
 <li><span><b>The one box</b> that logs what you type, with the AI behind it.</span></li>
 <li><span><b>History.</b></span></li>
 </ol>
-<p class="dim" style="margin-top:14px">Everything you have logged stays, and so do the plans, the rest timer, the 3D man with zoom, and the body with your muscles of the week.</p>
+<p class="dim" style="margin-top:14px">Everything you have logged stays, and so do the plans, the rest timer, the zoom on every exercise, and the body with your muscles of the week.</p>
 
-<div class="ask2"><h2>For you to decide</h2><ol><li>My pick, or one of the other two ways?</li><li>Your two coaches as the pictures, or AI photos of people?</li></ol></div>
+<div class="ask2"><h2>For you to decide</h2><ol><li>Does the 3D woman look right to you?</li><li>My pick, or one of the other two ways?</li></ol></div>
 <p class="dim" id="note" style="margin-top:18px">The numbers in the phone are made up.</p>
 </main>
-<div class="phone"><div class="app framed" aria-label="The new Train, to tap through"></div></div>
+<div class="side"><div class="who" role="group" aria-label="What was chosen when starting"><button data-who="f" aria-pressed="true">Female</button><button data-who="m" aria-pressed="false">Male</button></div><div class="phone"><div class="app framed" aria-label="The new Train, to tap through"></div></div></div>
 </div>
 <script src="data.js"></script>
 <script src="day.js"></script>
