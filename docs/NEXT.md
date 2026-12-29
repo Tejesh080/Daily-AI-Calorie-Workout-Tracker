@@ -16,11 +16,13 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 - A tick with nothing typed: log last time's reps, so one tap is enough on a day like the last one. Recommended.
 - Under 10 kg the advice says a weight that dumbbells do not have: say "try the next weight up" there, without a number. Recommended.
 
-**More AI for Train, in the order I would build it, after the launch:** a photo of the plan a trainer wrote, turned into a plan of the app; "Change today's workout" in one's own words (no bench free, 30 minutes only; pain means stop and see a doctor or physio); "Why am I stuck?", where the app works out every number and the AI only writes the sentence. "Build my plan" and "Scan a machine" need more than the 29 exercises there are now. The AI never sets a weight: progression stays rule based and tested.
+**Being built: Train, made better** (owner, 28 December 2026: “just think of making this training section better with more workout ideas and symbols of how to do the workouts and how many calories burnt roughly ... utilize the ai capabilities a lot”). The design is `docs/superpowers/specs/2026-12-28-train-better-design.md`, with four plans in `docs/superpowers/plans/`, each of which goes live alone. **The first one is being built on the branch `claude/stoic-rubin-25qyp9`** (“yes, build it with my 3D man, start with bench and pull-up”): `2026-12-28-train-1-show.md`, 74 exercises shown by the 3D man, a page for each, rough calories; the photos go, which settles “new exercise photos” below. It is finished, the bugs a review found in it are fixed, and it went to main on 28 December 2026 because the owner asked for it. **No trainer or physio has looked at the movements yet; that is due before the Play Store.** Not begun: `-2-ideas.md` (18 workouts by time and things, less typing, the bar drawn), `-4-ai.md` (the AI trainer, in place of the list right below), `-5-return.md` (the rest on the lock screen, medals).
 
-**Without AI, and good:** a note for each exercise with the sessions before it, and a card about keeping one's strength while losing weight.
+**More AI for Train, in the order I would build it, after the launch:** a photo of the plan a trainer wrote, turned into a plan of the app; "Change today's workout" in one's own words (no bench free, 30 minutes only; pain means stop and see a doctor or physio); "Why am I stuck?", where the app works out every number and the AI only writes the sentence. "Build my plan" and "Scan a machine" needed more than 29 exercises; the 74 of the branch are enough. The AI never sets a weight: progression stays rule based and tested.
 
-**Parked by the owner:** the iPhone app until Android is ready for production, and photos of the exercises.
+**Without AI, and good:** a card about keeping one's strength while losing weight.
+
+**Parked by the owner:** the iPhone app until Android is ready for production.
 
 **Offered, no answer yet:** a line on Train that beginners may like the 3-day plan, splitting the long Android check, comparing cheaper AI models, a rest countdown on the lock screen, plainer everyday dishes in Explore, a new app icon.
 
@@ -226,7 +228,7 @@ Then the repo's front page: the README rewritten with a banner, the screens, com
 
 Then what a new iPhone showed that the owner's phone did not (23 December 2026): nothing logged, Home workouts chosen, light mode. The three bars of the calorie card from the first day, a technique video and the large picture for the seven home exercises, no hard line under the clock, a finer grain, the tab bar nearer to the edge, and gym photos no longer stretched.
 
-**Before Google Play: new exercise photos.** The 22 photos in `public/demos/` have to be replaced, because where they first came from cannot be shown, and the 7 home exercises (`HOME_EX`) have none. The owner decided on pictures made by an AI image model, start and end of each movement, one style for all 29, and will make the key; it goes in through the secure form, never into the repo or the chat. First a trial of push-up and squat for the owner to see, then the rest, each checked for right form. Never give the old photos to the model. A photo is `public/demos/<key>.jpg`, 960 by 320, two moments beside each other, with its entry in `FACE` (`src/illustrations.ts`); `player()` and `exThumb()` ask `k in EX` whether there is one, so that test has to change with the first home photo.
+**The exercise photos are settled** (28 December 2026): the 22 old ones are gone from the branch `claude/stoic-rubin-25qyp9`, and the 3D man shows all 74 exercises. Until that branch is on main the old photos are still in the live app.
 
 ## Next, in this order
 
@@ -234,7 +236,7 @@ Do one item per pull request.
 
 1. **Real-phone checks the emulator can't do.** The owner installs the latest debug APK (artifact `cals-and-reps-debug-apk` from the "Build installable test app" run on `main`). Check: the home screen widget updates after logging food and water, and switches to an empty day after midnight; the rest alert shows with the phone locked; importing a real Strong, Hevy or MyFitnessPal export works. Fix whatever they report.
 2. **Animation and transition polish.** Done (see Motion in `AGENTS.md`). The theme is now Warm Paper (`docs/superpowers/specs/2026-12-09-warm-paper-theme-design.md`); motion lives in `src/motion.ts`. Cover tab changes, sheets opening and closing, ticking a set, logging food, the rings and bars filling, and the toasts. Respect reduced motion. Keep everything under 300 ms and never block a tap.
-3. **Images.** Done (see Pictures in `AGENTS.md`). Exercise visuals for exercises without a demo photo (`public/demos/`), and simple empty-state illustrations (no food yet, no workouts yet, no weigh-ins yet). Draw them as original SVG in the app's style, with no stock or copyrighted art.
+3. **Images.** Done (see Pictures in `AGENTS.md`). Simple empty-state illustrations (no food yet, no workouts yet, no weigh-ins yet). Draw them as original SVG in the app's style, with no stock or copyrighted art.
 4. **Accessibility audit.** Done (see Accessibility in `AGENTS.md`; `scripts/axe.mjs`). Labels on every button, contrast in light and dark mode, screen reader order, and focus after a sheet closes. There are helper scripts from earlier sessions (`axe.mjs`); recreate them if they are missing.
 5. **Speed on a cheap phone.** Done (see Speed in `AGENTS.md`). Check startup time, the food database load and long lists. Lazy-load anything that isn't needed on the first screen.
 6. **Backups from older versions.** Done (`tests/backups.test.ts`). Make sure backups and sync records from earlier app versions still load (`migrate()` in `src/state.ts`), with a test for each `State` field added since November.

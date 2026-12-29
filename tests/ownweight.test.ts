@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
+import { MORE_EX } from '../src/data/moves';
 import { EX, HOME_EX, LIB, e1rm, liftScore } from '../src/data/workouts';
 import { typedExercise } from '../src/exercises';
-import { movementOf } from '../src/illustrations';
 import { choosePlan, programme } from '../src/logic';
 import { alternatives, nextStep, nextWeight, sessionPrs } from '../src/session';
 import { defaultState, type Session, type SetRow } from '../src/state';
@@ -133,11 +133,11 @@ describe('Strength on Progress', () => {
     S.lifts = { a: past('a', 0, [['bench', 1, '8-12', 90]], { bench: sets(1, 10, 20) }), b: past('b', 7, [['bench', 1, '8-12', 90]], { bench: sets(1, 10, 15) }) };
     expect(sessionPrs(S.lifts.a, Object.values(S.lifts), [['bench', 1, '8-12', 90]]).map((p) => p.r)).toEqual([20]);
   });
-  it('leaves holds out: a plank with a plate is no lift', () => {
+  it('leaves holds out: a plank with a plate is no lift', async () => {
     const p: Session['plan'] = [['plank', 1, '30-45 s', 45], ['bench', 1, '5-8', 150]];
     S.lifts = { a: past('a', 1, p, { plank: sets(1, 10, 45), bench: sets(1, 60, 8) }) };
     expect(progress.liftChoices().map((c) => c.k)).toEqual(['bench']);
-    expect(progress.liftHistory('plank')).toEqual([]);
+    expect((await import('../src/history')).liftHistory('plank')).toEqual([]);
   });
   it('is not shown to people who train at home or walk while no weight was lifted', () => {
     const p: Session['plan'] = [['pushup', 1, '5-15', 45]];
@@ -157,15 +157,15 @@ describe('Strength on Progress', () => {
     expect(h).not.toContain('Finish a workout to start');
     expect(h).toContain('Type the kilos you lift in a workout to see them here.');
   });
-  it('names a home exercise in its history', () => {
+  it('names a home exercise in its history', async () => {
     S.lifts = { a: past('a', 1, [['pushup', 1, '5-15', 45]], { pushup: sets(1, 10, 12) }) };
-    expect(progress.liftSheet('pushup').title).toBe('Push-up');
+    expect((await import('../src/views/exercise')).exerciseSheet('pushup').title).toBe('Push-up');
   });
 });
 
 describe('the exercises to choose from', () => {
   it('have the home ones too, for the same muscles and in the full list', () => {
-    expect(Object.keys(LIB)).toEqual([...Object.keys(EX), ...Object.keys(HOME_EX)]);
+    expect(Object.keys(LIB)).toEqual([...Object.keys(EX), ...Object.keys(HOME_EX), ...Object.keys(MORE_EX)]);
     expect(alternatives('pushup')).toContain('bench');
     expect(alternatives('bench')).toContain('pushup');
     const h = train.exchangeSheet(past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) }), 'pushup').body;
@@ -176,29 +176,15 @@ describe('the exercises to choose from', () => {
     S.prefs.move = 'home';
     const h = train.exchangeSheet(past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) }), null).body;
     expect(h.indexOf('data-k="superman"')).toBeLessThan(h.indexOf('data-k="squat"'));
-    expect(alternatives('bwsquat', true)[0]).toBe('revlunge');
+    expect(alternatives('bwsquat', ['chair'])[0]).toBe('revlunge');
     expect(alternatives('squat')[0]).toBe('legpress');
   });
   it('are known by the name typed, whatever the capitals, spaces and plurals', () => {
-    for (const [typed, k] of [['Lat pulldown', 'pulldown'], ['push ups', 'pushup'], ['Pushup', 'pushup'], ['  PLANK ', 'plank'], ['Bench press', 'bench'], ['Side plank', 'u:Side plank'], ['Cable fly', 'u:Cable fly']]) expect(typedExercise(typed), typed).toBe(k);
+    for (const [typed, k] of [['Lat pulldown', 'pulldown'], ['push ups', 'pushup'], ['Pushup', 'pushup'], ['  PLANK ', 'plank'], ['Bench press', 'bench'], ['Side plank', 'sideplank'], ['Shrugs', 'u:Shrugs']]) expect(typedExercise(typed), typed).toBe(k);
     expect(typedExercise(' ')).toBeNull();
   });
   it('stay the person\'s own when that name is already in their workouts, so its history goes on', () => {
     S.lifts = { a: past('a', 1, [['u:Lat pulldown', 1, '5-15', 45]], { 'u:Lat pulldown': sets(1, 40, 12) }) };
     expect(typedExercise('Lat pulldown')).toBe('u:Lat pulldown');
-  });
-});
-
-describe('the drawing', () => {
-  it('shows no gym equipment for an exercise that needs none', () => {
-    const own = Object.fromEntries(Object.entries(HOME_EX).map(([k, e]) => [k, movementOf(e.n, e.m)]));
-    expect(own).toEqual({ pushup: 'pushup', bwsquat: 'bwsquat', revlunge: 'bwlunge', bridge: 'bridge', chairdip: 'dip', superman: 'superman', wallsit: 'wallsit' });
-  });
-  it('is a raise for an upright row, and standing for a farmer\'s walk', () => {
-    expect(movementOf('Upright row', '')).toBe('raise');
-    expect(movementOf("Farmer's walk", '')).toBe('stand');
-    expect(movementOf('Incline walk', '')).toBe('cardio');
-    expect(movementOf('Dumbbell lunge', '')).toBe('lunge');
-    expect(movementOf('Bulgarian split squat', '')).toBe('lunge');
   });
 });

@@ -26,7 +26,7 @@ vi.mock('../src/app', async (orig) => {
 
 // Small things found in Training on 22 December 2026.
 let app: typeof import('../src/app'), ACT: typeof ActMap;
-let train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
+let train: typeof import('../src/views/train');
 beforeAll(async () => {
   const el = { innerHTML: '', addEventListener() {}, scrollIntoView() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: {} };
   vi.stubGlobal('CSS', { escape: (x: string) => x });
@@ -35,7 +35,7 @@ beforeAll(async () => {
   app = await import('../src/app');
   ACT = app.ACT;
   train = await import('../src/views/train');
-  progress = await import('../src/views/progress');
+  await import('../src/views/progress'); // its buttons
 });
 beforeEach(() => {
   said.length = drawn.length = 0;
@@ -100,16 +100,19 @@ describe('the progress of a workout', () => {
 });
 
 describe('the history of a lift', () => {
-  it('shows 20 more workouts each time, however many there are', () => {
+  it('shows 5 workouts, then 20 more each time, however many there are', async () => {
+    const { exerciseSheet } = await import('../src/views/exercise');
     for (let i = 0; i < 55; i++) app.S.lifts[`w${i}`] = { id: `w${i}`, day: 'UA', date: addDays(t, -i), name: 'Upper A', plan: [['bench', 1, '5-8', 90]], ex: { bench: [set(60, 8, 1)] }, t0: 1, t1: 2, done: 1 };
-    const rows = () => progress.liftSheet('bench').body.match(/data-act="pastw"/g)?.length;
+    const rows = () => exerciseSheet('bench').body.match(/data-act="pastw"/g)?.length;
     tap('lifthist', 'bench');
-    expect(rows()).toBe(20);
+    expect(rows()).toBe(5);
     drawn.length = 0;
-    tap('lifthmore');
-    expect(rows()).toBe(40);
+    tap('exolder');
+    expect(rows()).toBe(25);
     expect(drawn).toEqual(['sheet']); // the whole sheet: the rows are what changed, not only the button
-    tap('lifthmore');
+    tap('exolder');
+    expect(rows()).toBe(45);
+    tap('exolder');
     expect(rows()).toBe(55);
   });
 });
@@ -170,22 +173,22 @@ describe('swapping an exercise for one typed in', () => {
   it('takes a second tap when sets are done, as the rows of the list do', () => {
     const s = open({ bench: [set(60, 8, 1), set(60, 7, 1)], row: [set(50, '')] });
     tap('exchg', 'bench');
-    form('Cable fly');
+    form('Cable swim');
     expect(Object.keys(s.ex).sort()).toEqual(['bench', 'row']);
     expect(train.exchangeSheet(s, 'bench').body).toContain('>Tap again to swap and delete 2 done sets</button>');
     vi.advanceTimersByTime(app.ARM_MIN_MS);
-    form('Cable fly');
-    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable fly']);
+    form('Cable swim');
+    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable swim']);
   });
   it('goes ahead at once with no set done, and when it is added', () => {
     const s = open({ bench: [set('', '')], row: [set('', '')] });
     tap('exchg', 'bench');
-    form('Cable fly');
-    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable fly']);
+    form('Cable swim');
+    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable swim']);
     s.ex.row[0].ok = 1;
     tap('exadd');
     form('Face pull');
-    expect(Object.keys(s.ex).sort()).toEqual(['facepull', 'row', 'u:Cable fly']);
+    expect(Object.keys(s.ex).sort()).toEqual(['facepull', 'row', 'u:Cable swim']);
   });
   it('says at once that an exercise is already in the workout', () => {
     const s = open({ bench: [set(60, 8, 1)], row: [set(50, '')] });

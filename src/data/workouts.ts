@@ -1,6 +1,8 @@
+import { MORE_EX, factsOf } from './moves';
+
 export interface Exercise { n: string; m: string; v: string; c: string[] }
 
-/** v = YouTube video id for the technique demo; demo photos live in public/demos/<key>.jpg */
+/** v = YouTube video id for the technique demo. The pictures are the 3D man’s (src/moves/pics.ts). */
 export const EX: Record<string, Exercise> = {
   bench: { n: 'Barbell bench press', m: 'Chest, triceps, shoulders', v: 'vcBig73ojpE', c: ['Eyes under the bar, shoulder blades pulled back and down', 'Feet flat on the floor, hands a little wider than your shoulders', 'Lower the bar to your lower chest, elbows about 45 degrees from your body, then press up'] },
   row: { n: 'Bent over barbell row', m: 'Back, biceps', v: 'rqTOAM8WoeM', c: ['Bend at the hips to about 45 degrees and keep your back flat', 'Pull the bar to your belly button, elbows going back', 'Lower it slowly, without swinging your body'] },
@@ -138,8 +140,10 @@ export function canDo(range: string): boolean {
 }
 /** Exercises held for time, by their name: the plank and the wall sit, and the person's own "Side plank" or "Dead hang" (not "Hang clean"). */
 const HOLD = /\b(planks?|holds?|hangs?|wall sits?|l-?sits?)\s*(\(.*\))?$/i;
+/** Quick and small, as jumping jacks: eight of them are none. */
+const quick = (k: string) => { const { effort, size } = factsOf(k); return effort === 'fast' && size === 'small'; }; // prettier-ignore
 /** The row an exercise starts with when it is added, to change there: three sets of 8 to 12, or of a hold. */
-export const newRow = (k: string, name: string): Prescription => (HOLD.test(name) ? [k, 3, '30-45 s', 60] : [k, 3, '8-12', 90]);
+export const newRow = (k: string, name: string): Prescription => (HOLD.test(name) ? [k, 3, '30-45 s', 60] : quick(k) ? [k, 3, '20-30', 60] : [k, 3, '8-12', 90]);
 /** A row with another exercise in it. Sets, reps, rest and its superset stay, but a hold is never counted in reps, nor reps in seconds. */
 export function swapRow(row: Prescription, k: string, name: string): Prescription {
   const out = [k, ...row.slice(1)] as Prescription,
@@ -158,9 +162,8 @@ export const liftScore = (kg: number, reps: number) => e1rm(kg, reps) + (kg * Ma
 
 /**
  * Exercises for the home plan: no equipment, your own weight. Each has a real technique video (checked on 23 December
- * 2026: it may be shown in other apps, and plays in India and Australia) but no photo yet, so their drawing
- * (src/illustrations.ts) stands where the gym exercises have theirs. Muscles use the words src/muscles.ts knows, so
- * they count in sets per muscle.
+ * 2026: it may be shown in other apps, and plays in India and Australia). Muscles use the words src/muscles.ts knows, so they
+ * count in sets per muscle.
  */
 export const HOME_EX: Record<string, Exercise> = {
   pushup: { n: 'Push-up', m: 'Chest, triceps, shoulders', v: 'IODxDxX7oi4', c: ['Hands a little wider than your shoulders', 'Keep your body in one straight line and squeeze your bottom', 'Lower your chest until it is a fist away from the floor, then press up', 'Too hard? Put your hands on a bed or table'] },
@@ -173,9 +176,7 @@ export const HOME_EX: Record<string, Exercise> = {
 };
 
 /** Every exercise the app knows, for picking one, matching a name and finding others for the same muscles. */
-export const LIB: Record<string, Exercise> = { ...EX, ...HOME_EX };
-/** Exercises of the gym list done with your own weight, unless some is added. */
-export const OWN_WEIGHT = ['pullup', 'knee', 'calf', 'bss', 'plank'];
+export const LIB: Record<string, Exercise> = { ...EX, ...HOME_EX, ...MORE_EX };
 
 export type PlanId = 'gym4' | 'gym3' | 'home';
 /** The built-in plans a person can choose on the Train tab: what each is called, what you do in it, and who it suits. */

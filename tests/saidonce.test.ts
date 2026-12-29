@@ -78,12 +78,9 @@ describe('a home exercise', () => {
     app.S.active = 'now';
     return train.vSession(s);
   };
-  it('has its drawing once, and a large one to play with How to', () => {
-    const k = plan[1][0];
+  it('has its picture once, and How to opens its page', () => {
     expect(draw()).not.toContain('class="player');
     expect(draw().match(/class="exthumb"/g)).toHaveLength(2);
-    app.ACT.form(k, {} as HTMLElement, {} as Event);
-    expect(draw().match(/class="player draw"/g)).toHaveLength(1);
-    app.ACT.form(k, {} as HTMLElement, {} as Event);
+    expect(draw()).toContain('data-act="exshow" data-k="pushup">How to<');
   });
 });

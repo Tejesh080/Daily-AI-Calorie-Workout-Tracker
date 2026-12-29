@@ -30,7 +30,7 @@ describe('workouts told in one’s own words', () => {
   it.skipIf(!KEY)('come out as they were said', async () => {
     // More than once when asked: the AI wrote pounds down as kilos in one try of two.
     const times = Math.min(5, Math.max(1, +(process.env.TIMES || 1))),
-      results = await few(Array.from({ length: times }, () => WORKOUTS).flat(), run, 8),
+      results = await few(Array.from({ length: times }, () => WORKOUTS).flat(), run),
       g = gateWorkouts(results),
       md = [
         `## Workouts: ${g.passed} of ${g.total} exactly as said, ${g.silent} with a wrong weight nobody is told about: ${g.ok ? 'OK' : 'NOT OK'} to merge`,

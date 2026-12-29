@@ -260,41 +260,6 @@ describe('edges that line up', () => {
   });
 });
 
-describe('the small picture beside an exercise', () => {
-  const ill = readFileSync('src/illustrations.ts', 'utf8');
-  it('shows the person in the middle of the movement: Squat was a man standing, Plank a man kneeling', async () => {
-    const { exThumb } = await import('../src/illustrations');
-    const { EX } = await import('../src/data/workouts');
-    const face = [...ill.matchAll(/^ {2}(\w+): \[(\d+), (\d+), (\d+)\],$/gm)].map((m) => [m[1], +m[2], +m[3], +m[4]] as const);
-    expect(face.map((f) => f[0]).sort()).toEqual(Object.keys(EX).sort());
-    for (const [k, x, y, side] of face) {
-      // the photo is 960 by 320, two moments beside each other: the square stays inside one of them
-      expect(x + side <= 480 || x >= 480, `${k} crosses into the other moment`).toBe(true);
-      expect(x + side, k).toBeLessThanOrEqual(960);
-      expect(y + side, k).toBeLessThanOrEqual(320);
-      const style = exThumb(k, '', '').match(/style="([^"]+)"/)![1];
-      expect(style).toContain(`url(demos/${k}.jpg)`);
-      expect(style).toMatch(/background-size:auto \d+(\.\d+)?%;background-position:\d+(\.\d+)?% \d+(\.\d+)?%$/);
-    }
-    for (const k of ['squat', 'plank', 'lateral', 'curl', 'hammer', 'knee', 'hipthrust']) expect(face.find((f) => f[0] === k)![1], k).toBeGreaterThanOrEqual(480);
-    for (const k of ['deadlift', 'rdl', 'bench']) expect(face.find((f) => f[0] === k)![1], k).toBeLessThan(480);
-  });
-
-  it('is of one kind in one workout: among four drawings the plank is drawn too', () => {
-    const plan = (x: [string, number, string, number][]) => {
-      const s = { id: 's', day: 'x', date: T, t0: Date.now(), done: 0, ex: Object.fromEntries(x.map(([k]) => [k, [{}]])), plan: x };
-      app.S.lifts = { s } as never;
-      app.S.active = 's';
-      return train.vSession(s as never);
-    };
-    const home = plan([['bwsquat', 1, '10', 60], ['pushup', 1, '5', 60], ['bridge', 1, '12', 45], ['plank', 1, '20-40 s', 45]]);
-    expect(home).not.toContain('demos/plank.jpg)');
-    expect(home).toMatch(/data-pose="plank"/);
-    const gym = plan([['squat', 1, '5-8', 60], ['bench', 1, '5-8', 60], ['plank', 1, '30-45 s', 45]]);
-    expect(gym).toContain('demos/plank.jpg)');
-  });
-});
-
 describe('the ring around what the keyboard is on', () => {
   it('never lies on the words of a food on the check screen', () => {
     // The row is 8 px wider than its text on both sides, and the ring is drawn inside that.
@@ -341,7 +306,7 @@ const workout = (day: string, name: string): Session => {
 describe('a row that opens or chooses something', () => {
   it('has an arrow: the exercises to swap to and the past workouts looked like plain text', async () => {
     const h = train.exchangeSheet(workout('LA', 'Lower body A'), 'squat').body;
-    const rows = h.match(/<button class="ri to" data-act="exto"[\s\S]*?<\/button>/g)!;
+    const rows = h.match(/<button class="ri to expic" data-act="exto"[\s\S]*?<\/button>/g)!;
     expect(rows.length).toBeGreaterThan(10);
     for (const r of rows) expect(r).toContain('<svg class="go"');
     expect(read(h)).toContain('These work the same muscles. Tap one to use it instead.');

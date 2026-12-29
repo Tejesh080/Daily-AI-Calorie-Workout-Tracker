@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROSS_MS, FLY_MS, MAX_MS, flash, makeEntry, makeLoop, picKey, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
+import { CROSS_MS, FLY_MS, MAX_MS, flash, makeEntry, picKey, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
@@ -165,49 +165,6 @@ describe('reduced motion in code', () => {
     } finally {
       delete g.matchMedia;
     }
-  });
-});
-
-describe('the exercise photo slideshow', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-  const make = (over: Partial<{ has: boolean; hidden: boolean; reduced: boolean }> = {}) => {
-    const st = { has: true, hidden: false, reduced: false, ...over };
-    let ticks = 0;
-    const loop = makeLoop(1300, { has: () => st.has, hidden: () => st.hidden, reduced: () => st.reduced, tick: () => ticks++ });
-    return { st, loop, ticks: () => ticks };
-  };
-  it('runs one interval while a photo is on screen', () => {
-    const { loop, ticks } = make();
-    loop.sync();
-    loop.sync();
-    vi.advanceTimersByTime(2600);
-    expect(ticks()).toBe(2);
-    expect(vi.getTimerCount()).toBe(1);
-  });
-  it('leaves no interval once the photo is gone after a re-render', () => {
-    const { st, loop } = make();
-    loop.sync();
-    st.has = false;
-    loop.sync();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-  it('stops itself on a tick that finds no photo', () => {
-    const { st, loop } = make();
-    loop.sync();
-    st.has = false;
-    vi.advanceTimersByTime(1300);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-  it('never starts with reduced motion, and stops in the background', () => {
-    const a = make({ reduced: true });
-    a.loop.sync();
-    expect(vi.getTimerCount()).toBe(0);
-    const b = make();
-    b.loop.sync();
-    b.st.hidden = true;
-    b.loop.sync();
-    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

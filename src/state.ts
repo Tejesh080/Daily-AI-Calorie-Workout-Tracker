@@ -76,7 +76,7 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; photos?: false; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in' }; // tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: whether this phone sends error reports; undefined means not asked yet, and nothing is sent. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; photos?: false; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in'; notes?: Record<string, string> }; // notes: one for each exercise, on its page. tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: whether this phone sends error reports; undefined means not asked yet, and nothing is sent. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   tape?: Record<string, Tape>; // body measurements in cm, by the day (src/tape.ts); undefined means none
@@ -400,6 +400,12 @@ function cleanLifts(raw: unknown): Record<string, Session> {
 /** Most lifts the Strength card can show. */
 export const MAX_LIFTS = 8;
 
+/** The letters a note on an exercise can have, and how many exercises can have one. */
+export const NOTE_MAX = 200;
+export const NOTES_MAX = 200;
+/** A note on an exercise as it is kept, '' for none. */
+export const cleanNote = (x: unknown): string => (typeof x === 'string' ? cut(x.trim(), NOTE_MAX).trim() : '');
+
 /** Settings, put back to their defaults where a backup holds something a screen cannot read. */
 export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultState().prefs): State['prefs'] {
   const out = { ...dflt, ...p };
@@ -420,6 +426,8 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (!['explore', 'plan', 'saved'].includes(out.meals!)) delete out.meals; // the part of Meals used last
   put(out, 'out', cleanOut(out.out));
   if (out.tape !== 'cm' && out.tape !== 'in') delete out.tape;
+  const notes = isObj(out.notes) ? Object.entries(out.notes).map(([k, t]) => [canName(k) ? k : '', cleanNote(t)]).filter(([k, t]) => k && t) : [];
+  put(out, 'notes', notes.length ? Object.fromEntries(notes.slice(0, NOTES_MAX)) : undefined);
   // Reminder times: "HH:MM" each; anything else is off.
   if (isObj(out.remind)) out.remind = Object.fromEntries(Object.entries(out.remind).filter(([, t]) => typeof t === 'string' && validTime(t))) as RemindPrefs;
   else delete out.remind;

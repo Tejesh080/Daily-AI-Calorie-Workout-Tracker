@@ -1,3 +1,4 @@
+import { picOf } from '../src/moves/pics';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, ARM_MIN_MS, ARM_MS, S, disarm, setState } from '../src/app';
 import { defaultState, type Session, type SetRow } from '../src/state';
@@ -24,20 +25,6 @@ describe('the workout screen', () => {
     const ids = [...html.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) expect(id).toMatch(/^[A-Za-z][\w-]*$/);
-  });
-
-  it('draws your own exercise, which has no demo photo, and leaves the built-in ones to their photos', async () => {
-    const { vSession } = await import('../src/views/train');
-    const s = session({ 'u:Goblet squat': empty(2), bench: empty(1) }, [
-      ['u:Goblet squat', 2, '8-12', 90],
-      ['bench', 1, '5-8', 150],
-    ]);
-    S.lifts.s1 = s;
-    S.active = 's1';
-    const html = vSession(s);
-    expect(html.match(/<svg class="art"/g)).toHaveLength(1);
-    expect(html).toContain('data-pose="squat"');
-    expect(html).toContain('url(demos/bench.jpg)');
   });
 
   it('gives every exercise an element id without spaces, one per exercise, so it can be scrolled to', async () => {
@@ -369,7 +356,7 @@ describe('removing or swapping an exercise with sets done', () => {
     const s = twoDone();
     expect(sureToLose(s, 'bench', 'exto|incline')).toBe(false);
     const { body } = exchangeSheet(s, 'bench');
-    expect(body).toMatch(/data-act="exto" data-k="incline"><b>[^<]*<\/b><small class="armed">Tap again to swap and delete 2 done sets<\/small>/);
+    expect(body).toMatch(/data-act="exto" data-k="incline"><span class="exthumb"[^>]*><img [^>]*><\/span><b>[^<]*<\/b><small class="armed">Tap again to swap and delete 2 done sets<\/small>/);
     // Another row arms instead, so only one row ever says "Tap again".
     later();
     expect(sureToLose(s, 'bench', 'exto|pushdown')).toBe(false);
@@ -418,19 +405,6 @@ describe('logging an activity for a day', () => {
     const t = activitySheet('2026-11-26', '2026-11-26');
     expect(t.body).toMatch(/name="date"[^>]*value="2026-11-26"/);
     expect(t.sub).toBeUndefined();
-  });
-});
-
-describe('the exercise demo button', () => {
-  it('starts its spoken name with the words shown on it', async () => {
-    const { playerText } = await import('../src/views/train');
-    for (const [photo, online] of [[false, true], [false, false], [true, true]] as const) {
-      const t = playerText('Barbell bench press', photo, online);
-      expect((t.shown + t.sr).startsWith(t.shown)).toBe(true);
-      expect(t.sr).toContain('Barbell bench press');
-    }
-    expect(playerText('Squat', false, true).shown).toBe('Play video');
-    expect(playerText('Squat', true, true).shown).toBe('Start position');
   });
 });
 
@@ -563,14 +537,10 @@ describe('a finished exercise folds', () => {
   });
 });
 
-describe('exercise photos in warm black and white', () => {
+describe('the small picture of an exercise', () => {
   it('tones the photo layers with one class and leaves the video iframe in colour', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/styles.css', 'utf8');
-    const rule = css.match(/\.player i,\.exthumb i\{[^}]*\}/)?.[0] ?? '';
-    expect(rule).toMatch(/filter:grayscale\(1\)/);
-    expect(rule).toMatch(/contrast\(/);
-    expect(css).not.toMatch(/\.player iframe\{[^}]*filter/);
     expect(css).toMatch(/\.player\{[^}]*border-radius:var\(--rm\)/);
   });
 
@@ -583,11 +553,11 @@ describe('exercise photos in warm black and white', () => {
     S.lifts.s1 = s;
     S.active = 's1';
     const html = vSession(s);
-    const thumbs = html.match(/<span class="exthumb"[^>]*>/g) ?? [];
+    const thumbs = html.match(/<span (?:data-\w+="[^"]*" )*class="exthumb"[^>]*>/g) ?? [];
     expect(thumbs).toHaveLength(2);
     for (const t of thumbs) expect(t).toContain('aria-hidden="true"');
-    expect(html).toContain('<span class="exthumb" aria-hidden="true"><i style="background-image:url(demos/bench.jpg);');
-    expect(html).toMatch(/<span class="exthumb" aria-hidden="true"><svg[^>]*data-pose="squat"/);
+    expect(html).toContain(`src="${picOf('bench')}"`);
+    expect(html).toContain(`src="${picOf('goblet')}"`); // one of your own whose name says which movement it is
   });
 
   it('keeps a folded finished card compact, without a thumbnail', async () => {

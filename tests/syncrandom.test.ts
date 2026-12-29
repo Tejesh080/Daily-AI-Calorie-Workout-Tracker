@@ -82,7 +82,7 @@ async function run(seed: number, steps: number) {
       d = one(DAYS),
       day = (s.days[d] ??= { e: [] }),
       any = foods(s);
-    switch (upTo(16)) {
+    switch (upTo(17)) {
       case 0: case 1: case 2: {
         const id = `e${++n}`;
         made.add(id);
@@ -130,6 +130,12 @@ async function run(seed: number, steps: number) {
       }
       case 11: return void (s.targets = { ...s.targets, kcal: 1500 + upTo(900) });
       case 12: return void (s.prefs = { ...s.prefs, currency: one(['INR', 'AUD'] as const) });
+      case 15: {
+        // A note on an exercise is written, or emptied.
+        const { [d]: _was, ...rest } = s.prefs.notes ?? {};
+        s.prefs = { ...s.prefs, notes: chance(0.3) ? rest : { ...rest, [d]: `Note ${++n}` } };
+        return void (Object.keys(s.prefs.notes!).length || delete s.prefs.notes);
+      }
       case 14: {
         if (chance(0.9)) return;
         // "Delete all my data": all of it goes, here and in the account, and the form is shown again.

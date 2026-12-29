@@ -26,3 +26,10 @@ it('and so has every button that a script presses', () => {
     expect([...new Set(pressed)].filter((a) => !(a in app.ACT)), f).toEqual([]);
   }
 });
+
+it('and only one: a second screen with the same name takes the tap of the first, and its button does nothing', () => {
+  // "Show older" on the page of an exercise, 28 December 2026: Meals had an exmore too.
+  const names = [...src.matchAll(/^(?:act|forms)\(\{(?:\n([\s\S]*?)^\}\);| (.*) \}\);$)/gm)].flatMap(([, many, one]) => [...(many ?? `  ${one}`).matchAll(/^ {2}(\w+)(?=[(:,])/gm)].map((m) => m[1]));
+  expect(names.length).toBeGreaterThan(200);
+  expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+});
