@@ -2086,7 +2086,7 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .tlsets .link,.tlout{margin-top:8px}.tlout{margin:0 0 10px}
 /* The reason Save was refused stands in this row, under it: beside the box it pushed the sheet sideways. */
 .tlact{cursor:default}.tlist .tlact{flex-wrap:wrap}.tlact:active{transform:none}.tlmin{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;flex:none}.tlmin input{width:64px;text-align:center;min-height:48px;padding:8px 4px}
-.bigtext #tlsum .akt{display:block}.bigtext .tlist .akhd{flex-wrap:wrap}.bigtext .tlist .akn{flex:1 1 100%}
+#tlsum .akt h3{flex:none}#tlsum .akt small{text-align:right}.bigtext #tlsum .akt{display:block}.bigtext .tlist .akhd{flex-wrap:wrap}.bigtext .tlist .akn{flex:1 1 100%}
 .qask .qi{display:grid;place-items:center;flex:none}
 .qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}

@@ -226,6 +226,7 @@ describe('on Train', () => {
     expect(h).toMatch(/^Check what you did Badminton Walk or sport/);
     expect(h).toMatch(/Save 60 min$/);
     expect(h).not.toMatch(/workout|sets/i);
+    expect(page.html()).toContain('placeholder="e.g. It was 45 minutes"');
     app.closeSheet();
     expect(page.message()).toContain('What you did was not saved');
     // What Progress counts as a workout is called one here too.

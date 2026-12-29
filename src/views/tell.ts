@@ -159,7 +159,7 @@ const saveHtml = () => {
 };
 const nothing = () => !T.moves.length && !T.others.length;
 function checkBody() {
-  const fix = `<form class="akfix" data-form="tellfix" novalidate><label for="tlfix">${nothing() ? 'What did you do?' : 'Not right? Tell the AI what to change'}</label><div class="akask"><input id="tlfix" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${nothing() ? 'e.g. Bench 40 kg, 3 sets of 8' : 'e.g. The pulldown was 40 kg'}" value="${esc(T.fix)}"><button class="akgo" aria-label="Ask again">${send}</button></div></form>`;
+  const fix = `<form class="akfix" data-form="tellfix" novalidate><label for="tlfix">${nothing() ? 'What did you do?' : 'Not right? Tell the AI what to change'}</label><div class="akask"><input id="tlfix" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${nothing() ? 'e.g. Bench 40 kg, 3 sets of 8' : kept().length ? 'e.g. The pulldown was 40 kg' : 'e.g. It was 45 minutes'}" value="${esc(T.fix)}"><button class="akgo" aria-label="Ask again">${send}</button></div></form>`;
   if (nothing()) return `<p class="note aknote">${esc(T.note || 'No exercise was found in that.')}</p>${fix}`;
   return `${kept().length ? `<section class="card akbill" id="tlsum" aria-label="This workout">${sumHtml()}</section>` : ''}
   ${T.note ? `<p class="note aknote">${esc(T.note)}</p>` : ''}<div id="tlwhich">${dayHtml()}</div>
