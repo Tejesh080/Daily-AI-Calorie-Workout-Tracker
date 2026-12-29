@@ -233,8 +233,8 @@ describe('on Train', () => {
     expect(await checked('HIIT for 30 min, a walk for 10')).toMatch(/^Check your workout HIIT Logged in minutes.*Save workout 40 min$/);
   });
   it('says no more in the sum than it knows', async () => {
-    answers({ moves: [{ name: 'Shrug machine', timed: false, sets: reps(null, 30, 30) }], others: [{ name: 'HIIT', min: 20 }], note: '' });
-    expect(await checked('shrug machine 30 and 30, HIIT 20 min')).toContain('This workout 1 exercise 2 sets Which workout was it?'); // neither "Logged in minutes" nor a sport
+    answers({ moves: [{ name: 'Zigzag thing', timed: false, sets: reps(null, 30, 30) }], others: [{ name: 'HIIT', min: 20 }], note: '' });
+    expect(await checked('zigzag thing 30 and 30, HIIT 20 min')).toContain('This workout 1 exercise 2 sets Which workout was it?'); // neither "Logged in minutes" nor a sport
   });
   it('is not stopped by the workout in progress once the exercises are left out', async () => {
     app.S.lifts.now = { id: 'now', day: 'UA', date: T, name: 'Upper body A', plan: [['bench', 3, '5-8', 150]], ex: {}, t0: Date.now(), done: 0 };
