@@ -1,6 +1,6 @@
 // The 3D man on the page of an exercise: his first pose is there at once as a picture, then he takes its place, does three reps and stops
 // (owner, 28 December 2026: "build it with my 3D man"). He never moves in a list and never by himself again: "Show it again" does. A finger across
-// him turns him, one down scrolls. A phone that is slow, saves data or wants less movement keeps the two pictures. What he does: src/moves/.
+// him turns him, one down scrolls; the glass on the picture, or two fingers, bring him closer. A phone that is slow, saves data or wants less movement keeps the two pictures. What he does: src/moves/.
 import { act, drawn, sheet, sheetClosers } from '../app';
 import { LIB } from '../data/workouts';
 import { factsOf } from '../data/moves';
@@ -40,6 +40,11 @@ export function pace(seen: readonly number[], px: number): number | null {
 }
 /** Degrees for each px of a finger, as in Muscles this week. */
 const TURN = 0.62;
+/** So many times as large with the button: “a little bit” (owner, 29 December 2026). Two fingers go on to CLOSEST in src/moves/man.ts. */
+export const CLOSER = 1.7;
+/** For so long he comes closer (ms). */
+const NEARING = 240;
+const GLASS = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20M8 10.5h5"/><path class="up" d="M10.5 8v5"/></svg>'; // prettier-ignore
 
 /** This phone could not draw him, or was too slow for it: not tried again until the app is opened again. */
 let cannot = false;
@@ -55,7 +60,7 @@ export function manStage(k: string, name: string): string {
   if (!url) return '';
   const img = `<img src="${esc(url)}" alt="" decoding="async">`,
     hold = factsOf(as).size === 'hold';
-  return `<div class="manbox${hold ? ' hold' : ''}${canMove() ? '' : ' still'}" data-man="${as}"><div class="manpics" aria-hidden="true"><span class="mp">${img}<small>Start</small></span>${hold ? '' : `<span class="mp mb">${img}<small>End</small></span>`}</div><button class="ghost managain" data-act="managain" hidden>Show it again</button></div>`;
+  return `<div class="manbox${hold ? ' hold' : ''}${canMove() ? '' : ' still'}" data-man="${as}"><div class="manpics" aria-hidden="true"><span class="mp">${img}<small>Start</small></span>${hold ? '' : `<span class="mp mb">${img}<small>End</small></span>`}</div><button class="ghost manzoom" data-act="manzoom" aria-label="Zoom in">${GLASS}</button><button class="ghost managain" data-act="managain" hidden>Show it again</button></div>`;
 }
 
 let man: Man | null = null,
@@ -65,12 +70,14 @@ let man: Man | null = null,
   visit = 0,
   coming = false,
   raf = 0,
+  nearing = 0, // the same for coming closer
+  closer = false, // near him, or on the way there
   t = 0, // where in his reps he is, ms
   last = 0,
   px = 1, // pixels of the picture for each px of the page
   seen: number[] = [],
   sizes: ResizeObserver | null = null,
-  length = 0; // of one rep, ms
+  length = 0; // of all his reps, ms
 
 const again = (on: boolean) => {
   const b = stage?.querySelector<HTMLButtonElement>('.managain');
@@ -80,10 +87,40 @@ function fit() {
   const w = stage?.clientWidth ?? 0;
   if (man && w) man.size(Math.round(w * px), Math.round(w * px));
 }
-const draw = () => man?.draw(length ? t % length : 0);
+const draw = () => man?.draw(t);
 function halt() {
   if (raf) cancelAnimationFrame(raf);
   raf = 0;
+}
+/** No nearer, and no further. */
+function stay() {
+  if (nearing) cancelAnimationFrame(nearing);
+  nearing = 0;
+}
+/** What the glass does next. */
+function glass(on = (man?.near() ?? 1) > 1) {
+  const b = stage?.querySelector('.manzoom');
+  closer = on;
+  b?.classList.toggle('out', on);
+  b?.setAttribute('aria-label', on ? 'Zoom out' : 'Zoom in');
+}
+/** Closer to the part of him that works, or back to all of him. While he moves he is drawn anyway. */
+function zoom() {
+  if (!man) return;
+  stay();
+  const from = man.near(),
+    to = closer ? 1 : CLOSER;
+  glass(!closer);
+  let began = 0;
+  const come = (now: number) => {
+    if (!man) return;
+    began ||= now;
+    const u = Math.min(1, (now - began) / NEARING);
+    man.close(u < 1 ? from + (to - from) * (1 - (1 - u) ** 3) : to);
+    if (!raf) draw();
+    nearing = u < 1 ? requestAnimationFrame(come) : 0;
+  };
+  nearing = requestAnimationFrame(come);
 }
 /** He stands still in his first pose, with the button to see it again. */
 function rest() {
@@ -117,7 +154,7 @@ function step(now: number) {
       fit();
     }
   }
-  if (t >= length * REPS) return rest();
+  if (t >= length) return rest();
   draw();
   raf = requestAnimationFrame(step);
 }
@@ -160,14 +197,16 @@ export async function showMan(at: HTMLElement): Promise<boolean> {
   }
   const other = shows !== k;
   if (other) {
-    length = man.show(motions![k], litOf(LIB[k].m));
+    length = man.show(motions![k], litOf(LIB[k].m), REPS);
     shows = k;
+    stay();
     px = Math.min(2.5, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
     halt();
     t = 0;
   }
-  at.querySelector('.managain')!.before(man.canvas); // under the button, or it can’t be tapped
+  at.querySelector('.manzoom')!.before(man.canvas); // under both buttons, or they can’t be tapped
   at.classList.add('on');
+  glass();
   turns(at);
   sizes?.disconnect();
   if (typeof ResizeObserver === 'function') {
@@ -185,6 +224,7 @@ export async function showMan(at: HTMLElement): Promise<boolean> {
 export function leaveMan() {
   visit++;
   halt();
+  stay();
   sizes?.disconnect();
   man?.end();
   man = stage = sizes = null;
@@ -192,7 +232,7 @@ export function leaveMan() {
   shows = '';
 }
 
-/** A finger across him turns him, one down scrolls the page. */
+/** A finger across him turns him, one down scrolls the page. Two bring him closer, and what is between them stays between them. */
 function turns(at: HTMLElement) {
   if (at.dataset.held) return;
   at.dataset.held = '';
@@ -208,6 +248,36 @@ function turns(at: HTMLElement) {
     if (!raf) draw();
   });
   for (const end of ['pointerup', 'pointercancel'] as const) at.addEventListener(end, (e) => void (e.pointerId === id && (id = -1)));
+  let was: [number, number, number] | null = null; // how far apart the two are, and their middle, in the picture
+  const two = (e: TouchEvent): [number, number, number] | null => {
+    if (e.targetTouches.length !== 2 || !man || !at.classList.contains('on')) return null;
+    const [a, b] = [e.targetTouches[0], e.targetTouches[1]],
+      box = at.getBoundingClientRect();
+    return [Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, ((a.clientX + b.clientX - 2 * box.left) / box.width) - 1, 1 - (a.clientY + b.clientY - 2 * box.top) / box.height]; // prettier-ignore
+  };
+  // Not passive, and kept from the page only with two fingers: one still scrolls it.
+  at.addEventListener('touchstart', (e) => {
+    if (!(was = two(e))) return;
+    e.preventDefault();
+    stay();
+    id = -1; // the first of them does not turn him any more
+  }, { passive: false }); // prettier-ignore
+  at.addEventListener('touchmove', (e) => {
+    const now = was && two(e);
+    if (!now || !was || !man) return;
+    e.preventDefault();
+    man.close((man.near() * now[0]) / was[0], [was[1], was[2]], [now[1] - was[1], now[2] - was[2]]);
+    was = now;
+    if (!raf) draw();
+  }, { passive: false }); // prettier-ignore
+  for (const end of ['touchend', 'touchcancel'] as const)
+    at.addEventListener(end, () => {
+      if (!was) return;
+      was = null;
+      if (man && man.near() < 1.05) man.close(1);
+      if (!raf) draw();
+      glass();
+    });
 }
 
 /** A picture that did not come (the website without a signal, a page never opened before): its stage goes, or the small one leaves its place empty. */
@@ -218,7 +288,7 @@ export function pictureGone(what: EventTarget | null) {
   if (img.closest('.exthumb')) img.style.visibility = 'hidden';
 }
 
-act({ managain: () => play() });
+act({ managain: () => play(), manzoom: () => zoom() });
 // The sheet was drawn: he goes onto its stage, or away when it has none.
 drawn.push(() => {
   const at = sheet === 'exercise' ? document.querySelector<HTMLElement>('.manbox') : null;

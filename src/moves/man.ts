@@ -4,8 +4,8 @@
 // Loaded with import(), draws only when asked to, and gives everything back with end(). When he moves and when he stops: src/views/moveman.ts.
 import { SIZE } from '../body.worker';
 import { FRAG, LIGHT, readMan } from '../studio';
-import { BONES, add, duals, mid, pose, rad, rotate, type Half, type V3 } from './bones';
-import { effort, keyAt, repMs, type Motion } from './play';
+import { BONES, add, duals, mid, mul, pose, rad, rotate, type Half, type Key, type V3 } from './bones';
+import { effort, keyAt, repAt, repMs, setAt, setMs, type Motion } from './play';
 import { BLOBS, REACH, meshOf, putsOf, type MeshName, type Put } from './props';
 
 /** Balls that stand for him where only his size counts: 13 for each half. */
@@ -64,21 +64,46 @@ void main(){ float pool=1.-smoothstep(3.,13.,length(F)); vec3 c=vec3(.175,.18,.1
 
 export interface Man {
   canvas: HTMLCanvasElement;
-  /** Another exercise, and how brightly each muscle shines (in the order of GROUPS, 0 to 1). Gives how long one rep takes, ms. */
-  show(m: Motion, lit: number[]): number;
-  /** One picture, at a moment of the rep. */
+  /** Another exercise, and how brightly each muscle shines (in the order of GROUPS, 0 to 1). Gives how long he needs for so many reps, ms. */
+  show(m: Motion, lit: number[], reps?: number): number;
+  /** One picture, at a moment of that. */
   draw(ms: number): void;
   /** Turns him, in degrees from where the exercise is looked at. */
   turn(by: number): void;
+  /** So many times as large, 1 to CLOSEST: to the part of him that works; or, with a place of the picture (-1 to 1, from its middle to the right and
+      up), so that what is there stays there, moved on by so much. */
+  close(z: number, at?: [number, number], by?: [number, number]): void;
+  near(): number;
   yaw(): number;
   /** The picture in pixels of the screen. */
   size(w: number, h: number): void;
   end(): void;
 }
 
+/** The closest he comes: a little closer is what the owner asked for (29 December 2026), and nearer than this he is only skin. */
+export const CLOSEST = 2.2;
+type V2 = [number, number];
 type Prog = { pr: WebGLProgram; u: (n: string) => WebGLUniformLocation | null };
 type Ball = [x: number, y: number, z: number, r: number];
 const mirrored = ([x, y, z]: V3): V3 => [-x, y, z];
+
+/** Between which two joints each muscle lies, in the order of GROUPS, and how far from the first. */
+const LIES: [keyof Half['pts'], keyof Half['pts'], number][] = [
+  ['neck', 'hips', 0.3], ['neck', 'hips', 0.35], ['shoulder', 'shoulder', 0], ['shoulder', 'elbow', 0.5], ['shoulder', 'elbow', 0.5],
+  ['hip', 'knee', 0.5], ['hip', 'knee', 0.5], ['hip', 'hip', 0], ['knee', 'ankle', 0.4], ['neck', 'hips', 0.65],
+]; // prettier-ignore
+/** The middle of the muscles that work, over the two poses of a rep. */
+function working(m: Motion, levels: number[]): V3 {
+  let [sum, all]: [V3, number] = [[0, 0, 0], 0];
+  for (const k of m.keys.slice(0, 2))
+    for (const [h, s] of [[pose(k), 1], [pose({ ...k, ...k.other }), -1]] as const)
+      LIES.forEach(([a, b, t], i) => {
+        const [x, y, z] = mid(h.pts[a], h.pts[b], t);
+        sum = add(sum, mul([x * s, y, z], levels[i] ?? 0));
+        all += levels[i] ?? 0;
+      });
+  return mul(sum, 1 / (all || 1));
+}
 
 /** His size in balls, first the left half, then the right one. */
 function balls(l: Half, r: Half): Ball[] {
@@ -152,14 +177,18 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
 
   let motion: Motion | null = null,
     lit = new Float32Array(12),
+    reps = 1, // reps in a set
     by = 0,
+    near = 1,
+    part: V3 = [0, 0, 9], // what he comes closer with: the part that works
+    seen: V2 = [0, 0], // where that is in the picture
+    pan: V2 = [0, 0], // and how far from there the person moved it
     over = false,
     room: Ball[] = [], // everything he and his things reach in a rep
     eye: V3 = [0, 0, 9];
   const Q = new Float32Array(BONES * 8);
-  const moment = (m: Motion, ms: number) => {
-    const k = keyAt(m, ms),
-      l = pose(k),
+  const moment = (m: Motion, k: Key) => {
+    const l = pose(k),
       r = k.other ? pose({ ...k, ...k.other }) : l;
     return { k, l, r, puts: putsOf(m, k, l, r) };
   };
@@ -168,16 +197,25 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
   const tipped = ([x, y, z, r]: Ball): Ball => [x * Math.cos(tilt()) + z * Math.sin(tilt()), y, z * Math.cos(tilt()) - x * Math.sin(tilt()) + lift(), r];
   const attributes = (n: number) => { for (let i = 0; i < 7; i++) if (i < n) gl.enableVertexAttribArray(i); else gl.disableVertexAttribArray(i); }; // prettier-ignore
 
+  /** The middle of what is shown, of the whole picture (-1 to 1). */
+  const middle = (): V2 => {
+    const edge = 1 - 1 / near;
+    return [0, 1].map((i) => Math.max(-edge, Math.min(edge, seen[i] + pan[i]))) as V2;
+  };
+
   const man: Man = {
     canvas,
-    show(m, levels) {
+    show(m, levels, n = 1) {
       motion = m;
+      reps = n;
       lit = new Float32Array(12);
       levels.forEach((v, i) => (lit[i] = v));
       by = 0;
+      [near, pan] = [1, [0, 0]];
+      part = tipped([...working(m, levels), 0]).slice(0, 3) as V3;
       room = [];
-      for (let i = 0; i < 12; i++) {
-        const { k, l, r, puts } = moment(m, (i / 12) * repMs(m));
+      for (const key of [...Array.from({ length: 12 }, (_, i) => keyAt(m, (i / 12) * repMs(m))), ...(m.take ? [m.take.from, m.take.via] : [])]) {
+        const { k, l, r, puts } = moment(m, key);
         // An open hand reaches further than one that holds something.
         if (k.flat || (k.fingers?.[0] ?? 90) < 30) room.push(tipped([...l.pts.grip, 1.1]), tipped([...mirrored(r.pts.grip), 1.1]));
         room.push(...balls(l, r).map(tipped).map(([x, y, z, w]): Ball => [x, y, z, w * 1.05]), ...blobs(puts, REACH));
@@ -188,14 +226,14 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
         [y1, y2] = to(1),
         [z1, z2] = to(2);
       eye = [m.roll ? (x1 + x2) / 2 : 0, (y1 + y2) / 2, (z2 + (z1 < 2 ? -0.2 : z1)) / 2]; // from the floor up, unless he hangs
-      return repMs(m);
+      return setMs(m, reps);
     },
     draw(ms) {
       const m = motion,
         W = canvas.width,
         H = canvas.height;
       if (!m || !W || !H || over) return;
-      const { l, r, puts } = moment(m, ms),
+      const { l, r, puts } = moment(m, setAt(m, ms, reps)),
         yaw = rad(-m.yaw - by),
         pitch = rad(m.pitch ?? 5),
         [s, c, ps, pc] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
@@ -212,7 +250,11 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
         tall = Math.max(tall, (Math.abs(u * pc - d * ps) + w) / near);
       }
       const scale = Math.min(W / 2 / half, H / 2 / tall) * 0.97,
-        fit = [(2 * scale) / W, (2 * scale) / H];
+        fit = [(2 * scale) / W, (2 * scale) / H],
+        place = ([px, py, pz]: V3): V2 => {
+          const x = px - eye[0], y = py - eye[1], u = pz - eye[2], d = x * s - y * c, w = 1 - (u * ps + d * pc) / away; // prettier-ignore
+          return [((x * c + y * s) * fit[0]) / w, ((u * pc - d * ps) * fit[1]) / w];
+        };
       const common = (g: Prog, roll = 0, up = 0) => {
         gl.useProgram(g.pr);
         gl.uniform1f(g.u('away'), away);
@@ -223,7 +265,10 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       };
       const him = balls(l, r).map(tipped),
         spheres = (n: number, list: Ball[]) => new Float32Array(n * 4).map((_, i) => list[i >> 2]?.[i & 3] ?? 0);
-      gl.viewport(0, 0, W, H);
+      // Closer: the same picture, larger than the canvas and moved, so that nothing of him is worked out again. Never past its own edge.
+      seen = place(part);
+      const [cx, cy] = middle();
+      gl.viewport(Math.round((W / 2) * (1 - near * (1 + cx))), Math.round((H / 2) * (1 - near * (1 + cy))), Math.round(W * near), Math.round(H * near));
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       common(floor);
@@ -267,7 +312,7 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       gl.vertexAttribPointer(5, 4, gl.UNSIGNED_BYTE, false, 8, 0);
       gl.vertexAttribPointer(6, 4, gl.UNSIGNED_BYTE, true, 8, 4);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
-      const bright = effort(m, ms);
+      const bright = effort(m, repAt(m, ms, reps));
       gl.uniform1fv(skin.u('L[0]'), lit.map((v) => v * bright)); // prettier-ignore
       gl.uniform1f(skin.u('dim'), 0);
       for (const one of [1, -1]) {
@@ -279,6 +324,14 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
     },
     turn: (d) => void (by += d),
     yaw: () => by,
+    close(z, at, [dx, dy] = [0, 0]) {
+      const [cx, cy] = middle(),
+        was = near;
+      near = Math.max(1, Math.min(CLOSEST, z));
+      if (at) pan = [cx + at[0] / was - (at[0] + dx) / near - seen[0], cy + at[1] / was - (at[1] + dy) / near - seen[1]];
+      else if (was === 1) pan = [0, 0];
+    },
+    near: () => near,
     size(w, h) {
       if (w !== canvas.width || h !== canvas.height) [canvas.width, canvas.height] = [w, h];
     },

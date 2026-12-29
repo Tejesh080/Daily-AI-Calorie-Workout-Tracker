@@ -4,6 +4,7 @@ import { standIn } from './page';
 import { NOTE_MAX, cleanPrefs, defaultState, type Session, type SetRow } from '../src/state';
 import { addDays, today } from '../src/util';
 import type { Prescription } from '../src/data/workouts';
+import { CLOSEST } from '../src/moves/man';
 
 // The page of an exercise: how it is done, with the 3D man, what was done with it before, a note, and what else works the same muscles.
 const page = standIn();
@@ -12,6 +13,7 @@ const app = await import('../src/app');
 const ex = await import('../src/views/exercise');
 const { liftHistory, moveHistory } = await import('../src/history');
 const { vTrain } = await import('../src/views/train');
+const { CLOSER } = await import('../src/views/moveman');
 const tap = (what: string, k = '') => app.ACT[what](k, { closest: () => null } as unknown as HTMLElement, {} as Event);
 const t = today();
 const set = (kg: number | '', r: number | '', ok: 0 | 1 = 1): SetRow => ({ kg, r, ok });
@@ -81,6 +83,18 @@ describe('the page of an exercise', () => {
     expect(body('squat')).toContain('<small>Start</small>');
     expect(body('squat')).toContain('<small>End</small>');
     expect(body('plank')).not.toContain('<small>End</small>'); // a hold has one pose
+  });
+  it('can bring him a little closer, only where he is, and the picture never lies over the button', () => {
+    // “slightly provide option to zoom in a little bit” (owner, 29 December 2026).
+    expect(body('squat')).toMatch(/<button class="ghost manzoom" data-act="manzoom" aria-label="Zoom in"><svg/);
+    expect(CLOSER).toBeGreaterThan(1.4);
+    expect(CLOSER).toBeLessThan(CLOSEST);
+    const css = readFileSync('src/styles.css', 'utf8'),
+      code = readFileSync('src/views/moveman.ts', 'utf8');
+    expect(css).toMatch(/\.manbox \.manzoom\{[^}]*width:48px;min-height:48px/);
+    expect(css).toContain('.manbox:not(.on) .manzoom,.manzoom.out .up{display:none}');
+    expect(code).toContain("at.querySelector('.manzoom')!.before(man.canvas)"); // the first of the two buttons, so both are above him
+    expect(body('squat').indexOf('manzoom')).toBeLessThan(body('squat').indexOf('managain'));
   });
   it('says so when the picture is of another exercise, and shows none when nothing is near', () => {
     const h = body('u:Goblet squat');

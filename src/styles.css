@@ -1826,6 +1826,10 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .manbox.still .managain{display:none}
 .manbox .managain{position:absolute;right:10px;bottom:10px;background:rgba(10,12,16,.72);border-color:rgba(255,255,255,.28);color:#fff}
 .managain[hidden]{display:none}
+/* Closer to him, and back: only where he is, for the still pictures have nothing nearer to show. */
+.manbox .manzoom{position:absolute;top:10px;right:10px;width:48px;min-height:48px;padding:0;background:rgba(10,12,16,.72);border-color:rgba(255,255,255,.28);color:#fff}
+.manzoom svg{width:24px;height:24px}
+.manbox:not(.on) .manzoom,.manzoom.out .up{display:none}
 .expage h3{margin:22px 0 6px}
 .exabout{margin:14px 0 0;color:var(--mute)}
 .expage .cues{margin-top:0}
