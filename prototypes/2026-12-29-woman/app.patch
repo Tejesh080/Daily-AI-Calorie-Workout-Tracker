@@ -1,0 +1,492 @@
+diff --git a/scripts/moves/dump.mjs b/scripts/moves/dump.mjs
+new file mode 100644
+index 0000000..073c8c7
+--- /dev/null
++++ b/scripts/moves/dump.mjs
+@@ -0,0 +1,10 @@
++// Every exercise at a few moments, in numbers: the bones of both halves and everything around. For work/touch.py
++import { createServer } from 'vite'; import { writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
++const root = fileURLToPath(new URL('../../', import.meta.url)), s = await createServer({ root, configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true }, cacheDir: `${process.env.TMPDIR ?? '/tmp'}/look-cache-d${process.pid}` });
++const B = await s.ssrLoadModule('/src/moves/bones.ts'), M = await s.ssrLoadModule('/src/moves/motions.ts'), P = await s.ssrLoadModule('/src/moves/play.ts'), R = await s.ssrLoadModule('/src/moves/props.ts');
++const out = {}, meshes = {}, only = process.argv.slice(3);
++for (const [n, m] of Object.entries(M.MOTION)) {
++  if (only.length && !only.includes(n)) continue; const all = P.repMs(m), ts = []; let t = 0; ts.push(0); for (const [, ms, wait] of m.beat) { ts.push(t + ms / 2, t + ms + 1); t += ms + wait; }
++  out[n] = [...new Set(ts.filter((x) => x < all))].map((ms) => { const k = P.keyAt(m, ms), l = B.pose(k), r = k.other ? B.pose({ ...k, ...k.other }) : l; const puts = R.putsOf(m, k, l, r).map((p) => { meshes[p.mesh] ??= (({ v, f }) => ({ v, f }))(R.meshOf(p.mesh)); return { mesh: p.mesh, at: p.at, turn: p.turn ?? [0, 0, 0, 1], size: p.size ?? [1, 1, 1], side: p.side ?? 1 }; }); return { ms, roll: m.roll ?? null, l: Array.from(B.duals(l.bones, new Float32Array(208))), r: Array.from(B.duals(r.bones, new Float32Array(208))), puts, pts: l.pts }; });
++}
++writeFileSync(process.argv[2], JSON.stringify({ out, meshes })); await s.close();
+diff --git a/scripts/moves/edge.mjs b/scripts/moves/edge.mjs
+new file mode 100644
+index 0000000..10c93c5
+--- /dev/null
++++ b/scripts/moves/edge.mjs
+@@ -0,0 +1,19 @@
++// Which exercises touch the edge of their picture, and where: [WHO=her] node scripts/moves/edge.mjs [KEY...]
++// Eight moments of one rep, 400 px square; the floor is not looked at. A cable or a machine may run out of the picture, a hand or a foot may not.
++import { open } from './page.mjs';
++const { page, end } = await open(), keys = process.argv.length > 2 ? process.argv.slice(2) : (await page.evaluate(() => window.keys())).filter((k) => k !== 'stand');
++for (const k of keys) {
++  const r = await page.evaluate(async (k) => {
++    const W = 400, long = window.rep(k), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), m = { left: W, right: W, top: W }; c.width = c.height = W; // prettier-ignore
++    for (let i = 0; i < 8; i++) {
++      x.clearRect(0, 0, W, W); x.drawImage(await window.shot(k, (i / 8) * long, W, W), 0, 0);
++      const d = x.getImageData(0, 0, W, W).data; let a = W, b = -1, t = W;
++      for (let y = 0; y < W; y++) for (let q = 0; q < W; q++) if (d[(y * W + q) * 4 + 3] > 128 && Math.max(d[(y * W + q) * 4], d[(y * W + q) * 4 + 1]) > 38) { if (q < a) a = q; if (q > b) b = q; if (y < t) t = y; }
++      m.left = Math.min(m.left, a); m.right = Math.min(m.right, W - 1 - b); m.top = Math.min(m.top, t);
++    }
++    return m;
++  }, k);
++  const near = Object.entries(r).filter(([, v]) => v < 4);
++  if (near.length) console.log(k, near.map(([s, v]) => `${s} ${v}`).join(', '));
++}
++await end();
+diff --git a/scripts/moves/near.mjs b/scripts/moves/near.mjs
+new file mode 100644
+index 0000000..ddb60da
+--- /dev/null
++++ b/scripts/moves/near.mjs
+@@ -0,0 +1,5 @@
++// Close-ups: node near.mjs OUT 'key,t,turn,cx,cy,part' ...   (cx, cy: the middle of the part, 0 to 1; part: how much of the picture's height)
++import { writeFileSync } from 'node:fs'; import { open } from './page.mjs';
++const [out, ...list] = process.argv.slice(2), { page, end } = await open();
++const url = await page.evaluate(async (L) => { const W = 460, H = 460, cols = Math.min(4, L.length), c = Object.assign(document.createElement('canvas'), { width: W * cols, height: H * Math.ceil(L.length / cols) }), x = c.getContext('2d'); x.font = '600 14px sans-serif'; let i = 0; for (const s of L) { const [k, t, by, cx, cy, part] = s.split(',').map((v, j) => (j ? +v : v)), S = Math.min(2000, Math.round(H / part)), im = await window.shot(k, window.when(k, t), S, S, by), p = part * S, X = (i % cols) * W, Y = Math.floor(i++ / cols) * H; x.drawImage(im, cx * S - p / 2, cy * S - p / 2, p, p, X, Y, W, H); x.fillStyle = '#ccc'; x.fillText(`${k} ${t} turned ${by}`, X + 8, Y + 18); } return c.toDataURL('image/png'); }, list);
++writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); await end();
+diff --git a/scripts/moves/page.mjs b/scripts/moves/page.mjs
+index fae1cc8..fdb604b 100644
+--- a/scripts/moves/page.mjs
++++ b/scripts/moves/page.mjs
+@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
+ const load = createRequire(import.meta.url);
+ export const root = fileURLToPath(new URL('../../', import.meta.url));
+ export async function open() {
+-  const server = await createServer({ root, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: `${process.env.TMPDIR ?? '/tmp'}/look-cache` });
++  const server = await createServer({ root, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: `${process.env.TMPDIR ?? '/tmp'}/look-cache-${process.pid}` });
+   await server.listen();
+   let chromium;
+   try {
+@@ -18,7 +18,7 @@ export async function open() {
+     page = await browser.newPage();
+   page.on('pageerror', (e) => console.error(String(e)));
+   page.on('console', (m) => /ReadPixels|\[vite\]/.test(m.text()) || console.log(m.text()));
+-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/scripts/moves/look.html`);
++  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/scripts/moves/look.html${process.env.WHO === 'her' ? '?her' : ''}`);
+   await page.waitForFunction('window.ready');
+   return { page, end: async () => { await browser.close(); await server.close(); } }; // prettier-ignore
+ }
+diff --git a/scripts/moves/sheet.mjs b/scripts/moves/sheet.mjs
+new file mode 100644
+index 0000000..51d2fcf
+--- /dev/null
++++ b/scripts/moves/sheet.mjs
+@@ -0,0 +1,5 @@
++// All 74 on sheets: node sheet.mjs OUT PART OF [turn]
++import { writeFileSync } from 'node:fs'; import { open } from './page.mjs';
++const [out, part, of, turn = '0'] = process.argv.slice(2), { page, end } = await open();
++const url = await page.evaluate(async ([p, n, by]) => { const all = window.keys(), l = all.slice(Math.floor((all.length * p) / n), Math.floor((all.length * (p + 1)) / n)), W = 300, cols = 8, c = Object.assign(document.createElement('canvas'), { width: W * cols, height: W * Math.ceil((l.length * 2) / cols) }), x = c.getContext('2d'); x.fillStyle = '#141516'; x.fillRect(0, 0, c.width, c.height); x.font = '600 14px sans-serif'; let i = 0; for (const k of l) for (const t of [0, 1]) { const X = (i % cols) * W, Y = Math.floor(i++ / cols) * W; x.drawImage(await window.shot(k, window.when(k, t), W, W, by), X, Y); x.fillStyle = '#bbb'; x.fillText(`${k} ${t}`, X + 8, Y + 18); } return c.toDataURL('image/png'); }, [+part, +of, +turn]);
++writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); await end();
+diff --git a/scripts/moves/stills.mjs b/scripts/moves/stills.mjs
+index 42f0c0a..4ad3e3e 100644
+--- a/scripts/moves/stills.mjs
++++ b/scripts/moves/stills.mjs
+@@ -1,15 +1,17 @@
+ // The still pictures of every exercise, drawn with the code of the app: node scripts/moves/stills.mjs [KEY...]
+ // src/moves/pics/KEY.webp    144 px square, the moment that says most, close to the part that works: for lists
+ // src/moves/pairs/KEY.webp   the first and the second pose beside each other, 600 px each, as the man stands in src/views/moveman.ts
++// With WHO=her the woman, into src/moves/hers/pics and src/moves/hers/pairs
+ // Run it again after a movement or the man himself was changed (tests/movepics.test.ts asks for every key). Several at once: give each its keys.
+ import { mkdirSync, writeFileSync } from 'node:fs';
+ import { open, root } from './page.mjs';
+ 
+ /** The moment of the small picture, where it is not the second pose. */
+ const TELLS = { deadlift: 0, sumo: 0, climber: 0, swing: 0.7, pulldown: 0.6, knee: 0.8, stepup: 0.35, dand: 0.75, burpee: 1, superman: 1, straightarm: 0.4, deadbug: 1, crunch: 1, jack: 1 };
++const TO = `${root}src/moves/${process.env.WHO === 'her' ? 'hers/' : ''}`;
+ const { page, end } = await open(),
+   keys = process.argv.length > 2 ? process.argv.slice(2) : await page.evaluate(() => window.keys());
+-for (const d of ['pics', 'pairs']) mkdirSync(`${root}src/moves/${d}`, { recursive: true });
++for (const d of ['pics', 'pairs']) mkdirSync(TO + d, { recursive: true });
+ for (const k of keys.filter((x) => x !== 'stand')) {
+   const [small, pair] = await page.evaluate(
+     async ({ k, tell }) => {
+@@ -72,7 +74,7 @@ for (const k of keys.filter((x) => x !== 'stand')) {
+     },
+     { k, tell: TELLS[k] ?? 1 },
+   );
+-  for (const [d, url] of [['pics', small], ['pairs', pair]]) writeFileSync(`${root}src/moves/${d}/${k}.webp`, Buffer.from(url.split(',')[1], 'base64')); // prettier-ignore
++  for (const [d, url] of [['pics', small], ['pairs', pair]]) writeFileSync(`${TO}${d}/${k}.webp`, Buffer.from(url.split(',')[1], 'base64')); // prettier-ignore
+ }
+ // The one beside a name that could be any movement: he stands, and nothing is lit.
+ if (keys.length > 1 || keys[0] === 'stand') {
+@@ -84,6 +86,6 @@ if (keys.length > 1 || keys[0] === 'stand') {
+     x.drawImage(await window.shot('bwsquat', 0, 900, 900, 0, Array(10).fill(0)), 270, 20, 360, 360, 0, 0, N, N);
+     return c.toDataURL('image/webp', 0.82);
+   });
+-  writeFileSync(`${root}src/moves/pics/stand.webp`, Buffer.from(url.split(',')[1], 'base64'));
++  writeFileSync(`${TO}pics/stand.webp`, Buffer.from(url.split(',')[1], 'base64'));
+ }
+ await end();
+diff --git a/src/moves/bones.ts b/src/moves/bones.ts
+index 52f22ab..52b1fff 100644
+--- a/src/moves/bones.ts
++++ b/src/moves/bones.ts
+@@ -80,28 +80,48 @@ const on = (b: Bone, v: V3): V3 => add(rotate(b.q, sub(v, b.r)), b.p);
+ /** The next bone of a chain, turned around an axis at the joint `r`. */
+ const next = (b: Bone, r: V3, ax: V3, d: number): Bone => ({ q: qmul(b.q, turn(ax, d)), r, p: on(b, r) });
+ 
+-/** His joints as the model stands. */
+-export const REST = {
++/** The joints of the two people as their models stand. She has his arms and legs in length, narrower shoulders and smaller hands. */
++const HIS = {
+   hips: [0, 0.05, 8.85], spine: [0, 0.2, 10], chest: [0, 0.25, 11.6], neck: [0, 0.5, 14.4], head: [0, 0.05, 15.6],
+   clav: [0.25, 0.25, 13.95], sh: [1.85, 0.45, 13.75], el: [2.68, 0.45, 11.2], wr: [3.5, -0.16, 9.15],
+   hip: [0.95, 0.05, 8.85], knee: [1.2, -0.05, 4.95], ankle: [1.48, 0.42, 0.85], toe: [1.8, -1, 0.25],
+ } satisfies Record<string, V3>; // prettier-ignore
++const HER: Record<keyof typeof HIS, V3> = {
++  hips: [0, 0.05, 8.85], spine: [0, 0.2, 10], chest: [0, 0.25, 11.6], neck: [0, 0.5, 14.4], head: [0, 0.25, 15.45],
++  clav: [0.22, 0.28, 13.88], sh: [1.5, 0.5, 13.7], el: [2.33, 0.5, 11.15], wr: [3.15, -0.11, 9.1],
++  hip: [0.94, 0.05, 8.85], knee: [1.18, -0.05, 4.95], ankle: [1.42, 0.42, 0.85], toe: [1.708, -0.929, 0.25],
++}; // prettier-ignore
+ /** Both joints of each finger, and the three of the thumb. */
+-const FINGERS: [V3, V3][] = [
++const HIS_FINGERS: [V3, V3][] = [
+   [[4.2, -0.72, 8.15], [4.34, -0.85, 7.72]], [[4, -0.57, 8.15], [4.08, -0.6, 7.65]],
+   [[3.78, -0.4, 8.12], [3.8, -0.47, 7.65]], [[3.53, -0.24, 8.1], [3.51, -0.33, 7.68]],
+ ]; // prettier-ignore
+-const THUMB: V3[] = [[3.85, -0.5, 8.85], [4.2, -0.95, 8.62], [4.42, -1.2, 8.57]]; // prettier-ignore
++const HIS_THUMB: V3[] = [[3.85, -0.5, 8.85], [4.2, -0.95, 8.62], [4.42, -1.2, 8.57]]; // prettier-ignore
+ const X: V3 = [1, 0, 0],
+   Y: V3 = [0, 1, 0],
+   Z: V3 = [0, 0, 1];
+ /** The hand as it hangs: which way it points, which way the thumb lies, and the way the palm looks. */
+-const POINTS = nor(sub([3.9, -0.5, 8.15], REST.wr)),
++const POINTS = nor(sub([3.9, -0.5, 8.15], HIS.wr as V3)),
+   THUMBS = nor(off([0.8, -0.6, 0], POINTS)),
+   PALM = cross(POINTS, THUMBS);
+-export const LONG = { thigh: dist(REST.knee, REST.hip), shin: dist(REST.ankle, REST.knee), arm: dist(REST.el, REST.sh), fore: dist(REST.wr, REST.el) };
++/** How large her hands are beside his. */
++const HAND = 0.88;
++const hers = (p: V3): V3 => add(HER.wr, mul(sub(p, HIS.wr as V3), HAND));
++export let REST: Record<keyof typeof HIS, V3> = HIS as Record<keyof typeof HIS, V3>,
++  her = false;
++let FINGERS = HIS_FINGERS,
++  THUMB = HIS_THUMB;
++/** Who does the exercises from now on. */
++export function be(woman: boolean) {
++  her = woman;
++  REST = woman ? HER : (HIS as Record<keyof typeof HIS, V3>);
++  FINGERS = woman ? HIS_FINGERS.map(([a, b]): [V3, V3] => [hers(a), hers(b)]) : HIS_FINGERS;
++  THUMB = woman ? HIS_THUMB.map(hers) : HIS_THUMB;
++  [DEEP, OUT] = woman ? [0.86 * HAND, 0.4 * HAND + 0.03] : [0.86, 0.4];
++}
++export const LONG = { thigh: dist(HIS.knee as V3, HIS.hip as V3), shin: dist(HIS.ankle as V3, HIS.knee as V3), arm: dist(HIS.el as V3, HIS.sh as V3), fore: dist(HIS.wr as V3, HIS.el as V3) };
+ /** How far the middle of what he holds is from the wrist: along the hand, and out of the palm. */
+-const DEEP = 0.86,
++let DEEP = 0.86,
+   OUT = 0.4;
+ 
+ export interface Foot {
+@@ -199,7 +219,7 @@ export function pose(k: Key): Half {
+   for (let i = 0; i < 8; i++) {
+     a = nor(off(thumb, h));
+     palm = cross(h, a);
+-    if (!free) arm = reach(sh, k.flat ? add(k.grip, [0, 0, 0.3]) : sub(sub(k.grip, mul(h, DEEP)), mul(palm, OUT)), LONG.arm, LONG.fore, k.elbow);
++    if (!free) arm = reach(sh, k.flat ? add(k.grip, [0, 0, her ? 0.22 : 0.3]) : sub(sub(k.grip, mul(h, DEEP)), mul(palm, OUT)), LONG.arm, LONG.fore, k.elbow);
+     if (!k.palm) h = nor(add(h, nor(add(nor(sub(arm.end, arm.mid)), k.wrist ?? [0, 0, 0]))));
+   }
+   const u0 = sub(REST.el as V3, REST.sh as V3),
+@@ -257,3 +277,6 @@ export function duals(b: Bone[], to: Float32Array): Float32Array {
+   });
+   return to;
+ }
++
++/** This copy of the code: who it is about is said when it is opened. */
++if (typeof location === 'undefined' ? (globalThis as { process?: { env: Record<string, string> } }).process?.env.WHO === 'her' : location.search.includes('her')) be(true);
+diff --git a/src/moves/hers.ts b/src/moves/hers.ts
+new file mode 100644
+index 0000000..17d8c92
+--- /dev/null
++++ b/src/moves/hers.ts
+@@ -0,0 +1,70 @@
++// The same exercises for her. Her arms and legs are as long as his, so a movement written in angles is hers as it stands. Her shoulders are
++// narrower and her hands smaller: what he grips as wide as his shoulders she grips as wide as hers, and she hangs that much closer to the bar.
++import { LONG, dist, her, mid, pose, rad, sub, type Key, type V3 } from './bones';
++import type { Motion } from './play';
++
++/** How much nearer to the middle her shoulders are. */
++const NARROW = 0.35;
++/** The handles of these are a part of the machine, or their hands lie where the thing is. */
++const FIXED = new Set(['legpress', 'legext', 'legcurl', 'abductor']);
++const LINE = new Set(['pushup', 'highpushup', 'burpee', 'climber']);
++/** Between two poses their arms would be a little too short. */
++const EASY = new Set(['swing', 'sumo']);
++const HANGS = new Set(['pullup', 'fullpullup', 'chinup', 'knee']);
++const closer = ([x, y, z]: V3): V3 => [x - NARROW * Math.max(0, Math.min(1, (x - 0.6) / 1.25)), y, z];
++const moved = (k: Key, d: V3): Key => ({ ...k, hips: [k.hips[0] + d[1], k.hips[1] + d[2]], foot: { ...k.foot, y: k.foot.y + d[1], z: k.foot.z + d[2] } });
++/** The straight line from the heels to the shoulders, so much lower. */
++function tipped(k: Key, by: number): Key {
++  const long = (LONG.thigh + LONG.shin) * 0.998,
++    up = rad(90 - k.lean) - by;
++  return { ...k, lean: 90 - (up * 180) / Math.PI, hips: [k.foot.y - long * Math.cos(up), k.foot.z + long * Math.sin(up)] };
++}
++/** What a pose of his needs to be hers, added to its numbers: for all poses, or for each one. Her back is flatter than his and her seat fuller, so
++    where she lies or leans she lies a little lower with her shoulders; a tied knot of hair keeps her head a little further up. */
++interface Fix { hips?: [number, number]; lean?: number; look?: number; grip?: V3; foot?: V3; back?: V3; on?: [number, number]; arm?: V3; raised?: V3; tip?: number; elbow?: V3 }
++const LIES: Fix = { lean: -5.5, hips: [0, 0.08], look: 33 },
++  FLOOR: Fix = { lean: -5, hips: [0, 0.09], look: 30 },
++  SITS: Fix = { lean: -2, hips: [0.15, 0], look: 13 },
++  UP: Fix = { lean: -2.6, look: 30 };
++const FIX: Record<string, Fix | Fix[]> = {
++  bench: [LIES, { ...LIES, grip: [0, -0.25, -0.3], elbow: [0.78, -0.75, -0.45] }], closegrip: [LIES, { ...LIES, grip: [0, -0.1, -0.24] }], dbbench: [LIES, { ...LIES, grip: [0, -0.2, -0.25] }], dbfly: LIES,
++  incline: [{ lean: -5, hips: [0, 0.03], look: 20 }, { lean: -5, hips: [0, 0.03], look: 20, grip: [0, -0.1, -0.35] }],
++  dbfloor: [FLOOR, { ...FLOOR, grip: [0, 0, -0.35] }], crunch: FLOOR, legraise: FLOOR, deadbug: FLOOR, bridge: [FLOOR, UP], onebridge: [FLOOR, UP],
++  chestpress: SITS, pecdeck: SITS, legext: SITS, ohp: { lean: -2, hips: [0.03, 0], look: 14, grip: [0, 0.2, 0] }, wallsit: { hips: [0.14, 0], look: 15 },
++  hipthrust: [{ lean: -5, grip: [0, 0, -0.25] }, { lean: -2.5, grip: [0, 0, -0.27] }], superman: [{ hips: [0, -0.2], lean: -2.5 }, { hips: [0, -0.2] }], plank: { tip: 1.6, arm: [0, 0, -3] },
++  kneepushup: { hips: [0, -0.3] }, birddog: { hips: [0, -0.13] }, cablecrunch: { hips: [0, -0.13], foot: [0, 0, -0.13] }, bandrow: { foot: [0, 0, -0.1] }, row: [{}, { grip: [0, 0.08, 0.2] }],
++  squat: { on: [-0.21, -0.21] }, frontsquat: { on: [0.18, -0.18] }, ohext: [{ grip: [0, 0.35, 0] }, { grip: [0.2, 0, 0] }], bss: { back: [0, 0, -0.12] },
++  lateral: [{ arm: [2.8, 0, 0] }, {}], curl: [{ arm: [3.5, 0, 0] }, { arm: [1.5, 0, 0] }], hammer: [{ arm: [2, 0, 0] }, {}], dbrow: [{}, { grip: [0.25, 0, 0] }], dbrdl: [{ grip: [0, -0.25, 0] }, {}, {}],
++  sideplank: { arm: [2.3, 0, 0], raised: [-2.3, 0, 0] },
++}; // prettier-ignore
++const ROLL: Record<string, [number, number]> = { sideplank: [74.3, 0.74] };
++const plus = <T extends number[]>(a: T, b?: number[]): T => (b ? (a.map((v, i) => v + b[i]) as T) : a);
++const foot = (f: Key['foot'], d?: V3) => (d ? { ...f, x: f.x + d[0], y: f.y + d[1], z: f.z + d[2] } : f);
++function fixed(k: Key, f: Fix = {}): Key {
++  const one: Key = { ...k, hips: plus(k.hips, f.hips), lean: k.lean + (f.lean ?? 0), look: (k.look ?? 0) + (f.look ?? 0), grip: plus(k.grip, f.grip), foot: foot(k.foot, f.foot) };
++  if (f.elbow) one.elbow = f.elbow;
++  if (f.on) one.on = plus(k.on!, f.on);
++  if (f.arm) one.arm = plus(k.arm!, f.arm);
++  if (k.other && (f.back || f.raised || f.foot)) one.other = { ...k.other, ...(k.other.foot ? { foot: foot(k.other.foot, f.back ?? f.foot) } : {}), ...(f.raised ? { arm: plus(k.other.arm!, f.raised) } : {}) };
++  return f.tip ? tipped(one, rad(f.tip)) : one;
++}
++function fit(name: string, his: Key, i = 0): Key {
++  const f = FIX[name],
++    k = fixed(his, Array.isArray(f) ? f[Math.min(i, f.length - 1)] : f);
++  let one: Key = { ...k };
++  if (!FIXED.has(name)) {
++    if (!k.arm) one.grip = closer(k.grip);
++    if (k.other?.grip) one.other = { ...k.other, grip: closer(k.other.grip) };
++  }
++  // she hangs from the bar: as far below it as her arms reach
++  if (HANGS.has(name)) for (let i = 0; i < 6; i++) { const d = sub(one.grip, pose(one).pts.grip); if (dist(d, [0, 0, 0]) < 0.004) break; one = moved(one, [0, d[1], d[2]]); }
++  // hands on the floor and one straight line to the heels: the whole line tips until the hands lie flat
++  else if (k.flat && !k.arm && LINE.has(name) && k.knee?.[2] === -1 && k.lean < 90) for (let i = 0; i < 6; i++) { const d = pose(one).pts.grip[2] - one.grip[2]; if (d < 0.02) break; one = tipped(one, d / 13.4); }
++  // what is free she holds where her arms end
++  else if (!k.arm && (!k.flat || k.grip[2] > 9) && !k.on && !FIXED.has(name)) { const p = pose(one).pts; if (dist(p.grip, one.grip) > 0.02) one.grip = p.grip; if (EASY.has(name)) one.grip = mid(one.grip, p.shoulder, 0.012); }
++  return one;
++}
++export function hers(all: Record<string, Motion>): Record<string, Motion> {
++  if (!her) return all;
++  return Object.fromEntries(Object.entries(all).map(([n, m]) => [n, { ...m, ...(ROLL[n] ? { roll: ROLL[n] } : {}), keys: m.keys.map((k, i) => fit(n, k, i)), ...(m.take ? { take: { ...m.take, from: fit(n, m.take.from), via: fit(n, m.take.via) } } : {}) }]));
++}
+diff --git a/src/moves/machines.ts b/src/moves/machines.ts
+index e8b05ae..d421ccc 100644
+--- a/src/moves/machines.ts
++++ b/src/moves/machines.ts
+@@ -1,5 +1,5 @@
+ // The machines, each only as much as the body touches and what moves: a seat, a pad, the arm that turns, never a whole gym.
+-import { add, mid, mul, nor, rad, sub, type Half, type V3 } from './bones';
++import { add, her, mid, mul, nor, rad, sub, type Half, type V3 } from './bones';
+ import { line, slab, twice, type Prop, type Put } from './props';
+ 
+ const post = (a: V3, b: V3, r = 0.24) => line(a, b, r, 'post');
+@@ -36,7 +36,7 @@ export const shinRoll =
+     const { knee, ankle } = l.pts,
+       u = nor(sub(ankle, knee)),
+       off: V3 = nor([0, u[2], -u[1]]), // before a shin that hangs down: towards -y
+-      at = add(add(knee, mul(u, 3.35)), mul(off, side * 0.95)),
++      at = add(add(knee, mul(u, 3.35)), mul(off, side * (her ? (side > 0 ? 0.86 : 0.77) : 0.95))),
+       arm: V3 = [2.5, knee[1], knee[2]];
+     return [{ mesh: 'roller', at: [0, at[1], at[2]], size: [2.1, 1, 1] }, ...twice(post(arm, [2.5, at[1], at[2]], 0.18)), ...twice(line([2.5, at[1], at[2]], [2, at[1], at[2]], 0.14)), ...twice(post([2.5, knee[1], knee[2]], [2.5, knee[1], 0.2], 0.2))];
+   };
+@@ -68,14 +68,14 @@ export const hack =
+     const w: V3 = [0, Math.sin(rad(lean)), Math.cos(rad(lean))],
+       behind: V3 = [0, Math.cos(rad(lean)), -Math.sin(rad(lean))],
+       hips: V3 = [0, k.hips[0], k.hips[1]],
+-      back = add(add(hips, mul(w, 2.5)), mul(behind, 1.85)),
++      back = add(add(hips, mul(w, 2.5)), mul(behind, her ? 1.49 : 1.85)),
+       a = l.pts.ankle,
+       rail = add([2.5, hips[1], hips[2]], mul(behind, 2.4)),
+       down = (rail[2] - 0.4) / w[2],
+       foot = rad(-(k.foot.heel ?? 0));
+     return [
+       slab(back, [1.65, 3.4, 0.3], 90 - lean),
+-      ...twice(slab(add(add([1.5, hips[1], hips[2]], mul(w, 5.75)), mul(behind, 0.2)), [0.55, 0.85, 0.32], -lean)),
++      ...twice(slab(add(add([1.5, hips[1], hips[2]], mul(w, her ? 5.6 : 5.75)), mul(behind, 0.2)), [0.55, 0.85, 0.32], -lean)),
+       ...twice(line(sub(rail, mul(w, down)), add(rail, mul(w, 15.5 - down)), 0.17)),
+       ...twice({ mesh: 'load', at: add([2.6, rail[1], rail[2]], mul(w, 0.6)) }),
+       slab([0, a[1] - 0.45 - 0.9 * Math.sin(foot), a[2] - 0.95], [2.9, 2, 0.14], -(foot * 180) / Math.PI, 'board'),
+@@ -89,7 +89,7 @@ export const kneePads: Prop = (_, l) => {
+     h = l.pts.hip,
+     u = nor(sub(k, h)),
+     out: V3 = nor([-u[1], u[0], 0]),
+-    at = add(add(h, mul(u, 3.3)), mul(out, 1.05)),
++    at = add(add(h, mul(u, 3.3)), mul(out, her ? 0.79 : 1.05)),
+     deg = (Math.atan2(u[0], -u[1]) * 180) / Math.PI;
+   return [{ mesh: 'pad 0.26 1.15 0.7', at, turn: [0, 0, Math.sin(rad(deg) / 2), Math.cos(rad(deg) / 2)] } satisfies Put, post(add(at, mul(out, 0.3)), [at[0] + out[0] * 0.3, at[1] + out[1] * 0.3, 2.6], 0.16), post([at[0] + out[0] * 0.3, at[1] + out[1] * 0.3, 2.6], [0.4, -0.2, 2.6], 0.2)].flatMap(twice);
+ };
+@@ -97,7 +97,7 @@ export const kneePads: Prop = (_, l) => {
+ export const thighPad: Prop = (_, l) => {
+   const k = l.pts.knee,
+     y = k[1] + 0.75,
+-    z = k[2] + 1.02;
++    z = k[2] + (her ? 0.77 : 1.02);
+   return [{ mesh: 'roller', at: [0, y, z], size: [2, 1.1, 0.9] }, post([0, y, z], [0, y - 3.6, z + 0.5], 0.2), post([0, y - 3.6, z + 0.5], [0, y - 3.6, 0.2], 0.26), ...twice(post([0, y - 1.9, z + 0.3], [1, y - 1.9, z + 0.3], 0.16)), ...twice({ mesh: 'load', at: [0.9, y - 1.9, z + 0.3], size: [1, 0.62, 0.62] })];
+ };
+ /** The two pads for the thighs and the board for the feet of the back extension. */
+@@ -121,7 +121,7 @@ export const hipPads = (foot: V3, hip: V3, heel: number): Prop => () => {
+ /** The pads over the thighs of the pulldown. */
+ export const thighRolls =
+   (y: number, z: number): Prop =>
+-  () => [{ mesh: 'roller', at: [0, y, z], size: [2.1, 1, 1] }, post([0, y, z], [0, y - 1.5, z], 0.2), post([0, y - 1.5, z], [0, y - 1.5, 0.2], 0.26)];
++  () => ((z) => [{ mesh: 'roller', at: [0, y, z], size: [2.1, 1, 1] } satisfies Put, post([0, y, z], [0, y - 1.5, z], 0.2), post([0, y - 1.5, z], [0, y - 1.5, 0.2], 0.26)])(her ? z - 0.28 : z);
+ /** The bench of the cable row, with a board for each foot. */
+ export const rowSeat: Prop = (_, l) => {
+   const a = l.pts.ankle;
+diff --git a/src/moves/man.ts b/src/moves/man.ts
+index e73bef8..c23f1e7 100644
+--- a/src/moves/man.ts
++++ b/src/moves/man.ts
+@@ -3,11 +3,13 @@
+ // triangles are three pixels wide, and fibres and weave are worked out for each pixel, so the fine one would add nothing that can be seen.
+ // Loaded with import(), draws only when asked to, and gives everything back with end(). When he moves and when he stops: src/views/moveman.ts.
+ import { SIZE } from '../body.worker';
+-import { FRAG, LIGHT, readMan } from '../studio';
+-import { BONES, add, duals, mid, mul, pose, rad, rotate, type Half, type Key, type V3 } from './bones';
++import { FRAG, LIGHT, readHer, readMan } from '../studio';
++import { BONES, her, add, duals, mid, mul, pose, rad, rotate, type Half, type Key, type V3 } from './bones';
+ import { effort, keyAt, repAt, repMs, setAt, setMs, type Motion } from './play';
+ import { BLOBS, REACH, meshOf, putsOf, type MeshName, type Put } from './props';
+ 
++/** The last bone of each finger and of the thumb. */
++const TIPS = [12, 14, 16, 18, 21];
+ /** Balls that stand for him where only his size counts: 13 for each half. */
+ const BALLS = 26;
+ const CAM = `
+@@ -20,7 +22,7 @@ const MAN = `
+ attribute vec3 p; attribute vec3 n; attribute vec2 k; attribute vec2 a; attribute vec2 c; attribute vec4 bi; attribute vec4 bw;
+ uniform float side, L[12]; uniform vec4 Q[${BONES * 2}]; varying vec4 V, T; varying vec2 C;${CAM}
+ void main(){
+-  float fresh=step(15.5,k.x), g=k.x-16.*fresh, l=0.; for(int i=0;i<10;i++) if(abs(float(i)-g)<.5) l=L[i];
++  float under=step(31.5,k.x), fresh=step(15.5,k.x)*(1.-under), g=k.x-16.*fresh-32.*under, l=0.; for(int i=0;i<10;i++) if(abs(float(i)-g)<.5) l=L[i];
+   vec4 r=vec4(0.), d=vec4(0.), r0=Q[int(bi.x)*2];
+   for(int i=0;i<4;i++){
+     float w=i==0?bw.x:i==1?bw.y:i==2?bw.z:bw.w; if(w<=0.) continue;
+@@ -31,7 +33,7 @@ void main(){
+   vec3 u=n+2.*cross(r.xyz,cross(r.xyz,n)+r.w*n);
+   if(p.x<.00002) q.x=u.x=0.; // the middle line stays one line, whatever each half does
+   q.x*=side; u.x*=side; P=cam(tip(q)-eye); N=cam(tip(u)); V=vec4(l,k.y/254.*.4,a); C=c*vec2(32.767,327.67);
+-  T=vec4(step(10.5,g),1.-fresh*min((k.y-200.)/4.,1.),g<9.5?1.:0.,abs(g-7.)<.5?1.:0.); put();
++  T=vec4(max(under,abs(g-11.)<.5?1.:0.),1.-fresh*min((k.y-200.)/4.,1.),g<9.5?1.-under:0.,abs(g-12.)<.5?1.:0.); put();
+ }`;
+ const THING = `
+ attribute vec3 p; attribute vec3 n; attribute float k; uniform vec4 rq; uniform vec3 at, size; uniform float side; varying float K; varying vec3 W;${CAM}
+@@ -145,13 +147,13 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
+     const seen = new Map<string, WebGLUniformLocation | null>();
+     return { pr, u: (n) => (seen.has(n) ? seen.get(n)! : (seen.set(n, gl.getUniformLocation(pr, n)), seen.get(n)!)) };
+   };
+-  const skin = program(MAN, '#define MAN\n' + FRAG, ['p', 'n', 'k', 'a', 'c', 'bi', 'bw']),
++  const skin = program(MAN, `#define MAN\n${her ? '#define HER\n' : ''}` + FRAG, ['p', 'n', 'k', 'a', 'c', 'bi', 'bw']),
+     thing = program(THING, THINGF, ['p', 'n', 'k']),
+     floor = program(FLOOR, FLOORF, ['p']);
+   if (!skin || !thing || !floor) return null;
+ 
+   const buffer = (t: number, d: BufferSource) => { const b = gl.createBuffer()!; gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; }; // prettier-ignore
+-  const body = await readMan(),
++  const body = await (her ? readHer() : readMan()),
+     points = buffer(gl.ARRAY_BUFFER, body.points),
+     bones = buffer(gl.ARRAY_BUFFER, body.bones),
+     faces = buffer(gl.ELEMENT_ARRAY_BUFFER, body.faces),
+@@ -215,9 +217,10 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
+       part = tipped([...working(m, levels), 0]).slice(0, 3) as V3;
+       room = [];
+       for (const key of [...Array.from({ length: 12 }, (_, i) => keyAt(m, (i / 12) * repMs(m))), ...(m.take ? [m.take.from, m.take.via] : [])]) {
+-        const { k, l, r, puts } = moment(m, key);
+-        // An open hand reaches further than one that holds something.
+-        if (k.flat || (k.fingers?.[0] ?? 90) < 30) room.push(tipped([...l.pts.grip, 1.1]), tipped([...mirrored(r.pts.grip), 1.1]));
++        const { l, r, puts } = moment(m, key);
++        // The tips of the fingers, open or closed, and a foot in the air: standing, the floor ends it.
++        for (const i of TIPS) room.push(tipped([...l.bones[i].p, 0.55]), tipped([...mirrored(r.bones[i].p), 0.55]));
++        for (const p of [l.pts.ankle, l.pts.toe, mirrored(r.pts.ankle), mirrored(r.pts.toe)]) room.push(tipped([...p, Math.max(0.5, Math.min(0.8, p[2]))]));
+         room.push(...balls(l, r).map(tipped).map(([x, y, z, w]): Ball => [x, y, z, w * 1.05]), ...blobs(puts, REACH));
+       }
+       room.push(...(m.room ?? []));
+diff --git a/src/moves/motions.ts b/src/moves/motions.ts
+index 61c697d..317da3c 100644
+--- a/src/moves/motions.ts
++++ b/src/moves/motions.ts
+@@ -1,5 +1,6 @@
+ // The exercises, each as a few poses in numbers and the time between them. How to read a pose: Key in src/moves/bones.ts. Decimetres and degrees.
+ // The rules an exercise has to keep stand in tests/moveform.test.ts; look at one with `node scripts/moves/look.mjs squat bench`.
++import { hers } from './hers';
+ import { LONG, rad, type Foot, type Key, type V3 } from './bones';
+ import { hack, hipPads, holds, kneePads, ledge, levers, press, pressSeat, rowSeat, seat, shinRoll, sole, thighPad, thighRolls, wall } from './machines';
+ import type { Beat, Motion } from './play';
+@@ -82,7 +83,7 @@ const step = { beat: [[1, 1500, 250, 2], [0, 1200, 500, 2]] as Beat[], hard: 1 }
+ const palms: Hands = { flat: 1, palm: [0.12, -1, 0], thumb: IN, elbow: [0.7, 1, -0.1] };
+ const floor = (p: Pose, x = 2.7, y = -2.35, h: Partial<Key> = {}): Key => key(p, { ...palms, grip: [x, y, 0.06], ...h });
+ 
+-export const MOTION: Record<string, Motion> = {
++const HIS: Record<string, Motion> = {
+   // ---------- chest ----------
+   bench: { props: ['bench', 'rack', 'bar'], yaw: 44, pitch: 27, ...lower(1700, 250, 1200, 450), ...offHooks(3.45), keys: [key(lying, { ...press2, grip: [3.45, 5, 11.62] }), key(lying, { ...press2, elbow: [0.9, -0.6, -0.5], grip: [3.45, 3.3, 7.45] })] },
+   closegrip: { props: ['bench', 'rack', 'bar'], yaw: 44, pitch: 27, ...lower(), ...offHooks(2), keys: [key(lying, { grip: [2, 5, 11.75], elbow: [0.4, -1, -0.3], thumb: IN }), key(lying, { grip: [2, 3.2, 7.45], elbow: [0.45, -1, -0.3], thumb: IN })] },
+@@ -265,6 +266,7 @@ export const MOTION: Record<string, Motion> = {
+     ],
+   },
+ }; // prettier-ignore
++export const MOTION: Record<string, Motion> = hers(HIS);
+ /** On top of something. */
+ function stand2(x: number, y: number, high: number): Foot {
+   return { ...stand(x, 0, y), z: high + 0.85 };
+diff --git a/src/moves/props.ts b/src/moves/props.ts
+index 844b76b..e0cd309 100644
+--- a/src/moves/props.ts
++++ b/src/moves/props.ts
+@@ -227,6 +227,7 @@ export const BLOBS: Partial<Record<MeshName, Blob[]>> = {
+     the picture below, so that he fills it. */
+ export const REACH: typeof BLOBS = {
+   barbell: [[8.5, 0, 0, 0.3], [-8.5, 0, 0, 0.3], [7, 0, 0, 2.3], [-7, 0, 0, 2.3]],
++  dumbbell: [[0.95, 0, 0, 0.8], [-0.95, 0, 0, 0.8]],
+   load: [[0.6, 0, 0, 2.3]],
+   pullbar: [[6.5, 0, HIGH, 0.4], [-6.5, 0, HIGH, 0.4]],
+   chair: [[1.6, 0, 0.4, 0.5], [-1.6, 0, 0.4, 0.5], [1.6, 2.2, 8.6, 0.6], [-1.6, 2.2, 8.6, 0.6]],
+diff --git a/src/studio.ts b/src/studio.ts
+index 4e0afa5..f60c26e 100644
+--- a/src/studio.ts
++++ b/src/studio.ts
+@@ -38,7 +38,10 @@ void main(){
+   vec3 flat_=normalize(cross(dFdx(P),dFdy(P))); n=normalize(mix(flat_,n,.8+.2*T.y)); // skin that was folded away opens as it likes: it looks where it lies
+   n=normalize(n+vec3(0.,0.,max(0.,.12-n.z))); // and in a fold a direction may point away from the eye: white specks
+ #endif
+-  float e=V.y, ao=V.z, furrow=V.w, cloth=T.x, mus=T.z, hip=T.w, lit=mus*step(.001,V.x);
++  float e=V.y, ao=V.z, furrow=V.w, cloth=T.x, mus=T.z, hair=0., lit=mus*step(.001,V.x), glow=0.;
++#ifdef HER
++  hair=T.w; glow=cloth*furrow*step(.001,V.x); furrow*=1.-cloth; // over a muscle the cloth says how far inside it a place is
++#endif
+   float fx=C.x, px=length(vec2(dFdx(fx),dFdy(fx))), py=length(vec2(dFdx(C.y),dFdy(C.y))), ep=length(vec2(dFdx(e),dFdy(e)))+1e-5;
+   // across the fibres: thick bundles that wander a little, and fine ones between them
+   float bend=fx+.030*sin(C.y*2.3+fx*3.1)+.012*sin(C.y*6.1+fx*7.);
+@@ -59,6 +62,10 @@ void main(){
+   vec3 c=mix(mix(skin,cold,mus),lime,lit); c=mix(c,mix(vec3(.008),vec3(.010,.024,.002),lit),deep*.92*mus);
+   float stitch=cloth*(1.-smoothstep(.006,.006+max(.004,ep),abs(e-.072)))*smoothstep(-.2,.3,sin(fx*62.))*(1.-smoothstep(.010,.030,px));
+   c=mix(c,vec3(.0105,.0110,.0125)*(1.+.8*knit+.6*row),cloth); c+=stitch*vec3(.030,.032,.036);
++#ifdef HER
++  c=mix(c,lime*(.50+.22*knit+.18*row),glow*.92);
++  c=mix(c,vec3(.0125,.0130,.0150),hair);
++#endif
+   // light
+   vec3 dif=vec3(.13,.14,.155)*(.6+.4*n.y);
+   float d1=dot(n,vec3(-.52,.60,.61)), d2=dot(n,vec3(.84,.16,.52)), d3=dot(n,vec3(.74,.30,-.60)), d4=dot(n,vec3(-.80,.22,-.56));
+@@ -66,6 +73,9 @@ void main(){
+   vec3 eyeTo=vec3(0.,0.,1.), r=reflect(-eyeTo,n); float f=pow(1.-max(n.z,0.),5.), open=ao*(1.-deep*.85);
+   vec3 sharp=room(r,mix(.34,.12,max(cloth,1.-mus))), wide=room(r,.55);
+   float s1=mix(.026+.42*f,.010+.14*f,cloth), s2=mix(.018+.18*f,.022+.26*f,cloth); s1*=mix(.75,1.,lit);
++#ifdef HER
++  s1=mix(s1,.020+.22*f,hair); s2=mix(s2,.034+.20*f,hair);
++#endif
+   vec3 o=c*dif*mix(ao*ao,ao,.35)+(sharp*s1+wide*s2)*open;
+   o+=lime*lit*(1.-deep)*.05*T.y;
+   o*=1.05; float m=max(o.r,max(o.g,o.b)); if(m>.62) o=mix(o*((.62+.38*(1.-exp(-(m-.62)/.38)))/m),vec3(.62+.38*(1.-exp(-(m-.62)/.38))),smoothstep(1.1,3.2,m)*.6);
+@@ -91,3 +101,5 @@ export function read(...names: string[]) {
+ }
+ /** The body that can move (src/moves/man.ts). */
+ export const readMan = () => read('body-light', 'man-bones') as Promise<Skin>;
++/** Hers: made as his is, by scripts/muscles_3d/her/ship.py. */
++export const readHer = () => read('her-body', 'her-bones') as Promise<Skin>;
