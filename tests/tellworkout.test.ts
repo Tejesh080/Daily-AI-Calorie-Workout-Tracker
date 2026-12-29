@@ -355,6 +355,23 @@ describe('on Train', () => {
   });
 });
 
+describe('the + menu', () => {
+  // The owner, 29 December 2026: "AI which logs automatically? When I said to it, I couldn't find that at all". It stood on Train alone.
+  it('asks “What did you train?” under “What did you eat?”, for the day that is open', async () => {
+    const quick = await import('../src/views/quick'),
+      day = await import('../src/views/today'),
+      h = () => quick.quickSheet().body;
+    expect(h().indexOf('What did you train?')).toBeGreaterThan(h().indexOf('What did you eat?'));
+    expect(h().indexOf('What did you train?')).toBeLessThan(h().indexOf('class="qgrid"'));
+    expect(h().match(/data-act="tellopen"/g)).toHaveLength(1);
+    expect(h()).toContain('data-act="tellopen">');
+    app.go('today');
+    day.showDay(addDays(T, -2));
+    expect(h()).toContain(`data-act="tellopen" data-k="${addDays(T, -2)}">`);
+    day.showDay(null);
+  });
+});
+
 it('gives the title of the sum a line of its own at large text: "workout" had broken in two', async () => {
   const { readFileSync } = await import('node:fs');
   expect(readFileSync('src/styles.css', 'utf8')).toContain('.bigtext #tlsum .akt{display:block}');

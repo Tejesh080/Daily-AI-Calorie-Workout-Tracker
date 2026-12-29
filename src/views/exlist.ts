@@ -2,7 +2,7 @@
 // part of Train, a workout that gets one more or another one, a workout put together from nothing, and the plan (owner, 29 December
 // 2026: "why does it feel so hard to find a workout search for a workout and then log it properly").
 import { S, act, keepFocus } from '../app';
-import { commonExercise, commonOf, knownExercise, sportOf } from '../data/names';
+import { commonExercise, commonOf, knownExercise, saysWorkout, sportOf } from '../data/names';
 import { findMoves, howManyMoves, lastTimes, ownMoves, perMuscle, type Filter, type LastTime } from '../exsearch';
 import { exThumb } from '../illustrations';
 import { boxToTop } from '../keyboard';
@@ -51,7 +51,7 @@ export function moveRow(k: string, doing: string, small: string, o: { on?: boole
 }
 
 /** A walk or a sport that was looked for among the exercises: it is logged in minutes, from here (“running” found nothing until 29 December 2026). */
-const sportRow = (name: string) => `<div class="res exsport"><button class="ri to expic" data-act="actfor" data-k="${esc(name)}">${sportIcon(name)}<b>${esc(name)}</b><small>Walk or sport, logged in minutes</small>${goSvg}</button></div>`;
+const sportRow = (name: string) => `<div class="res exsport"><button class="ri to expic" data-act="actfor" data-k="${esc(name)}">${sportIcon(name)}<b>${esc(name)}</b><small>${saysWorkout(name) ? 'Logged in minutes' : 'Walk or sport, logged in minutes'}</small>${goSvg}</button></div>`;
 
 const howMany = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`;
 /** The exercises that were done last: most of what is logged is one of them. */

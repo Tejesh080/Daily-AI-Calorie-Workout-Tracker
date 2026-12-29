@@ -224,6 +224,9 @@ export const SPORTS: readonly (readonly [name: string, ...words: string[]])[] = 
   ['Tennis'], ['Table tennis', 'ping pong'], ['Squash'], ['Volleyball'], ['Basketball'], ['Hockey'], ['Kabaddi'], ['Boxing', 'kickboxing', 'punching bag'], ['Karate', 'martial arts', 'taekwondo', 'judo'], ['Pilates'], ['HIIT', 'circuit training', 'crossfit'],
 ]; // prettier-ignore
 
+/** What is logged in minutes and is a workout all the same: "Home workout", the "Strength workout" of a watch. */
+export const saysWorkout = (name: string): boolean => /\b(work-?out|strength|weight ?lifting|weights|gym|hiit|crossfit|boot camp|(circuit|interval|cross) training)\b/i.test(name);
+
 /** A name without its capitals, spaces and marks, and without a plural: "Push-ups" and "pushup" are the same. */
 export const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/s$/, '');
 const KNOWN = new Map([...Object.entries(ALIAS), ...Object.entries(LIB).map(([k, e]) => [e.n, k])].map(([n, k]) => [plain(n), k]));

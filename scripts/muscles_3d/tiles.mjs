@@ -2,7 +2,7 @@
 // src/objects/muscles/NAME.webp  one muscle close up, 264 px square on nothing: for "By muscle", and beside an exercise without a movement
 // src/objects/bodymap.webp       the whole body from the front and from the back, and each muscle by itself to lay over it (src/views/bodymap.ts):
 //                                eleven places wide (the body, then the muscles in the order of GROUPS), front above back
-// Run it again after the body was changed (tests/bodymap.test.ts looks at both). About half a minute.
+// Run it again after the body was changed (tests/trainlook.test.ts looks at both). About half a minute.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { open, root } from '../moves/page.mjs';
 

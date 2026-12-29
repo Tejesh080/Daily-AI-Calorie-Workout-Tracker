@@ -303,7 +303,7 @@ describe('the space between things before Chrome 84, which brought it for rows a
     expect(added.filter((r) => /grid|tight|pill|wide/.test(r))).toEqual([]); // a grid had its space all along
   });
 
-  it('turns with a tile that lies down: "Log an activity" touched its picture and stood lower than it', () => {
+  it('turns with a tile that lies down: "Log a walk or sport" touched its picture and stood lower than it', () => {
     const added = run('80', false, sheet);
     expect(added).toContain('.tile>*+*{margin-top:10px}');
     expect(added).toContain('.tile:last-child>*:not(:last-child){margin-right:12px}');

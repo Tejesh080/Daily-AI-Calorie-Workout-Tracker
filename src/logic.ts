@@ -4,6 +4,7 @@ import { add, dietOf, nutrientGaps, proteinTarget, val, withProtein, zero, type 
 import { moveOf, touched, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, uid } from './util';
 import { planFor, scalePlanDay, type PlanMeal } from './data/plan';
+import { saysWorkout } from './data/names';
 import { OLD_NAMES, PROG, blocks, canDo, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
 import { cleanName, exOf, loggedBack, planOf, programme } from './session';
 import { noteUse } from './usage';
@@ -238,12 +239,13 @@ export { wEntries, avg7, weeklyRate, stalled, type WEntry } from './trend';
 export const sessions = (): Session[] =>
   Object.values(S.lifts).sort((a, b) => (b.date + (b.t0 || 0)).localeCompare(a.date + (a.t0 || 0)));
 
-/** The dates in the last seven days (ending on the given day) with at least one finished session. A day counts once however many it has. */
+/** A finished session that counts for what this person set out to do: a workout, or, for someone who walks, whatever they did. The one test for every number of workouts in the app. */
+export const isTraining = (s: Session): boolean => !!s.done && (moveOf(S.prefs) === 'walk' || isWorkout(s));
+
+/** The dates in the last seven days (ending on the given day) with at least one of those. A day counts once however many it has. */
 export function trainedDates(d: string): Set<string> {
-  const from = addDays(d, -6),
-    // The phone notes a walk to the shop by itself: for someone who trains that is not a workout.
-    byItself = (s: Session) => s.hc && s.name === 'Walk' && moveOf(S.prefs) !== 'walk';
-  return new Set(sessions().filter((s) => s.done && !byItself(s) && s.date >= from && s.date <= d).map((s) => s.date));
+  const from = addDays(d, -6);
+  return new Set(sessions().filter((s) => isTraining(s) && s.date >= from && s.date <= d).map((s) => s.date));
 }
 
 /**
@@ -255,7 +257,7 @@ export function trainedLine(d: string): string {
   const n = trainedDates(d).size,
     walk = moveOf(S.prefs) === 'walk',
     days = workoutDays(S.prefs).length;
-  if (!n) return `No ${walk ? 'walk or sport' : 'workouts'} ${sessions().some((s) => s.done) ? 'in the last 7 days' : 'logged yet'}`;
+  if (!n) return `No ${walk ? 'walk or sport' : 'workouts'} ${sessions().some(isTraining) ? 'in the last 7 days' : 'logged yet'}`;
   if (walk) return `Walk or sport on ${n} of the last 7 days`;
   return `${n}${n <= days ? ` of ${days}` : ''} workout${n === 1 && n > days ? '' : 's'} in the last 7 days`;
 }
@@ -304,10 +306,15 @@ export function sessionName(s: Session): string {
  * saves may not, and PROG or the person's programme still knows the session key.
  */
 export const isGymSession = (s: Session): boolean => !!(s.plan || PROG[s.day] || programme().s[s.day]);
+/**
+ * Whether a session is a workout wherever workouts are counted, coloured or marked. A walk or a sport is none: it has its own colour and its own minutes. Until 29 December 2026 each
+ * place had its own answer: with a game of badminton it said "3 of 4 workouts" at the top of Train and "1 of 4" in the week below, and with a walk the phone had counted by itself
+ * "5 of 4 workouts" in Progress. For someone who walks, all that is logged in minutes stands together.
+ */
+export const isWorkout = (s: Session): boolean => isGymSession(s) || (moveOf(S.prefs) !== 'walk' && saysWorkout(s.name ?? ''));
 
 /**
- * Logs something other than a gym session (a walk, a run, a sport, a home workout) as a finished session, so it
- * counts for the week. Returns null when the name is empty or the minutes are not between 1 and 600.
+ * Logs something other than a gym session (a walk, a run, a sport, a home workout) as a finished session, in minutes. Returns null when the name is empty or the minutes are not between 1 and 600.
  */
 export function logActivity(date: string, name: string, min: number, now = Date.now()): Session | null {
   const n = cleanName(name);

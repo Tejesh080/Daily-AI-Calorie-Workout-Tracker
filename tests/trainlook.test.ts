@@ -24,6 +24,7 @@ const { mainMuscle, musclePic } = await import('../src/musclepics');
 const { burnShort } = await import('../src/burn');
 const { activeDays, monday, trainWeeks } = await import('../src/trainstats');
 const { dial } = await import('../src/views/things');
+const quick = await import('../src/views/quick');
 
 const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const T = today(),
@@ -140,6 +141,9 @@ describe('a drawing for every sport', () => {
   });
   it('is not read out, and its licence is in the app', () => {
     expect(sportIcon('Walk')).toMatch(/^<span class="spi" aria-hidden="true"/);
+    // A workout logged in minutes has the dumbbell and the green of a workout, as it is counted; the walk of the + menu is the one of Train.
+    for (const n of ['Home workout', 'Strength workout', 'Morning gym']) expect(sportIcon(n), n).toMatch(/^<span class="spi wk" aria-hidden="true" data-i="(home|sets)"/);
+    expect(quick.QUICK.find((x) => x.act === 'qactivity')).toMatchObject({ icon: sportIcon('Walk'), c: 'water' });
     expect(facts({ sets: '4 sets' })).toMatch(/<svg[^>]*aria-hidden="true"/);
     const licence = readFileSync('public/licences.html', 'utf8');
     expect(licence).toContain('Phosphor Icons');
@@ -247,11 +251,17 @@ describe('this week', () => {
     expect(week()).toBe(`This week 0 of 4 workouts ${days2} 0 Sets last week 1 0 min Workouts last week 45`);
   });
   it('is a tick once all of them are done, and says it plainly when there were more', () => {
-    keep(...[0, 1, 2, 3].map((i) => gym(`g${i}`, T, { bench: [set(60, 8)] })));
+    const now = T;
+    vi.setSystemTime(new Date(`${addDays(MON, 5)}T18:00`)); // Saturday
+    keep(...[0, 1, 2, 3].map((i) => gym(`g${i}`, addDays(MON, i), { bench: [set(60, 8)] })));
     expect(week()).toMatch(/^This week 4 of 4 workouts 1,920 kg lifted in all 4 Sets/);
     expect(trainProgress()).toMatch(/<span class="c done"><svg/);
-    keep(...[0, 1, 2, 3, 4].map((i) => gym(`g${i}`, T, { bench: [set(60, 8)] })));
+    keep(...[0, 1, 2, 3, 4].map((i) => gym(`g${i}`, addDays(MON, i), { bench: [set(60, 8)] })));
     expect(week()).toMatch(/^This week 5 workouts, 4 planned /);
+    // Two on one day are one of the four days that were planned.
+    keep(...[0, 0, 1].map((n, i) => gym(`g${i}`, addDays(MON, n), { bench: [set(60, 8)] })));
+    expect(week()).toMatch(/^This week 2 of 4 workouts 1,440 kg lifted in all /);
+    vi.setSystemTime(new Date(`${now}T18:00`));
   });
   it('has no ring where no workout is planned', () => {
     S().prefs.gymDays = [];
@@ -265,6 +275,13 @@ describe('this week', () => {
     expect(week()).toBe('This week 50 min of walks and sport 1 day Last week: 2 times, 105 min');
     expect(activeDays(T)).toBe(1);
     expect(read(trainProgress())).toContain('Minutes a week');
+    // One workout, some weeks ago: the walks stayed away and "0 workouts" stood there for the next eight weeks (29 December 2026).
+    keep(walk('a', T, 30), walk('b', T, 20), gym('g', addDays(MON, -20), { bench: [set(60, 8)] }));
+    expect(week()).toBe('This week 50 min of walks and sport 1 day');
+    expect(sinceLine(T)).toBe('2 walks and sports so far');
+    keep(gym('g', T, { bench: [set(60, 8)] }));
+    expect(week()).toMatch(/^This week 1 workout 480 kg lifted in all 1 Sets/);
+    expect(sinceLine(T)).toBe('1 workout so far');
   });
   it('is one ring in as many parts as there are workouts to do', () => {
     expect((dial('x', 0.5, 'var(--pro)', '', 4).match(/<path transform="rotate/g) ?? []).length).toBe(4);
@@ -273,7 +290,7 @@ describe('this week', () => {
   });
   it('knows how long the workouts took, where that is known', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }), gym('h', T, { bench: [set(60, 8)] }, { t1: undefined }));
-    expect(trainWeeks(T, 1)[0]).toMatchObject({ gym: 2, took: 45 });
+    expect(trainWeeks(T, 1)[0]).toMatchObject({ gym: 1, sets: 2, took: 45 });
   });
   it('has the weeks beside each other from the second one on: before that there is nothing to compare', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }));
@@ -281,8 +298,15 @@ describe('this week', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }), gym('b', addDays(MON, -5), { bench: [set(60, 8), set(60, 8)] }));
     const h = trainProgress();
     expect(h).toContain('Sets a week');
-    // The column of a week is as high as its sets, and a week without any has none.
-    expect([...h.matchAll(/<i style="height:(\d+)%"><\/i>/g)].map((m) => +m[1])).toEqual([100, 50]);
+    // The column of a week is as high as its sets, and a week without any has none. The best one leaves room for its surface.
+    const high = (x: string) => [...x.matchAll(/<i style="height:(\d+)%"><\/i>/g)].map((m) => +m[1]);
+    expect(high(h)).toEqual([94, 47]);
+    expect(h).toContain('<div class="w8" aria-hidden="true">');
+    // Minutes of walks are in the colour of walks.
+    S().prefs.move = 'walk';
+    keep(walk('a', T, 30), walk('b', addDays(MON, -5), 60));
+    expect(high(trainProgress())).toEqual([94, 47]);
+    expect(trainProgress()).toContain('<div class="w8 sea" aria-hidden="true">');
   });
 });
 

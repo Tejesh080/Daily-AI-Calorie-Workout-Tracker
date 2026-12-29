@@ -1,4 +1,4 @@
-import { sportOf } from '../data/names';
+import { saysWorkout, sportOf } from '../data/names';
 import { esc } from '../util';
 
 // A small drawing for each walk and sport, beside its name (owner, 29 December 2026: "all I can see is that animated man green radium color buttons and
@@ -25,15 +25,16 @@ const PATH = {
   fire: 'M177.62,159.6a52,52,0,0,1-34,34,12.2,12.2,0,0,1-3.6.55,12,12,0,0,1-3.6-23.45,28,28,0,0,0,18.32-18.32,12,12,0,0,1,22.9,7.2ZM220,144a92,92,0,0,1-184,0c0-28.81,11.27-58.18,33.48-87.28a12,12,0,0,1,17.9-1.33L107.07,74.5,127,19.89a12,12,0,0,1,18.94-5.12C168.2,33.25,220,82.85,220,144Zm-24,0c0-41.71-30.61-78.39-52.52-99.29l-20.21,55.4a12,12,0,0,1-19.63,4.5L80.71,82.36C67,103.38,60,124.06,60,144a68,68,0,0,0,136,0Z',
 } as const; // prettier-ignore
 type Icon = keyof typeof PATH;
-/** By the names of SPORTS (src/data/names.ts). What has none of its own gets the heart. */
+/** By the names of SPORTS (src/data/names.ts). What has none of its own gets the heart, or the dumbbell where it is called a workout. */
 const OF: Record<string, Icon> = {
   Walk: 'walk', Treadmill: 'walk', Hike: 'hike', Trek: 'hike', Run: 'run', Cycle: 'bike', Cricket: 'cricket', Badminton: 'racquet', Tennis: 'racquet', 'Table tennis': 'racquet', Squash: 'racquet', Football: 'ball',
   Swim: 'swim', Yoga: 'yoga', Pilates: 'yoga', 'Surya namaskar': 'sun', 'Home workout': 'home', Stairs: 'stairs', 'Stair climber': 'stairs', Basketball: 'hoop', Volleyball: 'volley',
 }; // prettier-ignore
 /** The drawing for an activity as somebody called it: "Evening walk with Amma" is a walk. */
 export function sportIcon(name: string): string {
-  const known = OF[name] ?? OF[sportOf(name)?.name ?? ''] ?? OF[name.split(/\s+/).map((w) => sportOf(w)).find((x) => x?.whole)?.name ?? ''];
-  return `<span class="spi" aria-hidden="true" data-i="${esc(known ?? 'heart')}"><svg viewBox="0 0 256 256"><path d="${PATH[known ?? 'heart']}"/></svg></span>`;
+  const work = saysWorkout(name),
+    i = OF[name] ?? OF[sportOf(name)?.name ?? ''] ?? OF[name.split(/\s+/).map((w) => sportOf(w)).find((x) => x?.whole)?.name ?? ''] ?? (work ? 'sets' : 'heart');
+  return `<span class="spi${work ? ' wk' : ''}" aria-hidden="true" data-i="${esc(i)}"><svg viewBox="0 0 256 256"><path d="${PATH[i]}"/></svg></span>`;
 }
 
 /** How many sets, how long and how many calories, each with its drawing in the colour it has everywhere in Train: sets lime, time periwinkle, calories orange-red. What is empty is left out. */

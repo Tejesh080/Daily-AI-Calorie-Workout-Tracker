@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ACT as ActMap } from '../src/app';
+import { TELL_WORKOUT } from '../src/config';
 import { defaultState } from '../src/state';
 
 vi.mock('../src/app', async (orig) => {
@@ -66,6 +67,7 @@ describe('the + menu', () => {
     expect(h.indexOf('What did you eat?')).toBeLessThan(h.indexOf('data-act="qsearch"'));
     expect(h).toContain('data-act="qsnap"');
     expect(h).not.toContain('PRO');
+    expect(h.includes('What did you train?')).toBe(TELL_WORKOUT); // never offered before it works
     for (const a of ['qsearch', 'qscan', 'qweight', 'qwater', 'qsteps', 'qtrain', 'qactivity']) expect(h).toContain(`data-act="${a}"`);
   });
   it('leads with "What did you eat?" when AI logging is on, and offers snap and describe only there', () => {

@@ -1,6 +1,7 @@
 import { AiError, aiReady, askWorkout, fitSaid, wakeAi } from '../ai';
 import { act, closeSheet, drawSheet, forms, newDay, openSheet, partOf, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { pill, refuse } from '../feedback';
+import { saysWorkout } from '../data/names';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { forDayLabel, pickedDay } from '../foodlog';
 import { aura } from '../glass';
@@ -142,7 +143,7 @@ function moveRow(m: TellMove, i: number) {
     open = T.open === i && m.keep;
   return `<li class="akrow${m.keep ? '' : ' off'}" id="tlr${i}"><button class="akhd" data-act="tellopenrow" data-k="${i}" aria-expanded="${open}">${exThumb(m.k, n)}<span class="akn"><b>${esc(n)}</b><small class="num" id="tls${i}">${m.keep ? esc(setsOf(m)) : 'Left out. Tap to put it back'}</small></span><span class="akk num"><b id="tln${i}">${m.sets.length}</b><small>set${m.sets.length === 1 ? '' : 's'}</small><i class="akch">${chev}</i></span></button><div id="tla${i}">${askHtml(m, i)}</div>${open ? setsHtml(m, i) : ''}</li>`;
 }
-const otherSays = (o: TellOther) => (o.keep && !o.min ? '<span class="tlq">How long was it?</span>' : 'Walk or sport');
+const otherSays = (o: TellOther) => (o.keep && !o.min ? '<span class="tlq">How long was it?</span>' : saysWorkout(o.name) ? 'Logged in minutes' : 'Walk or sport');
 const otherRow = (o: TellOther, i: number) => `<li class="akrow${o.keep ? '' : ' off'}"><div class="akhd tlact">${sportIcon(o.name)}<span class="akn"><b>${esc(o.name)}</b><small id="tlo${i}">${otherSays(o)}</small></span><label class="tlmin"><span class="sr">Minutes of ${esc(o.name.toLowerCase())}</span><input data-tl="${i}|act|min" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${o.min}"${o.keep ? '' : ' disabled'}><small>min</small></label></div><button type="button" class="link tlout" data-act="tellact" data-k="${i}">${o.keep ? 'Leave this out' : 'Put it back'}</button></li>`;
 
 const saveHtml = () => {

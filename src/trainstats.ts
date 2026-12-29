@@ -1,12 +1,12 @@
 // What the workouts add up to, week by week, for the progress part of Train.
-import { isGymSession, sessions } from './logic';
+import { isGymSession, isWorkout, sessions } from './logic';
 import { planOf, sessionProgress, tookMinutes } from './session';
 import { addDays, dowOf } from './util';
 
 export interface TrainWeek {
   /** Its Monday. */
   mon: string;
-  /** Workouts, with their sets, the kilos moved in them and the minutes they took, where that is known. */
+  /** The days with a workout, each once however many it had, as everywhere; with their sets, the kilos moved in them and the minutes they took, where that is known. */
   gym: number;
   sets: number;
   kg: number;
@@ -21,13 +21,19 @@ export const monday = (d: string) => addDays(d, -dowOf(d));
 export function trainWeeks(t: string, n: number): TrainWeek[] {
   const last = monday(t),
     out = Array.from({ length: n }, (_, i): TrainWeek => ({ mon: addDays(last, 7 * (i - n + 1)), gym: 0, sets: 0, kg: 0, took: 0, acts: 0, min: 0 })),
-    at = new Map(out.map((w) => [w.mon, w]));
+    at = new Map(out.map((w) => [w.mon, w])),
+    days = new Set<string>();
   for (const s of sessions()) {
     const w = s.done && at.get(monday(s.date));
     if (!w) continue;
-    if (isGymSession(s)) {
+    if (isWorkout(s)) {
+      if (!days.has(s.date)) w.gym++;
+      days.add(s.date);
+      if (!isGymSession(s)) {
+        w.took += s.min ?? 0;
+        continue;
+      }
       const p = sessionProgress(s, planOf(s));
-      w.gym++;
       w.sets += p.done;
       w.kg += p.volume;
       w.took += tookMinutes(s) ?? 0;
@@ -48,7 +54,7 @@ export function trainedDays(month: string): Map<string, { gym: boolean; act: boo
   for (const s of sessions()) {
     if (!s.done || !s.date.startsWith(month)) continue;
     const d = out.get(s.date) ?? { gym: false, act: false };
-    d[isGymSession(s) ? 'gym' : 'act'] = true;
+    d[isWorkout(s) ? 'gym' : 'act'] = true;
     out.set(s.date, d);
   }
   return out;

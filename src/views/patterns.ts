@@ -1,6 +1,6 @@
 import { S } from '../app';
 import { entryName } from '../foods';
-import { sessions } from '../logic';
+import { isTraining, sessions } from '../logic';
 import { ofKind, quarter } from '../menu';
 import { lower } from '../names';
 import { byMeal, byWeekday, weekFocus, WEEKS_BACK, type Focus } from '../patterns';
@@ -65,8 +65,8 @@ export function focusHtml() {
   return `<div class="ckfoc"><p>${w.text}</p>${w.act ? `<button class="ghost wide" data-act="${w.act}" data-k="${w.k}">${w.label}</button>` : ''}</div>`;
 }
 
-/** On how many of the last 30 days there was a workout or an activity, and how many in each of the last four weeks; the two days before those count with the oldest, so the weeks add up to the 30 days. */
+/** On how many of the last 30 days there was a workout, or for someone who walks a walk or sport, and how many in each of the last four weeks; the two days before those count with the oldest, so the weeks add up to the 30 days. */
 export function trained30(t = today()) {
-  const days = [...new Set(sessions().filter((s) => s.done && s.date > addDays(t, -30) && s.date <= t).map((s) => s.date))];
+  const days = [...new Set(sessions().filter((s) => isTraining(s) && s.date > addDays(t, -30) && s.date <= t).map((s) => s.date))];
   return { n: days.length, weeks: [3, 2, 1, 0].map((w) => days.filter((d) => d > addDays(t, w === 3 ? -30 : -7 * (w + 1)) && d <= addDays(t, -7 * w)).length) };
 }

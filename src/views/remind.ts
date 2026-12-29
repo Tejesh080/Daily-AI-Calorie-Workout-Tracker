@@ -38,7 +38,8 @@ export async function syncReminders() {
     const plan = planReminders(new Date(), prefs, workoutDays(S.prefs), programme().s[nextDay()].n, (d) => ({
       weighed: S.weights[d] != null,
       logged: S.days[d]?.e.length ?? 0,
-      trained: sessions().some((s) => s.done && s.date === d),
+      // Whoever played badminton is left alone for the day. A walk the phone counted by itself does not call the reminder off.
+      trained: sessions().some((s) => s.done && s.date === d && !(s.hc && s.name === 'Walk')),
     }));
     await scheduleReminders(plan);
   } catch (e) {

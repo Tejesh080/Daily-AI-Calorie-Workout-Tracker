@@ -79,7 +79,7 @@ describe('the + menu', () => {
     const body = q.quickSheet().body;
     expect(body).toContain('<b>Log water</b>');
     expect(body).toContain('<b>Log steps</b>');
-    expect(readFileSync('index.html', 'utf8')).toContain('aria-label="Add: food, weight, water, steps or activity"');
+    expect(readFileSync('index.html', 'utf8')).toContain('aria-label="Add: food, weight, water, steps or a workout"');
   });
   it('takes someone in the middle of a workout to it, instead of offering to start one', async () => {
     const q = await load(() => import('../src/views/quick'));

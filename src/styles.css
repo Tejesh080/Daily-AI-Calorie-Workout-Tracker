@@ -614,7 +614,7 @@ details.card>summary{margin:-4px 0}
 .kind:active{transform:scale(var(--press))}
 .kind .dpic{display:block;width:78px;height:78px;margin:0 0 8px;border-radius:50%}
 .kind span{display:block;overflow-wrap:break-word}
-.eh+.chips{margin-top:8px}
+.eh+.chips,.eh+#tlday{margin-top:8px}
 .xpicks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .chip.pickp{position:relative;display:inline-flex;align-items:center;gap:5px;padding:0 12px}
 .pickp select{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--fs-input);cursor:pointer}
@@ -1422,6 +1422,7 @@ video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;o
 /* The light of what a tile is for, in its corner: food, water, body, training. */
 .qt .qi{display:flex}
 .qt .qi svg{width:26px;height:26px;fill:none;stroke:color-mix(in srgb,var(--c) 82%,var(--ink));stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.qt .qi .spi{width:26px;height:26px;color:var(--c)}.qt .qi .spi svg{fill:currentColor;stroke:none}
 .qt b{display:block;font-size:calc(min(var(--fs-note) * var(--ts,1), 8.2vw) / var(--ts,1));font-weight:var(--wm);line-height:1.25}
 .qt small{display:block;font-size:var(--fs-note);line-height:1.25}
 
@@ -1852,6 +1853,8 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .expic>b{grid-column:2}
 .ri.expic>small{grid-column:2}
 .ri.expic>svg.go{grid-column:3}
+/* The narrowest phone with the largest text: the words get the room of the picture, or "Bodyweight" breaks in two. */
+@media (max-width:340px){.hugetext .ri.expic{grid-template-columns:minmax(0,1fr) auto}.hugetext .ri.expic>.exthumb{display:none}.hugetext .ri.expic>b,.hugetext .ri.expic>small{grid-column:1}.hugetext .ri.expic>svg.go,.hugetext .ri.expic>.exin{grid-column:2}}
 /* ---------- Train by day, progress and exercises (29 December 2026) ---------- */
 /* The body with the muscles of a workout lit on it, from the front and from the back: one picture with a layer for each muscle (src/views/bodymap.ts). */
 .bmap{--h:58px;flex:none;display:flex;height:var(--h)}
@@ -1876,7 +1879,7 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .dcard .nxt{margin-bottom:12px}
 /* A walk or a sport by its drawing. */
 .spi{flex:none;display:grid;place-items:center;width:44px;height:44px;color:var(--water)}
-.spi svg{width:28px;height:28px;fill:currentColor}
+.spi svg{width:28px;height:28px;fill:currentColor}.spi.wk{color:var(--pro)}
 .pastw>.spi{width:58px}
 .actrow .spi,.chip .spi{width:22px;height:22px}
 .actrow .spi svg,.chip .spi svg{width:22px;height:22px}
@@ -1953,7 +1956,7 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .exin{grid-row:1/3;grid-column:3;align-self:center;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc)}
 .exin svg{width:16px;height:16px;fill:none;stroke:var(--acc-ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .exin.off{background:none;border:2px solid var(--line)}
-.pickn{margin:0 0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pickn{margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .exownb{margin-top:14px;white-space:normal;padding:10px 16px}
 .row.del+.exf{margin-top:14px}
 /* An exercise that is still to come is one line with its picture; only the one to do now has its boxes. */
@@ -1971,7 +1974,10 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .w8>span{display:flex;flex-direction:column;align-items:center;gap:6px}
 .w8 b{font-size:calc(var(--fs-label) * min(var(--ts,1),1.15) / var(--ts,1));font-weight:var(--ws);color:var(--mute);line-height:1}
 .w8t{display:flex;align-items:flex-end;width:100%;max-width:30px;height:104px;border-radius:var(--rp);overflow:hidden;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well)}
-.w8t i{display:block;width:100%;border-radius:var(--rp);background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,.55) 26%,rgba(255,255,255,.1) 52%,rgba(0,0,0,.16)),#C9F232;transform-origin:bottom}
+.w8t i{display:block;position:relative;width:100%;background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,.55) 26%,rgba(255,255,255,.1) 52%,rgba(0,0,0,.16)),var(--l,#C9F232);transform-origin:bottom}
+/* The surface of what is in the glass, seen a little from above: it is right at every height, where a round end made a sliver of a small week. */
+.w8t i::before{content:'';position:absolute;left:0;right:0;top:-4px;height:8px;border-radius:50%;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,.75) 40%,rgba(255,255,255,.15)),var(--l,#C9F232)}
+.w8.sea{--l:#35C7DC} /* minutes of walks and sport, in their colour */
 .w8 .on b{color:var(--ink);font-weight:var(--wm)}
 .w8f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:6px 0 0;font-size:var(--fs-label);color:var(--mute)}
 /* A month: a disc had a workout, a ring a walk or sport. The dot is under today. */
@@ -2066,6 +2072,8 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--acc);color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .qask:active,.qcam:active{transform:scale(var(--press))}
 .card.tellc{padding:0;margin:12px 0}.qask.tell{width:100%;background:none;color:var(--ink);box-shadow:none}
+/* In the + menu the workout stands under the meal, as near to it as the tiles are to each other. */
+.qai+.tellc{margin:-4px 0 8px}
 .qask.tell small{color:var(--mute);opacity:1}
 /* "Tell it your workout" (src/views/tell.ts): the food check screen with an exercise's picture, and its sets inside a row. */
 .tlist .akhd{flex-wrap:nowrap}.tlist .akn{flex:1 1 0}

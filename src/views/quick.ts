@@ -3,7 +3,9 @@ import { openActivity } from './train';
 import { barcodeWay, codeSvg, openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
 import { aiReady } from '../ai';
-import { aiFirst } from './aifirst';
+import { TELL_WORKOUT } from '../config';
+import { aiFirst, tellFirst } from './aifirst';
+import { sportIcon } from './sporticons';
 import { aiOffered, openAi, openPro } from './pro';
 import { openWeight } from './weight';
 import { openWater } from './water';
@@ -39,7 +41,7 @@ export const QUICK: Tile[] = [
   { act: 'qwater', name: 'Log water', sub: '', icon: I('<path d="M12 3.5c3.2 4.1 5.5 7.2 5.5 10.2a5.5 5.5 0 0 1-11 0c0-3 2.3-6.1 5.5-10.2Z"/>'), c: 'water' },
   { act: 'qsteps', name: 'Log steps', sub: '', icon: I('<path d="M8 3.5c1.6 0 2.5 1.9 2.5 4.3S9.6 11.5 8 11.5 5.5 10.2 5.5 7.8 6.4 3.5 8 3.5ZM6 14h4v1.5a2 2 0 0 1-4 0ZM16 8c1.6 0 2.5 1.9 2.5 4.3S17.6 16 16 16s-2.5-1.3-2.5-3.7S14.4 8 16 8ZM14 18.5h4V20a2 2 0 0 1-4 0Z"/>'), c: 'pro' },
   { act: 'qtrain', name: 'Start workout', sub: '', icon: I('<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'), c: 'fat' },
-  { act: 'qactivity', name: 'Log a walk or sport', sub: '', icon: I('<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>'), c: 'fat' },
+  { act: 'qactivity', name: 'Log a walk or sport', sub: '', icon: sportIcon('Walk'), c: 'water' }, // drawn and coloured as on Train
 ];
 
 /** A tile's name where it depends: a workout that is open is not started again, and Safari cannot scan. */
@@ -50,7 +52,8 @@ export const quickSheet = () => ({
   // On a day other than today, say so before anything is logged.
   sub: esc(forDayLabel(logDay(), today())) || undefined,
   // Someone who walks has no workout to start, only activities to log.
-  body: `${aiOffered() ? aiFirst() : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
+  // The AI is found here for a workout too, not only on Train (owner, 29 December 2026: “AI which logs automatically? … I couldn't find that at all”).
+  body: `${aiOffered() ? `${aiFirst()}${TELL_WORKOUT ? tellFirst(logDay() === today() ? '' : logDay()) : ''}` : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
     (t) => `<button class="card qt" data-act="${t.act}" style="--c:var(--${t.c})"><span class="qi">${t.icon}</span><span><b>${tileName(t)}</b>${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
   ).join('')}</div>`,
 });

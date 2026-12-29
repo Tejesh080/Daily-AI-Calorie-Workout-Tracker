@@ -17,7 +17,7 @@ export interface CheckInInput {
   /** What was logged on a day: energy, protein and the number of entries. */
   eaten: (d: string) => { kcal: number; protein: number; n: number };
   es: WEntry[];
-  /** Dates of finished workouts and activities. A day with several counts once, as everywhere else. */
+  /** Dates of what counts as training (`isTraining()`). A day with several counts once, as everywhere else. */
   workouts: string[];
   planned: number;
   /** When the target last changed, by the check-in or by hand. */

@@ -6,7 +6,7 @@ import { S, act, drawSheet, drawTab, leavers, openSheet, render, save, sheetClos
 import { refuse } from '../feedback';
 import { comeFrom } from '../effects';
 import { liftHistory, liftSets } from '../history';
-import { firstDay, isGymSession, sessions } from '../logic';
+import { firstDay, isGymSession, isWorkout, sessions } from '../logic';
 import { MAIN_LIFTS } from '../data/workouts';
 import { exOf } from '../session';
 import { MAX_LIFTS, moveOf, workoutDays } from '../state';
@@ -121,7 +121,8 @@ function weekCard(t = today()) {
   const all = trainWeeks(t, WEEKS),
     now = all[WEEKS - 1],
     last = all[WEEKS - 2],
-    gym = all.some((w) => w.gym),
+    // Someone who walks has their walks here, not "0 workouts" for the eight weeks after the one time they lifted something.
+    gym = all.some((w) => w.gym) && !(moveOf(S.prefs) === 'walk' && all.some((w) => w.acts)),
     planned = workoutDays(S.prefs).length,
     left = 7 - dowOf(t), // today is one of them
     days = activeDays(t);
@@ -129,7 +130,7 @@ function weekCard(t = today()) {
     mid = (n: string, small: string) => `<span class="c"><b class="num">${n}</b><small>${small}</small></span>`;
   if (!gym)
     return `<div class="card hero wkc"><h2>This week</h2><div class="nxt"><div>${big(fmt(now.min), `min of walks and sport`)}</div>${dial('wk-days', days / 7, 'var(--water)', mid(String(days), days === 1 ? 'day' : 'days'), 7)}</div>
-  ${last.acts ? `<p class="note num">Last week: ${many(last.acts, 'time')}, ${fmt(last.min)}&nbsp;min</p>` : ''}</div>${weeksCard(all, false)}`;
+  ${last.acts ? `<p class="note num">Last week: ${many(last.acts, 'time')}, ${fmt(last.min)}&nbsp;min</p>` : ''}</div>${weeksCard(all, 'Minutes', (w) => w.min, ' sea')}`;
   const ring = planned ? dial('wk-gym', now.gym / planned, 'var(--pro)', now.gym >= planned ? `<span class="c done">${tickSvg}</span>` : mid(String(left), left === 1 ? 'day left' : 'days left'), planned) : '';
   /** One meter: what it is now, against last week. */
   const meter = (id: string, name: string, c: string, n: number, was: number, unit = '') =>
@@ -138,15 +139,13 @@ function weekCard(t = today()) {
       : '';
   const meters = [meter('sets', 'Sets', 'var(--pro)', now.sets, last.sets), meter('took', 'Workouts', 'var(--fat)', now.took, last.took, 'min'), meter('min', 'Walk or sport', 'var(--water)', now.min, last.min, 'min')].filter(Boolean);
   return `<div class="card hero wkc"><h2>This week</h2><div class="nxt"><div>${big(String(now.gym), planned && now.gym <= planned ? `of ${many(planned, 'workout')}` : `${now.gym === 1 ? 'workout' : 'workouts'}${planned ? `, ${planned} planned` : ''}`)}${now.kg ? `<p class="note num">${fmt(now.kg)}&nbsp;kg lifted in all</p>` : ''}</div>${ring}</div>
-  ${meters.length ? `<div class="wkm" style="--n:${meters.length}">${meters.join('')}</div>` : ''}</div>${weeksCard(all, true)}`;
+  ${meters.length ? `<div class="wkm" style="--n:${meters.length}">${meters.join('')}</div>` : ''}</div>${all.some((w) => w.sets) ? weeksCard(all, 'Sets', (w) => w.sets) : weeksCard(all, 'Minutes', (w) => w.min + w.took)}`;
 }
-/** Eight weeks beside each other: sets, or minutes for someone who walks. Before the second week there is nothing to stand beside this one. */
-function weeksCard(all: TrainWeek[], gym: boolean) {
-  const of = (w: TrainWeek) => (gym ? w.sets : w.min),
-    top = Math.max(1, ...all.map(of)),
-    what = gym ? 'Sets' : 'Minutes';
+/** Eight weeks beside each other: sets, or minutes where no workout has any. Before the second week there is nothing to stand beside this one. */
+function weeksCard(all: TrainWeek[], what: string, of: (w: TrainWeek) => number, colour = '') {
+  const top = Math.max(1, ...all.map(of));
   if (!all.slice(0, -1).some((w) => of(w))) return '';
-  return `<div class="card"><h2>${what} a week</h2><div class="w8" aria-hidden="true">${all.map((w, i) => `<span${i === all.length - 1 ? ' class="on"' : ''}><b class="num">${of(w) || ''}</b><span class="w8t">${of(w) ? `<i style="height:${Math.max(12, (of(w) / top) * 100).toFixed(0)}%"></i>` : ''}</span></span>`).join('')}</div><p class="w8f" aria-hidden="true"><span>${nice(all[0].mon)}</span><span>This week</span></p><p class="sr">${what} in each of the last ${all.length} weeks: ${all.map((w) => fmt(of(w))).join(', ')}.</p></div>`;
+  return `<div class="card"><h2>${what} a week</h2><div class="w8${colour}" aria-hidden="true">${all.map((w, i) => `<span${i === all.length - 1 ? ' class="on"' : ''}><b class="num">${of(w) || ''}</b><span class="w8t">${of(w) ? `<i style="height:${Math.max(12, (of(w) / top) * 94).toFixed(0)}%"></i>` : ''}</span></span>`).join('')}</div><p class="w8f" aria-hidden="true"><span>${nice(all[0].mon)}</span><span>This week</span></p><p class="sr">${what} in each of the last ${all.length} weeks: ${all.map((w) => fmt(of(w))).join(', ')}.</p></div>`;
 }
 
 /** The month on show ("2026-12"), or null for this one. */
@@ -180,14 +179,17 @@ export function monthCard(t = today()) {
   ${g || a ? `<p class="calk">${g ? `<span><i class="kg"></i>Workout, ${many(g, 'day')}</span>` : ''}${a ? `<span><i class="ka"></i>Walk or sport, ${many(a, 'day')}</span>` : ''}</p>` : ''}</div>`;
 }
 
-/** The line under the title of this part: how much there is to look back on, and since when. The walks only where there are no workouts. */
+/** The line under the title of this part: how much there is to look back on, and since when. The walks where there are no workouts, and for someone who walks. */
 export function sinceLine(t = today()) {
   const done = sessions().filter((s) => s.done),
-    gym = done.filter(isGymSession),
-    all = gym.length ? gym : done,
+    gym = done.filter(isWorkout),
+    acts = done.filter((s) => !isWorkout(s)),
+    walks = !gym.length || (acts.length > 0 && moveOf(S.prefs) === 'walk'),
+    all = walks ? acts : gym,
     first = all[all.length - 1]?.date;
   if (!first) return 'Nothing logged yet';
-  const n = gym.length ? many(gym.length, 'workout') : done.length === 1 ? '1 walk or sport' : `${fmt(done.length)} walks and sports`;
+  // Workouts by their days, as in the week and on the calendar.
+  const n = !walks ? many(new Set(gym.map((s) => s.date)).size, 'workout') : acts.length === 1 ? '1 walk or sport' : `${fmt(acts.length)} walks and sports`;
   return first === t ? `${n} so far` : `${n} since ${nice(first, first.slice(0, 4) !== t.slice(0, 4))}`;
 }
 

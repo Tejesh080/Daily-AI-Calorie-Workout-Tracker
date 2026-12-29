@@ -5,7 +5,7 @@ import { S, act, drawn, go, leavers, partOf, render, save } from '../app';
 import { comeFrom, drawOut, growUp, lightUp, settleIn } from '../effects';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
-import { firstDay, isGymSession, leavePast, sessionName, sessions, trainedDates } from '../logic';
+import { firstDay, isGymSession, isWorkout, leavePast, sessionName, sessions } from '../logic';
 import { stepsOf } from '../steps';
 import { workoutDays, type Session } from '../state';
 import { DAYS, addDays, dayWord, dowOf, esc, fmt, nice, onDay, parseDate, today } from '../util';
@@ -95,16 +95,16 @@ export function trainStrip(d: string): string {
   const t = today(),
     end = stripEnd(d, t),
     first = firstDay(t),
-    did = trainedDates(end),
     gym = workoutDays(S.prefs);
   const days = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(end, i - 6),
       w = dowOf(day),
       plan = gym.includes(w),
       done = doneOn(day),
-      missed = plan && !did.has(day) && day < t && day >= first,
+      did = done.some(isWorkout),
+      missed = plan && !did && day < t && day >= first,
       says = done.length ? [...new Set(done.map(sessionName))].join(', ') : missed ? 'workout day, nothing logged' : plan && day >= t ? 'workout day' : 'nothing logged';
-    const cls = `${did.has(day) ? 'did' : missed ? 'gym miss' : plan && day >= first ? 'gym' : ''}${done.some((x) => !isGymSession(x)) ? ' act' : ''}`;
+    const cls = `${did ? 'did' : missed ? 'gym miss' : plan && day >= first ? 'gym' : ''}${done.some((x) => !isWorkout(x)) ? ' act' : ''}`;
     return `<button class="${day === d ? 'now' : ''}${day === t ? ' tdy' : ''}" data-act="trday" data-k="${day}" aria-pressed="${day === d}" aria-label="${nice(day)}${day === t ? ', today' : ''}, ${esc(says)}"><span class="wl" data-l="${DAYS[w][0]}"></span><span class="r ${cls}">${parseDate(day).getDate()}</span></button>`;
   }).join('');
   return `<div class="wk trwk" role="group" aria-label="Week">${days}<label class="wkpick">${calSvg}<span class="sr">Pick a day</span><input type="date" name="trpick" aria-label="Pick a day" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value=""></label></div>`;
@@ -117,7 +117,7 @@ export function dayDone(d: string, walked = true): string {
     acts = all.filter((s) => !isGymSession(s)),
     past = d !== today(),
     st = walked && (past || acts.length) ? stepsOf(S.days[d]) : null;
-  const moved = acts.length ? `<div class="card dcard"><h2>Walks and sport</h2><ul class="list">${acts.map((s) => sessRow(s, false)).join('')}</ul></div>` : '',
+  const moved = acts.length ? `<div class="card dcard"><h2>${acts.some(isWorkout) ? 'Logged in minutes' : 'Walks and sport'}</h2><ul class="list">${acts.map((s) => sessRow(s, false)).join('')}</ul></div>` : '',
     steps = st ? `<div class="card stepd"><h2>Steps</h2><b class="num">${fmt(st)}</b></div>` : '';
   return gym.map(sessCard).join('') + moved + steps;
 }
