@@ -1,7 +1,8 @@
 // Train by day: the week on top, one tap to any day before, and everything that was done on that day, with a way to add what is missing
 // (owner, 29 December 2026: "We can't go to previous days and see what's happening there. And the progress if you have done walking,
 // it's only showing walking on the previous days").
-import { S, act, go, leavers, partOf, render, save } from '../app';
+import { S, act, drawn, go, leavers, partOf, render, save } from '../app';
+import { comeFrom, drawOut, growUp, lightUp, settleIn } from '../effects';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
 import { firstDay, isGymSession, leavePast, sessionName, sessions, trainedDates } from '../logic';
@@ -89,7 +90,7 @@ const calSvg = '<svg class="wkcal" viewBox="0 0 24 24" aria-hidden="true"><rect 
 /** Everything that was finished on a day, the first of the day first. */
 const doneOn = (d: string) => sessions().filter((s) => s.done && s.date === d).reverse();
 
-/** Seven days, each a button, and the calendar for any other. A filled day was trained; a dot is a walk the phone counted by itself. */
+/** Seven days, each a button, and the calendar for any other. A filled day had a workout, a ring round it is a walk or sport: the marks of the month in the progress part. */
 export function trainStrip(d: string): string {
   const t = today(),
     end = stripEnd(d, t),
@@ -103,8 +104,8 @@ export function trainStrip(d: string): string {
       done = doneOn(day),
       missed = plan && !did.has(day) && day < t && day >= first,
       says = done.length ? [...new Set(done.map(sessionName))].join(', ') : missed ? 'workout day, nothing logged' : plan && day >= t ? 'workout day' : 'nothing logged';
-    const cls = did.has(day) ? 'did' : missed ? 'gym miss' : plan && day >= first ? 'gym' : '';
-    return `<button class="${day === d ? 'now' : ''}${day === t ? ' tdy' : ''}" data-act="trday" data-k="${day}" aria-pressed="${day === d}" aria-label="${nice(day)}${day === t ? ', today' : ''}, ${esc(says)}"><span class="wl" data-l="${DAYS[w][0]}"></span><span class="r ${cls}">${parseDate(day).getDate()}</span>${!did.has(day) && done.length ? '<i class="wdot"></i>' : ''}</button>`;
+    const cls = `${did.has(day) ? 'did' : missed ? 'gym miss' : plan && day >= first ? 'gym' : ''}${done.some((x) => !isGymSession(x)) ? ' act' : ''}`;
+    return `<button class="${day === d ? 'now' : ''}${day === t ? ' tdy' : ''}" data-act="trday" data-k="${day}" aria-pressed="${day === d}" aria-label="${nice(day)}${day === t ? ', today' : ''}, ${esc(says)}"><span class="wl" data-l="${DAYS[w][0]}"></span><span class="r ${cls}">${parseDate(day).getDate()}</span></button>`;
   }).join('');
   return `<div class="wk trwk" role="group" aria-label="Week">${days}<label class="wkpick">${calSvg}<span class="sr">Pick a day</span><input type="date" name="trpick" aria-label="Pick a day" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value=""></label></div>`;
 }
@@ -165,3 +166,22 @@ if (typeof document !== 'undefined')
     V.day = d === today() ? null : d;
     render(true);
   });
+
+/** What of Train was on show last: the part and the day, so that another one comes in from its own side, once. */
+let shown = '';
+drawn.push(() => {
+  const now = document.body.dataset.tab === 'train' && !shownWorkout() ? `${PARTS.findIndex(([k]) => k === V.part)}|${trainDay()}` : '',
+    was = shown;
+  if (now === was || typeof document.querySelectorAll !== 'function') return;
+  shown = now;
+  if (!now) return;
+  const all = <T extends Element>(s: string) => document.querySelectorAll<T>(`#view ${s}`);
+  // A tab that was just opened comes in by itself (body.enter).
+  if (was) comeFrom([...all('.trainw>*')].filter((el) => !el.matches('.seg,.trwk')), now > was ? 1 : -1);
+  if (was && was[0] === now[0]) settleIn(all('.trwk .now')[0]);
+  if (V.part === 'progress') {
+    growUp(all('.w8t i'));
+    drawOut(all('.lift svg'));
+  }
+  if (V.part === 'day') lightUp(all('.nextup .bmap')[0]);
+});

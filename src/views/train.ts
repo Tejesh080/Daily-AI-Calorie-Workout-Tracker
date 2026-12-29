@@ -2,7 +2,7 @@ import { setMeter, weekBars } from './emblems';
 import { finderHtml, freshList, goSvg, lately, moveRow, place } from './exlist';
 import { showBody } from './musclebody';
 import { dayDone, dayEmpty, findBtn, forDay, fromCalendar, openTrain, partsBar, showWorkout, shownWorkout, trainDay, trainPart, trainStrip } from './traindays';
-import { trainProgress } from './trainprogress';
+import { sinceLine, trainProgress } from './trainprogress';
 import { act, arm, ARM_MIN_MS, closeSheet, disarm, drawSheet, drawTab, forms, isArmed, keepFocus, leavers, newDay, openSheet, render, renderSheet, replaced, S, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
@@ -78,18 +78,21 @@ import { flash, reduced, rollDigits, scrollBehavior } from '../motion';
 import { TELL_WORKOUT } from '../config';
 import { tellFirst } from './aifirst';
 import { aiOffered } from './pro';
-import { exThumb, finishArt } from '../illustrations';
+import { exThumb } from '../illustrations';
 import './exercise';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
 import { LIB, PLANS, PLAN_DAYS, isTimed, newRow, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
-import { burnAhead, burnOf, burnText } from '../burn';
+import { burnAhead, burnOf, burnShort, burnText } from '../burn';
 import { stepGoal, stepWeek, stepsShown } from '../steps';
 import { isBarbell, plateText, warmupText } from '../plates';
-import { burst } from '../effects';
+import { burst, lightUp, slideOn } from '../effects';
 import { askRestAlerts, haptic } from '../native';
+import { barPic, loadBar, sideOfBar } from './barpic';
+import { bodyMap, doneSets as setsDone, litBy } from './bodymap';
+import { facts, sportIcon } from './sporticons';
 import { chevDown } from './statblock';
 import { headDate, numEms } from './todaybits';
 
@@ -199,16 +202,18 @@ const exercisesOf = (x: readonly Prescription[]) =>
     ? `<ol class="exl">${x.map((r) => `<li><button class="exo" data-act="exshow" data-k="${esc(r[0])}">${exThumb(r[0], exOf(r[0]).n)}<span>${esc(exOf(r[0]).n)}</span><span class="xs num">${setsReps(r[1], r[2])}</span><span class="sr">. How to do it</span></button></li>`).join('')}</ol>`
     : '<p class="note">No exercises yet.</p>';
 
+/** What a workout of the plan is for and how much is in it: "Chest and back, heavier, 7 exercises". */
+const about = (w: { t: string; x: readonly unknown[] }) => [esc(w.t), w.x.length ? exCount(w.x.length) : 'no exercises yet'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
 /** The workout that comes next in the plan, with Start: what the screen is for on a day without one. */
 function nextCard() {
   const nd = nextDay(),
     next = programme().s[nd],
-    est = [aboutMinutes(next.x), burnText(burnAhead(next.x), true)].filter(Boolean).join('<br>'),
-    nSets = next.x.reduce((a, x) => a + x[1], 0);
+    nSets = next.x.reduce((a, x) => a + x[1], 0),
+    lit = litBy(next.x.map((x) => [x[0], x[1]]));
   // An empty workout cannot be started: the button fills it instead.
   const go = next.x.length ? `<button class="btn" style="flex:1 1 auto" data-act="start" data-k="${esc(nd)}">Start<span class="sr"> ${esc(next.n)}</span></button>` : `<button class="btn" style="flex:1 1 auto" data-act="progedit" data-k="${esc(nd)}">Add exercises</button>`;
-  return `<div class="card hero nextup"><h2>Next: ${esc(next.n)}</h2><p class="note">${esc(next.t)}</p>
-  ${next.x.length ? `<p class="dkcal"><span class="hnum num"><span class="big" style="--w:${numEms(String(nSets))}">${nSets}</span><small> set${nSets === 1 ? '' : 's'}</small></span> <small class="num">${exCount(next.x.length)}${est ? `<br>${est}` : ''}</small></p>` : ''}
+  return `<div class="card hero nextup"><h2>Next: ${esc(next.n)}</h2><p class="note">${about(next)}</p>
+  ${next.x.length ? `<div class="nxt">${facts({ sets: `${nSets} set${nSets === 1 ? '' : 's'}`, time: aboutMinutes(next.x), fire: burnShort(burnAhead(next.x)) })}${lit.size ? bodyMap(lit, 'big') : ''}</div>` : ''}
   <div class="row">${go}${next.x.length ? `<button class="ghost" data-act="sess" data-k="${esc(nd)}">See exercises<span class="sr"> of ${esc(next.n)}</span></button>` : ''}</div></div>`;
 }
 /** The workout in progress while something else in Train is looked at. */
@@ -225,7 +230,7 @@ function plansCard(d: string) {
     nd = nextDay(),
     past = d !== today();
   const row = (k: string) =>
-    `<li><button class="row sb pastw" data-act="sess" data-k="${esc(k)}"><span><b>${esc(p.s[k].n)}</b>${k === nd && !past ? ' <span class="tag">Next</span>' : ''}<br><small>${[esc(p.s[k].t), exCount(p.s[k].x.length)].filter(Boolean).join(', ')}</small></span><span class="pwr">${goSvg}</span></button></li>`;
+    `<li><button class="row sb pastw" data-act="sess" data-k="${esc(k)}">${bodyMap(litBy(p.s[k].x.map((x) => [x[0], x[1]])))}<span class="pwt"><b>${esc(p.s[k].n)}</b>${k === nd && !past ? ' <span class="tag">Next</span>' : ''}<br><small>${about(p.s[k])}</small></span><span class="pwr">${goSvg}</span></button></li>`;
   return `<div class="card planl"><h2>${past ? 'Log a workout of your plan' : 'Your workouts'}</h2><ul class="list">${p.order.map(row).join('')}</ul>${past ? '' : `<button class="ghost wide addwk" data-act="progadd">${plusSvg}Add a workout</button>`}</div>`;
 }
 
@@ -239,7 +244,7 @@ function dayView() {
     // The walker's own card has the steps of today on it already.
     done = dayDone(d, !walker || past),
     tell = TELL_WORKOUT && aiOffered() ? tellFirst(past ? d : '') : '';
-  const log = `${findBtn()}<button class="ghost wide actrow" data-act="actopen" data-k="${d}">Log a walk or sport</button>`;
+  const log = `${findBtn()}<button class="ghost wide actrow" data-act="actopen" data-k="${d}">${sportIcon('Walk')}Log a walk or sport</button>`;
   if (past)
     return `${open ? runningCard(open) : ''}${done || (open?.date === d ? '' : dayEmpty(d))}<div class="sec"><h2>Add to this day</h2></div>${tell}${log}${walker ? '' : plansCard(d)}`;
   // Walkers: their steps first, and a strength plan only if they choose one.
@@ -276,7 +281,7 @@ export function sessSheet(k = sessKey, d = trainDay()) {
         : `<button class="btn" style="flex:1 1 auto" data-act="start" data-k="${esc(k)}">${d === today() ? 'Start' : `Log it for ${dayWord(d)}`}</button>`;
   return {
     title: esc(ses.n),
-    sub: [esc(ses.t), exCount(ses.x.length), aboutMinutes(ses.x)].filter(Boolean).join(', '),
+    sub: [about(ses), aboutMinutes(ses.x)].filter(Boolean).join(', '),
     body: `${exercisesOf(ses.x)}<div class="dfoot row">${go}<button class="ghost" data-act="progedit" data-k="${esc(k)}">Edit<span class="sr"> ${esc(ses.n)}</span></button></div>`,
   };
 }
@@ -345,14 +350,16 @@ function ssLine(s: Session, k: string) {
 /** Sets that were done as a line of HTML ("62.5 kg × 8, 8, 7"); a weight never parts from its unit or its reps. */
 export const setsLine = (sets: SetRow[], timed: boolean) => withUnits(esc(setsText(sets, timed))).replace(/ × /g, '&nbsp;×&nbsp;').replace(/\u00a0/g, '&nbsp;');
 
-/** The plates line for a barbell lift: for the next set not yet done, or the last set with a weight. */
+/** The weight on the bar: of the next set that is not done yet, or of the last one with a weight. */
+const onBar = (sets: SetRow[]) => +(sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0) ?? { kg: 0 }).kg;
+/** The plates line for a barbell lift. */
 function plateLine(k: string, sets: SetRow[]) {
-  if (!isBarbell(k, exOf(k).n)) return '';
-  const w = sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0);
-  return w ? plateText(+w.kg) : '';
+  const kg = isBarbell(k, exOf(k).n) ? onBar(sets) : 0;
+  return kg ? plateText(kg) : '';
 }
 
-/** A quiet row's small label and its words: the "Plates each side: " and "Warm up: " the text starts with move to the label. */
+const ON_BAR = 'Each side: ';
+/** A quiet row's small label and its words: the "Each side: " and "Warm up: " the text starts with move to the label. */
 function lineParts(text: string, prefix: string, label: string): [string, string] {
   return text.startsWith(prefix) ? [label, text.slice(prefix.length)] : ['', text];
 }
@@ -362,7 +369,7 @@ function paintLine(el: Element, text: string, prefix: string, label: string) {
   (el as HTMLElement).dataset.l = l;
   el.textContent = v;
 }
-const paintPlates = (el: Element, text: string) => paintLine(el, text, 'Plates each side: ', 'Plates per side');
+const paintPlates = (el: Element, text: string) => paintLine(el, text, ON_BAR, 'Each side');
 const paintWarm = (el: Element, text: string) => paintLine(el, text, 'Warm up: ', 'Warm up');
 const lineRow = (cls: string, text: string, prefix: string, label: string, live = false) => {
   const [l, v] = lineParts(text, prefix, label);
@@ -450,7 +457,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean, w
   // Read aloud, a card is a group with the exercise's name, and its buttons say whose they are.
   const of = (word: string) => `<span class="sr"> ${word} ${esc(e.n)}</span>`;
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n).replace('<span ', `<span data-act="exshow" data-k="${ek}" `)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
-  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && !s.done && !loggedBack(s) && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
+  ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && !s.done && !loggedBack(s) && isBarbell(k, e.n) ? `<div class="barrow">${lineRow('', plateLine(k, sets), ON_BAR, 'Each side', true)}${barPic(sideOfBar(k, onBar(sets)))}</div>${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
   ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${greyReps(sets, i, last, range) ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <button class="ghost wide addset" data-act="addset" data-k="${ek}">${plusSvg}Add set${of('to')}</button>
@@ -465,7 +472,10 @@ export function trainHead() {
     back = (doing: string, to: string) => `<button class="pill glass back" data-act="${doing}">${backSvg}<span class="sr">Back to </span>${to}</button>`;
   if (!s) {
     const d = trainDay();
-    if (d === t || trainPart() !== 'day') return { title: 'Train', sub: trainedLine(t) };
+    // The last seven days stood over all three parts, also over "This week", which counts from Monday: 3 of 4 above 1 of 4.
+    if (trainPart() === 'moves') return { title: 'Train', sub: 'How to do each one, and your sets' };
+    if (trainPart() === 'progress') return { title: 'Train', sub: sinceLine() };
+    if (d === t) return { title: 'Train', sub: trainedLine(t) };
     const ago = daysBetween(d, t);
     return { title: ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true), sub: headDate(d, 400), extra: fromCalendar() ? back('trcal', 'Progress') : back('trtoday', 'Today') };
   }
@@ -553,6 +563,8 @@ function renameRest(s: Session) {
 replaced.push(stopRest); // signed out, everything deleted or a backup restored: it is not this person's any more
 /** The rest that is still running, for the alert shown while the app is in the background. */
 export const restNow = () => rest;
+/** The last seconds of a rest: the bar takes the colour of the set that is about to begin. */
+const SOON = 10;
 function drawRest() {
   const el = $('#restbar')!;
   // Gone with its workout (deleted here or on another phone, or a backup restored), and 20 seconds after it ended.
@@ -582,9 +594,10 @@ function drawRest() {
   if (live) {
     live.querySelector('b')!.textContent = clock;
     live.style.setProperty('--f', frac.toFixed(3));
+    live.classList.toggle('soon', left <= SOON);
     return;
   }
-  el.innerHTML = `<div class="rest" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Next: ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;
+  el.innerHTML = `<div class="rest${left <= SOON ? ' soon' : ''}" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Next: ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;
 }
 if (typeof document !== 'undefined') {
   // The minutes on the session card tick while the screen is open.
@@ -603,6 +616,7 @@ let lastDone: string | null = null;
 export function showDone(id: string) {
   lastDone = id;
   openSheet('done');
+  lightUp($('#sheet .bmap'));
 }
 const trophy =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>';
@@ -611,7 +625,7 @@ function burnLine(s: Session) {
   const said = burnText(burnOf(s));
   return said ? `<details class="finburn"><summary><span>${said}<small>How is this worked out?</small></span></summary><p class="note">An estimate from your weight, the time and the exercises. Your food target already counts your training.</p></details>` : '';
 }
-/** The sheet after Finish workout: a drawing, the numbers, this week's circles and any personal bests. */
+/** The sheet after Finish workout: the body with what was worked, the numbers, this week's circles and any personal bests. */
 export function doneSheet(s: Session | null) {
   if (!s) return { title: 'Workout saved', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
   const t = programme().s[s.day]?.t,
@@ -622,7 +636,8 @@ export function doneSheet(s: Session | null) {
     // Weight times reps, for workouts with weights. A home workout of bodyweight sets has none to show.
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
-  const of = planOf(s).map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length).filter((n) => n > 0);
+  const of = planOf(s).map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length).filter((n) => n > 0),
+    lit = litBy(setsDone(s));
   const days = workoutDays(S.prefs),
     did = trainedDates(s.date);
   const week = `<div class="wk tw finwk" role="list" aria-label="Last 7 days">${trainWeek(s.date, days, did, firstDay(s.date))
@@ -634,8 +649,7 @@ export function doneSheet(s: Session | null) {
   return {
     title: `${esc(sessionName(s))} done`,
     sub: `${t ? `${esc(t)}, ` : ''}${nice(s.date)}`,
-    body: `<div class="finart" aria-hidden="true">${finishArt()}</div>
-  <div class="card hero fslab"><div class="dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>${setMeter(of, of)}</div>
+    body: `<div class="card hero fslab">${lit.size ? `<div class="finmap">${bodyMap(lit, 'big')}<span class="fintick" aria-hidden="true">${tickSvg}</span></div>` : ''}<div class="dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>${setMeter(of, of)}</div>
   ${burnLine(s)}${week}${prs}<button class="btn wide" data-act="closesheet">Done</button>`,
   };
 }
@@ -659,7 +673,7 @@ export function activitySheet(date: string, t = today(), name = '') {
   return {
     title: 'Log a walk or sport',
     sub: day || undefined,
-    body: `<form data-form="actsave" class="form" novalidate><div class="full"><small id="actq">What did you do?</small><div class="chips wrapc" role="group" aria-labelledby="actq">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}" aria-pressed="${a === name}">${a}</button>`).join('')}</div><input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own" aria-labelledby="actq" value="${esc(name)}"></div>
+    body: `<form data-form="actsave" class="form" novalidate><div class="full"><small id="actq">What did you do?</small><div class="chips wrapc" role="group" aria-labelledby="actq">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}" aria-pressed="${a === name}">${sportIcon(a)}${a}</button>`).join('')}</div><input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own" aria-labelledby="actq" value="${esc(name)}"></div>
     <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" placeholder="e.g. 45"></label>
     <label>Day<input name="date" type="date" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(date)}" required></label>
     <button class="btn wide full">Save</button></form>`,
@@ -1364,6 +1378,7 @@ act({
     haptic('tap');
     save();
     render(true);
+    slideOn(document.querySelectorAll(`#${CSS.escape(exDomId(k.slice(0, j)))} .barp .pl`));
     toast(`Changed to ${kg} kg`);
   },
   setrir(k) {
@@ -1421,9 +1436,8 @@ act({
       toast(again ? 'Workout updated' : `Saved for ${dayWord(s.date)}`);
       return;
     }
-    lastDone = s.id;
     render(true);
-    openSheet('done');
+    showDone(s.id);
   },
   discard() {
     if (!arm('discard', drawTab('train', '[data-act="discard"]'))) return;
@@ -1475,9 +1489,25 @@ function carryOn(s: Session, ex: string, i: number, was: SetRow['kg']) {
     const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${j}|kg`)}"]`);
     if (el) el.value = String(rows[j].kg);
   }
-  // The plates line follows the next set to do, which may be one that just took the new weight.
-  const pl = moved.length ? document.querySelector(`#${CSS.escape(exDomId(ex))} .plates`) : null;
+  // The plates follow the next set to do, which may be one that just took the new weight.
+  if (moved.length) paintBar(ex, rows);
+  paintGrey(s, ex);
+}
+/** The plates of an exercise follow its weight: the words at once, the drawn ones when the typing rests (`typing`). */
+function paintBar(ex: string, rows: SetRow[], typing = false) {
+  const at = `#${CSS.escape(exDomId(ex))}`,
+    pl = document.querySelector(`${at} .plates`);
   if (pl) paintPlates(pl, plateLine(ex, rows));
+  loadBar(document.querySelector<HTMLElement>(`${at} .barp`), sideOfBar(ex, onBar(rows)), typing ? 260 : 0);
+}
+/** The grey numbers follow the weight that is typed: what a box shows is what a tap on its circle logs. */
+function paintGrey(s: Session, ex: string) {
+  const last = lastSets(ex, s),
+    range = planOf(s).find((e) => e[0] === ex)?.[2] ?? '';
+  (s.ex[ex] ?? []).forEach((_, i, rows) => {
+    const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${i}|r`)}"]`);
+    if (el) el.placeholder = String(greyReps(rows, i, last, range) ?? '');
+  });
 }
 
 /** The last `n` parts of a button's or box's key, with the exercise first. An exercise key from a backup can hold a "|" itself. */
@@ -1518,10 +1548,10 @@ if (typeof document !== 'undefined') {
     if (s) unticked.delete(`${s.id}|${t.dataset.set.slice(0, t.dataset.set.lastIndexOf('|'))}`); // a number typed again counts again
     // Keep the plates line in step with the weight being typed.
     const [k] = cut(t.dataset.set, 2);
-    const pl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .plates`) : null;
-    if (pl && s) paintPlates(pl, plateLine(k, s.ex[k] ?? []));
+    if (s) paintBar(k, s.ex[k] ?? [], true);
     const wl = s ? document.querySelector(`#${CSS.escape(exDomId(k))} .warm`) : null;
     if (wl && s) paintWarm(wl, warmLine(k, s.ex[k] ?? []));
+    if (s) paintGrey(s, k);
   });
   // The weight a set had when its box took focus. Typing changes the set as it goes, so this is what tells the
   // later sets that still had the old weight from one changed on purpose.

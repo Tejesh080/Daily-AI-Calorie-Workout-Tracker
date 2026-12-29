@@ -24,7 +24,7 @@ function dice(seed: number) {
   return (n: number) => ((x = (x * 1103515245 + 12345) & 0x7fffffff), Math.floor((x / 0x7fffffff) * n) % n);
 }
 
-type Row = { id: string; date: string; kind: 'gym' | 'act'; done: boolean; phone: boolean; min: number; ex: [k: string, hold: boolean, rows: SetRow[]][] };
+type Row = { id: string; date: string; kind: 'gym' | 'act'; done: boolean; phone: boolean; min: number; took: number; ex: [k: string, hold: boolean, rows: SetRow[]][] };
 const HOLD = ['plank', 'sideplank', 'hollow'].filter((k) => k in LIB);
 const LIFT = ['bench', 'squat', 'deadlift', 'row', 'ohp', 'curl'].filter((k) => k in LIB);
 const BODY = ['pushup', 'pullup', 'chairsquat'].filter((k) => k in LIB);
@@ -43,7 +43,7 @@ function someLog(seed: number): { rows: Row[]; lifts: Record<string, Session> } 
       const phone = d(2) === 0,
         min = 1 + d(120);
       lifts[id] = { id, day: 'other', date, name: phone ? 'Walk' : 'Badminton', min, ex: {}, t0, t1: t0, done: 1, ...(phone ? { hc: `x${i}`, km: 1.2 + d(40) / 10 } : {}) } as Session;
-      rows.push({ id, date, kind: 'act', done: true, phone, min, ex: [] });
+      rows.push({ id, date, kind: 'act', done: true, phone, min, took: 0, ex: [] });
       continue;
     }
     const day = ['UA', 'LA', 'UB', 'LB', 'own', 'told', 'import'][d(7)],
@@ -54,8 +54,9 @@ function someLog(seed: number): { rows: Row[]; lifts: Record<string, Session> } 
         sets = Array.from({ length: 1 + d(5) }, (): SetRow => ({ kg: BODY.includes(k) && d(3) ? '' : Math.round((2.5 + d(400) / 4) * 100) / 100, r: hold ? 20 + d(60) : d(12) ? 1 + d(20) : '', ok: d(5) ? 1 : 0 }));
       ex.push([k, hold, sets]);
     }
-    lifts[id] = { id, day, date, name: `Workout ${i}`, plan: ex.map(([k, hold, x]) => [k, x.length, hold ? '30-45 s' : '5-8', 90]), ex: Object.fromEntries(ex.map(([k, , x]) => [k, x])), t0, ...(d(4) ? { t1: t0 + (10 + d(90)) * 60000 } : {}), done: done ? 1 : 0 } as Session;
-    rows.push({ id, date, kind: 'gym', done, phone: false, min: 0, ex });
+    const took = d(4) ? 10 + d(90) : 0; // not every workout says when it was over
+    lifts[id] = { id, day, date, name: `Workout ${i}`, plan: ex.map(([k, hold, x]) => [k, x.length, hold ? '30-45 s' : '5-8', 90]), ex: Object.fromEntries(ex.map(([k, , x]) => [k, x])), t0, ...(took ? { t1: t0 + took * 60000 } : {}), done: done ? 1 : 0 } as Session;
+    rows.push({ id, date, kind: 'gym', done, phone: false, min: 0, took, ex });
   }
   return { rows, lifts };
 }
@@ -98,14 +99,24 @@ describe('the numbers of Train', () => {
         sets = mons.map((_, i) => inWeek(i, 'gym').reduce((a, r) => a + ticked(r), 0)),
         kg = mons.map((_, i) => inWeek(i, 'gym').reduce((a, r) => a + kilos(r), 0)),
         mins = mons.map((_, i) => inWeek(i, 'act').reduce((a, r) => a + r.min, 0)),
+        took = mons.map((_, i) => inWeek(i, 'gym').reduce((a, r) => a + r.took, 0)),
         anyGym = mons.some((_, i) => inWeek(i, 'gym').length);
       const card = says.slice(says.indexOf('This week'), says.search(/January|February|March|April|May|June|July|August|September|October|November|December/));
+      /** A meter of the week: the number, its name, and last week's where there was one. None at all where no week has any. */
+      const meter = (name: string, n: number[], unit = '') => (n.some(Boolean) ? `${comma(n[7])}${unit} ${name}${n[6] ? ` last week ${comma(n[6])}` : ''}` : '');
       if (anyGym) {
-        const g = inWeek(7, 'gym').length;
-        expect(card, here).toContain(`This week ${g} ${g === 1 ? 'workout' : 'workouts'} ${sets[7]} ${sets[7] === 1 ? 'set' : 'sets'}`);
-        if (kg.some(Boolean)) expect(card, here).toContain(`${comma(kg[7])} kg lifted`);
-        expect(card, here).toContain(`Sets in each of the last 8 weeks: ${sets.join(', ')}.`.replace(/\d{4,}/g, (x) => comma(+x)));
-      } else if (mins.slice(0, 7).some(Boolean)) expect(card, here).toContain(`Minutes in each of the last 8 weeks: ${mins.map(comma).join(', ')}.`);
+        const g = inWeek(7, 'gym').length,
+          left = 7 - ((new Date(`${t}T12:00`).getDay() + 6) % 7);
+        expect(card, here).toContain(
+          ['This week', g <= 4 ? `${g} of 4 workouts` : `${g} workouts, 4 planned`, kg[7] ? `${comma(kg[7])} kg lifted in all` : '', g >= 4 ? '' : `${left} ${left === 1 ? 'day' : 'days'} left`, meter('Sets', sets), meter('Workouts', took, ' min'), meter('Walk or sport', mins, ' min')].filter(Boolean).join(' '),
+        );
+        if (sets.slice(0, 7).some(Boolean)) expect(card, here).toContain(`Sets in each of the last 8 weeks: ${sets.map(comma).join(', ')}.`);
+        else expect(card, here).not.toContain('Sets a week');
+      } else {
+        const days = new Set(mons.slice(7).flatMap((_, i) => inWeek(7 + i, 'act')).map((r) => r.date)).size;
+        expect(card, here).toContain(`This week ${comma(mins[7])} min of walks and sport ${days} ${days === 1 ? 'day' : 'days'}`);
+        if (mins.slice(0, 7).some(Boolean)) expect(card, here).toContain(`Minutes in each of the last 8 weeks: ${mins.map(comma).join(', ')}.`);
+      }
       // The calendar: every day of this month with what was done on it, and how many there were.
       const month = t.slice(0, 7),
         days = [...new Set(done.filter((r) => r.date.startsWith(month)).map((r) => r.date))];

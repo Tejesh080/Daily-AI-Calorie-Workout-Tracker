@@ -652,8 +652,8 @@ describe('one scale of corners and one feel of a press', () => {
     const ok = new RegExp(`^(?:${token}(?: ${token}){0,3}|50%|99px|inherit)$`);
     const all = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) => [...m[2].matchAll(/border-radius:([^;}]+)/g)].map((v) => ({ sel: m[1].trim(), v: v[1] })));
     expect(all.length).toBeGreaterThan(80);
-    // The square of the vegetarian mark is the one drawing with a corner of its own.
-    expect(all.filter((x) => !ok.test(x.v))).toEqual([{ sel: '.diet', v: '2px' }]);
+    // Two drawings have corners of their own: the square of the vegetarian mark, and the loaded end of a barbell.
+    expect(all.filter((x) => !ok.test(x.v)).map((x) => x.sel)).toEqual(['.bsh', '.bco', '.bsl', '.pl', '.diet']);
   });
   it('is bigger for a bigger thing', () => {
     const px = (t: string) => Number(css.match(new RegExp(`--${t}:(\\d+)px`))![1]);

@@ -79,6 +79,18 @@ describe('the rest bar', () => {
     vi.advanceTimersByTime(12_000);
     expect(bar.innerHTML).toBe('');
   });
+  it('goes from the colour of time to lime for the last ten seconds, so a look at it is enough', () => {
+    open('one', [['bench', 2, '5-8', 150]]);
+    tap('tickset', 'bench|0');
+    const now = () => bar.innerHTML.match(/<div class="(rest[^"]*)"/)![1];
+    expect(now()).toBe('rest');
+    vi.advanceTimersByTime(138_000);
+    expect(now()).toBe('rest');
+    vi.advanceTimersByTime(3_000);
+    expect(now()).toBe('rest soon');
+    tap('restadd'); // 30 seconds more
+    expect(now()).toBe('rest');
+  });
   // 27 December 2026: a minute after the app was closed in a rest, the workout was back and its clock was not.
   it('goes on where it was when the app was closed and opened again', async () => {
     const kept = new Map<string, string>();

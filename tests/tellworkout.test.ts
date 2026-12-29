@@ -289,6 +289,19 @@ describe('on Train', () => {
       ['bench 60 kg 3x8', null], ['yesterday bench, today squats', null], ['monday bench, wednesday squats', null], ['leg day, back day', null], ['some days ago bench', null],
     ] as const) expect(tell.daySaid(said, tue), said).toBe(day);
   });
+  // "Try AI logging" opened "What did you eat?" (29 December 2026).
+  it('opens for the day it was asked for once the AI is there, not a meal', async () => {
+    const pro = await import('../src/views/pro');
+    ai.setAiTransport(null);
+    const far = addDays(T, -5);
+    act('tellopen', far);
+    expect(app.sheet).toBe('pro');
+    expect(pro.wanted()).toEqual({ tell: 1, date: far });
+    answers(TOLD);
+    act('protry');
+    expect(app.sheet).toBe('tell');
+    expect(page.html()).toContain(`id="tldate" type="date" value="${far}"`);
+  });
   it('never saves over a workout of the same day', async () => {
     for (let i = 0; i < 2; i++) {
       await checked();

@@ -212,7 +212,7 @@ describe('the Train screen between workouts', () => {
     expect(html).toContain('data-act="picknew"'); // the search, on the first screen
     expect(html).not.toContain('The rotation');
     expect(html).not.toContain('Miss a day');
-    expect(html).toMatch(/data-act="actopen" data-k="[\d-]+">Log a walk or sport<\/button>/);
+    expect(html).toMatch(/data-act="actopen" data-k="[\d-]+"><span class="spi" aria-hidden="true" data-i="walk"><svg[^>]*>.*?<\/svg><\/span>Log a walk or sport<\/button>/);
     expect(html).not.toContain('Did something else');
     expect(html).not.toContain('counts for your week too');
     expect(html).not.toContain('Change any session or add your own');
@@ -236,17 +236,21 @@ describe('the Train screen between workouts', () => {
     const { vTrain } = await import('../src/views/train');
     const { sessionMinutes } = await import('../src/session');
     const { defaultProgramme } = await import('../src/data/workouts');
+    S.lifts = {};
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('<small class="num">7 exercises<br>about 50 min</small>');
+    expect(html).toContain('<p class="note">Chest and back, heavier, 7 exercises</p>');
+    expect(html).toMatch(/<li class="sets"><svg.*?<\/svg><span>\d+ sets<\/span><\/li><li class="time"><svg.*?<\/svg><span>about\s50\smin<\/span><\/li>/);
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     const empty = vTrain();
-    expect(empty).toContain('<p class="note">Chest and back, heavier</p>');
+    expect(empty).toContain('<p class="note">Chest and back, heavier, no exercises yet</p>');
+    expect(empty).not.toContain('0 exercises');
     expect(empty).toContain('>Add exercises</button>');
-    expect(empty).not.toContain('class="smeter"');
+    expect(empty).not.toContain('wfacts');
+    expect(empty).not.toContain('class="bmap big"');
     expect(empty).not.toContain('about 0 min');
   });
 });
@@ -434,7 +438,7 @@ describe('the programme editor and activity sheet text', () => {
 
 describe('the finish sheet', () => {
   const ok = (kg: number): SetRow[] => [{ kg, r: 8, ok: 1 }, { kg, r: 8, ok: 1 }];
-  it('has a hidden drawing, the week circles and every number it had before', async () => {
+  it('has the muscles that were worked, the week circles and every number it had before', async () => {
     const { doneSheet } = await import('../src/views/train');
     const { today } = await import('../src/util');
     const past: Session = { id: 'p0', day: 'UA', date: '2026-01-05', ex: { bench: ok(50) }, t0: 1, t1: 2, done: 1 };
@@ -442,7 +446,8 @@ describe('the finish sheet', () => {
     S.lifts = { p0: past, s1: now };
     const { title, body } = doneSheet(now);
     expect(title).toContain('done');
-    expect(body).toMatch(/<div class="finart"[^>]*aria-hidden="true">/);
+    expect(body).toMatch(/<div class="finmap"><span class="bmap big" aria-hidden="true"><i class="fr"><i style="--x:1;--o:1\.00"><\/i>/); // the chest, most of all
+    expect(body).toMatch(/<span class="fintick" aria-hidden="true"><svg/);
     expect(body).toContain('class="wk tw finwk"');
     expect(body).toMatch(/\d workouts? in the last 7 days/);
     expect(body).toContain('class="r did"');

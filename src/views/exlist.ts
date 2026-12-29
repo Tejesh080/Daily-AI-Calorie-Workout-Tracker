@@ -6,11 +6,13 @@ import { commonExercise, commonOf, knownExercise, sportOf } from '../data/names'
 import { findMoves, howManyMoves, lastTimes, ownMoves, perMuscle, type Filter, type LastTime } from '../exsearch';
 import { exThumb } from '../illustrations';
 import { boxToTop } from '../keyboard';
-import { GROUPS, muscleGroups, type Group } from '../muscles';
+import { mainMuscle, musclePic } from '../musclepics';
+import { GROUPS, type Group } from '../muscles';
 import { haptic } from '../native';
 import { exOf, setText } from '../session';
 import { moveOf, type SetRow } from '../state';
 import { dayLabel, esc, tickSvg } from '../util';
+import { sportIcon } from './sporticons';
 import { pickPill } from './statblock';
 
 export interface Finder extends Filter {
@@ -48,9 +50,8 @@ export function moveRow(k: string, doing: string, small: string, o: { on?: boole
   return `<button class="ri to expic${o.on ? ' on' : ''}" data-act="${doing}" data-k="${esc(k)}"${o.on == null ? '' : ` aria-pressed="${o.on}"`}>${exThumb(k, n)}<b>${esc(n)}</b><small${o.armed ? ' class="armed"' : ''}>${o.armed ?? esc(small)}</small>${o.on == null ? goSvg : `<span class="exin${o.on ? '' : ' off'}">${o.on ? tickSvg : ''}</span>`}</button>`;
 }
 
-const walkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>';
 /** A walk or a sport that was looked for among the exercises: it is logged in minutes, from here (“running” found nothing until 29 December 2026). */
-const sportRow = (name: string) => `<div class="res exsport"><button class="ri to expic" data-act="actfor" data-k="${esc(name)}"><span class="exthumb tlwalk" aria-hidden="true">${walkSvg}</span><b>${esc(name)}</b><small>Walk or sport, logged in minutes</small>${goSvg}</button></div>`;
+const sportRow = (name: string) => `<div class="res exsport"><button class="ri to expic" data-act="actfor" data-k="${esc(name)}">${sportIcon(name)}<b>${esc(name)}</b><small>Walk or sport, logged in minutes</small>${goSvg}</button></div>`;
 
 const howMany = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`;
 /** The exercises that were done last: most of what is logged is one of them. */
@@ -58,7 +59,7 @@ export const lately = () => ({ title: 'Done lately', ks: [...lastTimes().keys()]
 /** A list nobody typed a word for: every muscle under its name, and for one muscle what has a how-to first. */
 function browse(f: Finder, ks: string[], rows: (ks: string[]) => string): string {
   const part = (title: string, x: string[]) => (x.length ? `<h3 class="exh3">${title}</h3>${rows(x)}` : ''),
-    main = (k: string) => GROUPS.find((g) => muscleGroups(exOf(k).m)[g] === 1);
+    main = (k: string) => mainMuscle(exOf(k).m);
   if (!f.g) return `${GROUPS.map((g) => part(g, ks.filter((k) => main(k) === g))).join('')}${part('Forearms and shins', ks.filter((k) => !main(k)))}`;
   const bare = ks.filter((k) => commonOf(k));
   return `${rows(ks.filter((k) => !commonOf(k)))}${part('More, without a how-to', bare)}`;
@@ -84,7 +85,7 @@ function results(p: Place): string {
   const first = (p.first ?? lately)(),
     lead = first.ks.filter((k) => !skip.has(k)).slice(0, 5);
   return `${lead.length ? `<h3 class="exh3">${first.title}</h3>${rows(lead)}` : ''}
-  <h3 class="exh3">By muscle</h3><div class="exmus">${perMuscle().map((x) => `<button class="exm" data-act="exmus" data-k="${f.id}|${x.g}"><b>${x.g}</b><small class="num">${x.n}<span class="sr"> exercises</span></small></button>`).join('')}</div>
+  <h3 class="exh3">By muscle</h3><div class="exmus">${perMuscle().map((x) => `<button class="exm" data-act="exmus" data-k="${f.id}|${x.g}"><span><b>${x.g}</b><small class="num">${x.n}<span class="sr"> exercises</span></small></span><img src="${musclePic(x.g)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>
   <button class="ghost wide" data-act="exall" data-k="${f.id}">See all ${howManyMoves()} exercises</button>`;
 }
 

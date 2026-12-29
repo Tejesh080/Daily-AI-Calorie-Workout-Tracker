@@ -14,7 +14,7 @@ const days = await import('../src/views/traindays');
 const { trainProgress } = await import('../src/views/trainprogress');
 const { finishSession, inProgress, lastSets, moveSession, programme } = await import('../src/logic');
 const { loggedBack, ownName } = await import('../src/session');
-const { trainWeeks, trainedDays } = await import('../src/trainstats');
+const { monday, trainWeeks, trainedDays } = await import('../src/trainstats');
 const { findMoves } = await import('../src/exsearch');
 
 const T = today(),
@@ -236,7 +236,7 @@ describe('an open workout', () => {
 });
 
 describe('the progress part', () => {
-  it('adds up each week from Monday: workouts, sets, kilos, and walks apart', () => {
+  it('adds up each week from Monday: workouts, sets, kilos, minutes, and walks apart', () => {
     const wed = '2026-12-23';
     keep(
       gym('a', '2026-12-21', { bench: [set(60, 10), set(60, 5)] }),
@@ -245,8 +245,8 @@ describe('the progress part', () => {
       { ...gym('d', wed, { bench: [set(60, 10)] }), done: 0 }, // not finished
     );
     expect(trainWeeks(wed, 2)).toEqual([
-      { mon: '2026-12-14', gym: 1, sets: 1, kg: 500, acts: 0, min: 0 },
-      { mon: '2026-12-21', gym: 1, sets: 2, kg: 900, acts: 1, min: 40 },
+      { mon: '2026-12-14', gym: 1, sets: 1, kg: 500, took: 45, acts: 0, min: 0 },
+      { mon: '2026-12-21', gym: 1, sets: 2, kg: 900, took: 45, acts: 1, min: 40 },
     ]);
     expect([...trainedDays('2026-12')].sort()).toEqual([['2026-12-20', { gym: true, act: false }], ['2026-12-21', { gym: true, act: false }], ['2026-12-22', { gym: false, act: true }]]);
   });
@@ -254,7 +254,10 @@ describe('the progress part', () => {
     const titles = () => [...trainProgress().matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
     expect(titles()).toEqual(['Strength', 'All workouts']);
     keep(gym('g', AGO, { bench: [set(60, 8)] }), walk('w', AGO), gym('n', T, { bench: [set(60, 8)] }));
-    expect(titles().filter((_, i) => i !== 1)).toEqual(['This week', 'Strength', 'Muscles this week', 'All workouts']); // the second is the month
+    // The weeks beside each other come from the second one on, and between them and the strength stands the month.
+    const weeks = AGO < monday(T) ? ['Sets a week'] : [];
+    expect(titles().filter((x) => !/^(January|February|March|April|May|June|July|August|September|October|November|December)/.test(x))).toEqual(['This week', ...weeks, 'Strength', 'Muscles this week', 'All workouts']);
+    expect(titles()).toHaveLength(5 + weeks.length);
     const h = trainProgress();
     if (AGO.slice(0, 7) === T.slice(0, 7)) expect(h).toContain(`data-k="${AGO}" aria-label="`);
     expect(h).toMatch(/data-act="pastw" data-k="g"/);

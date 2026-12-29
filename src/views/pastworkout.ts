@@ -1,6 +1,6 @@
 // A workout, a walk or a sport that is over: its row in a list, its card on its day, and the sheet to look at it, fix it, do it again or delete it.
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, save, sheetView, toast } from '../app';
-import { burnOf, burnText } from '../burn';
+import { burnOf, burnShort, burnText } from '../burn';
 import { isTimed } from '../data/workouts';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { refuse } from '../feedback';
@@ -10,7 +10,10 @@ import { haptic } from '../native';
 import { exOf, planOf, sessionSummary, tookMinutes } from '../session';
 import type { Session } from '../state';
 import { addDays, dayLabel, esc, fmt, today } from '../util';
+import { exThumb } from '../illustrations';
+import { bodyMap, doneSets, litBy } from './bodymap';
 import { goSvg } from './exlist';
+import { facts, sportIcon } from './sporticons';
 import { numEms } from './todaybits';
 import { setsLine } from './train';
 import { showWorkout } from './traindays';
@@ -29,9 +32,12 @@ const doneOf = (s: Session) => Object.values(s.ex).flat().filter((x) => x.ok).le
 export function sessRow(s: Session, dated = true): string {
   const mins = tookMinutes(s);
   // How long it took says more than a total of kilos, and a bodyweight workout has none.
-  const right = isGymSession(s) ? `${count(doneOf(s), 'set')}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>${wentAndBurned(s) || (dated ? 'Walk or sport' : '')}</small>`;
-  const under = [dated && dayLabel(s.date), guess(s), !dated && s.hc && 'counted by your phone'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
-  return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}"><span><b>${esc(sessionName(s))}</b>${under && `<br><small>${under}</small>`}</span><span class="pwr"><span>${right}</span>${goSvg}</span><span class="sr">. See or fix it</span></button></li>`;
+  const more = isGymSession(s) ? (mins != null ? `${mins} min` : '') : wentAndBurned(s),
+    right = `${isGymSession(s) ? count(doneOf(s), 'set') : `${s.min ?? 0} min`}${more && `<br><small>${more}</small>`}`;
+  // What it burned stands on its day, where there is room for it.
+  const under = [dated && dayLabel(s.date), !dated && guess(s), !dated && s.hc && 'counted by your phone'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
+  const pic = isGymSession(s) ? bodyMap(litBy(doneSets(s))) : sportIcon(sessionName(s));
+  return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}">${pic}<span class="pwt"><b>${esc(sessionName(s))}</b>${under && `<br><small>${under}</small>`}</span><span class="pwr"><span>${right}</span>${goSvg}</span><span class="sr">. See or fix it</span></button></li>`;
 }
 
 /** The exercises that were done in it, each with its sets on a line. One that is what the workout is called says only its sets (`title`). */
@@ -39,7 +45,7 @@ const setRows = (s: Session, title = '') =>
   planOf(s)
     .map(([k, , range]) => {
       const done = (s.ex[k] ?? []).filter((x) => x.ok);
-      return done.length ? `<li class="pwx">${exOf(k).n === title ? '' : `<b>${esc(exOf(k).n)}</b>`}<span class="num">${setsLine(done, isTimed(range))}</span></li>` : '';
+      return done.length ? `<li class="pwx">${exThumb(k, exOf(k).n)}<span>${exOf(k).n === title ? '' : `<b>${esc(exOf(k).n)}</b>`}<span class="num">${setsLine(done, isTimed(range))}</span></span></li>` : '';
     })
     .join('');
 
@@ -60,8 +66,8 @@ const againBtn = (s: Session) => `<button class="ghost" data-act="again" data-k=
 /** A gym workout on the day it was done, with everything that was done in it. */
 export function sessCard(s: Session): string {
   const mins = tookMinutes(s),
-    line = [count(doneOf(s), 'set'), mins != null && `${mins}&nbsp;min`, guess(s) || wentAndBurned(s)].filter(Boolean).join(', ');
-  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><p class="note num">${line}</p><ul class="list pwl">${setRows(s, sessionName(s)) || '<li class="empty">No sets were ticked.</li>'}</ul>
+    lit = litBy(doneSets(s));
+  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><div class="nxt">${facts({ sets: count(doneOf(s), 'set'), time: mins != null ? `${mins}&nbsp;min` : '', fire: s.kcal ? `${fmt(s.kcal)}&nbsp;kcal` : burnShort(burnOf(s)) })}${lit.size ? bodyMap(lit) : ''}</div><ul class="list pwl">${setRows(s, sessionName(s)) || '<li class="empty">No sets were ticked.</li>'}</ul>
   <div class="row"><button class="ghost" data-act="pastfix" data-k="${esc(s.id)}">Edit<span class="sr"> ${esc(sessionName(s))}</span></button>${againBtn(s)}</div></div>`;
 }
 

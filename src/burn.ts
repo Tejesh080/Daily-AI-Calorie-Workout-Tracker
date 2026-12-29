@@ -60,3 +60,5 @@ export function burnText(b: Burn | null, ahead = false): string {
   const said = 'kcal' in b ? `${fmt(b.kcal)} kcal` : b.lo ? `about ${fmt(b.lo)} to ${fmt(b.hi)} kcal` : `up to ${fmt(b.hi)} kcal`;
   return ahead ? said : `${said[0].toUpperCase()}${said.slice(1)} burned`;
 }
+/** "90 to 170 kcal", beside its drawing: a range says by itself that it is about that much. */
+export const burnShort = (b: Burn | null): string => burnText(b, true).replace(/^about /, '');

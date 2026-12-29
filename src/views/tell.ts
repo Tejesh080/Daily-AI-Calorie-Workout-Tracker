@@ -13,6 +13,7 @@ import type { SetRow } from '../state';
 import { daySaid, inKilos, lastKg, likelyDay, looksOff, missing, saveTold, tellIssue, tellRows, tellSaid, type TellMove, type TellOther } from '../tell';
 import { $, addDays, esc, fmt, num, today } from '../util';
 import { openPro } from './pro';
+import { sportIcon } from './sporticons';
 import { exThumb } from '../illustrations';
 import { showDone } from './train';
 import { openTrain } from './traindays';
@@ -59,7 +60,6 @@ export function openTell(date = today()) {
 const minus = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>',
   plus = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>',
   chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
-  walk = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>',
   send = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 
 function dayPart() {
@@ -143,7 +143,7 @@ function moveRow(m: TellMove, i: number) {
   return `<li class="akrow${m.keep ? '' : ' off'}" id="tlr${i}"><button class="akhd" data-act="tellopenrow" data-k="${i}" aria-expanded="${open}">${exThumb(m.k, n)}<span class="akn"><b>${esc(n)}</b><small class="num" id="tls${i}">${m.keep ? esc(setsOf(m)) : 'Left out. Tap to put it back'}</small></span><span class="akk num"><b id="tln${i}">${m.sets.length}</b><small>set${m.sets.length === 1 ? '' : 's'}</small><i class="akch">${chev}</i></span></button><div id="tla${i}">${askHtml(m, i)}</div>${open ? setsHtml(m, i) : ''}</li>`;
 }
 const otherSays = (o: TellOther) => (o.keep && !o.min ? '<span class="tlq">How long was it?</span>' : 'Walk or sport');
-const otherRow = (o: TellOther, i: number) => `<li class="akrow${o.keep ? '' : ' off'}"><div class="akhd tlact"><span class="exthumb tlwalk">${walk}</span><span class="akn"><b>${esc(o.name)}</b><small id="tlo${i}">${otherSays(o)}</small></span><label class="tlmin"><span class="sr">Minutes of ${esc(o.name.toLowerCase())}</span><input data-tl="${i}|act|min" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${o.min}"${o.keep ? '' : ' disabled'}><small>min</small></label></div><button type="button" class="link tlout" data-act="tellact" data-k="${i}">${o.keep ? 'Leave this out' : 'Put it back'}</button></li>`;
+const otherRow = (o: TellOther, i: number) => `<li class="akrow${o.keep ? '' : ' off'}"><div class="akhd tlact">${sportIcon(o.name)}<span class="akn"><b>${esc(o.name)}</b><small id="tlo${i}">${otherSays(o)}</small></span><label class="tlmin"><span class="sr">Minutes of ${esc(o.name.toLowerCase())}</span><input data-tl="${i}|act|min" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${o.min}"${o.keep ? '' : ' disabled'}><small>min</small></label></div><button type="button" class="link tlout" data-act="tellact" data-k="${i}">${o.keep ? 'Leave this out' : 'Put it back'}</button></li>`;
 
 const saveHtml = () => {
   const min = T.others.reduce((a, o) => a + (o.keep ? +o.min || 0 : 0), 0);
@@ -219,7 +219,7 @@ const settled = (m: TellMove) => void Object.assign(m, { worked: 0, unit: false 
 const at = (k: string) => T.moves[+k.split('|')[0]];
 
 act({
-  tellopen: (k) => (aiReady() ? openTell(k || today()) : openPro(null, 'workout')),
+  tellopen: (k) => (aiReady() ? openTell(k || today()) : openPro({ tell: 1, date: k || today() }, 'workout')),
   tellex(k) {
     T.text = EXAMPLES[+k];
     renderSheet();

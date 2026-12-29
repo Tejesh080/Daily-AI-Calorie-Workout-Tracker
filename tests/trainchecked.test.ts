@@ -137,9 +137,9 @@ describe('a walk or a sport', () => {
   });
   it('counts in the week of somebody who lifts too: it was left out', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }), walk('w', T, 40), walk('v', T, 25));
-    expect(read(trainProgress())).toContain('2 walks and sport, 65 min');
+    expect(read(trainProgress())).toContain('65 min Walk or sport');
     keep(gym('g', T, { bench: [set(60, 8)] }));
-    expect(read(trainProgress())).not.toMatch(/walks? (or|and) sport,/);
+    expect(read(trainProgress())).not.toContain('min Walk or sport');
   });
   it('says the steps of a walker’s day once', () => {
     S().prefs.move = 'walk';
@@ -234,5 +234,24 @@ describe('the grey number, which is what a tick without typing logs', () => {
     vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
     tap('tickset', 'bench|0');
     expect(s.ex.bench[0]).toMatchObject({ r: '', ok: 0 });
+  });
+  // The boxes went on showing last time's 9 while the tick logged the 8 that belongs to the new weight.
+  it('follows the weight while it is typed, in every set of the exercise', () => {
+    keep(gym('old', AGO, { bench: last }));
+    tap('start', 'UA');
+    const s = inProgress()!,
+      boxes = new Map(s.ex.bench.map((_, i) => [`[data-set="bench|${i}|r"]`, { placeholder: '?' }])),
+      find = page.doc.querySelector;
+    page.doc.querySelector = ((q: string) => boxes.get(q) ?? find(q)) as typeof find;
+    try {
+      page.type({ data: { set: 'bench|0|kg' } }, '62.5');
+      expect([...boxes.values()].map((b) => +b.placeholder)).toEqual(s.ex.bench.map((_, i) => greyReps(s.ex.bench, i, last, s.plan!.find((x) => x[0] === 'bench')![2])));
+      const shown = +boxes.get('[data-set="bench|0|r"]')!.placeholder;
+      expect(shown).not.toBe(9);
+      tap('tickset', 'bench|0');
+      expect(s.ex.bench[0]).toMatchObject({ kg: 62.5, r: shown, ok: 1 });
+    } finally {
+      page.doc.querySelector = find;
+    }
   });
 });

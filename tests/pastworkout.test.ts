@@ -36,7 +36,7 @@ describe('a past workout opened to fix it', () => {
     expect(reopenSession('b')).toBe(true);
     expect(S.active).toBe('b');
     // read by the words on it, so a voice user can say what they see
-    expect(progressAll(progress)).toMatch(/data-act="pastw" data-k="b"><span><b>Upper body A<\/b>.*?<span class="sr">\. See or fix it<\/span><\/button>/);
+    expect(progressAll(progress)).toMatch(/data-act="pastw" data-k="b"><span class="bmap".*?<b>Upper body A<\/b>.*?<span class="sr">\. See or fix it<\/span><\/button>/);
     expect((await import('../src/history')).liftHistory('bench').map((d) => d.id)).toEqual(['c', 'b', 'a']);
     expect(nextDay()).toBe('UB');
     expect(toRecords(S).has('session/b')).toBe(true);
