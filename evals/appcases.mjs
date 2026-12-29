@@ -119,3 +119,22 @@ export const NONSENSE = [
   { id: 'no-food: a cat', kind: 'nofood', wiki: 'Cat' },
   { id: 'no-food: typed', kind: 'nofood', text: 'I went for a run this morning' },
 ];
+
+/**
+ * Workouts told in one's own words, from the card on Train to what is saved (29 December 2026). `ex`: every exercise that has to be saved,
+ * by its key in src/data/workouts.ts, each set as [kg, reps or seconds]. `acts`: walks and sports with their minutes. `ago`: how many days
+ * back it belongs. `say`: a correction on the check screen. `fill`: what is typed there because nobody said it.
+ */
+const W = (id, text, ex, o = {}) => ({ id, kind: 'told', text, ex, ...o });
+const same = (n, kg, r) => Array.from({ length: n }, () => [kg, r]);
+export const TOLD = [
+  W('told-with-walk', 'Bench 40 kg 3 sets of 8, lat pulldown 35 kg 10 10 8, then a 20 min walk', { bench: same(3, 40, 8), pulldown: [[35, 10], [35, 10], [35, 8]] }, { acts: { Walk: 20 } }),
+  W('told-spoken', 'so today I did squats fifty kg four sets of six then leg press hundred kg three sets of twelve and calf raises forty kg three sets of fifteen', { squat: same(4, 50, 6), legpress: same(3, 100, 12), calf: same(3, 40, 15) }),
+  W('told-hinglish', 'aaj chest kiya, bench press 40 kg ke 3 set 8 reps, incline dumbbell 14 kg ke 3 set 10 reps', { bench: same(3, 40, 8), incline: same(3, 14, 10) }),
+  W('told-yesterday', 'Yesterday I did 3 sets of 15 push-ups and a 1 minute plank', { pushup: same(3, null, 15), plank: [[null, 60]] }, { ago: 1 }),
+  W('told-pounds', 'Bench 135 lbs 3x8', { bench: same(3, 61, 8) }),
+  W('told-no-weight', 'Bench press 3 sets of 8 and lat pulldown 3 sets of 10', { bench: same(3, 40, 8), pulldown: same(3, 35, 10) }, { fill: { '0|all|kg': '40', '1|all|kg': '35' } }),
+  W('told-corrected', 'Bench 40 kg 3 sets of 8, lat pulldown 35 kg 2 sets of 10', { bench: same(3, 40, 8), pulldown: same(2, 40, 10) }, { say: 'The pulldown was 40 kg' }),
+  W('told-sport', 'Played badminton for an hour', {}, { acts: { Badminton: 60 } }),
+  W('told-a-meal', '2 rotis and dal for lunch', {}),
+];

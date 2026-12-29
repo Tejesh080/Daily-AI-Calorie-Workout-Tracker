@@ -87,10 +87,15 @@ const errorBody = () => `<div class="aierr"><p class="warn" role="alert">${esc(T
 
 const setsOf = (m: TellMove) => (m.sets.length ? setsText(m.sets, m.timed) : 'No sets');
 const kept = () => T.moves.filter((m) => m.keep);
+/** Whether what gets saved is a workout, as Progress counts them. A walk or a sport alone is none, and the button must not say it is. */
+const isGym = () => {
+  const os = T.others.filter((o) => o.keep);
+  return !!kept().length || !os.length || os.some((o) => saysWorkout(o.name));
+};
 const nSets = () => kept().reduce((a, m) => a + m.sets.length, 0);
 const nOf = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** What it came to: the sets, what was lifted and the muscles that got most of it. */
+/** What the exercises came to: the sets, what was lifted and the muscles that got most of it. */
 function sumHtml() {
   const ms = kept(),
     os = T.others.filter((o) => o.keep),
@@ -101,11 +106,13 @@ function sumHtml() {
     parts = [kg ? `<b>${fmt(kg)}&nbsp;kg</b> in total` : '', top.length ? `mostly ${top.join(' and ')}` : ''].filter(Boolean).join(', '),
     // A walk without its minutes cannot be saved, a lift without its weight can.
     late = os.filter((o) => !o.min).length,
-    ask = ms.filter(missing).length + late;
-  const what = [ms.length ? nOf(ms.length, 'exercise') : '', os.length ? (os.length === 1 ? '1 walk or sport' : `${os.length} walks and sport`) : ''].filter(Boolean);
+    ask = ms.filter(missing).length + late,
+    walks = os.filter((o) => !saysWorkout(o.name)).length,
+    what = [nOf(ms.length, 'exercise'), walks ? (walks === 1 ? '1 walk or sport' : `${walks} walks and sport`) : ''].filter(Boolean),
+    says = ask ? `${ask === 1 ? 'One thing is' : `${ask} things are`} missing. Add ${ask === 1 ? 'it' : 'them'} below${late ? '' : ', or save without'}.` : parts && parts[0].toUpperCase() + parts.slice(1);
   return `<div class="akt"><h3>This workout</h3><small class="num">${esc(joinNames(what))}</small></div>
-  ${ms.length ? `<div class="akmain"><p class="hnum num"><span class="big">${nSets()}</span><small> set${nSets() === 1 ? '' : 's'}</small></p></div>` : ''}
-  <p class="akmacl num tlsum">${ask ? `${ask === 1 ? 'One thing is' : `${ask} things are`} missing. Add ${ask === 1 ? 'it' : 'them'} below${late ? '' : ', or save without'}.` : parts ? parts[0].toUpperCase() + parts.slice(1) : 'Logged in minutes'}</p>`;
+  <div class="akmain"><p class="hnum num"><span class="big">${nSets()}</span><small> set${nSets() === 1 ? '' : 's'}</small></p></div>
+  ${says && `<p class="akmacl num tlsum">${says}</p>`}`;
 }
 
 /** Which workout of the plan it was, so that the next one moves on. */
@@ -148,13 +155,13 @@ const otherRow = (o: TellOther, i: number) => `<li class="akrow${o.keep ? '' : '
 
 const saveHtml = () => {
   const min = T.others.reduce((a, o) => a + (o.keep ? +o.min || 0 : 0), 0);
-  return `<span>Save workout</span>${nSets() ? `<span class="num">${nOf(nSets(), 'set').replace(' ', '&nbsp;')}</span>` : min ? `<span class="num">${min}&nbsp;min</span>` : ''}`;
+  return `<span>${isGym() ? 'Save workout' : 'Save'}</span>${nSets() ? `<span class="num">${nOf(nSets(), 'set').replace(' ', '&nbsp;')}</span>` : min ? `<span class="num">${min}&nbsp;min</span>` : ''}`;
 };
 const nothing = () => !T.moves.length && !T.others.length;
 function checkBody() {
   const fix = `<form class="akfix" data-form="tellfix" novalidate><label for="tlfix">${nothing() ? 'What did you do?' : 'Not right? Tell the AI what to change'}</label><div class="akask"><input id="tlfix" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="${nothing() ? 'e.g. Bench 40 kg, 3 sets of 8' : 'e.g. The pulldown was 40 kg'}" value="${esc(T.fix)}"><button class="akgo" aria-label="Ask again">${send}</button></div></form>`;
   if (nothing()) return `<p class="note aknote">${esc(T.note || 'No exercise was found in that.')}</p>${fix}`;
-  return `<section class="card akbill" id="tlsum" aria-label="This workout">${sumHtml()}</section>
+  return `${kept().length ? `<section class="card akbill" id="tlsum" aria-label="This workout">${sumHtml()}</section>` : ''}
   ${T.note ? `<p class="note aknote">${esc(T.note)}</p>` : ''}<div id="tlwhich">${dayHtml()}</div>
   <ul class="aklist tlist" aria-label="Exercises, tap one to change it">${T.moves.map(moveRow).join('')}${T.others.map(otherRow).join('')}</ul>${fix}
   <h3 class="eh">Day</h3>${dayPart()}
@@ -163,7 +170,7 @@ function checkBody() {
 
 export function tellSheet() {
   aura(T.mode === 'thinking');
-  const title = { ask: 'What did you do?', thinking: 'What did you do?', check: 'Check your workout', error: 'That didn’t work' }[T.mode];
+  const title = { ask: 'What did you do?', thinking: 'What did you do?', check: isGym() ? 'Check your workout' : 'Check what you did', error: 'That didn’t work' }[T.mode];
   // The day stands at the end of the check screen: one that is not today is said at the top as well.
   return { title, sub: (T.mode === 'check' && !nothing() && forDayLabel(T.date || today(), today())) || undefined, body: { ask: askBody, thinking: thinkingBody, check: checkBody, error: errorBody }[T.mode]() };
 }
@@ -300,7 +307,7 @@ act({
     const wrong = tellIssue(T.moves, T.others),
       act = T.others.findIndex((o) => o.keep && !(+o.min >= 1 && +o.min <= 600));
     if (wrong) return refuse(wrong, act >= 0 && wrong.startsWith('Type how many') ? `[data-tl="${act}|act|min"]` : undefined);
-    if (inProgress() && T.day === inProgress()!.day && T.date === today()) return refuse('That workout is in progress. Finish it first, or choose “Not from my plan”.');
+    if (kept().length && inProgress() && T.day === inProgress()!.day && T.date === today()) return refuse('That workout is in progress. Finish it first, or choose “Not from my plan”.');
     const { session, acts } = saveTold(T.moves, T.others, T.date || today(), T.day);
     save();
     haptic('success');
@@ -326,7 +333,7 @@ function offerAgain() {
     if (sheet) offerAgain();
     else openSheet('tell');
   };
-  toast('Your workout was not saved', { undo, button: 'Open again' });
+  toast(`${isGym() ? 'Your workout' : 'What you did'} was not saved`, { undo, button: 'Open again' });
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('input', (e) => {

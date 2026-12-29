@@ -219,6 +219,34 @@ describe('on Train', () => {
     act('tellact', '0'); // left out: nothing is missing any more
     expect(read(page.html())).not.toMatch(/missing|How long/);
   });
+  // "This workout", "Save workout" for an hour of badminton, which Progress then did not count (29 December 2026).
+  it('calls a walk or a sport alone no workout, and sums up no sets for it', async () => {
+    answers({ moves: [], others: [{ name: 'Badminton', min: 60 }], note: '' });
+    const h = await checked('Badminton for an hour');
+    expect(h).toMatch(/^Check what you did Badminton Walk or sport/);
+    expect(h).toMatch(/Save 60 min$/);
+    expect(h).not.toMatch(/workout|sets/i);
+    app.closeSheet();
+    expect(page.message()).toContain('What you did was not saved');
+    // What Progress counts as a workout is called one here too.
+    answers({ moves: [], others: [{ name: 'HIIT', min: 30 }, { name: 'Walk', min: 10 }], note: '' });
+    expect(await checked('HIIT for 30 min, a walk for 10')).toMatch(/^Check your workout HIIT Logged in minutes.*Save workout 40 min$/);
+  });
+  it('says no more in the sum than it knows', async () => {
+    answers({ moves: [{ name: 'Shrug machine', timed: false, sets: reps(null, 30, 30) }], others: [{ name: 'HIIT', min: 20 }], note: '' });
+    expect(await checked('shrug machine 30 and 30, HIIT 20 min')).toContain('This workout 1 exercise 2 sets Which workout was it?'); // neither "Logged in minutes" nor a sport
+  });
+  it('is not stopped by the workout in progress once the exercises are left out', async () => {
+    app.S.lifts.now = { id: 'now', day: 'UA', date: T, name: 'Upper body A', plan: [['bench', 3, '5-8', 150]], ex: {}, t0: Date.now(), done: 0 };
+    app.S.active = 'now';
+    await checked();
+    act('tellsave');
+    expect(page.message()).toContain('That workout is in progress');
+    for (const k of ['0', '1', '2']) act('tellkeep', k);
+    expect(read(page.html())).toMatch(/^Check what you did .*Save 20 min$/);
+    act('tellsave');
+    expect(lifts().filter((s) => s.id !== 'now').map((s) => [s.name, s.min])).toEqual([['Walk', 20]]);
+  });
   it('puts the reason a walk is refused under its row, where it cannot push the sheet sideways', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/styles.css', 'utf8');
