@@ -1185,6 +1185,13 @@ await step('technique video', async () => {
   await manSpeed('with the exercise open');
   await sleep(3000);
   await manSpeed('3 s later');
+  // The glass on his picture brings him closer. A phone that went back to the two pictures has none.
+  if (await page.locator('.manbox.on .manzoom').count()) {
+    const near = await page.click('.manzoom', { timeout: 5000 }).then(() => page.getAttribute('.manzoom', 'aria-label'), () => 'gone, he went back to his two pictures');
+    note(`after a tap on the glass it says: ${near}`);
+    await sleep(1200);
+    await shot('light-exercise-near');
+  }
   await page.click('[data-act=vplay] >> nth=0');
   await sleep(9000);
   note(`video frames: ${JSON.stringify(page.frames().map((f) => f.url()).filter((u) => u && u !== 'about:blank'))}`);

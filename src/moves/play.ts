@@ -19,6 +19,8 @@ export interface Motion {
   roll?: [number, number];
   /** What has to be in the picture besides him and what he holds: balls, x y z and how large. */
   room?: [number, number, number, number][];
+  /** Where he takes the weight from before his first rep and puts it after the last: that pose, the one half way, and the ms between it and the first. */
+  take?: { from: Key; via: Key; ms: number; wait: number };
 }
 
 type Path = number | number[] | Path[] | { [k: string]: Path } | undefined;
@@ -59,10 +61,28 @@ export function keyAt(m: Motion, ms: number): Key {
   const [y, z] = carried(k);
   return { ...k, grip: [k.grip[0], y, z] };
 }
+/** How long he needs for so many reps, with taking the weight and putting it back. */
+export const setMs = (m: Motion, reps: number) => repMs(m) * reps + (m.take ? 2 * (m.take.ms + m.take.wait) : 0);
+/** Where in a rep he is at a moment of a set of so many; less than 0 while he takes the weight or puts it back. */
+export function repAt(m: Motion, ms: number, reps: number): number {
+  const t = ms - (m.take ? m.take.ms + m.take.wait : 0),
+    all = repMs(m);
+  return t < 0 || t >= all * reps ? Math.min(-1, t < 0 ? t : all * reps - t) : t % all;
+}
+/** His pose at a moment of a set. */
+export function setAt(m: Motion, ms: number, reps: number): Key {
+  const t = repAt(m, ms, reps);
+  if (t >= 0 || !m.take) return keyAt(m, Math.max(0, t));
+  const { from, via, ms: long } = m.take,
+    // the same way there and back; he waits with the weight in his hands before the first rep, and with it put down after the last
+    far = ms < setMs(m, reps) / 2 ? 1 - ms / long : (ms - setMs(m, reps) + long + m.take.wait) / long;
+  return blend(m.keys[0], from, ease(Math.max(0, Math.min(1, far))), via);
+}
 const REST = 0.75;
 /** How brightly the working muscles shine at a moment: 1 while he works against the weight, less on the way back. */
 export function effort(m: Motion, ms: number): number {
   if (m.hard < 0) return 1;
+  if (ms < 0) return REST;
   let t = ms % repMs(m),
     was = REST;
   for (const [i, [, long, wait]] of m.beat.entries()) {

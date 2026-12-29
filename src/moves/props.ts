@@ -163,13 +163,15 @@ const stand = (z = PAD) =>
     foot(7.9, 2.2),
   ); // prettier-ignore
 const bench = () => join(box([1.42, 5.55, 0.36], 0.22, LEATHER, [0, 3.95, PAD - 0.36]), box([1.1, 5.2, 0.08], 0.05, PAINT, [0, 3.95, PAD - 0.8]), stand());
-/** The two posts that hold the bar over a bench: a little behind his shoulders. */
+/** Where the bar lies on the hooks over a bench: his eyes are under it (y), and he reaches it with his elbows still a little bent (z). */
+export const HOOK = { y: 7.9, z: 9.75 };
+/** The two posts with those hooks. */
 const rack = () =>
   join(
-    both(pipe([[5.4, 8.1, 0.2], [5.4, 8.1, 11.6]], 0.26, PAINT)),
-    both(pipe(round([[5.4, 8.1, 10.4], [5.4, 6.5, 10.4], [5.4, 6.5, 11]], 0.25), 0.12, STEEL)),
-    pipe([[-5.4, 8.1, 1.2], [5.4, 8.1, 1.2]], 0.2, PAINT),
-    both(pipe([[5.4, 6.2, 0.22], [5.4, 9.8, 0.22]], 0.22, PAINT)),
+    both(pipe([[5.4, HOOK.y + 0.6, 0.2], [5.4, HOOK.y + 0.6, HOOK.z + 1.1]], 0.26, PAINT)),
+    both(pipe(round([[5.4, HOOK.y + 0.6, HOOK.z - 0.26], [5.4, HOOK.y - 0.4, HOOK.z - 0.26], [5.4, HOOK.y - 0.4, HOOK.z + 0.2]], 0.2), 0.12, STEEL)),
+    pipe([[-5.4, HOOK.y + 0.6, 1.2], [5.4, HOOK.y + 0.6, 1.2]], 0.2, PAINT),
+    both(pipe([[5.4, HOOK.y - 1.3, 0.22], [5.4, HOOK.y + 2.3, 0.22]], 0.22, PAINT)),
   ); // prettier-ignore
 /** The height of the bar he hangs from. */
 export const HIGH = 19.7;
@@ -270,6 +272,7 @@ export const boxAt =
   (y: number, x = 0): Prop =>
   () => [{ mesh: 'step', at: [x, y, 0] }];
 
+const ROPE = 3;
 /** A cable from a wheel at `from` to what he holds. The weights rise as he pulls; `rest` is how long the cable is before. */
 export const cable =
   (from: V3, to: 'bar' | 'rope' | 'grip', rest: number, post = -1): Prop =>
@@ -279,7 +282,8 @@ export const cable =
       m = mid(a, b),
       pull = nor(sub(from, m)),
       out: Put[] = [],
-      knot = add(m, mul(pull, to === 'bar' ? 0.45 : 1.15));
+      // The two ends of the rope stay as long as they are, however far his hands go apart.
+      knot = add(m, mul(pull, to === 'bar' ? 0.45 : to === 'rope' ? Math.sqrt(Math.max(0.5, ROPE ** 2 - len(sub(a, m)) ** 2)) : 1.15));
     if (to === 'bar') out.push(line([a[0] + 1.2, a[1], a[2]], [b[0] - 1.2, b[1], b[2]], 0.15), line(m, knot, 0.1));
     else if (to === 'rope') for (const h of [a, b]) { const u = nor(sub(h, knot)); out.push(line(knot, add(h, mul(u, 0.75)), 0.15, 'cord'), line(add(h, mul(u, 0.6)), add(h, mul(u, 0.95)), 0.27, 'cord')); } // prettier-ignore
     else for (const h of [a, b]) out.push(line([h[0], h[1], h[2] - 0.6], [h[0], h[1], h[2] + 0.6], 0.16), line([h[0], h[1], h[2] + 0.6], knot, 0.08), line([h[0], h[1], h[2] - 0.6], knot, 0.08)); // prettier-ignore
