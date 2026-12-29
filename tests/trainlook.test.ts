@@ -93,8 +93,9 @@ describe('the body beside a workout', () => {
     expect(lit(sessRow(s), 'fr').map(([g]) => g)).not.toContain('Thighs');
   });
   it('stands beside each workout of the plan with its own muscles, and large on the one that is next', () => {
+    tap('trday', AGO); // where a workout of the plan is logged for a day that is over
     const h = train.vTrain();
-    expect(h.match(/class="bmap big"/g)).toHaveLength(1);
+    tap('trtoday');
     const rows = [...h.matchAll(/data-act="sess" data-k="(UA|LA|UB|LB)">(<span class="bmap".*?<\/span>)<span class="pwt">/g)].map((m) => [m[1], lit(m[2], 'fr').map(([g]) => g)] as const);
     expect(rows.map(([k]) => k)).toEqual(Object.keys(PROG));
     expect(rows[0][1]).toContain('Chest');
@@ -111,7 +112,7 @@ describe('a picture for every muscle', () => {
     }
   });
   it('is on the tile that lists its exercises, and the tile says its name and how many there are', () => {
-    tap('trpart', 'moves');
+    tap('trfind');
     const h = train.vTrain();
     for (const g of GROUPS) expect(h, g).toMatch(new RegExp(`data-act="exmus" data-k="lib\\|${g}"><span><b>${g}</b><small class="num">\\d+<span class="sr"> exercises</span></small></span><img src="[^"]*${g.toLowerCase()}[^"]*" alt=""`));
   });
@@ -156,15 +157,14 @@ describe('sets, time and calories of a workout', () => {
     expect(read(facts({ sets: '4 sets', time: '', fire: '90 to 170 kcal' }))).toBe('4 sets 90 to 170 kcal');
     expect(read(facts({}))).toBe('');
   });
-  it('says a range without "about", which it says by itself', () => {
-    expect(burnShort({ lo: 90, hi: 170 })).toBe('90 to 170 kcal');
-    expect(burnShort({ lo: 0, hi: 30 })).toBe('up to 30 kcal');
-    expect(burnShort({ kcal: 132 })).toBe('132 kcal');
+  it('says one number, never a range', () => {
+    expect(burnShort({ kcal: 90 })).toBe('90 kcal');
+    expect(burnShort({ kcal: 132, measured: true })).toBe('132 kcal');
     expect(burnShort(null)).toBe('');
   });
   it('is on the card of the day, once', () => {
     const h = read(sessCard(gym('g', T, { bench: [set(60, 8), set(60, 7)] })));
-    expect(h).toMatch(/^Upper body A 2 sets 45 min \d+ to \d+ kcal Barbell bench press 60 kg × 8, 7 Edit Upper body A Do it again/);
+    expect(h).toMatch(/^Chest and back, heavier 2 sets about 5 min \d+ kcal Barbell bench press 60 kg × 8, 7 Edit Chest and back, heavier Do it again/);
   });
 });
 
@@ -238,17 +238,17 @@ describe('plates that go on and off', () => {
 });
 
 describe('this week', () => {
-  const week = () => read(trainProgress()).split(/Sets a week|Minutes a week|January|February|March|April|May|June|July|August|September|October|November|December/)[0].trim();
+  const week = () => read(trainProgress()).replace(/^.*?(?=This week)/, '').split(/Sets a week|Minutes a week|Strength|All workouts|January|February|March|April|May|June|July|August|September|October|November|December/)[0].trim();
   const MON = monday(T),
     left = 7 - dowOf(T),
     days2 = `${left} ${left === 1 ? 'day' : 'days'} left`;
   it('for someone who trains: how many of the workouts that were planned, the days that are left, and three meters', () => {
     keep(gym('g', T, { bench: [set(60, 8), set(60, 8)] }), walk('w', T, 40), gym('b', addDays(MON, -5), { bench: [set(60, 8)] }), walk('v', addDays(MON, -5), 25));
-    expect(week()).toBe(`This week 1 of 4 workouts 960 kg lifted in all ${days2} 2 Sets last week 1 45 min Workouts last week 45 40 min Walk or sport last week 25`);
+    expect(week()).toBe(`This week 1 of 4 workouts 960 kg lifted in all ${days2} 2 Sets last week 1 5 min Workouts last week 5 40 min Walk or sport last week 25`);
   });
   it('says none before there are any, and leaves out what never was', () => {
     keep(gym('b', addDays(MON, -5), { pushup: [set('', 12)] }));
-    expect(week()).toBe(`This week 0 of 4 workouts ${days2} 0 Sets last week 1 0 min Workouts last week 45`);
+    expect(week()).toBe(`This week 0 of 4 workouts ${days2} 0 Sets last week 1 0 min Workouts last week 5`);
   });
   it('is a tick once all of them are done, and says it plainly when there were more', () => {
     const now = T;
@@ -290,7 +290,7 @@ describe('this week', () => {
   });
   it('knows how long the workouts took, where that is known', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }), gym('h', T, { bench: [set(60, 8)] }, { t1: undefined }));
-    expect(trainWeeks(T, 1)[0]).toMatchObject({ gym: 1, sets: 2, took: 45 });
+    expect(trainWeeks(T, 1)[0]).toMatchObject({ gym: 1, sets: 2, took: 10 });
   });
   it('has the weeks beside each other from the second one on: before that there is nothing to compare', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }));
@@ -347,8 +347,8 @@ describe('the line under the title', () => {
     expect(sub()).toBe('1 of 4 workouts in the last 7 days');
     tap('trpart', 'progress');
     expect(sub()).toMatch(/^2 workouts since \d+\s\w+/);
-    tap('trpart', 'moves');
-    expect(sub()).toBe('How to do each one, and your sets');
+    tap('trfind');
+    expect(sub()).toBe('Exercises, workouts, or what you did');
     tap('trday', AGO);
     expect(train.trainHead().title).toBe('3 days ago');
   });

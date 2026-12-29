@@ -1,0 +1,5 @@
+// Close-ups: node near.mjs OUT 'key,t,turn,cx,cy,part' ...   (cx, cy: the middle of the part, 0 to 1; part: how much of the picture's height)
+import { writeFileSync } from 'node:fs'; import { open } from './page.mjs';
+const [out, ...list] = process.argv.slice(2), { page, end } = await open();
+const url = await page.evaluate(async (L) => { const W = 460, H = 460, cols = Math.min(4, L.length), c = Object.assign(document.createElement('canvas'), { width: W * cols, height: H * Math.ceil(L.length / cols) }), x = c.getContext('2d'); x.font = '600 14px sans-serif'; let i = 0; for (const s of L) { const [k, t, by, cx, cy, part] = s.split(',').map((v, j) => (j ? +v : v)), S = Math.min(2000, Math.round(H / part)), im = await window.shot(k, window.when(k, t), S, S, by), p = part * S, X = (i % cols) * W, Y = Math.floor(i++ / cols) * H; x.drawImage(im, cx * S - p / 2, cy * S - p / 2, p, p, X, Y, W, H); x.fillStyle = '#ccc'; x.fillText(`${k} ${t} turned ${by}`, X + 8, Y + 18); } return c.toDataURL('image/png'); }, list);
+writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); await end();

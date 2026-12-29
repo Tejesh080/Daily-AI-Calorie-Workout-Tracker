@@ -27,7 +27,8 @@ describe('what the stylesheet names', () => {
     const uses = css.replace(/--[a-z][\w-]*\s*:/g, '') + all,
       named = [...new Set([...css.matchAll(/(--[a-z][\w-]*)\s*:/g)].map((m) => m[1]))];
     expect(named.length).toBeGreaterThan(50);
-    expect(named.filter((n) => !new RegExp(`${n}(?![\\w-])`).test(uses))).toEqual([]);
+    // The grounds of the kinds are put together from their name (src/views/trainhome.ts).
+    expect(named.filter((n) => !/^--g-(upper|lower|full|cardio|core|home|walk)$/.test(n) && !new RegExp(`${n}(?![\\w-])`).test(uses))).toEqual([]);
   });
   it('is a class that some screen has', () => {
     const BUILT = ['c2', 'c3', 'c4', 's0', 's1', 's3', 'dn', 'dv'], // put together from a letter and a number or a kind

@@ -127,6 +127,7 @@ export const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 export const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
 export const upSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 export const downSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+export const minusSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
 export const plusSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 /** A weight change with its sign ("−2.5", "+1.0"), or no sign when it rounds to zero, so it never reads "-0.0". */

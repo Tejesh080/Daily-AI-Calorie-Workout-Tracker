@@ -1,6 +1,6 @@
 # The 3D woman
 
-Who chose Female sees a woman do the exercises, who chose Male sees the man (owner, 29 December 2026: “we'll create an animated female doing workouts too in 3D”, and then “yes, start with the 3D woman and the covers for both”). **Nothing of this is in the app yet.** It waits here until the owner has seen her and said yes.
+Who chose Female sees a woman do the exercises, who chose Male sees the man (owner, 29 December 2026: “we'll create an animated female doing workouts too in 3D”, and then “yes, start with the 3D woman and the covers for both”). She is in the app since that day (`src/coach.ts`); here is how she is made.
 
 She does all 74 exercises that the man does, so nobody sees a mix of the two. She passes the same 328 rules of form (`tests/moveform.test.ts`): bar over the feet, elbows where the words say, hands on the bar, nothing through the floor.
 

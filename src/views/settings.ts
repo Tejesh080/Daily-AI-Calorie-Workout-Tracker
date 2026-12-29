@@ -2,6 +2,8 @@ import { aiReady } from '../ai';
 import { anyPhoto, deletePhotos } from '../photos';
 import { remindCard, remindersOn, switchRow } from './remind';
 import { SET_ICON } from './seticons';
+import { coach } from '../coach';
+import { coverUrl } from '../kinds';
 import { S, act, adopted, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, partOf, render, replaceState, reportError, save, sheet, sheetClosers, sheetView, tab, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, TARGET_RANGE, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
@@ -16,7 +18,7 @@ import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { WATER_GOAL_HELP, mlText, waterGoal } from '../water';
 import { stepGoal } from '../steps';
-import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, today, withUnits } from '../util';
+import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, today, withUnits, tickSvg } from '../util';
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { goSvg } from './menudish';
@@ -593,6 +595,11 @@ const tall = (cm: number) => {
   const f = heightUnit(S.prefs) === 'ftin' && cmToFtIn(cm);
   return f ? `${f.ft} ft${f.inch ? ` ${f.inch} in` : ''}` : `${cm} cm`;
 };
+/** Who shows the exercises. It follows Female or Male from the start, until somebody chooses here (owner, 29 December 2026). */
+function coachCard() {
+  const now = coach();
+  return `<div class="card coachc"><h2>Coach</h2><p class="note">Shows you the exercises. Your calories stay as they are.</p><div class="coachs" role="group" aria-label="Coach">${(['f', 'm'] as const).map((w) => `<button class="wc wtile" style="--g:var(--g-lower)" data-act="coachset" data-k="${w}" aria-pressed="${now === w}"><img src="${esc(coverUrl('t-lower', w))}" alt="" decoding="async"><span class="wtx"><b>${w === 'f' ? 'Woman' : 'Man'}</b></span><i class="coachk" aria-hidden="true">${tickSvg}</i></button>`).join('')}</div></div>`;
+}
 const onOff = (on: boolean) => (on ? 'on' : 'off');
 /** What the app itself is set to: "2 reminders, vibration on"; on the website, which has no reminders, "Vibration on, error reports off". */
 export function appLine(phone = isNative()) {
@@ -628,7 +635,7 @@ function parts(): Part[] {
     {
       k: 'habits', title: 'Meals and training', line: `${DIETS.find((d) => d.v === dietOf(p))!.label}, ${MOVE_LABEL[move].toLowerCase()}${move === 'walk' ? '' : `, ${days} day${days === 1 ? '' : 's'} a week`}`,
       html: () => `<div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
-  ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>`,
+  ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>${coachCard()}`,
     },
     ...(offered() && inAccount() ? [accountPart()] : []),
     ...(healthHere() ? [{ k: 'health', title: 'Health Connect', line: healthLine(), html: healthPage }] : []),
@@ -951,6 +958,15 @@ act({
     }
     const t = $('#tprev');
     if (t) showPreview(t, f);
+  },
+  coachset(k) {
+    if (k !== 'f' && k !== 'm') return;
+    // The one that fits the profile needs no word of its own: it goes on following it.
+    if (k === (S.profile?.sex ?? 'm')) delete S.prefs.coach;
+    else S.prefs.coach = k;
+    haptic('tap');
+    save();
+    render(true);
   },
   psex(k, el) {
     sexPick = k as Sex;

@@ -1,15 +1,17 @@
 // The still pictures of every exercise, drawn with the code of the app: node scripts/moves/stills.mjs [KEY...]
 // src/moves/pics/KEY.webp    144 px square, the moment that says most, close to the part that works: for lists
 // src/moves/pairs/KEY.webp   the first and the second pose beside each other, 600 px each, as the man stands in src/views/moveman.ts
+// With WHO=her the woman, into src/moves/hers/pics and src/moves/hers/pairs
 // Run it again after a movement or the man himself was changed (tests/movepics.test.ts asks for every key). Several at once: give each its keys.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { open, root } from './page.mjs';
 
 /** The moment of the small picture, where it is not the second pose. */
 const TELLS = { deadlift: 0, sumo: 0, climber: 0, swing: 0.7, pulldown: 0.6, knee: 0.8, stepup: 0.35, dand: 0.75, burpee: 1, superman: 1, straightarm: 0.4, deadbug: 1, crunch: 1, jack: 1 };
+const TO = `${root}src/moves/${process.env.WHO === 'her' ? 'hers/' : ''}`;
 const { page, end } = await open(),
   keys = process.argv.length > 2 ? process.argv.slice(2) : await page.evaluate(() => window.keys());
-for (const d of ['pics', 'pairs']) mkdirSync(`${root}src/moves/${d}`, { recursive: true });
+for (const d of ['pics', 'pairs']) mkdirSync(TO + d, { recursive: true });
 for (const k of keys.filter((x) => x !== 'stand')) {
   const [small, pair] = await page.evaluate(
     async ({ k, tell }) => {
@@ -72,7 +74,7 @@ for (const k of keys.filter((x) => x !== 'stand')) {
     },
     { k, tell: TELLS[k] ?? 1 },
   );
-  for (const [d, url] of [['pics', small], ['pairs', pair]]) writeFileSync(`${root}src/moves/${d}/${k}.webp`, Buffer.from(url.split(',')[1], 'base64')); // prettier-ignore
+  for (const [d, url] of [['pics', small], ['pairs', pair]]) writeFileSync(`${TO}${d}/${k}.webp`, Buffer.from(url.split(',')[1], 'base64')); // prettier-ignore
 }
 // The one beside a name that could be any movement: he stands, and nothing is lit.
 if (keys.length > 1 || keys[0] === 'stand') {
@@ -84,6 +86,6 @@ if (keys.length > 1 || keys[0] === 'stand') {
     x.drawImage(await window.shot('bwsquat', 0, 900, 900, 0, Array(10).fill(0)), 270, 20, 360, 360, 0, 0, N, N);
     return c.toDataURL('image/webp', 0.82);
   });
-  writeFileSync(`${root}src/moves/pics/stand.webp`, Buffer.from(url.split(',')[1], 'base64'));
+  writeFileSync(`${TO}pics/stand.webp`, Buffer.from(url.split(',')[1], 'base64'));
 }
 await end();

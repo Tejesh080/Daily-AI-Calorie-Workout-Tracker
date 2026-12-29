@@ -80,7 +80,7 @@ describe('a backup from 25 November', () => {
   it('freezes finished workouts with the programme of the day, and the open one still has its exercises', () => {
     const s = load(nov25());
     expect(s.lifts.old.plan?.[0][0]).toBe('bench');
-    expect(sessionName(s.lifts.old)).toBe('Upper body A');
+    expect(sessionName(s.lifts.old)).toBe('Chest and back, heavier');
     expect(isGymSession(s.lifts.old)).toBe(true);
     expect(planOf(s.lifts.open).length).toBeGreaterThan(0);
     expect(rirOf(s.lifts.old.ex.bench[0])).toBeNull();
@@ -230,7 +230,7 @@ describe('sync records from a phone on an older version', () => {
     s.prog = { order: ['UA'], s: { UA: { n: 'My upper', t: '', x: [['curl', 3, '10-12', 60]] } } };
     applyRecord(s, 'session', 'w9', { id: 'w9', day: 'UA', date: '2026-11-20', ex: { bench: [{ kg: 60, r: 8, ok: 1 }] }, t0: 1, t1: 2, done: 1 });
     expect(planOf(s.lifts.w9)[0][0]).toBe('bench');
-    expect(sessionName(s.lifts.w9)).toBe('Upper body A');
+    expect(sessionName(s.lifts.w9)).toBe('Chest and back, heavier');
   });
   it('ignores a workout record it cannot read', () => {
     const s = load(nov25());

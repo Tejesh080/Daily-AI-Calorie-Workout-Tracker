@@ -6,7 +6,7 @@ import { addDays, cut, iso, parseDate, uid } from './util';
 import { planFor, scalePlanDay, type PlanMeal } from './data/plan';
 import { saysWorkout } from './data/names';
 import { OLD_NAMES, PROG, blocks, canDo, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
-import { cleanName, exOf, loggedBack, planOf, programme } from './session';
+import { cleanName, exOf, loggedBack, planName, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
 import { byMeal, freshDishes, mealLines, type MealLine } from './dish';
@@ -296,9 +296,10 @@ const inOrder = ({ order }: Programme, done?: Session) => (done ? order[(order.i
  * plans were put in plain words is read as the one the plan has now, or "Upper A" and "Upper body A" stand side by side.
  */
 export function sessionName(s: Session): string {
-  const now = s.name && OLD_NAMES.get(s.name);
-  if (now && now === (programme().s[s.day] ?? PROG[s.day])?.n) return now;
-  return s.name ?? PROG[s.day]?.n ?? programme().s[s.day]?.n ?? 'Activity';
+  const own = programme().s[s.day] ?? PROG[s.day],
+    now = s.name && OLD_NAMES.get(s.name),
+    n = now && now === own?.n ? now : (s.name ?? PROG[s.day]?.n ?? own?.n ?? 'Activity');
+  return planName(n, PROG[s.day]?.t ?? own?.t);
 }
 
 /**

@@ -123,9 +123,9 @@ describe('the programme', () => {
   it('says "1 exercise", not "1 exercises"', () => {
     const k = progAddSession('Arms');
     progAddExercise(k, 'curl');
-    expect(train.vTrain()).toContain('1 exercise<');
+    expect(train.vTrain()).toContain('1 exercise, ');
     for (const d of ['UA', 'LA', 'UB', 'LB']) progRemoveSession(d);
-    expect(train.vTrain()).toContain('<p class="note">Your own workout, 1 exercise</p>');
+    expect(train.vTrain()).toContain('1 exercise, about&nbsp;5&nbsp;min');
     expect(train.vTrain()).not.toContain('1 exercises');
   });
   it('never gives a new workout the name of another one', () => {

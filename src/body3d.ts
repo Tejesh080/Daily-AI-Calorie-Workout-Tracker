@@ -4,6 +4,7 @@
 // when Train is left, so that the rest of the app does not notice it.
 import { reduced } from './motion';
 import { SIZE, type BodyHalf } from './body.worker';
+import type { Coach } from './coach';
 import { FRAG, read, small } from './studio';
 
 /** Where the camera stands: the turn (0 is the front, in degrees), from above, the height it looks at and how much it sees, in decimetres. */
@@ -21,11 +22,11 @@ uniform float side, away, pulse, L[12], pick; uniform vec4 turn; uniform vec3 ey
 varying vec3 N, P; varying vec4 V, T; varying vec2 C;
 vec3 cam(vec3 v){ vec3 q=vec3(v.x*turn.y+v.y*turn.x, v.z, v.x*turn.x-v.y*turn.y); return vec3(q.x, q.y*turn.w-q.z*turn.z, q.y*turn.z+q.z*turn.w); }
 void main(){
-  float g=k.x, l=0.; for(int i=0;i<10;i++) if(abs(float(i)-g)<.5) l=L[i];
+  float under=step(31.5,k.x), g=k.x-32.*under, l=0.; for(int i=0;i<10;i++) if(abs(float(i)-g)<.5) l=L[i];
   float me=abs(g-pick)<.5?1.:0., e=k.y/254.*.4;
   vec3 q=p*21.8444667+n*pulse*me*smoothstep(0.,.3,e)*.09; q.x*=side;
   P=cam(q-vec3(0.,0.,eye.z)); N=cam(vec3(n.x*side,n.yz)); V=vec4(l,e,a); C=c*vec2(32.767,327.67);
-  T=vec4(step(10.5,g),pick<-.5?1.:me,g<9.5?1.:0.,abs(g-7.)<.5?1.:0.);
+  T=vec4(max(under,abs(g-11.)<.5?1.:0.),pick<-.5?1.:me,g<9.5?1.-under:0.,abs(g-12.)<.5?1.:0.);
   float w=1.-P.z/away; gl_Position=vec4(P.x*fit.x,P.y*fit.y,-P.z*.045*w,w);
 }`;
 interface Mesh { v: WebGLBuffer; f: WebGLBuffer; n: number }
@@ -50,12 +51,12 @@ export interface Body {
 const mod = (d: number) => ((d % 360) + 540) % 360 - 180; // prettier-ignore
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2);
 /** Null when this phone cannot draw it: the names and numbers stand there anyway. */
-export async function makeBody(look: (e: Eye) => void, lost: () => void): Promise<Body | null> {
+export async function makeBody(look: (e: Eye) => void, lost: () => void, who: Coach = 'm'): Promise<Body | null> {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
   if (!gl || !gl.getExtension('OES_element_index_uint') || !gl.getExtension('OES_standard_derivatives')) return null;
   const pr = gl.createProgram()!;
-  for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]] as const) {
+  for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, (who === 'f' ? '#define HER\n' : '') + FRAG]] as const) {
     const h = gl.createShader(t)!;
     gl.shaderSource(h, s);
     gl.compileShader(h);
@@ -186,7 +187,7 @@ export async function makeBody(look: (e: Eye) => void, lost: () => void): Promis
     return { x: ((q.x * fx) / w / 2 + 0.5) * canvas.clientWidth, y: (0.5 - (q.y * fy) / w / 2) * canvas.clientHeight };
   };
 
-  half = await read('body-light');
+  half = await read(who === 'f' ? 'her-body' : 'body-light');
   light = take(half);
   const body: Body = {
     canvas,
@@ -260,6 +261,7 @@ export async function makeBody(look: (e: Eye) => void, lost: () => void): Promis
     lost();
   });
   // The fine one takes its place as soon as nothing moves, so that no turn stops for it.
-  if (!small()) read('body-fine').then((b) => { if (over) return; fine = b; ask(); }, () => {}); // prettier-ignore
+  // Hers has no finer one: it would make the app 7 MB larger.
+  if (who === 'm' && !small()) read('body-fine').then((b) => { if (over) return; fine = b; ask(); }, () => {}); // prettier-ignore
   return body;
 }

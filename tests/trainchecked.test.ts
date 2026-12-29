@@ -43,7 +43,7 @@ beforeEach(() => {
 describe('finding the way', () => {
   it('has the three parts in one place, whichever is on show: they stood under the week in one and on top in the others', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }));
-    for (const p of ['day', 'progress', 'moves']) {
+    for (const p of ['day', 'progress']) {
       tap('trpart', p);
       expect(train.vTrain(), p).toMatch(/^<section class="wrap trainw"><div class="[^"]*"[^>]*aria-label="Part of Train"/);
     }
@@ -53,7 +53,7 @@ describe('finding the way', () => {
     for (const back of [() => tap('trcal'), () => days.trainBack()]) {
       tap('trpart', 'progress');
       tap('trday', AGO);
-      expect(train.trainHead().extra).toMatch(/data-act="trcal">.*Progress<\/button>/);
+      expect(train.trainHead().extra).toMatch(/data-act="trcal">.*History<\/button>/);
       back();
       expect([days.trainPart(), days.trainDay(), days.fromCalendar()]).toEqual(['progress', T, false]);
     }
@@ -77,7 +77,7 @@ describe('finding the way', () => {
   });
   it('begins afresh when Train was left: the search, the choices, the month and how much of a list was shown', () => {
     keep(...Array.from({ length: 14 }, (_, i) => gym(`g${i}`, addDays(T, -i * 4), { bench: [set(60, 8)] })));
-    tap('trpart', 'moves');
+    tap('trfind');
     page.type({ data: { exq: 'lib' } }, 'curl');
     tap('exmus', 'lib|Biceps');
     expect(train.vTrain()).toContain('value="curl"');
@@ -91,7 +91,7 @@ describe('finding the way', () => {
     tap('trpart', 'progress');
     expect(train.vTrain()).toContain(`id="calm">${month}<`);
     expect(train.vTrain()).toContain('Show older (4 more)');
-    tap('trpart', 'moves');
+    tap('trfind');
     expect(train.vTrain()).toContain('value=""');
     expect(train.vTrain()).toContain('By muscle');
   });
@@ -104,7 +104,7 @@ describe('a walk or a sport', () => {
     tap('actopen', T);
     expect(page.html()).toContain('Log a walk or sport');
     keep(walk('w', T));
-    expect(read(train.vTrain())).toContain('Log a walk or sport');
+    expect(read(train.vTrain())).toContain('Walk or sport');
     tap('pastw', 'w');
     expect(read(page.html())).not.toMatch(/activity/i);
     tap('pastdel');
@@ -119,7 +119,7 @@ describe('a walk or a sport', () => {
       page.type({ data: { exq: id } }, q);
       return f();
     };
-    tap('trpart', 'moves');
+    tap('trfind');
     const run = found('lib', 'running');
     expect(run).toMatch(/data-act="actfor" data-k="Run"/);
     expect(read(run)).toContain('Run Walk or sport, logged in minutes');
@@ -147,7 +147,9 @@ describe('a walk or a sport', () => {
     keep(walk('w', T));
     expect(times(train.vTrain(), '6,543')).toBe(1);
     S().prefs.move = 'gym';
-    expect(times(train.vTrain(), '6,543')).toBe(1);
+    expect(times(train.vTrain(), '6,543')).toBe(0); // one tap away, with what was done today
+    tap('daydone', T);
+    expect(times(page.html(), '6,543')).toBe(1);
   });
 });
 

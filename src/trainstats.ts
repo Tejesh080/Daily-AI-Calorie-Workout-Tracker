@@ -1,6 +1,6 @@
 // What the workouts add up to, week by week, for the progress part of Train.
 import { isGymSession, isWorkout, sessions } from './logic';
-import { planOf, sessionProgress, tookMinutes } from './session';
+import { planOf, sessionProgress, timeOf } from './session';
 import { addDays, dowOf } from './util';
 
 export interface TrainWeek {
@@ -36,7 +36,7 @@ export function trainWeeks(t: string, n: number): TrainWeek[] {
       const p = sessionProgress(s, planOf(s));
       w.sets += p.done;
       w.kg += p.volume;
-      w.took += tookMinutes(s) ?? 0;
+      w.took += timeOf([s])?.min ?? 0;
     } else {
       w.acts++;
       w.min += s.min ?? 0;

@@ -152,7 +152,8 @@ describe('words that explain themselves', () => {
     expect(open([['pushup', 3, '5-15', 60]])).toContain('First time: one set is 5–15 in a row. Stop when you could still do 2 more.');
     expect(open([['plank', 3, '20-40 s', 45]])).toContain('First time: one set is one hold of 20–40 s. Stop when you can’t keep the position.');
     expect(open([['pushup', 3, 'as many as you can', 60]])).toContain('First time: stop when you could still do 2 more.');
-    expect(open([['pushup', 3, '5-15', 60]])).toContain('kg, if any Reps');
+    expect(open([['pushup', 3, '5-15', 60]])).not.toMatch(/\bkg\b/); // nothing to weigh (owner, 29 December 2026)
+    expect(open([['pushup', 3, '5-15', 60]])).toContain('Add a weight');
     app.S.active = null;
   });
   it('describes the plans without gym words', () => {
@@ -231,7 +232,7 @@ describe('one word for one thing', () => {
     app.ACT.pexopen(train.progSheet('LA').body.match(/data-act="pexopen" data-k="([^"]+)"/)![1], {} as never, {} as never);
     const h = read(train.progSheet('LA').body);
     expect(h).toContain('No rest before the next one');
-    expect(h).toMatch(/Move earlier ?: Lower body A Move later/);
+    expect(h).toMatch(/Move earlier ?: Squats and legs Move later/);
     expect(h).not.toContain('Earlier in the plan');
   });
 });

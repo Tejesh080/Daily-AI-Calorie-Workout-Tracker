@@ -1,5 +1,7 @@
 // The exercises, each as a few poses in numbers and the time between them. How to read a pose: Key in src/moves/bones.ts. Decimetres and degrees.
 // The rules an exercise has to keep stand in tests/moveform.test.ts; look at one with `node scripts/moves/look.mjs squat bench`.
+import { be } from './bones';
+import { hers } from './hers';
 import { LONG, rad, type Foot, type Key, type V3 } from './bones';
 import { hack, hipPads, holds, kneePads, ledge, levers, press, pressSeat, rowSeat, seat, shinRoll, sole, thighPad, thighRolls, wall } from './machines';
 import type { Beat, Motion } from './play';
@@ -82,7 +84,7 @@ const step = { beat: [[1, 1500, 250, 2], [0, 1200, 500, 2]] as Beat[], hard: 1 }
 const palms: Hands = { flat: 1, palm: [0.12, -1, 0], thumb: IN, elbow: [0.7, 1, -0.1] };
 const floor = (p: Pose, x = 2.7, y = -2.35, h: Partial<Key> = {}): Key => key(p, { ...palms, grip: [x, y, 0.06], ...h });
 
-export const MOTION: Record<string, Motion> = {
+const HIS: Record<string, Motion> = {
   // ---------- chest ----------
   bench: { props: ['bench', 'rack', 'bar'], yaw: 44, pitch: 27, ...lower(1700, 250, 1200, 450), ...offHooks(3.45), keys: [key(lying, { ...press2, grip: [3.45, 5, 11.62] }), key(lying, { ...press2, elbow: [0.9, -0.6, -0.5], grip: [3.45, 3.3, 7.45] })] },
   closegrip: { props: ['bench', 'rack', 'bar'], yaw: 44, pitch: 27, ...lower(), ...offHooks(2), keys: [key(lying, { grip: [2, 5, 11.75], elbow: [0.4, -1, -0.3], thumb: IN }), key(lying, { grip: [2, 3.2, 7.45], elbow: [0.45, -1, -0.3], thumb: IN })] },
@@ -265,6 +267,12 @@ export const MOTION: Record<string, Motion> = {
     ],
   },
 }; // prettier-ignore
+export let MOTION: Record<string, Motion> = hers(HIS);
+/** From now on the exercises are hers, or his. */
+export function become(woman: boolean) {
+  be(woman);
+  MOTION = hers(HIS);
+}
 /** On top of something. */
 function stand2(x: number, y: number, high: number): Foot {
   return { ...stand(x, 0, y), z: high + 0.85 };

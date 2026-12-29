@@ -1,5 +1,5 @@
 // The machines, each only as much as the body touches and what moves: a seat, a pad, the arm that turns, never a whole gym.
-import { add, mid, mul, nor, rad, sub, type Half, type V3 } from './bones';
+import { add, her, mid, mul, nor, rad, sub, type Half, type V3 } from './bones';
 import { line, slab, twice, type Prop, type Put } from './props';
 
 const post = (a: V3, b: V3, r = 0.24) => line(a, b, r, 'post');
@@ -36,7 +36,7 @@ export const shinRoll =
     const { knee, ankle } = l.pts,
       u = nor(sub(ankle, knee)),
       off: V3 = nor([0, u[2], -u[1]]), // before a shin that hangs down: towards -y
-      at = add(add(knee, mul(u, 3.35)), mul(off, side * 0.95)),
+      at = add(add(knee, mul(u, 3.35)), mul(off, side * (her ? (side > 0 ? 0.86 : 0.77) : 0.95))),
       arm: V3 = [2.5, knee[1], knee[2]];
     return [{ mesh: 'roller', at: [0, at[1], at[2]], size: [2.1, 1, 1] }, ...twice(post(arm, [2.5, at[1], at[2]], 0.18)), ...twice(line([2.5, at[1], at[2]], [2, at[1], at[2]], 0.14)), ...twice(post([2.5, knee[1], knee[2]], [2.5, knee[1], 0.2], 0.2))];
   };
@@ -68,14 +68,14 @@ export const hack =
     const w: V3 = [0, Math.sin(rad(lean)), Math.cos(rad(lean))],
       behind: V3 = [0, Math.cos(rad(lean)), -Math.sin(rad(lean))],
       hips: V3 = [0, k.hips[0], k.hips[1]],
-      back = add(add(hips, mul(w, 2.5)), mul(behind, 1.85)),
+      back = add(add(hips, mul(w, 2.5)), mul(behind, her ? 1.49 : 1.85)),
       a = l.pts.ankle,
       rail = add([2.5, hips[1], hips[2]], mul(behind, 2.4)),
       down = (rail[2] - 0.4) / w[2],
       foot = rad(-(k.foot.heel ?? 0));
     return [
       slab(back, [1.65, 3.4, 0.3], 90 - lean),
-      ...twice(slab(add(add([1.5, hips[1], hips[2]], mul(w, 5.75)), mul(behind, 0.2)), [0.55, 0.85, 0.32], -lean)),
+      ...twice(slab(add(add([1.5, hips[1], hips[2]], mul(w, her ? 5.6 : 5.75)), mul(behind, 0.2)), [0.55, 0.85, 0.32], -lean)),
       ...twice(line(sub(rail, mul(w, down)), add(rail, mul(w, 15.5 - down)), 0.17)),
       ...twice({ mesh: 'load', at: add([2.6, rail[1], rail[2]], mul(w, 0.6)) }),
       slab([0, a[1] - 0.45 - 0.9 * Math.sin(foot), a[2] - 0.95], [2.9, 2, 0.14], -(foot * 180) / Math.PI, 'board'),
@@ -89,7 +89,7 @@ export const kneePads: Prop = (_, l) => {
     h = l.pts.hip,
     u = nor(sub(k, h)),
     out: V3 = nor([-u[1], u[0], 0]),
-    at = add(add(h, mul(u, 3.3)), mul(out, 1.05)),
+    at = add(add(h, mul(u, 3.3)), mul(out, her ? 0.79 : 1.05)),
     deg = (Math.atan2(u[0], -u[1]) * 180) / Math.PI;
   return [{ mesh: 'pad 0.26 1.15 0.7', at, turn: [0, 0, Math.sin(rad(deg) / 2), Math.cos(rad(deg) / 2)] } satisfies Put, post(add(at, mul(out, 0.3)), [at[0] + out[0] * 0.3, at[1] + out[1] * 0.3, 2.6], 0.16), post([at[0] + out[0] * 0.3, at[1] + out[1] * 0.3, 2.6], [0.4, -0.2, 2.6], 0.2)].flatMap(twice);
 };
@@ -97,7 +97,7 @@ export const kneePads: Prop = (_, l) => {
 export const thighPad: Prop = (_, l) => {
   const k = l.pts.knee,
     y = k[1] + 0.75,
-    z = k[2] + 1.02;
+    z = k[2] + (her ? 0.77 : 1.02);
   return [{ mesh: 'roller', at: [0, y, z], size: [2, 1.1, 0.9] }, post([0, y, z], [0, y - 3.6, z + 0.5], 0.2), post([0, y - 3.6, z + 0.5], [0, y - 3.6, 0.2], 0.26), ...twice(post([0, y - 1.9, z + 0.3], [1, y - 1.9, z + 0.3], 0.16)), ...twice({ mesh: 'load', at: [0.9, y - 1.9, z + 0.3], size: [1, 0.62, 0.62] })];
 };
 /** The two pads for the thighs and the board for the feet of the back extension. */
@@ -121,7 +121,7 @@ export const hipPads = (foot: V3, hip: V3, heel: number): Prop => () => {
 /** The pads over the thighs of the pulldown. */
 export const thighRolls =
   (y: number, z: number): Prop =>
-  () => [{ mesh: 'roller', at: [0, y, z], size: [2.1, 1, 1] }, post([0, y, z], [0, y - 1.5, z], 0.2), post([0, y - 1.5, z], [0, y - 1.5, 0.2], 0.26)];
+  () => ((z) => [{ mesh: 'roller', at: [0, y, z], size: [2.1, 1, 1] } satisfies Put, post([0, y, z], [0, y - 1.5, z], 0.2), post([0, y - 1.5, z], [0, y - 1.5, 0.2], 0.26)])(her ? z - 0.28 : z);
 /** The bench of the cable row, with a board for each foot. */
 export const rowSeat: Prop = (_, l) => {
   const a = l.pts.ankle;

@@ -3,11 +3,13 @@
 // triangles are three pixels wide, and fibres and weave are worked out for each pixel, so the fine one would add nothing that can be seen.
 // Loaded with import(), draws only when asked to, and gives everything back with end(). When he moves and when he stops: src/views/moveman.ts.
 import { SIZE } from '../body.worker';
-import { FRAG, LIGHT, readMan } from '../studio';
-import { BONES, add, duals, mid, mul, pose, rad, rotate, type Half, type Key, type V3 } from './bones';
+import { FRAG, LIGHT, readHer, readMan } from '../studio';
+import { BONES, her, add, duals, mid, mul, pose, rad, rotate, type Half, type Key, type V3 } from './bones';
 import { effort, keyAt, repAt, repMs, setAt, setMs, type Motion } from './play';
 import { BLOBS, REACH, meshOf, putsOf, type MeshName, type Put } from './props';
 
+/** The last bone of each finger and of the thumb. */
+const TIPS = [12, 14, 16, 18, 21];
 /** Balls that stand for him where only his size counts: 13 for each half. */
 const BALLS = 26;
 const CAM = `
@@ -20,7 +22,7 @@ const MAN = `
 attribute vec3 p; attribute vec3 n; attribute vec2 k; attribute vec2 a; attribute vec2 c; attribute vec4 bi; attribute vec4 bw;
 uniform float side, L[12]; uniform vec4 Q[${BONES * 2}]; varying vec4 V, T; varying vec2 C;${CAM}
 void main(){
-  float fresh=step(15.5,k.x), g=k.x-16.*fresh, l=0.; for(int i=0;i<10;i++) if(abs(float(i)-g)<.5) l=L[i];
+  float under=step(31.5,k.x), fresh=step(15.5,k.x)*(1.-under), g=k.x-16.*fresh-32.*under, l=0.; for(int i=0;i<10;i++) if(abs(float(i)-g)<.5) l=L[i];
   vec4 r=vec4(0.), d=vec4(0.), r0=Q[int(bi.x)*2];
   for(int i=0;i<4;i++){
     float w=i==0?bw.x:i==1?bw.y:i==2?bw.z:bw.w; if(w<=0.) continue;
@@ -31,7 +33,7 @@ void main(){
   vec3 u=n+2.*cross(r.xyz,cross(r.xyz,n)+r.w*n);
   if(p.x<.00002) q.x=u.x=0.; // the middle line stays one line, whatever each half does
   q.x*=side; u.x*=side; P=cam(tip(q)-eye); N=cam(tip(u)); V=vec4(l,k.y/254.*.4,a); C=c*vec2(32.767,327.67);
-  T=vec4(step(10.5,g),1.-fresh*min((k.y-200.)/4.,1.),g<9.5?1.:0.,abs(g-7.)<.5?1.:0.); put();
+  T=vec4(max(under,abs(g-11.)<.5?1.:0.),1.-fresh*min((k.y-200.)/4.,1.),g<9.5?1.-under:0.,abs(g-12.)<.5?1.:0.); put();
 }`;
 const THING = `
 attribute vec3 p; attribute vec3 n; attribute float k; uniform vec4 rq; uniform vec3 at, size; uniform float side; varying float K; varying vec3 W;${CAM}
@@ -145,13 +147,13 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
     const seen = new Map<string, WebGLUniformLocation | null>();
     return { pr, u: (n) => (seen.has(n) ? seen.get(n)! : (seen.set(n, gl.getUniformLocation(pr, n)), seen.get(n)!)) };
   };
-  const skin = program(MAN, '#define MAN\n' + FRAG, ['p', 'n', 'k', 'a', 'c', 'bi', 'bw']),
+  const skin = program(MAN, `#define MAN\n${her ? '#define HER\n' : ''}` + FRAG, ['p', 'n', 'k', 'a', 'c', 'bi', 'bw']),
     thing = program(THING, THINGF, ['p', 'n', 'k']),
     floor = program(FLOOR, FLOORF, ['p']);
   if (!skin || !thing || !floor) return null;
 
   const buffer = (t: number, d: BufferSource) => { const b = gl.createBuffer()!; gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; }; // prettier-ignore
-  const body = await readMan(),
+  const body = await (her ? readHer() : readMan()),
     points = buffer(gl.ARRAY_BUFFER, body.points),
     bones = buffer(gl.ARRAY_BUFFER, body.bones),
     faces = buffer(gl.ELEMENT_ARRAY_BUFFER, body.faces),
@@ -215,9 +217,10 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       part = tipped([...working(m, levels), 0]).slice(0, 3) as V3;
       room = [];
       for (const key of [...Array.from({ length: 12 }, (_, i) => keyAt(m, (i / 12) * repMs(m))), ...(m.take ? [m.take.from, m.take.via] : [])]) {
-        const { k, l, r, puts } = moment(m, key);
-        // An open hand reaches further than one that holds something.
-        if (k.flat || (k.fingers?.[0] ?? 90) < 30) room.push(tipped([...l.pts.grip, 1.1]), tipped([...mirrored(r.pts.grip), 1.1]));
+        const { l, r, puts } = moment(m, key);
+        // The tips of the fingers, open or closed, and a foot in the air: standing, the floor ends it.
+        for (const i of TIPS) room.push(tipped([...l.bones[i].p, 0.55]), tipped([...mirrored(r.bones[i].p), 0.55]));
+        for (const p of [l.pts.ankle, l.pts.toe, mirrored(r.pts.ankle), mirrored(r.pts.toe)]) room.push(tipped([...p, Math.max(0.5, Math.min(0.8, p[2]))]));
         room.push(...balls(l, r).map(tipped).map(([x, y, z, w]): Ball => [x, y, z, w * 1.05]), ...blobs(puts, REACH));
       }
       room.push(...(m.room ?? []));

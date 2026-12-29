@@ -2,6 +2,7 @@
 // src/objects/muscles/NAME.webp  one muscle close up, 264 px square on nothing: for "By muscle", and beside an exercise without a movement
 // src/objects/bodymap.webp       the whole body from the front and from the back, and each muscle by itself to lay over it (src/views/bodymap.ts):
 //                                eleven places wide (the body, then the muscles in the order of GROUPS), front above back
+// With WHO=her the woman: src/objects/muscles/f/NAME.webp and src/objects/bodymap-f.webp
 // Run it again after the body was changed (tests/trainlook.test.ts looks at both). About half a minute.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { open, root } from '../moves/page.mjs';
@@ -15,13 +16,14 @@ const EYE = {
 /** One place of the sheet, in px. */
 const W = 168, H = 336; // prettier-ignore
 
+const HER = process.env.WHO === 'her';
 const { page, end } = await open();
 await page.setViewportSize({ width: 700, height: 700 });
-await page.goto(new URL('/scripts/muscles_3d/tiles.html', page.url()).href);
+await page.goto(new URL(`/scripts/muscles_3d/tiles.html${HER ? '?her' : ''}`, page.url()).href);
 await page.waitForFunction('window.ready', null, { timeout: 60000 });
-mkdirSync(`${root}src/objects/muscles`, { recursive: true });
+mkdirSync(`${root}src/objects/muscles${HER ? '/f' : ''}`, { recursive: true });
 const save = (path, url) => writeFileSync(`${root}src/objects/${path}`, Buffer.from(url.split(',')[1], 'base64'));
 const groups = await page.evaluate(() => window.groups);
-for (const [i, g] of groups.entries()) save(`muscles/${g.toLowerCase()}.webp`, await page.evaluate(({ g, i, eye: { cut, ...eye } }) => window.close(g, { ...window.eyes[i], ...eye }, 264, cut), { g, i, eye: EYE[g] })); // prettier-ignore
-save('bodymap.webp', await page.evaluate(({ W, H }) => window.map(W, H), { W, H }));
+for (const [i, g] of groups.entries()) save(`muscles/${HER ? 'f/' : ''}${g.toLowerCase()}.webp`, await page.evaluate(({ g, i, eye: { cut, ...eye } }) => window.close(g, { ...window.eyes[i], ...eye }, 264, cut), { g, i, eye: EYE[g] })); // prettier-ignore
+save(HER ? 'bodymap-f.webp' : 'bodymap.webp', await page.evaluate(({ W, H }) => window.map(W, H), { W, H }));
 await end();

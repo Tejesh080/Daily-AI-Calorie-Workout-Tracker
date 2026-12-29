@@ -164,12 +164,13 @@ export function monthCard(t = today()) {
     did = trainedDays(m),
     [y, n] = m.split('-').map(Number),
     long = new Date(y, n, 0).getDate(),
-    from = firstDay(t).slice(0, 7);
+    // An earlier day can be logged as well, so the month before is always there.
+    from = [firstDay(t).slice(0, 7), addMonth(now, -1)].sort()[0];
   const cells = Array.from({ length: long }, (_, i) => {
     const d = addDays(first, i),
       x = did.get(d);
     if (d > t) return `<span class="cday off" aria-hidden="true"><i>${i + 1}</i></span>`;
-    return `<button class="cday${x?.gym ? ' gym' : ''}${x?.act ? ' act' : ''}${d === t ? ' tdy' : ''}" data-act="trday" data-k="${d}" aria-label="${dayWord(d)}, ${x?.gym ? `workout${x.act ? ' and walk or sport' : ''}` : x?.act ? 'walk or sport' : 'nothing logged'}"><i>${i + 1}</i></button>`;
+    return `<button class="cday${x?.gym ? ' gym' : ''}${x?.act ? ' act' : ''}${d === t ? ' tdy' : ''}" data-act="trday" data-k="${d}" aria-label="${nice(d)}, ${x?.gym ? `workout${x.act ? ' and walk or sport' : ''}` : x?.act ? 'walk or sport' : 'nothing logged'}"><i>${i + 1}</i></button>`;
   }).join('');
   const days = [...did.values()],
     g = days.filter((x) => x.gym).length,
@@ -202,7 +203,7 @@ function allCard() {
   return `<div class="card"><h2>All workouts</h2>${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => sessRow(s)).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts, walks and sport you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div>`;
 }
 
-export const trainProgress = () => `${sessions().some((s) => s.done) ? `${weekCard()}${monthCard()}` : ''}${strengthCard()}${muscleCard()}${allCard()}`;
+export const trainProgress = () => `${monthCard()}${sessions().some((s) => s.done) ? weekCard() : ''}${strengthCard()}${muscleCard()}${allCard()}`;
 
 act({
   lifthist: (k) => openExercise(k, 'sets'),

@@ -1,6 +1,6 @@
 // The page of one exercise (docs/superpowers/specs/2026-12-28-train-better-design.md): how it is done, with the 3D man; what you did with it before;
 // your note; and what else works the same muscles. Opened from Train, from a workout ("How to") and from the Strength card, so there is one place for it.
-import { S, act, isArmed, openSheet, renderSheet, save, sheetClosers, sheetView, showMore } from '../app';
+import { S, act, isArmed, openSheet, renderSheet, save, sheet, sheetClosers, sheetView, showMore } from '../app';
 import { factsOf, type Gear } from '../data/moves';
 import { commonOf } from '../data/names';
 import { LIB } from '../data/workouts';
@@ -30,7 +30,10 @@ let key = '',
   /** The exercises looked at before this one, from page to page. */
   trail: string[] = [];
 
+/** The page of a workout or a kind it was opened from: Back leads there. */
+let cameFrom: { act: string; to: string } | null = null;
 export function openExercise(k: string, part: typeof on = 'how') {
+  if (sheet !== 'exercise') cameFrom = sheet === 'workout' ? { act: 'wkagain', to: 'the workout' } : sheet === 'kind' ? { act: 'wkback', to: 'the workouts' } : null;
   [key, shown, video, trail, on] = [k, FIRST, false, [], part];
   openSheet('exercise');
 }
@@ -147,7 +150,7 @@ export function exerciseSheet(k: string, part = on) {
     about = lib ? `<p class="exabout">${worksLine(k)}</p>` : `${like ? `<p class="exabout exlike">The picture shows ${esc(LIB[like].n)}, which moves in much the same way.</p>` : ''}${says ? `<p class="exabout">${says}</p>` : ''}`;
   return {
     title: esc(e.n),
-    ...(trail.length ? { back: { act: 'exback', to: esc(exOf(trail[trail.length - 1]).n) } } : {}),
+    ...(trail.length ? { back: { act: 'exback', to: esc(exOf(trail[trail.length - 1]).n) } } : cameFrom ? { back: cameFrom } : {}),
     body: `<div class="expage">${seg('expart', [['how', 'How to'], ['sets', 'Your sets']], part, 'Part of the page')}${
       part === 'sets'
         ? historyPart(k)

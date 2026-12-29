@@ -174,27 +174,27 @@ describe('the Train week strip', () => {
     const { trainHead, vTrain } = await import('../src/views/train');
     const { today, addDays } = await import('../src/util');
     S.lifts = { old: done('old', addDays(today(), -7)), mid: done('mid', addDays(today(), -3)) };
-    const html = vTrain(),
-      strip = html.slice(html.indexOf('trwk'), html.indexOf('</label>', html.indexOf('trwk'))),
+    const { trainStrip } = await import('../src/views/traindays');
+    const strip = trainStrip(addDays(today(), -3)), // the week stands over a day that is over; today has the calendar in History
       days = strip.match(/<button [^>]*data-act="trday"[^>]*>/g)!;
     expect(days.map((x) => /data-k="([^"]*)"/.exec(x)![1])).toEqual([6, 5, 4, 3, 2, 1, 0].map((n) => addDays(today(), -n)));
-    expect(days[3]).toMatch(/aria-label="[^"]*, Upper body A"/);
+    expect(days[3]).toMatch(/aria-label="[^"]*, Chest and back, heavier"/);
     expect(days[4]).toMatch(/nothing logged"/);
-    expect(days.filter((x) => x.includes('aria-pressed="true"'))).toEqual([days[6]]);
+    expect(days.filter((x) => x.includes('aria-pressed="true"'))).toEqual([days[3]]);
     expect(days[6]).toContain(', today, ');
     expect(strip).toContain('name="trpick"'); // any other day, from the calendar
-    expect(html.indexOf('aria-label="Part of Train"')).toBeLessThan(html.indexOf('trwk')); // the three parts stand in one place, whichever is on show
+    expect(vTrain()).not.toContain('trwk');
     expect(trainHead().sub).toBe('1 of 4 workouts in the last 7 days');
   });
   it('names a walk on the day it was done, beside the gym workout of that day', async () => {
-    const { vTrain } = await import('../src/views/train');
     const { today, addDays } = await import('../src/util');
     const day = addDays(today(), -2);
     S.lifts = {
       walk: { id: 'walk', day: 'other', name: 'Walk', min: 30, date: day, ex: {}, t0: 1, done: 1 },
       gym: { ...session({}), id: 'gym', date: day, t0: 2, done: 1 },
     };
-    expect(vTrain()).toMatch(new RegExp(`data-k="${day}"[^>]*aria-label="[^"]*, Walk, Upper body A"`));
+    const { trainStrip } = await import('../src/views/traindays');
+    expect(trainStrip(day)).toMatch(new RegExp(`data-k="${day}"[^>]*aria-label="[^"]*, Walk, Chest and back, heavier"`));
   });
 });
 
@@ -208,11 +208,11 @@ describe('the Train screen between workouts', () => {
     expect(trainHead()).toEqual({ title: 'Train', sub: 'No workouts logged yet' });
     expect(html).not.toContain('Ringed days');
     expect(html).not.toContain('sessions done');
-    expect(html).toContain('<h2>Your workouts</h2>');
-    expect(html).toContain('data-act="picknew"'); // the search, on the first screen
+    expect(html).toContain('<h2>My workouts</h2>');
+    expect(html).toContain('data-act="trfind"'); // the search, on the first screen
     expect(html).not.toContain('The rotation');
     expect(html).not.toContain('Miss a day');
-    expect(html).toMatch(/data-act="actopen" data-k="[\d-]+"><span class="spi" aria-hidden="true" data-i="walk"><svg[^>]*>.*?<\/svg><\/span>Log a walk or sport<\/button>/);
+    expect(html).toMatch(/data-act="actopen" data-k="[\d-]+">.*?<b>Walk or sport<\/b>/);
     expect(html).not.toContain('Did something else');
     expect(html).not.toContain('counts for your week too');
     expect(html).not.toContain('Change any session or add your own');
@@ -239,14 +239,13 @@ describe('the Train screen between workouts', () => {
     S.lifts = {};
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('<p class="note">Chest and back, heavier, 7 exercises</p>');
-    expect(html).toMatch(/<li class="sets"><svg.*?<\/svg><span>\d+ sets<\/span><\/li><li class="time"><svg.*?<\/svg><span>about\s50\smin<\/span><\/li>/);
+    expect(html).toContain('<b>Chest and back, heavier</b><span class="num">7 exercises, about&nbsp;50&nbsp;min</span>');
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();
     S.prog.s.UA.x = [];
     const empty = vTrain();
-    expect(empty).toContain('<p class="note">Chest and back, heavier, no exercises yet</p>');
+    expect(empty).toContain('<h2>Next: Chest and back, heavier</h2><p class="note">No exercises yet</p>');
     expect(empty).not.toContain('0 exercises');
     expect(empty).toContain('>Add exercises</button>');
     expect(empty).not.toContain('wfacts');
@@ -424,7 +423,7 @@ describe('the programme editor and activity sheet text', () => {
     expect(b).not.toMatch(/superset/i);
     expect(b).toContain('Changes start from your next workout. Past workouts stay as they were.');
     // Under the last exercise a second pair of "Move up" and "Move down" did not say that they move the whole workout.
-    expect([...b.matchAll(/data-act="smove"[^>]*>([^<]*)<span class="sr">([^<]*)<\/span>/g)].map((m) => m[1] + m[2])).toEqual(['Move earlier: Upper body A', 'Move later: Upper body A']);
+    expect([...b.matchAll(/data-act="smove"[^>]*>([^<]*)<span class="sr">([^<]*)<\/span>/g)].map((m) => m[1] + m[2])).toEqual(['Move earlier: Chest and back, heavier', 'Move later: Chest and back, heavier']);
     // One name per thing: a workout, never a session.
     expect(progSheet('UA').sub).toBe('Workout 1 of 4');
     expect(b).not.toMatch(/session/i);
@@ -550,9 +549,9 @@ describe('the small picture of an exercise', () => {
     S.active = 's1';
     const html = vSession(s);
     const thumbs = html.match(/<span (?:data-\w+="[^"]*" )*class="exthumb"[^>]*>/g) ?? [];
-    expect(thumbs).toHaveLength(2);
+    expect(thumbs).toHaveLength(1); // the one to do now has the coach at work over it
+    expect(html).toContain('class="exstage"');
     for (const t of thumbs) expect(t).toContain('aria-hidden="true"');
-    expect(html).toContain(`src="${picOf('bench')}"`);
     expect(html).toContain(`src="${picOf('goblet')}"`); // one of your own whose name says which movement it is
   });
 

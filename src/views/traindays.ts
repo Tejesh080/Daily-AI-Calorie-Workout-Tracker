@@ -2,20 +2,21 @@
 // (owner, 29 December 2026: "We can't go to previous days and see what's happening there. And the progress if you have done walking,
 // it's only showing walking on the previous days").
 import { S, act, drawn, go, leavers, partOf, render, save } from '../app';
-import { comeFrom, drawOut, growUp, lightUp, settleIn } from '../effects';
+import { comeFrom, drawOut, growUp, settleIn } from '../effects';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { pickedDay } from '../foodlog';
 import { firstDay, isGymSession, isWorkout, leavePast, sessionName, sessions } from '../logic';
 import { stepsOf } from '../steps';
 import { workoutDays, type Session } from '../state';
 import { DAYS, addDays, dayWord, dowOf, esc, fmt, nice, onDay, parseDate, today } from '../util';
-import { searchSvg } from './exlist';
-import { sessCard, sessRow } from './pastworkout';
+import { freshPlace, searchSvg } from './exlist';
+import { sessRow } from './pastworkout';
 import { seg } from './statblock';
 import { clampDay, stripEnd } from './todaybits';
+import { dayCard } from './trainhome';
 
 export type TrainPart = 'day' | 'progress' | 'moves';
-const PARTS: [TrainPart, string][] = [['day', 'Workouts'], ['progress', 'Progress'], ['moves', 'Exercises']];
+const PARTS: [TrainPart, string][] = [['day', 'Workouts'], ['progress', 'History']];
 const V = {
   part: 'day' as TrainPart,
   /** The day that is looked at, or null for today. */
@@ -83,7 +84,7 @@ function toCalendar() {
 /** The phone's own Back: as the button at the top of the screen, and out of another part to today. */
 export const trainBack = () => (shownWorkout() ? putAway() : fromCalendar() ? toCalendar() : trainTapped());
 
-/** The three parts of Train. */
+/** The two parts of Train. The search is a page of its own, one tap from the first (owner, 29 December 2026: “Why can't there be a search option on top”). */
 export const partsBar = () => seg('trpart', PARTS, V.part, 'Part of Train');
 
 const calSvg = '<svg class="wkcal" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
@@ -119,7 +120,7 @@ export function dayDone(d: string, walked = true): string {
     st = walked && (past || acts.length) ? stepsOf(S.days[d]) : null;
   const moved = acts.length ? `<div class="card dcard"><h2>${acts.some(isWorkout) ? 'Logged in minutes' : 'Walks and sport'}</h2><ul class="list">${acts.map((s) => sessRow(s, false)).join('')}</ul></div>` : '',
     steps = st ? `<div class="card stepd"><h2>Steps</h2><b class="num">${fmt(st)}</b></div>` : '';
-  return gym.map(sessCard).join('') + moved + steps;
+  return (gym.length ? dayCard(d) : '') + moved + steps;
 }
 /** Nothing was logged on a day that is over. */
 export const dayEmpty = (d: string) => `<p class="empty dnone">Nothing logged ${onDay(d)}.</p>`;
@@ -140,6 +141,15 @@ act({
   },
   /** To a part of Train from another tab. */
   trgo: (k) => openTrain(PARTS.find(([x]) => x === k)?.[0] ?? 'day'),
+  /** The search over exercises, workouts and what somebody did, with the keyboard up. */
+  trfind() {
+    freshPlace('lib'); // what was typed before has been logged or looked at
+    V.part = 'moves';
+    V.day = V.cal = null;
+    render(true);
+    window.scrollTo?.(0, 0);
+    document.querySelector<HTMLInputElement>('#view [data-exq]')?.focus();
+  },
   trday(k) {
     const from = V.part;
     if (from !== 'day') V.cal = window.scrollY || 0; // from the calendar of the progress part, and back to it
@@ -149,6 +159,7 @@ act({
     if (from !== 'day') window.scrollTo?.(0, 0);
   },
   trtoday() {
+    V.part = 'day'; // also out of the search
     V.day = V.cal = null;
     render(true);
     window.scrollTo?.(0, 0);
@@ -170,7 +181,7 @@ if (typeof document !== 'undefined')
 /** What of Train was on show last: the part and the day, so that another one comes in from its own side, once. */
 let shown = '';
 drawn.push(() => {
-  const now = document.body.dataset.tab === 'train' && !shownWorkout() ? `${PARTS.findIndex(([k]) => k === V.part)}|${trainDay()}` : '',
+  const now = document.body.dataset.tab === 'train' && !shownWorkout() ? `${V.part === 'day' ? 0 : V.part === 'progress' ? 1 : 2}|${trainDay()}` : '',
     was = shown;
   if (now === was || typeof document.querySelectorAll !== 'function') return;
   shown = now;
@@ -183,5 +194,4 @@ drawn.push(() => {
     growUp(all('.w8t i'));
     drawOut(all('.lift svg'));
   }
-  if (V.part === 'day') lightUp(all('.nextup .bmap')[0]);
 });
