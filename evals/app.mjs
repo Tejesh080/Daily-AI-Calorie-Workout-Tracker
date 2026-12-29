@@ -1,5 +1,5 @@
 // The AI test in the app: the real app in a browser, the real server code (supabase/functions/ai-food) and the real AI.
-// For every case of evals/appcases.mjs it does what a person does, adds the meal or the workout, and reads what was saved.
+// For every case of evals/appcases.mjs it does what a person does, adds the meal, and reads what was saved.
 // Needs the key and the address of the AI service, a build in dist/ and Playwright. Run by hand: Actions, AI test set, with the kinds in "app".
 //   ONLY=label,pack   which kinds   TIMES=3   how often each   AT=5   how many at once   EFFORT=low   to try more thinking
 import { chromium } from 'playwright';
@@ -9,14 +9,14 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DISHES, FIXES, LABELS, NONSENSE, PACKS, PLATES, TOLD, TYPED } from './appcases.mjs';
+import { DISHES, FIXES, LABELS, NONSENSE, PACKS, PLATES, TYPED } from './appcases.mjs';
 
 const { ELEVENVOICE_API_KEY_FOR_GPT: KEY, ELEVENVOICE_BASE_URL: BASE, AI_MODEL = '' } = process.env;
 if (!KEY || !BASE) throw new Error('The AI service has no key or address here');
 const CODE = 'a-tester-code-for-the-test',
   AT = +(process.env.AT || 4),
   TIMES = +(process.env.TIMES || 1),
-  ONLY = (process.env.ONLY || 'label,pack,plate,dish,typed,fix,nofood,told').split(',');
+  ONLY = (process.env.ONLY || 'label,pack,plate,dish,typed,fix,nofood').split(',');
 
 // ---------- the server, as it runs at Supabase ----------
 const dir = new URL('../node_modules/.cache/ai-app/', import.meta.url).pathname;
@@ -127,7 +127,6 @@ async function meal(c, key) {
       q.onupgradeneeded = () => q.result.createObjectStore('kv');
       q.onsuccess = () => { const t = q.result.transaction('kv', 'readwrite'), s = t.objectStore('kv'); s.put(state, 'state'); t.oncomplete = () => (q.result.close(), ok()); };
     }), { profile: { sex: 'm', age: 30, heightCm: 178, startKg: 82, goalKg: 75, activity: 1.55, pace: 0.5, diet: 'nonveg' }, targets: { kcal: 2240, protein: 156, carbs: 264, fat: 62, fibre: 30 }, days: {}, prefs: { crash: false, move: 'gym', gymDays: [0, 2, 4] } });
-    if (c.kind === 'told') return await workout(p, c, faults);
     await p.goto(`${APP}/#today`);
     await p.waitForSelector('#view .hero');
     await p.click('.diary [data-act=logslot] >> nth=1');
@@ -191,65 +190,11 @@ async function meal(c, key) {
   }
 }
 
-// ---------- one workout, from the card on Train to what is saved ----------
-const wait = (p) => p.waitForSelector('#sheet :is(#tladd, .aierr, #tlfix)', { timeout: 90000 });
-async function workout(p, c, faults) {
-  await p.goto(`${APP}/#train`);
-  await p.click('#view [data-act=tellopen]');
-  await p.fill('#tlt', c.text);
-  const t = Date.now();
-  await p.click('[data-act=tellask]');
-  await wait(p);
-  const s = (Date.now() - t) / 1000,
-    words = () => p.locator('#sheet').innerText().then((x) => x.replace(/\s+/g, ' ').trim());
-  let s2 = 0;
-  if (c.say) {
-    const again = Date.now();
-    await p.fill('#tlfix', c.say);
-    await p.press('#tlfix', 'Enter');
-    await p.waitForSelector('#sheet .aithink');
-    await wait(p);
-    s2 = (Date.now() - again) / 1000;
-  }
-  for (const [box, v] of Object.entries(c.fill ?? {})) await p.fill(`#sheet [data-tl="${box}"]`, v);
-  const shown = await words();
-  if (await p.locator('#tladd').count()) {
-    await p.click('#tladd');
-    await p.waitForFunction(() => !document.querySelector('#tladd'));
-  }
-  await p.waitForTimeout(900);
-  const lifts = await p.evaluate(() => new Promise((ok) => { const q = indexedDB.open('cutto90', 1); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => ok(Object.values(g.result.lifts ?? {})); }; }));
-  return { lifts, shown, after: await words(), s, s2, faults };
-}
-/** What was saved against what was said: the exercises with every set, the walks with their minutes, and the day. */
-function judgeTold(c, r) {
-  const why = [...r.faults];
-  if (!r.lifts) return [...why, r.said];
-  const d = new Date();
-  d.setDate(d.getDate() - (c.ago ?? 0));
-  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-    gym = r.lifts.filter((l) => !l.min),
-    acts = r.lifts.filter((l) => l.min),
-    want = Object.keys(c.ex);
-  if (gym.length !== Math.min(1, want.length)) why.push(`${gym.length} workouts saved`);
-  const ex = Object.assign({}, ...gym.map((l) => l.ex));
-  for (const k of new Set([...want, ...Object.keys(ex)])) {
-    const is = JSON.stringify(ex[k]?.map((x) => [x.kg || null, x.r])),
-      right = JSON.stringify(c.ex[k]);
-    if (is !== right) why.push(`${k}: ${is ?? 'not saved'}, right is ${right ?? 'nothing'}`);
-  }
-  const min = Object.fromEntries(acts.map((l) => [l.name, l.min]));
-  if (JSON.stringify(min) !== JSON.stringify(c.acts ?? {})) why.push(`${JSON.stringify(min)}, right is ${JSON.stringify(c.acts ?? {})}`);
-  for (const l of r.lifts) if (l.date !== day) why.push(`saved for ${l.date}, right is ${day}`);
-  return why;
-}
-
 // ---------- right or wrong ----------
 const off = (x, want, tol, least) => Math.abs(x - want) > Math.max(want * tol, least);
 /** The order of the numbers of a logged food (NKEYS in src/nutrients.ts), as far as a label goes. */
 const VEC = ['kcal', 'protein', 'carbs', 'fat', 'satfat', 'sugar', 'fibre', 'sodium'];
 function judge(c, r) {
-  if (c.kind === 'told') return judgeTold(c, r);
   const why = [...r.faults];
   if (c.kind === 'nofood') return r.es?.length ? [...why, `logged ${r.es.map((e) => e.name).join(', ')}`] : why;
   if (!r.es?.length) return [...why, `nothing logged: ${r.said ?? r.told}`];
@@ -279,7 +224,7 @@ function judge(c, r) {
   return why;
 }
 
-const cases = [...LABELS, ...LABELS.filter((c) => !c.only).map((c) => ({ ...c, id: `${c.id} (label button)`, button: true })), ...PACKS, ...PLATES, ...DISHES, ...TYPED, ...FIXES, ...NONSENSE, ...TOLD].filter((c) => ONLY.includes(c.button ? 'button' : c.kind));
+const cases = [...LABELS, ...LABELS.filter((c) => !c.only).map((c) => ({ ...c, id: `${c.id} (label button)`, button: true })), ...PACKS, ...PLATES, ...DISHES, ...TYPED, ...FIXES, ...NONSENSE].filter((c) => ONLY.includes(c.button ? 'button' : c.kind));
 const jobs = Array.from({ length: TIMES }, (_, t) => cases.map((c) => ({ c, key: `${c.id}#${t + 1}` }))).flat(),
   out = [];
 let next = 0;
@@ -300,8 +245,7 @@ out.sort((a, b) => jobs.findIndex((j) => j.key === a.key) - jobs.findIndex((j) =
 const n0 = (x) => (x == null ? '-' : Math.round(x));
 log('RESULT | case | logged | g | kcal | P C F | right | seconds | what was off');
 for (const { c, key, r, why } of out)
-  if (c.kind === 'told') log(`${why.length ? 'WRONG' : 'right'} | ${key} | ${(r.lifts ?? []).map((l) => (l.min ? `${l.name} ${l.min} min` : `${l.name}: ${Object.entries(l.ex).map(([k, x]) => `${k} ${x.map((y) => `${y.kg || '-'}x${y.r}`).join(' ')}`).join(', ')}`)).join('; ') || 'nothing saved'} | ${r.s?.toFixed(1) ?? '-'}${r.s2 ? `+${r.s2.toFixed(1)}` : ''} | ${why.join('; ')} | CHECK: ${r.shown?.slice(0, 420) ?? ''} | AFTER: ${r.after?.slice(0, 260) ?? ''}`);
-  else log(`${why.length ? 'WRONG' : 'right'} | ${key} | ${(r.es ?? []).map((e) => `${e.name} ${n0(e.g)}g ${n0(e.v[0])}`).join('; ') || `nothing: ${r.said}`} | ${n0(r.g)} | ${n0(r.kcal)} | ${n0(r.protein)} ${n0(r.carbs)} ${n0(r.fat)} | ${c.per100 ? Object.values(c.per100).slice(0, 4).join(' ') : c.lo ? `${c.lo}-${c.hi}` : c.atMost != null ? `<=${c.atMost}` : (c.kcal ?? (r.want?.kcal ? Math.round(r.want.kcal) : 'none'))} | ${r.s?.toFixed(1) ?? '-'}${r.s2 ? `+${r.s2.toFixed(1)}` : ''} | ${why.join('; ')} | ${r.shown?.amount ?? ''} | ${r.shown?.pieces ?? ''}`);
+  log(`${why.length ? 'WRONG' : 'right'} | ${key} | ${(r.es ?? []).map((e) => `${e.name} ${n0(e.g)}g ${n0(e.v[0])}`).join('; ') || `nothing: ${r.said}`} | ${n0(r.g)} | ${n0(r.kcal)} | ${n0(r.protein)} ${n0(r.carbs)} ${n0(r.fat)} | ${c.per100 ? Object.values(c.per100).slice(0, 4).join(' ') : c.lo ? `${c.lo}-${c.hi}` : c.atMost != null ? `<=${c.atMost}` : (c.kcal ?? (r.want?.kcal ? Math.round(r.want.kcal) : 'none'))} | ${r.s?.toFixed(1) ?? '-'}${r.s2 ? `+${r.s2.toFixed(1)}` : ''} | ${why.join('; ')} | ${r.shown?.amount ?? ''} | ${r.shown?.pieces ?? ''}`);
 for (const kind of [...new Set(out.map((x) => (x.c.button ? 'label button' : x.c.kind)))]) {
   const l = out.filter((x) => (x.c.button ? 'label button' : x.c.kind) === kind),
     s = l.map((x) => (x.c.button ? x.r.s2 : x.r.s)).filter(Boolean).sort((a, b) => a - b);

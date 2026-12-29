@@ -12,9 +12,3 @@ makes, and scored on what the app would show (`score.ts`, `ai.eval.ts`).
 
 To add a case, put the photo in `images/` (shrunk to 1024 px on the long side, as the app sends it), write down the
 right numbers and where they came from, and add it to `cases.ts`.
-
-## Workouts told in one's own words
-
-`workoutcases.ts` holds workouts the way people tell them, with every set the check screen has to show, and `workoutscore.ts` says what
-was off (`workouts.eval.ts` runs them). They may go in when no weight is wrong without the app asking about it, and nine of ten come out exactly as said.
-Alone: `npm run eval -- workouts`, or "Only the workouts" in the Actions tab, where they can be read up to five times each.

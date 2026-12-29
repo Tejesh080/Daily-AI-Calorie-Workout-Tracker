@@ -70,8 +70,8 @@ describe('Pro sheet text', () => {
   it('says what it does in one short paragraph, not in a row of ticks', () => {
     const pro = read('src/views/pro.ts');
     expect(pro).not.toContain('the way you\'d tell a friend');
-    // To who comes from Train it speaks of a workout instead (tests/tellworkout.test.ts reads the whole of it).
-    for (const x of ['Write what you ate, or take a photo of your plate.', 'Write or say what you did, in your own words.', 'You check everything before it’s saved.']) expect(pro).toContain(x);
+    for (const x of ['Write what you ate, or take a photo of your plate.', 'You check everything before it’s saved.']) expect(pro).toContain(x);
+    expect(pro).not.toMatch(/workout/i); // owner, 29 December 2026: “completely eliminate the AI workout feature”
     expect(pro).not.toContain('<ul');
     // No price, "coming soon" or billing line before Play Billing exists. What turns it on is an account.
     expect(pro).not.toContain('Coming soon');

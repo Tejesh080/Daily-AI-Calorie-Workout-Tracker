@@ -2071,22 +2071,6 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .qai{display:flex;gap:8px;margin:4px 0 12px}
 .qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--acc);color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .qask:active,.qcam:active{transform:scale(var(--press))}
-.card.tellc{padding:0;margin:12px 0}.qask.tell{width:100%;background:none;color:var(--ink);box-shadow:none}
-/* In the + menu the workout stands under the meal, as near to it as the tiles are to each other. */
-.qai+.tellc{margin:-4px 0 8px}
-.qask.tell small{color:var(--mute);opacity:1}
-/* "Tell it your workout" (src/views/tell.ts): the food check screen with an exercise's picture, and its sets inside a row. */
-.tlist .akhd{flex-wrap:nowrap}.tlist .akn{flex:1 1 0}
-.tlother{display:block;margin-top:10px}
-.tlsum{margin-top:6px}
-.tlq{margin:0 0 14px;color:light-dark(#AB1D3B,#FC6E84);font-weight:var(--wm);font-size:var(--fs-note);line-height:1.4}
-.tlq p{margin:0}.tlq .row{margin-top:8px;flex-wrap:wrap}.tlq input{flex:0 1 110px;min-width:0;text-align:center}
-.tlsets{padding-bottom:14px}.tlsets .sets{margin-top:10px}.tlsets .set{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr)}.tlsets .set>.num{color:var(--mute);text-align:center}
-.tlstep{display:flex;align-items:center;gap:8px}.tlstep>span{flex:1;font-weight:var(--wm)}.tlstep button{width:48px;min-width:48px;min-height:48px;padding:0;display:grid;place-items:center;border-radius:50%}.tlstep svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tlsets .link,.tlout{margin-top:8px}.tlout{margin:0 0 10px}
-/* The reason Save was refused stands in this row, under it: beside the box it pushed the sheet sideways. */
-.tlact{cursor:default}.tlist .tlact{flex-wrap:wrap}.tlact:active{transform:none}.tlmin{display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;flex:none}.tlmin input{width:64px;text-align:center;min-height:48px;padding:8px 4px}
-#tlsum .akt h3{flex:none}#tlsum .akt small{text-align:right}.bigtext #tlsum .akt{display:block}.bigtext .tlist .akhd{flex-wrap:wrap}.bigtext .tlist .akn{flex:1 1 100%}
 .qask .qi{display:grid;place-items:center;flex:none}
 .qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}

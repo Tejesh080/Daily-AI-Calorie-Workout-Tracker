@@ -3,8 +3,7 @@ import { openActivity } from './train';
 import { barcodeWay, codeSvg, openLog, openScan } from './food';
 import { logDay, slotNow } from './today';
 import { aiReady } from '../ai';
-import { TELL_WORKOUT } from '../config';
-import { aiFirst, tellFirst } from './aifirst';
+import { aiFirst } from './aifirst';
 import { sportIcon } from './sporticons';
 import { aiOffered, openAi, openPro } from './pro';
 import { openWeight } from './weight';
@@ -52,8 +51,7 @@ export const quickSheet = () => ({
   // On a day other than today, say so before anything is logged.
   sub: esc(forDayLabel(logDay(), today())) || undefined,
   // Someone who walks has no workout to start, only activities to log.
-  // The AI is found here for a workout too, not only on Train (owner, 29 December 2026: “AI which logs automatically? … I couldn't find that at all”).
-  body: `${aiOffered() ? `${aiFirst()}${TELL_WORKOUT ? tellFirst(logDay() === today() ? '' : logDay()) : ''}` : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
+  body: `${aiOffered() ? aiFirst() : ''}<div class="qgrid">${QUICK.filter((t) => t.act !== 'qtrain' || moveOf(S.prefs) !== 'walk').map(
     (t) => `<button class="card qt" data-act="${t.act}" style="--c:var(--${t.c})"><span class="qi">${t.icon}</span><span><b>${tileName(t)}</b>${t.sub ? `<small>${t.sub}</small>` : ''}</span></button>`,
   ).join('')}</div>`,
 });

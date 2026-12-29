@@ -3,19 +3,18 @@
 // fails when a copy is behind.
 //
 // Lines between {accounts} and {end} belong to the policy only once Google sign-in is on (GOOGLE_WEB_CLIENT_ID in
-// src/config.ts), lines after {no accounts} only until then, and lines after {workouts} only once a workout can be told in one's own words
-// (TELL_IS_ON there): the policy says what the app does, not what it will do. `node scripts/privacy.mjs --accounts` prints the version
+// src/config.ts), lines after {no accounts} only until then: the policy says what the app does, not what it will do. `node scripts/privacy.mjs --accounts` prints the version
 // with accounts, to read it before that day.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\(((?:https|mailto):[^)]+)\)/g, '<a href="$2">$1</a>');
 
-export function policy(source, accounts, workouts = false) {
+export function policy(source, accounts) {
   let show = true;
   const lines = source.split('\n').filter((l) => {
-    const mark = /^\{(no accounts|accounts|workouts|end)\}$/.exec(l)?.[1];
-    if (mark) show = mark === 'end' || (mark === 'workouts' ? workouts : (mark === 'accounts') === accounts);
+    const mark = /^\{(no accounts|accounts|end)\}$/.exec(l)?.[1];
+    if (mark) show = mark === 'end' || (mark === 'accounts') === accounts;
     return !mark && show;
   });
   // A paragraph written on two lines, because one of them is only in one version, is still one paragraph.
@@ -38,7 +37,7 @@ if (process.argv[1]?.endsWith('privacy.mjs')) {
   if (process.argv.includes('--accounts')) process.stdout.write(policy(source, true).md);
   else {
     const config = readFileSync('src/config.ts', 'utf8'),
-      p = policy(source, !!/GOOGLE_WEB_CLIENT_ID = '([^']*)'/.exec(config)[1], /TELL_IS_ON = true/.test(config));
+      p = policy(source, !!/GOOGLE_WEB_CLIENT_ID = '([^']*)'/.exec(config)[1]);
     writeFileSync('docs/PRIVACY.md', p.md);
     writeFileSync('public/privacy.html', p.html);
   }

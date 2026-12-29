@@ -29,7 +29,6 @@ import { accountsHere, onOtherLog, onSyncStatus, savedUser, signedInHere, status
 import { asideWaits } from '../sync/aside';
 import { noteThen, takeThen } from '../comeback';
 import { openAi, wanted } from './pro';
-import { openTell } from './tell';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
@@ -480,12 +479,11 @@ export async function backFromGoogle(note: Parameters<typeof import('../sync/acc
   caughtUp(had);
   carryOn();
 }
-/** Signed in on the way to logging a meal or a workout: that is open again, unless something else is by now. */
+/** Signed in on the way to logging a meal: that is open again, unless something else is by now. */
 function carryOn() {
   const t = takeThen();
   if (!t || !S.profile || sheet) return;
-  if (t.tell) openTell(t.date);
-  else if (t.slot) void openAi('describe', t.slot, t.date);
+  if (t.slot) void openAi('describe', t.slot, t.date);
 }
 /** The app on an iPhone's Home Screen opens for the first time, and Safari left it the sign-in (src/sync/handover.ts). */
 export async function fromSafari(code: string) {

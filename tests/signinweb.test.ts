@@ -91,16 +91,6 @@ describe('back from Google', () => {
     expect(said()).toBe('Signed in. Your data is syncing.');
     expect(address).toBe('/');
   });
-  // From "What did you do?" on Train it came back to a screen without it (29 December 2026).
-  it('opens the workout that was about to be told, for its day, once', async () => {
-    web.session = priya;
-    tabStore.set('calsandreps-then', JSON.stringify({ hash: '#train', tell: 1, date: '2026-12-21' }));
-    await back('?code=once', true);
-    expect(app.sheet).toBe('tell');
-    expect(page.html()).toContain('value="2026-12-21"');
-    app.closeSheet();
-    expect(tabStore.has('calsandreps-then')).toBe(false);
-  });
   it('on a new phone brings what is in the account', async () => {
     web.session = priya;
     web.rows = [{ kind: 'profile', id: 'profile', rev: 1, deleted: false, data: { value: profile } }];

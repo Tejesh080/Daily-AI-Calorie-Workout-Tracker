@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information is yours.
 {no accounts}
@@ -58,10 +58,6 @@ Error reports are off unless you turn them on. You are asked when you set up the
 ## AI food logging
 
 AI food logging is optional and only runs when you use it. When you describe a meal or take a photo for it, the text you typed or the photo is sent over an encrypted connection to the app's server (Supabase), which passes it to an outside AI service to work out the foods and their nutrition. Your name, email, weight, profile and food log are never sent to that service. The server does not keep your text or photo (a small copy of the photo stays on your device, see What the app stores); it keeps only a count of how many AI logs were used on a day, to apply the daily limit. That service's own privacy policy applies to the text or photo it receives.
-
-{workouts}
-When you tell the app on Train in your own words what you did in a workout, those words go the same way, to work out the exercises, sets and activities. If you then ask for a change, what the screen shows of that workout goes with it. Your body weight, your earlier workouts and what comes from Health Connect are never sent. The server keeps none of it, and counts it as one AI log of that day.
-{end}
 
 For a packaged food with a brand, the server also looks for the product's nutrition panel. It first sends the product's name and brand to Open Food Facts (openfoodfacts.org), and nothing else. If the product is not there, the AI service may search the web for it, using the food's name, the words you typed and the country your request came from. The server works out the country from the connection, only to find the product as it is sold there, and does not keep it. Open Food Facts and the websites see a request from the server or from the AI service, not from your phone. The check screen names the website the numbers came from and links to it.
 

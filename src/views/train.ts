@@ -75,9 +75,6 @@ import {
   ownName,
 } from '../session';
 import { flash, reduced, rollDigits, scrollBehavior } from '../motion';
-import { TELL_WORKOUT } from '../config';
-import { tellFirst } from './aifirst';
-import { aiOffered } from './pro';
 import { exThumb } from '../illustrations';
 import './exercise';
 import type { Session, SetRow } from '../state';
@@ -242,14 +239,13 @@ function dayView() {
     walker = moveOf(S.prefs) === 'walk',
     open = inProgress(),
     // The walker's own card has the steps of today on it already.
-    done = dayDone(d, !walker || past),
-    tell = TELL_WORKOUT && aiOffered() ? tellFirst(past ? d : '') : '';
+    done = dayDone(d, !walker || past);
   const log = `${findBtn()}<button class="ghost wide actrow" data-act="actopen" data-k="${d}">${sportIcon('Walk')}Log a walk or sport</button>`;
   if (past)
-    return `${open ? runningCard(open) : ''}${done || (open?.date === d ? '' : dayEmpty(d))}<div class="sec"><h2>Add to this day</h2></div>${tell}${log}${walker ? '' : plansCard(d)}`;
+    return `${open ? runningCard(open) : ''}${done || (open?.date === d ? '' : dayEmpty(d))}<div class="sec"><h2>Add to this day</h2></div>${log}${walker ? '' : plansCard(d)}`;
   // Walkers: their steps first, and a strength plan only if they choose one.
-  if (walker) return `${open ? runningCard(open) : ''}${walkCard(d)}${done}${tell}${log}${planCard(true)}`;
-  return `${done}${open ? runningCard(open) : nextCard()}${tell}${log}${plansCard(d)}${planCard(false)}
+  if (walker) return `${open ? runningCard(open) : ''}${walkCard(d)}${done}${log}${planCard(true)}`;
+  return `${done}${open ? runningCard(open) : nextCard()}${log}${plansCard(d)}${planCard(false)}
   <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.</p>`;
 }
 
