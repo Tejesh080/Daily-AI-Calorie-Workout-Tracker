@@ -291,7 +291,8 @@ describe('the exercises part', () => {
   });
   it('logs a line that says what was done, and shows it on the first page', () => {
     tap('trfind');
-    tap('linelog', 'bench 40 3x8');
+    page.type({ data: { exq: 'lib' } }, 'bench 40 3x8');
+    tap('linelog', /data-act="linelog" data-k="([^"]*)"/.exec(train.vTrain())![1]);
     expect(days.trainPart()).toBe('day');
     expect(train.vTrain()).toContain('Done today: Barbell bench press');
     expect(page.message()).toContain('Logged Barbell bench press, 3 sets');

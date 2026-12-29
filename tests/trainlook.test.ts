@@ -15,13 +15,13 @@ const train = await import('../src/views/train');
 const days = await import('../src/views/traindays');
 const { trainProgress, sinceLine, monthCard } = await import('../src/views/trainprogress');
 const { sessCard, sessRow } = await import('../src/views/pastworkout');
+const { dayCard } = await import('../src/views/trainhome');
 const { bodyMap, doneSets, litBy } = await import('../src/views/bodymap');
 const { barPic, loadBar, sideOfBar } = await import('../src/views/barpic');
 const { facts, sportIcon } = await import('../src/views/sporticons');
 const { exThumb, showsAs } = await import('../src/illustrations');
 const { GROUPS } = await import('../src/muscles');
 const { mainMuscle, musclePic } = await import('../src/musclepics');
-const { burnShort } = await import('../src/burn');
 const { activeDays, monday, trainWeeks } = await import('../src/trainstats');
 const { dial } = await import('../src/views/things');
 const quick = await import('../src/views/quick');
@@ -157,14 +157,18 @@ describe('sets, time and calories of a workout', () => {
     expect(read(facts({ sets: '4 sets', time: '', fire: '90 to 170 kcal' }))).toBe('4 sets 90 to 170 kcal');
     expect(read(facts({}))).toBe('');
   });
-  it('says one number, never a range', () => {
-    expect(burnShort({ kcal: 90 })).toBe('90 kcal');
-    expect(burnShort({ kcal: 132, measured: true })).toBe('132 kcal');
-    expect(burnShort(null)).toBe('');
+  it('says “about” for calories that were worked out, on a day with one workout as on a day with two', () => {
+    // One said “20 kcal” beside “about 5 min”, two said “about 40 kcal”.
+    const one = gym('g', T, { bench: [set(60, 8), set(60, 7)] }),
+      two = gym('h', T, { row: [set(40, 8)] });
+    expect(read(sessCard(one))).toMatch(/\babout \d+ kcal\b/);
+    expect(read(sessCard({ ...one, kcal: 132 }))).toMatch(/(?<!about )\b132 kcal\b/); // measured by a watch
+    app.S.lifts = { g: one, h: two };
+    expect(read(dayCard(T))).toMatch(/\babout \d+ kcal\b/);
   });
   it('is on the card of the day, once', () => {
     const h = read(sessCard(gym('g', T, { bench: [set(60, 8), set(60, 7)] })));
-    expect(h).toMatch(/^Chest and back, heavier 2 sets about 5 min \d+ kcal Barbell bench press 60 kg × 8, 7 Edit Chest and back, heavier Do it again/);
+    expect(h).toMatch(/^Chest and back, heavier 2 sets about 5 min about \d+ kcal Barbell bench press 60 kg × 8, 7 Edit Chest and back, heavier Do it again/);
   });
 });
 

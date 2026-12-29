@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { S, setState } from '../src/app';
-import { burnAhead, burnAll, burnOf, burnText, SPORT_MET, weightOn } from '../src/burn';
+import { burnAhead, burnAll, burnOf, burnText, SPORT_MET, weightOn, type Burn } from '../src/burn';
 import { calcTargets } from '../src/nutrients';
 import { defaultState, type Session } from '../src/state';
 import type { Prescription } from '../src/data/workouts';
@@ -11,6 +11,7 @@ beforeEach(() => {
   s.profile = { sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 80, activity: 1.55, pace: 0.5, diet: 'veg' };
   setState(s);
 });
+const said = (b: Burn | null, ahead?: boolean) => burnText(b, ahead).replace(/\u00a0/g, ' ');
 const REST: Record<string, number> = { bench: 150, squat: 180, row: 90 };
 const gym = ({ min, sets }: { min: number | null; sets: Record<string, number> }): Session => ({
   id: 's', day: 'x', date: '2026-12-20', t0: 0, ...(min == null ? {} : { t1: min * 60000 }), done: 1,
@@ -33,7 +34,11 @@ describe('roughly what a workout burned', () => {
     expect(timeOf([gym({ min: 21, sets: { bench: 6 } })])).toEqual({ min: 21, about: false }); // the clock is believed where it can be
     expect(timeOf([gym({ min: 30, sets: {} })])).toBeNull();
   });
-  it('says what a watch measured, and nothing else', () => expect(burnText(burnOf(activity('Walk', 40, 132), 70))).toBe('132 kcal burned'));
+  it('says what a watch measured, and nothing else', () => expect(said(burnOf(activity('Walk', 40, 132), 70))).toBe('132 kcal burned'));
+  it('keeps the number and its unit on one line: “about 50 / kcal burned” stood under a name at the largest text', () => {
+    expect(burnText({ kcal: 1250 })).toBe('About 1,250\u00a0kcal burned');
+    expect(burnText({ kcal: 50 }, true)).toBe('about 50\u00a0kcal');
+  });
   it('has no number for a sport it does not know, for no time and for no ticked set', () => {
     for (const s of [activity('Kabaddi', 40), activity('constructor', 40), activity('Walk', 0), gym({ min: 45, sets: {} })]) expect(burnOf(s, 70)).toBeNull();
     expect(burnText(null)).toBe('');
@@ -44,7 +49,7 @@ describe('roughly what a workout burned', () => {
     expect(chips).toContain('Surya namaskar');
     expect(chips.sort()).toEqual(Object.keys(SPORT_MET).sort());
     expect(burnOf(activity(' walk ', 40), 70)).toEqual(burnOf(activity('Walk', 40), 70));
-    expect(burnText(burnOf(activity('Walk', 40), 70))).toBe('About 130 kcal burned');
+    expect(said(burnOf(activity('Walk', 40), 70))).toBe('About 130 kcal burned');
   });
   it('knows the five that people type in another form, and guesses nothing else', () => {
     for (const [typed, chip] of [['Walking', 'Walk'], ['running', 'Run'], ['Jogging', 'Run'], ['Cycling', 'Cycle'], [' SWIMMING ', 'Swim']]) expect(burnOf(activity(typed, 30), 70), typed).toEqual(burnOf(activity(chip, 30), 70)); // prettier-ignore
@@ -57,14 +62,14 @@ describe('roughly what a workout burned', () => {
     expect(weightOn('2026-11-01')).toBe(100);
   });
   it('says it for a workout still to come, and says little of a minute', () => {
-    expect(burnText(burnAhead([['bench', 9, '5-8', 90], ['row', 9, '8-12', 90]], 70), true)).toMatch(/^about \d+ kcal$/);
+    expect(said(burnAhead([['bench', 9, '5-8', 90], ['row', 9, '8-12', 90]], 70), true)).toMatch(/^about \d+ kcal$/);
     expect(burnAhead([], 70)).toBeNull();
-    expect(burnText(burnOf(activity('Walk', 1), 70))).toBe('About 10 kcal burned');
+    expect(said(burnOf(activity('Walk', 1), 70))).toBe('About 10 kcal burned');
   });
   it('stands after a workout with how it was worked out, and not at all where there is no number', async () => {
     const { doneSheet } = await import('../src/views/train');
     const body = doneSheet(gym({ min: 45, sets: { bench: 9, row: 9 } })).body;
-    expect(body).toMatch(/<summary><span>About [\d,]+ kcal burned<small>How is this worked out\?/);
+    expect(body).toMatch(/<summary><span>About [\d,]+\u00a0kcal burned<small>How is this worked out\?/);
     expect(body).toContain('Your food target already counts your training.');
     expect(doneSheet(gym({ min: 45, sets: {} })).body).not.toContain('kcal');
   });

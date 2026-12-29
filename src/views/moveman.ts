@@ -282,12 +282,17 @@ function turns(at: HTMLElement) {
     });
 }
 
-/** A picture that did not come (the website without a signal, a page never opened before): its stage goes, or the small one leaves its place empty. */
+/**
+ * A picture that did not come (the website without a signal, a page never opened before). The stage of an exercise goes; any other leaves its place
+ * empty, in that place's own colour, in place of the browser's mark for a missing picture. One with words of its own (a photo) shows those. What is
+ * drawn again tries again.
+ */
 export function pictureGone(what: EventTarget | null) {
-  const img = what as HTMLElement | null;
+  const img = what as HTMLImageElement | null;
   if (img?.tagName !== 'IMG') return;
-  img.closest('.manbox')?.classList.add('nopic');
-  if (img.closest('.exthumb')) img.style.visibility = 'hidden';
+  const stage = img.closest('.manbox');
+  if (stage) stage.classList.add('nopic');
+  else if (img.alt === '') img.style.visibility = 'hidden';
 }
 
 act({ managain: () => play(), manzoom: () => zoom() });

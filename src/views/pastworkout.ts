@@ -1,6 +1,6 @@
 // A workout, a walk or a sport that is over: its row in a list, its card on its day, and the sheet to look at it, fix it, do it again or delete it.
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, save, sheetView, toast } from '../app';
-import { burnOf, burnShort, burnText } from '../burn';
+import { burnOf, burnText } from '../burn';
 import { isTimed } from '../data/workouts';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { refuse } from '../feedback';
@@ -55,7 +55,7 @@ export function pastSets(s: Session) {
     took = timeOf([s]);
   const stats = [
     ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
-    ...(took ? [['min', String(took.min), `${took.about ? 'about, in ' : ''}${took.min === 1 ? 'minute' : 'minutes'}`]] : []),
+    ...(took ? [['min', String(took.min), `${took.min === 1 ? 'minute' : 'minutes'}${took.about ? ', about' : ''}`]] : []),
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
   return `<div class="card dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
@@ -66,7 +66,7 @@ const againBtn = (s: Session) => `<button class="ghost" data-act="again" data-k=
 /** A gym workout on the day it was done, with everything that was done in it. */
 export function sessCard(s: Session): string {
   const lit = litBy(doneSets(s));
-  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><div class="nxt">${facts({ sets: count(doneOf(s), 'set'), time: timeText([s]).replace(/ /g, '&nbsp;'), fire: s.kcal ? `${fmt(s.kcal)}&nbsp;kcal` : burnShort(burnOf(s)) })}${lit.size ? bodyMap(lit) : ''}</div><ul class="list pwl">${setRows(s, sessionName(s)) || '<li class="empty">No sets were ticked.</li>'}</ul>
+  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><div class="nxt">${facts({ sets: count(doneOf(s), 'set'), time: timeText([s]).replace(/ /g, '&nbsp;'), fire: burnText(burnOf(s), true).replace(/ /g, '&nbsp;') })}${lit.size ? bodyMap(lit) : ''}</div><ul class="list pwl">${setRows(s, sessionName(s)) || '<li class="empty">No sets were ticked.</li>'}</ul>
   <div class="row"><button class="ghost" data-act="pastfix" data-k="${esc(s.id)}">Edit<span class="sr"> ${esc(sessionName(s))}</span></button>${againBtn(s)}</div></div>`;
 }
 

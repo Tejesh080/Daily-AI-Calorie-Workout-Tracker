@@ -5,8 +5,8 @@ import { moveOf, touched, workoutDays, type DayLog, type Entry, type Move, type 
 import { addDays, cut, iso, parseDate, uid } from './util';
 import { planFor, scalePlanDay, type PlanMeal } from './data/plan';
 import { saysWorkout } from './data/names';
-import { OLD_NAMES, PROG, blocks, canDo, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
-import { cleanName, exOf, loggedBack, planName, planOf, programme } from './session';
+import { OLD_NAMES, PROG, blocks, canDo, defaultProgramme, dropRow, isTimed, moveRow, newRow, planIdOf, planProgramme, swapRow, topOfRange, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
+import { cleanName, exOf, loggedBack, planName, planOf, programme, type Beside } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
 import { byMeal, freshDishes, mealLines, type MealLine } from './dish';
@@ -236,8 +236,9 @@ export function prune(todayIso: string, uploaded?: (record: string) => boolean):
 export { wEntries, avg7, weeklyRate, stalled, type WEntry } from './trend';
 
 // ---------- training ----------
-export const sessions = (): Session[] =>
-  Object.values(S.lifts).sort((a, b) => (b.date + (b.t0 || 0)).localeCompare(a.date + (a.t0 || 0)));
+export const sessions = (): Session[] => Object.values(S.lifts).sort((a, b) => place(b).localeCompare(place(a)));
+/** Where a session stands among the others: its day, and when on it. */
+const place = (s: Session) => s.date + (s.t0 || 0);
 
 /** A finished session that counts for what this person set out to do: a workout, or, for someone who walks, whatever they did. The one test for every number of workouts in the app. */
 export const isTraining = (s: Session): boolean => !!s.done && (moveOf(S.prefs) === 'walk' || isWorkout(s));
@@ -273,12 +274,19 @@ export function lastSets(k: string, of?: Session) {
       before = true;
       continue;
     }
+    // One that is not kept yet (a typed line) has no place in the list: what is older than it is before it.
+    before ||= !!of && place(s) < place(of);
     if (!before || !s.ex[k]) continue;
     const d = s.ex[k].filter((x) => x.ok);
     if (d.length) return d;
   }
   return null;
 }
+/** What a set is measured by, to see a slip of the finger (oddSet()): last time's sets, and the other sets of that workout that are ticked. */
+export const beside = (s: Session, ex: string, i: number): Beside => {
+  const range = planOf(s).find((e) => e[0] === ex)?.[2] ?? '';
+  return { last: lastSets(ex, s), today: (s.ex[ex] ?? []).filter((x, j) => x.ok && j !== i), top: topOfRange(range), timed: isTimed(range) };
+};
 /** The next gym session in the rotation of the person's own programme. Other activities do not move it on. */
 export function nextDay() {
   const p = programme(),

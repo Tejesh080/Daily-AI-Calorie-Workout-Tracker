@@ -103,20 +103,32 @@ describe('the page of an exercise', () => {
     expect(h).toMatch(/The picture shows [^.]+, which moves in much the same way\./);
     expect(body('u:Zercher')).not.toContain('manbox');
   });
+  it('leaves the place of any other picture empty, in its own colour, until it is drawn again', async () => {
+    // Train without a signal, on the website, opened for the first time: each cover had the browser's mark for a missing picture in its corner.
+    const { pictureGone } = await import('../src/views/moveman');
+    const gone = (alt: string, tagName = 'IMG') => {
+      const x = { tagName, alt, style: {} as Record<string, string>, closest: () => null };
+      pictureGone(x as unknown as EventTarget);
+      return x.style.visibility;
+    };
+    expect(gone('')).toBe('hidden'); // a cover, a dish, a muscle: the words beside it say what it is
+    expect(gone('Your meal photo')).toBeUndefined(); // this one says it itself
+    expect(gone('', 'SCRIPT')).toBeUndefined();
+    // It is heard for every picture, also one drawn later: the event does not bubble.
+    expect(readFileSync('src/views/moveman.ts', 'utf8')).toContain("document.addEventListener('error', (e) => pictureGone(e.target), true)");
+  });
   it('shows no broken picture without a signal: the stage goes, the words stay', async () => {
     const { pictureGone } = await import('../src/views/moveman');
     const added: string[] = [],
       box = { classList: { add: (c: string) => added.push(c) } },
-      img = (inside: string) => ({ tagName: 'IMG', style: {} as Record<string, string>, closest: (q: string) => (q === inside ? box : null) });
+      img = (inside: string) => ({ tagName: 'IMG', alt: '', style: {} as Record<string, string>, closest: (q: string) => (q === inside ? box : null) });
     pictureGone(img('.manbox') as unknown as EventTarget);
     expect(added).toEqual(['nopic']);
     const small = img('.exthumb');
     pictureGone(small as unknown as EventTarget);
     expect(small.style.visibility).toBe('hidden');
-    const other = img('.dish');
-    pictureGone(other as unknown as EventTarget);
     pictureGone(null);
-    expect([added.length, other.style.visibility]).toEqual([1, undefined]);
+    expect(added).toHaveLength(1);
     // He may still come: with him on it the stage shows again. And no words about a picture that is not there.
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).toContain('.manbox.nopic:not(.on),.manbox.nopic:not(.on)+.exlike{display:none}');

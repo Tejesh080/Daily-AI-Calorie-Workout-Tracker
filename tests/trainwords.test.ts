@@ -7,7 +7,7 @@ import { today } from '../src/util';
 // The training words, read by someone who has never been to a gym. Until 22 December 2026 an exercise read
 // "Now · 1 of 6", "4 × 5-8", "Quads, glutes, adductors · rest 3 min", with the same first-time tip on every card,
 // and the workouts were "Squat focus", "Volume" and "Hinge focus".
-standIn();
+const page = standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
 const { pastSets } = await import('../src/views/pastworkout');
@@ -179,6 +179,29 @@ describe('the card at the top of a workout', () => {
   });
   it('leads to the walk once every set of a gym plan is done', () => {
     expect(read(at(5, true))).toContain('All sets done. Finish with the walk.');
+  });
+});
+
+describe('the time a workout took', () => {
+  it('is “10 minutes, about”, after a workout and on a day of the log: it was “10 about, in minutes”', () => {
+    const s = (t1?: number): Session => ({ id: 'x', day: 'own', name: 'Legs', date: today(), plan: [['squat', 3, '5-8', 150]], ex: { squat: [1, 2, 3].map(() => ({ kg: 50, r: 5, ok: 1 as const })) }, t0: 0, ...(t1 && { t1 }), done: 1 });
+    for (const show of [(x: Session) => pastSets(x), (x: Session) => train.doneSheet(x).body]) {
+      expect(read(show(s()))).toMatch(/\b\d+ minutes, about\b/);
+      expect(read(show(s()))).not.toContain('about, in');
+      expect(read(show(s(8 * 60e3)))).toMatch(/\b8 minutes(?!,)/); // the clock was believed
+    }
+  });
+});
+
+describe('a ready workout', () => {
+  it('says what its button does with it, in the same word before and after', () => {
+    const tap = (a: string, k: string) => app.ACT[a](k, { closest: () => null, dataset: { k } } as never, {} as Event);
+    tap('wkopen', 'push45');
+    expect(read(page.html())).toContain('Save to My workouts');
+    tap('wkkeep', 'push45');
+    expect(read(page.html())).toContain('In My workouts');
+    expect(page.message()).toContain('Saved to My workouts');
+    app.closeSheet();
   });
 });
 

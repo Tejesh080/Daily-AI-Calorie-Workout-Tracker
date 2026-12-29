@@ -6,6 +6,7 @@ import { sinceLine, trainProgress } from './trainprogress';
 import { act, arm, ARM_MIN_MS, closeSheet, disarm, drawSheet, drawTab, forms, isArmed, keepFocus, leavers, newDay, openSheet, render, renderSheet, replaced, S, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
+  beside,
   followMove,
   deleteSession,
   finishSession,
@@ -71,7 +72,6 @@ import {
   setIssue,
   swapExercise,
   tookMinutes,
-  type Beside,
   ownName,
   canLoad,
   planName,
@@ -248,6 +248,7 @@ const libPlace = place('lib', {
   row: (k, small) => moveRow(k, 'exshow', small),
   own: { act: 'exlog', says: (n) => `Log “${n}” as your own exercise` },
   top: (q) => lineCard(q) + workoutsFor(q),
+  lines: () => true,
 });
 leavers.push((left) => left === 'train' && freshList(libPlace)); // what was searched for last week is not what is looked for now
 
@@ -626,7 +627,7 @@ export function doneSheet(s: Session | null) {
     out = sessionSummary(s, sessions(), planOf(s), Date.now());
   const stats = [
     ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
-    ...(took ? [['min', String(took.min), `${took.about ? 'about, in ' : ''}${took.min === 1 ? 'minute' : 'minutes'}`]] : []),
+    ...(took ? [['min', String(took.min), `${took.min === 1 ? 'minute' : 'minutes'}${took.about ? ', about' : ''}`]] : []),
     // Weight times reps, for workouts with weights. A home workout of bodyweight sets has none to show.
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
@@ -721,6 +722,9 @@ export const pickPlace = place('pick', {
     return s && chg ? sameMuscles(chg, planOf(s)) : lately();
   },
   skip: () => (cur() && chg ? keysOf(planOf(cur()!)) : new Set()),
+  // Nothing is open: the list is for an earlier day, and a typed line is logged on that day. Into an open workout an exercise goes with its own boxes.
+  top: (q) => (cur() ? '' : lineCard(q, trainDay())),
+  lines: () => !cur(),
 });
 /** Exercises for a workout of the plan. */
 const planPlace = place('plan', {
@@ -831,6 +835,8 @@ function pickOne(k: string) {
   pickedAgain();
 }
 /** Opens the exercises to add to the open workout, or to begin one with (`first` is ticked already). */
+/** Whether exercises are ticked in the list that is open. */
+export const hasTicks = () => sheet === 'exchange' && !cur() && picks.length > 0;
 function openPicker(first: string[] = []) {
   chg = null;
   added.clear();
@@ -1485,11 +1491,6 @@ function sureOf(id: string): boolean {
 }
 /** The box a weight that looks like a slip was typed in, and the weight that was there: the sets after it still have that one. */
 let slipped: { box: string; was: SetRow['kg'] } | null = null;
-/** What a set is measured by: last time's sets, and the other sets of today that are ticked. */
-const beside = (s: Session, ex: string, i: number): Beside => {
-  const range = planOf(s).find((e) => e[0] === ex)?.[2] ?? '';
-  return { last: lastSets(ex, s), today: (s.ex[ex] ?? []).filter((x, j) => x.ok && j !== i), top: topOfRange(range), timed: isTimed(range) };
-};
 /** The row of a set, for a line under it. */
 const setRow = (k: string) => document.querySelector(`[data-set="${CSS.escape(`${k}|kg`)}"]`)?.closest<HTMLElement>('.set') ?? null;
 /** Carries a weight on to the later sets, in their boxes too: drawing the screen again would swallow the tap that left the box. */

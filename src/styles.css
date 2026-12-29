@@ -2433,7 +2433,10 @@ button.wc,.wmine{cursor:pointer;transition:transform 160ms var(--out)}button.wc:
 .wex{list-style:none;margin:0;padding:4px 14px}.wex .exo>span:nth-child(2){flex:1;min-width:0}.wex .exo b{display:block;font-weight:var(--wm);line-height:1.25}.wex .exo small{display:block;font-weight:var(--wt)}
 .wmake{list-style:none;margin:0 0 12px;padding:4px 14px}.wmk{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 0}.wmk+.wmk{border-top:1px solid var(--rule)}.wmn{flex:1 1 120px;min-width:0}.wmn b{display:block;font-weight:var(--wm);line-height:1.25}.wmn small{display:block;font-weight:var(--wt)}
 .wstep{display:flex;align-items:center;gap:2px;margin-left:auto}.wstep>b{min-width:62px;text-align:center;font-weight:var(--wm)}.wstep small{color:inherit;font-size:var(--fs-note)}
-.wline{margin:0 0 14px;border:2px solid var(--pro)}.wlt{display:flex;align-items:center;gap:12px;margin-bottom:12px}.wlt b{display:block;line-height:1.25}.wlt small{display:block;font-weight:var(--wt)}
+.exhint{margin:14px 0 0;color:var(--ink);font-weight:var(--wm)}.exhint+.exn{margin-top:4px}
+/* In a sheet the button of the sheet itself stands over the end of the list. */
+#sheet .wline .btn{scroll-margin-bottom:110px}
+.wline{margin:14px 0;border:2px solid var(--pro)}.wlt{display:flex;align-items:center;gap:12px;margin-bottom:12px}.wlt b{display:block;line-height:1.25}.wlt small{display:block;font-weight:var(--wt)}
 .dnums{margin:2px 0 6px}.pwb{width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0}.pwb>span:nth-child(2){flex:1;min-width:0}.pwb b,.pwb .num{display:block}
 .dparts{display:grid;gap:8px;margin-top:10px}
 /* The coach at work over the exercise that is to do now. */
@@ -2444,3 +2447,9 @@ button.wc,.wmine{cursor:pointer;transition:transform 160ms var(--out)}button.wc:
 @media (max-width:349px){.wtiles{grid-template-columns:1fr}.wtiles .wtile:not(.wwide){padding-bottom:66%}}
 .bigtext .wtiles,.bigtext .coachs{grid-template-columns:1fr}.bigtext .wtile:not(.wwide){padding-bottom:72%}.bigtext .wwide{padding-bottom:46%}.bigtext .wtap>*{max-width:74%}.bigtext .wmine{flex-basis:200px}.bigtext .wrow .wc{flex-basis:72px}
 .hugetext .wrow .wc{display:none}
+/* The words of what was done today go under the tick and the arrow: "about 40 kcal" broke in two beside them. */
+.hugetext .tdone{flex-wrap:wrap}
+.hugetext .tdt{flex:1 0 100%;order:1}
+.hugetext .tdone .go{margin-left:auto}
+/* The picture of the next workout stands above its name, which ran over the arm of the coach. A wide screen has room for both. */
+@media (max-width:559px){.bigtext .whero>img{height:46vw;object-position:78% 20%}.bigtext .whero::before{background:linear-gradient(transparent 26vw,var(--g) 46vw)}.bigtext .wtap{padding-top:46vw}.bigtext .wtap>*{max-width:none}}

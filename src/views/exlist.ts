@@ -10,6 +10,7 @@ import { mainMuscle, musclePic } from '../musclepics';
 import { GROUPS, type Group } from '../muscles';
 import { haptic } from '../native';
 import { exOf, setText } from '../session';
+import { onTheWay } from '../setline';
 import { moveOf, type SetRow } from '../state';
 import { dayLabel, esc, tickSvg } from '../util';
 import { sportIcon } from './sporticons';
@@ -29,12 +30,16 @@ export interface Place {
   skip?: () => ReadonlySet<string>;
   /** What stands over the list for the words that were typed. */
   top?: (q: string) => string;
+  /** Whether a line of sets can be logged from here: then one on the way is told what is missing. */
+  lines?: () => boolean;
   /** A plan has no walks and no sport in it: there a search for "running" finds none. */
   noSport?: true;
 }
 const places: Record<string, Place> = {};
 /** Makes a place known by its id, so that typing in its box finds it. */
 export const place = (id: string, p: Omit<Place, 'f'>): Place => (places[id] = { f: { id, q: '', g: '', gear: '', all: false }, ...p });
+/** Draws again what a place shows, if it is on the screen. */
+export const drawPlace = (id: string) => void (places[id] && drawFound(places[id]));
 /** Puts a list back to how it begins. */
 export const freshPlace = (id: string) => void (places[id] && freshList(places[id]));
 export const freshList = (p: Place) => void Object.assign(p.f, { q: '', g: '', gear: '', all: false });
@@ -76,16 +81,22 @@ function results(p: Place): string {
     q = f.q.trim(),
     home = moveOf(S.prefs) === 'home';
   if (q || f.g || f.gear || f.all) {
-    const ks = findMoves(f, q ? when : new Map(), home).filter((k) => !skip.has(k)),
+    const look = (words: string) => findMoves({ ...f, q: words }, q ? when : new Map(), home).filter((k) => !skip.has(k)),
+      whole = look(f.q),
+      // “bench 40” or “bench 40 3x8”: no name has the numbers in it, so the exercise is looked for without them.
+      way = q && !whole.length ? onTheWay(q) : null,
+      ks = way ? look(way.name) : whole,
       sport = q && !p.noSport && !f.g && !f.gear ? sportOf(q) : null,
       // A name of three letters and more that the app does not know can be used as it is.
-      own = p.own && q.length > 2 && !sport && !knownExercise(q) && !commonExercise(q) && !ownMoves().some((k) => exOf(k).n.toLowerCase() === q.toLowerCase()) ? `<button class="ghost wide exownb" data-act="${p.own.act}" data-k="${esc(q)}">${p.own.says(esc(q))}</button>` : '';
+      own = p.own && q.length > 2 && !way && !sport && !knownExercise(q) && !commonExercise(q) && !ownMoves().some((k) => exOf(k).n.toLowerCase() === q.toLowerCase()) ? `<button class="ghost wide exownb" data-act="${p.own.act}" data-k="${esc(q)}">${p.own.says(esc(q))}</button>` : '';
     const none = sport ? '' : `<p class="empty">${q ? `No exercise with “${esc(q)}”${f.g || f.gear ? ' for what you chose' : ''}.` : 'No exercise for both. Choose another muscle or other equipment.'}</p>`,
       found = `${ks.length ? `<p class="note exn">${howMany(ks.length)}</p>${q ? rows(ks) : browse(f, ks, rows)}` : none}`,
       go = sport ? sportRow(sport.name) : '';
     const top = q ? (p.top?.(q) ?? '') : '';
     // A line that was understood, or a workout by its name, needs no word that no exercise is called that.
-    return `${top}${top && !ks.length ? go : sport?.whole ? go + found : found + go}${top.includes('wline') ? '' : own}`;
+    const line = top.includes('wline'),
+      hint = way?.says && p.lines?.() ? `<p class="note exhint">${way.says}</p>` : '';
+    return `${top}${hint}${line || (top && !ks.length) ? go : sport?.whole ? go + found : found + go}${line ? '' : own}`;
   }
   const first = (p.first ?? lately)(),
     lead = first.ks.filter((k) => !skip.has(k)).slice(0, 5);
@@ -97,8 +108,9 @@ function results(p: Place): string {
 /** The search box, the two choices and the list under them. */
 export function finderHtml(p: Place): string {
   const { f } = p,
+    line = p.lines?.(),
     muscles: [string, string][] = [['', 'Any muscle'], ...GROUPS.map((g): [string, string] => [g, g])];
-  return `<div class="exf" data-finder="${f.id}"><label class="exq" role="search">${searchSvg}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" maxlength="40" placeholder="${p.top ? 'e.g. bench, or bench 40 3x8' : 'Search exercises'}" aria-label="Search exercises${p.top ? ' and workouts, or type what you did' : ''}" data-exq="${f.id}" value="${esc(f.q)}"></label>
+  return `<div class="exf" role="search" data-finder="${f.id}"><label class="exq">${searchSvg}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" maxlength="40" placeholder="${line ? 'e.g. bench, or bench 40 3x8' : 'Search exercises'}" aria-label="Search exercises${f.id === 'lib' ? ' and workouts' : ''}${line ? ', or type what you did' : ''}" data-exq="${f.id}" value="${esc(f.q)}"></label>
   <div class="xpicks">${pickPill(`exg-${f.id}`, 'Muscle', muscles, f.g)}${pickPill(`exe-${f.id}`, 'Equipment', GEARS, f.gear)}${f.g || f.gear || f.all ? `<button class="chip" data-act="exclear" data-k="${f.id}">Clear<span class="sr"> the choices</span></button>` : ''}</div>
   <p class="sr" role="status"></p><div class="exres">${results(p)}</div></div>`;
 }
@@ -110,8 +122,14 @@ export function drawFound(p: Place) {
   if (!el || !list) return;
   keepFocus(() => (list.innerHTML = results(p)));
   const said = el.querySelector('[role=status]');
-  const sport = list.querySelector('.exsport b')?.textContent;
-  if (said) said.textContent = p.f.q.trim() ? [sport && `${sport}, logged in minutes`, list.querySelector('.exn')?.textContent].filter(Boolean).join('. ') || 'No exercise found' : '';
+  if (said) said.textContent = p.f.q.trim() ? foundSays(list) : '';
+}
+/** What a screen reader hears of the list: the line that was understood or what is missing in it, a sport, and how many workouts and exercises there are. */
+export function foundSays(list: Element): string {
+  const says = (q: string) => list.querySelector(q)?.textContent?.trim() ?? '',
+    sport = says('.exsport b'),
+    works = list.querySelector('.wlist')?.childElementCount;
+  return [[says('.wline b'), says('.wline small')].filter(Boolean).join(', '), says('.exhint'), sport && `${sport}, logged in minutes`, works && `${works} ${works === 1 ? 'workout' : 'workouts'}`, says('.exn')].filter(Boolean).join('. ') || 'No exercise found';
 }
 /** Draws the box and the choices too. The button that was tapped is gone then: whoever goes by keys or a screen reader is put at the list. */
 function drawFinder(p: Place) {

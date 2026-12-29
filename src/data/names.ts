@@ -258,7 +258,14 @@ export function musclesOf(name: string): string | null {
   const all = commonExercise(name);
   if (all) return all.m;
   if (REST.test(name.toLowerCase())) return null;
-  const ws = name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const ws = wordsOf(name),
+    m = moveIn(ws);
+  if (m) return m;
+  const part = ws.reverse().map(plain).find((w) => hasKey(PART, w));
+  return part ? PART[part] : null;
+}
+const wordsOf = (name: string) => name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function moveIn(ws: string[]): string | null {
   for (let n = ws.length; n; n--)
     for (let i = ws.length - n; i >= 0; i--) {
       const at = plain(ws.slice(i, i + n).join('')),
@@ -266,9 +273,10 @@ export function musclesOf(name: string): string | null {
         m = k ? LIB[k].m : (SAME.get(at)?.m ?? (hasKey(MOVE, at) ? MOVE[at] : null));
       if (m) return m;
     }
-  const part = ws.reverse().map(plain).find((w) => hasKey(PART, w));
-  return part ? PART[part] : null;
+  return null;
 }
+/** Whether words say which movement is meant: “squat” and “incline press” do, “machine” and “close grip” do not. */
+export const saysMove = (name: string): boolean => !!moveIn(wordsOf(name)) || /\b(press(es)?|raises?|extensions?|kickbacks?|swings?)\b/i.test(name);
 /** The common exercise behind the key of an exercise of one's own, or null. */
 export const commonOf = (key: string): Common | null => (key.startsWith(KEY) ? commonExercise(key.slice(KEY.length)) : null);
 
