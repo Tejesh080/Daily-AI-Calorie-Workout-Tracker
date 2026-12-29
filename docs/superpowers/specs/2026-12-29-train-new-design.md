@@ -111,6 +111,7 @@ The same page from the search, from a workout, from a kind and from a day in the
 - On top the 3D man, and he moves at once: three reps, then “Show it again”. No tap is needed to see it.
 - Under him the name and what is asked for (“4 sets of 5–8, rest 2.5 min”).
 - Then the sets: number, last time, kg, reps, tick. A tick on an empty row takes last time's numbers, and says so with Undo. The done row fills with lime.
+- No kg box where no weight is needed (leg raises, planks, push-ups, bands): only reps or seconds. Where people do hang on a weight (pull-ups, dips, squats at home), “Add a weight” brings the box. Today every one of them has a box “kg, if any” (the owner: “home exercises like this have kg tracking when these workouts don't need any weights”).
 - Then “How to do it”, the line of its best sets, everything done before, and three others for the same muscles.
 - During a workout: a strip of all its exercises on top (done ones have a tick), and at the bottom “Next: Barbell row”, which turns into the rest after a tick. The long page of closed cards is gone.
 - Outside a workout no Start is needed: the first tick begins today's training, and “Done” ends it.
