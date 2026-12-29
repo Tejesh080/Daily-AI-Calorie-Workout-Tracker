@@ -11,7 +11,7 @@ import { MAIN_LIFTS } from '../data/workouts';
 import { exOf } from '../session';
 import { MAX_LIFTS, moveOf, workoutDays } from '../state';
 import { activeDays, trainWeeks, trainedDays, type TrainWeek } from '../trainstats';
-import { DAYS, addDays, backSvg, dayWord, dowOf, esc, fmt, nice, parseDate, signedKg, tickSvg, today } from '../util';
+import { DAYS, addDays, backSvg, dowOf, esc, fmt, nice, parseDate, signedKg, tickSvg, today } from '../util';
 import { openExercise } from './exercise';
 import { muscleCard } from './musclebody';
 import { sessRow } from './pastworkout';
