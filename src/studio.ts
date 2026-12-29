@@ -38,7 +38,10 @@ void main(){
   vec3 flat_=normalize(cross(dFdx(P),dFdy(P))); n=normalize(mix(flat_,n,.8+.2*T.y)); // skin that was folded away opens as it likes: it looks where it lies
   n=normalize(n+vec3(0.,0.,max(0.,.12-n.z))); // and in a fold a direction may point away from the eye: white specks
 #endif
-  float e=V.y, ao=V.z, furrow=V.w, cloth=T.x, mus=T.z, hip=T.w, lit=mus*step(.001,V.x);
+  float e=V.y, ao=V.z, furrow=V.w, cloth=T.x, mus=T.z, hair=0., lit=mus*step(.001,V.x), glow=0.;
+#ifdef HER
+  hair=T.w; glow=cloth*furrow*step(.001,V.x); furrow*=1.-cloth; // over a muscle the cloth says how far inside it a place is
+#endif
   float fx=C.x, px=length(vec2(dFdx(fx),dFdy(fx))), py=length(vec2(dFdx(C.y),dFdy(C.y))), ep=length(vec2(dFdx(e),dFdy(e)))+1e-5;
   // across the fibres: thick bundles that wander a little, and fine ones between them
   float bend=fx+.030*sin(C.y*2.3+fx*3.1)+.012*sin(C.y*6.1+fx*7.);
@@ -59,6 +62,10 @@ void main(){
   vec3 c=mix(mix(skin,cold,mus),lime,lit); c=mix(c,mix(vec3(.008),vec3(.010,.024,.002),lit),deep*.92*mus);
   float stitch=cloth*(1.-smoothstep(.006,.006+max(.004,ep),abs(e-.072)))*smoothstep(-.2,.3,sin(fx*62.))*(1.-smoothstep(.010,.030,px));
   c=mix(c,vec3(.0105,.0110,.0125)*(1.+.8*knit+.6*row),cloth); c+=stitch*vec3(.030,.032,.036);
+#ifdef HER
+  c=mix(c,lime*(.50+.22*knit+.18*row),glow*.92);
+  c=mix(c,vec3(.0125,.0130,.0150),hair);
+#endif
   // light
   vec3 dif=vec3(.13,.14,.155)*(.6+.4*n.y);
   float d1=dot(n,vec3(-.52,.60,.61)), d2=dot(n,vec3(.84,.16,.52)), d3=dot(n,vec3(.74,.30,-.60)), d4=dot(n,vec3(-.80,.22,-.56));
@@ -66,6 +73,9 @@ void main(){
   vec3 eyeTo=vec3(0.,0.,1.), r=reflect(-eyeTo,n); float f=pow(1.-max(n.z,0.),5.), open=ao*(1.-deep*.85);
   vec3 sharp=room(r,mix(.34,.12,max(cloth,1.-mus))), wide=room(r,.55);
   float s1=mix(.026+.42*f,.010+.14*f,cloth), s2=mix(.018+.18*f,.022+.26*f,cloth); s1*=mix(.75,1.,lit);
+#ifdef HER
+  s1=mix(s1,.020+.22*f,hair); s2=mix(s2,.034+.20*f,hair);
+#endif
   vec3 o=c*dif*mix(ao*ao,ao,.35)+(sharp*s1+wide*s2)*open;
   o+=lime*lit*(1.-deep)*.05*T.y;
   o*=1.05; float m=max(o.r,max(o.g,o.b)); if(m>.62) o=mix(o*((.62+.38*(1.-exp(-(m-.62)/.38)))/m),vec3(.62+.38*(1.-exp(-(m-.62)/.38))),smoothstep(1.1,3.2,m)*.6);
@@ -91,3 +101,5 @@ export function read(...names: string[]) {
 }
 /** The body that can move (src/moves/man.ts). */
 export const readMan = () => read('body-light', 'man-bones') as Promise<Skin>;
+/** Hers: made as his is, by scripts/muscles_3d/her/ship.py. */
+export const readHer = () => read('her-body', 'her-bones') as Promise<Skin>;

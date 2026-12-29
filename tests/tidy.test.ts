@@ -33,8 +33,8 @@ describe('the workout list on Progress', () => {
     S.lifts = { g: gym, h: home };
     const html = progressAll(progress);
     expect(html).not.toContain('kg moved');
-    expect(html).toContain('2 sets<br><small>52 min</small>');
-    expect(html).toContain('1 set<br><small>25 min</small>');
+    expect(html).toContain('2 sets<br><small>about 5 min</small>');
+    expect(html).toContain('1 set<br><small>about 5 min</small>');
   });
   it('leaves kilos out of a past bodyweight workout, and keeps them for one with weights', async () => {
     const { pastSets } = await load(() => import('../src/views/pastworkout'));
@@ -98,12 +98,12 @@ describe('the + menu', () => {
 });
 
 describe('Train', () => {
-  it('keeps Add a workout under the list, with no Reset that would swap a home plan for the gym one', async () => {
-    const { vTrain } = await load(() => import('../src/views/train'));
+  it('keeps Add a workout with the plans, and no Reset that would swap a home plan for the gym one', async () => {
+    const { plansSheet, vTrain } = await load(() => import('../src/views/train'));
     const html = vTrain();
-    expect(html).toContain('data-act="progadd"');
+    expect(plansSheet().body).toContain('data-act="progadd"');
+    expect(html).toContain('data-act="wknew"');
     expect(html).not.toContain('Reset to default');
-    expect(html.indexOf('data-act="progadd"')).toBeGreaterThan(html.indexOf('<h2>Your workouts</h2>'));
   });
 });
 

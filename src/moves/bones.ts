@@ -80,28 +80,48 @@ const on = (b: Bone, v: V3): V3 => add(rotate(b.q, sub(v, b.r)), b.p);
 /** The next bone of a chain, turned around an axis at the joint `r`. */
 const next = (b: Bone, r: V3, ax: V3, d: number): Bone => ({ q: qmul(b.q, turn(ax, d)), r, p: on(b, r) });
 
-/** His joints as the model stands. */
-export const REST = {
+/** The joints of the two people as their models stand. She has his arms and legs in length, narrower shoulders and smaller hands. */
+const HIS = {
   hips: [0, 0.05, 8.85], spine: [0, 0.2, 10], chest: [0, 0.25, 11.6], neck: [0, 0.5, 14.4], head: [0, 0.05, 15.6],
   clav: [0.25, 0.25, 13.95], sh: [1.85, 0.45, 13.75], el: [2.68, 0.45, 11.2], wr: [3.5, -0.16, 9.15],
   hip: [0.95, 0.05, 8.85], knee: [1.2, -0.05, 4.95], ankle: [1.48, 0.42, 0.85], toe: [1.8, -1, 0.25],
 } satisfies Record<string, V3>; // prettier-ignore
+const HER: Record<keyof typeof HIS, V3> = {
+  hips: [0, 0.05, 8.85], spine: [0, 0.2, 10], chest: [0, 0.25, 11.6], neck: [0, 0.5, 14.4], head: [0, 0.25, 15.45],
+  clav: [0.22, 0.28, 13.88], sh: [1.5, 0.5, 13.7], el: [2.33, 0.5, 11.15], wr: [3.15, -0.11, 9.1],
+  hip: [0.94, 0.05, 8.85], knee: [1.18, -0.05, 4.95], ankle: [1.42, 0.42, 0.85], toe: [1.708, -0.929, 0.25],
+}; // prettier-ignore
 /** Both joints of each finger, and the three of the thumb. */
-const FINGERS: [V3, V3][] = [
+const HIS_FINGERS: [V3, V3][] = [
   [[4.2, -0.72, 8.15], [4.34, -0.85, 7.72]], [[4, -0.57, 8.15], [4.08, -0.6, 7.65]],
   [[3.78, -0.4, 8.12], [3.8, -0.47, 7.65]], [[3.53, -0.24, 8.1], [3.51, -0.33, 7.68]],
 ]; // prettier-ignore
-const THUMB: V3[] = [[3.85, -0.5, 8.85], [4.2, -0.95, 8.62], [4.42, -1.2, 8.57]]; // prettier-ignore
+const HIS_THUMB: V3[] = [[3.85, -0.5, 8.85], [4.2, -0.95, 8.62], [4.42, -1.2, 8.57]]; // prettier-ignore
 const X: V3 = [1, 0, 0],
   Y: V3 = [0, 1, 0],
   Z: V3 = [0, 0, 1];
 /** The hand as it hangs: which way it points, which way the thumb lies, and the way the palm looks. */
-const POINTS = nor(sub([3.9, -0.5, 8.15], REST.wr)),
+const POINTS = nor(sub([3.9, -0.5, 8.15], HIS.wr as V3)),
   THUMBS = nor(off([0.8, -0.6, 0], POINTS)),
   PALM = cross(POINTS, THUMBS);
-export const LONG = { thigh: dist(REST.knee, REST.hip), shin: dist(REST.ankle, REST.knee), arm: dist(REST.el, REST.sh), fore: dist(REST.wr, REST.el) };
+/** How large her hands are beside his. */
+const HAND = 0.88;
+const hers = (p: V3): V3 => add(HER.wr, mul(sub(p, HIS.wr as V3), HAND));
+export let REST: Record<keyof typeof HIS, V3> = HIS as Record<keyof typeof HIS, V3>,
+  her = false;
+let FINGERS = HIS_FINGERS,
+  THUMB = HIS_THUMB;
+/** Who does the exercises from now on. */
+export function be(woman: boolean) {
+  her = woman;
+  REST = woman ? HER : (HIS as Record<keyof typeof HIS, V3>);
+  FINGERS = woman ? HIS_FINGERS.map(([a, b]): [V3, V3] => [hers(a), hers(b)]) : HIS_FINGERS;
+  THUMB = woman ? HIS_THUMB.map(hers) : HIS_THUMB;
+  [DEEP, OUT] = woman ? [0.86 * HAND, 0.4 * HAND + 0.03] : [0.86, 0.4];
+}
+export const LONG = { thigh: dist(HIS.knee as V3, HIS.hip as V3), shin: dist(HIS.ankle as V3, HIS.knee as V3), arm: dist(HIS.el as V3, HIS.sh as V3), fore: dist(HIS.wr as V3, HIS.el as V3) };
 /** How far the middle of what he holds is from the wrist: along the hand, and out of the palm. */
-const DEEP = 0.86,
+let DEEP = 0.86,
   OUT = 0.4;
 
 export interface Foot {
@@ -199,7 +219,7 @@ export function pose(k: Key): Half {
   for (let i = 0; i < 8; i++) {
     a = nor(off(thumb, h));
     palm = cross(h, a);
-    if (!free) arm = reach(sh, k.flat ? add(k.grip, [0, 0, 0.3]) : sub(sub(k.grip, mul(h, DEEP)), mul(palm, OUT)), LONG.arm, LONG.fore, k.elbow);
+    if (!free) arm = reach(sh, k.flat ? add(k.grip, [0, 0, her ? 0.22 : 0.3]) : sub(sub(k.grip, mul(h, DEEP)), mul(palm, OUT)), LONG.arm, LONG.fore, k.elbow);
     if (!k.palm) h = nor(add(h, nor(add(nor(sub(arm.end, arm.mid)), k.wrist ?? [0, 0, 0]))));
   }
   const u0 = sub(REST.el as V3, REST.sh as V3),
@@ -257,3 +277,6 @@ export function duals(b: Bone[], to: Float32Array): Float32Array {
   });
   return to;
 }
+
+/** The tests of the movements run once for each of the two: WHO=her npx vitest run tests/moveform.test.ts */
+if ((globalThis as { process?: { env?: Record<string, string> } }).process?.env?.WHO === 'her') be(true);

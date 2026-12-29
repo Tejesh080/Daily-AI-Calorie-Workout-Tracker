@@ -540,32 +540,48 @@ async function settingsParts(name, wayBack = false) {
   await back();
   if ((await at()) !== '#today') throw new Error(`Back from Settings led to ${await at()}`);
 }
-// The three parts of Train, a day that is over, and the search for an exercise with the keyboard up.
+// The two parts of Train, a kind of workout, a ready one with its exercises, a day that is over, and the search with the keyboard up.
 async function trainParts(name) {
   await go('train');
-  await page.click('[data-act=trday] >> nth=5');
+  await tap('#view [data-act=kindopen] >> nth=1');
+  await sleep(700);
+  await shot(`${name}-train-kind`);
+  await whole(`${name} train, a kind`);
+  await tap('#sheet .wlist [data-act=wkopen] >> nth=0');
+  await sleep(700);
+  await shot(`${name}-train-workout`);
+  await whole(`${name} train, a workout`);
+  await back(); // to the kind
+  if (!(await page.locator('#sheet .wlist').count())) throw new Error('Back from a workout did not lead to its kind');
+  await back();
+  if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the kind');
+  await page.click('[data-act=trpart][data-k=progress]');
+  await sleep(700);
+  await shot(`${name}-train-progress`);
+  await whole(`${name} train progress`);
+  await page.click('#view .cday:not(.off) >> nth=0');
   await sleep(600);
   await shot(`${name}-train-day-before`);
-  await whole(`${name} train, the day before`);
-  for (const k of ['progress', 'moves', 'day']) {
-    await page.click(`[data-act=trpart][data-k=${k}]`);
-    await sleep(700);
-    await shot(`${name}-train-${k}`);
-    await whole(`${name} train ${k}`);
-  }
-  await tap('#view [data-act=picknew]');
-  await tap('#sheet [data-exq=pick]');
-  await page.fill('#sheet [data-exq=pick]', 'bench pres');
-  await page.waitForSelector('#sheet [data-act=exto][data-k=bench]', { timeout: 8000 });
+  await whole(`${name} train, a day before`);
+  await go('today');
+  await go('train');
+  await sleep(500);
+  await shot(`${name}-train-day`);
+  await whole(`${name} train day`);
+  await tap('#view [data-act=trfind]');
+  await page.waitForSelector('#view [data-exq=lib]', { timeout: 8000 });
+  await page.fill('#view [data-exq=lib]', 'bench 40 3x8');
+  await page.waitForSelector('#view [data-act=linelog]', { timeout: 8000 });
   await shot(`${name}-train-find`);
   await hideKeyboard();
+  await whole(`${name} train, a line typed`);
   await back();
-  if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the search for an exercise');
+  if (!(await page.locator('#view .whero, #view .nextup').count())) throw new Error('Back did not lead from the search to the first page of Train');
 }
 // The workout editor: a line for each exercise, and a tap opens one to its boxes. Nothing in it is changed.
 async function workoutEditor(name) {
   await go('train');
-  await tap('#view [data-act=sess] >> nth=0');
+  await tap('#view .wswipe [data-act=wkopen] >> nth=0');
   await sleep(700);
   await tap('#sheet [data-act=progedit]');
   await shot(`${name}-editor`);
@@ -1127,7 +1143,7 @@ await step('workout editor', () => workoutEditor('light'));
 // ---------- 6. Training session and rest timer ----------
 await step('session', async () => {
   await go('train');
-  await page.click('[data-act=start]');
+  await page.click('#view .wgo');
   await sleep(1200);
   await shot('light-session');
   const kg = page.locator('.ex input').first();
@@ -1449,7 +1465,7 @@ await step('narrow workout', async () => {
   // Allowed beforehand, or the question about notifications covers the rest bar.
   await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
   await go('train');
-  await page.click('[data-act=start] >> nth=0');
+  await page.click('#view .wgo');
   await sleep(1200);
   await page.click('[data-act=tickset] >> nth=0');
   await sleep(1000);
@@ -1464,7 +1480,7 @@ await step('narrow workout', async () => {
     await new Promise((r) => setTimeout(r, 600));
     del();
   });
-  await page.waitForSelector('#view [data-act=progadd]', { timeout: 8000 });
+  await page.waitForSelector('#view [data-act=wknew]', { timeout: 8000 });
   await sleep(3000);
 });
 
@@ -1529,7 +1545,7 @@ await step('bigtext sheets', async () => {
 });
 await step('bigtext session', async () => {
   await go('train');
-  await page.click('[data-act=start] >> nth=0').catch(() => {});
+  await page.click('#view .wgo').catch(() => {});
   await sleep(1200);
   await shot('bigtext-session');
   await whole('bigtext workout');

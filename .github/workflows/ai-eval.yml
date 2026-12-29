@@ -1,5 +1,5 @@
 name: AI test set
-# Runs evals/cases.ts and evals/workoutcases.ts against the real AI whenever the AI prompt, its cleaning, the app's AI sums or the food
+# Runs evals/cases.ts against the real AI whenever the AI prompt, its cleaning, the app's AI sums or the food
 # database change, and on demand from the Actions tab. Needs the secrets ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL (a key kept for testing,
 # added by the owner in Settings > Secrets and variables > Actions); until then it says so and passes, or fails when it was started by hand.
 on:
@@ -7,7 +7,6 @@ on:
     paths:
       - 'supabase/functions/ai-food/**'
       - 'src/ai.ts'
-      - 'src/tell.ts'
       - 'src/foods.ts'
       - 'public/foods.json'
       - 'evals/**'
@@ -18,15 +17,11 @@ on:
         description: Also try one web search of the AI service, and say how long it took
         type: boolean
         default: false
-      workouts:
-        description: Only the workouts told in one's own words (about 30 short questions)
-        type: boolean
-        default: false
       app:
-        description: "Instead, log meals and workouts in the real app, the meals with photos from the internet (evals/app.mjs). Kinds: label,button,pack,plate,dish,typed,fix,nofood,told"
+        description: "Instead, log meals in the real app, with photos from the internet (evals/app.mjs). Kinds: label,button,pack,plate,dish,typed,fix,nofood"
         default: ''
       times:
-        description: How often each meal in the app, or each workout
+        description: How often each meal in the app
         default: '1'
       effort:
         description: For a try with more thinking in the app (low), empty as it is
@@ -79,8 +74,6 @@ jobs:
           ELEVENVOICE_BASE_URL: ${{ secrets.ELEVENVOICE_BASE_URL }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           EVAL_WEB: ${{ inputs.web && '1' || '' }}
-          TIMES: ${{ inputs.workouts && inputs.times || '1' }}
-          ONLY_SET: ${{ inputs.workouts && 'workouts' || '' }}
         run: |
           if [ -z "$ELEVENVOICE_API_KEY_FOR_GPT" ] || [ -z "$ELEVENVOICE_BASE_URL" ]; then
             echo "::notice::The AI test set was skipped: add the secrets ELEVENVOICE_API_KEY_FOR_GPT and ELEVENVOICE_BASE_URL in Settings > Secrets and variables > Actions."
@@ -89,7 +82,7 @@ jobs:
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then exit 1; fi
             exit 0
           fi
-          npm run eval -- $ONLY_SET
+          npm run eval
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v7

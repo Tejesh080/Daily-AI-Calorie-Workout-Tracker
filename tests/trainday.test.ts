@@ -45,7 +45,7 @@ describe('a day that is over', () => {
     S().days[AGO] = { e: [], st: 8421 };
     tap('trday', AGO);
     const h = train.vTrain();
-    expect(h).toContain('<h2>Upper body A</h2>');
+    expect(h).toContain('<h2>Chest and back, heavier</h2>');
     expect(h).toContain('Barbell bench press');
     expect(h).toContain('60&nbsp;kg&nbsp;×&nbsp;8, 7');
     expect(h).toContain('<h2>Walks and sport</h2>');
@@ -54,7 +54,10 @@ describe('a day that is over', () => {
     expect(h).not.toContain('Barbell back squat'); // that was today
     expect(train.trainHead().title).toBe('3 days ago');
     tap('trtoday');
-    expect(train.vTrain()).toContain('Barbell back squat');
+    expect(train.vTrain()).toContain('Done today: Chest and back, heavier</b>');
+    tap('daydone', T);
+    expect(page.html()).toContain('Barbell back squat');
+    app.closeSheet();
     expect(train.trainHead().title).toBe('Train');
   });
   it('says when nothing was logged, and offers every way to add something to that day', () => {
@@ -78,7 +81,7 @@ describe('a day that is over', () => {
   });
   it('is today again after another part, and after a tap on the tab that is lit', () => {
     tap('trday', AGO);
-    tap('trpart', 'moves');
+    tap('trfind');
     expect(days.trainDay()).toBe(T); // what is logged from the exercises is for today
     tap('trpart', 'day');
     tap('trday', AGO);
@@ -90,7 +93,7 @@ describe('a day that is over', () => {
 describe('the Back button of the phone', () => {
   it('goes from another day or part to today, and out of a workout to the day it is on, without ending it', () => {
     expect(days.trainInside()).toBe(false);
-    for (const [a, k] of [['trday', AGO], ['trpart', 'progress'], ['trpart', 'moves']]) {
+    for (const [a, k] of [['trday', AGO], ['trpart', 'progress'], ['trfind', '']]) {
       tap(a, k);
       expect(days.trainInside(), k).toBe(true);
       days.trainBack();
@@ -175,7 +178,7 @@ describe('a workout put together from the search', () => {
     expect(cur().id).not.toBe(a.id);
     expect(S().lifts[a.id].ex.curl[0]).toEqual(set(10, 12));
     S().active = null;
-    expect(train.vTrain()).toContain(`<h2>Next: ${programme().s.UA.n}</h2>`);
+    expect(train.vTrain()).toContain(`<small>Next in your plan</small><b>${programme().s.UA.t}</b>`);
   });
   it('is for the day that is looked at', () => {
     tap('trday', AGO);
@@ -235,6 +238,7 @@ describe('an open workout', () => {
   });
 });
 
+const MONTH_NOW = new Date(`${T}T12:00`).toLocaleDateString('en-GB', { month: 'long' }); // the way to an earlier day, also before anything was logged
 describe('the progress part', () => {
   it('adds up each week from Monday: workouts, sets, kilos, minutes, and walks apart', () => {
     const wed = '2026-12-23';
@@ -245,14 +249,14 @@ describe('the progress part', () => {
       { ...gym('d', wed, { bench: [set(60, 10)] }), done: 0 }, // not finished
     );
     expect(trainWeeks(wed, 2)).toEqual([
-      { mon: '2026-12-14', gym: 1, sets: 1, kg: 500, took: 45, acts: 0, min: 0 },
-      { mon: '2026-12-21', gym: 1, sets: 2, kg: 900, took: 45, acts: 1, min: 40 },
+      { mon: '2026-12-14', gym: 1, sets: 1, kg: 500, took: 5, acts: 0, min: 0 },
+      { mon: '2026-12-21', gym: 1, sets: 2, kg: 900, took: 5, acts: 1, min: 40 },
     ]);
     expect([...trainedDays('2026-12')].sort()).toEqual([['2026-12-20', { gym: true, act: false }], ['2026-12-21', { gym: true, act: false }], ['2026-12-22', { gym: false, act: true }]]);
   });
   it('has the week, the month, the strength and every workout, and no empty charts before the first', () => {
     const titles = () => [...trainProgress().matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
-    expect(titles()).toEqual(['Strength', 'All workouts']);
+    expect(titles()).toEqual([MONTH_NOW, 'Strength', 'All workouts']);
     keep(gym('g', AGO, { bench: [set(60, 8)] }), walk('w', AGO), gym('n', T, { bench: [set(60, 8)] }));
     // The weeks beside each other come from the second one on, and between them and the strength stands the month.
     const weeks = AGO < monday(T) ? ['Sets a week'] : [];
@@ -276,8 +280,24 @@ describe('the progress part', () => {
 });
 
 describe('the exercises part', () => {
+  it('is left with the button at the top, and begins empty the next time', () => {
+    tap('trfind');
+    page.type({ data: { exq: 'lib' } }, 'bench 40 3x8');
+    expect(train.trainHead().extra).toContain('data-act="trtoday"');
+    tap('trtoday');
+    expect(days.trainPart()).toBe('day');
+    tap('trfind');
+    expect(train.vTrain()).toContain('value=""');
+  });
+  it('logs a line that says what was done, and shows it on the first page', () => {
+    tap('trfind');
+    tap('linelog', 'bench 40 3x8');
+    expect(days.trainPart()).toBe('day');
+    expect(train.vTrain()).toContain('Done today: Barbell bench press');
+    expect(page.message()).toContain('Logged Barbell bench press, 3 sets');
+  });
   it('has the search, and a tap opens the exercise with a way to log it', () => {
-    tap('trpart', 'moves');
+    tap('trfind');
     expect(train.vTrain()).toContain('data-exq="lib"');
     tap('exmus', 'lib|Chest');
     const h = train.vTrain();

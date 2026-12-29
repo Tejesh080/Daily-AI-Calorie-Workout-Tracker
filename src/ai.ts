@@ -3,7 +3,6 @@ import { search, forGrams, type Food } from './foods';
 import { I, NKEYS, val, type NKey, type NVec } from './nutrients';
 import { severalOf } from './portions';
 import { cut, printed, timedOut, timeLimit, asParts } from './util';
-import { sanitizeWorkout, type Told } from '../supabase/functions/ai-food/workout';
 import { MAX_GRAMS, MAX_IMAGE, MAX_LAST, MAX_TEXT, sanitizeReply, withPage, type AiItem, type AiReply, type Pieces } from '../supabase/functions/ai-food/sanitize';
 
 // AI food logging, app side. The AI names the foods and portions. Numbers read off a nutrition label are used as
@@ -12,8 +11,6 @@ import { MAX_GRAMS, MAX_IMAGE, MAX_LAST, MAX_TEXT, sanitizeReply, withPage, type
 
 export type { AiItem } from '../supabase/functions/ai-food/sanitize';
 export interface AiResult extends AiReply {
-  /** What was told of a workout, when that was asked for (askWorkout()). */
-  workout?: Told;
   left?: number; // AI logs left today
   sample?: boolean; // a built-in sample answer, not a real one
   web?: number[]; // the items still being looked up online
@@ -30,8 +27,6 @@ export class AiError extends Error {
 export type Found = (x: { i: number; item: AiItem } | null) => void;
 /** What goes to the AI. `label`: the photo is of a nutrition label, to be copied. `last`: its answer that the text corrects. */
 export interface AiInput {
-  /** The words are about a workout, not a meal. */
-  workout?: true;
   text?: string;
   image?: string;
   label?: boolean;
@@ -82,14 +77,6 @@ export async function askAi(input: AiInput, found?: Found): Promise<AiResult> {
   usedAt = Date.now();
   return transport(input, found);
 }
-
-/** Asks what was done in a workout told in one's own words. `last` is what the check screen showed when they corrected it. */
-export async function askWorkout(text: string, last = ''): Promise<Told & { left?: number }> {
-  const r = await askAi({ text, workout: true, ...(last && { last }) });
-  if (!r.workout) throw new AiError('provider', NO_WORKOUT);
-  return { ...r.workout, left: r.left };
-}
-export const NO_WORKOUT = 'Couldn’t read that workout right now. Try again.';
 
 /**
  * Reads an answer that comes in parts, "data: {...}" each: gives the first, the meal, as soon as it is there, and passes
@@ -149,12 +136,6 @@ async function post(fnUrl: string, headers: Record<string, string>, input: AiInp
       // "server" is a fault of our own, and its words say nothing a person could use.
       said = why && why !== 'server' && typeof body!.message === 'string' ? printed(body!.message) : '';
     throw new AiError(why ?? 'server', said || NO_ANSWER);
-  }
-  if (input.workout) {
-    // A server that does not know workouts yet reads one as a meal: that is no answer.
-    const told = sanitizeWorkout(body);
-    if (!told) throw new AiError('provider', NO_WORKOUT);
-    return { items: [], note: '', workout: { ...told, note: printed(told.note) }, left: typeof body?.left === 'number' ? body.left : undefined };
   }
   const clean = sanitizeReply(body);
   if (!clean) throw new AiError('provider', 'Couldn’t read that meal right now. Try again, or search instead.');
@@ -564,10 +545,6 @@ export const labelToDataUrl = (file: Blob): Promise<string> => photoToDataUrl(fi
 async function demoTransport(input: AiInput): Promise<AiResult> {
   await new Promise((r) => setTimeout(r, 1400));
   const t = (input.text ?? '').toLowerCase();
-  if (input.workout) {
-    const three = (kg: number | null, r: number) => [0, 1, 2].map(() => ({ kg, r }));
-    return { items: [], note: '', left: 9, sample: true, workout: { moves: [{ name: 'Barbell bench press', timed: false, sets: three(40, 8) }, { name: 'Lat pulldown', timed: false, sets: three(35, 10) }, { name: 'Plank', timed: true, sets: [{ kg: null, r: 40 }, { kg: null, r: 40 }] }], others: [{ name: 'Walk', min: 20 }], note: '' } };
-  }
   const items: AiItem[] =
     input.image || /roti|dal|rice|thali/.test(t) || !t
       ? [

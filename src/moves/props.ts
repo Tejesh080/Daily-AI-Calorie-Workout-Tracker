@@ -227,6 +227,7 @@ export const BLOBS: Partial<Record<MeshName, Blob[]>> = {
     the picture below, so that he fills it. */
 export const REACH: typeof BLOBS = {
   barbell: [[8.5, 0, 0, 0.3], [-8.5, 0, 0, 0.3], [7, 0, 0, 2.3], [-7, 0, 0, 2.3]],
+  dumbbell: [[0.95, 0, 0, 0.8], [-0.95, 0, 0, 0.8]],
   load: [[0.6, 0, 0, 2.3]],
   pullbar: [[6.5, 0, HIGH, 0.4], [-6.5, 0, HIGH, 0.4]],
   chair: [[1.6, 0, 0.4, 0.5], [-1.6, 0, 0.4, 0.5], [1.6, 2.2, 8.6, 0.6], [-1.6, 2.2, 8.6, 0.6]],

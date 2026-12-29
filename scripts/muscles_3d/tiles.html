@@ -3,9 +3,10 @@
 import { makeBody, CLOSE, WHOLE } from '/src/body3d.ts';
 import { GROUPS } from '/src/muscles.ts';
 window.devicePixelRatio = 2;
+const who = location.search === '?her' ? 'f' : 'm';
 let copy = null, drawn = 0;
 const sheet = (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return [c, x]; };
-const body = await makeBody(() => { drawn++; copy?.drawImage(body.canvas, 0, 0, copy.canvas.width, copy.canvas.height); }, () => {});
+const body = await makeBody(() => { drawn++; copy?.drawImage(body.canvas, 0, 0, copy.canvas.width, copy.canvas.height); }, () => {}, who);
 body.canvas.style.cssText = 'width:640px;height:640px;display:block';
 document.querySelector('#at').append(body.canvas);
 body.size();

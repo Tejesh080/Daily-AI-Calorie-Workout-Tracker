@@ -2,6 +2,7 @@
 // (owner, 28 December 2026: "build it with my 3D man"). He never moves in a list and never by himself again: "Show it again" does. A finger across
 // him turns him, one down scrolls; the glass on the picture, or two fingers, bring him closer. A phone that is slow, saves data or wants less movement keeps the two pictures. What he does: src/moves/.
 import { act, drawn, sheet, sheetClosers } from '../app';
+import { coach } from '../coach';
 import { LIB } from '../data/workouts';
 import { factsOf } from '../data/moves';
 import { showsAs } from '../illustrations';
@@ -168,7 +169,7 @@ function play() {
 
 /** Puts him on the stage and lets him do his reps. False: the pictures stay. */
 export async function showMan(at: HTMLElement): Promise<boolean> {
-  const k = at.dataset.man ?? '';
+  const k = at.dataset?.man ?? '';
   if (!canMove() || !LIB[k]) {
     leaveMan();
     at.classList.add('still');
@@ -181,12 +182,13 @@ export async function showMan(at: HTMLElement): Promise<boolean> {
   if (!man) {
     coming = true;
     try {
-      const [{ makeMan }, { MOTION }] = await Promise.all([import('../moves/man'), import('../moves/motions')]);
+      const [{ makeMan }, kit] = await Promise.all([import('../moves/man'), import('../moves/motions')]);
       if (mine !== visit) return false;
+      kit.become(coach() === 'f');
       const made = await makeMan(() => { man = null; giveUp(); }); // prettier-ignore
       if (mine !== visit) return made?.end(), false;
       if (!made) return giveUp(), false;
-      [man, motions] = [made, MOTION];
+      [man, motions] = [made, kit.MOTION];
     } catch {
       // No signal, and never loaded before: the pictures do, and the next page tries again.
       if (mine === visit) at.classList.add('still');
@@ -291,11 +293,16 @@ export function pictureGone(what: EventTarget | null) {
 act({ managain: () => play(), manzoom: () => zoom() });
 // The sheet was drawn: he goes onto its stage, or away when it has none.
 drawn.push(() => {
-  const at = sheet === 'exercise' ? document.querySelector<HTMLElement>('.manbox') : null;
+  // On the page of an exercise, and in a workout on the card of the one to do now.
+  const at = document.querySelector<HTMLElement>(sheet ? (sheet === 'exercise' ? '#sheet .manbox' : '#none') : '#view .exstage .manbox');
   if (at) void showMan(at);
   else if (man || stage) leaveMan();
 });
-sheetClosers.push(() => leaveMan());
+sheetClosers.push(() => {
+  leaveMan();
+  const at = document.querySelector<HTMLElement>('#view .exstage .manbox');
+  if (at) void showMan(at);
+});
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => void (document.hidden && raf && rest()));
   document.addEventListener('error', (e) => pictureGone(e.target), true); // it does not bubble

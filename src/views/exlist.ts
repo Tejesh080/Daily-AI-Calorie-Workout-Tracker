@@ -27,6 +27,8 @@ export interface Place {
   own?: { act: string; says: (name: string) => string };
   first?: () => { title: string; ks: string[] };
   skip?: () => ReadonlySet<string>;
+  /** What stands over the list for the words that were typed. */
+  top?: (q: string) => string;
   /** A plan has no walks and no sport in it: there a search for "running" finds none. */
   noSport?: true;
 }
@@ -34,6 +36,7 @@ const places: Record<string, Place> = {};
 /** Makes a place known by its id, so that typing in its box finds it. */
 export const place = (id: string, p: Omit<Place, 'f'>): Place => (places[id] = { f: { id, q: '', g: '', gear: '', all: false }, ...p });
 /** Puts a list back to how it begins. */
+export const freshPlace = (id: string) => void (places[id] && freshList(places[id]));
 export const freshList = (p: Place) => void Object.assign(p.f, { q: '', g: '', gear: '', all: false });
 
 const GEARS: [Filter['gear'], string][] = [['', 'Any equipment'], ['none', 'No equipment'], ['dumbbells', 'Dumbbells'], ['barbell', 'Barbell'], ['cable', 'Cable'], ['machine', 'Machine'], ['bar', 'Pull-up bar'], ['band', 'Band'], ['kettlebell', 'Kettlebell'], ['chair', 'Chair']];
@@ -80,7 +83,9 @@ function results(p: Place): string {
     const none = sport ? '' : `<p class="empty">${q ? `No exercise with “${esc(q)}”${f.g || f.gear ? ' for what you chose' : ''}.` : 'No exercise for both. Choose another muscle or other equipment.'}</p>`,
       found = `${ks.length ? `<p class="note exn">${howMany(ks.length)}</p>${q ? rows(ks) : browse(f, ks, rows)}` : none}`,
       go = sport ? sportRow(sport.name) : '';
-    return `${sport?.whole ? go + found : found + go}${own}`;
+    const top = q ? (p.top?.(q) ?? '') : '';
+    // A line that was understood, or a workout by its name, needs no word that no exercise is called that.
+    return `${top}${top && !ks.length ? go : sport?.whole ? go + found : found + go}${top.includes('wline') ? '' : own}`;
   }
   const first = (p.first ?? lately)(),
     lead = first.ks.filter((k) => !skip.has(k)).slice(0, 5);
@@ -93,7 +98,7 @@ function results(p: Place): string {
 export function finderHtml(p: Place): string {
   const { f } = p,
     muscles: [string, string][] = [['', 'Any muscle'], ...GROUPS.map((g): [string, string] => [g, g])];
-  return `<div class="exf" data-finder="${f.id}"><label class="exq" role="search">${searchSvg}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" maxlength="40" placeholder="Search exercises" aria-label="Search exercises" data-exq="${f.id}" value="${esc(f.q)}"></label>
+  return `<div class="exf" data-finder="${f.id}"><label class="exq" role="search">${searchSvg}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" maxlength="40" placeholder="${p.top ? 'e.g. bench, or bench 40 3x8' : 'Search exercises'}" aria-label="Search exercises${p.top ? ' and workouts, or type what you did' : ''}" data-exq="${f.id}" value="${esc(f.q)}"></label>
   <div class="xpicks">${pickPill(`exg-${f.id}`, 'Muscle', muscles, f.g)}${pickPill(`exe-${f.id}`, 'Equipment', GEARS, f.gear)}${f.g || f.gear || f.all ? `<button class="chip" data-act="exclear" data-k="${f.id}">Clear<span class="sr"> the choices</span></button>` : ''}</div>
   <p class="sr" role="status"></p><div class="exres">${results(p)}</div></div>`;
 }

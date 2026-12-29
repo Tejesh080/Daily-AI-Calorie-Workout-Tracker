@@ -80,7 +80,8 @@ describe('a home exercise', () => {
   };
   it('has its picture once, and How to opens its page', () => {
     expect(draw()).not.toContain('class="player');
-    expect(draw().match(/class="exthumb"/g)).toHaveLength(2);
+    expect(draw().match(/class="exthumb"/g)).toHaveLength(1); // the one to do now has the coach over it
+    expect(draw().match(/class="manbox/g)).toHaveLength(1);
     expect(draw()).toContain('data-act="exshow" data-k="bwsquat">How to<');
   });
 });

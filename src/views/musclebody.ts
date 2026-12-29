@@ -1,4 +1,5 @@
 import { act, leavers } from '../app';
+import { coach } from '../coach';
 import type { Body } from '../body3d';
 import { GROUPS, weekMuscleMoves, weekMuscleSets, type Group } from '../muscles';
 import { haptic } from '../native';
@@ -84,7 +85,8 @@ function follow() {
   st.querySelectorAll('.mlines g').forEach((g, i) => {
     const pl = PLACE[GROUPS[i]];
     if (pl.side !== side) return;
-    const { x, y } = body!.spot(pl.p),
+    // Her shoulders are narrower than his.
+    const { x, y } = body!.spot(coach() === 'f' ? [pl.p[0] * 0.86, pl.p[1], pl.p[2]] : pl.p),
       t = tags[i],
       l = pl.at === 'l' ? t.offsetLeft + t.offsetWidth + 2 : t.offsetLeft - 2,
       m = t.offsetTop + t.offsetHeight / 2,
@@ -110,7 +112,7 @@ async function make() {
   const mine = visit;
   try {
     kit = await import('../body3d');
-    const made = await kit.makeBody(follow, () => (body = null));
+    const made = await kit.makeBody(follow, () => (body = null), coach());
     if (mine !== visit) return made?.end();
     body = made;
     cannot = !made;

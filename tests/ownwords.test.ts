@@ -76,8 +76,8 @@ describe('a form with nothing in it', () => {
     expect(buzz.mock.calls).toEqual([['warning']]);
   });
   it('is every form of the app but the welcome, and those that take an empty box', () => {
-    // Emptied steps clear the day; Edit food, Edit meal, a changed activity and a corrected workout have tests of their own.
-    const other = ['welcome', 'stepsave', 'esave', 'dishsave', 'actedit', 'tellfix'];
+    // Emptied steps clear the day; Edit food, Edit meal, a changed activity and a workout of one's own have tests of their own.
+    const other = ['welcome', 'stepsave', 'esave', 'dishsave', 'actedit', 'wkform'];
     expect(Object.keys(app.FORMS).filter((f) => !other.includes(f)).sort()).toEqual([...new Set(forms.map(([f]) => f))].sort());
   });
   it('a changed activity', () => {

@@ -7,7 +7,7 @@ import { refuse } from '../feedback';
 import { pickedDay } from '../foodlog';
 import { deleteSession, inProgress, isGymSession, reopenSession, sessionName, updateActivity } from '../logic';
 import { haptic } from '../native';
-import { exOf, planOf, sessionSummary, tookMinutes } from '../session';
+import { exOf, planOf, sessionSummary, timeOf, timeText } from '../session';
 import type { Session } from '../state';
 import { addDays, dayLabel, esc, fmt, today } from '../util';
 import { exThumb } from '../illustrations';
@@ -30,9 +30,9 @@ const doneOf = (s: Session) => Object.values(s.ex).flat().filter((x) => x.ok).le
 
 /** A row that opens it: its name, and how much it was. In a list of many days the day stands under the name (`dated`). */
 export function sessRow(s: Session, dated = true): string {
-  const mins = tookMinutes(s);
+  const took = timeOf([s]);
   // How long it took says more than a total of kilos, and a bodyweight workout has none.
-  const more = isGymSession(s) ? (mins != null ? `${mins} min` : '') : wentAndBurned(s),
+  const more = isGymSession(s) ? (took ? `${took.about ? 'about ' : ''}${took.min} min` : '') : wentAndBurned(s),
     right = `${isGymSession(s) ? count(doneOf(s), 'set') : `${s.min ?? 0} min`}${more && `<br><small>${more}</small>`}`;
   // What it burned stands on its day, where there is room for it.
   const under = [dated && dayLabel(s.date), !dated && guess(s), !dated && s.hc && 'counted by your phone'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
@@ -52,10 +52,10 @@ const setRows = (s: Session, title = '') =>
 /** A past gym workout's sets: three stats on top, then each exercise's name and its sets on a line. */
 export function pastSets(s: Session) {
   const out = sessionSummary(s, [], planOf(s), s.t1 ?? Date.now()),
-    mins = tookMinutes(s);
+    took = timeOf([s]);
   const stats = [
     ['sets', String(out.sets), out.sets === 1 ? 'set' : 'sets'],
-    ...(mins != null ? [['min', String(mins), mins === 1 ? 'minute' : 'minutes']] : []),
+    ...(took ? [['min', String(took.min), `${took.about ? 'about, in ' : ''}${took.min === 1 ? 'minute' : 'minutes'}`]] : []),
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
   return `<div class="card dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
@@ -65,9 +65,8 @@ const againBtn = (s: Session) => `<button class="ghost" data-act="again" data-k=
 
 /** A gym workout on the day it was done, with everything that was done in it. */
 export function sessCard(s: Session): string {
-  const mins = tookMinutes(s),
-    lit = litBy(doneSets(s));
-  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><div class="nxt">${facts({ sets: count(doneOf(s), 'set'), time: mins != null ? `${mins}&nbsp;min` : '', fire: s.kcal ? `${fmt(s.kcal)}&nbsp;kcal` : burnShort(burnOf(s)) })}${lit.size ? bodyMap(lit) : ''}</div><ul class="list pwl">${setRows(s, sessionName(s)) || '<li class="empty">No sets were ticked.</li>'}</ul>
+  const lit = litBy(doneSets(s));
+  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><div class="nxt">${facts({ sets: count(doneOf(s), 'set'), time: timeText([s]).replace(/ /g, '&nbsp;'), fire: s.kcal ? `${fmt(s.kcal)}&nbsp;kcal` : burnShort(burnOf(s)) })}${lit.size ? bodyMap(lit) : ''}</div><ul class="list pwl">${setRows(s, sessionName(s)) || '<li class="empty">No sets were ticked.</li>'}</ul>
   <div class="row"><button class="ghost" data-act="pastfix" data-k="${esc(s.id)}">Edit<span class="sr"> ${esc(sessionName(s))}</span></button>${againBtn(s)}</div></div>`;
 }
 

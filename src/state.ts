@@ -57,6 +57,9 @@ export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: numb
 /** plan: this workout's own exercises as [exercise, sets, reps, rest seconds], given when the workout starts so
  * later programme edits never change it, and replaced when an exercise is swapped, added or removed mid-workout.
  * name, min: another activity (day "other"): what it was and for how many minutes. */
+/** A workout somebody saved under My workouts. `of`: the ready one it was taken from (src/data/ideas.ts), for its picture. */
+export interface Mine { id: string; n: string; x: Prescription[]; of?: string }
+export const MAX_MINE = 40;
 export interface Session { id: string; day: string; date: string; ex: Record<string, SetRow[]>; plan?: Prescription[]; name?: string; min?: number; t0: number; t1?: number; done: 0 | 1; /** Came from Health Connect, with how far it went and what it burned where that is known. */ hc?: 1; km?: number; kcal?: number; /** Typed in for an earlier day, until it is saved: nobody is doing it now, so it has no clock and no rest. */ back?: 1 }
 
 /**
@@ -76,7 +79,7 @@ export interface State {
   v: 2;
   profile: Profile | null;
   targets: Targets;
-  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; photos?: false; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in'; notes?: Record<string, string> }; // notes: one for each exercise, on its page. tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: whether this phone sends error reports; undefined means not asked yet, and nothing is sent. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
+  prefs: { plan: boolean; gymDays: number[]; haptics: boolean; currency: 'INR' | 'AUD'; crash?: boolean; photos?: false; adjusted?: string; ckSeen?: string; remind?: RemindPrefs; stepGoal?: number; waterGoal?: number; health?: boolean; heightUnit?: 'cm' | 'ftin'; lifts?: string[]; move?: Move; meals?: 'explore' | 'plan' | 'saved'; out?: string[]; tape?: 'cm' | 'in'; coach?: 'f' | 'm'; mine?: Mine[]; notes?: Record<string, string> }; // coach: who shows the exercises, when it is not the one that fits the profile (src/coach.ts). notes: one for each exercise, on its page. tape: the unit of the measurements. out: foods left out of the app's dishes (src/leaveout.ts). crash: whether this phone sends error reports; undefined means not asked yet, and nothing is sent. adjusted: when the weekly check-in last changed the calorie target. health: steps are read from Health Connect. ckSeen: the week end (ISO date) of the check-in dismissed on Today
   days: Record<string, DayLog>;
   weights: Record<string, number>;
   tape?: Record<string, Tape>; // body measurements in cm, by the day (src/tape.ts); undefined means none
@@ -427,6 +430,13 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
   if (!['explore', 'plan', 'saved'].includes(out.meals!)) delete out.meals; // the part of Meals used last
   put(out, 'out', cleanOut(out.out));
   if (out.tape !== 'cm' && out.tape !== 'in') delete out.tape;
+  if (out.coach !== 'f' && out.coach !== 'm') delete out.coach;
+  const saved = (Array.isArray(out.mine) ? out.mine : []).flatMap((m): Mine[] => {
+    if (!isObj(m) || typeof m.id !== 'string' || !/^my\w{1,40}$/.test(m.id)) return [];
+    const x = cleanRows(m.x, 20);
+    return x.length ? [{ id: m.id, n: cut(text(m.n) ?? '', 40).trim() || 'Workout', x, ...(typeof m.of === 'string' && canName(m.of) && { of: m.of }) }] : [];
+  });
+  put(out, 'mine', saved.length ? [...new Map(saved.map((m) => [m.id, m])).values()].slice(0, MAX_MINE) : undefined);
   const notes = isObj(out.notes) ? Object.entries(out.notes).map(([k, t]) => [canName(k) ? k : '', cleanNote(t)]).filter(([k, t]) => k && t) : [];
   put(out, 'notes', notes.length ? Object.fromEntries(notes.slice(0, NOTES_MAX)) : undefined);
   // Reminder times: "HH:MM" each; anything else is off.

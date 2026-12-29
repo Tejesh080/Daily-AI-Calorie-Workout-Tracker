@@ -200,10 +200,10 @@ describe('past workouts never change', () => {
     progRename('UA', 'Push day');
     progRemoveExercise('UA', 'curl');
     progSwapExercise('UA', 'bench', 'incline');
-    expect(sessionName(s)).toBe('Upper body A');
+    expect(sessionName(s)).toBe('Chest and back, heavier');
     expect(planOf(s).map((x) => x[0])).toEqual(PROG.UA.x.map((x) => x[0]));
     expect(progRemoveSession('UA')).toBe(true);
-    expect(sessionName(s)).toBe('Upper body A');
+    expect(sessionName(s)).toBe('Chest and back, heavier');
     expect(planOf(s)).toHaveLength(PROG.UA.x.length);
   });
 
@@ -311,15 +311,15 @@ describe('the programme in sync', () => {
 });
 
 describe('the Train screen', () => {
-  it('shows an Edit button on every session, plus Add a workout, and no Reset (the plan chooser does that)', async () => {
-    const { sessSheet, vTrain } = await import('../src/views/train');
+  it('shows every workout of the plan with a way to change it, Add a workout with the plans, and no Reset', async () => {
+    const { plansSheet, sessSheet, vTrain } = await import('../src/views/train');
     setState(defaultState());
     let html = vTrain();
     // Every workout of the plan is one tap away, and its exercises, Start and Edit are in there.
-    const keys = [...html.matchAll(/<button class="row sb pastw" data-act="sess" data-k="(\w+)"/g)].map((m) => m[1]);
+    const keys = [...html.matchAll(/<button class="wmine" data-act="wkopen" data-k="(\w+)"/g)].map((m) => m[1]);
     expect(keys).toEqual(['UA', 'LA', 'UB', 'LB']);
     for (const k of keys) expect(sessSheet(k).body).toMatch(new RegExp(`data-act="start" data-k="${k}"[\\s\\S]*data-act="progedit" data-k="${k}"`));
-    expect(html).toContain('data-act="progadd"');
+    expect(plansSheet().body).toContain('data-act="progadd"');
     expect(html).not.toContain('data-act="progreset"');
     progRename('UA', 'Push day');
     html = vTrain();
@@ -372,9 +372,9 @@ describe('the Train screen', () => {
     expect(shut.replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ')).toContain('Barbell bench press, exercise 1 of 74 sets of 5–8, rest 2.5 min');
     open('bench');
     const sheet = progSheet('UA');
-    expect(sheet.title).toBe('Upper body A');
+    expect(sheet.title).toBe('Chest and back, heavier');
     expect(sheet.sub).toContain('Workout 1 of 4');
-    expect(sheet.body).toMatch(/data-form="prename"[^]*value="Upper body A"/);
+    expect(sheet.body).toMatch(/data-form="prename"[^]*value="Chest and back, heavier"/);
     // opened, an exercise has its own sets, reps and rest inputs, and up, down and change buttons
     expect((sheet.body.match(/data-prog="bench\|sets"/g) ?? []).length).toBe(1);
     expect(sheet.body).toContain('data-prog="bench|reps"');

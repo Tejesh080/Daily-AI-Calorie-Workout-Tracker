@@ -1,5 +1,6 @@
 import { GROUPS, muscleGroups, type Group } from '../muscles';
 import { exOf } from '../session';
+import { coach } from '../coach';
 import type { Session } from '../state';
 
 // The muscles of a workout at a glance: the body from the front and from the back, with what was worked in lime (29 December 2026). Beside every
@@ -23,5 +24,5 @@ const HID: Record<'fr' | 'bk', readonly Group[]> = { fr: ['Hips'], bk: ['Chest',
 /** The body with what is lit on it. `cls`: "big" where it leads. */
 export function bodyMap(lit: Lit, cls = ''): string {
   const side = (s: 'fr' | 'bk') => `<i class="${s}">${GROUPS.map((g, i) => (lit.has(g) && !HID[s].includes(g) ? `<i style="--x:${i + 1};--o:${(0.3 + 0.7 * lit.get(g)!).toFixed(2)}"></i>` : '')).join('')}</i>`;
-  return `<span class="bmap${cls ? ` ${cls}` : ''}" aria-hidden="true">${side('fr')}${side('bk')}</span>`;
+  return `<span class="bmap${coach() === 'f' ? ' her' : ''}${cls ? ` ${cls}` : ''}" aria-hidden="true">${side('fr')}${side('bk')}</span>`;
 }

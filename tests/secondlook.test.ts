@@ -348,7 +348,7 @@ describe('a past workout', () => {
   it('has the name its plan has now, not the one from before the plans were put in plain words', async () => {
     const { sessionName } = await import('../src/logic');
     const s = workout('UA', 'Upper A');
-    expect(sessionName(s)).toBe('Upper body A');
+    expect(sessionName(s)).toBe('Chest and back, heavier');
     // a name the person gave stays
     s.name = 'Push day';
     expect(sessionName(s)).toBe('Push day');

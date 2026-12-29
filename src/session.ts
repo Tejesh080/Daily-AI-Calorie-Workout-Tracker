@@ -88,6 +88,42 @@ export function tookMinutes(s: Session): number | null {
   return ms >= 0 && ms <= MAX_MIN * 60000 ? Math.max(1, Math.floor(ms / 60000)) : null;
 }
 
+/** The rest after a set of an exercise that no plan says one for, by how large the exercise is. */
+const REST_OF = { big: 150, middle: 90, small: 60, hold: 45 } as const;
+/** What the sets that were done need, in seconds: each with its rest. */
+export function needSeconds(s: Pick<Session, 'ex' | 'plan' | 'day'>): number {
+  const plan = new Map((s.plan ?? []).map((x) => [x[0], x[3]]));
+  return Object.entries(s.ex).reduce((a, [k, rows]) => a + rows.filter((x) => x.ok).length * (SET_SEC + (plan.get(k) ?? REST_OF[factsOf(k).size as keyof typeof REST_OF] ?? 90)), 0);
+}
+/**
+ * How long workouts took, together. The clock is believed where it is near what the sets need: six sets ticked one after the other in the evening were
+ * “1 min” and “10 kcal” (owner, 29 December 2026: “It's showing 10 kilocalories”), and a workout left open took three hours. Then the sets say it, to
+ * the nearest five minutes (`about`). Null when nothing was done.
+ */
+export function timeOf(list: readonly Session[]): { min: number; about: boolean } | null {
+  let sure = 0,
+    sec = 0;
+  for (const s of list) {
+    const need = needSeconds(s),
+      took = tookMinutes(s);
+    if (!isLogged(s)) sure += s.min ?? 0;
+    else if (s.hc && took) sure += took;
+    else if (need && took != null && took * 60 >= need * 0.6 && took * 60 <= need * 1.5) sure += took;
+    else sec += need;
+  }
+  if (!sure && !sec) return null;
+  return sec ? { min: Math.max(5, Math.round((sure + sec / 60) / 5) * 5), about: true } : { min: sure, about: false };
+}
+/** A workout with sets, and none that is logged in minutes. */
+const isLogged = (s: Session) => s.min == null;
+/** “45 min”, “about 20 min”, or ''. */
+export const timeText = (list: readonly Session[]): string => { const t = timeOf(list); return t ? `${t.about ? 'about ' : ''}${t.min} min` : ''; }; // prettier-ignore
+
+/** The names the app's own workouts had until 29 December 2026: they said nothing (“No “Upper body A””), and what each is for stood beside it. */
+const DULL = /^(Upper|Lower|Full) body [ABC]$|^Home [ABC]$/;
+/** What a workout of the plan is called: what it is for, unless somebody gave it a name of their own. */
+export const planName = (n: string, t = ''): string => (t && DULL.test(n) ? t : n);
+
 /** A workout that is typed in for an earlier day and not saved yet. */
 export const loggedBack = (s: Pick<Session, 'done' | 'back'>): boolean => !s.done && s.back === 1;
 
@@ -345,6 +381,14 @@ export function setText(x: SetRow, timed: boolean): string {
     n = +x.r > 0 ? `${x.r}${timed ? ' s' : kg ? '' : +x.r === 1 ? ' rep' : ' reps'}` : '';
   return [kg, n].filter(Boolean).join(' × ') || 'Done';
 }
+
+/** Where people do hang on a weight, though nothing of the exercise asks for one. */
+const LOADED = new Set(['pullup', 'chinup', 'fullpullup', 'pushup', 'chairdip', 'calf', 'bss', 'stepup', 'bwsquat', 'revlunge', 'bridge', 'onebridge', 'backext']);
+/** Done without a weight that has a number: with your own body, or with a band. */
+export const noKg = (k: string): boolean => isBodyweight(k) || factsOf(k).gear.join() === 'band';
+/** Whether a box for the kilos stands beside the reps: not where there is nothing to weigh, unless some was typed before (owner, 29 December 2026: “I also don't get it home exercises like this have kg tracking when these workouts don't need any weights”). */
+export const showsKg = (k: string, ...sets: (readonly SetRow[] | null | undefined)[]): boolean => !noKg(k) || sets.some((x) => x?.some((r) => +r.kg > 0));
+export const canLoad = (k: string): boolean => LOADED.has(k);
 
 /** An exercise done with your own weight (the home plan's, a pull-up, a calf raise): its weight is only what is added. */
 export const isBodyweight = (k: string) => !!factsOf(k).own;

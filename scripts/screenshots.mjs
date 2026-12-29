@@ -172,7 +172,7 @@ function sampleState() {
   const STEP = { bench: 2.5, row: 2.5, pulldown: 2.5, squat: 2.5, rdl: 2.5, legpress: 5, deadlift: 5, hipthrust: 5, cablerow: 2.5 };
   const gymDates = [];
   for (let k = -23; k <= -1; k++) if ([0, 1, 3, 4].includes(weekday(addDays(today, k)))) gymDates.push(addDays(today, k));
-  // Start the rotation so the last one done was Lower body B: the next is Upper body A, with the barbell bench press first,
+  // Start the rotation so the last one done was Deadlifts and legs: the next is Chest and back, heavier, with the barbell bench press first,
   // so the workout screen shows plates for each side, reps left and the rest timer.
   let r = (ORDER.length - (gymDates.length % ORDER.length)) % ORDER.length;
   for (const d of gymDates) {
@@ -220,7 +220,7 @@ const closeSheet = async (p) => {
 };
 async function workout(p) {
   await go(p, '#train');
-  await p.locator('[data-act="start"]').first().click();
+  await p.locator('#view .wgo').click();
   await pause(p, 600);
   const kg = p.locator('input[data-set$="|0|kg"]').first();
   await kg.fill(String(nextBench));

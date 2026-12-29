@@ -38,7 +38,7 @@ describe('logging another activity', () => {
   });
 
   it('names a gym session from the programme and an activity by what was typed', () => {
-    expect(sessionName(gym('g', 'UB', '2026-11-24', 1))).toBe('Upper body B');
+    expect(sessionName(gym('g', 'UB', '2026-11-24', 1))).toBe('Chest and back, lighter');
     expect(sessionName(logActivity('2026-11-26', 'Yoga', 40)!)).toBe('Yoga');
   });
 });

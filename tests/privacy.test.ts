@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GOOGLE_WEB_CLIENT_ID, TELL_WORKOUT } from '../src/config';
+import { GOOGLE_WEB_CLIENT_ID } from '../src/config';
 import { cleanReport } from '../src/crash-clean';
 // @ts-expect-error a plain script, without types
 import { policy } from '../scripts/privacy.mjs';
@@ -34,8 +34,9 @@ describe('privacy policy', () => {
     expect(part(words)).toEqual(part(md));
     expect(part(md).join(' ')).toContain('Open Food Facts');
     expect(part(md).join(' ')).toContain('the country');
-    // A workout told in one's own words goes the same way (src/views/tell.ts), so it is named, with what is never sent.
-    if (TELL_WORKOUT) expect(part(md).join(' ')).toMatch(/what you did in a workout, those words go the same way.*Your body weight, your earlier workouts and what comes from Health Connect are never sent/);
+    // Only meals go to the AI: the workouts told in one's own words are gone from the app (owner, 29 December 2026).
+    expect(part(md).join(' ')).not.toMatch(/workout/i);
+    expect(readFileSync('src/ai.ts', 'utf8')).not.toMatch(/workout/i);
   });
 });
 
@@ -43,7 +44,7 @@ describe('privacy policy', () => {
 // with accounts once it is on (GOOGLE_WEB_CLIENT_ID). Whoever switches sign-in on and forgets the policy fails here.
 describe('the policy and Google sign-in', () => {
   const source = readFileSync('docs/privacy-policy.md', 'utf8');
-  const off = policy(source, false) as { md: string; html: string }, on = policy(source, true, TELL_WORKOUT) as { md: string; html: string };
+  const off = policy(source, false) as { md: string; html: string }, on = policy(source, true) as { md: string; html: string };
   it('publishes the version that is true today (run npm run privacy after a change)', () => {
     const now = GOOGLE_WEB_CLIENT_ID ? on : off;
     expect(md).toBe(now.md);
@@ -58,10 +59,6 @@ describe('the policy and Google sign-in', () => {
       expect(on.md, s).toContain(s);
     expect(on.md).not.toMatch(/There are no accounts|only on your device|not sent to us/);
     expect(on.html).toContain('<a href="https://calsandreps.vercel.app/delete-account.html">');
-  });
-  it('speaks of workouts told in one’s own words only once that is switched on', () => {
-    expect((policy(source, true, true) as { md: string }).md).toContain('what you did in a workout, those words go the same way');
-    expect((policy(source, true, false) as { md: string }).md).not.toContain('those words go the same way');
   });
   it('leaves no marks of its making behind, and no em dash', () => {
     for (const v of [off.md, off.html, on.md, on.html]) expect(v).not.toMatch(/^\{|\*\*.*<|—/m);

@@ -71,6 +71,8 @@ function mondayOf(date: string) {
   while (d.getDay() !== 1) d.setTime(d.getTime() - DAY);
   return isoOf(d);
 }
+/** How long it took: the clock where it is near what the ticked sets need (40 s and 90 s of rest each), else the sets, to the nearest five minutes. */
+const lasted = (r: Row) => { const need = (ticked(r) * 130) / 60; return !need ? 0 : r.took >= need * 0.6 && r.took <= need * 1.5 && r.took ? r.took : Math.max(5, Math.round(need / 5) * 5); }; // prettier-ignore
 const ticked = (r: Row) => r.ex.reduce((a, [, , x]) => a + x.filter((y) => y.ok).length, 0);
 const kilos = (r: Row) => r.ex.reduce((a, [, hold, x]) => a + (hold ? 0 : x.filter((y) => y.ok).reduce((b, y) => b + (Number(y.kg) || 0) * (Number(y.r) || 0), 0)), 0);
 
@@ -113,9 +115,9 @@ describe('the numbers of Train', () => {
         sets = mons.map((_, i) => inWeek(i, 'gym').reduce((a, r) => a + ticked(r), 0)),
         kg = mons.map((_, i) => inWeek(i, 'gym').reduce((a, r) => a + kilos(r), 0)),
         mins = mons.map((_, i) => inWeek(i, 'act').reduce((a, r) => a + r.min, 0)),
-        took = mons.map((_, i) => inWeek(i, 'gym', 'work').reduce((a, r) => a + r.took + r.min, 0)),
+        took = mons.map((_, i) => inWeek(i, 'gym', 'work').reduce((a, r) => a + lasted(r) + r.min, 0)),
         anyGym = mons.some((_, i) => inWeek(i, 'gym', 'work').length) && !(walker && mons.some((_, i) => inWeek(i, 'act').length));
-      const card = says.slice(says.indexOf('This week'), says.search(/January|February|March|April|May|June|July|August|September|October|November|December/));
+      const card = says.slice(says.indexOf('This week'));
       /** A meter of the week: the number, its name, and last week's where there was one. None at all where no week has any. */
       const meter = (name: string, n: number[], unit = '') => (n.some(Boolean) ? `${comma(n[7])}${unit} ${name}${n[6] ? ` last week ${comma(n[6])}` : ''}` : '');
       if (anyGym) {
@@ -154,9 +156,12 @@ describe('the numbers of Train', () => {
           of = done.filter((r) => r.date === day),
           h = dayDone(day),
           words = plain(h);
-        expect((h.match(/data-act="pastfix"/g) ?? []).length, `${here}, ${day}`).toBe(of.filter((r) => r.kind === 'gym').length);
-        expect((h.match(/data-act="pastw"/g) ?? []).length, `${here}, ${day}`).toBe(of.filter((r) => r.kind !== 'gym').length);
-        for (const r of of.filter((x) => x.kind === 'gym')) expect(words, `${here}, ${day}`).toContain(`${lifts[r.id].name} ${ticked(r)} ${ticked(r) === 1 ? 'set' : 'sets'}`);
+        // One card for the workouts of a day, with the sets of all of them, and a way to each.
+        const gyms = of.filter((r) => r.kind === 'gym'),
+          n = gyms.reduce((a, r) => a + ticked(r), 0);
+        expect((h.match(/data-act="pastfix"/g) ?? []).length + (h.match(/>Edit Workout/g) ?? []).length, `${here}, ${day}`).toBe(gyms.length);
+        expect((h.match(/data-act="pastw"/g) ?? []).length, `${here}, ${day}`).toBe(of.filter((r) => r.kind !== 'gym').length + (gyms.length > 1 ? gyms.length : 0));
+        if (gyms.length) expect(words, `${here}, ${day}`).toContain(`${n} ${n === 1 ? 'set' : 'sets'}`);
         const mark = strip.match(new RegExp(`data-k="${day}"[^>]*>.*?<span class="r ([^"]*)"`))?.[1] ?? 'none';
         expect([mark.includes('did'), mark.includes(' act')], `${here}, ${day} in the week`).toEqual([of.some((r) => r.kind !== 'act'), of.some((r) => r.kind === 'act')]);
       }
