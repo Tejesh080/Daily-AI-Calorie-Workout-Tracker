@@ -29,17 +29,17 @@ const doneOf = (s: Session) => Object.values(s.ex).flat().filter((x) => x.ok).le
 export function sessRow(s: Session, dated = true): string {
   const mins = tookMinutes(s);
   // How long it took says more than a total of kilos, and a bodyweight workout has none.
-  const right = isGymSession(s) ? `${count(doneOf(s), 'set')}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>${wentAndBurned(s) || 'Activity'}</small>`;
+  const right = isGymSession(s) ? `${count(doneOf(s), 'set')}${mins != null ? `<br><small>${mins} min</small>` : ''}` : `${s.min ?? 0} min<br><small>${wentAndBurned(s) || (dated ? 'Walk or sport' : '')}</small>`;
   const under = [dated && dayLabel(s.date), guess(s), !dated && s.hc && 'counted by your phone'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
   return `<li><button class="row sb pastw" data-act="pastw" data-k="${esc(s.id)}"><span><b>${esc(sessionName(s))}</b>${under && `<br><small>${under}</small>`}</span><span class="pwr"><span>${right}</span>${goSvg}</span><span class="sr">. See or fix it</span></button></li>`;
 }
 
-/** The exercises that were done in it, each with its sets on a line. */
-const setRows = (s: Session) =>
+/** The exercises that were done in it, each with its sets on a line. One that is what the workout is called says only its sets (`title`). */
+const setRows = (s: Session, title = '') =>
   planOf(s)
     .map(([k, , range]) => {
       const done = (s.ex[k] ?? []).filter((x) => x.ok);
-      return done.length ? `<li class="pwx"><b>${esc(exOf(k).n)}</b><span class="num">${setsLine(done, isTimed(range))}</span></li>` : '';
+      return done.length ? `<li class="pwx">${exOf(k).n === title ? '' : `<b>${esc(exOf(k).n)}</b>`}<span class="num">${setsLine(done, isTimed(range))}</span></li>` : '';
     })
     .join('');
 
@@ -61,7 +61,7 @@ const againBtn = (s: Session) => `<button class="ghost" data-act="again" data-k=
 export function sessCard(s: Session): string {
   const mins = tookMinutes(s),
     line = [count(doneOf(s), 'set'), mins != null && `${mins}&nbsp;min`, guess(s) || wentAndBurned(s)].filter(Boolean).join(', ');
-  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><p class="note num">${line}</p><ul class="list pwl">${setRows(s) || '<li class="empty">No sets were ticked.</li>'}</ul>
+  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><p class="note num">${line}</p><ul class="list pwl">${setRows(s, sessionName(s)) || '<li class="empty">No sets were ticked.</li>'}</ul>
   <div class="row"><button class="ghost" data-act="pastfix" data-k="${esc(s.id)}">Edit<span class="sr"> ${esc(sessionName(s))}</span></button>${againBtn(s)}</div></div>`;
 }
 
@@ -85,7 +85,7 @@ sheetView('pastw', () => {
     ${gym ? `<button class="btn wide" data-act="pastfix" style="margin-top:14px">Edit workout</button>` : ''}
     ${gym && !inProgress() ? `<div class="row" style="margin-top:10px">${againBtn(s)}</div>` : ''}
     ${gym && inProgress() ? '<p class="note" style="margin-top:10px">Finish the workout in progress before opening this one.</p>' : ''}
-    <div class="row del"><button class="ghost danger" data-act="pastdel">${isArmed('pastdel') ? 'Tap again to delete' : `Delete this ${gym ? 'workout' : 'activity'}`}</button></div>`,
+    <div class="row del"><button class="ghost danger" data-act="pastdel">${isArmed('pastdel') ? 'Tap again to delete' : gym ? 'Delete this workout' : 'Delete'}</button></div>`,
   };
 });
 
@@ -100,7 +100,7 @@ forms({
     closeSheet();
     render(true);
     haptic('success');
-    toast('Activity updated');
+    toast(`${sessionName(S.lifts[past])} updated`);
   },
 });
 
@@ -118,10 +118,11 @@ act({
   },
   pastdel() {
     if (!past || !arm('pastdel', drawSheet('pastw', '[data-act="pastdel"]'))) return;
+    const name = S.lifts[past] ? sessionName(S.lifts[past]) : 'Workout';
     deleteSession(past);
     save();
     closeSheet();
     render(true);
-    toast('Deleted');
+    toast(`${name} deleted`);
   },
 });

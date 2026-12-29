@@ -1,9 +1,9 @@
 import { setMeter, weekBars } from './emblems';
 import { finderHtml, freshList, goSvg, lately, moveRow, place } from './exlist';
 import { showBody } from './musclebody';
-import { dayDone, dayEmpty, findBtn, forDay, openTrain, partsBar, showWorkout, shownWorkout, trainDay, trainPart, trainStrip } from './traindays';
+import { dayDone, dayEmpty, findBtn, forDay, fromCalendar, openTrain, partsBar, showWorkout, shownWorkout, trainDay, trainPart, trainStrip } from './traindays';
 import { trainProgress } from './trainprogress';
-import { act, arm, ARM_MIN_MS, closeSheet, disarm, drawSheet, drawTab, forms, isArmed, keepFocus, newDay, openSheet, render, renderSheet, replaced, S, save, sheet, sheetDay, sheetView, toast, view } from '../app';
+import { act, arm, ARM_MIN_MS, closeSheet, disarm, drawSheet, drawTab, forms, isArmed, keepFocus, leavers, newDay, openSheet, render, renderSheet, replaced, S, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
   followMove,
@@ -47,6 +47,7 @@ import {
   carryWeight,
   exCount,
   exOf,
+  greyReps,
   loggedBack,
   isBodyweight,
   ownWeight,
@@ -80,7 +81,7 @@ import { aiOffered } from './pro';
 import { exThumb, finishArt } from '../illustrations';
 import './exercise';
 import type { Session, SetRow } from '../state';
-import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
+import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
 import { LIB, PLANS, PLAN_DAYS, isTimed, newRow, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
@@ -235,11 +236,12 @@ function dayView() {
     past = d !== t,
     walker = moveOf(S.prefs) === 'walk',
     open = inProgress(),
-    done = dayDone(d),
+    // The walker's own card has the steps of today on it already.
+    done = dayDone(d, !walker || past),
     tell = TELL_WORKOUT && aiOffered() ? tellFirst(past ? d : '') : '';
   const log = `${findBtn()}<button class="ghost wide actrow" data-act="actopen" data-k="${d}">Log a walk or sport</button>`;
   if (past)
-    return `${open ? runningCard(open) : ''}${done || dayEmpty(d)}<div class="sec"><h2>Add to this day</h2></div>${tell}${log}${walker ? '' : plansCard(d)}`;
+    return `${open ? runningCard(open) : ''}${done || (open?.date === d ? '' : dayEmpty(d))}<div class="sec"><h2>Add to this day</h2></div>${tell}${log}${walker ? '' : plansCard(d)}`;
   // Walkers: their steps first, and a strength plan only if they choose one.
   if (walker) return `${open ? runningCard(open) : ''}${walkCard(d)}${done}${tell}${log}${planCard(true)}`;
   return `${done}${open ? runningCard(open) : nextCard()}${tell}${log}${plansCard(d)}${planCard(false)}
@@ -251,12 +253,13 @@ const libPlace = place('lib', {
   row: (k, small) => moveRow(k, 'exshow', small),
   own: { act: 'exlog', says: (n) => `Log “${n}” as your own exercise` },
 });
+leavers.push((left) => left === 'train' && freshList(libPlace)); // what was searched for last week is not what is looked for now
 
 export function vTrain() {
   const a = shownWorkout();
   if (a) return vSession(a);
   const part = trainPart();
-  return `<section class="wrap trainw">${part === 'day' ? trainStrip(trainDay()) : ''}${partsBar()}${part === 'day' ? dayView() : part === 'progress' ? trainProgress() : finderHtml(libPlace)}</section>`;
+  return `<section class="wrap trainw">${partsBar()}${part === 'day' ? trainStrip(trainDay()) + dayView() : part === 'progress' ? trainProgress() : finderHtml(libPlace)}</section>`;
 }
 
 /** The workout whose exercises are on show, and the day it would be logged on. */
@@ -402,7 +405,6 @@ function warmLine(k: string, sets: SetRow[]) {
   return warmupText(+(sets[0]?.kg || 0));
 }
 
-/** The muscles of an exercise in a sentence: "thighs and glutes". */
 /**
  * What to do the first time, in words for someone who never trained: "First time: start light. One set is 5–8 in a row.
  * Stop when you could still do 2 more." The set is left out for a range typed in words ("as many as you can").
@@ -450,7 +452,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean, w
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n"><div class="exh">${exThumb(k, e.n).replace('<span ', `<span data-act="exshow" data-k="${ek}" `)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
   ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && !s.done && !loggedBack(s) && isBarbell(k, e.n) ? `${lineRow('', plateLine(k, sets), 'Plates each side: ', 'Plates per side', true)}${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets"><div class="set seth"><span></span><span>${sec || bw ? 'kg, if any' : 'kg'}</span><span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
-  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${tp ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
+  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg"><input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${greyReps(sets, i, last, range) ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   <button class="ghost wide addset" data-act="addset" data-k="${ek}">${plusSvg}Add set${of('to')}</button>
   <div class="row exlinks"><button class="link" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${of('do')}` : `History${of('of')}`}</button><button class="link" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
   ${fin || opened ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
@@ -465,10 +467,13 @@ export function trainHead() {
     const d = trainDay();
     if (d === t || trainPart() !== 'day') return { title: 'Train', sub: trainedLine(t) };
     const ago = daysBetween(d, t);
-    return { title: ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true), sub: headDate(d, 400), extra: back('trtoday', 'Today') };
+    return { title: ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true), sub: headDate(d, 400), extra: fromCalendar() ? back('trcal', 'Progress') : back('trtoday', 'Today') };
   }
-  const at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
-  return { title: sessionName(s), sub: loggedBack(s) ? forDay(s.date) : s.date === t ? `Started ${at}` : `${nice(s.date)}, started ${at}`, extra: back('traway', 'Train') };
+  const at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' }),
+    // One typed in later, or told, has no end, and nobody knows when it began: it said "started 12:00 pm" (until 29 December 2026).
+    known = !s.done || s.t1 != null,
+    when = s.date === t ? `Started ${at}` : `${nice(s.date)}, started ${at}`;
+  return { title: sessionName(s), sub: loggedBack(s) ? forDay(s.date) : known ? when : dayLabel(s.date), extra: back('traway', 'Train') };
 }
 view('train', vTrain, showBody, trainHead);
 
@@ -601,12 +606,12 @@ export function showDone(id: string) {
 }
 const trophy =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>';
-/** The sheet after Finish workout: a drawing, the numbers, this week's circles and any personal bests. */
 /** Roughly what it burned, with how that was worked out one tap away. Nothing when there is no number. */
 function burnLine(s: Session) {
   const said = burnText(burnOf(s));
   return said ? `<details class="finburn"><summary><span>${said}<small>How is this worked out?</small></span></summary><p class="note">An estimate from your weight, the time and the exercises. Your food target already counts your training.</p></details>` : '';
 }
+/** The sheet after Finish workout: a drawing, the numbers, this week's circles and any personal bests. */
 export function doneSheet(s: Session | null) {
   if (!s) return { title: 'Workout saved', body: '<button class="btn wide" data-act="closesheet">Done</button>' };
   const t = programme().s[s.day]?.t,
@@ -638,26 +643,29 @@ sheetView('done', () => doneSheet(lastDone ? S.lifts[lastDone] : null));
 
 // ---------- another activity: a walk, a run, a sport, a home workout ----------
 const ACTIVITIES = ['Walk', 'Run', 'Cycle', 'Cricket', 'Badminton', 'Football', 'Swim', 'Yoga', 'Surya namaskar', 'Home workout'];
-let actDate = '';
+let actDate = '',
+  /** What it was, when that was said already: "running" typed in the search. */
+  actName = '';
 newDay.push((was, left) => (actDate = sheetDay(actDate, was, left)));
-/** Opens the activity sheet for a day: today from Train, the day being looked at from the + menu. */
-export function openActivity(date = today()) {
-  actDate = date;
+/** Opens the sheet for a walk or a sport on a day: today from Train, the day being looked at from the + menu. */
+export function openActivity(date = today(), name = '') {
+  [actDate, actName] = [date, name];
   openSheet('activity');
+  if (name) $<HTMLInputElement>('#sheet input[name=min]')?.focus();
 }
-/** The activity sheet for a day, saying which day when it is not today. */
-export function activitySheet(date: string, t = today()) {
+/** The sheet for a walk or a sport on a day, saying which day when it is not today. */
+export function activitySheet(date: string, t = today(), name = '') {
   const day = forDayLabel(date, t);
   return {
-    title: 'Log an activity',
+    title: 'Log a walk or sport',
     sub: day || undefined,
-    body: `<form data-form="actsave" class="form" novalidate><div class="full"><small id="actq">What did you do?</small><div class="chips wrapc" role="group" aria-labelledby="actq">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}">${a}</button>`).join('')}</div><input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own" aria-labelledby="actq"></div>
+    body: `<form data-form="actsave" class="form" novalidate><div class="full"><small id="actq">What did you do?</small><div class="chips wrapc" role="group" aria-labelledby="actq">${ACTIVITIES.map((a) => `<button type="button" class="chip" data-act="actpick" data-k="${a}" aria-pressed="${a === name}">${a}</button>`).join('')}</div><input name="name" maxlength="40" required autocomplete="off" placeholder="Or type your own" aria-labelledby="actq" value="${esc(name)}"></div>
     <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" placeholder="e.g. 45"></label>
     <label>Day<input name="date" type="date" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(date)}" required></label>
     <button class="btn wide full">Save</button></form>`,
   };
 }
-sheetView('activity', () => activitySheet(actDate || today()));
+sheetView('activity', () => activitySheet(actDate || today(), today(), actName));
 
 forms({
   actsave(f) {
@@ -712,6 +720,7 @@ const planPlace = place('plan', {
   own: { act: 'pexown', says: (n) => `Use “${n}” as your own exercise` },
   first: () => (pchg ? sameMuscles(pchg, programme().s[progEdit]?.x ?? []) : lately()),
   skip: () => keysOf(programme().s[progEdit]?.x ?? []),
+  noSport: true,
 });
 
 /** The sheet for a new workout: its exercises are ticked first, and it is there only once Start is tapped. */
@@ -1114,8 +1123,8 @@ function startOwn(ks: string[]) {
 const cur = () => (S.active ? S.lifts[S.active] : null);
 /** Sets whose tick was taken off again, as "workout id|exercise|set": reps left in one do not count at the finish. */
 const unticked = new Set<string>();
-/** Sets whose reps came from the tick and were not typed, so taking the tick off empties them again. */
-const filled = new Set<string>();
+/** Sets whose reps came from the tick and were not typed, and which they were, so taking the tick off empties them again. */
+const filled = new Map<string, number>();
 // Leaving Train closes a past workout that was opened to fix it: it was finished all along, and its changes are saved.
 if (typeof window !== 'undefined')
   window.addEventListener('hashchange', () => {
@@ -1144,13 +1153,18 @@ const moveOn = (t: AfterTick) => {
 
 act({
   actopen: (k) => openActivity(k || today()),
+  /** From the search: what was typed is a walk or a sport. */
+  actfor: (k) => openActivity(trainPart() === 'day' ? trainDay() : today(), k),
   sess(k) {
     sessKey = k;
     openSheet('sess');
   },
   /** The exercises to begin a workout with. With one open they are added to it. */
   picknew() {
-    if (inProgress()) return showWorkout(), openPicker();
+    const open = inProgress();
+    // On another day than its own there is nothing to add to: it was opened there and then, without a word about the day.
+    if (open && open.date !== trainDay()) return refuse('Finish the workout in progress first');
+    if (open) showWorkout();
     openPicker();
   },
   startown: () => startOwn(picks),
@@ -1299,20 +1313,21 @@ act({
     x.ok = x.ok ? 0 : 1;
     ticked = x.ok ? { id: `${s.id}|${k}`, at: performance.now() } : null;
     askRir = x.ok && !isTimed(rx[2]) && !loggedBack(s) ? { s: s.id, ex, i: +i } : null;
-    const id = `${s.id}|${k}`,
-      top = topOfRange(rx[2]);
+    const id = `${s.id}|${k}`;
     if (!x.ok) {
       delete x.rir;
-      if (filled.delete(id) && x.r === top) x.r = '';
+      if (filled.get(id) === x.r) x.r = '';
+      filled.delete(id);
       unticked.add(id);
       if (rest?.set === k) stopRest(); // the rest this set started
     }
     if (x.ok) {
       haptic('tap');
       unticked.delete(id);
-      if ((x.r === '' || x.r == null) && top) {
-        x.r = top;
-        filled.add(id);
+      const grey = greyReps(s.ex[ex], +i, lastSets(ex, s), rx[2]);
+      if ((x.r === '' || x.r == null) && grey) {
+        x.r = grey;
+        filled.set(id, grey);
       }
       const t = afterTick(s, planOf(s), ex, !!askRir);
       // A superset goes straight on to the next exercise in it with no rest. Otherwise the rest, and the alert on a
@@ -1418,12 +1433,9 @@ act({
     S.active = null;
     stopRest();
     save();
-    if (past) {
-      openTrain('day', past);
-      toast('Workout deleted');
-      return;
-    }
-    render(true);
+    if (past) openTrain('day', past);
+    else render(true);
+    toast('Workout deleted');
   },
   restadd() {
     if (rest) {

@@ -2,7 +2,7 @@
 // Progress tab, two taps from where a workout is logged (owner, 29 December 2026: "The progress of the workouts made is also very hard
 // to track in same section").
 import { emptyState } from '../illustrations';
-import { S, act, drawSheet, drawTab, openSheet, render, save, sheetClosers, sheetView, showMore } from '../app';
+import { S, act, drawSheet, drawTab, leavers, openSheet, render, save, sheetClosers, sheetView, showMore } from '../app';
 import { refuse } from '../feedback';
 import { liftHistory, liftSets } from '../history';
 import { firstDay, isGymSession, sessions } from '../logic';
@@ -30,7 +30,8 @@ export function liftRow(name: string, pts: LiftPt[], k = ''): string {
     weeks = Math.round(days / 7),
     // Two workouts four days apart are no week.
     long = days < 7 ? `${days} ${days === 1 ? 'day' : 'days'}` : `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
-  const change = flat || pts.length < 2 ? 'steady' : `${signedKg(diff)} kg in ${long}`;
+  // After one workout there is nothing to be steady against.
+  const change = pts.length < 2 ? '1 workout so far' : flat ? 'steady' : `${signedKg(diff)} kg in ${long}`;
   return sparkRow({
     name,
     num: b.toFixed(0),
@@ -105,12 +106,12 @@ function strengthCard() {
     })
     .join('');
   const none = sessions().some((s) => s.done && isGymSession(s)) ? emptyState('rack', 'Type the kilos you lift in a workout to see them here.') : emptyState('rack', 'Finish a workout to start tracking your main lifts.', { label: 'Go to your workouts', act: 'trgo', k: 'day' });
-  return `<div class="card"><h2>Strength</h2><p class="note" style="margin:0 0 6px">Heaviest you could lift once. Tap one to see how it went.</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : none)}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>`;
+  return `<div class="card"><h2>Strength</h2><p class="note" style="margin:0 0 6px">Heaviest you could lift once.${lifts ? ' Tap one to see how it went.' : ''}</p><div id="liftrows">${lifts || (any ? '<p class="note" style="margin:0">No lifts chosen yet.</p>' : none)}</div>${any ? `<button class="ghost wide" data-act="liftpick" style="margin-top:10px">Choose exercises</button>` : ''}</div>`;
 }
 
 const WEEKS = 8;
 const many = (n: number, one: string) => `${fmt(n)} ${one}${n === 1 ? '' : 's'}`;
-/** This week beside the last ones: what it adds up to, and a bar for each week. Of sets, or of minutes for someone who walks. */
+/** This week beside the last ones: what it adds up to, and a bar for each week. Of sets, or of minutes for someone who walks. Whoever lifts sees their walks and sport on a line of their own. */
 function weekCard(t = today()) {
   const all = trainWeeks(t, WEEKS),
     now = all[WEEKS - 1],
@@ -126,7 +127,8 @@ function weekCard(t = today()) {
   const bars = all.slice(0, -1).some((w) => of(w))
     ? `<h3 class="exh3">${gym ? 'Sets' : 'Minutes'} a week</h3><div class="w8" aria-hidden="true">${all.map((w, i) => `<span${i === WEEKS - 1 ? ' class="on"' : ''}><b class="num">${of(w) || ''}</b><i style="height:${of(w) ? Math.max(4, (of(w) / top) * 72).toFixed(0) : 3}px"></i></span>`).join('')}</div><p class="w8f" aria-hidden="true"><span>${nice(all[0].mon)}</span><span>This week</span></p><p class="sr">${gym ? 'Sets' : 'Minutes'} in each of the last ${WEEKS} weeks: ${all.map((w) => fmt(of(w))).join(', ')}.</p>`
     : '';
-  return `<div class="card"><h2>This week</h2>${statGrid(stats, stats.length as 2 | 3)}${of(last) || last.gym || last.acts ? `<p class="note num">Last week: ${said}</p>` : ''}${bars}</div>`;
+  const also = gym && now.acts ? `<p class="note num walks"><i class="wdot"></i>${now.acts === 1 ? '1 walk or sport' : `${now.acts} walks and sport`}, ${fmt(now.min)}&nbsp;min</p>` : '';
+  return `<div class="card"><h2>This week</h2>${statGrid(stats, stats.length as 2 | 3)}${also}${of(last) || last.gym || last.acts ? `<p class="note num">Last week: ${said}</p>` : ''}${bars}</div>`;
 }
 
 /** The month on show ("2026-12"), or null for this one. */
@@ -163,9 +165,10 @@ export function monthCard(t = today()) {
 /** How many past workouts the list shows; "Show older" adds to it. */
 const PAST_STEP = 10;
 let pastShown = PAST_STEP;
+leavers.push((left) => left === 'train' && ([month, pastShown] = [null, PAST_STEP]));
 function allCard() {
   const done = sessions().filter((s) => s.done);
-  return `<div class="card"><h2>All workouts</h2>${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => sessRow(s)).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts and activities you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div>`;
+  return `<div class="card"><h2>All workouts</h2>${done.length ? `<ul class="list">${done.slice(0, pastShown).map((s) => sessRow(s)).join('')}</ul>${done.length > pastShown ? `<button class="ghost wide" data-act="pastmore" style="margin-top:10px">Show older (${done.length - pastShown} more)</button>` : ''}` : emptyState('workout', 'No workouts yet. Workouts, walks and sport you log show here.', { label: 'Log a walk or sport', act: 'actopen' })}</div>`;
 }
 
 export const trainProgress = () => `${sessions().some((s) => s.done) ? `${weekCard()}${monthCard()}` : ''}${strengthCard()}${muscleCard()}${allCard()}`;

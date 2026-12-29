@@ -2,16 +2,15 @@
 // part of Train, a workout that gets one more or another one, a workout put together from nothing, and the plan (owner, 29 December
 // 2026: "why does it feel so hard to find a workout search for a workout and then log it properly").
 import { S, act, keepFocus } from '../app';
-import { findMoves, lastTimes, ownMoves, perMuscle, type Filter, type LastTime } from '../exsearch';
-import { knownExercise } from '../exercises';
+import { commonExercise, commonOf, knownExercise, sportOf } from '../data/names';
+import { findMoves, howManyMoves, lastTimes, ownMoves, perMuscle, type Filter, type LastTime } from '../exsearch';
 import { exThumb } from '../illustrations';
 import { boxToTop } from '../keyboard';
-import { GROUPS, type Group } from '../muscles';
+import { GROUPS, muscleGroups, type Group } from '../muscles';
 import { haptic } from '../native';
 import { exOf, setText } from '../session';
 import { moveOf, type SetRow } from '../state';
 import { dayLabel, esc, tickSvg } from '../util';
-import { LIB } from '../data/workouts';
 import { pickPill } from './statblock';
 
 export interface Finder extends Filter {
@@ -26,6 +25,8 @@ export interface Place {
   own?: { act: string; says: (name: string) => string };
   first?: () => { title: string; ks: string[] };
   skip?: () => ReadonlySet<string>;
+  /** A plan has no walks and no sport in it: there a search for "running" finds none. */
+  noSport?: true;
 }
 const places: Record<string, Place> = {};
 /** Makes a place known by its id, so that typing in its box finds it. */
@@ -47,9 +48,21 @@ export function moveRow(k: string, doing: string, small: string, o: { on?: boole
   return `<button class="ri to expic${o.on ? ' on' : ''}" data-act="${doing}" data-k="${esc(k)}"${o.on == null ? '' : ` aria-pressed="${o.on}"`}>${exThumb(k, n)}<b>${esc(n)}</b><small${o.armed ? ' class="armed"' : ''}>${o.armed ?? esc(small)}</small>${o.on == null ? goSvg : `<span class="exin${o.on ? '' : ' off'}">${o.on ? tickSvg : ''}</span>`}</button>`;
 }
 
+const walkSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>';
+/** A walk or a sport that was looked for among the exercises: it is logged in minutes, from here (“running” found nothing until 29 December 2026). */
+const sportRow = (name: string) => `<div class="res exsport"><button class="ri to expic" data-act="actfor" data-k="${esc(name)}"><span class="exthumb tlwalk" aria-hidden="true">${walkSvg}</span><b>${esc(name)}</b><small>Walk or sport, logged in minutes</small>${goSvg}</button></div>`;
+
 const howMany = (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`;
 /** The exercises that were done last: most of what is logged is one of them. */
 export const lately = () => ({ title: 'Done lately', ks: [...lastTimes().keys()] });
+/** A list nobody typed a word for: every muscle under its name, and for one muscle what has a how-to first. */
+function browse(f: Finder, ks: string[], rows: (ks: string[]) => string): string {
+  const part = (title: string, x: string[]) => (x.length ? `<h3 class="exh3">${title}</h3>${rows(x)}` : ''),
+    main = (k: string) => GROUPS.find((g) => muscleGroups(exOf(k).m)[g] === 1);
+  if (!f.g) return `${GROUPS.map((g) => part(g, ks.filter((k) => main(k) === g))).join('')}${part('Forearms and shins', ks.filter((k) => !main(k)))}`;
+  const bare = ks.filter((k) => commonOf(k));
+  return `${rows(ks.filter((k) => !commonOf(k)))}${part('More, without a how-to', bare)}`;
+}
 /** What the list shows now: what was found, or before anything was asked the exercises done last and the muscles to choose from. */
 function results(p: Place): string {
   const { f } = p,
@@ -60,16 +73,19 @@ function results(p: Place): string {
     home = moveOf(S.prefs) === 'home';
   if (q || f.g || f.gear || f.all) {
     const ks = findMoves(f, q ? when : new Map(), home).filter((k) => !skip.has(k)),
+      sport = q && !p.noSport && !f.g && !f.gear ? sportOf(q) : null,
       // A name of three letters and more that the app does not know can be used as it is.
-      own = p.own && q.length > 2 && !knownExercise(q) && !ownMoves().some((k) => exOf(k).n.toLowerCase() === q.toLowerCase()) ? `<button class="ghost wide exownb" data-act="${p.own.act}" data-k="${esc(q)}">${p.own.says(esc(q))}</button>` : '';
-    const none = `<p class="empty">${q ? `No exercise with “${esc(q)}”${f.g || f.gear ? ' for what you chose' : ''}.` : 'No exercise for both. Choose another muscle or other equipment.'}</p>`;
-    return `${ks.length ? `<p class="note exn">${howMany(ks.length)}</p>${rows(ks)}` : none}${own}`;
+      own = p.own && q.length > 2 && !sport && !knownExercise(q) && !commonExercise(q) && !ownMoves().some((k) => exOf(k).n.toLowerCase() === q.toLowerCase()) ? `<button class="ghost wide exownb" data-act="${p.own.act}" data-k="${esc(q)}">${p.own.says(esc(q))}</button>` : '';
+    const none = sport ? '' : `<p class="empty">${q ? `No exercise with “${esc(q)}”${f.g || f.gear ? ' for what you chose' : ''}.` : 'No exercise for both. Choose another muscle or other equipment.'}</p>`,
+      found = `${ks.length ? `<p class="note exn">${howMany(ks.length)}</p>${q ? rows(ks) : browse(f, ks, rows)}` : none}`,
+      go = sport ? sportRow(sport.name) : '';
+    return `${sport?.whole ? go + found : found + go}${own}`;
   }
   const first = (p.first ?? lately)(),
     lead = first.ks.filter((k) => !skip.has(k)).slice(0, 5);
   return `${lead.length ? `<h3 class="exh3">${first.title}</h3>${rows(lead)}` : ''}
   <h3 class="exh3">By muscle</h3><div class="exmus">${perMuscle().map((x) => `<button class="exm" data-act="exmus" data-k="${f.id}|${x.g}"><b>${x.g}</b><small class="num">${x.n}<span class="sr"> exercises</span></small></button>`).join('')}</div>
-  <button class="ghost wide" data-act="exall" data-k="${f.id}">See all ${Object.keys(LIB).length} exercises</button>`;
+  <button class="ghost wide" data-act="exall" data-k="${f.id}">See all ${howManyMoves()} exercises</button>`;
 }
 
 /** The search box, the two choices and the list under them. */
@@ -88,7 +104,8 @@ export function drawFound(p: Place) {
   if (!el || !list) return;
   keepFocus(() => (list.innerHTML = results(p)));
   const said = el.querySelector('[role=status]');
-  if (said) said.textContent = p.f.q.trim() ? (list.querySelector('.exn')?.textContent ?? 'No exercise found') : '';
+  const sport = list.querySelector('.exsport b')?.textContent;
+  if (said) said.textContent = p.f.q.trim() ? [sport && `${sport}, logged in minutes`, list.querySelector('.exn')?.textContent].filter(Boolean).join('. ') || 'No exercise found' : '';
 }
 /** Draws the box and the choices too. The button that was tapped is gone then: whoever goes by keys or a screen reader is put at the list. */
 function drawFinder(p: Place) {

@@ -157,7 +157,7 @@ describe('on Train', () => {
     const h = await checked();
     expect(asked).toEqual([{ text: SAID, workout: true }]);
     expect(h).toContain('Check your workout');
-    expect(h).toContain('This workout 3 exercises and 1 activity 8 sets 1,940 kg in total');
+    expect(h).toContain('This workout 3 exercises and 1 walk or sport 8 sets 1,940 kg in total');
     expect(h).toContain('Lat pulldown 35 kg × 10, 10, 8 3 sets');
     expect(Object.keys(app.S.lifts)).toEqual(['old']); // nothing is saved yet
     act('tellsave');
@@ -176,7 +176,7 @@ describe('on Train', () => {
     await checked();
     act('tellwhich', '');
     act('tellsave');
-    expect(lifts()[0]).toMatchObject({ id: `${T}-told`, day: 'told', name: 'Workout' });
+    expect(lifts()[0]).toMatchObject({ id: `${T}-told`, day: 'told', name: 'Upper body' }); // what it was, not “Workout”
     expect([isGymSession(lifts()[0]), nextDay()]).toEqual([true, 'UA']);
   });
   it('asks for the weight, and takes last time’s with one tap', async () => {
@@ -250,6 +250,44 @@ describe('on Train', () => {
     expect(JSON.parse(asked[1].last!)).toEqual({ moves: [{ name: 'Barbell bench press', sets: [8, 8, 8].map((r) => ({ kg: 40, reps: r })) }, { name: 'Lat pulldown', sets: [10, 10, 8].map((r) => ({ kg: 35, reps: r })) }, { name: 'Plank', sets: [{ sec: 40 }, { sec: 40 }] }], others: [{ name: 'Walk', min: 20 }] });
     act('tellsave');
     expect(lifts()[0]).toMatchObject({ day: 'UB', date: addDays(T, -1) });
+  });
+  // “Yesterday bench…” was saved for today, and the day stood at the end of the check screen only (29 December 2026).
+  it('takes the day from the words, says it on top, and shows that day once it is saved', async () => {
+    const { trainDay } = await import('../src/views/traindays');
+    const h = await checked('Yesterday bench 40 kg 3 sets of 8');
+    expect(h).toMatch(/^Check your workout For yesterday/);
+    expect(page.html()).toMatch(/data-k="1" aria-pressed="true">Yesterday/);
+    act('tellsave');
+    expect(lifts()[0].date).toBe(addDays(T, -1));
+    expect(trainDay()).toBe(addDays(T, -1));
+    app.closeSheet();
+    expect(await checked('bench 40 kg 3 sets of 8')).toMatch(/^Check your workout This workout/); // today is not said
+  });
+  it('keeps the day that was chosen or opened, whatever the words say', async () => {
+    view.openTell();
+    act('tellday', '0');
+    page.type('tlt', 'Yesterday bench 40 kg 3 sets of 8');
+    act('tellask');
+    await settle();
+    expect(read(page.html())).toMatch(/^Check your workout This workout/);
+    app.closeSheet();
+    const far = addDays(T, -5);
+    view.openTell(far);
+    expect(page.html()).toMatch(/data-k="2" aria-pressed="true">Other day/); // no day was marked, and no date stood there
+    expect(page.html()).toContain(`id="tldate" type="date" value="${far}"`);
+    page.type('tlt', 'yesterday bench 40');
+    act('tellask');
+    await settle();
+    act('tellsave');
+    expect(lifts()[0].date).toBe(far);
+  });
+  it('reads a day in the words people use for it, and none where there are two', () => {
+    const tue = '2026-12-29'; // a Tuesday
+    for (const [said, day] of [
+      ['yesterday squats 50 kg', '2026-12-28'], ['kal bench kiya 40 kg', '2026-12-28'], ['last night 20 push-ups', '2026-12-28'], ['day before yesterday deadlift', '2026-12-27'], ['parso legs', '2026-12-27'],
+      ['3 days ago bench', '2026-12-26'], ['two days ago bench', '2026-12-27'], ['On Monday bench', '2026-12-28'], ['wednesday squats', '2026-12-23'], ['last Tuesday squats', '2026-12-22'], ['tuesday squats', tue], ['today bench', tue], ['\u0915\u0932 bench', '2026-12-28'],
+      ['bench 60 kg 3x8', null], ['yesterday bench, today squats', null], ['monday bench, wednesday squats', null], ['leg day, back day', null], ['some days ago bench', null],
+    ] as const) expect(tell.daySaid(said, tue), said).toBe(day);
   });
   it('never saves over a workout of the same day', async () => {
     for (let i = 0; i < 2; i++) {

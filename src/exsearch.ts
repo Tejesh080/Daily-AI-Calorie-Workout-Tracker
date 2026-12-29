@@ -2,8 +2,8 @@
 // no search at all, only one list of 74 and a box that made a new exercise out of whatever was typed in it (owner: "why does it
 // feel so hard to find a workout search for a workout and then log it properly").
 import { factsOf, type Gear } from './data/moves';
+import { ALIAS, COMMON, commonExercise, commonOf, knownExercise, plain, sportOf } from './data/names';
 import { LIB } from './data/workouts';
-import { ALIAS, knownExercise } from './exercises';
 import { sessions } from './logic';
 import { GROUPS, muscleGroups, type Group } from './muscles';
 import { exOf, programme, timedIn } from './session';
@@ -29,8 +29,12 @@ const SAYS: Record<string, Group[]> = {
   arms: ['Biceps', 'Triceps'], arm: ['Biceps', 'Triceps'], delts: ['Shoulders'], delt: ['Shoulders'],
   pecs: ['Chest'], pec: ['Chest'], lats: ['Back'], lat: ['Back'], traps: ['Back'],
 };
+/** Of these the one is first of all a word in a name: "leg" is the leg press before the squat, "legs" is every exercise for them. */
+const NAMED = new Set(['leg', 'lat']);
 /** What people call what they train with. */
 const WITH: Record<string, Gear | 'none'> = { db: 'dumbbells', dumbell: 'dumbbells', bb: 'barbell', kb: 'kettlebell', bodyweight: 'none', home: 'none', rope: 'cable' };
+/** The same, spelled out, to find a name: "db press", "bb row". */
+const spelled = (q: string) => q.replace(/\b(db|dumbell|bb|kb)s?\b/gi, (x) => ({ d: 'dumbbell', b: 'barbell', k: 'kettlebell' })[x[0].toLowerCase()]!);
 
 interface Card {
   k: string;
@@ -40,16 +44,24 @@ interface Card {
   /** Its other names, each in words and in one. */
   also: { w: string[]; one: string }[];
   works: Partial<Record<Group, number>>;
-  gear: Gear[];
+  /** The muscles in words, for those that are none of the groups: forearms, shins. */
+  part: string[];
+  /** What it takes. "other" is something the choice of equipment does not have. */
+  gear: readonly string[];
+  /** Without an animation: after one that has it, where both fit as well. */
+  bare: 0 | 1;
 }
-const card = (k: string, n: string, m: string, gear: Gear[], also: string[]): Card => ({ k, name: words(n), one: words(n).join(''), also: also.map((x) => ({ w: words(x), one: words(x).join('') })), works: muscleGroups(m), gear });
+const card = (k: string, n: string, m: string, gear: readonly string[], also: string[], bare: 0 | 1): Card => ({ k, name: words(n), one: words(n).join(''), also: also.map((x) => ({ w: words(x), one: words(x).join('') })), works: muscleGroups(m), part: words(m), gear, bare });
 let cards: Card[] | null = null;
+/** Every exercise the search knows: those with an animation first, then the common ones without. */
 function library(): Card[] {
   if (cards) return cards;
   const also = new Map<string, string[]>();
   for (const [n, k] of Object.entries(ALIAS)) also.set(k, [...(also.get(k) ?? []), n]);
-  return (cards = Object.entries(LIB).map(([k, e]) => card(k, e.n, e.m, factsOf(k).gear, also.get(k) ?? [])));
+  return (cards = [...Object.entries(LIB).map(([k, e]) => card(k, e.n, e.m, factsOf(k).gear, also.get(k) ?? [], 0)), ...COMMON.map((x) => card(`u:${x.n}`, x.n, x.m, x.gear, x.also, 1))]);
 }
+/** How many exercises there are to look through. */
+export const howManyMoves = () => library().length;
 
 /** The person's own exercises, by the names they gave them: from their workouts and from their plan. */
 export function ownMoves(): string[] {
@@ -69,49 +81,71 @@ export function oneSlip(a: string, b: string): boolean {
   if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
   return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
-/** Whether a word starts with `t`, or with `t` after one slip: "dedlift" and "deadlift". */
-const near = (w: string, t: string) => t.length > 3 && w[0] === t[0] && [0, 1, -1].some((d) => oneSlip(w.slice(0, t.length + d), t));
+/** Whether a word is `t` after one slip, "dedlift" and "deadlift", or only begins like it. 0 is neither. */
+const near = (w: string, t: string): 0 | 1 | 2 => (t.length < 4 || w[0] !== t[0] ? 0 : oneSlip(w, t) ? 2 : [0, 1, -1].some((d) => oneSlip(w.slice(0, t.length + d), t)) ? 1 : 0);
+
+/** A typed word, and the same without its plural: "curls", "flies" and "presses" are "curl", "fly" and "press"; "abs" and "press" stay. */
+interface Typed { t: string; s: string }
+const single = (t: string) => (t.length < 3 || SAYS[t] ? t : /(ss|sh|ch|x)es$/.test(t) ? t.slice(0, -2) : /flyes$/.test(t) ? 'fly' : /[^aeiou]ies$/.test(t) ? `${t.slice(0, -3)}y` : /[^s]s$/.test(t) ? t.slice(0, -1) : t);
+/** The muscles a word means: all of it was typed ("chest", "glutes"), or it is one of them or its beginning ("tri"). */
+const meant = ({ t, s }: Typed): { gs: Group[]; whole: boolean } => {
+  const whole = SAYS[t] ?? GROUPS.filter((g) => g.toLowerCase() === t);
+  return whole.length ? { gs: whole, whole: !NAMED.has(t) } : { gs: SAYS[s] ?? GROUPS.filter((g) => s.length > 2 && g.toLowerCase().startsWith(s)), whole: false };
+};
 
 /** How well one typed word fits an exercise: 0 is best, and -1 is not at all. */
-function fits(c: Card, t: string): number {
-  const at = c.name.findIndex((w) => w.startsWith(t));
-  if (at >= 0) return at ? 0.3 : 0;
-  if (t.length > 3 && c.one.includes(t)) return 1;
-  if (c.also.some((x) => x.w.some((w) => w.startsWith(t)) || (t.length > 3 && x.one.includes(t)))) return 1;
-  const muscles = SAYS[t] ?? GROUPS.filter((g) => t.length > 2 && g.toLowerCase().startsWith(t)),
-    most = Math.max(0, ...muscles.map((g) => c.works[g] ?? 0));
-  if (most) return most === 1 ? 2 : 3;
-  const w = WITH[t];
-  if (w === 'none' ? !c.gear.length : c.gear.some((g) => g === w || (t.length > 2 && g.startsWith(t)))) return 2;
-  if ([...c.name, ...c.also.flatMap((x) => x.w)].some((x) => near(x, t))) return 5;
-  return -1;
+function fits(c: Card, w: Typed): number {
+  const at = c.name.findIndex((x) => x.startsWith(w.s)),
+    named = at < 0 ? 9 : at ? 0.3 : 0,
+    { gs, whole } = meant(w),
+    most = Math.max(0, ...gs.map((g) => c.works[g] ?? 0));
+  // "chest" asks for exercises that are for the chest, whatever they are called. "hip" is first of all a word in a name.
+  const works = most === 1 ? (whole ? 0.1 : 0.4) : most ? 3 : c.part[0]?.startsWith(w.s) && w.s.length > 3 ? 0.4 : 9;
+  if (whole && works < 1) return works;
+  if (Math.min(named, works) < 1) return Math.min(named, works);
+  const all = w.s.length > 3;
+  if ((all && c.one.includes(w.s)) || c.also.some((x) => x.w.some((y) => y.startsWith(w.s)) || (all && x.one.includes(w.s)))) return 1;
+  if (works < 9) return works;
+  const g = WITH[w.t] ?? WITH[w.s];
+  return (g === 'none' ? !c.gear.length : c.gear.some((x) => x === g || (w.s.length > 2 && x.startsWith(w.s)))) ? 2 : -1;
 }
-/** "curls" and "curl" are the same, "abs" and "press" stay as they are. */
-const single = (t: string) => (t.length > 3 && /[^s]s$/.test(t) && !SAYS[t] ? t.slice(0, -1) : t);
+/** How near one of its words is to the typed one after a slip. Only asked when no exercise has the word as it was typed. */
+const slip = (c: Card, w: Typed) => Math.max(0, ...[...c.name, ...c.also.flatMap((x) => x.w)].map((x) => near(x, w.s)));
 
 const passes = (c: Card, f: Filter) => (!f.g || c.works[f.g] === 1) && (!f.gear || (f.gear === 'none' ? !c.gear.length : c.gear.includes(f.gear)));
 /** Whether an exercise can be done with nothing but a chair. */
-export const atHome = (k: string) => factsOf(k).gear.every((g) => g === 'chair');
+export const atHome = (k: string) => ((commonOf(k)?.gear ?? factsOf(k).gear) as readonly string[]).every((g) => g === 'chair');
 
 /**
  * The exercises that fit, the best first: those whose name was typed, then other names for them, then those for the muscle. Of
  * two that fit as well as each other the one done last comes first (`when`: the day of each), and at home the ones that need nothing.
  */
 export function findMoves(f: Filter, when: ReadonlyMap<string, { date: string }> = new Map(), home = false): string[] {
-  const own = f.g || f.gear ? [] : ownMoves().map((k) => card(k, exOf(k).n, '', [], [])),
-    ts = words(f.q).filter((t) => !EMPTY.has(t)).map(single),
+  const mine = ownMoves(),
+    had = new Set(mine.map((k) => plain(exOf(k).n))),
+    // Their own come with the muscles their name says. One that has the name of a common exercise is there once.
+    own = mine.map((k) => card(k, exOf(k).n, exOf(k).m, commonOf(k)?.gear ?? ['other'], commonOf(k)?.also ?? [], 1)),
+    ts = words(f.q).filter((t) => !EMPTY.has(t)).map((t): Typed => ({ t, s: single(t) })),
     all = words(f.q).join(''),
-    known = f.q.trim() ? knownExercise(f.q) : null;
+    said = spelled(f.q),
+    known = said.trim() ? (knownExercise(said) ?? (commonExercise(said) && `u:${commonExercise(said)!.n}`)) : null,
+    every = [...library().filter((c) => !c.bare || !had.has(plain(c.k.slice(2)))), ...own],
+    // A word no exercise has may be a slip. The nearest ones count: "sqat" is a squat, and no "seated".
+    off = ts.map((t) => (every.some((c) => fits(c, t) >= 0) || sportOf(t.t)?.whole ? 0 : Math.max(...every.map((c) => slip(c, t))))),
+    // What begins with all that was typed comes first, unless that is a muscle: "chest" is no "Chest supported row".
+    begins = ts.some((t) => meant(t).whole) ? '' : all;
   const found: { c: Card; cost: number }[] = [];
-  for (const c of [...library(), ...own]) {
+  for (const c of every) {
     if (!passes(c, f)) continue;
-    const each = ts.map((t) => fits(c, t));
+    const each = ts.map((t, i) => (!off[i] ? fits(c, t) : slip(c, t) === off[i] ? (near(c.name[0], t.s) ? 4 : 4.3) : -1));
     if (each.some((x) => x < 0)) continue;
-    found.push({ c, cost: each.reduce((a, b) => a + b, 0) - (c.k === known ? 9 : all && c.one.startsWith(all) ? 2 : 0) });
+    const first = c.k === known ? 9 : begins && c.one.startsWith(begins) && (!c.bare || ts.length > 1) ? 2 : 0;
+    found.push({ c, cost: each.reduce((a, b) => a + b, 0) + c.bare * 0.35 - first });
   }
   const day = (c: Card) => when.get(c.k)?.date ?? '',
-    free = (c: Card) => (home && !c.k.startsWith('u:') && atHome(c.k) ? 1 : 0);
-  return found.sort((a, b) => a.cost - b.cost || day(b.c).localeCompare(day(a.c)) || free(b.c) - free(a.c)).map((x) => x.c.k);
+    free = (c: Card) => (home && atHome(c.k) ? 1 : 0),
+    less = (a: number, b: number) => (Math.abs(a - b) < 1e-9 ? 0 : a - b);
+  return found.sort((a, b) => less(a.cost, b.cost) || day(b.c).localeCompare(day(a.c)) || a.c.bare - b.c.bare || free(b.c) - free(a.c)).map((x) => x.c.k);
 }
 
 /** How many exercises have each muscle as the one they are for. */

@@ -30,7 +30,7 @@ export const aiOffered = () => aiReady() || accountsHere();
 
 const DEMO = {
   meal: ['2 rotis and a bowl of paneer curry', [['Roti', '2 pieces, 72 g', '145 kcal'], ['Paneer curry', '1 bowl, 202 g', '358 kcal']], '503 kcal, 20 g protein'],
-  workout: ['Bench 40 kg 3 sets of 8, then a 20 min walk', [['Barbell bench press', '40 kg, 8 reps each', '3 sets'], ['Walk', 'Saved as an activity', '20 min']], '3 sets, 960 kg'],
+  workout: ['Bench 40 kg 3 sets of 8, then a 20 min walk', [['Barbell bench press', '40 kg, 8 reps each', '3 sets'], ['Walk', 'Walk or sport', '20 min']], '3 sets, 960 kg'],
 } as const;
 sheetView('pro', () => ({
   title: 'AI logging',

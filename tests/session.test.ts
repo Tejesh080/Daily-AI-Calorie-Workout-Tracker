@@ -240,7 +240,10 @@ describe('changing a workout while doing it', () => {
   it('suggests swaps that work the same muscles first', async () => {
     const { alternatives } = await import('../src/session');
     expect(alternatives('bench')[0]).toBe('incline');
-    expect(alternatives('pulldown').slice(0, 2).sort()).toEqual(['pullup', 'row']);
+    expect(alternatives('pulldown')[0]).toBe('pullup');
+    expect(alternatives('cablerow').slice(0, 3)).toEqual(['dbrow', 'bandrow', 'row']);
+    expect(alternatives('deadlift').slice(0, 3)).toEqual(['rdl', 'sumo', 'dbrdl']); // a hip bridge on the floor came first
+    expect(alternatives('u:Preacher curl')[0]).toBe('curl'); // one of their own has some too, by the muscles in its name
     expect(alternatives('legcurl')).toContain('rdl');
     expect(alternatives('bench')).not.toContain('bench');
     expect(alternatives('bench')).not.toContain('squat');

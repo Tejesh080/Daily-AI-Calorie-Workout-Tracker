@@ -21,6 +21,8 @@ const V = {
   day: null as string | null,
   /** The open workout was put aside for a moment, to look at something else in Train. */
   away: false,
+  /** The day was opened from the calendar of the progress part: how far that was scrolled, for the way back to it. */
+  cal: null as number | null,
 };
 export const trainPart = () => V.part;
 export const trainDay = () => clampDay(V.day, today());
@@ -30,20 +32,20 @@ partOf.train = () => (S.active && !V.away ? 'workout' : V.part);
 
 /** Train as it opens: today, and the open workout if there is one. */
 export function freshTrain() {
-  Object.assign(V, { part: 'day', day: null, away: false });
+  Object.assign(V, { part: 'day', day: null, away: false, cal: null });
 }
 leavers.push((left) => left === 'train' && freshTrain());
 /** Opens a part of Train, or a day in it, from anywhere. A workout in progress waits; a past one that was open is closed. */
 export function openTrain(part: TrainPart = 'day', day: string | null = null) {
   if (leavePast()) save();
-  Object.assign(V, { part, day: day && day !== today() ? day : null, away: !!S.active });
+  Object.assign(V, { part, day: day && day !== today() ? day : null, away: !!S.active, cal: null });
   to();
 }
 /** Back to the open workout, on the day it belongs to. */
 export function showWorkout() {
   const s = S.active ? S.lifts[S.active] : null;
   if (!s) return;
-  Object.assign(V, { part: 'day', day: s.date === today() ? null : s.date, away: false });
+  Object.assign(V, { part: 'day', day: s.date === today() ? null : s.date, away: false, cal: null });
   to();
 }
 function to() {
@@ -69,8 +71,16 @@ function putAway() {
 }
 /** Something else than today in Train is on show: an open workout, another day, or one of the other parts. */
 export const trainInside = () => !!shownWorkout() || V.part !== 'day' || trainDay() !== today();
+/** Whether the day on show was opened from the calendar, which is where Back leads then. */
+export const fromCalendar = () => V.cal != null;
+function toCalendar() {
+  const y = V.cal ?? 0;
+  Object.assign(V, { part: 'progress', day: null, cal: null });
+  render(true);
+  window.scrollTo?.(0, y);
+}
 /** The phone's own Back: as the button at the top of the screen, and out of another part to today. */
-export const trainBack = () => (shownWorkout() ? putAway() : trainTapped());
+export const trainBack = () => (shownWorkout() ? putAway() : fromCalendar() ? toCalendar() : trainTapped());
 
 /** The three parts of Train. */
 export const partsBar = () => seg('trpart', PARTS, V.part, 'Part of Train');
@@ -99,13 +109,13 @@ export function trainStrip(d: string): string {
   return `<div class="wk trwk" role="group" aria-label="Week">${days}<label class="wkpick">${calSvg}<span class="sr">Pick a day</span><input type="date" name="trpick" aria-label="Pick a day" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value=""></label></div>`;
 }
 
-/** What was done on a day: a card for each workout with its exercises and sets, and one for walks, sports and steps. '' for nothing. */
-export function dayDone(d: string): string {
+/** What was done on a day: a card for each workout with its exercises and sets, and one for walks, sports and steps (`walked`: unless they are on show already). '' for nothing. */
+export function dayDone(d: string, walked = true): string {
   const all = doneOn(d),
     gym = all.filter(isGymSession),
     acts = all.filter((s) => !isGymSession(s)),
     past = d !== today(),
-    st = past || acts.length ? stepsOf(S.days[d]) : null;
+    st = walked && (past || acts.length) ? stepsOf(S.days[d]) : null;
   const moved = acts.length ? `<div class="card dcard"><h2>Walks and sport</h2><ul class="list">${acts.map((s) => sessRow(s, false)).join('')}</ul></div>` : '',
     steps = st ? `<div class="card stepd"><h2>Steps</h2><b class="num">${fmt(st)}</b></div>` : '';
   return gym.map(sessCard).join('') + moved + steps;
@@ -124,23 +134,25 @@ act({
     const p = PARTS.find(([x]) => x === k)?.[0];
     if (!p) return;
     V.part = p;
-    V.day = null; // the other parts are about every day, and what is logged from them is for today
+    V.day = V.cal = null; // the other parts are about every day, and what is logged from them is for today
     render(true);
   },
   /** To a part of Train from another tab. */
   trgo: (k) => openTrain(PARTS.find(([x]) => x === k)?.[0] ?? 'day'),
   trday(k) {
     const from = V.part;
+    if (from !== 'day') V.cal = window.scrollY || 0; // from the calendar of the progress part, and back to it
     V.part = 'day';
     V.day = clampDay(k, today()) === today() ? null : k;
     render(true);
-    if (from !== 'day') window.scrollTo?.(0, 0); // from the calendar of the progress part
+    if (from !== 'day') window.scrollTo?.(0, 0);
   },
   trtoday() {
-    V.day = null;
+    V.day = V.cal = null;
     render(true);
     window.scrollTo?.(0, 0);
   },
+  trcal: toCalendar,
   traway: putAway,
   trback: showWorkout,
 });

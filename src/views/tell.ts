@@ -1,7 +1,8 @@
 import { AiError, aiReady, askWorkout, fitSaid, wakeAi } from '../ai';
-import { act, closeSheet, drawSheet, forms, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
+import { act, closeSheet, drawSheet, forms, newDay, openSheet, partOf, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { pill, refuse } from '../feedback';
 import { EDIT_DAYS_BACK } from '../entryedit';
+import { forDayLabel, pickedDay } from '../foodlog';
 import { aura } from '../glass';
 import { inProgress } from '../logic';
 import { muscleGroups } from '../muscles';
@@ -9,11 +10,12 @@ import { joinNames } from '../names';
 import { haptic } from '../native';
 import { exOf, isBodyweight, programme, setsText } from '../session';
 import type { SetRow } from '../state';
-import { inKilos, lastKg, likelyDay, looksOff, missing, saveTold, tellIssue, tellRows, tellSaid, type TellMove, type TellOther } from '../tell';
+import { daySaid, inKilos, lastKg, likelyDay, looksOff, missing, saveTold, tellIssue, tellRows, tellSaid, type TellMove, type TellOther } from '../tell';
 import { $, addDays, esc, fmt, num, today } from '../util';
 import { openPro } from './pro';
 import { exThumb } from '../illustrations';
 import { showDone } from './train';
+import { openTrain } from './traindays';
 
 // "Tell it your workout" on Train: what was done, typed or said to the keyboard, comes back as exercises with their sets. Nothing is saved
 // before it was looked at, and what was not said is asked for, never guessed (owner, 28 December 2026).
@@ -23,6 +25,8 @@ const T = {
   date: '',
   /** The day is picked from the calendar, neither today nor yesterday. */
   other: false,
+  /** The person chose the day: by tapping one, or by opening this on an earlier day. Then the words do not. */
+  picked: false,
   text: '',
   fix: '',
   fixes: [] as string[],
@@ -41,9 +45,12 @@ let run = 0;
 newDay.push((was, left) => (T.date = sheetDay(T.date, was, left)));
 const EXAMPLES = ['Squats 50 kg 4 sets of 6, leg press 100 kg 3 sets of 12', '3 sets of 15 push-ups and a 1 minute plank', 'Deadlift 80 kg 5, 5, 4, then 20 min on the bike'];
 
+/** Neither today nor yesterday, which have a button each. */
+const farDay = (d: string) => d < addDays(today(), -1);
+
 export function openTell(date = today()) {
   run++;
-  Object.assign(T, { mode: 'ask', date, other: false, text: '', fix: '', fixes: [], moves: [], others: [], open: -1, day: null, note: '', msg: '', code: '' });
+  Object.assign(T, { mode: 'ask', date, other: farDay(date), picked: date !== today(), text: '', fix: '', fixes: [], moves: [], others: [], open: -1, day: null, note: '', msg: '', code: '' });
   openSheet('tell');
   wakeAi();
   setTimeout(() => $<HTMLTextAreaElement>('#tlt')?.focus(), 120);
@@ -94,10 +101,10 @@ function sumHtml() {
     // A walk without its minutes cannot be saved, a lift without its weight can.
     late = os.filter((o) => !o.min).length,
     ask = ms.filter(missing).length + late;
-  const what = [ms.length ? nOf(ms.length, 'exercise') : '', os.length ? `${os.length} ${os.length === 1 ? 'activity' : 'activities'}` : ''].filter(Boolean);
+  const what = [ms.length ? nOf(ms.length, 'exercise') : '', os.length ? (os.length === 1 ? '1 walk or sport' : `${os.length} walks and sport`) : ''].filter(Boolean);
   return `<div class="akt"><h3>This workout</h3><small class="num">${esc(joinNames(what))}</small></div>
   ${ms.length ? `<div class="akmain"><p class="hnum num"><span class="big">${nSets()}</span><small> set${nSets() === 1 ? '' : 's'}</small></p></div>` : ''}
-  <p class="akmacl num tlsum">${ask ? `${ask === 1 ? 'One thing is' : `${ask} things are`} missing. Add ${ask === 1 ? 'it' : 'them'} below${late ? '' : ', or save without'}.` : parts ? parts[0].toUpperCase() + parts.slice(1) : 'Saved as an activity'}</p>`;
+  <p class="akmacl num tlsum">${ask ? `${ask === 1 ? 'One thing is' : `${ask} things are`} missing. Add ${ask === 1 ? 'it' : 'them'} below${late ? '' : ', or save without'}.` : parts ? parts[0].toUpperCase() + parts.slice(1) : 'Logged in minutes'}</p>`;
 }
 
 /** Which workout of the plan it was, so that the next one moves on. */
@@ -135,7 +142,7 @@ function moveRow(m: TellMove, i: number) {
     open = T.open === i && m.keep;
   return `<li class="akrow${m.keep ? '' : ' off'}" id="tlr${i}"><button class="akhd" data-act="tellopenrow" data-k="${i}" aria-expanded="${open}">${exThumb(m.k, n)}<span class="akn"><b>${esc(n)}</b><small class="num" id="tls${i}">${m.keep ? esc(setsOf(m)) : 'Left out. Tap to put it back'}</small></span><span class="akk num"><b id="tln${i}">${m.sets.length}</b><small>set${m.sets.length === 1 ? '' : 's'}</small><i class="akch">${chev}</i></span></button><div id="tla${i}">${askHtml(m, i)}</div>${open ? setsHtml(m, i) : ''}</li>`;
 }
-const otherSays = (o: TellOther) => (o.keep && !o.min ? '<span class="tlq">How long was it?</span>' : 'Saved as an activity');
+const otherSays = (o: TellOther) => (o.keep && !o.min ? '<span class="tlq">How long was it?</span>' : 'Walk or sport');
 const otherRow = (o: TellOther, i: number) => `<li class="akrow${o.keep ? '' : ' off'}"><div class="akhd tlact"><span class="exthumb tlwalk">${walk}</span><span class="akn"><b>${esc(o.name)}</b><small id="tlo${i}">${otherSays(o)}</small></span><label class="tlmin"><span class="sr">Minutes of ${esc(o.name.toLowerCase())}</span><input data-tl="${i}|act|min" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="${o.min}"${o.keep ? '' : ' disabled'}><small>min</small></label></div><button type="button" class="link tlout" data-act="tellact" data-k="${i}">${o.keep ? 'Leave this out' : 'Put it back'}</button></li>`;
 
 const saveHtml = () => {
@@ -156,7 +163,8 @@ function checkBody() {
 export function tellSheet() {
   aura(T.mode === 'thinking');
   const title = { ask: 'What did you do?', thinking: 'What did you do?', check: 'Check your workout', error: 'That didn’t work' }[T.mode];
-  return { title, body: { ask: askBody, thinking: thinkingBody, check: checkBody, error: errorBody }[T.mode]() };
+  // The day stands at the end of the check screen: one that is not today is said at the top as well.
+  return { title, sub: (T.mode === 'check' && !nothing() && forDayLabel(T.date || today(), today())) || undefined, body: { ask: askBody, thinking: thinkingBody, check: checkBody, error: errorBody }[T.mode]() };
 }
 partOf.tell = () => T.mode;
 sheetView('tell', tellSheet);
@@ -177,7 +185,9 @@ async function ask() {
   try {
     const r = await askWorkout(said, again ? tellSaid(T.moves, T.others) : '');
     if (mine !== run || sheet !== 'tell') return;
-    const rows = tellRows(r, said);
+    const rows = tellRows(r, said),
+      named = T.picked ? null : daySaid(said);
+    if (named) Object.assign(T, { date: named, other: farDay(named) });
     Object.assign(T, { ...rows, mode: 'check', open: rows.moves.length === 1 ? 0 : -1, note: r.note, day: again && T.day ? T.day : likelyDay(rows.moves), fixes: fix ? [...T.fixes, fix] : T.fixes, fix: '' });
     haptic('success');
   } catch (e) {
@@ -217,9 +227,12 @@ act({
   },
   tellday(k) {
     T.other = k === '2';
+    T.picked = true;
     if (!T.other) T.date = addDays(today(), -k);
     haptic('tap');
-    drawSheet('tell', '#tlday')();
+    // On the check screen the day stands at the top as well.
+    if (T.mode === 'check') renderSheet();
+    else drawSheet('tell', '#tlday')();
   },
   tellask: () => void ask(),
   tellback() {
@@ -290,9 +303,10 @@ act({
     const { session, acts } = saveTold(T.moves, T.others, T.date || today(), T.day);
     save();
     haptic('success');
+    const day = T.date || today();
     Object.assign(T, { mode: 'ask', text: '', moves: [], others: [] });
     closeSheet();
-    render(true);
+    openTrain('day', day); // where it can be seen
     if (session) return showDone(session.id);
     toast(`${acts.map((a) => a.name).join(', ')} logged`);
   },
@@ -318,7 +332,7 @@ if (typeof document !== 'undefined') {
     const t = e.target as HTMLInputElement;
     if (t.id === 'tlt') T.text = t.value;
     else if (t.id === 'tlfix') T.fix = t.value;
-    else if (t.id === 'tldate') T.date = /^\d{4}-\d{2}-\d{2}$/.test(t.value) && t.value <= today() ? t.value : T.date;
+    else if (t.id === 'tldate') T.date = pickedDay(t.value, today()) || T.date;
     if (!t.dataset?.tl) return;
     const [i, j, f] = t.dataset.tl.split('|'),
       n = num(t.value),

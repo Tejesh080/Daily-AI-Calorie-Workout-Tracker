@@ -10,6 +10,7 @@ const WORD: Record<string, Group> = {
   chest: 'Chest',
   'upper chest': 'Chest',
   back: 'Back',
+  'upper back': 'Back',
   'lower back': 'Back',
   shoulders: 'Shoulders',
   biceps: 'Biceps',

@@ -184,10 +184,10 @@ describe('the exercises to choose from', () => {
     const all = findMoves({ q: '', g: '', gear: '' }, new Map(), true);
     expect(all.indexOf('superman')).toBeLessThan(all.indexOf('squat'));
     expect(alternatives('bwsquat', ['chair'])[0]).toBe('revlunge');
-    expect(alternatives('squat')[0]).toBe('legpress');
+    expect(alternatives('squat')[0]).toBe('frontsquat');
   });
   it('are known by the name typed, whatever the capitals, spaces and plurals', () => {
-    for (const [typed, k] of [['Lat pulldown', 'pulldown'], ['push ups', 'pushup'], ['Pushup', 'pushup'], ['  PLANK ', 'plank'], ['Bench press', 'bench'], ['Side plank', 'sideplank'], ['Shrugs', 'u:Shrugs']]) expect(typedExercise(typed), typed).toBe(k);
+    for (const [typed, k] of [['Lat pulldown', 'pulldown'], ['push ups', 'pushup'], ['Pushup', 'pushup'], ['  PLANK ', 'plank'], ['Bench press', 'bench'], ['Side plank', 'sideplank'], ['Shrugs', 'u:Shrug'], ['Sleeping bag lift', 'u:Sleeping bag lift']]) expect(typedExercise(typed), typed).toBe(k);
     expect(typedExercise(' ')).toBeNull();
   });
   it('stay the person\'s own when that name is already in their workouts, so its history goes on', () => {

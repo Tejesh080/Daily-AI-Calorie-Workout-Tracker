@@ -175,7 +175,7 @@ describe('the Train week strip', () => {
     const { today, addDays } = await import('../src/util');
     S.lifts = { old: done('old', addDays(today(), -7)), mid: done('mid', addDays(today(), -3)) };
     const html = vTrain(),
-      strip = html.slice(html.indexOf('trwk'), html.indexOf('aria-label="Part of Train"')),
+      strip = html.slice(html.indexOf('trwk'), html.indexOf('</label>', html.indexOf('trwk'))),
       days = strip.match(/<button [^>]*data-act="trday"[^>]*>/g)!;
     expect(days.map((x) => /data-k="([^"]*)"/.exec(x)![1])).toEqual([6, 5, 4, 3, 2, 1, 0].map((n) => addDays(today(), -n)));
     expect(days[3]).toMatch(/aria-label="[^"]*, Upper body A"/);
@@ -183,6 +183,7 @@ describe('the Train week strip', () => {
     expect(days.filter((x) => x.includes('aria-pressed="true"'))).toEqual([days[6]]);
     expect(days[6]).toContain(', today, ');
     expect(strip).toContain('name="trpick"'); // any other day, from the calendar
+    expect(html.indexOf('aria-label="Part of Train"')).toBeLessThan(html.indexOf('trwk')); // the three parts stand in one place, whichever is on show
     expect(trainHead().sub).toBe('1 of 4 workouts in the last 7 days');
   });
   it('names a walk on the day it was done, beside the gym workout of that day', async () => {
@@ -276,8 +277,8 @@ describe('changing an exercise', () => {
   it('takes a name nobody knows as it was typed, and has no Remove when one is added', async () => {
     const { exchangeSheet, pickPlace } = await import('../src/views/train');
     expect(exchangeSheet(session({}), null).body).not.toContain('data-act="exdrop"');
-    pickPlace.f.q = 'Sled <push>';
-    expect(exchangeSheet(session({}), null).body).toMatch(/data-act="exown" data-k="Sled &lt;push&gt;">[^<]*“Sled &lt;push&gt;”/);
+    pickPlace.f.q = 'Zorb <lift>';
+    expect(exchangeSheet(session({}), null).body).toMatch(/data-act="exown" data-k="Zorb &lt;lift&gt;">[^<]*“Zorb &lt;lift&gt;”/);
     pickPlace.f.q = 'bench press';
     expect(exchangeSheet(session({}), null).body).not.toContain('data-act="exown"');
     pickPlace.f.q = '';

@@ -2,10 +2,12 @@
 // your note; and what else works the same muscles. Opened from Train, from a workout ("How to") and from the Strength card, so there is one place for it.
 import { S, act, isArmed, openSheet, renderSheet, save, sheetClosers, sheetView, showMore } from '../app';
 import { factsOf, type Gear } from '../data/moves';
+import { commonOf } from '../data/names';
 import { LIB } from '../data/workouts';
 import { refuse } from '../feedback';
 import { moveHistory, type MoveDay } from '../history';
 import { exThumb, showsAs } from '../illustrations';
+import { muscleGroups } from '../muscles';
 import { isNative } from '../native';
 import { alternatives, exOf, isBodyweight, planOf } from '../session';
 import { NOTE_MAX, cleanNote, moveOf } from '../state';
@@ -48,6 +50,12 @@ const GEAR_WORD: Record<Gear, string> = { dumbbells: 'dumbbells', barbell: 'a ba
 const worksLine = (k: string) => {
   const gear = factsOf(k).gear.map((g) => GEAR_WORD[g]);
   return `Works your ${and(LIB[k].m.toLowerCase().split(', '))}. ${gear.length ? `Needs ${and(gear)}` : 'Needs no equipment'}.`;
+};
+
+/** What is known of one without a how-to: the muscles, when it is a common one, or the ones its sets count for, read from the name they gave it. */
+const ownLine = (k: string) => {
+  const gs = Object.keys(muscleGroups(exOf(k).m)).map((g) => g.toLowerCase());
+  return commonOf(k) ? `Works your ${and(exOf(k).m.toLowerCase().split(', '))}.` : gs.length ? `Its sets count for your ${and(gs)}.` : '';
 };
 
 /** The workout that is open and has this exercise, when it can still be swapped there. */
@@ -135,7 +143,8 @@ export function exerciseSheet(k: string, part = on) {
     : src
       ? `<div class="player"><iframe src="${src}" title="${esc(e.n)} technique video" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><button class="link" data-act="vstop">Close video</button>`
       : `<button class="ghost wide exvid" data-act="vplay">${navigator.onLine ? 'Watch a video' : 'Offline: no video now'}<span class="sr">: ${esc(e.n)}</span></button>`;
-  const about = lib ? `<p class="exabout">${worksLine(k)}</p>` : like ? `<p class="exabout exlike">The picture shows ${esc(LIB[like].n)}, which moves in much the same way.</p>` : '';
+  const says = lib ? '' : ownLine(k),
+    about = lib ? `<p class="exabout">${worksLine(k)}</p>` : `${like ? `<p class="exabout exlike">The picture shows ${esc(LIB[like].n)}, which moves in much the same way.</p>` : ''}${says ? `<p class="exabout">${says}</p>` : ''}`;
   return {
     title: esc(e.n),
     ...(trail.length ? { back: { act: 'exback', to: esc(exOf(trail[trail.length - 1]).n) } } : {}),
