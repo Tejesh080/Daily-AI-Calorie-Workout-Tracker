@@ -1,7 +1,8 @@
 import { tumbler } from '../tumbler';
+import { trainTapped } from './traindays';
 import { mealMark, scaleOf, stepRing } from './things';
 import { isBigText } from '../textscale';
-import { act, adopted, go, leavers, openSheet, pulled, render, replaced, S, tab, view } from '../app';
+import { act, adopted, leavers, openSheet, pulled, render, replaced, S, tab, view } from '../app';
 import { dayGaps, dayKcal, dayTotals, firstDay, peekDay, totals } from '../logic';
 import { hasGap, val, type NKey } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Entry, type Slot, type State } from '../state';
@@ -111,6 +112,7 @@ export function onTabTap(k: string) {
     showDay(null);
     render(true);
   }
+  if (plan.scroll && k === 'train') trainTapped();
   if (plan.scroll) window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }
 
@@ -399,6 +401,5 @@ act({
     if (open) unroll(document.querySelector(`.diary [data-act="mealopen"][data-k="${k}"]`)?.closest('li'));
   },
   stopen: () => openSteps(viewDay()),
-  goTrain: () => go('train'),
   totop: () => window.scrollTo({ top: 0, behavior: scrollBehavior() }),
 });

@@ -2,6 +2,7 @@
 import { S } from './app';
 import { factsOf, type Gear } from './data/moves';
 import { blocks, defaultProgramme, dropRow, LIB, MOST_KG, MOST_REPS, MOST_SECONDS, isTimed, liftScore, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { muscleGroups, type Group } from './muscles';
 import type { Session, SetRow } from './state';
 import { fmt, iso } from './util';
 
@@ -86,13 +87,16 @@ export function tookMinutes(s: Session): number | null {
   return ms >= 0 && ms <= MAX_MIN * 60000 ? Math.max(1, Math.floor(ms / 60000)) : null;
 }
 
+/** A workout that is typed in for an earlier day and not saved yet. */
+export const loggedBack = (s: Pick<Session, 'done' | 'back'>): boolean => !s.done && s.back === 1;
+
 /**
  * A workout opened by mistake, or hours before it was done, starts with its first set: its day and its clock move to
  * now. Called before a set is ticked or its reps are typed; does nothing once one was, or within MAX_MIN of the start.
  * Finishing it moves nothing: typed in the evening and finished the next morning, it was done in the evening.
  */
 export function restartIfStale(s: Session, now = Date.now()) {
-  if (s.done || now - s.t0 <= MAX_MIN * 60000 || Object.values(s.ex).some((sets) => sets.some((x) => x.ok || +x.r > 0))) return;
+  if (s.done || loggedBack(s) || now - s.t0 <= MAX_MIN * 60000 || Object.values(s.ex).some((sets) => sets.some((x) => x.ok || +x.r > 0))) return;
   s.date = iso(new Date(now));
   s.t0 = now;
 }
@@ -428,10 +432,24 @@ export function removeExercise(s: Session, k: string): boolean {
   return true;
 }
 
-/** Adds an exercise at the end of this workout: three sets, to fill in. */
-export function addExercise(s: Session, k: string): boolean {
+/** What a workout is called that somebody put together themselves: its one exercise, or the muscles it is for. */
+export function ownName(plan: readonly Prescription[]): string {
+  if (plan.length === 1) return exOf(plan[0][0]).n;
+  const n = new Map<Group, number>();
+  for (const [k] of plan) for (const [g, w] of Object.entries(muscleGroups(exOf(k).m)) as [Group, number][]) if (w === 1) n.set(g, (n.get(g) ?? 0) + 1);
+  const gs = [...n].sort((a, b) => b[1] - a[1]).map(([g]) => g);
+  if (!gs.length) return 'My workout';
+  if (gs.length < 3) return gs.map((g, i) => (i ? g.toLowerCase() : g)).join(' and ');
+  const low = gs.filter((g) => LOWER.has(g)).length;
+  return low === gs.length ? 'Lower body' : low ? 'Full body' : 'Upper body';
+}
+const LOWER = new Set<Group>(['Thighs', 'Hamstrings', 'Hips', 'Calves']);
+
+/** Adds an exercise at the end of this workout: three sets, or as many as there were last time (`sets`), to fill in. */
+export function addExercise(s: Session, k: string, sets = 0): boolean {
   if (!k || planOf(s).some((x) => x[0] === k)) return false;
   const row = newRow(k, exOf(k).n);
+  if (sets) row[1] = Math.min(sets, 10);
   s.plan = unblock([...blocks(own(s)), [row]]);
   s.ex[k] = blank(row[1]);
   return true;

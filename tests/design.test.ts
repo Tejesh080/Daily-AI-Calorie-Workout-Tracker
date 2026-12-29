@@ -614,11 +614,11 @@ describe('headings', () => {
   }
   it('stand over several cards only, and every other title is inside its card', async () => {
     const { train, progress, meals } = await render();
-    expect(over(train)).toEqual(['Coming up']);
+    expect(over(train)).toEqual([]);
     expect(over(progress)).toEqual([]);
     expect(over(meals)).toEqual([]); // on Explore the headings are the choices themselves
-    expect(inCards(train)).toEqual(['Next: Upper body A', 'Exercises']);
-    expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Body size', 'Trends', 'Steps', 'Strength', 'Workouts']);
+    expect(inCards(train)).toEqual(['Next: Upper body A', 'Your workouts']);
+    expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Body size', 'Trends', 'Steps', 'Strength', 'All workouts']);
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
     const base = rule('h1,h2,h3,.ct,.exname');

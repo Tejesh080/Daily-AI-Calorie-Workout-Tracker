@@ -53,7 +53,8 @@ describe('the four parts', () => {
     expect(titles()).toEqual(['Trends', 'Your meals']); // every day the same: no chart to say so
 
     tap('pgpart', 'activity');
-    expect(titles()).toEqual(['Steps', 'Strength', 'Workouts']);
+    expect(titles()).toEqual(['Steps']); // workouts and strength have their own place, in Train
+    expect(progress.vProgress()).toContain('data-act="trgo" data-k="progress"');
     tap('pgpart', 'nonsense');
     expect(progress.partOnShow()).toBe('activity');
   });
@@ -64,9 +65,9 @@ describe('the four parts', () => {
     const h = progress.vProgress();
     expect(read(h)).toContain('Weight 80.0 kg −2.0 kg, as a 7-day average');
     expect(read(h)).toContain('Calories 2,000 kcal Average a day, target 2,000');
-    for (const [k, part, says] of [['w', 'body', 'Weigh-ins'], ['p', 'food', 'data-k="p" aria-pressed="true"'], ['s', 'activity', 'Steps'], ['x', 'activity', 'Workouts']]) {
+    for (const [k, part, says] of [['w', 'body', 'Weigh-ins'], ['p', 'food', 'data-k="p" aria-pressed="true"'], ['s', 'activity', 'Steps']]) {
       progress.showPart('over');
-      if (k !== 'x') expect(h).toContain(`data-act="pgopen" data-k="${k}"`);
+      expect(h).toContain(`data-act="pgopen" data-k="${k}"`);
       tap('pgopen', k);
       expect(progress.partOnShow()).toBe(part);
       expect(progress.vProgress()).toContain(says);
@@ -87,7 +88,7 @@ describe('the four parts', () => {
     expect(app.S.weights).toEqual({ '2026-12-15': 83.4, [T]: 82 });
   });
   it('are opened where they are meant from other screens', () => {
-    for (const [f, p] of [['src/main.ts', 'body'], ['src/views/train.ts', 'activity'], ['src/views/checkin.ts', 'over']]) expect(readFileSync(f, 'utf8'), f).toContain(`openProgress('${p}')`);
+    for (const [f, p] of [['src/main.ts', 'body'], ['src/views/checkin.ts', 'over']]) expect(readFileSync(f, 'utf8'), f).toContain(`openProgress('${p}')`);
   });
   it('say something true on the first day', () => {
     app.S.weights = { [T]: 82 };

@@ -142,7 +142,7 @@ describe('the rows to check', () => {
 
 describe('on Train', () => {
   it('has its way in, and says how to get AI logging to who has it not yet', () => {
-    expect(read(train.vTrain())).toContain('Already trained? Tell it what you did, in your own words');
+    expect(read(train.vTrain())).toContain('What did you train? Type it or say it, and the AI logs it');
     expect(train.vTrain()).toContain('data-act="actopen"'); // by hand, as before
     ai.setAiTransport(null);
     act('tellopen');

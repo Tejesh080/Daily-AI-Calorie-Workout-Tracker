@@ -57,7 +57,7 @@ export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: numb
 /** plan: this workout's own exercises as [exercise, sets, reps, rest seconds], given when the workout starts so
  * later programme edits never change it, and replaced when an exercise is swapped, added or removed mid-workout.
  * name, min: another activity (day "other"): what it was and for how many minutes. */
-export interface Session { id: string; day: string; date: string; ex: Record<string, SetRow[]>; plan?: Prescription[]; name?: string; min?: number; t0: number; t1?: number; done: 0 | 1; /** Came from Health Connect, with how far it went and what it burned where that is known. */ hc?: 1; km?: number; kcal?: number }
+export interface Session { id: string; day: string; date: string; ex: Record<string, SetRow[]>; plan?: Prescription[]; name?: string; min?: number; t0: number; t1?: number; done: 0 | 1; /** Came from Health Connect, with how far it went and what it burned where that is known. */ hc?: 1; km?: number; kcal?: number; /** Typed in for an earlier day, until it is saved: nobody is doing it now, so it has no clock and no rest. */ back?: 1 }
 
 /**
  * The meal plan the person started in an earlier version (see State.shop): since when, `own` for one that began empty, `off` for the day it was
@@ -324,6 +324,7 @@ export function cleanSession(id: string, x: unknown): Session | null {
   put(s, 'min', num(x.min));
   put(s, 't1', num(x.t1));
   put(s, 'hc', x.hc === 1 ? 1 : undefined);
+  put(s, 'back', x.back === 1 && !s.done ? 1 : undefined);
   put(s, 'km', num(x.km, 0.1, 1000));
   put(s, 'kcal', num(x.kcal, 1, 20_000));
   if (s.done && !s.plan && s.day !== 'other' && PROG[s.day]) {

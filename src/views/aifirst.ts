@@ -10,6 +10,7 @@ export const CAMERA = I('<path d="M4 8h3l2-2.5h6L17 8h3v11H4Z"/><circle cx="12" 
  */
 export const aiFirst = (describe = 'qdescribe', snap = 'qsnap') =>
   `<div class="qai"><button class="qask" data-act="${describe}"><span class="qi">${PEN}</span><span><b>What did you eat?</b><small>Type it or say it</small></span></button><button class="card qcam" data-act="${snap}">${CAMERA}<b>Photo</b><span class="sr"> of your meal</span></button></div>`;
-/** The same for a workout, on Train. Quieter: there the way to go is Start. */
-export const tellFirst = () =>
-  `<div class="card tellc"><button class="qask tell" data-act="tellopen"><span class="qi">${PEN}</span><span><b>Already trained?</b><small>Tell it what you did, in your own words</small></span></button></div>`;
+/** The same for a workout, on Train, for today or for the day that is looked at. Quieter: there the way to go is Start. It says AI: the
+ *  owner looked for it under that word and did not find it (29 December 2026). */
+export const tellFirst = (day = '') =>
+  `<div class="card tellc"><button class="qask tell" data-act="tellopen"${day && ` data-k="${day}"`}><span class="qi">${PEN}</span><span><b>What did you train?</b><small>Type it or say it, and the AI logs it</small></span></button></div>`;

@@ -1,6 +1,6 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 28 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 29 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
 
@@ -10,7 +10,9 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 **On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `claude/ecstatic-hawking-tj8ocg`.
 
-**Ready, and switched off: "Tell it your workout" on Train.** After training, someone types or says what they did, the AI writes it down as exercises and sets, and they check it before it is saved. The app, the server part, the texts and the tests are done, and the real AI read 40 told workouts three times each without a fault (120 of 120). It is off (`TELL_WORKOUT` in `src/config.ts`) until the owner says yes to three things: the cost, the new paragraph in the privacy policy, and the deploy of `ai-food`. The order is in `docs/superpowers/specs/2026-12-28-tell-your-workout-design.md`, "To switch it on".
+**Built on the branch `claude/vigilant-cerf-y381dw`, waiting for the owner's yes: Train, made again** (owner, 29 December 2026: “It is really hard to use that section … So rework completely on this section”). Three parts (Workouts, Progress, Exercises), every day can be opened and shows everything that was done, a search on the first screen, a workout put together from it, logging for earlier days, “Do it again”, and the progress of training inside Train. Design: `docs/superpowers/specs/2026-12-29-train-rework-design.md`; rules: the last ones in `docs/rules/training.md`. Not tried on a real phone yet.
+
+**Ready, and switched off: "Tell it your workout" on Train.** The owner looked for it on 29 December 2026 and could not find it, because it is off; its card now says that the AI logs it. After training, someone types or says what they did, the AI writes it down as exercises and sets, and they check it before it is saved. The app, the server part, the texts and the tests are done, and the real AI read 40 told workouts three times each without a fault (120 of 120). It is off (`TELL_WORKOUT` in `src/config.ts`) until the owner says yes to three things: the cost, the new paragraph in the privacy policy, and the deploy of `ai-food`. The order is in `docs/superpowers/specs/2026-12-28-tell-your-workout-design.md`, "To switch it on".
 
 **Two small decisions on Train wait for the owner:**
 - A tick with nothing typed: log last time's reps, so one tap is enough on a day like the last one. Recommended.

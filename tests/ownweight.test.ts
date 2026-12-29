@@ -1,3 +1,4 @@
+import { findMoves } from '../src/exsearch';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
 import { MORE_EX } from '../src/data/moves';
@@ -13,10 +14,11 @@ import { progressAll } from './progressall';
 // people to take "the next dumbbell" for calf raises and to put "a plate on your back" in a wall sit, said "No new
 // bests" after more push-ups than ever, and its exercises were missing wherever only the gym list was read.
 
-let train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
+let wideOpen: typeof import('./wideopen').wideOpen, train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: () => {} });
   train = await import('../src/views/train');
+  ({ wideOpen } = await import('./wideopen'));
   progress = await import('../src/views/progress');
   vi.unstubAllGlobals();
 });
@@ -37,7 +39,7 @@ const card = (plan: NonNullable<Session['plan']>, k: string, kg: number | '' = '
   const s: Session = { id: 'now', day: 'HA', date: t, name: 'Home A', plan, t0: Date.now(), done: 0, ex: Object.fromEntries(plan.map((x) => [x[0], open(x[1], x[0] === k ? kg : '')])) };
   S.lifts.now = s;
   S.active = 'now';
-  const h = train.vSession(s);
+  const h = wideOpen(s);
   return h.slice(h.indexOf(`id="ex-${k}"`)).split(/<div class="ex(?: [a-z ]+)?" id=/)[0];
 };
 
@@ -136,7 +138,7 @@ describe('Strength on Progress', () => {
   it('leaves holds out: a plank with a plate is no lift', async () => {
     const p: Session['plan'] = [['plank', 1, '30-45 s', 45], ['bench', 1, '5-8', 150]];
     S.lifts = { a: past('a', 1, p, { plank: sets(1, 10, 45), bench: sets(1, 60, 8) }) };
-    expect(progress.liftChoices().map((c) => c.k)).toEqual(['bench']);
+    expect((await import('../src/views/trainprogress')).liftChoices().map((c) => c.k)).toEqual(['bench']);
     expect((await import('../src/history')).liftHistory('plank')).toEqual([]);
   });
   it('is not shown to people who train at home or walk while no weight was lifted', () => {
@@ -168,14 +170,19 @@ describe('the exercises to choose from', () => {
     expect(Object.keys(LIB)).toEqual([...Object.keys(EX), ...Object.keys(HOME_EX), ...Object.keys(MORE_EX)]);
     expect(alternatives('pushup')).toContain('bench');
     expect(alternatives('bench')).toContain('pushup');
-    const h = train.exchangeSheet(past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) }), 'pushup').body;
-    for (const k of ['chairdip', 'superman', 'wallsit', 'bench']) expect(h, k).toContain(`data-k="${k}"`);
-    expect(h).toContain('<b>Chair dip</b>');
+    const w = past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) });
+    S.lifts = { a: w };
+    S.active = 'a';
+    const h = train.exchangeSheet(w, 'pushup').body;
+    expect(h).toContain('data-k="bench"'); // the same muscles stand first
+    const all = findMoves({ q: '', g: '', gear: '' });
+    for (const k of ['chairdip', 'superman', 'wallsit', 'bench']) expect(all, k).toContain(k);
+    expect(LIB.chairdip.n).toBe('Chair dip');
   });
   it('start with the ones that need no equipment for people who train at home', () => {
     S.prefs.move = 'home';
-    const h = train.exchangeSheet(past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) }), null).body;
-    expect(h.indexOf('data-k="superman"')).toBeLessThan(h.indexOf('data-k="squat"'));
+    const all = findMoves({ q: '', g: '', gear: '' }, new Map(), true);
+    expect(all.indexOf('superman')).toBeLessThan(all.indexOf('squat'));
     expect(alternatives('bwsquat', ['chair'])[0]).toBe('revlunge');
     expect(alternatives('squat')[0]).toBe('legpress');
   });

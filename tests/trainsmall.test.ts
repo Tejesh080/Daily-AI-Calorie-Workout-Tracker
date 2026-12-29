@@ -44,6 +44,8 @@ beforeEach(() => {
   app.setState(s);
 });
 const tap = (a: string, k = '') => ACT[a](k, {} as HTMLElement, {} as Event);
+/** Types in the search box of the list of exercises. */
+const type = (name: string) => void (train.pickPlace.f.q = name);
 const t = today();
 const set = (kg: number | '', r: number | '', ok: 0 | 1 = 0): SetRow => ({ kg, r, ok });
 const open = (ex: Session['ex'], o: Partial<Session> = {}): Session => {
@@ -159,8 +161,7 @@ describe('plates', () => {
 
 describe('swapping an exercise for one typed in', () => {
   const form = (name: string) => {
-    vi.stubGlobal('FormData', class { get = () => name; });
-    app.FORMS.exown({} as HTMLFormElement);
+    tap('exown', name);
   };
   beforeEach(() => {
     vi.useFakeTimers();
@@ -175,7 +176,9 @@ describe('swapping an exercise for one typed in', () => {
     tap('exchg', 'bench');
     form('Cable swim');
     expect(Object.keys(s.ex).sort()).toEqual(['bench', 'row']);
+    type('Cable swim');
     expect(train.exchangeSheet(s, 'bench').body).toContain('>Tap again to swap and delete 2 done sets</button>');
+    type('');
     vi.advanceTimersByTime(app.ARM_MIN_MS);
     form('Cable swim');
     expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable swim']);

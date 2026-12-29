@@ -5,7 +5,7 @@ import { moveOf, touched, workoutDays, type DayLog, type Entry, type Move, type 
 import { addDays, cut, iso, parseDate, uid } from './util';
 import { planFor, scalePlanDay, type PlanMeal } from './data/plan';
 import { OLD_NAMES, PROG, blocks, canDo, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
-import { cleanName, exOf, planOf, programme } from './session';
+import { cleanName, exOf, loggedBack, planOf, programme } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
 import { byMeal, freshDishes, mealLines, type MealLine } from './dish';
@@ -262,10 +262,10 @@ export function trainedLine(d: string): string {
 
 /**
  * The ticked sets of an exercise in the last workout that had any. `of` is the workout they are for and never counts
- * itself; for a finished one, opened again to fix it, only the workouts before it do.
+ * itself; for a finished one, opened again to fix it, and for one typed in for an earlier day, only the workouts before it do.
  */
 export function lastSets(k: string, of?: Session) {
-  let before = !of?.done;
+  let before = !of?.done && !(of && loggedBack(of));
   for (const s of sessions()) {
     if (s.id === of?.id) {
       before = true;
@@ -354,6 +354,16 @@ export function reopenSession(id: string): boolean {
   return true;
 }
 
+/** Moves a finished workout that was logged on the wrong day, with its clock. False for a day it is on already. */
+export function moveSession(s: Session, date: string): boolean {
+  if (!s.done || s.date === date) return false;
+  const by = parseDate(date).getTime() - parseDate(s.date).getTime();
+  s.date = date;
+  s.t0 += by;
+  if (s.t1 != null) s.t1 += by;
+  return true;
+}
+
 /** Closes a finished workout that was opened to fix it (Train was left, or another workout starts). True when one was. */
 export function leavePast(): boolean {
   if (!S.active || inProgress()) return false;
@@ -363,7 +373,10 @@ export function leavePast(): boolean {
 
 /** Marks a workout finished, keeping the name and exercises it was done with so later edits never change it. */
 export function finishSession(s: Session, now = Date.now()) {
-  if (!s.done) s.t1 ??= now; // one opened to fix it ended when it ended, or nobody knows when
+  if (loggedBack(s)) {
+    s.t0 = parseDate(s.date).getTime() + 12 * 3600e3; // nobody knows when that day it was, or for how long
+    delete s.back;
+  } else if (!s.done) s.t1 ??= now; // one opened to fix it ended when it ended, or nobody knows when
   s.done = 1;
   if (s.day !== 'other') {
     s.name ??= sessionName(s);

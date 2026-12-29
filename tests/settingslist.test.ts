@@ -167,8 +167,8 @@ describe('the way back', () => {
   it('is the same with the phone’s own button', () => {
     expect(backAction({ sheetOpen: false, tab: 'settings', from: 'train', inside: true })).toBe('inside');
     const main = readFileSync('src/main.ts', 'utf8');
-    expect(main).toContain("inside: tab === 'settings' ? !!inner() : mealsInside()");
-    expect(main).toContain("goInside: () => (tab === 'settings' ? go('settings') : void mealsBack())");
+    expect(main).toContain("inside: tab === 'settings' ? !!inner() : tab === 'train' ? trainInside() : mealsInside()");
+    expect(main).toContain("goInside: () => (tab === 'settings' ? go('settings') : tab === 'train' ? trainBack() : void mealsBack())");
   });
   it('stays in the part when the browser’s Back only closes a sheet', () => {
     const put = vi.fn();

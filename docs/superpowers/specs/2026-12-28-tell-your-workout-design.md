@@ -8,7 +8,7 @@ Logging sets while training is the best way, and many people do not do it: they 
 
 ## How it goes
 
-1. **Train**, under the next workout: "Already trained? Tell it what you did, in your own words". It is quieter than Start, because logging as you go is better. "Log a walk or sport" stays further down.
+1. **Train**, under the next workout: "What did you train? Type it or say it, and the AI logs it". It is quieter than Start, because logging as you go is better. "Log a walk or sport" stays further down.
 2. **What did you do?** Today, yesterday or another day, a box to type in or say it with the keyboard's mic, and three examples.
 3. **Check your workout.** The sets and kilos in all, which workout of the plan it was (guessed from the exercises, one tap to change, or "Not from my plan"), each exercise with its picture and sets, walks and sports with their minutes, and a box to tell the AI what to change.
 4. **Save** makes it a finished workout with its summary and personal bests. A walk becomes an activity.

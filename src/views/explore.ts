@@ -10,7 +10,7 @@ import { faceOf, picOf } from './dishpic';
 import { dishRing, ringKey } from './emblems';
 import { searchFoods } from './food';
 import { dishPlus, goSvg, ofToday, sidesOf } from './menudish';
-import { seg } from './statblock';
+import { pickPill, seg } from './statblock';
 import { slotNow } from './today';
 
 // Explore, the first part of Meals: finding a dish. One meal at a time, the one of this hour first: a few dishes that fit
@@ -61,7 +61,6 @@ const dietLabel = () => DIETS.find((d) => d.v === dietOf(S.profile ?? {}))!.labe
 const dietWord = () => (dietLabel() === 'Jain' ? 'Jain' : dietLabel().toLowerCase());
 /** Two sliders: how someone eats is set there, and which foods they leave out. */
 const tuneSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8H11M17 8h3.5M3.5 16H7M13 16h7.5"/><circle cx="14" cy="8" r="3"/><circle cx="10" cy="16" r="3"/></svg>';
-const downSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 // ---------- a dish as it is shown ----------
 /** How much of a dish that fits only in part: "215 g". */
@@ -199,14 +198,10 @@ function listed(): MenuDish[] {
   if (L.of === 'protein' || L.of === 'kcal') return sortDishes(quarter(L.of, meals), L.sort);
   return sortDishes(inMeal(kindOf(L.of) ? ofKind(L.of.slice(2)) : menu()), L.sort);
 }
-/** One of the two choices over a list: a pill with the phone's own list of choices behind it. */
-function pick(id: string, name: string, items: [string, string][], on: string) {
-  return `<span class="chip pickp"><span aria-hidden="true">${items.find(([k]) => k === on)![1]}</span>${downSvg}<select id="${id}" aria-label="${name}">${items.map(([k, l]) => `<option value="${k}"${k === on ? ' selected' : ''}>${l}</option>`).join('')}</select></span>`;
-}
 export function vDishes() {
   const ds = listed(),
     lists: [string, string][] = [...Object.entries(LIST), ...KINDS.filter((x) => L.of === `k:${x.k}` || ofKind(x.k).length).map((x): [string, string] => [`k:${x.k}`, x.label])];
-  return `<section class="wrap meals"><h2 class="sr">Dishes</h2><div class="xpicks">${pick('dxmeal', 'Meal', [['', 'Any meal'], ...SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]])], L.meal)}${pick('dxof', 'Which dishes', lists, L.of)}${pick('dxsort', 'Order', [['protein', 'Most protein'], ['kcal', 'Fewest calories']], L.sort)}</div>
+  return `<section class="wrap meals"><h2 class="sr">Dishes</h2><div class="xpicks">${pickPill('dxmeal', 'Meal', [['', 'Any meal'], ...SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]])], L.meal)}${pickPill('dxof', 'Which dishes', lists, L.of)}${pickPill('dxsort', 'Order', [['protein', 'Most protein'], ['kcal', 'Fewest calories']], L.sort)}</div>
   ${rows(ds.slice(0, L.n), L.sort, { slot: L.meal || undefined, mixed: !L.meal })}${ds.length ? '' : `<div class="xnone"><p>${L.of === 'fit' ? 'No dish is small enough for what is left of today.' : 'No dish here with what you eat and leave out.'}</p><div class="row"><button class="ghost" data-act="dishes" data-k="${L.of === 'fit' ? `kcal ${L.meal}` : 'all'}">${L.of === 'fit' ? 'See lighter dishes' : 'See all dishes'}</button></div></div>`}${more(ds.length, L.n, 'dxmore')}${healthNote}</section>`;
 }
 /** The list's name and one line that is true of every dish in it, whatever is chosen above it. */

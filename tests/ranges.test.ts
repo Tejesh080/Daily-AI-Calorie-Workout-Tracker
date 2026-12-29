@@ -4,8 +4,8 @@ import { defaultState, migrate, type Session, type SetRow } from '../src/state';
 import { PLANS, PROG, canDo, isTimed, planProgramme, topOfRange, type PlanId, type Prescription } from '../src/data/workouts';
 import { progAddExercise, progSetPrescription, progSwapExercise, programme } from '../src/logic';
 import { addExercise, customKey, planOf, restText, sessionProgress, setText, setsText, swapExercise } from '../src/session';
-import { pastSets } from '../src/views/progress';
-import { vSession, vTrain } from '../src/views/train';
+import { pastSets } from '../src/views/pastworkout';
+import { vSession, sessSheet } from '../src/views/train';
 
 // What a person can type as a rep range. Found on 22 December 2026: anything ending in "s" was taken for seconds, so
 // "8-12 reps" lost its kilos and bests, "30-45 sec" was counted in reps, and five sets of "5" saved as 60 kg × 0.
@@ -58,8 +58,8 @@ describe('a rep range as typed', () => {
   });
   it('never reaches the page as code', () => {
     progSetPrescription('UA', 'bench', 4, '8 a <img src=x>', 90);
-    expect(vTrain()).not.toContain('<img src=x');
-    expect(vTrain()).toContain('&lt;img src=x');
+    expect(sessSheet('UA').body).not.toContain('<img src=x');
+    expect(sessSheet('UA').body).toContain('&lt;img src=x');
   });
 });
 

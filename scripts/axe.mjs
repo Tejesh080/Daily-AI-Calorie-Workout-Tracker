@@ -3,7 +3,7 @@
 //
 //   npm run build && npx vite preview --port 4173 &
 //   npm i --no-save axe-core          # not a dependency of the app
-//   node scripts/axe.mjs [http://localhost:4173]
+//   node scripts/axe.mjs [http://localhost:4173] [train]     # the second word: only the screens of that name
 //
 // Playwright is the one installed on the machine (NODE_PATH=$(npm root -g) if it is not found).
 // Exits 1 when anything is found, and prints each rule with the elements that break it.
@@ -14,6 +14,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const axeSrc = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const BASE = process.argv[2] || 'http://localhost:4173';
+const ONLY = process.argv[3] ?? '';
 
 // A new profile, so the welcome screen is skipped. Everything else starts empty and is filled in through the app.
 const seed = {
@@ -50,10 +51,15 @@ const STEPS = [
   { name: 'saved', go: '#meals', prep: part('saved') },
   { name: 'a saved dish', go: '#meals', open: '[data-act="ownopen"] >> nth=0', close: true },
   { name: 'train', go: '#train' },
+  { name: 'train, a day before', go: '#train', prep: async (p) => { await p.click('[data-act="trday"] >> nth=4'); await p.waitForTimeout(400); } },
+  ...['progress', 'moves'].map((k) => ({ name: `train, ${k}`, go: '#train', prep: async (p) => { await p.click(`[data-act="trpart"][data-k="${k}"]`); await p.waitForTimeout(400); } })),
+  { name: 'an exercise and its sets', go: '#train', prep: async (p) => { await p.click('[data-act="exmus"] >> nth=0'); await p.waitForTimeout(400); }, open: '[data-act="exshow"] >> nth=0', then: async (p) => { await p.click('[data-act="expart"] >> nth=1'); await p.waitForTimeout(400); }, close: true },
+  { name: 'find an exercise sheet', go: '#train', prep: async (p) => { await p.click('[data-act="trpart"][data-k="day"]'); await p.waitForTimeout(300); }, open: '[data-act="picknew"]', then: async (p) => { await p.fill('#sheet [data-exq]', 'bench'); await p.waitForTimeout(400); await p.click('#sheet [data-act="exto"] >> nth=0'); await p.waitForTimeout(300); }, close: true },
+  { name: 'a workout of the plan sheet', go: '#train', open: '[data-act="sess"] >> nth=1', close: true },
   { name: 'workout', go: '#train', prep: async (p) => { await p.click('[data-act="start"]'); await p.waitForTimeout(400); } },
   { name: 'workout, set ticked', go: '#train', prep: async (p) => { await p.click('.chk[data-act="tickset"] >> nth=0'); await p.waitForTimeout(300); } },
   { name: 'change exercise sheet', go: '#train', open: '[data-act="exchg"] >> nth=0', close: true },
-  { name: 'programme editor', go: '#train', prep: async (p) => { await p.evaluate(() => (location.hash = '#progress')); await p.waitForTimeout(300); await p.evaluate(() => (location.hash = '#train')); await p.waitForTimeout(400); }, open: '[data-act="progedit"] >> nth=0', close: true, optional: true },
+  { name: 'programme editor', go: '#train', prep: async (p) => { await p.evaluate(() => (location.hash = '#progress')); await p.waitForTimeout(300); await p.evaluate(() => (location.hash = '#train')); await p.waitForTimeout(400); }, open: '[data-act="sess"] >> nth=0', then: async (p) => { await p.click('#sheet [data-act="progedit"]'); await p.waitForTimeout(500); }, close: true, optional: true },
   { name: 'progress', go: '#progress' },
   ...['body', 'food', 'activity'].map((k) => ({ name: `progress, ${k}`, go: '#progress', prep: async (p) => { await p.click(`[data-act="pgpart"][data-k="${k}"]`); await p.waitForTimeout(400); } })),
   { name: 'measurements sheet', go: '#progress', prep: async (p) => { await p.click('[data-act="pgpart"][data-k="body"]'); await p.waitForTimeout(400); }, open: '[data-act="tapeopen"] >> nth=0', close: true },
@@ -82,10 +88,11 @@ async function look(dark) {
     [JSON.stringify(seed), dark],
   );
   const p = await ctx.newPage();
+  p.setDefaultTimeout(5000); // a button that is not there is a fault to say, not to wait for
   p.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   await p.goto(BASE + '/#today');
   await p.waitForTimeout(900);
-  for (const s of STEPS) {
+  for (const s of STEPS.filter((s) => s.go.includes(ONLY) || s.name.includes(ONLY))) {
     if (!(await p.evaluate((h) => location.hash === h, s.go))) {
       await p.evaluate((h) => (location.hash = h), s.go);
       await p.waitForTimeout(500);
@@ -101,7 +108,8 @@ async function look(dark) {
       if (s.then) await s.then(p);
     } catch (e) {
       total++; // a screen that was not looked at is no screen without faults
-      console.log(`  ${dark ? 'dark' : 'light'} / ${s.name}: could not open (${e.message.split('\n')[0]})`);
+      console.log(`  ${dark ? 'dark' : 'light'} / ${s.name}: could not open (${e.message.split('\n').slice(0, 4).join(' ')})`);
+      await p.keyboard.press('Escape'); // or its sheet lies over every screen after it
       continue;
     }
     // A message half-way through fading out has next to no contrast: look once nothing moves.

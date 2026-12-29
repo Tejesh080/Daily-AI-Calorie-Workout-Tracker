@@ -4,7 +4,7 @@ import { sessions } from './logic';
 import { customKey } from './session';
 
 /** Common names in other apps, and in people's own words, for the exercises this app knows. */
-const ALIAS: Record<string, string> = Object.fromEntries(
+export const ALIAS: Record<string, string> = Object.fromEntries(
   Object.entries({
     bench: ['bench press (barbell)', 'bench press', 'barbell bench press', 'flat barbell bench press'],
     incline: ['incline bench press (dumbbell)', 'incline dumbbell bench press', 'incline press (dumbbell)'],

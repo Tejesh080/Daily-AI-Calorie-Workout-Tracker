@@ -209,7 +209,7 @@ const settled = (m: TellMove) => void Object.assign(m, { worked: 0, unit: false 
 const at = (k: string) => T.moves[+k.split('|')[0]];
 
 act({
-  tellopen: () => (aiReady() ? openTell() : openPro(null, 'workout')),
+  tellopen: (k) => (aiReady() ? openTell(k || today()) : openPro(null, 'workout')),
   tellex(k) {
     T.text = EXAMPLES[+k];
     renderSheet();
