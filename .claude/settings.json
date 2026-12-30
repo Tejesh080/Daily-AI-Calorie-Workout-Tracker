@@ -1,0 +1,10 @@
+{
+  "permissions": { "deny": ["mcp__Firecrawl"] },
+  "hooks": {
+    "SessionStart": [{
+      "matcher": "startup|resume",
+      "hooks": [{ "type": "command",
+        "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/setup_crawl4ai.sh" }]
+    }]
+  }
+}
