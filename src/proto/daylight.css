@@ -1,0 +1,35 @@
+/* The prototype "daylight" (src/proto/daylight.ts), on with ?look=daylight. Every rule stands under .look-daylight. */
+.look-daylight{--tint:var(--bg);--sh:color-mix(in srgb,light-dark(#3C3624,#000),var(--tint) 4%)}
+.look-daylight[data-sky=morning]{--tint:var(--carb)}
+.look-daylight[data-sky=evening]{--tint:var(--fat)}
+/* The sky: the page's own colour with 6% of the hour in it, over the top 45% of the screen. The night is the page 4% darker. */
+.look-daylight .psky{position:fixed;top:0;left:0;right:0;height:45%;z-index:-1;pointer-events:none;opacity:0}
+.look-daylight body[data-tab=today] .psky{opacity:1}
+.look-daylight .psky.morning{background:radial-gradient(130% 100% at 22% 0,color-mix(in srgb,var(--bg),var(--carb) 6%) 30%,rgba(127,127,127,0))}
+.look-daylight .psky.evening{background:radial-gradient(130% 100% at 78% 0,color-mix(in srgb,var(--bg),var(--fat) 6%) 30%,rgba(127,127,127,0))}
+.look-daylight .psky.night{height:100%;background:rgba(0,0,0,.04)}
+/* Each meal is a card: a hair of light along the top edge, a near shadow and a far one. */
+.look-daylight .diary{display:grid;gap:8px;margin-top:12px}
+.look-daylight .dmeal{padding:5px 10px 5px 8px;border-radius:var(--r);background:var(--gl-card)}
+.look-daylight .dmeal+.dmeal{border-top:0}
+.look-daylight .dmt{min-height:58px;padding:0}
+.look-daylight .dmeal .mfoods{margin-top:2px}
+.look-daylight.tight .dmeal{padding-left:5px;padding-right:5px}
+.look-daylight.tight.hugetext .dmh{gap:0}
+.look-daylight.tight.hugetext .dmt{column-gap:4px}
+.look-daylight .dmeal .swtip{margin:2px 6px 10px}
+.look-daylight .mface{border-radius:calc(var(--r) - 9px)}
+.look-daylight .habits{margin-top:8px}
+.look-daylight .dmeal,.look-daylight .habits,.look-daylight .mt,.look-daylight .ml{box-shadow:inset 0 1px 0 light-dark(#FFFFFF,rgba(255,255,255,.1)),0 1px 2px color-mix(in srgb,var(--sh) 12%,transparent),0 14px 26px -18px color-mix(in srgb,var(--sh) 38%,transparent)}
+/* Micronutrients: the level is a line along the foot of a tile, and what is reached has a lime dot with a tick. */
+.look-daylight .mt{border-color:transparent;padding-bottom:12px}
+.look-daylight .mt i:not(.pline):not(.pdot){display:none}
+.look-daylight .mt .pline{z-index:0;top:auto;right:auto;bottom:0;left:0;height:3px;background:var(--jar);transition:none;transform-origin:0 50%}
+.look-daylight .mt.ok{border-color:transparent;background:var(--card);color:var(--ink)}
+.look-daylight .mt.ok small{color:var(--okc);font-weight:var(--wm)}
+.look-daylight .mt .pdot{z-index:0;top:8px;right:8px;bottom:auto;left:auto;display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--v-lime);transform:none;transition:none}
+.look-daylight .mt .ptk{width:10px;height:10px;margin:0;stroke:var(--v-ink);stroke-width:4}
+.look-daylight .mts.named .pdot{top:7px;right:6px}
+/* The long names (Magnesium, Phosphorus) reach the corner with larger text and on a narrow phone. The tick then stands under the sign of the mineral. */
+.look-daylight .mts.named .mt .pdot{right:auto;left:clamp(13px,calc(100% - 20px - (var(--ts,1) - 1)*9999px),calc(100% - 20px));top:clamp(7px,calc(7px + (var(--ts,1) - 1)*9999px),calc(100% - 19px))}
+@media (max-width:340px){.look-daylight .mts.named .mt .pdot{left:13px;top:calc(100% - 19px)}}
