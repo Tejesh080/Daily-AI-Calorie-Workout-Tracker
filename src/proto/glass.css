@@ -1,0 +1,39 @@
+/* The prototype "glass" (src/proto/glass.ts), on with ?look=glass. Every rule stands under .look-glass.
+   The picture behind the cards is blurred already, so a thin fill reads as frosted glass. There is no backdrop-filter in this file. */
+.look-glass{--pane:light-dark(rgba(251,250,246,.72),rgba(24,25,26,.6));--rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.16));--rimlow:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.08))}
+.look-glass[data-theme=dark]{--pdark:1}
+@media (prefers-color-scheme:dark){.look-glass:not([data-theme=light]){--pdark:1}}
+.look-glass .pfood{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0}
+.look-glass body[data-tab=today] .pfood{opacity:.35}
+.look-glass .dmeal,.look-glass .habits,.look-glass .mt,.look-glass .ml{border:1px solid var(--rimlow);background:var(--pane);box-shadow:inset 0 1px 0 var(--rim),0 12px 24px -20px light-dark(rgba(60,54,36,.4),#000)}
+.look-glass .dmeal,.look-glass .habits,.look-glass .ml,.look-glass .mt{--mute:light-dark(#403F39,#CFCEC6)}
+.look-glass .diary{display:grid;gap:7px;margin-top:12px}
+.look-glass .dmeal{padding:4px 9px 4px 7px;border-radius:var(--r)}
+.look-glass .dmeal+.dmeal{border-top:1px solid var(--rimlow)}
+.look-glass .dmt{min-height:58px;padding:0}
+.look-glass .dmeal .mfoods{margin-top:2px}
+.look-glass.tight .dmeal{padding-left:5px;padding-right:5px}
+.look-glass.tight.hugetext .dmh{gap:0}
+.look-glass.tight.hugetext .dmt{column-gap:4px}
+.look-glass .dmeal .swtip{margin:2px 6px 10px}
+.look-glass .mface{border-radius:calc(var(--r) - 9px)}
+.look-glass .habits{margin-top:7px}
+.look-glass .dmeal .radd,.look-glass .habits .radd,.look-glass .wkpick{border-color:var(--rimlow);background:var(--pane)}
+/* Soft glass gives under the finger and comes back. */
+.look-glass .dmeal,.look-glass .mt,.look-glass .ml,.look-glass .dmeal .radd{transition:transform 200ms var(--bouncy)}
+.look-glass .dmeal:has(.dmt:active),.look-glass .mt:active,.look-glass .ml:active{transform:scale(.97);transition-duration:80ms}
+.look-glass .dmt:active{opacity:1}
+/* Micronutrients on the same picture. A jar fills from its foot; the surface of a full one has a line of lime. */
+.look-glass .pfood2{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;opacity:.35}
+.look-glass .psheet>.sheet-p{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none}
+.look-glass .psheet .sheet-h,.look-glass .psheet .sheet-b{position:relative}
+.look-glass .mt i:not(.pjar){display:none}
+.look-glass .mt .pjar{top:auto;height:0;background:var(--jar);transition:none;transform-origin:50% 100%}
+.look-glass .mt.ok{border-color:var(--rimlow);background:var(--pane);color:var(--ink)}
+.look-glass .mt small,.look-glass .mt.ok small{color:var(--ink)}
+.look-glass .mt.ok .pjar{border-top:2px solid var(--v-lime)}
+.look-glass .mt .ptk{position:absolute;top:9px;right:8px;width:15px;height:15px;margin:0;stroke:var(--okc);stroke-width:3.2}
+@media (prefers-reduced-transparency:reduce){.look-glass{--pane:var(--card);--rimlow:var(--line)}.look-glass .pfood,.look-glass .pfood2{display:none}}
+/* The long names (Magnesium, Phosphorus) reach the corner with larger text and on a narrow phone. The tick then stands under the sign of the mineral. */
+.look-glass .mts.named .mt .ptk{right:auto;left:clamp(13px,calc(100% - 23px - (var(--ts,1) - 1)*9999px),calc(100% - 23px));top:clamp(9px,calc(9px + (var(--ts,1) - 1)*9999px),calc(100% - 20px))}
+@media (max-width:340px){.look-glass .mts.named .mt .ptk{left:13px;top:calc(100% - 20px)}}

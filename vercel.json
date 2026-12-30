@@ -6,7 +6,8 @@
   "outputDirectory": "dist",
   "git": {
     "deploymentEnabled": {
-      "audit/**": false
+      "audit/**": false,
+      "proto/**": false
     }
   },
   "redirects": [
