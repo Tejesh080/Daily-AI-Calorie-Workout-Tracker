@@ -1,0 +1,121 @@
+/* Shared by the three prototypes: the stage, and what every screen reader and keyboard needs. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  letter-spacing: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+h1,
+h2,
+p {
+  margin: 0;
+  font-weight: inherit;
+}
+h1:focus,
+h2:focus {
+  outline: none;
+}
+[hidden] {
+  display: none !important;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#room {
+  height: 100%;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+}
+/* On a phone the stage is the screen. Anywhere wider it is a phone-shaped window in a quiet room. */
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+  container-type: size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+@media (min-width: 540px) {
+  #stage {
+    height: min(100% - 48px, 860px);
+    width: auto;
+    aspect-ratio: 393 / 852;
+    border-radius: 44px;
+  }
+}
+.ln {
+  display: block;
+  overflow: hidden;
+  overflow: clip;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.li {
+  display: block;
+}
+/* A list of the steps for looking at one of them on its own; only where there is room beside the phone. */
+#jump {
+  display: none;
+}
+@media (min-width: 900px) and (min-height: 440px) {
+  #jump {
+    position: fixed;
+    left: calc(50% + min(50vh - 24px, 430px) * 0.4613 + 44px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    gap: 2px;
+    justify-items: start;
+  }
+  #jump button {
+    min-height: 34px;
+    padding: 4px 0;
+    font-size: 15px;
+    opacity: 0.62;
+  }
+  #jump button:hover,
+  #jump button[aria-current] {
+    opacity: 1;
+  }
+}

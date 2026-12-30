@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Titanium onboarding</title>
+    <meta name="claude:search" content="A launch screen and onboarding prototype for a calorie and workout tracker. Everything is cut out of one plate of brushed titanium that takes on its real heat colours, gold, violet and blue, where it is touched. Numbers melt from one into the next, every step sends a wave of heat over the metal, and the daily target ends in a weld in three colours for protein, carbs and fat." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @include ../shared/base.css -->
+    <!-- @include style.css -->
+  </head>
+  <body>
+    <div id="room">
+      <div id="stage" data-on="launch">
+        <canvas id="plate" aria-hidden="true"></canvas>
+
+        <main>
+          <section data-step="launch">
+            <h1 class="mark"><span data-cut>Cals</span> <span data-cut class="and">and</span> <span data-cut>Reps</span></h1>
+          </section>
+
+          <section data-step="welcome" hidden>
+            <p class="name">Cals and Reps</p>
+            <div class="foods" aria-hidden="true">
+              <button tabindex="-1"><span data-cut data-to="126">Dal</span></button>
+              <button tabindex="-1"><span data-cut data-to="73">Roti</span></button>
+              <button tabindex="-1"><span data-cut data-to="55">Chai</span></button>
+            </div>
+            <h2 class="line">See the calories in your dal, roti and chai.</h2>
+            <p class="sub">Write down what you eat and train. It’s free, and once you’re in it works without internet.</p>
+            <button class="go google" data-next>
+              <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z" /><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.8 24c0-1.6.3-3.1.8-4.6l-8-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z" /></svg>
+              <span>Continue with Google</span>
+            </button>
+          </section>
+
+          <section data-step="sex" hidden>
+            <h2 class="head">Are you male or female?</h2>
+            <p class="sub">Your calorie target depends on it.</p>
+            <div class="words" role="group" aria-label="Male or female">
+              <button data-v="m" aria-pressed="false"><span data-cut>Male</span></button>
+              <button data-v="f" aria-pressed="false"><span data-cut>Female</span></button>
+            </div>
+            <button class="go" data-next disabled><span>Continue</span></button>
+          </section>
+
+          <section data-step="age" hidden>
+            <h2 class="head">How old are you?</h2>
+            <div class="spot"></div>
+            <p class="val"></p>
+            <div class="drag"></div>
+            <div class="fine"><button data-n="-1" aria-label="One year less">−</button><p class="hint">Drag to change</p><button data-n="1" aria-label="One year more">+</button></div>
+            <button class="go" data-next><span>Continue</span></button>
+          </section>
+
+          <section data-step="height" hidden>
+            <h2 class="head">How tall are you?</h2>
+            <div class="spot"></div>
+            <p class="val"></p>
+            <p class="under"><span>cm</span><span id="feet">5 ft 7 in</span></p>
+            <div class="drag"></div>
+            <div class="fine"><button data-n="-1" aria-label="1 cm less">−</button><p class="hint">Drag to change</p><button data-n="1" aria-label="1 cm more">+</button></div>
+            <button class="go" data-next><span>Continue</span></button>
+          </section>
+
+          <section data-step="weight" hidden>
+            <h2 class="head">What do you weigh now?</h2>
+            <div class="spot"></div>
+            <p class="val"></p>
+            <p class="under">kg</p>
+            <div class="drag"></div>
+            <div class="fine"><button data-n="-1" aria-label="Half a kilo less">−</button><p class="hint">Drag to change</p><button data-n="1" aria-label="Half a kilo more">+</button></div>
+            <button class="go" data-next><span>Continue</span></button>
+          </section>
+
+          <section data-step="goal" hidden>
+            <h2 class="head">What would you like to weigh?</h2>
+            <div class="spot"></div>
+            <p class="val"></p>
+            <p class="under" aria-live="polite"><b>8 kg</b> <span>to lose</span></p>
+            <div class="drag"></div>
+            <div class="fine"><button data-n="-1" aria-label="Half a kilo less">−</button><p class="hint">Drag to change</p><button data-n="1" aria-label="Half a kilo more">+</button></div>
+            <button class="go" data-next><span>Continue</span></button>
+          </section>
+
+          <section data-step="week" hidden>
+            <h2 class="head">What is your normal week?</h2>
+            <div class="rows" role="group" aria-label="Your normal week"></div>
+            <button class="go" data-next disabled><span>Continue</span></button>
+          </section>
+
+          <section data-step="food" hidden>
+            <h2 class="head">What do you eat?</h2>
+            <div class="rows giant" role="group" aria-label="What you eat"></div>
+            <button class="go" data-next disabled><span>Continue</span></button>
+          </section>
+
+          <section data-step="target" hidden>
+            <h2 class="tiny">Your daily target</h2>
+            <div class="spot total"></div>
+            <p class="val"></p>
+            <p class="unit">calories a day</p>
+            <div class="spot seam"></div>
+            <dl class="split">
+              <div><dt>Protein</dt><dd><b id="gP">0</b><span> g</span></dd></div>
+              <div><dt>Carbs</dt><dd><b id="gC">0</b><span> g</span></dd></div>
+              <div><dt>Fat</dt><dd><b id="gF">0</b><span> g</span></dd></div>
+            </dl>
+            <div class="pace" role="group" aria-label="Weight to lose a week"></div>
+            <p class="when" aria-live="polite"></p>
+            <button class="go" id="start"><span>Start</span></button>
+          </section>
+        </main>
+        <header class="bar">
+          <button id="back" aria-label="Back"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M20 12H4.8M11 5.6 4.6 12l6.4 6.4" fill="none" stroke="currentColor" stroke-width="2.8" /></svg></button>
+          <p id="count"></p>
+        </header>
+        <p id="say" class="sr" aria-live="polite"></p>
+      </div>
+    </div>
+    <nav id="jump" aria-label="Look at one step"></nav>
+    <!-- @include ../shared/core.js -->
+    <!-- @include scene.js -->
+    <!-- @include app.js -->
+  </body>
+</html>

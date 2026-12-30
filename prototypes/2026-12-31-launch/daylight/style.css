@@ -1,0 +1,423 @@
+/* Daylight: black print on white paper. The colours come from the hour, the shapes from one piece of glass. */
+@font-face {
+  font-family: 'Rozha One';
+  src: url('../fonts/rozha-one.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Anek Latin';
+  src: url('../fonts/anek-latin.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+}
+:root {
+  --ink: #121216;
+  --blue: #1526e6;
+  --gut: 24px;
+  --room: rgb(60 66 90);
+}
+body {
+  background: var(--room);
+  color: var(--ink);
+  font: 500 18px/1.36 'Anek Latin', sans-serif;
+  letter-spacing: -0.005em;
+}
+#stage {
+  background: #8d97b3;
+}
+@media (min-width: 540px) {
+  #stage {
+    border-radius: 6px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.3),
+      0 24px 60px rgb(0 0 0 / 0.28);
+  }
+}
+#stage.flat {
+  background: linear-gradient(112deg, #a9bace 0 14%, #f8f1dd 22% 40%, #b4c3d4 47% 50%, #f9f3e2 57% 74%, #a9bace 84%);
+}
+::selection {
+  background: var(--blue);
+  color: #fff;
+}
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+/* These words are printed on the page picture; here they only hold their place, for hands and screen readers. */
+#stage:not(.flat) [data-ink] {
+  color: transparent;
+}
+[data-ink] {
+  white-space: pre;
+}
+.val {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.flat .val {
+  opacity: 1;
+  left: 0;
+  right: 0;
+  top: 40cqh;
+  text-align: center;
+  font: min(29cqw, 15cqh) / 1 'Rozha One', serif;
+  color: var(--blue);
+}
+.flat [data-step='target'] .val {
+  top: calc(66px + 24px + 1cqh);
+  left: var(--gut);
+  text-align: left;
+  color: var(--ink);
+}
+.flat [aria-pressed='true'] {
+  color: var(--blue);
+}
+
+.bar {
+  position: absolute;
+  z-index: 5;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 12px;
+  right: var(--gut);
+  height: 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.bar.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+#back {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#back:active {
+  transform: translateX(-4px);
+}
+#count {
+  font-weight: 600;
+}
+main {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+section {
+  position: absolute;
+  inset: 0;
+  padding: calc(env(safe-area-inset-top) + 66px) var(--gut) calc(env(safe-area-inset-bottom) + 24px);
+  display: flex;
+  flex-direction: column;
+}
+.head,
+.line,
+.mark {
+  font-family: 'Rozha One', serif;
+  font-weight: 400;
+}
+.head {
+  font-size: clamp(30px, 9.4cqw, 38px);
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+  max-width: 9.4em;
+  text-wrap: balance;
+}
+.sub {
+  margin-top: 10px;
+  max-width: 21em;
+  text-wrap: balance;
+}
+
+.mark {
+  position: absolute;
+  left: 21px;
+  top: 46%;
+  transform: translateY(-50%);
+  font-size: min(39.5cqw, 24cqh);
+  line-height: 0.86;
+  letter-spacing: -0.025em;
+}
+.mark span {
+  display: block;
+  width: max-content;
+}
+.name {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 20px);
+  font: 25px/1.2 'Rozha One', serif;
+  letter-spacing: -0.01em;
+}
+.line {
+  position: absolute;
+  left: var(--gut);
+  top: calc(env(safe-area-inset-top) + 11cqh);
+  font-size: min(17.4cqw, 8.9cqh);
+  line-height: 0.98;
+  letter-spacing: -0.022em;
+  touch-action: none;
+}
+.line .r {
+  display: block;
+  width: max-content;
+}
+.low {
+  justify-content: flex-end;
+}
+.go {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  min-height: 60px;
+  width: 100%;
+  border-radius: 4px;
+  background: rgb(18 18 22 / 0.94);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.35s;
+}
+.go:active {
+  transform: scale(0.972);
+  transition-duration: 0.09s;
+}
+.go:disabled {
+  background: rgb(18 18 22 / 0.12);
+  color: var(--ink);
+  cursor: default;
+  transform: none;
+}
+.go span {
+  padding-top: 0.12em;
+}
+.low .go {
+  margin-top: 22px;
+}
+.google svg {
+  padding: 3px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* where the glass comes to rest */
+.spot {
+  position: absolute;
+  left: 50%;
+  top: 46cqh;
+  width: 206px;
+  height: 206px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+[data-step='age'] .spot {
+  width: min(56cqw, 30cqh);
+  height: min(56cqw, 30cqh);
+}
+[data-step='height'] .spot {
+  left: 40%;
+  width: min(58cqw, 40cqh);
+  height: min(36cqw, 22cqh);
+}
+[data-step='weight'] .spot,
+[data-step='goal'] .spot {
+  top: 44cqh;
+  width: min(70cqw, 46cqh);
+  height: min(38cqw, 22cqh);
+}
+.side {
+  position: absolute;
+  left: calc(40% + min(29cqw, 20cqh) + 16px);
+  top: 46cqh;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 2px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.under {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(44cqh + min(19cqw, 11cqh) + 6.4cqh);
+  text-align: center;
+  font-size: 21px;
+  font-weight: 600;
+}
+.under b {
+  font: 400 30px/1 'Rozha One', serif;
+}
+[data-step='weight'] .under {
+  font: 400 30px/1 'Rozha One', serif;
+}
+.drag {
+  position: absolute;
+  inset: 150px 0 170px;
+  touch-action: none;
+  cursor: grab;
+}
+.drag:active {
+  cursor: grabbing;
+}
+.drag:focus-visible {
+  outline-offset: -8px;
+}
+.fine {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 18px;
+}
+.fine + .go {
+  margin-top: 0;
+}
+.fine button {
+  width: 60px;
+  height: 60px;
+  font: 500 38px/60px 'Anek Latin', sans-serif;
+}
+.hint {
+  transition: opacity 0.5s;
+}
+.hint.done {
+  opacity: 0;
+}
+
+.words {
+  position: absolute;
+  left: var(--gut);
+  top: 38cqh;
+  display: grid;
+  gap: 2.6cqh;
+}
+.words button {
+  text-align: left;
+  font: 400 min(24cqw, 12cqh) / 1 'Rozha One', serif;
+  letter-spacing: -0.022em;
+}
+.lbl {
+  display: inline-block;
+}
+[data-step='sex'] .rest,
+[data-step='week'] .rest,
+[data-step='food'] .rest {
+  left: calc(100% - 78px);
+  top: 26cqh;
+  width: 92px;
+  height: 92px;
+}
+.rows {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+  padding-bottom: 22px;
+}
+.rows + .go {
+  margin-top: 0;
+}
+.rows button {
+  min-height: 82px;
+  text-align: left;
+  font: 400 clamp(24px, 7.2cqw, 29px) / 1.08 'Rozha One', serif;
+  letter-spacing: -0.008em;
+}
+.rows.giant {
+  margin: auto 0;
+  padding: 7cqh 0 0;
+  gap: 0;
+}
+.rows.giant button {
+  min-height: 13cqh;
+  font-size: min(17cqw, 9cqh);
+  letter-spacing: -0.02em;
+}
+
+.tiny {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+[data-step='target'] .total {
+  left: 50%;
+  top: calc(66px + 24px + 8.6cqh);
+  width: calc(100cqw - 48px);
+  height: 16cqh;
+}
+.unit {
+  position: absolute;
+  top: calc(66px + 24px + 16.4cqh);
+  font-size: 20px;
+  font-weight: 600;
+}
+[data-step='target'] .prism {
+  top: calc(66px + 24px + 25.4cqh);
+  width: calc(100cqw - 40px);
+  height: 40px;
+}
+.split {
+  position: absolute;
+  left: var(--gut);
+  right: var(--gut);
+  top: calc(66px + 24px + 31.5cqh);
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.split dt {
+  font-weight: 600;
+}
+.split dd {
+  margin: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+.split b {
+  font: 400 min(10.4cqw, 5.4cqh) / 1.1 'Rozha One', serif;
+  letter-spacing: -0.02em;
+}
+.split span {
+  font-weight: 600;
+}
+.pace {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-inline: -8px;
+}
+.pace button {
+  min-height: 56px;
+  font-size: 20px;
+  font-weight: 600;
+}
+/* room for three lines, so that a longer sentence never moves the paces under the finger */
+.when {
+  margin: 1.4cqh 0 1.2cqh;
+  min-height: 4.08em;
+}
+[data-step='target'] .go {
+  margin-top: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
