@@ -11,6 +11,8 @@ import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, wor
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
 import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } from '../native';
 import { canReport, crashWanted, letCrashReports } from '../crash';
+import { FEEDBACK_EMAIL } from '../config';
+import { countDaily, countOnce, countReturn, counting, forgetTally, setCounting } from '../tally';
 import { welcomePics } from './dishpic';
 import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C, numEms } from './todaybits';
@@ -34,6 +36,9 @@ import { openAi, wanted } from './pro';
 
 declare const __APP_VERSION__: string;
 const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
+/** A mail to us with the version and the kind of app already in it. Nothing of the person goes along. */
+const feedbackLink = () =>
+  `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Cals and Reps feedback')}&body=${encodeURIComponent(`\n\nCals and Reps ${VERSION}, ${isNative() ? 'Android app' : 'website'}`)}`;
 
 /** The sex picked. Null at welcome until a button is tapped: a default would quietly set the calorie target. */
 let sexPick: Sex | null = null;
@@ -226,6 +231,8 @@ export function vWelcome() {
   // Google first (owner, 28 December 2026: "only one option to sign in"). Whoever is signed in already starts with the questions.
   const first = !inAccount() || !!hello.wait;
   wStep = first ? 0 : 1;
+  countOnce('welcome_start');
+  if (wStep) countOnce('welcome_1');
   const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
   // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
@@ -288,6 +295,7 @@ export function welcomeReveal(p: Profile) {
 export function wizardStep(f: HTMLFormElement, n: number) {
   f.dataset.step = String(n);
   wStep = n;
+  if (n) countOnce(`welcome_${n as 1 | 2 | 3}`);
   renderHead();
   f.querySelectorAll('.steps i').forEach((d, i) => d.classList.toggle('on', i < n));
   const c = $('#wzc');
@@ -444,6 +452,7 @@ function signedIn() {
 }
 /** Nobody is signed in, and this is why. */
 function notSignedIn(why: string) {
+  countDaily('signin_failed');
   if (sayHello('', why === CANCELLED ? NOBODY : why)) return haptic('warning');
   refuse(why);
 }
@@ -645,7 +654,8 @@ function parts(): Part[] {
   ${canVibrate() ? switchRow('haptoggle', S.prefs.haptics !== false, 'Vibration', 'A short buzz when you log or tick a set') : ''}
   ${aiReady() || anyPhoto() ? switchRow('phototoggle', S.prefs.photos !== false, 'Keep meal photos', 'A small copy stays with each meal you log from a photo, on this phone only') : ''}
   ${S.prefs.photos === false && anyPhoto() ? `<div class="row del"><button class="ghost danger" data-act="photosdel">${isArmed('photosdel') ? 'Tap again to delete them' : 'Delete the photos kept so far'}</button></div>` : ''}
-  ${switchRow('crashtoggle', crashWanted(S), ...REPORTS)}</div>
+  ${switchRow('crashtoggle', crashWanted(S), ...REPORTS)}
+  ${switchRow('counttoggle', counting(), 'Count how the app is used', 'Which steps were reached and what failed, never your food, weight or name')}</div>
   ${onIos() ? '' : remindCard()}`,
     },
     {
@@ -660,10 +670,11 @@ function parts(): Part[] {
   ${isArmed('wipe') ? `<p class="warn">This can’t be undone.${inAccount() ? ' It also deletes everything in your account and on your other phones.' : ''}${asideWaits() ? ' So does a log of another account that waits on this phone for its owner.' : ''} Save a backup first if you might want it back.</p>` : ''}</div>`,
     },
     {
-      k: 'about', title: 'About', line: `Version ${VERSION}, privacy, credits`,
+      k: 'about', title: 'About', line: `Version ${VERSION}, feedback, privacy, credits`,
       html: () => `<div class="card"><p class="note about-v">Cals and Reps ${esc(VERSION)}</p>
   <p class="note"><button class="link" data-act="pro">AI logging: ${inAccount() ? 'on for your account' : 'how to turn it on'}</button></p>
   <p class="note">General fitness information. Not medical advice or a medical device. <a class="about-link" href="privacy.html">Privacy policy</a></p></div>
+  <div class="card stack12"><a class="ghost wide" href="${feedbackLink()}">Send feedback</a><p class="note">Opens a mail to ${FEEDBACK_EMAIL}</p></div>
   <div class="card"><h2>Food data and credits</h2>
   <dl class="credits"><div><dt>US food data</dt><dd>USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain</dd></div>
   <div><dt>Indian recipes</dt><dd>Indian Nutrient Databank by Vijayakumar, Dubasi, Awasthi and Jaacks (<a class="about-link" href="https://doi.org/10.1016/j.cdnut.2024.103790" target="_blank" rel="noopener">their paper, 2024</a>, <a class="about-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), with a few dishes corrected</dd></div>
@@ -1023,6 +1034,11 @@ act({
     haptic('tap');
     render(true);
   },
+  counttoggle() {
+    setCounting(!counting());
+    haptic('tap');
+    render(true);
+  },
   haptoggle() {
     S.prefs.haptics = S.prefs.haptics === false;
     setHaptics(S.prefs.haptics);
@@ -1068,7 +1084,9 @@ act({
     delete next.hc; // what the backup does not have of the last 30 days is offered once more
     if (S.prefs.crash !== undefined) next.prefs.crash = S.prefs.crash;
     else if (next.prefs.crash) delete next.prefs.crash;
+    const fresh = !S.profile;
     replaceState(next);
+    if (fresh) countReturn(); // a restored log is somebody coming back, not somebody new
     await flushSave();
     haptic('success');
     toast('Backup restored');
@@ -1076,6 +1094,7 @@ act({
   },
   wipe() {
     if (!arm('wipe', drawTab('settings', '#wipe'))) return;
+    forgetTally();
     void clearPhone().then(() => {
       toast('All data deleted');
       go('welcome');
@@ -1154,6 +1173,7 @@ forms({
     if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain', '[aria-labelledby="dietl"]');
     if (!movePick) return refuse('Choose how you like to move: walking, home workouts or gym', '[aria-labelledby="movel"]');
     applyWelcome(p, dietPick, wCrash);
+    countOnce('welcome_done');
     letCrashReports(wCrash);
     save();
     haptic('success');

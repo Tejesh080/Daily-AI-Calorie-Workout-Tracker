@@ -21,7 +21,7 @@ export const PLACES = {
 const HUSH = 'The server gave an answer that it should not give. Ask Claude to look at it today';
 /** A new version is on the website within minutes. After an hour, something held it back. */
 const LATE_S = 3600;
-const TABLES = ['sync_records', 'entitlements', 'ai_usage', 'ai_tester_usage', 'handovers'];
+const TABLES = ['sync_records', 'entitlements', 'ai_usage', 'ai_tester_usage', 'handovers', 'usage_counts', 'food_requests'];
 
 /**
  * What is wrong, each in words the owner can read; empty when all is well. `get(url, options)` answers { status, type, text }, or
@@ -93,6 +93,11 @@ export async function look(get, main, now = Date.now() / 1000, P = PLACES) {
   await step('The server that keeps iPhones signed in', async () => {
     const r = await get(`${P.server}/functions/v1/handover`, post);
     return r.status === 400 && /input/.test(r.text) ? '' : `The server that keeps iPhones signed in answers with an error (${r.status})`;
+  });
+  await step('The server that counts how the app is used', async () => {
+    // Nothing to count: it only has to take the call.
+    const r = await get(`${P.server}/rest/v1/rpc/count_usage`, { method: 'POST', body: '{"p_platform":"web","p_events":[]}', headers: { ...asStranger, 'Content-Type': 'application/json' } });
+    return r.status === 204 || r.status === 200 ? '' : `The server that counts how the app is used answers with an error (${r.status})`;
   });
   return [...new Set(wrong)];
 }

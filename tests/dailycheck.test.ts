@@ -24,6 +24,7 @@ const net = (but: Record<string, Partial<Answer> | Error> = {}) => async (url: s
     'limit=1': { status: 401, type: 'application/json', text: '{"code":"42501"}' },
     '/ai-food': { status: 401, type: 'application/json', text: '{"error":"signin"}' },
     '/handover': { status: 400, type: 'application/json', text: '{"error":"input"}' },
+    '/rpc/count_usage': { status: 204, type: '', text: '' },
   };
   const of = <T>(all: Record<string, T>) => Object.entries(all).find(([k]) => (k === PLACES.site ? url === k : url.includes(k)))?.[1];
   const x = of(but);
@@ -45,6 +46,10 @@ describe('the daily check', () => {
     expect(await found({ '/ai-food': new Error('no answer in 25 seconds') })).toEqual(['The server for AI logging did not answer (no answer in 25 seconds)']);
     expect(await found({ 'limit=1': { status: 544, text: '' } })).toEqual(['The database answers with an error (544)']);
     expect(await found({ '/auth/v1/settings': { text: '{"external":{"google":false}}' } })).toEqual(['Signing in with Google is switched off on the server']);
+  });
+  it('sees that counting how the app is used has stopped working, and that its tables stay shut', async () => {
+    expect(await found({ '/rpc/count_usage': { status: 404, text: '{"code":"PGRST202"}' } })).toEqual(['The server that counts how the app is used answers with an error (404)']);
+    for (const table of ['usage_counts', 'food_requests']) expect((await found({ [`${table}?`]: { status: 200, text: '[]' } }))[0]).toMatch(/^The server gave an answer that it should not give/);
   });
   it('sees an app that would stay on "Loading…", and a food list that is cut short', async () => {
     expect(await found({ 'index-1.js': { type: 'text/html' } })).toEqual(['The website cannot load parts of the app (1 of 3)']);

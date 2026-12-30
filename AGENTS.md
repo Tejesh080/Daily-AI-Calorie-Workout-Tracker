@@ -21,7 +21,7 @@ This file has what counts for every job. The other rules stand in `docs/rules/`,
 |---|---|
 | `docs/rules/foods.md` | the food database, search, portions, names, nutrition numbers, recipes |
 | `docs/rules/data.md` | saving, old saves, backups, import, meal photos, numbers people type |
-| `docs/rules/accounts.md` | sign-in, sync, deleting an account, Sentry |
+| `docs/rules/accounts.md` | sign-in, sync, deleting an account, Sentry, what is counted |
 | `docs/rules/sheets.md` | a form, a sheet, Settings, a delete button, a handler, anything open at midnight |
 | `docs/rules/copy.md` | any text a person reads |
 | `docs/rules/design.md` | a colour, a size, a card, an icon, an animation, a 3D thing, vibration |

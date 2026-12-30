@@ -15,6 +15,7 @@ import { forgetFood, lateNight, logFood, logQuick, night, pickNight, removeEntry
 import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
 import { addedSummary, dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
+import { askForFood, countDaily, countFirstFood } from '../tally';
 import { META, NKEYS, fmtAmount, macroIssue, microAmount, val, type NKey, type NVec } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, tickSvg, today, uid, withUnits } from '../util';
@@ -140,6 +141,7 @@ function addHere(f: Food, grams: number) {
   const k = String(f.id),
     was = S.used[k];
   const { id } = logFood(F.date, F.slot, f, grams);
+  countFirstFood('search');
   F.added.push(id);
   F.wasUsed[id] = was;
   F.markOf[id] = k;
@@ -187,6 +189,23 @@ export const loadingNote = (failed: boolean) => (failed ? 'The food list didn’
 export const noMatchHtml = (q: string, ready: boolean) =>
   `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(q.slice(0, 30))}”, calories only</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(q.slice(0, 30))}” from a food label</button></div>`;
 
+/** Searches asked for since the app was opened, so the same words are not offered twice. */
+const asked = new Set<string>();
+/** Under "No match": the person may tell us the food. Only the words typed are sent (askForFood() in src/tally.ts). */
+const askHtml = (q: string) => {
+  const words = q.trim().toLowerCase();
+  if (words.length < 2) return '';
+  return asked.has(words)
+    ? '<p class="note askfood">Sent. It’s on the list of foods to add.</p>'
+    : '<div class="stack12 askfood"><button class="ghost wide" data-act="askfood">Tell us about this food</button><p class="note">Only these words are sent, without your name</p></div>';
+};
+let noneTimer = 0;
+/** A search that found nothing counts once it stays: not while the word is still being typed. */
+function noteNoMatch() {
+  clearTimeout(noneTimer);
+  if (F.q.trim().length > 1 && dbReady() && !results.length) noneTimer = window.setTimeout(() => countDaily('search_none'), 1500);
+}
+
 /** How many of the person's own foods stand under the favourites before "Show more": a list to look through is what the search is for. */
 const FEW = 5;
 let allFoods = false;
@@ -221,7 +240,7 @@ function resultsHtml() {
   }
   results = sortFoods(findFoods(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
-  if (!results.length) return `${note}${noMatchHtml(F.q, dbReady())}`;
+  if (!results.length) return `${note}${noMatchHtml(F.q, dbReady())}${dbReady() ? askHtml(F.q) : ''}`;
   const sort = `<div class="chips wrapc fsort" role="group" aria-label="Sort">${SORTS.map((o) => `<button class="chip" data-act="fsort" data-k="${o.k}" aria-pressed="${o.k === sortBy}">${o.label}</button>`).join('')}</div>${sortBy === 'best' ? '' : '<p class="note" style="margin:0 0 6px">Sorted per 100 g</p>'}`;
   const rows = results.map(foodRow).join('');
   return `${note}${sort}<div class="res${lined(rows, results.length)}">${rows}</div>`;
@@ -235,6 +254,7 @@ function updateResults() {
   const el = $('#fres'),
     more = $('#fmore');
   if (el) el.innerHTML = resultsHtml();
+  noteNoMatch();
   // The other ways to add step aside while something is typed; where nothing is found, two of them are offered again.
   // The clear button of the search stands where the barcode did.
   for (const x of [more, $('#fai'), $('#fscan')]) if (x) x.hidden = !!F.q.trim();
@@ -458,6 +478,7 @@ export function logServing(f: Food, said: string) {
   closeSheet();
   landOnDay();
   logged(date, () => logFood(date, slot, f, defaultGrams(f)), `${said} to ${where()}`, { undo: true });
+  countFirstFood('saved');
   save();
   render(true);
 }
@@ -470,6 +491,18 @@ export function backToSearch() {
 }
 
 act({
+  async askfood(_k, el) {
+    const words = F.q.trim();
+    (el as HTMLButtonElement).disabled = true;
+    const r = await askForFood(words);
+    if (r === 'sent') {
+      asked.add(words.toLowerCase());
+      haptic('success');
+      return updateResults();
+    }
+    (el as HTMLButtonElement).disabled = false;
+    refuse(r === 'offline' ? 'You’re offline. Try again when you have a connection.' : 'Couldn’t send it. Try again later.');
+  },
   logdescribe: () => (aiReady() ? void openAi('describe', F.slot, F.date) : openPro({ slot: F.slot, date: F.date })),
   logsnap: () => (aiReady() ? void openAi('photo', F.slot, F.date) : openPro({ slot: F.slot, date: F.date })),
   fwhen() {
@@ -507,7 +540,7 @@ act({
     if (!f) return;
     landOnDay();
     let ids: string[] = [];
-    logged(date, () => void (ids = logFav(k, date, slot).map((e) => e.id)), `Added ${f.name} to ${where()}`, {
+    logged(date, () => { ids = logFav(k, date, slot).map((e) => e.id); countFirstFood('saved'); }, `Added ${f.name} to ${where()}`, {
       undo: true,
       onUndo() {
         F.added = F.added.filter((id) => !ids.includes(id));
@@ -576,6 +609,7 @@ act({
     closeSheet();
     landOnDay();
     logged(date, () => logFood(date, slot, sel, grams), `Added to ${where()}`);
+    countFirstFood('search');
     save();
     render(true);
   },
@@ -691,6 +725,7 @@ forms({
     // With a name the database knows, vitamins and minerals are estimated from that food (src/estimate.ts).
     const like = name && dbReady() ? closestFood([name], null, S.myFoods, false) : null;
     logged(date, () => logQuick(date, slot, name, kcal, protein, carbs, fat, like), `Added to ${where()}`);
+    countFirstFood('typed');
     save();
     render(true);
   },

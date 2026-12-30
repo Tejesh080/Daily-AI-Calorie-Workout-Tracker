@@ -12,6 +12,7 @@ import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, s
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
 import { lookAtNumbers } from './datacheck';
+import { noteDay, sendTally, startTally } from './tally';
 import { applyTextScale } from './textscale';
 import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
@@ -122,6 +123,7 @@ function dayCheck() {
   day = today();
   if (day === was || !S) return;
   dayChanged(was);
+  noteDay();
   pushWidget(S, day);
 }
 dayCheck();
@@ -150,6 +152,7 @@ window.addEventListener('resize', applyTextScale);
 for (const k of ['online', 'offline']) window.addEventListener(k, () => tab === 'train' && render());
 window.addEventListener('hashchange', hashMoved);
 window.addEventListener('popstate', stepMoved);
+window.addEventListener('online', () => void sendTally());
 
 applyTextScale();
 setGlass();
@@ -167,6 +170,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   }
   setState(data);
   seeDiary(); // food added from here on opens its meal on Today, wherever it was added
+  startTally(!!data.profile); // before the first screen, which may be the welcome that is counted
   followAi();
   if (!signedInHere()) await pruneSignedOut();
   markSaved();

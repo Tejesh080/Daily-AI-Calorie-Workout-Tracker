@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information is yours.
 {no accounts}
@@ -42,7 +42,22 @@ You can see and correct your data in the app at any time, and save all of it as 
 
 ## Anonymous usage statistics
 
-On the website, page views are counted with Vercel Web Analytics, so the developer can see how many people use each screen. The count uses no cookies, collects no personal identifiers, and sends only the screen name (for example "today" or "train"), the page address, the referring site, and the browser, operating system, device type and country derived from the request. None of your food, weight or workout data is ever part of it. The Android app counts nothing. This has nothing to do with error reports, which are off unless you turn them on.
+On the website, page views are counted with Vercel Web Analytics, so the developer can see how many people use each screen. The count uses no cookies, collects no personal identifiers, and sends only the screen name (for example "today" or "train"), the page address, the referring site, and the browser, operating system, device type and country derived from the request. None of your food, weight or workout data is ever part of it. The Android app sends no page views. This has nothing to do with error reports, which are off unless you turn them on.
+
+**Counts of what happens in the app.** So that we can see where people get stuck, the website and the Android app add to a few numbers on our own server, which Supabase runs for us. Each number is one total for a day, a thing that happened and a kind of app (website, Android app or test app):
+
+- which steps of setting up were reached, and whether it was finished
+{accounts}
+- a sign-in that did not work, somebody coming back to their account on a new phone, and AI logging or syncing that failed
+{end}
+- a first food and how it was logged (search, AI, a saved meal, typed calories or one of the app's dishes), a first workout, and whether the app is still used after 7 and after 30 days
+- a food search with no result
+
+Nothing says who it was: no name, email address or number that stands for you or your phone, no food, weight or workout, and not what you searched. Your phone remembers what it has counted, so that each thing is counted once. Like any server, ours notes the IP address of a request in its logs for a short time. Turn the counting off at any time in Settings, App and reminders, Count how the app is used.
+
+**Foods you ask for.** When a search finds nothing, you can tap Tell us about this food. Only the words you typed are sent to our server, without anything that says who you are, and only when you tap. We use them to decide which foods to add.
+
+**Feedback.** Send feedback, in Settings, opens your mail app with our address and the app's version filled in. Nothing is sent unless you send the mail, and like any mail it shows us your email address.
 
 ## Error reports
 

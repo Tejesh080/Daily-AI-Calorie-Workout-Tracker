@@ -5,6 +5,10 @@ import { defaultState, migrate } from '../src/state';
 import { crashWanted } from '../src/crash';
 import { CAL_C } from '../src/views/todaybits';
 
+// What is counted of the welcome: the steps reached and that it was finished (src/tally.ts).
+const counted: string[] = [];
+vi.mock('../src/tally', async (orig) => ({ ...(await orig<Record<string, unknown>>()), countOnce: (e: string) => void counted.push(e) }));
+
 // Welcome (audit C8): a drawing on step 1, sex that must be chosen, step names in the header, the target as a
 // small calorie card on step 2, and error reports asked once on step 3 instead of being on by default.
 let m: typeof import('../src/views/settings');
@@ -71,6 +75,17 @@ describe('going from step to step', () => {
     expect(f.dataset.step).toBe(String(at));
     return f;
   };
+  it('counts each step reached and the finish', () => {
+    counted.length = 0;
+    const f = form(3);
+    vi.stubGlobal('document', { ...document, getElementById: () => null });
+    vi.stubGlobal('location', { hash: '#welcome' });
+    ACT.pdiet!('veg', { setAttribute() {}, closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] } } as never, new Event('click'));
+    ACT.pmove!('gym', { setAttribute() {}, closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] } } as never, new Event('click'));
+    FORMS.welcome!(f as never);
+    expect(S.profile).not.toBeNull();
+    expect([...new Set(counted)]).toEqual(['welcome_start', 'welcome_1', 'welcome_2', 'welcome_3', 'welcome_done']);
+  });
   // Found on 22 December 2026: Go on the keyboard complained about a goal weight that is only asked on the next step.
   it('Go on the keyboard means Continue on the first two steps', () => {
     const f = form(1);

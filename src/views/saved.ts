@@ -6,6 +6,7 @@ import { whereLabel } from '../foodlog';
 import { forGrams, portionCount, type Food } from '../foods';
 import { emptyState } from '../illustrations';
 import { copyEntries, dayNow, logFood, peekDay, totals } from '../logic';
+import { countFirstFood } from '../tally';
 import { dishOf, menuDish, savedDish, splitName } from '../menu';
 import { val } from '../nutrients';
 import { severalOf } from '../portions';
@@ -112,6 +113,7 @@ act({
       slot = slotNow();
     if (!f) return;
     logged(date, () => void logFav(k, date, slot), `${f.name} logged to ${whereLabel(slot, date, today())}`, { undo: true });
+    countFirstFood('saved');
     save();
     render(true);
   },
@@ -139,6 +141,7 @@ act({
     // A second tap on the same spot counts for the filter against bouncing fingers (src/bounce.ts), but not for a meal.
     if (!f || inIt(f)) return;
     logged(date, () => logFood(date, slot, f, lastGrams(S.used, f)), `${f.name} logged to ${whereLabel(slot, date, date)}`, { undo: true });
+    countFirstFood('saved');
     save();
     render(true);
   },
@@ -149,6 +152,7 @@ act({
     if (!es.length) return;
     const date = today();
     undoable(date, () => copyEntries(from, date, slot, Date.now(), new Set(es.map((e) => e.id))), `${mealName(es)} logged to ${SLOT_NAME[slot].toLowerCase()}`);
+    countFirstFood('saved');
     haptic('success');
     save();
     render(true);

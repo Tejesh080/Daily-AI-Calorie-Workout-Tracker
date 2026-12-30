@@ -36,6 +36,7 @@ import {
   trainedDates,
   trainedLine,
 } from '../logic';
+import { countOnce } from '../tally';
 import { forDayLabel, pickedDay } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import {
@@ -697,6 +698,7 @@ forms({
     const min = Number(String(d.get('min') || '').trim());
     const a = logActivity(date, String(d.get('name') || ''), min);
     if (!a) return refuse('Give it a name and the minutes, from 1 to 600');
+    countOnce('first_workout');
     save();
     closeSheet();
     render(true);
@@ -1459,6 +1461,7 @@ act({
     if (!Object.values(s.ex).some((rows) => rows.some((x) => x.ok)))
       return refuse(again ? 'Tick the sets you did. To remove this workout, tap Delete workout.' : 'Tick the sets you did first. If you did none, tap Delete workout.');
     finishSession(s);
+    countOnce('first_workout');
     stopRest();
     save();
     haptic('success');

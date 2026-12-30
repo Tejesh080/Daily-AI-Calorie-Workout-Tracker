@@ -1,5 +1,6 @@
 import type { SyncStatus } from './runner';
 import { GOOGLE_WEB_CLIENT_ID } from '../config';
+import { countDaily } from '../tally';
 
 // The small part of sign-in and sync that loads with the app: whether this phone is signed in (from the saved
 // session, without loading the Supabase library), and a hand-off the sync code fills in once it is running, so a
@@ -77,6 +78,7 @@ export function setSyncStatus(s: SyncStatus) {
   status = s;
   if (s.state === 'full') full = true;
   else if (s.state === 'synced') full = false;
+  if (s.state === 'error') countDaily('sync_failed');
   onStatus?.();
 }
 

@@ -58,7 +58,8 @@ For every build since 26 December 2026, when Google sign-in was switched on. The
 | App activity: Other user-generated content | Collected, required. Names the person gives to foods, recipes, meals and workouts. Purpose: app functionality. |
 | App info and performance: Crash logs | Collected, optional: off until turned on. Not shared: Sentry works only for the developer, as a service provider. Processed ephemerally: no, deleted within 90 days. Purpose: Analytics. |
 | App info and performance: Diagnostics | The same. The versions of the app, the browser part and Android, and whether the phone was online. When the app finds a number that cannot be right, only which kind it is (`src/datacheck.ts`): no number, food or date. |
-| App activity: App interactions | The same. The names of the last ten screens in a report. |
+| App activity: App interactions | Collected, optional. Counts of the steps reached and of what failed (`src/tally.ts`), on until turned off in Settings and tied to no one; and the names of the last ten screens in a report, off until turned on. Purpose: Analytics. |
+| App activity: In-app search history | Collected, optional: only the words of a search that found nothing, and only when the person taps Tell us about this food. Tied to no one. Purpose: app functionality. |
 | App info and performance: Other app performance data | Not collected |
 | Device or other IDs | Not collected. The only number in a report is the report’s own. |
 | Location: Approximate location | Not collected. Every report says that it comes from nowhere (`NOWHERE` in `src/crash-clean.ts`), or Sentry would work out a place from the connection. |

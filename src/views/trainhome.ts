@@ -10,6 +10,7 @@ import { refuse } from '../feedback';
 import { exThumb } from '../illustrations';
 import { KINDS, KIND_IDS, coverUrl, inKind, kcalOf, keep, keptAs, kindPic, letGo, minutesOf, movesIn, myWorkouts, ready, repFilm, setsIn, workoutById, type Workout, putBack } from '../kinds';
 import { inProgress, isGymSession, nextDay, sessionName, sessions } from '../logic';
+import { countOnce } from '../tally';
 import { flash, reduced, scrollBehavior } from '../motion';
 import { haptic } from '../native';
 import { exCount, exOf, ownName, timeOf, timeText } from '../session';
@@ -310,6 +311,7 @@ act({
     }
     held = null;
     const { undo } = logLine(l, d);
+    countOnce('first_workout');
     save();
     haptic('success');
     // From the list of an earlier day: that day is behind it, and shows what was logged. What is ticked in the list is still to come.

@@ -792,6 +792,7 @@ details.card>summary{margin:-4px 0}
 .tmore[open]>summary{margin-bottom:8px}
 .chips.wrapc{flex-wrap:wrap;overflow:visible}
 .nomatch{justify-content:center}
+.askfood{margin-top:8px;text-align:center}
 /* All on one row, or two rows of 2: once the four no longer fit (57 px of room around them, 168 px of words at normal text), each
    asks for 40% of the row. Without it the last one landed on a row of its own. The same for Trends (.tseg), 5 or 3 and 2,
    and for the diet; the three ways of moving go one under the other. */

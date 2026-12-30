@@ -7,6 +7,9 @@ import { addDays, iso, today } from '../src/util';
 // Train, made again on 29 December 2026. The owner: "why does it feel so hard to find a workout search for a workout and then log it
 // properly", "We can't go to previous days and see what's happening there", "if you have done walking, it's only showing walking on
 // the previous days". These hold what was asked for: find an exercise, log it, for any day, and see all of a day again.
+// A first workout is counted however it was logged (src/tally.ts).
+const counted: string[] = [];
+vi.mock('../src/tally', async (orig) => ({ ...(await orig<Record<string, unknown>>()), countOnce: (e: string) => void counted.push(e) }));
 const page = standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
@@ -122,7 +125,9 @@ describe('a workout typed in for an earlier day', () => {
     expect(h).not.toMatch(/Today, try|First time|rest \d|Rest /);
     expect(h).not.toContain('id="spmin"');
     s.ex.bench[0] = set(52.5, 8);
+    counted.length = 0;
     tap('finish');
+    expect(counted).toEqual(['first_workout']);
     expect(S().active).toBeNull();
     const saved = S().lifts[s.id];
     expect([saved.done, saved.back, saved.t1, iso(new Date(saved.t0))]).toEqual([1, undefined, undefined, AGO]);
@@ -292,10 +297,20 @@ describe('the exercises part', () => {
   it('logs a line that says what was done, and shows it on the first page', () => {
     tap('trfind');
     page.type({ data: { exq: 'lib' } }, 'bench 40 3x8');
+    counted.length = 0;
     tap('linelog', /data-act="linelog" data-k="([^"]*)"/.exec(train.vTrain())![1]);
     expect(days.trainPart()).toBe('day');
     expect(train.vTrain()).toContain('Done today: Barbell bench press');
     expect(page.message()).toContain('Logged Barbell bench press, 3 sets');
+    expect(counted).toEqual(['first_workout']);
+  });
+  it('counts another activity, such as a walk, as a first workout too', () => {
+    counted.length = 0;
+    const realForm = FormData;
+    vi.stubGlobal('FormData', class { constructor(private f: Record<string, string>) {} get(k: string) { return this.f[k] ?? null; } }); // prettier-ignore
+    app.FORMS.actsave({ date: today(), name: 'Walk', min: '30' } as never);
+    vi.stubGlobal('FormData', realForm);
+    expect(counted).toEqual(['first_workout']);
   });
   it('has the search, and a tap opens the exercise with a way to log it', () => {
     tap('trfind');

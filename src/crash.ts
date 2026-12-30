@@ -43,7 +43,9 @@ export const crashWanted = (s: { profile?: unknown; prefs?: { crash?: boolean } 
 /** What the build wrote into the page: its version, where it runs, and the number of an Android build (vite.config.ts). */
 const build = () => (document.querySelector('meta[name=build]')?.getAttribute('content') ?? '').split(' ');
 /** Whether a report could be sent from here at all: from what people really use, not from a preview or a copy on a computer. */
-export const canReport = () => ['production', 'test-app'].includes(build()[1]);
+/** Where this build runs: production, test-app, preview or development (vite.config.ts). */
+export const stage = () => build()[1];
+export const canReport = () => ['production', 'test-app'].includes(stage());
 
 /** The screen in front, by its name in the code ("progress food", "today > weight"). The last ten say how an error was reached. */
 export function noteScreen(name: string) {

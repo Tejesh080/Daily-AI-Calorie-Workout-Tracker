@@ -22,3 +22,6 @@ const TRY = import.meta.env?.VITE_GOOGLE_DIRECT as string | undefined; // '1' or
 export const GOOGLE_DIRECT = TRY ? TRY === '1' : DIRECT_IS_SET_UP;
 /** Trades the code Safari left for a sign-in on the iPhone's Home Screen (src/sync/handover.ts). */
 export const HANDOVER_FN = `${SUPABASE_URL}/functions/v1/handover`;
+
+/** Where Settings' "Send feedback" writes to: the address the privacy policy gives (tests/ask.test.ts). */
+export const FEEDBACK_EMAIL = 'tejesht08@gmail.com';

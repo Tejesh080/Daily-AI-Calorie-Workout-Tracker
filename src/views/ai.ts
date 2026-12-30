@@ -6,6 +6,7 @@ import { nameDish, titleFrom } from '../dish';
 import { joinNames } from '../names';
 import { dbReady, loadDB, stepAmount } from '../foods';
 import { NIGHT_ENDS, dayKcal, dayLog, dayTotals, logFood, logTime, night, pickNight } from '../logic';
+import { countDaily, countFirstFood } from '../tally';
 import { I, add, macroIssue, scale, val, zero, type NKey, type NVec, wholeKcal } from '../nutrients';
 import { DISH_NAME, SLOTS, SLOT_NAME, type Slot } from '../state';
 import { $, addDays, clamp, esc, fmt, num, today, uid } from '../util';
@@ -524,8 +525,10 @@ async function ask() {
     shown();
     haptic('success');
   } catch (e) {
-    if (!here(mine)) return;
     const err = e instanceof AiError ? e : new AiError('server', NO_ANSWER);
+    // The service did not answer as it should; being offline or out of logs for the day is not a fault of the app.
+    if (err.code === 'provider' || err.code === 'server') countDaily('ai_failed');
+    if (!here(mine)) return;
     if (err.code === 'limit') setLeft(0);
     if (was.length) return stay(err.message);
     Object.assign(A, { mode: 'error', msg: err.message, code: err.code });
@@ -661,6 +664,7 @@ act({
       () => {
         // Each food is logged with the numbers on screen, under the name on screen, and several as one meal with its name.
         const es = keep.map((r) => logFood(d, slot, rowFood(r, foodId(r)), r.g, r.name));
+        countFirstFood('ai');
         // A time that was typed is the time it was eaten, after whatever was logged for that minute.
         if (A.time) {
           const late = d === night.day && +A.time.slice(0, 2) < NIGHT_ENDS,

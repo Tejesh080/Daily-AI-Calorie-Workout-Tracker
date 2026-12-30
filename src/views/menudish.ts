@@ -1,6 +1,7 @@
 import { S, act, closeSheet, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast } from '../app';
 import { PLAN_FOODS, wholePieces } from '../data/plan';
 import { EDIT_DAYS_BACK } from '../entryedit';
+import { countFirstFood } from '../tally';
 import { logged, refuse, undoable } from '../feedback';
 import { gramsIssue, typedGrams, whereLabel } from '../foodlog';
 import { stepAmount } from '../foods';
@@ -57,6 +58,7 @@ export function alreadyThere(date: string, slot: Slot): string {
 /** Logs a dish to a meal of a day, once, with an Undo. */
 export function logDishTo(date: string, slot: Slot, d: MenuDish) {
   logged(date, () => logDish(date, slot, d), `${d.name} logged to ${whereLabel(slot, date, today())}`, { undo: true });
+  countFirstFood('dish');
   save();
   render(true);
   flashLater(() => [document.querySelector(`#view [data-slot="${slot}"]`)]);

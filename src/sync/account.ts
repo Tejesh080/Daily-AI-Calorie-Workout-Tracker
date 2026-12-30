@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import { GOOGLE_WEB_CLIENT_ID, HANDOVER_FN, SUPABASE_ANON, SUPABASE_URL } from '../config';
+import { countReturn } from '../tally';
 import { S, drawAdopted, flushSave, followPrefs, pulled, render, replaceState, save, toast } from '../app';
 import { clearPhone } from '../clear';
 import { noteError } from '../crash';
@@ -194,6 +195,8 @@ let hadLog = false;
 function showPulled() {
   // "Delete all my data" on another phone reaches this one: the welcome alone looked as if the app had lost everything.
   if (hadLog && !S.profile) wentElsewhere.yes = true;
+  // The account's log landed on a phone that had none: somebody back, not somebody new (src/tally.ts).
+  if (!hadLog && S.profile) countReturn();
   hadLog = !!S.profile;
   if (hadLog) wentElsewhere.yes = false;
   followPrefs();

@@ -38,7 +38,7 @@ describe('the list', () => {
   it('has the targets in use on top and a line for each topic that says what it is set to', () => {
     const h = settings.vSettings();
     expect(read(h.slice(0, h.indexOf('setlist')))).toContain('Your targets now 2,240 calories a day 156 g protein 264 g carbs 62 g fat');
-    expect(lines().about).toMatch(/^About: Version [\d.]+, privacy, credits$/);
+    expect(lines().about).toMatch(/^About: Version [\d.]+, feedback, privacy, credits$/);
     expect(lines()).toMatchObject({
       profile: 'Profile and targets: 29 years, 175 cm, goal 78 kg',
       targets: 'Your own targets: Not in use',

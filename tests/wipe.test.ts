@@ -57,6 +57,9 @@ let m: Mods;
 let page: ReturnType<typeof standIn>;
 let now = 0;
 /** The app as it runs on a phone: a page, saving, the widget and the reminders. */
+// Deleting all data also forgets what this phone had counted (src/tally.ts).
+const forgot = vi.hoisted(() => ({ n: 0 }));
+vi.mock('../src/tally', async (orig) => ({ ...(await orig<Record<string, unknown>>()), forgetTally: () => void forgot.n++ }));
 beforeEach(async () => {
   vi.resetModules();
   globalThis.indexedDB = new IDBFactory();
@@ -238,5 +241,13 @@ describe('reminders with notifications off', () => {
     const { syncReminders, remindCard } = await import('../src/views/remind');
     await syncReminders();
     expect(remindCard()).not.toContain('Notifications are off');
+  });
+});
+
+describe('counting', () => {
+  it('forgets what was counted when all data is deleted', async () => {
+    forgot.n = 0;
+    await wipe();
+    expect(forgot.n).toBe(1);
   });
 });

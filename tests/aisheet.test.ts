@@ -11,6 +11,9 @@ import { withPage, type Page } from '../supabase/functions/ai-food/sanitize';
 // AI logging, followed from tap to tap. Found on 22 December 2026: a correction that failed threw the checked meal away,
 // a second correction undid the first, a photo or an answer that came late landed in whatever was open by then, and a
 // label being read cut off what was typed for another food.
+// What is counted of AI logging (src/tally.ts).
+const counted: string[] = [];
+vi.mock('../src/tally', async (orig) => ({ ...(await orig<Record<string, unknown>>()), countFirstFood: (way: string) => void counted.push(`first_food_${way}`), countDaily: (e: string) => void counted.push(e) }));
 const page = standIn();
 const app = await import('../src/app');
 const ai = await import('../src/ai');
@@ -104,6 +107,19 @@ describe('with the food database read', () => {
     expect(view.aiSheet().body).toContain('3 idli with sambar and coconut chutney</textarea>');
     act('undo');
     expect(view.aiSheet().body).toContain('two parathas with curd</textarea>');
+  });
+
+  describe('counting', () => {
+    it('counts an answer that failed and a first food logged by AI', async () => {
+      counted.length = 0;
+      await meal('dal', () => {
+        throw new ai.AiError('provider', 'The AI took too long to answer. Try again, or search instead.');
+      });
+      expect(counted).toEqual(['ai_failed']);
+      await meal('3 rotis', () => answer([item()]));
+      act('aisave');
+      expect(counted).toEqual(['ai_failed', 'first_food_ai']);
+    });
   });
 
   describe('a correction', () => {

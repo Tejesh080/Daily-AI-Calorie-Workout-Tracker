@@ -113,6 +113,9 @@ const fire = (e: string) => [...(listeners[e] ?? [])].forEach((f) => f());
 const today = () => new Date().toLocaleDateString('en-CA');
 
 /** The app as after opening it on this phone: fresh modules, the same stores. */
+// An account's data landing on a new phone is somebody coming back, not somebody new (src/tally.ts).
+const counted = vi.hoisted(() => [] as string[]);
+vi.mock('../src/tally', async (orig) => ({ ...(await orig<Record<string, unknown>>()), countReturn: () => void counted.push('welcome_back') }));
 async function open(s?: (d: ReturnType<typeof import('../src/state').defaultState>) => void) {
   vi.resetModules();
   Object.keys(listeners).forEach((k) => delete listeners[k]);
@@ -766,5 +769,23 @@ describe('what happens on another phone', () => {
     net.full = false;
     await p.hook.syncNow();
     expect(p.hook.accountFull()).toBe(false);
+  });
+});
+
+describe('counting', () => {
+  it('counts an account that comes to a new phone as somebody back, and an empty one not', async () => {
+    let p = await open();
+    p.app.route();
+    counted.length = 0;
+    await p.account.signIn();
+    expect(counted).toEqual([]);
+    other('profile', 'profile', { value: profile });
+    ls.clear();
+    globalThis.indexedDB = new IDBFactory();
+    p = await open();
+    p.app.route();
+    await p.account.signIn();
+    expect(p.app.tab).toBe('today');
+    expect(counted).toEqual(['welcome_back']);
   });
 });

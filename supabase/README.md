@@ -15,6 +15,15 @@ Database for optional Google sign-in, backup and sync. Design: `docs/superpowers
 | `sync_room()` and `size` | Room for one account: 50,000 records and 25 MB (`20261223000000_sync_limit.sql`). `size` is what a record weighs at full length, written by the trigger. `sync_push` refuses a batch as a whole, with `account full`, when it leaves the account over its room and larger than it was, so a full account still takes deletions and changes that add nothing. The app then says the account is full, keeps everything on the phone and still downloads (`ACCOUNT_FULL` in `src/sync/engine.ts`). A person who logs every meal and workout fills about 2 MB and 4,000 records a year. To give more room, replace `sync_room()` in a new migration. |
 | `sync_pull(after_rev, max_rows)` | The signed-in user's records changed after a revision, oldest first, including deletions. |
 | `delete_my_account()` | Deletes the signed-in user; all their records go with them. |
+| `public.usage_counts`, `count_usage(platform, events)` | How often each thing happened: one number for each India day, thing and kind of app, with nothing about who (`src/tally.ts`, `20261230000000_usage.sql`). |
+| `public.food_requests`, `ask_food(name)` | Words a food search did not find, sent when somebody taps for it, with how many times. At most 5,000 names. |
+
+To read the two in the Supabase dashboard (SQL editor):
+
+```sql
+select day, event, platform, n from public.usage_counts order by day desc, event, platform;
+select name, n, first_day, last_day from public.food_requests order by n desc, last_day desc;
+```
 
 Two choices differ from the first draft of the design (section 6), for simpler and safer sync:
 - **One JSON table instead of a table per data type.** One security rule and one push and pull path to get right, and changes to the app's saved data need no database migration. Constraints still check the kind, id length (64 characters) and record size (64 kB).
@@ -28,7 +37,7 @@ The function is four files, and all four are deployed together: `index.ts` (the 
 
 ## Security
 
-- Row level security is on. Signed-in users can select only their own rows. Signed-out requests can do nothing.
+- Row level security is on. Signed-in users can select only their own rows. Signed-out requests can do two things: add to the counts (`count_usage`) and name a food (`ask_food`). The app can read neither table.
 - No service role key is needed by the app.
 - `tests/db.test.ts` runs this migration in an in-process Postgres (PGlite) with stand-ins for Supabase's roles and `auth.uid()`, and checks that users cannot see or change each other's data, that signed-out requests are refused, and that deletion removes only the right user's data.
 - Supabase gives every new table, function and sequence in `public` to the roles `anon` and `authenticated` in full, and the test database does the same (`SUPABASE_STUBS` in `tests/pg.ts`). So a migration takes back what the app does not use, and `tests/db.test.ts` lists everything the two roles hold: reading their own rows in `sync_records`, `entitlements` and `ai_usage`, and calling `sync_push`, `sync_pull` and `delete_my_account` when signed in. A new table or function has to be added to that list on purpose.
