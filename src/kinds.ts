@@ -79,6 +79,10 @@ export function keep(n: string, x: readonly Prescription[], id = '', of = ''): M
   S.prefs.mine = at < 0 ? [...all, m] : all.map((o, i) => (i === at ? m : o));
   return m;
 }
+/** A removed one, back as it was (Undo): also when there are more than can be saved, which two phones together can have. */
+export function putBack(m: Mine): void {
+  S.prefs.mine = [...mine().filter((x) => x.id !== m.id), m];
+}
 export function letGo(id: string): Mine | null {
   const m = mine().find((x) => x.id === id) ?? null,
     left = mine().filter((x) => x.id !== id);

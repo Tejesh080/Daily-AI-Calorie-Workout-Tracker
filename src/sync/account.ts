@@ -7,8 +7,8 @@ import { clearPhone } from '../clear';
 import { noteError } from '../crash';
 import { inProgress, prune } from '../logic';
 import { timeLimit, today } from '../util';
-import { SyncEngine, emptyMeta, type SyncMeta } from './engine';
-import { applyRecord, recKey, recName, toRecords } from './records';
+import { SyncEngine, emptyMeta, hashData, type SyncMeta } from './engine';
+import { applyRecord, recKey, recName, toRecords, mergeRecord } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
 import { dropAside, loadAside, loadBackup, loadMeta, saveAside, saveBackup, saveMeta } from './store';
@@ -264,21 +264,34 @@ async function putAside(m: SyncMeta) {
   await clearPhone(true);
   drawAdopted();
 }
-/** What was put aside for this account comes back. On a phone that has a log of its own by now, only what the account never got is added to it. */
+/**
+ * What was put aside for this account comes back. On a phone that has a log of its own by now, only what the account never
+ * got is added to it. It is let go only once it is saved here: the app can be closed at any moment, and until then that was
+ * the only copy.
+ */
 async function bringBack(user: string, m: SyncMeta): Promise<SyncMeta> {
   const kept = await loadAside(user);
   if (!kept) return m;
-  if (!S.profile) {
-    replaceState(kept.state);
-    await flushSave();
-    await saveMeta({ ...kept.meta, user });
-    drawAdopted();
-    return kept.meta;
+  const empty = !S.profile;
+  if (empty) replaceState(kept.state);
+  else {
+    const here = toRecords(S);
+    for (const op of kept.meta.outbox) {
+      if (op.deleted || !op.data) continue;
+      const key = recKey(op.kind, op.id),
+        own = here.get(key);
+      if (!own) applyRecord(S, op.kind, op.id, op.data);
+      // This log's settings stay; the workouts saved and the foods left out that waited go beside its own.
+      else if (key === recKey('profile', 'prefs')) applyRecord(S, 'profile', 'prefs', mergeRecord('profile', undefined, own.data, op.data));
+    }
   }
-  const here = toRecords(S);
-  for (const op of kept.meta.outbox) if (!op.deleted && op.data && op.kind !== 'profile' && !here.has(recKey(op.kind, op.id))) applyRecord(S, op.kind, op.id, op.data);
-  save();
-  return m;
+  const saved = await flushSave();
+  if (empty) {
+    if (saved) await saveMeta({ ...kept.meta, user });
+    drawAdopted();
+  }
+  if (saved) await dropAside(user);
+  return empty ? kept.meta : m;
 }
 
 /**
@@ -300,19 +313,23 @@ async function begin(first: boolean) {
     m = emptyMeta();
   }
   if (user.id) {
-    if (m.user !== user.id) m = await bringBack(user.id, m);
+    m = await bringBack(user.id, m);
     m.user = user.id;
-    await dropAside(user.id);
   }
   if (first && !(await loadBackup())) await saveBackup(S, Date.now());
   hadLog = !!S.profile;
   // Old food logs leave the phone once the account has them, and are forgotten here first, so that going from this
   // phone is never taken for a deletion. One that still waits to go up is not in the account yet: the account may have
   // no room for it, for months.
-  const waiting = new Set(m.outbox.map((o) => recKey(o.kind, o.id)));
-  const gone = prune(today(), (record) => record in m.base && !waiting.has(record));
+  // Held means as it stands now: a change made without a signal is in no outbox until the next round notes it.
+  const waiting = new Set(m.outbox.map((o) => recKey(o.kind, o.id))),
+    now = toRecords(S);
+  const gone = prune(today(), (record) => !waiting.has(record) && now.has(record) && m.base[record] === hashData(now.get(record)!.data));
   if (gone.length) {
-    for (const k of gone) delete m.base[k];
+    for (const k of gone) {
+      delete m.base[k];
+      delete m.copies?.[k];
+    }
     await saveMeta(m);
     save();
   }

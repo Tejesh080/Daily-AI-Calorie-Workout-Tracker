@@ -86,7 +86,7 @@ import { IDEAS } from '../data/ideas';
 import { manStage } from './moveman';
 import { doneToday, findTop, kindTiles, lineCard, myRow, trainHome, workoutsFor } from './trainhome';
 import type { Session, SetRow } from '../state';
-import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, upSvg, withUnits } from '../util';
+import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, uid, upSvg, withUnits } from '../util';
 import { LIB, PLANS, PLAN_DAYS, isTimed, newRow, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
@@ -1110,10 +1110,10 @@ if (typeof document !== 'undefined') {
 // ---------- actions ----------
 /** Opens a workout on a day with these exercises, and the weights of last time in them. One that was begun there goes on. */
 function openWorkout(day: string, name: string, plan: readonly Prescription[], d: string) {
-  const base = `${d}-${day}`;
-  let id = base,
-    i = 2;
-  while (day === OWN ? S.lifts[id] : S.lifts[id]?.done) id = `${base}-${i++}`;
+  // One of the plan that was begun and not finished goes on. A new one has an id of its own: two phones that had not seen
+  // each other's both called theirs by the day, and only one stayed.
+  const begun = day === OWN ? undefined : Object.values(S.lifts).find((s) => s.date === d && s.day === day && !s.done),
+    id = begun?.id ?? `${d}-${day}-${uid()}`;
   if (!S.lifts[id]) {
     // The workout is given the name and the exercises it starts with, so later programme edits never change it.
     const s: Session = (S.lifts[id] = { id, day, date: d, ex: {}, name, plan: plan.map((x): Prescription => [...x]), t0: Date.now(), done: 0, ...(d === today() ? {} : { back: 1 }) });

@@ -26,6 +26,8 @@ The app is in good shape for its size: strict TypeScript, no framework, careful 
 
 **Do these first:** (1) SY-06, (2) SY-05, (3) NUT-04, (4) NUT-05, (5) TRN-01, then merge the ready branches in the order in section 10.
 
+**Fixed after the audit, the same day:** SY-01, SY-02, SY-03, SY-05 and SY-06, with more losses of the same kind (water, steps, shopping items, plan days and measurements changed on two phones; settings on a first sign-in; a first download that broke off). Tests: `tests/twophones.test.ts`, `tests/account.test.ts`, `tests/storage.test.ts`. The findings below are written as they were found. Still true: a phone on an earlier version of the app can write its older copy over newer settings until it is updated.
+
 ## OPUS REVIEW REQUIRED
 
 Nothing was switched or launched. These need deeper design reasoning:
