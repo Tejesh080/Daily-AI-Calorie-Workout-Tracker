@@ -1,0 +1,23 @@
+// Audit 30 December 2026, SY-05. Copy to tests/sy05.test.ts to run. Fails on main at 6d04eae; should pass once fixed.
+import { expect, it } from 'vitest';
+import { defaultState, type State } from '../src/state';
+import { SyncEngine, emptyMeta, type SyncServer } from '../src/sync/engine';
+import { FakeServer } from './fakeserver';
+
+const phone = (server: SyncServer, s: State = defaultState()) => ({ s, engine: new SyncEngine({ server, meta: emptyMeta(), getState: () => s }) });
+const profile = { sex: 'm' as const, age: 30, heightCm: 175, startKg: 80, goalKg: 72, activity: 1.375, pace: 0.5 };
+
+it('an unrelated setting changed offline on B keeps the workouts and left-out foods made on A', async () => {
+  const server = new FakeServer();
+  const a = phone(server);
+  a.s.profile = profile;
+  await a.engine.sync();
+  const b = phone(server);
+  await b.engine.sync();
+  a.s.prefs = { ...a.s.prefs, mine: [{ id: 'my1', n: 'Push day', x: [['Push-up', 3, '8-12', 90]] }], out: ['peanut'] };
+  await a.engine.sync();
+  b.s.prefs = { ...b.s.prefs, waterGoal: 3000 }; // offline on B
+  await b.engine.sync();
+  await a.engine.sync();
+  expect([a.s.prefs.mine?.map((m) => m.n), a.s.prefs.out]).toEqual([['Push day'], ['peanut']]);
+});
