@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Molten Sun: Cals and Reps, the whole app</title>
+    <meta name="claude:search" content="A prototype of a whole calorie and workout app, from the loading page to progress. Everything stands in one quiet sunlit room that changes its colour from screen to screen: real dishes on a table, a bathroom scale, a glass of water and a live 3D athlete, each with its own shadow. Clear glass glides onto whatever is chosen, and small parts are titanium." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @include ../2026-12-31-launch/shared/base.css -->
+    <!-- @include ../2026-12-31-molten-and-water/shared/ui.css -->
+    <!-- @include style.css -->
+  </head>
+  <body>
+    <div id="room">
+      <main id="stage" data-on="launch">
+        <canvas id="back" aria-hidden="true"></canvas>
+        <canvas id="body" aria-hidden="true"></canvas>
+        <p id="mark" aria-hidden="true"><b>Cals</b><b>and</b><b>Reps</b></p>
+
+        <section data-step="launch"><h1 class="sr">Cals and Reps</h1></section>
+
+        <section data-step="welcome" hidden>
+          <p class="brand" aria-hidden="true"><span>Cals</span> <span>and</span> <span>Reps</span></p>
+          <p class="big"><b id="sofar"></b><span>calories</span></p>
+          <div class="table" id="demo"></div>
+          <h2>See the calories<br />in your dal, roti<br />and chai.</h2>
+          <p class="sub">It’s free, and once you’re in it works without internet.</p>
+        </section>
+
+        <section data-step="sex" class="ask" hidden>
+          <h2>Are you male<br />or female?</h2>
+          <p class="sub">Your calorie target depends on it.</p>
+          <div class="opts pair" id="sex"></div>
+        </section>
+        <section data-step="age" class="ask" hidden>
+          <h2>How old<br />are you?</h2>
+          <div class="round"><div class="dial"></div><p class="unit">years</p></div>
+          <div class="turn" data-less="One year less" data-more="One year more"></div>
+        </section>
+        <section data-step="height" class="ask" hidden>
+          <h2>How tall are you?</h2>
+          <div class="tall" id="tall">
+            <i class="stand"></i>
+            <div id="crown"><i></i><p id="cm"><b data-ink></b><span data-ink>cm</span></p><p id="feet"></p></div>
+          </div>
+          <div class="turn" data-less="One centimetre less" data-more="One centimetre more"></div>
+        </section>
+        <section data-step="weight" class="ask" hidden>
+          <h2>What do you<br />weigh now?</h2>
+          <div class="place"></div>
+          <p class="unit">&nbsp;</p>
+          <div class="turn" data-less="Half a kilo less" data-more="Half a kilo more"></div>
+        </section>
+        <section data-step="goal" class="ask" hidden>
+          <h2>What would you<br />like to weigh?</h2>
+          <div class="place"></div>
+          <p class="unit" id="lose"></p>
+          <div class="turn" data-less="Half a kilo less" data-more="Half a kilo more"></div>
+        </section>
+        <section data-step="week" class="ask" hidden>
+          <h2>What is<br />your normal<br />week?</h2>
+          <i class="stand"></i>
+          <div class="opts" id="week"></div>
+        </section>
+        <section data-step="food" class="ask" hidden>
+          <h2>What do<br />you eat?</h2>
+          <div class="opts tiles" id="diet"></div>
+        </section>
+
+        <section data-step="target" hidden>
+          <h2>Your daily target</h2>
+          <p class="big"><b id="kcal"></b><span>calories a day</span></p>
+          <div class="plates" id="daily"></div>
+          <dl class="three" id="parts"></dl>
+          <div class="speed">
+            <p id="paceName">Weight to lose each week</p>
+            <div class="seg" id="pace" aria-labelledby="paceName"></div>
+            <p id="when"></p>
+          </div>
+        </section>
+
+        <section data-step="today" class="page" hidden>
+          <header><h1>Today</h1><p id="date"></p></header>
+          <p class="big beside"><b id="left"></b><span id="leftWord"></span></p>
+          <i class="tube thick" id="gauge" role="img"></i>
+          <p class="ends"><span id="ate"></span><span id="aim"></span></p>
+          <dl class="three" id="three"></dl>
+          <div class="plates" id="log"></div>
+          <div id="open" hidden></div>
+          <div class="things" id="things">
+            <button type="button" id="drink"><canvas data-cast=".5 .918 .22 .8"></canvas><b id="litres"></b></button>
+            <div id="walk"><img src="img/shoe.webp" data-cast=".53 .80 .40 .16" alt="" /><b>6,240 steps</b></div>
+            <button type="button" id="weigh"><span class="scale" data-cast="slab"><img src="img/scale.webp" alt="" /><svg viewBox="0 0 228 75" aria-hidden="true"></svg></span><b id="weighs"></b></button>
+          </div>
+        </section>
+        <section data-step="meals" class="page" hidden>
+          <header><h1>Meals</h1><p id="room2"></p></header>
+          <div class="seg" id="meal" aria-label="Which meal"></div>
+          <div class="show" id="served"></div>
+          <div class="what"><h2 id="dishName"></h2><p id="dishFacts"></p></div>
+          <div class="opts thumbs" id="dishes" aria-label="Dishes"></div>
+        </section>
+        <section data-step="add" hidden>
+          <h1 class="sr">Add food</h1>
+          <div class="seg" id="slot" aria-label="Which meal"></div>
+          <div class="thali" id="thali"><img class="steel" src="img/plate.webp" data-cast="" alt="" /></div>
+          <label class="field"><span class="sr">What did you eat?</span><input id="type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="2 roti, dal and a chai" /></label>
+          <div class="grid" id="foods"></div>
+        </section>
+        <section data-step="train" class="page" hidden>
+          <header><h1>Lower body A</h1><p>45 min</p></header>
+          <i class="stand"></i>
+          <div class="opts list" id="lifts" aria-label="Exercises"></div>
+        </section>
+        <section data-step="gym" hidden>
+          <div class="work">
+            <h2 id="liftName"></h2>
+            <i class="stand"></i>
+            <p class="load"><b id="kg"></b><span id="reps"></span></p>
+            <div class="turn" id="load" data-less="Less weight" data-more="More weight"></div>
+          </div>
+          <div class="rest" hidden>
+            <h2>Rest</h2>
+            <p class="big"><b id="clock"></b><span id="nextUp"></span></p>
+          </div>
+          <div class="over" hidden>
+            <h2>Workout done</h2>
+            <p class="big"><b id="lifted"></b><span id="liftedWord"></span></p>
+          </div>
+          <div class="seg sets" id="sets" aria-label="Sets"></div>
+        </section>
+        <section data-step="progress" class="page" hidden>
+          <header><h1>Progress</h1><p>Example weeks</p></header>
+          <div class="seg" id="what" aria-label="What to look at"></div>
+          <p class="big"><b id="was"></b><span id="wasWord"></span></p>
+          <div id="chart"><svg aria-hidden="true"></svg><p id="tag"></p></div>
+          <p class="note" id="note"></p>
+        </section>
+
+        <div id="scale" class="scale" data-cast="slab" hidden><img src="img/scale.webp" alt="" /><svg viewBox="0 0 228 75" aria-hidden="true"></svg></div>
+        <div id="top">
+          <button type="button" id="back1" aria-label="Back"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+          <p id="count"></p>
+        </div>
+        <nav id="nav" aria-label="Sections" hidden></nav>
+        <canvas id="glass" aria-hidden="true"></canvas>
+
+        <i class="coin" id="coin" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5.5 12.5 10 17l8.5-9.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /></svg></i>
+        <button type="button" id="plus" class="ti" aria-label="Add food" hidden><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" /></svg></button>
+        <button type="button" id="go" hidden><span></span></button>
+        <p id="undo" hidden></p>
+        <p id="say" class="sr" aria-live="polite"></p>
+      </main>
+    </div>
+    <nav id="jump" aria-label="Look at one screen"></nav>
+    <!-- @include ../2026-12-31-launch/shared/core.js -->
+    <!-- @include ../2026-12-31-molten-and-water/shared/dishes.js -->
+    <!-- @include ../2026-12-31-molten-and-water/shared/life.js -->
+    <!-- @include light.js -->
+    <!-- @include mirror.js -->
+    <!-- @include glass.js -->
+    <!-- @include ../2026-12-31-molten-and-water/shared/ui.js -->
+    <!-- @bundle athlete/worker.ts reader -->
+    <!-- @bundle athlete/main.ts -->
+    <!-- @include room.js -->
+    <!-- @include water.js -->
+    <!-- @include app.js -->
+  </body>
+</html>
