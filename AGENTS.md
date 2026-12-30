@@ -6,6 +6,7 @@ Fat-loss tracker for Indian users: food logging with full micronutrients, a stre
 
 Read before larger changes:
 - `docs/NEXT.md` (where the build stands, what comes next and in what order; start here in a new session)
+- Supermemory, namespace `cals-and-reps` (decisions and lessons from earlier chats; search it at the start of a session, because nothing saves to it automatically, so save decisions as they are made)
 - `docs/superpowers/specs/2026-11-24-india-launch-design.md` (goals, non-goals, constraints, phases)
 - `docs/superpowers/plans/2026-11-24-india-launch-weeks-1-2.md` (weeks 1 to 2, done)
 - `docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md` (Google sign-in and cloud sync)
