@@ -214,6 +214,19 @@ describe('two windows of the website side by side', () => {
   };
   const stored = async () => (await start()).loadState();
 
+  it('keep a workout saved in one when the other took away the only one it knew, and the foods left out in both', async () => {
+    const mine = (id: string, n: string) => ({ id, n, x: [['bench', 3, '8-12', 90] as [string, number, string, number]] });
+    const [one, two] = await both({ prefs: { plan: true, gymDays: [1, 2, 4, 5], haptics: true, currency: 'INR', mine: [mine('my1', 'Push day')] } });
+    one.S.prefs.mine = [...one.S.prefs.mine!, mine('my2', 'Legs day')];
+    one.S.prefs.out = ['peanuts'];
+    await one.flushSave();
+    delete two.S.prefs.mine;
+    two.S.prefs.out = ['egg'];
+    expect(await two.flushSave()).toBe(true);
+    const end = await stored();
+    expect([end.prefs.mine?.map((m) => m.n), [...(end.prefs.out ?? [])].sort()]).toEqual([['Legs day'], ['egg', 'peanuts']]);
+  });
+
   it('keep what was logged in either of them, on the same day too', async () => {
     const [one, two] = await both({ days: { [D]: { e: [food('dal'), food('roti'), food('rice')] } } });
     one.S.days[D].e.push(food('curd'));

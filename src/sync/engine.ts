@@ -1,6 +1,6 @@
 import { defaultState, type State } from '../state';
-import { MAX_ID, hash } from '../util';
-import { applyRecord, mergeFirst, recKey, toRecords, type Kind, type Op, type Rec, type RecData } from './records';
+import { MAX_ID, copyOf, hash } from '../util';
+import { applyRecord, holdsParts, mergeFirst, mergeRecord, recKey, sharedId, toRecords, type Kind, type Op, type Rec, type RecData } from './records';
 
 // Phone-side sync. Local changes are found by comparing the save with what was last synced
 // (a small hash per record), queued in an outbox, pushed in batches, and only removed from the
@@ -35,6 +35,10 @@ export interface SyncMeta {
   user?: string;
   /** What this phone uploaded since the last download that was finished, as the server numbered it: its own changes, when they come back down. */
   mine?: string[];
+  /** The records that hold several things (holdsParts()) as the account had them last, by key: where a change on each of two phones began. */
+  copies?: Record<string, RecData>;
+  /** Each of those as it was sent and not answered yet (null: its deletion). An answer can get lost after the account has taken it. */
+  sent?: Record<string, RecData | null>;
 }
 export const emptyMeta = (): SyncMeta => ({ cursor: 0, outbox: [], base: {}, started: false });
 
@@ -64,8 +68,6 @@ const fits = (data: RecData, json: string) => json.length * 6 < MAX_ROOM || room
  * database takes neither, in a value or in a name, and refuses everything sent beside it.
  */
 const sound = (json: string) => (/\\u(?:0000|d)/.test(json) ? json.replace(/\\(?:u0000|ud[89a-f]..|[^])/g, (m) => (/^.u(?:0000|d)/.test(m) ? '' : m)) : json);
-/** Records named after a day or a setting, which every phone can have made for itself, rather than by an id of their own. */
-const SHARED_ID = new Set<Kind>(['profile', 'day', 'weight', 'prep', 'shop']);
 
 const isObj = (x: unknown): x is RecData => !!x && typeof x === 'object';
 /** The same value with the names of every object in one order. */
@@ -81,7 +83,7 @@ function inOrder(x: unknown): unknown {
  * taken for one, an old target went up over a newer one from another phone.
  */
 const text = (data: RecData) => JSON.stringify(inOrder(data));
-const hashData = (data: RecData) => hash(text(data));
+export const hashData = (data: RecData) => hash(text(data));
 let asNew: Map<string, string> | undefined;
 /** Whether a record says what it says on a phone nobody has set up: the targets, settings and empty shopping list the app starts with. */
 const untouched = (key: string, json: string) => (asNew ??= new Map([...toRecords(defaultState())].map(([k, r]) => [k, text(r.data)]))).get(key) === json;
@@ -113,14 +115,19 @@ export class SyncEngine {
    * changed still comes down, and what could not go up waits on this phone.
    *
    * What still waits from an earlier round may have arrived then, with only the answer lost. So what other phones did
-   * since is looked at first: sent again as new, a food that one of them has deleted would come back.
+   * since is looked at first: sent again as new, a food that one of them has deleted would come back. The same before a
+   * record that holds several things goes up: it is put together with theirs, or it would take the place of theirs.
    */
   async sync(): Promise<{ pushed: number; pulled: number; full: boolean }> {
     if (!this.meta.started) {
       // A new phone takes the account's copy first, so its empty defaults never overwrite real data.
       await this.pullAll(true);
       this.meta.started = true;
-    } else if (this.meta.outbox.length) await this.pullAll();
+    } else {
+      const waited = this.meta.outbox.length > 0;
+      this.capture();
+      if (waited || this.meta.outbox.some((o) => holdsParts(o.kind, o.id))) await this.pullAll();
+    }
     this.capture();
     const { pushed, full } = await this.pushAll();
     await this.pullAll();
@@ -160,7 +167,7 @@ export class SyncEngine {
     const base = this.meta.base;
     this.held = [];
     for (const [key, rec] of recs) {
-      if (known && (!(key in base) || SHARED_ID.has(rec.kind))) continue;
+      if (known && (!(key in base) || sharedId(rec.kind, rec.id))) continue;
       const json = text(rec.data);
       // Nobody has filled in the form on this phone, so these are nobody's targets and settings. In an account made here
       // they would take the place of the real ones, as soon as the phone that has those signs in.
@@ -174,7 +181,8 @@ export class SyncEngine {
         const data = sound(json) === json ? rec.data : (JSON.parse(sound(json)) as RecData);
         this.queue({ kind: rec.kind, id: rec.id, data, ...(key in base ? {} : { fresh: true }) });
         base[key] = h;
-      }
+      } else if (holdsParts(rec.kind, rec.id) && !this.meta.copies?.[key] && !this.meta.outbox.some((o) => recKey(o.kind, o.id) === key))
+        (this.meta.copies ??= {})[key] = copyOf(rec.data); // synced by an earlier version of the app, which kept no copy
     }
     for (const key of Object.keys(base)) {
       if (!recs.has(key)) {
@@ -207,6 +215,8 @@ export class SyncEngine {
     const waits = new Set<Op>();
     /** Sends these changes; false when the account has no room for them. */
     const send = async (batch: Op[]): Promise<boolean> => {
+      const whole = batch.filter((op) => holdsParts(op.kind, op.id));
+      for (const op of whole) (this.meta.sent ??= {})[recKey(op.kind, op.id)] = op.deleted ? null : copyOf(op.data!);
       let res: PushedRow[];
       try {
         res = await this.server.push(batch.map(({ again: _ours, ...op }) => op));
@@ -216,6 +226,14 @@ export class SyncEngine {
       }
       const sent = new Map(batch.map((op) => [recKey(op.kind, op.id), op]));
       (this.meta.mine ??= []).push(...res.map(stamp));
+      for (const op of whole) {
+        // As it was sent: what was changed while the answer was on its way is not in the account.
+        const key = recKey(op.kind, op.id),
+          had = this.meta.sent![key];
+        if (had) (this.meta.copies ??= {})[key] = had;
+        else delete this.meta.copies?.[key];
+        delete this.meta.sent![key];
+      }
       // Remove only the ops that were sent; a newer change queued meanwhile stays.
       this.meta.outbox = this.meta.outbox.filter((op) => !batch.includes(op));
       // The account keeps deleted what another phone deleted, whatever was changed here. It is taken out at once: the
@@ -258,16 +276,50 @@ export class SyncEngine {
         this.capture(first);
         // Made here and deleted by another phone: it did arrive, whatever this phone heard of it. Not so for what is named
         // after a day, which every phone can have made for itself.
-        const dead = new Set(theirs.filter((r) => r.deleted && !SHARED_ID.has(r.kind)).map((r) => recKey(r.kind, r.id)));
+        const dead = new Set(theirs.filter((r) => r.deleted && !sharedId(r.kind, r.id)).map((r) => recKey(r.kind, r.id)));
         this.meta.outbox = this.meta.outbox.filter((o) => !(o.fresh && !o.again && dead.has(recKey(o.kind, o.id))));
         const pending = new Set(this.meta.outbox.map((o) => recKey(o.kind, o.id)));
-        this.applyRows(theirs.filter((r) => !pending.has(recKey(r.kind, r.id))), first);
+        // A first download that broke off goes on: what it had brought already is not the phone's own (there is a copy of
+        // it), so what another phone has taken away since goes here too. Both lists are made before either is applied.
+        // A typed workout is put together only while both sides have it: deleted on one, it stays deleted.
+        const lifts = this.getState().lifts,
+          parted = (r: PulledRow) => holdsParts(r.kind, r.id) && (r.kind !== 'session' || (!r.deleted && !!lifts[r.id]));
+        const known = (r: PulledRow) => first && parted(r) && !!this.meta.copies?.[recKey(r.kind, r.id)];
+        const plain = theirs.filter((r) => !pending.has(recKey(r.kind, r.id)) && !known(r)),
+          together = theirs.filter((r) => parted(r) && (pending.has(recKey(r.kind, r.id)) || known(r)));
+        this.applyRows(plain, first);
+        this.putTogether(together, first);
       }
       this.meta.cursor = Math.max(this.meta.cursor, ...rows.map((r) => r.rev));
       if (rows.length < this.pageSize) break;
     }
     // Everything uploaded so far has come back, or is behind the cursor.
     delete this.meta.mine;
+  }
+
+  /** Records changed on this phone and, since both last had them, on another: both changes stay, and what the account lacks goes up (mergeRecord()). */
+  private putTogether(rows: PulledRow[], first: boolean): void {
+    if (!rows.length) return;
+    const s = this.getState();
+    for (const r of rows) {
+      const key = recKey(r.kind, r.id);
+      const here = toRecords(s).get(key)?.data ?? {};
+      const theirs = r.deleted ? undefined : this.asApplied(r);
+      const both = mergeRecord(r.kind, this.meta.copies?.[key], here, theirs ?? {}, this.meta.sent?.[key]);
+      applyRecord(s, r.kind, r.id, Object.keys(both).length ? both : null);
+      // The account has `theirs` now: what differs from that is a change to send.
+      this.meta.outbox = this.meta.outbox.filter((o) => recKey(o.kind, o.id) !== key);
+      delete this.meta.sent?.[key];
+      if (theirs) {
+        this.meta.base[key] = hashData(theirs);
+        (this.meta.copies ??= {})[key] = copyOf(theirs); // apart from what the save now holds
+      } else {
+        delete this.meta.base[key];
+        delete this.meta.copies?.[key];
+      }
+    }
+    this.came += rows.length;
+    this.capture(first);
   }
 
   /** Apply server rows to the save and remember them as synced. */
@@ -282,8 +334,13 @@ export class SyncEngine {
       const key = recKey(r.kind, r.id);
       const rec = recs.get(key);
       // Combined with this phone's own on the first download: the account's version is the one it has, so the rest goes up.
-      if (rec) this.meta.base[key] = first && (r.kind === 'day' || r.kind === 'weight' || r.kind === 'shop') ? hashData(this.asApplied(r)) : hashData(rec.data);
+      const has = rec && (first && (r.kind === 'weight' || holdsParts(r.kind, r.id)) ? this.asApplied(r) : rec.data);
+      if (has) this.meta.base[key] = hashData(has);
       else delete this.meta.base[key];
+      if (!holdsParts(r.kind, r.id)) continue;
+      delete this.meta.sent?.[key];
+      if (has) (this.meta.copies ??= {})[key] = copyOf(has);
+      else delete this.meta.copies?.[key];
     }
   }
 
@@ -292,7 +349,7 @@ export class SyncEngine {
    * it ever signed in. A day that only came from the account, in an earlier part of the same download, does go.
    */
   private aboutHere(rows: PulledRow[]): PulledRow[] {
-    const shared = (r: PulledRow) => r.deleted && SHARED_ID.has(r.kind);
+    const shared = (r: PulledRow) => r.deleted && sharedId(r.kind, r.id);
     if (!rows.some(shared)) return rows;
     const recs = toRecords(this.getState()),
       base = this.meta.base;

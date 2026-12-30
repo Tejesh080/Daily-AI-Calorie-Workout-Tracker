@@ -53,7 +53,8 @@ export interface Fav {
 /** st: steps counted or typed for the day. typed: they were typed, so the phone's count leaves them. steps: the old yes or no tick from before counts existed. w: water in ml. */
 export interface DayLog { e: Entry[]; st?: number; typed?: 1; steps?: 0 | 1; w?: number; hide?: Partial<Record<Slot, 1>> }
 /** rir: reps the person could still have done (0 to 3, 3 meaning 3 or more), asked after a set is ticked; optional. */
-export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: number }
+/** id: on a set from a typed line, the line it came from, the same on every phone (src/setline.ts). */
+export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: number; id?: string }
 /** plan: this workout's own exercises as [exercise, sets, reps, rest seconds], given when the workout starts so
  * later programme edits never change it, and replaced when an exercise is swapped, added or removed mid-workout.
  * name, min: another activity (day "other"): what it was and for how many minutes. */
@@ -436,7 +437,8 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
     const x = cleanRows(m.x, 20);
     return x.length ? [{ id: m.id, n: cut(text(m.n) ?? '', 40).trim() || 'Workout', x, ...(typeof m.of === 'string' && canName(m.of) && { of: m.of }) }] : [];
   });
-  put(out, 'mine', saved.length ? [...new Map(saved.map((m) => [m.id, m])).values()].slice(0, MAX_MINE) : undefined);
+  // Two phones can each have saved up to the limit before they saw each other's: all of those stay, and only no more are saved.
+  put(out, 'mine', saved.length ? [...new Map(saved.map((m) => [m.id, m])).values()].slice(0, 2 * MAX_MINE) : undefined);
   const notes = isObj(out.notes) ? Object.entries(out.notes).map(([k, t]) => [canName(k) ? k : '', cleanNote(t)]).filter(([k, t]) => k && t) : [];
   put(out, 'notes', notes.length ? Object.fromEntries(notes.slice(0, NOTES_MAX)) : undefined);
   // Reminder times: "HH:MM" each; anything else is off.

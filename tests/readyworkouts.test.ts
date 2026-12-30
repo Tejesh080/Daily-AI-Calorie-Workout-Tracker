@@ -69,7 +69,7 @@ describe('my workouts', () => {
     const p = S.prefs;
     expect(cleanPrefs({ ...p, mine: [{ id: 'my1', n: 'A', x: [['curl', 3, '8-12', 90]] }, { id: 'bad id', n: 'B', x: [] }, 7] as never }).mine).toEqual([{ id: 'my1', n: 'A', x: [['curl', 3, '8-12', 90]] }]);
     expect(cleanPrefs({ ...p, mine: 'x' as never }).mine).toBeUndefined();
-    expect(cleanPrefs({ ...p, mine: Array.from({ length: 99 }, (_, i) => ({ id: `my${i}`, n: 'x', x: [['curl', 3, '8-12', 90]] })) as never }).mine).toHaveLength(MAX_MINE);
+    expect(cleanPrefs({ ...p, mine: Array.from({ length: 99 }, (_, i) => ({ id: `my${i}`, n: 'x', x: [['curl', 3, '8-12', 90]] })) as never }).mine).toHaveLength(2 * MAX_MINE);
     keep('Sunday arms', [['curl', 3, '8-12', 90]]);
     const r = toRecords(S).get('profile/prefs')!,
       other = defaultState(); // another phone of the same person
@@ -96,12 +96,14 @@ describe('a line that says what was done', () => {
   });
   it('is logged for the day, together with the ones before, and can be taken back', () => {
     const one = logLine(readLine('bench 40 3x8')!, '2026-12-29');
-    expect(S.lifts['2026-12-29-line']).toMatchObject({ done: 1, name: 'Barbell bench press', ex: { bench: [{ kg: 40, r: 8, ok: 1 }, { kg: 40, r: 8, ok: 1 }, { kg: 40, r: 8, ok: 1 }] } });
+    const typedDay = () => S.lifts[one.s.id];
+    expect(one.s.id).toMatch(/^2026-12-29-line-/);
+    expect(typedDay()).toMatchObject({ done: 1, name: 'Barbell bench press', ex: { bench: [{ kg: 40, r: 8, ok: 1 }, { kg: 40, r: 8, ok: 1 }, { kg: 40, r: 8, ok: 1 }] } });
     const two = logLine(readLine('squat 60 8')!, '2026-12-29');
     expect(Object.keys(S.lifts)).toHaveLength(1);
-    expect(Object.keys(S.lifts['2026-12-29-line'].ex)).toEqual(['bench', 'squat']);
+    expect(Object.keys(typedDay().ex)).toEqual(['bench', 'squat']);
     two.undo();
-    expect(Object.keys(S.lifts['2026-12-29-line'].ex)).toEqual(['bench']);
+    expect(Object.keys(typedDay().ex)).toEqual(['bench']);
     one.undo();
     expect(S.lifts).toEqual({});
   });
