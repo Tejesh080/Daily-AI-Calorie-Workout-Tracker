@@ -1,5 +1,5 @@
 {
-  "permissions": { "deny": ["mcp__Firecrawl"] },
+  "permissions": { "ask": ["mcp__Firecrawl"] },
   "hooks": {
     "SessionStart": [{
       "matcher": "startup|resume",
