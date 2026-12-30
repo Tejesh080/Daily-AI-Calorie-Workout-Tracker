@@ -305,6 +305,20 @@ describe('the dates under the Trends chart', () => {
   });
 });
 
+describe('Train at a large text size', () => {
+  it('gives what was done today the whole width: "about 40 kc / al" broke at 320 px', () => {
+    expect(rule('.hugetext .tdone')).toContain('flex-wrap:wrap');
+    expect(rule('.hugetext .tdt')).toContain('flex:1 0 100%');
+    expect(rule('.hugetext .tdt')).toContain('order:1'); // under the tick and the arrow, which stay beside each other
+  });
+  it('puts the picture of the next workout above its name, which ran over the arm of the coach', () => {
+    const phone = css.slice(css.indexOf('@media (max-width:559px){.bigtext .whero')).split('\n')[0];
+    expect(phone).toContain('.bigtext .whero>img{height:46vw;object-position:78% 20%}'); // lower, the crop cuts into heads
+    expect(phone).toContain('.bigtext .wtap{padding-top:46vw}');
+    expect(phone).toContain('.bigtext .wtap>*{max-width:none}');
+  });
+});
+
 describe('a number and its unit', () => {
   it('stay on one line', () => {
     expect(withUnits('Poha 220 g, curd 210 g, milk 1.5 kg, 200 ml')).toBe('Poha 220\u00a0g, curd 210\u00a0g, milk 1.5\u00a0kg, 200\u00a0ml');

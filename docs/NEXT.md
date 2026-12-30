@@ -14,6 +14,8 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 **Train, made new, with the 3D woman, is in the app** (owner, 29 December 2026: “Firstly push the previously built things to main and completely eliminate the AI workout feature”, “add all the other things u built recently”). What it is and its rules: “Train, made new” in `docs/rules/training.md`. The drawing it was built from: `prototypes/2026-12-29-train-new/`; how the woman and the covers are made: `prototypes/2026-12-29-woman/` and `-covers/`. Next, wanted by the owner: about 75 more exercises (kettlebell, bands, gym machines, arms, legs, core, stretching and yoga), the list goes to the owner before any is made. A trainer or a physio has to look at the movements, hers and his, and at the 28 workouts before the Play Store.
 
+**A second look at Train, 29 December 2026** (owner: “Fix these issues”): its faults are fixed (the typed line, missing pictures, words, large text; rules in `docs/rules/training.md`). Nine changes to the look and four decisions wait for the owner, with every value, in `docs/superpowers/plans/2026-12-29-train-second-look.md`. Build only what the owner picks there.
+
 **The AI for workouts is gone** (owner, 29 December 2026: “completely eliminate the AI workout feature for now it doesn't make any sense”). It was called “Tell it your workout”. AI logging is for meals only; `docs/rules/ai.md` says what is left on the server and why.
 
 **A small decision on Train waits for the owner:** under 10 kg the advice says a weight that dumbbells do not have (`src/session.ts` adds 1 kg). Recommended: say "try the next weight up" there, without a number.

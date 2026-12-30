@@ -60,8 +60,6 @@ export function burnAhead(x: readonly Prescription[], kg = weightOn(today())): B
 /** “About 90 kcal burned”, “132 kcal burned” for what was measured, and “about 90 kcal” for what is still to come (`ahead`). '' for nothing. */
 export function burnText(b: Burn | null, ahead = false): string {
   if (!b) return '';
-  const said = `${b.measured ? '' : 'about '}${fmt(b.kcal)} kcal`;
+  const said = `${b.measured ? '' : 'about '}${fmt(b.kcal)}\u00a0kcal`;
   return ahead ? said : `${said[0].toUpperCase()}${said.slice(1)} burned`;
 }
-/** “90 kcal”, beside its drawing. */
-export const burnShort = (b: Burn | null): string => (b ? `${fmt(b.kcal)} kcal` : '');

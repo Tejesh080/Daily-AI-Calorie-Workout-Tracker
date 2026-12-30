@@ -1,7 +1,7 @@
 // The first page of Train and what it leads to: the next workout of the plan with its picture, one's own workouts, and ready ones to choose by kind
 // (owner, 29 December 2026: “Why can't there be a search option on top”, “create a bunch of different workouts just like other apps”; the drawing is
 // prototypes/2026-12-29-train-new/). Whoever shows the exercises is on every picture (src/coach.ts). One that is on the way is src/views/train.ts.
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, leavers, openSheet, render, renderSheet, save, sheetView, toast } from '../app';
+import { ARM_MIN_MS, S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, leavers, openSheet, render, renderSheet, save, sheet, sheetView, toast } from '../app';
 import { burnAll, burnText } from '../burn';
 import type { KindId } from '../data/ideas';
 import { newRow, type Prescription } from '../data/workouts';
@@ -10,15 +10,15 @@ import { refuse } from '../feedback';
 import { exThumb } from '../illustrations';
 import { KINDS, KIND_IDS, coverUrl, inKind, kcalOf, keep, keptAs, kindPic, letGo, minutesOf, movesIn, myWorkouts, ready, repFilm, setsIn, workoutById, type Workout } from '../kinds';
 import { inProgress, isGymSession, nextDay, sessionName, sessions } from '../logic';
-import { reduced } from '../motion';
+import { reduced, scrollBehavior } from '../motion';
 import { haptic } from '../native';
 import { exCount, exOf, ownName, timeOf } from '../session';
-import { logLine, readLine, type Line } from '../setline';
+import { logLine, oddLine, readLine, type Line } from '../setline';
 import { moveOf, type Session } from '../state';
-import { dayWord, esc, fmt, minusSvg, plusSvg, tickSvg, today } from '../util';
-import { finderHtml, freshList, goSvg, lately, moveRow, place, searchSvg } from './exlist';
+import { dayWord, esc, fmt, minusSvg, plusSvg, tickSvg, today, withUnits } from '../util';
+import { drawPlace, finderHtml, freshList, freshPlace, goSvg, lately, moveRow, place, searchSvg } from './exlist';
 import { sessCard } from './pastworkout';
-import { setsLine, setsReps, startThis } from './train';
+import { hasTicks, setsLine, setsReps, startThis } from './train';
 import { dayDone, openTrain, trainDay } from './traindays';
 
 const nb = (s: string) => s.replace(/ /g, '&nbsp;');
@@ -129,7 +129,7 @@ sheetView('workout', () => {
           ? `<button class="ghost" data-act="wkedit" data-k="${id}">Edit<span class="sr"> ${esc(w.n)}</span></button>`
           : kept
             ? `<span class="wkept">${tickSvg}In My workouts</span>`
-            : `<button class="ghost" data-act="wkkeep" data-k="${id}">${plusSvg}My workouts</button>`;
+            : `<button class="ghost" data-act="wkkeep" data-k="${id}">${plusSvg}Save to My workouts</button>`;
   return {
     title: esc(w.n),
     cover: cover(w.pic === 'squat' ? 'w-squatfilm' : `w-${w.pic}`, w.kind, repFilm(w.pic)),
@@ -185,12 +185,16 @@ function make(w: Workout | null) {
 }
 
 // ---------- the line that was typed ----------
-/** What a typed line was read as, over the exercises that were found. */
+/** The line that was held back because a number in it looks like a slip, and when: the same tap once more says that it is right. */
+let held: { line: string; at: number } | null = null;
+/** What a typed line was read as, over the exercises that were found, for the day it would be logged on. */
 export function lineCard(q: string, d = today()): string {
-  const l = readLine(q);
+  const l = readLine(q),
+    line = `${d}|${q}`;
+  if (held?.line !== line) held = null; // something else was typed
   if (!l) return '';
-  const n = l.reps.length;
-  return `<div class="card wline"><div class="wlt">${exThumb(l.k, exOf(l.k).n)}<span><b>${esc(exOf(l.k).n)}</b><small class="num">${lineSays(l)}, for ${d === today() ? 'today' : dayWord(d)}</small></span></div><button class="btn wide" data-act="linelog" data-k="${esc(q)}">Log ${many(n, 'set')}</button></div>`;
+  const odd = held && oddLine(l, d);
+  return `<div class="card wline"><div class="wlt">${exThumb(l.k, exOf(l.k).n)}<span><b>${esc(exOf(l.k).n)}</b><small class="num">${lineSays(l)}, for ${d === today() ? 'today' : dayWord(d)}</small></span></div>${odd ? `<p class="warn" role="alert">${withUnits(esc(`${odd[0]} Is ${odd[1]} right?`))}</p>` : ''}<button class="btn wide" data-act="linelog" data-k="${esc(line)}">${odd ? 'Log it anyway' : `Log ${many(l.reps.length, 'set')}`}</button></div>`;
 }
 const lineSays = (l: Line) => setsLine(l.reps.map((r) => ({ kg: l.kg, r, ok: 1 as const })), l.timed);
 /** Ready and saved workouts whose name or kind has the words that were typed. */
@@ -245,7 +249,7 @@ act({
     haptic('success');
     renderSheet();
     render(true);
-    toast('Added to My workouts');
+    toast('Saved to My workouts');
   },
   wkdrop(k) {
     if (!arm('wkdrop', drawSheet('workout', '[data-act="wkdrop"]'))) return;
@@ -291,15 +295,35 @@ act({
     renderSheet();
   },
   wksave: () => saveMake(),
-  linelog(q) {
-    const l = readLine(q);
+  linelog(line) {
+    const d = line.slice(0, 10),
+      l = readLine(line.slice(11)),
+      now = performance.now();
     if (!l) return;
-    const d = today(),
-      { undo } = logLine(l, d);
+    if (oddLine(l, d)) {
+      if (held?.line !== line) {
+        held = { line, at: now };
+        haptic('warning');
+        ['lib', 'pick'].forEach(drawPlace);
+        // The question pushed the button down: at a large text size under the bar at the bottom.
+        return document.querySelector('.wline .btn')?.scrollIntoView?.({ block: 'nearest', behavior: scrollBehavior() });
+      }
+      if (now - held.at < ARM_MIN_MS) return; // the finger bounced
+    }
+    held = null;
+    const { undo } = logLine(l, d);
     save();
     haptic('success');
-    openTrain('day');
-    toast(`Logged ${exOf(l.k).n}, ${many(l.reps.length, 'set')}`, { undo: () => (undo(), save(), render(true)) });
+    // From the list of an earlier day: that day is behind it, and shows what was logged. What is ticked in the list is still to come.
+    if (hasTicks()) {
+      freshPlace('pick');
+      renderSheet();
+      render(true);
+    } else if (sheet) {
+      closeSheet();
+      render(true);
+    } else openTrain('day');
+    toast(`Logged ${exOf(l.k).n}, ${many(l.reps.length, 'set')}${d === today() ? '' : `, for ${dayWord(d)}`}`, { undo: () => (undo(), save(), render(true)) });
   },
 });
 function saveMake() {
