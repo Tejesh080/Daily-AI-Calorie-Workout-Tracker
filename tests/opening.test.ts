@@ -33,6 +33,8 @@ describe('the mark on the launch screen', () => {
     const theme = read(`${RES}values/styles.xml`);
     expect(theme).toContain('<item name="windowSplashScreenBackground">@color/app_background</item>');
     expect(theme).toContain('<item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>');
+    // The clock and the battery can be read on it, in light and in dark.
+    expect(theme).toContain('<item name="android:windowLightStatusBar">@bool/app_is_light</item>');
     expect(read(`${RES}drawable/splash.xml`)).toContain('android:width="288dp"');
     expect(readdirSync(RES).filter((d) => existsSync(`${RES}${d}/splash.png`))).toEqual([]);
     const mark = read(`${RES}drawable/splash_mark.xml`);

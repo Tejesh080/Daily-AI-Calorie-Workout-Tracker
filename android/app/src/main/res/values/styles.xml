@@ -30,6 +30,9 @@
              same mark in the same place (#opening in index.html), so nothing jumps when this one goes. -->
         <item name="windowSplashScreenBackground">@color/app_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <!-- Dark clock and battery on the light ground, light ones on the dark ground. -->
+        <item name="android:windowLightStatusBar">@bool/app_is_light</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/app_is_light</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
