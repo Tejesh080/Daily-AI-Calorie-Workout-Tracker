@@ -188,6 +188,7 @@ describe('sets, time and calories of a workout', () => {
     expect(h).not.toContain('dparts');
     // A tap on an exercise opens its page, on a day with one workout as on a day with two.
     expect(h.match(/data-act="exshow"/g)).toHaveLength(4);
+    expect(h.match(/<button class="pwx pwb"/g)).toHaveLength(4); // the sets small and grey under the name, as in every list
     expect(sessCard(app.S.lifts.g).match(/data-act="exshow"/g)).toHaveLength(2);
   });
   it('says so on a day with two when one of them has no ticked set', () => {

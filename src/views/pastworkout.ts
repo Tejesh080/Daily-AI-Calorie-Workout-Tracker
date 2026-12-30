@@ -69,7 +69,7 @@ const dayRows = (s: Session, title = '') =>
     .map(([k, , range]) => {
       const done = (s.ex[k] ?? []).filter((x) => x.ok),
         n = exOf(k).n;
-      return done.length ? `<li><button class="pwb" data-act="exshow" data-k="${esc(k)}">${exThumb(k, n)}<span>${n === title ? `<span class="sr">${esc(n)}: </span>` : `<b>${esc(n)}</b>`}<span class="num">${setsLine(done, isTimed(range))}</span></span>${goSvg}</button></li>` : '';
+      return done.length ? `<li><button class="pwx pwb" data-act="exshow" data-k="${esc(k)}">${exThumb(k, n)}<span>${n === title ? `<span class="sr">${esc(n)}: </span>` : `<b>${esc(n)}</b>`}<span class="num">${setsLine(done, isTimed(range))}</span></span>${goSvg}</button></li>` : '';
     })
     .join('') || '<li class="empty">No sets were ticked.</li>';
 /** What a workout was called, with the way to change it on the same row (`doing`). */
