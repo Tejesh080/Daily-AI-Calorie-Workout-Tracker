@@ -8,7 +8,7 @@ import { newRow, type Prescription } from '../data/workouts';
 import { typedExercise } from '../exercises';
 import { refuse } from '../feedback';
 import { exThumb } from '../illustrations';
-import { KINDS, KIND_IDS, coverUrl, inKind, kcalOf, keep, keptAs, kindPic, letGo, minutesOf, movesIn, myWorkouts, ready, repFilm, setsIn, workoutById, type Workout } from '../kinds';
+import { KINDS, KIND_IDS, coverUrl, inKind, kcalOf, keep, keptAs, kindPic, letGo, minutesOf, movesIn, myWorkouts, ready, repFilm, setsIn, workoutById, type Workout, putBack } from '../kinds';
 import { inProgress, isGymSession, nextDay, sessionName, sessions } from '../logic';
 import { flash, reduced, scrollBehavior } from '../motion';
 import { haptic } from '../native';
@@ -255,7 +255,7 @@ act({
     save();
     closeSheet();
     render(true);
-    if (m) toast(`${m.n} removed`, { undo: () => (keep(m.n, m.x, '', m.of), save(), render(true)) });
+    if (m) toast(`${m.n} removed`, { undo: () => (putBack(m), save(), render(true)) });
   },
   wknew: () => make(null),
   wkedit: (k) => make(workoutById(k)),

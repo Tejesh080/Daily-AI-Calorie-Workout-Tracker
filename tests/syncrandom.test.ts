@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cleanOut } from '../src/leaveout';
 import { defaultState, migrate, type Entry, type State } from '../src/state';
 import { SyncEngine, emptyMeta, type SyncMeta, type SyncServer } from '../src/sync/engine';
 import { toRecords } from '../src/sync/records';
@@ -6,7 +7,8 @@ import { FakeServer } from './fakeserver';
 
 // Three phones of one person change whatever they like for weeks, with a signal that comes and goes, answers that get
 // lost after the server has taken what was sent, and an app that is closed at any moment (26 December 2026). In the end
-// all three show the same, nothing that was logged is missing, and nothing that was deleted has come back.
+// all three show the same, nothing that was logged is missing, and nothing that was deleted has come back. Saved
+// workouts and shopping items go up as a list each, so one can come back after a lost answer; none may go missing.
 
 /** The same "random" numbers for the same seed, so that a run that fails can be repeated. */
 function dice(seed: number) {
@@ -82,7 +84,7 @@ async function run(seed: number, steps: number) {
       d = one(DAYS),
       day = (s.days[d] ??= { e: [] }),
       any = foods(s);
-    switch (upTo(17)) {
+    switch (upTo(21)) {
       case 0: case 1: case 2: {
         const id = `e${++n}`;
         made.add(id);
@@ -136,11 +138,37 @@ async function run(seed: number, steps: number) {
         s.prefs = { ...s.prefs, notes: chance(0.3) ? rest : { ...rest, [d]: `Note ${++n}` } };
         return void (Object.keys(s.prefs.notes!).length || delete s.prefs.notes);
       }
+      case 17: {
+        const id = `myw${++n}`;
+        made.add(id);
+        return void (s.prefs = { ...s.prefs, mine: [...(s.prefs.mine ?? []), { id, n: `Workout ${n}`, x: [['bench', 3, '8-12', 90]] }] });
+      }
+      case 18: {
+        const m = s.prefs.mine?.length && one(s.prefs.mine);
+        if (!m) return;
+        const { mine, ...rest } = s.prefs,
+          left = mine!.filter((x) => x !== m);
+        s.prefs = { ...rest, ...(left.length && { mine: left }) };
+        return drop(m.id, p);
+      }
+      case 19: {
+        const k = one(['egg', 'fish', 'nuts']),
+          { out = [], ...rest } = s.prefs,
+          now = cleanOut(out.includes(k) ? out.filter((x) => x !== k) : [...out, k]); // in the order the app keeps them
+        return void (s.prefs = { ...rest, ...(now && { out: now }) });
+      }
+      case 20: {
+        const id = `item${++n}`;
+        made.add(id);
+        return void (s.shop = { ...s.shop, items: [...s.shop.items, { id, name: id, qty: '', store: '', product: id, pack: null, use: 1 }] });
+      }
       case 14: {
         if (chance(0.9)) return;
         // "Delete all my data": all of it goes, here and in the account, and the form is shown again.
         for (const { e } of any) drop(e.id, p);
         for (const f of s.myFoods) drop(String(f.id), p);
+        for (const m of s.prefs.mine ?? []) drop(m.id, p);
+        for (const i of s.shop.items) drop(i.id, p);
         p.s = defaultState();
         return void (p.undo = undefined);
       }
@@ -181,9 +209,9 @@ describe('three phones on one account, with a bad signal', () => {
       const [a, b, c] = phones.map(shows);
       expect(b, `run ${seed}`).toEqual(a);
       expect(c, `run ${seed}`).toEqual(a);
-      const here = new Set([...Object.values(phones[0].s.days).flatMap((d) => d.e.map((e) => e.id)), ...phones[0].s.myFoods.map((f) => String(f.id))]);
+      const here = new Set([...Object.values(phones[0].s.days).flatMap((d) => d.e.map((e) => e.id)), ...phones[0].s.myFoods.map((f) => String(f.id)), ...(phones[0].s.prefs.mine ?? []).map((m) => m.id), ...phones[0].s.shop.items.map((i) => i.id)]);
       expect([...made].filter((id) => !gone.has(id) && !here.has(id)), `lost in run ${seed}`).toEqual([]);
-      expect([...gone.keys()].filter((id) => here.has(id) && !unsure.has(id)), `back from the dead in run ${seed}`).toEqual([]);
+      expect([...gone.keys()].filter((id) => here.has(id) && !unsure.has(id) && !/^(myw|item)/.test(id)), `back from the dead in run ${seed}`).toEqual([]);
       expect(phones.map((p) => p.engine.unsent()), `waiting in run ${seed}`).toEqual([false, false, false]);
       expect(server.live()).toHaveLength(a.length);
     }

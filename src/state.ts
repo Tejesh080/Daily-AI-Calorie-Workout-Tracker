@@ -436,7 +436,8 @@ export function cleanPrefs(p: State['prefs'], dflt: State['prefs'] = defaultStat
     const x = cleanRows(m.x, 20);
     return x.length ? [{ id: m.id, n: cut(text(m.n) ?? '', 40).trim() || 'Workout', x, ...(typeof m.of === 'string' && canName(m.of) && { of: m.of }) }] : [];
   });
-  put(out, 'mine', saved.length ? [...new Map(saved.map((m) => [m.id, m])).values()].slice(0, MAX_MINE) : undefined);
+  // Two phones can each have saved up to the limit before they saw each other's: all of those stay, and only no more are saved.
+  put(out, 'mine', saved.length ? [...new Map(saved.map((m) => [m.id, m])).values()].slice(0, 2 * MAX_MINE) : undefined);
   const notes = isObj(out.notes) ? Object.entries(out.notes).map(([k, t]) => [canName(k) ? k : '', cleanNote(t)]).filter(([k, t]) => k && t) : [];
   put(out, 'notes', notes.length ? Object.fromEntries(notes.slice(0, NOTES_MAX)) : undefined);
   // Reminder times: "HH:MM" each; anything else is off.

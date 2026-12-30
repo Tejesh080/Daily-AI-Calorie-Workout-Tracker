@@ -1,5 +1,6 @@
 import { NOTES_MAX, cleanDay, cleanEntry, cleanFav, cleanFood, cleanMealPlan, cleanNote, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, touched, type DayLog, type State } from '../state';
 import { sameAsDefault } from '../data/workouts';
+import { arrived, merge } from '../merge';
 import { cleanTape } from '../tape';
 import { canName, cut, hasKey, nice, shortId } from '../util';
 
@@ -37,6 +38,28 @@ const NOTE_ID = 'note:';
 const noteId = (k: string) => shortId(NOTE_ID + k);
 
 export const recKey = (kind: Kind, id: string) => `${kind}/${id}`;
+
+/**
+ * Records that hold several things of their own: the settings with the saved workouts and the foods left out, the plan with
+ * its days, a day's water and steps, the measurements, the shopping list and the ticks of a week. Changed on two phones,
+ * these are put together (mergeRecord()); in any other, the phone that sends last has it.
+ */
+export const holdsParts = (kind: Kind, id: string) => kind === 'day' || kind === 'shop' || kind === 'prep' || (kind === 'profile' && (id === 'prefs' || id === 'programme')) || (kind === 'weight' && id.startsWith(TAPE_ID));
+
+/** A record's parts, without those that say nothing. */
+const parts = (data?: RecData) => Object.fromEntries(Object.entries(data ?? {}).filter(([, v]) => v != null));
+
+/**
+ * A record changed here and elsewhere since both had it as `was`: each part is as the one that changed it has it, and where
+ * both changed the same one, this phone's stays. Saved workouts and shopping items go one by one, foods left out one by one.
+ * `sent`: what went up from here without an answer (null: a deletion); what of it the account shows did arrive.
+ */
+export function mergeRecord(kind: Kind, was: RecData | undefined, mine: RecData, theirs: RecData, sent?: RecData | null): RecData {
+  // A day whose meals are all shown again has no `hide` at all, which must not take a meal hidden elsewhere with it.
+  const all = (d?: RecData | null) => ({ ...(kind === 'day' && { hide: {} }), ...parts(d ?? undefined) });
+  const began = sent === undefined ? all(was) : arrived(all(was), all(sent), all(theirs));
+  return merge(began, all(mine), all(theirs)) as RecData;
+}
 
 /** Every synced record in the save, keyed by kind/id. */
 export function toRecords(s: State): RecMap {
@@ -125,15 +148,16 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       }
       return;
     case 'entry': {
+      const { day, ...raw } = (data ?? {}) as RecData & { day: string };
+      // A record from a phone on an older version is made whole, as a backup would be. One that cannot be read changes
+      // nothing: the food stays on this phone.
+      const e = data ? cleanEntry(raw, day) : null;
+      if (data && (!e || !isDate(day))) return;
       for (const log of Object.values(s.days)) {
-        const i = log.e.findIndex((e) => e.id === id);
+        const i = log.e.findIndex((x) => x.id === id);
         if (i >= 0) log.e.splice(i, 1);
       }
-      if (data) {
-        const { day, ...raw } = data as RecData & { day: string };
-        // A record from a phone on an older version is made whole, as a backup would be.
-        const e = cleanEntry(raw, day);
-        if (!e || !isDate(day)) return;
+      if (e) {
         const log = dayLog(s, day);
         log.e.push(e);
         log.e.sort((a, b) => a.t - b.t);
@@ -204,7 +228,8 @@ export function diffRecords(prev: RecMap, next: RecMap): Op[] {
 
 /**
  * What a phone that had data of its own before it first signed in keeps beside the account's: water, steps and hidden
- * meals the account has none of for that day, the parts of a body it alone has measured, and its own shopping items and ticks. The account wins where both have one.
+ * meals the account has none of for that day, the parts of a body it alone has measured, its own shopping items and ticks, and the workouts it saved and
+ * the foods it leaves out. The account wins where both have one.
  */
 export function mergeFirst(s: State, kind: Kind, id: string, data: RecData): RecData {
   if (kind === 'day') {
@@ -213,6 +238,10 @@ export function mergeFirst(s: State, kind: Kind, id: string, data: RecData): Rec
     return Object.fromEntries(Object.entries({ ...own, ...data }).map(([k, v]) => [k, v ?? own[k] ?? null]));
   }
   if (kind === 'weight' && id.startsWith(TAPE_ID)) return { ...s.tape?.[id.slice(TAPE_ID.length)], ...data }; // part by part
+  if (kind === 'profile' && id === 'prefs' && isObj(data.value)) {
+    const { mine, out } = s.prefs;
+    return { value: { ...data.value, ...(mine && { mine: merge(undefined, mine, data.value.mine) }), ...(out && { out: merge(undefined, out, data.value.out) }) } };
+  }
   if (kind === 'shop') {
     const theirs = cleanShop(data);
     const got = new Set(theirs.items.map((i) => i.id));

@@ -29,7 +29,7 @@ const typed = (q: string, id: 'lib' | 'pick' = 'lib') => {
 };
 /** A tap on the button of the line, as it stands there. */
 const log = (h: string) => tap('linelog', /data-act="linelog" data-k="([^"]*)"/.exec(h)?.[1] ?? 'no button');
-const lines = () => Object.values(S().lifts).filter((s) => s.id.endsWith('-line'));
+const lines = () => Object.values(S().lifts).filter((s) => s.id.includes('-line-'));
 
 let now = 1e6;
 beforeEach(() => {
@@ -192,10 +192,10 @@ describe('a line for an earlier day', () => {
     const h = typed('squat 50 3x5', 'pick');
     expect(read(h)).toMatch(/Barbell back squat 50 kg × 5, 5, 5, for (?!today)\S/);
     log(h);
-    const s = S().lifts[`${AGO}-line`];
+    const s = lines().find((x) => x.date === AGO)!;
     expect([s.date, s.done, s.day, s.t1, s.back, new Date(s.t0).getHours()]).toEqual([AGO, 1, 'own', undefined, undefined, 12]);
     expect(s.ex.squat).toEqual([set(50, 5), set(50, 5), set(50, 5)]);
-    expect(S().lifts[`${T}-line`]).toBeUndefined();
+    expect(lines().filter((x) => x.date === T)).toEqual([]);
     expect([inProgress(), nextDay(), sets()]).toEqual([null, next, before + 3]);
     // The day it was logged on is on show, with it.
     expect([app.sheet, days.trainPart(), days.trainDay()]).toEqual([null, 'day', AGO]);

@@ -8,7 +8,7 @@ import { isTimed, MOST_KG, MOST_REPS, newRow, type Prescription } from './data/w
 import { beside } from './logic';
 import { exOf, noKg, oddSet, ownName } from './session';
 import type { Session, SetRow } from './state';
-import { copyOf, parseDate, today } from './util';
+import { copyOf, parseDate, today, uid } from './util';
 
 export interface Line { k: string; kg: number | ''; reps: number[]; timed: boolean }
 const LB = 0.45359237;
@@ -99,11 +99,13 @@ export function onTheWay(text: string): { name: string; says: string } | null {
 export const rowsOf = (l: Line): SetRow[] => l.reps.map((r): SetRow => ({ kg: l.kg, r, ok: 1 }));
 /** The workout that holds what was typed for a day, with this line in it, and where its sets begin. Nothing is kept yet. */
 function withLine(l: Line, d: string, now: number): { s: Session; k: string; from: number } {
-  const id = `${d}-line`,
+  // A new one has an id of its own: two phones that had not seen each other's both called theirs by the day, and only one stayed.
+  const kept = Object.values(S.lifts).filter((x) => x.date === d && x.id.startsWith(`${d}-line`)).sort((a, b) => a.t0 - b.t0)[0],
+    id = kept?.id ?? `${d}-line-${uid()}`,
     k = typedExercise(exOf(l.k).n) ?? l.k,
     [, , range, rest] = newRow(k, exOf(k).n),
     // For an earlier day nobody knows when it was: noon, as for a workout typed in later (finishSession()).
-    s: Session = S.lifts[id] ? copyOf(S.lifts[id]) : { id, day: 'own', date: d, ex: {}, name: '', plan: [], t0: d === today() ? now : parseDate(d).getTime() + 12 * 3600e3, done: 1 },
+    s: Session = kept ? copyOf(kept) : { id, day: 'own', date: d, ex: {}, name: '', plan: [], t0: d === today() ? now : parseDate(d).getTime() + 12 * 3600e3, done: 1 },
     from = s.ex[k]?.length ?? 0;
   s.ex[k] = [...(s.ex[k] ?? []), ...rowsOf(l)];
   if (!s.plan!.some((x) => x[0] === k)) s.plan!.push([k, 1, range, rest]);
