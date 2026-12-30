@@ -145,7 +145,11 @@ function weekCard(t = today()) {
 function weeksCard(all: TrainWeek[], what: string, of: (w: TrainWeek) => number, colour = '') {
   const top = Math.max(1, ...all.map(of));
   if (!all.slice(0, -1).some((w) => of(w))) return '';
-  return `<div class="card"><h2>${what} a week</h2><div class="w8${colour}" aria-hidden="true">${all.map((w, i) => `<span${i === all.length - 1 ? ' class="on"' : ''}><b class="num">${of(w) || ''}</b><span class="w8t">${of(w) ? `<i style="height:${Math.max(12, (of(w) / top) * 94).toFixed(0)}%"></i>` : ''}</span></span>`).join('')}</div><p class="w8f" aria-hidden="true"><span>${nice(all[0].mon)}</span><span>This week</span></p><p class="sr">${what} in each of the last ${all.length} weeks: ${all.map((w) => fmt(of(w))).join(', ')}.</p></div>`;
+  const bar = (n: number, now: boolean) => {
+    const cls = [now && 'on', !n && 'none'].filter(Boolean).join(' ');
+    return `<span${cls && ` class="${cls}"`}><b class="num">${n || ''}</b><span class="w8t">${n ? `<i style="height:${Math.max(12, (n / top) * 94).toFixed(0)}%"></i>` : ''}</span></span>`;
+  };
+  return `<div class="card"><h2>${what} a week</h2><div class="w8${colour}" aria-hidden="true">${all.map((w, i) => bar(of(w), i === all.length - 1)).join('')}</div><p class="w8f" aria-hidden="true"><span>${nice(all[0].mon)}</span><span>This week</span></p><p class="sr">${what} in each of the last ${all.length} weeks: ${all.map((w) => fmt(of(w))).join(', ')}.</p></div>`;
 }
 
 /** The month on show ("2026-12"), or null for this one. */

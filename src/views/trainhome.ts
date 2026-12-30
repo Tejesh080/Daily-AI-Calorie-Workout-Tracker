@@ -1,7 +1,7 @@
 // The first page of Train and what it leads to: the next workout of the plan with its picture, one's own workouts, and ready ones to choose by kind
 // (owner, 29 December 2026: “Why can't there be a search option on top”, “create a bunch of different workouts just like other apps”; the drawing is
 // prototypes/2026-12-29-train-new/). Whoever shows the exercises is on every picture (src/coach.ts). One that is on the way is src/views/train.ts.
-import { ARM_MIN_MS, S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, leavers, openSheet, render, renderSheet, save, sheet, sheetView, toast } from '../app';
+import { ARM_MIN_MS, S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, leavers, openSheet, render, renderSheet, save, sheet, sheetClosers, sheetView, toast } from '../app';
 import { burnAll, burnText } from '../burn';
 import type { KindId } from '../data/ideas';
 import { newRow, type Prescription } from '../data/workouts';
@@ -10,21 +10,22 @@ import { refuse } from '../feedback';
 import { exThumb } from '../illustrations';
 import { KINDS, KIND_IDS, coverUrl, inKind, kcalOf, keep, keptAs, kindPic, letGo, minutesOf, movesIn, myWorkouts, ready, repFilm, setsIn, workoutById, type Workout } from '../kinds';
 import { inProgress, isGymSession, nextDay, sessionName, sessions } from '../logic';
-import { reduced, scrollBehavior } from '../motion';
+import { flash, reduced, scrollBehavior } from '../motion';
 import { haptic } from '../native';
-import { exCount, exOf, ownName, timeOf } from '../session';
+import { exCount, exOf, ownName, timeOf, timeText } from '../session';
 import { logLine, oddLine, readLine, type Line } from '../setline';
 import { moveOf, type Session } from '../state';
 import { dayWord, esc, fmt, minusSvg, plusSvg, tickSvg, today, withUnits } from '../util';
 import { drawPlace, finderHtml, freshList, freshPlace, goSvg, lately, moveRow, place, searchSvg } from './exlist';
-import { sessCard } from './pastworkout';
+import { sessCard, sessPart } from './pastworkout';
 import { hasTicks, setsLine, setsReps, startThis } from './train';
 import { dayDone, openTrain, trainDay } from './traindays';
 
 const nb = (s: string) => s.replace(/ /g, '&nbsp;');
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const img = (name: string, lazy = true) => `<img src="${esc(coverUrl(name))}" alt="" decoding="async"${lazy ? ' loading="lazy"' : ''}>`;
-const facts = (w: Workout) => `${nb(`${minutesOf(w)} min`)}, ${w.at}, ${nb(`about ${fmt(kcalOf(w))} kcal`)}`;
+/** “40 min, in the gym, about 150 kcal” in a list, and in its own sheet with the sets as well. */
+const facts = (w: Workout, sets = false) => [`${minutesOf(w)} min`, w.at === 'home' ? 'at home' : 'in the gym', sets && many(setsIn(w), 'set'), `about ${fmt(kcalOf(w))} kcal`].filter(Boolean).map((x) => nb(x as string)).join(', '); // prettier-ignore
 
 // ---------- the first page ----------
 /** Search, or one line of what was done. It opens the page of exercises with the keyboard up. */
@@ -51,6 +52,9 @@ export function doneToday(t = today()): string {
     says = [gym.length ? many(setsDone(gym), 'set') : '', time ? `${time.about ? 'about ' : ''}${time.min} min` : '', kcal, ...acts.map((s) => `${sessionName(s).toLowerCase()} ${s.min} min`)].filter(Boolean);
   return `<button class="card tdone" data-act="daydone" data-k="${t}"><span class="tdk">${tickSvg}</span><span class="tdt"><b>Done today: ${esc(gym.length ? dayName(gym) : sessionName(acts[0]))}</b><small class="num">${says.map((x) => nb(esc(x))).join(', ')}</small></span>${goSvg}</button>`;
 }
+/** It says so once when something was just logged: the row lights up and its tick is drawn. After a workout that is when its sheet is closed, which lies over it. */
+const arrive = () => flash(document.querySelector('#view .tdone'));
+sheetClosers.push((was) => void (was === 'done' && arrive()));
 /** Everything that was done on a day, each to look at, change or do again. */
 let doneDay = '';
 sheetView('daydone', () => {
@@ -58,21 +62,15 @@ sheetView('daydone', () => {
   return { title: d === today() ? 'Done today' : `Done ${dayWord(d)}`, body: dayDone(d) || '<p class="empty">Nothing logged yet.</p>' };
 });
 /**
- * The workouts of a day as one card, called after what was done. Until 29 December 2026 every start was a card of its own: somebody who began twice had
- * two, of one minute each. With more than one in it, Edit asks which.
+ * The workouts of a day as one card, called after what was done, with all of them together on top. Until 29 December 2026 every start was a card of its
+ * own: somebody who began twice had two, of one minute each. Under that each has its part, with its own Edit.
  */
 export function dayCard(d: string): string {
   const list = gymOf(d);
   if (list.length < 2) return list.map(sessCard).join('');
-  const time = timeOf(list),
-    rows = list.flatMap((s) => Object.entries(s.ex).flatMap(([k, x]) => (x.some((r) => r.ok) ? [{ k, x: x.filter((r) => r.ok) }] : []))),
-    by = new Map<string, { k: string; x: (typeof rows)[number]['x'] }>();
-  for (const r of rows) by.set(r.k, { k: r.k, x: [...(by.get(r.k)?.x ?? []), ...r.x] });
-  return `<div class="card dcard"><h2>${esc(dayName(list))}</h2><p class="note num dnums">${[many(setsDone(list), 'set'), time && `${time.about ? 'about ' : ''}${time.min} min`, burnText(burnAll(list), true)].filter(Boolean).map((x) => nb(x as string)).join(', ')}</p>
-  <ul class="list pwl">${[...by.values()].map(({ k, x }) => `<li><button class="pwx pwb" data-act="exshow" data-k="${esc(k)}">${exThumb(k, exOf(k).n)}<span><b>${esc(exOf(k).n)}</b><span class="num">${setsLine(x, k.startsWith('u:') ? false : isHold(k))}</span></span>${goSvg}</button></li>`).join('')}</ul>
-  <div class="dparts">${list.map((s) => `<button class="ghost" data-act="pastw" data-k="${esc(s.id)}">Edit ${esc(sessionName(s))}</button>`).join('')}</div></div>`;
+  const all = [many(setsDone(list), 'set'), timeText(list), burnText(burnAll(list), true)].filter(Boolean);
+  return `<div class="card dcard"><h2>${esc(dayName(list))}</h2><p class="note num dnums">${all.map(nb).join(', ')}</p>${list.map(sessPart).join('')}</div>`;
 }
-const isHold = (k: string) => /\bs$/.test(newRow(k, exOf(k).n)[2]);
 
 /** The workout that comes next in the plan, with its picture: what the page is for. */
 function heroCard(): string {
@@ -134,7 +132,7 @@ sheetView('workout', () => {
     title: esc(w.n),
     cover: cover(w.pic === 'squat' ? 'w-squatfilm' : `w-${w.pic}`, w.kind, repFilm(w.pic)),
     ...(from && { back: { act: 'wkback', to: KINDS[K.id] } }),
-    body: `<ul class="wfact num"><li>${nb(`${minutesOf(w)} min`)}</li><li>${w.at === 'gym' ? 'Gym' : 'Home'}</li><li>${many(setsIn(w), 'set')}</li><li>${nb(`about ${fmt(kcalOf(w))} kcal`)}</li></ul>
+    body: `<p class="note num wfact">${facts(w, true)}</p>
     <div class="sec wsec"><h3>${exCount(w.x.length)}</h3>${side}</div>
     ${w.x.length ? `<ol class="card exl wex">${w.x.map((r) => `<li><button class="exo" data-act="exshow" data-k="${esc(r[0])}">${exThumb(r[0], exOf(r[0]).n)}<span><b>${esc(exOf(r[0]).n)}</b><small class="num">${setsReps(r[1], r[2])}</small></span>${goSvg}<span class="sr">. How to do it</span></button></li>`).join('')}</ol>` : '<p class="note">No exercises yet.</p>'}
     ${w.from === 'mine' ? `<div class="row del"><button class="ghost danger" data-act="wkdrop" data-k="${id}">${isArmed('wkdrop') ? 'Tap again to remove it' : 'Remove from My workouts'}</button></div>` : ''}
@@ -322,7 +320,10 @@ act({
     } else if (sheet) {
       closeSheet();
       render(true);
-    } else openTrain('day');
+    } else {
+      openTrain('day');
+      arrive();
+    }
     toast(`Logged ${exOf(l.k).n}, ${many(l.reps.length, 'set')}${d === today() ? '' : `, for ${dayWord(d)}`}`, { undo: () => (undo(), save(), render(true)) });
   },
 });

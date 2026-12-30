@@ -168,7 +168,46 @@ describe('sets, time and calories of a workout', () => {
   });
   it('is on the card of the day, once', () => {
     const h = read(sessCard(gym('g', T, { bench: [set(60, 8), set(60, 7)] })));
-    expect(h).toMatch(/^Chest and back, heavier 2 sets about 5 min about \d+ kcal Barbell bench press 60 kg × 8, 7 Edit Chest and back, heavier Do it again/);
+    expect(h).toMatch(/^Chest and back, heavier Edit Chest and back, heavier 2 sets about 5 min about \d+ kcal Barbell bench press 60 kg × 8, 7 Do it again/);
+  });
+  it('is drawn workout by workout on a day with more than one, each with its own Edit, sets and time', () => {
+    // Everything done stood in one list, with “Edit Arms” and “Edit Chest and back, heavier” under it (owner, 30 December 2026).
+    app.S.lifts = {
+      g: gym('g', T, { bench: [set(60, 8), set(60, 7)], row: [set(40, 10)] }),
+      h: { ...gym('h', T, { curl: [set(10, 12)], bench: [set(50, 8)] }, { day: 'own', name: 'Arms' }), t0: new Date(`${T}T20:00`).getTime() },
+    };
+    const h = dayCard(T),
+      says = read(h),
+      parts = h.split('<div class="dwk">').slice(1).map(read);
+    expect(says).toMatch(/^Upper body 5 sets, about \d+ min, about \d+ kcal /); // all of the day together
+    expect(parts).toHaveLength(2);
+    expect(parts[0]).toMatch(/^Chest and back, heavier 3 sets, about \d+ min Edit Chest and back, heavier Barbell bench press 60 kg × 8, 7 Bent over barbell row 40 kg × 10$/);
+    expect(parts[1]).toMatch(/^Arms 2 sets, about \d+ min Edit Arms Dumbbell biceps curl 10 kg × 12 Barbell bench press 50 kg × 8$/);
+    expect(h.match(/data-act="pastw" data-k="[gh]"/g)).toHaveLength(2);
+    expect(h.match(/<h3>/g)).toHaveLength(2);
+    expect(h).not.toContain('dparts');
+    // A tap on an exercise opens its page, on a day with one workout as on a day with two.
+    expect(h.match(/data-act="exshow"/g)).toHaveLength(4);
+    expect(sessCard(app.S.lifts.g).match(/data-act="exshow"/g)).toHaveLength(2);
+  });
+  it('says so on a day with two when one of them has no ticked set', () => {
+    app.S.lifts = { g: gym('g', T, { bench: [set(60, 8)] }), h: gym('h', T, { curl: [set(10, 12, 0)] }, { name: 'Arms' }) };
+    expect(read(dayCard(T))).toContain('Arms 0 sets Edit Arms No sets were ticked.');
+  });
+  it('arrives on the first page when something was just logged: a typed line, or a workout once its sheet is closed', () => {
+    const home = readFileSync('src/views/trainhome.ts', 'utf8');
+    expect(home).toContain("const arrive = () => flash(document.querySelector('#view .tdone'));");
+    expect(home).toContain("sheetClosers.push((was) => void (was === 'done' && arrive()));");
+    expect(home).toMatch(/openTrain\('day'\);\s*arrive\(\);/);
+    expect(css).toContain('.tdone.just{animation:arrive 240ms var(--out)}');
+    expect(css).toContain('@keyframes arrive{from{background-color:var(--jar)}}');
+    expect(css).toMatch(/\.tdone\.just \.tdk svg path\{stroke-dasharray:26;animation:tickDraw 240ms var\(--out\)\}/);
+  });
+  it('keeps the name of a workout and its Edit on one row, 48 px high, with a line between two workouts', () => {
+    expect(css).toMatch(/\.dwh\{[^}]*display:flex/);
+    expect(css).toMatch(/\.dwh \.ghost\{[^}]*min-height:48px/);
+    expect(css).toMatch(/\.dwk\{[^}]*border-top:1px solid var\(--rule\)/);
+    expect(css).toMatch(/\.hugetext \.dwh\{flex-wrap:wrap\}/);
   });
 });
 
@@ -306,6 +345,12 @@ describe('this week', () => {
     const high = (x: string) => [...x.matchAll(/<i style="height:(\d+)%"><\/i>/g)].map((m) => +m[1]);
     expect(high(h)).toEqual([94, 47]);
     expect(h).toContain('<div class="w8" aria-hidden="true">');
+    // A week without a set is a thin line at the bottom, not an empty black tube as tall as a full one (owner, 30 December 2026).
+    const weeks = [...h.slice(h.indexOf('<div class="w8"')).split('</div>')[0].matchAll(/<span(?: class="([^"]*)")?><b class="num">(\d*)<\/b>/g)].map((m) => [(m[1] ?? '').includes('none'), m[2] === '']);
+    expect(weeks).toHaveLength(8);
+    for (const [none, empty] of weeks) expect(none).toBe(empty);
+    expect(weeks.some(([none]) => none)).toBe(true);
+    expect(css).toMatch(/\.w8 \.none \.w8t\{height:8px;background:var\(--track\)\}/);
     // Minutes of walks are in the colour of walks.
     S().prefs.move = 'walk';
     keep(walk('a', T, 30), walk('b', addDays(MON, -5), 60));

@@ -293,8 +293,15 @@ export function progressCard(s: Session) {
     mins = s.done ? tookMinutes(s) : back ? null : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
     plan = planOf(s),
     at = plan.findIndex((x) => x[0] === g.current),
-    next = g.current ? `${esc(exOf(g.current).n)}${plan.length > 1 ? `, exercise ${at + 1} of ${plan.length}` : ''}` : uphill(s) ? 'the uphill walk' : 'finishing',
-    all = g.total > 0 && g.done === g.total;
+    all = g.total > 0 && g.done === g.total,
+    // Which exercise is next is not said here: its card stands right under this one, with the coach at work in it.
+    says = s.done
+      ? 'A past workout. Change what is wrong, then tap Save changes.'
+      : back
+        ? `Tick the sets you did ${onDay(s.date)}.`
+        : all
+          ? `All sets done.${uphill(s) ? ' Finish with the walk.' : ''}`
+          : g.current ? '' : `Up next: ${uphill(s) ? 'the uphill walk' : 'finishing'}`; // prettier-ignore
   const of = plan.map(([k]) => (s.ex[k] ?? []).length),
     did = plan.map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length);
   // The bar of a set that was just ticked comes up; one drawn again with the screen does not.
@@ -303,7 +310,7 @@ export function progressCard(s: Session) {
   return `<div class="card hero sprog">
   <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}${mins ? '' : ' hidden'}>${mins} min</span>` : ''}</div>
   <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, at, ticked)}</div>
-  <small>${s.done ? 'A past workout. Change what is wrong, then tap Save changes.' : back ? `Tick the sets you did ${onDay(s.date)}.` : all ? (uphill(s) ? 'All sets done. Finish with the walk.' : 'All sets done.') : `Up next: ${next}`}</small>${all ? `<button class="btn wide spfin" data-act="finish">${finishWord(s)}</button>` : ''}</div>`;
+  ${says ? `<small>${says}</small>` : ''}${all ? `<button class="btn wide spfin" data-act="finish">${finishWord(s)}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
@@ -416,6 +423,13 @@ function firstTime(range: string, hold: boolean, bodyweight: boolean) {
   return `First time: ${parts.filter(Boolean).map((p, i) => (i ? p[0].toUpperCase() + p.slice(1) : p)).join('. ')}.`;
 }
 
+/**
+ * The boxes somebody typed in while the app is open: "id|bench|0|kg". A number in any other box of an open set is the app's own, from last time or
+ * carried on from the set before, and looks like a proposal until it is typed over or the set is ticked. Never saved: a set is a set.
+ */
+const typedIn = new Set<string>();
+const proposed = (s: Session, k: string, i: number, f: 'kg' | 'r') => (!s.ex[k][i].ok && `${s.ex[k][i][f] ?? ''}` && !typedIn.has(`${s.id}|${k}|${i}|${f}`) ? ' class="sug"' : '');
+
 function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean, wide = true) {
   const e = exOf(k),
     ek = esc(k), // a key from a restored backup can hold anything, so it is escaped wherever it goes into the page
@@ -452,10 +466,9 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean, w
   return `<div class="ex${isCur ? ' cur' : ''}${fin ? ' fin' : ''}" id="${exDomId(k)}" data-flip="${exDomId(k)}" role="group" aria-labelledby="${exDomId(k)}-n">${isCur ? `<div class="exstage">${manStage(k, e.n)}</div>` : ''}<div class="exh">${isCur ? '' : exThumb(k, e.n).replace('<span ', `<span data-act="exshow" data-k="${ek}" `)}<div class="exw"><h2 id="${exDomId(k)}-n">${isCur ? '<span class="sr">Now: </span>' : ''}${esc(e.n)}</h2><p class="exs num">${setsReps(n, range, true)}${rest > 0 && !pairedNext(planOf(s), k) ? `, rest&nbsp;${withUnits(restText(rest))}` : ''}</p></div>${fin ? `<span class="tgt ok">${tickSvg}Done</span>` : ''}</div>
   ${ssLine(s, k)}${hint ? `<div class="hint${last ? ' lastt' : ''}">${hint}</div>` : ''}${!sec && !s.done && !loggedBack(s) && isBarbell(k, e.n) ? `<div class="barrow">${lineRow('', plateLine(k, sets), ON_BAR, 'Each side', true)}${barPic(sideOfBar(k, onBar(sets)))}</div>${lineRow('warm', warmLine(k, sets), 'Warm up: ', 'Warm up')}` : ''}
   <div class="sets${kg ? '' : ' nokg'}"><div class="set seth"><span></span>${kg ? `<span>${bw || sec ? 'kg, if any' : 'kg'}</span>` : ''}<span>${sec ? 'Seconds' : 'Reps'}</span><span></span></div>
-  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}${kg ? `<input aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg">` : ''}<input aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${greyReps(sets, i, last, range) ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
-  <button class="ghost wide addset" data-act="addset" data-k="${ek}">${plusSvg}Add set${of('to')}</button>
+  ${sets.map((x, i) => `<div class="set ${x.ok ? 'done' : ''}">${setNo(x, i, ek, sec)}${kg ? `<input${proposed(s, k, i, 'kg')} aria-label="Set ${i + 1} weight" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="${x.kg ?? ''}" data-set="${ek}|${i}|kg">` : ''}<input${proposed(s, k, i, 'r')} aria-label="Set ${i + 1} ${sec ? 'seconds' : 'reps'}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${x.r ?? ''}" data-set="${ek}|${i}|r" placeholder="${greyReps(sets, i, last, range) ?? ''}"><button class="chk" data-act="tickset" data-k="${ek}|${i}" aria-pressed="${!!x.ok}" aria-label="Set ${i + 1} done">${tickSvg}</button></div>${q?.ex === k && q.i === i ? rirAsk(ek, i, x) : ''}`).join('')}</div>
   ${!kg && canLoad(k) ? `<button class="link wload" data-act="addkg" data-k="${ek}">Add a weight${of('to')}</button>` : ''}
-  <div class="row exlinks"><button class="link" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${of('do')}` : `History${of('of')}`}</button><button class="link" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
+  <div class="exdo"><button class="ghost addset" data-act="addset" data-k="${ek}">${plusSvg}Add set${of('to')}</button><button class="ghost" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${of('do')}` : `History${of('of')}`}</button><button class="ghost" data-act="exchg" data-k="${ek}" aria-label="Change ${esc(e.n)}: swap or remove it">Change</button></div>
   ${fin || opened ? `<button class="link" data-act="exopen" data-k="${ek}">Close<span class="sr"> ${esc(e.n)}</span></button>` : ''}</div>`;
 }
 
@@ -1390,6 +1403,7 @@ act({
     const rows = cur()?.ex[k.slice(0, j)],
       kg = num(k.slice(j + 1));
     if (!rows || kg == null || kg <= 0) return;
+    rows.forEach((x, i) => !x.ok && typedIn.delete(`${cur()!.id}|${k.slice(0, j)}|${i}|kg`));
     // Typing the weight may already have carried it to every set, so the chip is redrawn away even when nothing changed.
     if (!fillWeight(rows, kg)) return render(true);
     haptic('tap');
@@ -1421,6 +1435,7 @@ act({
     const a = (s.ex[k] ??= []),
       l = a[a.length - 1];
     a.push({ kg: l ? l.kg : '', r: '', ok: 0 });
+    for (const f of ['kg', 'r']) typedIn.delete(`${s.id}|${k}|${a.length - 1}|${f}`); // a set that was there before may have been typed in
     renameRest(s);
     save();
     render(true);
@@ -1499,7 +1514,10 @@ function carryOn(s: Session, ex: string, i: number, was: SetRow['kg']) {
     moved = carryWeight(rows, i, was, rows[i].kg);
   for (const j of moved) {
     const el = document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${ex}|${j}|kg`)}"]`);
-    if (el) el.value = String(rows[j].kg);
+    typedIn.delete(`${s.id}|${ex}|${j}|kg`);
+    if (!el) continue;
+    el.value = String(rows[j].kg);
+    el.classList.add('sug');
   }
   // The plates follow the next set to do, which may be one that just took the new weight.
   if (moved.length) paintBar(ex, rows);
@@ -1557,6 +1575,8 @@ if (typeof document !== 'undefined') {
     const t = e.target as HTMLInputElement;
     if (!t.dataset?.set) return;
     const s = setField(t);
+    if (s) typedIn.add(`${s.id}|${t.dataset.set}`);
+    t.classList?.remove('sug');
     if (s) unticked.delete(`${s.id}|${t.dataset.set.slice(0, t.dataset.set.lastIndexOf('|'))}`); // a number typed again counts again
     // Keep the plates line in step with the weight being typed.
     const [k] = cut(t.dataset.set, 2);

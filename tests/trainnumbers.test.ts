@@ -159,7 +159,7 @@ describe('the numbers of Train', () => {
         // One card for the workouts of a day, with the sets of all of them, and a way to each.
         const gyms = of.filter((r) => r.kind === 'gym'),
           n = gyms.reduce((a, r) => a + ticked(r), 0);
-        expect((h.match(/data-act="pastfix"/g) ?? []).length + (h.match(/>Edit Workout/g) ?? []).length, `${here}, ${day}`).toBe(gyms.length);
+        expect((h.match(/>Edit<span class="sr"> Workout/g) ?? []).length, `${here}, ${day}`).toBe(gyms.length);
         expect((h.match(/data-act="pastw"/g) ?? []).length, `${here}, ${day}`).toBe(of.filter((r) => r.kind !== 'gym').length + (gyms.length > 1 ? gyms.length : 0));
         if (gyms.length) expect(words, `${here}, ${day}`).toContain(`${n} ${n === 1 ? 'set' : 'sets'}`);
         const mark = strip.match(new RegExp(`data-k="${day}"[^>]*>.*?<span class="r ([^"]*)"`))?.[1] ?? 'none';

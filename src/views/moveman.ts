@@ -1,6 +1,6 @@
 // The 3D man on the page of an exercise: his first pose is there at once as a picture, then he takes its place, does three reps and stops
 // (owner, 28 December 2026: "build it with my 3D man"). He never moves in a list and never by himself again: "Show it again" does. A finger across
-// him turns him, one down scrolls; the glass on the picture, or two fingers, bring him closer. A phone that is slow, saves data or wants less movement keeps the two pictures. What he does: src/moves/.
+// him turns him, one down scrolls; the glass on the picture, a tap on him, or two fingers bring him closer. A phone that is slow, saves data or wants less movement keeps the two pictures. What he does: src/moves/.
 import { act, drawn, sheet, sheetClosers } from '../app';
 import { coach } from '../coach';
 import { LIB } from '../data/workouts';
@@ -45,7 +45,15 @@ const TURN = 0.62;
 export const CLOSER = 1.7;
 /** For so long he comes closer (ms). */
 const NEARING = 240;
+/** A finger that is up again sooner than this (ms), and did not turn him, was a tap. */
+const TAP = 400;
+/** So much at the right of a low stage is under its two round buttons (px). */
+const BUTTONS = 60;
+/** What eases out: quick at first, then slower. */
+const ease = (u: number) => 1 - (1 - u) ** 3;
 const GLASS = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 20 20M8 10.5h5"/><path class="up" d="M10.5 8v5"/></svg>'; // prettier-ignore
+/** “Show it again” where there is no room for the words: on the low stage in a workout. */
+const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.2 4.2v4.2h4.2"/></svg>';
 
 /** This phone could not draw him, or was too slow for it: not tried again until the app is opened again. */
 let cannot = false;
@@ -61,7 +69,7 @@ export function manStage(k: string, name: string): string {
   if (!url) return '';
   const img = `<img src="${esc(url)}" alt="" decoding="async">`,
     hold = factsOf(as).size === 'hold';
-  return `<div class="manbox${hold ? ' hold' : ''}${canMove() ? '' : ' still'}" data-man="${as}"><div class="manpics" aria-hidden="true"><span class="mp">${img}<small>Start</small></span>${hold ? '' : `<span class="mp mb">${img}<small>End</small></span>`}</div><button class="ghost manzoom" data-act="manzoom" aria-label="Zoom in">${GLASS}</button><button class="ghost managain" data-act="managain" hidden>Show it again</button></div>`;
+  return `<div class="manbox${hold ? ' hold' : ''}${canMove() ? '' : ' still'}" data-man="${as}"><div class="manpics" aria-hidden="true"><span class="mp">${img}<small>Start</small></span>${hold ? '' : `<span class="mp mb">${img}<small>End</small></span>`}</div><button class="ghost manzoom" data-act="manzoom" aria-label="Zoom in">${GLASS}</button><button class="ghost managain" data-act="managain" hidden>${AGAIN}<span>Show it again</span></button></div>`;
 }
 
 let man: Man | null = null,
@@ -73,6 +81,7 @@ let man: Man | null = null,
   raf = 0,
   nearing = 0, // the same for coming closer
   closer = false, // near him, or on the way there
+  grown = 1, // how much of a wide stage he has: he begins as large as the still picture that stood there
   t = 0, // where in his reps he is, ms
   last = 0,
   px = 1, // pixels of the picture for each px of the page
@@ -85,9 +94,11 @@ const again = (on: boolean) => {
   if (b) b.hidden = !on;
 };
 function fit() {
-  const w = stage?.clientWidth ?? 0;
-  if (man && w) man.size(Math.round(w * px), Math.round(w * px));
+  const [w, h] = [stage?.clientWidth ?? 0, stage?.clientHeight ?? 0];
+  if (man && w && h) man.size(Math.round(w * px), Math.round(h * px), w > h ? Math.round(BUTTONS * px) : 0);
 }
+/** Puts him to so much of the stage. */
+const grow = (u: number) => man?.spread(ease((grown = u)));
 const draw = () => man?.draw(t);
 function halt() {
   if (raf) cancelAnimationFrame(raf);
@@ -117,7 +128,7 @@ function zoom() {
     if (!man) return;
     began ||= now;
     const u = Math.min(1, (now - began) / NEARING);
-    man.close(u < 1 ? from + (to - from) * (1 - (1 - u) ** 3) : to);
+    man.close(u < 1 ? from + (to - from) * ease(u) : to);
     if (!raf) draw();
     nearing = u < 1 ? requestAnimationFrame(come) : 0;
   };
@@ -156,6 +167,7 @@ function step(now: number) {
     }
   }
   if (t >= length) return rest();
+  if (grown < 1) grow(Math.min(1, t / NEARING));
   draw();
   raf = requestAnimationFrame(step);
 }
@@ -202,6 +214,7 @@ export async function showMan(at: HTMLElement): Promise<boolean> {
     length = man.show(motions![k], litOf(LIB[k].m), REPS);
     shows = k;
     stay();
+    grow(0);
     px = Math.min(2.5, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
     halt();
     t = 0;
@@ -238,9 +251,9 @@ export function leaveMan() {
 function turns(at: HTMLElement) {
   if (at.dataset.held) return;
   at.dataset.held = '';
-  let id = -1, from = 0, x = 0, on = false; // prettier-ignore
+  let id = -1, from = 0, x = 0, on = false, since = 0; // prettier-ignore
   at.addEventListener('pointerdown', (e) => {
-    if (id < 0 && !e.button && !(e.target as HTMLElement).closest('button')) [id, from, x, on] = [e.pointerId, e.clientX, e.clientX, false];
+    if (id < 0 && !e.button && !(e.target as HTMLElement).closest('button')) [id, from, x, on, since] = [e.pointerId, e.clientX, e.clientX, false, e.timeStamp];
   });
   at.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id || !man || (!on && Math.abs(e.clientX - from) < 7)) return;
@@ -249,7 +262,12 @@ function turns(at: HTMLElement) {
     [on, x] = [true, e.clientX];
     if (!raf) draw();
   });
-  for (const end of ['pointerup', 'pointercancel'] as const) at.addEventListener(end, (e) => void (e.pointerId === id && (id = -1)));
+  for (const end of ['pointerup', 'pointercancel'] as const)
+    at.addEventListener(end, (e) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      if (e.type === 'pointerup' && !on && e.timeStamp - since < TAP) zoom();
+    });
   let was: [number, number, number] | null = null; // how far apart the two are, and their middle, in the picture
   const two = (e: TouchEvent): [number, number, number] | null => {
     if (e.targetTouches.length !== 2 || !man || !at.classList.contains('on')) return null;

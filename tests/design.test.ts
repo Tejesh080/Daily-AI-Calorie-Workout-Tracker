@@ -246,7 +246,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(card).not.toMatch(/backdrop-filter/);
     // nothing coloured lies behind the page; the one light in a
     // card is the red one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.manbox', '.mstage', '.mstage.near', '.hhot', '.exstage']); // the 3D man and the body of the muscles stands in a studio of its own (docs/rules/design.md)
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.manbox', '.mstage', '.mstage.near', '.hhot', '.exstage', '.exstage .manbox.still:not(.hold)']); // the 3D man and the body of the muscles stands in a studio of its own (docs/rules/design.md)
     expect(bare).toMatch(/\nbody::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none;background:var\(--dawn\)/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);

@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { standIn } from './page';
+import { defaultState, type Session, type SetRow } from '../src/state';
+import { addDays, today } from '../src/util';
+
+// The boxes of a set: what the app proposes, what was typed and what was done looked the same, a black number in a box (owner, 30 December 2026).
+const page = standIn();
+const app = await import('../src/app');
+const train = await import('../src/views/train');
+const css = readFileSync('src/styles.css', 'utf8');
+
+const tap = (a: string, k = '') => app.ACT[a](k, { closest: () => null, dataset: { k }, querySelectorAll: () => [] } as never, {} as Event);
+const set = (kg: number | '', r: number | '' = '', ok: 0 | 1 = 0): SetRow => ({ kg, r, ok });
+const now = () => app.S.lifts.now;
+/** Every box of the open exercise and whether it is shown as the app's number: "bench|0|kg" is 42.5, proposed. */
+const boxes = () => Object.fromEntries([...train.vSession(now()).matchAll(/<input([^>]*)data-set="([^"]+)"/g)].map((m) => [m[2], `${/value="([^"]*)"/.exec(m[1])![1]}${/class="sug"/.test(m[1]) ? ' proposed' : ''}`]));
+/** Types in a box as a person does: it takes the focus, gets the number, and is left. */
+const type = (box: string, value: string) => {
+  const target = { dataset: { set: box }, value, classList: { add() {}, remove() {} } };
+  page.fire('focusin', { target });
+  page.type({ data: { set: box } }, value);
+  page.fire('change', { target });
+};
+beforeEach(() => {
+  app.setState(defaultState());
+  const past: Session = { id: 'old', day: 'own', name: 'Chest', date: addDays(today(), -3), plan: [['bench', 3, '5-8', 0]], ex: { bench: [set(42.5, 8, 1), set(42.5, 8, 1), set(42.5, 8, 1)] }, t0: 1, done: 1 };
+  app.S.lifts = { old: past, now: { ...past, id: 'now', date: today(), ex: { bench: [set(42.5), set(42.5), set(42.5)] }, t0: Date.now(), done: 0 } };
+  app.S.active = 'now';
+});
+
+describe('a number the app filled in', () => {
+  it('is a proposal until it is typed over, and so is one that is carried on to the later sets', () => {
+    expect(boxes()).toEqual({ 'bench|0|kg': '42.5 proposed', 'bench|0|r': '', 'bench|1|kg': '42.5 proposed', 'bench|1|r': '', 'bench|2|kg': '42.5 proposed', 'bench|2|r': '' });
+    type('bench|0|kg', '45');
+    expect(boxes()).toMatchObject({ 'bench|0|kg': '45', 'bench|1|kg': '45 proposed', 'bench|2|kg': '45 proposed' });
+    type('bench|1|kg', '47.5');
+    expect(boxes()).toMatchObject({ 'bench|0|kg': '45', 'bench|1|kg': '47.5', 'bench|2|kg': '47.5 proposed' });
+    type('bench|0|r', '6');
+    expect(boxes()['bench|0|r']).toBe('6');
+  });
+  it('is one again when the app puts another in its place', () => {
+    type('bench|2|kg', '40');
+    tap('usekg', 'bench|45');
+    expect(boxes()).toMatchObject({ 'bench|0|kg': '45 proposed', 'bench|2|kg': '45 proposed' });
+    type('bench|2|kg', '40');
+    type('bench|2|kg', '45');
+    type('bench|0|kg', '50'); // the last set had the weight the first one had, so it goes along
+    expect(boxes()).toMatchObject({ 'bench|0|kg': '50', 'bench|2|kg': '50 proposed' });
+    tap('addset', 'bench');
+    expect(boxes()['bench|3|kg']).toBe('50 proposed');
+  });
+  it('is none in a set that is done, and the box changes at once while it is typed in', () => {
+    tap('tickset', 'bench|0');
+    expect(boxes()).toMatchObject({ 'bench|0|kg': '42.5', 'bench|0|r': '8', 'bench|1|kg': '42.5 proposed' });
+    const gone: string[] = [];
+    page.fire('input', { target: { dataset: { set: 'bench|1|kg' }, value: '4', classList: { add() {}, remove: (c: string) => gone.push(c) } } });
+    expect(gone).toEqual(['sug']);
+  });
+  it('is not kept: a saved workout has numbers and ticks only', () => {
+    type('bench|0|kg', '45');
+    for (const x of now().ex.bench) expect(Object.keys(x).sort()).toEqual(['kg', 'ok', 'r']);
+  });
+});
+
+describe('the look of a set', () => {
+  it('is thin and dashed for a proposal, the grey number of the reps too, and filled and bold once it is done', () => {
+    expect(css).toContain('.set:not(.done) input.sug,.set:not(.done) input:placeholder-shown{border-style:dashed;color:var(--mute);font-weight:var(--wt)}');
+    expect(css).toContain('.set input::placeholder{color:var(--mute);font-weight:var(--wt);opacity:1}');
+    expect(css).toMatch(/\.set\.done input\{background:var\(--panel\);border-color:transparent;font-weight:var\(--wb\)\}/);
+    expect(css).toContain('.set.done>.chk{background:var(--acc);border-color:var(--acc)}');
+    expect(css).toContain('.set.done>.chk svg{stroke:var(--acc-ink)}');
+  });
+  it('changes in 180 ms, and the tick as before', () => {
+    expect(css).toContain('.set.just input{animation:setDone 180ms var(--out)}');
+    expect(css).toMatch(/\.chk\{[^}]*transition:background-color 220ms,border-color 220ms/);
+  });
+});

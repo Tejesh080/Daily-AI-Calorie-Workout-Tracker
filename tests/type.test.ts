@@ -73,9 +73,9 @@ describe('weight', () => {
     expect(css).toMatch(/\nb,strong\{font-weight:var\(--wm\)\}/);
     expect(said('small')).toContain('font-weight:var(--ws)');
   });
-  it('keeps the heaviest for titles, the main button and the tab that is open', () => {
+  it('keeps the heaviest for titles, the main button, the tab that is open and the numbers of a set that is done', () => {
     const heavy = rules.filter((r) => /font-weight:var\(--wb\)/.test(r.body)).flatMap((r) => r.sel.split(',').map((x) => x.trim()));
-    expect(heavy.sort()).toEqual(['.btn', '.ct', '.exname', '.fldh b', '.planopt b', '.qask b', '.tabs a[aria-current=page]', '.tabs a[aria-current=true]', '.wc b', '.xhead button', 'h1', 'h2', 'h2.wzt.big', 'h3']);
+    expect(heavy.sort()).toEqual(['.btn', '.ct', '.exname', '.fldh b', '.planopt b', '.qask b', '.set.done input', '.tabs a[aria-current=page]', '.tabs a[aria-current=true]', '.wc b', '.xhead button', 'h1', 'h2', 'h2.wzt.big', 'h3']);
   });
   it('sets big numbers in a light hand: size makes them lead', () => {
     const big = rules.filter((r) => /font-family:var\(--disp\)/.test(r.body));

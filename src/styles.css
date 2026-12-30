@@ -1136,6 +1136,12 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .set>.chk{justify-self:end}
 .set input{text-align:center;font-size:calc(var(--fs-input) * min(var(--ts,1), 1.55) / var(--ts,1));font-weight:var(--wm);padding:8px 4px;min-height:48px}
 .bigtext .set{gap:6px}
+/* Three things a box can hold: what the app proposes, thin and dashed, what was typed, and what was done, filled and bold. */
+.set input::placeholder{color:var(--mute);font-weight:var(--wt);opacity:1}
+.set:not(.done) input.sug,.set:not(.done) input:placeholder-shown{border-style:dashed;color:var(--mute);font-weight:var(--wt)}
+.set.done input{background:var(--panel);border-color:transparent;font-weight:var(--wb)}
+.set.done>.chk{background:var(--acc);border-color:var(--acc)}
+.set.done>.chk svg{stroke:var(--acc-ink)}
 .set>span{font-size:var(--fs-body);font-weight:var(--wm);color:var(--mute);text-align:center}
 /* A done set's number, with how many more were possible under it once given ("2 more"); a tap asks for them. The label grows only a little, so it stays in its column. */
 .set>.setn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:0;border:0;background:none;font-size:var(--fs-body);font-weight:var(--wm);line-height:1;color:var(--mute)}
@@ -1764,6 +1770,9 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 /* The row of a set just ticked is swept once by the colour of progress. */
 .set.just{position:relative;isolation:isolate}
 .set.just::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:var(--ri);background:var(--pro);opacity:0;transform-origin:0 50%;animation:setSweep 300ms var(--out)}
+/* Its boxes fill. */
+.set.just input{animation:setDone 180ms var(--out)}
+@keyframes setDone{from{background-color:var(--card);border-color:var(--field)}}
 @keyframes setSweep{from{opacity:.4;transform:scaleX(.1)}to{opacity:0;transform:none}}
 /* The icon of the tab just chosen moves once: the ring closes on its middle, the bowl steams, the dumbbell is lifted, the line is drawn. */
 .tabs a.just svg{overflow:visible}
@@ -1967,9 +1976,10 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .exbt .exw{flex:1 1 auto;width:min-content;min-width:0;display:flex;flex-direction:column}
 .exbt>svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ex.todo{padding:12px 16px}
-.addset{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
-.exlinks{justify-content:center;gap:0 28px;margin-top:6px}
-.exlinks>.link{min-height:48px}
+/* What can be done with an exercise, in one row under its sets. */
+.exdo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.exdo>.ghost{min-height:48px;padding:0 4px}
+.bigtext .exdo{grid-template-columns:minmax(0,1fr)}
 .sday{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font-weight:var(--wm)}
 .sday input{flex:0 1 auto;width:auto;min-width:0}
 /* Eight weeks beside each other: dark channels that fill from the ground. */
@@ -1980,6 +1990,8 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .w8t i{display:block;position:relative;width:100%;background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,.55) 26%,rgba(255,255,255,.1) 52%,rgba(0,0,0,.16)),var(--l,#C9F232);transform-origin:bottom}
 /* The surface of what is in the glass, seen a little from above: it is right at every height, where a round end made a sliver of a small week. */
 .w8t i::before{content:'';position:absolute;left:0;right:0;top:-4px;height:8px;border-radius:50%;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,.75) 40%,rgba(255,255,255,.15)),var(--l,#C9F232)}
+/* A week without a set is a line at the bottom: an empty tube looked like a full one. */
+.w8 .none .w8t{height:8px;background:var(--track)}
 .w8.sea{--l:#35C7DC} /* minutes of walks and sport, in their colour */
 .w8 .on b{color:var(--ink);font-weight:var(--wm)}
 .w8f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:6px 0 0;font-size:var(--fs-label);color:var(--mute)}
@@ -2420,6 +2432,10 @@ button.wc,.wmine{cursor:pointer;transition:transform 160ms var(--out)}button.wc:
 .wwide{grid-column:1/-1;padding-bottom:33%}.wwide::before{top:0;background:linear-gradient(90deg,var(--g) 34%,transparent 72%)}.wwide>img{object-position:50% 26%}
 .tdone{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .tdk{flex:none;width:42px;height:42px;border-radius:50%;background:#D4FF3A;color:#0E0F0C;display:grid;place-items:center}.tdk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+/* It arrives: something was just logged. */
+.tdone.just{animation:arrive 240ms var(--out)}
+@keyframes arrive{from{background-color:var(--jar)}}
+.tdone.just .tdk svg path{stroke-dasharray:26;animation:tickDraw 240ms var(--out)}
 .tdt{flex:1;min-width:0}.tdt b{display:block;font-weight:var(--wm);line-height:1.25}.tdt small{display:block;font-weight:var(--wt);line-height:1.4}
 .tdone .go,.wrow .go,.wex .go,.pwb .go{flex:none;width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* The picture that leads a kind and a workout. */
@@ -2428,7 +2444,7 @@ button.wc,.wmine{cursor:pointer;transition:transform 160ms var(--out)}button.wc:
 .wrow{display:flex;align-items:center;gap:12px;width:100%;min-height:84px;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .wrow .wc{flex:0 0 104px;height:68px;border-radius:var(--ri)}.wrow .wc>img{object-position:80% 40%}.wrow>span:nth-child(2){flex:1;min-width:0}.wrow b{display:block;font-weight:var(--wm);line-height:1.25}.wrow small{display:block;font-weight:var(--wt);line-height:1.4}
 .wh3{margin:22px 0 8px}
-.wfact{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}.wfact li{padding:7px 13px;border-radius:var(--rp);background:var(--card);font-size:var(--fs-note);font-weight:var(--wm)}
+.wcov+.sttl+.wfact{margin-top:2px}
 .wkept{display:inline-flex;align-items:center;gap:6px;min-height:48px;color:var(--mute);font-size:var(--fs-note)}
 .wex{list-style:none;margin:0;padding:4px 14px}.wex .exo>span:nth-child(2){flex:1;min-width:0}.wex .exo b{display:block;font-weight:var(--wm);line-height:1.25}.wex .exo small{display:block;font-weight:var(--wt)}
 .wmake{list-style:none;margin:0 0 12px;padding:4px 14px}.wmk{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 0}.wmk+.wmk{border-top:1px solid var(--rule)}.wmn{flex:1 1 120px;min-width:0}.wmn b{display:block;font-weight:var(--wm);line-height:1.25}.wmn small{display:block;font-weight:var(--wt)}
@@ -2438,9 +2454,29 @@ button.wc,.wmine{cursor:pointer;transition:transform 160ms var(--out)}button.wc:
 #sheet .wline .btn{scroll-margin-bottom:110px}
 .wline{margin:14px 0;border:2px solid var(--pro)}.wlt{display:flex;align-items:center;gap:12px;margin-bottom:12px}.wlt b{display:block;line-height:1.25}.wlt small{display:block;font-weight:var(--wt)}
 .dnums{margin:2px 0 6px}.pwb{width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0}.pwb>span:nth-child(2){flex:1;min-width:0}.pwb b,.pwb .num{display:block}
-.dparts{display:grid;gap:8px;margin-top:10px}
+/* One workout of a day: its name and how much it was, with Edit on the same row, over what was done in it. */
+.dwh{display:flex;align-items:center;gap:12px}
+.dwh>div{flex:1 1 auto;min-width:0}
+.dwh h2:not(.sr),.dwh h3{margin:0}
+.dwh small{display:block;font-size:var(--fs-note);font-weight:var(--wt);color:var(--mute);line-height:1.4}
+.dwh .ghost{flex:none;min-height:48px}
+.dwk{margin-top:10px;padding-top:12px;border-top:1px solid var(--rule)}
+.dwh+.pwl{margin-top:6px}
+.dcard .nxt{margin-top:6px}
+.hugetext .dwh{flex-wrap:wrap}
+.hugetext .dwh>div{flex-basis:100%}
 /* The coach at work over the exercise that is to do now. */
-.exstage{margin:-18px -18px 14px;border-radius:var(--r) var(--r) 0 0;overflow:hidden;background:radial-gradient(ellipse 60% 62% at 50% 40%,#3A3D42,#1D1F21 78%,#17181A)}.exstage .manbox{border-radius:0;max-width:min(100%,290px);background:none}
+.exstage{--st:min(150px,44vw);margin:-19px -19px 14px;border-radius:var(--r) var(--r) 0 0;corner-shape:superellipse(1.4);overflow:hidden;background:radial-gradient(ellipse calc(var(--st)*.7) calc(var(--st)*.52) at 50% calc(var(--st)*.38),#3A3D42,#1D1F21 78%,#17181A)}
+/* A low band as wide as the card: the first set is on the screen with him. Its light is the one of .manbox at this size, so the still picture in its middle has no edge. */
+.exstage .manbox{max-width:none;border-radius:0;background:none}
+.exstage .manbox::before,.exstage .manbox.still:not(.hold)::before{padding-top:var(--st)}
+.exstage .manpics{left:50%;right:auto;width:var(--st);margin-left:calc(var(--st)*-.5)}
+.exstage .manbox.still:not(.hold) .manpics{width:calc(var(--st)*2);margin-left:calc(var(--st)*-1)}
+.exstage .manbox.still:not(.hold){background:radial-gradient(ellipse calc(var(--st)*.7) calc(var(--st)*.52) at calc(100% - var(--st)*.5) calc(var(--st)*.38),#3A3D42,#1D1F21 78%,#17181A) 0 0/50% 100% no-repeat,radial-gradient(ellipse calc(var(--st)*.7) calc(var(--st)*.52) at calc(var(--st)*.5) calc(var(--st)*.38),#3A3D42,#1D1F21 78%,#17181A) 100% 0/50% 100% no-repeat}
+.exstage .mp small{left:6px;bottom:6px;padding:1px 8px;font-size:calc(var(--fs-label) * min(var(--ts,1),1.3) / var(--ts,1))}
+.managain svg{display:none}
+.exstage .managain{width:48px;min-height:48px;padding:0}.exstage .managain svg{display:block;width:24px;height:24px}
+.exstage .managain span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sets.nokg .set{grid-template-columns:36px minmax(0,1fr) 40px}.wload{display:block;margin:4px auto 0}
 .coachc{margin-top:12px}.coachs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.coachs [aria-pressed=true]{outline:4px solid var(--pro)}
 .coachk{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:50%;background:#D4FF3A;color:#0E0F0C;display:none;place-items:center}.coachs [aria-pressed=true] .coachk{display:grid}.coachk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
