@@ -153,6 +153,16 @@ window.addEventListener('popstate', stepMoved);
 
 applyTextScale();
 setGlass();
+/** The look the address asks for, kept until the tab is closed. ?look= with nothing after it goes back to the app as it is. */
+const lookAsked = () => {
+  try {
+    const asked = new URLSearchParams(location.search).get('look');
+    if (asked != null) sessionStorage.setItem('look', asked);
+    return asked ?? sessionStorage.getItem('look');
+  } catch {
+    return null;
+  }
+};
 /** Work the first screen does not need waits until the phone is idle. */
 const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
 (async () => {
@@ -177,6 +187,8 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     back = !!note || /[?&](code|error)=/.test(location.search),
     left = back || S.profile || signedInHere() ? '' : codeHere();
   if (back) history.replaceState(null, '', location.pathname + location.search + (S.profile ? (readThen()?.hash ?? '#settings') : ''));
+  // A design prototype, only for who asks for it in the address: ?look=rang, for as long as the tab is open (src/proto/rang.ts).
+  if (lookAsked() === 'rang') await import('./proto/rang').then((m) => m.start()).catch(() => {});
   // The splash screen never hides by itself (capacitor.config.ts), so it goes even if the first screen fails to draw.
   try {
     route();

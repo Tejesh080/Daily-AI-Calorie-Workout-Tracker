@@ -1,0 +1,66 @@
+/* The prototype "rang" (src/proto/rang.ts), on with ?look=rang. Every rule stands under .look-rang, so without it nothing here counts.
+   A meal has one hue and four strengths of it: --t the tint of its glass on Today, --j a jar, --l a line on the page, --p a petal on the slab.
+   Glass here is a thin white over a picture that is blurred already. There is no backdrop-filter in this file. */
+.look-rang{
+--t-b:light-dark(rgba(255,206,74,.5),rgba(214,158,30,.26));--t-l:light-dark(rgba(255,146,164,.42),rgba(232,82,124,.25));--t-s:light-dark(rgba(108,190,255,.4),rgba(48,146,226,.2));--t-d:light-dark(rgba(172,142,255,.4),rgba(136,100,246,.28));
+--j-b:light-dark(#FBDD88,#7C540E);--j-l:light-dark(#F9C0CA,#76304A);--j-s:light-dark(#B4DAF8,#1F507A);--j-d:light-dark(#D4C7FA,#4E3C8C);
+--l-b:light-dark(#B27B00,#F4C64E);--l-l:light-dark(#D0476E,#FF8FAB);--l-s:light-dark(#1F7FC4,#7CC4FA);--l-d:light-dark(#7450D8,#B9A2FF);
+--p-b:light-dark(#FFD166,#B27B00);--p-l:light-dark(#FF94AE,#CE4169);--p-s:light-dark(#86CBFF,#1C78BA);--p-d:light-dark(#BBA5FF,#7450D8);
+--gls:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.075));--gls2:light-dark(rgba(255,255,255,.3),rgba(255,255,255,.04));
+--rim:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.2));--rim2:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.07));--lift:light-dark(rgba(70,56,40,.3),rgba(0,0,0,.7));
+--shine:linear-gradient(100deg,light-dark(rgba(255,255,255,.5),rgba(255,255,255,.06)),rgba(255,255,255,0) 46%)}
+
+/* ---------- the light behind the page ---------- */
+.look-rang .rground{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0}
+.look-rang body[data-tab=today] .rground{opacity:1}
+
+/* ---------- glass ---------- */
+.look-rang .dmeal,.look-rang .habits,.look-rang .mt,.look-rang .ml{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--rim2);background:var(--gls);box-shadow:inset 0 1px 0 var(--rim),0 14px 26px -20px var(--lift)}
+.rlit{position:absolute;z-index:-1;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,light-dark(rgba(255,255,255,.75),rgba(255,255,255,.22)),rgba(255,255,255,0))}
+.hero>.rlit{background:radial-gradient(closest-side,light-dark(rgba(255,255,255,.2),rgba(255,255,255,.8)),rgba(255,255,255,0))}
+.look-rang .hero{isolation:isolate;overflow:hidden}
+
+/* Grey words and the red of too much are a step stronger on glass than on a card: something always shines through. */
+.look-rang .dmeal,.look-rang .habits,.look-rang .ml,.look-rang .mt{--mute:light-dark(#403F39,#D8D7CF);--over:light-dark(#BA0F36,#FF8095)}
+
+/* ---------- the days ---------- */
+.look-rang .wk button.now{position:relative;isolation:isolate;background:none;border-color:transparent;color:var(--onink)}
+.rpill{position:absolute;z-index:-1;top:-1px;right:-1px;bottom:-1px;left:-1px;border-radius:var(--rm);background:var(--ink)}
+.look-rang .wk button.now .r{color:var(--onink)}
+.look-rang .wk button.now .tr{stroke:light-dark(rgba(255,255,255,.25),rgba(0,0,0,.2))}
+.look-rang .wk button.now .fg,.look-rang .wk button.now.tdy .fg:not(.over){stroke:var(--onink)}
+.look-rang .wkpick{background:var(--gls);border-color:var(--rim2)}
+
+/* ---------- the meals ---------- */
+.look-rang .diary{display:grid;gap:6px;margin-top:12px}
+.look-rang .dmeal{padding:5px 9px 5px 6px;border-radius:var(--r)}
+.look-rang .dmeal+.dmeal{border-top:1px solid var(--rim2)}
+.look-rang .dmeal:not(.rfed){background:var(--gls2);box-shadow:inset 0 1px 0 var(--rim2)}
+.look-rang .dmt{min-height:56px;padding:0}
+.look-rang .mface,.look-rang .mmk{width:56px;height:56px}
+.look-rang .mface{border-radius:calc(var(--r) - 7px);box-shadow:0 6px 14px -8px var(--lift)}
+.look-rang .mmk{padding:4px 1px}
+.rtint{position:absolute;z-index:-1;top:0;right:0;bottom:0;left:0;pointer-events:none;transform-origin:0 50%}
+.dmeal[data-flip=b]>.rtint{background:linear-gradient(90deg,var(--t-b) 12%,rgba(255,255,255,0))}
+.dmeal[data-flip=l]>.rtint{background:linear-gradient(90deg,var(--t-l) 12%,rgba(255,255,255,0))}
+.dmeal[data-flip=s]>.rtint{background:linear-gradient(90deg,var(--t-s) 12%,rgba(255,255,255,0))}
+.dmeal[data-flip=d]>.rtint{background:linear-gradient(90deg,var(--t-d) 12%,rgba(255,255,255,0))}
+.look-rang .dmeal .radd{background:var(--gls);border-color:var(--rim2)}
+.look-rang .dmeal .mfoods{margin-top:2px;padding-bottom:4px}
+.look-rang .habits{margin-top:12px;border-radius:var(--r)}
+.look-rang .tight .mface,.look-rang.tight .mface,.look-rang.tight .mmk{width:48px;height:48px}
+
+/* ---------- vitamins and minerals ---------- */
+.rground2{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;opacity:.45}
+.look-rang .rsheet .sheet-p{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none}
+.look-rang .rsheet .sheet-h,.look-rang .rsheet .sheet-b{position:relative}
+.look-rang .mt{background:var(--gls)}
+.look-rang .mt i:not(.rjar):not(.rlit){display:none}
+.look-rang .mt .rjar{position:absolute;z-index:-1;top:auto;right:auto;bottom:0;left:0;width:100%;height:100%;transition:none;background-color:var(--j);background-image:var(--shine);box-shadow:inset 0 1.5px 0 light-dark(rgba(255,255,255,.75),rgba(255,255,255,.1));transform-origin:50% 100%}
+.look-rang .named .rjar{box-shadow:inset -1.5px 0 0 light-dark(rgba(255,255,255,.75),rgba(255,255,255,.1))}
+.look-rang .mt.ok{border-color:var(--rim2);background:var(--gls);color:var(--ink)}
+.look-rang .mt small{color:var(--ink)}
+.rfrom{flex:1 0 100%;margin:0!important}
+.look-rang .mnh{overflow:hidden}
+/* Fewer see-through things were asked for: solid cards on the plain page, and the colours only where they say something. */
+@media (prefers-reduced-transparency:reduce){.look-rang{--gls:var(--card);--gls2:var(--card);--rim2:var(--line)}.look-rang .rground,.rground2{display:none}}
