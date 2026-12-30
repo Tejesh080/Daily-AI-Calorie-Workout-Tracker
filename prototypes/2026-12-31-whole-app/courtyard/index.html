@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Courtyard, the whole app</title>
+    <meta name="claude:search" content="A prototype of a whole calorie and workout app built as a sunny house: four painted walls with one job each. The light on the wall is what is left of the day, food stands on a ledge, sets are steps up the wall, and one looks down at a brass thali to add food." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @include ../../2026-12-31-launch/shared/base.css -->
+    <!-- @include ../shared/kit.css -->
+    <!-- @include style.css -->
+  </head>
+  <body>
+    <div id="room">
+      <main id="stage" data-step-name="launch">
+        <canvas id="house" aria-hidden="true"></canvas>
+        <div id="said"></div>
+
+        <section data-step="launch" aria-label="Cals and Reps"></section>
+
+        <section data-step="welcome" hidden>
+          <div class="foot">
+            <button type="button" class="slab" data-act="next">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.8z" /><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z" /><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z" /><path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z" /></svg>
+              Continue with Google
+            </button>
+          </div>
+        </section>
+
+        <section data-step="you" hidden>
+          <button type="button" class="hit" data-sex="m" aria-label="Male"></button>
+          <button type="button" class="hit" data-sex="f" aria-label="Female"></button>
+          <div class="pull" id="age" hidden></div>
+          <div class="foot"><button type="button" class="slab" data-act="next" hidden>Continue</button></div>
+        </section>
+        <section data-step="body" hidden>
+          <div class="pull" id="cm"></div>
+          <div class="pull" id="kg"></div>
+          <div class="foot"><button type="button" class="slab" data-act="next">Continue</button></div>
+        </section>
+        <section data-step="goal" hidden>
+          <div class="pull" id="to"></div>
+          <div class="pull" id="pace"></div>
+          <div class="foot"><button type="button" class="slab" data-act="next">Continue</button></div>
+        </section>
+        <section data-step="moves" hidden></section>
+        <section data-step="food" hidden></section>
+        <section data-step="target" hidden><div class="foot"><button type="button" class="slab" data-act="next">Start</button></div></section>
+        <section data-step="later" hidden></section>
+
+        <section data-step="today" hidden>
+          <div id="shelf"></div>
+          <div class="one" id="one" hidden>
+            <div class="slab count"><button type="button" data-amount="-1" aria-label="Less"><i></i></button><output id="many"></output><button type="button" data-amount="1" aria-label="More"><i></i></button></div>
+            <button type="button" class="word" data-remove>Remove</button>
+            <button type="button" class="word" id="ok">Done</button>
+          </div>
+        </section>
+
+        <section data-step="meals" hidden>
+          <div id="niches"></div>
+          <div class="near" id="near" hidden>
+            <h2 id="dname" class="sr"></h2>
+            <p id="dnums" class="sr"></p>
+            <button type="button" class="slab" id="eat">I’ll eat this</button>
+          </div>
+        </section>
+
+        <section data-step="add" hidden>
+          <label class="ask"><span>What did you eat?</span><input id="type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="2 roti, dal and a chai" /></label>
+          <div id="spread"></div>
+          <div class="foot"><button type="button" class="slab" id="put" hidden></button></div>
+        </section>
+
+        <section data-step="train" hidden>
+          <div class="pull" id="wkg" hidden></div>
+          <div class="pull" id="wreps" hidden></div>
+          <button type="button" class="word leave" id="leave" hidden>Stop</button>
+          <div class="foot high" id="trainfoot"><button type="button" class="slab" id="begin">Start</button></div>
+        </section>
+
+        <section data-step="progress" hidden>
+          <div class="tabs" role="tablist"><button type="button" role="tab" data-show="kg">Weight</button><button type="button" role="tab" data-show="kcal">Food</button><button type="button" role="tab" data-show="lift">Strength</button></div>
+          <p class="tag" id="tag" aria-hidden="true"></p>
+        </section>
+
+        <p class="undo" id="undo" hidden></p>
+        <button type="button" class="word back" id="back" hidden aria-label="Back"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5m6-7-7 7 7 7" /></svg></button>
+        <button type="button" id="plus" aria-label="Add food" hidden><i aria-hidden="true"></i></button>
+        <nav id="nav" aria-label="Sections" hidden>
+          <button type="button" data-go="today">Today</button>
+          <button type="button" data-go="meals">Meals</button>
+          <button type="button" data-go="train">Train</button>
+          <button type="button" data-go="progress">Progress</button>
+        </nav>
+        <p class="sr" id="say" aria-live="polite"></p>
+      </main>
+    </div>
+    <div id="jump" aria-label="Look at one screen"></div>
+    <!-- @include ../../2026-12-31-launch/shared/core.js -->
+    <!-- @include ../shared/dishes.js -->
+    <!-- @include ../shared/life.js -->
+    <!-- @include ../shared/kit.js -->
+    <!-- @include ../shared/looks.js -->
+    <!-- @include scene.js -->
+    <!-- @include food.js -->
+    <!-- @include app.js -->
+  </body>
+</html>

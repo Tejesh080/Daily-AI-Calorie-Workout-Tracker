@@ -1,0 +1,342 @@
+@font-face {
+  font-family: 'Eczar';
+  src: url('../fonts/eczar.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: block;
+}
+body {
+  font-family: 'Eczar', Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  background: #ead9cb;
+  color: #43101f;
+}
+#stage {
+  --top: max(18px, env(safe-area-inset-top));
+  --side: 24px;
+  --on: #43101f;
+  background: #f7eadd;
+  color: var(--on);
+}
+#stage button {
+  touch-action: none;
+}
+.hit,
+.pull {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.pull {
+  cursor: grab;
+}
+.hit:focus-visible,
+.pull:focus-visible {
+  outline-offset: -5px;
+}
+
+/* what is woven, once more as text: for screen readers, and to look at where there is no graphics chip */
+#said p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.flat #said p {
+  inset: 0;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.flat #said span {
+  position: absolute;
+  white-space: nowrap;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.flat #said i {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.flat #said canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.flat #loom {
+  display: none;
+}
+
+/* the gold border: whatever can be pressed next is on it */
+#edge {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 84px;
+  color: #3b1406;
+}
+.flat #edge,
+.flat #begin {
+  background: linear-gradient(#f3c978, #d99a3f);
+}
+.go {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 25px;
+  font-weight: 800;
+  color: #3b1406;
+}
+#begin {
+  inset: auto 0 0;
+  height: 76px;
+  z-index: 3;
+}
+.go > svg {
+  flex: none;
+  padding: 5px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+}
+.word {
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 21px;
+  font-weight: 800;
+}
+.back {
+  position: absolute;
+  z-index: 5;
+  left: calc(var(--side) - 12px);
+  top: calc(var(--top) - 8px);
+  display: grid;
+  place-items: center;
+}
+.leave {
+  position: absolute;
+  right: calc(var(--side) - 8px);
+  top: calc(var(--top) - 8px);
+  padding: 0 8px;
+}
+#stage.light {
+  --on: #fff1d2;
+}
+#nav {
+  position: absolute;
+  inset: 8px 4px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr 74px 1fr 1.3fr;
+}
+#nav button {
+  font-size: calc(var(--w, 390px) * 0.0487);
+  font-weight: 800;
+}
+#nav [data-go='train'] {
+  grid-column: 4;
+}
+#nav [data-go='progress'] {
+  grid-column: 5;
+}
+/* a few stitches under the word for where one is */
+#stitch {
+  position: absolute;
+  left: 0;
+  bottom: 14px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #a51d4c 0 8px, transparent 8px 12px);
+}
+#plus {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 38px;
+  width: 72px;
+  height: 72px;
+  margin-left: -36px;
+  border-radius: 50%;
+}
+.flat #plus {
+  background: #c9265f;
+  color: #fff6e4;
+}
+#stage:not(.flat) #plus i {
+  display: none;
+}
+#plus i,
+#plus i::after,
+.less i,
+.more i,
+.more i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 5px;
+  margin: -2.5px -12px;
+  background: currentColor;
+}
+#plus i::after,
+.more i::after {
+  rotate: 90deg;
+}
+
+/* a food that was picked up */
+.one {
+  position: absolute;
+  inset: 8px 6px 0;
+  display: grid;
+  grid-template-columns: 1.25fr 60px 50px 60px 1fr;
+  align-items: stretch;
+  text-align: center;
+}
+.one button {
+  position: relative;
+  font-size: 21px;
+  font-weight: 800;
+}
+.one output {
+  align-self: center;
+  font-size: 32px;
+  font-weight: 800;
+}
+.undo {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 128px;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 20px;
+  min-height: 54px;
+  background: #43101f;
+  color: #fff1d2;
+}
+.undo button {
+  min-height: 48px;
+  padding: 0 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* the pace, beside the hem */
+.pace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+/* add */
+.ask {
+  position: absolute;
+  z-index: 3;
+  left: 70px;
+  right: var(--side);
+  top: var(--top);
+}
+.ask input {
+  height: 46px;
+  font-size: 27px;
+  font-weight: 800;
+  caret-color: #c9265f;
+}
+#spools .hit {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.pulled {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+/* progress */
+.tabs {
+  position: absolute;
+  z-index: 3;
+  left: var(--side);
+  top: calc(var(--top) - 6px);
+  display: flex;
+  gap: 24px;
+}
+.tabs button {
+  min-height: 48px;
+  font-size: 21px;
+  font-weight: 800;
+  opacity: 0.66;
+}
+.tabs button[aria-selected='true'] {
+  opacity: 1;
+  background: repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 12px) left bottom 8px / 100% 4px no-repeat;
+}
+#line {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2.5px;
+  background: #c98a2b;
+  box-shadow: 6px 10px 5px rgba(67, 16, 31, 0.16);
+  font-style: normal;
+}
+.goal b {
+  position: absolute;
+  right: var(--side);
+  top: 6px;
+  font-size: 21px;
+  font-weight: 800;
+}
+.tassel {
+  position: absolute;
+  left: -14px;
+  top: 0;
+  width: 28px;
+  height: 74px;
+  transform-origin: 50% 0;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 21px;
+  font-weight: 800;
+}
+#jump button {
+  font-weight: 700;
+}

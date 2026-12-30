@@ -23,6 +23,7 @@ const rect = (el) => {
   const css = $('#stage').style,
     page = document.documentElement;
   const settle = () => {
+    if (document.activeElement?.tagName === 'INPUT') return; // the keyboard takes room, the phone stays as it is
     const wide = page.clientWidth >= 540, // the same line as in base.css
       w = page.clientWidth,
       h = wide ? Math.min(page.clientHeight - 48, 860) : page.clientHeight;

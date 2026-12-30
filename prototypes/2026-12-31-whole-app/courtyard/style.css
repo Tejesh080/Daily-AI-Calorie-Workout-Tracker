@@ -1,0 +1,322 @@
+@font-face {
+  font-family: 'Anybody';
+  src: url('../fonts/anybody.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: block;
+}
+body {
+  font-family: 'Anybody', 'Arial Narrow', sans-serif;
+  font-stretch: 78%;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  background: #f3c9b1;
+  color: #35120c;
+}
+#stage {
+  --top: max(20px, env(safe-area-inset-top));
+  --side: 24px;
+  --on: #35120c;
+  background: #de4f73;
+  color: var(--on);
+  transition: color 0.4s;
+}
+#stage button {
+  touch-action: none;
+}
+.foot {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  bottom: max(26px, env(safe-area-inset-bottom));
+  z-index: 3;
+}
+.foot.high {
+  bottom: 122px;
+}
+/* a slab of glazed clay that stands a little off the wall; its shade follows the sun */
+.slab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  background: #fff4e3;
+  color: #35120c;
+  font-size: 21px;
+  font-weight: 800;
+  font-stretch: 84%;
+  box-shadow: calc(var(--sx, 0.6) * 10px) calc(var(--sy, 0.8) * 10px) 0 rgba(53, 18, 12, 0.34);
+  transition:
+    translate 0.22s cubic-bezier(0.3, 1.5, 0.5, 1),
+    box-shadow 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.slab:active {
+  translate: calc(var(--sx, 0.6) * 7px) calc(var(--sy, 0.8) * 7px);
+  box-shadow: calc(var(--sx, 0.6) * 3px) calc(var(--sy, 0.8) * 3px) 0 rgba(53, 18, 12, 0.34);
+  transition-duration: 0.07s;
+}
+.word {
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 19px;
+  font-weight: 800;
+}
+.back {
+  position: absolute;
+  z-index: 5;
+  left: calc(var(--side) - 10px);
+  top: calc(var(--top) - 8px);
+  display: grid;
+  place-items: center;
+  background: #fff4e3;
+  color: #35120c;
+  box-shadow: calc(var(--sx, 0.6) * 6px) calc(var(--sy, 0.8) * 6px) 0 rgba(53, 18, 12, 0.34);
+}
+/* places on the picture that can be touched */
+.hit,
+.pull {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.pull {
+  cursor: grab;
+}
+.hit:focus-visible,
+.pull:focus-visible {
+  outline-offset: -4px;
+}
+
+/* what is painted on the walls, for screen readers, and as plain words where there is no graphics chip */
+#said p {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: pre;
+}
+.flat #said p {
+  overflow: visible;
+  clip-path: none;
+  font-weight: 900;
+  font-stretch: 50%;
+  line-height: 1.05;
+}
+
+/* the way around */
+#nav {
+  position: absolute;
+  z-index: 4;
+  left: 6px;
+  right: 6px;
+  bottom: max(0px, env(safe-area-inset-bottom));
+  height: 74px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 84px 1fr 1.16fr;
+  color: #35120c;
+}
+.dim #nav {
+  color: #fff4e3;
+}
+#nav button {
+  min-height: 62px;
+  font-size: 18px;
+  font-weight: 800;
+  opacity: 0.72;
+  transition: opacity 0.3s;
+}
+#nav button[aria-current] {
+  opacity: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+#nav [data-go='train'] {
+  grid-column: 4;
+}
+#nav [data-go='progress'] {
+  grid-column: 5;
+}
+#plus {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  color: #fff4e3;
+}
+#stage:not(.flat) #plus i {
+  display: none;
+}
+#plus i,
+#plus i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 5px;
+  margin: -2.5px -12px;
+  background: currentColor;
+}
+#plus i::after {
+  rotate: 90deg;
+}
+
+/* today: the controls of the food that was picked up */
+.one {
+  position: absolute;
+  z-index: 5;
+  left: var(--side);
+  right: var(--side);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.count {
+  grid-column: 1 / 3;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.count:active {
+  translate: 0;
+}
+.count output {
+  font-size: 30px;
+  font-weight: 900;
+}
+.count button {
+  position: relative;
+  width: 84px;
+  min-height: 62px;
+}
+.count i,
+[data-amount='1'] i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 5px;
+  margin: -2.5px -13px;
+  background: currentColor;
+}
+[data-amount='1'] i::after {
+  rotate: 90deg;
+}
+.one .word {
+  justify-self: start;
+  padding: 0 4px;
+}
+.one .word:last-child {
+  justify-self: end;
+}
+.undo {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 104px;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 20px;
+  min-height: 54px;
+  background: #35120c;
+  color: #fff4e3;
+  font-size: 18px;
+}
+.undo button {
+  min-height: 48px;
+  padding: 0 12px;
+  font-weight: 900;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* meals: in front of one niche */
+.near {
+  position: absolute;
+  z-index: 3;
+  left: var(--side);
+  right: var(--side);
+  bottom: max(26px, env(safe-area-inset-bottom));
+}
+/* add: looking down at the thali */
+.ask {
+  position: absolute;
+  z-index: 3;
+  left: 72px;
+  right: var(--side);
+  top: var(--top);
+  color: #35120c;
+}
+.ask input {
+  height: 48px;
+  font-size: 28px;
+  font-weight: 900;
+  font-stretch: 66%;
+  caret-color: #d5311f;
+}
+#spread .hit {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #35120c;
+}
+
+/* train and progress */
+.leave {
+  position: absolute;
+  z-index: 5;
+  right: calc(var(--side) - 8px);
+  top: calc(var(--top) - 12px);
+  padding: 0 8px;
+}
+.tabs {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: calc(var(--top) - 8px);
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+  color: #35120c;
+}
+.tabs button {
+  min-height: 48px;
+  font-size: 20px;
+  font-weight: 800;
+  opacity: 0.6;
+}
+.tabs button[aria-selected='true'] {
+  opacity: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 19px;
+  font-weight: 800;
+  text-align: center;
+  color: #35120c;
+}
+#jump button {
+  font-weight: 700;
+}

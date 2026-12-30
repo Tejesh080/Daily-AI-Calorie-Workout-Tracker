@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Silk, the whole app</title>
+    <meta name="claude:search" content="A prototype of a whole calorie and workout app woven as silk: every food becomes a stripe of the day's cloth, the loose threads are what is left, a gold sari border holds the buttons, and the hem of a cloth is the weight line." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @include ../../2026-12-31-launch/shared/base.css -->
+    <!-- @include ../shared/kit.css -->
+    <!-- @include style.css -->
+  </head>
+  <body>
+    <div id="room">
+      <main id="stage" data-step-name="launch">
+        <div id="said"></div>
+        <canvas id="loom" aria-hidden="true"></canvas>
+
+        <section data-step="launch" aria-label="Cals and Reps"></section>
+        <section data-step="welcome" hidden></section>
+        <section data-step="you" hidden>
+          <button type="button" class="hit" data-sex="m" aria-label="Male"></button>
+          <button type="button" class="hit" data-sex="f" aria-label="Female"></button>
+          <div class="pull" id="age" hidden></div>
+        </section>
+        <section data-step="body" hidden>
+          <div class="pull" id="cm"></div>
+          <div class="pull" id="kg"></div>
+        </section>
+        <section data-step="goal" hidden>
+          <div class="pull" id="to"></div>
+          <div class="pull pace" id="pace"><svg viewBox="0 0 12 14" width="15" height="18" aria-hidden="true"><path d="M11 1v12L1 7z" fill="currentColor" /></svg><span id="speed"></span><svg viewBox="0 0 12 14" width="15" height="18" aria-hidden="true"><path d="M1 1v12l10-6z" fill="currentColor" /></svg></div>
+        </section>
+        <section data-step="moves" hidden></section>
+        <section data-step="food" hidden></section>
+        <section data-step="target" hidden></section>
+        <section data-step="later" hidden></section>
+
+        <section data-step="today" hidden><div id="rows"></div></section>
+        <section data-step="meals" hidden><div id="folds"></div></section>
+        <section data-step="add" hidden>
+          <label class="ask"><span>What did you eat?</span><input id="type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="2 roti, dal and a chai" /></label>
+          <div id="spools"></div>
+        </section>
+        <section data-step="train" hidden>
+          <div class="pull" id="wkg" hidden></div>
+          <div class="pull" id="wreps" hidden></div>
+          <button type="button" class="word leave" id="leave" hidden>Stop</button>
+        </section>
+        <section data-step="progress" hidden>
+          <div class="tabs" role="tablist"><button type="button" role="tab" data-show="kg">Weight</button><button type="button" role="tab" data-show="kcal">Food</button><button type="button" role="tab" data-show="lift">Strength</button></div>
+        </section>
+
+        <div id="line" hidden aria-hidden="true"><i class="goal" id="goal"><b></b></i><span class="tassel" id="tassel"></span><p class="tag" id="tag"></p></div>
+        <p class="undo" id="undo" hidden></p>
+        <button type="button" class="word back" id="back" hidden aria-label="Back"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5m6-7-7 7 7 7" /></svg></button>
+        <button type="button" class="go" id="begin" hidden>Start</button>
+        <div id="edge">
+          <button type="button" class="go" id="go" hidden></button>
+          <div class="one" id="one" hidden>
+            <button type="button" data-remove>Remove</button>
+            <button type="button" class="less" data-amount="-1" aria-label="Less"><i></i></button>
+            <output id="many"></output>
+            <button type="button" class="more" data-amount="1" aria-label="More"><i></i></button>
+            <button type="button" id="ok">Done</button>
+          </div>
+          <nav id="nav" aria-label="Sections" hidden>
+            <button type="button" data-go="today">Today</button>
+            <button type="button" data-go="meals">Meals</button>
+            <button type="button" data-go="train">Train</button>
+            <button type="button" data-go="progress">Progress</button>
+            <i id="stitch" aria-hidden="true"></i>
+          </nav>
+        </div>
+        <button type="button" id="plus" aria-label="Add food" hidden><i aria-hidden="true"></i></button>
+        <p class="sr" id="say" aria-live="polite"></p>
+      </main>
+    </div>
+    <div id="jump" aria-label="Look at one screen"></div>
+    <!-- @include ../../2026-12-31-launch/shared/core.js -->
+    <!-- @include ../shared/dishes.js -->
+    <!-- @include ../shared/life.js -->
+    <!-- @include ../shared/kit.js -->
+    <!-- @include ../shared/looks.js -->
+    <!-- @include motifs.js -->
+    <!-- @include scene.js -->
+    <!-- @include app.js -->
+  </body>
+</html>
