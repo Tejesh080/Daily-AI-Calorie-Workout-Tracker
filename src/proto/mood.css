@@ -1,0 +1,50 @@
+/* The prototype "mood" (src/proto/mood.ts), on with ?look=mood. Every rule stands under .look-mood.
+   One card has colour, and everything around it has less than today. */
+.look-mood body[data-tab=today]::before{background:none}
+.look-mood .wk button.now{border-color:var(--ink);background:var(--ink);color:var(--onink)}
+.look-mood .wk button.now .r{color:var(--onink)}
+.look-mood .wk button.now .fg:not(.over),.look-mood .wk button.now.tdy .fg:not(.over){stroke:var(--onink)}
+.look-mood .wk button.tdy:not(.now) .r{color:var(--ink)}
+.look-mood .wk button.tdy:not(.now) .fg:not(.over){stroke:var(--ink)}
+
+/* ---------- the slab ---------- */
+/* Dark in both modes, so that the numbers are cream in both. */
+.look-mood .hero[data-days],.look-mood .hero.nextday{color-scheme:light;overflow:hidden;--card:#141513;--ink:#F4F4F1;--mute:#D3D3CD;--well:#2B2D2F;--rule:rgba(255,255,255,.14);--line:rgba(255,255,255,.14);--pro:#D4FF3A;--carb:#FFB23F;--fat:#9EA8FF;--eaten:#FF5A1F;--over:#FF4D6A;--track:rgba(255,255,255,.17);background:#121311;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 4px rgba(20,18,10,.3),0 26px 44px -22px rgba(20,18,10,.8)}
+.look-mood .hero[data-days] .hhot,.look-mood .hero.nextday .hhot{display:none}
+.look-mood .hero .pmood{position:absolute;z-index:-1;top:-1px;right:-1px;bottom:-1px;left:-1px;border-radius:inherit;pointer-events:none}
+.look-mood .pmood.plenty{background:var(--grain),radial-gradient(95% 70% at 92% 2%,#0F5257,rgba(15,82,87,0)),radial-gradient(80% 46% at 0 40%,#123B49,rgba(18,59,73,0)),radial-gradient(90% 40% at 78% 106%,#1B332E,rgba(27,51,46,0)),#121311}
+.look-mood .pmood.near{background:var(--grain),radial-gradient(95% 70% at 92% 2%,#7A4A08,rgba(122,74,8,0)),radial-gradient(80% 46% at 0 40%,#54340D,rgba(84,52,13,0)),radial-gradient(90% 40% at 78% 106%,#432614,rgba(67,38,20,0)),#121311}
+.look-mood .pmood.over{background:var(--grain),radial-gradient(95% 70% at 92% 2%,#8E2A34,rgba(142,42,52,0)),radial-gradient(80% 46% at 0 40%,#652133,rgba(101,33,51,0)),radial-gradient(90% 40% at 78% 106%,#4C2019,rgba(76,32,25,0)),#121311}
+.look-mood .hero[data-days] .hnum,.look-mood .hero.nextday .hnum,.look-mood .hero[data-days].over .hnum:not(.hwas),.look-mood .hero[data-days].over .hnum:not(.hwas)>small{color:var(--ink)}
+.look-mood .hero .mdial .v{stroke:var(--ink)}
+.look-mood .nfoot .mdial path:not(.v){stroke:rgba(255,255,255,.16)}
+
+/* ---------- around it ---------- */
+.look-mood .diary{display:grid;gap:8px;margin-top:12px}
+.look-mood .dmeal{padding:4px 10px 4px 8px;border-radius:var(--r);background:var(--gl-card)}
+.look-mood .dmeal+.dmeal{border-top:0}
+.look-mood .dmt{min-height:58px;padding:0}
+.look-mood .dmeal .mfoods{margin-top:2px}
+.look-mood.tight .dmeal{padding-left:5px;padding-right:5px}
+.look-mood.tight.hugetext .dmh{gap:0}
+.look-mood.tight.hugetext .dmt{column-gap:4px}
+.look-mood .dmeal .swtip{margin:2px 6px 10px}
+.look-mood .mface{border-radius:calc(var(--r) - 9px)}
+.look-mood .habits{margin-top:8px}
+.look-mood .habits .ring{--c:light-dark(#77766C,#C9C8C0)}
+.look-mood .habits .hab:not(.water) .prog i{--c:light-dark(#8A897F,#C9C8C0)}
+.look-mood .habits .lcd{stroke:#E9E7DD}
+.look-mood .habv>small.stdone{color:var(--ink)}
+
+/* ---------- vitamins and minerals: ink, not lime ---------- */
+.look-mood .mt i:not(.pdot){background:var(--panel2)}
+.look-mood .mt.ok i:not(.pdot){display:none}
+.look-mood .mt.ok{border-color:transparent;background:var(--ink);color:var(--onink)}
+.look-mood .mt .pdot{z-index:0;top:8px;right:8px;bottom:auto;left:auto;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#141513;transform:none;transition:none}
+.look-mood .mt .ptk{width:12px;height:12px;margin:0;stroke:var(--v-lime);stroke-width:3.6}
+.look-mood .mts.named .pdot{top:6px;right:5px}
+.look-mood .mnh .mdial .v{stroke:var(--ink)}
+.look-mood .mno .track i{background:var(--ink)}
+/* The long names (Magnesium, Phosphorus) reach the corner with larger text and on a narrow phone. The tick then stands under the sign of the mineral. */
+.look-mood .mts.named .mt .pdot{right:auto;left:clamp(13px,calc(100% - 21px - (var(--ts,1) - 1)*9999px),calc(100% - 21px));top:clamp(6px,calc(6px + (var(--ts,1) - 1)*9999px),calc(100% - 21px))}
+@media (max-width:340px){.look-mood .mts.named .mt .pdot{left:13px;top:calc(100% - 21px)}}
