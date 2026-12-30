@@ -311,6 +311,11 @@ describe('Train at a large text size', () => {
     expect(rule('.hugetext .tdt')).toContain('flex:1 0 100%');
     expect(rule('.hugetext .tdt')).toContain('order:1'); // under the tick and the arrow, which stay beside each other
   });
+  it('puts Add set, How to and Change under each other', () => {
+    expect(rule('.exdo')).toContain('grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)');
+    expect(rule('.exdo>.ghost')).toContain('min-height:48px');
+    expect(rule('.bigtext .exdo')).toContain('grid-template-columns:minmax(0,1fr)');
+  });
   it('puts the picture of the next workout above its name, which ran over the arm of the coach', () => {
     const phone = css.slice(css.indexOf('@media (max-width:559px){.bigtext .whero')).split('\n')[0];
     expect(phone).toContain('.bigtext .whero>img{height:46vw;object-position:78% 20%}'); // lower, the crop cuts into heads

@@ -63,12 +63,28 @@ export function pastSets(s: Session) {
 }
 const againBtn = (s: Session) => `<button class="ghost" data-act="again" data-k="${esc(s.id)}">Do it again<span class="sr">: ${esc(sessionName(s))}</span></button>`;
 
-/** A gym workout on the day it was done, with everything that was done in it. */
+/** The same on the day itself, where a tap on an exercise opens its page. */
+const dayRows = (s: Session, title = '') =>
+  planOf(s)
+    .map(([k, , range]) => {
+      const done = (s.ex[k] ?? []).filter((x) => x.ok),
+        n = exOf(k).n;
+      return done.length ? `<li><button class="pwx pwb" data-act="exshow" data-k="${esc(k)}">${exThumb(k, n)}<span>${n === title ? `<span class="sr">${esc(n)}: </span>` : `<b>${esc(n)}</b>`}<span class="num">${setsLine(done, isTimed(range))}</span></span>${goSvg}</button></li>` : '';
+    })
+    .join('') || '<li class="empty">No sets were ticked.</li>';
+/** What a workout was called, with the way to change it on the same row (`doing`). */
+const dayHead = (s: Session, tag: 'h2' | 'h3', doing: string, under = '') =>
+  `<div class="dwh"><div><${tag}>${esc(sessionName(s))}</${tag}>${under && `<small class="num">${under}</small>`}</div><button class="ghost" data-act="${doing}" data-k="${esc(s.id)}">Edit<span class="sr"> ${esc(sessionName(s))}</span></button></div>`;
+
+/** The only gym workout of a day, with everything that was done in it. */
 export function sessCard(s: Session): string {
   const lit = litBy(doneSets(s));
-  return `<div class="card dcard"><h2>${esc(sessionName(s))}</h2><div class="nxt">${facts({ sets: count(doneOf(s), 'set'), time: timeText([s]).replace(/ /g, '&nbsp;'), fire: burnText(burnOf(s), true).replace(/ /g, '&nbsp;') })}${lit.size ? bodyMap(lit) : ''}</div><ul class="list pwl">${setRows(s, sessionName(s)) || '<li class="empty">No sets were ticked.</li>'}</ul>
-  <div class="row"><button class="ghost" data-act="pastfix" data-k="${esc(s.id)}">Edit<span class="sr"> ${esc(sessionName(s))}</span></button>${againBtn(s)}</div></div>`;
+  return `<div class="card dcard">${dayHead(s, 'h2', 'pastfix')}<div class="nxt">${facts({ sets: count(doneOf(s), 'set'), time: timeText([s]).replace(/ /g, '&nbsp;'), fire: burnText(burnOf(s), true).replace(/ /g, '&nbsp;') })}${lit.size ? bodyMap(lit) : ''}</div><ul class="list pwl">${dayRows(s, sessionName(s))}</ul>
+  <div class="row">${againBtn(s)}</div></div>`;
 }
+/** One of several of a day: its own part of the card. Until 30 December 2026 everything done stood in one list, and “Edit” was asked for by name under it. */
+export const sessPart = (s: Session): string =>
+  `<div class="dwk">${dayHead(s, 'h3', 'pastw', [count(doneOf(s), 'set'), timeText([s])].filter(Boolean).map((x) => x.replace(/ /g, '&nbsp;')).join(', '))}<ul class="list pwl">${dayRows(s, sessionName(s))}</ul></div>`;
 
 /** A logged activity can be fixed in place: what it was, for how long and on which day. */
 function activityForm(s: Session) {

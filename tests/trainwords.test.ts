@@ -38,10 +38,12 @@ describe('an exercise in a workout', () => {
     expect(read(card(h, 'curl'))).toContain('1 set of 1 rep, rest 60 s');
     expect(h).not.toContain('·');
   });
-  it('has nothing above its name, and says which one is next once, at the top', () => {
+  it('has nothing above its name, and the card at the top does not say again which one it is', () => {
     const h = workout(plan);
     expect(h).not.toContain('class="exn"');
-    expect(read(train.progressCard(app.S.lifts.now))).toContain('Up next: Barbell back squat, exercise 1 of 5');
+    // “Up next: Barbell back squat” stood right over the card of the squat, with the coach at work in it.
+    expect(read(train.progressCard(app.S.lifts.now))).toMatch(/^0 of 12 sets/);
+    expect(read(train.progressCard(app.S.lifts.now))).not.toMatch(/Up next|squat/);
     expect(h.match(/<h2 id="[^"]+"><span class="sr">Now: <\/span>/g)).toHaveLength(1);
   });
   it('gives the tip for a first time once, on the one to do now, in words anyone knows', () => {
@@ -123,10 +125,12 @@ describe('the buttons of an exercise', () => {
   });
   it('are How to, Add set and Change', () => {
     const plan: Prescription[] = [['squat', 2, '5-8', 180]];
-    // One to press between sets; how it is done and changing it are needed once, so they are words under it.
+    // One row under the sets, all three as buttons: Add set over two links took twice the height (owner, 30 December 2026).
     const row = (h: string) => [...h.matchAll(/<button class="(ghost|link)[^"]*"[^>]*data-act="(?:exshow|addset|exchg)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]*)</g)].map((m) => `${m[1]} ${m[2]}`);
     workout(plan);
-    expect(row(train.vSession(app.S.lifts.now))).toEqual(['ghost Add set', 'link How to', 'link Change']);
+    const h = train.vSession(app.S.lifts.now);
+    expect(row(h)).toEqual(['ghost Add set', 'ghost How to', 'ghost Change']);
+    expect(row(h.slice(h.indexOf('<div class="exdo">')).split('</div>')[0])).toHaveLength(3);
   });
 });
 
@@ -198,6 +202,10 @@ describe('a ready workout', () => {
     const tap = (a: string, k: string) => app.ACT[a](k, { closest: () => null, dataset: { k } } as never, {} as Event);
     tap('wkopen', 'push45');
     expect(read(page.html())).toContain('Save to My workouts');
+    // Four grey pills said the same: they looked like something to tap (owner, 30 December 2026).
+    expect(read(page.html())).toMatch(/Chest, shoulders and triceps \d+ min, in the gym, \d+ sets, about \d+ kcal \d+ exercises/);
+    expect(page.html()).toMatch(/<p class="note num wfact">/);
+    expect(page.html()).not.toContain('<ul class="wfact');
     tap('wkkeep', 'push45');
     expect(read(page.html())).toContain('In My workouts');
     expect(page.message()).toContain('Saved to My workouts');

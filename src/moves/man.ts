@@ -76,14 +76,20 @@ export interface Man {
       up), so that what is there stays there, moved on by so much. */
   close(z: number, at?: [number, number], by?: [number, number]): void;
   near(): number;
+  /** How much of a picture that is wider than high he may use: 0 as in a square, 1 all of it. */
+  spread(u: number): void;
   yaw(): number;
-  /** The picture in pixels of the screen. */
-  size(w: number, h: number): void;
+  /** The picture in pixels of the screen, and how many of them at its right are under the buttons: what is long ends before those. */
+  size(w: number, h: number, keep?: number): void;
   end(): void;
 }
 
 /** The closest he comes: a little closer is what the owner asked for (29 December 2026), and nearer than this he is only skin. */
 export const CLOSEST = 2.2;
+/** The pixels for one unit of his world, so that everything he reaches fits: `half` to either side of the middle, `tall` up and down. */
+export const scaleOf = (W: number, H: number, half: number, tall: number, spread = 1, keep = 0) => Math.min(Math.min(W, H + Math.max(0, W - keep - H) * spread) / 2 / half, H / 2 / tall) * 0.97;
+/** How far his middle goes to the left, so that what reaches `half` pixels to the right ends before the buttons. */
+export const asideOf = (W: number, half: number, keep: number) => (keep ? Math.max(0, half + keep - W / 2) : 0);
 type V2 = [number, number];
 type Prog = { pr: WebGLProgram; u: (n: string) => WebGLUniformLocation | null };
 type Ball = [x: number, y: number, z: number, r: number];
@@ -182,6 +188,9 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
     reps = 1, // reps in a set
     by = 0,
     near = 1,
+    spread = 1,
+    keep = 0,
+    aside = 0, // how far to the left of the middle he stands
     part: V3 = [0, 0, 9], // what he comes closer with: the part that works
     seen: V2 = [0, 0], // where that is in the picture
     pan: V2 = [0, 0], // and how far from there the person moved it
@@ -252,8 +261,11 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
         half = Math.max(half, (Math.abs(x * c + (y - eye[1]) * s) + w) / near);
         tall = Math.max(tall, (Math.abs(u * pc - d * ps) + w) / near);
       }
-      const scale = Math.min(W / 2 / half, H / 2 / tall) * 0.97,
-        fit = [(2 * scale) / W, (2 * scale) / H],
+      const scale = scaleOf(W, H, half, tall, spread, keep);
+      aside = asideOf(W, half * scale, keep);
+      // The picture is wider by as much on either side, so that it still reaches the edge at the right.
+      const wide = W + 2 * aside,
+        fit = [(2 * scale) / wide, (2 * scale) / H],
         place = ([px, py, pz]: V3): V2 => {
           const x = px - eye[0], y = py - eye[1], u = pz - eye[2], d = x * s - y * c, w = 1 - (u * ps + d * pc) / away; // prettier-ignore
           return [((x * c + y * s) * fit[0]) / w, ((u * pc - d * ps) * fit[1]) / w];
@@ -271,7 +283,7 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       // Closer: the same picture, larger than the canvas and moved, so that nothing of him is worked out again. Never past its own edge.
       seen = place(part);
       const [cx, cy] = middle();
-      gl.viewport(Math.round((W / 2) * (1 - near * (1 + cx))), Math.round((H / 2) * (1 - near * (1 + cy))), Math.round(W * near), Math.round(H * near));
+      gl.viewport(Math.round(W / 2 - aside - (wide / 2) * near * (1 + cx)), Math.round((H / 2) * (1 - near * (1 + cy))), Math.round(wide * near), Math.round(H * near));
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       common(floor);
@@ -327,15 +339,21 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
     },
     turn: (d) => void (by += d),
     yaw: () => by,
-    close(z, at, [dx, dy] = [0, 0]) {
+    close(z, on, [mx, dy] = [0, 0]) {
       const [cx, cy] = middle(),
-        was = near;
+        was = near,
+        wide = canvas.width + 2 * aside,
+        // Where that is in the picture, which reaches past the canvas when he stands aside.
+        at = on && [(on[0] * canvas.width + 2 * aside) / wide, on[1]],
+        dx = (mx * canvas.width) / wide;
       near = Math.max(1, Math.min(CLOSEST, z));
       if (at) pan = [cx + at[0] / was - (at[0] + dx) / near - seen[0], cy + at[1] / was - (at[1] + dy) / near - seen[1]];
       else if (was === 1) pan = [0, 0];
     },
     near: () => near,
-    size(w, h) {
+    spread: (u) => void (spread = u),
+    size(w, h, under = 0) {
+      keep = under;
       if (w !== canvas.width || h !== canvas.height) [canvas.width, canvas.height] = [w, h];
     },
     end() {

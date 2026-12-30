@@ -12,12 +12,16 @@ From a plan the owner gave on 29 December 2026 (“Fix these issues”). Its bas
 
 ## Decisions
 
+None of the four has been decided. On 30 December 2026 the owner named the fixes and the look only.
+
 - **D1. Minutes of a workout.** `timeOf()` in `src/session.ts` believes the clock only between 0.6 and 1.5 times what the ticked sets need. A real workout of 52 minutes with 8 sets shows “about 25 min”, and fewer calories. Recommended: believe it up to 2.5 times the need, or the need and 30 minutes, whichever is more, and never over 3 hours.
 - **D2. Days narrower than 48 px.** Month 41 px, week 39 px; 36 and 33 px at 320 px. Seven in a row cannot reach 48 px at 320 px. Recommended: write the exception into `docs/rules/design.md`, or take the calendar button out of the week, which gives each day 5 px.
 - **D3. The server function still reads workouts** (`supabase/functions/ai-food/workout.ts` and `index.ts`), which the app no longer asks for. Recommended: take it out of the repository, and out of the live function only with the owner's yes.
 - **D4. A set ticked with nothing typed counts the grey numbers.** Look 2 makes that visible. The owner may want more.
 
 ## Look
+
+**Built on 30 December 2026: 1, 2, 3, 4, 7, 8 and 9** (owner: “yes, put the fixes on main and build the look changes”). 5 and 6 were not recommended, because they change the pictures the owner had just approved, and are not built. What differs from the text: the stage uses the whole width of its band in place of a square of 150 px; the row of what was done today lights up when the sheet of a finished workout is closed, because that sheet lies over it; the names of the workouts of a day keep the size every title of a card has.
 
 Only tokens of `src/styles.css`, no new colours. Each has to hold at 320 px, at 200% text, in dark and light, in Chrome 80 and Safari 15. Motion under 300 ms, never in the way of a tap, off with Reduce motion.
 
