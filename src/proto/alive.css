@@ -1,0 +1,52 @@
+/* The prototype "alive" (src/proto/alive.ts), on with ?look=alive. Every rule stands under .look-alive. No new colour and no new ground. */
+.look-alive .diary{display:grid;gap:8px;margin-top:12px}
+.look-alive .dmeal{position:relative;padding:4px 10px 4px 8px;border-radius:var(--r);background:var(--gl-card);box-shadow:inset 0 1px 0 light-dark(#FFFFFF,rgba(255,255,255,.05)),0 1px 2px light-dark(rgba(60,54,36,.07),rgba(0,0,0,.3)),0 12px 28px -18px light-dark(rgba(60,54,36,.28),rgba(0,0,0,.8))}
+.look-alive .dmeal+.dmeal{border-top:0}
+.look-alive .dmt{min-height:58px;padding:0}
+.look-alive .dmeal .mfoods{margin-top:2px}
+.look-alive.tight .dmeal{padding-left:5px;padding-right:5px}
+.look-alive.tight.hugetext .dmh{gap:0}
+.look-alive.tight.hugetext .dmt{column-gap:4px}
+.look-alive .dmeal .swtip{margin:2px 6px 10px}
+.look-alive .mface{border-radius:calc(var(--r) - 9px)}
+.look-alive .habits{margin-top:8px}
+/* A food that was deleted, for as long as it folds away. */
+.look-alive .pgone{position:absolute;z-index:1;left:8px;right:10px;margin:0!important;pointer-events:none;transform-origin:50% 0}
+/* One ring of water goes out through its tile. */
+.look-alive .pwet{position:absolute;top:-8px;right:4px;bottom:-10px;left:4px;overflow:hidden;border-radius:var(--ri);pointer-events:none}
+.look-alive .pwet i{position:absolute;top:46px;left:36px;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;border:16px solid var(--water);opacity:0}
+/* The + becomes the sheet, where the browser can do it. A tap goes through to what is under the moving picture. */
+.look-alive::view-transition{pointer-events:none}
+.look-alive::view-transition-group(pgrow){animation-duration:300ms;animation-timing-function:cubic-bezier(.32,.72,0,1);overflow:hidden;border-radius:28px 28px 0 0;background:var(--sheet)}
+.look-alive::view-transition-old(root),.look-alive::view-transition-new(root){animation-duration:300ms}
+.look-alive::view-transition-old(pgrow){width:100%;height:100%;object-fit:cover;animation-duration:120ms}
+.look-alive::view-transition-new(pgrow){width:100%;height:auto;animation-duration:200ms}
+
+/* ---------- vitamins and minerals: what is missing first ---------- */
+.look-alive .pgo,.look-alive .pall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.look-alive .pgo .mt{flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:92px;padding:12px 14px}
+.look-alive .pgo .mt b{min-width:33px}
+.look-alive .mt i:not(.pbar){display:none}
+.look-alive .mtw{margin:0;white-space:normal}
+/* The name of a vitamin is there for a screen reader already. Here everybody reads it. */
+.look-alive .mtw>.sr:first-child{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal}
+.look-alive .pgo .mtw{flex:1;font-size:calc(var(--fs-note) * min(var(--ts,1),1.4) / var(--ts,1))}
+.look-alive .mt .pbar{position:static;z-index:0;flex:0 0 100%;height:6px;overflow:hidden;border-radius:var(--rp);background:var(--track);transform:none}
+.look-alive .pbar u{display:block;height:100%;border-radius:var(--rp);background:var(--jar)}
+.look-alive .pdone{margin-top:16px;padding:12px 14px}
+.look-alive .pdone>summary{flex-wrap:wrap;margin:0;font-size:var(--fs-title)}
+.look-alive .pdone>summary>span:first-child{flex:1}
+.look-alive .pchips{order:2;flex:0 0 100%;display:flex;flex-wrap:wrap;gap:6px}
+/* The vitamins, then the minerals on a line of their own: potassium and vitamin K have the same letter. */
+.look-alive .pbrk{flex:0 0 100%;height:0}
+.look-alive .pchip{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:3px 7px 3px 10px;border-radius:var(--rp);background:var(--panel2);color:var(--ink);font-size:var(--fs-label);font-weight:var(--wm)}
+.look-alive .pchip svg:not(.ptk){width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.look-alive .ptk{width:16px;height:16px;padding:3px;border-radius:50%;background:#141513;fill:none;stroke:var(--v-lime);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.look-alive .pall{margin-top:12px}
+.look-alive .pall .mt{flex-direction:row;align-items:center;gap:10px;min-height:64px;padding:8px 10px;border-color:transparent;background:var(--panel);color:var(--ink)}
+.look-alive .pall .mt b{min-width:30px}
+.look-alive .pall .mt.ok small{color:var(--mute)}
+.look-alive .sheet-b{position:relative}
+.look-alive .pfall{position:absolute!important;z-index:5;margin:0;pointer-events:none}
+.look-alive .mt.unk{min-height:64px}
+.look-alive.hugetext .pgo,.look-alive.hugetext .pall{grid-template-columns:minmax(0,1fr)}
