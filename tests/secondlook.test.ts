@@ -108,11 +108,14 @@ describe('a question of the welcome that is not answered yet', () => {
     expect(said('.seg.open button')).toMatch(/color:var\(--ink\)/);
     expect(said('.seg.open button')).toMatch(/border:1px solid var\(--line\)/);
   });
-  it('says "e.g." in a box that is still empty, so 30 is not taken for an answer', () => {
+  it('has a dash where a number is still to choose, so 30 is not taken for an answer, and its ruler is grey until then', () => {
     app.S.profile = null;
     const holders = [...settings.vWelcome().matchAll(/placeholder="([^"]*)"/g)].map((m) => m[1]);
     expect(holders.length).toBeGreaterThan(4);
-    for (const p of holders) expect(p).toMatch(/^e\.g\. /);
+    for (const p of holders) expect(p).toBe('–');
+    const dials = [...settings.vWelcome().matchAll(/<div class="wdial([^"]*)" data-dial="(\w+)"/g)].map((m) => [m[2], m[1]]);
+    expect(dials).toEqual(['age', 'start', 'height', 'inch', 'goal'].map((k) => [k, ' unset']));
+    expect(said('.unset .drule>i')).toMatch(/background:var\(--mute\)/);
   });
 });
 

@@ -6,6 +6,8 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 ## Start here, 28 December 2026
 
+**The launch screen and the welcome, made new** (owner, 30 December 2026: “make a banger app launching screen and onboarding page”) are built on the branch `claude/elegant-sagan-x25fio` and wait for the owner’s look. The barbell of the launch screen becomes the bowl of dal, the food on the start page adds up its calories, numbers are set with rulers, and the daily target is a step of its own (four steps in place of three). What it is and its rules: “The first screens of a new phone” in `docs/rules/design.md`. Not tried yet: the change from Android’s own launch screen to the page’s on a phone (`docs/RELEASE_CHECKLIST.md`, section 6).
+
 **Google is the only way in, and the old web address is closed** (owner, 28 December 2026: “there should be only one option to sign in, that’s Google ... remove access via continue without account ... close all the open ends”). The start page has one button; no start without an account and no tester code; a backup is restored after signing in. Whoever has a log without an account keeps it, and Today asks them to sign in. The old address leads straight to the new one. What that asks of the store: a Google account for the reviewers, and Supabase Pro sooner (`docs/RELEASE_CHECKLIST.md`). Rules: `docs/rules/accounts.md`.
 
 **On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `claude/ecstatic-hawking-tj8ocg`.

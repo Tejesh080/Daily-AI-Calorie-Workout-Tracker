@@ -5,8 +5,8 @@ import { defaultState, migrate } from '../src/state';
 import { crashWanted } from '../src/crash';
 import { CAL_C } from '../src/views/todaybits';
 
-// Welcome (audit C8): a drawing on step 1, sex that must be chosen, step names in the header, the target as a
-// small calorie card on step 2, and error reports asked once on step 3 instead of being on by default.
+// Welcome (audit C8): sex that must be chosen, step names in the header, and error reports asked once instead of being on by default. Since
+// 31 December 2026 the target is the last step of its own, after all that it is made of (docs/rules/design.md).
 let m: typeof import('../src/views/settings');
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => ({ innerHTML: '', classList: { add() {}, remove() {}, toggle() {} }, style: { setProperty() {}, getPropertyValue: () => '' } }), querySelectorAll: () => [], body: { dataset: {} } });
@@ -19,17 +19,17 @@ const step = (html: string, n: number) => html.slice(html.indexOf(`class="ws s${
 const pressedSex = (h: string) => [...h.matchAll(/data-act="psex" data-k="([^"]*)" aria-pressed="(true|false)"/g)].filter((x) => x[2] === 'true').map((x) => x[1]);
 
 describe('welcome step 1', () => {
-  it('opens with pictures of the dal, roti and chai of its title, hidden from screen readers', () => {
+  it('opens with the dal, roti and chai of its title, hidden from screen readers', () => {
     const s1 = step(m.vWelcome(), 0);
-    expect(s1).toContain('<div class="wpics" aria-hidden="true">');
-    expect([...s1.matchAll(/foodpics\/([a-z-]+)[^"]*\.webp/g)].map((m) => m[1])).toEqual(['khatti-dal', 'roti', 'chai']);
+    expect(s1).toContain('<div class="wstage" aria-hidden="true">');
+    expect([...s1.matchAll(/welcome\/([a-z]+)\.webp/g)].map((m) => m[1]).sort()).toEqual(['chai', 'dal', 'roti']);
     // What this app is for, in food its users eat. It was "Food, training and weight in one place." and a row of three
     // ticks, which could stand on any app.
     expect(s1).toContain('See the calories in your dal, roti and chai.</h2>');
     expect(s1).toContain('Write down what you eat and train. It’s free, and once you’re in it works without internet.');
     expect(s1).not.toContain('<li>');
     // Google is the only way in (owner, 28 December 2026: "there should be only one option to sign in").
-    expect([...s1.matchAll(/data-act="([^"]+)"/g)].map((x) => x[1])).toEqual(['signin']);
+    expect([...s1.matchAll(/data-act="([^"]+)"/g)].map((x) => x[1]).filter((a) => a !== 'onemore')).toEqual(['signin']);
     expect(m.vWelcome()).toContain('data-step="0"');
   });
   it('has nothing chosen for sex', () => {
@@ -72,15 +72,41 @@ describe('going from step to step', () => {
     return f;
   };
   // Found on 22 December 2026: Go on the keyboard complained about a goal weight that is only asked on the next step.
-  it('Go on the keyboard means Continue on the first two steps', () => {
+  it('Go on the keyboard means Continue', () => {
     const f = form(1);
     FORMS.welcome!(f as never);
     expect(f.dataset.step).toBe('2');
     FORMS.welcome!(f as never);
     expect(f.dataset.step).toBe('3');
-    FORMS.welcome!(f as never); // the last step is the real one: it asks for what is missing and stays
+    expect(m.welcomeStep()).toBe(3);
+    FORMS.welcome!(f as never); // nothing is chosen of how somebody eats and moves: it asks for that and stays
     expect(f.dataset.step).toBe('3');
     expect(S.profile).toBeNull();
+  });
+  it('shows the target only once it is known how somebody eats and moves: with workouts there is more protein in it', () => {
+    const f = form(3);
+    const el = { setAttribute() {}, closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] as never[] } } as never;
+    vi.stubGlobal('document', { ...document, getElementById: () => null });
+    ACT.pdiet!('veg', el, new Event('click'));
+    FORMS.welcome!(f as never);
+    expect(f.dataset.step).toBe('3');
+    ACT.pmove!('gym', el, new Event('click'));
+    FORMS.welcome!(f as never);
+    expect(f.dataset.step).toBe('4');
+    expect(S.profile).toBeNull(); // only Start saves it
+  });
+  it('says under the goal how much there is to lose, and how long that takes at the pace the calories give', () => {
+    const fields: Record<string, string> = { age: '30', height: '175', start: '90', goal: '80', activity: '', pace: '0.5' };
+    vi.stubGlobal('FormData', class { get = (k: string) => fields[k] ?? null; });
+    ACT.psex!('m', { setAttribute() {}, closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] as never[] } } as never, new Event('click'));
+    const f = { dataset: { form: 'welcome' }, querySelector: () => null } as never;
+    expect(m.loseWords(f)).toBe('10&nbsp;kg to lose');
+    fields.activity = '1.55';
+    expect(m.loseWords(f)).toBe('10&nbsp;kg to lose, about 20&nbsp;weeks');
+    fields.goal = '';
+    expect(m.loseWords(f)).toBe('');
+    fields.goal = '95';
+    expect(m.loseWords(f)).toBe('');
   });
   it('does not go on, and shows no target, until the normal week is chosen', () => {
     const f = form(2);
@@ -117,18 +143,14 @@ describe('welcome header', () => {
     m.vWelcome();
     // The first screen of a new phone says whose app it is.
     expect(m.welcomeHead(0)).toEqual({ title: 'Cals and Reps', sub: 'Food, workouts and weight' });
-    expect(m.welcomeHead(1)).toEqual({ title: 'About you', sub: 'Step 1 of 3' });
-    expect(m.welcomeHead(2)).toEqual({ title: 'Your goal', sub: 'Step 2 of 3' });
-    expect(m.welcomeHead(3)).toEqual({ title: 'How you eat and move', sub: 'Step 3 of 3' });
+    expect(m.welcomeHead(1)).toEqual({ title: 'About you', sub: 'Step 1 of 4' });
+    expect(m.welcomeHead(2)).toEqual({ title: 'Your goal', sub: 'Step 2 of 4' });
+    expect(m.welcomeHead(3)).toEqual({ title: 'How you eat and move', sub: 'Step 3 of 4' });
+    expect(m.welcomeHead(4)).toEqual({ title: 'Your daily target', sub: 'Step 4 of 4' });
   });
 });
 
 describe('welcome step 3', () => {
-  it('has every switch on the same side, as in Settings', () => {
-    const s3 = step(m.vWelcome(), 3);
-    expect(s3.match(/<button class="switch srow"/g)).toHaveLength(1);
-    expect(s3.match(/class="switch[" ]/g)).toHaveLength(1);
-  });
   it('does not ask for gym days before anyone has said that they go to a gym', () => {
     expect(step(m.vWelcome(), 3)).toMatch(/<div class="card" id="wdays"[^>]* hidden>/);
   });
@@ -152,15 +174,20 @@ describe('welcome step 3', () => {
     m.vWelcome();
     m.wizardStep(f as never, 3);
     expect(asked.pop()).toBe('.ws.s3');
-    m.wizardStep(f as never, 2); // the goal weight must be typed, so its keyboard opens at once
-    expect(asked.pop()).toBe('.s2 input[name=goal]');
-    expect(m.vWelcome().match(/<div class="ws s\d" role="group" aria-label="[^"]+" tabindex="-1">/g)).toHaveLength(4);
+    m.wizardStep(f as never, 2); // nor in its number, where the keyboard came up over the ruler that sets it
+    expect(asked.pop()).toBe('.ws.s2');
+    expect(m.vWelcome().match(/<div class="ws s\d" role="group" aria-label="[^"]+" tabindex="-1">/g)).toHaveLength(5);
   });
 });
 
-describe('welcome step 3 and error reports', () => {
+describe('the last step and error reports', () => {
+  it('has every switch on the same side, as in Settings', () => {
+    const s4 = step(m.vWelcome(), 4);
+    expect(s4.match(/<button class="switch srow"/g)).toHaveLength(1);
+    expect(s4.match(/class="switch[" ]/g)).toHaveLength(1);
+  });
   it('has a Send error reports switch that starts off', () => {
-    const s3 = step(m.vWelcome(), 3);
+    const s3 = step(m.vWelcome(), 4);
     expect(s3).toContain('data-act="wcrash"');
     expect(s3).toContain('Send error reports');
     expect(s3).toContain('What broke and which screens were open, never your food, weight or name');
@@ -191,7 +218,7 @@ describe('welcome step 3 and error reports', () => {
   });
 });
 
-describe('welcome step 2 reveal', () => {
+describe('the target at the end', () => {
   it('shows the target as a calorie card with a ring and protein, carbs and fat blocks', () => {
     const html = m.welcomeReveal({ sex: 'm', age: 30, heightCm: 178, startKg: 100, goalKg: 90, activity: 1.55, pace: 0.5 });
     expect(html).toContain('class="cring"');
@@ -224,7 +251,8 @@ describe('welcome look', () => {
     // 28 px in a third of a 320 px screen put the g on a line of its own at large text.
     expect(css).toMatch(/\n\.wmac \.stb b\{font-size:calc\(var\(--fs-head\) \/ var\(--ts,1\)\)[;}]/);
   });
-  it('shows the dal, roti and chai of its title, as wide as the phone allows and no wider', () => {
-    expect(css).toMatch(/\.wpics img\{width:clamp\(104px,33vw,150px\);height:clamp\(104px,33vw,150px\)/);
+  it('shows the dal, roti and chai of its title, as wide as the phone allows and no taller than leaves room for the button', () => {
+    expect(css).toMatch(/\n\.wstage\{position:relative;width:min\(100%,400px,54vh\)/);
+    expect(css).toMatch(/@media \(max-height:720px\)\{\.wstage\{width:min\(100%,400px,39vh\)\}/);
   });
 });

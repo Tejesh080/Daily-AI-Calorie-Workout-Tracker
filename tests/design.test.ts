@@ -627,7 +627,7 @@ describe('headings', () => {
     expect(rule('.sheet-h h2')).toContain('font-size:23.5px');
     // No heading goes its own way in a rule of its own, and none is set in a template.
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
-    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.ttl h1', '.ttl h1', 'h2.wzt.big']);
+    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.ttl h1', '.ttl h1', 'h2.wzt.big', 'h2.wzt.big']);
     for (const f of readdirSync('src/views')) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/<h[1-6][^>]*style="[^"]*font/);
   });
   it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {

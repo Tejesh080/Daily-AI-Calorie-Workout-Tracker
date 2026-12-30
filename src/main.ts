@@ -8,6 +8,7 @@ import { pushWidget } from './widget';
 import { signedInHere, syncChanged, syncRunning } from './sync/hook';
 import { fromGoogle } from './sync/google';
 import { codeHere } from './sync/handover';
+import { opened, leave } from './opening';
 import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
@@ -33,7 +34,7 @@ import { mealsBack, mealsInside } from './views/meals';
 import { trainBack, trainInside } from './views/traindays';
 import { restNow, resumeRest } from './views/train';
 import { openProgress } from './views/progress';
-import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
+import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack, welcomeStep } from './views/settings';
 import './views/mealmove';
 import './views/nutrition';
 import './views/quick';
@@ -161,6 +162,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     data = await loadState();
   } catch (e) {
     storeFailed();
+    leave();
     void hideSplash();
     idle(() => noteClosed(e, isNative() ? 'android' : 'web'));
     return;
@@ -181,6 +183,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   try {
     route();
   } finally {
+    void opened(tab === 'welcome' && !welcomeStep() && !back && !left, isNative()); // a new phone begins with a show
     void hideSplash();
     // The error reporter, before all that follows, so that a fault in it is reported too (errors before then are kept).
     idle(() => startCrashReports(isNative() ? 'android' : 'web'));

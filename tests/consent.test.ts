@@ -86,7 +86,7 @@ describe('the question for who was never asked', () => {
   });
   it('comes with the first screen and not a moment later, when a finger may be on its way to something else', () => {
     const main = readFileSync('src/main.ts', 'utf8');
-    expect(main).toMatch(/route\(\);\s*\} finally \{[\s\S]{0,260}\}\s*askReports\(\);/);
+    expect(main).toMatch(/route\(\);\s*\} finally \{[\s\S]{0,400}\}\s*askReports\(\);/);
   });
   it('waits for another start when a tapped reminder takes the screen, and goes when another window has the answer', () => {
     settings.askReports(true);

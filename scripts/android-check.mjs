@@ -709,7 +709,7 @@ async function overTheTarget(name) {
  * app says itself once somebody is signed in, "go to the first question". What follows is a phone with a log that is in no account.
  */
 async function pastTheStartPage() {
-  const ways = await page.$$eval('.ws.s0 button', (l) => l.map((b) => b.innerText.trim()));
+  const ways = await page.$$eval('.ws.s0 button:not([data-act=onemore])', (l) => l.map((b) => b.innerText.trim()));
   if (ways.join() !== 'Continue with Google') throw new Error(`The start page offers something else than Google: ${ways.join(', ')}`);
   await page.evaluate(() => {
     const b = Object.assign(document.createElement('button'), { type: 'button' });
@@ -743,7 +743,10 @@ await step('onboarding', async () => {
   await shot('light-welcome-step3');
   await page.click('[data-act=pdiet][data-k=veg]');
   await page.click('[data-act=pmove][data-k=gym]');
-  await page.click('form[data-form=welcome] .s3 button:not([type=button])');
+  await page.click('[data-act=wstep][data-k="4"]');
+  await sleep(1200);
+  await shot('light-welcome-step4');
+  await page.click('form[data-form=welcome] .s4 button:not([type=button])');
   await sleep(1500);
 });
 await shot('light-today-empty');
@@ -1573,6 +1576,12 @@ await step('bigtext onboarding', async () => {
   await sleep(900);
   await shot('bigtext-welcome-3');
   await whole('bigtext welcome 3');
+  await page.click('[data-act=pdiet][data-k=veg]');
+  await page.click('[data-act=pmove][data-k=gym]');
+  await page.click('[data-act=wstep][data-k="4"]');
+  await sleep(1200);
+  await shot('bigtext-welcome-4');
+  await whole('bigtext welcome 4');
 });
 await sh('settings put system font_scale 1.0');
 }

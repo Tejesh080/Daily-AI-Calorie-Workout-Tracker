@@ -85,7 +85,7 @@ describe('welcome and the privacy pages', () => {
   it('says why sex is asked at welcome, and only there', () => {
     // settings.ts needs a page to load, so this reads its source like the tests above.
     expect(settings).toContain("${why ? '<small class=\"note\" style=\"display:block;margin-top:4px\">Your calorie target depends on it</small>' : ''}");
-    expect(settings).toContain('${sexSeg(true)}${bodyFields({}, \'Current weight\')}');
+    expect(settings).toContain('<div class="card form">${sexSeg(true)}</div>');
     expect(settings).toContain('return sexSeg() + bodyFields(p, ');
   });
   it('names the export button as it reads in the app', () => {

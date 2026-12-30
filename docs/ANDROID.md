@@ -78,7 +78,7 @@ From then on, every push to `main` also builds a signed `cals-and-reps-release-a
 
 - **App id.** `com.calsandreps.app`, in `capacitor.config.ts`, `android/app/build.gradle` and the Java package. After the first upload it can never change.
 - **Version.** Raise `versionCode` in `android/app/build.gradle` by one for every upload, and keep `versionName` in step with `package.json`.
-- **Icons.** `python3 scripts/make_android_icons.py` regenerates the launcher icons and splash from the barbell mark.
+- **Icons.** `python3 scripts/make_android_icons.py` regenerates the launcher icons and the mark of the launch screen (`drawable/splash_mark.xml`) from the barbell. The launch screen has the page’s own ground, light or dark, and the page draws the same mark in the same place (`src/opening.ts`).
 
 ## What to check on a real phone
 

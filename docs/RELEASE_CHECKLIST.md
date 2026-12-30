@@ -75,6 +75,7 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 Use at least two phones: your S23 and a low-end Android phone (2 to 3 GB of RAM, Android 9 to 11 if possible). Install from the Play internal or closed test track, not from a debug APK, because a debug APK and the Play build have different signatures and cannot update each other.
 
 First run
+- [ ] Fresh install, in light and in dark mode: the barbell of Android’s launch screen stands still as the page takes over (no jump, no flash of another colour), then does its rep and becomes the bowl. A second start shows only a short fade.
 - [ ] Fresh install, onboarding for each diet (veg, veg + egg, non-veg, Jain), and the calorie floor (a small woman's target never goes below 1,200 kcal).
 - [ ] Settings, Your data, Save backup opens the share sheet; save it to Drive or Files and check the file opens. Restore it on a second phone.
 - [ ] Settings, Your data, Export food log: share it to Google Sheets or Excel and check the rows.

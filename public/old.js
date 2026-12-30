@@ -6,6 +6,8 @@
   function tooOld() {
     var view = document.getElementById('view');
     if (!view || !document.querySelector('#view .boot')) return; // the app is running: not our business
+    var opening = document.getElementById('opening');
+    if (opening) opening.parentNode.removeChild(opening); // the launch screen lies over what is said here
     var phone = !!(window.Capacitor && window.Capacitor.nativePromise);
     var android = /Android (\d+)/.exec(navigator.userAgent);
     var chrome = android && +android[1] < 10;

@@ -1,10 +1,11 @@
-"""Generates the Android launcher icons and splash images from the barbell mark in public/icons/favicon.svg.
+"""Generates the Android launcher icons and the mark of the launch screen from the barbell in public/icons/favicon.svg.
 
 Usage: python3 scripts/make_android_icons.py   (needs rsvg-convert and Pillow)
 Writes into android/app/src/main/res. Run again after changing the mark or the brand colour.
 """
 import io
 import os
+import re
 import subprocess
 
 from PIL import Image
@@ -32,6 +33,24 @@ ROUND = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
 
+# The mark of the launch screen lies on the page's own ground, light or dark, where the blue icon would be a patch: so its bar is a grey that
+# shows on both, the one of src/barbell.ts. The page draws the same mark in the same place, and it moves from there (src/opening.ts).
+STEEL = '#9BA1A8'
+
+
+def splash_mark() -> str:
+    """The barbell as an Android vector, sharp at any size: the 108 units of an icon, of which Android shows 288 dp."""
+    def part(x, y, w, h, r, fill):
+        x, y = x + 22, y + 22
+        d = (f'M{x + r:g},{y:g}h{w - 2 * r:g}a{r:g},{r:g} 0 0 1 {r:g},{r:g}v{h - 2 * r:g}a{r:g},{r:g} 0 0 1 {-r:g},{r:g}'
+             f'h{2 * r - w:g}a{r:g},{r:g} 0 0 1 {-r:g},{-r:g}v{2 * r - h:g}a{r:g},{r:g} 0 0 1 {r:g},{-r:g}z')
+        return f'    <path android:fillColor="{fill}" android:pathData="{d}" />\n'
+    parts = re.findall(r'x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="([\d.]+)" fill="(#\w+)"', barbell(STEEL))
+    return ('<?xml version="1.0" encoding="utf-8"?>\n<!-- The mark of the launch screen. Written by scripts/make_android_icons.py; the page draws the same one (src/barbell.ts). -->\n'
+            '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="108" android:viewportHeight="108">\n'
+            + ''.join(part(*map(float, p[:5]), p[5].upper()) for p in parts) + '</vector>\n')
+
+
 def render(svg: str, px: int) -> Image.Image:
     png = subprocess.run(['rsvg-convert', '-w', str(px), '-h', str(px)], input=svg.encode(), capture_output=True, check=True).stdout
     return Image.open(io.BytesIO(png)).convert('RGBA')
@@ -46,17 +65,9 @@ def main():
         render(FOREGROUND, round(108 * m)).save(os.path.join(folder, 'ic_launcher_foreground.png'))
         render(MONOCHROME, round(108 * m)).save(os.path.join(folder, 'ic_launcher_monochrome.png'))
 
-    # Splash images for Android versions before 12 (12 and later use the theme's icon and colour).
-    for folder in os.listdir(RES):
-        path = os.path.join(RES, folder, 'splash.png')
-        if not os.path.exists(path):
-            continue
-        w, h = Image.open(path).size
-        img = Image.new('RGB', (w, h), BLUE)
-        mark = render(FOREGROUND, round(min(w, h) * 0.45))
-        img.paste(mark, ((w - mark.width) // 2, (h - mark.height) // 2), mark)
-        img.save(path, optimize=True)
-    print('Android icons and splash images written to', RES)
+    with open(os.path.join(RES, 'drawable', 'splash_mark.xml'), 'w', encoding='utf-8') as f:
+        f.write(splash_mark())
+    print('Android icons and the mark of the launch screen written to', RES)
 
 
 if __name__ == '__main__':

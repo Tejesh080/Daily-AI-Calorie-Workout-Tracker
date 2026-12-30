@@ -47,6 +47,7 @@
     "@sentry/browser": "^11.18.0",
     "@supabase/supabase-js": "^2.120.1",
     "@vercel/analytics": "^2.0.1",
+    "motion": "^15.0.3",
     "zxing-wasm": "3.1.9"
   }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launch screen before Android 12: the same ground and the same mark, as large as Android 12 and later draw it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/app_background" />
+    <item android:width="288dp" android:height="288dp" android:drawable="@drawable/splash_mark" android:gravity="center" />
+</layer-list>

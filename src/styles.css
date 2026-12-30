@@ -1606,27 +1606,96 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .prosum b{margin-left:auto;color:var(--ink);font-size:var(--fs-body)}
 .prosay{margin:14px 0}
 
+/* ---------- the launch screen (src/opening.ts) ---------- */
+/* The barbell where Android's own launch screen has it: 64 of the 108 units of a 288 px icon, in the middle, on the page's ground. */
+.opening{position:fixed;top:0;right:0;bottom:0;left:0;z-index:200;overflow:hidden}
+.oground{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--bg)}
+.opening svg{position:absolute;left:calc(50% - 85.35px);top:calc(50% - 85.35px);width:170.7px;height:170.7px;overflow:visible;transform-origin:50% 50%}
+
 /* ---------- welcome steps ---------- */
 .wz .ws{display:none}
-.wz[data-step="0"] .s0,.wz[data-step="1"] .s1,.wz[data-step="2"] .s2,.wz[data-step="3"] .s3{display:block;animation:rise 240ms var(--out) both}
-.wzh{padding:6px 0 14px}
+/* A step is as tall as the screen, and its buttons stand at the end of it, where the thumb is. */
+.wz[data-step="0"] .s0,.wz[data-step="1"] .s1,.wz[data-step="2"] .s2,.wz[data-step="3"] .s3,.wz[data-step="4"] .s4{display:flex;flex-direction:column;min-height:calc(var(--vh) - 184px - var(--safe-t) - var(--safe-b));animation:rise 240ms var(--out) both}
+.wz[data-step="0"] .s0{min-height:calc(var(--vh) - 136px - var(--safe-t) - var(--safe-b));animation:none}
 .wz[data-step="0"] .wzh{display:none}
-.wzh .steps{margin:0}
-.wzt{margin:10px 0 8px}
+/* How far it is: a bar that gets a plate on each side for every step. */
+.wzh{padding:0 0 12px}
+.wbar{display:flex;align-items:center;justify-content:center;height:36px}
+.wbar i{flex:none;display:block}
+.wbar .sl{width:14px;height:5px;border-radius:var(--rs);background:var(--mute)}
+.wbar .mid{flex:1;max-width:190px;height:4px;background:var(--mute)}
+.wbar .wp{width:8px;height:6px;margin:0 1.5px;border-radius:var(--rs);background:var(--track)}
+.wbar .wp.on{background:var(--pro)}
+.wbar .wp.p1.on{height:36px}.wbar .wp.p2.on{height:30px}.wbar .wp.p3.on{height:24px}.wbar .wp.p4.on{height:18px}
+.wzt{margin:14px 0 6px}
 /* The first welcome line: an h2 under the header h1, sized like the old h1. */
-/* The dal, roti and chai of the title, as they are eaten. */
-.wpics{display:flex;justify-content:center;align-items:center;margin:6px 0 4px}
-.wpics img{width:clamp(104px,33vw,150px);height:clamp(104px,33vw,150px);object-fit:cover;border:5px solid var(--bg);border-radius:50%}
-.wpics img:nth-child(1){margin-right:-22px;transform:translateY(12px)}.wpics img:nth-child(2){position:relative;z-index:1;width:clamp(120px,38vw,172px);height:clamp(120px,38vw,172px)}.wpics img:nth-child(3){margin-left:-22px;transform:translateY(12px)}
-h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);letter-spacing:-.03em}
+h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);letter-spacing:-.03em;line-height:1.1}
+/* The table of the start page (src/views/welcometable.ts): the food on the page itself, cut out of the app's own pictures. The
+   pictures stand by their left, top and width alone: transform belongs to what moves them (src/welcomefx.ts). */
+.wtable{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
+.wstage{position:relative;width:min(100%,400px,54vh);margin:0 auto}
+.wstage::before{content:"";display:block;padding-bottom:84%}
+.wd{position:absolute;display:block;height:auto;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wd.roti{left:42%;top:5%;width:57%}
+.wd.chai{left:5%;top:1%;width:29%}
+.wd.dal{left:11%;top:36%;width:66%}
+.wtot{text-align:center}
+.wtot .hnum{justify-content:center;margin:0}
+.wtot .big{font-size:calc(min(var(--fs-hero), 20vw) / var(--ts,1))}
+.wtot .hnum>small{color:var(--ink);font-weight:var(--wm)}
+.wadds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.wadd{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;min-height:84px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-note);line-height:1.25;text-align:center;cursor:pointer;transition:transform 160ms var(--out)}
+.wadd:active{transform:scale(var(--press))}
+.wadd b{display:block;font-weight:var(--wm)}
+.wadd small{display:block;color:var(--mute);font-size:var(--fs-label)}
+.wadd svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--okc);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.hugetext .wadds{grid-template-columns:minmax(0,1fr)}
+.hugetext .wadd{display:flex;flex-direction:row;gap:12px;min-height:56px;padding:8px 14px;text-align:left}
+/* On a short phone all of it is a size smaller, so that the button for going in is on the screen without scrolling. */
+@media (max-height:720px){.wstage{width:min(100%,400px,39vh)}html:not(.bigtext) .wadd{position:relative;display:block;min-height:58px;padding:8px 4px 8px 10px;text-align:left}html:not(.bigtext) .wadd svg{position:absolute;right:6px;bottom:8px;width:20px;height:20px}h2.wzt.big{font-size:var(--fs-head)}.wtot .big{font-size:calc(min(var(--fs-hero), 14vw) / var(--ts,1))}}
+/* The calories of a tap on their way up to the sum. */
+.wplus{position:fixed;z-index:30;margin:-20px 0 0 -30px;padding:4px 12px;border-radius:var(--rp);background:var(--acc);font-family:var(--disp);font-size:calc(var(--fs-num) / var(--ts,1));font-weight:var(--wn);line-height:1.4;color:var(--acc-ink);pointer-events:none}
+.ws>.card+.card,.ws>.card+.note{margin-top:12px}
+/* A number that is set with a ruler (src/views/dial.ts): its name, the number large, and the ruler under it with a needle in the middle. */
+.wdials>*+*{margin-top:8px;padding-top:10px;border-top:1px solid var(--rule)}
+.wdial label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;font-size:var(--fs-body);color:var(--ink)}
+.wdial label>span:not(.sr){flex:1}
+/* Large text: the number goes under a name that needs the whole line. */
+.bigtext .wdial label{flex-wrap:wrap;justify-content:flex-end}.bigtext .wdial label>span:not(.sr){flex:1 1 max-content}
+.wdial input{flex:none;width:4em;min-height:48px;padding:2px 0;border:0;border-bottom:2px solid var(--field);border-radius:0;background:none;box-shadow:none;font-family:var(--disp);font-size:calc(var(--fs-head) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wn);letter-spacing:-.02em;text-align:center;-moz-appearance:textfield}
+.wdial input::-webkit-inner-spin-button,.wdial input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.wdial input::placeholder{color:var(--mute);opacity:1}
+.wdial input:focus{border-color:var(--pro);box-shadow:none}
+.wdials .hgt .hcm,.wdials .hgt .hfi{display:block;margin-top:0}
+.wdials .hgt [hidden]{display:none!important}
+.wdials .hgt .row.sb{margin-bottom:0}
+.wdials .hgt small{font-size:var(--fs-body);font-weight:var(--ws);color:var(--ink)}
+.wdials .hcm label{justify-content:flex-end}
+/* The number of the height stands beside the switch where there is room, as the others stand beside their names. */
+@media (min-width:360px){html:not(.bigtext) .wdials .hgt .row.sb{position:relative;z-index:1;width:fit-content;gap:12px}html:not(.bigtext) .wdials .hcm{margin-top:-49px}}
+.fti{display:flex;justify-content:flex-end;gap:14px}
+.fti label{flex:0 0 auto;display:flex;flex-direction:row-reverse;gap:6px;color:var(--mute)}
+.fti input{width:3em}
+.drule{position:relative;height:54px;margin:4px -18px 0;overflow:hidden;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%)}
+.drule svg{position:absolute;left:50%;top:7px;overflow:visible}
+.drule path{fill:none;stroke:var(--field);stroke-width:1.5;stroke-linecap:round}
+.drule path.l{stroke:var(--mute);stroke-width:2}
+.drule text{fill:var(--mute);font-family:var(--disp);font-size:calc(var(--fs-label) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wn);text-anchor:middle}
+.drule>i{position:absolute;left:50%;top:0;width:4px;height:29px;margin-left:-2px;border-radius:var(--rs);background:var(--pro)}
+.unset .drule>i{background:var(--mute)}
+#wlose:empty{display:none}
+#wlose{margin:8px 0 0;color:var(--ink);font-size:var(--fs-body);text-align:center}
+.wdhow{text-align:center}
+.wzfile{justify-content:center}
+/* The target is drawn by src/welcomefx.ts the first time it is shown; what moves it afterwards waits so long. */
+.drawn .m,.drawn .dstack{transition:none}
 /* A step takes the focus itself when it opens, so nothing in it looks chosen; it needs no ring of its own. */
 .ws:focus,.ws:focus-visible{outline:0}
-/* Step 2: the target as a small calorie card, then protein, carbs and fat in their data colours; the ring shows how much
+/* The last step: the target as Today's calorie card, then protein, carbs and fat in their data colours; the ring shows how much
    of the day comes from each. */
 .wrh{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center}
 .wrh .hl{grid-area:auto;display:flex;flex-direction:column;gap:4px;min-width:0;container-type:inline-size}
-.wrh .hl>small{font-size:var(--fs-note);color:var(--mute)}
-.wrh .cring{grid-area:auto;width:calc(88px * min(var(--ts,1), 1.15))}
+.wrh .cring{grid-area:auto}
 .cring .m{stroke-linecap:butt;transition:stroke-dashoffset 300ms var(--gentle)}
 .cring .m.pro{stroke:var(--pro)}.cring .m.carb{stroke:var(--carb)}.cring .m.fat{stroke:var(--fat)}
 .wmac .sbg{margin:8px 0 4px}
@@ -1635,9 +1704,9 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 .wmac .stb:nth-child(2) b{color:color-mix(in srgb,var(--carb) 70%,var(--ink))}
 .wmac .stb:nth-child(3) b{color:color-mix(in srgb,var(--fat) 70%,var(--ink))}
 .ws>.kc{margin:0 0 14px}
-.wzn{margin-top:16px;flex-wrap:nowrap}
+.wzn{margin-top:auto;padding-top:16px;flex-wrap:nowrap}
 /* The opening screen: an account, none, or a backup. Google asks for its sign on white. */
-.wzhello{margin-top:20px}
+.wzhello{margin-top:14px}
 .wzhello .note{margin:-4px 4px 6px;text-align:center}
 .wzhello .tpill{margin:24px auto}
 .glogo{width:24px;height:24px;padding:4px;flex:none;border-radius:50%;background:#fff}
@@ -1661,7 +1730,10 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 .wzback[hidden]{display:none}
 .wzh+.sr+.ws .wzback,.s1>.wzback:first-child{margin:0 0 14px}
 .wzback>span{flex:1 0 100%;overflow-wrap:anywhere}
-/* Under the website's old address, over the days of Today. */
+/* On its side, and on anything wide, the food stands beside the words. */
+@media (min-width:640px){.wz[data-step] .ws{min-height:0}.wz[data-step="0"] .s0{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto auto;column-gap:32px;align-content:center}.wz[data-step="0"] .s0{min-height:0}.s0>.wtable{grid-row:1/4}.s0>.wzt{grid-column:2;grid-row:1;align-self:end}.s0>.kc{grid-column:2;grid-row:2}.s0>.wzhello{grid-column:2;grid-row:3}}
+@media (min-width:640px) and (min-height:720px){.wz[data-step="0"] .s0{padding-top:9vh}}
+@media (min-width:640px) and (max-height:480px){.wstage{width:50vh}.wtot .big{font-size:calc(var(--fs-big) / var(--ts,1))}}
 .hugetext .wzn>*{padding-left:12px;padding-right:12px}
 
 /* ---------- Trends ---------- */

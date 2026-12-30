@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark of the launch screen. Written by scripts/make_android_icons.py; the page draws the same one (src/barbell.ts). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#9BA1A8" android:pathData="M29.5,52.5h49a1.5,1.5 0 0 1 1.5,1.5v0a1.5,1.5 0 0 1 -1.5,1.5h-49a1.5,1.5 0 0 1 -1.5,-1.5v0a1.5,1.5 0 0 1 1.5,-1.5z" />
+    <path android:fillColor="#D32F27" android:pathData="M34.5,36h3a1.5,1.5 0 0 1 1.5,1.5v33a1.5,1.5 0 0 1 -1.5,1.5h-3a1.5,1.5 0 0 1 -1.5,-1.5v-33a1.5,1.5 0 0 1 1.5,-1.5z" />
+    <path android:fillColor="#FFC82E" android:pathData="M41.7,42h2.6a1.2,1.2 0 0 1 1.2,1.2v21.6a1.2,1.2 0 0 1 -1.2,1.2h-2.6a1.2,1.2 0 0 1 -1.2,-1.2v-21.6a1.2,1.2 0 0 1 1.2,-1.2z" />
+    <path android:fillColor="#D32F27" android:pathData="M70.5,36h3a1.5,1.5 0 0 1 1.5,1.5v33a1.5,1.5 0 0 1 -1.5,1.5h-3a1.5,1.5 0 0 1 -1.5,-1.5v-33a1.5,1.5 0 0 1 1.5,-1.5z" />
+    <path android:fillColor="#FFC82E" android:pathData="M63.7,42h2.6a1.2,1.2 0 0 1 1.2,1.2v21.6a1.2,1.2 0 0 1 -1.2,1.2h-2.6a1.2,1.2 0 0 1 -1.2,-1.2v-21.6a1.2,1.2 0 0 1 1.2,-1.2z" />
+</vector>

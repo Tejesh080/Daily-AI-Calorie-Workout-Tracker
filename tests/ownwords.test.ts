@@ -218,7 +218,7 @@ describe('the welcome', () => {
     const data: Record<string, string> = { age: '', height: '', start: '', goal: '', activity: '', pace: '0.5' };
     vi.stubGlobal('FormData', class { get = (k: string) => data[k] ?? null; }); // prettier-ignore
     const age = box({ validity: { ...OK, valueMissing: true } }),
-      f = { dataset: { form: 'welcome', step: '1' } as Record<string, string>, querySelectorAll: () => [], querySelector: () => ({ querySelectorAll: () => [age], focus() {} }) };
+      f = { dataset: { form: 'welcome', step: '1' } as Record<string, string>, querySelectorAll: () => [], querySelector: () => ({ dataset: {}, querySelectorAll: () => [age], focus() {} }) };
     const go = (n: number) => {
       page.clear();
       app.ACT.wstep(String(n), { closest: () => f } as never, {} as Event);

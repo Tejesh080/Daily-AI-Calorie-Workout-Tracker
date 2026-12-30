@@ -47,7 +47,9 @@ describe('how do you like to move', () => {
       ['gym', 'false'],
     ]);
     // the welcome will not finish without an answer
-    expect(readSrc('src/views/settings.ts')).toMatch(/if \(!movePick\) return refuse\('Choose how you like to move: walking, home workouts or gym', '\[aria-labelledby="movel"\]'\);/);
+    const src = readSrc('src/views/settings.ts');
+    expect(src).toContain("!movePick ? 'Choose how you like to move: walking, home workouts or gym' : ''");
+    expect(src).toContain('if (!dietPick || !movePick) return refuse(habitIssue(), spotOf(habitIssue()));');
   });
   it('can be changed in Settings, and is kept at once', () => {
     expect(settings.settingsAll()).toMatch(/data-act="pmove" data-k="gym" aria-pressed="true"/);

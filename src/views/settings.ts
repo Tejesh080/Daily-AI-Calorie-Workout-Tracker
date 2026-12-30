@@ -11,7 +11,10 @@ import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, wor
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
 import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } from '../native';
 import { canReport, crashWanted, letCrashReports } from '../crash';
-import { welcomePics } from './dishpic';
+import { DIALS, dial } from './dial';
+import { oneMore, tableHtml, tableStart } from './welcometable';
+import { welcomeFx } from '../opening';
+import { comeFrom, slideOn } from '../effects';
 import { rollDigits, settle, tw, twAttr } from '../motion';
 import { CAL_C, numEms } from './todaybits';
 import { setTargets } from '../checkin';
@@ -65,18 +68,27 @@ function pressOnly(el: HTMLElement, k: string) {
 const dietSeg = (on: Diet | null | undefined) =>
   `<div class="full"><small id="dietl">Diet</small><div class="seg eats${on ? '' : ' open'}" role="group" aria-labelledby="dietl" style="margin-top:4px">${DIETS.map((d) => `<button type="button" data-act="pdiet" data-k="${d.v}" aria-pressed="${d.v === on}">${d.label}</button>`).join('')}</div></div>`;
 /** The height field: one cm box that holds the real value, and a cm / ft+in switch. In ft+in the cm box is hidden and follows the ft and in boxes. */
-function heightField(p: Partial<Profile>) {
+function heightField(p: Partial<Profile>, slide = false) {
   const ftin = heightUnit(S?.prefs) === 'ftin';
   const fi = p.heightCm ? cmToFtIn(p.heightCm) : null;
   const unit = (k: string, label: string) => `<button type="button" data-act="hunit" data-k="${k}" aria-pressed="${(k === 'ftin') === ftin}">${label}</button>`;
+  const eg = (v: number) => (slide ? '–' : `e.g. ${v}`);
+  const cm = `<label><span class="sr">Height in cm</span><input name="height" type="number" inputmode="decimal" step="any" ${ftin ? '' : 'min="120" max="230" required'} value="${p.heightCm ?? ''}" placeholder="${eg(175)}"></label>`,
+    fti = `<label>ft<input id="hft" type="number" inputmode="decimal" step="any" min="4" max="7" ${ftin ? 'required' : 'disabled'} value="${fi?.ft ?? ''}" placeholder="${eg(5)}"></label><label>in<input id="hin" type="number" inputmode="decimal" step="any" min="0" max="11.9" ${ftin ? '' : 'disabled'} value="${fi && fi.inch ? fi.inch : ''}" placeholder="${eg(9)}"></label>`;
   return `<div class="full hgt" data-unit="${ftin ? 'ftin' : 'cm'}"><div class="row sb"><small id="hgtl">Height</small><div class="seg hseg" role="group" aria-labelledby="hgtl">${unit('cm', 'cm')}${unit('ftin', 'ft + in')}</div></div>
-  <div class="hcm" ${ftin ? 'hidden' : ''}><label><span class="sr">Height in cm</span><input name="height" type="number" inputmode="decimal" step="any" ${ftin ? '' : 'min="120" max="230" required'} value="${p.heightCm ?? ''}" placeholder="e.g. 175"></label></div>
-  <div class="hfi wrapc" ${ftin ? '' : 'hidden'}><label>ft<input id="hft" type="number" inputmode="decimal" step="any" min="4" max="7" ${ftin ? 'required' : 'disabled'} value="${fi?.ft ?? ''}" placeholder="e.g. 5"></label><label>in<input id="hin" type="number" inputmode="decimal" step="any" min="0" max="11.9" ${ftin ? '' : 'disabled'} value="${fi && fi.inch ? fi.inch : ''}" placeholder="e.g. 9"></label></div></div>`;
+  <div class="hcm" ${ftin ? 'hidden' : ''}>${slide ? dial(DIALS.height, cm) : cm}</div>
+  <div class="hfi${slide ? '' : ' wrapc'}" ${ftin ? '' : 'hidden'}>${slide ? dial(DIALS.inch, `<div class="fti">${fti}</div>`) : fti}</div></div>`;
 }
 /** `weight`: what the weight box asks for. The one typed at the welcome is the start; the weight of now comes from the weigh-ins. */
 const bodyFields = (p: Partial<Profile>, weight: string) => `<label>Age<input name="age" type="number" inputmode="numeric" min="18" max="100" required value="${p.age ?? ''}" placeholder="e.g. 30"></label>
   <label>${weight} (kg)<input name="start" ${KG_BOX} required value="${p.startKg ?? ''}" placeholder="e.g. 90"></label>
   ${heightField(p)}`;
+/** The same questions on the welcome, each a number over a ruler (src/views/dial.ts). A dash stands there until one was chosen. */
+const bodyDials = () =>
+  dial(DIALS.age, '<label><span>Age</span><input name="age" type="number" inputmode="numeric" min="18" max="100" required placeholder="–"></label>') +
+  dial(DIALS.start, `<label><span>Current weight (kg)</span><input name="start" ${KG_BOX} required placeholder="–"></label>`) +
+  heightField({}, true);
+const goalDial = () => dial(DIALS.goal, `<label><span>Goal weight (kg)</span><input name="goal" ${KG_BOX} required placeholder="–"></label>`);
 const goalField = (p: Partial<Profile>) =>
   `<label>Goal weight (kg)<input name="goal" ${KG_BOX} required value="${p.goalKg ?? ''}" placeholder="e.g. 80"></label>`;
 /**
@@ -122,7 +134,7 @@ function bodyIssue(d: FormData, weight: string): string {
 
 /** The choices or the box a reason from bodyIssue() or readProfile() is about, where the box itself does not show it: its number is in range, but not beside the others. */
 const spotOf = (why: string): string | undefined =>
-  why === sexMissing() ? '[aria-labelledby="sexl"]' : /normal week/.test(why) ? '[aria-labelledby="actl"]' : /goal/.test(why) ? '[name="goal"]' : undefined;
+  why === sexMissing() ? '[aria-labelledby="sexl"]' : /normal week/.test(why) ? '[aria-labelledby="actl"]' : /goal/.test(why) ? '[name="goal"]' : /what you eat/.test(why) ? '[aria-labelledby="dietl"]' : /like to move/.test(why) ? '[aria-labelledby="movel"]' : undefined;
 
 /** The profile in a form, or the reason it isn't complete. The diet is left to the caller (targets don't depend on it). */
 export function readProfile(f: HTMLFormElement, preview = false): Profile | string {
@@ -203,9 +215,10 @@ const REPORTS: [title: string, line: string] = ['Send error reports', 'What brok
 /** Off until the person turns it on: error reports are asked once, on the last step. */
 let wCrash = false;
 let wStep = 1;
-const W_TITLES = ['About you', 'Your goal', 'How you eat and move'];
-/** The header for a welcome step: the step's name, with its place in the three steps as the small line. */
-export const welcomeHead = (n: number) => (n ? { title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 3` } : { title: APP_NAME, sub: 'Food, workouts and weight' });
+/** Three times something is asked, then what comes of it. */
+const W_TITLES = ['About you', 'Your goal', 'How you eat and move', 'Your daily target'];
+/** The header for a welcome step: the step's name, with its place in the four steps as the small line. */
+export const welcomeHead = (n: number) => (n ? { title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 4` } : { title: APP_NAME, sub: 'Food, workouts and weight' });
 
 /** What the button that saves a backup says: a phone hands the file to its share sheet, a browser downloads it. */
 const saveWord = () => (isNative() || onIos() ? 'Save backup' : 'Download backup');
@@ -230,30 +243,39 @@ export function vWelcome() {
   const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
   // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
   const ws = (n: number, name: string) => `<div class="ws s${n}" role="group" aria-label="${name}" tabindex="-1">`;
-  const art = `<div class="wartbox">${welcomePics()}</div>
+  tableStart();
+  const art = `${tableHtml()}
    <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
    <p class="kc">Write down what you eat and train. It’s free, and once you’re in it works without internet.</p>`;
+  // A plate goes on the bar for every step, as it is loaded in a gym.
+  const bar = `<div class="wbar"><i class="sl"></i>${[4, 3, 2, 1].map((n) => `<i class="wp p${n}${n <= wStep ? ' on' : ''}" data-n="${n}"></i>`).join('')}<i class="mid"></i>${[1, 2, 3, 4].map((n) => `<i class="wp p${n}${n <= wStep ? ' on' : ''}" data-n="${n}"></i>`).join('')}<i class="sl"></i></div>`;
   return `<section class="wrap"><form data-form="welcome" class="wz" data-step="${wStep}" novalidate>
-  <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
-  <p class="sr" id="wzc" aria-live="polite">${wStep ? 'Step 1 of 3' : ''}</p>
+  <div class="wzh" aria-hidden="true">${bar}</div>
+  <p class="sr" id="wzc" aria-live="polite">${wStep ? 'Step 1 of 4' : ''}</p>
   ${first ? `${ws(0, APP_NAME)}${art}${helloBox()}</div>` : ''}
   ${ws(1, W_TITLES[0])}
-   ${wzBack()}<div class="card"><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
-   <div class="row wzn">${next(2)}</div>
+   ${wzBack()}<div class="card form">${sexSeg(true)}</div>
+   <div class="card wdials">${bodyDials()}</div>
+   <p class="note wdhow">Slide a ruler, or tap its number to type.</p>
    <div class="row wzfile">${pickBackup('link', 'Restore a backup')}</div>
+   <div class="row wzn">${next(2)}</div>
   </div>
   ${ws(2, W_TITLES[1])}
-   <div class="card form">${goalField({})}${planFields({})}</div>
-   <div class="card" id="tprev" style="margin-top:12px"><p class="note">Enter a goal weight and choose your normal week to see your daily target</p></div>
+   <div class="card wdials goal">${goalDial()}<p class="note" id="wlose"></p></div>
+   <div class="card form">${planFields({})}</div>
    <div class="row wzn">${back(1)}${next(3)}</div>
   </div>
   ${ws(3, W_TITLES[2])}
    <div class="card form">${dietSeg(dietPick)}</div>
-   <div class="card form" style="margin-top:12px">${moveSeg(movePick)}<p class="note full" id="wprot" aria-live="polite"></p></div>
-   <div class="card" id="wdays" style="margin-top:12px"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
-   <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, ...REPORTS, ' type="button"')}</div>
-   <p class="note" style="margin-top:12px">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
-   <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
+   <div class="card form">${moveSeg(movePick)}</div>
+   <div class="card" id="wdays"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
+   <div class="row wzn">${back(2)}${next(4)}</div>
+  </div>
+  ${ws(4, W_TITLES[3])}
+   <div class="card hero wtarget" id="tprev"></div>
+   <div class="card srows">${switchRow('wcrash', wCrash, ...REPORTS, ' type="button"')}</div>
+   <p class="note">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
+   <div class="row wzn">${back(3)}<button class="btn" style="flex:1">Start</button></div>
   </div></form></section>`;
 }
 
@@ -273,38 +295,85 @@ export function macroArcs(t: { protein: number; carbs: number; fat: number }): {
 }
 
 /**
- * The target on welcome step 2, as a small version of Today's calorie card: the ring draws in, showing how much of the
- * day comes from protein, carbs and fat, and the number rolls up.
+ * The target at the end of the welcome, as Today's calorie card: the ring draws in, showing how much of the day comes from
+ * protein, carbs and fat, and the number rolls up.
  */
 export function welcomeReveal(p: Profile) {
   const t = calcTargets(p, trains());
   const arcs = macroArcs(t).map(({ c, len, turn }) => `<circle class="m ${c}" cx="56" cy="56" r="46" transform="rotate(${turn.toFixed(1)} 56 56)" stroke-dasharray="${len.toFixed(2)} ${CAL_C}" ${twAttr('wr' + c)} style="${tw('wr' + c, 'stroke-dashoffset', '0', len.toFixed(2))}"/>`);
   const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112">${arcs.join('')}</svg></span>`;
-  return `<div class="wrh"><span class="hl"><small>Your daily target</small><span class="hnum num"><span class="big" style="--w:${numEms(fmt(t.kcal))}" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small> kcal a day</small></span></span>${ring}</div>
+  return `<div class="wrh"><span class="hl"><span class="hnum num"><span class="big" style="--w:${numEms(fmt(t.kcal))}" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small> kcal a day</small></span></span>${ring}</div>
   <div class="wmac">${statGrid([statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')], 3)}</div>`;
 }
 
-/** Moves the welcome form between its three steps without re-rendering, so typed values stay. */
+/** Runs what moves on the welcome, if its code came (src/welcomefx.ts). Without it everything stands as it ends. */
+const fx = (run: (m: Awaited<ReturnType<typeof welcomeFx>>) => void) => void welcomeFx().then(run, () => {});
+
+/** The goal dial starts a tenth under the weight just given, and turns no further than a goal may be. */
+function goalReach(f: HTMLFormElement) {
+  const el = f.querySelector<HTMLElement>('[data-dial=goal]'),
+    d = new FormData(f),
+    kg = num(d.get('start')),
+    h = num(d.get('height'));
+  if (!el || kg == null || h == null) return;
+  const lo = Math.ceil(18.5 * (h / 100) ** 2 * 2) / 2,
+    hi = Math.max(lo, kg - 0.5);
+  Object.assign(el.dataset, { lo: String(lo), hi: String(hi), at: String(Math.min(hi, Math.max(lo, Math.round(kg * 0.9)))) });
+}
+/** Under the goal: how much there is to lose and how long that takes, by the pace the calories really give. */
+export function loseWords(f: HTMLFormElement): string {
+  const d = new FormData(f),
+    [from, to] = [num(d.get('start')), num(d.get('goal'))];
+  if (from == null || to == null || to >= from) return '';
+  const kg = +(from - to).toFixed(1),
+    p = readProfile(f, true);
+  if (typeof p === 'string') return `${kg}&nbsp;kg to lose`;
+  const pace = slowAtFloor(p, calcTargets(p, trains()).kcal) ?? p.pace;
+  if (!pace) return `${kg}&nbsp;kg to lose`;
+  const weeks = Math.max(1, Math.round(kg / pace));
+  return `${kg}&nbsp;kg to lose, about ${weeks}&nbsp;${weeks === 1 ? 'week' : 'weeks'}`;
+}
+const sayLose = (f: HTMLFormElement) => {
+  const el = f.querySelector('#wlose');
+  if (el) el.innerHTML = loseWords(f);
+};
+
+/** Moves the welcome form between its four steps without re-rendering, so typed values stay. */
 export function wizardStep(f: HTMLFormElement, n: number) {
+  const was = wStep;
   f.dataset.step = String(n);
   wStep = n;
   renderHead();
-  f.querySelectorAll('.steps i').forEach((d, i) => d.classList.toggle('on', i < n));
+  const plates = [...f.querySelectorAll<HTMLElement>('.wbar .wp')];
+  plates.forEach((d) => d.classList.toggle('on', Number(d.dataset.n) <= n));
+  if (n > was) slideOn(plates.filter((d) => d.classList.contains('p' + n)));
   const c = $('#wzc');
-  if (c) c.textContent = n ? `Step ${n} of 3` : '';
+  if (c) c.textContent = n ? `Step ${n} of 4` : '';
+  if (n === 2) {
+    goalReach(f);
+    sayLose(f);
+  }
   const t = $('#tprev');
-  if (n === 2 && t) showPreview(t, f);
+  if (n === 4 && t) {
+    showPreview(t, f);
+    fx((m) => m.reveal(t));
+  }
+  if (n && n < 3) fx((m) => m.dials(f));
   window.scrollTo(0, 0);
-  // The goal weight has to be typed, so its keyboard opens at once. On any other step the focus goes to the step itself:
-  // on its first button it drew a ring that looked like a choice already made ("Veg").
-  f.querySelector<HTMLElement>(n === 2 ? '.s2 input[name=goal]' : `.ws.s${n}`)?.focus({ preventScroll: true });
+  // The focus goes to the step itself: on its first button it drew a ring that looked like a choice already made ("Veg"),
+  // and in a number the keyboard came up over the ruler that sets it.
+  const step = f.querySelector<HTMLElement>(`.ws.s${n}`);
+  step?.focus({ preventScroll: true });
+  if (step && was) comeFrom(step.querySelectorAll(':scope>.card,:scope>.note'), n > was ? 1 : -1);
 }
 
+/** What is still to choose of how somebody eats and moves, or ''. */
+const habitIssue = () => (!dietPick ? 'Choose what you eat: veg, veg + egg, non-veg or Jain' : !movePick ? 'Choose how you like to move: walking, home workouts or gym' : '');
 /** Goes to a step of the welcome. Forward only once what this step asks for is there; back always. */
 function toStep(f: HTMLFormElement, to: number) {
   const from = wStep;
   if (from && to > from) {
-    const why = from === 1 ? bodyIssue(new FormData(f), 'current') : readProfile(f);
+    const why = from === 1 ? bodyIssue(new FormData(f), 'current') : from === 3 ? habitIssue() : readProfile(f);
     if (why && typeof why === 'string') {
       const spot = spotOf(why);
       return refuse(why, spot ? f.querySelector<HTMLElement>(spot) : wrongBox(f.querySelector(`.s${from}`)));
@@ -322,11 +391,17 @@ export function welcomeBack() {
 /** Whether there is a step before this one. Before the first question lies only the way in, and that is behind the person. */
 export const canGoBack = () => wStep > 1;
 
-view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
+view(
+  'welcome',
+  vWelcome,
+  () => {
+    const f = $<HTMLFormElement>('form[data-form="welcome"]');
+    if (f && wStep) fx((m) => m.dials(f));
+  },
+  () => welcomeHead(wStep),
+);
 
 /** What the welcome shows of the target: what is still to answer, then the target as a small calorie card. */
-/** What the way of moving that was just chosen does to the target of the step before. */
-const protWords = (p: Profile) => `Your protein target is ${calcTargets(p, trains()).protein}&nbsp;g a day${trains() ? ', more than without workouts, to help you keep your muscle' : ''}.`;
 export const welcomePreview = (p: Profile | string) => (typeof p === 'string' ? `<p class="note">${esc(p)}</p>` : welcomeReveal(p) + targetNote(p, 'Your', true));
 
 /** Puts the target preview into its box; Settings compares it with the targets in use, the welcome has none yet. */
@@ -821,7 +896,8 @@ document.addEventListener('input', (e) => {
   markDirty(f);
   // The ft and in boxes keep the cm box up to date, so reading the profile and saving never change.
   if (f && (t.id === 'hft' || t.id === 'hin')) f.querySelector<HTMLInputElement>('input[name=height]')!.value = cmFromBoxes($<HTMLInputElement>('#hft', f)!.value, $<HTMLInputElement>('#hin', f)!.value);
-  if (f && (f.dataset.form === 'welcome' || f.dataset.form === 'profile')) {
+  if (f?.dataset.form === 'welcome') sayLose(f); // the target itself is drawn as its step opens
+  if (f?.dataset.form === 'profile') {
     const el = $('#tprev');
     if (el) showPreview(el, f);
   }
@@ -913,11 +989,6 @@ act({
         days.hidden = m === 'walk';
         days.querySelector('h2')!.textContent = daysTitle(m);
       }
-      // The step before showed the protein of someone who walks: with workouts it is more, and that is said here.
-      const more = document.getElementById('wprot'),
-        f = more?.closest('form'),
-        p = f && readProfile(f);
-      if (more) more.innerHTML = p && typeof p !== 'string' ? protWords(p) : '';
       return;
     }
     S.prefs.move = m;
@@ -956,6 +1027,7 @@ act({
       if (ftin) cm.removeAttribute(a);
       else cm.setAttribute(a, v);
     }
+    if (f.dataset.form === 'welcome') return fx((m) => m.dials(f));
     const t = $('#tprev');
     if (t) showPreview(t, f);
   },
@@ -988,6 +1060,8 @@ act({
     render(true);
     toast(`Profile saved. Your target is now ${fmt(S.targets.kcal)} calories.`);
   },
+  /** One more of a food on the start page. The first tap may be before the code that moves it is there. */
+  onemore: (k) => void (welcomeFx().then((m) => oneMore(k, m.hop), () => oneMore(k))),
   wstep: (k, el) => toStep(el.closest('form') as HTMLFormElement, +k),
   wcrash(_k, el) {
     wCrash = !wCrash;
@@ -1148,11 +1222,10 @@ document.addEventListener('change', async (e) => {
 
 forms({
   welcome(f) {
-    if (wStep < 3) return toStep(f, wStep + 1); // Go on the keyboard: Continue
+    if (wStep < 4) return toStep(f, wStep + 1); // Go on the keyboard: Continue
     const p = readProfile(f);
     if (typeof p === 'string') return refuse(p, spotOf(p));
-    if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain', '[aria-labelledby="dietl"]');
-    if (!movePick) return refuse('Choose how you like to move: walking, home workouts or gym', '[aria-labelledby="movel"]');
+    if (!dietPick || !movePick) return refuse(habitIssue(), spotOf(habitIssue()));
     applyWelcome(p, dietPick, wCrash);
     letCrashReports(wCrash);
     save();

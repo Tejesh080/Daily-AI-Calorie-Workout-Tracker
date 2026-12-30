@@ -185,7 +185,7 @@ await step('new person', async () => {
     await n.tap('.s1 [data-act="wstep"][data-k="2"]'); await wait(900);
     ok(await n.p.locator('.s2').isVisible(), `${how}: Continue opens step 2, and it stays open`, [await n.toast(), await n.text('#view')]);
     await n.p.fill('[name=goal]', '74'); await n.tap('[data-act="pactivity"] >> nth=1'); await n.tap('.s2 [data-act="wstep"][data-k="3"]');
-    await n.tap('[data-act="pdiet"] >> nth=0'); await n.tap('[data-act="pmove"][data-k="gym"]'); await n.tap('.s3 .btn >> nth=-1'); await wait(700);
+    await n.tap('[data-act="pdiet"] >> nth=0'); await n.tap('[data-act="pmove"][data-k="gym"]'); await n.tap('.s3 [data-act="wstep"][data-k="4"]'); await n.tap('.s4 .btn >> nth=-1'); await wait(700);
     ok(await n.tab() === 'today', `${how}: Start opens Today`, [await n.toast(), await n.tab()]);
     ok(!n.errors.length, 'no errors', n.errors); await n.ctx.close();
   }
@@ -265,7 +265,7 @@ await step('two people', async () => {
   ok(/Whose log is this/.test(await a.text('#sheet')), 'the phone asks whose log it is', await a.text('#sheet')); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/whose.png` });
   await a.tap('#sheet [data-act="whoseaside"]'); await wait(3000);
   ok(!Object.keys(core(await a.state()).weights).length && (await w.rows(M)).length <= mums + 3, 'nothing of hers is on the phone or in the other account', [(await w.rows(M)).length, mums, await a.text('#view')]);
-  ok(/Step 1 of 3|Signed in as mum/.test(await a.text('#view')) && !/Getting what/.test(await a.text('#view')), 'an account with nothing in it goes on to the questions', await a.text('#view'));
+  ok(/Step 1 of 4|Signed in as mum/.test(await a.text('#view')) && !/Getting what/.test(await a.text('#view')), 'an account with nothing in it goes on to the questions', await a.text('#view'));
   await a.tap('[data-act="wzout"]'); await wait(900); await a.tap('[data-act="signin"]'); await a.google(P); await wait(3000);
   const back = core(await a.state()), T = Object.keys(back.weights).sort().pop();
   ok(await a.tab() === 'today' && back.weights[T] === 91.7, 'and all of hers is back when she signs in, with what was never sent', [await a.tab(), back.weights[T]]);
