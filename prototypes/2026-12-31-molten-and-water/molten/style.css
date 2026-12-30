@@ -858,3 +858,9 @@ dd {
   border-radius: 50%;
   background: #fff;
 }
+/* a narrow phone: the longest answer stays clear of its coin */
+@container (max-width: 375px) {
+  .opts [role] {
+    font-size: 21.5px;
+  }
+}

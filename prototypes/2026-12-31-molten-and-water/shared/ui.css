@@ -52,3 +52,15 @@ input:focus-visible,
   position: absolute;
   inset: 0;
 }
+
+/* the list of screens beside a wide window: never taller than the window */
+@media (min-width: 900px) and (min-height: 440px) {
+  #jump {
+    gap: 0;
+  }
+  #jump button {
+    min-height: 0;
+    height: min(36px, (100vh - 40px) / 18);
+    padding: 0;
+  }
+}

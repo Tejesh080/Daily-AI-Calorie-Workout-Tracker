@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Water: Cals and Reps, the whole app</title>
+    <meta name="claude:search" content="A prototype of a whole calorie and workout app on sunlit water: white tiles float on it and throw their shadows on a coloured floor, a clear piece of glass glides onto whatever is chosen, and everything opens from one page." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- @include ../../2026-12-31-launch/shared/base.css -->
+    <!-- @include ../shared/ui.css -->
+    <!-- @include style.css -->
+  </head>
+  <body>
+    <div id="room">
+      <main id="stage" data-on="launch">
+        <canvas id="back" aria-hidden="true"></canvas>
+        <p id="mark" aria-hidden="true">Cals<br />and<br />Reps</p>
+
+        <section data-step="launch"><h1 class="sr">Cals and Reps</h1></section>
+
+        <section data-step="welcome" hidden>
+          <p class="brand">Cals and Reps</p>
+          <h2>See the calories<br />in your dal, roti<br />and chai.</h2>
+          <div class="three" id="demo">
+            <button type="button" role="radio" class="tile"><span data-ink>Dal</span><b data-ink>126</b></button>
+            <button type="button" role="radio" class="tile"><span data-ink>Roti</span><b data-ink>73</b></button>
+            <button type="button" role="radio" class="tile"><span data-ink>Chai</span><b data-ink>55</b></button>
+          </div>
+          <p class="sub">Write down what you eat and train. It’s free, and once you’re in it works without internet.</p>
+        </section>
+
+        <section data-step="sex" class="ask" hidden>
+          <h2>Are you male<br />or female?</h2>
+          <p class="sub">Your calorie target depends on it.</p>
+          <div class="opts two" id="sex"></div>
+        </section>
+        <section data-step="age" class="ask" hidden>
+          <h2>How old are you?</h2>
+          <div class="tape"></div>
+          <div class="fine"><button type="button" class="tile round" data-n="-1" aria-label="One year less"></button><p></p><button type="button" class="tile round" data-n="1" aria-label="One year more"></button></div>
+        </section>
+        <section data-step="height" class="ask" hidden>
+          <h2>How tall are you?</h2>
+          <div class="tape"></div>
+          <div class="fine"><button type="button" class="tile round" data-n="-1" aria-label="One centimetre less"></button><p></p><button type="button" class="tile round" data-n="1" aria-label="One centimetre more"></button></div>
+        </section>
+        <section data-step="weight" class="ask" hidden>
+          <h2>What do you<br />weigh now?</h2>
+          <div class="tape"></div>
+          <div class="fine"><button type="button" class="tile round" data-n="-1" aria-label="Half a kilo less"></button><p></p><button type="button" class="tile round" data-n="1" aria-label="Half a kilo more"></button></div>
+        </section>
+        <section data-step="goal" class="ask" hidden>
+          <h2>What would you<br />like to weigh?</h2>
+          <div class="tape"></div>
+          <div class="fine"><button type="button" class="tile round" data-n="-1" aria-label="Half a kilo less"></button><p></p><button type="button" class="tile round" data-n="1" aria-label="Half a kilo more"></button></div>
+        </section>
+        <section data-step="week" class="ask" hidden>
+          <h2>What is your<br />normal week?</h2>
+          <div class="opts" id="week"></div>
+        </section>
+        <section data-step="food" class="ask" hidden>
+          <h2>What do you eat?</h2>
+          <div class="opts two four" id="diet"></div>
+        </section>
+
+        <section data-step="target" hidden>
+          <h2>Your daily target</h2>
+          <p class="big"><b id="kcal"></b><span>calories a day</span></p>
+          <dl class="tile parts bob" id="parts">
+            <div><dt>Protein</dt><dd><b id="tP"></b> g</dd></div>
+            <div><dt>Carbs</dt><dd><b id="tC"></b> g</dd></div>
+            <div><dt>Fat</dt><dd><b id="tF"></b> g</dd></div>
+          </dl>
+          <div class="speed">
+            <p id="paceName">Weight to lose each week</p>
+            <div class="seg tile" id="pace" aria-labelledby="paceName"></div>
+            <p id="when"></p>
+          </div>
+        </section>
+
+        <section data-step="home" hidden>
+          <header><h1>Today</h1><p id="date"></p></header>
+          <p class="big"><b id="left"></b><span id="leftWord"></span></p>
+          <div class="tile" id="bar" role="img"><span id="ate" data-ink></span></div>
+          <dl id="macros"></dl>
+          <div id="tiles"></div>
+        </section>
+        <section data-step="eaten" class="page" hidden>
+          <header><h1>Eaten today</h1></header>
+          <div class="scroll"><div id="log"></div></div>
+        </section>
+        <section data-step="meals" class="page" hidden>
+          <header><h1>Meals</h1></header>
+          <div class="seg tile" id="meal" aria-label="Which meal"></div>
+          <div class="tile dish bob" id="dish" aria-live="polite"></div>
+          <button type="button" class="tile" id="other">Show another</button>
+        </section>
+        <section data-step="add" class="page" hidden>
+          <header><h1>Add food</h1></header>
+          <label class="tile field"><span class="sr">What did you eat?</span><input id="type" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="2 roti, dal and a chai" /></label>
+          <div class="seg tile" id="slot" aria-label="Which meal"></div>
+          <div class="scroll"><div id="foods"></div></div>
+        </section>
+        <section data-step="train" class="page" hidden>
+          <header><h1>Train</h1></header>
+          <div class="scroll"><div id="lifts"></div></div>
+        </section>
+        <section data-step="done" hidden>
+          <h2>Workout done</h2>
+          <p class="big"><b id="lifted"></b><span id="liftedWord"></span></p>
+        </section>
+        <section data-step="progress" class="page" hidden>
+          <header><h1>Progress</h1></header>
+          <p class="big"><b id="was"></b><span>kg lighter in six weeks</span></p>
+          <div id="chart"><svg aria-hidden="true"><path id="line" /></svg><p id="tag"></p></div>
+          <div class="tile bob" id="goalTile"><p>Your goal</p><b id="goalKg"></b><p id="goalDay"></p></div>
+        </section>
+        <section data-step="weigh" class="ask" hidden>
+          <h2>What do you<br />weigh today?</h2>
+          <div class="tape"></div>
+          <div class="fine"><button type="button" class="tile round" data-n="-1" aria-label="Less"></button><p></p><button type="button" class="tile round" data-n="1" aria-label="More"></button></div>
+        </section>
+
+        <div id="top">
+          <button type="button" id="back1" aria-label="Back"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+          <p id="count"></p>
+        </div>
+        <button type="button" id="close" class="tile" hidden>Close</button>
+        <canvas id="glass" aria-hidden="true"></canvas>
+
+        <i class="coin" id="coin" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21"><path d="M5.5 12.5 10 17l8.5-9.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /></svg></i>
+        <button type="button" id="go" hidden><span></span></button>
+        <p id="undo" hidden></p>
+        <p id="say" class="sr" aria-live="polite"></p>
+      </main>
+    </div>
+    <nav id="jump" aria-label="Look at one screen"></nav>
+    <!-- @include ../../2026-12-31-launch/shared/core.js -->
+    <!-- @include ../shared/dishes.js -->
+    <!-- @include ../shared/life.js -->
+    <!-- @include ../shared/glass.js -->
+    <!-- @include ../shared/ui.js -->
+    <!-- @include scene.js -->
+    <!-- @include parts.js -->
+    <!-- @include app.js -->
+  </body>
+</html>

@@ -80,7 +80,10 @@ class Skin {
   }
 }
 
-/** A picture of the words and signs of one control, for the glass to bend. */
+/**
+ * A picture of the words and signs of one control (green) and of the white plates below them (red), for the glass to
+ * bend. plates() lists them as [element, is it a hole]; below(pen, w, h) draws some by hand.
+ */
 class Words {
   constructor(el, draw) {
     this.el = el;
@@ -100,7 +103,17 @@ class Words {
       x.clearRect(0, 0, w, h);
     }
     x.setTransform(d, 0, 0, d, 0, 0);
-    x.fillStyle = x.strokeStyle = '#fff';
+    x.fillStyle = '#f00';
+    for (const [el, hole] of this.plates?.() || []) {
+      const b = rect(el);
+      if (hole) x.globalCompositeOperation = 'destination-out';
+      x.beginPath();
+      x.roundRect(b.left - box.left, b.top - box.top, b.width, b.height, Math.min(parseFloat(getComputedStyle(el).borderRadius) || 0, b.width / 2, b.height / 2));
+      x.fill();
+      x.globalCompositeOperation = 'source-over';
+    }
+    this.below?.(x, box.width, box.height);
+    x.fillStyle = x.strokeStyle = '#0f0';
     x.textBaseline = 'alphabetic';
     if (this.draw) return this.draw(x, box.width, box.height);
     for (const el of $$('[data-ink]', this.el)) {
@@ -141,21 +154,22 @@ class Words {
 
 const GLASS = `
 out vec4 o;
-uniform vec2 uRes,uSun,uClip; uniform float uPx,uMag,uOn; uniform vec4 uG[3],uForm,uTint,uInkAt; uniform float uR[3]; uniform vec3 uInkC,uGlow,uDeep; uniform sampler2D uBack,uInk;
+uniform vec2 uRes,uSun,uClip; uniform float uPx,uMag,uOn,uShade; uniform vec4 uG[3],uForm,uTint,uInkAt; uniform float uR[3]; uniform vec3 uInkC,uGlow,uDeep; uniform sampler2D uBack,uInk;
 float sdBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float gsd(vec2 p){float d=1e4;for(int i=0;i<3;i++)if(uG[i].z>.6)d=smin(d,sdBox(p-uG[i].xy,uG[i].zw,min(uR[i],min(uG[i].z,uG[i].w))),18.);return d;}
 float gh(vec2 p){ // how high the glass stands: a round edge, and a very slight swelling towards the middle
   float d=gsd(p);if(d>=0.)return 0.;
   float m=1e4;for(int i=0;i<3;i++)if(uG[i].z>.6)m=min(m==1e4?0.:m,min(uG[i].z,uG[i].w))+(m==1e4?min(uG[i].z,uG[i].w):0.);
-  float b=min(uForm.y,m),x=clamp(-d/b,0.,1.),e=pow(1.-pow(1.-x,2.4),1./2.4),j=1.-clamp(-d/m,0.,1.);
-  return min(uForm.x,b*1.25)*(e*(1.-uForm.z)+uForm.z*(1.-j*j));
+  float b=min(uForm.y,m),x=clamp(-d/b,0.,1.),e=pow(1.-pow(1.-x,2.4),1./2.4),j=0.;
+  for(int i=0;i<3;i++)if(uG[i].z>.6){vec2 k=(p-uG[i].xy)/uG[i].zw;j=max(j,max(0.,1.-k.x*k.x)*max(0.,1.-k.y*k.y));} // without a fold, or letters would break there
+  return min(uForm.x,b*1.25)*(e*(1.-uForm.z)+uForm.z*j);
 }
 vec3 back(vec2 p){return pow(texture(uBack,vec2(p.x/uRes.x,1.-p.y/uRes.y)).rgb,vec3(2.2));}
-vec4 under(vec2 p){ // the background, and how much of a letter stands here
+vec4 under(vec2 p){ // the background, the white plates on it, and how much of a letter stands here
   vec3 c=mix(back(p),uTint.rgb,uTint.a);vec2 q=(p-uInkAt.xy)/uInkAt.zw;
-  float a=uInkAt.z>0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.?texture(uInk,q).a:0.;
-  return vec4(mix(c,uInkC,a),a);
+  vec2 k=uInkAt.z>0.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.?texture(uInk,q).rg:vec2(0);
+  return vec4(mix(c*(1.-k.r)+vec3(.95)*k.r,uInkC,k.g),k.g);
 }
 float lamp(vec2 q,vec2 b,float s){vec2 d=abs(q)-b+s;return 1.-smoothstep(-s,s,length(max(d,0.))+min(max(d.x,d.y),0.)-s*.5);}
 void main(){
@@ -164,7 +178,7 @@ void main(){
   // beside the glass: its shadow, and the light it gathers on the far side
   float s1=gsd(p-sun*uForm.x*.55),sh=.34*exp(-max(s1,0.)*max(s1,0.)/(uForm.x*uForm.x*.9))+.16*exp(-max(d,0.)/3.5);
   float s2=gsd(p-sun*uForm.x*.85),lit=smoothstep(uForm.x*.34,-uForm.x*.62,s2)*exp(-max(d,0.)/(uForm.x*.42));
-  vec4 c=vec4(pow(uGlow*lit*.30,vec3(1./2.2))*.55,clamp(sh*(1.-lit*.8),0.,1.));
+  vec4 c=vec4(pow(uGlow*lit*.30,vec3(1./2.2))*.55,clamp(sh*(1.-lit*.8)*uShade,0.,1.));
   if(cov>0.){
     const float e=.7;vec3 n=normalize(vec3(gh(p-vec2(e,0))-gh(p+vec2(e,0)),gh(p-vec2(0,e))-gh(p+vec2(0,e)),2.*e));
     float h=gh(p),ct=n.z;vec2 m=vec2(0);float ws=1e-5;
@@ -198,14 +212,17 @@ class Lens {
   constructor(opt = {}) {
     const S = (hz, d) => new Spring(0, hz, d);
     this.parts = Array.from({ length: 3 }, () => ({ x: S(2.1, 0.78), y: S(2.1, 0.78), w: S(2.7, 0.6), h: S(2.7, 0.6), r: S(2.6, 1) }));
+    this.round = [false, false, false];
     this.on = new Spring(0, 3.4, 1);
     this.lift = new Spring(0, 3, 0.7);
-    Object.assign(this, { tall: 20, bevel: 15, dome: 0.1, mag: 1.05, tint: [1, 1, 1, 0], inkC: [1, 1, 1], ink: null, order: 0, clip: null }, opt);
+    Object.assign(this, { tall: 20, bevel: 15, dome: 0.1, mag: 1.05, shade: 1, tint: [1, 1, 1, 0], inkC: [1, 1, 1], ink: null, order: 0, clip: null }, opt);
     Glass.all.push(this);
   }
   /** Half the width and height around a middle. */
   put(x, y, w, h, r = Math.min(w, h), now, i = 0) {
-    const p = this.parts[i];
+    const p = this.parts[i],
+      round = (a) => a.r >= Math.min(a.w, a.h) - 0.5;
+    this.round[i] = round({ w, h, r }) && (now || round({ w: p.w.v, h: p.h.v, r: this.round[i] ? 1e3 : p.r.v })); // what is round stays round on its way
     [p.x.to, p.y.to, p.w.to, p.h.to, p.r.to] = [x, y, w, h, r];
     if (now) for (const k in p) p[k].jump(p[k].to);
   }
@@ -214,6 +231,12 @@ class Lens {
     const a = rect(Glass.stage),
       b = rect(el);
     this.put(b.left - a.left + b.width / 2, b.top - a.top + b.height / 2, b.width / 2 + pad, b.height / 2 + pad, r ?? (parseFloat(getComputedStyle(el).borderRadius) || 0) + pad, now, i);
+  }
+  /** How wide the round edge is; with `slim` never more than that part of a small piece, so that its words stay flat. */
+  get edge() {
+    const { w, h } = this.parts[0],
+      b = this.bevel * (1 + this.lift.v * 0.25);
+    return this.slim && !this.round[0] ? Math.min(b, this.slim * Math.max(1, Math.min(w.v, h.v))) : b;
   }
   get x() {
     return this.parts[0].x.v;
@@ -245,6 +268,7 @@ class Glass {
     this.sun = [0.42, 0.9];
     this.glow = [1, 1, 1];
     this.deep = [0, 0, 0];
+    this.shade = 1;
     this.scale = 2;
     everyFrame((t, dt) => Glass.all.forEach((l) => l.step(dt)));
   }
@@ -298,7 +322,7 @@ class Glass {
       l.parts.forEach((p, i) => {
         const a = [p.x.v, p.y.v, Math.max(0, p.w.v), Math.max(0, p.h.v)];
         G.set(a, i * 4);
-        R[i] = Math.max(0, p.r.v);
+        R[i] = l.round[i] ? 1e3 : Math.max(0, p.r.v);
         if (a[2] < 0.6 || a[3] < 0.6) return void (G[i * 4 + 2] = 0);
         box[0] = Math.min(box[0], a[0] - a[2] - m);
         box[1] = Math.min(box[1], a[1] - a[3] - m);
@@ -335,10 +359,11 @@ class Glass {
         uSun: this.sun,
         uMag: l.mag + l.lift.v * 0.05,
         uOn: clamp(l.on.v, 0, 1),
+        uShade: this.shade * l.shade,
         uClip: [top, end],
         uG: { list: 4, data: G },
         uR: { list: 1, data: R },
-        uForm: [tall, l.bevel * (1 + l.lift.v * 0.25), l.dome, 0],
+        uForm: [tall, l.edge, l.dome, 0],
         uTint: l.tint,
         uInkC: l.inkC,
         uGlow: this.glow,

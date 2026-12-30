@@ -1,5 +1,5 @@
 'use strict';
-/* global $, $$, ACTIVITY, DAYS, DIETS, FOODS, MEALS, PACES, Choice, Clock, Dial, Digits, Flow, Glass, Words, Lens, Scene, Spring, add, after, arrival, bring, brushed, change, clamp, clock, dateOf, day, dishesFor, ease, eaten, esc, everyFrame, feet, fmt, fromDish, gym, healthyKg, hold, kilo, left, lerp, lifts, live, lostSoFar, make, me, middleOf, move, nextMeal, one, past, plan, portion, pretend, putBack, read, rect, remove, running, sayDate, send, setDone, show, spot, startClock, startWorkout, still, sum, tween, twoLines, usual */
+/* global $, $$, ACTIVITY, DAYS, DIETS, FOODS, MEALS, PACES, Choice, Clock, Dial, Digits, Flow, Glass, Words, Lens, Scene, Spring, add, after, arrival, bend, bring, brushed, calm, change, clamp, clock, dateOf, day, dishesFor, ease, eaten, esc, everyFrame, feet, fmt, fromDish, gym, healthyKg, hold, kilo, left, lerp, lifts, live, lostSoFar, make, me, middleOf, move, nextMeal, one, past, plan, portion, pretend, putBack, read, rect, remove, running, sayDate, send, setDone, show, spot, startClock, startWorkout, still, sum, tween, twoLines, usual */
 // Molten: the screens. Glass lies on what is chosen, titanium does it, and the metal stays behind.
 
 const stage = $('#stage');
@@ -14,7 +14,7 @@ const scene = new Scene(stage),
 /* ---------- the pieces of glass ---------- */
 const main = new Lens({ order: 1, mag: 1.02 }), // on an answer, a number, a dish
   side = new Lens({ order: 2, tall: 15, bevel: 11, mag: 1.03 }), // on one of a few, side by side
-  tab = new Lens({ order: 5, tall: 10, bevel: 8, dome: 0.06, mag: 1 }), // in the bar at the bottom
+  tab = new Lens({ order: 5, tall: 10, bevel: 8, dome: 0.06, mag: 1, shade: 0.25 }), // in the bar at the bottom
   bead = new Lens({ order: 3, tall: 15, bevel: 15, dome: 0.4, mag: 1.2 }), // on a bar or a line
   many = Array.from({ length: 8 }, () => new Lens({ order: 1, mag: 1.02 })); // on every food that is added
 
@@ -464,28 +464,26 @@ bead.chart = new Words(chart, (x) => {
   if (!curve.length) return;
   x.lineWidth = 7;
   x.lineCap = x.lineJoin = 'round';
-  x.beginPath();
-  curve.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
-  x.stroke();
+  x.stroke(new Path2D(bend(curve)));
 });
+/** What was eaten on a day of each week, in the middle. */
+const weeks = () => Array.from({ length: 6 }, (_, i) => Math.round(past.kcal.slice(i * 7, i * 7 + 7).reduce((a, b) => a + b, 0) / 7));
 const LOOK = [
-  { list: () => past.trend, tag: (v) => `${one(v)} kg` },
-  { list: () => past.kcal.slice(0, -1), tag: (v) => fmt(v) },
+  { list: () => calm(past.trend), tag: () => `${one(past.kg[where])} kg` },
+  { list: weeks, tag: (v) => fmt(v) },
   { list: () => past.lift, tag: (v) => `${v} kg` },
 ];
 function graph(quick) {
   const l = LOOK[seen].list(),
     lost = lostSoFar(),
     up = past.lift[past.lift.length - 1] - past.lift[0],
-    mean = past.kcal.slice(-8, -1).reduce((a, b) => a + b, 0) / 7,
     d = arrival();
-  wasBig.set([`${one(lost)}`, fmt(mean), `${up}`][seen], quick);
+  wasBig.set([`${one(lost)}`, fmt(weeks()[5]), `${up}`][seen], quick);
   $('#wasWord').textContent = ['kg lighter in six weeks', 'calories a day this week', 'kg more on the barbell squat'][seen];
   $('#note').textContent = [d ? `${kilo(me.goalKg)} kg around ${sayDate(d)}` : 'You are at your goal weight', `Your target is ${fmt(plan().kcal)}`, `You started at ${past.lift[0]} kg`][seen];
-  $('#from').textContent = seen === 2 ? 'Workout 1' : sayDate(dateOf(0), { day: 'numeric', month: 'short' });
   const w = chart.clientWidth,
     h = chart.clientHeight,
-    all = seen === 1 ? [...l, plan().kcal] : l,
+    all = seen === 1 ? [...l, plan().kcal - 200, plan().kcal + 200] : l, // small differences stay small
     lo = Math.min(...all),
     hi = Math.max(...all),
     X = (i) => 34 + ((w - 68) * i) / (l.length - 1),
@@ -497,11 +495,12 @@ function graph(quick) {
   $('#aimLine').setAttribute('d', seen === 1 ? `M20 ${Y(plan().kcal).toFixed(1)}H${w - 20}` : '');
   tween('curve', quick || still.matches ? 0 : 0.7, (x) => {
     curve = to.map(([a, b], i) => [lerp(from[i][0], a, x), lerp(from[i][1], b, x)]);
-    $('#line').setAttribute('d', `M${curve.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}`);
+    $('#line').setAttribute('d', bend(curve));
     bead.chart.dirty = true;
     point(quick);
   });
 }
+const short = (i) => sayDate(dateOf(i), { day: 'numeric', month: 'short' });
 function point(now) {
   const l = LOOK[seen].list(),
     p = curve[clamp(where, 0, curve.length - 1)],
@@ -510,13 +509,14 @@ function point(now) {
     tag = $('#tag');
   if (!p) return;
   bead.put(b.left - a.left + p[0], b.top - a.top + p[1], 25, 25, 25, now);
-  $('#tag').innerHTML = `<b>${LOOK[seen].tag(l[where])}</b>${seen === 2 ? `Workout ${where + 1}` : where === DAYS - 1 ? 'Today' : sayDate(dateOf(where), { day: 'numeric', month: 'short' })}`;
+  $('#tag').innerHTML = `<b>${LOOK[seen].tag(l[where])}</b>${[() => (where === DAYS - 1 ? 'Today' : short(where)), () => (where === 5 ? 'This week' : `Week of ${short(where * 7)}`), () => `Workout ${where + 1}`][seen]()}`;
   const half2 = tag.offsetWidth / 2;
   tag.style.transform = `translate(${clamp(p[0] - half2, 20, b.width - half2 * 2 - 20).toFixed(1)}px,${Math.max(0, p[1] - 92).toFixed(1)}px)`;
   if (!dot) dot = chart.appendChild(make('<i id="dot"></i>'));
   dot.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;
 }
-let dot = null;
+let dot = null,
+  settle = 0;
 {
   let on = false;
   const to = (e) => {
@@ -731,7 +731,9 @@ const all = {
       bead.on.to = 1;
       graph(opt.jump);
       button('');
+      settle = Clock.t + 1.4;
     },
+    tick: (dt, t) => t < settle && point(true), // the bead stays on the line while the page glides in
     leave() {
       groups.what.show(false);
       side.on.to = 0;
@@ -763,7 +765,9 @@ const flow = new Flow(
       const el = flow.el(name),
         kids = [...el.children].filter((k) => !k.classList.contains('brand'));
       for (const k of kids) if (!k.classList.contains('dial')) k.style.opacity = k.style.transform = '';
+      el.hidden = false; // a hidden page would keep its old place
       el.scrollTop = 0;
+      $('#top').style.translate = '';
       coinOn = null;
       main.inkC = name === 'target' ? INK : [1, 1, 1];
       frame(name);
@@ -897,7 +901,11 @@ function stay() {
   laid(true);
   if (flow.live === 'progress') point(true);
 }
-for (const p of $$('.page')) p.addEventListener('scroll', stay, { passive: true });
+for (const p of $$('.page'))
+  p.addEventListener('scroll', () => {
+    $('#top').style.translate = `0 ${-p.scrollTop}px`; // the way back moves with the title
+    stay();
+  }, { passive: true });
 scene.onSize = () => {
   if (!flow.live || flow.moving) return;
   for (const k in groups) groups[k].ink.dirty = true;

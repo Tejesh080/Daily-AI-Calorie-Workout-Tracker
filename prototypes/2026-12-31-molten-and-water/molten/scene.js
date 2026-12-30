@@ -191,6 +191,7 @@ class Scene {
       this.tex = this.gl.texture();
       this.mirror = this.glass.gl.program(MIRROR);
       this.mirrorTex = this.glass.gl.texture();
+      this.glass.shade = 0.7;
       this.sharp = new Sharpness([[0.5, 1.5], [0.7, 2], [0.85, 2.5], [1, 3]], devicePixelRatio >= 1.5 ? 2 : 1, () => this.size());
       for (const c of [this.gl.canvas, this.glass.gl.canvas]) c.addEventListener('webglcontextlost', () => stage.classList.add('flat'));
     } else stage.classList.add('flat');

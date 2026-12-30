@@ -17,9 +17,11 @@ const FLOOR = {
   food: ['#9fdf6a', '#ffd95a', '#52d3a8'],
   target: ['#8fd8f2', '#bfe6ee', '#a9c4ff'],
   home: ['#3fcbdc', '#6fb9ff', '#86e3c0'],
-  meals: ['#7fdc7c', '#ffdc62', '#41d0b2'],
-  add: ['#ffb75a', '#ff9583', '#ffd76e'],
+  eaten: ['#ffd95e', '#ffe795', '#ffbe5c'],
+  meals: ['#7fdc7c', '#e2ec62', '#41d0b2'],
+  add: ['#ffa765', '#ff8f84', '#ffcf6e'],
   train: ['#ff94a4', '#c79bff', '#ffb377'],
+  done: ['#ffcb5e', '#ff9fa6', '#ffe28a'],
   progress: ['#a99bff', '#6fb8ff', '#ef9fe0'],
 };
 const floorOf = (name) => FLOOR[name].map(rgb);
@@ -46,9 +48,17 @@ const SOFT = `
 in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uStep;
 void main(){vec3 c=texture(uTex,vUv).rgb*.28;c+=(texture(uTex,vUv+uStep*1.4).rgb+texture(uTex,vUv-uStep*1.4).rgb)*.26+(texture(uTex,vUv+uStep*3.3).rgb+texture(uTex,vUv-uStep*3.3).rgb)*.10;o=vec4(c,1.);}`;
 const NET = `
-layout(location=0) in vec2 aP; uniform sampler2D uWave; uniform vec2 uHalf; uniform float uDeep; out vec2 vO,vN;
+layout(location=0) in vec2 aP; uniform sampler2D uWave; uniform vec2 uHalf; uniform float uDeep; uniform vec4 uGl[4],uGlass[4]; out vec2 vO,vN;
+float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float high(vec2 p){ // the glass above this place: how thick it is
+  float h=0.;for(int i=0;i<4;i++){if(uGlass[i].w<=0.)continue;float d=box(p-uGl[i].xy,uGl[i].zw,uGlass[i].x);if(d>=0.)continue;
+    float x=clamp(-d/uGlass[i].y,0.,1.);vec2 k=(p-uGl[i].xy)/uGl[i].zw;h=max(h,uGlass[i].w*uGlass[i].z*(pow(1.-pow(1.-x,2.4),1./2.4)*.86+.14*(1.-k.x*k.x)*(1.-k.y*k.y)));}
+  return h;
+}
 void main(){
   vec2 uv=aP*1.2-.1;vec2 p=(uv*2.-1.)*uHalf,q=p-textureLod(uWave,uv,0.).xy*uDeep;
+  const float e=.012;vec2 k=p-vec2(.035,-.085); // the sun stands a little to the side
+  q+=vec2(high(k+vec2(e,0))-high(k-vec2(e,0)),high(k+vec2(0,e))-high(k-vec2(0,e)))/(2.*e)*.13;
   vO=p;vN=q;gl_Position=vec4(q/uHalf,0,1);
 }`;
 const NET_FS = `
@@ -59,7 +69,7 @@ void main(){ // as bright as the light was pressed together on its way down
 }`;
 const POOL = `
 in vec2 vUv; out vec4 o;
-uniform vec2 uRes,uHalf,uFrom,uWordAt; uniform float uS,uGo,uDeep,uSun,uWordOn; uniform vec3 uA[3],uB[3],uInk; uniform sampler2D uWave,uLight,uWord; uniform vec4 uTile[12]; uniform float uTileR[12],uTileH;
+uniform vec2 uRes,uHalf,uFrom; uniform float uS,uGo,uDeep,uSun,uNet,uWordOn,uWordOut; uniform vec3 uA[3],uB[3],uInk; uniform sampler2D uWave,uLight,uWord; uniform vec4 uTile[16]; uniform float uTileR[16],uTileO[16],uTileH;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float sdBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 vec3 hues(vec3 c[3],vec2 p){ // three dyes that never quite mix
@@ -83,13 +93,16 @@ void main(){
   l=l/(1.+max(l-1.4,0.)*.42);
   // things that float shade the floor; the waves bend their shadows too
   float sh=1.;
-  for(int i=0;i<12;i++){vec4 b=uTile[i];if(b.w<=0.)continue;
-    vec2 k=q-b.xy-vec2(.06,-.15)*uTileH;float s=sdBox(k,b.zw,min(uTileR[i],min(b.z,b.w)));sh*=1.-.62*smoothstep(.07,-.10,s);}
-  vec3 lit=c*(.70+uSun*.34*l*sh)-c*(1.-sh)*.10;
-  lit+=vec3(1.,.97,.88)*pow(max(l-1.15,0.),vec3(1.2))*.085*sh*uSun;
+  for(int i=0;i<16;i++){vec4 b=uTile[i];if(uTileO[i]<=0.)break;
+    vec2 k=q-b.xy-vec2(.05,-.125)*uTileH;float s=sdBox(k,b.zw,min(uTileR[i],min(b.z,b.w)));sh*=1.-uTileO[i]*.86*smoothstep(.055,-.075,s);}
+  // less light makes a dyed floor deeper in colour, not grey
+  vec3 b=1.04-uNet+uSun*uNet*l*sh-(1.-sh)*.15,low=max(1.-b,0.);
+  float warm=clamp((c.r-c.b)*1.3,0.,1.); // and yellow turns towards orange there, not towards olive
+  vec3 lit=pow(c,1.+low*1.15*mix(vec3(1),vec3(.4,1.3,1.),warm))*(1.-low*mix(.42,.12,warm)+max(b-1.,0.));
+  lit+=vec3(1.,.97,.88)*pow(max(l-1.15,0.),vec3(1.2))*.25*uNet*sh*uSun;
   // letters on the floor of the pool
   if(uWordOn>0.){vec2 k=vec2(q.x*uRes.y/uRes.x/4.+.5,.5-q.y/4.);vec2 e=g*.0035;
-    vec3 a=vec3(texture(uWord,k+e).a,texture(uWord,k).a,texture(uWord,k-e).a)*uWordOn;
+    vec3 a=vec3(texture(uWord,k+e).a,texture(uWord,k).a,texture(uWord,k-e).a)*uWordOn*(1.-t*uWordOut);
     lit=mix(lit,uInk*(.55+.9*l*uSun*.5),a);}
   // the surface itself: a soft sheen on the slopes that look at the sky, and small sparks of the sun
   float up=dot(g,normalize(vec2(-.5,.86)));
@@ -121,7 +134,7 @@ class Scene {
     this.stage = stage;
     this.skin = new Skin(1.35, 1.5);
     const S = (v, hz, d) => new Spring(v, hz, d);
-    Object.assign(this, { s: 2, go: 1, from: [0, 0], turn: S(0, 1.1, 1), pace: S(1, 0.5, 1), amp: 1, sun: 1, word: 0, drift: 0, wander: 0, tiles: [], deep: 0.56, fine: 2.2, tileH: 1 });
+    Object.assign(this, { s: 2, go: 1, from: [0, 0], turn: S(0, 1.1, 1), pace: S(1, 0.5, 1), amp: 1, sun: 1, bright: 0.34, word: 0, away: 0, drift: 0, wander: 0, tiles: [], deep: 0.56, fine: 2.2, tileH: 1 });
     this.a = this.b = floorOf('launch');
     this.name = 'launch';
     const gl = (this.gl = new GL($('#back'), { alpha: false }));
@@ -149,6 +162,7 @@ class Scene {
       gl.g.texImage2D(gl.g.TEXTURE_2D, 0, gl.g.RGBA, 1, 1, 0, gl.g.RGBA, gl.g.UNSIGNED_BYTE, new Uint8Array(4));
       this.glass.glow = [1, 0.98, 0.93];
       this.glass.sun = [0.38, 0.92];
+      this.glass.shade = 0.55;
       this.mesh();
       this.sharp = new Sharpness([[0.5, 1.5], [0.75, 2], [1, 2.5], [1.25, 3]], devicePixelRatio >= 1.5 ? 2 : 1, () => this.size());
       for (const c of [this.gl.canvas, this.glass.gl.canvas]) c.addEventListener('webglcontextlost', () => stage.classList.add('flat'));
@@ -234,7 +248,7 @@ class Scene {
   }
   light(c) {
     const d = this.turn.v + this.drift;
-    return Math.abs(d) < 0.05 ? c : c.map((v) => turned(v, d));
+    return Math.abs(d) < 0.05 ? c : c.map((v) => turned(v, v[0] > v[1] && v[2] < v[1] * 0.45 ? Math.min(d, 2) : d)); // yellow never becomes green
   }
   touch(x, y, dx, dy, far = 0.05, light = 1) {
     this.skin.pull(x / this.w, y / this.h, dx / this.h, dy / this.h, far * 1.5, 0);
@@ -248,6 +262,15 @@ class Scene {
     this.wander += dt;
     this.drift = still.matches ? 0 : 12 * Math.sin(this.wander * 0.33) + 5 * Math.sin(this.wander * 0.8);
     this.skin.step(dt);
+  }
+  /** How far the water stands up at a place on the screen, and how it leans there. */
+  swell(x, y) {
+    const { W, H, data, busy } = this.skin;
+    if (busy <= 0) return [0, 0];
+    const i = clamp(Math.round((x / this.w) * W - 0.5), 1, W - 2),
+      j = clamp(Math.round((1 - y / this.h) * H - 0.5), 1, H - 2),
+      z = (a, b) => data[(b * W + a) * 4 + 2];
+    return [(z(i, j) + z(i - 1, j) + z(i + 1, j) + z(i, j - 1) + z(i, j + 1)) / 5, z(i + 1, j) - z(i - 1, j)];
   }
   /** The name, printed on the floor of the pool. */
   print(draw) {
@@ -281,7 +304,19 @@ class Scene {
       g.clear(g.COLOR_BUFFER_BIT);
       g.enable(g.BLEND);
       g.blendFunc(g.ONE, g.ONE);
-      this.net.use({ uHalf: half, uDeep: this.deep, uWave: { tex: this.waveT.tex, unit: 0 } });
+      const at = new Float32Array(16),
+        form = new Float32Array(16),
+        u = this.unit;
+      Glass.all
+        .filter((k) => k.on.v > 0.02 && k.parts[0].w.v > 1 && (!k.clip || (k.y > k.clip[0] && k.y < k.clip[1])))
+        .slice(0, 4)
+        .forEach((k, i) => {
+          const { w, h, r } = k.parts[0],
+            [a, b] = [Math.max(1, w.v), Math.max(1, h.v)];
+          at.set([...this.world(k.x, k.y), a / u, b / u], i * 4);
+          form.set([Math.min(k.round[0] ? 1e3 : r.v, a, b) / u, Math.min(k.edge, a, b) / u, (Math.min(k.tall, Math.min(k.edge, a, b) * 1.25) * (1 + k.lift.v * 0.5)) / u, Math.min(1, k.on.v)], i * 4);
+        });
+      this.net.use({ uHalf: half, uDeep: this.deep, uWave: { tex: this.waveT.tex, unit: 0 }, uGl: { list: 4, data: at }, uGlass: { list: 4, data: form } });
       g.bindVertexArray(this.vao);
       g.drawElements(g.TRIANGLES, this.count, g.UNSIGNED_INT, 0);
       g.bindVertexArray(null);
@@ -292,12 +327,14 @@ class Scene {
         gl.quad();
       }
       gl.into(null);
-      const box = new Float32Array(48),
-        r = new Float32Array(12);
-      this.tiles.slice(0, 12).forEach(([x, y, w, h, q], i) => {
+      const box = new Float32Array(64),
+        r = new Float32Array(16),
+        o = new Float32Array(16);
+      this.tiles.slice(0, 16).forEach(([x, y, w, h, q, a = 1], i) => {
         const [X, Y] = this.world(x, y);
         box.set([X, Y, w / this.unit, h / this.unit], i * 4);
         r[i] = q / this.unit;
+        o[i] = a;
       });
       this.pool.use({
         uRes: [gl.canvas.width, gl.canvas.height],
@@ -307,12 +344,15 @@ class Scene {
         uGo: this.go,
         uDeep: this.deep,
         uSun: this.sun,
+        uNet: this.bright,
         uWordOn: this.word,
+        uWordOut: this.away,
         uInk: [0.006, 0.02, 0.07],
         uA: { list: 3, data: f(this.a) },
         uB: { list: 3, data: f(this.light(this.b)) },
         uTile: { list: 4, data: box },
         uTileR: { list: 1, data: r },
+        uTileO: { list: 1, data: o },
         uTileH: this.tileH,
         uWave: { tex: this.waveT.tex, unit: 0 },
         uLight: { tex: this.lightT.tex, unit: 1 },

@@ -149,6 +149,7 @@ class Choice {
     this.mark();
   }
   mark() {
+    this.ink.dirty = true;
     this.items.forEach((b, j) => {
       b.setAttribute(this.role === 'tab' ? 'aria-selected' : 'aria-checked', String(j === this.i));
       b.tabIndex = j === Math.max(0, this.i) ? 0 : -1;
@@ -161,7 +162,7 @@ class Choice {
     this.mark();
     if (this.live && !same) {
       // the first piece of glass falls on the answer where it was touched, and spreads
-      if (first && this.lens) {
+      if (first && this.lens && this.lens.on.v < 0.5) {
         const [x, y] = at || middleOf(this.items[i]);
         this.lens.put(x, y, 7, 7, 7, true);
         this.lens.on.jump(1);
@@ -279,6 +280,29 @@ class Dial {
 }
 const smoothTo = (x) => ((x = clamp(x, 0, 1)), x * x * (3 - 2 * x));
 
+/* ---------- a line ---------- */
+/** Every value becomes the middle of the days around it. */
+const calm = (list, far = 5) =>
+  list.map((_, i) => {
+    let v = 0,
+      n = 0;
+    for (let k = Math.max(0, i - far); k <= Math.min(list.length - 1, i + far); k++) {
+      const q = Math.exp(-(((k - i) / far) ** 2) * 2.8);
+      v += list[k] * q;
+      n += q;
+    }
+    return v / n;
+  });
+/** One smooth line through all points. */
+const bend = (p) => {
+  const f = (v) => v.map((n) => n.toFixed(1)).join(' ');
+  let d = `M${f(p[0])}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const [a, b, c, e] = [p[Math.max(0, i - 1)], p[i], p[i + 1], p[Math.min(p.length - 1, i + 2)]];
+    d += `C${f([b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6])} ${f([c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6])} ${f(c)}`;
+  }
+  return d;
+};
 /** Tells what to do on a tap, and again and again while a finger stays down. */
 function hold(button, f) {
   let n = 0;
