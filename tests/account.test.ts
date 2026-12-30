@@ -706,6 +706,16 @@ describe('two people on one phone', () => {
     await p.account.signIn();
     expect([p.app.S.prefs.mine?.map((m) => m.n), p.app.S.prefs.out, p.app.S.prefs.notes]).toEqual([['Push day'], ['egg'], { bench: 'Elbows in' }]);
   });
+  it('give back the lines typed that waited, in the typed workout the log has for that day by then', async () => {
+    const lifted = (k: string) => ({ id: '2026-12-22-line-0', day: 'own', date: '2026-12-22', ex: { [k]: [{ kg: 40, r: 8, ok: 1 as const }] }, name: k, plan: [[k, 1, '8-12', 90] as [string, number, string, number]], t0: 1, done: 1 as const });
+    const p = await mumSignsIn('aside', true, (s) => (s.lifts['2026-12-22-line-0'] = lifted('bench')));
+    await p.account.signOut(true);
+    p.app.S.profile = profile; // started without an account
+    p.app.S.lifts['2026-12-22-line-0'] = lifted('squat');
+    nowIs(user);
+    await p.account.signIn();
+    expect(Object.keys(p.app.S.lifts['2026-12-22-line-0'].ex).sort()).toEqual(['bench', 'squat']);
+  });
   it('have what came back saved before the copy that waited is let go', async () => {
     const p = await mumSignsIn('aside', true);
     await p.account.signOut(true);

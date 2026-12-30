@@ -1,6 +1,6 @@
 import { defaultState, type State } from '../state';
 import { MAX_ID, copyOf, hash } from '../util';
-import { applyRecord, holdsParts, mergeFirst, mergeRecord, recKey, toRecords, type Kind, type Op, type Rec, type RecData } from './records';
+import { applyRecord, holdsParts, mergeFirst, mergeRecord, recKey, sharedId, toRecords, type Kind, type Op, type Rec, type RecData } from './records';
 
 // Phone-side sync. Local changes are found by comparing the save with what was last synced
 // (a small hash per record), queued in an outbox, pushed in batches, and only removed from the
@@ -68,8 +68,6 @@ const fits = (data: RecData, json: string) => json.length * 6 < MAX_ROOM || room
  * database takes neither, in a value or in a name, and refuses everything sent beside it.
  */
 const sound = (json: string) => (/\\u(?:0000|d)/.test(json) ? json.replace(/\\(?:u0000|ud[89a-f]..|[^])/g, (m) => (/^.u(?:0000|d)/.test(m) ? '' : m)) : json);
-/** Records named after a day or a setting, which every phone can have made for itself, rather than by an id of their own. */
-const SHARED_ID = new Set<Kind>(['profile', 'day', 'weight', 'prep', 'shop']);
 
 const isObj = (x: unknown): x is RecData => !!x && typeof x === 'object';
 /** The same value with the names of every object in one order. */
@@ -169,7 +167,7 @@ export class SyncEngine {
     const base = this.meta.base;
     this.held = [];
     for (const [key, rec] of recs) {
-      if (known && (!(key in base) || SHARED_ID.has(rec.kind))) continue;
+      if (known && (!(key in base) || sharedId(rec.kind, rec.id))) continue;
       const json = text(rec.data);
       // Nobody has filled in the form on this phone, so these are nobody's targets and settings. In an account made here
       // they would take the place of the real ones, as soon as the phone that has those signs in.
@@ -278,14 +276,17 @@ export class SyncEngine {
         this.capture(first);
         // Made here and deleted by another phone: it did arrive, whatever this phone heard of it. Not so for what is named
         // after a day, which every phone can have made for itself.
-        const dead = new Set(theirs.filter((r) => r.deleted && !SHARED_ID.has(r.kind)).map((r) => recKey(r.kind, r.id)));
+        const dead = new Set(theirs.filter((r) => r.deleted && !sharedId(r.kind, r.id)).map((r) => recKey(r.kind, r.id)));
         this.meta.outbox = this.meta.outbox.filter((o) => !(o.fresh && !o.again && dead.has(recKey(o.kind, o.id))));
         const pending = new Set(this.meta.outbox.map((o) => recKey(o.kind, o.id)));
         // A first download that broke off goes on: what it had brought already is not the phone's own (there is a copy of
         // it), so what another phone has taken away since goes here too. Both lists are made before either is applied.
-        const known = (r: PulledRow) => first && !!this.meta.copies?.[recKey(r.kind, r.id)];
+        // A typed workout is put together only while both sides have it: deleted on one, it stays deleted.
+        const lifts = this.getState().lifts,
+          parted = (r: PulledRow) => holdsParts(r.kind, r.id) && (r.kind !== 'session' || (!r.deleted && !!lifts[r.id]));
+        const known = (r: PulledRow) => first && parted(r) && !!this.meta.copies?.[recKey(r.kind, r.id)];
         const plain = theirs.filter((r) => !pending.has(recKey(r.kind, r.id)) && !known(r)),
-          together = theirs.filter((r) => holdsParts(r.kind, r.id) && (pending.has(recKey(r.kind, r.id)) || known(r)));
+          together = theirs.filter((r) => parted(r) && (pending.has(recKey(r.kind, r.id)) || known(r)));
         this.applyRows(plain, first);
         this.putTogether(together, first);
       }
@@ -348,7 +349,7 @@ export class SyncEngine {
    * it ever signed in. A day that only came from the account, in an earlier part of the same download, does go.
    */
   private aboutHere(rows: PulledRow[]): PulledRow[] {
-    const shared = (r: PulledRow) => r.deleted && SHARED_ID.has(r.kind);
+    const shared = (r: PulledRow) => r.deleted && sharedId(r.kind, r.id);
     if (!rows.some(shared)) return rows;
     const recs = toRecords(this.getState()),
       base = this.meta.base;

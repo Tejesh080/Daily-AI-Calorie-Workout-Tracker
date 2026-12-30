@@ -9,6 +9,7 @@ standIn();
 const app = await import('../src/app');
 await import('../src/views/train');
 const { logLine, readLine } = await import('../src/setline');
+const { ownName, removeExercise } = await import('../src/session');
 
 const profile = { sex: 'm' as const, age: 30, heightCm: 175, startKg: 80, goalKg: 72, activity: 1.375, pace: 0.5 };
 const D = '2026-12-22';
@@ -66,6 +67,156 @@ describe('a workout on each of two phones on the same day', () => {
     typed(b, 'squat 60 3x5');
     await send(a, b);
     expect(Object.values(a.s.lifts).map((x) => Object.keys(x.ex))).toEqual([['bench', 'squat']]);
+  });
+});
+
+describe('the typed workout of a day, added to on two phones', () => {
+  /** Each finished workout of a phone as how many sets it has of each exercise. */
+  const sets = (p: Phone) => Object.values(p.s.lifts).filter((x) => x.done).map((x) => Object.fromEntries(Object.entries(x.ex).map(([k, r]) => [k, r.length])));
+  const bothHave = (a: Phone, b: Phone, n: Record<string, number>) => expect([sets(a), sets(b)]).toEqual([[n], [n]]);
+  /** Two phones that both have the day's typed workout with one line in it. */
+  async function begun() {
+    const t = await two();
+    typed(t.a, 'bench 40 3x8');
+    await send(t.a, t.b);
+    return t;
+  }
+
+  it('keeps the line each of them added, and names every exercise', async () => {
+    const { a, b } = await begun();
+    typed(a, 'squat 60 3x5');
+    typed(b, 'deadlift 80 2x5');
+    await send(a, b);
+    bothHave(a, b, { bench: 3, squat: 3, deadlift: 2 });
+    for (const p of [a, b]) {
+      app.setState(p.s);
+      const [w] = Object.values(p.s.lifts);
+      expect(w.plan!.map((x) => [x[0], x[1]]).sort()).toEqual([['bench', 3], ['deadlift', 2], ['squat', 3]]);
+      expect(w.name).toBe(ownName(w.plan!));
+    }
+  });
+
+  it('counts a line typed on both once', async () => {
+    const { a, b } = await begun();
+    typed(a, 'squat 60 3x5');
+    typed(b, 'squat 60 3x5');
+    typed(b, 'deadlift 80 2x5');
+    await send(a, b);
+    bothHave(a, b, { bench: 3, squat: 3, deadlift: 2 });
+  });
+
+  it('is one workout also when each of them started it, with a line typed on both once', async () => {
+    const { a, b } = await two();
+    typed(a, 'bench 40 3x8');
+    typed(b, 'bench 40 3x8');
+    typed(b, 'squat 60 3x5');
+    await send(a, b);
+    bothHave(a, b, { bench: 3, squat: 3 });
+  });
+
+  it('counts a line as often as the phone that typed it most often', async () => {
+    const { a, b } = await two();
+    typed(a, 'bench 40 3x8');
+    typed(a, 'bench 40 3x8');
+    typed(b, 'bench 40 3x8');
+    await send(a, b);
+    bothHave(a, b, { bench: 6 });
+  });
+
+  it('keeps two different lines of one exercise, also when one says a part of the other', async () => {
+    const { a, b } = await begun();
+    typed(a, 'squat 60 3x5');
+    typed(b, 'squat 60 1x5');
+    await send(a, b);
+    bothHave(a, b, { bench: 3, squat: 4 });
+  });
+
+  it('doubles nothing after an answer that got lost', async () => {
+    const { server, a, b } = await begun();
+    typed(a, 'squat 60 3x5');
+    const push = server.push.bind(server);
+    let lose = true;
+    server.push = async (ops) => {
+      const r = await push(ops);
+      if (lose) {
+        lose = false;
+        throw new Error('the answer got lost');
+      }
+      return r;
+    };
+    await expect(a.engine.sync()).rejects.toThrow();
+    await b.engine.sync();
+    typed(b, 'deadlift 80 2x5');
+    await b.engine.sync();
+    typed(a, 'bench 50 1x5');
+    await send(a, b);
+    bothHave(a, b, { bench: 4, squat: 3, deadlift: 2 });
+  });
+
+  it('takes back only its own line with Undo, also after the other phone\'s came in', async () => {
+    const { a, b } = await begun();
+    typed(b, 'squat 60 3x5');
+    await b.engine.sync();
+    const mine = typed(a, 'deadlift 80 2x5');
+    await a.engine.sync();
+    app.setState(a.s);
+    mine.undo();
+    await send(a, b);
+    bothHave(a, b, { bench: 3, squat: 3 });
+  });
+
+  it('keeps an exercise taken out on one phone taken out', async () => {
+    const { a, b } = await begun();
+    typed(a, 'squat 60 3x5');
+    await send(a, b);
+    app.setState(a.s);
+    removeExercise(Object.values(a.s.lifts)[0], 'bench');
+    typed(b, 'deadlift 80 2x5');
+    await send(a, b);
+    bothHave(a, b, { squat: 3, deadlift: 2 });
+  });
+
+  it('keeps one typed on a phone that never saw the one the other phone deleted', async () => {
+    const { a, b } = await two();
+    typed(b, 'squat 60 3x5');
+    typed(a, 'bench 40 3x8');
+    await a.engine.sync();
+    delete a.s.lifts[Object.keys(a.s.lifts)[0]];
+    await a.engine.sync();
+    await b.engine.sync();
+    await a.engine.sync();
+    bothHave(a, b, { squat: 3 });
+  });
+
+  it('takes in what a phone had typed before it first signed in', async () => {
+    const { server, a } = await two();
+    typed(a, 'bench 40 3x8');
+    await a.engine.sync();
+    const b = phone(server);
+    typed(b, 'bench 40 3x8');
+    typed(b, 'squat 60 3x5');
+    await b.engine.sync();
+    await a.engine.sync();
+    bothHave(a, b, { bench: 3, squat: 3 });
+  });
+
+  it('puts together one typed before sets said which line they came from', async () => {
+    const set = { kg: 40, r: 8, ok: 1 as const };
+    const { a, b } = await two((s) => {
+      s.lifts[`${D}-line`] = { id: `${D}-line`, day: 'own', date: D, ex: { bench: [{ ...set }, { ...set }, { ...set }] }, name: 'Bench press', plan: [['bench', 3, '8-12', 90]], t0: 1, done: 1 };
+    });
+    typed(a, 'squat 60 3x5');
+    typed(b, 'deadlift 80 2x5');
+    await send(a, b);
+    bothHave(a, b, { bench: 3, squat: 3, deadlift: 2 });
+  });
+
+  it('does not write over one that was moved to another day', () => {
+    const p = phone(new FakeServer());
+    typed(p, 'bench 40 3x8');
+    Object.values(p.s.lifts)[0].date = '2026-12-21';
+    typed(p, 'squat 60 3x5');
+    expect(Object.values(p.s.lifts).map((x) => [x.date, Object.keys(x.ex)])).toEqual([['2026-12-21', ['bench']], [D, ['squat']]]);
   });
 });
 

@@ -53,7 +53,8 @@ export interface Fav {
 /** st: steps counted or typed for the day. typed: they were typed, so the phone's count leaves them. steps: the old yes or no tick from before counts existed. w: water in ml. */
 export interface DayLog { e: Entry[]; st?: number; typed?: 1; steps?: 0 | 1; w?: number; hide?: Partial<Record<Slot, 1>> }
 /** rir: reps the person could still have done (0 to 3, 3 meaning 3 or more), asked after a set is ticked; optional. */
-export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: number }
+/** id: on a set from a typed line, the line it came from, the same on every phone (src/setline.ts). */
+export interface SetRow { kg: number | ''; r: number | ''; ok: 0 | 1; rir?: number; id?: string }
 /** plan: this workout's own exercises as [exercise, sets, reps, rest seconds], given when the workout starts so
  * later programme edits never change it, and replaced when an exercise is swapped, added or removed mid-workout.
  * name, min: another activity (day "other"): what it was and for how many minutes. */
