@@ -8,7 +8,7 @@ import { noteError } from '../crash';
 import { inProgress, prune } from '../logic';
 import { timeLimit, today } from '../util';
 import { SyncEngine, emptyMeta, hashData, type SyncMeta } from './engine';
-import { applyRecord, recKey, recName, toRecords, mergeRecord } from './records';
+import { applyRecord, holdsParts, recKey, recName, toRecords, mergeRecord } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
 import { dropAside, loadAside, loadBackup, loadMeta, saveAside, saveBackup, saveMeta } from './store';
@@ -283,6 +283,8 @@ async function bringBack(user: string, m: SyncMeta): Promise<SyncMeta> {
       if (!own) applyRecord(S, op.kind, op.id, op.data);
       // This log's settings stay; the workouts saved and the foods left out that waited go beside its own.
       else if (key === recKey('profile', 'prefs')) applyRecord(S, 'profile', 'prefs', mergeRecord('profile', undefined, own.data, op.data));
+      // So do the lines typed for a day, in the one workout that day has.
+      else if (op.kind === 'session' && holdsParts(op.kind, op.id)) applyRecord(S, op.kind, op.id, mergeRecord(op.kind, undefined, own.data, op.data));
     }
   }
   const saved = await flushSave();

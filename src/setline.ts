@@ -99,15 +99,21 @@ export function onTheWay(text: string): { name: string; says: string } | null {
 export const rowsOf = (l: Line): SetRow[] => l.reps.map((r): SetRow => ({ kg: l.kg, r, ok: 1 }));
 /** The workout that holds what was typed for a day, with this line in it, and where its sets begin. Nothing is kept yet. */
 function withLine(l: Line, d: string, now: number): { s: Session; k: string; from: number } {
-  // A new one has an id of its own: two phones that had not seen each other's both called theirs by the day, and only one stayed.
+  // The first one typed for a day is called the same on every phone, so that two phones make one workout of it
+  // (mergeRecord()). One of that name that was moved to another day keeps it, and the new one gets a name of its own.
   const kept = Object.values(S.lifts).filter((x) => x.date === d && x.id.startsWith(`${d}-line`)).sort((a, b) => a.t0 - b.t0)[0],
-    id = kept?.id ?? `${d}-line-${uid()}`,
+    first = `${d}-line-0`,
+    id = kept?.id ?? (S.lifts[first] ? `${d}-line-${uid()}` : first),
     k = typedExercise(exOf(l.k).n) ?? l.k,
     [, , range, rest] = newRow(k, exOf(k).n),
     // For an earlier day nobody knows when it was: noon, as for a workout typed in later (finishSession()).
     s: Session = kept ? copyOf(kept) : { id, day: 'own', date: d, ex: {}, name: '', plan: [], t0: d === today() ? now : parseDate(d).getTime() + 12 * 3600e3, done: 1 },
-    from = s.ex[k]?.length ?? 0;
-  s.ex[k] = [...(s.ex[k] ?? []), ...rowsOf(l)];
+    had = s.ex[k] ?? [],
+    from = had.length,
+    // Which line these sets are, the same on any phone: what it says, and how often it has been typed in this workout.
+    tag = `${l.kg}x${l.reps.join('.')}#`,
+    nth = 1 + Math.max(0, ...had.map((r) => (r.id?.startsWith(tag) ? parseInt(r.id.slice(tag.length), 10) : 0)));
+  s.ex[k] = [...had, ...rowsOf(l).map((r, i) => ({ ...r, id: `${tag}${nth}.${i}` }))];
   if (!s.plan!.some((x) => x[0] === k)) s.plan!.push([k, 1, range, rest]);
   s.plan = s.plan!.map((x): Prescription => (x[0] === k ? [k, Math.min(20, s.ex[k].length), x[2], x[3]] : x));
   s.name = ownName(s.plan);
@@ -124,8 +130,23 @@ export function oddLine(l: Line, d = today()): ReturnType<typeof oddSet> {
 }
 /** Logs it on a day: what was typed there goes together into one workout. Returns how to take it back. */
 export function logLine(l: Line, d = today(), now = Date.now()): { s: Session; undo: () => void } {
-  const { s } = withLine(l, d, now),
+  const { s, k, from } = withLine(l, d, now),
     was = S.lifts[s.id];
   S.lifts[s.id] = s;
-  return { s, undo: () => void (was ? (S.lifts[s.id] = was) : delete S.lifts[s.id]) };
+  const undo = () => {
+    if (S.lifts[s.id] === s) return void (was ? (S.lifts[s.id] = was) : delete S.lifts[s.id]);
+    // Another phone's lines have come into it since (mergeRecord()), and they stay: only this line's sets go.
+    takeBack(s.id, k, new Set(s.ex[k].slice(from).map((r) => r.id)));
+  };
+  return { s, undo };
+}
+/** Takes sets out of a workout. An exercise with none left goes, and a workout with no exercise left goes with it. */
+function takeBack(id: string, k: string, sets: Set<string | undefined>): void {
+  const w = S.lifts[id];
+  if (!w?.ex[k]) return;
+  w.ex[k] = w.ex[k].filter((r) => !sets.has(r.id));
+  if (!w.ex[k].length) delete w.ex[k];
+  if (!Object.keys(w.ex).length) return void delete S.lifts[id];
+  w.plan = w.plan?.filter((x) => w.ex[x[0]]).map((x): Prescription => (x[0] === k ? [k, Math.min(20, w.ex[k].length), x[2], x[3]] : x));
+  w.name = ownName(w.plan ?? []);
 }
