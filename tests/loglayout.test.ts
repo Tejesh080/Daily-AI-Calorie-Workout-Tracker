@@ -9,7 +9,7 @@ import type { Food } from '../src/foods';
 // Opening a sheet draws into the page, which a test has none of.
 vi.mock('../src/app', async (orig) => {
   const m = await orig<Record<string, unknown>>();
-  return new Proxy(m, { get: (t, k) => (k === 'openSheet' ? () => {} : t[k as string]) });
+  return new Proxy(m, { get: (t, k) => (k === 'openSheet' || k === 'renderSheet' ? () => {} : t[k as string]) });
 });
 
 // The food views register page listeners when loaded, so give them a page to register on.
@@ -89,6 +89,15 @@ describe('the log sheet', () => {
     expect(mod.foodSheet().body).not.toContain('aria-label="Day"');
     mod.openLog('b', y); // another day: the days always stand there
     expect(open()).toBe('true');
+    // There the button is at the end of the sheet and the days at its top: every tap goes up to them, not every second one.
+    const sheet = { scrollTop: 0 };
+    const found = vi.spyOn(document, 'querySelector').mockImplementation((q: string) => (q === '.sheet-b' ? (sheet as never) : null));
+    for (const n of [1, 2]) {
+      sheet.scrollTop = 400;
+      tap('fwhen');
+      expect(sheet.scrollTop, `tap ${n}`).toBe(0);
+    }
+    found.mockRestore();
   });
   it('says on its button how many calories go into the log, and where to on another day than today', () => {
     S.myFoods = [{ id: 'u-1', name: 'Poha', src: 'u', v: NKEYS.map((k) => (k === 'kcal' ? 125 : 1)), portions: [['1 plate', 200]] }];

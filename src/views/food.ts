@@ -628,7 +628,7 @@ act({
   fwhen() {
     F.when = !F.when;
     renderSheet();
-    if (F.when) toTop();
+    if (daysShown()) toTop(); // on another day they stand on top whichever way the switch is
   },
   fday(k) {
     haptic('tap');
