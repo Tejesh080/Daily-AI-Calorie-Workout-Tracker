@@ -505,6 +505,8 @@ describe('type scale', () => {
     // The number over a chart on Progress: a little smaller than the one on Today, and never wider than the page.
     if (v === 'calc(min(var(--fs-day), (100vw - 32px) / var(--w,2.74)) * .9 / var(--ts,1))') return true;
     if (['100vw - 32px', '100cqi'].some((room) => v === `calc(min(var(--fs-day), (${room} - var(--side)) / var(--w,2.74)) / var(--ts,1))`)) return true;
+    // The count of the steps sheet: as large as there is room for beside the shoe.
+    if (v === 'calc(min(var(--fs-hero) * min(var(--ts,1),1.2), 17vw, (100vw - 50px - var(--shoe)) / var(--w,1)) / var(--ts,1))') return true;
     // The target and the calories on the start page: as large as the page is wide.
     if (v === 'calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1))') return true;
     // The three numbers of a workout, there too: a third of the card less its padding and gaps.
@@ -518,6 +520,10 @@ describe('type scale', () => {
     expect(names).toEqual(TOKENS);
     expect([...css.matchAll(/--fs-[a-z0-9-]+:/g)].length).toBe(11);
     expect(root).toContain('--fs-input:clamp(16.5px,'); // never under 16, or an iPhone zooms the whole page into the box
+  });
+  it('sets a long step count small enough to be seen beside the shoe', () => {
+    // 25,000 was cut to “25,00” on a phone 360 wide.
+    expect(css).toMatch(/\.stbox input\{[^}]*\(100vw - 50px - var\(--shoe\)\) \/ var\(--w,1\)/);
   });
   it('uses only the tokens for font-size', () => {
     expect(sizes.filter((v) => !allowed(v))).toEqual([]);

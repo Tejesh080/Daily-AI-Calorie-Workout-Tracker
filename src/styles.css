@@ -2649,13 +2649,15 @@ body.kbd .setform>.savebtn{position:relative;bottom:0}
 .wkpls b{font-weight:var(--wb);text-decoration:underline;text-underline-offset:3px}
 .hero.wsum>.wkpls{margin:0 8px 4px 0}
 /* The steps: the box is the number, the shoe beside it, the tube under both. */
-.hero.stnow{grid-template-rows:auto auto;align-items:end;gap:4px 8px;padding:0 0 12px}
+.hero.stnow{--shoe:136px;grid-template-rows:auto auto;align-items:end;gap:4px 8px;padding:0 0 12px}
 label.sbox.stbox{grid-column:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;font-size:var(--fs-note)}
-.stbox input{max-width:100%;text-align:left;min-height:64px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1),1.2), 17vw) / var(--ts,1))}
+/* A count of five or six figures is set smaller, so that all of it is seen: the page less its edges, the gap and the shoe (--shoe) is the room. */
+.stbox input{max-width:100%;text-align:left;min-height:64px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1),1.2), 17vw, (100vw - 50px - var(--shoe)) / var(--w,1)) / var(--ts,1))}
 .stnow>small{grid-column:1}
 .stnow>.th-shoe{grid-column:2;grid-row:1/3;align-self:center;width:136px}
+.tight .hero.stnow{--shoe:104px}
 .tight .stnow>.th-shoe{width:104px}
-.hugetext .hero.stnow{grid-template-columns:minmax(0,1fr)}
+.hugetext .hero.stnow{--shoe:-8px;grid-template-columns:minmax(0,1fr)}
 .hugetext .stnow>.th-shoe{grid-column:1;grid-row:auto}
 .stgoal input{min-height:48px}
 .bigtext .hero.wsum>.wkpls,.tight .hero.wsum>.wkpls{grid-column:1/-1;margin-right:0}
