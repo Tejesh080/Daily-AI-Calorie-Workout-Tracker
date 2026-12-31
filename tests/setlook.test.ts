@@ -89,4 +89,7 @@ describe('the workout on a narrow phone', () => {
     expect(css).toContain('.stabs .seg button{flex:1 0 56px;min-height:56px;padding:2px 0}');
     expect(css).toContain('@media(max-width:359px){.stabs{gap:4px}.stabs .x{width:48px;height:48px}.stabs .seg button{border-width:2px}}');
   });
+  it('gives the box of the reps a tap of 48 px', () => {
+    expect(css).toContain('.sreps label.sbox{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:48px}');
+  });
 });
