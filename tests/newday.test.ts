@@ -95,6 +95,16 @@ describe('a sheet in use as midnight passes', () => {
     form('wsheet', { kg: '84.2' });
     expect(app.S.weights).toEqual({ [MON]: 84.2 });
   });
+  it('says which day the steps went to', () => {
+    at(21, 23, 58);
+    page.fire('pointerdown', { target: { closest: () => null } });
+    steps.openSteps();
+    at(22, 0, 1);
+    app.dayChanged(MON);
+    form('stepsave', { n: '900' });
+    expect(app.S.days[MON].st).toBe(900);
+    expect(page.message()).toContain('Steps saved for yesterday');
+  });
   it('is not drawn again over something half typed', () => {
     at(21, 23, 58);
     page.fire('pointerdown', { target: { closest: () => null } });

@@ -4,7 +4,7 @@ import { dayLog, peekDay } from '../logic';
 import { flashLater } from '../motion';
 import { haptic, isNative, onIos } from '../native';
 import { STEP_GOAL_HELP, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
-import { $, DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
+import { $, DAYS, addDays, dayLabel, dayWord, dowOf, esc, fmt, today } from '../util';
 import { letters, pills } from './pills';
 import { shoe, tube } from './things';
 import { numEms } from './todaybits';
@@ -102,7 +102,8 @@ forms({
     if (raw) flashLater(() => [document.querySelector('#view .th-shoe')]); // it takes a step
     render(true);
     haptic('success');
-    toast(raw ? 'Steps saved' : 'Steps cleared');
+    // A day that is not today is said: the sheet may have stood over midnight, and Today behind it shows the new day.
+    toast(!raw ? 'Steps cleared' : d === today() ? 'Steps saved' : `Steps saved for ${dayWord(d)}`);
     if (!raw) void syncHealth(); // the phone's own count comes back
   },
   stepgoal(f) {
