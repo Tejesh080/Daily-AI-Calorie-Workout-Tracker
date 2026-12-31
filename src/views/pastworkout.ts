@@ -58,7 +58,7 @@ export function pastSets(s: Session) {
     ...(took ? [['min', String(took.min), `${took.min === 1 ? 'minute' : 'minutes'}${took.about ? ', about' : ''}`]] : []),
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
-  return `<div class="card dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
+  return `<div class="dstats bare" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
     <div class="card"><ul class="list pwl">${setRows(s) || '<li class="empty">No sets were ticked.</li>'}</ul></div>`;
 }
 const againBtn = (s: Session) => `<button class="ghost" data-act="again" data-k="${esc(s.id)}">Do it again<span class="sr">: ${esc(sessionName(s))}</span></button>`;

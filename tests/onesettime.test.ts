@@ -5,7 +5,7 @@ import { addDays, today } from '../src/util';
 
 // A workout in progress is one exercise and one set at a time, and the first page of Train shows what the next one holds (owner, 31 December 2026, of the
 // prototype: “Yes this looks good”).
-standIn();
+const page = standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
 const { lookAt, onShow, stageHead, stepOf } = await import('../src/views/setstage');
@@ -65,6 +65,34 @@ describe('a workout in progress', () => {
       const html = train.vSession(now());
       expect(html.match(/<div\b/g)!.length).toBe(html.match(/<\/div>/g)!.length);
     }
+  });
+});
+
+describe('the warm-up line', () => {
+  const warm = () => train.vSession(now()).match(/<p class="plates warm num"[^>]*data-l="([^"]*)">([^<]*)<\/p>/)?.slice(1);
+  it('stands under a barbell lift with a weight until its first set is done, and not under another exercise', () => {
+    expect(warm()?.[0]).toBe('Warm up');
+    expect(warm()?.[1]).toMatch(/\d/);
+    tap('tickset', 'bench|0');
+    tap('setat', 'bench|1');
+    expect(warm()).toEqual(['', '']);
+    tap('exat', 'pushup');
+    expect(warm()).toBeUndefined();
+  });
+});
+
+describe('the focus after a set', () => {
+  it('goes on to the button of the next set, where the pressed one has gone, without scrolling to it', () => {
+    const got: unknown[] = [],
+      plain = page.doc.querySelector;
+    page.doc.querySelector = (q: string) => (q === '#view .sgo .btn' ? ({ focus: (o: unknown) => got.push(o) } as never) : plain(q));
+    tap('tickset', 'bench|0');
+    expect(got).toEqual([]); // a tap that never had the focus moves none
+    page.doc.activeElement = { closest: (q: string) => (q === '.sgo' ? {} : null) };
+    tap('tickset', 'bench|1');
+    expect(got).toEqual([{ preventScroll: true }]);
+    page.doc.activeElement = null;
+    page.doc.querySelector = plain;
   });
 });
 

@@ -1421,7 +1421,11 @@ act({
       if (t.wait) lookAt(s, ex, +i);
       else lookAt(s, t.show?.[0], t.show?.[1]);
       save();
+      // In the workout that is one set at a time, the button that was pressed goes away with its set: the next one takes the focus,
+      // or a keyboard and a screen reader would be back at the top of the page after every set.
+      const onStage = !!document.activeElement?.closest?.('.sgo');
       render(true);
+      if (onStage) $<HTMLElement>('#view .sgo .btn')?.focus({ preventScroll: true });
       popTick(k);
       tickTab(k);
       moveOn(t);

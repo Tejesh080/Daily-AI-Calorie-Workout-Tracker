@@ -16,6 +16,8 @@ export interface Pills {
   room?: number;
   /** What each is called for a screen reader; without it the chart is silent, and somebody else says it. */
   say?: (i: number) => string;
+  /** A number to stand over each pill (leave room for it); '' for none. */
+  num?: (i: number) => string;
 }
 /** How high each stands, from 0 to 1, and the line of the target. */
 export function heights(vals: readonly (number | null)[], target: number, room = 1) {
@@ -27,11 +29,11 @@ export function pills(vals: readonly (number | null)[], o: Pills): string {
     many = vals.length > 31 ? ' thin' : vals.length > 13 ? ' slim' : '';
   const liquid = (v: number, i: number) => ((o.red ? o.red(i) : o.over && v > o.target * o.over) ? 'over' : o.kind);
   const one = (v: number | null, i: number) => {
-    const inner = v == null ? NO_BAR : `<i class="${liquid(v, i)}" style="height:${(h.of[i]! * 100).toFixed(1)}%"></i>`;
+    const inner = (o.num?.(i) ? `<b class="num">${o.num(i)}</b>` : '') + (v == null ? NO_BAR : `<i class="${liquid(v, i)}" style="height:${(h.of[i]! * 100).toFixed(1)}%"></i>`);
     if (o.tap) return `<button ${o.tap(i)} aria-label="${o.say!(i)}"><span>${inner}</span></button>`;
     return `<span${o.say ? ` role="img" aria-label="${o.say(i)}"` : ''}>${inner}</span>`;
   };
-  return `<div class="pls${many}${o.target ? '' : ' free'}" style="--n:${vals.length};--t:${(h.line * 100).toFixed(1)}%"${o.say ? '' : ' aria-hidden="true"'}>${vals.map(one).join('')}</div>`;
+  return `<div class="pls${many}${o.target ? '' : ' free'}${o.num ? ' told' : ''}" style="--n:${vals.length};--t:${(h.line * 100).toFixed(1)}%"${o.say ? '' : ' aria-hidden="true"'}>${vals.map(one).join('')}</div>`;
 }
 /** The days under seven pills, each by its letter, with a dot for each that had enough of something. */
 export const letters = (days: readonly string[], dots?: readonly boolean[]): string =>

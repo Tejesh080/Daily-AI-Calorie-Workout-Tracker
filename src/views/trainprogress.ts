@@ -16,8 +16,9 @@ import { openExercise } from './exercise';
 import { muscleCard } from './musclebody';
 import { sessRow } from './pastworkout';
 import { switchRow } from './remind';
+import { pills } from './pills';
 import { sparkRow } from './sparkrow';
-import { dial } from './things';
+import { tube } from './things';
 import { numEms } from './todaybits';
 
 type LiftPt = { date: string; v: number };
@@ -115,8 +116,9 @@ function strengthCard() {
 const WEEKS = 8;
 const many = (n: number, one: string) => `${fmt(n)} ${one}${n === 1 ? '' : 's'}`;
 /**
- * This week: how many of the workouts that were planned, and three round meters that are full at as much as last week had. For someone who only walks or
- * plays, the minutes and the days. Until 29 December 2026 these were three numbers in a row like any others in the app.
+ * This week, on the wall: how many of the workouts that were planned, large, with a tube that is full at the plan; then sets and minutes, each with a slim
+ * tube that is full at as much as last week had. For someone who only walks or plays, the minutes and the days. Until 29 December 2026 these were three
+ * numbers in a row like any others in the app; until 31 December round dials.
  */
 function weekCard(t = today()) {
   const all = trainWeeks(t, WEEKS),
@@ -127,30 +129,31 @@ function weekCard(t = today()) {
     planned = workoutDays(S.prefs).length,
     left = 7 - dowOf(t), // today is one of them
     days = activeDays(t);
-  const big = (n: string, small: string) => `<span class="hnum num"><span class="big" style="--w:${numEms(n)}">${n}</span><small>${small}</small></span>`,
-    mid = (n: string, small: string) => `<span class="c"><b class="num">${n}</b><small>${small}</small></span>`;
+  const big = (n: string, says: string, more = '') => `<div class="pgn"><span class="big num" style="--w:${numEms(n)}">${n}</span><small><span>${says}</span>${more && `<span>${more}</span>`}</small></div>`,
+    wall = (inside: string) => `<div class="wkw"><h2>This week</h2>${inside}</div>`;
   if (!gym)
-    return `<div class="card hero wkc"><h2>This week</h2><div class="nxt"><div>${big(fmt(now.min), `min of walks and sport`)}</div>${dial('wk-days', days / 7, 'var(--water)', mid(String(days), days === 1 ? 'day' : 'days'), 7)}</div>
-  ${last.acts ? `<p class="note num">Last week: ${many(last.acts, 'time')}, ${fmt(last.min)}&nbsp;min</p>` : ''}</div>${weeksCard(all, 'Minutes', (w) => w.min, ' sea')}`;
-  const ring = planned ? dial('wk-gym', now.gym / planned, 'var(--pro)', now.gym >= planned ? `<span class="c done">${tickSvg}</span>` : mid(String(left), left === 1 ? 'day left' : 'days left'), planned) : '';
+    return `${wall(`${big(fmt(now.min), `min of walks and sport`, `${days} ${days === 1 ? 'day' : 'days'}`)}${tube('wk-days', days / 7, 'wat', { thick: true })}
+  ${last.acts ? `<p class="note num">Last week: ${many(last.acts, 'time')}, ${fmt(last.min)}&nbsp;min</p>` : ''}`)}${weeksCard(all, 'Minutes', (w) => w.min, 'wat')}`;
+  const says = planned && now.gym <= planned ? `of ${many(planned, 'workout')}` : `${now.gym === 1 ? 'workout' : 'workouts'}${planned ? `, ${planned} planned` : ''}`,
+    togo = !planned ? '' : now.gym >= planned ? `done ${tickSvg}` : `${left} ${left === 1 ? 'day' : 'days'} left`;
   /** One meter: what it is now, against last week. */
-  const meter = (id: string, name: string, c: string, n: number, was: number, unit = '') =>
-    all.some((w) => (id === 'sets' ? w.sets : id === 'took' ? w.took : w.min))
-      ? `<div class="mc">${dial(`wk-${id}`, was ? n / was : n ? 1 : 0, c, `<b class="num${unit ? ' un' : ''}">${fmt(n)}${unit ? `<small>${unit}</small>` : ''}</b>`)}<em>${name}</em>${was ? `<span class="of num">last week ${fmt(was)}</span>` : ''}</div>`
+  const meter = (id: 'sets' | 'took' | 'min', name: string, kind: string, unit = '') => {
+    const n = now[id],
+      was = last[id];
+    return all.some((w) => w[id])
+      ? `<div><b class="num">${fmt(n)}${unit && `<small> ${unit}</small>`}</b><em>${name}</em>${tube(`wk-${id}`, was ? n / was : n ? 1 : 0, kind)}${was ? `<span class="of num">last week ${fmt(was)}</span>` : ''}</div>`
       : '';
-  const meters = [meter('sets', 'Sets', 'var(--pro)', now.sets, last.sets), meter('took', 'Workouts', 'var(--fat)', now.took, last.took, 'min'), meter('min', 'Walk or sport', 'var(--water)', now.min, last.min, 'min')].filter(Boolean);
-  return `<div class="card hero wkc"><h2>This week</h2><div class="nxt"><div>${big(String(now.gym), planned && now.gym <= planned ? `of ${many(planned, 'workout')}` : `${now.gym === 1 ? 'workout' : 'workouts'}${planned ? `, ${planned} planned` : ''}`)}${now.kg ? `<p class="note num">${fmt(now.kg)}&nbsp;kg lifted in all</p>` : ''}</div>${ring}</div>
-  ${meters.length ? `<div class="wkm" style="--n:${meters.length}">${meters.join('')}</div>` : ''}</div>${all.some((w) => w.sets) ? weeksCard(all, 'Sets', (w) => w.sets) : weeksCard(all, 'Minutes', (w) => w.min + w.took)}`;
+  };
+  const meters = [meter('sets', 'Sets', 'pro'), meter('took', 'Workouts', 'fat', 'min'), meter('min', 'Walk or sport', 'wat', 'min')].filter(Boolean);
+  return `${wall(`${big(String(now.gym), says, togo)}${planned ? tube('wk-gym', now.gym / planned, 'pro', { thick: true }) : ''}${now.kg ? `<p class="note num">${fmt(now.kg)}&nbsp;kg lifted in all</p>` : ''}
+  ${meters.length ? `<div class="wkm" style="--n:${meters.length}">${meters.join('')}</div>` : ''}`)}${all.some((w) => w.sets) ? weeksCard(all, 'Sets', (w) => w.sets, 'pro') : weeksCard(all, 'Minutes', (w) => w.min + w.took, 'pro')}`;
 }
 /** Eight weeks beside each other: sets, or minutes where no workout has any. Before the second week there is nothing to stand beside this one. */
-function weeksCard(all: TrainWeek[], what: string, of: (w: TrainWeek) => number, colour = '') {
-  const top = Math.max(1, ...all.map(of));
+function weeksCard(all: TrainWeek[], what: string, of: (w: TrainWeek) => number, kind: string) {
   if (!all.slice(0, -1).some((w) => of(w))) return '';
-  const bar = (n: number, now: boolean) => {
-    const cls = [now && 'on', !n && 'none'].filter(Boolean).join(' ');
-    return `<span${cls && ` class="${cls}"`}><b class="num">${n || ''}</b><span class="w8t">${n ? `<i style="height:${Math.max(12, (n / top) * 94).toFixed(0)}%"></i>` : ''}</span></span>`;
-  };
-  return `<div class="card"><h2>${what} a week</h2><div class="w8${colour}" aria-hidden="true">${all.map((w, i) => bar(of(w), i === all.length - 1)).join('')}</div><p class="w8f" aria-hidden="true"><span>${nice(all[0].mon)}</span><span>This week</span></p><p class="sr">${what} in each of the last ${all.length} weeks: ${all.map((w) => fmt(of(w))).join(', ')}.</p></div>`;
+  const vals = all.map((w) => of(w) || null);
+  // No target, so no line of dots; each week says its number over it.
+  return `<div class="card wks"><h2>${what} a week</h2><div class="wkfig">${pills(vals, { kind, target: 0, room: 0.8, num: (i) => (vals[i] ? String(vals[i]) : '') })}</div><p class="w8f" aria-hidden="true"><span>${nice(all[0].mon)}</span><span>This week</span></p><p class="sr">${what} in each of the last ${all.length} weeks: ${all.map((w) => fmt(of(w))).join(', ')}.</p></div>`;
 }
 
 /** The month on show ("2026-12"), or null for this one. */

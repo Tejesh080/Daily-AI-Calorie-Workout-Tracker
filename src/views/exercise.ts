@@ -89,8 +89,9 @@ function setsChart(days: MoveDay[], unit: string) {
     y = (v: number) => (hi === lo ? H / 2 : H - P - ((v - lo) / (hi - lo)) * (H - 2 * P)).toFixed(1),
     last = pts.length - 1,
     top = pts.findIndex((d) => d.best);
-  const say = (v: number) => `${Math.round(v)}&nbsp;${unit}`;
-  return `<div class="exch"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="grid" d="M0 ${y(hi)}H${W}M0 ${y(lo)}H${W}"/><path class="ln" d="M${pts.map((d, i) => `${x(i)} ${y(d.v)}`).join('L')}"/>${top >= 0 && top !== last ? `<circle class="top" cx="${x(top)}" cy="${y(vs[top])}" r="5"/>` : ''}<circle class="end" cx="${x(last)}" cy="${y(vs[last])}" r="5.5"/></svg>
+  const line = `M${pts.map((d, i) => `${x(i)} ${y(d.v)}`).join('L')}`,
+    say = (v: number) => `${Math.round(v)}&nbsp;${unit}`;
+  return `<div class="exch"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="ln" d="${line}"/><path class="lt" d="${line}"/>${top >= 0 && top !== last ? `<circle class="top" cx="${x(top)}" cy="${y(vs[top])}" r="5"/>` : ''}<circle class="end" cx="${x(last)}" cy="${y(vs[last])}" r="5.5"/></svg>
   <p class="w8f" aria-hidden="true"><span>${nice(pts[0].date)}, ${say(vs[0])}</span><span>${nice(pts[last].date)}, ${say(vs[last])}</span></p></div>`;
 }
 
@@ -101,7 +102,7 @@ function historyPart(k: string) {
     word = { kg: isBodyweight(k) ? 'Most weight added' : 'Heaviest you could lift once', reps: 'Most reps in one set', s: 'Longest you held it' }[unit],
     num = (v: number) => (unit === 'kg' ? `${v.toFixed(0)}&nbsp;kg` : ''),
     words = { kg: 'kg', reps: 'reps', s: 'seconds' }[unit];
-  const top = `<div class="card exbest"><h3>${word}</h3>${statBlock(String(Math.round(best.v)), words, `${best.text.replace(/ /g, '&nbsp;')}, ${dayWord(best.date)}`)}${setsChart(days, unit)}</div>`;
+  const top = `<div class="exbest"><h3>${word}</h3>${statBlock(String(Math.round(best.v)), words, `${best.text.replace(/ /g, '&nbsp;')}, ${dayWord(best.date)}`)}${setsChart(days, unit)}</div>`;
   const rows = days
     .slice(0, shown)
     .map(
