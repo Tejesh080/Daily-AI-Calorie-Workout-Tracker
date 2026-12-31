@@ -2431,10 +2431,11 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .askt button:active,.askr button:active,.askc button:active{transform:scale(var(--press-l))}
 .askt button::before,.askr button::before{content:"";position:absolute;z-index:-2;top:-4px;right:-4px;bottom:-4px;left:-4px;border-radius:inherit;background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
 .askt button{flex:1 0 calc(50% - 6px);min-width:0;min-height:260px;height:clamp(260px,calc(var(--vh) - 330px - var(--safe-t) - var(--safe-b)),520px)}
-.askt img{position:absolute;top:3%;left:50%;height:86%;transform:translateX(-50%)}
+/* A person stands at 60% of the picture, with their shadow on the left of them: it is the person who goes in the middle. */
+.askt img{position:absolute;top:3%;left:50%;height:86%;transform:translateX(-60.5%)}
 .askt b{position:absolute;right:6px;bottom:12px;left:6px;font-size:calc(min(var(--fs-num) * min(var(--ts,1), 1.4), 6vw) / var(--ts,1));font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1}
 .askt.four button{height:clamp(146px,calc((var(--vh) - 262px - var(--safe-t) - var(--safe-b)) / 2),270px);min-height:146px}
-.askt.four img{top:4%;height:auto;width:min(94%,calc(var(--vh) * .24))}
+.askt.four img{top:4%;height:auto;transform:translateX(-50%);width:min(94%,calc(var(--vh) * .24))}
 
 /* A number to turn or to type. On glass where nothing else holds it. */
 .askn{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:200px;overflow:hidden;margin:0 calc(-16px - var(--safe-r)) 0 calc(-16px - var(--safe-l))}
