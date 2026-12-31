@@ -6,7 +6,7 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 ## Start here, 31 December 2026
 
-**The app has a new look, Molten Sun, whole and finished on the branch `feature/molten-sun`, and `main` still has the old one.** The owner chose it from ten prototypes (“Yes this looks good, save the old look safely and om new branch build this look carefully one by one”). Nothing of it goes to `main` before the owner has tried it on a phone and says yes. The old look is kept in the branch `old-look`, which stands where `main` stood on 31 December.
+**The app has a new look, Molten Sun, on `main` and live since 31 December 2026 (#262).** The owner chose it from ten prototypes (“Yes this looks good, save the old look safely and om new branch build this look carefully one by one”). The owner said yes to `main` the same day (“yes, merge the new look into main”). The old look is kept in the branch `old-look`, which stands where `main` stood before.
 
 What it is and why: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`; what was built in which order: `docs/superpowers/plans/2026-12-31-molten-sun.md`; its rules: `docs/rules/design.md` and the file of each part. A few things to know before changing it: one look by day and night; each screen has a room of its own (`src/room.ts`), which never answers a finger; titanium only on the +, the tick, the wheel, the footprints and two rims; lime only for data; the opening plays once at a cold start and a tap skips it.
 
@@ -14,13 +14,11 @@ To look at it on a phone: every preview on Vercel has two pages for that (`scrip
 
 Not tried yet: a real phone in the hand (how smooth the opening, the glass and the wheel are on a cheap one, and any iPhone; the Android check and the iPhone scripts passed on 31 December), and the tests of the AI with real pictures. A new logo and pictures made with AI come later, from the owner; until then the app icon stays blue.
 
-A change to the app while this waits: build it on `feature/molten-sun` if it touches a screen, or the two looks drift apart.
-
 ## Start here, 28 December 2026
 
 **Google is the only way in, and the old web address is closed** (owner, 28 December 2026: “there should be only one option to sign in, that’s Google ... remove access via continue without account ... close all the open ends”). The start page has one button; no start without an account and no tester code; a backup is restored after signing in. Whoever has a log without an account keeps it, and Today asks them to sign in. The old address leads straight to the new one. What that asks of the store: a Google account for the reviewers, and Supabase Pro sooner (`docs/RELEASE_CHECKLIST.md`). Rules: `docs/rules/accounts.md`.
 
-**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `feature/molten-sun` (31 December).
+**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database.
 
 **Train, made again** (owner, 29 December 2026: “It is really hard to use that section … So rework completely on this section”, then “yes, put Train on main and switch on the AI logging but before doing any of it, do a deep analysis and cross-check everything … make it apple level classy”). Three parts (Workouts, Progress, Exercises), every day can be opened and shows everything that was done, a search on the first screen, a workout put together from it, logging for earlier days, “Do it again”, and the progress of training inside Train. The body with the muscles of each workout, a ring and meters for the week, plates on the bar, and movements that say what changed. What the check found and what was decided: `docs/superpowers/specs/2026-12-29-train-rework-design.md`; rules: the last ones in `docs/rules/training.md` and “Train in pictures” in `docs/rules/design.md`. Not tried on a real phone yet.
 
