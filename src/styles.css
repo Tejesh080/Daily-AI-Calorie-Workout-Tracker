@@ -2394,6 +2394,8 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .wz .ws{display:none}
 [data-room=target] body[data-tab=welcome] .top.lead h1{font-size:calc(min(var(--fs-title) * min(var(--ts,1), 1.3), 7vw) / var(--ts,1))}
 [data-room=week] body[data-tab=welcome] .top.lead h1{padding-right:42%}
+/* On the narrowest phones the figure is small too: the question keeps the room, or it stood there in four short lines. */
+@media(max-width:349px){[data-room=week] body[data-tab=welcome] .top.lead h1{padding-right:27%}}
 .wz .ws.on{display:flex;flex-direction:column;flex:1 0 auto}
 /* A step takes the focus itself when it opens, so nothing in it looks chosen; it needs no ring of its own. */
 .ws:focus,.ws:focus-visible{outline:0}
@@ -2423,6 +2425,8 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .wzhello .wait{margin:24px auto;text-align:center}
 /* Google asks for its sign on white. */
 .glogo{width:24px;height:24px;padding:4px;flex:none;border-radius:50%;background:#fff}
+/* On the shortest phones (320 by 568) the table is smaller, so that the only button of the start page is all on the screen. */
+@media(max-height:600px){.wtable{height:calc(var(--vh) * .23)}.wtable>span{--h:calc(var(--vh) * .23)}.wzhello{margin-top:12px}}
 
 /* Tiles to choose from: two people, four dishes. The glass lies over the plate of the one that is chosen, under its picture. */
 /* The clear sides of a person reach past the edge of the screen, and a page wider than the screen can be pushed sideways: cut off there. */

@@ -309,3 +309,13 @@ describe('its pictures', () => {
     expect(new Set(all.map(size))).toEqual(new Set(['500x800']));
   });
 });
+
+describe('the shortest and narrowest phones (320 by 568)', () => {
+  const css = readFileSync('src/styles.css', 'utf8');
+  it('have the only button of the start page on the screen: the table is smaller there', () => {
+    expect(css).toContain('@media(max-height:600px){.wtable{height:calc(var(--vh) * .23)}.wtable>span{--h:calc(var(--vh) * .23)}');
+  });
+  it('do not squeeze the question about the week into four lines beside the figure', () => {
+    expect(css).toContain('@media(max-width:349px){[data-room=week] body[data-tab=welcome] .top.lead h1{padding-right:27%}}');
+  });
+});
