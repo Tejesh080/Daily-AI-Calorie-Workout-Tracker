@@ -198,7 +198,7 @@ describe('dashboard tiles', () => {
     S.weights = { '2026-11-24': 96.4 };
     expect(weightBody('2026-11-24')).toContain('data-act="wsdel"');
     expect(weightBody('2026-11-25')).not.toContain('wsdel');
-    expect(weightBody('2026-11-25')).toContain('placeholder="e.g. 96.4"');
+    expect(weightBody('2026-11-25')).toContain('placeholder="96.4"');
     expect(typeof openWeight).toBe('function');
   });
   it('names the weigh-in sheet for what it does', async () => {
@@ -590,15 +590,14 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     const { checkinCard } = await import('../src/views/checkin');
     S.targets.kcal = 2240;
     const h = checkinCard(ck({ k: 'raise', to: 2390 }));
-    expect(h).toContain('<span class="sbu"> kcal</span><small class="sbl">a day (target 2,240)</small>');
-    expect(h).toContain('<span class="sbu"> of 7</span>');
+    const said = (x: string) => x.replace(/<svg[\s\S]*?<\/svg>/g, '✓').replace(/<span class="sr">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    expect(said(h)).toContain('5 of 7 days logged ✓ 4 of 7 enough protein 2 of 3 workouts');
     expect(h).not.toContain('/7');
     // Found on 22 December 2026: the tick stood in front, so it read "✓ a day (target 2,100)".
     S.targets.kcal = 2100;
-    const ticked = [...checkinCard(ck({ k: 'log' })).matchAll(/<small class="sbl">([\s\S]*?)<\/small>/g)].map((m) => m[1].replace(/<svg[\s\S]*?<\/svg>/g, '✓').replace(/<[^>]+>/g, ''));
-    expect(ticked).toEqual(['days logged ✓', 'a day (target 2,100) ✓', 'days with enough protein', 'workouts']);
+    expect(said(checkinCard(ck({ k: 'log' })))).toContain('calories a day target 2,100 ✓');
     S.targets.kcal = 2240;
-    expect(h).toContain('days with enough protein');
+    expect(said(checkinCard(ck({ k: 'log' })))).not.toContain('2,240 ✓'); // 240 under it
     expect(h).toContain('Weight down 1.1\u00a0kg since last week.');
     expect(h).toContain('You’re losing over 1.2 kg a week, which can cost muscle. Eat about 150 calories more a day.');
     expect(h).not.toContain('protein target days');
@@ -629,16 +628,14 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     const { addDays, today } = await import('../src/util');
     for (let i = 0; i < 20; i++) S.weights[addDays(today(), i - 19)] = +(88 - i * 0.2).toFixed(1);
     const h = weightCard();
-    expect(h).toContain('since start (88&nbsp;kg)');
-    expect(h).toContain('to goal (78&nbsp;kg)');
-    expect(h).toContain('a week. At this pace you reach 78&nbsp;kg around');
+    expect(h).toContain('Start 88&nbsp;kg');
+    expect(h).toContain('Goal 78&nbsp;kg');
+    expect(h).not.toContain('a week'); // the pace stands under the line of the weight
     for (const old of ['7-day avg kg', 'kg since 88', 'kg per week', 'Projected goal date', 'judge progress by']) expect(h).not.toContain(old);
-    S.weights = { '2026-11-24': 88 };
-    expect(weightCard()).toContain('so your pace shows after about 2 weeks.');
   });
   it('keeps the chart key short and the weigh-in sheet free of the repeated note', async () => {
     const { dayLine } = await import('../src/views/progress');
-    expect(dayLine([])).toBe('Drag across the chart to see a day.');
+    expect(dayLine([])).toBe('');
     const { weightBody } = await import('../src/views/weight');
     expect(weightBody('2026-11-24')).not.toContain('Your trend uses');
   });
@@ -687,10 +684,10 @@ describe('Strength card rows', () => {
       by = (to: string) => liftRow('Squat', [{ date: '2026-12-01', v: 100 }, { date: to, v: 103.2 }]);
     expect(['2026-12-02', '2026-12-05', '2026-12-07', '2026-12-08', '2026-12-15'].map((d) => by(d).match(/kg in ([^<]+)/)![1])).toEqual(['1 day', '4 days', '6 days', '1 week', '2 weeks']);
   });
-  it('draws an end dot on every line, with one session or many', async () => {
+  it('draws a line of liquid for many sessions, and a drop for one', async () => {
     const { liftRow } = await lift();
-    expect(liftRow('Squat', [{ date: '2026-10-26', v: 100 }, { date: '2026-11-30', v: 106.3 }])).toContain('class="lend"');
-    expect(liftRow('Squat', [{ date: '2026-10-26', v: 100 }])).toContain('class="lend"');
+    expect(liftRow('Squat', [{ date: '2026-10-26', v: 100 }, { date: '2026-11-30', v: 106.3 }])).toMatch(/<svg class="pro"[^>]*><path d="M5\.0,25\.0L67\.0,7\.0"\/><path class="top"/);
+    expect(liftRow('Squat', [{ date: '2026-10-26', v: 100 }])).toContain('<path d="M36,16h.1"/>');
   });
 });
 
@@ -861,7 +858,7 @@ describe('Choosing the lifts on the Strength card', () => {
     const m = await pick();
     const body = m.liftPickSheet().body;
     expect(body).not.toContain('<img');
-    expect(progressAll(m)).not.toContain('<img');
+    expect(progressAll(m)).not.toContain('<img src=x'); // the plate and the scale of an empty page are pictures too
   });
 });
 

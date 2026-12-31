@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
 import { defaultState } from '../src/state';
+import { letters, pills } from '../src/views/pills';
 import { standIn } from './page';
 
 const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -52,20 +53,18 @@ describe('the sets of a workout', () => {
 
 describe('the seven days of Your week', () => {
   it('stand against the target, a day without food as a stub and never as zero', () => {
-    const days = [2000, null, 2400, 1000, 2000, 2000, 2000].map((kcal, i) => ({ letter: 'MTWTFSS'[i], kcal, pro: i === 0 }));
-    const h = em.weekBars(days, 2000);
+    const h = pills([2000, null, 2400, 1000, 2000, 2000, 2000], { kind: 'eat', target: 2000, over: 1.05 });
     expect(h.match(/class="none"/g)).toHaveLength(1);
     expect(h.match(/class="over"/g)).toHaveLength(1);
-    expect(h.match(/<em class="on"/g)).toHaveLength(1);
     const heights = [...h.matchAll(/height:([\d.]+)%/g)].map((m) => +m[1]),
       line = +h.match(/--t:([\d.]+)%/)![1];
     expect(Math.max(...heights)).toBeLessThanOrEqual(100);
     expect(heights[0]).toBeCloseTo(line, 1);
+    expect(letters(['M', 'T'], [true, false]).match(/<em class="on"/g)).toHaveLength(1);
   });
   it('show steps without dots, and never as too many', () => {
-    const h = em.weekBars([{ letter: 'M', kcal: 20000, pro: false }, { letter: 'T', kcal: null, pro: false }], 8000, true);
-    expect(h).not.toMatch(/over|<em/);
-    expect(h).toContain('class="wkbars st"');
+    expect(pills([20000, null], { kind: 'pro', target: 8000 })).not.toMatch(/over/);
+    expect(letters(['M', 'T'])).not.toContain('<em');
   });
 });
 
@@ -73,8 +72,8 @@ describe('one slab for each part', () => {
   it('holds what the part is about: the open workout, the set count, the week, each chart, water, steps, the targets', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
     expect(src('train').match(/class="card hero (?:nextup|sprog|fslab|walkc)"/g)).toHaveLength(4); // someone who walks has the days walked, and an open workout that was put aside its way back
-    expect(src('checkin')).toContain('class="card hero ckin"');
-    expect(src('progress')).toContain('class="card hero trend"');
+    // The week and the charts stand on the wall itself (Molten Sun, 31 December 2026).
+    for (const f of ['checkin', 'progress']) expect(src(f)).toContain('<section class="pgs');
     for (const f of ['water', 'steps']) expect(src(f)).toMatch(/class="card hero stsum(?: wsum)?"/);
     expect(src('settings')).toContain('class="hero tslab"');
   });

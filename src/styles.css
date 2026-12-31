@@ -569,10 +569,6 @@ details.card>summary{margin:-4px 0}
 .dpic{display:block;flex:none;object-fit:contain}
 .psm{width:60px;height:60px}
 .pxs{width:44px;height:44px}
-.rkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin:2px 0 0;font-size:var(--fs-label);color:var(--mute)}
-.rkey>span{display:inline-flex;align-items:center;gap:7px}
-.rkey i{display:block;width:9px;height:9px;border-radius:50%;background:var(--c)}
-.rkey i.dash{width:14px;height:0;border-radius:0;background:none;border-top:1.5px dashed var(--mute)}
 /* The four meals, and the round button that opens the search. */
 .xtop{display:flex;align-items:center;gap:8px}
 .xtop .fmeals button{min-height:48px;padding:2px 1px;font-size:calc(min(var(--fs-body) * var(--ts,1), 4.1vw) / var(--ts,1));white-space:nowrap}
@@ -885,7 +881,6 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 .ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.favb::after,.x::after,.gear::after,.chk::after,.seg button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
 /* A link right under a main button is only as tall as its word, so its tap area reached over the button's lower edge: the button keeps its own. */
 .btn{z-index:1}
-.tbig small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1))}
 /* The steps sheet: the day's count beside the last week as bars, with the goal as a line. */
 .stsum{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:16px;margin-top:4px}
 .hero.stsum{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:18px}
@@ -1200,7 +1195,6 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* Line drawings (src/illustrations.ts): ink figure, muted equipment, theme colours only */
 .art{display:block;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .art .b{stroke:var(--ink);stroke-width:6}.art .b.t{stroke-width:9}
-.art .q{stroke:var(--mute);stroke-width:3;fill:var(--card)}.art .qd{fill:var(--mute)}
 .art .g{stroke:var(--line);stroke-width:2.5}
 .art .ln{stroke:var(--mute);stroke-width:2.5}.art .tr{fill:var(--track);stroke:none}
 .emptyart{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 8px 4px}
@@ -1359,31 +1353,10 @@ a.tslab:active{transform:scale(var(--press-l))}
 .credits dt{color:var(--ink)}
 .credits dd{margin:0;color:var(--mute);text-wrap-style:pretty}
 /* weekly check-in on Progress */
-.ckin{padding:18px}
 /* A bar is brightest at its top, the part that says how much, and goes deeper towards the ground. */
 .ntb i:not(.none){background-image:linear-gradient(180deg,rgba(128,128,128,0) 20%,rgba(0,0,0,.42))}
-/* Seven days as columns in the slab, against the target as a dashed line, with a dot under each that had enough protein. */
-.wkbars{margin:16px 0 4px}
-.wkb{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:112px}
-.wkb::after{content:"";position:absolute;left:0;right:0;bottom:var(--t);border-top:1.5px dashed var(--mute);opacity:.6}
-.wkb>span{display:flex;align-items:flex-end;justify-content:center;height:112px}
-.wkb i{display:block;width:100%;max-width:30px;border-radius:var(--rs);background:var(--eaten);transform-origin:bottom}
-.wkb i.over{background:var(--over)}
-.wkbars.st{margin-top:8px}
-.wkbars.st .wkb,.wkbars.st .wkb>span{height:84px}
-.wkbars.st .wkb i:not(.none){background:var(--pro)}
-.wkb i.none{height:4px;border-radius:var(--rp);background:var(--track)}
-.enter .wkb i,.enter .ntb i{animation:tgrow 260ms var(--out) backwards}
-.wkf{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px;font-size:var(--fs-label);color:var(--mute);text-align:center}
-.wkf em{display:block;width:7px;height:7px;margin:5px auto 0;border-radius:50%;background:var(--track)}
-.wkf em.on{background:var(--pro)}
-.ckin .rkey{margin:10px 0 0}
-.cknext .ckadv{border-top:0;padding-top:0;margin-top:6px}
-.ckin .sbg{margin:12px 0 10px}
-.ckh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
-.ckh small{white-space:nowrap}
-.ckw{font-size:var(--fs-body);margin:0 0 12px}
-.ckadv{border-top:1px solid var(--rule);padding-top:12px}
+.enter .ntb i,.enter .wkfig i{animation:tgrow 260ms var(--out) backwards}
+.ckadv{margin-top:6px}
 .ckadv p{margin:0 0 12px;font-size:var(--fs-body);line-height:1.4}
 .ckadv p:last-child{margin-bottom:0}
 /* One thing about the food, under what is said about the target. */
@@ -1452,21 +1425,22 @@ body[data-tab=welcome] .toast,body.kbd .toast,.tight body.kbd.resting:not(.locke
 @keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
 
 /* ---------- charts ---------- */
-.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.axis{font-size:var(--fs-label);fill:var(--mute)}.grid{stroke:var(--line)}
 .prog{height:8px;border-radius:var(--rp);background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well);overflow:hidden;margin:8px 0 4px}
 .prog i{--c:var(--pro);display:block;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.62) 24%,rgba(255,255,255,.1) 50%,rgba(0,0,0,.16)),var(--c);border-radius:var(--rp);transition:width 300ms var(--gentle)}
-.lift{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;grid-template-areas:"n v g" "c c c";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.lift{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;grid-template-areas:"n v g" "c c c";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
 .lift{width:100%;border-left:0;border-right:0;border-top:0;background:none;font:inherit;color:inherit;text-align:left;min-height:48px;cursor:pointer}
 .lname{grid-area:n;font-size:var(--fs-body);font-weight:var(--wm);overflow-wrap:anywhere}
 .lnum{grid-area:v;font-family:var(--disp);font-size:var(--fs-head);font-weight:var(--wn);letter-spacing:-.02em;text-align:right}.lnum small{font-size:var(--fs-note)}
-.lift svg{grid-area:g;width:64px;height:24px;overflow:visible}
-.lift svg polyline{fill:none;stroke:var(--pro);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lift .larea{fill:var(--pro);opacity:.16}.lift .lbase{stroke:var(--line);stroke-width:1}.lift .lend{fill:var(--pro)}
+.lift svg{grid-area:g;width:72px;height:32px;overflow:visible}
+/* A small line of liquid: its colour, and a light along its upper side. */
+.lift svg path{fill:none;stroke:var(--pro);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(2px 4px 3px rgba(0,0,0,.3))}
+.lift svg.eat path{stroke:var(--eaten)}.lift svg.wat path{stroke:var(--water)}
+.lift svg path.top{stroke:rgba(255,255,255,.62);stroke-width:1.5;filter:none}
 .lchg{grid-area:c;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
 .lchg.up{color:var(--good)}
 /* With large text the name has a line of its own: "Calories" has no room beside its number. */
-.bigtext .lrows .lift,.bigtext .tprows .lift{grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"n n" "v g" "c c"}
+.bigtext .lrows .lift,.bigtext .tprows .lift{grid-template-columns:minmax(0,1fr) 72px;grid-template-areas:"n n" "v g" "c c"}
+@media (max-width:349px){.lift{grid-template-columns:minmax(0,1fr) auto 50px;column-gap:8px}.lift svg{width:50px}}
 .lrows .lift:last-child{border-bottom:0;padding-bottom:0}
 .tprows .lift:last-child{border-bottom:0}
 .scroll{overflow-x:auto}
@@ -1705,54 +1679,91 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 /* Under the website's old address, over the days of Today. */
 .hugetext .wzn>*{padding-left:12px;padding-right:12px}
 
-/* ---------- Trends ---------- */
-.hero.trend{padding:18px 14px 14px}
-.trend .seg{margin-top:12px}
-.thead{display:flex;flex-direction:column;gap:2px;margin:14px 0 2px}
-/* Android's text size makes a size in vw or cqi bigger too, so it is taken back out here as everywhere (--ts). */
-.tbig{font-size:calc(clamp(40px,12vw,52px) / var(--ts,1));font-family:var(--disp);font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
-.tbig>.tu{font-size:var(--fs-body);margin-left:6px}
-.tfig{min-height:200px;margin:4px -8px 0}
-.tfig svg{touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
-.tfig:focus-visible{outline:2px solid var(--pro);outline-offset:2px;border-radius:var(--ri)}
-.tline{fill:none;stroke:var(--pro);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
-/* After Framer's PeakChart: a soft glow under the weight line, fading to nothing, and the one day worth a ring
-   (peakOf() in src/trend.ts). A new chart draws in once: the line runs out, the bars grow, the ring lands with a
-   ripple, all within the time limit; a drag redraws it still. */
-.tg0{stop-color:var(--pro);stop-opacity:.24}.tg1{stop-color:var(--pro);stop-opacity:0}
-.tglow{fill:none;stroke:var(--pro);stroke-width:8;opacity:.14;stroke-linejoin:round;stroke-linecap:round}
-.tpk,.tpkh,.tpkr{transform-box:fill-box;transform-origin:center}
-.tpk{fill:var(--card);stroke:var(--pro);stroke-width:2.5}.tpkh{fill:var(--pro);opacity:.16}.tpkr{fill:none;stroke:var(--pro);stroke-width:2;opacity:0}
-.tpkg.wt .tpk,.tpkg.wt .tpkr{stroke:var(--water)}.tpkg.wt .tpkh{fill:var(--water)}
-#tchart.draw .tline{stroke-dasharray:1 1;animation:tdraw 280ms var(--out) backwards}
-#tchart.draw .tarea,#tchart.draw .tglow{animation:fadeIn 280ms var(--out) backwards}
-#tchart.draw .tbar{transform-box:fill-box;transform-origin:50% 100%;animation:tgrow 280ms var(--out) backwards}
-#tchart.draw .tpk,#tchart.draw .tpkh{animation:pop 260ms var(--out) backwards}
-#tchart.draw .tpkr{animation:tripple 300ms var(--out)}
+/* ---------- Progress ---------- */
+/* A page of Progress stands on the wall: one large number, one line of words, and the days as liquid under them (31 December 2026). */
+.pgs{margin:4px 0 22px}
+.pgn{margin:0 0 6px}
+.pgn .big{font-size:calc(min(var(--fs-day), (100vw - 32px) / var(--w,2.74)) * .9 / var(--ts,1));line-height:1;margin-left:-.03em}
+.pgn>small{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;margin-top:4px;font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25;color:var(--ink)}
+.pgn svg,.pgt .mtrn svg{width:1em;height:1em;vertical-align:-.12em;fill:none;stroke:var(--okc);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+/* The dots of the target, as they run through the pills. */
+.daim{white-space:nowrap}
+.dotl{display:inline-block;width:42px;height:4px;margin-right:7px;vertical-align:.24em;background:radial-gradient(circle,#FFFFFF 1.6px,rgba(255,255,255,0) 2.1px) 0 0/9.5px 4px repeat-x}
+
+.pgo{display:flex;flex-direction:column;align-items:center;gap:20px;padding:26px 0 8px;text-align:center}
+.pgo p{margin:0;font-size:calc(var(--fs-head) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wm);line-height:1.25;text-wrap:balance;max-width:18em}
+.pgo>img{width:auto;height:clamp(150px,calc(var(--vh) * .28),230px)}
+.pgo .th-scale{width:min(76%,calc(var(--vh) * .34))}
+.pgo .btn{min-width:200px}
+
+/* The days as tubes of liquid beside each other (src/views/pills.ts), lit from the left as every tube is. */
+.wkfig{margin-top:16px;height:clamp(120px,calc(var(--vh) - 626px),220px)}
+.card .wkfig{height:120px;margin-top:14px}
+.pls{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;height:100%}
+.pls.slim{gap:3px}.pls.thin{gap:2px}
+.pls::after{content:"";position:absolute;left:0;right:0;bottom:var(--t);height:4px;margin-bottom:-2px;background:radial-gradient(circle,#FFFFFF 1.6px,rgba(255,255,255,0) 2.1px) 0 0/9.5px 4px repeat-x;pointer-events:none}
+.pls>span{display:flex;align-items:flex-end;justify-content:center;min-width:0;height:100%}
+.pls i{position:relative;display:block;width:100%;max-width:34px;min-height:10px;border-radius:99px;background:linear-gradient(90deg,var(--lb) 0,var(--lm) 30%,var(--lm) 56%,var(--la) 100%);box-shadow:6px 9px 12px rgba(0,0,0,.26);transform-origin:50% 100%}
+.pls i::before{content:"";position:absolute;left:16%;top:min(12px,22%);bottom:min(14px,26%);width:10%;min-width:1.5px;border-radius:99px;background:rgba(255,255,255,.78)}
+.pls i.none{min-height:0;height:5px;max-width:20px;background:rgba(255,255,255,.34);box-shadow:none}
+.pls i.none::before{content:none}
+.pls.slim i,.pls.thin i{box-shadow:3px 5px 7px rgba(0,0,0,.24)}
+.pls.slim i::before,.pls.thin i::before{top:14%;bottom:18%}
+.pls .eat{--la:#D8430C;--lm:#FF6A28;--lb:#FF9152}
+.pls .pro{--la:#9CBF14;--lm:#CDEF3A;--lb:#E9FF76}
+.pls .wat{--la:#1C9FB4;--lm:#4FD3E6;--lb:#A5F1FA}
+.pls .over{--la:#B3102F;--lm:#FF4766;--lb:#FF8497}
+.plax{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:9px;font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--ws);line-height:1.25;text-align:center}
+.plax.ends{display:flex;justify-content:space-between}
+.plax em,.mtrn em{display:block;width:9px;height:9px;margin:5px auto 0;border-radius:50%;background:rgba(255,255,255,.26)}
+.plax em.on,.mtrn em.on{background:var(--pro)}
+.mtrn em{display:inline-block;margin:0 6px 1px 0}
+
+/* The chart a finger is drawn over: the liquid stays, the glass goes to the day. */
+.tfig{position:relative;height:clamp(196px,calc(var(--vh) - 548px),320px);touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.infood .tfig{height:clamp(178px,calc(var(--vh) - 610px),320px)}
+.byday .tfig{padding-top:calc(58px * min(var(--ts,1),1.5))}
+.tfig>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.tfig:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:var(--ri)}
+.tl{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:var(--pro);stroke-width:13}
+.tl.s1,.tl.s2,.tl.s3{stroke:rgba(0,0,0,.08)}.tl.s2{stroke-width:20}.tl.s3{stroke-width:28;stroke:rgba(0,0,0,.05)}
+.tl.lo{stroke:rgba(60,80,0,.3);stroke-width:4}
+.tl.hi{stroke:rgba(255,255,255,.34);stroke-width:5}
+.tl.top{stroke:rgba(255,255,255,.86);stroke-width:1.9}
+.tbead{position:absolute;left:0;top:0;border-radius:99px;background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 45%);box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.6),inset 2.5px 3px 2px -1px #FFFFFF,inset -4px -6px 8px -5px rgba(255,255,255,.75),5px 8px 12px -2px rgba(0,0,0,.36);pointer-events:none}
+.ttag,.tfrom{position:absolute;left:0;top:0;margin:0;font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wm);line-height:1.25;white-space:nowrap;pointer-events:none}
+.ttag{text-align:center}
+.ttag b,.tfrom b{display:block;font-family:var(--disp);font-size:calc(var(--fs-head) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wn);letter-spacing:-.03em;line-height:1.1}
+.tfrom b{font-size:calc(var(--fs-title) * min(var(--ts,1),1.5) / var(--ts,1))}
+.tfrom.gone{visibility:hidden}
+.tfig.glide .tbead{transition:transform 160ms var(--out),height 160ms var(--out)}
+.tfig.glide .ttag{transition:transform 160ms var(--out)}
+/* A new chart comes in once: the line runs out, the pills grow. */
+.tfig.draw .tl{stroke-dasharray:1 1;animation:tdraw 280ms var(--out) backwards}
+.tfig.draw .pls i{animation:tgrow 260ms var(--out) backwards}
+.tfig.draw .tbead,.tfig.draw .ttag{animation:fadeIn 280ms var(--out) backwards}
 @keyframes tdraw{from{stroke-dashoffset:1}}
 @keyframes tgrow{from{transform:scaleY(0)}}
-@keyframes tripple{from{opacity:.7;transform:scale(.6)}to{opacity:0;transform:scale(2.4)}}
-.tdot{fill:var(--mute);opacity:.55}
-.tbar{fill:url(#tb) var(--eaten)}.tbar.over{fill:url(#tbover) var(--over)}.tbar.pro,.tbar.st{fill:url(#tbpro) var(--pro)}.tbar.wt{fill:url(#tbwt) var(--water)}
-.tf{stop-color:var(--eaten)}.tf.over{stop-color:var(--over)}.tf.pro{stop-color:var(--pro)}.tf.wt{stop-color:var(--water)}.tf.lo{stop-opacity:.42}
-.tkey .tbar.over{fill:var(--over)}
-/* Five measures on Trends: two rows of buttons when they do not fit on one, so no name is cut (see #pacegrp). */
-.trend .thead+.seg{margin-top:12px}
+/* One sentence, or the day that was picked with its button: the room for both is there from the start, so nothing moves under a finger. */
+.tday{display:flex;align-items:center;gap:12px;min-height:max(52px,calc(var(--fs-body) * 2.8 * var(--ts,1)));margin:8px 0 0;font-size:var(--fs-body);font-weight:var(--ws);line-height:1.4;color:var(--ink)}
+.tday>span{min-width:0;text-wrap:balance}
+.tday .chip{flex:none;margin-left:auto}
+.pgs .seg{margin-top:12px}
+.pgm button{min-height:62px}
+.pgm small{display:block;margin-top:3px;font-size:calc(var(--fs-note) * min(var(--ts,1),1.4) / var(--ts,1));font-weight:var(--ws);line-height:1.1;color:var(--ink)}
+/* Five ranges: two rows of buttons when they do not fit on one, so no name is cut (see #pacegrp). */
 .tseg{gap:2px;flex-wrap:wrap}
 .tseg button{flex:1 1 auto;padding:2px 5px;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.5) / var(--ts,1));min-width:clamp(0%,(58px + 16.4 * var(--fs-label) * min(var(--ts,1),1.5) - 100%) * 99,30%)}
-.tmiss{fill:var(--track)}
-.ttarget{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:4 4}
-.tguide{stroke:var(--ink);stroke-width:1;opacity:.35}
-.tsel{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
-/* What the marks mean: each mark as it is drawn, then its name. */
-.tkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--fs-note);color:var(--mute)}
-.tkey li{display:flex;align-items:center;gap:6px}
-.tkey svg{width:18px;height:12px;flex:none}
-/* The picked day: two lines of words at most fit in the height it always has, and its button stays at the edge. */
-.tday{display:flex;align-items:center;gap:12px;font-size:var(--fs-note);line-height:1.4;color:var(--mute);min-height:max(40px,calc(var(--fs-note) * 2.8 * var(--ts,1)));margin:2px 0 0}
-.tday>span{min-width:0;text-wrap:balance}
-.tday .link{flex:none;margin-left:auto;font-size:var(--fs-note)}
-.tday b{color:var(--ink);font-weight:var(--wm)}
+
+/* The week: what was counted of it, in three tubes beside each other as on Today. */
+.pgt{display:flex;gap:14px;margin-top:22px}
+.pgt .mtra{margin-top:8px;flex-wrap:nowrap}
+.pgt .mtrn{margin-top:0}
+.hugetext .pgt{flex-direction:column}
+.ckw{margin:16px 0 0;font-size:var(--fs-body);font-weight:var(--ws);line-height:1.4}
+/* From the start to the goal. */
+.wwt{margin-top:14px}
+.wwt p{display:flex;justify-content:space-between;gap:12px;margin:8px 0 0;font-size:var(--fs-body);font-weight:var(--ws)}
 
 /* ---------- Training and Meals ---------- */
 /* The next workout is what this screen is for, so its title is a size up. */
@@ -1798,8 +1809,8 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 .stb b{font-size:calc(min(var(--fs-big), 9vw) / var(--ts,1));font-family:var(--disp);font-weight:var(--wn);letter-spacing:-.03em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
 /* The unit beside a big number: small, grey, with a clear space before it. The word space in it is as narrow as its
    letters, so "43 g" read "43g". */
-.tbig small,.flsum>div:first-child>b small,.nth b small,.lnum small,.sbu,.tbig>.tu{font-family:var(--ui);font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
-.sbu,.tbig small,.nth b small{margin-left:2px}
+.flsum>div:first-child>b small,.nth b small,.lnum small,.sbu{font-family:var(--ui);font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
+.sbu,.nth b small{margin-left:2px}
 .sbu{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));color:var(--mute);white-space:nowrap}
 .sbl{display:block;margin-top:2px;font-size:var(--fs-note);color:var(--mute)}
 .sbl svg{width:1em;height:1em;vertical-align:-.12em;fill:none;stroke:var(--okc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
@@ -2144,9 +2155,9 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 /* The letter of each day under its bar; a month or three months say where they begin and end. */
 .ntaxis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;position:relative;top:-6px;margin-bottom:-6px;font-size:var(--fs-label);color:var(--mute);text-align:center}
 .pat>p{margin:4px 0 14px;line-height:1.4}
-.pat .ntaxis{top:0;margin:6px 0 10px}
 .pat .mrow:last-child{padding-bottom:0}
-.pat .note:last-child{margin-bottom:0}
+.hugetext .pat .mrow .of{white-space:normal}
+.pat .note:last-child{margin:12px 0 0}
 .ntaxis b{color:var(--ink);font-weight:var(--wm)}
 .ntaxis.ends{display:flex;justify-content:space-between}
 /* Four words in one row: a little less padding and a smaller cap on large text keeps "Calories" inside its button. */
@@ -2304,6 +2315,30 @@ details>summary::after{margin-left:12px}
 .hugetext .ri.fle>b,.hugetext .lift .lname{flex-basis:100%}
 .hugetext .ri.fle>.num,.hugetext .lift .lnum{margin-left:0;margin-right:auto}
 }
+/* ---------- Log weight and body size, 31 December 2026 ---------- */
+/* The scale, the number on it as a box, and the wheel. The scale gives way first when the screen is short or the keyboard is up. */
+.wlog{display:flex;flex-direction:column;gap:12px}
+.wscale .th-scale{width:clamp(92px,calc(var(--vh) - var(--kb,0px) - 440px),252px);max-width:72%;margin:0 auto}
+.wscale.hinted .lcd{opacity:.5}
+.wnum{display:flex;flex-direction:column;align-items:center}
+.wnum>.berr{text-align:center}
+.wnum .sbox input{height:64px;min-width:96px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 19vw) / var(--ts,1));-webkit-appearance:none;-moz-appearance:textfield;appearance:textfield}
+.wnum .sbox input::-webkit-inner-spin-button{-webkit-appearance:none}
+.wlog .turn{margin:0}
+.wlog>.wdate{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:4px 0 0;font-size:var(--fs-body)}
+.wlog>.wdate input{width:calc(10.5em * var(--ts,1));max-width:100%}
+.wlog>.berr,.tpform>.berr{margin:-4px 0 0}
+/* Body size: a row for each part, its name and the number to type. */
+.tpform{display:flex;flex-direction:column;margin-top:12px}
+.tphow{margin-bottom:4px}
+.tphow p{margin:0 0 8px}
+.tpform>.tpr{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:62px;margin:0;padding:4px 0;border-top:1px solid var(--rule);font-size:var(--fs-title)}
+.tpbox{position:relative;display:block;width:calc(7.5em * var(--ts,1));max-width:100%;margin-left:auto}
+.tpbox input{padding-right:48px;text-align:right;-moz-appearance:textfield;appearance:textfield}
+.tpbox input::-webkit-inner-spin-button{-webkit-appearance:none}
+.tpbox i{position:absolute;top:50%;right:14px;transform:translateY(-50%);font-style:normal;font-size:var(--fs-note);color:var(--dark);opacity:.62;pointer-events:none}
+.tpform>.tpday input{width:calc(10.5em * var(--ts,1));max-width:100%;margin-left:auto;font-size:var(--fs-input)}
+
 /* ---------- Train: the next workout on the wall (src/views/nextup.ts) ---------- */
 .trainw>.xtop{margin-bottom:14px}
 .xtop>.seg{flex:1;min-width:0}

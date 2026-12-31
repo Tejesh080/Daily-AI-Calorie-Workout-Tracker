@@ -20,7 +20,7 @@ const hour = () => {
 const screens: Record<string, () => Room> = {
   today: () => byHour(hour()),
   train: () => (({ workout: 'gym', rest: 'rest' }) as Record<string, Room>)[partOf.train?.() ?? ''] ?? 'train',
-  progress: () => (({ over: 'weight', body: 'weight', food: 'plate', activity: 'strength' }) as Record<string, Room>)[partOf.progress?.() ?? ''] ?? 'weight',
+  progress: () => (({ over: 'rest', body: 'weight', food: 'plate', activity: 'strength' }) as Record<string, Room>)[partOf.progress?.() ?? ''] ?? 'rest',
   settings: () => 'quiet',
   welcome: () => 'orange',
 };

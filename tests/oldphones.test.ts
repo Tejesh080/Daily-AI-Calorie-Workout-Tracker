@@ -63,7 +63,8 @@ describe('the same look on a phone with an older browser', () => {
 describe('what Chrome 80 draws differently without a word', () => {
   it('the chart on Progress watches its frame: the size of an empty picture is that of what is in it, so it was never drawn', () => {
     const src = readFileSync('src/views/progress.ts', 'utf8');
-    expect(src).toMatch(/ro\.observe\(\$\('#tfig'\)!?\)/);
+    expect(src).toContain("const fig = $<HTMLElement>('#tfig');");
+    expect(src).toContain('ro.observe(fig);');
     expect(src).not.toMatch(/ro\.observe\(s\)/);
   });
   it('the bars of a nutrient stand in a frame with a height of its own, or their share of it is nothing', () => {

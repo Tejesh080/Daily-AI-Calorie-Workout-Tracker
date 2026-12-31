@@ -15,7 +15,7 @@ function expectOwnSvg(svg: string) {
 
 describe('empty states', () => {
   it('has a drawing for no food, no workouts, no weigh-ins, no list, no lifts, no search match and a chart of one point', () => {
-    expect([...EMPTY_KINDS].sort()).toEqual(['bag', 'food', 'rack', 'search', 'trend', 'weight', 'workout']);
+    expect([...EMPTY_KINDS].sort()).toEqual(['food', 'rack', 'search', 'workout']);
     for (const k of EMPTY_KINDS) expectOwnSvg(emptyArt(k));
   });
   it('puts the drawing above the message', () => {

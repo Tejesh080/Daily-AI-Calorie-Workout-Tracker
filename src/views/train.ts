@@ -1,4 +1,5 @@
-import { setMeter, weekBars } from './emblems';
+import { setMeter } from './emblems';
+import { letters, pills } from './pills';
 import { finderHtml, freshList, goSvg, lately, moveRow, place } from './exlist';
 import { showBody } from './musclebody';
 import { dayDone, dayEmpty, findBtn, forDay, fromCalendar, openTrain, partsBar, showWorkout, shownWorkout, trainDay, trainPart, trainStrip } from './traindays';
@@ -178,11 +179,11 @@ export function walkCard(d: string) {
     past = stepWeek(d, S.days, goal).filter((w) => w.date !== d && w.n != null),
     avg = past.length ? Math.round(past.reduce((a, w) => a + (w.n ?? 0), 0) / past.length) : null,
     up = avg != null && past.length >= 4 && avg >= goal && goal < 20000 ? Math.min(20000, goal + 1000) : null;
-  const days = stepWeek(d, S.days, goal).map((w) => ({ letter: DAYS[dowOf(w.date)][0], kcal: w.n, pro: false }));
+  const days = stepWeek(d, S.days, goal);
   return `<div class="card hero walkc"><h2>Walking</h2>
   <div class="wkn"><b class="num">${fmt(stepsShown(S.days[d], goal))}</b><span>steps today</span></div>
   <small class="num">Goal ${fmt(goal)}${avg != null ? `. About ${fmt(avg)} a day this week.` : ''}</small>
-  ${weekBars(days, goal, true)}
+  <div class="wkfig">${pills(days.map((w) => w.n), { kind: 'pro', target: goal })}</div>${letters(days.map((w) => DAYS[dowOf(w.date)][0]))}
   ${up ? `<p class="note">You beat your goal on average this week. Try ${fmt(up)} a day.</p><button class="btn" data-act="stepup" data-k="${up}">Make ${fmt(up)} my goal</button>` : ''}
   <div class="row"><button class="ghost" data-act="stopen">Log steps</button></div></div>`;
 }

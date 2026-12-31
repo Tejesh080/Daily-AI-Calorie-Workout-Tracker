@@ -140,11 +140,6 @@ const EMPTY_DRAW = {
     `<path class="g" d="M8 76H112"/><rect class="tr" x="22" y="34" width="14" height="42" rx="4"/><rect class="ln" x="22" y="34" width="14" height="42" rx="4"/>` +
     `<rect class="tr" x="84" y="34" width="14" height="42" rx="4"/><rect class="ln" x="84" y="34" width="14" height="42" rx="4"/>` +
     `<rect class="ln" x="13" y="42" width="9" height="26" rx="3"/><rect class="ln" x="98" y="42" width="9" height="26" rx="3"/><path class="ln" d="M36 55H84"/>`,
-  // A cloth tote bag with a long handle, a tomato and a leek showing over the top.
-  bag: () =>
-    `<path class="g" d="M8 82H112"/><circle class="tr" cx="42" cy="36" r="8"/><circle class="ln" cx="42" cy="36" r="8"/>` +
-    `<path class="ln" d="M70 40L86 12"/><path class="tr" d="M86 12Q93 4 99 9Q94 16 86 12Z"/><path class="ln" d="M86 12Q93 4 99 9Q94 16 86 12Z"/>` +
-    `<path class="tr" d="M28 40H92L87 80H33Z"/><path class="ln" d="M28 40H92L87 80H33Z"/><path class="ln" d="M46 40V30Q46 20 60 20Q74 20 74 30V40"/>`,
   // A barbell on a rack, plates at both ends.
   rack: () =>
     `<path class="g" d="M8 82H112"/><path class="ln" d="M30 82V30M90 82V30M22 82H38M82 82H98"/><path class="ln" d="M26 30H34M86 30H94"/>` +
@@ -153,13 +148,6 @@ const EMPTY_DRAW = {
   search: () =>
     `<path class="g" d="M8 80H112"/><path class="tr" d="M22 50H74Q74 74 48 74Q22 74 22 50Z"/><path class="ln" d="M22 50H74Q74 74 48 74Q22 74 22 50Z"/><path class="ln" d="M36 80H60"/>` +
     `<circle class="tr" cx="82" cy="34" r="17"/><circle class="ln" cx="82" cy="34" r="17"/><path class="ln" d="M94 46L108 62"/>`,
-  // A short trend line: one dot, then a dashed path ahead.
-  trend: () =>
-    `<path class="g" d="M10 20H110M10 45H110M10 70H110"/><circle class="qd" cx="26" cy="40" r="5"/><path class="ln" d="M34 44L102 62" stroke-dasharray="3 7"/><circle class="q" cx="102" cy="62" r="4"/>`,
-  // A bathroom scale with its dial at zero.
-  weight: () =>
-    `<rect class="tr" x="22" y="14" width="76" height="66" rx="18"/><rect class="ln" x="22" y="14" width="76" height="66" rx="18"/>` +
-    `<path class="ln" d="M42 38A18 18 0 0 1 78 38"/><path class="ln" d="M60 38L52 28"/><path class="ln" d="M38 66H52M68 66H82"/>`,
 } satisfies Record<string, () => string>;
 
 export type EmptyKind = keyof typeof EMPTY_DRAW;

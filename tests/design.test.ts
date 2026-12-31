@@ -387,11 +387,11 @@ describe('the other screens', () => {
     expect(at('.ghost'), '.ghost').toContain('border:1.5px solid var(--line)');
   });
   it('colours data the same everywhere: calories amber, steps and progress sage, other nutrients grey', () => {
-    // Each fades towards the ground in its own colour (Stage 4), and is that colour where the fade cannot be read.
-    expect(css).toMatch(/\.tbar\{fill:url\(#tb\) var\(--eaten\)\}/);
-    expect(css).toMatch(/\.tbar\.pro,\.tbar\.st\{fill:url\(#tbpro\) var\(--pro\)\}/);
-    expect(css).toMatch(/\.tf\{stop-color:var\(--eaten\)\}\.tf\.over\{stop-color:var\(--over\)\}\.tf\.pro\{stop-color:var\(--pro\)\}\.tf\.wt\{stop-color:var\(--water\)\}/);
-    expect(at('.tline')).toMatch(/stroke:var\(--pro\)/);
+    // The same liquid as in the meters, in the pills and in the lines (Molten Sun, 31 December 2026).
+    const progress = readFileSync('src/views/progress.ts', 'utf8');
+    expect(progress).toContain("{ w: 'pro', k: 'eat', p: 'pro', s: 'pro', h: 'wat' }");
+    const tube = (k: string) => css.match(new RegExp(`\\n\\.pls \\.${k}\\{([^}]*)\\}`))![1];
+    expect(['eat', 'pro', 'wat', 'over'].map((k) => tube(k).match(/--lm:(#\w+)/)![1])).toEqual(['#FF6A28', '#CDEF3A', '#4FD3E6', '#FF4766']);
     expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
     // The nutrients line and what to keep low: orange at or near a limit, red past it, grey otherwise. A jar is lime once it is full.
     expect(at('.ndot')).toContain('background:var(--eaten)');
@@ -430,7 +430,7 @@ describe('the other screens', () => {
     const FLOATS = ['.tabs', '.tabs .add', '.rest', '.toast', '.sheet-p', '.aishot .ghost.aire', '.fxfood', '.btn', '.switch i::after', '.ti'],
       GLASS = ['.sgl', '.mtag[aria-pressed=true]', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]', '.xpick button[aria-pressed=true]', '.tnl button[aria-pressed=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
         // A meter is a glass tube with a liquid in it (31 December 2026): the shadow of the tube, the light the liquid throws, the line of the target.
-        TUBE = ['.tube', '.tube>i', '.tube>u'],
+        TUBE = ['.tube', '.tube>i', '.tube>u', '.pls i', '.pls.slim i,.pls.thin i', '.tbead', '.tbead.cap'],
       // .xpick and .xall: the plates of the tiles under the large dish (31 December 2026).
       // The rows of the next workout, the exercises of an open one, and the wheel in its frame (Train, 31 December 2026).
       LINES = ['.tnl button::before,.tls .tladd::before', '.wheel', '.sbox input:focus', '.xpick button::before,.xall::before', 'button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
@@ -505,6 +505,8 @@ describe('type scale', () => {
     // The screen's title: as large as its letters leave room for, between two tokens.
     if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .66), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
     // The calories left: the room beside their words, --side, in the box or worked out from the page. The daily target of the welcome stands beside its ring.
+    // The number over a chart on Progress: a little smaller than the one on Today, and never wider than the page.
+    if (v === 'calc(min(var(--fs-day), (100vw - 32px) / var(--w,2.74)) * .9 / var(--ts,1))') return true;
     if (['100vw - 32px', '100cqi'].some((room) => v === `calc(min(var(--fs-day), (${room} - var(--side)) / var(--w,2.74)) / var(--ts,1))`)) return true;
     if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1))') return true;
     // The three numbers of a workout, there too: a third of the card less its padding and gaps.
@@ -617,7 +619,7 @@ describe('headings', () => {
     expect(over(progress)).toEqual([]);
     expect(over(meals)).toEqual([]); // on Explore the headings are the choices themselves
     expect(inCards(train)).toEqual(['My workouts', 'Choose a workout']);
-    expect(inCards(progress)).toEqual(['Your week', 'Weight', 'Body size', 'Trends', 'Steps', 'Strength', 'All workouts']);
+    expect(inCards(progress)).toEqual(['Body size', 'Strength', 'All workouts']); // the week and the charts stand on the wall, each with its name for a screen reader
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
     const base = rule('h1,h2,h3,.ct,.exname');

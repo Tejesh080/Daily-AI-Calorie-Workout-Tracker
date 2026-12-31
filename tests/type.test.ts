@@ -75,7 +75,7 @@ describe('weight', () => {
     expect(said('small')).toContain('font-weight:var(--ws)');
   });
   it('sets titles, buttons and big numbers in the wider cut, and text never', () => {
-    for (const sel of ['h1', 'h2', 'h3', '.ct', '.btn', '.seg button', '.big', '.tbig', '.stb b', '.rest b']) expect(said(sel), sel).toContain('font-family:var(--disp)');
+    for (const sel of ['h1', 'h2', 'h3', '.ct', '.btn', '.seg button', '.big', '.stb b', '.rest b']) expect(said(sel), sel).toContain('font-family:var(--disp)');
     for (const sel of ['body', 'small', '.note', 'label']) expect(said(sel), sel).not.toContain('var(--disp)');
   });
 });
@@ -100,7 +100,7 @@ describe('the scale', () => {
     const at = (s: string) => Number(said(s).match(/letter-spacing:(-?[\d.]+)em/)?.[1]);
     const steps = ['body', 'h2', '.sheet-h h2', '.ttl h1', '.big'].map(at);
     expect(steps).toEqual([-0.01, -0.02, -0.03, -0.03, -0.04]); // 16, 19, 23.5, 30 and 69 px
-    for (const s of ['.tbig', '.stb b', '.flsum>div:first-child>b', '.nth b', '.dstats b', '.sp1>b', '.wkn b']) expect(at(s), s).toBeLessThanOrEqual(-0.03);
+    for (const s of ['.stb b', '.flsum>div:first-child>b', '.nth b', '.dstats b', '.sp1>b', '.wkn b']) expect(at(s), s).toBeLessThanOrEqual(-0.03);
     for (const m of css.matchAll(/letter-spacing:(-?[\d.]+)em/g)) expect(Number(m[1]), m[0]).toBeGreaterThanOrEqual(-0.04);
     expect(css).not.toMatch(/letter-spacing:\.|text-transform:uppercase/); // no letters set apart, no capitals
   });
@@ -128,14 +128,14 @@ describe('words', () => {
 describe('numbers', () => {
   it('stand as close as they are drawn where they are big, and in columns where they count or stand under each other', () => {
     // With figures of one width the 1 of "1,283" stood in a hole of its own.
-    for (const s of ['.big', '.tbig', '.stb b', '.flsum>div:first-child>b', '.stsum>div:first-child>b', '.nth b', '.wkn b', '.dstats b']) expect(said(s), s).toContain('font-variant-numeric:proportional-nums');
+    for (const s of ['.big', '.stb b', '.flsum>div:first-child>b', '.stsum>div:first-child>b', '.nth b', '.wkn b', '.dstats b']) expect(said(s), s).toContain('font-variant-numeric:proportional-nums');
     expect(said('.num')).toContain('tabular-nums');
     expect(said('.rest b')).toContain('font-variant-numeric:tabular-nums'); // the clock: every second would move it
   });
   it('have a clear space before their unit, which is small and grey', () => {
     // "43g", "7of 7": the space was as narrow as the small letters it was set in, beside a number three times their size.
-    for (const s of ['.sbu', '.tbig small', '.nth b small', '.flsum>div:first-child>b small']) expect(said(s), s).toMatch(/margin-left:[23]px/);
-    for (const s of ['.sbu', '.tbig small', '.nth b small', '.flsum>div:first-child>b small', '.tbig>.tu', '.lnum small']) {
+    for (const s of ['.sbu', '.nth b small', '.flsum>div:first-child>b small']) expect(said(s), s).toMatch(/margin-left:[23]px/);
+    for (const s of ['.sbu', '.nth b small', '.flsum>div:first-child>b small', '.lnum small']) {
       expect(said(s), s).toContain('font-family:var(--ui)');
       expect(said(s), s).toMatch(/font-weight:var\(--w[ts]\)/);
       expect(said(s), s).toContain('color:var(--mute)');

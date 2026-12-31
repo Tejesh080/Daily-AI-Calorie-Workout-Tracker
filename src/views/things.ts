@@ -17,6 +17,8 @@ const MEAL_PIC: Record<Slot, string> = { b: 'breakfast', l: 'lunch', s: 'snacks'
  */
 export const mealMark = (s: Slot) => `<span class="mmk"><img src="${PICS[`../objects/${MEAL_PIC[s]}.webp`]}" alt="" draggable="false"></span>`;
 
+/** An empty steel plate, by itself. */
+export const platePic = `<img class="th-plate" src="${PICS['../objects/plate.webp']}" alt="" draggable="false">`;
 /** An empty steel plate with a + on it: a meal that has no food yet. */
 export const emptyPlate = `<img class="mempty" src="${PICS['../objects/plate.webp']}" alt="" draggable="false">${plusSvg}`;
 
@@ -104,11 +106,15 @@ export function digits(text: string): string {
 /** “kg”, drawn: letters would grow with the phone’s text size and run out of the display. */
 const KG =
   'M1.1 59V46.6H3.6V53.7L4.4 52.8L7.2 49.9H10.3L6.6 53.5L10.4 59H7.4L5.4 56L4.9 55.1L3.6 56.4V59ZM15.4 62Q14.2 62 13.3 61.7Q12.4 61.3 11.9 60.7Q11.4 60.1 11.3 59.2H13.7Q13.8 59.5 14 59.8Q14.3 60 14.6 60.1Q15 60.3 15.5 60.3Q16.3 60.3 16.7 60.1Q17.2 59.8 17.4 59.4Q17.6 59 17.6 58.4V57H17.5Q17.2 57.7 16.5 58.1Q15.7 58.6 14.8 58.6Q13.9 58.6 13.2 58.3Q12.6 58 12.1 57.4Q11.6 56.8 11.4 56Q11.1 55.2 11.1 54.2Q11.1 52.8 11.6 51.8Q12 50.8 12.8 50.3Q13.7 49.7 14.8 49.7Q15.7 49.7 16.5 50.1Q17.2 50.6 17.5 51.3H17.7L17.7 49.9H20.1V57.9Q20.1 59.4 19.6 60.3Q19 61.2 17.9 61.6Q16.9 62 15.4 62ZM15.7 56.6Q16.3 56.6 16.7 56.3Q17.2 56 17.4 55.6Q17.6 55.1 17.6 54.5V53.8Q17.6 53.1 17.4 52.7Q17.2 52.2 16.7 52Q16.3 51.7 15.7 51.7Q15 51.7 14.6 52Q14.1 52.3 13.9 52.9Q13.6 53.4 13.6 54.2Q13.6 54.9 13.8 55.4Q14.1 56 14.5 56.3Q15 56.6 15.7 56.6Z';
-/** A digital scale, seen from above, with the person's weight on its display. The display is 228 by 75 of the svg; the stylesheet lays it on the picture. */
-export function scaleOf(kg: number): string {
+/** What the display of the scale shows: the weight and its unit. A sheet draws it again while the number is typed or turned. */
+export function lcdOf(kg: number): string {
   const text = kg.toFixed(1),
     half = (wideOf(text) * 27) / 2;
-  return `<span class="th-scale" aria-hidden="true"><img src="${PICS['../objects/scale.webp']}" alt="" draggable="false"><svg class="lcd" viewBox="0 0 228 75"><g transform="translate(${(100 - half).toFixed(1)} 14) skewX(-4) scale(27 28.5)">${digits(text)}</g><path class="kg" transform="translate(${(106 + half).toFixed(1)} 0)" d="${KG}"/></svg></span>`;
+  return `<g transform="translate(${(100 - half).toFixed(1)} 14) skewX(-4) scale(27 28.5)">${digits(text)}</g><path class="kg" transform="translate(${(106 + half).toFixed(1)} 0)" d="${KG}"/>`;
+}
+/** A digital scale, seen from above, with the person's weight on its display. The display is 228 by 75 of the svg; the stylesheet lays it on the picture. */
+export function scaleOf(kg: number): string {
+  return `<span class="th-scale" aria-hidden="true"><img src="${PICS['../objects/scale.webp']}" alt="" draggable="false"><svg class="lcd" viewBox="0 0 228 75">${lcdOf(kg)}</svg></span>`;
 }
 /** A glass of water as a picture, where nothing is poured into it (the one on Today is drawn by src/tumbler.ts). */
 export const waterPic = `<img class="th-glass" src="${PICS['../objects/glass-dark-half.webp']}" alt="" draggable="false">`;

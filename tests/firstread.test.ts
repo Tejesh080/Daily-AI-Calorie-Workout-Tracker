@@ -22,7 +22,7 @@ const { foodLogSheet } = await import('../src/views/foodlog');
 const { extras } = await import('../src/views/quick');
 const { microList, microNote } = await import('../src/views/micro');
 const { nutrientSeries } = await import('../src/foodlog');
-const { checkinCard, checkIn } = await import('../src/views/checkin');
+const { checkinCard, checkIn, weekOf } = await import('../src/views/checkin');
 const { planFor } = await import('../src/data/plan');
 
 const T = '2026-12-21'; // a Monday
@@ -75,17 +75,17 @@ describe('numbers beside each other add up', () => {
     expect(h).toContain('82.3 kg');
     expect(h).toContain('6.3 kg to go');
   });
-  it('says the ringed weight is an average, since no weigh-in had it', () => {
+  it('says the weight on the wall is an average, since no weigh-in had it', () => {
     for (let i = 0; i < 30; i++) app.S.weights[addDays(T, -i)] = +(82.3 + 0.06 * i).toFixed(1);
     app.ACT.tmetric('w', {} as HTMLElement, {} as Event);
-    expect(read(progress.vProgress())).toMatch(/Lowest average: [\d.]+ kg today/);
+    expect(read(progress.vProgress())).toMatch(/[\d.]+ kg Average, today/);
   });
   it('has one daily average of a week, on Progress, in the food log and in the Macros sheet', () => {
     for (let i = 0; i <= 8; i++) app.S.days[addDays(T, -i)] = { e: [entry({ kcal: 1500 + i * 50, protein: 60 + i * 5 })] };
     app.ACT.tmetric('p', {} as HTMLElement, {} as Event);
     app.ACT.trange('7', {} as HTMLElement, {} as Event);
     // The seven full days before today: 65, 70 … 95 g.
-    expect(read(progress.vProgress())).toContain('80 g Target 140 g, logged 7 of 7 days');
+    expect(read(progress.vProgress())).toMatch(/80 g of protein a day.*target 140.*Logged 7 of the 7 days before today\./);
     expect(read(foodLogSheet().body)).toContain('80 g protein, logged 7 of 7 days');
     expect(nutrientSeries('protein', 7, T)).toMatchObject({ avg: 80, logged: 7, total: 7 });
     expect(nutrientSeries('protein', 7, T).pts, 'the chart still ends on today').toHaveLength(7);
@@ -186,8 +186,9 @@ describe('words that explain themselves', () => {
   it('calls the check-in what it shows, and enough protein enough', () => {
     for (let i = 0; i < 20; i++) app.S.days[addDays(T, -i)] = { e: [entry({ kcal: 2000, protein: 150 })] };
     const h = read(checkinCard(checkIn()!));
-    expect(h).toContain('Your week 14 to 20 Dec');
-    expect(h).toContain('days with enough protein');
+    expect(h).toContain('Your week 2,000 calories a day');
+    expect(weekOf()).toBe('Your week, 14 to 20\u00a0Dec'); // under the title of the screen
+    expect(h).toContain('7 of 7 enough protein');
   });
 });
 

@@ -75,7 +75,7 @@ describe('the profile in Settings', () => {
   it('leaves other weigh-ins alone, and the loss since the start with them', () => {
     save({ age: '31' });
     expect(app.S.weights).toEqual({ '2026-08-01': 100, '2026-12-16': 82.4, '2026-12-19': 82, '2026-12-21': 81.6 });
-    expect(vProgress()).toContain('since start (100&nbsp;kg)');
+    expect(vProgress()).toContain('Start 100&nbsp;kg');
   });
 });
 

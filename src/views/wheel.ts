@@ -17,7 +17,7 @@ const cut = (k: string): [string, string] => [k.slice(0, k.indexOf(':')), k.slic
 
 /** Minus, what stands between, plus. `less` and `more` say what a tap does, for a screen reader. */
 export const turnRow = (key: string, less: string, more: string, mid = '<canvas class="wheel" aria-hidden="true"></canvas>', cls = '') =>
-  `<div class="turn${cls}" data-turn="${esc(key)}"><button class="tstep" data-act="turn" data-k="${esc(key)}" data-f="less" aria-label="${esc(less)}">${minusSvg}</button>${mid}<button class="tstep" data-act="turn" data-k="${esc(key)}" data-f="more" aria-label="${esc(more)}">${plusSvg}</button></div>`;
+  `<div class="turn${cls}" data-turn="${esc(key)}"><button class="tstep" data-act="turn" data-k="${esc(key)}" data-f="less" aria-label="${esc(less)}" type="button">${minusSvg}</button>${mid}<button class="tstep" data-act="turn" data-k="${esc(key)}" data-f="more" aria-label="${esc(more)}" type="button">${plusSvg}</button></div>`;
 act({
   turn(k, el) {
     const [g, key] = cut(k),

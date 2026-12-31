@@ -38,7 +38,6 @@ describe('where numbers are shown', () => {
     settings = read('src/views/settings.ts');
   it('uses the stat block on the weigh-ins card, check-in card and the targets', () => {
     expect(progress).toContain('statGrid(');
-    expect(checkin).toContain('statBlock(');
     expect(settings).toContain('statGrid(');
     for (const old of ['class="stats"', 'class="ckgrid"', 'class="nutri"']) {
       expect(progress + checkin + meals + settings, old).not.toContain(old);
@@ -47,7 +46,7 @@ describe('where numbers are shown', () => {
   it('says "of", never a slash, between a count and its total', () => {
     expect(checkin).not.toMatch(/<span>\/\$?\{?/);
     expect(checkin).not.toContain('/7');
-    expect(checkin).toContain("'of 7'");
+    expect(checkin).toContain('<span>of ${of}</span>');
   });
   it('uses a real minus sign and a grey unit for weigh-in changes', () => {
     expect(progress).toContain('signedKg(cur - p.startKg)');

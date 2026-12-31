@@ -33,8 +33,8 @@ describe('Open a day from the Progress chart', () => {
   it('sits in a line that keeps its height, so the page does not jump while a finger drags', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/\.tday\{display:flex;[^}]*align-items:center;[^}]*min-height:max\(40px,calc\(var\(--fs-note\) \* 2\.8 \* var\(--ts,1\)\)\)/);
-    expect(css).toMatch(/\.tday \.link\{flex:none;margin-left:auto/);
+    expect(css).toMatch(/\.tday\{display:flex;[^}]*align-items:center;[^}]*min-height:max\(52px,calc\(var\(--fs-body\) \* 2\.8 \* var\(--ts,1\)\)\)/);
+    expect(css).toMatch(/\.tday \.chip\{flex:none;margin-left:auto/);
   });
   it('shows no button on a day with nothing logged', async () => {
     const { dayButton } = await load();

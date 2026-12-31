@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { chipText } from '../src/foods';
 import { applyTextScale } from '../src/textscale';
 import { headDate } from '../src/views/todaybits';
-import { datesFit } from '../src/trend';
 import { calories, withUnits } from '../src/util';
 
 /* Android's display size setting makes the page of a phone as narrow as 320 px, and its text size makes letters up to twice
@@ -303,15 +302,6 @@ describe('what counts as large text', () => {
   });
 });
 
-describe('the dates under the Trends chart', () => {
-  it('leave the middle one out where the three would run into each other', () => {
-    const d = ['23 Nov', '7 Dec', '22 Dec'];
-    expect(datesFit(d, 280, 1)).toBe(true);
-    expect(datesFit(d, 239, 2)).toBe(true); // 360 px wide, the largest text
-    expect(datesFit(d, 199, 2)).toBe(false); // 320 px wide: "23 Nov7 Dec22 Dec"
-  });
-});
-
 describe('Train at a large text size', () => {
   it('gives what was done today the whole width: "about 40 kc / al" broke at 320 px', () => {
     expect(rule('.hugetext .tdone')).toContain('flex-wrap:wrap');
@@ -368,7 +358,7 @@ describe('a number and its unit', () => {
     expect(chipText('1 large mug (250 ml)', 250)).toBe('1 large mug (250\u00a0ml) <small>250 g</small>');
     // "1 glass, 200 / ml", in a row and under a tile
     expect(src('views/food.ts')).toContain('esc(withUnits(amountShort(f!,');
-    expect(src('views/progress.ts').match(/\(\$\{p\.(start|goal)Kg\}&nbsp;kg\)/g)).toHaveLength(2);
+    expect(src('views/progress.ts').match(/ \$\{p\.(start|goal)Kg\}&nbsp;kg</g)).toHaveLength(2);
   });
   it('and nothing else is joined', () => {
     expect(withUnits('2 garlic naan, 3 sets, 4 mint leaves')).toBe('2 garlic naan, 3 sets, 4 mint leaves');
