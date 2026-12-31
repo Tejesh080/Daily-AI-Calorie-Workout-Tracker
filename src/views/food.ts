@@ -8,7 +8,7 @@ import { noteFault } from '../crash';
 import { gulpAt } from '../effects';
 import { everyday } from '../everyday';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, keepFocus, newDay, partOf, render, renderSheet, save, setCloseGuard, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, entryName, defaultGrams, rowTag, stepAmount, amountShort, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { SRC_LABEL, entryName, defaultGrams, rowTag, stepAmount, amountShort, chipText, dbReady, foodsCame, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
 import { joinNames, shortName, shownName } from '../names';
 import { vegMark } from '../vegmark';
@@ -85,6 +85,7 @@ const loadFoods = () =>
   loadDB()
     .catch(() => (dbError = true))
     .then(() => F.mode === 'search' && updateResults());
+foodsCame.push(() => F.mode === 'search' && updateResults());
 export function openLog(slot: Slot, date = today(), o: { search?: boolean; plus?: boolean; keep?: boolean } = {}) {
   startLog(slot, date, o.keep);
   F.plus ||= !!o.plus;

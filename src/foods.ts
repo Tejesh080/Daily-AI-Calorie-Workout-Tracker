@@ -61,6 +61,21 @@ export function namedFoods(names: readonly string[]): Map<string, Food> {
   return by;
 }
 
+/** Told once the foods are there after all. The website fetches them, and where it could not, it asks again as soon as there is a connection. */
+export const foodsCame: (() => void)[] = [];
+let asksAgain = false;
+function askAgain(url: string) {
+  if (asksAgain) return;
+  asksAgain = true;
+  const again = () => {
+    asksAgain = false;
+    void loadDB(url).then(
+      () => foodsCame.forEach((f) => f()),
+      () => {},
+    );
+  };
+  globalThis.addEventListener?.('online', again, { once: true });
+}
 export function loadDB(url = 'foods.json'): Promise<Food[]> {
   if (foods) return Promise.resolve(foods);
   if (!loading) {
@@ -72,6 +87,7 @@ export function loadDB(url = 'foods.json'): Promise<Food[]> {
       .then((raw) => buildDB(raw))
       .catch((e) => {
         loading = null;
+        askAgain(url);
         noteFault('foods', e);
         throw e;
       });
