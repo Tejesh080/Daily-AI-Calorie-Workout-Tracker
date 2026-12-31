@@ -7,7 +7,7 @@ import { aiReady, closestFood } from '../ai';
 import { noteFault } from '../crash';
 import { gulpAt } from '../effects';
 import { everyday } from '../everyday';
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, keepFocus, newDay, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
+import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, keepFocus, newDay, partOf, render, renderSheet, save, setCloseGuard, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, entryName, defaultGrams, rowTag, stepAmount, amountShort, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
 import { joinNames, shortName, shownName } from '../names';
@@ -28,7 +28,7 @@ import { showDay, slotNow, viewDay } from './today';
 import { faceImg, foodUrl, largeOf, lined, rowPic } from './dishpic';
 import { extras } from './quick';
 import { MOST_LAID, fullName, putHtml, syncPut, syncThali, syncTile, thaliHtml, tile, tileNames, type Thing } from './thali';
-import { askHtml, openAsking } from './unsaved';
+import { askHtml, askToClose, openAsking } from './unsaved';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
 const F = {
@@ -40,6 +40,8 @@ const F = {
   slot: 'b' as Slot,
   date: '',
   q: '',
+  /** The words that were handed to the AI. They stay in the field, and are no search of the person's any more. */
+  asked: '',
   /** What the amount screen shows: a food, or a favourite that lies on the thali. */
   sel: null as Food | null,
   fav: null as Extract<Laid, { fav: Fav }> | null,
@@ -61,7 +63,7 @@ let dbError = false;
 
 /** Points the food sheet at a meal and a day, with nothing left over from the last time it was open. `keep`: what lies on the thali stays there. */
 export function startLog(slot: Slot, date = today(), keep = false) {
-  Object.assign(F, { when: false, plus: keep && F.plus, mode: 'search', slot, date, q: '', sel: null, fav: null, on: false, msg: '', taken: keep ? F.taken : [] });
+  Object.assign(F, { when: false, plus: keep && F.plus, mode: 'search', slot, date, q: '', asked: '', sel: null, fav: null, on: false, msg: '', taken: keep ? F.taken : [] });
   sortBy = 'best';
   quick.reset();
   allFoods = searched = false;
@@ -110,14 +112,17 @@ sheetClosers.push((closed) => {
   // The AI's sheet, a recipe or water took the place of the log sheet for a moment: the thali is still as it was.
   else if (F.taken.length) setTimeout(() => !sheet && F.taken.length && backToSearch());
 });
+/** Whether the log sheet shows something being filled in: a form, the amount of a food or a search. */
+const filling = () => F.mode !== 'search' || (!!F.q.trim() && F.q.trim() !== F.asked);
 /**
- * Whether the log sheet is open with food on its thali, which no log holds yet. Another sheet may then open straight over it: closing it would
- * only ask "Leave without adding?", and the thali comes back when the other sheet closes.
+ * Whether the log sheet is open on its thali, with food on it which no log holds yet. Another sheet may then open straight over it: closing it
+ * would only ask "Leave without adding?", and the thali comes back when the other sheet closes. Not over something being filled in.
  */
-export function thaliWaits(): boolean {
-  if (sheet !== 'food' || !F.taken.length) return false;
-  stopScan();
-  return true;
+export const thaliWaits = () => sheet === 'food' && F.taken.length > 0 && !filling();
+/** Closes the open sheet for something else that wants its place. What is being filled in here asks first, also with an empty thali. */
+export function giveWay() {
+  if (sheet === 'food' && filling()) askToClose();
+  else closeSheet();
 }
 const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.focus(), 60);
 /** A food of this search was taken with its +: what is typed next is another search, so the words of this one are marked and go with the first letter. */
@@ -203,7 +208,10 @@ function done() {
   if (F.taken.length) {
     F.q = '';
     setMode('search');
-  } else closeSheet();
+  } else {
+    setCloseGuard(null); // it is in the log now: nothing is left to ask about
+    closeSheet();
+  }
 }
 
 /** The food or favourite a button names. */
@@ -480,7 +488,7 @@ function fieldHtml() {
 }
 /** The question before the sheet closes with food on the thali. It stands where the main button was. */
 const leaving = () => {
-  const ask = askHtml('Leave without adding?', 'What is on your thali isn’t in your log yet.', 'Keep adding', 'Leave');
+  const ask = askHtml('Leave without adding?', `What is on ${F.taken.length ? 'your thali' : 'this screen'} isn’t in your log yet.`, 'Keep adding', 'Leave');
   return ask && `<div class="fput">${ask}</div>`;
 };
 export function foodSheet(): ReturnType<Parameters<typeof sheetView>[1]> {
@@ -602,7 +610,7 @@ export function backToSearch() {
 const askAiFor = (from: 'describe' | 'photo', text = '') => (aiReady() ? void openAi(from, F.slot, F.date, text) : openPro({ slot: F.slot, date: F.date, text }));
 act({
   /** The typed words go to the AI. */
-  fask: () => askAiFor('describe', F.q.trim()),
+  fask: () => askAiFor('describe', (F.asked = F.q.trim())),
   logsnap: () => askAiFor('photo'),
   fwhen() {
     F.when = !F.when;

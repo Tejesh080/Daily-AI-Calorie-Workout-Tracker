@@ -18,7 +18,7 @@ const ai = await import('../src/ai');
 const foods = await import('../src/foods');
 const view = await import('../src/views/ai');
 const { openWeight } = await import('../src/views/weight');
-const { openLog, foodSheet } = await import('../src/views/food');
+const { openLog, foodSheet, setQuery } = await import('../src/views/food');
 const { viewDay, showDay } = await import('../src/views/today');
 const { addDays, today } = await import('../src/util');
 
@@ -647,6 +647,70 @@ describe('with the food database read', () => {
       expect(app.sheet).toBe('food');
       undo();
       expect(logged()).toEqual([]);
+      expect(title()).toBe('Check your meal');
+      act('aisave');
+      await settle();
+      leave();
+    });
+    // Undo and "Open again" put the AI's sheet over the log sheet, which came back at its search: the form, the amount or the
+    // words that were typed there were gone.
+    it('has Undo take the meal out and leave a form, an amount or a search of the log sheet as it is', async () => {
+      for (const fill of [() => act('fmode', 'quick'), () => act('famount', 'f:u-oats'), () => setQuery('paneer')]) {
+        await fromThali();
+        act('aisave');
+        await settle();
+        fill();
+        const stood = title();
+        undo();
+        expect([app.sheet, title(), logged()]).toEqual(['food', stood, []]);
+        leave();
+        app.setState(defaultState());
+      }
+    });
+    it('asks first when "Open again" would close a form of it, also with nothing on the thali', async () => {
+      for (const [taken, where] of [[true, 'your thali'], [false, 'this screen']] as const) {
+        app.S.myFoods = [{ id: 'u-oats', name: 'Oats', src: 'u', v: NKEYS.map(() => 1), portions: [] }];
+        await meal('3 rotis', () => answer([item()]));
+        app.closeSheet();
+        openLog('l');
+        if (taken) act('ftake', 'f:u-oats');
+        act('fmode', 'quick');
+        undo();
+        expect([app.sheet, title()]).toEqual(['food', 'Calories only']);
+        expect(page.html()).toContain(`What is on ${where} isn’t in your log yet.`);
+        expect(page.message()).toContain('Open again');
+        leave();
+        expect(app.sheet).toBeNull();
+        undo();
+        expect(title()).toBe('Check your meal');
+        app.closeSheet();
+        await settle();
+      }
+    });
+    it('closes such a form without a word once its food is logged, though the question stood over it', async () => {
+      await meal('3 rotis', () => answer([item()]));
+      app.closeSheet();
+      openLog('l');
+      act('fmode', 'quick');
+      undo();
+      const Real = FormData;
+      vi.stubGlobal('FormData', class extends Real { constructor() { super(); this.set('kcal', '650'); } }); // prettier-ignore
+      app.FORMS.quick({} as HTMLFormElement);
+      vi.stubGlobal('FormData', Real);
+      expect([app.sheet, logged().length]).toEqual([null, 1]);
+    });
+    it('still brings it back over the words that were handed to the AI, which stay in the field', async () => {
+      app.S.myFoods = [{ id: 'u-oats', name: 'Oats', src: 'u', v: NKEYS.map(() => 1), portions: [] }];
+      openLog('l');
+      act('ftake', 'f:u-oats');
+      ai.setAiTransport(async () => answer([item()]));
+      setQuery('3 rotis');
+      act('fask');
+      await settle();
+      act('aisave');
+      await settle();
+      expect(foodSheet().body).toContain('value="3 rotis"');
+      undo();
       expect(title()).toBe('Check your meal');
       act('aisave');
       await settle();

@@ -1,4 +1,4 @@
-import { act, openSheet, renderSheet, setCloseGuard } from '../app';
+import { act, closeSheet, openSheet, renderSheet, setCloseGuard } from '../app';
 import { $ } from '../util';
 
 // "Leave without saving?": Edit food and Edit meal save nothing until their button is tapped, and what lies on the thali is in no log yet, so closing
@@ -8,6 +8,8 @@ import { $ } from '../util';
 let guard: { changed: () => boolean; leave: () => void } | null = null;
 /** The question is on the screen. */
 let asking = false;
+/** Something else wants the sheet's place: it asks also where the X would close without a word. */
+let wanted = false;
 /** What had focus when it was asked, to go back to. */
 let wasFocus = '';
 
@@ -25,7 +27,7 @@ function redraw() {
 /** Opens a sheet that asks before it closes while `changed()` says that something in it is not saved. */
 export function openAsking(k: string, changed: () => boolean, leave: () => void) {
   guard = { changed, leave };
-  asking = false;
+  asking = wanted = false;
   openSheet(k);
   setCloseGuard(allowClose);
 }
@@ -42,7 +44,7 @@ export const unsavedHtml = (what: string) => askHtml('Leave without saving?', `Y
 export const saveFoot = (form: string, what: string) => `<div class="fput">${unsavedHtml(what) || `<button class="btn wide" form="${form}">Save changes</button>`}</div>`;
 
 function allowClose(el: HTMLElement | null): boolean {
-  if (!guard?.changed()) return true;
+  if (!wanted && !guard?.changed()) return true;
   if (asking) keepEditing();
   else {
     wasFocus = el?.id ? `#${el.id}` : el?.dataset?.nk ? `[data-nk="${el.dataset.nk}"]` : el?.getAttribute?.('name') ? `[name="${el.getAttribute('name')}"]` : '';
@@ -55,8 +57,12 @@ function allowClose(el: HTMLElement | null): boolean {
   }
   return false;
 }
+export function askToClose() {
+  wanted = true;
+  closeSheet();
+}
 function keepEditing() {
-  asking = false;
+  asking = wanted = false;
   redraw();
   const box = wasFocus ? $<HTMLElement>(wasFocus) : null;
   if (!box) return;
@@ -70,7 +76,7 @@ act({
   ediscard() {
     const leave = guard?.leave;
     guard = null; // nothing left to ask about
-    asking = false;
+    asking = wanted = false;
     leave?.();
   },
 });
