@@ -2419,7 +2419,8 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .glogo{width:24px;height:24px;padding:4px;flex:none;border-radius:50%;background:#fff}
 
 /* Tiles to choose from: two people, four dishes. The glass lies over the plate of the one that is chosen, under its picture. */
-.askt{position:relative;isolation:isolate;flex:1 0 auto;display:flex;flex-wrap:wrap;align-content:center;gap:12px;margin-top:16px}
+/* The clear sides of a person reach past the edge of the screen, and a page wider than the screen can be pushed sideways: cut off there. */
+.askt{position:relative;isolation:isolate;flex:1 0 auto;display:flex;flex-wrap:wrap;align-content:center;gap:12px;overflow:hidden;margin:4px calc(-16px - var(--safe-r)) 0 calc(-16px - var(--safe-l));padding:12px calc(16px + var(--safe-r)) 12px calc(16px + var(--safe-l))}
 .askt button,.askr button,.askc button{position:relative;padding:0;border:4px solid transparent;border-radius:var(--r);background:none;color:var(--ink);font:inherit;cursor:pointer;transition:transform 160ms var(--out)}
 .askt button:active,.askr button:active,.askc button:active{transform:scale(var(--press-l))}
 .askt button::before,.askr button::before{content:"";position:absolute;z-index:-2;top:-4px;right:-4px;bottom:-4px;left:-4px;border-radius:inherit;background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}

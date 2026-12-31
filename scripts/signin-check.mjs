@@ -124,7 +124,7 @@ async function world() {
     const me = {
       name, ctx, p, net, errors,
       open: (path = '') => p.goto((at === OLD ? OLD : NEW) + path).then(() => p.waitForTimeout(700)),
-      tap: async (q) => { await p.locator(q).first().click({ timeout: 5000 }); await p.waitForTimeout(350); },
+      tap: async (q) => { await p.locator(q).first().click({ timeout: 5000 }); await p.waitForTimeout(450); /* the app drops a second tap on the same spot within 0.4 s */ },
       text: (q = 'body') => p.locator(q).first().innerText({ timeout: 3000 }),
       toast: () => p.evaluate(() => document.querySelector('#toastbox')?.innerText.trim() ?? ''),
       tab: () => p.evaluate(() => document.body.dataset.tab),
@@ -242,7 +242,7 @@ await step('sign out', async () => {
   const a = await w.phone('out', { save: state }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);
   const before = core(await a.state()), out = async () => { await a.p.evaluate(() => { location.hash = '#settings?account'; }); await wait(500); await a.tap('[data-act="signout"]'); };
   // No signal, and something the account does not have yet: nothing goes, the sheet says why, and the person is still signed in.
-  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(400); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '83.3'); await a.tap('form[data-form="wsheet"] .btn'); await wait(600);
+  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(400); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '83.3'); await a.tap('button[form="wform"]'); await wait(600);
   await out(); await a.tap('#sheet [data-act="signoutclear"]'); await wait(1500);
   ok(/not uploaded yet/.test(await a.text('#sheet')) && /Nothing was removed/.test(await a.text('#sheet')) && await a.tab() === 'settings', 'offline it says why and takes nothing away', await a.text('#sheet'));
   await a.offline(false); await wait(300); await a.tap('#sheet [data-act="signoutclear"]'); await wait(2500);
@@ -260,7 +260,7 @@ await step('two people', async () => {
   const a = await w.phone('family', { save: state, google: [P, M] }), m = await w.phone('mums', { google: [M] });
   await m.open(); await m.tap('[data-act="signin"]'); await m.google(M); await wait(1500);
   await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);
-  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '91.7'); await a.tap('form[data-form="wsheet"] .btn'); await wait(600);
+  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '91.7'); await a.tap('button[form="wform"]'); await wait(600);
   await a.p.evaluate(() => localStorage.removeItem('calsandreps-auth')); await a.offline(false); await a.p.goto('about:blank'); await a.open('#today');
   ok(/Sign in to keep your log/.test(await a.text('#view')), 'signed out with a log, Today says how to keep it', (await a.text('#view')).slice(0, 200)); const mums = (await w.rows(M)).length;
   await a.p.evaluate(() => { location.hash = '#settings'; }); await wait(400); await a.tap('[data-act="signin"]'); await a.google(M); await wait(1800);

@@ -409,4 +409,7 @@ describe('four short choices', () => {
       expect(css, sel).toMatch(new RegExp(`${sel.replace(/\./g, '\\.')}[ >]\\.chip\\{min-width:0;`));
     }
   });
+  it('and the two people of the first question are cut off at the edge of the screen: a page wider than the phone slides sideways', () => {
+    expect(css).toMatch(/\n\.askt\{[^}]*overflow:hidden/);
+  });
 });

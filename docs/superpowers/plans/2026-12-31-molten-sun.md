@@ -11,9 +11,9 @@ Design: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`. Branch `featur
 - [x] **5. Train.** The athlete in the room with a shadow, the list of the workout, the wheel for the weight, sets, rest, the page of an exercise, plans, history.
 - [x] **6. Progress.** One large number and one line of liquid for each part, the week, body size, the weigh-in with the scale and the wheel. Tests: `pills`, `weightnumbers`, `progressparts`, `chartday`.
 - [x] **7. The opening, the questions, the target.** Liquid metal that drains away, one question at a time, the cream page.
-- [ ] **8. Settings and every other sheet.**
-- [ ] **9. The whole of it once more** on small, old and wide screens, with large text and with less motion.
-- [ ] **10. Rules, pictures for the README and the store, `docs/NEXT.md`, a link for the owner’s phone.**
+- [x] **8. Settings and every other sheet.** With water, steps, history, the body map, dates, reminders and the messages that come rarely.
+- [x] **9. The whole of it once more** on small, old and wide screens, with large text and with less motion. About 90 screens looked at in pictures, the accessibility audit without a fault, the Android device check, and the sign-in check.
+- [x] **10. Rules, pictures for the README and the store, `docs/NEXT.md`, a link for the owner’s phone.** The splash screen, the widget and the colours of the web app too.
 
 ## What is most likely to go wrong for a person
 

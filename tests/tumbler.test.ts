@@ -146,8 +146,8 @@ describe('the glass, the shoe and the scale on the page', () => {
       expect(unit + 20, `${kg}`).toBeLessThan(220);
     }
   });
-  it('are pictures of our own, small enough for a slow connection, for dark and for light ground', () => {
-    const files = ['shoe', 'scale', ...['dark', 'light'].flatMap((g) => ['empty', 'half', 'full'].map((w) => `glass-${g}-${w}`))].map((n) => `src/objects/${n}.webp`);
+  it('are pictures of our own, small enough for a slow connection, and only for a dark ground, which every room is', () => {
+    const files = ['shoe', 'scale', ...['empty', 'half', 'full'].map((w) => `glass-dark-${w}`)].map((n) => `src/objects/${n}.webp`);
     for (const f of files) {
       expect(existsSync(f), f).toBe(true);
       expect(statSync(f).size, f).toBeLessThan(65_000);

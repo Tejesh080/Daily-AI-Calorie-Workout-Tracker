@@ -7,7 +7,7 @@ import { clamp } from './util';
 // the water: its surface is a row of columns that pull on each other, so it takes the blow of what is poured in, runs up the side and comes to
 // rest by itself. A canvas and not WebGL: it looks the same on every phone, the oldest included, and costs nothing while nothing moves.
 
-const PICS: Record<string, string> = import.meta.glob('./objects/glass-*.webp', { eager: true, query: '?url', import: 'default' });
+const PICS: Record<string, string> = import.meta.glob('./objects/glass-dark-*.webp', { eager: true, query: '?url', import: 'default' });
 /** Width to height of the pictures. */
 const WIDE = 480 / 600;
 /**
@@ -122,22 +122,14 @@ function pic(name: string): HTMLImageElement | null {
   return i.complete && i.naturalWidth ? i : null;
 }
 
-/** Whether what the canvas stands on is dark: its own text colour says so, because that is always the one that can be read there. */
-function onDark(c: HTMLElement): boolean {
-  const [r, g, b] = (getComputedStyle(c).color.match(/[\d.]+/g) ?? ['0', '0', '0']).map(Number);
-  return r * 0.3 + g * 0.59 + b * 0.11 > 128;
-}
-
 function paint(c: HTMLCanvasElement, w: Water, now: number) {
   const g = c.getContext('2d'),
     W = c.clientWidth,
     H = c.clientHeight;
   if (!g || !W || !H) return;
-  const dark = (c.dataset.on ??= onDark(c) ? 'dark' : 'light') === 'dark',
-    set = dark ? 'dark' : 'light',
-    empty = pic(`${set}-empty`),
-    full = pic(`${set}-full`),
-    top = pic(`${set}-half`);
+  const empty = pic('dark-empty'),
+    full = pic('dark-full'),
+    top = pic('dark-half');
   if (!empty || !full || !top) return;
   const dpr = Math.min(3, devicePixelRatio || 1);
   if (c.width !== Math.round(W * dpr)) c.width = Math.round(W * dpr);
@@ -165,8 +157,8 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
     g.fillRect(-rx, -rx, rx * 2, rx * 2);
     g.restore();
   };
-  pool('0,0,0', dark ? 0.55 : 0.24, gw * 0.52, 0.012);
-  if (w.at > 0) pool('70,212,232', (dark ? 0.34 : 0.3) * Math.min(1, w.at + 0.15), gw * 0.5, 0.02);
+  pool('0,0,0', 0.55, gw * 0.52, 0.012);
+  if (w.at > 0) pool('70,212,232', 0.34 * Math.min(1, w.at + 0.15), gw * 0.5, 0.02);
   /** Marks on the front of the big glass, as on a measuring jug: a short one for a quarter of a litre, a long one with a dot for each litre, the goal in lime. */
   const marks = () => {
     const goal = Number(c.dataset.goal) || 0,
@@ -177,9 +169,8 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
       const s = surfaceAt(heightFor(ml / goal)),
         y = gy + (s.y + s.ry * 1.04) * gh,
         last = ml + each > goal,
-        long = last || ml % 1000 === 0,
-        under = ml / goal < w.at;
-      g.strokeStyle = g.fillStyle = last ? (dark || under ? '#D4FF3A' : '#5E8A00') : dark || under ? 'rgba(255,255,255,.78)' : 'rgba(20,60,76,.5)';
+        long = last || ml % 1000 === 0;
+      g.strokeStyle = g.fillStyle = last ? '#D4FF3A' : 'rgba(255,255,255,.78)';
       g.lineWidth = long ? 1.6 : 1.2;
       g.beginPath();
       g.moveTo(X - gw * (long ? 0.065 : 0.024), y);
@@ -225,7 +216,7 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
     if (to > from) {
       const ys = Array.from({ length: 15 }, (_, i) => from + ((to - from) * i) / 14),
         q = g.createLinearGradient(X + gw * 0.03, 0, X + gw * 0.16, 0);
-      for (const [k, col] of (dark ? ['#7FE6F4', '#F2FEFF', '#38BFD6', '#A9F3FB'] : ['#46BCD2', '#D8FAFD', '#2FAFC8', '#8FE4F0']).entries()) q.addColorStop(k / 3, col);
+      for (const [k, col] of ['#7FE6F4', '#F2FEFF', '#38BFD6', '#A9F3FB'].entries()) q.addColorStop(k / 3, col);
       g.beginPath();
       line(ys.map((y) => [at(y) - wide(y), y] as const));
       line(ys.reverse().map((y) => [at(y) + wide(y), y] as const), false);
@@ -252,7 +243,7 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
   line([...near].reverse(), false);
   g.closePath();
   g.clip();
-  g.fillStyle = dark ? '#6FDCEB' : '#A9EAF4';
+  g.fillStyle = '#6FDCEB';
   g.fillRect(0, Y - gh * 0.2, W, gh * 0.4);
   const t = surfaceAt(TAKEN),
     lean = ((w.h[N - 3] - w.h[2]) * gh) / (RX * 1.7);
@@ -261,7 +252,7 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
   g.drawImage(top, (0.5 - t.rx) * top.naturalWidth, (t.y - t.ry) * top.naturalHeight, t.rx * 2 * top.naturalWidth, t.ry * 2 * top.naturalHeight, X - RX, Y - RY, RX * 2, RY * 2);
   g.globalAlpha = 1;
   const sky = g.createLinearGradient(0, Y - RY, 0, Y + RY);
-  sky.addColorStop(0, dark ? 'rgba(190,247,253,.55)' : 'rgba(255,255,255,.7)');
+  sky.addColorStop(0, 'rgba(190,247,253,.55)');
   sky.addColorStop(0.55, 'rgba(120,226,240,.22)');
   sky.addColorStop(1, 'rgba(120,226,240,.05)');
   g.fillStyle = sky;
@@ -305,7 +296,7 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
   line(near);
   g.stroke();
   g.lineWidth = Math.max(0.5, gh * 0.0035);
-  g.strokeStyle = dark ? 'rgba(214,251,255,.4)' : 'rgba(20,120,140,.4)';
+  g.strokeStyle = 'rgba(214,251,255,.4)';
   g.beginPath();
   line(back.slice(2, -2));
   g.stroke();
@@ -316,8 +307,8 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
       r = Math.max(0.6, b.r * gh),
       ball = g.createRadialGradient(x, y, 0, x, y, r);
     ball.addColorStop(0, 'rgba(200,244,252,.55)');
-    ball.addColorStop(0.7, dark ? 'rgba(120,214,234,.7)' : 'rgba(60,170,200,.7)');
-    ball.addColorStop(1, dark ? 'rgba(228,252,255,.95)' : 'rgba(20,120,155,.9)');
+    ball.addColorStop(0.7, 'rgba(120,214,234,.7)');
+    ball.addColorStop(1, 'rgba(228,252,255,.95)');
     g.fillStyle = ball;
     g.beginPath();
     g.arc(x, y, r, 0, 7);

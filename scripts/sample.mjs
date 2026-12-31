@@ -71,10 +71,12 @@ const ACCOUNTS = {
       today: [['b', OATS, 60, '07:40'], ['b', MILK, 250, '07:40'], ['b', BLUEB, 75, '07:40'], ['b', EGG, 100, '07:45'], ['b', LATTE, 240, '08:10'],
         ['l', CHICKEN, 150, '12:50'], ['l', RICE, 200, '12:50'], ['l', BROCCOLI, 155, '12:50'],
         ['s', GREEK, 170, '16:15'], ['s', STRAWB, 150, '16:15'], ['s', ALMONDS, 20, '16:15']],
+      plate: [4, 5, 6], // tiles of the log sheet that have a picture
       search: 'salmon', // every row a plain USDA food; the salmon logged before is first, at last time's amount
       detail: ['salmon', 'Salmon, baked or grilled'], // all 29 nutrients known
       captions: {
-        '03-log-food': 'Search over 13,000 foods; what you ate before comes first, and the + logs your usual amount in one tap',
+        '03-plate': 'Dinner on the plate: what you eat most is one tap away, at the amount you had last time',
+        '04-search': 'Search over 13,000 foods, with what you ate before first',
         '06-nutrients': 'Vitamins and minerals for the day, each against a daily target',
         '08-meals': 'Dishes to look through, by meal, protein or calories',
       },
@@ -98,10 +100,12 @@ const ACCOUNTS = {
         [['b', POHA, 200, '08:00'], ['b', GREEK, 300, '08:05'], ['b', CHAI, 150, '08:05'], ['l', ROTI, 72, '13:30'], ['l', MOONG, 200, '13:30'], ['l', PANEER, 150, '13:30'], ['s', SPROUTS, 115, '16:45'], ['d', DAL, 200, '20:40'], ['d', RICE, 100, '20:40'], ['d', BHURJI, 150, '20:40']],
       ],
       today: [['b', PCHEELA, 212, '08:10'], ['b', CHAI, 150, '08:15'], ['l', ROTI, 72, '13:20'], ['l', DAL, 200, '13:20'], ['l', BHURJI, 100, '13:20'], ['l', GREEK, 300, '13:25'], ['s', CHAI, 150, '17:00'], ['s', SPROUTS, 115, '17:00']],
+      plate: [0, 0, 1, 2],
       search: 'paneer', // IFCT paneer first, then Indian dishes
       detail: ['dal tadka', 'Dal tadka'],
       captions: {
-        '03-log-food': 'Search over 13,000 foods, Indian dishes first; the + logs your usual amount in one tap',
+        '03-plate': 'Dinner on the thali: what you eat most is one tap away, at the amount you had last time',
+        '04-search': 'Search over 13,000 foods, Indian dishes first',
         '06-nutrients': 'Vitamins and minerals for the day against Indian (ICMR-NIN) targets',
         '08-meals': '218 veg dishes, sized to your calories',
       },

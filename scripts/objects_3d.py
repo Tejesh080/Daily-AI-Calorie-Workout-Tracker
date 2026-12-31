@@ -4,7 +4,7 @@
     b3d/bin/python scripts/objects_3d.py glass-dark-empty ...  # one picture, or none named for all of them
     b3d/bin/python scripts/objects_3d.py --pack                # the pictures of the app, src/objects/*.webp, and the numbers of src/tumbler.ts and src/views/things.ts
 
-The glass is rendered twice, for a dark ground and for a light one, as a photographer would light it: bright edges on black, dark edges on
+The glass can be rendered for a dark ground and for a light one (the app has only dark rooms since 31 December 2026, and only that set), as a photographer would light it: bright edges on black, dark edges on
 white. Each has three pictures: empty, full to the brim, and half full, from which the app takes the surface of the water. src/tumbler.ts
 puts them together at any level, so the water can rise and swing.
 """
