@@ -33,8 +33,30 @@ function end() {
   box?.remove();
   box = null;
   document.body.classList.remove('opening', 'named');
-  removeEventListener('pointerdown', end, true);
+  removeEventListener('pointerdown', tapped, true);
   tell();
+}
+
+/**
+ * A tap takes the metal away. One that landed on it is for the metal alone: the browser hands the click of a finger to whatever is there once
+ * the metal is gone, so that the + was pressed, or a page opened, that nobody saw. That click goes nowhere.
+ */
+function tapped(e?: Event) {
+  const onIt = !!(e?.target as Element | null | undefined)?.closest?.('#open');
+  end();
+  if (!onIt) return;
+  const eat = (c: Event) => {
+    c.stopPropagation();
+    c.preventDefault();
+    done();
+  };
+  // A finger that stayed or slid away made no click: the next touch is a new one.
+  const done = () => {
+    removeEventListener('click', eat, true);
+    removeEventListener('pointerdown', done, true);
+  };
+  addEventListener('click', eat, true);
+  addEventListener('pointerdown', done, true);
 }
 
 /** One picture of the metal: it hangs in slices that sway against each other, so it looks liquid, and `y` is how far it has run. */
@@ -126,7 +148,7 @@ function begin() {
   };
   pic.onerror = end;
   pic.src = metal;
-  addEventListener('pointerdown', end, true);
+  addEventListener('pointerdown', tapped, true);
   setTimeout(uncover, MOST_MS);
 }
 begin();

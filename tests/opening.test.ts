@@ -9,7 +9,7 @@ const src = readFileSync('src/opening.ts', 'utf8'),
 async function phone(o: { less?: boolean; url?: string; before?: boolean } = {}) {
   vi.resetModules();
   const kept = new Map<string, string>(o.before ? [['opened', '1']] : []),
-    heard = new Map<string, () => void>(),
+    heard = new Map<string, (e?: unknown) => void>(),
     pics: { onload?: () => void; onerror?: () => void }[] = [];
   let on: unknown = null;
   const el = () => {
@@ -25,11 +25,11 @@ async function phone(o: { less?: boolean; url?: string; before?: boolean } = {})
   vi.stubGlobal('innerHeight', 800);
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('addEventListener', (k: string, f: () => void) => void heard.set(k, f));
-  vi.stubGlobal('removeEventListener', () => {});
+  vi.stubGlobal('removeEventListener', (k: string, f: unknown) => void (heard.get(k) === f && heard.delete(k)));
   vi.stubGlobal('Image', class { naturalWidth = 600; naturalHeight = 1800; constructor() { pics.push(this as never); } }); // prettier-ignore
   vi.stubGlobal('document', { hidden: false, addEventListener() {}, createElement: el, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, documentElement: { dataset: {} }, body: { append: (x: unknown) => void (on = x), classList: { add() {}, remove() {} } } });
   const m = await import('../src/opening');
-  return { m, kept, shown: () => on !== null, asked: () => pics.length > 0, ready: () => pics[0].onload!(), tap: () => heard.get('pointerdown')!() };
+  return { m, kept, shown: () => on !== null, asked: () => pics.length > 0, ready: () => pics[0].onload!(), tap: (onMetal = false) => heard.get('pointerdown')!({ target: { closest: () => (onMetal ? {} : null) } }), hears: heard };
 }
 beforeEach(() => vi.useRealTimers());
 
@@ -53,6 +53,30 @@ describe('the opening', () => {
     p.m.opened(seen);
     p.tap();
     expect([p.shown(), seen.mock.calls.length]).toEqual([false, 1]);
+  });
+  it('keeps the click of a tap on the metal from what lies under it, and no other', async () => {
+    const click = (p: Awaited<ReturnType<typeof phone>>) => {
+      const stopped: string[] = [];
+      p.hears.get('click')?.({ stopPropagation: () => stopped.push('stop'), preventDefault: () => stopped.push('default') });
+      return stopped;
+    };
+    const p = await phone();
+    p.ready();
+    p.tap(true);
+    expect(p.shown()).toBe(false);
+    expect(click(p)).toEqual(['stop', 'default']); // the + under the finger is not pressed
+    expect(click(p)).toEqual([]); // the next tap is heard
+    // A finger that stayed or slid away makes no click: the touch after it is heard.
+    const q = await phone();
+    q.ready();
+    q.tap(true);
+    q.hears.get('pointerdown')!();
+    expect(click(q)).toEqual([]);
+    // Once it runs, the tap lands below and counts.
+    const r = await phone();
+    r.ready();
+    r.tap(false);
+    expect([r.shown(), click(r)]).toEqual([false, []]);
   });
   it('never makes anybody wait: not with less motion, not a second time, not on the way back from Google', async () => {
     for (const o of [{ less: true }, { before: true }, { url: 'https://localhost/?code=abc' }, { url: 'https://localhost/#state=abc&id_token=xyz' }]) expect((await phone(o)).asked(), JSON.stringify(o)).toBe(false);
