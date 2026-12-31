@@ -55,4 +55,11 @@ describe('Save in the steps sheet', () => {
     expect(app.S.prefs.stepGoal).toBeUndefined();
     expect(app.S.days[DAY]).toBeUndefined();
   });
+  it('saves no goal while the count is wrong', () => {
+    goal = '8000';
+    save('abc');
+    expect(app.S.prefs.stepGoal).toBeUndefined();
+    expect(app.S.days[DAY]).toBeUndefined();
+    expect(page.message()).toContain('Enter a whole number of steps');
+  });
 });

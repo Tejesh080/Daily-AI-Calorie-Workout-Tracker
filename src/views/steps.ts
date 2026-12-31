@@ -74,23 +74,23 @@ forms({
     const box = $<HTMLInputElement>('#sheet [name="goal"]'),
       goal = box?.value && box.value !== box.defaultValue ? parseStepGoal(box.value) : undefined;
     if (goal === null) return refuse(STEP_GOAL_HELP, '#sheet [name="goal"]');
-    if (goal) {
+    // Only the goal changed: the count and its day are left alone.
+    if (goal && raw.replace(/[\s,]/g, '') === String(stepsOf(peekDay(d)) ?? '')) {
       S.prefs.stepGoal = goal;
-      const n = stepsOf(peekDay(d));
-      if (raw.replace(/[\s,]/g, '') === String(n ?? '')) {
-        save();
-        closeSheet();
-        render(true);
-        haptic('success');
-        toast(`Goal set to ${fmt(goal)} steps a day`);
-        return;
-      }
+      save();
+      closeSheet();
+      render(true);
+      haptic('success');
+      toast(`Goal set to ${fmt(goal)} steps a day`);
+      return;
     }
-    if (!raw) {
+    // Both boxes are read before either is written: a count that is refused leaves the goal as it was.
+    const n = raw ? parseSteps(raw) : null;
+    if (raw && n == null) return refuse('Enter a whole number of steps, like 7500');
+    if (goal) S.prefs.stepGoal = goal;
+    if (n == null) {
       clearSteps(peekDay(d));
     } else {
-      const n = parseSteps(raw);
-      if (n == null) return refuse('Enter a whole number of steps, like 7500');
       const L = dayLog(d);
       L.st = n;
       L.typed = 1;
