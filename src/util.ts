@@ -29,6 +29,9 @@ export const nice = (s: string, year = false) => {
   return `${d.getDate()}\u00a0${MON[d.getMonth()]}${year ? ' ' + d.getFullYear() : ''}`;
 };
 
+/** A day that may lie far back: "3 Jan", and "3 Jan 2026" where the next 3 January could be meant without its year. */
+export const niceBack = (d: string, t = today()) => nice(d, d.slice(0, 4) !== t.slice(0, 4) && daysBetween(d, t) > 183);
+
 /** "Today", "Yesterday", "Tomorrow", or the day and date ("Tue 24 Nov"), with the year once it is not this year. */
 export function dayLabel(d: string, t = today()): string {
   if (d === t) return 'Today';

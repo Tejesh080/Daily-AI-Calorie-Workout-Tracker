@@ -102,6 +102,17 @@ describe('one average, wherever it is shown', () => {
     weigh(80, 0.7, 40, 5);
     expect(trends()).toMatch(/[\d.]+ kg lighter since 22 Nov/);
   });
+  it('says the year of a day a year back, in the words and in the chart: on 1 January it read “lighter since 3 Jan”', () => {
+    weigh(80, 0.1, 80, 5, 5);
+    tap('trange', '364');
+    expect(trends()).toMatch(/kg lighter since \d+ Dec 2025/);
+    expect(trends()).toMatch(/[\d.]+&nbsp;kg \d+ Dec 2025/);
+    // The same under the pills of what was eaten.
+    for (let i = 0; i < 53; i++) app.S.days[addDays(T, -i * 7)] = { e: [food(1800)] };
+    tap('pgpart', 'food');
+    expect(read(progress.vProgress())).toMatch(/\d+ Dec 2025 Today/);
+    tap('pgpart', 'body');
+  });
   it('stands once on Progress: the week before today has an average 0.1 kg off the one in the chart, and says only what changed', () => {
     weigh(80, 0.7, 20);
     const h = read(checkinCard(checkIn()!));

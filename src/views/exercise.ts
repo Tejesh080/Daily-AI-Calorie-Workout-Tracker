@@ -11,7 +11,7 @@ import { muscleGroups } from '../muscles';
 import { isNative } from '../native';
 import { alternatives, exOf, isBodyweight, planOf } from '../session';
 import { NOTE_MAX, cleanNote, moveOf } from '../state';
-import { dayLabel, dayWord, esc, hasKey, nice, parseDate, today } from '../util';
+import { dayLabel, dayWord, esc, hasKey, niceBack, parseDate, today } from '../util';
 import { videoSrc } from '../video';
 import { manStage } from './moveman';
 import { goSvg } from './exlist';
@@ -92,7 +92,7 @@ function setsChart(days: MoveDay[], unit: string) {
   const line = `M${pts.map((d, i) => `${x(i)} ${y(d.v)}`).join('L')}`,
     say = (v: number) => `${Math.round(v)}&nbsp;${unit}`;
   return `<div class="exch"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="ln" d="${line}"/><path class="lt" d="${line}"/>${top >= 0 && top !== last ? `<circle class="top" cx="${x(top)}" cy="${y(vs[top])}" r="5"/>` : ''}<circle class="end" cx="${x(last)}" cy="${y(vs[last])}" r="5.5"/></svg>
-  <p class="w8f" aria-hidden="true"><span>${nice(pts[0].date)}, ${say(vs[0])}</span><span>${nice(pts[last].date)}, ${say(vs[last])}</span></p></div>`;
+  <p class="w8f" aria-hidden="true"><span>${niceBack(pts[0].date)}, ${say(vs[0])}</span><span>${niceBack(pts[last].date)}, ${say(vs[last])}</span></p></div>`;
 }
 
 function historyPart(k: string) {

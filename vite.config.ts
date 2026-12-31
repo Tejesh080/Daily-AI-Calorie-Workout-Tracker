@@ -74,5 +74,6 @@ export default defineConfig({
   // Two pages: the app, and the page where an account is deleted without it (Google Play asks for one).
   build: { target: 'es2020', assetsInlineLimit: 0, rolldownOptions: { input: ['index.html', 'delete-account.html'] } },
   plugins: [nameTheBuild, exampleLog, readable],
-  test: { environment: 'node' },
+  // A test that is the first to load a whole screen needs 2 to 3 seconds, and over 5 while the computer is busy.
+  test: { environment: 'node', testTimeout: 20_000 },
 });

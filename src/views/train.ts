@@ -88,7 +88,7 @@ import { manStage } from './moveman';
 import { fitStage, lookAt, onShow, paintTabs, setStage, stageHead, tickTab } from './setstage';
 import { doneToday, kindTiles, lineCard, myRow, trainHome, workoutsFor } from './trainhome';
 import type { Session, SetRow } from '../state';
-import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, uid, upSvg, withUnits } from '../util';
+import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, niceBack, num, onDay, pad, parseDate, plusSvg, tickSvg, today, uid, upSvg, withUnits } from '../util';
 import { LIB, PLANS, PLAN_DAYS, isTimed, newRow, planIdOf, rangeText, topOfRange, type PlanId, type Prescription } from '../data/workouts';
 import { moveOf, workoutDays } from '../state';
 import { typedExercise } from '../exercises';
@@ -684,7 +684,7 @@ export function doneSheet(s: Session | null) {
     : '';
   return {
     title: `${esc(sessionName(s))} done`,
-    sub: `${t ? `${esc(t)}, ` : ''}${nice(s.date)}`,
+    sub: `${t ? `${esc(t)}, ` : ''}${niceBack(s.date)}`,
     body: `<div class="card hero fslab">${lit.size ? `<div class="finmap">${bodyMap(lit, 'big')}<span class="fintick ti" aria-hidden="true">${tickSvg}</span></div>` : ''}<div class="dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([id, v, l]) => `<div><b class="num"><span aria-hidden="true">${rollDigits(`fin-${id}`, v)}</span><span class="sr">${v}</span></b><small>${l}</small></div>`).join('')}</div>${setMeter(of, of)}</div>
   ${burnLine(s)}${week}${prs}<button class="btn wide" data-act="closesheet">Done</button>`,
   };

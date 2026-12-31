@@ -6,7 +6,7 @@ import { stepGoal, stepsShown } from '../steps';
 import { waterGoal, waterOf } from '../water';
 import { atGoal, goalDate, peakOf, smoothPath, trendSeries, trendSummary, weeksOf, type Metric, type TrendPt, type WEntry } from '../trend';
 import { val } from '../nutrients';
-import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, onDay, parseDate, signedKg, tickSvg, today } from '../util';
+import { $, DAYS, addDays, dayLabel, dayWord, daysBetween, dowOf, esc, fmt, nice, niceBack, onDay, parseDate, signedKg, tickSvg, today } from '../util';
 import { checkIn, checkinCard, weekOf } from './checkin';
 import { mealsCard, trained30, weekdayCard } from './patterns';
 import { letters, pills } from './pills';
@@ -145,8 +145,8 @@ function headline(sum: ReturnType<typeof trendSummary>, pts: TrendPt[], now: Tre
     const last = pts[pts.length - 1].d,
       kg = sum.now.toFixed(1);
     if (sum.change == null) return bigNum('pgw', kg, `kg, the average of ${sum.to === last ? 'the last 7 days' : `the 7 days to ${esc(dayWord(sum.to!))}`}`);
-    const since = sum.from! > pts[0].d || sum.to! < last ? `since ${esc(nice(sum.from!))}` : `in ${spanWords()}`;
-    if (Math.abs(sum.change) < 0.05) return bigNum('pgw', kg, `kg, the same as ${since.startsWith('in') ? `${spanWords()} ago` : `on ${esc(nice(sum.from!))}`}`);
+    const since = sum.from! > pts[0].d || sum.to! < last ? `since ${esc(niceBack(sum.from!))}` : `in ${spanWords()}`;
+    if (Math.abs(sum.change) < 0.05) return bigNum('pgw', kg, `kg, the same as ${since.startsWith('in') ? `${spanWords()} ago` : `on ${esc(niceBack(sum.from!))}`}`);
     return bigNum('pgw', Math.abs(sum.change).toFixed(1), `kg ${sum.change < 0 ? 'lighter' : 'heavier'} ${since}`);
   }
   const goal = aim(goalWord(), T!);
@@ -182,7 +182,7 @@ function trendCard() {
   const firstOnly = metric === 'w' && wEntries(S.weights, now.d).length === 1,
     at = shown(pts),
     first = firstOnly ? undefined : pts.find((p) => p.a != null);
-  const chart = metric === 'w' ? `<svg id="tchart" aria-hidden="true"></svg>${first ? `<p class="tfrom num" aria-hidden="true"><b>${first.a!.toFixed(1)}&nbsp;kg</b>${nice(first.d)}</p>` : ''}` : pills(pts.map((p) => p.v), { kind: LIQUID[metric], target: target()!, over: metric === 'k' ? OVER : 0 });
+  const chart = metric === 'w' ? `<svg id="tchart" aria-hidden="true"></svg>${first ? `<p class="tfrom num" aria-hidden="true"><b>${first.a!.toFixed(1)}&nbsp;kg</b>${niceBack(first.d)}</p>` : ''}` : pills(pts.map((p) => p.v), { kind: LIQUID[metric], target: target()!, over: metric === 'k' ? OVER : 0 });
   return `<section class="pgs${metric === 'w' ? '' : ' byday'}${part === 'food' ? ' infood' : ''}"><h2 class="sr">${METRIC[metric]}</h2>
   ${headline(sum, pts, now)}
   <div class="tfig" id="tfig" role="slider" tabindex="0" aria-label="${METRIC[metric]}, last ${spanWords()}" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${Math.max(0, at)}" aria-valuetext="${esc(spoken(pts))}">${chart}${at < 0 ? '' : `<i class="tbead"></i><p class="ttag num" aria-hidden="true">${tagOf(pts[at])}</p>`}</div>
@@ -191,7 +191,7 @@ function trendCard() {
   ${pick}${rangeSeg('trange', range, far)}</section>`;
 }
 /** Under the pills: the days of a week by their letter, else where they begin and end. */
-const dates = (pts: TrendPt[]) => (pts.length === 7 ? letters(pts.map((p) => DAYS[dowOf(p.d)][0])) : `<div class="plax ends num" aria-hidden="true"><span>${nice(pts[0].d)}</span><span>Today</span></div>`);
+const dates = (pts: TrendPt[]) => (pts.length === 7 ? letters(pts.map((p) => DAYS[dowOf(p.d)][0])) : `<div class="plax ends num" aria-hidden="true"><span>${niceBack(pts[0].d)}</span><span>Today</span></div>`);
 
 /** The small button at the end of the picked day's line: opens that day where its numbers can be seen or changed. Nothing for a day with nothing logged, or for a week. */
 export function dayButton(m: Metric, p: TrendPt) {
@@ -204,7 +204,7 @@ export function dayButton(m: Metric, p: TrendPt) {
 /** The best day of the chart (peakOf() in src/trend.ts), named: "Best day: 10,696 steps on Sun 20 Dec". */
 function bestDay(pts: TrendPt[]) {
   const p = pts[peakOf(metric, pts)];
-  return !p ? '' : p.n != null ? `Best week: ${fmt(p.v!)}&nbsp;${unit()} a day, from ${nice(p.d)}` : `Best day: ${fmt(p.v!)}&nbsp;${unit()} ${onDay(p.d)}`;
+  return !p ? '' : p.n != null ? `Best week: ${fmt(p.v!)}&nbsp;${unit()} a day, from ${niceBack(p.d)}` : `Best day: ${fmt(p.v!)}&nbsp;${unit()} ${onDay(p.d)}`;
 }
 
 /** What the chart draws of a day: the 7-day average of the weight, else what was logged. */
@@ -219,7 +219,7 @@ function shown(pts: TrendPt[]) {
 /** The number over the glass, and its day. */
 function tagOf(p: TrendPt) {
   const word = dayWord(p.d),
-    day = p.n != null ? (addDays(p.d, 6) >= today() ? 'This week' : `Week of ${nice(p.d)}`) : p.d === today() && metric !== 'w' ? 'Today so far' : word[0].toUpperCase() + word.slice(1),
+    day = p.n != null ? (addDays(p.d, 6) >= today() ? 'This week' : `Week of ${niceBack(p.d)}`) : p.d === today() && metric !== 'w' ? 'Today so far' : word[0].toUpperCase() + word.slice(1),
     v = valOf(p);
   if (v == null) return '';
   return metric === 'w' ? `<b>${v.toFixed(1)}&nbsp;kg</b>Average, ${word}` : `<b>${fmt(v)}${metric === 'p' || metric === 'h' ? `&nbsp;${unit()}` : ''}</b>${day}`;
@@ -228,9 +228,9 @@ function tagOf(p: TrendPt) {
 export function dayText(m: Metric, p: TrendPt) {
   if (p.n != null) {
     const live = addDays(p.d, 6) >= today(); // the week today is in, which is counted without today
-    return `Week of ${nice(p.d)}, ${p.v == null ? `nothing logged${live ? ' before today' : ''}` : `${fmt(p.v)}&nbsp;${UNIT[m]} a day, logged ${p.n} of ${live ? '6 days before today' : '7 days'}`}`;
+    return `Week of ${niceBack(p.d)}, ${p.v == null ? `nothing logged${live ? ' before today' : ''}` : `${fmt(p.v)}&nbsp;${UNIT[m]} a day, logged ${p.n} of ${live ? '6 days before today' : '7 days'}`}`;
   }
-  const day = `${DAYS[dowOf(p.d)]} ${nice(p.d)},`;
+  const day = `${DAYS[dowOf(p.d)]} ${niceBack(p.d)},`;
   if (m === 'w') return `${day} ${p.v != null ? `${p.v.toFixed(1)}&nbsp;kg` : 'no weigh-in'}${p.a != null ? `, average ${p.a.toFixed(1)}&nbsp;kg` : ''}`;
   if (p.v == null) return `${day} nothing logged`;
   return `${day} ${fmt(p.v)}&nbsp;${UNIT[m]}, ${Math.round((p.v / target(m)!) * 100)}% of ${goalWord(m)}`;

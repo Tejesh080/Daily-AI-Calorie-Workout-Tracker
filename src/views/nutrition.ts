@@ -4,7 +4,7 @@ import { act, openSheet, renderSheet, S, sheet, sheetView, showMore } from '../a
 import { dayEst, dayGaps, dayTotals, peekDay } from '../logic';
 import { META, fmtAmount, microTargets, shownAmount, type NKey } from '../nutrients';
 import { SLOT_NAME, type Entry } from '../state';
-import { DAYS, dayLabel, dowOf, esc, fmt, grams, nice, today, withUnits } from '../util';
+import { DAYS, dayLabel, dowOf, esc, fmt, grams, nice, niceBack, today, withUnits } from '../util';
 import { amountSaid, dbReady, entryName, loadDB } from '../foods';
 import { knownAmount, macroFacts, nutrientSeries } from '../foodlog';
 import { emptyState } from '../illustrations';
@@ -63,7 +63,7 @@ function trendCard(key: MicroKey, pick = '') {
   });
   // Under the pills: the letter of each day of a week, or where a longer stretch begins and ends.
   const ends = [s.pts[0].d, s.pts[s.pts.length - 1].d];
-  const under = nRange === 7 ? letters(s.pts.map((p) => DAYS[dowOf(p.d)][0])) : `<div class="plax ends num" aria-hidden="true"><span>${nice(ends[0])}</span><span>${weekly || ends[1] === t ? 'Today' : nice(ends[1])}</span></div>`;
+  const under = nRange === 7 ? letters(s.pts.map((p) => DAYS[dowOf(p.d)][0])) : `<div class="plax ends num" aria-hidden="true"><span>${niceBack(ends[0])}</span><span>${weekly || ends[1] === t ? 'Today' : nice(ends[1])}</span></div>`;
   return `<section class="ntrend${pick ? ' lead' : ''}" aria-label="${label} over time">
   <div class="ntpick">${pick}${rangeSeg('nrange', nRange)}</div>
   <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${say(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${dotted}${aim.limit ? 'Limit' : 'Target'} ${say(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
