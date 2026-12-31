@@ -392,8 +392,21 @@ describe('the shortest and narrowest phones (320 by 568)', () => {
     const part = css.slice(css.indexOf('/* ---------- The welcome:'), css.indexOf('/* ---------- What was eaten')).replace(/\/\*[\s\S]*?\*\//g, '');
     expect(part.match(/var\(--vh\)/g)).toHaveLength(2); // the room itself, and the height of the whole page
     expect(part).not.toMatch(/@media\([^)]*height/);
-    for (const sized of ['.wtable{', '.askt button{', '.askt.four button{', '.askw{', '.ws .wscale .th-scale{', '.asks{', '.askc button{'])
+    for (const sized of ['.wtable{', '.askt button{', '.askt.four{', '.askw{', '.ws .wscale .th-scale{', '.asks{', '.askc button{'])
       expect(part.split('\n').find((l) => l.startsWith(sized)), sized).toContain('var(--room)');
+  });
+  it('keep each dish above its name: in a low tile the bowl lay under “Veg”', () => {
+    const [part, up, share, less] = css
+      .match(/\.askt\.four img\{top:min\(4%,calc\(var\(--tile\) \* ([\d.]+) - (\d+)px\)\);.*?,calc\(var\(--tile\) \* ([\d.]+) - (\d+)px\)\)\}/)!
+      .slice(1)
+      .map(Number);
+    // The button has a border of 4 px, the name stands 12 px from its foot and is 24 px high at most; the dish ends at 89% of its picture.
+    for (let tile = 146; tile <= 270; tile++) {
+      const top = Math.min(0.04 * (tile - 8), tile * part - up),
+        wide = Math.min(170, tile * share - less);
+      expect(top + wide * 0.89, `a tile of ${tile} px`).toBeLessThanOrEqual(tile - 8 - 12 - 24);
+      expect(top + wide * 0.095, `a tile of ${tile} px`).toBeGreaterThan(4);
+    }
   });
   it('set the reason that no goal can be healthy in close lines, so that three of them leave the button in sight', () => {
     expect(css).toContain('#wlose{min-height:1.4em;margin:6px 0 0;line-height:1.25;text-align:center;');

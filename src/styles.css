@@ -2492,8 +2492,10 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 /* A person stands at 60% of the picture, with their shadow on the left of them: it is the person who goes in the middle. */
 .askt img{position:absolute;top:3%;left:50%;height:86%;transform:translateX(-60.5%)}
 .askt b{position:absolute;right:6px;bottom:12px;left:6px;font-size:calc(min(var(--fs-num) * min(var(--ts,1), 1.4), 6vw) / var(--ts,1));font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1}
-.askt.four button{height:clamp(146px,calc((var(--room) - 262px) / 2),270px);min-height:146px}
-.askt.four img{top:4%;height:auto;transform:translateX(-50%);width:min(94%,calc(var(--room) * .24))}
+/* A dish ends above its name: in a low tile it is smaller and further up, as its picture is empty at the top. */
+.askt.four{--tile:clamp(146px,calc((var(--room) - 262px) / 2),270px)}
+.askt.four button{height:var(--tile);min-height:146px}
+.askt.four img{top:min(4%,calc(var(--tile) * .2 - 32px));height:auto;transform:translateX(-50%);width:min(94%,calc(var(--room) * .24),calc(var(--tile) * .9 - 17px))}
 
 /* A number to turn or to type. On glass where nothing else holds it. */
 .askn{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:200px;overflow:hidden;margin:0 calc(-16px - var(--safe-r)) 0 calc(-16px - var(--safe-l))}
