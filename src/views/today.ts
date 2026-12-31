@@ -339,6 +339,9 @@ export function slotNow(): Slot {
   return h < 4 ? 's' : h < 11 ? 'b' : h < 15 ? 'l' : h < 18 ? 's' : 'd';
 }
 
+// Back later in the day: the room of Today and the meal that asks to be logged go by the clock, and the date has not moved.
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => void (!document.hidden && tab === 'today' && render()));
+
 /** The header of Today: the day's name and its date, and on another day the way back. */
 export function headToday() {
   const t = today(),

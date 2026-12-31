@@ -21,6 +21,7 @@ beforeAll(async () => {
   steps = await import('../src/views/steps');
   food = await import('../src/views/food');
   await import('../src/views/meals');
+  await import('../src/views/today');
 });
 beforeEach(async () => {
   const { defaultState } = await import('../src/state');
@@ -78,6 +79,21 @@ describe('a sheet left open overnight', () => {
     app.dayChanged(MON);
     form('wsheet', { kg: '85' });
     expect(app.S.weights).toEqual({ '2026-12-19': 85 });
+  });
+});
+
+// Found on 31 December 2026: opened at 8 in the morning and come back to at 8 at night, Today still stood in the morning's
+// room and asked for breakfast, because only a new date drew it again.
+describe('the app come back to later in the day', () => {
+  it('asks for the meal of the hour it now is', () => {
+    const view = () => (document.querySelector('#view') as HTMLElement).innerHTML;
+    const asks = () => view().match(/data-k="(\w)">(?:(?!<\/button>).)*Tap to log/s)?.[1];
+    at(22, 8);
+    app.render();
+    expect(asks()).toBe('b');
+    at(22, 20);
+    page.fire('visibilitychange');
+    expect(asks()).toBe('d');
   });
 });
 
