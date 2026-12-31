@@ -52,6 +52,16 @@ describe('a workout in progress', () => {
     expect(button()).toBe('setat: Go on to set 2');
     expect(JSON.stringify(now().ex)).toBe(before);
   });
+  it('does not ask about the set just ticked under another one that is done', async () => {
+    tap('tickset', 'bench|0');
+    await new Promise((r) => setTimeout(r, 450)); // a second tap at once is a finger that bounced
+    lookAt(now(), 'bench', 1);
+    tap('tickset', 'bench|1');
+    tap('setat', 'bench|0');
+    const html = train.vSession(now());
+    expect(html).not.toContain('How many more could you do?');
+    expect(html).toContain('Set 1 is done.');
+  });
   it('has every exercise and every set within one tap, and says which is on show and which is done', () => {
     tap('tickset', 'bench|0');
     const html = train.vSession(now());

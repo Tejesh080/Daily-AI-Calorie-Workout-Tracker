@@ -82,7 +82,8 @@ function sayLine(s: Session, k: string, i: number, last: SetRow[] | null, p: Pre
     x = rows[i],
     sec = isTimed(range),
     q = asked(s);
-  if (q?.ex === k && rows[q.i]) return rirAsk(ek, q.i, rows[q.i]);
+  // Not under another set that is done: it read as a question about that one, and the answer went to the set just ticked.
+  if (q?.ex === k && rows[q.i] && (q.i === i || !x?.ok)) return rirAsk(ek, q.i, rows[q.i]);
   if (x?.ok) {
     const r = sec ? null : rirOf(x);
     return `<div class="hint sdid"><span>Set ${i + 1} is done.${r == null ? '' : ` You could do ${r === 3 ? '3 or more' : r || 'no'} more.`}</span><span class="row">${sec ? '' : `<button class="chip" data-act="rirask" data-k="${ek}|${i}">${r == null ? 'How many more?' : 'Change'}</button>`}<button class="chip" data-act="tickset" data-k="${ek}|${i}">Not done</button></span></div>`;
