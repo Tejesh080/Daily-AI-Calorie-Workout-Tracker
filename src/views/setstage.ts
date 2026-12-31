@@ -252,6 +252,8 @@ export function fitRoom(el = $('#view .setw:not(.send)')) {
   const part = (s: string) => el?.querySelector<HTMLElement>(s),
     [stage, say, tabs, go] = ['.exstage', '.ssay', '.stabs', '.sgo'].map(part);
   if (!el || !stage || !say || !tabs?.offsetHeight || !go) return;
+  // The rest stands on this page, so no bar lies over it. Coming back from another screen the page is measured before drawRest() (./train) says so.
+  document.body.classList.remove('resting');
   const typing = document.body.classList.contains('kbd') || document.activeElement?.tagName === 'INPUT';
   if (!typing || foot.wide !== innerWidth) foot = { wide: innerWidth, y: document.documentElement.clientHeight - (parseFloat(getComputedStyle(go).bottom) || 0) };
   const set = (at: HTMLElement, k: string, px: number) => at.style.setProperty(k, `${Math.round(px)}px`),

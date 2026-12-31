@@ -195,7 +195,8 @@ describe('a workout on every phone', () => {
       '.sgo': { offsetHeight: 62 },
       '.barrow': plates && {},
     }; // prettier-ignore
-    Object.assign(globalThis, { getComputedStyle: () => ({ bottom: `${94 + bars[1]}px` }), innerWidth: 360, scrollY: 0 });
+    // Over the bar of a rest the button stands higher (body.resting .sgo).
+    Object.assign(globalThis, { getComputedStyle: () => ({ bottom: `${94 + bars[1] + (document.body.classList.contains('resting') ? 92 : 0)}px` }), innerWidth: 360, scrollY: 0 });
     Object.assign(document.documentElement, { clientHeight: screen });
     fitRoom({ ...el, id: `ex-${JSON.stringify([name, man, plates])}`, querySelector: (q: string) => parts[q] || null } as never);
     return { way: none() ? 'lowest' : low() ? 'lower' : '', coach: none() ? 0 : high(), numbers: top() + high() + words(), sets: sets(), free: screen - 94 - bars[1] - 62 - sets(), small: stage.cls.has('low'), cls: el.cls };
@@ -234,6 +235,12 @@ describe('a workout on every phone', () => {
     Object.assign(document, { activeElement: null });
     expect([typing.way, typing.coach]).toEqual(['', open.coach]);
     expect(page({ screen: 500, bars: [30, 24] }).way).toBe('lowest'); // a window that is as low without a keyboard
+  });
+  // On another screen the rest is the bar over the tabs, and body.resting still said so as the workout was measured again: the button stood 88 px higher.
+  it('is laid out as ever when it is come back to during a rest', () => {
+    const was = page({ screen: 780 });
+    document.body.classList.add('resting');
+    expect(page({ screen: 780 })).toEqual(was);
   });
   it('puts the rest where the small pictures are when there is no coach to stand beside', () => {
     expect(css).toContain('.lowest .manbox{display:none}');
