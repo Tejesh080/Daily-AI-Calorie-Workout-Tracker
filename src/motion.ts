@@ -192,7 +192,7 @@ export function flyIn(sheet: HTMLElement | null): boolean {
 }
 
 /** Groups of buttons with one that is chosen: glass lies on it. A switch of two or three, the days of the week, the four meals, the dishes to look at. */
-const GROUPS = '.seg,.wk,.mealp,.xpick';
+const GROUPS = '.seg,.wk,.mealp,.xpick,.tnl';
 /** Whether a button of a group is the chosen one: it is pressed, or what it opens is open. */
 const chosen = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-expanded') === 'true';
 /** Where a button of a group lies in it. */
@@ -209,7 +209,7 @@ function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn> | null) {
   const seg = on.closest<HTMLElement>(GROUPS);
   if (!seg || typeof on.animate !== 'function') return;
   const to = placeIn(on, seg);
-  if (!to.w || (from && (!from.w || Math.abs(to.y - from.y) > 2 || Math.abs(to.x - from.x) < 2))) return;
+  if (!to.w || (from && (!from.w || Math.abs(to.y - from.y) > 2 === Math.abs(to.x - from.x) > 2))) return; // along a row or down a list, never across
   const pill = document.createElement('i');
   pill.className = 'sgl';
   Object.assign(pill.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px`, borderRadius: getComputedStyle(on).borderRadius });
@@ -224,7 +224,7 @@ function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn> | null) {
     void seg.offsetWidth;
     seg.classList.remove('still');
   };
-  const start = from ? { transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})` } : { opacity: 0, transform: 'translateY(-6px) scale(1.16)' };
+  const start = from ? { transform: `translate(${from.x - to.x}px,${from.y - to.y}px) scale(${from.w / to.w},${from.h / to.h})` } : { opacity: 0, transform: 'translateY(-6px) scale(1.16)' };
   const move = pill.animate([start, { opacity: 1, transform: 'none' }], { duration: MAX_MS, easing: 'cubic-bezier(.3,.9,.25,1)' });
   move.onfinish = move.oncancel = done;
   setTimeout(done, MAX_MS + 80); // a tab in the background never tells

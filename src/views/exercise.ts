@@ -118,7 +118,7 @@ function logButton(k: string) {
   const s = S.active ? S.lifts[S.active] : null,
     d = trainDay(),
     says = inWorkout(k) ? 'Go to it in your workout' : s ? 'Add it to your workout' : d === today() ? 'Log this exercise' : `Log it for ${dayWord(d)}`;
-  return `<div class="dfoot"><button class="btn wide" data-act="exlog" data-k="${esc(k)}">${says}</button></div>`;
+  return `<div class="fput"><button class="btn wide" data-act="exlog" data-k="${esc(k)}">${says}</button></div>`;
 }
 
 function insteadPart(k: string) {
@@ -155,7 +155,8 @@ export function exerciseSheet(k: string, part = on) {
       part === 'sets'
         ? historyPart(k)
         : `${manStage(k, e.n)}${about}${e.c.length ? `<h3>How to</h3><ol class="cues">${e.c.map((c) => `<li>${c}</li>`).join('')}</ol>` : ''}${film}<h3 id="exnh">Your note</h3><textarea id="exnote" data-exnote="${esc(k)}" maxlength="${NOTE_MAX}" rows="2" aria-labelledby="exnh" placeholder="e.g. Seat on 4, slow on the way down">${esc(noteOf(k))}</textarea>${insteadPart(k)}`
-    }</div>${lib || k.startsWith('u:') ? logButton(k) : ''}`,
+    }</div>`,
+    ...((lib || k.startsWith('u:')) && { foot: logButton(k) }),
   };
 }
 sheetView('exercise', () => exerciseSheet(key));

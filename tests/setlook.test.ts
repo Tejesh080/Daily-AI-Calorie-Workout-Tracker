@@ -8,13 +8,16 @@ import { addDays, today } from '../src/util';
 const page = standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
+const { lookAt } = await import('../src/views/setstage');
 const css = readFileSync('src/styles.css', 'utf8');
 
 const tap = (a: string, k = '') => app.ACT[a](k, { closest: () => null, dataset: { k }, querySelectorAll: () => [] } as never, {} as Event);
 const set = (kg: number | '', r: number | '' = '', ok: 0 | 1 = 0): SetRow => ({ kg, r, ok });
 const now = () => app.S.lifts.now;
+/** The workout with each set of the bench on show in turn: there is one at a time (31 December 2026). */
+const every = () => now().ex.bench.map((_, i) => (lookAt(now(), 'bench', i), train.vSession(now()))).join('');
 /** Every box of the open exercise and whether it is shown as the app's number: "bench|0|kg" is 42.5, proposed. */
-const boxes = () => Object.fromEntries([...train.vSession(now()).matchAll(/<input([^>]*)data-set="([^"]+)"/g)].map((m) => [m[2], `${/value="([^"]*)"/.exec(m[1])![1]}${/class="sug"/.test(m[1]) ? ' proposed' : ''}`]));
+const boxes = () => Object.fromEntries([...every().matchAll(/<input([^>]*)data-set="([^"]+)"/g)].map((m) => [m[2], `${/value="([^"]*)"/.exec(m[1])![1]}${/class="sug"/.test(m[1]) ? ' proposed' : ''}`]));
 /** Types in a box as a person does: it takes the focus, gets the number, and is left. */
 const type = (box: string, value: string) => {
   const target = { dataset: { set: box }, value, classList: { add() {}, remove() {} } };
@@ -54,7 +57,7 @@ describe('a number the app filled in', () => {
     tap('tickset', 'bench|0');
     expect(boxes()).toMatchObject({ 'bench|0|kg': '42.5', 'bench|0|r': '8', 'bench|1|kg': '42.5 proposed' });
     const gone: string[] = [];
-    page.fire('input', { target: { dataset: { set: 'bench|1|kg' }, value: '4', classList: { add() {}, remove: (c: string) => gone.push(c) } } });
+    page.fire('input', { target: { dataset: { set: 'bench|1|kg' }, value: '4', closest: () => null, classList: { add() {}, remove: (c: string) => gone.push(c) } } });
     expect(gone).toEqual(['sug']);
   });
   it('is not kept: a saved workout has numbers and ticks only', () => {

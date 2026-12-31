@@ -8,7 +8,7 @@ Design: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`. Branch `featur
 - [x] **2. Today.** What is left as the largest thing, the thick meter, three meters, the meals as plates, water, steps and weight as things. The week, the food log, vitamins and minerals, swiping and favourites stay.
 - [x] **3. Add food.** The thali, the field to type or say it, foods as tiles; search, photo, barcode, label, home recipe; Edit food; the check screen of the AI. Food is taken first and logged with one button (`src/thali.ts`, `src/views/thali.ts`); a person who has logged nothing yet sees everyday foods of the meal (`src/everyday.ts`). Tests: `thali`, `everyday`, `loglayout`, `aisheet`, `glass`.
 - [x] **4. Meals.** The large dish to look through, its neighbours below, lists, saved meals, an opened dish. Dishes without the marble table.
-- [ ] **5. Train.** The athlete in the room with a shadow, the list of the workout, the wheel for the weight, sets, rest, the page of an exercise, plans, history.
+- [x] **5. Train.** The athlete in the room with a shadow, the list of the workout, the wheel for the weight, sets, rest, the page of an exercise, plans, history.
 - [ ] **6. Progress.** One large number and one line of liquid for each part, the week, body size.
 - [ ] **7. The opening, the questions, the target.** Liquid metal that drains away, one question at a time, the cream page.
 - [ ] **8. Settings and every other sheet.**

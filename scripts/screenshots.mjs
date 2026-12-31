@@ -44,13 +44,13 @@ const closeSheet = async (p) => {
 };
 async function workout(p) {
   await go(p, '#train');
-  await p.locator('#view .wgo').click();
+  await p.locator('#view [data-act="wkstart"]').click();
   await pause(p, 600);
   const kg = p.locator('input[data-set$="|0|kg"]').first();
   await kg.fill(String(nextBench));
   await kg.blur();
   await pause(p, 300);
-  await p.locator('.chk[data-act="tickset"]').first().click();
+  await p.locator('.sgo [data-act="tickset"]').click();
   await pause(p, 700);
 }
 

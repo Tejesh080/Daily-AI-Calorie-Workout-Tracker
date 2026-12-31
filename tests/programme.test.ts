@@ -318,7 +318,11 @@ describe('the Train screen', () => {
     // Every workout of the plan is one tap away, and its exercises, Start and Edit are in there.
     const keys = [...html.matchAll(/<button class="wmine" data-act="wkopen" data-k="(\w+)"/g)].map((m) => m[1]);
     expect(keys).toEqual(['UA', 'LA', 'UB', 'LB']);
-    for (const k of keys) expect(sessSheet(k).body).toMatch(new RegExp(`data-act="start" data-k="${k}"[\\s\\S]*data-act="progedit" data-k="${k}"`));
+    for (const k of keys) {
+      const sheet = sessSheet(k);
+      expect(sheet.foot).toContain(`data-act="start" data-k="${k}"`);
+      expect(sheet.side).toContain(`data-act="progedit" data-k="${k}"`);
+    }
     expect(plansSheet().body).toContain('data-act="progadd"');
     expect(html).not.toContain('data-act="progreset"');
     progRename('UA', 'Push day');

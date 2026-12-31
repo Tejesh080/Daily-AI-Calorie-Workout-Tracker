@@ -150,6 +150,8 @@ export interface Head {
   sub?: string;
   title: string;
   extra?: string;
+  /** What `extra` holds leads back, and stands before the title. */
+  lead?: boolean;
 }
 const views: Partial<Record<Tab, () => string>> = {};
 const after: Partial<Record<Tab, () => void>> = {};
@@ -186,6 +188,7 @@ export function renderHead() {
   // How many letters the title has: a long one is drawn smaller, so it stays on one line (.ttl h1 in styles.css).
   $('#ttitle')?.style.setProperty('--n', String(h.title.length));
   set('#tpill', h.extra ?? '');
+  $('.top')?.classList.toggle('lead', !!h.lead);
   const tabs = $('.tabs');
   const i = TAB_INDEX[tab];
   if (tabs) {

@@ -207,7 +207,7 @@ describe('controls that glide', () => {
     expect(main).toMatch(/glideFrom\(el\)/);
   });
   /** Two answers of a switch beside each other, in a page of their own. */
-  const aSwitch = (o: { still?: boolean; rows?: boolean } = {}) => {
+  const aSwitch = (o: { still?: boolean; rows?: boolean; across?: boolean } = {}) => {
     const now = { on: 0 },
       put: { style: Record<string, string>; cls: string; moves: unknown[][]; gone: boolean; end: () => void }[] = [],
       seg: Record<string, unknown> = {},
@@ -215,7 +215,7 @@ describe('controls that glide', () => {
     const names = (set: Set<string>) => ({ add: (...c: string[]) => c.forEach((x) => set.add(x)), remove: (...c: string[]) => c.forEach((x) => set.delete(x)), contains: (c: string) => set.has(c) });
     const button = (i: number) => {
       const cls = new Set<string>();
-      return { dataset: { act: 'trpart', k: String(i) }, cls, classList: names(cls), closest: (q: string) => (q.split(',').includes('.seg') ? seg : null), getAttribute: () => String(now.on === i), offsetWidth: 1, animate: () => ({}), getBoundingClientRect: () => ({ left: 10 + 100 * (o.rows ? 0 : i), top: o.rows ? 50 * i : 0, width: 100, height: 44 }) };
+      return { dataset: { act: 'trpart', k: String(i) }, cls, classList: names(cls), closest: (q: string) => (q.split(',').includes('.seg') ? seg : null), getAttribute: () => String(now.on === i), offsetWidth: 1, animate: () => ({}), getBoundingClientRect: () => ({ left: 10 + 100 * (o.rows ? 0 : i), top: o.rows || o.across ? 50 * i : 0, width: 100, height: 44 }) };
     };
     const buttons = [button(0), button(1)];
     Object.assign(seg, { classList: names(segCls), offsetWidth: 1, getBoundingClientRect: () => ({ left: 10, top: 0, width: 200, height: 44 }), querySelectorAll: (q: string) => (q === '.sgl' ? [] : buttons), append: (x: (typeof put)[0]) => void put.push(x) });
@@ -241,7 +241,7 @@ describe('controls that glide', () => {
     expect(s.put).toHaveLength(1);
     expect(s.put[0].style).toMatchObject({ left: '100px', width: '100px', height: '44px' });
     const [frames, how] = s.put[0].moves[0] as [{ transform: string }[], { duration: number }];
-    expect(frames.map((f) => f.transform)).toEqual(['translateX(-100px) scaleX(1)', 'none']);
+    expect(frames.map((f) => f.transform)).toEqual(['translate(-100px,0px) scale(1,1)', 'none']);
     expect(how.duration).toBeLessThanOrEqual(MAX_MS);
     expect(s.segCls.has('glid')).toBe(true); // the button's own ground waits for it
     s.put[0].end();
@@ -262,14 +262,19 @@ describe('controls that glide', () => {
     expect([s.put[0].gone, ...s.segCls]).toEqual([true]);
     vi.unstubAllGlobals();
   });
-  it('lies on the days of the week, the four meals and the tiles of the dishes too, and sees an open meal as the chosen one', () => {
+  it('lies on the days of the week, the four meals, the tiles of the dishes and the exercises of the next workout too, and sees an open meal as the chosen one', () => {
     const src = readFileSync('src/motion.ts', 'utf8');
-    expect(src).toContain("const GROUPS = '.seg,.wk,.mealp,.xpick';");
+    expect(src).toContain("const GROUPS = '.seg,.wk,.mealp,.xpick,.tnl';");
     expect(src).toMatch(/aria-pressed'\) === 'true' \|\| b\.getAttribute\('aria-expanded'\) === 'true'/);
   });
-  it('slides nothing across two rows, for the answer that is chosen already, or for someone who asked for less motion', async () => {
+  it('slides down a list as along a row, and nothing across two rows, for the answer that is chosen already, or for someone who asked for less motion', async () => {
     const { glideFrom } = await import('../src/motion');
-    const rows = aSwitch({ rows: true });
+    const list = aSwitch({ rows: true });
+    const down = glideFrom(list.buttons[1] as unknown as HTMLElement)!;
+    list.now.on = 1;
+    down();
+    expect((list.put[0].moves[0][0] as { transform: string }[])[0].transform).toBe('translate(0px,-50px) scale(1,1)');
+    const rows = aSwitch({ across: true });
     const after = glideFrom(rows.buttons[1] as unknown as HTMLElement)!;
     rows.now.on = 1;
     after();

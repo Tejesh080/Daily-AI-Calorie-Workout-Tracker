@@ -114,7 +114,7 @@ describe('a picture for every muscle', () => {
   it('is on the tile that lists its exercises, and the tile says its name and how many there are', () => {
     tap('trfind');
     const h = train.vTrain();
-    for (const g of GROUPS) expect(h, g).toMatch(new RegExp(`data-act="exmus" data-k="lib\\|${g}"><span><b>${g}</b><small class="num">\\d+<span class="sr"> exercises</span></small></span><img src="[^"]*${g.toLowerCase()}[^"]*" alt=""`));
+    for (const g of GROUPS) expect(h, g).toMatch(new RegExp(`data-act="exmus" data-k="lib\\|${g}"><img src="[^"]*${g.toLowerCase()}[^"]*" alt=""[^>]*><b>${g}</b> <small class="num">\\d+<span class="sr"> exercises</span></small></button>`));
   });
   // 22 exercises in a row had the same standing man.
   it('stands for an exercise the man does not show, and the man where the muscle is not known either', () => {

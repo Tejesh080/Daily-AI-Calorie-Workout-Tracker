@@ -13,6 +13,7 @@ import { freshPlace, searchSvg } from './exlist';
 import { sessRow } from './pastworkout';
 import { seg } from './statblock';
 import { clampDay, stripEnd } from './todaybits';
+import { resting } from './train';
 import { dayCard } from './trainhome';
 
 export type TrainPart = 'day' | 'progress' | 'moves';
@@ -30,7 +31,7 @@ export const trainPart = () => V.part;
 export const trainDay = () => clampDay(V.day, today());
 /** The workout on show, in progress or opened to fix it. None while it is put aside. */
 export const shownWorkout = (): Session | null => (S.active && !V.away ? (S.lifts[S.active] ?? null) : null);
-partOf.train = () => (S.active && !V.away ? 'workout' : V.part);
+partOf.train = () => (S.active && !V.away ? (resting() ? 'rest' : 'workout') : V.part);
 
 /** Train as it opens: today, and the open workout if there is one. */
 export function freshTrain() {
@@ -84,8 +85,11 @@ function toCalendar() {
 /** The phone's own Back: as the button at the top of the screen, and out of another part to today. */
 export const trainBack = () => (shownWorkout() ? putAway() : fromCalendar() ? toCalendar() : trainTapped());
 
-/** The two parts of Train. The search is a page of its own, one tap from the first (owner, 29 December 2026: “Why can't there be a search option on top”). */
-export const partsBar = () => seg('trpart', PARTS, V.part, 'Part of Train');
+/**
+ * The two parts of Train, and the round button that opens the search, where it stands on Meals too: a page of its own, one tap from the first (owner,
+ * 29 December 2026: “Why can't there be a search option on top”). It takes a line of what was done as well, “bench 40 3x8”.
+ */
+export const partsBar = () => `<div class="xtop">${seg('trpart', PARTS, V.part, 'Part of Train')}<button class="x" data-act="trfind" aria-label="Search, or type what you did">${searchSvg}</button></div>`;
 
 const calSvg = '<svg class="wkcal" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
 /** Everything that was finished on a day, the first of the day first. */

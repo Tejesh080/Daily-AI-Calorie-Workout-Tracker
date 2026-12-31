@@ -428,11 +428,12 @@ describe('the other screens', () => {
   it('keeps shadows to what floats, to glass and metal, and to the lines round what can be tapped', () => {
     const SWITCH = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}`);
     const FLOATS = ['.tabs', '.tabs .add', '.rest', '.toast', '.sheet-p', '.aishot .ghost.aire', '.fxfood', '.btn', '.switch i::after', '.ti'],
-      GLASS = ['.sgl', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]', '.xpick button[aria-pressed=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
+      GLASS = ['.sgl', '.mtag[aria-pressed=true]', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]', '.xpick button[aria-pressed=true]', '.tnl button[aria-pressed=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
         // A meter is a glass tube with a liquid in it (31 December 2026): the shadow of the tube, the light the liquid throws, the line of the target.
         TUBE = ['.tube', '.tube>i', '.tube>u'],
       // .xpick and .xall: the plates of the tiles under the large dish (31 December 2026).
-      LINES = ['.xpick button::before,.xall::before', 'button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
+      // The rows of the next workout, the exercises of an open one, and the wheel in its frame (Train, 31 December 2026).
+      LINES = ['.tnl button::before,.tls .tladd::before', '.wheel', '.sbox input:focus', '.xpick button::before,.xall::before', 'button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => ![...FLOATS, ...GLASS, ...TUBE, ...LINES].includes(s))).toEqual([]);
@@ -498,7 +499,8 @@ describe('type scale', () => {
   const allowed = (v: string): boolean => {
     if (v === 'inherit' || HEROES.includes(v)) return true;
     // A token size that may also shrink to fit the screen (vw) or its box (cqi), the phone's text size taken out of both.
-    const fit = v.match(/^calc\(min\((var\(--fs-[a-z]+\)(?: \* .+)?), [^,]*\d(?:vw|cqi)(?: \/ .+)?\) \/ var\(--ts,1\)\)$/);
+    // The weight of a set is as large as its own figures leave room for beside the reps (--roomy).
+    const fit = v.replace('vw, var(--roomy))', 'vw)').match(/^calc\(min\((var\(--fs-[a-z]+\)(?: \* .+)?), [^,]*\d(?:vw|cqi)(?: \/ .+)?\) \/ var\(--ts,1\)\)$/);
     if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
     // The screen's title: as large as its letters leave room for, between two tokens.
     if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .66), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
@@ -564,11 +566,8 @@ describe('tab bar and header show where you are', () => {
 // same twice ("This week" over "Weekly check-in", "Weight" over "Weigh-ins") and added a line to every group.
 describe('cards around what was done', () => {
   // Found on 22 December 2026 in the pictures of a finished workout.
-  it('the ring of a chosen card is drawn outside it, where the light edge of the glass does not paint over it', () => {
-    for (const sel of ['.planopt.on']) {
-      expect(rule(sel), sel).toContain('box-shadow:0 0 0 1.5px var(--ink)');
-      expect(rule(sel), sel).not.toContain('border');
-    }
+  it('the chosen plan is glass, as everything that is chosen', () => {
+    expect(rule('.planopt.on')).toContain('background:var(--gl);box-shadow:var(--gl-sh)');
   });
   it('a card that is to look different says so in a rule that wins: "Leave without saving?" had lost its red edge', () => {
     // A rule that names only the card's own class loses to the one every box shares, if it stands before it.
@@ -629,7 +628,7 @@ describe('headings', () => {
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
     // A part of the dishes ("Kinds of dish") heads a group of cards, and has that size.
     expect(rule('.xsec>h2').match(/font-size:[^;}]+/)![0]).toBe(rule('.sec h2').match(/font-size:[^;}]+/)![0]);
-    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.ttl h1', '.ttl h1', '.xsec>h2', 'h2.wzt.big']);
+    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.send>h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.top.lead .ttl h1', '.ttl h1', '.ttl h1', '.xsec>h2', 'h2.wzt.big']);
     for (const f of readdirSync('src/views')) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/<h[1-6][^>]*style="[^"]*font/);
   });
   it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {

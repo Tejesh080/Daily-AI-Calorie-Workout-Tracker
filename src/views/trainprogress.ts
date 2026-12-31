@@ -83,7 +83,8 @@ export function liftPickSheet() {
   return {
     title: 'Choose exercises',
     sub: `Up to ${MAX_LIFTS} show under Strength`,
-    body: `<div class="card">${rows}</div><button class="btn wide" data-act="closesheet" style="margin-top:12px">Done</button>`,
+    body: `<div class="card">${rows}</div>`,
+    foot: '<div class="fput"><button class="btn wide" data-act="closesheet">Done</button></div>',
   };
 }
 
@@ -174,7 +175,7 @@ export function monthCard(t = today()) {
     const d = addDays(first, i),
       x = did.get(d);
     if (d > t) return `<span class="cday off" aria-hidden="true"><i>${i + 1}</i></span>`;
-    return `<button class="cday${x?.gym ? ' gym' : ''}${x?.act ? ' act' : ''}${d === t ? ' tdy' : ''}" data-act="trday" data-k="${d}" aria-label="${nice(d)}, ${x?.gym ? `workout${x.act ? ' and walk or sport' : ''}` : x?.act ? 'walk or sport' : 'nothing logged'}"><i>${i + 1}</i></button>`;
+    return `<button class="cday${x?.gym ? ' gym' : ''}${x?.act ? ' act' : ''}${d === t ? ' tdy' : ''}" data-act="trday" data-k="${d}" aria-label="${nice(d)}, ${x?.gym ? `workout${x.act ? ' and walk or sport' : ''}` : x?.act ? 'walk or sport' : 'nothing logged'}"><i${d === t ? ' class="sgl"' : ''}>${i + 1}</i></button>`;
   }).join('');
   const days = [...did.values()],
     g = days.filter((x) => x.gym).length,

@@ -323,11 +323,16 @@ describe('Train at a large text size', () => {
     expect(rule('.exdo>.ghost')).toContain('min-height:48px');
     expect(rule('.bigtext .exdo')).toContain('grid-template-columns:minmax(0,1fr)');
   });
-  it('puts the picture of the next workout above its name, which ran over the arm of the coach', () => {
-    const phone = css.slice(css.indexOf('@media (max-width:559px){.bigtext .whero')).split('\n')[0];
-    expect(phone).toContain('.bigtext .whero>img{height:46vw;object-position:78% 20%}'); // lower, the crop cuts into heads
-    expect(phone).toContain('.bigtext .wtap{padding-top:46vw}');
-    expect(phone).toContain('.bigtext .wtap>*{max-width:none}');
+  // The coach stands under the name of the next workout, so the two never meet (31 December 2026; beside it the name ran over an arm).
+  it('gives the next workout its name first, then the coach, then its exercises, whose weights go under their names', () => {
+    const src = readFileSync('src/views/nextup.ts', 'utf8');
+    expect(src.indexOf('class="tnh"')).toBeLessThan(src.indexOf('class="tnman"'));
+    expect(src.indexOf('class="tnman"')).toBeLessThan(src.indexOf('class="tnl"'));
+    expect(css).toContain('.bigtext .tnl button{flex-wrap:wrap}');
+  });
+  it('gives the rest clock of a workout the whole width: beside the coach it ran into the question under it', () => {
+    expect(css).toContain('.bigtext .rests .srest{position:relative;width:100%;');
+    expect(css).toContain('.bigtext .rests .exstage .manbox,.bigtext .rests .exstage .show{display:none}');
   });
 });
 

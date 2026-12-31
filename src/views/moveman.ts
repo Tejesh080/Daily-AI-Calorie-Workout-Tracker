@@ -67,7 +67,8 @@ export function manStage(k: string, name: string): string {
   const as = showsAs(k, name),
     url = pairOf(as);
   if (!url) return '';
-  const img = `<img src="${esc(url)}" alt="" decoding="async">`,
+  // The <i> is a square, as high as the stage and no wider than its place: one half of the picture fills it.
+  const img = `<i><img src="${esc(url)}" alt="" decoding="async"></i>`,
     hold = factsOf(as).size === 'hold';
   return `<div class="manbox${hold ? ' hold' : ''}${canMove() ? '' : ' still'}" data-man="${as}"><div class="manpics" aria-hidden="true"><span class="mp">${img}<small>Start</small></span>${hold ? '' : `<span class="mp mb">${img}<small>End</small></span>`}</div><button class="ghost manzoom" data-act="manzoom" aria-label="Zoom in">${GLASS}</button><button class="ghost managain" data-act="managain" hidden>${AGAIN}<span>Show it again</span></button></div>`;
 }
@@ -113,6 +114,7 @@ function stay() {
 function glass(on = (man?.near() ?? 1) > 1) {
   const b = stage?.querySelector('.manzoom');
   closer = on;
+  stage?.classList.toggle('near', on); // close up he fades out towards the edges
   b?.classList.toggle('out', on);
   b?.setAttribute('aria-label', on ? 'Zoom out' : 'Zoom in');
 }
@@ -163,6 +165,7 @@ function step(now: number) {
     seen = [];
     if (next !== px) {
       px = next;
+      man.shadow(false); // one pass less for a phone that only just keeps up
       fit();
     }
   }
@@ -216,6 +219,7 @@ export async function showMan(at: HTMLElement): Promise<boolean> {
     stay();
     grow(0);
     px = Math.min(2.5, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
+    man.shadow(true);
     halt();
     t = 0;
   }

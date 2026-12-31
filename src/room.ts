@@ -19,7 +19,7 @@ const hour = () => {
 // Meals, its lists, an opened dish and how someone eats stand in the room of their meal (MEAL_ROOM in src/views/menudish.ts).
 const screens: Record<string, () => Room> = {
   today: () => byHour(hour()),
-  train: () => (partOf.train?.() === 'workout' ? 'gym' : 'train'),
+  train: () => (({ workout: 'gym', rest: 'rest' }) as Record<string, Room>)[partOf.train?.() ?? ''] ?? 'train',
   progress: () => (({ over: 'weight', body: 'weight', food: 'plate', activity: 'strength' }) as Record<string, Room>)[partOf.progress?.() ?? ''] ?? 'weight',
   settings: () => 'quiet',
   welcome: () => 'orange',

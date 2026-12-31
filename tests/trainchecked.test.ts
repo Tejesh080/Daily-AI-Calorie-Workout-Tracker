@@ -45,7 +45,7 @@ describe('finding the way', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }));
     for (const p of ['day', 'progress']) {
       tap('trpart', p);
-      expect(train.vTrain(), p).toMatch(/^<section class="wrap trainw"><div class="[^"]*"[^>]*aria-label="Part of Train"/);
+      expect(train.vTrain(), p).toMatch(/^<section class="wrap trainw"><div class="xtop"><div class="seg" role="group" aria-label="Part of Train"/);
     }
   });
   it('goes back to the calendar from a day that was opened there, with the button and with the phone', () => {

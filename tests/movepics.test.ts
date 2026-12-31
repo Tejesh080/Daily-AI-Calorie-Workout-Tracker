@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LIB } from '../src/data/workouts';
 import { exThumb, showsAs } from '../src/illustrations';
-import { pairOf, picOf } from '../src/moves/pics';
+import { pairOf, picOf, tells } from '../src/moves/pics';
 
 // The still pictures of the 3D man, drawn by scripts/moves/stills.mjs. They took the place of 22 photos on 28 December 2026.
 const files = (d: string) => readdirSync(`src/moves/${d}`).map((f) => `src/moves/${d}/${f}`);
@@ -16,8 +16,12 @@ describe('the still pictures of the exercises', () => {
     expect(files('pics')).toHaveLength(Object.keys(LIB).length + 1); // and one of him standing
     expect(files('pairs')).toHaveLength(Object.keys(LIB).length);
   });
-  it('weigh less than 1.8 MB together', () => {
-    expect([...files('pics'), ...files('pairs')].reduce((a, f) => a + statSync(f).size, 0)).toBeLessThan(1.8e6);
+  // On nothing they take more room than on their own dark ground did: a pair about 31 KB with his shadow (31 December 2026).
+  it('weigh less than 2.8 MB together, his or hers', () => {
+    for (const who of ['', 'hers/']) expect([...files(`${who}pics`), ...files(`${who}pairs`)].reduce((a, f) => a + statSync(f).size, 0)).toBeLessThan(2.8e6);
+  });
+  it('say which of the two poses says most', () => {
+    expect([tells('squat'), tells('deadlift'), tells('stepup'), tells('pulldown'), tells('burpee')]).toEqual([1, 0, 0, 1, 1]);
   });
   it('show for an exercise of one’s own the one that moves like it, or him standing', () => {
     const like = (n: string) => showsAs(`u:${n}`, n);
