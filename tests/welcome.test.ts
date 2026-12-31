@@ -374,8 +374,18 @@ describe('its pictures', () => {
 
 describe('the shortest and narrowest phones (320 by 568)', () => {
   const css = readFileSync('src/styles.css', 'utf8');
-  it('have the only button of the start page on the screen: the table is smaller there', () => {
-    expect(css).toContain('@media(max-height:600px){.wtable{height:calc(var(--vh) * .23)}.wtable>span{--h:calc(var(--vh) * .23)}');
+  // The Android app's page reaches under the clock and the phone's row of buttons (24 and 48 px on a common cheap phone). Sizes that went by the
+  // whole height counted those 72 px as room: "Continue" lay under the buttons on three questions, and "Continue with Google" half under them.
+  it('size the welcome by the room between the phone’s bars, never by the whole height or a media query on it', () => {
+    expect(css).toContain('body[data-tab=welcome]{--room:calc(var(--vh) - var(--safe-t) - var(--safe-b));');
+    const part = css.slice(css.indexOf('/* ---------- The welcome:'), css.indexOf('/* ---------- What was eaten')).replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(part.match(/var\(--vh\)/g)).toHaveLength(2); // the room itself, and the height of the whole page
+    expect(part).not.toMatch(/@media\([^)]*height/);
+    for (const sized of ['.wtable{', '.askt button{', '.askt.four button{', '.askw{', '.ws .wscale .th-scale{', '.asks{', '.askc button{'])
+      expect(part.split('\n').find((l) => l.startsWith(sized)), sized).toContain('var(--room)');
+  });
+  it('keep the figure beside the question about the week off “6 of 8”, where the question is only two lines', () => {
+    expect(css).toContain('@media(max-width:349px){.asks{--fig:clamp(80px,calc(var(--room) - 500px),340px);margin-top:calc(-1 * min(72px,var(--fig) - 6px))}}');
   });
   it('do not squeeze the question about the week into four lines beside the figure', () => {
     expect(css).toContain('@media(max-width:349px){[data-room=week] body[data-tab=welcome] .top.lead h1{padding-right:27%}}');

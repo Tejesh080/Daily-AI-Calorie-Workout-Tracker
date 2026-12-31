@@ -2433,7 +2433,8 @@ button.wc,.wmine{cursor:pointer;transition:transform 160ms var(--out)}button.wc:
 
 /* ---------- The welcome: the start page, eight questions, the target (src/views/welcome.ts) ---------- */
 /* A page is as high as the screen, with its button at the foot. The question is the header: large, on lines of its own, with the way back and its place over it. */
-body[data-tab=welcome]{display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(var(--vh) - var(--kb,0px));padding-bottom:calc(20px + var(--safe-b))}
+/* --room is the height between the phone's clock and its buttons, which the Android app's page reaches under: every size that goes by the height goes by it. */
+body[data-tab=welcome]{--room:calc(var(--vh) - var(--safe-t) - var(--safe-b));display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(var(--vh) - var(--kb,0px));padding-bottom:calc(20px + var(--safe-b))}
 body[data-tab=welcome] #view,body[data-tab=welcome] #view>.wrap,.wz{display:flex;flex-direction:column;flex:1 0 auto}
 body[data-tab=welcome] #view>.wrap{box-sizing:border-box;width:100%;max-width:calc(520px + var(--safe-l) + var(--safe-r))}
 body[data-tab=welcome] .top{position:relative}
@@ -2465,21 +2466,21 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .askcal{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0}
 .askcal .big{font-size:calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1));line-height:1;margin-left:-.04em}
 .askcal>small{color:var(--ink);font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25}
-.wtable{position:relative;flex:1 0 auto;height:min(78vw,300px,calc(var(--vh) * .36));margin:4px 0 10px}
-.wtable>span{position:absolute;width:var(--d);--h:min(78vw,300px,calc(var(--vh) * .36))}
+/* The table gives way first in little room, so that the button and the words under it stay in sight: the rest of the page needs about 262px and
+   55vw, as the number on it grows with the width. */
+.wtable{--h:min(78vw,300px,calc(var(--room) * .36),max(106px,calc(var(--room) - 262px - 55vw)));position:relative;flex:1 0 auto;height:var(--h);margin:4px 0 10px}
+.wtable>span{position:absolute;width:var(--d)}
 .wtable img{display:block;width:100%}
 .wtable i{position:absolute;white-space:nowrap;font-style:normal;font-weight:var(--ws);font-size:calc(min(var(--fs-body) * min(var(--ts,1), 1.3), 5vw) / var(--ts,1))}
 .wtable .khatti-dal{--d:calc(var(--h) * .72);left:-2%;top:12%}.wtable .khatti-dal i{left:36%;top:97%}
 .wtable .roti{--d:calc(var(--h) * .66);right:-2%;top:-12%}.wtable .roti i{right:12%;top:88%}
 .wtable .chai{--d:calc(var(--h) * .4);left:52%;top:56%}.wtable .chai i{left:92%;top:52%}
 .wzt{margin:auto 0 6px;font-size:calc(min(var(--fs-head) * min(var(--ts,1), 1.6), 9vw) / var(--ts,1));font-weight:var(--wb);letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
-.wzhello{margin-top:18px}
+.wzhello{margin-top:clamp(12px,calc(var(--room) - 604px),18px)}
 .wzhello .note{margin:-2px 4px 0;text-align:center}
 .wzhello .wait{margin:24px auto;text-align:center}
 /* Google asks for its sign on white. */
 .glogo{width:24px;height:24px;padding:4px;flex:none;border-radius:50%;background:#fff}
-/* On the shortest phones (320 by 568) the table is smaller, so that the only button of the start page is all on the screen. */
-@media(max-height:600px){.wtable{height:calc(var(--vh) * .23)}.wtable>span{--h:calc(var(--vh) * .23)}.wzhello{margin-top:12px}}
 
 /* Tiles to choose from: two people, four dishes. The glass lies over the plate of the one that is chosen, under its picture. */
 /* The clear sides of a person reach past the edge of the screen, and a page wider than the screen can be pushed sideways: cut off there. */
@@ -2487,12 +2488,12 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .askt button,.askr button,.askc button{position:relative;padding:0;border:4px solid transparent;border-radius:var(--r);background:none;color:var(--ink);font:inherit;cursor:pointer;transition:transform 160ms var(--out)}
 .askt button:active,.askr button:active,.askc button:active{transform:scale(var(--press-l))}
 .askt button::before,.askr button::before{content:"";position:absolute;z-index:-2;top:-4px;right:-4px;bottom:-4px;left:-4px;border-radius:inherit;background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
-.askt button{flex:1 0 calc(50% - 6px);min-width:0;min-height:260px;height:clamp(260px,calc(var(--vh) - 330px - var(--safe-t) - var(--safe-b)),520px)}
+.askt button{flex:1 0 calc(50% - 6px);min-width:0;min-height:200px;height:clamp(200px,calc(var(--room) - 330px),520px)}
 /* A person stands at 60% of the picture, with their shadow on the left of them: it is the person who goes in the middle. */
 .askt img{position:absolute;top:3%;left:50%;height:86%;transform:translateX(-60.5%)}
 .askt b{position:absolute;right:6px;bottom:12px;left:6px;font-size:calc(min(var(--fs-num) * min(var(--ts,1), 1.4), 6vw) / var(--ts,1));font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1}
-.askt.four button{height:clamp(146px,calc((var(--vh) - 262px - var(--safe-t) - var(--safe-b)) / 2),270px);min-height:146px}
-.askt.four img{top:4%;height:auto;transform:translateX(-50%);width:min(94%,calc(var(--vh) * .24))}
+.askt.four button{height:clamp(146px,calc((var(--room) - 262px) / 2),270px);min-height:146px}
+.askt.four img{top:4%;height:auto;transform:translateX(-50%);width:min(94%,calc(var(--room) * .24))}
 
 /* A number to turn or to type. On glass where nothing else holds it. */
 .askn{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:200px;overflow:hidden;margin:0 calc(-16px - var(--safe-r)) 0 calc(-16px - var(--safe-l))}
@@ -2509,7 +2510,7 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 /* The height: the figure grows with it, and a line stands at the top of the head. --k is its height against the tallest there can be. */
 .askh{flex:1 0 auto;display:flex;flex-direction:column;margin-top:10px}
 .askh .hseg{align-self:flex-start}
-.askw{position:relative;flex:1 0 clamp(230px,calc(var(--vh) - 420px - var(--safe-t) - var(--safe-b)),520px);margin:34px 0 0}
+.askw{position:relative;flex:1 0 clamp(180px,calc(var(--room) - 420px),520px);margin:34px 0 0}
 .askw .askm{position:absolute;right:-7%;bottom:-4.9%;height:109%;transform:scale(var(--k,.74));transform-origin:50% 95.1%}
 .askl{position:absolute;top:calc((1 - var(--k,.74)) * 100%);right:0;left:0;height:2px;background:var(--ink)}
 .askw .askg{position:absolute;top:calc((1 - var(--k,.74)) * 100%);left:0;padding:4px 18px;transform:translateY(-50%)}
@@ -2520,11 +2521,13 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .asku{position:absolute;top:100%;left:20px;margin:10px 0 0;font-size:var(--fs-title);font-weight:var(--wm);white-space:nowrap}
 /* The weight, on the scale as it is on Today. */
 .ws .wscale{margin:auto 0 0;padding:14px 0 8px}
-.ws .wscale .th-scale{width:clamp(84px,calc(var(--vh) - var(--kb,0px) - 450px),290px)}
+.ws .wscale .th-scale{width:clamp(84px,calc(var(--room) - var(--kb,0px) - 450px),290px)}
 #wlose{min-height:1.4em;margin:6px 0 0;font-size:var(--fs-title);font-weight:var(--wm)}
 .ws .wnum{margin-bottom:auto;padding-bottom:16px}
 /* Answers in rows, the figure beside the question doing what the answer says. */
-.asks{align-self:flex-end;flex:none;height:clamp(150px,calc(var(--vh) - 470px),340px);margin:-104px -4px -6px 0;pointer-events:none}
+.asks{--fig:clamp(110px,calc(var(--room) - 470px),340px);align-self:flex-end;flex:none;height:var(--fig);margin:-104px -4px -6px 0;pointer-events:none}
+/* At 320 px the question is two lines, not three: the figure reaches up less far, or its head stands on “6 of 8”. */
+@media(max-width:349px){.asks{--fig:clamp(80px,calc(var(--room) - 500px),340px);margin-top:calc(-1 * min(72px,var(--fig) - 6px))}}
 .askr{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:10px}
 .askr button{display:flex;align-items:center;justify-content:space-between;min-height:68px;padding:6px 14px;text-align:left}
 .askr b{display:block;font-size:var(--fs-title);font-weight:var(--wm);letter-spacing:-.02em;line-height:1.25}
@@ -2533,7 +2536,7 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .askr button[aria-pressed=true]::after{box-shadow:inset 0 0 0 7px var(--ink)}
 /* How somebody likes to move: the coach of Train doing it. */
 .askc{display:flex;flex-direction:column;gap:10px;margin-top:14px}
-.askc button{height:clamp(88px,calc((var(--vh) - 462px - var(--safe-t) - var(--safe-b)) / 3),158px);border-radius:var(--r);overflow:hidden;text-align:left}
+.askc button{height:clamp(88px,calc((var(--room) - 462px) / 3),158px);border-radius:var(--r);overflow:hidden;text-align:left}
 .askc img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:100% 9%;border-radius:var(--rm)}
 .askc b{position:absolute;top:50%;left:16px;max-width:56%;transform:translateY(-50%);font-size:calc(min(var(--fs-head) * min(var(--ts,1), 1.4), 7vw) / var(--ts,1));font-weight:var(--wb);letter-spacing:-.03em;line-height:1.1}
 .askc button[aria-pressed=true]{background:var(--gl);box-shadow:var(--gl-sh)}
