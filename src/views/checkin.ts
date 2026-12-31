@@ -88,9 +88,9 @@ export function weekOf() {
   const c = checkIn();
   return c && `Your week, ${range(c.from, c.to)}`;
 }
-/** One of the three things of the week that are counted: a tube, how many of how many, and what. */
+/** One of the three things of the week that are counted: a tube, how many of how many, and what. A tick stays with the last word: a hard space does not hold it there. */
 const count = (id: string, n: number, of: number, what: string, hit: boolean, dot = '') =>
-  `<span class="mtr">${of ? tube(`wk-${id}`, n / of, 'pro') : ''}<span class="mtra num"><b>${n}</b>${of ? ` <span>of ${of}</span>` : ''}</span> <span class="mtrn">${dot}${what}${hit ? `&nbsp;${tickSvg}<span class="sr"> reached</span>` : ''}</span></span> `;
+  `<span class="mtr">${of ? tube(`wk-${id}`, n / of, 'pro') : ''}<span class="mtra num"><b>${n}</b>${of ? ` <span>of ${of}</span>` : ''}</span> <span class="mtrn">${dot}${hit ? what.replace(/\S+$/, (last) => `<span class="nw">${last}&nbsp;${tickSvg}</span><span class="sr"> reached</span>`) : what}</span></span> `;
 
 export function checkinCard(c: CheckIn) {
   const T = S.targets,

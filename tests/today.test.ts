@@ -603,6 +603,8 @@ describe('Progress, check-in, weight, steps and water copy', () => {
     const h = checkinCard(ck({ k: 'raise', to: 2390 }));
     const said = (x: string) => x.replace(/<svg[\s\S]*?<\/svg>/g, '✓').replace(/<span class="sr">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
     expect(said(h)).toContain('5 of 7 days logged ✓ 4 of 7 enough protein 2 of 3 workouts');
+    // A tick never stands alone on the next line: it goes there with its word, which a hard space alone does not do.
+    expect(h).toMatch(/days <span class="nw">logged&nbsp;<svg/);
     expect(h).not.toContain('/7');
     // Found on 22 December 2026: the tick stood in front, so it read "✓ a day (target 2,100)".
     S.targets.kcal = 2100;
