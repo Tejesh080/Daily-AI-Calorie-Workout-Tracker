@@ -90,6 +90,12 @@ export const MAX_MS = 300;
  */
 export const CROSS_MS = 900;
 
+/**
+ * How long the light takes to turn from one room into the next (src/room.ts). Only the wall behind everything: the screen
+ * itself is there at once, and nothing waits for it.
+ */
+export const ROOM_MS = 900;
+
 /** How long a picture is on its way from a row to its place in the sheet that opens. */
 export const FLY_MS = 300;
 
@@ -191,23 +197,22 @@ const placeIn = (b: HTMLElement, seg: Element) => {
     o = seg.getBoundingClientRect();
   return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
 };
-/** The pill of a segmented switch slides from the answer that was chosen to the one that is now, as one thing. Buttons in two rows, or an old browser: it fades, as before. */
+/** The glass of a segmented switch slides from the answer that was chosen to the one that is now, as one thing. Buttons in two rows, or an old browser: it fades. */
 function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn>) {
   const seg = on.closest<HTMLElement>('.seg');
   if (!seg || typeof on.animate !== 'function') return;
   const to = placeIn(on, seg);
   if (!to.w || !from.w || Math.abs(to.y - from.y) > 2 || Math.abs(to.x - from.x) < 2) return;
-  const look = getComputedStyle(on), // the stylesheet says how the pill looks, on a card, a sheet and a slab
-    pill = document.createElement('i');
+  const pill = document.createElement('i');
   pill.className = 'sgl';
-  Object.assign(pill.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px`, backgroundColor: look.backgroundColor, backgroundImage: look.backgroundImage, boxShadow: look.boxShadow, borderRadius: look.borderRadius });
+  Object.assign(pill.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px`, borderRadius: getComputedStyle(on).borderRadius });
   seg.querySelectorAll('.sgl').forEach((x) => x.remove());
   seg.append(pill);
   seg.classList.add('glid');
   const done = () => {
     if (!pill.isConnected) return;
     pill.remove();
-    seg.classList.add('still'); // the button takes the pill over in the same moment, without fading it in
+    seg.classList.add('still'); // the button takes the glass over in the same moment, without fading it in
     seg.classList.remove('glid');
     void seg.offsetWidth;
     seg.classList.remove('still');
@@ -221,7 +226,7 @@ function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn>) {
  * Switches and segmented buttons are drawn again in their new state, so their CSS transition would never run. Call
  * before the tap's action: it notes which of the group were on, and returns a function to call after the action. That
  * gives the new elements their old look for one frame (classes wason and wasoff, with no transition), then takes it
- * off, so the knob slides as the stylesheet says; the pill of a segmented switch slides over (slidePill()). Null for
+ * off, so the knob slides as the stylesheet says; the glass of a segmented switch slides over (slidePill()). Null for
  * anything else, or with reduced motion.
  */
 export function glideFrom(el: HTMLElement): (() => void) | null {

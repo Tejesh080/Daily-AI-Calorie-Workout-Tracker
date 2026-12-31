@@ -35,7 +35,7 @@ describe('a phone whose browser part was never updated', () => {
   it('keeps the top of a long sheet on the screen before Chrome 108, which brought dvh', () => {
     expect(value(':root', '--vh')).toEqual(['100vh']);
     expect(value(':root', '--vh', '@supports (height:100dvh)')).toEqual(['100dvh']);
-    expect(value('.sheet-p', 'max-height')).toEqual(['calc(var(--vh) - 48px - var(--safe-t))']);
+    expect(value('.sheet-p', 'max-height')).toEqual(['calc(var(--vh) - 40px - var(--safe-t))']);
     expect(value('body.kbd .sheet-p', 'max-height')).toEqual(['calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-t))']);
   });
 
@@ -44,25 +44,14 @@ describe('a phone whose browser part was never updated', () => {
     expect(bare).toEqual([]);
   });
 
-  it('still draws every ring, bar and button before Chrome 111, which brought color-mix', () => {
-    // Words keep the colour of the words around them, which reads fine; a fill or a line would not be drawn at all.
-    const drawn = /^(background|background-color|background-image|stroke|fill)$/;
-    const none = '@supports not (color:color-mix(in srgb,red,blue))';
-    const back = new Set(all.filter((r) => r.at.at(-1) === none).flatMap((r) => r.sel.split(',').flatMap((s) => r.decls.map(([p, v]) => (expect(v).not.toContain('color-mix('), `${s.trim()} {${p}}`)))));
-    const need = all.filter((r) => !r.at.some((a) => a.startsWith('@supports'))).flatMap((r) => r.decls.filter(([p, v]) => drawn.test(p) && v.includes('color-mix(')).flatMap(([p]) => r.sel.split(',').map((s) => `${s.trim()} {${p}}`)));
-    expect(need.length).toBeGreaterThan(8);
-    expect(need.filter((x) => !back.has(x))).toEqual([]);
+  it('is asked for no colour it cannot work out: color-mix() came with Chrome 111, light-dark() with 123', () => {
+    // A fill or a line in such a colour was not drawn at all, and each needed a second rule for old phones.
+    expect(css).not.toMatch(/color-mix\(|light-dark\(|oklch\(|lch\(/);
   });
 });
 
 // 23 December 2026, after the owner asked why the app looked different on a friend's phone.
 describe('the same look on a phone with an older browser', () => {
-  it('the calorie card is in the other colour, black on a light page and cream on a dark one', () => {
-    // It was kept plain before light-dark() (Chrome 123, iOS 17.5), though the build translates it for older browsers.
-    expect(css).not.toContain('@supports (color:light-dark(');
-    expect(value('.hero', '--card')).toEqual(['light-dark(#141513,#F1EEE5)']);
-    expect(value('.hero', '--ink')).toEqual(['light-dark(#F4F4F1,#141513)']);
-  });
   it('the picture and the video of an exercise have a height before Chrome 88 and iOS 15, which brought aspect-ratio', () => {
     // Everything in the box is laid over it, so without that line it was 0 px high and nothing of it showed.
     expect(value('.player', 'aspect-ratio')).toEqual(['16/9']);

@@ -6,6 +6,7 @@ import { defaultState, type Entry, type Session, type Slot } from '../src/state'
 import { PROG } from '../src/data/workouts';
 import { addDays } from '../src/util';
 import { progressAll } from './progressall';
+import { WHITE_WORDS, grounds, paint, ratio } from './roomcolours';
 
 // What a designer who had never seen the app stumbled on, looking at pictures of every screen on 22 December 2026:
 // buttons as white as the card they stand on, ticks in circles nobody had ticked, choices that looked switched off
@@ -55,27 +56,11 @@ beforeEach(() => {
   app.setState(s);
 });
 
-/** How far a see-through colour over a plain one stands out from it, as WCAG counts it. */
-function stands(alpha: number, over: [number, number, number], ground: [number, number, number]) {
-  const lum = (c: number[]) => {
-    const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const mix = ground.map((v, i) => over[i] * alpha + v * (1 - alpha));
-  const [a, b] = [lum(mix), lum(ground)].sort((x, y) => y - x);
-  return (a + 0.05) / (b + 0.05);
-}
-/** The two colours of a light-dark(), as [red, green, blue, alpha]. */
-const pair = (v: string) => [...v.matchAll(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/g)].map((m) => [+m[1], +m[2], +m[3], +m[4]] as [number, number, number, number]);
-
 describe('a button that is not the main one', () => {
-  it('is a pill that can be seen on a card and on the page, in both modes', () => {
-    // It was the card's own white with an edge of 1.11 to 1: "Log" and "Not now" read as loose bold words. Since 27 December
-    // 2026 it is filled, without an outline: a veil of ink, so it is darker than whatever it lies on.
-    const fill = [...css.matchAll(/\n\.chip,\.ghost\{background:(light-dark\((?:[^()]|\([^()]*\))*\))/g)].pop()?.[1] ?? '';
-    const [light, dark] = pair(fill);
-    for (const on of [[255, 255, 255], [241, 241, 239]] as [number, number, number][]) expect(stands(light[3], [light[0], light[1], light[2]], on)).toBeGreaterThan(1.18);
-    for (const on of [[23, 24, 26], [11, 12, 13]] as [number, number, number][]) expect(stands(dark[3], [dark[0], dark[1], dark[2]], on)).toBeGreaterThan(1.3);
+  it('is a pill that can be seen on the wall and on a plate: darker than what it lies on, with a line round it', () => {
+    // It was the card's own white with an edge of 1.11 to 1: "Log" and "Not now" read as loose bold words. How far the line
+    // stands out is measured in every room (tests/rooms.test.ts).
+    for (const sel of ['.ghost', '.chip']) for (const x of ['border:1.5px solid var(--line)', 'background:var(--plate)']) expect(said(sel), sel).toContain(x);
   });
   it('fills its row with its neighbours in an open workout, so none stands alone under the others', () => {
     expect(said('.exacts>.ghost')).toMatch(/flex:1 1 0/);
@@ -88,10 +73,8 @@ describe('a circle to tick', () => {
     expect(said('.chk svg')).toMatch(/stroke:transparent/);
     expect(said('.done>.chk svg')).toMatch(/stroke:var\(--onink\)/);
   });
-  it('has a ring that can be seen, 3 to 1 on its card in both modes', () => {
-    const [light, dark] = pair(said('.chk').match(/border:1\.5px solid (light-dark\([^;]+\))/)?.[1] ?? '');
-    expect(stands(light[3], [light[0], light[1], light[2]], [251, 250, 246])).toBeGreaterThanOrEqual(3);
-    expect(stands(dark[3], [dark[0], dark[1], dark[2]], [23, 24, 22])).toBeGreaterThanOrEqual(3);
+  it('has a ring that can be seen, 3 to 1 in every room', () => {
+    expect(said('.chk')).toContain('border:2.5px solid var(--field)'); // measured in tests/rooms.test.ts
   });
 });
 
@@ -105,8 +88,8 @@ describe('a question of the welcome that is not answered yet', () => {
     }
     // answered: how fast to lose has a choice from the start
     expect(h).toMatch(/<div class="seg" id="pacegrp"/);
-    expect(said('.seg.open button')).toMatch(/color:var\(--ink\)/);
-    expect(said('.seg.open button')).toMatch(/border:1px solid var\(--line\)/);
+    expect(said('.seg button')).toContain('color:var(--ink)');
+    expect(said('.seg.open button')).toContain('box-shadow:inset 0 0 0 1.5px var(--line)');
   });
   it('says "e.g." in a box that is still empty, so 30 is not taken for an answer', () => {
     app.S.profile = null;
@@ -248,7 +231,7 @@ describe('Estimate calories without a photo', () => {
 
 describe('edges that line up', () => {
   it('ends the close button of a sheet where its cards end', () => {
-    expect(said('.sheet-h')).toMatch(/padding:8px 16px 8px 16px|padding:8px 16px(?:;|$)/);
+    expect(said('.sheet-h')).toMatch(/padding:9px 16px 8px(?:;|$)/);
   });
   it('starts the switches and labels in a card where its text starts', () => {
     expect(said('.trend .seg')).not.toMatch(/margin:0 -4px/);
@@ -321,11 +304,9 @@ describe('a row that opens or chooses something', () => {
 });
 
 describe('a box to type in', () => {
-  it('has an edge of 3 to 1, as the circle beside it has: in dark mode it was 1.26 to 1', () => {
-    const [light, dark] = pair(css.match(/--field:(light-dark\([^;]+\));/)?.[1] ?? '');
-    expect(stands(light[3], [light[0], light[1], light[2]], [251, 250, 246])).toBeGreaterThanOrEqual(3);
-    expect(stands(dark[3], [dark[0], dark[1], dark[2]], [24, 25, 26])).toBeGreaterThanOrEqual(3);
-    expect(said('input')).toContain('border:1px solid var(--field)');
+  it('is a cream box, 3 to 1 on every wall by itself', () => {
+    expect(said('input')).toContain('background:var(--cream)');
+    for (const r of WHITE_WORDS) for (const [on, bg] of Object.entries(grounds(r))) expect(ratio(paint('var(--cream)', r, bg), bg), `${on} of ${r.name}`).toBeGreaterThanOrEqual(3);
   });
 });
 

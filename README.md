@@ -224,7 +224,7 @@ It is on for everyone who is signed in, with 10 free uses a day. More will come 
 - **Vanilla TypeScript** (strict) with **Vite 8**. No UI framework: each screen is a function that returns HTML, with one delegated click handler.
 - **Capacitor 8** wraps the same build as the Android app (target API 36, Android 8 and up).
 - **IndexedDB** on the device, with old saves always migrated forward.
-- **Google Sans Flex**, with its rounded ends, for every word, and the figures of **Red Hat Display** for big numbers. Size does the work, not weight, and colour is only for data.
+- **Mona Sans** for every word and every number, a little wider for titles, numbers and buttons. Size does the work, and nothing is thin or small.
 - **Vitest**, with about 2,000 tests, including guards for the wording, design tokens, animation length, accessibility, start-up speed, the content security policy and loading old backups.
 - **CI** on every pull request: lint, tests, type check, build, dependency audit and an Android build.
 - An **Android device check** drives every screen on Android 15 and 16 emulators in light, dark and large text.
@@ -334,7 +334,7 @@ Ideas and bug reports are welcome as issues. Before a pull request, read [CONTRI
 - **Nutrient targets:** ICMR-NIN Nutrient Requirements for Indians, 2020.
 - **Technique videos** play from YouTube and belong to their creators.
 - **Drawings of walks and sports**, and of sets, time and calories: [Phosphor Icons](https://phosphoricons.com) (MIT, in [public/licences.html](public/licences.html)).
-- **Type:** [Google Sans Flex](https://github.com/googlefonts/googlesans-flex), the figures of [Red Hat Display](https://github.com/RedHatOfficial/RedHatFont) and the rupee sign of [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font Licence, in [public/licences.html](public/licences.html)).
+- **Type:** [Mona Sans](https://github.com/github/mona-sans), cut down to what the app writes (SIL Open Font Licence, in [public/licences.html](public/licences.html)).
 - Exercise figures, empty-state drawings and the icons in this README are original drawings.
 
 ## Licence

@@ -4,7 +4,7 @@ import { $, backSvg, esc, today, xSvg } from './util';
 import { MAX_MS, flash, flyIn, makeEntry, reduced, settle } from './motion';
 import { tumblers } from './tumbler';
 import { follow, glide, places } from './effects';
-import { dropMove, lensUp } from './glass';
+import { dropMove } from './glass';
 import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
 import { haptic, isNative, setHaptics } from './native';
 import { trackView } from './analytics';
@@ -196,13 +196,12 @@ export function renderHead() {
     // The icon of the tab that was chosen moves once, each in its own way (`.tabs a.just` in src/styles.css).
     if (was !== '' && +was !== x) flash(tabs.querySelector(`a[data-k="${IN_MEALS.includes(tab) ? 'meals' : tab}"]`));
     tabs.style.setProperty('--tx', String(x));
-    tabs.style.setProperty('--tg', x > 1 ? '64px' : '0px');
+    tabs.style.setProperty('--tg', x > 1 ? 'var(--slot)' : '0px');
     tabs.classList.toggle('noind', i == null);
   }
-  lensUp();
 }
 
-/** The header gets a hairline once the page has scrolled more than this many px. */
+/** The wall comes over the page under the header once it has scrolled more than this many px. */
 export const SCROLLED_PX = 4;
 export const headScrolled = (y: number) => y > SCROLLED_PX;
 let wasScrolled = false;
@@ -277,6 +276,8 @@ export function send(f: HTMLFormElement, fn: (f: HTMLFormElement) => void) {
 
 /** The part of a screen or a sheet that is on show, by its name in the code, for those that have parts. */
 export const partOf: Record<string, () => string> = {};
+/** The room a screen or a sheet stands in, by its name (src/room.ts). A sheet without one stands in that of the screen behind it. */
+export const roomOf: Record<string, () => string> = {};
 /** Tells the error reporter which screen is in front: names that stand in the code, never what is on the screen. */
 function tell() {
   const named = (k: string) => {
@@ -613,8 +614,9 @@ export function renderSheet(fresh = false) {
     was = document.activeElement as HTMLElement | null,
     held = !fresh && was && el.contains(was) ? was : null;
   const words = `<div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div>`,
-    side = s.side ?? '';
-  el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p${s.cover ? ' covered' : ''}" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
+    side = s.side ?? '',
+    room = roomOf[sheet]?.();
+  el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p${s.cover ? ' covered' : ''}" ${room ? ` data-room="${room}"` : ''} role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
   <div class="sheet-h"><div>${s.back ? `<button class="x" data-act="${s.back.act}" aria-label="Back to ${s.back.to}">${backSvg}</button>` : ''}${s.cover ? '' : words + side}<button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
   <div class="sheet-b">${s.cover ? `${s.cover}<div class="sttl">${words}${side}</div>` : ''}${s.body}</div></div></div>`;
   if (!fresh) {

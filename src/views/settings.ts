@@ -674,7 +674,7 @@ function parts(): Part[] {
   <div><dt>Food pictures</dt><dd>Made with AI. They show an example of the food, not what is on your plate</dd></div>
   <div><dt>Technique videos</dt><dd>Played from YouTube, they belong to their creators</dd></div>
   <div><dt>Drawings of sports</dt><dd>Phosphor Icons, <a class="about-link" href="licences.html">their licence</a></dd></div>
-  <div><dt>Typefaces</dt><dd>Google Sans Flex, the figures of Red Hat Display and the rupee sign of Figtree, <a class="about-link" href="licences.html">their licence</a></dd></div></dl></div>`,
+  <div><dt>Typeface</dt><dd>Mona Sans, <a class="about-link" href="licences.html">its licence</a></dd></div></dl></div>`,
     },
   ]; // prettier-ignore
 }

@@ -1,53 +1,55 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { numEms } from '../src/views/todaybits';
 
-// How the app is set. Size does the work, not weight (23 December 2026: everything stood in one stretched, extra bold cut,
-// so nothing led). A day later the owner found the text "thin", "dull and hard to read, and smaller, very small too",
-// and liked only the big numbers. So the figures stayed as they are, and every word got a rounder, sturdier typeface, is
-// larger, a step heavier, and the greys are brighter.
+// How the app is set, since 31 December 2026 in one typeface: Mona Sans, large and sturdy, a little wider for titles, buttons and
+// big numbers. The owner wants no thin and no small letters ("thin", "dull and hard to read", 24 December), and likes big numbers.
 const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 /** Everything the stylesheet says about exactly this selector, wherever it stands in a list. */
 const said = (sel: string) => rules.filter((r) => r.sel.split(',').some((s) => s.trim() === sel)).map((r) => r.body).join(';');
 
 describe('the typeface', () => {
-  const face = (name: string) => css.match(new RegExp(`@font-face\\{([^}]*font-family:${name};[^}]*)\\}`))?.[1] ?? '';
-  const file = (name: string) => 'src/' + face(name).match(/url\(\.\/([^)]+)\)/)?.[1];
-  it('is one for every word and one for the big figures, both the app’s own files, and nothing else', () => {
-    expect(css).toContain('--ui:Text,Rupee,system-ui,sans-serif;--disp:Figures,Text,Rupee,system-ui,sans-serif;');
-    expect([...css.matchAll(/@font-face\{font-family:(\w+)/g)].map((m) => m[1])).toEqual(['Text', 'Figures', 'Rupee']);
-    for (const n of ['Text', 'Figures', 'Rupee']) {
-      expect(existsSync(file(n)), file(n)).toBe(true);
-      expect(readFileSync(file(n)).subarray(0, 4).toString(), n).toBe('wOF2');
+  const faces = [...css.matchAll(/@font-face\{([^}]*)\}/g)].map((m) => m[1]);
+  const of = (name: string) => faces.filter((f) => f.includes(`font-family:${name};`));
+  const file = (face: string) => 'src/' + face.match(/url\(\.\/([^)]+)\)/)?.[1];
+  it('is one file for every word and every number, in two widths, and nothing else', () => {
+    expect(css).toContain('--ui:Text,Signs,system-ui,sans-serif;--disp:Figures,Signs,system-ui,sans-serif;');
+    expect(faces.map((f) => f.match(/font-family:(\w+)/)![1])).toEqual(['Text', 'Figures', 'Signs', 'Signs']);
+    expect(file(of('Text')[0])).toBe('src/fonts/text.woff2');
+    expect(file(of('Figures')[0])).toBe('src/fonts/text.woff2');
+    // the width is said where the family is: no rule has to ask for it, and a browser that is asked for 100% takes the nearest there is
+    expect(of('Text')[0]).toContain('font-stretch:104%');
+    expect(of('Figures')[0]).toContain('font-stretch:112%');
+    for (const f of faces) {
+      expect(readFileSync(file(f)).subarray(0, 4).toString(), file(f)).toBe('wOF2');
+      expect(f).toContain('font-weight:540 700');
+      expect(f).toContain('font-display:swap');
     }
+    expect(readdirSync('src/fonts').sort()).toEqual(['micro.woff2', 'rupee.woff2', 'text.woff2']);
     expect(Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies).filter((d) => d.startsWith('@fontsource'))).toEqual([]);
-    for (const f of ['src/styles.css', 'src/main.ts', 'src/pages/delete.ts', 'index.html', 'delete-account.html', 'README.md', 'package.json', 'scripts/readme-art.mjs']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/archivo|red-hat-text|fontsource/i);
+    for (const f of ['src/styles.css', 'src/main.ts', 'src/pages/delete.ts', 'index.html', 'delete-account.html', 'README.md', 'package.json', 'scripts/readme-art.mjs']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/archivo|red-hat|google sans|figtree|fontsource/i);
   });
-  it('is cut down to what the app writes: the first screen needs less than 50 KB of type', () => {
-    expect(readFileSync(file('Text')).length + readFileSync(file('Figures')).length).toBeLessThan(50_000);
-    expect(readFileSync('scripts/build_fonts.py', 'utf8')).toContain("'ROND': 100"); // how it was made, and can be again
+  it('is cut down to what the app writes: the first screen needs less than 55 KB of type', () => {
+    expect(readFileSync('src/fonts/text.woff2').length).toBeLessThan(55_000);
+    expect(readFileSync('scripts/build_fonts.py', 'utf8')).toContain("AXES = {'wdth': (104, 104, 112), 'wght': (540, 600, 700)}"); // how it was made, and can be again
   });
-  it('sets only figures and the marks in them in the typeface for figures: a word beside them is in the one for words', () => {
-    expect(face('Figures')).toContain('unicode-range:U+25,U+2B-2F,U+30-3A,U+BC-BE,U+D7,U+2013,U+2212');
+  it('has the rupee sign and the µ of µg, or each phone would put its own in front of a price', () => {
+    expect(of('Signs').map((f) => f.match(/unicode-range:([^;]+)/)![1])).toEqual(['U+20B9', 'U+B5']);
+    for (const f of of('Signs')) expect(readFileSync(file(f)).length).toBeLessThan(2000);
   });
-  it('has the rupee sign both lack, or each phone would put its own in front of a price', () => {
-    expect(face('Rupee')).toContain('unicode-range:U+20B9');
-    expect(face('Rupee')).toContain('font-weight:300 900');
-    expect(readFileSync(file('Rupee')).length).toBeLessThan(2000);
-  });
-  it('is asked for with the page, so the first screen is drawn in it, and the website keeps it for a day without a signal', () => {
-    // public/sw.js stores every file the page names (keepPage()). The build gives these the names the stylesheet uses.
+  it('is asked for with the page, so the first screen is drawn in it', () => {
     for (const page of ['index.html', 'delete-account.html']) {
       const pre = [...readFileSync(page, 'utf8').matchAll(/<link rel="preload" as="font" type="font\/woff2" crossorigin href="\/([^"]+)">/g)].map((m) => m[1]);
-      expect(pre, page).toEqual([file('Text'), file('Figures')]);
+      expect(pre, page).toEqual(['src/fonts/text.woff2']);
     }
   });
-  it('has its licence with it, as it asks, and a line in the credits', () => {
+  it('has its licence with it, as it asks, does not carry the name the licence keeps, and has a line in the credits', () => {
     const page = readFileSync('public/licences.html', 'utf8');
-    for (const x of ['Copyright 2022 The Google Sans Flex Project Authors', 'Copyright 2024 The Red Hat Project Authors', 'Copyright 2022 The Figtree Project Authors', 'SIL OPEN FONT LICENSE Version 1.1', 'THE FONT SOFTWARE IS PROVIDED']) expect(page).toContain(x);
-    expect(readFileSync('src/views/settings.ts', 'utf8')).toMatch(/<dt>Typefaces<\/dt><dd>Google Sans Flex[^<]*Red Hat Display[^<]*Figtree[^<]*<a class="about-link" href="licences\.html">/);
-    for (const x of ['googlefonts/googlesans-flex', 'RedHatOfficial/RedHatFont', 'erikdkennedy/figtree']) expect(readFileSync('README.md', 'utf8')).toContain(x);
+    for (const x of ['The Mona Sans Project Authors', 'Reserved Font Name', 'Cals Text', 'SIL OPEN FONT LICENSE Version 1.1', 'THE FONT SOFTWARE IS PROVIDED']) expect(page).toContain(x);
+    expect(readFileSync('scripts/build_fonts.py', 'utf8')).toContain("NAME = 'Cals Text'");
+    expect(readFileSync('src/views/settings.ts', 'utf8')).toMatch(/<dt>Typeface<\/dt><dd>Mona Sans, <a class="about-link" href="licences\.html">/);
+    expect(readFileSync('README.md', 'utf8')).toContain('github/mona-sans');
   });
   it('has every character the app writes', () => {
     // Read out of the font files: letters and marks beyond plain English that they have, and the rupee sign.
@@ -62,27 +64,19 @@ describe('the typeface', () => {
 });
 
 describe('weight', () => {
-  it('has four steps for words and one for big figures, each a token, and one width', () => {
+  it('has four steps for words and one for big figures, each a token, and none of them thin', () => {
     const w = new Set([...css.matchAll(/font-weight:\s*([^;}]+)/g)].map((m) => m[1].trim()).filter((v) => !/^\d+ \d+$/.test(v) && v !== 'inherit'));
     expect([...w].sort()).toEqual(['var(--wb)', 'var(--wm)', 'var(--wn)', 'var(--ws)', 'var(--wt)']);
     const step = (t: string) => Number(css.match(new RegExp(`--${t}:(\\d+);`))![1]);
-    // running text, small print, names, titles: small print a little sturdier than text, or it looks thin on a dark card
-    expect(['wt', 'ws', 'wm', 'wb', 'wn'].map(step)).toEqual([450, 480, 570, 650, 500]);
-    expect(css).not.toContain('font-stretch');
+    // running text, small print, names, titles: small print a little sturdier than text, or it looks thin on a wall
+    expect(['wt', 'ws', 'wm', 'wb', 'wn'].map(step)).toEqual([570, 590, 650, 700, 680]);
     // A browser's own <b> is 700: a name or a number in a sentence is one step over the text around it.
     expect(css).toMatch(/\nb,strong\{font-weight:var\(--wm\)\}/);
     expect(said('small')).toContain('font-weight:var(--ws)');
   });
-  it('keeps the heaviest for titles, the main button, the tab that is open and the numbers of a set that is done', () => {
-    const heavy = rules.filter((r) => /font-weight:var\(--wb\)/.test(r.body)).flatMap((r) => r.sel.split(',').map((x) => x.trim()));
-    expect(heavy.sort()).toEqual(['.btn', '.ct', '.exname', '.fldh b', '.planopt b', '.qask b', '.set.done input', '.tabs a[aria-current=page]', '.tabs a[aria-current=true]', '.wc b', '.xhead button', 'h1', 'h2', 'h2.wzt.big', 'h3']);
-  });
-  it('sets big numbers in a light hand: size makes them lead', () => {
-    const big = rules.filter((r) => /font-family:var\(--disp\)/.test(r.body));
-    expect(big.length).toBeGreaterThan(14);
-    for (const r of big) expect(r.body, r.sel).toContain('font-weight:var(--wn)');
-    // and no title: words are in the typeface for words
-    for (const r of rules.filter((x) => /\bh[123]\b|\.ct\b/.test(x.sel))) expect(r.body, r.sel).not.toContain('var(--disp)');
+  it('sets titles, buttons and big numbers in the wider cut, and text never', () => {
+    for (const sel of ['h1', 'h2', 'h3', '.ct', '.btn', '.seg button', '.big', '.tbig', '.stb b', '.rest b']) expect(said(sel), sel).toContain('font-family:var(--disp)');
+    for (const sel of ['body', 'small', '.note', 'label']) expect(said(sel), sel).not.toContain('var(--disp)');
   });
 });
 
@@ -94,22 +88,21 @@ describe('the scale', () => {
   };
   const STEPS = ['label', 'note', 'body', 'input', 'title', 'num', 'head', 'big', 'hero'];
   it('goes from small print to the one big number of a screen in clear steps, and grows a little with the page', () => {
-    expect(STEPS.map(px(360))).toEqual([13.5, 14.5, 16, 16.5, 19, 21, 23.5, 33, 62]); // the most common phone in India
-    expect(STEPS.map(px(448))).toEqual([14.5, 15.5, 17, 17.5, 20.5, 23, 26, 37, 72]); // the owner's
+    expect(STEPS.map(px(360))).toEqual([13.5, 14.5, 16, 17, 19, 21, 23.5, 30, 69]); // the most common phone in India
+    expect(STEPS.map(px(448))).toEqual([14.5, 15.5, 17, 18, 20.5, 23, 26, 34, 80]); // the owner's
     expect(STEPS.map(px(800))).toEqual(STEPS.map(px(448))); // a tablet has no larger letters than a large phone
   });
   it('has nothing smaller than 13 px, and no box to type in under 16, where an iPhone zooms into the page', () => {
     for (const w of [320, 344, 360]) expect(px(w)('label'), String(w)).toBeGreaterThanOrEqual(13);
     expect(px(320)('input')).toBeGreaterThanOrEqual(16);
   });
-  it('draws letters closer the larger they are, and leaves text alone', () => {
-    const at = (s: string) => said(s).match(/letter-spacing:([^;]+)/)?.[1];
-    expect(at('h2')).toBe('-.01em'); // a card's title, 19 px
-    expect(at('.sheet-h h2')).toBe('-.02em'); // 23.5 px
-    expect(at('.ttl h1')).toBe('-.03em'); // 33 px
-    for (const s of ['.tbig', '.stb b', '.flsum>div:first-child>b', '.nth b', '.dstats b', '.sp1>b', '.wkn b']) expect(at(s), s).toMatch(/^-\.0[34]em$/);
-    expect(at('.big')).toBe('-.04em'); // 62 px
-    for (const r of rules) if (/letter-spacing:-/.test(r.body)) expect(r.body.includes('var(--disp)') || /\bh[123]\b|\.(?:stb|fldh|planopt|qask|wc) b$|^\.xhead button$/.test(r.sel), r.sel).toBe(true);
+  it('draws letters closer the larger they are', () => {
+    const at = (s: string) => Number(said(s).match(/letter-spacing:(-?[\d.]+)em/)?.[1]);
+    const steps = ['body', 'h2', '.sheet-h h2', '.ttl h1', '.big'].map(at);
+    expect(steps).toEqual([-0.01, -0.02, -0.03, -0.03, -0.04]); // 16, 19, 23.5, 30 and 69 px
+    for (const s of ['.tbig', '.stb b', '.flsum>div:first-child>b', '.nth b', '.dstats b', '.sp1>b', '.wkn b']) expect(at(s), s).toBeLessThanOrEqual(-0.03);
+    for (const m of css.matchAll(/letter-spacing:(-?[\d.]+)em/g)) expect(Number(m[1]), m[0]).toBeGreaterThanOrEqual(-0.04);
+    expect(css).not.toMatch(/letter-spacing:\.|text-transform:uppercase/); // no letters set apart, no capitals
   });
 });
 
@@ -125,7 +118,7 @@ describe('words', () => {
     for (const x of ['min-height:0', 'padding:0', 'font-size:inherit']) expect(said('p .link'), x).toContain(x);
     expect(css).not.toContain('.ailblhint .link');
     // Two kinds stood in one card: green with a thin line, and black with a grey one.
-    for (const x of ['color:var(--ink)', 'font-weight:var(--wm)', 'text-decoration-color:var(--line)', 'text-decoration-thickness:2px', 'text-underline-offset:4px']) {
+    for (const x of ['color:var(--ink)', 'font-weight:var(--wm)', 'text-decoration-color:var(--field)', 'text-decoration-thickness:2px', 'text-underline-offset:4px']) {
       expect(said('.link'), x).toContain(x);
       expect(said('.about-link'), x).toContain(x);
     }
@@ -163,8 +156,8 @@ describe('the calorie card', () => {
   it('makes the number as big as the room beside the ring, by how wide its figures are', () => {
     // A comma is a third of a digit: counted as one, "1,470" was set a fifth smaller than it could be.
     expect(numEms('470')).toBeCloseTo(1.89, 5);
-    expect(numEms('1,470')).toBeCloseTo(2.74, 5);
-    expect(numEms('12,470')).toBeCloseTo(3.37, 5);
+    expect(numEms('1,470')).toBeCloseTo(2.45, 5);
+    expect(numEms('12,470')).toBeCloseTo(3.01, 5);
     expect(numEms('–')).toBeGreaterThan(0.5);
     expect(css).toContain('@supports (width:1cqi){.hero .big,.wrh .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}');
     const today = readFileSync('src/views/today.ts', 'utf8');

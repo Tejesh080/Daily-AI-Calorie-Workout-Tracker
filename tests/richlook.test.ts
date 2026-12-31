@@ -107,28 +107,16 @@ describe('one slab for each part', () => {
     expect(css).not.toContain('.wlevel');
   });
 
-  it('turns the colours of what stands on it with it, or a switch and a tick would be lost on cream', () => {
-    const hero = css.match(/\n\.hero\{(--card[^}]*)\}/)![1];
-    for (const t of ['--water', '--line', '--pro', '--eaten', '--over']) expect(hero, t).toMatch(new RegExp(`${t}:light-dark\\(`));
-    expect(css).toMatch(/\.hero \.nw svg\{stroke:var\(--pro\)\}/);
-    expect(css).toMatch(/\.hero \.seg\{background:light-dark\(/);
-  });
 });
 
 // 27 December 2026: coloured lights behind the page were tried ("The green shade and red shade looks like shit"), then a block of mango over the top
 // of every tab with a barbell in 3D ("why are the colors so deep", "It's just staying there with no use"). Neither is wanted.
 describe('the page behind the cards', () => {
-  it('is the page’s own colour, a little lighter at the top, with no hue, light or grain of its own', () => {
-    const before = css.match(/\nbody::before\{([^}]*)\}/)![1];
-    expect(before).toContain('background:var(--dawn)');
-    // one colour behind a mask: iOS 17 keeps the first colours of a gradient when the phone turns dark
-    expect(before).toMatch(/mask:linear-gradient\(rgba\(0,0,0,0\),#000 var\(--fade\),rgba\(0,0,0,0\) 62%\)/);
-    const [light, dark] = css.match(/--dawn:light-dark\((#[0-9A-F]{6}),(#[0-9A-F]{6})\)/)!.slice(1);
-    for (const c of [light, dark]) {
-      const v = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
-      expect(Math.max(...v) - Math.min(...v), c).toBeLessThan(12);
-    }
-    expect(readFileSync('index.html', 'utf8')).not.toMatch(/class="(?:sky|band)"/);
+  it('is one room that keeps still (tests/rooms.test.ts), with no lights, blocks or grain laid over it', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(html.match(/<div class="room"/g)).toHaveLength(2); // behind the page, and the piece of it under the title
+    expect(html).not.toMatch(/class="(?:sky|band)"/);
+    expect(css).not.toMatch(/\nbody::(?:before|after)\{|--dawn|feTurbulence/);
   });
 });
 

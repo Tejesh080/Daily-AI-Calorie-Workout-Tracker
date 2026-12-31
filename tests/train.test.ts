@@ -1,3 +1,4 @@
+import { numEms } from '../src/views/todaybits';
 import { picOf } from '../src/moves/pics';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, ARM_MIN_MS, ARM_MS, S, disarm, setState } from '../src/app';
@@ -472,7 +473,7 @@ describe('a past workout', () => {
     };
     const html = pastSets(s);
     expect(html).toContain('dstats');
-    expect(html).toContain('--n:3;--w:2.74"'); // "1,230" is the longest of "3", "45" and "1,230"
+    expect(html).toContain(`--n:3;--w:${numEms('1,230')}"`); // "1,230" is the longest of "3", "45" and "1,230"
     expect(html).toContain('>kg in total<');
     expect(html).toContain('<b>Barbell bench press</b><span class="num">100&nbsp;kg&nbsp;×&nbsp;6, 105&nbsp;kg&nbsp;×&nbsp;6</span>');
     expect(html).not.toContain('×&nbsp;5');

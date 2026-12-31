@@ -35,11 +35,15 @@ export const greeting = (h = new Date().getHours()) => (h < 12 ? 'Good morning' 
 /** Ring offset for a circle of circumference `c` filled to `x / of`, clamped to empty and full. */
 export const ringOff = (c: number, x: number, of: number) => (c * (1 - clamp(of > 0 ? x / of : 0, 0, 1))).toFixed(2);
 
+/** How wide each sign of a number is in the typeface of the big figures (src/fonts/text.woff2 at width 112), in ems. */
+const WIDE: Record<string, number> = { '0': 0.693, '1': 0.415, '2': 0.603, '3': 0.633, '4': 0.678, '5': 0.642, '6': 0.667, '7': 0.599, '8': 0.644, '9': 0.667, ',': 0.225, '.': 0.218 };
+/** How much closer than drawn the signs of a big number stand, in ems (letter-spacing). */
+export const TIGHT = 0.04;
 /**
- * How wide a number is in the big figures of the app, in ems, letter-spacing included: a digit is at most .63 wide, a comma or
- * a point .22. The calorie card and the welcome make their number as large as this lets it be beside the ring.
+ * How wide a number is in the big figures of the app, in ems, letter-spacing included. The calorie card and the welcome make
+ * their number as large as this lets it be beside what stands next to it.
  */
-export const numEms = (n: string) => +[...n].reduce((w, c) => w + (c === ',' || c === '.' ? 0.22 : 0.63), 0).toFixed(2);
+export const numEms = (n: string) => +([...n].reduce((w, c) => w + (WIDE[c] ?? 0.7) - TIGHT, 0) + 0.04).toFixed(2);
 
 /** Circumference of the calorie card's ring (radius 46). */
 export const CAL_C = +(2 * Math.PI * 46).toFixed(2);
@@ -60,7 +64,6 @@ export function calArcs(eaten: number, target: number) {
     left: (l > 0 ? CAL_C - e - l : CAL_C).toFixed(2),
     over,
     more: (CAL_C * (1 - (over ? clamp(past, 1 / 48, 1) : 0))).toFixed(2),
-    light: over ? String(+(0.5 + 0.5 * Math.min(1, past / 0.2)).toFixed(2)) : '0',
   };
 }
 

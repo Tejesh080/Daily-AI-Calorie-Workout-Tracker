@@ -21,17 +21,17 @@ describe('wide screens', () => {
   const blocks = (sel: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === sel)).map((m) => m[2]);
 
   it('keeps the whole tab bar on the screen', () => {
-    // The rule for wide screens from before the floating capsule still pulled it left by half its width: with the
-    // phone held sideways "Today" was off the screen, so there was no way back to it.
+    // A rule for wide screens once pulled the bar left by half its width: with the phone held sideways "Today" was off the
+    // screen, so there was no way back to it.
     const all = blocks('.tabs');
-    expect(all.length).toBeGreaterThan(1);
+    expect(all.length).toBeGreaterThan(0);
     for (const b of all) expect(b).not.toMatch(/transform:|translate:|left:50%/);
-    expect(all.join(';')).toMatch(/max-width:520px;margin-inline:auto/);
+    expect(all.join(';')).toMatch(/max-width:520px;[^}]*margin-inline:auto/);
   });
   it("cuts a sheet's content off along its rounded corners, not square", () => {
     const wide = css.match(/@media\(min-width:700px\)\{(\.sheet-bg\{.*)\}\n/)![1];
-    expect(wide).toContain('.sheet-p{border-radius:var(--r)');
-    expect(wide).toMatch(/\.sheet-b\{border-radius:0 0 var\(--r\) var\(--r\)\}/);
+    expect(wide).toContain('.sheet-p{border-radius:var(--rp)');
+    expect(wide).toMatch(/\.sheet-b\{border-radius:0 0 var\(--rp\) var\(--rp\)\}/);
   });
   it("keeps clear of the phone's own buttons and the camera, which are at the sides when it is held sideways", () => {
     expect(css).toContain('--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px))');
@@ -47,7 +47,7 @@ describe('wide screens', () => {
 describe('large text', () => {
   it('keeps the tab bar labels apart: they grow only a little with the text size', () => {
     // and never more than a slot has room for: "Progress" touched the end of the bar at 320 px
-    expect(rule('.tabs a')).toMatch(/font-size:calc\(min\(\d+(\.\d+)?px \* min\(var\(--ts,1\), ?1\.15\), 4vw\) \/ var\(--ts,1\)\)/);
+    expect(rule('.tabs a')).toMatch(/font-size:calc\(min\(\d+(\.\d+)?px \* min\(var\(--ts,1\), ?1\.1\), 3\.7vw\) \/ var\(--ts,1\)\)/);
   });
   it('keeps the date in the header in whole words beside the pill, up to twice the text size', () => {
     // At 2 times it read "TUESD / AY, / 22 / DECEM / BER": the pill beside it took two thirds of the row.
@@ -88,9 +88,9 @@ describe('large text', () => {
   it('keeps each date inside its ring in the week strip, and the screen title on one line', () => {
     expect(rule('.wk .r')).toMatch(/font-size:calc\(13\.5px \* min\(var\(--ts,1\), ?1\.15\) \/ var\(--ts,1\)\)/);
     // and never wider than the room beside the pill: "Groceries" was "Grocerie / s" at 320 px. renderHead() counts the
-    // letters into --n. Measured, "Home A" takes .60 of its size a letter and "Today" .57, the most of all titles: set by less, it was "Toda / y" at large text.
-    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(33px \* min\(var\(--ts,1\),1\.3\), 9vw\) \/ var\(--ts,1\)\)/);
-    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .61), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
+    // letters into --n. Measured, "Home A" takes .66 of its size a letter and "Today" .60, the most of all titles: set by less, it was "Toda / y" at large text.
+    expect(rule('.ttl h1')).toMatch(/font-size:calc\(min\(30px \* min\(var\(--ts,1\),1\.3\), 9vw\) \/ var\(--ts,1\)\)/);
+    expect(css).toContain('@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .66), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}');
     expect(readFileSync('src/app.ts', 'utf8')).toContain("setProperty('--n', String(h.title.length))");
   });
   it('gives the rest bar label a row of its own at large text, so the exercise is never cut to "Rest, then..."', () => {
@@ -217,14 +217,14 @@ describe('toasts', () => {
   });
 });
 
-describe('the warm paper design system (Juice direction, December 2026)', () => {
+describe('the materials of Molten Sun (31 December 2026)', () => {
   const main = readFileSync('src/main.ts', 'utf8');
   const tokens = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
   // One family, bundled so the app looks the same offline (tests/type.test.ts says which and how it is set). The small
   // labels were set in a code font, in capitals and numbered ("01 / CALORIES"): the look of a generated page, and hard to read.
   it('brings its own type, so the app looks the same offline and needs no font service', () => {
     expect(css).not.toMatch(/"Inter"|JetBrains|monospace|--mono/);
-    expect(css).toMatch(/body\{[^}]*font:var\(--wt\) var\(--fs-body\)\/1\.5 var\(--ui\)/);
+    expect(css).toMatch(/body\{[^}]*font:var\(--wt\) var\(--fs-body\)\/1\.4 var\(--ui\)/);
     expect(main).not.toMatch(/host-grotesk/);
     expect(readFileSync('index.html', 'utf8')).not.toMatch(/fonts\.googleapis/);
   });
@@ -233,87 +233,66 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(css).not.toMatch(/decimal-leading-zero/);
     expect(css).not.toMatch(/letter-spacing:\.\d/);
   });
-  // Liquid glass (owner, 21 December 2026). As in Apple's rule, a live blur only on what floats over the content,
-  // so a scroll never repaints a blurred card on a slow phone; cards are frosted (a translucent fill over the still
-  // wash behind the page, a rim of light, a soft shadow). Reduce transparency turns it all solid.
-  it('puts live glass only on what floats, frosts the cards without a blur, and turns solid with Reduce transparency', () => {
+  // The owner, of the prototype this comes from: "that glass getting placed on the answers they've selected is super cool and
+  // nice", and of a background that answered the finger: "too distracting".
+  it('lays glass on what is chosen and nowhere else, and blurs nothing', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    const blurred = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*backdrop-filter:(?!none)[^;}]+/g)].map((m) => m[1].trim());
-    expect(blurred.sort()).toEqual(['.glass,.tabs,.top.scrolled,.toast,.rest,.gear', '.refract .tabs,.refract .glass,.refract .gear', '.sheet-p']);
-    const card = [...bare.matchAll(/\n\.card,[^{}]*\.skel\{([^}]*)\}/g)].pop()![1];
-    expect(card).toContain('background:var(--gl-card)');
-    expect(card).toContain('border:1px solid transparent'); // one clean surface: no outline, no rim of light (27 December 2026)
-    expect(card).not.toMatch(/backdrop-filter/);
-    // nothing coloured lies behind the page; the one light in a
-    // card is the red one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.manbox', '.mstage', '.mstage.near', '.hhot', '.exstage', '.exstage .manbox.still:not(.hold)']); // the 3D man and the body of the muscles stands in a studio of its own (docs/rules/design.md)
-    expect(bare).toMatch(/\nbody::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none;background:var\(--dawn\)/);
-    expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
-    expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
+    expect(bare).not.toContain('backdrop-filter');
+    const glassy = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /background:var\(--gl\)/.test(m[2])).flatMap((m) => m[1].split(',').map((x) => x.trim()));
+    expect(glassy.filter((x) => !/aria-pressed=true|\.on$|\.wason$|\.cur$/.test(x)).sort()).toEqual(['.sgl', '.tabs .ind']);
+    // it needs its clear edge, 3 or 4 px wide, wherever it lies, and the light that goes with it
+    for (const m of bare.matchAll(/([^{}]+)\{([^{}]*background:var\(--gl\)[^{}]*)\}/g)) expect(m[2], m[1].trim()).toContain('box-shadow:var(--gl-sh)');
   });
-  // The second pass the same day ("more liquid glass in a different way, like Apple premium"): the floating glass
-  // bends what is behind its edges, every surface has a rim of light, the page has a fine grain, and the calorie
-  // card is a glossy slab.
-  it('bends what is behind the floating glass at its edges, only where the lens is switched on', () => {
-    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    const html = readFileSync('index.html', 'utf8');
-    // each piece of glass gets a lens of its own size, built by code into this empty <defs> (lensUp() in src/glass.ts)
-    expect(html).toContain('<defs id="lenses"></defs>');
-    expect(bare).toMatch(/\.refract \.tabs,\.refract \.glass,\.refract \.gear\{[^}]*backdrop-filter:blur\(\d+px\) var\(--lens,\) saturate/);
-    // Reduce transparency turns the lens off too
-    expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*\.refract \.tabs,\.refract \.glass,\.refract \.gear\{-webkit-backdrop-filter:none;backdrop-filter:none\}/);
+  it('draws glass with nothing an old phone lacks: two pictures of light and a shadow, no filter over what lies behind', () => {
+    expect(css).toMatch(/--gl:linear-gradient\(var\(--pane\),var\(--pane\)\) padding-box,linear-gradient\([^;]*\) border-box;/);
+    expect(css).toMatch(/--gl-sh:inset 0 1px 0 rgba\(255,255,255,\.5\),/);
+    expect(readFileSync('index.html', 'utf8')).not.toContain('lenses');
+    expect(readFileSync('src/glass.ts', 'utf8')).not.toMatch(/feDisplacementMap|<filter/);
   });
-  // The review of 23 December 2026: the tab bar and the label on a photo stayed as they were.
   it('leaves nothing see-through for someone who asked their phone for less of that', () => {
-    const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
-      at = bare.indexOf('@media (prefers-reduced-transparency:reduce)'),
-      block = bare.slice(at, bare.indexOf('\n', at)),
-      sels = (re: RegExp, s: string) => [...s.matchAll(re)].flatMap((m) => m[1].split(',').map((x) => x.trim()));
-    const glassy = sels(/([^{}]+)\{[^{}]*[;{]backdrop-filter:(?!none)[^{}]*\}/g, bare.slice(0, at).replace(/\{/g, '{;')),
-      off = sels(/([^{}]+)\{-webkit-backdrop-filter:none;backdrop-filter:none\}/g, block),
-      ground = sels(/([^{}]+)\{background:(?:var\(--(?:card|bg|ink)\)|#[\dA-F]{6})[;}]/g, block.replace(/(\{background:[^;}]*)\}/g, '$1;}'));
-    expect(glassy).toContain('.tabs');
-    expect(glassy.filter((s) => !off.includes(s))).toEqual([]);
-    // Solid as well as clear of blur. A rule for the glass that bends light is the stronger one, so its bar is named with it.
-    expect(['.glass', '.gear', '.sheet-p', '.rest', '.toast', '.top.scrolled', '.refract .tabs'].filter((s) => !ground.includes(s))).toEqual([]);
+    const at = css.indexOf('@media (prefers-reduced-transparency:reduce)'),
+      block = css.slice(at, css.indexOf('\n', at));
+    expect(at).toBeGreaterThan(0);
+    // a plate is then the dark colour of its room, and glass a lighter piece of that
+    expect(block).toContain('--plate:var(--deep);--card:var(--deep);');
+    expect(block).toMatch(/--gl:linear-gradient\([^;]*linear-gradient\(var\(--deep\),var\(--deep\)\) border-box/);
   });
-  // 27 December 2026 (the owner: "changing the backgrounds to bit more modern"): the grain, the wash of three colours and the outline
-  // of light round every card were what looked muddy and made by a machine.
-  it('lights the edge of what floats only, and keeps the page and the cards clean: no grain, no gloss', () => {
+  // "Titanium is good too it will be good for selecting too but too much of it hurts eyes we have to use it sparingly" (the owner).
+  it('has titanium on small things only, and no grain, sweep of light or glow anywhere', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(bare).toMatch(/\n\.glass::before,\.gear::before,\.sheet-p::before\{[^}]*pointer-events:none;background:linear-gradient\(135deg,var\(--gl-spec\)[^}]*mask-composite:exclude\}/);
-    expect(bare).not.toMatch(/--grain|feTurbulence|background-blend-mode/);
-    expect(bare).toMatch(/\n\.hero\{background:linear-gradient\([^;]*light-dark\(#161715,#F3F0E7\);border-color:transparent;box-shadow:inset 0 1px 0 /);
-    for (const flat of ['.btn', '.qask', '.wk button.now', '.tabs .add']) expect([...bare.matchAll(/([^{}]+)\{([^{}]*linear-gradient[^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === flat)).map((m) => m[1].trim()), flat).toEqual([]);
-    // the pills keep their ::after for the larger tap area, so glass draws its rim on ::before
-    expect(bare).toMatch(/\.pill::after/);
+    const metal = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /background:var\(--metal\)/.test(m[2])).map((m) => m[1].trim());
+    expect(metal).toEqual(['.ti', '.tabs .add']);
+    expect(bare).not.toMatch(/feTurbulence|background-blend-mode|mix-blend-mode/);
+    // the main button, a question and the day that is chosen are plain
+    for (const flat of ['.btn', '.qask', '.wk button.now']) expect([...bare.matchAll(/([^{}]+)\{([^{}]*linear-gradient[^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === flat)).map((m) => m[1].trim()), flat).toEqual([]);
   });
-  it('floats the tab bar as a capsule of glass off the screen edges, with the page padded for it', () => {
+  it('floats the tab bar off the screen edges in the darkest colour of the room, with the page padded for it', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const tabs = [...bare.matchAll(/\n\.tabs\{([^}]*)\}/g)].pop()![1];
     expect(tabs).toContain('left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--dock))');
     expect(tabs).toContain('border-radius:99px');
-    expect(bare).toContain('body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}');
+    expect(tabs).toContain('background:var(--deep)'); // solid: words that ran under a clear bar could not be read (Apple's own guidance)
+    expect(bare).toMatch(/body\{[^}]*padding-bottom:calc\(var\(--tab-h\) \+ 40px \+ var\(--safe-b\)\)/);
   });
-  it('colours data, not chrome: every data colour has a light and a dark value', () => {
-    for (const k of ['pro', 'carb', 'fat', 'fib', 'eaten', 'amber', 'okc', 'over']) expect(tokens, k).toMatch(new RegExp(`--${k}:light-dark\\(#[0-9A-F]{6},#[0-9A-F]{6}\\)`));
+  it('colours data, not chrome: one colour for each thing that is counted, the same in every room', () => {
+    for (const k of ['pro', 'carb', 'fat', 'fib', 'water', 'eaten', 'amber', 'okc', 'over']) expect(tokens, k).toMatch(new RegExp(`--${k}:#[0-9A-F]{6};`));
+    expect(css).not.toMatch(/light-dark\(|color-mix\(|data-theme/); // one look, whatever the phone says about light and dark
   });
   it('docks the + in the exact middle of the tab bar, between Meals and Train, seated in the bar', async () => {
     const html = readFileSync('index.html', 'utf8');
     const nav = html.match(/<nav class="tabs[\s\S]*?<\/nav>/)![0];
-    const order = [...nav.matchAll(/<(?:a href="#(\w+)"|button class="(add)")/g)].map((m) => m[1] ?? m[2]);
+    const order = [...nav.matchAll(/<(?:a href="#(\w+)"|button class="(add) ti")/g)].map((m) => m[1] ?? m[2]);
     // Two tabs either side of the +: the shopping list lives in Meals (15 December 2026).
     expect(order).toEqual(['today', 'meals', 'add', 'train', 'progress']);
     expect(html).not.toMatch(/class="fab"/);
     expect(css).not.toMatch(/\.fab\b/);
-    expect(rule('.tabs')).toMatch(/left:0;right:0;bottom:0/);
     // Six equal slots put the + 32 px left of the middle (15 December 2026): now two equal tabs either side of a fixed
     // slot for the +, in the exact middle.
-    expect(rule('.tabs')).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px minmax(0,1fr) minmax(0,1fr)');
-    expect(rule('.tabs .add')).toMatch(/width:52px;height:52px/);
+    expect(rule('.tabs')).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--slot) minmax(0,1fr) minmax(0,1fr)');
+    expect(rule('.tabs .add')).toMatch(/width:64px;height:64px/);
     // seated in the bar, not raised over it
-    expect(rule('.tabs .add')).toMatch(/top:0;/);
-    expect(rule('.tabs .ind')).toContain('(100% - 76px) / 2 * var(--tx,0) + var(--tg,0px)');
+    expect(rule('.tabs .add')).not.toMatch(/top:|margin|translate/);
+    expect(rule('.tabs .ind')).toContain('var(--pad) + (100% - 2 * var(--pad) - var(--slot)) / 2 * var(--tx,0) + var(--tg,0px)');
     const { TAB_INDEX, TAB_X } = await import('../src/app');
     // a list of dishes lights the Meals tab, which it belongs to
     expect(TAB_INDEX).toEqual({ today: 0, meals: 1, train: 3, progress: 4, dishes: 1 });
@@ -356,12 +335,15 @@ describe("Today's meals card (audit, December 2026)", () => {
 
 describe('one solid button per screen (C2, D8)', () => {
   const chosen = rule('.chip[aria-pressed=true],.chip.on');
-  it('shows a chosen chip as a soft panel with an ink border, not a solid ink pill', () => {
-    expect(chosen).not.toMatch(/background:var\(--ink\)/);
-    expect(chosen).toContain('background:var(--panel2)');
-    expect(chosen).toContain('border:1.5px solid var(--ink)');
-    expect(chosen).toContain('font-weight:var(--wm)');
-    expect(chosen).not.toContain('var(--onink)');
+  it('shows a chosen chip as a piece of glass with a tick, white words on it, not a solid pill', () => {
+    expect(chosen).toContain('background:var(--gl)');
+    expect(chosen).toContain('box-shadow:var(--gl-sh)');
+    expect(chosen).toContain('color:var(--ink)');
+    expect(chosen).toContain('font-weight:var(--wb)');
+    expect(rule('.chip[aria-pressed=true]::before,.chip.on::before')).toContain('rotate(45deg)');
+    // the glass has a wider edge than the line it takes the place of: the padding gives it back, or the words would move
+    const [line, glass] = [rule('.chip').match(/padding:0 ([\d.]+)px[^}]*border:([\d.]+)px/) ?? rule('.chip').match(/padding:0 ([\d.]+)px/)!, chosen.match(/border:([\d.]+)px[^}]*padding:0 ([\d.]+)px/)!];
+    expect(Number(glass[1]) + Number(glass[2])).toBe(Number(line[1]) + 1.5);
   });
   it('puts a tick before the label of a chosen chip, so the state does not rely on colour', () => {
     const tick = rule('.chip[aria-pressed=true]::before,.chip.on::before');
@@ -369,8 +351,8 @@ describe('one solid button per screen (C2, D8)', () => {
     expect(tick).toContain('currentColor');
     expect(tick).not.toMatch(/#[0-9a-f]{3,6}/i);
   });
-  it('leaves the segmented control as it was', () => {
-    expect(rule('.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason')).toContain('background:var(--card)');
+  it('marks the chosen part of a switch with the same glass', () => {
+    expect(rule('.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason')).toContain('background:var(--gl);box-shadow:var(--gl-sh)');
   });
   it('keeps the Settings save buttons outline until the form changes, then solid', () => {
     const settings = readFileSync('src/views/settings.ts', 'utf8');
@@ -382,17 +364,17 @@ describe('one solid button per screen (C2, D8)', () => {
   });
 });
 
-describe('the other screens in the warm paper system', () => {
+describe('the other screens', () => {
   // Each starts at a newline, so `.x` never matches a longer selector that ends in it.
   const at = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
   it('makes every box of the one card material: lists, exercises, meal ideas and the tiles of the + menu', () => {
     const all = ['.card', '.ex', '.res', '.rlist', '.ailist', '.aklist', '.skel'];
-    // In dark mode the exercises of a workout and the lists in sheets had no edge at all, beside cards that did.
-    expect(css).toContain(`${all.join(',')}{background:var(--card);border:1px solid var(--edge);border-radius:var(--r)}`);
-    expect(css).toContain(`${all.join(',')}{position:relative;background:var(--gl-card);`);
-    for (const sel of [...all.slice(1), '.qt']) expect(at(sel), sel).not.toMatch(/background|border|box-shadow/);
+    expect(css).toContain(`${all.join(',')}{position:relative;background:var(--card);border-radius:var(--r)}`);
+    for (const sel of [...all.slice(1), '.qt']) expect(at(sel), sel).not.toMatch(/background|border(?!-radius)|box-shadow/);
     expect(readFileSync('src/views/quick.ts', 'utf8')).toContain('class="card qt"');
-    expect(at('.ghost'), '.ghost').not.toMatch(/box-shadow:(?!none)/);
+    // what can be tapped has a line round it, what only holds something has none
+    expect(css).toContain('button.card,a.card{box-shadow:inset 0 0 0 1.5px var(--line)}');
+    expect(at('.ghost'), '.ghost').toContain('border:1.5px solid var(--line)');
   });
   it('colours data the same everywhere: calories amber, steps and progress sage, other nutrients grey', () => {
     // Each fades towards the ground in its own colour (Stage 4), and is that colour where the fade cannot be read.
@@ -433,12 +415,14 @@ describe('the other screens in the warm paper system', () => {
     // A meal of the day, whatever was in it, has its drawing on Today.
     expect(readFileSync('src/views/today.ts', 'utf8')).toContain('${mealMark(slot)}');
   });
-  it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
-    const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.switch i::after', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus', '.ex.cur', '.hero', '.fxfood', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
+  it('keeps shadows to what floats, to glass and metal, and to the lines round what can be tapped', () => {
+    const SWITCH = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}`);
+    const FLOATS = ['.tabs', '.tabs .add', '.rest', '.toast', '.sheet-p', '.tpill', '.fxfood', '.btn', '.switch i::after', '.ti'],
+      GLASS = ['.sgl', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason'],
+      LINES = ['button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
-    expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
+    expect(shadowed.filter((s) => ![...FLOATS, ...GLASS, ...LINES].includes(s))).toEqual([]);
   });
   it('puts today on a hairline card in the training week, as Today does', () => {
     expect(at('.tw>div.now')).toMatch(/background:var\(--card\)/);
@@ -447,22 +431,23 @@ describe('the other screens in the warm paper system', () => {
 });
 
 describe('contrast and colour as data (audit, December 2026)', () => {
-  it('mixes the red of a delete link with ink: on the lighter panel of an edit form it was 4.2 to 1 in dark mode', () => {
-    expect(rule('.danger')).toContain('{color:color-mix(in srgb,var(--over) 80%,var(--ink))');
+  it('writes words of warning in a light red: the red of the data is 2 to 1 on some of the walls', () => {
+    expect(rule('.danger')).toContain('{color:var(--bad)');
+    expect(css).toContain('--bad:#FFE9EC');
   });
   const at = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
-  it('darkens the page behind a sheet in dark mode, so the sheet stands out from it', () => {
-    expect(at('.sheet-bg')).toContain('background:light-dark(rgba(41,40,30,.4),rgba(0,0,0,.6))');
-    expect(at('.sheet-p')).toMatch(/box-shadow:[^;]*light-dark\(rgba\(41,40,30,\.35\),rgba\(0,0,0,\.7\)\)/);
+  it('darkens the page behind a sheet, so the sheet stands out from it', () => {
+    expect(at('.sheet-bg')).toContain('background:rgba(0,0,0,.5)');
+    expect(at('.sheet-p')).toMatch(/box-shadow:0 -18px 44px -14px rgba\(0,0,0,\.6\)/);
   });
-  it('sets a segmented switch into its surface, so the chosen one reads raised in dark mode too', () => {
-    expect(at('.seg')).toContain('background:light-dark(var(--panel2),var(--bg))');
-    expect(at('.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason')).toContain('background:var(--card)');
+  it('sets a segmented switch into the wall with a line round it, so every choice is seen to be one', () => {
+    expect(at('.seg')).toContain('background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)');
+    expect(at('.seg button')).toContain('color:var(--ink)'); // the ones not chosen are as white as the chosen one
   });
   it('draws the search box clear button in the theme, big enough to tap', () => {
     const x = at('input[type=search]::-webkit-search-cancel-button');
     expect(x).toMatch(/(?:^|;)-webkit-appearance:none/);
-    expect(x).toMatch(/(?:^|;)background:var\(--mute\)/);
+    expect(x).toMatch(/(?:^|;)background:var\(--dark\)/); // the box is cream
     expect(x).toMatch(/(?:^|;)-webkit-mask:url\("data:image\/svg\+xml,/);
     expect(x).toMatch(/(?:^|;)mask:url\("data:image\/svg\+xml,/);
     expect(+(x.match(/(?:^|;)width:(\d+)px/)?.[1] ?? 0)).toBeGreaterThanOrEqual(24);
@@ -488,9 +473,9 @@ describe('contrast and colour as data (audit, December 2026)', () => {
 });
 
 
-// One type scale for the whole app: nine named sizes and nothing else.
+// One type scale for the whole app: ten named sizes and nothing else.
 describe('type scale', () => {
-  const TOKENS = ['label', 'input', 'note', 'body', 'title', 'num', 'head', 'big', 'hero'];
+  const TOKENS = ['label', 'input', 'note', 'body', 'btn', 'title', 'num', 'head', 'big', 'hero'];
   const HEROES = ['calc(clamp(40px,12vw,52px) / var(--ts,1))'];
   // The root keeps 16 px, which nothing uses: only the phone's own text size is read from it (src/textscale.ts).
   const sizes = [...css.replace('\nhtml{font-size:16px;', '\nhtml{').matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
@@ -500,7 +485,7 @@ describe('type scale', () => {
     const fit = v.match(/^calc\(min\((var\(--fs-[a-z]+\)(?: \* .+)?), [^,]*\d(?:vw|cqi)(?: \/ .+)?\) \/ var\(--ts,1\)\)$/);
     if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
     // The screen's title: as large as its letters leave room for, between two tokens.
-    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .61), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
+    if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .66), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
     // The calories left where there is no cqi yet: the room beside the ring, worked out from the page.
     if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1))') return true;
     // The three numbers of a workout, there too: a third of the card less its padding and gaps.
@@ -508,13 +493,12 @@ describe('type scale', () => {
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };
-  // input is 16px: an iPhone browser zooms the whole page into any box set smaller.
-  it('defines exactly the nine size tokens on :root', () => {
+  it('defines exactly the ten size tokens on :root', () => {
     const root = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
     const names = [...root.matchAll(/--fs-([a-z]+):clamp\([\d.]+px,/g)].map((m) => m[1]);
     expect(names).toEqual(TOKENS);
-    expect([...css.matchAll(/--fs-[a-z0-9-]+:/g)].length).toBe(9);
-    expect(root).toContain('--fs-input:clamp(16px,'); // never smaller, or an iPhone zooms into the box
+    expect([...css.matchAll(/--fs-[a-z0-9-]+:/g)].length).toBe(10);
+    expect(root).toContain('--fs-input:clamp(16.5px,'); // never under 16, or an iPhone zooms the whole page into the box
   });
   it('uses only the tokens for font-size', () => {
     expect(sizes.filter((v) => !allowed(v))).toEqual([]);
@@ -535,28 +519,27 @@ describe('type scale', () => {
 });
 
 describe('tab bar and header show where you are', () => {
-  it('draws a pill behind the active tab that slides in 200 ms and follows the theme through tokens', () => {
+  it('lays glass over the sign of the open tab, which glides over in 280 ms', () => {
     const ind = rule('.tabs .ind');
     expect(ind).not.toContain('display:none');
-    expect(ind).toMatch(/width:56px/);
-    expect(ind).toMatch(/height:30px/);
-    expect(ind).toContain('var(--acc)');
+    expect(ind).toMatch(/width:62px;height:40px/);
+    expect(ind).toContain('background:var(--gl);box-shadow:var(--gl-sh)');
     expect(ind).toContain('var(--tx,0)');
-    expect(ind).toMatch(/transition:[^;]*200ms/);
+    expect(ind).toMatch(/transition:left 280ms/);
     expect(ind).toContain('pointer-events:none');
     expect(rule('.tabs.noind .ind')).toContain('opacity:0');
   });
   it('has no slide under reduced motion', () => {
     expect(css).toMatch(/prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation:none!important;transition:none!important\}/);
   });
-  it('fades a hairline under the header once the page has scrolled past 4 px', async () => {
+  it('lays the wall over what scrolls under the title once the page has moved 4 px', async () => {
     const { headScrolled, SCROLLED_PX } = await import('../src/app');
     expect(SCROLLED_PX).toBe(4);
     expect(headScrolled(4)).toBe(false);
     expect(headScrolled(5)).toBe(true);
-    expect(rule('.top::after')).toContain('var(--line)');
-    expect(rule('.top::after')).toMatch(/transition:opacity 160ms/);
-    expect(rule('.top.scrolled::after')).toContain('opacity:1');
+    expect(rule('.top .room')).toMatch(/mask:linear-gradient\(#000 calc\(100% - 26px\),transparent\)/); // a soft lower edge, no line
+    expect(rule('.top .room')).toMatch(/opacity:0;visibility:hidden;transition:opacity 160ms/);
+    expect(rule('.top.scrolled .room')).toContain('opacity:1');
   });
 });
 
@@ -565,29 +548,29 @@ describe('tab bar and header show where you are', () => {
 describe('cards around what was done', () => {
   // Found on 22 December 2026 in the pictures of a finished workout.
   it('the ring of a chosen card is drawn outside it, where the light edge of the glass does not paint over it', () => {
-    for (const sel of ['.ex.cur', '.planopt.on']) {
+    for (const sel of ['.planopt.on']) {
       expect(rule(sel), sel).toContain('box-shadow:0 0 0 1.5px var(--ink)');
       expect(rule(sel), sel).not.toContain('border');
     }
   });
   it('a card that is to look different says so in a rule that wins: "Leave without saving?" had lost its red edge', () => {
-    // The rule every box shares stands late in the stylesheet, so one that names only the card's own class comes to nothing.
+    // A rule that names only the card's own class loses to the one every box shares, if it stands before it.
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
-      shared = bare.lastIndexOf('.card,.ex,.res,.rlist,.ailist,.aklist,.skel{position:relative;background:var(--gl-card);border:'),
+      shared = bare.lastIndexOf('button.card,a.card{box-shadow:'),
       files = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(`src/${f}`, 'utf8')),
       own = new Set(files.flatMap((s) => [...s.matchAll(/class="card([^"]*)"/g)].flatMap((m) => m[1].match(/[a-z]\w+/g) ?? [])));
     expect(shared).toBeGreaterThan(0);
     expect(own).toContain('ediscard');
     const lost = [...bare.slice(0, shared).matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sel, body]) => sel.split(',').filter((s) => own.has(s.trim().slice(1)) && s.trim()[0] === '.' && /(^|;)(border|box-shadow)(-color)?:/.test(body)));
     expect(lost).toEqual([]);
-    expect(rule('.card.ediscard')).toContain('border-color:var(--over)');
+    expect(rule('.card.ediscard')).toContain('box-shadow:inset 0 0 0 2px var(--over)');
   });
   it('writes the choices under a done set in ink: grey, as the question over them, they looked switched off', () => {
     expect(rule('.rirq .chip')).toContain('color:var(--ink)');
   });
   it('two cards never touch, and a list inside a card has lines, not boxes in a box', () => {
     expect(rule('.dstats+.card')).toContain('margin-top:12px');
-    expect(rule('.prs li')).toContain('border-top:1px solid var(--line)');
+    expect(rule('.prs li')).toContain('border-top:1px solid var(--rule)');
     expect(rule('.prs li')).not.toContain('background');
     expect(rule('.prs h3 svg')).toContain('stroke:currentColor');
   });
@@ -622,7 +605,7 @@ describe('headings', () => {
   });
   it('all have one look, in three sizes: the screen, a sheet or a group of cards, a card', () => {
     const base = rule('h1,h2,h3,.ct,.exname');
-    for (const d of ['font-family:var(--ui)', 'font-weight:var(--wb)', 'font-size:19px']) expect(base).toContain(d);
+    for (const d of ['font-family:var(--disp)', 'font-weight:var(--wb)', 'font-size:19px']) expect(base).toContain(d);
     expect(rule('.sec h2')).toContain('font-size:23.5px');
     expect(rule('.sheet-h h2')).toContain('font-size:23.5px');
     // No heading goes its own way in a rule of its own, and none is set in a template.
@@ -648,7 +631,7 @@ describe('one scale of corners and one feel of a press', () => {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
   // 36 different corners had crept in, from 2 to 34 px, so boxes side by side never matched.
   it('takes every corner from the scale', () => {
-    const token = String.raw`(?:0|var\(--(?:r|rm|ri|rs|rp)\)|calc\(var\(--rm\) - 3px\))`;
+    const token = String.raw`(?:0|var\(--(?:r|rm|ri|rs|rp)\))`;
     const ok = new RegExp(`^(?:${token}(?: ${token}){0,3}|50%|99px|inherit)$`);
     const all = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) => [...m[2].matchAll(/border-radius:([^;}]+)/g)].map((v) => ({ sel: m[1].trim(), v: v[1] })));
     expect(all.length).toBeGreaterThan(80);
@@ -657,10 +640,8 @@ describe('one scale of corners and one feel of a press', () => {
   });
   it('is bigger for a bigger thing', () => {
     const px = (t: string) => Number(css.match(new RegExp(`--${t}:(\\d+)px`))![1]);
-    expect([px('r'), px('rm'), px('ri'), px('rs')]).toEqual([28, 18, 14, 8]);
-    // Smoother corners only where the browser draws them, and then on the rim of light too, or it leaves the edge.
-    expect(css).toMatch(/@supports \(corner-shape:superellipse\(1\.4\)\)\{\n:root\{--r:32px\}/);
-    expect(css).toMatch(/\.hhot,\.sheet-p::before\{corner-shape:inherit\}/);
+    expect([px('rp'), px('r'), px('rm'), px('ri'), px('rs')]).toEqual([31, 26, 20, 16, 8]);
+    expect(css).not.toContain('corner-shape'); // round in every browser, so glass, lines and plates keep to one another
   });
   it('presses buttons, small round ones and cards by one depth each', () => {
     const pressed = [...bare.matchAll(/([^{}]*:active[^{}]*)\{([^{}]*)\}/g)].filter((m) => /scale\(/.test(m[2]));
@@ -669,18 +650,13 @@ describe('one scale of corners and one feel of a press', () => {
     // Down fast, back a little slower.
     expect(bare).toContain('button:active,a:active,label:active{transition-duration:90ms}');
   });
-  it("does not draw a chip's rim in the corners of a switch", () => {
-    const cells = bare.slice(bare.indexOf('.chip,.ghost{'));
-    expect(cells).toMatch(/\.chips\.fsort>\.chip\{background:none;box-shadow:none\}/);
+  it("does not draw a chip's line in the corners of a switch", () => {
+    expect(rule('.chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip')).toContain('border:4px solid transparent;border-radius:var(--rp);background:none');
   });
   it('begins the page in the colour of the strip behind an iPhone’s clock, with nothing between', () => {
-    const bare = css.replace(/\/\*[\s\S]*?\*\//g, ''),
-      strip = readFileSync('index.html', 'utf8').match(/theme-color" content="(#\w+)"[^>]*light|light[^>]*theme-color[^>]*content="(#\w+)"/);
-    // The page's own colour is what the phone paints there; the wash comes up from it, except under the clock of the Android app.
-    expect(bare).toContain('--bg:light-dark(#E8E6DE,#0E0F0C)');
-    expect(strip?.[1] ?? strip?.[2]).toBe('#E8E6DE');
-    expect(bare).toMatch(/--fade:max\(0px,96px - 9\*var\(--safe-t\)\)/);
-    expect(bare).toMatch(/\nbody::before\{[^}]*mask:linear-gradient\(rgba\(0,0,0,0\),#000 var\(--fade\)/);
-    expect(bare).toMatch(/\.top\.scrolled\{background:linear-gradient\(var\(--bg\),/);
+    // Safari paints that strip in theme-color, and src/room.ts gives it the colour the room's picture has along its top.
+    const strip = readFileSync('index.html', 'utf8').match(/<meta name="theme-color" content="(#\w+)">/)?.[1];
+    expect(readFileSync('src/rooms.css', 'utf8')).toContain(`--top:${strip}`);
+    expect(readFileSync('src/room.ts', 'utf8')).toMatch(/theme-color[\s\S]*--top/);
   });
 });

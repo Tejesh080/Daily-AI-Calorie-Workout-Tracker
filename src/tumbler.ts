@@ -357,10 +357,6 @@ export function tumblers() {
   }
   if (!watching) {
     watching = true;
-    // the phone turns dark or light: other pictures
-    const turn = () => (all().forEach((c) => delete c.dataset.on), wake());
-    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', turn);
-    new MutationObserver(turn).observe(document.documentElement, { attributeFilter: ['data-theme'] });
     // a finger on the big glass makes a wave there
     document.addEventListener('pointerdown', (e) => {
       const c = e.target as HTMLElement;

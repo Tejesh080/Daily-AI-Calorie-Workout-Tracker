@@ -1,6 +1,8 @@
 import { readThen } from './comeback';
 import { tidyPhotos } from './photos';
+import './rooms.css';
 import './styles.css';
+import './room';
 import { FORMS, S, actOn, actionFor, beforeSettings, dayChanged, drawAdopted, flushSave, go, hashMoved, stepMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, sheetBack, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
@@ -13,7 +15,6 @@ import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
 import { lookAtNumbers } from './datacheck';
 import { applyTextScale } from './textscale';
-import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
 import { glideFrom, noteTap } from './motion';
 import { follow, noteFood } from './effects';
@@ -152,7 +153,6 @@ window.addEventListener('hashchange', hashMoved);
 window.addEventListener('popstate', stepMoved);
 
 applyTextScale();
-setGlass();
 /** Work the first screen does not need waits until the phone is idle. */
 const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
 (async () => {

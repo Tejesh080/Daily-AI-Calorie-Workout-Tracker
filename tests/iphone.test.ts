@@ -45,7 +45,7 @@ describe('drawn in Safari', () => {
     // Safari's `pretty` evens out every line of a text, not only the last: "Upper body A" over its day read "Upper / body A".
     // hanging-punctuation is known to Safari alone, so other browsers keep a name from ending on one lone word.
     expect(css).toContain('@supports (hanging-punctuation:first){li,small,b{text-wrap-style:auto}.cues li{text-wrap-style:pretty}}');
-    expect(css.indexOf('@supports (hanging-punctuation:first)')).toBeGreaterThan(css.indexOf('p,li,.note,.hint,small,b{text-wrap-style:pretty}'));
+    expect(css.indexOf('@supports (hanging-punctuation:first){li,small,b')).toBeGreaterThan(css.indexOf('p,li,.note,.hint,small,b{text-wrap-style:pretty}'));
   });
   it('puts the point and the unit of a big number on the line of its digits', () => {
     // A digit hides what is above and below it, and an inline-block that hides something has its line at its bottom edge.
@@ -75,17 +75,6 @@ describe('an iPhone with an older iOS', () => {
     const views = readdirSync('src/views').map((f) => readFileSync(`src/views/${f}`, 'utf8')).join('');
     expect(views.match(/<select/g)).toHaveLength(1);
     expect(views).toMatch(/<span class="chip pickp"><span aria-hidden="true">[^`]*?\$\{chevDown\}<select/);
-  });
-  it('turns the calorie card dark or light with the phone', () => {
-    // iOS 17 keeps the first colours of a gradient that has light-dark() in it: black letters stood on a dark grey card until
-    // the app was opened again. The build writes light-dark() out as colours that change with the phone, but not inside
-    // `@supports (color:light-dark(…))`, so nothing may stand in one.
-    expect(css).not.toMatch(/@supports \(color:light-dark\([^)]*\)\)\{/);
-    // What changes with the mode is one flat colour; the shading over it is the same white and black in both.
-    expect(css).toMatch(/\n\.hero\{background:linear-gradient\((?:rgba\([\d.,]+\)(?: \d+%)?,?)+\),light-dark\(#161715,#F3F0E7\);/);
-    // The channel of a meter is its own flat colour too, with the same shade over it in both.
-    expect(css).toMatch(/\.track\{[^}]*background:linear-gradient\(180deg,rgba\([\d.,]+\),rgba\([\d.,]+\) 60%\),var\(--well\)/);
-    expect(css).toMatch(/\n\.hero\{--card:[^}]*--track:var\(--hero-track\)/);
   });
   it('keeps what a food gives inside its card', () => {
     // On iOS 15 a line across a whole row was measured as if it never wrapped when it stood on the baseline of that row:
@@ -193,7 +182,7 @@ describe('a backup and a food log on an iPhone', () => {
 describe('the arrow of a row', () => {
   // The new card for the Home Screen had one without a size: in Safari it took the whole row (26 December 2026).
   it('has a size of its own wherever it stands', () => {
-    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/\nsvg\.go\{flex:none;width:18px;height:18px;/);
+    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/\nsvg\.go\{flex:none;width:20px;height:20px;/);
   });
 });
 

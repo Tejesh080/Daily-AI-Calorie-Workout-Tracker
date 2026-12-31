@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROSS_MS, FLY_MS, MAX_MS, flash, makeEntry, picKey, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
+import { CROSS_MS, flash, FLY_MS, makeEntry, MAX_MS, picKey, reduced, resetTweens, ROOM_MS, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
 // MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
@@ -18,8 +18,9 @@ describe('motion timing', () => {
   it('keeps every transition within the limit', () => {
     expect(MAX_MS).toBeLessThanOrEqual(300);
     for (const d of decls('transition')) {
-      // The light behind the page may take longer to glide over: nothing is ever waiting for it.
-      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(/^(?:\/\*[\s\S]*\*\/\s*)?\.sky /.test(d.sel) ? MAX_MS : MAX_MS);
+      // The bar along the bottom takes on the colour of the next room as slowly as the room itself comes: nothing waits for it.
+      const slow = d.sel.replace(/\/\*[\s\S]*?\*\//g, '').trim() === '.tabs' && d.v === `background-color ${ROOM_MS}ms`;
+      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(slow ? ROOM_MS : MAX_MS);
     }
   });
 
@@ -42,9 +43,9 @@ describe('motion timing', () => {
     expect(CROSS_MS).toBeLessThanOrEqual(900);
     const long = [...decls('animation'), ...decls('animation-duration')].filter((d) => !/\binfinite\b/.test(d.v) && times(d.v).some((t) => t > MAX_MS));
     expect(long.length).toBeGreaterThan(0);
-    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross |^\.sky\.breath /);
+    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross /);
     expect(MAX_MS).toBeLessThanOrEqual(700);
-    for (const s of ['.hhot', '.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
+    for (const s of ['.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
     // The last digits run a little longer than the others: they too have to be done in time.
     const start = 320;
     for (const d of decls('animation-duration').filter((x) => x.sel.startsWith('.cross '))) for (const t of times(d.v)) expect(start + t, d.sel).toBeLessThanOrEqual(CROSS_MS);
@@ -239,7 +240,7 @@ describe('controls that glide', () => {
     s.now.on = 1; // what the tap did
     after();
     expect(s.put).toHaveLength(1);
-    expect(s.put[0].style).toMatchObject({ left: '100px', width: '100px', height: '44px', backgroundColor: 'lime' });
+    expect(s.put[0].style).toMatchObject({ left: '100px', width: '100px', height: '44px' });
     const [frames, how] = s.put[0].moves[0] as [{ transform: string }[], { duration: number }];
     expect(frames.map((f) => f.transform)).toEqual(['translateX(-100px) scaleX(1)', 'none']);
     expect(how.duration).toBeLessThanOrEqual(MAX_MS);

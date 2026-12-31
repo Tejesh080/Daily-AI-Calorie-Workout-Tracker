@@ -64,10 +64,10 @@ describe('a number the app filled in', () => {
 });
 
 describe('the look of a set', () => {
-  it('is thin and dashed for a proposal, the grey number of the reps too, and filled and bold once it is done', () => {
-    expect(css).toContain('.set:not(.done) input.sug,.set:not(.done) input:placeholder-shown{border-style:dashed;color:var(--mute);font-weight:var(--wt)}');
-    expect(css).toContain('.set input::placeholder{color:var(--mute);font-weight:var(--wt);opacity:1}');
-    expect(css).toMatch(/\.set\.done input\{background:var\(--panel\);border-color:transparent;font-weight:var\(--wb\)\}/);
+  it('is grey for a proposal, the grey number of the reps too, and white and bold on the wall once it is done', () => {
+    expect(css).toContain('.set:not(.done) input.sug,.set:not(.done) input:placeholder-shown{color:#68655C;font-weight:var(--wt)}');
+    expect(css).toContain('.set input::placeholder{color:#68655C;font-weight:var(--wt);opacity:1}');
+    expect(css).toMatch(/\.set\.done input\{background:var\(--plate\);color:var\(--ink\);[^}]*font-weight:var\(--wb\)\}/);
     expect(css).toContain('.set.done>.chk{background:var(--acc);border-color:var(--acc)}');
     expect(css).toContain('.set.done>.chk svg{stroke:var(--acc-ink)}');
   });
