@@ -88,7 +88,7 @@ export function lcdOf(kg: number): string {
 }
 /** A digital scale, seen from above, with the person's weight on its display. The display is 228 by 75 of the svg; the stylesheet lays it on the picture. */
 export function scaleOf(kg: number): string {
-  return `<span class="th-scale" aria-hidden="true"><img src="${PICS['../objects/scale.webp']}" alt="" draggable="false"><svg class="lcd" viewBox="0 0 228 75">${lcdOf(kg)}</svg></span>`;
+  return `<span class="th-scale" aria-hidden="true"><img src="${PICS['../objects/scale.webp']}" width="396" height="330" alt="" draggable="false"><svg class="lcd" viewBox="0 0 228 75">${lcdOf(kg)}</svg></span>`;
 }
 /** A glass of water as a picture, where nothing is poured into it (the one on Today is drawn by src/tumbler.ts). */
 export const waterPic = `<img class="th-glass" src="${PICS['../objects/glass-dark-half.webp']}" alt="" draggable="false">`;

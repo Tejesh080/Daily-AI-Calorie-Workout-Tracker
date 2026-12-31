@@ -2473,7 +2473,8 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
    What the table lost it gets back beside the number, where the roti moves up: --up is part of that. */
 .wtable{--all:min(78vw,300px,calc(var(--free) * .36));--h:min(var(--all),max(106px,calc(var(--free) - 262px - min(55vw,230px))));--up:calc((var(--all) - var(--h)) * .6);position:relative;flex:1 0 auto;height:var(--h);margin:4px 0 10px}
 .wtable>span{position:absolute;width:var(--d)}
-.wtable img{display:block;width:100%}
+/* The pictures are square, and their room is kept before they are there: the words under them stand in their places from the start. */
+.wtable img{display:block;width:100%;height:var(--d)}
 .wtable i{position:absolute;white-space:nowrap;font-style:normal;font-weight:var(--ws);font-size:calc(min(var(--fs-body) * min(var(--ts,1), 1.3), 5vw) / var(--ts,1))}
 .wtable .khatti-dal{--d:calc(var(--h) * .72 + var(--up) * .2);left:-2%;top:calc(12% - var(--up) * .2)}.wtable .khatti-dal i{left:36%;top:97%}
 .wtable .roti{--d:calc((var(--h) + var(--up)) * .66);right:-2%;top:calc(-12% - var(--up))}.wtable .roti i{right:12%;top:88%}
@@ -2554,7 +2555,7 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .wpl{display:block;margin:16px 0 8px;font-size:var(--fs-note);font-weight:var(--ws);color:var(--ink)}
 .wday{display:flex;justify-content:space-between;gap:6px}
 .wday>span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
-.wday img{display:block;width:100%;max-width:104px}
+.wday img{display:block;width:100%;max-width:104px;height:auto}
 .wday b{font-family:var(--disp);font-size:calc(var(--fs-title) * min(var(--ts,1), 1.3) / var(--ts,1));font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1}
 .wparts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
 .wparts>div{flex:1 1 calc((100% - 24px) / 3);min-width:min-content;overflow-wrap:normal}

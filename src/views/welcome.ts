@@ -299,7 +299,7 @@ export function targetPage(t: Pick<Targets, 'kcal' | 'protein' | 'carbs' | 'fat'
   const day = dayOf(diet, t.kcal),
     kcal = (m: PlanMeal) => Math.round(val(m.v, 'kcal'));
   return `<p class="hnum num askcal"><span class="big" style="--w:${numEms(fmt(t.kcal))}" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small>calories a day</small></p>
-  ${day.length ? `<p class="wpl">A day could be</p><div class="wday" role="img" aria-label="${esc(day.map((m) => `${m.name}, ${kcal(m)} calories`).join('; '))}">${day.map((m) => `<span><img src="${esc(picUrl(splitName(m.name)[0]) ?? '')}" alt="" draggable="false"><b>${kcal(m)}</b></span>`).join('')}</div>` : ''}
+  ${day.length ? `<p class="wpl">A day could be</p><div class="wday" role="img" aria-label="${esc(day.map((m) => `${m.name}, ${kcal(m)} calories`).join('; '))}">${day.map((m) => `<span><img src="${esc(picUrl(splitName(m.name)[0]) ?? '')}" width="240" height="240" alt="" draggable="false"><b>${kcal(m)}</b></span>`).join('')}</div>` : ''}
   <div class="wparts">${PARTS.map(([k, name, c, from, most]) => `<div>${tube(`wp${c}`, clamp(t[k] / (t.kcal * most), 0.1, 0.94), c)}<span>${name}</span><b>${t[k]}&nbsp;<small>g</small></b><small>${from}</small></div>`).join('')}</div>`;
 }
 /** What the target comes to, by the pace that is left at the lowest target: never a promise, and honest where it is slow. */

@@ -5,6 +5,7 @@ import { crashWanted } from '../src/crash';
 import type { Profile } from '../src/nutrients';
 import { defaultState, migrate } from '../src/state';
 import { welcomeForm } from './welcomeform';
+import { scaleOf } from '../src/views/things';
 
 // The welcome (Molten Sun, 31 December 2026): a start page with Google, eight questions with one thing on each, and the daily target. It is one form that
 // is drawn once. Nothing that is a choice is chosen beforehand, and error reports are asked once, at the end, instead of being on by default.
@@ -398,6 +399,16 @@ describe('its pictures', () => {
       return [b.readUIntLE(i + 12, 3) + 1, b.readUIntLE(i + 15, 3) + 1].join('x');
     };
     expect(new Set(all.map(size))).toEqual(new Set(['500x800']));
+  });
+  it('keep their room before they are there, so that on a slow line nothing under them jumps when they arrive', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    // The dal, roti and chai of the first page: the word under each was 200 px higher until its picture came.
+    expect(css).toContain('.wtable img{display:block;width:100%;height:var(--d)}');
+    // The scale of the weight questions, and the dishes of the day under the target: their own size says their shape.
+    expect(scaleOf(80)).toMatch(/<img [^>]*width="396" height="330"/);
+    expect(css).toContain('.th-scale img{display:block;width:100%;height:auto}');
+    expect(readFileSync('src/views/welcome.ts', 'utf8')).toMatch(/width="240" height="240" alt="" draggable="false"><b>\$\{kcal\(m\)\}/);
+    expect(css).toContain('.wday img{display:block;width:100%;max-width:104px;height:auto}');
   });
 });
 
