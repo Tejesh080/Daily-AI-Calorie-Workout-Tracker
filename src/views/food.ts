@@ -171,8 +171,8 @@ const where = () => whereLabel(F.slot, F.date, today());
 /** The same under the calories on the button, where it is another day than today. */
 const forWhere = () => (F.date === today() ? '' : `to ${where()}`);
 /** After logging to a day Today is not showing, show that day, so the food just added is in view. */
-function landOnDay() {
-  if (tab === 'today' && viewDay() !== F.date) showDay(F.date);
+export function landOnDay(d = F.date) {
+  if (tab === 'today' && viewDay() !== d) showDay(d);
 }
 
 /** After midnight: the way to count what is eaten now to the evening before. */

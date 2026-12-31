@@ -19,6 +19,8 @@ const foods = await import('../src/foods');
 const view = await import('../src/views/ai');
 const { openWeight } = await import('../src/views/weight');
 const { openLog, foodSheet } = await import('../src/views/food');
+const { viewDay, showDay } = await import('../src/views/today');
+const { addDays, today } = await import('../src/util');
 
 type Ask = { text?: string; image?: string };
 const FOODS = readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8');
@@ -522,6 +524,18 @@ describe('with the food database read', () => {
       expect(amounts()).toEqual(['3 rotis, 120 g', '250 g']);
       act('aisave');
       expect(logged()).toEqual(['Roti', 'Dal tadka']);
+    });
+    // Added for yesterday, Today stayed on today, with nothing new on it (31 December 2026).
+    it('shows the day the meal went to', async () => {
+      const y = addDays(today(), -1);
+      ai.setAiTransport(async () => answer([item()]));
+      view.openAi('describe', 'd', y);
+      page.type('ait', '3 rotis');
+      act('aiask');
+      await settle();
+      act('aisave');
+      expect(viewDay()).toBe(y);
+      showDay(null);
     });
     it('leaves alone the sheet that was opened meanwhile', async () => {
       await meal('3 rotis', () => answer([item()]));

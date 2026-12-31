@@ -15,7 +15,7 @@ import { flashLater, scrollBehavior, settle } from '../motion';
 import { saysGrams, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { isBigText, isTight } from '../textscale';
 import type { Laid } from '../thali';
-import { barcodeWay, mealTabs, nightChip, openLog, openScan, searchFoods, thaliWaits } from './food';
+import { barcodeWay, landOnDay, mealTabs, nightChip, openLog, openScan, searchFoods, thaliWaits } from './food';
 import { WORDS_ONLY } from './pro';
 import { thaliHtml } from './thali';
 import { tube } from './things';
@@ -681,6 +681,7 @@ act({
       slot = A.slot,
       title = keep.length > 1 ? A.title.trim() || madeTitle() : '',
       was = { ...A };
+    landOnDay(d);
     logged(
       d,
       () => {
