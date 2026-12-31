@@ -590,6 +590,7 @@ export function pick(f: Food) {
 function amountOf(f: Food, g?: number) {
   disarm('fforget');
   const l = laidAs(F.taken, f);
+  if (l?.f) l.f = f; // the food on the screen is what goes into the log: its recipe may have been changed since it was taken
   Object.assign(F, { sel: f, fav: null, on: !!l, grams: g ?? (l?.f ? l.g : lastGrams(S.used, f)) });
 }
 /** The food on the amount screen, if any. */

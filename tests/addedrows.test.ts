@@ -192,3 +192,18 @@ describe('a row that was drawn before the sheet was worked out again', () => {
     expect(mod.foodSheet().foot).not.toContain('class="fput none"');
   });
 });
+
+// The thali keeps its own copy of a food. “Edit recipe” from the amount screen showed the new numbers, and the thali logged the old ones.
+describe('a recipe changed while it lies on the thali', () => {
+  it('counts and opens as it was saved', () => {
+    open();
+    tap('ftake', kOf(oats));
+    const saved: Food = { ...oats, v: NKEYS.map(() => 3) };
+    S.myFoods = [saved, dal];
+    mod.showFood(saved); // as saving the recipe does
+    tap('fback', '');
+    expect(mod.foodSheet().foot).toContain('>3</span> calories');
+    ACT.fpick('0', { closest: () => ({ dataset: { cell: kOf(oats) } }) } as unknown as HTMLElement, {} as Event);
+    expect(mod.selectedFood()?.v).toBe(saved.v);
+  });
+});
