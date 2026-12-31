@@ -1329,6 +1329,8 @@ body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--res
 .tight body.resting:not(.locked) .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h-big) + var(--bar-gap) + var(--dock))}
 /* With a sheet open the toast would sit over it (the search box, the buttons): show it at the top instead */
 body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
+/* beside the sheet's round button: over it, a tap to close the sheet was a tap on Undo, and the food just logged was gone. */
+@media(max-width:699px){body.locked .toast{right:calc(72px + var(--safe-r))}}
 /* With the keyboard up the bottom of the screen is the keyboard: show it at the top too, so a message with Undo stays visible */
 /* The start page has its buttons where a message would lie. */
 body[data-tab=welcome] .toast,body.kbd .toast,.tight body.kbd.resting:not(.locked) .toast{bottom:auto;top:calc(12px + var(--safe-t))}

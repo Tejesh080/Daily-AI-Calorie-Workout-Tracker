@@ -209,6 +209,10 @@ describe('toasts', () => {
   it('show at the top while a sheet is open, so they never cover the sheet', () => {
     expect(rule('body.locked .toast')).toMatch(/top:calc\(12px \+ var\(--safe-t\)\)/);
   });
+  // The button is 48 px wide and 12 px from the edge: a tap on it was a tap on Undo at 320 px, and the food just logged was gone (31 December 2026).
+  it('stand beside the round button that closes the sheet, not over it', () => {
+    expect(+css.match(/max-width:699px\)\{body\.locked \.toast\{right:calc\((\d+)px \+ var\(--safe-r\)\)/)![1]).toBeGreaterThanOrEqual(12 + 48 + 8);
+  });
   it('use the width of the screen, not half of it: "250 ml" never breaks between the number and its unit', () => {
     // left:50% leaves a fixed box only the right half of the screen to wrap in
     expect(rule('.toast')).not.toMatch(/left:50%/);
