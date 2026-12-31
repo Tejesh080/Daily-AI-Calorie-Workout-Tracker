@@ -243,14 +243,18 @@ describe('the wheels', () => {
     w.type('height', '180');
     go(4);
     w.type('start', '50');
+    const lcd = { innerHTML: 'what it showed before' },
+      box = w.form.querySelector('[name="goal"]') as unknown as { closest: () => unknown };
+    box.closest = () => ({ querySelector: (q: string) => (q === '.lcd' ? lcd : null), style: { setProperty() {} } });
     go(5);
-    expect([w.value('goal'), line.textContent]).toEqual(['', '']);
+    // Said at once, before any tap on Continue, and the scale shows nothing where it read "0.0 kg".
     const why = 'For your height there is no healthy goal below 50 kg. Check your height and weight.';
+    expect([w.value('goal'), line.textContent, lcd.innerHTML]).toEqual(['', why.replace('50 kg', '50\u00a0kg'), '']);
     for (const goal of ['', '49', '55']) {
       w.type('goal', goal);
       toast.innerHTML = '';
       go(6);
-      expect([w.form.dataset.step, said(), line.textContent], `goal ${goal}`).toEqual(['5', why, '']);
+      expect([w.form.dataset.step, said(), line.textContent], `goal ${goal}`).toEqual(['5', why, why.replace('50 kg', '50\u00a0kg')]);
     }
     w.type('goal', '');
     turn('goal', 'less');
@@ -258,6 +262,13 @@ describe('the wheels', () => {
     w.type('goal', '');
     turn('goal', 'more');
     expect(w.value('goal')).toBe('49.5');
+    expect(lcd.innerHTML).toContain('<path class="kg"');
+    // Back to put the weight right: all is as usual again.
+    go(4);
+    w.type('start', '80');
+    w.type('goal', '');
+    go(5);
+    expect([w.value('goal'), line.textContent]).toEqual(['72', '8 kg to lose']);
   });
   it('fill in a goal that is accepted just above that line', () => {
     for (const [cm, kg, goal] of [['180', '61', '60'], ['170', '53.8', '53.5']]) {
@@ -383,6 +394,9 @@ describe('the shortest and narrowest phones (320 by 568)', () => {
     expect(part).not.toMatch(/@media\([^)]*height/);
     for (const sized of ['.wtable{', '.askt button{', '.askt.four button{', '.askw{', '.ws .wscale .th-scale{', '.asks{', '.askc button{'])
       expect(part.split('\n').find((l) => l.startsWith(sized)), sized).toContain('var(--room)');
+  });
+  it('set the reason that no goal can be healthy in close lines, so that three of them leave the button in sight', () => {
+    expect(css).toContain('#wlose{min-height:1.4em;margin:6px 0 0;line-height:1.25;text-align:center;');
   });
   it('keep the figure beside the question about the week off “6 of 8”, where the question is only two lines', () => {
     expect(css).toContain('@media(max-width:349px){.asks{--fig:clamp(80px,calc(var(--room) - 500px),340px);margin-top:calc(-1 * min(72px,var(--fig) - 6px))}}');

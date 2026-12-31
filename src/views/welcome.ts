@@ -203,9 +203,10 @@ const show: Record<number, (f: HTMLFormElement) => void> = {
   5(f) {
     scale(f, 'goal');
     const goal = num(input(f, 'goal').value),
-      less = goal == null || kgIssue(goal) || noGoal(new FormData(f)) ? 0 : (num(input(f, 'start').value) ?? 0) - goal, // an empty box is no 80 kg to lose
+      none = noGoal(new FormData(f)), // said at once: the box stays empty then, and nothing else would say why
+      less = goal == null || kgIssue(goal) || none ? 0 : (num(input(f, 'start').value) ?? 0) - goal, // an empty box is no 80 kg to lose
       line = $('#wlose', f);
-    if (line) line.textContent = less > 0 ? `${+less.toFixed(1)} kg to lose` : '';
+    if (line) line.textContent = none ? withUnits(none) : less > 0 ? `${+less.toFixed(1)} kg to lose` : '';
   },
   6(f) {
     const i = ACTIVITY.findIndex((a) => String(a.v) === input(f, 'activity').value);
@@ -215,7 +216,8 @@ const show: Record<number, (f: HTMLFormElement) => void> = {
 };
 function scale(f: HTMLFormElement, name: string) {
   const lcd = input(f, name).closest('.ws')?.querySelector('.lcd');
-  if (lcd) lcd.innerHTML = lcdOf(clamp(num(input(f, name).value) ?? 0, 0, 999.9));
+  const kg = num(input(f, name).value);
+  if (lcd) lcd.innerHTML = kg == null ? '' : lcdOf(clamp(kg, 0, 999.9)); // an empty box weighs nothing, not 0.0 kg
 }
 /** The figure takes another pose. */
 function stand(img: HTMLImageElement | null, p: Pose) {
@@ -250,7 +252,7 @@ function begin(f: HTMLFormElement, n: number) {
       cm = num(input(f, 'height').value) ?? from.height,
       low = lowestGoal(cm);
     // Never a weight to lose where none is healthy: the box stays empty.
-    if (!own.has('goal') || (num(input(f, 'goal').value) ?? 0) >= kg) put(f, 'goal', low >= kg ? '' : Math.max(low, Math.min(Math.ceil(kg) - 1, Math.max(Math.ceil(18.5 * (cm / 100) ** 2), Math.round(kg * 0.9)))));
+    if (!own.has('goal') || (num(input(f, 'goal').value) ?? kg) >= kg) put(f, 'goal', low >= kg ? '' : Math.max(low, Math.min(Math.ceil(kg) - 1, Math.max(Math.ceil(18.5 * (cm / 100) ** 2), Math.round(kg * 0.9)))));
   }
   if (n === 1 || n === 3) f.querySelectorAll<HTMLImageElement>('.askh .askm').forEach((i) => i.setAttribute('src', POSES[`../welcome/${sex ?? 'm'}-stand.webp`] ?? ''));
   if (n === 8) f.querySelectorAll<HTMLImageElement>('.askc img').forEach((i) => i.setAttribute('src', coverUrl(MOVED[i.dataset.w as keyof typeof MOVED], sex ?? 'm')));

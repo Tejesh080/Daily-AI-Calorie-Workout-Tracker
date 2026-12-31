@@ -2522,7 +2522,7 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 /* The weight, on the scale as it is on Today. */
 .ws .wscale{margin:auto 0 0;padding:14px 0 8px}
 .ws .wscale .th-scale{width:clamp(84px,calc(var(--room) - var(--kb,0px) - 450px),290px)}
-#wlose{min-height:1.4em;margin:6px 0 0;font-size:var(--fs-title);font-weight:var(--wm)}
+#wlose{min-height:1.4em;margin:6px 0 0;line-height:1.25;text-align:center;font-size:var(--fs-title);font-weight:var(--wm)}
 .ws .wnum{margin-bottom:auto;padding-bottom:16px}
 /* Answers in rows, the figure beside the question doing what the answer says. */
 .asks{--fig:clamp(110px,calc(var(--room) - 470px),340px);align-self:flex-end;flex:none;height:var(--fig);margin:-104px -4px -6px 0;pointer-events:none}
