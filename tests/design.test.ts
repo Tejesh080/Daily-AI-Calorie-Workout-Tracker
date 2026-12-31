@@ -437,7 +437,7 @@ describe('the other screens', () => {
       // .xpick and .xall: the plates of the tiles under the large dish (31 December 2026).
       // The rows of the next workout, the exercises of an open one, and the wheel in its frame (Train, 31 December 2026).
       // The answers of the welcome: the line round a plate, and the ring that fills in the chosen one.
-      LINES = ['.askt button::before,.askr button::before', '.askr button::after', '.askr button[aria-pressed=true]::after', '.tnl button::before,.tls .tladd::before', '.wheel', '.sbox input:focus', '.xpick button::before,.xall::before', 'button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
+      LINES = ['.askt button::before,.askr button::before', '.askc button::before', '.askr button::after', '.askr button[aria-pressed=true]::after', '.tnl button::before,.tls .tladd::before', '.wheel', '.sbox input:focus', '.xpick button::before,.xall::before', 'button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => ![...FLOATS, ...GLASS, ...TUBE, ...LINES].includes(s))).toEqual([]);

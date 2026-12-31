@@ -410,6 +410,10 @@ describe('its pictures', () => {
     expect(readFileSync('src/views/welcome.ts', 'utf8')).toMatch(/width="240" height="240" alt="" draggable="false"><b>\$\{kcal\(m\)\}/);
     expect(css).toContain('.wday img{display:block;width:100%;max-width:104px;height:auto}');
   });
+  it('leave a tile in its shape where they are not there yet, or never come: Walking, Home workouts and Gym were bare words until then', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    for (const tile of [/\.askt button::before,\.askr button::before\{[^}]*background:var\(--plate\)/, /\.askc button::before\{[^}]*background:var\(--plate\)/]) expect(css).toMatch(tile);
+  });
 });
 
 describe('the shortest and narrowest phones (320 by 568)', () => {
