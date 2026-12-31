@@ -39,6 +39,10 @@ describe('a phone whose browser part was never updated', () => {
     expect(value('body.kbd .sheet-p', 'max-height')).toEqual(['calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-t))']);
   });
 
+  it('keeps the shine of a tube before Chrome 87, which brought inset: the build writes the shorthand out only where it holds no var()', () => {
+    expect(all.filter((r) => r.decls.some(([p, v]) => p === 'inset' && v.includes('var('))).map((r) => r.sel)).toEqual([]);
+  });
+
   it('puts a size those browsers do not know behind a question whether they do', () => {
     const bare = all.filter((r) => !r.at.some((a) => a.startsWith('@supports ('))).flatMap((r) => r.decls.filter(([, v]) => /\d(?:[dsl]v[hwib]|[dsl]vmin|[dsl]vmax|cq[hwib]|cqmin|cqmax)\b/.test(v)).map(([p, v]) => `${r.sel} {${p}:${v}}`));
     expect(bare).toEqual([]);
