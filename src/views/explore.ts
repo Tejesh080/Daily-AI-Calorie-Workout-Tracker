@@ -25,7 +25,7 @@ import { slotNow } from './today';
 const E = { meal: null as Slot | null, by: 'protein' as DishSort, find: false, q: '', n: 20 };
 /** The list that is open (`#dishes`): all dishes, those that fit today, with the most protein or the fewest calories, or of a kind ("k:paneer"), of one meal or of any. `fits`: what fitted when the list was opened, so that a dish logged from it leaves the rest where it is. */
 type Of = 'all' | 'fit' | DishSort | `k:${string}`;
-const L = { fits: null as Fits | null, of: 'all' as Of, meal: '' as Slot | '', sort: 'protein' as DishSort, n: 20 };
+const L = { fits: null as Fits | null, of: 'all' as Of, meal: '' as Slot | '', sort: 'protein' as DishSort, n: 20, eats: '' };
 const PAGE = 20;
 /** What the dishes on show were worked out for: another meal, another way of eating or a new day has other dishes. */
 let rowOf = '',
@@ -191,9 +191,13 @@ function redraw() {
 function openList(of: string, meal: Slot | '', sort: DishSort) {
   const which = (of in LIST || KINDS.some((x) => `k:${x.k}` === of) ? of : 'all') as Of;
   const at = which === 'fit' ? meal || chosen() : meal;
-  Object.assign(L, { fits: which === 'fit' ? fitting(at as Slot) : null, of: which, meal: at, sort, n: PAGE });
+  Object.assign(L, { fits: which === 'fit' ? fitting(at as Slot) : null, of: which, meal: at, sort, n: PAGE, eats: eatsNow() });
 }
+/** What the dishes that fit were worked out for, besides the log. */
+const eatsNow = () => `${dietLabel()} ${S.prefs.out ?? ''} ${S.targets.kcal}`;
 function listed(): MenuDish[] {
+  // How someone eats can change with the list open, from its last row or from their other phone: a dish they left out stood on in “Fits today”.
+  if (L.of === 'fit' && L.eats !== eatsNow()) Object.assign(L, { fits: fitting(L.meal as Slot), eats: eatsNow() });
   const meals = L.meal ? [L.meal] : SLOTS,
     inMeal = (ds: MenuDish[]) => ds.filter((d) => meals.some((s) => d.slots.includes(s)));
   if (L.of === 'fit') return sortDishes(L.fits?.list ?? [], L.sort);

@@ -346,6 +346,19 @@ describe('a list of dishes', () => {
     logDish(T, 'l', d);
     expect(row()).toContain('Added to lunch today');
   });
+  it('drops a dish from “Fits today” as soon as it is left out or not eaten, with the list open', () => {
+    tap('dishes', 'fit d');
+    const soya = () => names(list()).filter((n) => /tofu|soya/i.test(n));
+    expect(soya().length).toBeGreaterThan(0);
+    tap('exout', 'tofu'); // from “How you eat” at the end of that list
+    expect(soya()).toEqual([]);
+    expect(names(list()).length).toBeGreaterThan(0);
+    tap('exout', 'tofu');
+    tap('mpdiet', 'jain');
+    const jain = new Set(menu().map((d) => d.name));
+    expect(names(list()).filter((n) => !jain.has(n))).toEqual([]);
+  });
+
   it('gives the dish the meal of its list: a lunch opened from Lunch in the evening is logged to lunch', () => {
     open('all l');
     const k = names(list())[0],
