@@ -8,7 +8,7 @@ import { addDays, today } from '../src/util';
 const page = standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
-const { lookAt } = await import('../src/views/setstage');
+const { fitTabs, lookAt } = await import('../src/views/setstage');
 const css = readFileSync('src/styles.css', 'utf8');
 
 const tap = (a: string, k = '') => app.ACT[a](k, { closest: () => null, dataset: { k }, querySelectorAll: () => [] } as never, {} as Event);
@@ -86,7 +86,7 @@ describe('the workout on a narrow phone', () => {
     expect(css).toContain('.bigtext .setw:not(.rests) .manbox.still:not(.hold) .manpics{left:0}');
   });
   it('has room for four done sets, so none is cut at the edge', () => {
-    expect(css).toContain('.stabs .seg button{flex:1 0 56px;min-height:56px;padding:2px 0}');
+    expect(css).toContain('.stabs .seg button{flex:1 0 var(--tw,56px);min-height:56px;padding:2px 0;scroll-snap-align:start}');
     expect(css).toContain('@media(max-width:359px){.stabs{gap:4px}.stabs .x{width:48px;height:48px}.stabs .seg button{border-width:2px}}');
   });
   it('gives the box of the reps a tap of 48 px', () => {
@@ -99,5 +99,36 @@ describe('the workout on a narrow phone', () => {
   it('keeps the button that logs a set above the keyboard, where there is room over it for the boxes', () => {
     expect(css).toContain('@media(min-height:320px){body.kbd .sgo{position:sticky;bottom:calc(var(--kb,0px) + 8px)}}');
     expect(readFileSync('src/keyboard.ts', 'utf8')).toContain("document.querySelector<HTMLElement>('.sgo')"); // and the box typed in is not left under it
+  });
+});
+
+// After four sets with 102.5 kg the row was wider than its place, and the first tab read “02.5 × 5” (31 December 2026).
+describe('the tabs of the sets', () => {
+  /** A row 236 px wide of `n` tabs, each so wide on one line and so wide with the weight over the reps. */
+  const row = (n: number, one: number, two: number) => {
+    const cls = new Set<string>(),
+      style = new Map<string, string>();
+    const el = {
+      clientWidth: 236,
+      get scrollWidth() {
+        return Math.max(236, n * (cls.has('two') ? two : one));
+      },
+      classList: { add: (c: string) => void cls.add(c), remove: (c: string) => void cls.delete(c) },
+      style: { setProperty: (k: string, v: string) => void style.set(k, v), removeProperty: (k: string) => void style.delete(k) },
+      querySelectorAll: () => Array.from({ length: n }, () => ({ offsetWidth: cls.has('two') ? two : one })),
+    };
+    fitTabs(el as never);
+    return { two: cls.has('two'), tw: style.get('--tw') };
+  };
+  it('put the weight over the reps only where one line does not fit, and then show whole tabs only', () => {
+    expect(row(4, 56, 56)).toEqual({ two: false, tw: undefined });
+    expect(row(4, 66, 56)).toEqual({ two: true, tw: undefined });
+    expect(row(8, 66, 56)).toEqual({ two: true, tw: '59px' });
+    expect(row(5, 110, 105)).toEqual({ two: true, tw: '118px' });
+    expect(css).toContain('.stabs .two small span{display:block}');
+  });
+  it('have the weight and the reps each in a part of their own', () => {
+    Object.assign(now().ex.bench[0], { kg: 102.5, r: 5, ok: 1 });
+    expect(every()).toContain('<small class="num"><span>102.5 </span><span>× 5</span></small>');
   });
 });

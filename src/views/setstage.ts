@@ -69,8 +69,15 @@ function tiles(s: Session, plan: readonly Prescription[], on: string) {
 /** The sets of the exercise: what is done says what it was. The last one adds a set. */
 function setTabs(s: Session, k: string, at: number, timed: boolean) {
   const rows = s.ex[k] ?? [],
+    said = (t: string) => withUnits(esc(t)),
+    // The weight and the reps each in a part of their own: where the row is short of room, one stands over the other (fitTabs()).
+    was = (x: SetRow) => {
+      if (`${x.r}` === '') return said(setText(x, timed));
+      const reps = said(`${+x.kg > 0 ? '× ' : ''}${x.r}${timed ? ' s' : ''}`);
+      return +x.kg > 0 ? `<span>${said(`${x.kg}`)} </span><span>${reps}</span>` : reps;
+    },
     one = (x: SetRow, i: number) =>
-      `<button data-act="setat" data-k="${esc(k)}|${i}" aria-pressed="${i === at}"${x.ok ? ' class="ok"' : ''}><b>${x.ok ? tickSvg : ''}Set ${i + 1}</b>${x.ok ? `<small class="num">${withUnits(esc(`${x.r}` === '' ? setText(x, timed) : `${+x.kg > 0 ? `${x.kg} × ` : ''}${x.r}${timed ? ' s' : ''}`))}</small>` : ''}</button>`;
+      `<button data-act="setat" data-k="${esc(k)}|${i}" aria-pressed="${i === at}"${x.ok ? ' class="ok"' : ''}><b>${x.ok ? tickSvg : ''}Set ${i + 1}</b>${x.ok ? `<small class="num">${was(x)}</small>` : ''}</button>`;
   return `<div class="stabs"><div class="seg" role="group" aria-label="Sets of ${esc(exOf(k).n)}">${rows.map(one).join('')}</div><button class="x" data-act="addset" data-k="${esc(k)}">${plusSvg}<span class="sr">Add set${say('to', k)}</span></button></div>`;
 }
 
@@ -175,6 +182,35 @@ export function paintTabs(s: Session, k: string) {
     on = el && onShow(s);
   if (!on || on[0] !== k) return;
   el.outerHTML = setTabs(s, k, on[1], isTimed(planOf(s).find((x) => x[0] === k)?.[2] ?? ''));
+  fitTabs();
+  showTab();
+}
+
+/**
+ * The tabs of the sets: no number is cut at an edge, where 102.5 read as 02.5. Where the row does not fit, the weight of a done set stands over its
+ * reps, and what is still too many goes by whole tabs (`--tw`).
+ */
+export function fitTabs(seg = $('#view .stabs .seg')) {
+  if (!seg?.clientWidth) return;
+  const spills = () => seg.scrollWidth > seg.clientWidth;
+  seg.classList.remove('two');
+  seg.style.removeProperty('--tw');
+  if (!spills()) return;
+  seg.classList.add('two');
+  if (!spills()) return;
+  const least = Math.max(...[...seg.querySelectorAll<HTMLElement>('button')].map((b) => b.offsetWidth));
+  seg.style.setProperty('--tw', `${seg.clientWidth / Math.max(1, Math.floor(seg.clientWidth / least))}px`);
+}
+/** The set on show is in sight, and the row stops at the edge of a tab. */
+function showTab() {
+  const seg = $('#view .stabs .seg');
+  if (!seg?.clientWidth) return;
+  const tabs = [...seg.querySelectorAll<HTMLElement>('button')],
+    at = tabs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+  if (at < 0) return;
+  const n = Math.max(1, Math.round(seg.clientWidth / (tabs[at].offsetWidth || 1))),
+    first = Math.max(0, Math.min(at - ((n - 1) >> 1), tabs.length - n));
+  seg.scrollLeft = tabs[first].offsetLeft - tabs[0].offsetLeft;
 }
 
 act({
@@ -242,8 +278,8 @@ if (typeof document !== 'undefined') {
     const on = $('#view .tls [aria-pressed=true]'),
       strip = on?.closest<HTMLElement>('.tlstrip');
     if (on && strip) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
-    const tab = $('#view .stabs [aria-pressed=true]'),
-      seg = tab?.parentElement;
-    if (tab && seg) seg.scrollLeft = tab.offsetLeft - (seg.clientWidth - tab.offsetWidth) / 2;
+    showTab();
   });
+  // A phone that was turned, or a window made narrower.
+  if (typeof addEventListener === 'function') addEventListener('resize', () => (fitTabs(), showTab()));
 }

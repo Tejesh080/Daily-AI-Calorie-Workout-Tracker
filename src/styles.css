@@ -2276,11 +2276,13 @@ label.sbox{display:inline-flex;flex-direction:row;align-items:baseline;gap:8px;m
 .setw .barrow .plates{flex:0 1 auto;color:var(--ink);line-height:1.25}
 .setw .barp{height:34px}
 .stabs{display:flex;align-items:center;gap:8px;margin-top:10px}
-.stabs .seg{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.stabs .seg{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x mandatory}
 .stabs .seg::-webkit-scrollbar{display:none}
-.stabs .seg button{flex:1 0 56px;min-height:56px;padding:2px 0}
+.stabs .seg button{flex:1 0 var(--tw,56px);min-height:56px;padding:2px 0;scroll-snap-align:start}
 .stabs b{display:flex;align-items:center;justify-content:center;gap:3px;font-weight:inherit;white-space:nowrap}
 .stabs small{display:block;margin-top:3px;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.2) / var(--ts,1));line-height:1;white-space:nowrap}
+/* A row that is short of room has the weight over the reps (fitTabs() in src/views/setstage.ts). */
+.stabs .two small span{display:block}
 .stabs b svg{flex:none;width:15px;height:15px;fill:none;stroke:var(--good);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .stabs button.just svg path{stroke-dasharray:26;animation:tickDraw 240ms var(--out)}
 .stabs .x{width:56px;height:56px}

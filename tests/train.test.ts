@@ -534,7 +534,7 @@ describe('a finished exercise folds', () => {
     lookAt(s, 'bench');
     const html = vSession(s);
     expect(html).toMatch(/<button class="fin" data-act="exat" data-k="bench"[^]*?1 of 2: Barbell bench press, done<\/span>/);
-    expect(html.match(/class="num">60\u00a0×\u00a08<\/small>|<small class="num">60[^<]*8<\/small>/g)).toHaveLength(2);
+    expect(html.match(/<small class="num"><span>60 <\/span><span>× 8<\/span><\/small>/g)).toHaveLength(2);
   });
 
   it('opens back to full size with a Close link, and folds again', async () => {
