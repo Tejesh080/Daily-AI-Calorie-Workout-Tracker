@@ -382,3 +382,20 @@ describe('foods to leave out', () => {
     for (const bad of ['mushroom', {}, null, []]) expect(migrate({ ...defaultState(), prefs: { ...defaultState().prefs, out: bad } }).prefs.out).toBeUndefined();
   });
 });
+
+it('keeps the keyboard on the button when the + or the one button becomes the way to the dish', () => {
+  const d = menu().find((x) => x.slots.includes('d'))!;
+  for (const [cls, to] of [['radd', '#view .radd.ok['], ['btn', '#view .xdone[']]) {
+    app.setState(defaultState());
+    eats('veg');
+    const focus = vi.fn(),
+      was = page.doc.querySelector.bind(page.doc),
+      spy = vi.spyOn(page.doc, 'querySelector').mockImplementation((q: string) => (q.startsWith(to) ? ({ focus } as never) : was(q)));
+    const el = { dataset: { s: 'd' }, classList: { contains: (c: string) => c === cls } };
+    page.doc.activeElement = el;
+    app.ACT.dadd(d.name, el as never, {} as never);
+    expect(focus, cls).toHaveBeenCalledOnce();
+    spy.mockRestore();
+    page.doc.activeElement = null;
+  }
+});

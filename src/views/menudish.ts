@@ -186,7 +186,11 @@ act({
     const d = menuDish(k),
       slot = SLOTS.find((s) => s === el?.dataset?.s) ?? slotNow();
     if (!d || loggedDishes(today(), d.name).some((e) => e.slot === slot)) return;
+    const held = typeof document !== 'undefined' && !!el && document.activeElement === el,
+      round = held && el!.classList.contains('radd');
     logDishTo(today(), slot, serve(d, partOf(el)));
+    // The button is another one now (it opens the dish), so a keyboard or a screen reader fell to the top of the page.
+    if (held) document.querySelector<HTMLElement>(`#view ${round ? '.radd.ok' : '.xdone'}[data-s="${slot}"][data-k="${CSS.escape(d.name)}"]`)?.focus({ preventScroll: true });
   },
   dserv(k) {
     const one = menuDish(D.name);
