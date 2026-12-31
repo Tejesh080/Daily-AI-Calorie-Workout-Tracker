@@ -1,14 +1,15 @@
 // Drives the debug APK on an Android emulator and saves full-screen screenshots and logs, to catch what only
-// goes wrong inside the Android app: status bar and gesture bar overlap, the on-screen keyboard, dark mode,
+// goes wrong inside the Android app: status bar and gesture bar overlap, the on-screen keyboard, the phone's dark setting,
 // the splash screen and the back button. Run by .github/workflows/android-check.yml; read the artifact it uploads.
 import { _android as android } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
+import { answerQuestions } from './welcome.mjs';
 
 const OUT = process.env.OUT || 'emu-out';
 const PKG = 'com.calsandreps.app';
 // The check runs as two parts, each on its own freshly booted emulator (see .github/workflows/android-check.yml):
-// 'main' is light and dark mode and the phone held sideways, 'bigtext' is the narrowest page and large text. The second
+// 'main' is every screen, the phone set to dark and the phone held sideways, 'bigtext' is the narrowest page and large text. The second
 // part does only the setup it needs (the onboarding and the seeded history), so an emulator that has run for 10 minutes
 // never has to take the text size.
 const main = process.env.PART !== 'bigtext';
@@ -57,7 +58,7 @@ const sh = async (c) => {
 note(`device ${device.model()} sdk ${(await sh('getprop ro.build.version.sdk')).trim()} webview ${(await sh("dumpsys webviewupdate | grep -m1 'Current WebView package'")).trim()}`);
 
 async function shot(name, fast = false) {
-  if (!main && name.startsWith('light-')) return; // setup for large text, already shown by the main part
+  if (!main && name.startsWith('main-')) return; // setup for large text, already shown by the main part
   const f = `${OUT}/${String(++n).padStart(2, '0')}-${name}.png`;
   // The emulator draws in software and lags behind the page; wait for the page to paint a fresh frame first.
   // With a time limit: a page that has stopped drawing never answers, and the picture then shows that it has.
@@ -719,7 +720,7 @@ async function overTheTarget(name) {
  * app says itself once somebody is signed in, "go to the first question". What follows is a phone with a log that is in no account.
  */
 async function pastTheStartPage() {
-  const ways = await page.$$eval('.ws.s0 button', (l) => l.map((b) => b.innerText.trim()));
+  const ways = await page.$$eval('form[data-form=welcome] button', (l) => l.filter((b) => b.getClientRects().length).map((b) => b.innerText.trim()));
   if (ways.join() !== 'Continue with Google') throw new Error(`The start page offers something else than Google: ${ways.join(', ')}`);
   await page.evaluate(() => {
     const b = Object.assign(document.createElement('button'), { type: 'button' });
@@ -730,33 +731,23 @@ async function pastTheStartPage() {
   });
 }
 
-// ---------- 1. First launch, light mode, onboarding ----------
-await launch('light-first');
-await shot('light-welcome');
+// ---------- 1. First launch and the first questions ----------
+await launch('main-first');
+await shot('main-welcome');
 await metrics('welcome');
 await step('onboarding', async () => {
   await pastTheStartPage();
-  await sleep(600);
-  await shot('light-welcome-step1');
-  await page.click('[data-act=psex][data-k=m]');
-  await tap('input[name=age]');
-  await shot('light-welcome-keyboard');
-  await hideKeyboard();
-  for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);
-  await page.click('[data-act=wstep][data-k="2"]');
-  await sleep(600);
-  await shot('light-welcome-step2');
-  await page.fill('input[name=goal]', '86');
-  await page.click('[data-act=pactivity][data-k="1.55"]');
-  await page.click('[data-act=wstep][data-k="3"]');
-  await sleep(600);
-  await shot('light-welcome-step3');
-  await page.click('[data-act=pdiet][data-k=veg]');
-  await page.click('[data-act=pmove][data-k=gym]');
-  await page.click('form[data-form=welcome] .s3 button:not([type=button])');
+  await answerQuestions(page, {}, async (k) => {
+    await sleep(600);
+    await shot(`main-welcome-${k}`);
+    if (k !== 2) return;
+    await tap('input[name=age]');
+    await shot('main-welcome-keyboard');
+    await hideKeyboard();
+  });
   await sleep(1500);
 });
-await shot('light-today-empty');
+await shot('main-today-empty');
 await step('a log in no account', async () => {
   if (!/Sign in to keep your log/.test(await page.innerText('#view'))) throw new Error('Today does not say how to keep a log that is in no account');
   await page.click('[data-act=homelater]'); // for a week, so for the rest of this check
@@ -765,7 +756,7 @@ await step('a log in no account', async () => {
 await metrics('today');
 await step('today bottom', async () => {
   await bottom();
-  await shot('light-today-empty-bottom');
+  await shot('main-today-empty-bottom');
 });
 
 if (main) {
@@ -773,38 +764,38 @@ if (main) {
 await step('food search', async () => {
   await go('today');
   await tap('[data-act=logslot]');
-  await shot('light-search-open');
+  await shot('main-search-open');
   await tap('#fq');
-  await shot('light-search-keyboard');
+  await shot('main-search-keyboard');
   // 0x0 is no text box at all: no mic, no swiping, no corrections (captureInput in capacitor.config.ts).
   const box = (await sh('dumpsys input_method | grep -o "inputType=0x[0-9a-fA-F]*"')).match(/0x[0-9a-f]+/gi) ?? [];
   note(`what the keyboard is told about the search box: ${box.join(' ')}`);
   if (!box.some((x) => Number(x) > 0)) throw new Error('the keyboard is not told that this is a text box, so its mic is off');
   await sh('input text dal');
   await sleep(2500);
-  await shot('light-search-typed');
+  await shot('main-search-typed');
   await hideKeyboard();
   await page.click('#fres .ri >> nth=0');
   await sleep(1000);
-  await shot('light-food-detail');
+  await shot('main-food-detail');
   await tap('#fg');
-  await shot('light-food-grams-keyboard');
+  await shot('main-food-grams-keyboard');
   await hideKeyboard();
   await back();
-  await shot('light-after-back-from-sheet');
+  await shot('main-after-back-from-sheet');
 });
 
 // ---------- 3. The + and the weight sheet ----------
 await step('the + opens the log sheet', async () => {
   await go('today');
   await tap('[data-act=quickadd]');
-  await shot('light-add');
+  await shot('main-add');
   // A food on the thali is not logged yet: Back asks first, and leaves with a second tap.
   await page.click('#sheet .fcell .fmain >> nth=0');
   await sleep(900);
-  await shot('light-add-taken');
+  await shot('main-add-taken');
   await back();
-  await shot('light-add-leave');
+  await shot('main-add-leave');
   await page.click('#sheet [data-act=ediscard]');
   await sleep(600);
   if (await page.locator('#sheet .sheet-p').count()) throw new Error('the log sheet is still open after Leave');
@@ -813,12 +804,12 @@ await step('weigh-in on Today', async () => {
   await go('today');
   await tap('[data-act=wopen]');
   await tap('form[data-form=wsheet] input[name=kg]');
-  await shot('light-weighin-keyboard');
+  await shot('main-weighin-keyboard');
   await hideKeyboard();
   await back();
 });
 
-await seen('light onboarding, search, quick add');
+await seen('onboarding, search, quick add');
 }
 
 // ---------- 4. Seed a realistic 6 weeks of history ----------
@@ -881,10 +872,10 @@ if (main) {
 for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
   await step(`tab ${t}`, async () => {
     await go(t);
-    await shot(`light-${t}`);
-    await whole(`light ${t}`);
+    await shot(`main-${t}`);
+    await whole(`main ${t}`);
     await bottom();
-    await shot(`light-${t}-bottom`);
+    await shot(`main-${t}-bottom`);
   });
 }
 await step('edit a logged food', async () => {
@@ -892,37 +883,37 @@ await step('edit a logged food', async () => {
   await openMeal('l');
   await page.click('[data-act=entry] >> nth=0');
   await sleep(900);
-  await shot('light-edit-food');
+  await shot('main-edit-food');
   await page.evaluate(() => {
     const b = document.querySelector('.sheet-b');
     if (b) b.scrollTop = 5000;
   });
-  await shot('light-edit-food-bottom');
+  await shot('main-edit-food-bottom');
   // The date and time boxes open Android's own pickers.
   await tap('.ef input[name=time]');
   await sleep(1500);
-  await shot('light-edit-time-picker', true);
+  await shot('main-edit-time-picker', true);
   await back();
   await sleep(600);
   if (await page.locator('.esave button').count()) await page.click('.esave button');
   else note('the edit sheet had already closed');
   await sleep(900);
 });
-await step('a meal in one line', () => mealInOneLine('light'));
+await step('a meal in one line', () => mealInOneLine('main'));
 await step('another day and the food log', async () => {
   await go('today');
   await page.click('.wk button >> nth=3');
   await sleep(900);
-  await shot('light-past-day');
+  await shot('main-past-day');
   await page.click('[data-act=foodlog]');
   await sleep(900);
-  await shot('light-food-log');
+  await shot('main-food-log');
   await back();
   await page.click('[data-act=daytoday]');
   await sleep(600);
   await page.click('[data-act=nutri] >> nth=0');
   await sleep(900);
-  await shot('light-nutrition');
+  await shot('main-nutrition');
   await back();
 });
 await step('log sheet day chips, date picker and calorie card', async () => {
@@ -931,12 +922,12 @@ await step('log sheet day chips, date picker and calorie card', async () => {
   await sleep(1200);
   await tap('#sheet [data-act=fwhen]');
   await sleep(700);
-  await shot('light-log-sheet-days');
+  await shot('main-log-sheet-days');
   // "Another day" is a label over an invisible date box: a real tap on it must open Android's own date picker.
   await tap('#sheet .datechip'); // Today has its own Pick a day chip behind the sheet
   await sleep(1500);
   note(`window in front after tapping Another day: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
-  await shot('light-log-date-picker', true);
+  await shot('main-log-date-picker', true);
   await back();
   await sleep(600);
   if (await page.locator('#sheet .datechip').count()) await page.click('#sheet [aria-label=Close]');
@@ -944,7 +935,7 @@ await step('log sheet day chips, date picker and calorie card', async () => {
   await page.click('.hero .htop');
   await sleep(900);
   note(`calorie card opened: ${await page.locator('#sheet-t').innerText()}`);
-  await shot('light-calorie-card-food-log');
+  await shot('main-calorie-card-food-log');
   await back();
 });
 await step('Pick a day on Today opens the date picker', async () => {
@@ -953,7 +944,7 @@ await step('Pick a day on Today opens the date picker', async () => {
   await tap('.wkpick');
   await sleep(1500);
   note(`window in front after tapping Pick a day: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
-  await shot('light-pick-a-day-picker', true);
+  await shot('main-pick-a-day-picker', true);
   await back();
   await sleep(600);
 });
@@ -961,14 +952,14 @@ await step('steps sheet and the Health Connect permission screen', async () => {
   await go('today');
   await page.click('[data-act=stopen]');
   await sleep(1500);
-  await shot('light-steps-sheet');
+  await shot('main-steps-sheet');
   const btn = page.locator('[data-act=sthcon]');
   note(`Health Connect on this emulator: ${(await btn.count()) ? ((await btn.isDisabled()) ? 'card shown, not available yet' : 'available') : 'no connect card'}`);
   if ((await btn.count()) && !(await btn.isDisabled())) {
     await tap('[data-act=sthcon]');
     await sleep(3500);
     note(`window in front after Connect: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
-    await shot('light-health-connect-permission', true);
+    await shot('main-health-connect-permission', true);
     // Five kinds to read, each because a screen of the app shows it. Asked of Android, not read off the picture.
     const asks = [...new Set((await sh('dumpsys package com.calsandreps.app')).match(/android\.permission\.health\.\w+/g) ?? [])].map((x) => x.split('.').pop()).sort().join(' ');
     if (asks !== 'READ_ACTIVE_CALORIES_BURNED READ_DISTANCE READ_EXERCISE READ_STEPS READ_WEIGHT') throw new Error(`The app asks Health Connect for: ${asks}`);
@@ -984,7 +975,7 @@ await step('progress weight keyboard', async () => {
   await tap('[data-act=wlog]');
   await sleep(600);
   await tap('form[data-form=wsheet] input[name=kg]');
-  await shot('light-progress-weigh-keyboard');
+  await shot('main-progress-weigh-keyboard');
   await hideKeyboard();
   await back();
 });
@@ -1088,21 +1079,21 @@ await step('the photo of a meal', async () => {
     await openMealWithPhoto();
     note(`small photo after a restart: ${await seenAs('#view button.mpic img')}`);
     await page.locator('#view button.mpic').first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await shot('light-meal-photo');
-    await whole('light meal photo');
+    await shot('main-meal-photo');
+    await whole('main meal photo');
     await tap('#view button.mpic');
     await sleep(1200);
     note(`large photo: ${await seenAs('.mpl')}`);
-    await shot('light-meal-photo-large');
-    await whole('light meal photo large');
+    await shot('main-meal-photo-large');
+    await whole('main meal photo large');
     await back();
     if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the photo');
     // The row of that meal pulled to the left: kept as a favourite, deleted, and back with Undo, its photo too.
     const lines = () => page.locator('.served .swp').count(),
       had = await lines();
     if (!(await pullLeft('.served .swpic'))) throw new Error('A finger pulled the row, and no buttons came');
-    await shot('light-row-pulled');
-    await whole('light row pulled');
+    await shot('main-row-pulled');
+    await whole('main row pulled');
     await pushBack('.served .swpic');
     if (!(await pullLeft('.served .swpic'))) throw new Error('After it was taken back, the row could not be pulled again');
     await tap('.swb:nth-child(2)');
@@ -1124,8 +1115,8 @@ await step('the photo of a meal', async () => {
     await page.waitForSelector('#sheet [data-act=logsnap]', { timeout: 8000 });
     if (!(await page.locator('#fres [data-cell^="v:"] [data-act=ftake]').count())) throw new Error('The favourite is not in the log sheet');
     await sleep(700);
-    await shot('light-log-sheet-ai');
-    await whole('light log sheet with AI');
+    await shot('main-log-sheet-ai');
+    await whole('main log sheet with AI');
     await back();
     await page.click('#view button.mpic >> nth=0');
     await page.click('[data-act=photodel]');
@@ -1147,22 +1138,22 @@ await step('the photo of a meal', async () => {
     await again();
   }
 });
-await step('micronutrients', () => micronutrients('light'));
-await step('meals', () => mealsParts('light'));
-await step('progress', () => progressParts('light'));
-await step('train', () => trainParts('light'));
-await step('workout editor', () => workoutEditor('light'));
+await step('micronutrients', () => micronutrients('main'));
+await step('meals', () => mealsParts('main'));
+await step('progress', () => progressParts('main'));
+await step('train', () => trainParts('main'));
+await step('workout editor', () => workoutEditor('main'));
 
 // ---------- 6. Training session and rest timer ----------
 await step('session', async () => {
   await go('train');
   await page.click('#view [data-act=wkstart]');
   await sleep(1200);
-  await shot('light-session');
+  await shot('main-session');
   const kg = page.locator('.sbox input').first();
   if (await kg.count()) {
     await tap('.sbox input');
-    await shot('light-session-keyboard');
+    await shot('main-session-keyboard');
     await hideKeyboard();
   }
 });
@@ -1171,10 +1162,10 @@ await step('rest timer and the notification permission', async () => {
   // Ticking a set starts a rest. The first rest asks for notifications, so the phone can say when it ends while locked.
   await page.click('.sgo [data-act=tickset]');
   await sleep(1500);
-  await shot('light-rest-permission', true);
+  await shot('main-rest-permission', true);
   await back();
   await sleep(800);
-  await shot('light-rest-timer');
+  await shot('main-rest-timer');
 });
 
 // The rest and the reminders in Settings go to the phone in the same way (LocalNotifications, no exact alarm), and until 27
@@ -1235,7 +1226,7 @@ await step('technique video', async () => {
   const man = await page.waitForSelector('.manbox.on canvas', { timeout: 15000 }).then(() => true, () => false);
   note(`the 3D man on the page of an exercise: ${man ? 'moves' : 'two pictures'}`);
   await sleep(1200);
-  await shot('light-exercise');
+  await shot('main-exercise');
   await manSpeed('with the exercise open');
   await sleep(3000);
   await manSpeed('3 s later');
@@ -1244,12 +1235,12 @@ await step('technique video', async () => {
     const near = await page.click('.manzoom', { timeout: 5000 }).then(() => page.getAttribute('.manzoom', 'aria-label'), () => 'gone, he went back to his two pictures');
     note(`after a tap on the glass it says: ${near}`);
     await sleep(1200);
-    await shot('light-exercise-near');
+    await shot('main-exercise-near');
   }
   await page.click('[data-act=vplay] >> nth=0');
   await sleep(9000);
   note(`video frames: ${JSON.stringify(page.frames().map((f) => f.url()).filter((u) => u && u !== 'about:blank'))}`);
-  await shot('light-howto-video');
+  await shot('main-howto-video');
 });
 
 await step('no signal', async () => {
@@ -1267,7 +1258,7 @@ await step('no signal', async () => {
     note(`the video button without a signal: ${(await b.innerText()).trim().split('\n')[0]}`);
     await b.click();
     await page.waitForFunction(() => /offline/i.test(document.querySelector('#toastbox')?.textContent ?? ''), null, { timeout: 5000 });
-    await shot('light-no-signal');
+    await shot('main-no-signal');
     await go('today'); // closes the page of the exercise
     await go('train');
   } finally {
@@ -1289,19 +1280,19 @@ await step('back button', async () => {
   await sleep(700);
   await at('#meals', 'from a list of dishes');
   await at('#today', 'from Meals');
-  await shot('light-back-from-meals');
+  await shot('main-back-from-meals');
 });
 
 // ---------- 8. Settings: reminders permission, backup share sheet ----------
 await step('reminder permission', async () => {
   await go('settings?app');
   await tap('[data-act=remind][data-k=weigh]');
-  await shot('light-reminder-permission');
+  await shot('main-reminder-permission');
   await back();
   await sleep(800);
-  await shot('light-reminder-after');
+  await shot('main-reminder-after');
 });
-await step('the parts of Settings, and the way back out of them', () => settingsParts('light', true));
+await step('the parts of Settings, and the way back out of them', () => settingsParts('main', true));
 // The reason stands under the box it is about, above the keyboard, and what was typed is still in the box.
 await step('a number that cannot be', async () => {
   await go('settings?targets');
@@ -1309,7 +1300,7 @@ await step('a number that cannot be', async () => {
   await page.fill('[name=protein]', '900');
   await page.click('#view .savebtn');
   await sleep(1500);
-  await shot('light-error-keyboard');
+  await shot('main-error-keyboard');
   const r = await page.evaluate(() => {
     const e = document.querySelector('#berr'), b = e?.getBoundingClientRect(), v = visualViewport;
     return e && { said: e.textContent, top: Math.round(b.top), bottom: Math.round(b.bottom), screen: Math.round(v ? v.height : innerHeight), typed: document.querySelector('[name=protein]').value };
@@ -1328,33 +1319,40 @@ await step('backup share sheet', async () => {
   await b.scrollIntoViewIfNeeded();
   await b.click();
   await sleep(2500);
-  await shot('light-backup-share');
+  await shot('main-backup-share');
   await back();
 });
 
-// Last in light mode, so that the pictures of Today in the dark show the red card too.
-await step('over the target', () => overTheTarget('light'));
+// Last, so that no picture before it has the red card.
+await step('over the target', () => overTheTarget('main'));
 
-await seen('light tabs, session, settings');
+await seen('tabs, session, settings');
 
-// ---------- 9. Dark mode: switched while open, then a fresh start ----------
+// ---------- 9. The phone set to dark: the app must look the same ----------
+// The app has one look (31 December 2026). What it paints is read before and after the switch, with the app open.
 // On 10 December the Android 35 emulator froze at this switch, straight after the backup share sheet. Let it
-// settle first; the switch itself still happens with the app open, because that is what people do.
+// settle first.
+const painted = () => page.evaluate(() => JSON.stringify([document.documentElement, document.body, ...document.querySelectorAll('#view *, .tabs *')].slice(0, 400).map((e) => {
+  const c = getComputedStyle(e);
+  return [c.color, c.backgroundColor, c.backgroundImage, c.borderTopColor, c.colorScheme];
+})));
 await settle('before the dark mode switch');
-await step('dark live switch', async () => {
+await step('the phone set to dark changes nothing', async () => {
   await go('today');
+  await sleep(1500);
+  const was = await painted();
+  await shot('phone-light');
   await sh('cmd uimode night yes');
-  await sleep(2500);
-  await shot('dark-live-switch');
-  await metrics('dark live switch');
-});
-await step('light live switch and back', async () => {
-  await sh('cmd uimode night no');
-  await sleep(2500);
-  await metrics('light live switch');
-  await sh('cmd uimode night yes');
-  await sleep(2500);
-  await metrics('dark live switch again');
+  try {
+    await sleep(2500);
+    await settle('after the dark mode switch');
+    await shot('phone-dark');
+    await metrics('phone set to dark');
+    if ((await painted()) !== was) throw new Error('The app looks different when the phone is set to dark');
+  } finally {
+    await sh('cmd uimode night no');
+    await sleep(2500);
+  }
 });
 await settle('after the dark mode switches');
 // An update from the Play Store closes the app and puts a new one in its place: everything has to be there afterwards.
@@ -1375,28 +1373,12 @@ await step('before the update', async () => {
   await device.installApk('android/app/build/outputs/apk/debug/app-debug.apk');
   note(`installed again over ${JSON.stringify(before)}`);
 });
-await launch('dark-cold');
+await launch('updated');
 await step('an update of the app keeps everything', async () => {
   const now = await held();
   if (JSON.stringify(now) !== JSON.stringify(before)) throw new Error(`Before the update ${JSON.stringify(before)}, after it ${JSON.stringify(now)}`);
   if (!now.foods || !now.weights) throw new Error(`Nothing to compare: ${JSON.stringify(now)}`);
 });
-await metrics('dark cold start');
-for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
-  await step(`dark tab ${t}`, async () => {
-    await go(t);
-    await shot(`dark-${t}`);
-  });
-}
-await step('dark search keyboard', async () => {
-  await go('today');
-  await tap('[data-act=logslot]');
-  await tap('#fq');
-  await shot('dark-search-keyboard');
-  await hideKeyboard();
-  await back();
-});
-
 // ---------- 10. Held sideways ----------
 // Until 22 December the tab bar was too wide for a phone held sideways, and its first tab, Today, was off the screen.
 await step('held sideways', async () => {
@@ -1409,7 +1391,7 @@ await step('held sideways', async () => {
     await metrics('held sideways');
     for (const t of ['today', 'train', 'progress']) {
       await go(t);
-      await shot(`dark-sideways-${t}`);
+      await shot(`sideways-${t}`);
       const off = await page.evaluate(() =>
         [...document.querySelectorAll('.tabs a, .tabs .add, .gear')]
           .filter((e) => {
@@ -1427,7 +1409,7 @@ await step('held sideways', async () => {
     if (await page.evaluate(() => location.hash !== '#today')) throw new Error('the Today tab did not open');
     await page.click('[data-act=quickadd]');
     await sleep(900);
-    await shot('dark-sideways-add');
+    await shot('sideways-add');
     await back();
   } finally {
     await sh('settings put system user_rotation 0');
@@ -1436,7 +1418,7 @@ await step('held sideways', async () => {
   }
 });
 
-await seen('dark');
+await seen('after the update, sideways');
 }
 
 if (!main) {
@@ -1568,24 +1550,14 @@ await step('bigtext over the target', () => overTheTarget('bigtext'));
 await step('bigtext onboarding', async () => {
   await sh(`pm clear ${PKG}`);
   await launch('bigtext-fresh');
-  await shot('bigtext-welcome-1');
+  await shot('bigtext-welcome-0');
   await whole('bigtext welcome 0');
   await pastTheStartPage();
-  await sleep(900);
-  await shot('bigtext-welcome-1b');
-  await whole('bigtext welcome 1');
-  await page.click('[data-act=psex][data-k=m]');
-  for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);
-  await page.click('[data-act=wstep][data-k="2"]');
-  await sleep(900);
-  await shot('bigtext-welcome-2');
-  await whole('bigtext welcome 2');
-  await page.fill('input[name=goal]', '86');
-  await page.click('[data-act=pactivity][data-k="1.55"]');
-  await page.click('[data-act=wstep][data-k="3"]');
-  await sleep(900);
-  await shot('bigtext-welcome-3');
-  await whole('bigtext welcome 3');
+  await answerQuestions(page, {}, async (k) => {
+    await sleep(900);
+    await shot(`bigtext-welcome-${k}`);
+    await whole(`bigtext welcome ${k}`);
+  });
 });
 await sh('settings put system font_scale 1.0');
 }
