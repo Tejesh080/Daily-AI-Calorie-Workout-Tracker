@@ -85,4 +85,8 @@ describe('the workout on a narrow phone', () => {
     expect(css).toContain('.setw:not(.rests) .manbox.still:not(.hold) .manpics{left:calc(100px * min(var(--ts,1), 1.3))}');
     expect(css).toContain('.bigtext .setw:not(.rests) .manbox.still:not(.hold) .manpics{left:0}');
   });
+  it('has room for four done sets, so none is cut at the edge', () => {
+    expect(css).toContain('.stabs .seg button{flex:1 0 56px;min-height:56px;padding:2px 0}');
+    expect(css).toContain('@media(max-width:359px){.stabs{gap:4px}.stabs .x{width:48px;height:48px}.stabs .seg button{border-width:2px}}');
+  });
 });

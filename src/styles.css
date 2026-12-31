@@ -2272,12 +2272,14 @@ label.sbox{display:inline-flex;flex-direction:row;align-items:baseline;gap:8px;m
 .stabs{display:flex;align-items:center;gap:8px;margin-top:10px}
 .stabs .seg{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
 .stabs .seg::-webkit-scrollbar{display:none}
-.stabs .seg button{flex:1 0 62px;min-height:56px}
+.stabs .seg button{flex:1 0 56px;min-height:56px;padding:2px 0}
 .stabs b{display:flex;align-items:center;justify-content:center;gap:3px;font-weight:inherit;white-space:nowrap}
 .stabs small{display:block;margin-top:3px;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.2) / var(--ts,1));line-height:1;white-space:nowrap}
 .stabs b svg{flex:none;width:15px;height:15px;fill:none;stroke:var(--good);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .stabs button.just svg path{stroke-dasharray:26;animation:tickDraw 240ms var(--out)}
 .stabs .x{width:56px;height:56px}
+/* Four done sets stand whole on a narrow phone: cut at the edge, 62.5 read as 2.5. */
+@media(max-width:359px){.stabs{gap:4px}.stabs .x{width:48px;height:48px}.stabs .seg button{border-width:2px}}
 .smore{display:grid;gap:12px;margin-top:26px}
 .smore>.card{margin:0}
 .smore .sp1{margin:0}
