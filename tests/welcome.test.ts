@@ -395,6 +395,21 @@ describe('the shortest and narrowest phones (320 by 568)', () => {
     for (const sized of ['.wtable{', '.askt button{', '.askt.four{', '.askw{', '.ws .wscale .th-scale{', '.asks{', '.askc button{'])
       expect(part.split('\n').find((l) => l.startsWith(sized)), sized).toContain('var(--room)');
   });
+  it('keep the roti beside the number and the name of the dal above the words, where the table lost height', () => {
+    const rule = css.match(/\n\.wtable\{[^}]*\}/)![0];
+    expect(rule).toContain('--all:min(78vw,300px,calc(var(--room) * .36));--h:min(var(--all),max(106px,calc(var(--room) - 262px - 55vw)));--up:calc((var(--all) - var(--h)) * .6)');
+    expect(css).toContain('.wtable .khatti-dal{--d:calc(var(--h) * .72 + var(--up) * .2);left:-2%;top:calc(12% - var(--up) * .2)}');
+    expect(css).toContain('.wtable .roti{--d:calc((var(--h) + var(--up)) * .66);right:-2%;top:calc(-12% - var(--up))}');
+    for (const w of [320, 340, 360, 384, 412])
+      for (let room = 540; room < 900; room += 10) {
+        const all = Math.min(0.78 * w, 300, 0.36 * room),
+          h = Math.min(all, Math.max(106, room - 262 - 0.55 * w)),
+          up = (all - h) * 0.6;
+        // “254” ends at 188 px on a phone of 320, at 219 px on one of 412. With more room the plate stands lower, under the number's foot.
+        if (room < 600) expect(w - 16 + 0.02 * (w - 32) - (h + up) * 0.66 * 0.97, `${w} by ${room}`).toBeGreaterThan(80 + 0.337 * w);
+        expect(0.12 * h - 0.2 * up + 0.97 * (0.72 * h + 0.2 * up) + 22, `${w} by ${room}`).toBeLessThan(h + 10 + 14); // the margin under the table, and the air over the words
+      }
+  });
   it('keep each dish above its name: in a low tile the bowl lay under “Veg”', () => {
     const [part, up, share, less] = css
       .match(/\.askt\.four img\{top:min\(4%,calc\(var\(--tile\) \* ([\d.]+) - (\d+)px\)\);.*?,calc\(var\(--tile\) \* ([\d.]+) - (\d+)px\)\)\}/)!
