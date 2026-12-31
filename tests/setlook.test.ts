@@ -158,11 +158,23 @@ describe('a set that was just ticked', () => {
 });
 
 // On a phone 568 px high “Set 1 done” lay over the wheel and hid the tabs of the sets as the workout opened (31 December 2026).
+/** What stands in the media block that begins so, among the rules for a workout. */
+const block = (start: string) => {
+  const at = css.indexOf(`${start}\nhtml:not(.bigtext) .setw`);
+  return at < 0 ? '' : css.slice(at, css.indexOf('\n}', at));
+};
 describe('a workout on a short phone', () => {
   it('leaves the coach out and keeps “How to” in the row of small pictures', () => {
-    const short = css.slice(css.indexOf('@media(max-height:620px){\nhtml:not(.bigtext) .setw'));
-    expect(short.slice(0, short.indexOf('\n}'))).toContain('html:not(.bigtext) .setw .manbox{display:none}');
-    expect(short).toContain('.setw .exstage .show{position:absolute;left:auto;right:0;bottom:calc(100% + 5px);visibility:visible}');
-    expect(short).toContain('.setw:not(.send)>.tlstrip{margin-right:calc(96px * var(--ts,1))}');
+    expect(block('@media(max-height:620px){')).toContain('html:not(.bigtext) .setw .manbox{display:none}');
+    expect(block('@media(max-width:359px),(max-height:620px){')).toContain('.setw .exstage .show{position:absolute;left:auto;right:0;bottom:calc(100% + 5px);visibility:visible}');
+    expect(block('@media(max-width:359px),(max-height:620px){')).toContain('.setw:not(.send)>.tlstrip{margin-right:calc(96px * var(--ts,1))}');
+  });
+});
+
+// At 320 px “How to” lay over the coach in a plank, and the two still pictures stood against the right edge to keep clear of it (31 December 2026).
+describe('the coach of a narrow phone', () => {
+  it('has the stage to himself: the still pictures stand in the middle again', () => {
+    expect(block('@media(max-width:359px),(max-height:620px){')).toContain('html:not(.bigtext) .setw .manbox.still:not(.hold) .manpics{left:0}');
+    expect(css).toContain('@media(max-width:359px) and (min-height:701px){html:not(.bigtext) .setw .exstage .show{bottom:calc(100% + 9px)}}');
   });
 });

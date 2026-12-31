@@ -2329,18 +2329,24 @@ body.kbd .sgo,body.kbd .tngo{position:static}
 .bigtext .exstage .show{position:relative;bottom:auto;margin:4px 0}
 .bigtext .rests .srest{position:relative;width:100%;padding:8px 0 4px}
 .bigtext .rests .exstage .manbox,.bigtext .rests .exstage .show{display:none}
-/* A phone 620 px high or less: the button lay over the wheel and the sets. The coach is left out (the small pictures show the exercise), “How to” stands
-   at the end of their row and a rest takes one row. With large text the page scrolls as before. */
-@media(max-height:620px){
+/* A narrow phone or a short one: “How to” stands at the end of the row of small pictures. Under the coach it lay over him on a lying exercise at 320 px,
+   and the two still pictures stood off the middle to make way for it. With large text it has a row of its own, as before. */
+@media(max-width:359px),(max-height:620px){
 html:not(.bigtext) .setw:not(.send)>.tlstrip{margin-right:calc(96px * var(--ts,1))}
 html:not(.bigtext) .setw .exstage .show{position:absolute;left:auto;right:0;bottom:calc(100% + 5px);visibility:visible}
 html:not(.bigtext) .setw.noman .exstage{margin:0}
+html:not(.bigtext) .setw .manbox.still:not(.hold) .manpics{left:0}
+}
+/* The small pictures are larger on a high screen. */
+@media(max-width:359px) and (min-height:701px){html:not(.bigtext) .setw .exstage .show{bottom:calc(100% + 9px)}}
+/* A phone 620 px high or less: the button lay over the wheel and the sets. The coach is left out (the small pictures show the exercise) and a rest
+   takes one row. With large text the page scrolls as before. */
+@media(max-height:620px){
 html:not(.bigtext) .setw .manbox{display:none}
 html:not(.bigtext) .setw.rests .srest{position:relative;width:100%}
 html:not(.bigtext) .setw .srin{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
-html:not(.bigtext) .setw .srin>.srbar{order:1;flex-basis:100%}
+html:not(.bigtext) .setw .srin>.srbar{order:1;flex-basis:100%;height:4px;margin-top:2px}
 html:not(.bigtext) .setw .srin>.row,html:not(.bigtext) .setw .srin>.ghost{margin:0 0 0 auto}
-html:not(.bigtext) .setw .srin>.srbar{height:4px;margin-top:2px}
 html:not(.bigtext) .setw .turn,html:not(.bigtext) .setw .stabs{margin-top:4px}
 }
 
