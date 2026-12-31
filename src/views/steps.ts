@@ -4,7 +4,7 @@ import { dayLog, peekDay } from '../logic';
 import { flashLater } from '../motion';
 import { haptic, isNative, onIos } from '../native';
 import { STEP_GOAL_HELP, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
-import { DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
+import { $, DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
 import { letters, pills } from './pills';
 import { shoe, tube } from './things';
 import { numEms } from './todaybits';
@@ -69,6 +69,23 @@ forms({
   stepsave(f) {
     const raw = String(new FormData(f).get('n') || '').trim();
     const d = date || today();
+    // Save stands at the foot of the sheet, under the goal as well: a goal typed there is saved with it, and if the count
+    // is as it was, the goal is all that changes.
+    const box = $<HTMLInputElement>('#sheet [name="goal"]'),
+      goal = box?.value && box.value !== box.defaultValue ? parseStepGoal(box.value) : undefined;
+    if (goal === null) return refuse(STEP_GOAL_HELP, '#sheet [name="goal"]');
+    if (goal) {
+      S.prefs.stepGoal = goal;
+      const n = stepsOf(peekDay(d));
+      if (raw.replace(/[\s,]/g, '') === String(n ?? '')) {
+        save();
+        closeSheet();
+        render(true);
+        haptic('success');
+        toast(`Goal set to ${fmt(goal)} steps a day`);
+        return;
+      }
+    }
     if (!raw) {
       clearSteps(peekDay(d));
     } else {
