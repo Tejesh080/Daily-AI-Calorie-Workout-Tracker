@@ -95,7 +95,7 @@ function field(d: Draft, k: NKey) {
 }
 
 /** Portions of the food this entry came from, when the app still knows it (recent foods, your foods, the database). */
-function portionsOf(fid: number | string | null) {
+export function portionsOf(fid: number | string | null) {
   if (fid == null) return [];
   const f = S.recent.find((x) => x.id === fid) ?? S.myFoods.find((x) => x.id === fid) ?? getFood(fid);
   return f?.portions ?? [];

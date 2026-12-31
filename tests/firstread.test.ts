@@ -73,7 +73,7 @@ describe('numbers beside each other add up', () => {
     [82.7, 82.6, 82.5, 82.4, 82.4, 82.3, 82.3].forEach((kg, i) => (app.S.weights[addDays(T, i - 6)] = kg));
     const h = read(today.habits(T));
     expect(h).toContain('82.3 kg');
-    expect(h).toContain('6.3 kg to goal');
+    expect(h).toContain('6.3 kg to go');
   });
   it('says the ringed weight is an average, since no weigh-in had it', () => {
     for (let i = 0; i < 30; i++) app.S.weights[addDays(T, -i)] = +(82.3 + 0.06 * i).toFixed(1);

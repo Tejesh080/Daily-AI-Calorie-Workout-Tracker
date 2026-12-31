@@ -5,7 +5,7 @@ Design: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`. Branch `featur
 **Done means, for every part:** every function of the old screen is still there; it was looked at at 320, 360 and 412 px, at 200% text, with less motion; `npm run lint`, `npm test` and `npm run build` pass; the rule files and tests that described the old look say what counts now.
 
 - [x] **1. The foundation.** `src/fonts/text.woff2` (Mona Sans, `scripts/build_fonts.py`), `src/rooms/*.webp` and `src/rooms.css` (`scripts/rooms.mjs`), `src/room.ts` (`toRoom(name)`: which room is shown, one melts into the next), tokens and materials in `src/styles.css` (glass, titanium, plate, liquid), header, bar, buttons, switches, sheets, messages. Tests: `rooms`, `theme`, `type`, `glass`, `oldphones`, `design`.
-- [ ] **2. Today.** What is left as the largest thing, the thick meter, three meters, the meals as plates, water, steps and weight as things. The week, the food log, vitamins and minerals, swiping and favourites stay.
+- [x] **2. Today.** What is left as the largest thing, the thick meter, three meters, the meals as plates, water, steps and weight as things. The week, the food log, vitamins and minerals, swiping and favourites stay.
 - [ ] **3. Add food.** The thali, the field to type or say it, foods as tiles; search, photo, barcode, label, home recipe; Edit food; the check screen of the AI.
 - [ ] **4. Meals.** The large dish to look through, its neighbours below, lists, saved meals, an opened dish. Dishes without the marble table.
 - [ ] **5. Train.** The athlete in the room with a shadow, the list of the workout, the wheel for the weight, sets, rest, the page of an exercise, plans, history.

@@ -86,16 +86,23 @@ describe('what Chrome 80 draws differently without a word', () => {
       expect(value(s, 'padding-top'), s).toEqual([room]);
     }
   });
-  it('the calories left fit beside the ring before Chrome 105, which brought cqi: the last digit was cut at 320 px with large text', () => {
-    const size = value('.hero .big,.wrh .big', 'font-size').at(-1)!; // the welcome's daily target stands beside the same ring
+  it('the calories left fit beside their words before Chrome 105, which brought cqi: the last digit was cut at 320 px with large text', () => {
     /** The size in px for a page this wide, at this text size, for this number. */
-    const at = (vw: number, ts: number, n: string) =>
-      runInNewContext(size.replace(/^calc/, '').replace(/var\(--fs-hero\)/g, '60').replace(/var\(--ts,1\)/g, `${ts}`).replace(/var\(--w,2\.74\)/g, `${numEms(n)}`).replace(/([\d.]+)vw/g, (_, x) => `${(+x * vw) / 100}`).replace(/(\d)px/g, '$1'), { min: Math.min }) as number;
-    for (const [vw, ts, n] of [[320, 1, '1,470'], [320, 1.5, '1,470'], [320, 2, '12,470'], [360, 2, '1,470'], [360, 1, '12,470']] as [number, number, string][]) {
-      const room = vw - 32 - 38 - 14 - 108 * Math.min(ts, 1.15); // the page, the card, the space and the ring
-      expect(at(vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(room + 0.5);
+    const at = (sel: string, vw: number, ts: number, n: string, side = '0px') => {
+      const vars: Record<string, string> = { '--fs-hero': '60px', '--fs-day': `${Math.min(124, Math.max(76, 0.254 * vw))}px`, '--ts': `${ts}`, '--w': `${numEms(n)}`, '--side': side };
+      const size = value(sel, 'font-size').at(-1)!.replace(/^calc/, '').replace(/var\((--[\w-]+)(?:,[\d.]+)?\)/g, (_, k) => vars[k]);
+      return runInNewContext(size.replace(/([\d.]+)vw/g, (_, x) => `${(+x * vw) / 100}`).replace(/(\d)px/g, '$1'), { min: Math.min }) as number;
+    };
+    const pages: [number, number, string][] = [[320, 1, '1,470'], [320, 1.5, '1,470'], [320, 2, '12,470'], [360, 2, '1,470'], [360, 1, '12,470']]; // prettier-ignore
+    for (const [vw, ts, n] of pages) {
+      // Today: "calories left" stands beside the number, 4.55 times its own size, and goes under it at large text.
+      const words = ts >= 1.3 ? 0 : 20 * 4.55;
+      expect(at('.htop .big', vw, ts, n, `${words}px`) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 32 - words + 0.5);
+      // The daily target of the welcome stands beside its ring: the page, the card, the space and the ring.
+      expect(at('.wrh .big', vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 32 - 38 - 14 - 108 * Math.min(ts, 1.15) + 0.5);
     }
-    expect(at(448, 1, '1,470')).toBe(60);
+    expect(at('.wrh .big', 448, 1, '1,470')).toBe(60);
+    expect(at('.htop .big', 412, 1, '1,470', '91px')).toBeCloseTo(104.6, 0); // as large as on the drawing the owner said yes to
   });
   it('nothing counts on a space that may not be there: the letters of the week slipped under the bars', () => {
     expect(value('.ntaxis', 'margin-top')).toEqual([]);
@@ -109,7 +116,7 @@ describe('what Chrome 80 draws differently without a word', () => {
     const one = all.flatMap((r) => r.sel.split(',').map((sel) => ({ ...r, sel: sel.trim() })));
     const said = (r: Rule, prop: string) => r.decls.filter(([p]) => p === prop).map(([, v]) => v).at(-1);
     const grids = one.filter((r) => !r.at.length && said(r, 'display') === 'grid' && said(r, 'place-items') !== 'center' && /^\.[\w-]+$/.test(r.sel) && onButtons.has(r.sel.slice(1))).map((r) => r.sel);
-    expect(grids).toEqual(expect.arrayContaining(['.htop', '.nmac', '.lift', '.ri', '.exb']));
+    expect(grids).toEqual(expect.arrayContaining(['.lift', '.ri', '.exb']));
     const instead = one.filter((r) => r.at.join() === '@supports not selector(a)');
     for (const g of new Set(grids)) expect(instead.filter((r) => r.sel === g).map((r) => said(r, 'display')).join(''), g).toMatch(/^(?:flex|block)$/);
   });

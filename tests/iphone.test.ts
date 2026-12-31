@@ -62,9 +62,9 @@ describe('an iPhone with an older iOS', () => {
     const back = [...files, 'supabase/functions/ai-food/sanitize.ts'].filter((f) => /\(\?<[=!]/.test(readFileSync(f, 'utf8')));
     expect(back).toEqual([]);
   });
-  it('keeps the calories and the ring in their card', () => {
-    // The rows were stretched to a height measured before the ring had its size: the number stood over the card below.
-    expect(css).toMatch(/\n\.htop\{[^}]*display:grid[^}]*align-content:start/);
+  it('keeps the calories in their place: a button that is a grid was stretched there to a height measured too early', () => {
+    // The number stood over the card below. Lines under each other need no grid.
+    expect(css).toMatch(/\n\.htop\{[^}]*display:block/);
   });
   it('draws the boxes to type in as the app does: a date box had a width of its own there, the search box no magnifier and a blue ring', () => {
     // Only in Safari (see "keeps a name on one line"): on Android a date box keeps the arrow the phone draws in it.

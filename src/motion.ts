@@ -191,18 +191,25 @@ export function flyIn(sheet: HTMLElement | null): boolean {
   return true;
 }
 
-/** Where a button of a segmented switch lies in it. */
+/** Groups of buttons with one that is chosen: glass lies on it. A switch of two or three, the days of the week, the four meals. */
+const GROUPS = '.seg,.wk,.mealp';
+/** Whether a button of a group is the chosen one: it is pressed, or what it opens is open. */
+const chosen = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-expanded') === 'true';
+/** Where a button of a group lies in it. */
 const placeIn = (b: HTMLElement, seg: Element) => {
   const r = b.getBoundingClientRect(),
     o = seg.getBoundingClientRect();
   return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
 };
-/** The glass of a segmented switch slides from the answer that was chosen to the one that is now, as one thing. Buttons in two rows, or an old browser: it fades. */
-function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn>) {
-  const seg = on.closest<HTMLElement>('.seg');
+/**
+ * The glass glides from what was chosen to what is now, as one thing. Where nothing was, it is put down on it. Buttons in two rows, or an old
+ * browser: it fades.
+ */
+function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn> | null) {
+  const seg = on.closest<HTMLElement>(GROUPS);
   if (!seg || typeof on.animate !== 'function') return;
   const to = placeIn(on, seg);
-  if (!to.w || !from.w || Math.abs(to.y - from.y) > 2 || Math.abs(to.x - from.x) < 2) return;
+  if (!to.w || (from && (!from.w || Math.abs(to.y - from.y) > 2 || Math.abs(to.x - from.x) < 2))) return;
   const pill = document.createElement('i');
   pill.className = 'sgl';
   Object.assign(pill.style, { left: `${to.x}px`, top: `${to.y}px`, width: `${to.w}px`, height: `${to.h}px`, borderRadius: getComputedStyle(on).borderRadius });
@@ -217,25 +224,26 @@ function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn>) {
     void seg.offsetWidth;
     seg.classList.remove('still');
   };
-  const move = pill.animate([{ transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})` }, { transform: 'none' }], { duration: MAX_MS, easing: 'cubic-bezier(.3,.9,.25,1)' });
+  const start = from ? { transform: `translateX(${from.x - to.x}px) scaleX(${from.w / to.w})` } : { opacity: 0, transform: 'translateY(-6px) scale(1.16)' };
+  const move = pill.animate([start, { opacity: 1, transform: 'none' }], { duration: MAX_MS, easing: 'cubic-bezier(.3,.9,.25,1)' });
   move.onfinish = move.oncancel = done;
   setTimeout(done, MAX_MS + 80); // a tab in the background never tells
 }
 
 /**
- * Switches and segmented buttons are drawn again in their new state, so their CSS transition would never run. Call
+ * Switches and groups of buttons are drawn again in their new state, so their CSS transition would never run. Call
  * before the tap's action: it notes which of the group were on, and returns a function to call after the action. That
  * gives the new elements their old look for one frame (classes wason and wasoff, with no transition), then takes it
- * off, so the knob slides as the stylesheet says; the glass of a segmented switch slides over (slidePill()). Null for
+ * off, so the knob slides as the stylesheet says; the glass of a group glides over (slidePill()). Null for
  * anything else, or with reduced motion.
  */
 export function glideFrom(el: HTMLElement): (() => void) | null {
   if (typeof document === 'undefined' || reduced() || !el.dataset.act) return null;
-  const seg = el.closest('.seg');
+  const seg = el.closest(GROUPS);
   if (!seg && !el.classList.contains('switch')) return null;
   const act = el.dataset.act;
-  const group = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>(`[data-act="${CSS.escape(act)}"]`)].filter((b) => (seg ? b.closest('.seg') : b.classList.contains('switch')));
-  const pressed = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true';
+  const group = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>(`[data-act="${CSS.escape(act)}"]`)].filter((b) => (seg ? b.closest(GROUPS) : b.classList.contains('switch')));
+  const pressed = chosen;
   const keyOf = (b: HTMLElement) => b.dataset.k ?? '';
   const were = group(seg ?? document),
     was = new Map(were.map((b) => [keyOf(b), pressed(b)])),
@@ -244,8 +252,8 @@ export function glideFrom(el: HTMLElement): (() => void) | null {
   return () => {
     const now = group(document).filter((b) => was.has(keyOf(b)) && was.get(keyOf(b)) !== pressed(b));
     if (!now.length) return;
-    const on = from && now.find(pressed);
-    if (on) slidePill(on, from);
+    const on = seg && now.find(pressed);
+    if (on) slidePill(on, from || null);
     for (const b of now) b.classList.add(was.get(keyOf(b)) ? 'wason' : 'wasoff');
     void now[0].offsetWidth; // paint the old look before it goes
     const off = () => now.forEach((b) => b.classList.remove('wason', 'wasoff'));

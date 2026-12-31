@@ -52,8 +52,22 @@ it('never shows meat, fish or egg for a veg food, nor a veg dish for a meal that
 });
 it('has a small picture of every dish that has a large one, and none that is heavy', () => {
   for (const f of readdirSync('src/dishes').filter((x) => x !== '.gitkeep')) expect(existsSync(`src/foodpics/${f}`), f).toBe(true);
+  let all = 0;
   for (const f of readdirSync('src/foodpics')) {
     expect(f).toMatch(/^[a-z0-9-]+\.webp$/);
-    expect(statSync(`src/foodpics/${f}`).size, f).toBeLessThan(15_000);
+    const size = statSync(`src/foodpics/${f}`).size;
+    expect(size, f).toBeLessThan(17_000); // the see-through ground of a cut-out takes a few KB more (31 December 2026)
+    all += size;
   }
+  expect(all).toBeLessThan(2.5e6);
+});
+it('is the food alone, without a ground, so it can lie on any wall (31 December 2026)', () => {
+  // The first 30 bytes of a WebP say whether it has see-through parts: a VP8X head with the alpha flag.
+  for (const dir of ['src/dishes', 'src/foodpics'])
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.webp'))) {
+      const b = readFileSync(`${dir}/${f}`);
+      expect(b.toString('latin1', 12, 16), f).toBe('VP8X');
+      expect(b[20] & 0x10, f).toBe(0x10);
+      expect(b.readUIntLE(24, 3), f).toBe(b.readUIntLE(27, 3)); // a square, so all plates have one size
+    }
 });

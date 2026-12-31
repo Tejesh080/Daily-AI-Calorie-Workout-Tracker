@@ -16,7 +16,7 @@ const T = '2026-12-23',
 const eat = (kcal: number): Entry => ({ id: `e${kcal}`, slot: 'l', name: 'x', fid: null, g: null, v: NKEYS.map((k) => (k === 'kcal' ? kcal : 0)), t: 0 });
 const day = (kcal: number, d = T) => void (app.S.days[d] = { e: [eat(kcal)] });
 const hero = (d = T) => today.heroHtml(d, d === T);
-const cls = (h: string) => h.match(/<section class="(card hero[^"]*)"/)![1];
+const cls = (h: string) => h.match(/<section class="(hero[^"]*)"/)![1];
 const css = readFileSync('src/styles.css', 'utf8');
 
 /** The card on the page, as drawn last: one object until the page is drawn again. */
@@ -28,7 +28,7 @@ page.doc.querySelector = (q: string) => {
   const html = view.innerHTML;
   if (drawn.html !== html) {
     if (drawn.card) (drawn.card as unknown as { isConnected: boolean }).isConnected = false;
-    drawn = { html, card: /<section class="card hero over cross"/.test(html) ? Object.assign({}, find('header')) as El : null };
+    drawn = { html, card: /<section class="hero over cross"/.test(html) ? Object.assign({}, find('header')) as El : null };
     if (drawn.card) {
       const on = new Set(['cross']);
       Object.assign(drawn.card, { isConnected: true, on, classList: { add: (c: string) => on.add(c), remove: (...c: string[]) => c.forEach((x) => on.delete(x)), contains: (c: string) => on.has(c) } });
@@ -74,33 +74,31 @@ afterEach(() => {
 });
 
 describe('over the target', () => {
-  it('the ring is red, and the number stays white: a red number is 2 to 1 on some walls (31 December 2026)', () => {
+  it('the liquid is red, and the number stays white: a red number is 2 to 1 on some walls (31 December 2026)', () => {
     day(1900);
-    expect(cls(hero())).toBe('card hero');
-    expect(hero()).not.toContain('class="o"');
+    expect(cls(hero())).toBe('hero');
+    expect(hero()).toContain('<i class="eat" data-tw="kct"');
     day(2420);
     const h = hero();
     expect(cls(h)).toContain('over');
-    expect(h).toContain('class="e over"');
-    expect(css).toMatch(/\.cring \.e\.over\{stroke:var\(--over\)/);
+    expect(h).toContain('<i class="over" data-tw="kct"');
+    expect(h).not.toContain('class="eat"');
     expect(css).not.toMatch(/\.hero\.over/);
   });
-  it('the ring starts a second lap for what is over it', async () => {
-    const { calArcs, CAL_C } = await import('../src/views/todaybits');
-    expect(calArcs(1900, 2000).more).toBe(CAL_C.toFixed(2)); // none
-    expect(calArcs(2400, 2000).more).toBe((CAL_C * 0.8).toFixed(2)); // a fifth of the way round
-    expect(calArcs(2003, 2000).more).toBe((CAL_C * (47 / 48)).toFixed(2)); // one tick at least, or it would say nothing
-    expect(calArcs(5000, 2000).more).toBe('0.00'); // no more than a full lap
-    // It grows from where it was, as every ring does, and is not there on a day within the target.
-    day(2400);
-    expect(hero()).toMatch(/<circle class="o"[^>]*data-tw="ro" style="stroke-dashoffset:[\d.]+"/);
-    expect(css).toMatch(/\.cring \.l,\.cring \.e,\.cring \.o\{transition:stroke-dashoffset 300ms/);
+  it('a line in the liquid says where the target was, so 50 over does not look like 1,500 over', () => {
+    const mark = () => hero().match(/<u style="left:([\d.]+)%"><\/u>/)?.[1];
     day(1900);
-    expect(hero()).not.toContain('class="o"');
+    expect(mark()).toBeUndefined(); // none within the target
+    day(2000);
+    expect(mark()).toBeUndefined();
+    day(2400);
+    expect(mark()).toBe('83.3'); // the tube is all that was eaten, 2,000 of 2,400
+    day(5000);
+    expect(mark()).toBe('40.0');
   });
   it('another day that went over is red as well, and nothing plays', () => {
     day(2600, Y);
-    expect(cls(hero(Y))).toBe('card hero over');
+    expect(cls(hero(Y))).toBe('hero over');
   });
 });
 
@@ -114,32 +112,35 @@ describe('the moment the day goes over its target', () => {
   it('counts down from what was left, then turns red', () => {
     crosses();
     const h = view.innerHTML;
-    expect(cls(h)).toBe('card hero over cross');
+    expect(cls(h)).toBe('hero over cross');
     const was = h.match(/<span class="hnum num hwas" aria-hidden="true">([\s\S]*?)<\/small><\/span>/)![1];
     expect([...was.matchAll(/data-d="(\d)"/g)].map((m) => m[1]).join('')).toBe('209');
-    expect(was).toContain(' kcal left');
-    expect(h).toMatch(/<span class="c hwas"><b class="num">1,791<\/b>/);
-    expect(h).toContain('<span class="sr">535</span><small> kcal over</small>'); // a screen reader hears what is true at once
+    expect(was).toContain(' calories <br>left');
+    expect(h).toContain('<span class="hwas" aria-hidden="true">1,791 eaten</span>');
+    // The liquid of before starts where it stood: the red one runs over it.
+    expect(h).toContain('--e0:0.895');
+    expect(h).toContain('<i class="eat s"></i>');
+    expect(h).toContain('<span class="sr">535</span><small> calories <br>over</small>'); // a screen reader hears what is true at once
     expect(playing()).toBe(true);
   });
   it('plays once, and leaves the red card behind', () => {
     crosses();
     vi.advanceTimersByTime(CROSS_MS + 100);
     app.render(true);
-    expect(cls(view.innerHTML)).toBe('card hero over');
+    expect(cls(view.innerHTML)).toBe('hero over');
     day(2700);
     app.render(true);
-    expect(cls(view.innerHTML)).toBe('card hero over');
+    expect(cls(view.innerHTML)).toBe('hero over');
   });
   it('goes on where it was when the page is drawn again meanwhile', () => {
     crosses();
     vi.advanceTimersByTime(300);
     app.render(true);
-    expect(cls(view.innerHTML)).toBe('card hero over cross go');
+    expect(cls(view.innerHTML)).toBe('hero over cross go');
     expect(view.innerHTML).toContain('--t:-300ms');
     vi.advanceTimersByTime(CROSS_MS);
     app.render(true);
-    expect(cls(view.innerHTML)).toBe('card hero over');
+    expect(cls(view.innerHTML)).toBe('hero over');
   });
   it('waits while a sheet lies over the card, and until that sheet is out of the way', () => {
     day(1791);
@@ -166,26 +167,26 @@ describe('the moment the day goes over its target', () => {
     vi.setSystemTime(new Date(2026, 11, 24, 13));
     day(2535, '2026-12-24');
     app.render(true);
-    expect(cls(view.innerHTML)).toBe('card hero over');
+    expect(cls(view.innerHTML)).toBe('hero over');
     day(500, Y);
     hero(Y);
     day(2600, Y);
-    expect(cls(hero(Y))).toBe('card hero over');
+    expect(cls(hero(Y))).toBe('hero over');
   });
   it('plays again after the food was taken back and logged once more', () => {
     crosses();
     vi.advanceTimersByTime(CROSS_MS + 100);
     day(1791);
     app.render(true);
-    expect(cls(view.innerHTML)).toBe('card hero');
+    expect(cls(view.innerHTML)).toBe('hero');
     day(2535);
     app.render(true);
-    expect(cls(view.innerHTML)).toBe('card hero over cross');
+    expect(cls(view.innerHTML)).toBe('hero over cross');
   });
   it('is left out where the phone asks for less motion', () => {
     motion = false;
     crosses();
-    expect(cls(view.innerHTML)).toBe('card hero over');
+    expect(cls(view.innerHTML)).toBe('hero over');
   });
   it('plays at once in a browser that cannot say what is in view', () => {
     vi.stubGlobal('IntersectionObserver', undefined);

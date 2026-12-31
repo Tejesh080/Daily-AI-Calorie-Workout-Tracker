@@ -27,19 +27,22 @@ describe('font sizes that follow the screen', () => {
 });
 
 describe('the calories left', () => {
-  it('are only as big as the room beside the ring, so the last digit is never cut', () => {
+  it('are only as big as the room beside their words, so the last digit is never cut', () => {
     expect(rule('.hero .hl')).toContain('container-type:inline-size');
-    expect(css).toMatch(/@supports \(width:1cqi\)\{\.hero \.big,\.wrh \.big\{font-size:calc\(min\(var\(--fs-hero\), 100cqi \/ var\(--w,2\.74\)\) \/ var\(--ts,1\)\)\}\}/);
+    expect(css).toContain('@supports (width:1cqi){.htop .big{font-size:calc(min(var(--fs-day), (100cqi - var(--side)) / var(--w,2.74)) / var(--ts,1))}}');
     // How wide it is comes with the number (numEms()): "470", "1,470" and "12,470" each get the size that fits.
-    // Today's, another day's, and the one that counts down as today goes over its target.
-    expect(src('views/today.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(3);
-    expect(src('views/today.ts').match(/class="big"/g)).toHaveLength(3);
-    // The daily target of the welcome stands beside the same ring, and the one in use on its slab in Settings.
+    // The day's, and the one that counts down as today goes over its target.
+    expect(src('views/today.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2);
+    expect(src('views/today.ts').match(/class="big"/g)).toHaveLength(2);
+    // The daily target of the welcome stands beside its ring, and the one in use on its slab in Settings.
     expect(rule('.wrh .hl')).toContain('container-type:inline-size');
+    expect(css).toContain('@supports (width:1cqi){.wrh .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}');
     expect(src('views/settings.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2);
   });
-  it('get a row for "Calories" and one for "Food log" at the two largest text sizes', () => {
-    expect(rule('.hugetext .htop')).toContain('grid-template-areas:"lab lab" "hl ring" "go go"');
+  it('have the whole width at large text, with their words under them and "Food log" above', () => {
+    expect(css).toContain('.bigtext .htop{--side:0px}');
+    expect(rule('.bigtext .htop .hnum')).toContain('flex-direction:column');
+    expect(rule('.bigtext .hgo')).toContain('position:static');
   });
 });
 
@@ -79,21 +82,23 @@ describe('a name with something beside it', () => {
 });
 
 describe('the macro columns at the largest text', () => {
-  it('stand one under the other, each dial with its words beside it, so that Protein never breaks in two', () => {
-    expect(rule('.hugetext .nmac')).toContain('grid-template-columns:minmax(0,1fr)');
-    expect(rule('.hugetext .mc')).toContain('grid-template-columns:auto minmax(0,1fr)');
+  it('stand one under the other, each tube with its words under it, so that Protein never breaks in two', () => {
+    expect(rule('.hugetext .nmac')).toContain('flex-direction:column');
+    expect(rule('.hugetext .mtra span')).toContain('flex-basis:auto'); // "43 of 125 g" has a line to itself again
+    expect(rule('.hugetext .mc')).toContain('grid-template-columns:auto minmax(0,1fr)'); // and the dials of an opened dish
   });
 });
 
-describe('a meal of the diary', () => {
-  it('lets its calories drop under the name when both do not fit, without breaking the word', () => {
-    expect(rule('.dmt')).toContain('flex-wrap:wrap');
-    expect(rule('.dmn')).toContain('overflow-wrap:normal');
-    expect(rule('.dmk')).toContain('margin-left:auto');
+describe('the four meals and what was eaten', () => {
+  it('keep a name in one piece: "Breakfast" broke before its last letter at 320 px, and stand two and two at large text', () => {
+    expect(rule('.pln')).toContain('white-space:nowrap');
+    expect(rule('.pln')).toMatch(/font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), [\d.]+vw\) \/ var\(--ts,1\)\)/);
+    expect(rule('.mealp')).toContain('grid-template-columns:repeat(4,minmax(0,1fr))');
+    expect(rule('.bigtext .mealp')).toContain('grid-template-columns:repeat(2,minmax(0,1fr))');
+    expect(rule('.bigtext .pln')).toContain('font-size:var(--fs-note)');
   });
-  it('keeps what is under it in line with its name, and gives it the whole width at the largest text', () => {
-    expect(rule('.diary .mfoods')).toContain('padding-left:36px');
-    expect(css).toContain('.hugetext .diary .mfoods{padding-left:0}');
+  it('give a name the room of the picture at large text, never that of the person’s own photo', () => {
+    for (const t of ['.tight', '.bigtext']) expect(rule(`${t} .served .ofrow`), t).toBe('display:none');
   });
 });
 
@@ -116,9 +121,9 @@ describe('a food in the search and quick lists', () => {
 });
 
 describe('the line under the calories', () => {
-  it('is made smaller where "2,100 kcal" does not fit beside the ring (it broke as "2,100 kc / al target")', () => {
-    expect(rule('.hero .hl>small')).toContain('font-size:var(--fs-note)'); // for a browser that does not know cqi
-    expect(css).toContain('@supports (width:1cqi){.hero .hl>small{font-size:calc(min(var(--fs-note) * var(--ts,1), 19cqi) / var(--ts,1))}}');
+  it('puts what was eaten and the target on two lines where one is too narrow for both, and breaks neither', () => {
+    expect(rule('.hends')).toContain('flex-wrap:wrap');
+    expect(rule('.hends>span')).toContain('white-space:nowrap');
   });
 });
 
@@ -345,8 +350,7 @@ describe('a number and its unit', () => {
   });
   it('and in the sentences around the targets', () => {
     // "under your 2,100 / kcal target", "a good pace. 1 / kg a week", "1 large mug (250 ml) 250 / g"
-    expect(src('views/today.ts')).toContain('your ${fmt(T.kcal)}&nbsp;kcal target');
-    expect(src('views/today.ts')).toContain('withUnits(`${+toGo.toFixed(1)} kg to\\u00a0goal`)');
+    expect(src('views/today.ts')).toContain('withUnits(`${+toGo.toFixed(1)} kg to\\u00a0go`)');
     expect(src('views/settings.ts')).toContain('0.5&nbsp;kg a week is a good pace. 1&nbsp;kg a week is hard to keep up.');
     expect(src('views/settings.ts')).toMatch(/return `<p class="note">\$\{withUnits\(/);
     expect(src('views/train.ts')).toContain('Use ${kg}&nbsp;kg for');

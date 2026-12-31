@@ -147,21 +147,21 @@ describe('numbers', () => {
 });
 
 describe('the calorie card', () => {
-  it('gives the calories left a line of their own, with what they are under them', () => {
-    expect(said('.hero .hnum')).toContain('flex-direction:column');
-    expect(said('.hero .hnum>small')).toContain('color:var(--ink)');
-    expect(said('.hero .hnum>small')).toContain('font-weight:var(--wm)');
-    expect(said('.hero .big')).toContain('line-height:1');
+  it('gives the calories left the largest type of the app, with what they are beside them in white', () => {
+    expect(said('.htop .hnum>small')).toContain('color:var(--ink)');
+    expect(said('.htop .hnum>small')).toContain('font-weight:var(--wm)');
+    expect(said('.htop .big')).toContain('line-height:1');
+    expect(css).toMatch(/--fs-day:clamp\(76px,25\.4vw,124px\)/);
   });
-  it('makes the number as big as the room beside the ring, by how wide its figures are', () => {
+  it('makes the number as big as the room beside its words, by how wide its figures are', () => {
     // A comma is a third of a digit: counted as one, "1,470" was set a fifth smaller than it could be.
     expect(numEms('470')).toBeCloseTo(1.89, 5);
     expect(numEms('1,470')).toBeCloseTo(2.45, 5);
     expect(numEms('12,470')).toBeCloseTo(3.01, 5);
     expect(numEms('–')).toBeGreaterThan(0.5);
-    expect(css).toContain('@supports (width:1cqi){.hero .big,.wrh .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}');
+    expect(css).toContain('@supports (width:1cqi){.htop .big{font-size:calc(min(var(--fs-day), (100cqi - var(--side)) / var(--w,2.74)) / var(--ts,1))}}');
     const today = readFileSync('src/views/today.ts', 'utf8');
-    expect(today.match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(3);
+    expect(today.match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2); // the day’s, and the one that counts down as it goes over
     expect(readFileSync('src/views/settings.ts', 'utf8')).toMatch(/class="big" style="--w:\$\{numEms\(/);
   });
   it('says the grams clearly, their name under them and the target quietly', () => {

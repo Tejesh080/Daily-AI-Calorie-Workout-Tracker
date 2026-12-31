@@ -16,7 +16,7 @@ const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-// ---------- food lands in the ring ----------
+// ---------- food goes into the tube ----------
 /** What was tapped last: the food's picture, or where the finger was. */
 let from: { src: string; at: DOMRect; t: number } | null = null;
 export function noteFood(el: Element | null | undefined) {
@@ -39,8 +39,8 @@ function ripple(at: { x: number; y: number }, r: number, color: string) {
 const gulp = (el: HTMLElement, by = 1.09) => void el.animate([{ transform: 'none' }, { transform: `scale(${by})`, offset: 0.3 }, { transform: 'scale(.985)', offset: 0.65 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
 
 /**
- * Food was logged: its picture flies in an arc to where its calories are counted, and only then the ring closes, the number
- * runs and the bars grow (`body.late`). To the ring while it is in sight, to the small one in the header when the card has
+ * Food was logged: its picture flies in an arc to where its calories are counted, and only then the liquid rises and the
+ * numbers run (`body.late`). To the end of the liquid while the tube is in sight, to the small one in the header when it has
  * been scrolled away, to the Today tab from any other screen, and to the running total while the log sheet stays open.
  */
 export function land() {
@@ -52,16 +52,16 @@ export function land() {
   requestAnimationFrame(() => {
     const open = q('#sheet .sheet-bg:not(.out) .sheet-p'),
       total = open && q('#sheet .fadded'),
-      ring = document.body.dataset.tab === 'today' ? q('#view .hero .cring') : null,
+      liquid = document.body.dataset.tab === 'today' ? q('#view .hero .tube.thick>i[data-tw]') : null,
       small = q('#tpill .mini');
     if (open && !total) return;
     const top = q('.top')?.getBoundingClientRect().bottom ?? 0,
       inSight = (el: HTMLElement | null) => !!el && el.getBoundingClientRect().top > top - 20 && el.getBoundingClientRect().bottom < innerHeight - 60;
-    const to = total ?? (inSight(ring) ? ring : small && small.style.visibility === 'visible' ? small : q('.tabs a[data-k="today"] svg'));
+    const to = total ?? (inSight(liquid) ? liquid : small && small.style.visibility === 'visible' ? small : q('.tabs a[data-k="today"] svg'));
     if (!can(to)) return;
     const end = to.getBoundingClientRect(),
       a = mid(f.at),
-      b = total ? { x: end.left + 30, y: end.top + end.height / 2 } : mid(end),
+      b = total ? { x: end.left + 30, y: end.top + end.height / 2 } : to === liquid ? { x: Math.max(end.left + end.height / 2, end.right - end.height / 2), y: end.top + end.height / 2 } : mid(end),
       size = f.src ? Math.min(f.at.width, 220) : 18;
     const el = document.createElement(f.src ? 'img' : 'i');
     if (f.src) (el as HTMLImageElement).src = f.src;
@@ -81,8 +81,9 @@ export function land() {
     const go = el.animate(steps, { duration: FLY, easing: 'cubic-bezier(.45,.05,.35,1)' });
     go.onfinish = go.oncancel = () => {
       el.remove();
-      if (!to.isConnected) return;
-      gulp(to, to === ring ? 1.06 : 1.16);
+      // The liquid takes it without a sign of its own: it rises.
+      if (!to.isConnected || to === liquid) return;
+      gulp(to, 1.16);
       if (!total) ripple(mid(to.getBoundingClientRect()), Math.max(18, end.width / 2), 'var(--eaten)');
     };
   });
@@ -108,18 +109,18 @@ export function glide(root: ParentNode | null, was: Map<string, number>) {
   });
 }
 /** What is under a row that was just opened: it unrolls as the rows below make room, its lines one after the other. */
-export function unroll(li: Element | null | undefined) {
-  if (!can(li)) return;
-  li.querySelectorAll<HTMLElement>('.mfoods').forEach((el) => {
-    el.animate([{ clipPath: 'inset(0 -20px 100% -20px)' }, { clipPath: 'inset(0 -20px 0 -20px)' }], { duration: GLIDE, easing: OUT });
-    [...el.children].slice(0, 8).forEach((x, i) => (x as HTMLElement).animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 28, easing: OUT, fill: 'backwards' }));
+export function unroll(el: Element | null | undefined) {
+  if (!can(el)) return;
+  el.animate([{ clipPath: 'inset(0 0 100% 0 round 28px)' }, { clipPath: 'inset(0 0 0 0 round 28px)' }], { duration: 300, easing: OUT });
+  el.querySelectorAll<HTMLElement>('.mfoods').forEach((rows) => {
+    [...rows.children].slice(0, 8).forEach((x, i) => (x as HTMLElement).animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 28, easing: OUT, fill: 'backwards' }));
   });
 }
 
-// ---------- the calorie card goes with the page ----------
+// ---------- what is left stays in sight ----------
 /**
- * The card draws back a little as it goes under the header, and what is left of the day comes up in the header beside the
- * settings, so it is in sight while the meals are gone through.
+ * As the number goes under the header, what is left of the day comes up in the header beside the settings, so it is in sight
+ * while the meals are gone through.
  */
 export function follow() {
   const small = q('#tpill .mini'),
@@ -130,29 +131,26 @@ export function follow() {
     p = clamp((edge + 6 - num.top) / Math.max(1, num.height * 0.7), 0, 1);
   small.style.visibility = p > 0.02 ? 'visible' : 'hidden';
   small.style.opacity = p.toFixed(3);
-  if (reduced() || card.dataset.held) return;
+  if (reduced()) return;
   small.style.transform = `translateY(${((1 - p) * 22).toFixed(1)}px) scale(${(0.9 + 0.1 * p).toFixed(3)})`;
-const lies = card.offsetTop + ((card.offsetParent as HTMLElement | null)?.offsetTop ?? 0) - scrollY,
-    under = clamp((edge - lies) / Math.max(1, card.offsetHeight), 0, 1);
-  card.style.transform = under > 0 ? `scale(${(1 - 0.06 * under).toFixed(4)})` : '';
 }
 
-// ---------- another day, by pulling the card ----------
+// ---------- another day, by pulling ----------
 interface Days {
   has(by: -1 | 1): boolean;
-  /** The card of that day, standing still. */
+  /** The calories of that day, standing still. */
   card(by: -1 | 1): { html: string; keep(): void };
   go(by: -1 | 1): void;
 }
 /**
- * The card is pulled to the side and the day before or after comes along beside it, each turned a little away from the middle,
- * like cards in a round. Let go past a quarter of the way, or with a flick, that day is the one on screen.
+ * The calories are pulled to the side and those of the day before or after come along beside them. Let go past a quarter of the
+ * way, or with a flick, that day is the one on screen.
  */
 export function pullDays({ has, card: other, go }: Days) {
   let card: HTMLElement | null = null, next: HTMLElement | null = null, side: -1 | 1 = 1, keep = () => {}, x0 = 0, y0 = 0, x = 0, t0 = 0, on = false; // prettier-ignore
-  const lie = (dx: number) => `perspective(1100px) translateX(${dx.toFixed(1)}px) rotateY(${clamp(dx / 16, -20, 20).toFixed(2)}deg)`;
+  const lie = (dx: number) => `translateX(${dx.toFixed(1)}px)`;
   const by = (): -1 | 1 => (x > 0 ? -1 : 1);
-  const far = (c: HTMLElement) => c.offsetWidth + 14;
+  const far = (c: HTMLElement) => c.offsetWidth + 32;
   /** Puts the other day beside the card, on the side that is being pulled open. */
   const beside = (c: HTMLElement) => {
     if (next && side === by()) return;
@@ -187,7 +185,6 @@ export function pullDays({ has, card: other, go }: Days) {
       if (Math.abs(e.clientY - y0) > 12) return void (card = null); // the page is being scrolled
       if (Math.abs(dx) < 12) return;
       on = true;
-      card.dataset.held = '1';
       document.body.classList.add('pulling');
     }
     x = dx - Math.sign(dx) * 12;
@@ -212,7 +209,6 @@ export function pullDays({ has, card: other, go }: Days) {
     next = null;
     const done = () => {
       document.body.classList.remove('pulling');
-      delete c.dataset.held;
       c.style.transform = '';
       n?.remove();
       if (!turn) return;

@@ -495,11 +495,18 @@ const bottom = async () => {
   await sleep(700);
 };
 
-// A meal on Today is its name and its calories until it is tapped: opened, its foods are on the page to be tapped.
+// A meal on Today is a plate with its name and its calories. Tapped, its foods are on the page to be tapped, one meal at a time.
 async function openMeal(slot) {
-  const head = `#view .diary [data-act=mealopen][data-k=${slot}]`;
+  const head = `#view .mealp [data-act=mealopen][data-k=${slot}]`;
   if ((await page.getAttribute(head, 'aria-expanded')) !== 'true') await page.click(head);
   await sleep(500);
+}
+/** The meal that has a photo of the person's own: after a restart none is open. */
+async function openMealWithPhoto() {
+  for (const slot of ['b', 'l', 's', 'd']) {
+    if (await page.locator('#view button.mpic').count()) return;
+    if (await page.locator(`#view .mealp [data-act=mealopen][data-k=${slot}]`).count()) await openMeal(slot);
+  }
 }
 
 // A meal of several foods is one line with one name: a tap opens its foods, and Edit meal changes all of it.
@@ -1073,6 +1080,7 @@ await step('the photo of a meal', async () => {
     note(`photo files after adding: ${(await files()).join(', ')} (${((Date.now() - from) / 1000).toFixed(1)} s)`);
     if ((await files()).length < 2) throw new Error('The photo was not saved within 30 s');
     await again();
+    await openMealWithPhoto();
     note(`small photo after a restart: ${await seenAs('#view button.mpic img')}`);
     await page.locator('#view button.mpic').first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await shot('light-meal-photo');
@@ -1085,15 +1093,15 @@ await step('the photo of a meal', async () => {
     await back();
     if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the photo');
     // The row of that meal pulled to the left: kept as a favourite, deleted, and back with Undo, its photo too.
-    const lines = () => page.locator('.diary .swp').count(),
+    const lines = () => page.locator('.served .swp').count(),
       had = await lines();
-    if (!(await pullLeft('.diary .swpic'))) throw new Error('A finger pulled the row, and no buttons came');
+    if (!(await pullLeft('.served .swpic'))) throw new Error('A finger pulled the row, and no buttons came');
     await shot('light-row-pulled');
     await whole('light row pulled');
-    await pushBack('.diary .swpic');
-    if (!(await pullLeft('.diary .swpic'))) throw new Error('After it was taken back, the row could not be pulled again');
+    await pushBack('.served .swpic');
+    if (!(await pullLeft('.served .swpic'))) throw new Error('After it was taken back, the row could not be pulled again');
     await tap('.swb:nth-child(2)');
-    if (!(await pullLeft('.diary .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
+    if (!(await pullLeft('.served .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
     // Undo stays for 5 seconds.
     const now = await recorded(async () => {
       const undo = await tap('.swb.del', '.toast-undo'),
@@ -1107,7 +1115,7 @@ await step('the photo of a meal', async () => {
     if ((await lines()) !== had) throw new Error('Undo did not bring the meal back');
     note(`its photo after Undo: ${await seenAs('#view button.mpic img')}`);
     // The log sheet of a meal begins with the AI, then the favourites.
-    await page.click('.diary [data-act=logslot] >> nth=0');
+    await page.click('.served [data-act=logslot]');
     await page.waitForSelector('#fai .qask', { timeout: 8000 });
     if (!(await page.locator('#sheet [data-act=favlog]').count())) throw new Error('The favourite is not in the log sheet');
     await sleep(700);

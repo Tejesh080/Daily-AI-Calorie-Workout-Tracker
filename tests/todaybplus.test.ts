@@ -5,9 +5,9 @@ import { NKEYS, microTargets, type NKey } from '../src/nutrients';
 import { defaultState, type Entry, type Slot } from '../src/state';
 import { addDays, nice } from '../src/util';
 
-// Today as the owner approved it on 24 December 2026 (direction B, refined): the calorie card with one line on the
-// nutrients, what was eaten as a quiet diary with the same round + for every meal, and water, steps and weight in one
-// small card. Nothing on Today suggests or plans a meal.
+// Today as the owner approved it on 31 December 2026 (Molten Sun; the one before it was of 24 December): the calories left with
+// a tube that fills, one line on the nutrients, the four meals as plates of what was eaten with the foods of the open one under
+// them, and water, steps and weight as a glass, a shoe and a scale. Nothing on Today suggests or plans a meal.
 const page = standIn();
 const app = await import('../src/app');
 const today = await import('../src/views/today');
@@ -19,8 +19,13 @@ const v = (kcal: number, extra: Partial<Record<NKey, number>> = {}) => NKEYS.map
 let n = 0;
 const at = (day: string, slot: Slot, name: string, kcal: number, hour: number, extra: Partial<Record<NKey, number>> = {}): Entry => ({ id: `e${++n}`, slot, name, fid: null, g: 100, v: v(kcal, extra), t: new Date(`${day}T${String(hour).padStart(2, '0')}:00:00`).getTime() });
 const tap = (a: string, k = '') => app.ACT[a](k, { closest: () => null, dataset: {} } as unknown as HTMLElement, {} as Event);
-/** The part of the page that one meal is drawn in. */
-const meal = (html: string, name: string) => html.split('<li class="dmeal').find((p) => p.includes(`>${name}</span>`)) ?? '';
+/** The plate of one meal. */
+const meal = (html: string, name: string) => html.split('<li>').find((p) => p.includes(`>${name}</span>`))?.split('</li>')[0] ?? '';
+/** The foods of the meal that is open: its name, and what stands under the four plates. */
+const served = (html: string) => {
+  const m = html.match(/<div class="served"[^>]*aria-label="(\w+)">([\s\S]*?)<section class="things"/);
+  return m ? { name: m[1], foods: m[2] } : null;
+};
 const isOpen = (html: string, name: string) => meal(html, name).includes('aria-expanded="true"');
 const css = readFileSync('src/styles.css', 'utf8');
 const rule = (sel: string) => css.split('\n').filter((l) => l.startsWith(`${sel}{`)).map((l) => l.slice(sel.length + 1, l.lastIndexOf('}'))).join(';');
@@ -55,54 +60,81 @@ describe('Today without suggestions', () => {
   });
 });
 
-describe('the diary', () => {
-  it('has a + for every meal, and no Log button', () => {
+describe('the four meals', () => {
+  it('has a + for every meal: on the empty plate, and under the foods of the open one', () => {
     someDays();
-    const h = today.vToday();
-    for (const k of ['b', 'l', 's', 'd']) expect(h.match(new RegExp(`data-act="logslot" data-k="${k}"`, 'g')), k).toHaveLength(1);
-    expect(h).toContain('aria-label="Add food to breakfast"');
-    expect(meal(h, 'Dinner')).toContain('<span class="sr">, add food</span>');
+    const adds = (h: string) => [...h.matchAll(/data-act="logslot" data-k="(\w)"/g)].map((m) => m[1]);
+    expect(adds(today.vToday())).toEqual(['s', 'd']);
+    expect(meal(today.vToday(), 'Dinner')).toContain('<span class="sr">, add food</span>');
+    tap('mealopen', 'b');
+    expect(adds(today.vToday())).toEqual(['s', 'd', 'b']);
+    expect(served(today.vToday())!.foods).toContain('Add food<span class="sr"> to breakfast</span>');
   });
-  it('shows the calories of each meal with food, and only the last one eaten opened', () => {
+  it('shows the calories of each meal with food, and opens none by itself: water, steps and weight are in sight', () => {
     someDays();
     const h = today.vToday();
-    expect(meal(h, 'Breakfast')).toContain('490<span class="sbu"> kcal</span>');
-    expect(isOpen(h, 'Lunch')).toBe(true);
-    expect(meal(h, 'Lunch')).toContain('Dal tadka');
-    expect(isOpen(h, 'Breakfast')).toBe(false);
-    expect(meal(h, 'Breakfast')).not.toContain('Paneer cheela');
+    expect(meal(h, 'Breakfast')).toContain('<b class="num">490<span class="sr"> calories</span></b>');
+    expect(meal(h, 'Lunch')).toContain('<b class="num">327<span class="sr"> calories</span></b>');
+    for (const m of ['Breakfast', 'Lunch']) expect(isOpen(h, m), m).toBe(false);
+    expect(served(h)).toBeNull();
     expect(meal(h, 'Dinner')).not.toContain('aria-expanded');
   });
-  it('opens and closes a meal with a tap, and leaves it that way', () => {
+  it('opens one meal at a time with a tap on its plate, closes it with another, and leaves it that way', () => {
     someDays();
     today.vToday();
     tap('mealopen', 'b');
     let h = today.vToday();
     expect(isOpen(h, 'Breakfast')).toBe(true);
-    expect(isOpen(h, 'Lunch')).toBe(true);
+    expect(served(h)!.name).toBe('Breakfast');
+    expect(served(h)!.foods).toContain('Paneer cheela');
+    expect(served(h)!.foods).not.toContain('Dal tadka');
     tap('mealopen', 'l');
     h = today.vToday();
-    expect(isOpen(h, 'Lunch')).toBe(false);
-    expect(isOpen(today.vToday(), 'Lunch')).toBe(false);
+    expect([isOpen(h, 'Breakfast'), isOpen(h, 'Lunch')]).toEqual([false, true]);
+    expect(served(h)!.name).toBe('Lunch');
+    tap('mealopen', 'l');
+    expect(served(today.vToday())).toBeNull();
+    expect(served(today.vToday())).toBeNull();
   });
   it('opens a meal that food was just added to, also on a day where it is not the latest', () => {
     someDays();
     const y = addDays(T, -1);
     today.showDay(y);
-    expect(isOpen(today.vToday(), 'Dinner')).toBe(true);
+    expect(served(today.vToday())).toBeNull();
     app.S.days[y].e.push(at(y, 'b', 'Banana', 90, 8));
     expect(isOpen(today.vToday(), 'Breakfast')).toBe(true);
   });
+  it('closes itself when its last food is gone, and another day has its own', () => {
+    someDays();
+    today.vToday();
+    tap('mealopen', 'l');
+    app.S.days[T].e = app.S.days[T].e.filter((e) => e.slot !== 'l');
+    expect(served(today.vToday())).toBeNull();
+    tap('mealopen', 'b');
+    today.showDay(addDays(T, -1));
+    expect(served(today.vToday())).toBeNull();
+    today.showDay(null);
+  });
   it('says what to do on an empty day, the first one and every later one', () => {
-    expect(today.vToday()).toContain('Tap to log your dinner');
+    expect(meal(today.vToday(), 'Dinner')).toContain('<small>Tap to log</small>');
     app.S.days[addDays(T, -1)] = { e: [at(addDays(T, -1), 'b', 'Poha', 250, 8)] };
-    expect(today.vToday()).toContain('Tap to log your dinner');
+    expect(meal(today.vToday(), 'Dinner')).toContain('<small>Tap to log</small>');
+  });
+  it('shows on its plate what was eaten: the two foods that gave the most, the larger one behind', () => {
+    app.S.days[T] = { e: [at(T, 'l', 'Chapati', 146, 13), at(T, 'l', 'Dal tadka', 182, 13), at(T, 'l', 'Lemon water', 12, 13)] };
+    const pics = () => [...meal(today.vToday(), 'Lunch').matchAll(/<img class="(mface[^"]*)" src="[^"]*\/([\w-]+)\.webp"/g)].map((m) => [m[1], m[2]]);
+    expect(pics()).toEqual([['mface two', 'plain-dal'], ['mface two', 'roti']]);
+    app.S.days[T] = { e: [at(T, 'l', 'Chapati', 146, 13), at(T, 'l', 'Chapati', 146, 13)] };
+    expect(pics()).toEqual([['mface', 'roti']]); // the same food twice is one plate
+    app.S.days[T] = { e: [at(T, 'l', 'Aunty’s special', 300, 13)] };
+    expect(pics()).toEqual([]);
+    expect(meal(today.vToday(), 'Lunch')).toContain('class="mmk"'); // no picture of it: the drawing of the meal
   });
 });
 
 describe('the nutrient line in the calorie card', () => {
   const limit = (key: NKey) => microTargets(PROFILE, app.S.targets).find((m) => m.key === key)!.v;
-  const card = () => today.vToday().match(/<section class="card hero[\s\S]*?<\/section>/)![0];
+  const card = () => today.vToday().match(/<section class="hero[\s\S]*?<\/section>/)![0];
   const eat = (extra: Partial<Record<NKey, number>>) => (app.S.days[T] = { e: [at(T, 'l', 'Food', 500, 13, extra)] });
 
   it('is not there before anything was eaten', () => {
@@ -116,7 +148,7 @@ describe('the nutrient line in the calorie card', () => {
     eat({ satfat: limit('satfat') * 0.95, sodium: 100, fibre: 5 });
     expect(card()).toContain('<small><i class="ndot" aria-hidden="true"></i>Saturated fat is close to its limit</small>');
     eat({ satfat: 2, sodium: 100, fibre: 5 });
-    expect(card()).toContain('<b>Micronutrients</b><span class="sr">. </span><small>0 of 20 reached, nothing too high</small>');
+    expect(card()).toContain('<b>Micronutrients</b><span class="sr">. </span><small>0 of 20 reached<span class="sr">, nothing too high</span></small>');
   });
 });
 
@@ -140,7 +172,7 @@ describe('the week’s suggestion', () => {
     flatWeeks();
     const h = today.vToday();
     expect(h).toContain('class="wkline" data-act="ckweek"><span>Your week has a suggestion</span>');
-    expect(h.indexOf('class="wkline"')).toBeLessThan(h.indexOf('class="diary"'));
+    expect(h.indexOf('class="wkline"')).toBeLessThan(h.indexOf('class="mealp"'));
   });
   it.each([
     ['eating less', 0, 'Lower target to'],
@@ -166,18 +198,18 @@ describe('the week’s suggestion', () => {
 });
 
 describe('water, steps and weight', () => {
-  it('stand in one small card, with a glass of water in one tap', () => {
+  it('are a glass, a shoe and a scale, with a glass of water in one tap', () => {
     app.S.days[T] = { e: [], w: 750, st: 4200 };
     app.S.weights[addDays(T, -1)] = 84.5;
     const h = today.vToday();
-    const box = h.match(/<section class="card habits"[\s\S]*?<\/section>/)![0];
+    const box = h.match(/<section class="things"[\s\S]*?<\/section>/)![0];
     expect(box).toContain('data-act="h2oadd" data-k="250" aria-label="Add a glass of water, 250 ml"');
     expect(box).toContain('data-act="h2oopen"');
     expect(box).toContain('data-act="stopen"');
     expect(box).toContain('data-act="wopen"');
     expect(box).toContain('of 2\u00a0L');
     expect(box).toContain('of 10,000');
-    expect(box).toContain('8.5\u00a0kg to\u00a0goal');
+    expect(box).toContain('8.5\u00a0kg to\u00a0go');
     expect(h).not.toContain('data-act="h2osub"');
     expect(h).not.toContain('data-k="500"');
   });
@@ -228,37 +260,40 @@ describe('a meal that got food is open', () => {
     s.profile = { ...PROFILE };
     s.days[T] = { e: [at(T, 'b', 'Poha', 250, 8), at(T, 'l', 'Roti', 145, 13)] };
     app.replaceState(s);
-    const h = today.vToday();
-    expect(isOpen(h, 'Lunch')).toBe(true);
-    expect(isOpen(h, 'Breakfast')).toBe(false);
+    expect(served(today.vToday())).toBeNull();
   });
 });
 
-describe('a long name in the diary', () => {
-  it('keeps its words whole: the calories go under it, and the name gets the whole row', () => {
-    expect(rule('.diary .mfood')).not.toContain('nowrap');
-    expect(rule('.diary .mfood')).toContain('padding:9px 0');
-    expect(rule('.diary .mfood>.num')).toContain('margin-right:50px');
+describe('a long name of a food', () => {
+  it('keeps its words whole: the amount and the calories stand under it', () => {
+    expect(rule('.served .mfood')).not.toContain('nowrap');
+    expect(rule('.served .mfood')).toContain('flex:1 1 0');
+    expect(rule('.mfood .mn')).toContain('overflow-wrap:break-word');
+    expect(rule('.mfood .mn')).toContain('flex-direction:column');
   });
 });
 
-describe('the amount of a food in the diary', () => {
-  it('stands at the edge of the name when it drops under it', () => {
-    // The wider gap was a margin of the amount and went to the next line with it: "150 g" stood 4 px to the right.
-    expect(rule('.diary .mfood .mn small')).not.toContain('margin');
-    expect(rule('.wsp')).toBe('padding-right:4px');
-    const src = readFileSync('src/views/today.ts', 'utf8');
-    expect(src.match(/<span class="wsp"> <\/span><small class="num">/g)).toHaveLength(2);
+describe('the amount of a food and its calories', () => {
+  it('stand under the name with a dot between them, and without one where the calories go to a line of their own', () => {
+    someDays();
+    today.vToday();
+    tap('mealopen', 'l');
+    expect(served(today.vToday())!.foods).toContain('Roti<span class="sr">, </span><small class="num dots"><span>100 g<span class="sr">, </span></span><span>145&nbsp;calories</span></small>');
+    // The dot belongs to what follows it and hangs left of it: at the start of a line it is outside the box, which is cut there.
+    const [box, part, dot] = [rule('.dots'), rule('.dots>span'), rule('.dots>span::before')];
+    const em = (r: string, re: RegExp) => Number(re.exec(r)![1]);
+    expect(em(box, /margin-left:-([\d.]+)em/)).toBe(em(part, /padding-left:([\d.]+)em/));
+    expect(em(box, /[^-]clip-path:inset\(0 0 0 ([\d.]+)em\)/)).toBe(em(part, /padding-left:([\d.]+)em/));
+    expect(em(dot, /left:([\d.]+)em/) + em(dot, /width:([\d.]+)em/)).toBeLessThan(em(part, /padding-left:([\d.]+)em/));
   });
 });
 
 describe('a step count of six figures', () => {
-  it('is set smaller, so it stays in its cell', () => {
+  it('stays in its third of the screen: its unit goes under it, and never breaks', () => {
     app.S.days[T] = { e: [], st: 100000 };
-    expect(today.habits(T)).toContain('<b class="num long">');
-    app.S.days[T].st = 99999;
-    expect(today.habits(T)).not.toContain('num long');
-    expect(rule('.habv b.long')).toContain('font-size:var(--fs-');
+    expect(today.habits(T)).toContain('<span class="sr">1,00,000</span> steps</b>');
+    expect(rule('.habv b')).not.toContain('nowrap');
+    expect(rule('.tight .habv b')).toContain('font-size:var(--fs-body)');
   });
 });
 
@@ -271,34 +306,12 @@ describe('the tick of a goal on the water and steps card', () => {
   });
 });
 
-describe('the + of the water cell', () => {
-  it('has its room above the button, not over the words under and beside it', () => {
-    const b = rule('.radd.habp'),
-      a = rule('.radd.habp::after');
-    const px = (r: string, k: string) => Number(r.match(new RegExp(`(?:^|;)${k}:(-?\\d+)px`))?.[1]);
-    expect(px(a, 'height')).toBeGreaterThanOrEqual(48);
-    expect(px(a, 'width')).toBeGreaterThanOrEqual(48);
-    // Its lower edge is the button's own.
-    expect(px(a, 'top') + px(a, 'height')).toBe(px(b, 'height'));
-    expect(px(a, 'left')).toBeGreaterThanOrEqual(-6);
-    expect(a).toContain('transform:none');
-    // The next cell is drawn after this one and would take the strip the two share.
-    expect(b).toContain('z-index:1');
-  });
-  it('leaves “Water” whole on a narrow phone, and the next cell’s words too', () => {
-    const px = (r: string, k: string) => Number(r.match(new RegExp(`(?:^|;)${k}:(-?\\d+)px`))?.[1]);
-    const b = rule('.tight .radd.habp'),
-      a = rule('.tight .radd.habp::after');
-    // A smaller button at the cell's very edge, in a cell with a little more room.
-    expect(b).toContain('right:0');
-    expect(rule('.tight .hab.water')).toMatch(/flex-grow:1\.\d+/);
-    // Its lower edge is still the button's own.
-    expect(px(rule('.radd.habp::after'), 'top') + px(a, 'height')).toBe(px(b, 'height'));
-    // What the room to tap reaches past the button, to the right, is no more than the next cell's padding.
-    expect(rule('.tight .hab')).toBe('padding:0 8px');
-    expect(px(rule('.radd.habp::after'), 'width') - px(b, 'width') + px(a, 'left')).toBeLessThanOrEqual(8);
-    // Stacked one under the other there is room, and the button is as on other phones.
-    expect(rule('.bigtext .radd.habp')).toContain('width:32px');
+describe('the + of the glass of water', () => {
+  it('is only a sign: the whole glass is the button, 104 px tall, and the words under it open the sheet', () => {
+    const box = today.habits(T);
+    expect(box).toMatch(/<button class="hob pourb"[^>]*><canvas[^>]*><\/canvas><span class="addc" aria-hidden="true">/);
+    expect(rule('.hob')).toContain('height:104px');
+    expect(box.match(/data-act="h2oadd"/g)).toHaveLength(1);
   });
 });
 
@@ -350,7 +363,6 @@ describe('a sheet closed with the browser’s Back', () => {
     today.foldAll();
     today.vToday();
     tap('mealopen', 'b');
-    tap('mealopen', 'l');
     food.openLog('d', T);
     back();
     const h = today.vToday();

@@ -145,8 +145,8 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   g.imageSmoothingQuality = 'high';
-  // The glass stands at the foot of its canvas; what is over it is room for the water that is poured.
-  const gh = Math.min(H * 0.87, (W * 0.98) / WIDE),
+  // The glass stands at the foot of its canvas; what is over it is room for the water that is poured, more of it on Today, where no sheet's edge is near.
+  const gh = Math.min(H * (c.dataset.id === 'today' ? 0.65 : 0.87), (W * 0.98) / WIDE),
     gw = gh * WIDE,
     gx = (W - gw) / 2,
     gy = H - gh * 1.05,
@@ -234,6 +234,14 @@ function paint(c: HTMLCanvasElement, w: Water, now: number) {
       g.globalAlpha = 0.92;
       g.fill();
       g.globalAlpha = 1;
+      // it begins softly in the air: there is nothing here that it could come out of
+      const soft = g.createLinearGradient(0, 0, 0, gy);
+      soft.addColorStop(0, '#000');
+      soft.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = soft;
+      g.fillRect(0, 0, W, gy);
+      g.globalCompositeOperation = 'source-over';
     }
   }
 

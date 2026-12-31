@@ -51,7 +51,8 @@ beforeEach(() => {
 afterAll(() => void vi.useRealTimers());
 
 /** Lunch in today's diary, opened as the screen opens the meal eaten last. */
-const lunchRow = () => (today.foldAll(), today.vToday(), today.mealRow(T, 'l'));
+/** Lunch on Today, opened with a tap on its plate. */
+const lunchRow = () => (today.foldAll(), today.vToday(), act('mealopen', 'l'), today.mealFoods(T));
 
 describe('the lines of a meal', () => {
   it('put the foods that share a meal into one line with its name', () => {
@@ -167,12 +168,12 @@ describe('the lists', () => {
     const row = () => lunchRow();
     expect(row().match(/class="mfood"/g)).toHaveLength(1);
     expect(row()).toContain('data-act="dish" data-k="d1" aria-expanded="false"');
-    expect(read(row())).toContain('Mixed kebab with rice 7 foods 1,620 calories');
+    expect(read(row())).toContain('Mixed kebab with rice , 7 foods , 1,620 calories');
     expect(row()).not.toContain('Seekh kebab');
     act('dish', 'd1');
     expect(row()).toContain('data-act="dish" data-k="d1" aria-expanded="true"');
     expect(row().match(/data-act="entry"/g)).toHaveLength(7);
-    expect(read(row())).toContain('Edit Basmati rice 300 g 387 calories Edit Seekh kebab 140 g 360 calories');
+    expect(read(row())).toContain('Edit Basmati rice , 300 g , 387 calories Edit Seekh kebab , 140 g , 360 calories');
     expect(read(row())).toContain('Edit meal : Mixed kebab with rice');
     act('dish', 'd1');
     expect(row()).not.toContain('Seekh kebab');
@@ -204,7 +205,7 @@ describe('the lists', () => {
 
   it('a food of a meal that was read before meals had names is folded the same way', () => {
     app.S.days[T] = { e: lunch() };
-    expect(read(lunchRow())).toContain('Basmati rice, seekh kebab and 5 more 7 foods 1,620 calories');
+    expect(read(lunchRow())).toContain('Basmati rice, seekh kebab and 5 more , 7 foods , 1,620 calories');
     act('dish', 'old-rice');
     expect(lunchRow().match(/data-act="entry"/g)).toHaveLength(7);
   });

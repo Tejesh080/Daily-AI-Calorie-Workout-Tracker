@@ -45,7 +45,7 @@ describe('motion timing', () => {
     expect(long.length).toBeGreaterThan(0);
     for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross /);
     expect(MAX_MS).toBeLessThanOrEqual(700);
-    for (const s of ['.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
+    expect(decls('pointer-events').find((d) => d.sel.endsWith('.hwas'))?.v).toBe('none'); // the number of before lies on top of the one of now
     // The last digits run a little longer than the others: they too have to be done in time.
     const start = 320;
     for (const d of decls('animation-duration').filter((x) => x.sel.startsWith('.cross '))) for (const t of times(d.v)) expect(start + t, d.sel).toBeLessThanOrEqual(CROSS_MS);
@@ -201,7 +201,7 @@ describe('controls that glide', () => {
     expect(css).toMatch(/\.switch\.wason i,\.switch\.wason i::after,\.switch\.wasoff i,\.switch\.wasoff i::after\{transition:none\}/);
   });
   it('does the same for the pressed button of a segmented control', () => {
-    expect(css).toMatch(/\.seg button\[aria-pressed=true\]:not\(\.wasoff\),\.seg button\.wason\{/);
+    expect(css).toMatch(/\.seg button\[aria-pressed=true\]:not\(\.wasoff\),\.seg button\.wason,/);
   });
   it('plays it from the click, for every switch and segmented button', () => {
     const main = readFileSync('src/main.ts', 'utf8');
@@ -216,7 +216,7 @@ describe('controls that glide', () => {
     const names = (set: Set<string>) => ({ add: (...c: string[]) => c.forEach((x) => set.add(x)), remove: (...c: string[]) => c.forEach((x) => set.delete(x)), contains: (c: string) => set.has(c) });
     const button = (i: number) => {
       const cls = new Set<string>();
-      return { dataset: { act: 'trpart', k: String(i) }, cls, classList: names(cls), closest: (q: string) => (q === '.seg' ? seg : null), getAttribute: () => String(now.on === i), offsetWidth: 1, animate: () => ({}), getBoundingClientRect: () => ({ left: 10 + 100 * (o.rows ? 0 : i), top: o.rows ? 50 * i : 0, width: 100, height: 44 }) };
+      return { dataset: { act: 'trpart', k: String(i) }, cls, classList: names(cls), closest: (q: string) => (q.split(',').includes('.seg') ? seg : null), getAttribute: () => String(now.on === i), offsetWidth: 1, animate: () => ({}), getBoundingClientRect: () => ({ left: 10 + 100 * (o.rows ? 0 : i), top: o.rows ? 50 * i : 0, width: 100, height: 44 }) };
     };
     const buttons = [button(0), button(1)];
     Object.assign(seg, { classList: names(segCls), offsetWidth: 1, getBoundingClientRect: () => ({ left: 10, top: 0, width: 200, height: 44 }), querySelectorAll: (q: string) => (q === '.sgl' ? [] : buttons), append: (x: (typeof put)[0]) => void put.push(x) });
@@ -248,6 +248,25 @@ describe('controls that glide', () => {
     s.put[0].end();
     expect([s.put[0].gone, ...s.segCls]).toEqual([true]);
     vi.unstubAllGlobals();
+  });
+  it('is put down on the first one that is chosen, as on a meal that opens: it comes from nowhere else', async () => {
+    const { glideFrom } = await import('../src/motion');
+    const s = aSwitch();
+    s.now.on = -1;
+    const after = glideFrom(s.buttons[1] as unknown as HTMLElement)!;
+    s.now.on = 1;
+    after();
+    const [frames, how] = s.put[0].moves[0] as [{ opacity: number; transform: string }[], { duration: number }];
+    expect(frames).toEqual([{ opacity: 0, transform: 'translateY(-6px) scale(1.16)' }, { opacity: 1, transform: 'none' }]);
+    expect(how.duration).toBeLessThanOrEqual(MAX_MS);
+    s.put[0].end();
+    expect([s.put[0].gone, ...s.segCls]).toEqual([true]);
+    vi.unstubAllGlobals();
+  });
+  it('lies on the days of the week and the four meals too, and sees an open meal as the chosen one', () => {
+    const src = readFileSync('src/motion.ts', 'utf8');
+    expect(src).toContain("const GROUPS = '.seg,.wk,.mealp';");
+    expect(src).toMatch(/aria-pressed'\) === 'true' \|\| b\.getAttribute\('aria-expanded'\) === 'true'/);
   });
   it('slides nothing across two rows, for the answer that is chosen already, or for someone who asked for less motion', async () => {
     const { glideFrom } = await import('../src/motion');

@@ -868,6 +868,12 @@ export function amountSaid(f: Pick<Food, 'portions'>, g: number): string {
   return t.endsWith(')') ? `${t.slice(0, -1)}, ${grams(g)})` : `${t} (${grams(g)})`;
 }
 
+/** The same without the grams, where there is little room: "2 chapatis", "1 cup", else "80 g". */
+export function amountShort(f: Pick<Food, 'portions'>, g: number): string {
+  const p = wholePortion(f, g, 1);
+  return p ? (p.n > 1 ? severalOf(p.n, p.label) : p.one).replace(/ \([^)]*\)$/, '') : grams(g);
+}
+
 /** What the + and − on the amount screen change by: one portion while the amount is whole portions, else a round step. */
 export function amountStep(f: Pick<Food, 'portions'>, g: number): number {
   const m = wholePortion(f, g, 1);

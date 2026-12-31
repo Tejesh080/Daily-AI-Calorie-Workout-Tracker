@@ -11,7 +11,8 @@ import { dishRing } from './emblems';
 // ("paneer-tikka.webp" for every Paneer tikka, whatever comes with it) shows wherever that dish stands, with nothing else
 // to change. A dish without a file has no picture and no gap. The names and sizes are in docs/DISH_IMAGES.md.
 // Rows take the small copy of it in src/foodpics/, where the everyday foods are too (src/foodpic.ts): a list of 48 dishes
-// with the large ones is too much for a cheap phone. scripts/food_pics.py makes both from one full-size picture.
+// with the large ones is too much for a cheap phone. All of them are cut out: the food with its shadow and no ground, so it stands
+// on any wall (owner, 31 December 2026). scripts/food_pics.py makes both sizes from one cut-out picture.
 
 const FILES: Record<string, string> = import.meta.glob('../dishes/*.{webp,jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' });
 const SMALL: Record<string, string> = import.meta.glob('../foodpics/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -62,10 +63,13 @@ export function linePic(es: readonly (Entry | Fav['es'][number])[], dish?: strin
 }
 /** The dal, roti and chai of the welcome's title. */
 export const welcomePics = () => `<div class="wpics" aria-hidden="true">${['khatti-dal', 'roti', 'chai'].map((n) => `<img src="${esc(smallOf.get(n) ?? '')}" alt="" decoding="async">`).join('')}</div>`;
-/** What a meal looked like, beside its name on Today: the food that gave it the most and has a picture. Nothing where none has one. */
-export function mealFace(es: readonly Entry[]): string {
-  const url = [...es].sort((a, b) => (b.v[0] ?? 0) - (a.v[0] ?? 0)).map((e) => lineUrl(e)).find(Boolean);
-  return url ? `<img class="mface" src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '';
+/**
+ * What a meal looked like, over its name on Today: the two foods that gave it the most and have a picture, or the one. Nothing where none has one.
+ * They are at the top of the first screen, so they are not loaded late: a plate stood empty for a moment each time the screen was drawn.
+ */
+export function mealFaces(es: readonly Entry[]): string {
+  const urls = [...new Set([...es].sort((a, b) => (b.v[0] ?? 0) - (a.v[0] ?? 0)).map((e) => lineUrl(e)))].filter((u): u is string => !!u).slice(0, 2);
+  return urls.map((u) => `<img class="mface${urls.length > 1 ? ' two' : ''}" src="${esc(u)}" alt="" draggable="false">`).join('');
 }
 /** The app's picture of a food that is not logged yet, in the search and in its own sheet: the address, or nothing. */
 export function foodUrl(f: Food, own?: { dish?: string; items: readonly unknown[] }): string | undefined {

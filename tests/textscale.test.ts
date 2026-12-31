@@ -51,7 +51,7 @@ describe('the large text mark on the page', () => {
     expect(apply(24, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.dmn{overflow-wrap:normal}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.hugetext .nmac{flex-direction:column}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(16).classes.has('bigtext')).toBe(false);
@@ -75,7 +75,7 @@ describe('names and numbers at 1.3 times and more', () => {
   const css = readFileSync('src/styles.css', 'utf8');
   it('puts a target on a line of its own under each of the three dials, and beside them from 1.65 times on', () => {
     expect(css).toMatch(/\n\.mc \.of\{[^}]*white-space:nowrap\}/);
-    expect(css).toMatch(/\n\.hugetext \.nmac\{grid-template-columns:minmax\(0,1fr\)\}/);
+    expect(css).toMatch(/\n\.hugetext \.mc\{display:grid;grid-template-columns:auto minmax\(0,1fr\)/);
     // the dial and the number in it grow by the same, so the number stays inside
     expect(css).toMatch(/\n\.dial\{[^}]*width:calc\(78px \* min\(var\(--ts,1\),1\.15\)\)/);
     expect(css).toMatch(/\n\.dial b\{[^}]*font-size:calc\(var\(--fs-num\) \* min\(var\(--ts,1\), 1\.15\)/);

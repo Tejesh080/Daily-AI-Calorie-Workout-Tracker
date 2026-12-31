@@ -40,7 +40,7 @@ const STEPS = [
   { name: 'water sheet', go: '#today', open: '[data-act="h2oopen"]', close: true },
   { name: 'weight sheet', go: '#today', open: '[data-act="wopen"]', close: true },
   { name: 'steps sheet', go: '#today', open: '[data-act="stopen"]', close: true },
-  { name: 'today, meal closed', go: '#today', prep: async (p) => { await p.click('.diary [data-act="mealopen"] >> nth=0'); await p.waitForTimeout(300); } },
+  { name: 'today, meal closed', go: '#today', prep: async (p) => { await p.click('.mealp [data-act="mealopen"] >> nth=0'); await p.waitForTimeout(300); } },
   { name: 'explore', go: '#meals', prep: part('explore') },
   { name: 'a dish', go: '#meals', open: '.xcard .xco >> nth=0', then: async (p) => { await p.click('#sheet [data-act="dsave"]'); await p.waitForTimeout(400); }, close: true },
   { name: 'how you eat sheet', go: '#meals', open: '[data-act="exeats"]', close: true },

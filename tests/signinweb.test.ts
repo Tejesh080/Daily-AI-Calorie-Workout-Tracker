@@ -98,13 +98,13 @@ describe('back from Google', () => {
     expect(app.tab).toBe('today');
     expect(said()).toBe('Everything in your account is now on this phone');
   });
-  it('on a new phone opens the meal eaten last, not every meal that came down', async () => {
+  it('on a new phone opens no meal for the food that came down: nothing was logged just now (31 December 2026)', async () => {
     web.session = priya;
     const d = new Date().toLocaleDateString('en-CA'),
       food = (id: string, slot: string, t: number, rev: number) => ({ kind: 'entry', id, rev, deleted: false, data: { id, slot, name: `Food ${id}`, fid: null, g: 100, v: [100], t, day: d } });
     web.rows = [{ kind: 'profile', id: 'profile', rev: 1, deleted: false, data: { value: profile } }, food('a', 'b', Date.now() - 2000, 2), food('b', 'l', Date.now() - 1000, 3)];
     await back('?code=once', false);
-    expect(vToday().match(/data-act="mealopen"[^>]*aria-expanded="\w+"/g)!.map((x) => /expanded="true"/.test(x))).toEqual([false, true]);
+    expect(vToday().match(/data-act="mealopen"[^>]*aria-expanded="\w+"/g)!.map((x) => /expanded="true"/.test(x))).toEqual([false, false]);
   });
   it('closes a sheet when everything was deleted on the other phone, and shows the welcome', async () => {
     web.session = priya;

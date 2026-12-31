@@ -128,6 +128,8 @@ describe('a row pulled to the left', () => {
     expect([...log.matchAll(/data-sw="([^"]+)"/g)].map((m) => m[1])).toEqual(['a', 'c']);
     showDay(Y);
     foldAll();
+    expect(vToday()).not.toContain('data-sw='); // no meal is open until its plate is tapped (31 December 2026)
+    app.ACT.mealopen(app.S.days[Y].e[2].slot, null as never, null as never);
     expect(vToday()).toContain('data-sw="c"');
     showDay(null);
     // The buttons are made when it is pulled: a food log has a hundred rows.

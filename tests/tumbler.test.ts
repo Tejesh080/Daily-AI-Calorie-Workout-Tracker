@@ -100,9 +100,10 @@ describe('the glass, the shoe and the scale on the page', () => {
     const { habits } = await import('../src/views/today');
     const html = habits(today());
     expect(html).toContain('<canvas class="tumbler" data-id="today" data-part="0.2500" aria-hidden="true">');
-    expect(html.match(/<span class="hob" aria-hidden="true">/g)).toHaveLength(3);
-    expect(html).toMatch(/<span class="ring" aria-hidden="true">.*class="th-shoe" src="[^"]*shoe\.webp" alt=""/);
+    expect(html).toMatch(/<img class="th-shoe" src="[^"]*shoe\.webp" alt=""/);
     expect(html).toMatch(/<span class="th-scale" aria-hidden="true"><img src="[^"]*scale\.webp" alt=""/);
+    // The glass is a button of its own, so it says what a tap does (31 December 2026).
+    expect(html).toContain('<button class="hob pourb" data-act="h2oadd" data-k="250" aria-label="Add a glass of water, 250 ml">');
   });
   it('is the big one in the water sheet, with the words beside it that say how much', async () => {
     start();
@@ -122,14 +123,23 @@ describe('the glass, the shoe and the scale on the page', () => {
     expect(ring(10000)).toContain('ring big done');
     for (const goal of [500, 6000, 10000, 20000, 60000, 100000]) expect(goal / printEvery(goal)).toBeLessThanOrEqual(12);
   });
-  it('is a weighing scale: the person’s weight stands on its display', async () => {
+  it('is a weighing scale: the person’s weight stands on its display, and no letters that large text could blow up', async () => {
     const { digits, scaleOf } = await import('../src/views/things');
-    const bars = (h: string) => (h.match(/M/g) ?? []).length;
-    expect(bars(digits('8'))).toBe(7);
-    expect(bars(digits('1'))).toBe(2);
-    expect(bars(digits('84.5'))).toBe(7 + 4 + 1 + 5);
+    /** The bars that are lit; the others are a shade behind them. */
+    const lit = (h: string) => (h.replace(/<path class="off"[^>]*>/g, '').match(/M/g) ?? []).length;
+    expect(lit(digits('8'))).toBe(7);
+    expect(lit(digits('1'))).toBe(2);
+    expect(lit(digits('84.5'))).toBe(7 + 4 + 1 + 5);
     expect(digits('<b>')).not.toContain('<b>');
     expect(scaleOf(84.5)).toContain(digits('84.5'));
+    expect(scaleOf(84.5)).not.toContain('<text');
+    // Three digits and a point fit the 228 of the display, with "kg" after them.
+    const at = (kg: number) => [.../translate\(([\d.]+) 14\)[\s\S]*class="kg" transform="translate\(([\d.]+) 0\)/.exec(scaleOf(kg))!].slice(1).map(Number);
+    for (const kg of [30, 84.5, 199.9, 300]) {
+      const [from, unit] = at(kg);
+      expect(from, `${kg}`).toBeGreaterThan(8);
+      expect(unit + 20, `${kg}`).toBeLessThan(220);
+    }
   });
   it('are pictures of our own, small enough for a slow connection, for dark and for light ground', () => {
     const files = ['shoe', 'scale', ...['dark', 'light'].flatMap((g) => ['empty', 'half', 'full'].map((w) => `glass-${g}-${w}`))].map((n) => `src/objects/${n}.webp`);
@@ -141,7 +151,7 @@ describe('the glass, the shoe and the scale on the page', () => {
     expect(readFileSync('scripts/objects_3d.py', 'utf8')).toContain('src/objects/');
   });
   it('take no tap away from the button they stand in, and do not move for someone who asked for less motion', () => {
-    expect(css).toMatch(/\.hob\{[^}]*pointer-events:none/);
+    expect(css).toMatch(/\.hob \.tumbler\{[^}]*pointer-events:none/); // the canvas is taller than the glass: its air lies over the meals
     expect(src).toMatch(/still\(reduced\(\) \? to : 0\)/);
     // a step count or a weigh-in was saved: the shoe takes a step, the scale is stepped on
     expect(readFileSync('src/views/steps.ts', 'utf8')).toContain("flashLater(() => [document.querySelector('#view .th-shoe')])");

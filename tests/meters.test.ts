@@ -21,16 +21,17 @@ const at = (h: number) => (vi.setSystemTime(new Date(2026, 11, 27, h, 20)), SLOT
 
 describe('a meal with nothing in it', () => {
   it('says how it stands: over, now or still to come', () => {
-    expect(at(8)).toEqual(['Tap to log your breakfast', 'Still to come', 'Still to come', 'Still to come']);
-    expect(at(13)).toEqual(['Not logged yet', 'Tap to log your lunch', 'Still to come', 'Still to come']);
-    expect(at(16)).toEqual(['Not logged yet', 'Not logged yet', 'Tap to log a snack', 'Still to come']);
-    expect(at(20)).toEqual(['Not logged yet', 'Not logged yet', 'Not logged yet', 'Tap to log your dinner']);
+    // Short enough for four beside each other (31 December 2026); the + on the plate says the rest.
+    expect(at(8)).toEqual(['Tap to log', 'Later', 'Later', 'Later']);
+    expect(at(13)).toEqual(['Not logged', 'Tap to log', 'Later', 'Later']);
+    expect(at(16)).toEqual(['Not logged', 'Not logged', 'Tap to log', 'Later']);
+    expect(at(20)).toEqual(['Not logged', 'Not logged', 'Not logged', 'Tap to log']);
   });
   it('does not miss a breakfast at one in the morning', () => {
-    expect(at(1)).toEqual(['Still to come', 'Still to come', 'Tap to log a snack', 'Still to come']);
+    expect(at(1)).toEqual(['Later', 'Later', 'Tap to log', 'Later']);
   });
   it('asks for nothing on a day that is over', () => {
-    expect(SLOTS.map((s) => today.emptyWords(addDays(T, -1), s))).toEqual(Array(4).fill('Nothing logged'));
+    expect(SLOTS.map((s) => today.emptyWords(addDays(T, -1), s))).toEqual(Array(4).fill('Not logged'));
   });
   it('has a picture of its own, small enough to be there at once', () => {
     const pics = SLOTS.map((s) => mealMark(s).match(/src="([^"]+)"/)![1]);

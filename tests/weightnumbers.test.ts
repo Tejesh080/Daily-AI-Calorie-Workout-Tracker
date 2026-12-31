@@ -23,7 +23,7 @@ const read = (h: string) => h.replace(/<span aria-hidden="true">[\s\S]*?<\/span>
 const tap = (a: string, k = '') => app.ACT[a](k, {} as HTMLElement, {} as Event);
 const trends = () => read(progress.vProgress()).split(/(?:Weight|Trends|Steps) (?=Average|Daily|No |Nothing|Today so|Calories)/)[1].split(' Weigh-ins ')[0];
 const card = () => read(progress.weightCard());
-const tile = (d = T) => read(habits(d).split('<div class="hab">')[2]);
+const tile = (d = T) => read(habits(d).split('data-act="wopen">')[1]);
 /** Weigh-ins on `n` days, `every` days apart, the newest `last` days ago: `kg` on it, `perWeek` more for each week back. */
 const weigh = (kg: number, perWeek: number, n: number, last = 0, every = 1) => {
   for (let i = 0; i < n; i++) app.S.weights[addDays(T, -last - i * every)] = +(kg + (perWeek / 7) * i * every).toFixed(1);
@@ -79,7 +79,7 @@ describe('one average, wherever it is shown', () => {
     [81, 80.8, 80.6, 80.4, 80.2, 80, 79.8].forEach((kg, i) => (app.S.weights[addDays('2026-12-10', i)] = kg));
     expect(trends()).toContain('Average of the 7 days to Wed 16 Dec 80.4 kg');
     expect(card()).toContain('5.4 kg to goal (75&nbsp;kg)');
-    expect(tile()).toContain('79.8 kg 4.8 kg to goal');
+    expect(tile()).toContain('79.8 kg 4.8 kg to go');
     app.S.weights = { [addDays(T, -1)]: 80 };
     expect(trends()).toContain('Average of the 7 days to yesterday 80.0 kg');
     app.S.weights = { [T]: 80 };

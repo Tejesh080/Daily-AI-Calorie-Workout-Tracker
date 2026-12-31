@@ -30,7 +30,7 @@
 :root{color-scheme:dark;
 /* The ground of the pictures of workouts, one colour for each kind. White on it reaches 4.5 to 1 (tests/covers.test.ts). */
 --g-upper:#164F6B;--g-lower:#682F4A;--g-full:#694A1E;--g-cardio:#943D15;--g-core:#433A76;--g-home:#2C5636;--g-walk:#0F5A62;
---fs-label:clamp(13px,9.41px + 1.136vw,14.5px);--fs-input:clamp(16.5px,12.91px + 1.136vw,18px);--fs-note:clamp(14px,10.41px + 1.136vw,15.5px);--fs-body:clamp(15.5px,11.91px + 1.136vw,17px);--fs-btn:clamp(17px,8.44px + 2.71vw,20px);--fs-title:clamp(18.3px,12.87px + 1.7vw,20.5px);--fs-num:clamp(20px,12.82px + 2.27vw,23px);--fs-head:clamp(22.3px,13.27px + 2.84vw,26px);--fs-big:clamp(29px,13.6px + 4.55vw,34px);--fs-hero:clamp(64px,24px + 12.5vw,80px);
+--fs-label:clamp(13px,9.41px + 1.136vw,14.5px);--fs-input:clamp(16.5px,12.91px + 1.136vw,18px);--fs-note:clamp(14px,10.41px + 1.136vw,15.5px);--fs-body:clamp(15.5px,11.91px + 1.136vw,17px);--fs-btn:clamp(17px,8.44px + 2.71vw,20px);--fs-title:clamp(18.3px,12.87px + 1.7vw,20.5px);--fs-num:clamp(20px,12.82px + 2.27vw,23px);--fs-head:clamp(22.3px,13.27px + 2.84vw,26px);--fs-big:clamp(29px,13.6px + 4.55vw,34px);--fs-day:clamp(76px,25.4vw,124px);--fs-hero:clamp(64px,24px + 12.5vw,80px);
 /* Colours of data, the same in every room. --good, --bad and --warm are for words: light enough to read on any wall. */
 --pro:#D4FF3A;--carb:#FFB23F;--fat:#A9B4FF;--fib:#D6D3CA;--water:#5BE0F0;--over:#FF6A80;--amber:#FF8A3D;--okc:#D4FF3A;--eaten:#FF6A2B;--good:#E4FF86;--bad:#FFE9EC;--warm:#FFECD0;
 --v-lime:#D4FF3A;--v-gold:#FFB23F;--v-red:#FF6A80;--v-ink:#15161A;--jar:rgba(212,255,58,.3);
@@ -215,21 +215,16 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .row.del{margin-top:16px}
 .btn.sfin{margin-top:18px}
 
-/* ---------- Today: week strip ---------- */
-/* Each day is its weekday letter over a 36 px circle with the date inside (the same anatomy as Train's strip); the day on screen sits on a white card. */
-.wk{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 40px;gap:2px;margin:4px 0 16px}
-.wk button{border:1px solid transparent;background:transparent;border-radius:var(--rm);padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);transition:transform 160ms var(--out),background-color 160ms var(--out)}
+/* ---------- Today: the week ---------- */
+/* Each day is its weekday letter over a 36 px circle with the date inside (the same anatomy as Train's strip); glass lies on the day on screen. */
+.wk{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 40px;gap:2px;margin:2px 0 12px}
+.wk button{border:4px solid transparent;background:transparent;border-radius:var(--rm);padding:3px 0 2px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-size:var(--fs-label);transition:transform 160ms var(--out)}
 .wk button:active{transform:scale(var(--press))}
 /* The weekday letter is drawn by CSS so the button's text is only its date number, which its spoken name starts with */
 .wk .wl::before{content:attr(data-l)}
-.wk button.now{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:var(--wm)}
-.wk button.now .r{color:var(--acc-ink)}
-.wk button.now .tr{stroke:var(--line)}
-.wk button.now .fg,.wk button.now.tdy .fg:not(.over){stroke:var(--acc-ink)}
 /* The date grows only a little with the phone's text size, so two digits stay inside the 36 px ring. */
-.wk .r{position:relative;width:36px;height:36px;display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wm)}
-.wk button.tdy .r{color:var(--ink);font-weight:var(--wm)}
-.wk button.now.tdy .r{color:var(--acc-ink)}
+.wk .r{position:relative;width:min(36px,9.2vw);height:min(36px,9.2vw);display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wm)}
+.wk button[aria-pressed=true]{color:var(--ink);font-weight:var(--wm)}
 .wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .wk .tr{fill:none;stroke:var(--track);stroke-width:2.2}
 .wk .tr.miss{stroke:rgba(255,255,255,.28);stroke-dasharray:3 3.3}
@@ -243,33 +238,41 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .wk .fg.over{stroke:var(--over)}
 .wk button.tdy .fg:not(.over){stroke:var(--amber)}
 
-/* ---------- Today: calorie card ---------- */
-/* What is left today and a ring of eaten (amber) against left (sage), with protein on a strip underneath.
-   The ring always sits beside the number: with large system text the words beside it wrap instead. */
-.hero{display:flex;flex-direction:column;padding:4px 0 6px;background:none}
-
-/* The top of the calorie card is a button: it opens the food log. Protein, carbs and fat sit below the hairline.
-   Its rows start at the top: iOS 17 stretched them to a height measured before the ring had its size, and the number stood
-   over the card below. */
-.htop:active{transform:scale(var(--press-l))}
-.htop{position:relative;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab go" "hl ring";column-gap:14px;row-gap:12px;align-items:center;align-content:start}
-.htop .ct{grid-area:lab}
-.hero .hl{grid-area:hl;display:flex;flex-direction:column;gap:2px;min-width:0;container-type:inline-size}
-.hero .hl>small{font-size:var(--fs-note);color:var(--mute)}
-/* "2,100 kcal" always fits in one piece beside the ring, also on the narrowest phone at the largest text. */
-@supports (width:1cqi){.hero .hl>small{font-size:calc(min(var(--fs-note) * var(--ts,1), 19cqi) / var(--ts,1))}}
+/* ---------- Today: the calories ---------- */
+.hero{display:flex;flex-direction:column;padding:4px 0 6px;background:none;color:var(--ink)}
+.hero[data-days]{display:block;padding:0}
+/* What is left of the day stands on the wall itself, as the largest thing on the screen, with a tube under it that fills. All of it is one button that
+   opens the food log. */
+.htop{position:relative;display:block;width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out)}
+.htop:active,.nmac:active{transform:scale(var(--press-l))}
+.hero .hl{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0;padding-bottom:16px;container-type:inline-size}
 .hnum{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
 .hnum>small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wt);color:var(--mute)}
 .big{display:flex;font-family:var(--disp);font-size:calc(var(--fs-hero) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1.1}
-/* The calories left, and the daily target of the welcome, have a line of their own, with what they are under them in ink:
-   large against small, not heavy against light. A big figure has a little air at its left, which is taken back. */
-.hero .hnum,.wrh .hnum{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:4px}
-.hero .hnum>small,.wrh .hnum>small{color:var(--ink);font-weight:var(--wm);line-height:1.25}
-/* The number is as big as the room beside the ring allows: --w is how wide it is in ems (numEms() in src/views/todaybits.ts).
-   At 320 px, and at large text on any phone, its last digit was cut. Before Chrome 105 there is no cqi, and the room is worked out: the page less
-   its edges, the card's and the space between (84 px), and the ring. */
-.hero .big,.wrh .big{font-size:calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1));line-height:1;margin-left:-.03em}
-@supports (width:1cqi){.hero .big,.wrh .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}
+/* The number and at its foot what it is. It is as big as the room beside its words allows: --w is how wide it is in ems (numEms() in
+   src/views/todaybits.ts), --side the room for the words. Before Chrome 105 there is no cqi, and the page less its edges is the room. */
+.htop{--side:calc(var(--fs-num) * 4.55)}
+.htop .hnum{flex-wrap:nowrap;align-items:flex-end;gap:0 10px}
+.htop .hnum>small{flex:none;padding-bottom:.55em;font-size:var(--fs-num);font-weight:var(--wm);line-height:1.1;letter-spacing:-.02em;color:var(--ink)}
+.htop .big{font-size:calc(min(var(--fs-day), (100vw - 32px - var(--side)) / var(--w,2.74)) / var(--ts,1));line-height:1;margin-left:-.03em}
+@supports (width:1cqi){.htop .big{font-size:calc(min(var(--fs-day), (100cqi - var(--side)) / var(--w,2.74)) / var(--ts,1))}}
+/* Large text: the words go under the number, on one line. */
+.bigtext .htop{--side:0px}
+.bigtext .htop .hnum{flex-direction:column;align-items:flex-start}
+.bigtext .htop .hnum>small{padding:0}
+.bigtext .hero .hl{padding-bottom:10px}
+.bigtext .htop .hnum br{display:none}
+.hgo{position:absolute;right:0;top:2px;z-index:1;display:inline-flex;align-items:center;gap:2px;font-size:var(--fs-note);font-weight:var(--wm)}
+.hgo svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.bigtext .hgo{position:static;display:flex;justify-content:flex-end}
+.hends{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin-top:8px;font-size:var(--fs-body);font-weight:var(--ws);line-height:1.25}
+.hends>span{white-space:nowrap}
+/* The calories left on Today have what they are beside them; the daily target of the welcome has it under them. A big figure has a little air at its
+   left, which is taken back. */
+.wrh .hnum{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:4px}
+.wrh .hnum>small{color:var(--ink);font-weight:var(--wm);line-height:1.25}
+.wrh .big{font-size:calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1));line-height:1;margin-left:-.03em}
+@supports (width:1cqi){.wrh .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}
 /* Each digit shows one row of a 0 to 9 column. The window takes its size from an invisible copy of the digit, never from
    em lengths: Android's text size setting scales glyphs but not em, which made digits spill out of em-sized windows.
    A flex box, because an inline-block that hides something stands on its bottom edge: in Safari, and in Chrome 104, the
@@ -279,37 +282,44 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .dstack{position:absolute;inset:0 0 auto;display:flex;flex-direction:column;transition:transform 280ms var(--roll)}
 .dstack span{display:block;text-align:center}
 .dsep{display:inline-block}
-/* --ts is the phone's text scale (src/textscale.ts): the ring grows only a little, so it stays beside the number, which keeps its normal size. */
-.cring{grid-area:ring;position:relative;width:calc(108px * min(var(--ts,1), 1.15));aspect-ratio:1;flex:none;margin-left:auto}
+/* The ring of the daily targets: what they are made of. */
+.cring{position:relative;width:calc(108px * min(var(--ts,1), 1.15));aspect-ratio:1;flex:none;margin-left:auto}
 .cring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
 .cring circle{fill:none;stroke-width:12}
-.cring .t{stroke:var(--track)}
-/* The arcs are seen through 48 ticks, so the ring is a gauge and what lies behind it shows between them. */
-.cring .tk{stroke:#fff;stroke-width:16;stroke-dasharray:4.12 1.9;stroke-dashoffset:-1.9}
-.cring .l,.cring .e,.cring .o,.cring .s{stroke-linecap:butt;stroke-dasharray:289.03}
-.cring .l,.cring .e,.cring .o{transition:stroke-dashoffset 300ms var(--gentle),stroke 300ms,stroke-opacity 300ms}
-/* Only what was eaten is coloured; what is left is the dim ticks of a dial. */
-.cring .l{stroke:rgba(255,255,255,.16)}
-.cring .e{stroke:var(--eaten)}
-/* Over the target the full circle is a softer red, and a second, thicker lap in full red shows how far over. */
-.cring .e.over{stroke:var(--over);stroke-opacity:.62}
-.cring .o{stroke:var(--over);stroke-width:16}
-.cring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-/* The ring grows only a little with the text size, so its label does too: "112%" stays inside the ring at 2 times text. */
-.cring .c b{font-family:var(--disp);font-size:calc(var(--fs-num) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.1}
-.cring .c small{line-height:1.25;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1))}
-.hgo{grid-area:go;justify-self:end;display:inline-flex;align-items:center;gap:2px;margin:0;font-size:var(--fs-note);color:var(--mute)}
-.hgo svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pwr{flex:none;display:flex;align-items:center;gap:2px;text-align:right}
 .pastw svg.go{width:14px;height:14px;margin-left:6px;flex:none;vertical-align:-2px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
-.hero{color:var(--ink)}
+/* ---------- a meter: a glass tube with a liquid in it ---------- */
+/* The tube is the wall seen through dark glass, with one line of light along its upper edge. The liquid has a line of its own, lies a little inside the
+   glass and lights the ground under it. All of it is measured in parts of the tube's height (--h). Its colours are lit the same in every room. */
+.tube{--h:clamp(20px,5.4vw,24px);--in:calc(var(--h) * .09);position:relative;display:block;height:var(--h);padding:var(--in) var(--in) calc(var(--in) * 1.15);border-radius:var(--rp);background:linear-gradient(rgba(6,8,40,.42),rgba(6,8,40,.24) 70%,rgba(6,8,40,.18));
+box-shadow:calc(var(--h) * .08) calc(var(--h) * .15) calc(var(--h) * .24) rgba(0,0,0,.36),0 0 2px rgba(0,0,0,.5),inset calc(var(--h) * -.03) calc(var(--h) * -.035) calc(var(--h) * .035) rgba(255,255,255,.36)}
+.tube.thick{--h:clamp(38px,10.7vw,48px)}
+.tube>i{position:relative;display:block;height:100%;min-width:calc(var(--h) - 2.1 * var(--in));border-radius:var(--rp);background:linear-gradient(180deg,var(--la) 0,var(--lm) 30%,var(--lm) 58%,var(--lb) 86%,var(--lm) 100%);box-shadow:0 calc(var(--h) * .2) calc(var(--h) * .42) calc(var(--h) * -.06) var(--lg);transition:width 300ms var(--gentle)}
+.tube>i.none{visibility:hidden}
+.tube>i::before{content:"";position:absolute;inset:calc(var(--h) * .075) calc(var(--h) * .12) calc(var(--h) * .1);border-radius:var(--rp);border:solid transparent;border-width:calc(var(--h) * .062) 0 0 calc(var(--h) * .03);border-top-color:rgba(255,255,255,.86);border-left-color:rgba(255,255,255,.44);background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 34%,rgba(255,255,255,0) 40%) padding-box;
+-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 72%);mask-image:linear-gradient(180deg,#000 40%,transparent 72%)}
+.tube::after{content:"";position:absolute;inset:calc(var(--h) * .03);border-radius:var(--rp);border:solid transparent;border-width:calc(var(--h) * .055) 0 0 calc(var(--h) * .035);border-top-color:rgba(255,255,255,.7);border-left-color:rgba(255,255,255,.4);-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 72%);mask-image:linear-gradient(180deg,#000 40%,transparent 72%);pointer-events:none}
+.tube .eat{--la:#C63A08;--lm:#FB7530;--lb:#FF9A46;--lg:rgba(255,96,32,.42)}
+.tube .pro{--la:#9CBF14;--lm:#C9EC38;--lb:#E9FF66;--lg:rgba(200,240,60,.34)}
+.tube .carb{--la:#D98A1C;--lm:#F7B047;--lb:#FFD070;--lg:rgba(255,170,60,.34)}
+.tube .fat{--la:#7F86EE;--lm:#A9B0FA;--lb:#D5D9FF;--lg:rgba(150,160,255,.34)}
+.tube .wat{--la:#1C9FB4;--lm:#4FD3E6;--lb:#A5F1FA;--lg:rgba(80,220,240,.34)}
+.tube .over{--la:#B3102F;--lm:#FF4766;--lb:#FF7D8F;--lg:rgba(255,60,90,.4)}
+/* Past the target the whole tube is what was eaten, and a line stands where the target was. */
+.tube>u{position:absolute;z-index:1;top:var(--in);bottom:var(--in);width:3px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(80,0,20,.3)}
 
-/* ---------- Today: macros and nutrients ---------- */
-/* The macro columns (protein, carbs, fat) inside the calorie card; they open the food behind them. */
+/* ---------- Today: protein, carbs and fat ---------- */
+/* Three tubes under the calories; they open the food behind them. */
 .ptick{width:13px;height:13px;margin-left:5px;vertical-align:-1px;fill:none;stroke:var(--good);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.nmac:active{transform:scale(var(--press-l))}
-.nmac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:14px 0 0;border-top:1px solid var(--rule);width:100%;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.nmac{display:flex;gap:14px;width:100%;margin-top:14px;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.mtr{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.mtrn{margin-top:8px;font-size:var(--fs-body);font-weight:var(--ws);line-height:1.25}
+.mtra{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;font-size:var(--fs-body);font-weight:var(--ws);letter-spacing:-.02em;line-height:1.25}
+.mtra b{font-family:var(--disp);font-size:var(--fs-head);font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
+/* Beside the number for all three, or under it for all three. */
+@media (max-width:389px){.mtra span{flex-basis:100%}}
+.tight .mtra span{flex-basis:100%}
 .mc{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
 .mc em{margin-top:7px;font-style:normal;font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25;color:var(--ink)}
 /* The liquid itself: its colour, a shade along the inner side, and two lines of light along the outer one. */
@@ -321,7 +331,7 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
 .lql{stroke:rgba(255,255,255,.72);stroke-width:2.6}
 /* What lies in a dark channel is lit the same on every ground. */
 .track,.prog,.rest,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
-/* A small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
+/* What a dish gives and the week on Train: protein, carbs and fat as columns, each a small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
 .dial{order:-1;position:relative;text-align:center;display:block;width:calc(78px * min(var(--ts,1),1.15));max-width:100%}
 .dial::before{content:"";display:block;padding-top:100%}
 .dial svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
@@ -457,40 +467,52 @@ details.card>summary{margin:-4px 0}
 /* The name, with the amount logged under it. */
 .mfood .mn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:1px}
 .mfood .mn small{font-size:var(--fs-note);color:var(--mute)}
-/* ---------- the diary on Today ---------- */
-/* What was eaten, straight on the page with a line between meals: a meal's drawing, name and calories, and the same round +
-   on every meal. Opened, its foods stand under its name, their calories in a column under the meal's. */
-.diary{list-style:none;margin:14px 0 0;padding:0}
-.dmeal+.dmeal{border-top:1px solid var(--rule)}
-.dmh{display:flex;align-items:center;gap:10px}
-.dmh>h3{flex:1;min-width:0}
-.dmt{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;width:100%;min-height:68px;padding:6px 0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
-.dmt:active{opacity:.6}
-.dmn{overflow-wrap:normal}
-/* Under the name of a meal without food: that it is still to be logged. */
-.dmx{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px}
-.dmx small{font-size:var(--fs-label);line-height:1.25;color:var(--mute)}
-.dmx small.now{color:var(--ink)}
-.dmt>svg.go{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg);transition:transform 200ms var(--out)}
-.dmt[aria-expanded=true]>svg.go{transform:rotate(-90deg)}
-.dmk{margin-left:auto;font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);letter-spacing:-.02em;font-variant-numeric:proportional-nums;white-space:nowrap}
-.dmt>.radd{margin-left:auto}
-/* The picture of a meal in 3D stands on the page as it is; a meal with food has a photo of it in a box as wide, so the names stand in one line. */
+/* ---------- Today: the four meals ---------- */
+/* What was eaten stands on the table: the two largest foods of a meal, its name and its calories, and an empty steel plate for a meal without food.
+   Glass is put on the one that is open, and its foods lie under the four on a dark plate. */
+.mealp{position:relative;isolation:isolate;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px -8px 0;padding:0}
+.mealp button{display:flex;flex-direction:column;align-items:center;width:100%;min-height:100%;padding:0 0 5px;border:4px solid transparent;border-radius:var(--r);background:none;font:inherit;line-height:1.25;color:var(--ink);text-align:center;cursor:pointer;transition:transform 160ms var(--out)}
+.mealp button:active{transform:scale(var(--press))}
+.pdish{--p:min(84px,21vw);position:relative;display:block;width:100%;height:calc(var(--p) * .95);margin-bottom:2px}
+.pdish img{position:absolute;left:50%;top:50%;width:var(--p);height:var(--p);object-fit:contain;transform:translate(-50%,-50%)}
+.pdish .two{left:calc(50% - var(--p) * .175);top:38%;width:calc(var(--p) * .71);height:calc(var(--p) * .71)}
+.pdish .two+.two{left:calc(50% + var(--p) * .18);top:62%}
+.pdish .mempty{width:calc(var(--p) * .9);height:auto}
+.pdish .mempty+svg{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-16px 0 0 -13px;fill:none;stroke:var(--metal-ink);stroke-width:3;stroke-linecap:round}
 .mmk{display:block;flex:none;width:54px;height:48px}
 .mmk img{display:block;width:100%;height:100%;object-fit:contain}
-.mface{flex:none;width:54px;height:54px;object-fit:cover;border-radius:var(--ri);background:var(--track)}
-.tight .mmk{width:46px;height:41px}.tight .mface{width:46px;height:46px}
-/* "Breakfast" with "348 kcal" and the + stay on one line at 320 px. */
-.tight .dmh{gap:6px}.tight .dmt{column-gap:7px}.tight .dmt>svg.go{width:13px;margin-left:-2px}
-.diary .mfoods{margin-top:-4px;padding-left:36px}
-.diary .mfood{align-items:baseline;padding:9px 0}
-/* The calories stand in from the edge, under the meal's. A long name takes the whole row and its calories go under it. */
-.diary .mfood>.num{margin-right:50px}
-.diary .mfood .mn{display:block}
-.diary .mfood .mn small{white-space:nowrap}
-/* A wider space before the amount, which stays behind when the amount goes to a line of its own. */
-.wsp{padding-right:4px}
-.hugetext .diary .mfoods{padding-left:0}
+.pdish .mmk{width:100%;height:100%}
+.pdish .mmk img{width:calc(var(--p) * .88);height:calc(var(--p) * .78)}
+.pln{margin:0 -8px;font-size:calc(min(var(--fs-note) * var(--ts,1), 4.1vw) / var(--ts,1));font-weight:var(--wm);letter-spacing:-.02em;white-space:nowrap}
+.mealp b{font-family:var(--disp);font-size:calc(var(--fs-title) * min(var(--ts,1), 1.3) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.25}
+.mealp small{font-size:calc(var(--fs-label) * min(var(--ts,1), 1.3) / var(--ts,1));line-height:1.4;color:var(--mute)}
+.bigtext .mealp{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}
+.bigtext .pdish{--p:84px}
+.bigtext .pln{font-size:var(--fs-note)}
+.served{margin-top:6px;padding:4px 0 0;border-radius:var(--r);background:var(--plate);overflow:hidden}
+.served .mfoods{margin:0}
+.served .swp{padding:0 4px 0 12px}
+.served .swi,.served .dfoods>.prow{display:flex;flex-wrap:nowrap;align-items:center;gap:0 8px;min-height:62px;padding:0}
+.served .mfood{flex:1 1 0;width:auto;min-width:0;min-height:58px;padding:7px 0}
+.served .mn{gap:0;font-weight:var(--wm)}
+.served .mn small{font-weight:var(--ws)}
+/* How much, and what it comes to, with a dot between them. Where the second goes to a line of its own no dot stands before it: it is cut off with
+   the edge of the box. */
+.dots{display:flex;flex-wrap:wrap;margin-left:-.85em;-webkit-clip-path:inset(0 0 0 .85em);clip-path:inset(0 0 0 .85em)}
+.dots>span{position:relative;padding-left:.85em}
+.dots>span::before{content:"";position:absolute;left:.33em;top:.56em;width:.2em;height:.2em;border-radius:50%;background:currentColor}
+/* A little less, a little more. */
+.stp{flex:none;display:grid;place-items:center;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out)}
+.stp+.stp{margin-left:-12px}
+.stp:active{transform:scale(var(--press-s))}
+.stp svg{display:block;width:26px;height:26px;margin:auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.served .dfoods{margin:0 6px 8px 34px;padding-left:12px}
+.served .dfoods .mfood{min-height:52px}
+.served .srva{margin:6px 14px 14px}
+.served .swtip{margin:0 14px 14px}
+.bigtext .served .ofrow{display:none}
+/* A narrow phone: the plate over them has their pictures, and the names need the room. */
+.tight .served .ofrow{display:none}
 /* The photo of a meal (src/photos.ts) stands before its row, on Today in the column of the drawings. */
 .prow{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:4px 0}
 .prow>.mfood,.prow>.ri{flex:1 1 0;width:auto;min-width:0}
@@ -498,16 +520,14 @@ details.card>summary{margin:-4px 0}
 .haspic>.dfoods{margin-left:44px}
 .mpic{flex:none;width:48px;height:48px;padding:0;overflow:hidden;border:0;border-radius:var(--ri);background:var(--track);cursor:pointer;transition:transform 160ms var(--out)}
 .mpic:active{transform:scale(var(--press-s))}
+/* The app's own pictures are cut out and stand on the plate as they are, with their shadow. Only a person's photo has a frame. */
+.mpic.ofrow{overflow:visible;border-radius:0;background:none}
+.mpic.ofrow img{object-fit:contain}
 .mpic img{display:block;width:100%;height:100%;object-fit:cover}
-.diary .swpic{margin-left:-36px}
-.diary .haspic>.dfoods{margin-left:8px}
-.hugetext .diary .swpic{margin-left:0}
 .hugetext .haspic>.dfoods{margin-left:0}
 /* A line without a picture among lines that have one: its name starts where theirs do. */
 .pics .swp:not(.swpic){padding-left:60px}
 .pics>.dish:not(.haspic)>.dfoods{margin-left:44px}
-.diary .pics .swp:not(.swpic){padding-left:24px}
-.diary .pics>.dish:not(.haspic)>.dfoods{margin-left:8px}
 .bigtext .pics .swp:not(.swpic){padding-left:0}
 .bigtext .pics>.dish:not(.haspic)>.dfoods{margin-left:0}
 /* A row that is pulled to the left (src/views/swipe.ts). The food stays, and its buttons grow out of the right edge with the finger
@@ -550,7 +570,7 @@ details.card>summary{margin:-4px 0}
 .meals>.seg,.pg>.seg{margin-bottom:16px}
 /* The picture of a dish (src/views/dishpic.ts), where there is one: over a card, before a name in a list, over an opened dish.
    Its box has its height before the file is there, so nothing moves. */
-.dpic{display:block;flex:none;object-fit:cover;background:var(--track)}
+.dpic{display:block;flex:none;object-fit:contain}
 .psm{width:64px;height:64px;border-radius:var(--rm)}
 .ptop{width:calc(100% + 32px);height:148px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0}
 /* Never a flat strip: taller where the page is wide, and narrower on a phone held sideways. */
@@ -734,29 +754,35 @@ details.card>summary{margin:-4px 0}
 .note.where{margin:0 0 -8px}
 .savadd{justify-content:center;margin-top:4px}
 
-/* One line that opens something: the nutrients at the foot of the calorie card, and the week's suggestion under it. */
+/* One line that opens something: the vitamins and minerals, and the week's suggestion under them. */
 .nfoot,.wkline{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.25;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
 .nfoot:active,.wkline:active{opacity:.6}
-.nfoot{gap:12px;margin:14px 0 -8px;padding:10px 0 0;border-top:1px solid var(--rule)}
-.wkline{margin:8px 0 -8px;padding:0}
+.nfoot{gap:10px;margin:8px 0 0;padding:0}
+.wkline{margin:0;padding:0}
 .nfoot>span:not(.sr),.wkline>span{flex:1;min-width:0}
-.nfoot>span:not(.sr){display:flex;flex-direction:column;gap:1px}
-.nfoot b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
-.nfoot small{font-size:var(--fs-note);line-height:1.25;color:var(--mute)}
-.nfoot .mdial{width:38px;height:38px;margin-left:-2px}
+/* The name and how it stands are on one line where both fit, else one under the other. */
+.nfoot>span:not(.sr){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px}
+.nfoot b{font-size:var(--fs-body);font-weight:var(--ws);line-height:1.25}
+.nfoot small{font-size:var(--fs-body);font-weight:var(--ws);line-height:1.25;color:var(--ink)}
+.nfoot .mdial{width:32px;height:32px;margin-left:-1px}
 .nfoot .mdial path{stroke-width:6.4}
 .nfoot>svg.go,.wkline>svg.go{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ndot{display:inline-block;width:8px;height:8px;margin-right:9px;vertical-align:1px;border-radius:50%;background:var(--eaten)}
 .nfoot.over .ndot{background:var(--over)}
-/* Water, steps and weight in one card, side by side: a number, what it is out of and a thin bar. Each opens its sheet. */
-.habits{display:flex;margin-top:14px;padding:14px 4px 16px}
-.hab{position:relative;display:flex;flex:1 1 0;min-width:0;padding:0 12px}
-.hab+.hab{border-left:1px solid var(--rule)}
-.habv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:90px;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
-/* What each is about, in 3D: a glass that holds today's water, a shoe, a scale. The glass's picture reaches up to the card's edge, from where
-   the water is poured. They stand on one line. */
-.hob{display:flex;align-items:flex-end;height:62px;margin:0 0 8px;pointer-events:none}
-.hob .tumbler{width:54px;height:76px;margin-left:-6px;flex:none}
+/* ---------- Today: water, steps and weight ---------- */
+/* The things themselves on one line, large, and under each what it came to and what it is out of. A tap on the glass pours another one into it; what is
+   under it, the shoe and the scale open their sheets. */
+.things{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin-top:16px}
+.thing{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;min-width:0;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:center;cursor:pointer}
+button.thing,.pourb{transition:transform 160ms var(--out)}
+button.thing:active,.pourb:active{transform:scale(var(--press))}
+.hob{position:relative;display:flex;align-items:flex-end;justify-content:center;width:100%;height:104px;margin:0;padding:0;border:0;background:none;color:inherit;cursor:pointer}
+/* A third of the canvas is air over the glass, for the water that is poured. It takes no tap there. */
+.hob .tumbler{flex:none;width:92px;height:158px;margin-bottom:-6px;pointer-events:none}
+.th-shoe{display:block;width:min(108px,100%);height:auto}
+/* That a tap on the glass adds one. */
+.addc{position:absolute;right:calc(50% - 52px);bottom:2px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--cream);color:var(--dark)}
+.addc svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round}
 /* The step counter: a ring of dark glass on every ground, as lime cannot be seen on cream, filled with the day's steps, and a shoe that stands out of it. */
 .ring{position:relative;display:block;flex:none;width:68px;height:68px;margin:-6px 0 0 -2px}
 .ring svg{display:block;width:100%;height:100%;overflow:visible}
@@ -770,40 +796,30 @@ details.card>summary{margin:-4px 0}
 .tight .ring.big{width:132px;height:132px}
 .ring.big .lqb{filter:drop-shadow(0 0 9px rgba(201,242,50,.5))}
 .wsum>.ring{grid-column:2;grid-row:1/3}
-/* The scale, and the weight on its display. */
-.th-scale{position:relative;display:block;flex:none;width:80px;margin-left:-4px}
-.th-scale img,.th-scale svg{display:block;width:100%;height:auto}
-.th-scale svg{position:absolute;inset:0;height:100%}
-.lcd{fill:none;stroke:#D4FF3A;stroke-width:.27;stroke-linecap:round}
+/* The scale, and the weight on its display: bars that are lit, and the others as a shade. */
+.th-scale{position:relative;display:block;flex:none;width:min(112px,100%)}
+.th-scale img{display:block;width:100%;height:auto}
+.lcd{position:absolute;left:15.4%;top:9.8%;width:69.2%;height:27.1%;fill:none;stroke:#F4F7F2;stroke-width:.17;stroke-linecap:round}
+.lcd .dot{stroke-width:.24}.lcd .off{opacity:.07}
+.lcd .kg{fill:#F4F7F2;stroke:none}
 /* A step count was saved, a weigh-in was saved: the shoe takes a step, the scale is stepped on. */
 .th-shoe.just{transform-origin:92% 88%;animation:stride 300ms var(--out)}
 .th-scale.just{transform-origin:50% 100%;animation:trodden 300ms var(--out)}
 @keyframes stride{40%{transform:translate(2px,-3px) rotate(13deg)}}
 @keyframes trodden{35%{transform:translateY(3px) scale(1.03,.88)}70%{transform:translateY(-1px) scale(.99,1.03)}}
-.habn{margin-bottom:4px;font-size:var(--fs-note);line-height:1.25;color:var(--mute)}
-.habv b{font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);letter-spacing:-.02em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
-.habv b.long{font-size:var(--fs-note)}
-.habv b small{margin-left:2px;font-family:var(--ui);font-size:var(--fs-label);font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
-.habv>small{padding-bottom:5px;font-size:var(--fs-label);line-height:1.25;color:var(--mute);overflow-wrap:normal}
-.habv>small.stdone{color:var(--good)}
-.habv>small svg{width:1em;height:1em;margin-left:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.habv .prog{display:block;width:100%;height:7px;margin:auto 0 0}
-.hab.water .prog i{--c:var(--water)}
-.radd.habp{position:absolute;z-index:1;top:-4px;right:4px;width:32px;height:32px}
-/* Its room to tap is above it and to the right: under it and beside it are the cell's own words. */
-.radd.habp::after{left:-2px;top:-20px;width:48px;height:52px;transform:none}
-/* On a narrow phone the + is smaller and at the very edge, and the water’s cell a little wider, or it lies on “Water”. */
-.tight .hab{padding:0 8px}
-.tight .hab.water{flex-grow:1.07}
-.tight .radd.habp{width:28px;height:28px;right:0}
-.tight .radd.habp::after{left:-12px;height:48px}
-.bigtext .habits{flex-direction:column;padding:4px 18px}
-.bigtext .hab{padding:12px 0}
-.bigtext .hab+.hab{border-left:0;border-top:1px solid var(--rule)}
-/* With large text each has a row of its own, its picture on the left and the words beside it: over them it made the card a screen high. */
-.bigtext .habv{position:relative;min-height:84px;padding-left:94px}
-.bigtext .hob{position:absolute;left:0;top:0;margin:0}
-.bigtext .radd.habp{top:8px;right:0;width:32px;height:32px}
+/* The words under a thing. */
+.habv{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:48px;padding:7px 0 0;border:0;background:none;font:inherit;color:var(--ink);text-align:center;cursor:pointer}
+.habv b{font-family:var(--disp);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.02em;line-height:1.25;font-variant-numeric:proportional-nums}
+.habv small{font-size:var(--fs-label);line-height:1.25;color:var(--mute);overflow-wrap:normal}
+.habv small.stdone{color:var(--good)}
+.habv small svg{width:1em;height:1em;margin-left:4px;vertical-align:-.12em;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.tight .habv b{font-size:var(--fs-body)}
+/* With large text each has a row of its own, the words beside it. */
+.bigtext .things{grid-template-columns:minmax(0,1fr);gap:18px}
+.bigtext .thing{display:flex;flex-direction:row;justify-content:flex-start;gap:16px;text-align:left}
+.bigtext .hob{flex:none;width:116px}
+.bigtext .habv{flex:1 1 0;width:auto;align-items:flex-start;justify-content:center;padding:0;text-align:left}
+.bigtext .habv b{font-size:var(--fs-title)}
 
 .add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border:0;background:none;color:var(--ink);font-weight:var(--wm);border-radius:var(--ri)}
 
@@ -894,10 +910,10 @@ details.card>summary{margin:-4px 0}
    the name was squeezed to a word a line. An exercise in a workout, then a lift on Progress. */
 .hugetext .exh .exw{flex:1 1 60%}
 .bigtext .exl li>span:nth-child(2){flex-basis:60%}.hugetext .prs li span{flex-basis:100%}
-.hugetext .htop{grid-template-areas:"lab lab" "hl ring" "go go"}
-.hugetext .hgo{justify-self:start}
-/* Three names of that size do not stand side by side: each dial has its words beside it then. */
-.hugetext .nmac{grid-template-columns:minmax(0,1fr)}
+/* Three names of that size do not stand side by side: one under the other then. */
+.hugetext .nmac{flex-direction:column}
+.hugetext .mtr{flex:none}
+.hugetext .mtra span{flex-basis:auto}
 .hugetext .mc{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;text-align:left}
 .hugetext .mc .dial{grid-row:1/3}.hugetext .mc em{align-self:end;margin:0}.hugetext .mc .of{align-self:start}
 .hugetext .planopt b{padding-right:0}
@@ -1090,13 +1106,14 @@ input[type=date]{padding:10px 12px;font-size:var(--fs-input);line-height:1.25}
 .hgt .hcm,.hgt .hfi{margin-top:4px}
 .hgt .hfi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:10px}
 .hgt [hidden]{display:none}
-.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{background:var(--gl);box-shadow:var(--gl-sh);font-weight:var(--wb)}
+.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason,.wk button[aria-pressed=true]:not(.wasoff),.wk button.wason,.mealp button[aria-expanded=true]:not(.wasoff),.mealp button.wason{background:var(--gl);box-shadow:var(--gl-sh)}
+.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{font-weight:var(--wb)}
 /* For one frame after a tap the new button shows its old look with no transition, then glides (glideFrom() in src/motion.ts). */
-.seg button.wason,.seg button.wasoff,.still button{transition:none}
+.wason,.wasoff,.still button{transition:none}
 /* While the glass slides over it is a thing of its own (.sgl), under the words, and no button has any. */
 .seg{position:relative;isolation:isolate}
 .sgl{position:absolute;z-index:-1;margin:0;pointer-events:none}
-.glid button[aria-pressed]{background:none!important;box-shadow:none!important}
+.glid button[aria-pressed],.glid button[aria-expanded]{background:none!important;box-shadow:none!important}
 .switch{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;min-height:48px;text-align:left}
 .switch i{width:58px;height:34px;border-radius:var(--rp);background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line);position:relative;flex:none;transition:background-color 220ms}
 .switch i::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--cream);transition:transform 260ms var(--snappy),background-color 220ms;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -2220,57 +2237,47 @@ body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-
 
 /* What stays in view at the foot of a sheet (its Save button): the list fades away into the dark of the room before it. */
 .dfoot::before,.esave::before,.akfoot::before{content:'';position:absolute;top:-14px;right:0;bottom:0;left:0;z-index:-1;background:var(--deep);-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px);pointer-events:none}
-/* ---------- the calorie card and what plays on it ---------- */
-.hero[data-days]{touch-action:pan-y;transform-origin:50% 100%}
-/* The day beside the one on screen, while the card is pulled. What is off the screen makes the page no wider, or the tab bar moves. */
+/* ---------- the calories and what plays on them ---------- */
+.hero[data-days]{touch-action:pan-y}
+/* The day beside the one on screen, while it is pulled. What is off the screen makes the page no wider, or the tab bar moves. */
 .hero.nextday{position:absolute;margin:0;z-index:1}
 @supports (overflow:clip){body.pulling #view{overflow-x:clip}}
 .hero{isolation:isolate}
-/* The moment today goes over (src/views/crossing.ts), at most CROSS_MS long: what the card said before lies on top (.hwas) and
-   counts down to nothing while the ring fills; at 320 ms it is gone, the new number runs up in red, the ticks turn red one
-   after the other from the top, a ring of light leaves the gauge and the red light comes up; then the ring dims to its lap.
-   --t is how long it has been playing, as a delay below zero, so a card drawn again meanwhile goes on where it was. */
-.hero .hl{position:relative}
+/* The moment today goes over (src/views/crossing.ts), at most CROSS_MS long: what stood there before lies on top (.hwas) and counts down to
+   nothing while the tube fills to its end; at 320 ms it is gone, the new number runs up, and red runs over the orange from the left.
+   --t is how long it has been playing, as a delay below zero, so what is drawn again meanwhile goes on where it was. */
 .hwas{pointer-events:none}
 .hnum.hwas{position:absolute;top:0;left:0;right:0}
-.cring .s{stroke:var(--over);opacity:0}
+.hends .say{position:relative}
+.hends .hwas{position:absolute;top:0;left:0;white-space:nowrap}
+.tube>.s{position:absolute;top:var(--in);left:var(--in);height:auto;bottom:calc(var(--in) * 1.15);width:calc(100% - 2 * var(--in))}
 .cross .hwas{animation:hgone 320ms linear var(--t) both}
 .cross .hwas .dstack{animation:hdown 320ms cubic-bezier(.5,0,.8,.6) var(--t) both}
-.cross .hnum:not(.hwas),.cross .c:not(.hwas){animation:hcome 320ms linear var(--t) backwards}
+.cross .hnum:not(.hwas),.cross .say>span:not(.hwas){animation:hcome 320ms linear var(--t) backwards}
 .cross .hnum:not(.hwas) .dstack{animation:hup 420ms cubic-bezier(.2,.8,.2,1) calc(320ms + var(--t)) backwards}
 .cross .hnum:not(.hwas) .dcol:nth-last-child(2) .dstack{animation-duration:500ms}
 .cross .hnum:not(.hwas) .dcol:last-child .dstack{animation-duration:580ms}
-.cross .cring .l{animation:hrest 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards}
-.cross .cring .e{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards,hkeep 760ms linear var(--t) backwards}
-.cross .cring .o{animation:hlate 760ms linear var(--t) backwards}
-.cross .cring .s{animation:hsweep 420ms cubic-bezier(.3,0,.2,1) calc(320ms + var(--t)) backwards,hcool 160ms ease-out calc(740ms + var(--t)) backwards}
-.cross .cring::before{content:"";position:absolute;inset:0;border:2px solid var(--over);border-radius:50%;opacity:0;pointer-events:none;animation:hpulse 460ms cubic-bezier(.2,.7,.2,1) calc(320ms + var(--t))}
+.cross .thick>.s{animation:hfill 320ms cubic-bezier(.4,0,.8,.7) var(--t) backwards}
+.cross .thick>.over{animation:hsweep 460ms cubic-bezier(.3,0,.2,1) calc(320ms + var(--t)) backwards}
+.cross .thick>u{animation:hlate 780ms linear var(--t) backwards}
 .cross:not(.go) *,.cross:not(.go) *::before{animation-play-state:paused!important}
 @keyframes hgone{0%,99%{visibility:visible}to{visibility:hidden}}
 @keyframes hcome{0%,99%{visibility:hidden}}
 @keyframes hlate{0%,99%{opacity:0}}
 @keyframes hdown{to{transform:translateY(0)}}
 @keyframes hup{from{transform:translateY(0)}}
-@keyframes hrest{from{stroke-dashoffset:var(--l0)}}
-@keyframes hfill{from{stroke-dashoffset:var(--e0)}}
-@keyframes hkeep{0%,99%{stroke:var(--eaten);stroke-opacity:1}}
-@keyframes hsweep{from{stroke-dashoffset:289.03}}
-@keyframes hcool{from{opacity:1}}
-@keyframes hpulse{from{opacity:.8;transform:scale(.98)}to{opacity:0;transform:scale(1.3)}}
-/* What src/effects.ts puts on the page for a moment: food on its way to the ring, the ring that goes out where it lands. None of it takes a tap. */
+@keyframes hfill{from{width:calc((100% - 2 * var(--in)) * var(--e0))}}
+@keyframes hsweep{from{clip-path:inset(0 100% 0 0 round 31px)}to{clip-path:inset(-30px -30px -30px -30px round 31px)}}
+/* What src/effects.ts puts on the page for a moment: food on its way to the tube, the ring that goes out where it lands elsewhere. None of it takes a tap. */
 .fxfood,.fxring{position:fixed;z-index:80;pointer-events:none;will-change:transform}
-.fxfood{object-fit:cover;box-shadow:0 14px 30px -12px rgba(0,0,0,.45)}
+.fxfood{object-fit:contain}
 i.fxfood{border-radius:50%;background:var(--eaten)}
 .fxring{border-radius:50%;border:2.5px solid currentColor}
 /* The numbers of the day wait until the food has landed. */
-.late .cring circle,.late .hero .dstack,.late .dial circle{transition-delay:430ms}
-/* The calorie card made small, in the header (follow()). It stands over nothing and moves nothing as it comes. */
+.late .hero .tube>i,.late .hero .dstack{transition-delay:430ms}
+/* The calories made small, in the header (follow()). It stands over nothing and moves nothing as it comes. */
 .pill.mini{position:absolute;right:calc(max(4vw,16px) + 54px);top:50%;margin-top:-17px;z-index:1;padding:0 13px 0 8px;font-weight:var(--wm);white-space:nowrap;pointer-events:auto}
-.mini svg{width:22px;height:22px;transform:rotate(-90deg)}
-.mini .t{stroke:var(--track);stroke-width:4}
-.mini .e{stroke:var(--eaten);stroke-width:4;stroke-linecap:butt;stroke-dasharray:56.55;transition:stroke-dashoffset 300ms var(--gentle)}
-.mini.over{color:var(--bad)}
-.mini.over .e{stroke:var(--over)}
+.mini .tube{--h:12px;width:34px;flex:none}
 .bigtext .pill.mini{display:none}
 /* ---------- While the AI reads a meal (after Framer's Auraframe and ThinkingPill) ----------
    The screen's edges glow in the data colours, turning slowly, and the sheet says what is happening in a pill of
@@ -2298,14 +2305,7 @@ i.fxfood{border-radius:50%;background:var(--eaten)}
    of a food under its name, the arrow under the words. A row that wraps puts them in their places there, with margins,
    because it has no gap yet either (public/old.js gives the other rows theirs). */
 @supports not selector(a){
-.htop,.ri,.lift{display:flex;flex-wrap:wrap}
-.htop .ct{order:1;flex:1 0 calc(100% - 8em)}
-.htop .hgo{order:2}
-.htop .hl{order:3;flex:1 0 40%;margin:12px 14px 0 0}
-.htop .cring{order:4;margin-top:12px}
-.nmac{display:flex}
-.nmac>.mc{flex:1 1 0}
-.nmac>.mc+.mc{margin-left:12px}
+.ri,.lift{display:flex;flex-wrap:wrap}
 .exb{display:flex;flex-direction:column;justify-content:center}
 .ri>b{order:1;flex:1 1 60%;min-width:0}
 .ri>.num,.ri>svg.go,.ri>.exin{order:2;margin-left:12px}
@@ -2315,10 +2315,8 @@ i.fxfood{border-radius:50%;background:var(--eaten)}
 .lift svg{order:3;flex:none;margin-left:12px}
 .lift .lchg{order:4;flex:0 0 100%;margin-top:2px}
 details>summary::after{margin-left:12px}
-.hugetext .htop .ct,.hugetext .ri.fle>b,.hugetext .rq .ri>b,.hugetext .lift .lname{flex-basis:100%}
-.hugetext .htop .hgo{order:5;margin-top:12px}
+.hugetext .ri.fle>b,.hugetext .rq .ri>b,.hugetext .lift .lname{flex-basis:100%}
 .hugetext .ri.fle>.num,.hugetext .rq .ri>.num,.hugetext .lift .lnum{margin-left:0;margin-right:auto}
-.hugetext .nmac{flex-direction:column}
 }
 /* ---------- Train, made new: pictures of workouts, one's own and ready ones (src/views/trainhome.ts, 29 December 2026) ---------- */
 .tfind{margin:0 0 12px;min-height:54px}

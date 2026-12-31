@@ -191,7 +191,7 @@ describe('a meal and its lines', () => {
   it('add up, and the meals to the day', () => {
     const e = (id: string, slot: Entry['slot'], kcal: number): Entry => ({ id, fid: 1, t: +new Date(2026, 11, 21, 9), slot, name: id, g: 100, v: at({ kcal, protein: 1 }) });
     app.S.days[T] = { e: [e('a', 'l', 268.5), e('b', 'l', 269.5), e('c', 's', 166.4), e('d', 's', 167.4)] };
-    const total = (slot: Entry['slot']) => Number(today.mealRow(T, slot).match(/dmk num">([\d,]+)/)![1].replace(',', ''));
+    const total = (slot: Entry['slot']) => Number(today.mealPlate(T, slot).match(/<b class="num">([\d,]+)/)![1].replace(',', ''));
     expect([total('l'), total('s'), dayKcal(T)]).toEqual([539, 333, 872]);
   });
 });
