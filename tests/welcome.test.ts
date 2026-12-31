@@ -208,6 +208,19 @@ describe('the wheels', () => {
       expect(line.textContent, `goal ${v}`).toBe('');
     }
   });
+  it('say no height in the other unit while the height boxes are empty', () => {
+    for (const ftin of [false, true]) {
+      const w = at(3),
+        line = { textContent: '' },
+        find = w.form.querySelector;
+      w.form.querySelector = (q: string) => (q === '.asku' ? (line as never) : find(q));
+      w.hfi.hidden = !ftin;
+      w.type('height', '170');
+      expect(line.textContent).toBe(ftin ? '170 cm' : '5 ft 7 in');
+      w.type(ftin ? 'hft' : 'height', '');
+      expect([w.value('height'), line.textContent], ftin ? 'ft + in' : 'cm').toEqual(['', '']);
+    }
+  });
   it('begin a tenth under the weight of now, but never under a healthy one', () => {
     const w = at(5);
     expect(w.value('goal')).toBe('72');
