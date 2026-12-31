@@ -103,9 +103,9 @@ describe('what Chrome 80 draws differently without a word', () => {
       const words = ts >= 1.3 ? 0 : 20 * 4.55;
       expect(at('.htop .big', vw, ts, n, `${words}px`) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 32 - words + 0.5);
       // The daily target of the welcome has the page to itself.
-      expect(at('.wkcal .big', vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 40 + 0.5);
+      expect(at('.askcal .big', vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 40 + 0.5);
     }
-    expect(at('.wkcal .big', 412, 1, '1,470')).toBe(90);
+    expect(at('.askcal .big', 412, 1, '1,470')).toBe(90);
     expect(at('.htop .big', 412, 1, '1,470', '91px')).toBeCloseTo(104.6, 0); // as large as on the drawing the owner said yes to
   });
   it('every button that is a grid of several parts has a plain row too: before Chrome 83 a button is no grid', () => {

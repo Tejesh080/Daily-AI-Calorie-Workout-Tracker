@@ -87,7 +87,7 @@ export const foodLogSheet = () => {
   if (!all.length) return { title: 'Food log', body: emptyState('food', 'Nothing logged yet. Every food you log shows up here, day by day, and you can change any of it later.', { label: 'Log food', act: 'fllog' }) };
   const w = weekSummary(t);
   const eating = !!peekDay(t)?.e.length;
-  const avg = w.days ? bigNum('flavg', fmt(w.kcal), `calories a day${aim('target', S.targets.kcal)}`) : bigNum('flavg', '', eating ? 'It starts tomorrow, once today is over.' : 'Nothing logged this week.');
+  const avg = w.days ? bigNum('flavg', fmt(w.kcal), `calories a day${aim('target', S.targets.kcal)}`) : bigNum('flavg', '', eating ? 'Your average starts tomorrow, once today is over.' : 'Nothing logged this week.');
   const note = w.days ? `<p class="shline num">${w.protein}&nbsp;g protein, logged ${w.days} of 7 days</p>${eating ? '<p class="shline">Today is not counted yet.</p>' : ''}` : '';
   const head = `<section class="flsum" aria-label="Last 7 days, daily average">${avg}${weekHtml(t, all)}${note}</section>`;
   const more = all.length > shown ? `<button class="ghost wide" data-act="flmore" style="margin-top:14px">Show older days</button>` : '';

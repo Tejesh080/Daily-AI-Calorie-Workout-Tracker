@@ -178,11 +178,11 @@ describe('the Trends card with little to show', () => {
   });
   it('gives the food log no average of 0', () => {
     app.S.days[T] = { e: [food(420)] };
-    expect(read(foodLogSheet().body)).toContain('Last 7 days, daily average \u2013 It starts tomorrow, once today is over.');
+    expect(read(foodLogSheet().body)).toContain('Your average starts tomorrow, once today is over.');
     app.S.days = { [addDays(T, -20)]: { e: [food(420)] } };
-    expect(read(foodLogSheet().body)).toContain('Last 7 days, daily average \u2013 Nothing logged this week.');
+    expect(read(foodLogSheet().body)).toContain('Nothing logged this week.');
     app.S.days = { [addDays(T, -2)]: { e: [food(420)] } };
-    expect(read(foodLogSheet().body)).toContain('Last 7 days, daily average 420 kcal');
+    expect(read(foodLogSheet().body)).toContain('420 calories a day');
   });
   it('names no best day of nothing, and none for calories or the weight', () => {
     for (let i = 0; i < 5; i++) app.S.days[addDays(T, -i)] = { e: [food(1800, 0)] };

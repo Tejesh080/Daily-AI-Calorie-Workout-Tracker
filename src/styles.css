@@ -2399,9 +2399,9 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .wzback>span{flex:1 0 100%;overflow-wrap:anywhere}
 
 /* The start page: what is on the table, and what it comes to. */
-.wkcal{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0}
-.wkcal .big{font-size:calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1));line-height:1;margin-left:-.04em}
-.wkcal>small{color:var(--ink);font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25}
+.askcal{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0}
+.askcal .big{font-size:calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1));line-height:1;margin-left:-.04em}
+.askcal>small{color:var(--ink);font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25}
 .wtable{position:relative;flex:1 0 auto;height:min(78vw,300px,calc(var(--vh) * .36));margin:4px 0 10px}
 .wtable>span{position:absolute;width:var(--d);--h:min(78vw,300px,calc(var(--vh) * .36))}
 .wtable img{display:block;width:100%}
@@ -2568,7 +2568,6 @@ body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;
 .wkm .of{font-size:var(--fs-label);line-height:1.25}
 .hugetext .wkm{grid-template-columns:minmax(0,1fr)}
 /* Weeks beside each other (pills with no target): no dots, and a number over each. */
-.pls.told::after{content:none}
 .pls.told>span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
 .pls b{font-size:calc(var(--fs-label) * min(var(--ts,1),1.15) / var(--ts,1));font-weight:var(--wm);line-height:1;white-space:nowrap}
 .w8f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:8px 0 0;font-size:var(--fs-label);color:var(--mute)}

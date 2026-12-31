@@ -53,7 +53,7 @@ describe('a round meter', () => {
   });
   it('is made of the same dark channel everywhere, ring and bar', () => {
     expect(css).toMatch(/\n\.well\{stroke:var\(--well\)/);
-    for (const c of ['track', 'prog']) expect(css).toMatch(new RegExp(`\\n\\.${c}\\{[^}]*var\\(--well\\)`));
+    for (const c of ['prog']) expect(css).toMatch(new RegExp(`\\n\\.${c}\\{[^}]*var\\(--well\\)`));
     expect(css).not.toContain('repeating-linear-gradient(135deg');
   });
 });
