@@ -10,7 +10,7 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 What it is and why: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`; what was built in which order: `docs/superpowers/plans/2026-12-31-molten-sun.md`; its rules: `docs/rules/design.md` and the file of each part. A few things to know before changing it: one look by day and night; each screen has a room of its own (`src/room.ts`), which never answers a finger; titanium only on the +, the tick, the wheel, the footprints and two rims; lime only for data; the opening plays once at a cold start and a tap skips it.
 
-Not tried yet: a real phone in the hand (how smooth the opening, the glass and the wheel are on a cheap one), the iPhone check scripts, and the tests of the AI with real pictures. A new logo and pictures made with AI come later, from the owner; until then the app icon stays blue.
+Not tried yet: a real phone in the hand (how smooth the opening, the glass and the wheel are on a cheap one, and any iPhone; the Android check and the iPhone scripts passed on 31 December), and the tests of the AI with real pictures. A new logo and pictures made with AI come later, from the owner; until then the app icon stays blue.
 
 A change to the app while this waits: build it on `feature/molten-sun` if it touches a screen, or the two looks drift apart.
 

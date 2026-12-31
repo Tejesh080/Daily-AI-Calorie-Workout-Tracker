@@ -273,8 +273,10 @@ function sync(x: Thing, from?: DOMRect) {
 export const closesKeyboardOn = (key: string, id: string, composing = false) => !composing && key === 'Enter' && ['fq', 'rq', 'exq'].includes(id);
 
 export const loadingNote = (failed: boolean) => (failed ? 'The food list didn’t load. Check your connection. Foods you saved still work.' : 'Loading foods…');
+/** What was typed, short enough for a button: it ends after a whole word, and “…” says that there was more. */
+const inShort = (q: string) => (q.length > 30 ? `${cut(q, 30).replace(/\s+\S*$/, '')}…` : q);
 export const noMatchHtml = (q: string, ready: boolean) =>
-  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(q.slice(0, 30))}”, calories only</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(q.slice(0, 30))}” from a food label</button></div>`;
+  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(inShort(q))}”, calories only</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(inShort(q))}” from a food label</button></div>`;
 
 // ---------- the foods to take ----------
 /** Nine tiles: three rows of three, which a phone shows with the thali over them. The favourites take six of them at most. */

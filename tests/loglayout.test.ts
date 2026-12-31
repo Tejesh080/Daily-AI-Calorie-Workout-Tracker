@@ -46,6 +46,7 @@ describe('the log sheet', () => {
     mod.setQuery('paneer');
     expect(mod.foodSheet().body).toMatch(/<div id="fmore" hidden>/);
     expect(mod.foodSheet().body).toMatch(/id="fscan"[^>]* hidden>/); // the clear button stands there
+    expect(readFileSync('src/styles.css', 'utf8')).toContain('.ffield input[type=search]:not(:placeholder-shown){padding-right:20px}'); // and not 58 px in from the edge
     mod.setQuery('');
   });
 
@@ -181,6 +182,9 @@ describe('the words on the log sheet', () => {
     expect(nm).toContain('data-act="fmode" data-k="quick">Add “nani ka &lt;kadhi&gt;”, calories only</button>');
     expect(nm).toContain('data-k="custom">Add “nani ka &lt;kadhi&gt;” from a food label');
     expect(nm).toContain('class="chips wrapc nomatch"');
+    // A long one was cut at 30 letters: “paneer butter masala with two ”.
+    expect(mod.noMatchHtml('paneer butter masala with two rotis', true)).toContain('Add “paneer butter masala with two…”, calories only');
+    expect(mod.noMatchHtml('x'.repeat(40), true)).toContain(`Add “${'x'.repeat(30)}…” from a food label`);
     // The query is carried in the sheet's state: open the log sheet, search, then open Quick add.
     mod.openLog('b');
     typeInSearch('nani ka kadhi chawal');
