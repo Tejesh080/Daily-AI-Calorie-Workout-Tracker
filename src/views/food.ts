@@ -247,6 +247,8 @@ function sync(x: Thing, from?: DOMRect) {
   });
   syncThali(F.taken, from ? k : '', from);
   syncPut(F.taken, forWhere());
+  // What the thali does not draw (past nine, or large text) and has no tile or row either is listed under the foods: they are drawn again.
+  if (!F.q.trim() && (isBigText() ? F.taken : F.taken.slice(0, -MOST_LAID)).some((l) => !shown.some((s) => keyOf(s) === l.k))) keepFocus(updateResults);
   // The thali was scrolled away, or is not drawn at large text: the button says that something came to it.
   const plate = $('#fthali .thp')?.getBoundingClientRect(),
     b = $('.sheet-b')?.getBoundingClientRect();

@@ -89,6 +89,40 @@ describe('a food that was taken in the log sheet', () => {
 });
 
 describe('what stands on the screen after another tap', () => {
+  // Banana and apple found by search, then the eight tiles: banana was not on the thali, not on a tile and not in the list, but counted.
+  it('lists a food that the thali no longer draws and that has no tile, also when the tenth food came from a tile', () => {
+    S.myFoods = Array.from({ length: 10 }, (_, i) => ({ ...oats, id: `u-${i}`, name: `Food number ${i}` }));
+    const banana: Food = { ...oats, id: 'u-banana', name: 'Banana' },
+      apple: Food = { ...oats, id: 'u-apple', name: 'Apple' };
+    S.myFoods.push(banana, apple);
+    const fres = { innerHTML: '' };
+    Object.assign(document, { querySelector: (q: string) => (q === '#fres' ? fres : null) });
+    open();
+    for (const f of [banana, apple]) {
+      mod.setQuery(f.name);
+      tap('ftake', kOf(f));
+    }
+    mod.setQuery('');
+    const tiles = [...fres.innerHTML.matchAll(/class="fmain" data-act="ftake" data-k="([^"]+)"/g)].map((m) => m[1]);
+    expect(tiles).toHaveLength(8);
+    expect(fres.innerHTML).not.toContain(kOf(banana));
+    for (const k of tiles) tap('ftake', k);
+    expect(fres.innerHTML).toContain(`data-cell="${kOf(banana)}"`);
+    Object.assign(document, { querySelector: () => null });
+  });
+  // At large text there is no thali: a food put on it from its amount screen was drawn on the list only after the next redraw.
+  it('lists a food that "Add and pick another" put on the thali, at large text', () => {
+    Object.assign(document, { documentElement: { classList: { contains: (c: string) => c === 'bigtext' } } });
+    const banana: Food = { ...oats, id: 'u-banana', name: 'Banana' };
+    S.myFoods = [...Array.from({ length: 10 }, (_, i) => ({ ...oats, id: `u-${i}`, name: `Food number ${i}` })), banana];
+    const fres = { innerHTML: '' };
+    Object.assign(document, { querySelector: (q: string) => (q === '#fres' ? fres : null) });
+    open();
+    mod.pick(banana);
+    tap('faddmore', '');
+    expect(fres.innerHTML).toContain(`data-cell="${kOf(banana)}"`);
+    Object.assign(document, { querySelector: () => null, documentElement: undefined });
+  });
   const at = (q: (s: string) => unknown, all: (s: string) => unknown[] = () => []) => Object.assign(document, { querySelector: q, querySelectorAll: all });
   const clear = () => at(() => null);
   it('names the meal on the button as soon as another one is chosen for another day', () => {
