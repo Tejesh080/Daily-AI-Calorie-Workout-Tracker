@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Molten Sun has one look (31 December 2026): the rooms carry the colour, and white words need them dark, whatever the phone says about
@@ -30,5 +30,10 @@ describe('one look for everyone', () => {
     expect(readFileSync('scripts/make_android_icons.py', 'utf8')).toContain(`OPENING = '${orange}'`);
     const web = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
     expect([web.background_color, web.theme_color]).toEqual([orange, orange]);
+  });
+  it('and no comment in Android’s own files holds two dashes: the app is not built then (31 December 2026)', () => {
+    const app = 'android/app/src/main/';
+    for (const f of (readdirSync(app, { recursive: true }) as string[]).filter((f) => f.endsWith('.xml') && !f.includes('assets')))
+      for (const [, words] of readFileSync(app + f, 'utf8').matchAll(/<!--([\s\S]*?)-->/g)) expect(words, f).not.toContain('--');
   });
 });

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app has one look, whatever the phone says about light and dark (src/styles.css, --dark). -->
+<!-- The app has one look, whatever the phone says about light and dark (src/styles.css, the token “dark”). -->
 <resources>
     <color name="app_background">#15161A</color>
-    <!-- The splash screen: the orange the app opens on (--top of the room of the start page). -->
+    <!-- The splash screen: the orange the app opens on (the top of the start page’s room, src/rooms.css). -->
     <color name="splash_background">#B23213</color>
 </resources>
