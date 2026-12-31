@@ -6,13 +6,15 @@ import { NO_BAR } from './statblock';
 export interface Pills {
   /** The liquid: `eat`, `pro` or `wat` (`.tube` in src/styles.css). */
   kind: string;
-  /** Where the dots stand. Past `over` times the target a pill is red. */
+  /** Where the dots stand, or 0 for no target and no dots. Past `over` times the target a pill is red. */
   target: number;
   over?: number;
   /** What the tallest pill may reach, as a part of the height: a glass or a number needs room over it. */
   room?: number;
   /** What each is called for a screen reader; without it the chart is silent, and somebody else says it. */
   say?: (i: number) => string;
+  /** A number to stand over each pill (leave room for it); '' for none. */
+  num?: (i: number) => string;
 }
 /** How high each stands, from 0 to 1, and the line of the target. */
 export function heights(vals: readonly (number | null)[], target: number, room = 1) {
@@ -23,8 +25,8 @@ export function pills(vals: readonly (number | null)[], o: Pills): string {
   const h = heights(vals, o.target, o.room),
     many = vals.length > 31 ? ' thin' : vals.length > 13 ? ' slim' : '';
   const one = (v: number | null, i: number) =>
-    `<span${o.say ? ` role="img" aria-label="${o.say(i)}"` : ''}>${v == null ? NO_BAR : `<i class="${o.over && v > o.target * o.over ? 'over' : o.kind}" style="height:${(h.of[i]! * 100).toFixed(1)}%"></i>`}</span>`;
-  return `<div class="pls${many}" style="--n:${vals.length};--t:${(h.line * 100).toFixed(1)}%"${o.say ? '' : ' aria-hidden="true"'}>${vals.map(one).join('')}</div>`;
+    `<span${o.say ? ` role="img" aria-label="${o.say(i)}"` : ''}>${o.num?.(i) ? `<b class="num">${o.num(i)}</b>` : ''}${v == null ? NO_BAR : `<i class="${o.over && v > o.target * o.over ? 'over' : o.kind}" style="height:${(h.of[i]! * 100).toFixed(1)}%"></i>`}</span>`;
+  return `<div class="pls${many}${o.num ? ' told' : ''}" style="--n:${vals.length}${o.target ? `;--t:${(h.line * 100).toFixed(1)}%` : ''}"${o.say ? '' : ' aria-hidden="true"'}>${vals.map(one).join('')}</div>`;
 }
 /** The days under seven pills, each by its letter, with a dot for each that had enough of something. */
 export const letters = (days: readonly string[], dots?: readonly boolean[]): string =>

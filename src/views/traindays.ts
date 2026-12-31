@@ -195,7 +195,7 @@ drawn.push(() => {
   if (was) comeFrom([...all('.trainw>*')].filter((el) => !el.matches('.seg,.trwk')), now > was ? 1 : -1);
   if (was && was[0] === now[0]) settleIn(all('.trwk .now')[0]);
   if (V.part === 'progress') {
-    growUp(all('.w8t i'));
+    growUp(all('.wks .pls i'));
     drawOut(all('.lift svg'));
   }
 });
