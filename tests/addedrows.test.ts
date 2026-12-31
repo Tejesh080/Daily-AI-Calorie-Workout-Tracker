@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, S, setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { NKEYS } from '../src/nutrients';
-import { grams, today } from '../src/util';
+import { addDays, grams, today } from '../src/util';
 import type { Food } from '../src/foods';
 
 // Opening or redrawing a sheet draws into the page, which a test has none of. What a message says is kept.
@@ -85,5 +85,21 @@ describe('a food that was taken in the log sheet', () => {
     expect(said).toEqual(['Added to breakfast']);
     open();
     expect(mod.foodSheet().foot).toContain('class="fput none"'); // nothing is left from the last time
+  });
+});
+
+describe('what stands on the screen after another tap', () => {
+  const at = (q: (s: string) => unknown, all: (s: string) => unknown[] = () => []) => Object.assign(document, { querySelector: q, querySelectorAll: all });
+  const clear = () => at(() => null);
+  it('names the meal on the button as soon as another one is chosen for another day', () => {
+    const button = { innerHTML: '' },
+      box = { classList: { toggle: () => {} }, querySelector: () => button };
+    mod.openLog('b', addDays(today(), -1));
+    mod.foodSheet();
+    tap('ftake', kOf(oats));
+    at((q) => (q === '#fput' ? box : null));
+    tap('fslot', 'd');
+    clear();
+    expect(button.innerHTML).toContain('to yesterday’s dinner');
   });
 });

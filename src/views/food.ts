@@ -660,6 +660,7 @@ act({
     if (F.mode !== 'search' && F.mode !== 'quick') return renderSheet();
     if (F.mode === 'search' && !F.q.trim()) updateResults();
     document.querySelectorAll('[data-act=fslot]').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.k === k)));
+    syncPut(F.taken, forWhere()); // on another day than today the button names the meal
     const h = F.mode === 'search' && $('#sheet-t');
     if (h) h.textContent = `Log ${SLOT_NAME[F.slot].toLowerCase()}`;
   },
