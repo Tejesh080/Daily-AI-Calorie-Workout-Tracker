@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ACT as ActMap } from '../src/app';
 import { defaultState } from '../src/state';
@@ -14,6 +13,7 @@ vi.mock('../src/app', async (orig) => {
 let ACT: typeof ActMap;
 let app: typeof import('../src/app');
 let settings: typeof import('../src/views/settings');
+let welcome: typeof import('../src/views/welcome');
 let food: typeof import('../src/views/food');
 let ai: typeof import('../src/ai');
 beforeAll(async () => {
@@ -22,6 +22,7 @@ beforeAll(async () => {
   app = await import('../src/app');
   ACT = app.ACT;
   settings = await import('../src/views/settings');
+  welcome = await import('../src/views/welcome');
   food = await import('../src/views/food');
   ai = await import('../src/ai');
 });
@@ -39,15 +40,14 @@ const tapped = () => {
 
 describe('how do you like to move', () => {
   it('is asked on the welcome, with walking, home workouts and gym, and nothing chosen yet', () => {
-    const h = settings.vWelcome();
+    const h = welcome.vWelcome();
     expect(h).toContain('How do you like to move?');
     expect([...h.matchAll(/data-act="pmove" data-k="(\w+)" aria-pressed="(true|false)"/g)].map((m) => [m[1], m[2]])).toEqual([
       ['walk', 'false'],
       ['home', 'false'],
       ['gym', 'false'],
     ]);
-    // the welcome will not finish without an answer
-    expect(readSrc('src/views/settings.ts')).toMatch(/if \(!movePick\) return refuse\('Choose how you like to move: walking, home workouts or gym', '\[aria-labelledby="movel"\]'\);/);
+    // the welcome will not go on without an answer: tests/welcome.test.ts
   });
   it('can be changed in Settings, and is kept at once', () => {
     expect(settings.settingsAll()).toMatch(/data-act="pmove" data-k="gym" aria-pressed="true"/);
@@ -94,4 +94,3 @@ describe('the + menu', () => {
   });
 });
 
-const readSrc = (f: string) => readFileSync(f, 'utf8');

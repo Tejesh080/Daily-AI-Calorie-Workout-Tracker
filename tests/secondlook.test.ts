@@ -16,6 +16,7 @@ const app = await import('../src/app');
 const today = await import('../src/views/today');
 const { nutritionSheet } = await import('../src/views/nutrition');
 const settings = await import('../src/views/settings');
+const welcome = await import('../src/views/welcome');
 const train = await import('../src/views/train');
 const food = await import('../src/views/food');
 const steps = await import('../src/views/steps');
@@ -78,24 +79,18 @@ describe('a circle to tick', () => {
   });
 });
 
-describe('a question of the welcome that is not answered yet', () => {
-  it('shows its choices as boxes to pick from, not as a switch that is off', () => {
+describe('a question that is not answered yet', () => {
+  it('shows its choices as plates to pick from, not as a switch that is off', () => {
     app.S.profile = null;
-    const h = settings.vWelcome();
-    for (const act of ['psex', 'pdiet', 'pmove']) {
-      const seg = h.slice(0, h.indexOf(`data-act="${act}"`)).match(/<div class="(seg[^"]*)"[^>]*>(?:<button[^>]*)?$/)?.[1] ?? '';
-      expect(seg, act).toMatch(/\bopen\b/);
+    const h = welcome.vWelcome();
+    for (const [act, cls] of [['psex', 'askt'], ['pdiet', 'askt four'], ['pactivity', 'askr'], ['pmove', 'askc']]) {
+      const holder = h.slice(0, h.indexOf(`data-act="${act}"`)).match(/<div class="([^"]*)" role="group"[^>]*>(?:<button[^>]*)?$/)?.[1] ?? '';
+      expect(holder, act).toBe(cls);
     }
     // answered: how fast to lose has a choice from the start
     expect(h).toMatch(/<div class="seg" id="pacegrp"/);
     expect(said('.seg button')).toContain('color:var(--ink)');
     expect(said('.seg.open button')).toContain('box-shadow:inset 0 0 0 1.5px var(--line)');
-  });
-  it('says "e.g." in a box that is still empty, so 30 is not taken for an answer', () => {
-    app.S.profile = null;
-    const holders = [...settings.vWelcome().matchAll(/placeholder="([^"]*)"/g)].map((m) => m[1]);
-    expect(holders.length).toBeGreaterThan(4);
-    for (const p of holders) expect(p).toMatch(/^e\.g\. /);
   });
 });
 

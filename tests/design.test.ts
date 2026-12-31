@@ -78,8 +78,6 @@ describe('large text', () => {
     expect(css).toMatch(/\n\.htop \.hnum>small\{[^}]*font-size:var\(--fs-num\)/);
     expect(css).toContain('.bigtext .htop{--side:0px}');
     expect(rule('.bigtext .htop .hnum')).toContain('flex-direction:column');
-    // The ring of the daily targets stays small enough to stand beside its number, and what stands in it grows no more than it.
-    expect(rule('.cring')).toMatch(/width:calc\(108px \* min\(var\(--ts,1\), ?1\.15\)\)/);
   });
   it('keeps protein, carbs and fat on one row', () => {
     expect(rule('.nmac')).toContain('{display:flex');
@@ -244,7 +242,7 @@ describe('the materials of Molten Sun (31 December 2026)', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(bare).not.toContain('backdrop-filter');
     const glassy = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /background:var\(--gl\)/.test(m[2])).flatMap((m) => m[1].split(',').map((x) => x.trim()));
-    expect(glassy.filter((x) => !/aria-pressed=true|\.on$|\.wason$|\.cur$|^\.mealp button\[aria-expanded=true\]/.test(x)).sort()).toEqual(['.fcell::before', '.sgl', '.tabs .ind']);
+    expect(glassy.filter((x) => !/aria-pressed=true|\.on$|\.wason$|\.cur$|^\.mealp button\[aria-expanded=true\]/.test(x)).sort()).toEqual(['.askg', '.fcell::before', '.sgl', '.tabs .ind']); // .askg: the number the wheel of the welcome turns
     // on a tile of the log sheet it lies unseen until the food is on the thali
     expect(rule('.fcell::before')).toContain('opacity:0');
     expect(bare).toContain('.fcell.has::before{opacity:1}');
@@ -428,12 +426,13 @@ describe('the other screens', () => {
   it('keeps shadows to what floats, to glass and metal, and to the lines round what can be tapped', () => {
     const SWITCH = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}`);
     const FLOATS = ['.tabs', '.tabs .add', '.rest', '.toast', '.sheet-p', '.aishot .ghost.aire', '.fxfood', '.btn', '.switch i::after', '.ti'],
-      GLASS = ['.sgl', '.mtag[aria-pressed=true]', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]', '.xpick button[aria-pressed=true]', '.tnl button[aria-pressed=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
+      GLASS = ['.sgl', '.askg', '.askc button[aria-pressed=true]', '.mtag[aria-pressed=true]', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]', '.xpick button[aria-pressed=true]', '.askt button[aria-pressed=true]', '.askr button[aria-pressed=true]', '.tnl button[aria-pressed=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
         // A meter is a glass tube with a liquid in it (31 December 2026): the shadow of the tube, the light the liquid throws, the line of the target.
         TUBE = ['.tube', '.tube>i', '.tube>u', '.pls i', '.pls.slim i,.pls.thin i', '.tbead', '.tbead.cap'],
       // .xpick and .xall: the plates of the tiles under the large dish (31 December 2026).
       // The rows of the next workout, the exercises of an open one, and the wheel in its frame (Train, 31 December 2026).
-      LINES = ['.tnl button::before,.tls .tladd::before', '.wheel', '.sbox input:focus', '.xpick button::before,.xall::before', 'button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
+      // The answers of the welcome: the line round a plate, and the ring that fills in the chosen one.
+      LINES = ['.askt button::before,.askr button::before', '.askr button::after', '.askr button[aria-pressed=true]::after', '.tnl button::before,.tls .tladd::before', '.wheel', '.sbox input:focus', '.xpick button::before,.xall::before', 'button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => ![...FLOATS, ...GLASS, ...TUBE, ...LINES].includes(s))).toEqual([]);
@@ -493,7 +492,8 @@ describe('contrast and colour as data (audit, December 2026)', () => {
 // (31 December 2026).
 describe('type scale', () => {
   const TOKENS = ['label', 'input', 'note', 'body', 'btn', 'title', 'num', 'head', 'big', 'day', 'hero'];
-  const HEROES = ['calc(clamp(40px,12vw,52px) / var(--ts,1))'];
+  // The name of the app in the opening, for somebody new.
+  const HEROES = ['calc(clamp(40px,12vw,52px) / var(--ts,1))', 'calc(min(var(--fs-hero) * 2, 25vw) / var(--ts,1))'];
   // The root keeps 16 px, which nothing uses: only the phone's own text size is read from it (src/textscale.ts).
   const sizes = [...css.replace('\nhtml{font-size:16px;', '\nhtml{').matchAll(/font-size:([^;}]+)/g)].map((m) => m[1].trim());
   const allowed = (v: string): boolean => {
@@ -504,11 +504,12 @@ describe('type scale', () => {
     if (fit) return TOKENS.some((t) => fit[1] === `var(--fs-${t})` || new RegExp(`^var\\(--fs-${t}\\) \\* (?:min\\(var\\(--ts,1\\), ?[\\d.]+\\)|var\\(--ts,1\\))$`).test(fit[1]));
     // The screen's title: as large as its letters leave room for, between two tokens.
     if (v === 'calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .66), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))') return true;
-    // The calories left: the room beside their words, --side, in the box or worked out from the page. The daily target of the welcome stands beside its ring.
+    // The calories left: the room beside their words, --side, in the box or worked out from the page.
     // The number over a chart on Progress: a little smaller than the one on Today, and never wider than the page.
     if (v === 'calc(min(var(--fs-day), (100vw - 32px) / var(--w,2.74)) * .9 / var(--ts,1))') return true;
     if (['100vw - 32px', '100cqi'].some((room) => v === `calc(min(var(--fs-day), (${room} - var(--side)) / var(--w,2.74)) / var(--ts,1))`)) return true;
-    if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1))') return true;
+    // The target and the calories on the start page: as large as the page is wide.
+    if (v === 'calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1))') return true;
     // The three numbers of a workout, there too: a third of the card less its padding and gaps.
     if (v === 'calc(min(var(--fs-big) * min(var(--ts,1), 1.15), (100vw - 68px) / var(--n,3) / var(--w,3.37)) / var(--ts,1))') return true;
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
@@ -630,7 +631,7 @@ describe('headings', () => {
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
     // A part of the dishes ("Kinds of dish") heads a group of cards, and has that size.
     expect(rule('.xsec>h2').match(/font-size:[^;}]+/)![0]).toBe(rule('.sec h2').match(/font-size:[^;}]+/)![0]);
-    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.send>h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.top.lead .ttl h1', '.ttl h1', '.ttl h1', '.xsec>h2', 'h2.wzt.big']);
+    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.send>h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.top.lead .ttl h1', '.ttl h1', '.ttl h1', '.xsec>h2', '[data-room=target] body[data-tab=welcome] .top.lead h1', 'body[data-tab=welcome] .top h1', 'body[data-tab=welcome] .top.lead h1'].sort());
     for (const f of readdirSync('src/views')) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/<h[1-6][^>]*style="[^"]*font/);
   });
   it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {

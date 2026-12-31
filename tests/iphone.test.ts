@@ -9,12 +9,13 @@ import { standIn } from './page';
 standIn();
 let app: typeof import('../src/app');
 let native: typeof import('../src/native');
-let settings: typeof import('../src/views/settings');
+let settings: typeof import('../src/views/settings'), welcome: typeof import('../src/views/welcome');
 let food: typeof import('../src/views/food');
 beforeAll(async () => {
   app = await import('../src/app');
   native = await import('../src/native');
   settings = await import('../src/views/settings');
+  welcome = await import('../src/views/welcome');
   food = await import('../src/views/food');
 });
 
@@ -188,7 +189,7 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   it('the start page has the sign-in and nothing about the Home Screen: signed in, everything comes along there', () => {
     for (const nav of [iphone, homeScreen, android, mac]) {
       on(nav);
-      expect(settings.vWelcome()).not.toContain('Home Screen');
+      expect(welcome.vWelcome()).not.toContain('Home Screen');
     }
   });
   it('on Today is one row that can be put away: how to keep a log that is in no account, and in Safari the Home Screen', async () => {
@@ -237,7 +238,7 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   });
   it('the welcome can put a backup back, so nobody has to make up an answer to get to Settings', () => {
     on(android);
-    const h = settings.vWelcome();
+    const h = welcome.vWelcome();
     expect(h).toMatch(/<button type="button" class="link" data-act="pickfile" data-k="importf">Restore a backup<\/button>/);
     expect(h).toMatch(/<input id="importf" type="file" accept="application\/json,\.json" hidden>/);
   });

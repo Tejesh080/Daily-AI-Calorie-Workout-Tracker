@@ -17,12 +17,14 @@ const hour = () => {
 
 // ---------- which room ----------
 // Meals, its lists, an opened dish and how someone eats stand in the room of their meal (MEAL_ROOM in src/views/menudish.ts).
+/** One for each step of the welcome (src/views/welcome.ts): the start page, eight questions and the target, the one light room. */
+const ASKING: Room[] = ['orange', 'sex', 'age', 'height', 'scale', 'goal', 'week', 'diet', 'train', 'target'];
 const screens: Record<string, () => Room> = {
   today: () => byHour(hour()),
   train: () => (({ workout: 'gym', rest: 'rest' }) as Record<string, Room>)[partOf.train?.() ?? ''] ?? 'train',
   progress: () => (({ over: 'rest', body: 'weight', food: 'plate', activity: 'strength' }) as Record<string, Room>)[partOf.progress?.() ?? ''] ?? 'rest',
   settings: () => 'quiet',
-  welcome: () => 'orange',
+  welcome: () => ASKING[+(partOf.welcome?.() ?? 0)] ?? 'orange',
 };
 /** Everything about food is green, the body is teal, training is plum, and what is about the app itself is quiet. */
 const sheets: Partial<Record<Room, string[]>> = {

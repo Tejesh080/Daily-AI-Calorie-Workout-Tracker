@@ -11,6 +11,7 @@ const crash = await import('../src/crash');
 const seen = vi.spyOn(crash, 'letCrashReports');
 const app = await import('../src/app');
 const settings = await import('../src/views/settings');
+const welcome = await import('../src/views/welcome');
 const { applyRecord, toRecords } = await import('../src/sync/records');
 await import('../src/views/today');
 await import('../src/views/meals');
@@ -86,7 +87,7 @@ describe('the question for who was never asked', () => {
   });
   it('comes with the first screen and not a moment later, when a finger may be on its way to something else', () => {
     const main = readFileSync('src/main.ts', 'utf8');
-    expect(main).toMatch(/route\(\);\s*\} finally \{[\s\S]{0,260}\}\s*askReports\(\);/);
+    expect(main).toMatch(/route\(\);\s*\} finally \{[\s\S]{0,280}\}\s*askReports\(\);/);
   });
   it('waits for another start when a tapped reminder takes the screen, and goes when another window has the answer', () => {
     settings.askReports(true);
@@ -106,7 +107,7 @@ describe('the switch in Settings', () => {
   it('says the same as on the welcome', () => {
     at('#settings?app');
     const row = (h: string, k: string) => new RegExp(`data-act="${k}"[\\s\\S]*?</button>`).exec(h)![0].replace(/<[^>]+>/g, '').replace(/^[^>]*>/, '');
-    expect(row(settings.vWelcome(), 'wcrash')).toBe(row(settings.vSettings(), 'crashtoggle'));
+    expect(row(welcome.vWelcome(), 'wcrash')).toBe(row(settings.vSettings(), 'crashtoggle'));
   });
   it('shows off until there is a yes, and changes it at once', () => {
     const on = () => {

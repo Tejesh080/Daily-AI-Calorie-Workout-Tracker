@@ -33,10 +33,10 @@ describe('the calories left', () => {
     // The day's, and the one that counts down as today goes over its target.
     expect(src('views/today.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2);
     expect(src('views/today.ts').match(/class="big"/g)).toHaveLength(2);
-    // The daily target of the welcome stands beside its ring, and the one in use on its slab in Settings.
-    expect(rule('.wrh .hl')).toContain('container-type:inline-size');
-    expect(css).toContain('@supports (width:1cqi){.wrh .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}');
-    expect(src('views/settings.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2);
+    // The daily target of the welcome has the page to itself, and the one in use its slab in Settings.
+    expect(rule('.wsum .big')).toContain('font-size:calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1))');
+    expect(src('views/welcome.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2);
+    expect(src('views/settings.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(1);
   });
   it('have the whole width at large text, with their words under them and "Food log" above', () => {
     expect(css).toContain('.bigtext .htop{--side:0px}');

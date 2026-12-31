@@ -102,10 +102,10 @@ describe('what Chrome 80 draws differently without a word', () => {
       // Today: "calories left" stands beside the number, 4.55 times its own size, and goes under it at large text.
       const words = ts >= 1.3 ? 0 : 20 * 4.55;
       expect(at('.htop .big', vw, ts, n, `${words}px`) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 32 - words + 0.5);
-      // The daily target of the welcome stands beside its ring: the page, the card, the space and the ring.
-      expect(at('.wrh .big', vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 32 - 38 - 14 - 108 * Math.min(ts, 1.15) + 0.5);
+      // The daily target of the welcome has the page to itself.
+      expect(at('.wsum .big', vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 40 + 0.5);
     }
-    expect(at('.wrh .big', 448, 1, '1,470')).toBe(60);
+    expect(at('.wsum .big', 412, 1, '1,470')).toBe(90);
     expect(at('.htop .big', 412, 1, '1,470', '91px')).toBeCloseTo(104.6, 0); // as large as on the drawing the owner said yes to
   });
   it('nothing counts on a space that may not be there: the letters of the week slipped under the bars', () => {

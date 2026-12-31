@@ -96,6 +96,9 @@ export const CROSS_MS = 900;
  */
 export const ROOM_MS = 900;
 
+/** How long the liquid metal of the opening takes to run off the first screen (src/opening.ts). Once in a cold start, and taps go through it. */
+export const OPEN_MS = 820;
+
 /** How long a picture is on its way from a row to its place in the sheet that opens. */
 export const FLY_MS = 300;
 
@@ -192,7 +195,7 @@ export function flyIn(sheet: HTMLElement | null): boolean {
 }
 
 /** Groups of buttons with one that is chosen: glass lies on it. A switch of two or three, the days of the week, the four meals, the dishes to look at. */
-const GROUPS = '.seg,.wk,.mealp,.xpick,.tnl';
+const GROUPS = '.seg,.wk,.mealp,.xpick,.tnl,.askt,.askr';
 /** Whether a button of a group is the chosen one: it is pressed, or what it opens is open. */
 const chosen = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-expanded') === 'true';
 /** Where a button of a group lies in it. */

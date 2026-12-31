@@ -62,8 +62,8 @@ export function linePic(es: readonly (Entry | Fav['es'][number])[], dish?: strin
 }
 /** The covered bowl in the place of a picture, in a row of foods. */
 export const noPic = `<span class="mpic ofrow" aria-hidden="true"><img src="${esc(BOWL)}" alt="" loading="lazy" decoding="async"></span>`;
-/** The dal, roti and chai of the welcome's title. */
-export const welcomePics = () => `<div class="wpics" aria-hidden="true">${['khatti-dal', 'roti', 'chai'].map((n) => `<img src="${esc(smallOf.get(n) ?? '')}" alt="" decoding="async">`).join('')}</div>`;
+/** The small picture with this file name. */
+export const smallUrl = (name: string): string => smallOf.get(name) ?? '';
 /**
  * What a meal looked like, over its name on Today: the two foods that gave it the most and have a picture, or the one. Nothing where none has one.
  * They are at the top of the first screen, so they are not loaded late: a plate stood empty for a moment each time the screen was drawn.

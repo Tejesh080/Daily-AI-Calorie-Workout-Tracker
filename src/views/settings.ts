@@ -4,30 +4,29 @@ import { remindCard, remindersOn, switchRow } from './remind';
 import { SET_ICON } from './seticons';
 import { coach } from '../coach';
 import { coverUrl } from '../kinds';
-import { S, act, adopted, arm, beforeSettings, inner, leavers, movers, putBack, replaced, renderHead, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, partOf, render, replaceState, reportError, save, sheet, sheetClosers, sheetView, tab, toast, view, type Tab } from '../app';
+import { S, act, adopted, arm, beforeSettings, inner, leavers, movers, putBack, replaced, closeSheet, drawTab, flushSave, forms, go, isArmed, openSheet, partOf, render, replaceState, reportError, save, sheet, sheetClosers, sheetView, tab, toast, view, type Tab } from '../app';
 import { clearPhone } from '../clear';
 import { ACTIVITY, DIETS, PACES, TARGET_RANGE, calcTargets, calculatedTargets, checkCustomTargets, dietOf, kcalFloor, profileTargets, slowAtFloor, type Diet, type Profile, type Sex, type Targets } from '../nutrients';
 import { MOVES, backupSummary, defaultState, isValidBackup, migrate, moveOf, workoutDays, type BackupSummary, type Move, type State } from '../state';
 import { cmFromBoxes, cmToFtIn, heightUnit, splitFeet } from '../height';
 import { canVibrate, haptic, iosTab, isNative, onIos, saveText, setHaptics } from '../native';
 import { canReport, crashWanted, letCrashReports } from '../crash';
-import { welcomePics } from './dishpic';
-import { rollDigits, settle, tw, twAttr } from '../motion';
-import { CAL_C, numEms } from './todaybits';
+import { answered, drawBack, hello, sayHello, welcomeStep, wizardStep } from './welcome';
+import { settle } from '../motion';
+import { numEms } from './todaybits';
 import { setTargets } from '../checkin';
 import { saveDailyGoals, waterBox } from '../goals';
 import { WATER_GOAL_HELP, mlText, waterGoal } from '../water';
 import { stepGoal } from '../steps';
 import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, today, withUnits, tickSvg } from '../util';
-import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { goSvg } from './menudish';
-import { refuse, waiting, wrongBox } from '../feedback';
+import { refuse, wrongBox } from '../feedback';
 import { cookiesCome } from './homecard';
 import { followMove, inProgress, planForMove } from '../logic';
 import { healthHere, healthLine, healthPage } from './healthconnect';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
-import { accountsHere, onOtherLog, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus, wentElsewhere } from '../sync/hook';
+import { accountsHere, onOtherLog, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 import { asideWaits } from '../sync/aside';
 import { noteThen, takeThen } from '../comeback';
 import { openAi, wanted } from './pro';
@@ -40,21 +39,20 @@ let sexPick: Sex | null = null;
 let dietPick: Diet | null = null;
 let movePick: Move | null = null;
 /** Whether they do workouts, as chosen on the welcome or saved. Before anything is chosen, no: the target then goes up with the choice, never down. */
-const trains = () => (S?.profile ? moveOf(S.prefs) !== 'walk' : movePick === 'home' || movePick === 'gym');
+export const trains = () => (S?.profile ? moveOf(S.prefs) !== 'walk' : movePick === 'home' || movePick === 'gym');
 /** How the person likes to move: walking, home workouts or the gym (product plan, 21 December 2026). */
 export const MOVE_LABEL: Record<Move, string> = { walk: 'Walking', home: 'Home workouts', gym: 'Gym' };
 const moveSeg = (on: Move | null | undefined) =>
   `<div class="full"><small id="movel">How do you like to move?</small><div class="seg moves${on ? '' : ' open'}" role="group" aria-labelledby="movel" style="margin-top:4px">${MOVES.map((m) => `<button type="button" data-act="pmove" data-k="${m}" aria-pressed="${m === on}">${MOVE_LABEL[m]}</button>`).join('')}</div></div>`;
 /** The days card's title for home and gym; walking needs no days. */
-const daysTitle = (m: Move | null) => (m === 'home' ? 'Workout days' : 'Gym days');
+export const daysTitle = (m: Move | null) => (m === 'home' ? 'Workout days' : 'Gym days');
 
 /** The reason the welcome form cannot go on without a sex, or null once one is chosen. */
 export const sexMissing = () => (sexPick ? null : 'Choose male or female');
-/** The sex choice. At welcome it says why it is asked, once, under the buttons. */
-const sexSeg = (why = false) =>
+const sexSeg = () =>
   `<div class="full"><small id="sexl">Sex</small><div class="seg${sexPick ? '' : ' open'}" role="group" aria-labelledby="sexl" style="margin-top:4px">${(['m', 'f'] as Sex[])
     .map((s) => `<button type="button" data-act="psex" data-k="${s}" aria-pressed="${s === sexPick}">${s === 'm' ? 'Male' : 'Female'}</button>`)
-    .join('')}</div>${why ? '<small class="note" style="display:block;margin-top:4px">Your calorie target depends on it</small>' : ''}</div>`;
+    .join('')}</div></div>`;
 /** Presses one choice of a group and lets the others go. A question not answered yet (`open`) becomes a switch then. */
 function pressOnly(el: HTMLElement, k: string) {
   haptic('tap');
@@ -106,18 +104,32 @@ function atNow(p: Profile): Profile {
 /** The profile fields, for tests. */
 export const profileFormHtml = profileFields;
 
-/** What is missing or cannot be right in the boxes about the person, in the order they stand in, or ''. */
-function bodyIssue(d: FormData, weight: string): string {
-  const age = num(d.get('age')),
-    h = num(d.get('height'));
-  if (!sexPick) return sexMissing()!;
-  if (age == null) return 'Enter your age';
-  if (age < 18) return 'Cals and Reps is for adults aged 18 and over.';
-  if (age > 100) return 'Enter your age in years, up to 100';
-  const kg = kgIssue(num(d.get('start')), `your ${weight} weight,`);
-  if (kg) return kg;
-  if (h == null || h < 120 || h > 230) return heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm, between 120 and 230';
+/** What is missing or cannot be right in the boxes about the person, in the order they stand in, or ''. `only`: just one of them, by its question on the welcome. */
+export function bodyIssue(d: FormData, weight: string, only = 0): string {
+  const all: Record<number, () => string | null> = {
+    1: sexMissing,
+    2: () => {
+      const age = num(d.get('age'));
+      return age == null ? 'Enter your age' : age < 18 ? 'Cals and Reps is for adults aged 18 and over.' : age > 100 ? 'Enter your age in years, up to 100' : '';
+    },
+    3: () => {
+      const h = num(d.get('height'));
+      return h != null && h >= 120 && h <= 230 ? '' : heightUnit(S.prefs) === 'ftin' ? 'Enter your height in feet and inches' : 'Enter your height in cm, between 120 and 230';
+    },
+    4: () => kgIssue(num(d.get('start')), `your ${weight} weight,`),
+  };
+  for (const n of only ? [only] : [1, 2, 4, 3]) {
+    const why = all[n]();
+    if (why) return why;
+  }
   return '';
+}
+/** Why a goal weight cannot stand, or ''. */
+export function goalIssue(d: FormData, from: string): string {
+  const g = num(d.get('goal'));
+  if (g == null || kgIssue(g)) return kgIssue(g, 'a goal weight') ?? '';
+  if (g >= num(d.get('start'))!) return `Set a goal weight below your ${from} weight`;
+  return g / (num(d.get('height'))! / 100) ** 2 < 18.5 ? 'That goal is below a healthy weight for your height. Choose a higher one.' : '';
 }
 
 /** The choices or the box a reason from bodyIssue() or readProfile() is about, where the box itself does not show it: its number is in range, but not beside the others. */
@@ -137,9 +149,8 @@ export function readProfile(f: HTMLFormElement, preview = false): Profile | stri
   if (missing || !sexPick) return missing;
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
   if (preview && g == null) return activity == null ? 'Enter a goal weight and choose your normal week to see your daily target' : 'Enter a goal weight to see your daily target';
-  if (g == null || kgIssue(g)) return kgIssue(g, 'a goal weight');
-  if (g >= s) return `Set a goal weight below your ${from} weight`;
-  if (g / (h / 100) ** 2 < 18.5) return 'That goal is below a healthy weight for your height. Choose a higher one.';
+  const goal = goalIssue(d, from);
+  if (goal || g == null) return goal;
   if (activity == null) return preview ? 'Choose your normal week to see your daily target' : 'Choose your normal week, from mostly sitting to hard workouts';
   return { sex: sexPick, age, heightCm: h, startKg: s, goalKg: g, activity, pace: num(d.get('pace')) ?? 0.5 };
 }
@@ -193,24 +204,26 @@ export function targetNote(p: Profile, your = 'Your', first = false) {
   return `<p class="note">${withUnits(`${your} body uses about ${fmt(t.tdee)} calories a day${first ? '' : `, ${fmt(t.bmr)} of them at rest`}. ${pace} ${why}`)}</p>`;
 }
 
-const dayChips = (days: number[]) =>
+export const dayChips = (days: number[]) =>
   `<div class="chips wrapc tdays" role="group" aria-label="Days you train">${DAYS.map((d, i) => `<button type="button" class="chip" data-act="tday" data-k="${i}" aria-pressed="${days.includes(i)}">${d}</button>`).join('')}</div>`;
 
-// ---------- welcome / onboarding ----------
-const wDays = [0, 1, 3, 4];
+// ---------- used on the welcome too (src/views/welcome.ts) ----------
 /** What the switch for error reports says, on the welcome and in Settings. */
-const REPORTS: [title: string, line: string] = ['Send error reports', 'What broke and which screens were open, never your food, weight or name'];
-/** Off until the person turns it on: error reports are asked once, on the last step. */
-let wCrash = false;
-let wStep = 1;
-const W_TITLES = ['About you', 'Your goal', 'How you eat and move'];
-/** The header for a welcome step: the step's name, with its place in the three steps as the small line. */
-export const welcomeHead = (n: number) => (n ? { title: W_TITLES[n - 1] ?? W_TITLES[0], sub: `Step ${n} of 3` } : { title: APP_NAME, sub: 'Food, workouts and weight' });
+export const REPORTS: [title: string, line: string] = ['Send error reports', 'What broke and which screens were open, never your food, weight or name'];
+/** What was picked before there is a profile to keep it in. */
+export const picked = () => ({ sex: sexPick, diet: dietPick, move: movePick });
+/** Nothing chosen yet, also when someone else starts after "Delete all my data". */
+export function nothingPicked() {
+  sexPick = dietPick = movePick = null;
+  trainDays.splice(0, trainDays.length, 0, 1, 3, 4);
+}
+/** The days for workouts as picked on the welcome, Monday first. */
+export const trainDays = [0, 1, 3, 4];
 
 /** What the button that saves a backup says: a phone hands the file to its share sheet, a browser downloads it. */
 const saveWord = () => (isNative() || onIos() ? 'Save backup' : 'Download backup');
 /** The button that opens a backup, on the welcome and in Settings, and the file box behind it. */
-const pickBackup = (look: string, text: string) =>
+export const pickBackup = (look: string, text: string) =>
   `<button type="button" class="${look}" data-act="pickfile" data-k="importf">${text}</button><input id="importf" type="file" accept="application/json,.json" hidden>`;
 /** In a tab of an iPhone's browser, for someone who has logged there already: the account or a backup carries it over. */
 const homeMove = () =>
@@ -218,121 +231,9 @@ const homeMove = () =>
     ? `<p class="note">The browser may delete what is on this phone after a week without a visit. The app on your Home Screen keeps it. <button type="button" class="link" data-act="homehow">Show me how</button>${cookiesCome() ? '' : ' Sign in there with the same Google account.'}</p>`
     : `<p class="note">The browser may delete all of it after a week without a visit. <button type="button" class="link" data-act="signin">Sign in with Google</button> first: your account keeps it, and the app on your Home Screen has it too.</p>`;
 
-export function vWelcome() {
-  // Nothing chosen yet, also when someone else starts after "Delete all my data".
-  sexPick = dietPick = movePick = null;
-  wDays.splice(0, wDays.length, 0, 1, 3, 4);
-  wCrash = false;
-  // Google first (owner, 28 December 2026: "only one option to sign in"). Whoever is signed in already starts with the questions.
-  const first = !inAccount() || !!hello.wait;
-  wStep = first ? 0 : 1;
-  const back = (n: number) => `<button type="button" class="ghost" data-act="wstep" data-k="${n}">Back</button>`;
-  const next = (n: number) => `<button type="button" class="btn" data-act="wstep" data-k="${n}" style="flex:1">Continue</button>`;
-  // Each step takes the focus itself when it opens (`wizardStep()`), and says its name to a screen reader.
-  const ws = (n: number, name: string) => `<div class="ws s${n}" role="group" aria-label="${name}" tabindex="-1">`;
-  const art = `<div class="wartbox">${welcomePics()}</div>
-   <h2 class="wzt big">See the calories in your dal, roti and chai.</h2>
-   <p class="kc">Write down what you eat and train. It’s free, and once you’re in it works without internet.</p>`;
-  return `<section class="wrap"><form data-form="welcome" class="wz" data-step="${wStep}" novalidate>
-  <div class="wzh" aria-hidden="true"><div class="steps"><i class="on"></i><i></i><i></i></div></div>
-  <p class="sr" id="wzc" aria-live="polite">${wStep ? 'Step 1 of 3' : ''}</p>
-  ${first ? `${ws(0, APP_NAME)}${art}${helloBox()}</div>` : ''}
-  ${ws(1, W_TITLES[0])}
-   ${wzBack()}<div class="card"><div class="form">${sexSeg(true)}${bodyFields({}, 'Current weight')}</div></div>
-   <div class="row wzn">${next(2)}</div>
-   <div class="row wzfile">${pickBackup('link', 'Restore a backup')}</div>
-  </div>
-  ${ws(2, W_TITLES[1])}
-   <div class="card form">${goalField({})}${planFields({})}</div>
-   <div class="card" id="tprev" style="margin-top:12px"><p class="note">Enter a goal weight and choose your normal week to see your daily target</p></div>
-   <div class="row wzn">${back(1)}${next(3)}</div>
-  </div>
-  ${ws(3, W_TITLES[2])}
-   <div class="card form">${dietSeg(dietPick)}</div>
-   <div class="card form" style="margin-top:12px">${moveSeg(movePick)}<p class="note full" id="wprot" aria-live="polite"></p></div>
-   <div class="card" id="wdays" style="margin-top:12px"${movePick === 'home' || movePick === 'gym' ? '' : ' hidden'}><h2>${daysTitle(movePick)}</h2><p class="note">Pick the days you can train.</p>${dayChips(wDays)}</div>
-   <div class="card srows" style="margin-top:12px">${switchRow('wcrash', wCrash, ...REPORTS, ' type="button"')}</div>
-   <p class="note" style="margin-top:12px">General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.</p>
-   <div class="row wzn">${back(2)}<button class="btn" style="flex:1">Start</button></div>
-  </div></form></section>`;
-}
-
-/** Where the calories of a target come from, as arcs of the ring: 4 kcal from a gram of protein or carbs, 9 from fat. */
-export function macroArcs(t: { protein: number; carbs: number; fat: number }): { c: 'pro' | 'carb' | 'fat'; len: number; turn: number }[] {
-  const GAP = 3,
-    parts = ([['pro', t.protein * 4], ['carb', t.carbs * 4], ['fat', t.fat * 9]] as ['pro' | 'carb' | 'fat', number][]).filter(([, k]) => k > 0),
-    all = parts.reduce((a, [, k]) => a + k, 0),
-    room = CAL_C - GAP * parts.length;
-  let at = 0;
-  return parts.map(([c, k]) => {
-    const len = (k / all) * room,
-      turn = (at / CAL_C) * 360;
-    at += len + GAP;
-    return { c, len, turn };
-  });
-}
-
-/**
- * The target on welcome step 2, as a small version of Today's calorie card: the ring draws in, showing how much of the
- * day comes from protein, carbs and fat, and the number rolls up.
- */
-export function welcomeReveal(p: Profile) {
-  const t = calcTargets(p, trains());
-  const arcs = macroArcs(t).map(({ c, len, turn }) => `<circle class="m ${c}" cx="56" cy="56" r="46" transform="rotate(${turn.toFixed(1)} 56 56)" stroke-dasharray="${len.toFixed(2)} ${CAL_C}" ${twAttr('wr' + c)} style="${tw('wr' + c, 'stroke-dashoffset', '0', len.toFixed(2))}"/>`);
-  const ring = `<span class="cring" aria-hidden="true"><svg viewBox="0 0 112 112">${arcs.join('')}</svg></span>`;
-  return `<div class="wrh"><span class="hl"><small>Your daily target</small><span class="hnum num"><span class="big" style="--w:${numEms(fmt(t.kcal))}" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small> kcal a day</small></span></span>${ring}</div>
-  <div class="wmac">${statGrid([statBlock(String(t.protein), 'g', 'protein'), statBlock(String(t.carbs), 'g', 'carbs'), statBlock(String(t.fat), 'g', 'fat')], 3)}</div>`;
-}
-
-/** Moves the welcome form between its three steps without re-rendering, so typed values stay. */
-export function wizardStep(f: HTMLFormElement, n: number) {
-  f.dataset.step = String(n);
-  wStep = n;
-  renderHead();
-  f.querySelectorAll('.steps i').forEach((d, i) => d.classList.toggle('on', i < n));
-  const c = $('#wzc');
-  if (c) c.textContent = n ? `Step ${n} of 3` : '';
-  const t = $('#tprev');
-  if (n === 2 && t) showPreview(t, f);
-  window.scrollTo(0, 0);
-  // The goal weight has to be typed, so its keyboard opens at once. On any other step the focus goes to the step itself:
-  // on its first button it drew a ring that looked like a choice already made ("Veg").
-  f.querySelector<HTMLElement>(n === 2 ? '.s2 input[name=goal]' : `.ws.s${n}`)?.focus({ preventScroll: true });
-}
-
-/** Goes to a step of the welcome. Forward only once what this step asks for is there; back always. */
-function toStep(f: HTMLFormElement, to: number) {
-  const from = wStep;
-  if (from && to > from) {
-    const why = from === 1 ? bodyIssue(new FormData(f), 'current') : readProfile(f);
-    if (why && typeof why === 'string') {
-      const spot = spotOf(why);
-      return refuse(why, spot ? f.querySelector<HTMLElement>(spot) : wrongBox(f.querySelector(`.s${from}`)));
-    }
-  }
-  wizardStep(f, to);
-}
-/** Which step of the welcome is showing. */
-export const welcomeStep = () => wStep;
-/** The phone's back button at the welcome does what its own Back button does. */
-export function welcomeBack() {
-  const f = $<HTMLFormElement>('form[data-form="welcome"]');
-  if (f && canGoBack()) toStep(f, wStep - 1);
-}
-/** Whether there is a step before this one. Before the first question lies only the way in, and that is behind the person. */
-export const canGoBack = () => wStep > 1;
-
-view('welcome', vWelcome, undefined, () => welcomeHead(wStep));
-
-/** What the welcome shows of the target: what is still to answer, then the target as a small calorie card. */
-/** What the way of moving that was just chosen does to the target of the step before. */
-const protWords = (p: Profile) => `Your protein target is ${calcTargets(p, trains()).protein}&nbsp;g a day${trains() ? ', more than without workouts, to help you keep your muscle' : ''}.`;
-export const welcomePreview = (p: Profile | string) => (typeof p === 'string' ? `<p class="note">${esc(p)}</p>` : welcomeReveal(p) + targetNote(p, 'Your', true));
-
-/** Puts the target preview into its box; Settings compares it with the targets in use, the welcome has none yet. */
+/** Puts the target preview into its box, against the targets in use. */
 function showPreview(el: HTMLElement, f: HTMLFormElement) {
-  const p = readProfile(f, true);
-  el.innerHTML = f.dataset.form === 'welcome' ? welcomePreview(p) : targetPreview(p, S.targets);
+  el.innerHTML = targetPreview(readProfile(f, true), S.targets);
   settle(el);
 }
 
@@ -347,57 +248,14 @@ function keepProfile(p: Profile) {
   S.profile = { ...p, diet: S.profile?.diet };
 }
 
-/** What goes into the saved state when the welcome form is done. */
-export function applyWelcome(p: Profile, diet: Diet, crash: boolean) {
-  S.profile = { ...p, diet };
-  S.prefs = { ...S.prefs, gymDays: wDays.slice(), crash, ...(movePick ? { move: movePick } : {}) };
-  S.targets = calculatedTargets(p, trains());
-  if (movePick) planForMove(movePick);
-  S.weights[today()] ??= p.startKg;
-}
-
 // ---------- back up and sync ----------
 /** Sign-in and sync load on first use, not with the app. */
 const account = () => import('../sync/account');
 
 const offered = accountsHere;
 /** Signed in, also in the first seconds after a start, while the code for the account is still being loaded. */
-const inAccount = () => syncRunning() || signedInHere();
-const whose = () => mail(syncEmail() || savedUser().email || '');
-
-/** What the opening screen is waiting for, or why nobody is signed in: it stays there, where a message would be gone in a moment. */
-const hello = { wait: '', why: '' };
-const G =
-  '<svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.8 24c0-1.6.3-3.1.8-4.6l-8-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
-/** The way in: an account with Google, and nothing else. */
-const helloBox = () =>
-  `<div class="stack12 wzhello">${
-    hello.wait
-      ? `<div role="status">${waiting(hello.wait)}</div>`
-      : `${hello.why ? `<p class="warn" role="alert">${esc(hello.why)}</p>` : ''}<button type="button" class="btn wide gbtn" data-act="signin">${G}Continue with Google</button>
-   <p class="note">Your account keeps a copy of what you write down, and turns on AI logging.</p>`
-  }</div>`;
-/** Says on the opening screen what is going on; the rest of the welcome stays as it is. False when it is not on show. */
-function sayHello(wait: string, why = ''): boolean {
-  Object.assign(hello, { wait, why });
-  const el = tab === 'welcome' && wStep === 0 ? $('.wzhello') : null;
-  if (el) el.outerHTML = helloBox();
-  return !!el;
-}
-
-/**
- * Under the first step of the welcome. Signed in there, it says who that is and how far the account's data has come, and lets
- * the person take the other of two Google accounts.
- */
-const wzBack = () =>
-  !inAccount()
-    ? '<div class="note wzback" hidden></div>'
-    : `<div class="note wzback">${wentElsewhere.yes ? '<b>Everything was deleted on another phone with this account, so it is gone here too.</b>' : ''}<span>Signed in${whose() && ` as <b>${whose()}</b>`}</span><span id="syncst">${statusLine(syncStatus())}</span><button type="button" class="link" data-act="wzout">Sign out</button></div>`;
-/** The welcome itself is drawn once, so this line is drawn again by itself. */
-function drawBack() {
-  const el = document.querySelector('.wzback');
-  if (el) el.outerHTML = wzBack();
-}
+export const inAccount = () => syncRunning() || signedInHere();
+export const whose = () => mail(syncEmail() || savedUser().email || '');
 
 const ACCOUNT = 'Back up and sync';
 /** Signed out: the line of the list that opens what an account is for (signInSheet()). */
@@ -463,7 +321,7 @@ function caughtUp(had: boolean) {
   const f = $<HTMLFormElement>('form[data-form="welcome"]'),
     late = syncStatus()?.state !== 'synced';
   // The questions come next. With a bad signal too: once the account's own answers come, they take the place of these.
-  if (!S.profile && f && wStep === 0) wizardStep(f, 1);
+  if (!S.profile && f && welcomeStep() === 0) wizardStep(f, 1);
   drawBack();
   if (late) return refuse(`Couldn’t get ${S.profile ? 'all of ' : ''}your data yet. It tries again by itself.`);
   // The questions have who is signed in over them: a message would lie on their boxes.
@@ -821,12 +679,13 @@ document.addEventListener('input', (e) => {
   markDirty(f);
   // The ft and in boxes keep the cm box up to date, so reading the profile and saving never change.
   if (f && (t.id === 'hft' || t.id === 'hin')) f.querySelector<HTMLInputElement>('input[name=height]')!.value = cmFromBoxes($<HTMLInputElement>('#hft', f)!.value, $<HTMLInputElement>('#hin', f)!.value);
-  if (f && (f.dataset.form === 'welcome' || f.dataset.form === 'profile')) {
-    const el = $('#tprev');
-    if (el) showPreview(el, f);
-  }
+  if (f?.dataset.form === 'welcome') return answered(f, t);
+  const el = f?.dataset.form === 'profile' && $('#tprev');
+  if (el) showPreview(el, f!);
 });
 
+/** The form hears of a choice as it hears of typing. */
+const tell = (el: HTMLElement) => void el.closest('form')?.dispatchEvent(new Event('input', { bubbles: true }));
 /** Sets a plan choice: the hidden input, the pressed button, then the same preview update typing gives. */
 function pickPlan(el: HTMLElement, name: string, k: string) {
   const f = el.closest('form');
@@ -845,7 +704,7 @@ act({
     pressOnly(el, k);
     if (!S.profile) {
       dietPick = d.v;
-      return;
+      return tell(el);
     }
     // Diet only changes which dishes Meals shows, so it is kept at once and the targets are left as they are.
     S.profile.diet = d.v;
@@ -913,12 +772,7 @@ act({
         days.hidden = m === 'walk';
         days.querySelector('h2')!.textContent = daysTitle(m);
       }
-      // The step before showed the protein of someone who walks: with workouts it is more, and that is said here.
-      const more = document.getElementById('wprot'),
-        f = more?.closest('form'),
-        p = f && readProfile(f);
-      if (more) more.innerHTML = p && typeof p !== 'string' ? protWords(p) : '';
-      return;
+      return tell(el);
     }
     S.prefs.move = m;
     planForMove(m);
@@ -956,8 +810,7 @@ act({
       if (ftin) cm.removeAttribute(a);
       else cm.setAttribute(a, v);
     }
-    const t = $('#tprev');
-    if (t) showPreview(t, f);
+    tell(el);
   },
   coachset(k) {
     if (k !== 'f' && k !== 'm') return;
@@ -971,7 +824,7 @@ act({
   psex(k, el) {
     sexPick = k as Sex;
     pressOnly(el, k);
-    el.closest('form')?.dispatchEvent(new Event('input', { bubbles: true })); // the same update as typing gives
+    tell(el);
   },
   /** Swaps your own targets for the ones the profile works out to, on purpose, and saves the profile with them. */
   userecalc(_k, el) {
@@ -988,14 +841,8 @@ act({
     render(true);
     toast(`Profile saved. Your target is now ${fmt(S.targets.kcal)} calories.`);
   },
-  wstep: (k, el) => toStep(el.closest('form') as HTMLFormElement, +k),
-  wcrash(_k, el) {
-    wCrash = !wCrash;
-    haptic('tap');
-    el.setAttribute('aria-pressed', String(wCrash));
-  },
   tday(k, el) {
-    const list = S.profile ? S.prefs.gymDays : wDays;
+    const list = S.profile ? S.prefs.gymDays : trainDays;
     const i = list.indexOf(+k);
     if (i >= 0) list.splice(i, 1);
     else list.push(+k);
@@ -1147,19 +994,6 @@ document.addEventListener('change', async (e) => {
 });
 
 forms({
-  welcome(f) {
-    if (wStep < 3) return toStep(f, wStep + 1); // Go on the keyboard: Continue
-    const p = readProfile(f);
-    if (typeof p === 'string') return refuse(p, spotOf(p));
-    if (!dietPick) return refuse('Choose what you eat: veg, veg + egg, non-veg or Jain', '[aria-labelledby="dietl"]');
-    if (!movePick) return refuse('Choose how you like to move: walking, home workouts or gym', '[aria-labelledby="movel"]');
-    applyWelcome(p, dietPick, wCrash);
-    letCrashReports(wCrash);
-    save();
-    haptic('success');
-    wentElsewhere.yes = false;
-    go('today');
-  },
   profile(f) {
     const p = readProfile(f);
     if (typeof p === 'string') return refuse(p, spotOf(p));
