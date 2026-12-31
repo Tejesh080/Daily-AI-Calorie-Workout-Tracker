@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vitest/config';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import pkg from './package.json' with { type: 'json' };
+// @ts-expect-error a plain script
+import { examplePage } from './scripts/example.mjs';
 
 const env = process.env;
 const git = (...a: string[]) => {
@@ -37,6 +39,16 @@ const nameTheBuild: Plugin = {
   transformIndexHtml: (_html, { server, path }) => (server || !path.endsWith('/index.html') ? [] : [{ tag: 'meta', attrs: { name: 'build', content: [release, stage, env.APP_BUILD].filter(Boolean).join(' ') }, injectTo: 'head' }]),
 };
 
+/** Nobody can sign in at the address of a preview: there the website has a page that puts an example log in place, and AI logging gives sample answers. */
+const triable = stage === 'preview' && !!env.VERCEL_ENV;
+if (triable) env.VITE_AI_DEMO = '1';
+const exampleLog: Plugin = {
+  name: 'example-log',
+  generateBundle() {
+    if (triable) for (const [fileName, source] of Object.entries<string>(examplePage())) this.emitFile({ type: 'asset', fileName, source });
+  },
+};
+
 // Readable error reports. Every file of the app gets an id of its own in every build, so the same commit gives the same files
 // with the key and without it. With the key (SENTRY_AUTH_TOKEN: Vercel's Production, and main on GitHub) the build also makes
 // source maps and sends them to Sentry. They are never written into dist/. When Sentry does not take them the build goes on:
@@ -61,6 +73,6 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __SENTRY_DEBUG__: false, __SENTRY_TRACING__: false },
   // Two pages: the app, and the page where an account is deleted without it (Google Play asks for one).
   build: { target: 'es2020', assetsInlineLimit: 0, rolldownOptions: { input: ['index.html', 'delete-account.html'] } },
-  plugins: [nameTheBuild, readable],
+  plugins: [nameTheBuild, exampleLog, readable],
   test: { environment: 'node' },
 });
