@@ -396,7 +396,7 @@ describe('Micronutrients', () => {
       at = (s: string) => n.body.indexOf(s);
     expect(n.title).toBe('Micronutrients');
     expect(read(n.body)).toMatch(/^0 of 20 reached/);
-    const order = ['class="card hero mnh"', '<h3>Keep low</h3>', '<h3>Vitamins and omega-3</h3>', '<h3>Minerals and fibre</h3>', '<summary>About these numbers</summary>'].map(at);
+    const order = ['class="mnh"', '<h3>Keep low</h3>', '<h3>Vitamins and omega-3</h3>', '<h3>Minerals and fibre</h3>', '<summary>About these numbers</summary>'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order[0]).toBeGreaterThan(-1);
     // Twenty with a target and four to keep low, each a button to its own page. Both groups fill their rows.
@@ -406,9 +406,20 @@ describe('Micronutrients', () => {
     // Protein, carbs and fat keep their order: the rows, the chart, the food.
     const m = nutritionSheet('m');
     expect(m.title).toBe('Protein, carbs and fat');
-    expect(m.body.indexOf('class="card ntrend"')).toBeLessThan(m.body.indexOf('Food today'));
+    expect(m.body.indexOf('class="ntrend lead"')).toBeLessThan(m.body.indexOf('Food today'));
     // In the chart, what to show comes before over what period.
     expect(m.body.indexOf('aria-label="Nutrient"')).toBeLessThan(m.body.indexOf('aria-label="How far back"'));
+  });
+  it('keeps every day of a week a button on its pill, in the food log and in the chart, by the same words', async () => {
+    const { S } = await import('../src/app');
+    const { today } = await import('../src/util');
+    const { nutritionSheet } = await views();
+    const { foodLogSheet } = await import('../src/views/foodlog');
+    S.days[today()] = { e: [entry('d', 600, 30)] };
+    const { addDays } = await import('../src/util');
+    S.days[addDays(today(), -1)] = { e: [entry('d', 500, 20)] };
+    for (const body of [foodLogSheet().body, nutritionSheet('m').body]) expect([...body.matchAll(/<button data-act="flday" data-k="[\d-]+" aria-label="[^"]+"><span>/g)]).toHaveLength(7);
+    expect(foodLogSheet().body).toContain('calories a day');
   });
   it('counts the same as reached on Today as in the list it opens', async () => {
     const { microList, reachedOf } = await import('../src/views/micro');

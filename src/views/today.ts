@@ -190,12 +190,12 @@ export function macroRows(d: string) {
       past = diff < 0 && !over,
       n = Math.round(Math.abs(diff));
     return `<div class="mrow${over ? ' over' : past ? ' past' : ''}"><div class="mh"><span><b>${label}</b><small class="num">${n} g ${over ? 'over' : past ? 'past target' : 'left'}</small></span><span class="of num"><b>${Math.round(x)}</b> of ${max} g</span></div>
-   <div class="track"><i ${twAttr(id)} style="--c:${c};${tw(id, 'width', clamp((x / (max || 1)) * 100, 0, 100).toFixed(1) + '%', '0%')}"></i></div></div>`;
+   ${tube(id, x / (max || 1), c, { over, mark: over ? max / x : 0 })}</div>`;
   };
   // A food logged as calories only has none of the three. Said once, with the reason, not "at least" on every row.
   const open = (['protein', 'carbs', 'fat'] as NKey[]).filter((k) => hasGap(gaps, k));
   const note = open.length ? `<p class="note">There may be more: for some foods the ${listNames(open)} ${open.length > 1 ? 'aren’t' : 'isn’t'} known.</p>` : '';
-  return `${row('Protein', 'protein', T.protein, 'var(--pro)')}${row('Carbs', 'carbs', T.carbs, 'var(--carb)')}${row('Fat', 'fat', T.fat, 'var(--fat)')}${note}`;
+  return `${row('Protein', 'protein', T.protein, 'pro')}${row('Carbs', 'carbs', T.carbs, 'carb')}${row('Fat', 'fat', T.fat, 'fat')}${note}`;
 }
 
 // ---------- dashboard tiles ----------

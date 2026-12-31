@@ -12,13 +12,16 @@ import { DAYS, addDays, clock12, dayLabel, dayWord, dowOf, esc, fmt, today } fro
 import { showDay, slotNow } from './today';
 import { openLog } from './food';
 import { amountText } from './todaybits';
-import { NO_BAR } from './statblock';
+import { letters, pills } from './pills';
+import { aim, bigNum } from './progress';
 import { swipeLine } from './swipe';
 
 // The food log sheet: the last week at a glance, then every day with what was eaten and when.
 // Tap a food to edit it, or a day to open it on Today.
 
 const STEP = 14;
+/** A day counts as over its calorie target from 5% above it, as everywhere in the app. */
+const OVER = 1.05;
 let shown = STEP;
 
 const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -65,19 +68,17 @@ function dayHtml(d: LogDay, t: string) {
   <div class="res flms">${mealRows(d.entries)}</div></section>`;
 }
 
-/** Seven bars for the last week, tallest at the target or the biggest day, whichever is more. */
-function barsHtml(t: string, all: LogDay[]) {
-  const T = S.targets.kcal;
+/** The last seven days as tubes of liquid with the target through them, each a button that opens its day. */
+function weekHtml(t: string, all: LogDay[]) {
   const by = new Map(all.map((d) => [d.date, d.kcal]));
   const days = Array.from({ length: 7 }, (_, i) => addDays(t, i - 6));
-  const top = Math.max(T * 1.15, ...days.map((d) => by.get(d) ?? 0));
-  return `<div class="flbars" style="--g:${(T / top).toFixed(3)}">${days
-    .map((d) => {
-      const k = by.get(d) ?? 0;
-      const label = `${dayLabel(d, t).startsWith(DAYS[dowOf(d)]) ? dayLabel(d, t) : `${DAYS[dowOf(d)]}, ${dayWord(d, t)}`}, ${k ? fmt(k) + ' calories' : 'nothing logged'}`;
-      return `<button data-act="flday" data-k="${d}" aria-label="${esc(label)}"><span>${k ? `<i class="${k > T * 1.05 ? 'over' : ''}" style="height:${((k / top) * 100).toFixed(1)}%"></i>` : NO_BAR}</span>${d === t ? `<b>${DAYS[dowOf(d)][0]}</b>` : DAYS[dowOf(d)][0]}</button>`;
-    })
-    .join('')}</div>`;
+  const say = (i: number) => {
+    const d = days[i],
+      k = by.get(d);
+    return esc(`${dayLabel(d, t).startsWith(DAYS[dowOf(d)]) ? dayLabel(d, t) : `${DAYS[dowOf(d)]}, ${dayWord(d, t)}`}, ${k ? fmt(k) + ' calories' : 'nothing logged'}`);
+  };
+  const figure = pills(days.map((d) => by.get(d) || null), { kind: 'eat', target: S.targets.kcal, over: OVER, say, tap: (i) => `data-act="flday" data-k="${days[i]}"` });
+  return `<div class="shfig">${figure}</div>${letters(days.map((d) => DAYS[dowOf(d)][0]))}`;
 }
 
 export const foodLogSheet = () => {
@@ -86,10 +87,9 @@ export const foodLogSheet = () => {
   if (!all.length) return { title: 'Food log', body: emptyState('food', 'Nothing logged yet. Every food you log shows up here, day by day, and you can change any of it later.', { label: 'Log food', act: 'fllog' }) };
   const w = weekSummary(t);
   const eating = !!peekDay(t)?.e.length;
-  const avg = w.days
-    ? `<b class="num">${fmt(w.kcal)}<small> kcal</small></b><small class="num">${w.protein}&nbsp;g protein, logged ${w.days} of 7 days</small>${eating ? '<small>Today is not counted yet.</small>' : ''}`
-    : `<b class="num">\u2013</b><small>${eating ? 'It starts tomorrow, once today is over.' : 'Nothing logged this week.'}</small>`;
-  const head = `<div class="card flsum"><div><small>Last 7 days, daily average</small>${avg}</div>${barsHtml(t, all)}</div>`;
+  const avg = w.days ? bigNum('flavg', fmt(w.kcal), `calories a day${aim('target', S.targets.kcal)}`) : bigNum('flavg', '', eating ? 'It starts tomorrow, once today is over.' : 'Nothing logged this week.');
+  const note = w.days ? `<p class="shline num">${w.protein}&nbsp;g protein, logged ${w.days} of 7 days</p>${eating ? '<p class="shline">Today is not counted yet.</p>' : ''}` : '';
+  const head = `<section class="flsum" aria-label="Last 7 days, daily average">${avg}${weekHtml(t, all)}${note}</section>`;
   const more = all.length > shown ? `<button class="ghost wide" data-act="flmore" style="margin-top:14px">Show older days</button>` : '';
   return { title: 'Food log', sub: 'Tap a food to change it. Swipe it left to log it again.', body: `${head}${all.slice(0, shown).map((d) => dayHtml(d, t)).join('')}${more}` };
 };

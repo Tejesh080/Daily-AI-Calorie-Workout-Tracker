@@ -4,18 +4,21 @@ import { act, openSheet, renderSheet, S, sheet, sheetView, showMore } from '../a
 import { dayEst, dayGaps, dayTotals, peekDay } from '../logic';
 import { META, fmtAmount, microTargets, shownAmount, type NKey } from '../nutrients';
 import { SLOT_NAME, type Entry } from '../state';
-import { DAYS, clamp, dayLabel, dowOf, esc, fmt, grams, nice, today, withUnits } from '../util';
+import { DAYS, dayLabel, dowOf, esc, fmt, grams, nice, today, withUnits } from '../util';
 import { amountSaid, dbReady, entryName, loadDB } from '../foods';
 import { knownAmount, macroFacts, nutrientSeries } from '../foodlog';
 import { emptyState } from '../illustrations';
 import { listNames } from '../names';
 import { sourcesOf } from '../sources';
-import { tw, twAttr } from '../motion';
 import { foodUrl, lined, linePic, rowPic } from './dishpic';
 import { openLog, showFood, startLog } from './food';
 import { mealRows } from './foodlog';
-import { MINERALS, VITAMINS, lowTiles, microDial, microList, microNote, microTiles, reachedOf, type Micro, type MicroKey } from './micro';
-import { NO_BAR, rangeSeg, seg } from './statblock';
+import { MINERALS, VITAMINS, liquidOf, lowTiles, microList, microNote, microTiles, reachedOf, type Micro, type MicroKey } from './micro';
+import { letters, pills } from './pills';
+import { dotted } from './progress';
+import { rangeSeg, seg } from './statblock';
+import { tube } from './things';
+import { numEms } from './todaybits';
 import { macroRows, slotNow, viewDay } from './today';
 
 let nutriMode: 'm' | 'n' = 'm';
@@ -23,8 +26,8 @@ let nutriMode: 'm' | 'n' = 'm';
 let nRange: 7 | 30 | 90 = 7;
 let macro: NKey = 'protein';
 const MACROS: [NKey, string][] = [['kcal', 'Calories'], ['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat']];
-// The chart's bars take the nutrient's colour, as on the rest of Today; the other nutrients are grey.
-const TREND_COLOR: Partial<Record<MicroKey, string>> = { kcal: 'var(--eaten)', protein: 'var(--pro)', carbs: 'var(--carb)', fat: 'var(--fat)' };
+// The chart's pills take the nutrient's liquid, as on the rest of Today; the other nutrients are white.
+const TREND_LIQUID: Partial<Record<MicroKey, string>> = { kcal: 'eat', protein: 'pro', carbs: 'carb', fat: 'fat' };
 /** What to aim for with a nutrient, and whether it is a target to reach or a limit to stay under. */
 function aimFor(key: MicroKey): { v: number; limit: boolean } | null {
   const T = S.targets;
@@ -35,51 +38,50 @@ function aimFor(key: MicroKey): { v: number; limit: boolean } | null {
   const m = S.profile ? microTargets(S.profile, T).find((x) => x.key === key) : null;
   return m && m.kind !== 'info' ? { v: m.v, limit: m.kind === 'max' } : null;
 }
-/** The chart card: average, bars for each day (or week), a line at the target, how far back, and with `pick` which of the four. */
+/** The chart on the wall: how far back, the average, a tube of liquid for each day (or week) and dots at the target. With `pick` which of the four, and its average stands large. */
 function trendCard(key: MicroKey, pick = '') {
   const t = today(),
     unit = META[key].unit,
     label = key === 'kcal' ? 'Calories' : META[key].label,
     // "vitamin B12", never "vitamin b12".
     name = label.charAt(0).toLowerCase() + label.slice(1),
-    say = (x: number) => (key in TREND_COLOR ? fmt(Math.round(x)) : fmtAmount(x, unit)),
+    say = (x: number) => (key in TREND_LIQUID ? fmt(Math.round(x)) : fmtAmount(x, unit)),
     s = nutrientSeries(key, nRange, t),
     aim = aimFor(key);
-  const top = Math.max(aim?.v ?? 0, ...s.pts.map((p) => p.v ?? 0)) * 1.08 || 1;
   const weekly = nRange === 90;
-  const bars = s.pts
-    .map((p) => {
-      const h = p.v != null ? Math.max(3, (p.v / top) * 100) : 0;
-      const over = aim?.limit && p.v != null && shownAmount(p.v, unit) > shownAmount(aim.v, unit);
-      const text = `${weekly ? 'Week of ' : ''}${dayLabel(p.d, t)}, ${p.v != null ? `${say(p.v)} ${unit}` : p.blank ? `${name} not known` : 'nothing logged'}`;
-      const bar = `<span>${h ? `<i class="${over ? 'over' : ''}" style="height:${h.toFixed(1)}%"></i>` : NO_BAR}</span>`;
-      // A day opens on Today when tapped. A week is only a summary.
-      return weekly ? `<span class="ntb" role="img" aria-label="${esc(text)}">${bar}</span>` : `<button class="ntb" data-act="flday" data-k="${p.d}" aria-label="${esc(text)}. Open that day">${bar}</button>`;
-    })
-    .join('');
-  // Under the bars: the letter of each day of a week, or where a longer stretch begins and ends.
+  const words = (i: number) => {
+    const p = s.pts[i];
+    return esc(`${weekly ? 'Week of ' : ''}${dayLabel(p.d, t)}, ${p.v != null ? `${say(p.v)} ${unit}` : p.blank ? `${name} not known` : 'nothing logged'}${weekly ? '' : '. Open that day'}`);
+  };
+  const figure = pills(s.pts.map((p) => p.v), {
+    kind: TREND_LIQUID[key] ?? 'neu',
+    target: aim?.v ?? 0,
+    red: (i) => !!aim?.limit && shownAmount(s.pts[i].v!, unit) > shownAmount(aim.v, unit),
+    say: words,
+    // A day opens on Today when tapped. A week is only a summary.
+    tap: weekly ? undefined : (i) => `data-act="flday" data-k="${s.pts[i].d}"`,
+  });
+  // Under the pills: the letter of each day of a week, or where a longer stretch begins and ends.
   const ends = [s.pts[0].d, s.pts[s.pts.length - 1].d];
-  const axis = nRange === 7 ? s.pts.map((p) => (p.d === t ? `<b>${DAYS[dowOf(p.d)][0]}</b>` : `<span>${DAYS[dowOf(p.d)][0]}</span>`)).join('') : `<span>${nice(ends[0])}</span><span>${weekly || ends[1] === t ? 'Today' : nice(ends[1])}</span>`;
-  return `<section class="card ntrend" aria-label="${label} over time">
-  ${pick}
-  ${rangeSeg('nrange', nRange)}
-  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${say(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${aim.limit ? 'Limit' : 'Target'} ${say(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
-  <div class="ntbars${weekly ? ' wk13' : nRange === 30 ? ' d30' : ''}" style="--c:${TREND_COLOR[key] ?? 'var(--fib)'};--t:${aim ? ((aim.v / top) * 100).toFixed(1) : '0'}%${aim ? '' : ';--tl:none'}">${bars}</div>
-  <div class="ntaxis${nRange === 7 ? '' : ' ends'}" aria-hidden="true">${axis}</div></section>`;
+  const under = nRange === 7 ? letters(s.pts.map((p) => DAYS[dowOf(p.d)][0])) : `<div class="plax ends num" aria-hidden="true"><span>${nice(ends[0])}</span><span>${weekly || ends[1] === t ? 'Today' : nice(ends[1])}</span></div>`;
+  return `<section class="ntrend${pick ? ' lead' : ''}" aria-label="${label} over time">
+  <div class="ntpick">${pick}${rangeSeg('nrange', nRange)}</div>
+  <div class="nth"><small>Daily average, ${name}</small><b class="num">${s.avg != null ? `${say(s.avg)}<small> ${unit}</small>` : `<small class="nonum">${s.logged ? 'Not known' : 'None yet'}</small>`}</b><small class="num">${aim ? `${dotted}${aim.limit ? 'Limit' : 'Target'} ${say(aim.v)}&nbsp;${unit}, logged` : 'Logged'} ${s.logged} of ${s.total} days${s.known && s.known < s.logged ? `, ${name} known for ${s.known}` : ''}</small>${peekDay(t)?.e.length ? '<small>Today is not counted yet.</small>' : ''}</div>
+  <div class="shfig">${figure}</div>${under}</section>`;
 }
 
 const listOf = (d: string) => microList(dayTotals(d), dayGaps(d), dayEst(d));
 /** "vitamin D", "iron", "omega-3" inside a sentence. */
 const inWords = (m: Micro) => (m.key === 'omega3' ? 'omega-3' : m.name.charAt(0).toLowerCase() + m.name.slice(1));
-/** The slab: how many of the twenty the day has reached, drawn as a dial, and the three it has the least of. */
-function reachedCard(list: Micro[]) {
+/** How many of the twenty the day has reached, large on the wall with a tube of them, and the three it has the least of. */
+function reachedTop(list: Micro[]) {
   const { on, of } = reachedOf(list),
     least = list
       .filter((m) => m.kind === 'min' && m.state !== 'ok' && m.state !== 'unk')
       .sort((a, b) => a.part - b.part)
       .slice(0, 3)
       .map(inWords);
-  return `<section class="card hero mnh" aria-label="Reached so far"><div class="mnt"><b class="num">${on}</b><span>of ${of} reached</span></div>${microDial(list, 'md')}${least.length ? `<p>Least so far: ${listNames(least)}</p>` : ''}</section>`;
+  return `<section class="mnh" aria-label="Reached so far"><p class="pgn"><span class="big num" style="--w:${numEms(String(on))}">${on}</span> <small>of ${of} reached</small></p>${tube('mnh', on / (of || 1), 'pro', { thick: true })}${least.length ? `<p class="shline">Least so far: ${listNames(least)}</p>` : ''}</section>`;
 }
 /** "Protein, carbs and fat" (m) or "Micronutrients" (n), for the day on screen. */
 export function nutritionSheet(mode: 'm' | 'n') {
@@ -97,12 +99,12 @@ export function nutritionSheet(mode: 'm' | 'n') {
       };
     // A tile leads to its nutrient: what it came from, how the week was, and what has a lot of it.
     const body = es.length
-      ? `${reachedCard(list)}${head('Keep low')}${lowTiles(list)}${head('Vitamins and omega-3', count(VITAMINS))}${microTiles(list, VITAMINS)}${head('Minerals and fibre', count(MINERALS))}${microTiles(list, MINERALS, true)}${list.some((m) => m.gap && m.state !== 'unk') ? '<p class="note">Some of these may be higher: not every food has all its numbers.</p>' : ''}<details class="mnote"><summary>About these numbers</summary><p class="note">${microNote(list)}</p></details>`
+      ? `${reachedTop(list)}${head('Keep low')}${lowTiles(list)}${head('Vitamins and omega-3', count(VITAMINS))}${microTiles(list, VITAMINS)}${head('Minerals and fibre', count(MINERALS))}${microTiles(list, MINERALS, true)}${list.some((m) => m.gap && m.state !== 'unk') ? '<p class="note">Some of these may be higher: not every food has all its numbers.</p>' : ''}<details class="mnote"><summary>About these numbers</summary><p class="note">${microNote(list)}</p></details>`
       : none;
     return { title: 'Micronutrients', sub, body };
   }
   const food = `${head(isToday ? 'Food today' : 'Food that day', '<button class="link seclink" data-act="nutriadd">Add food</button>')}${es.length ? `<div class="res flms">${mealRows(es, macroFacts, true)}</div>` : none}`;
-  return { title: 'Protein, carbs and fat', sub, body: `<section class="card macros nsum" aria-label="Protein, carbs and fat">${macroRows(d)}</section>${trendCard(macro, seg('nkey', MACROS, macro, 'Nutrient'))}${food}` };
+  return { title: 'Protein, carbs and fat', sub, body: `<section class="macros nsum" aria-label="Protein, carbs and fat">${macroRows(d)}</section>${trendCard(macro, seg('nkey', MACROS, macro, 'Nutrient'))}${food}` };
 }
 sheetView('nutrition', () => nutritionSheet(nutriMode));
 
@@ -124,8 +126,8 @@ function amountCard(m: Micro) {
           .filter(Boolean)
           .join(' ');
   const look = m.kind !== 'max' ? '' : m.state === 'over' ? ' past' : m.state === 'near' ? ' lim near' : ' lim';
-  const bar = m.kind === 'info' ? '' : `<div class="track"><i ${twAttr(id)} style="${tw(id, 'width', `${clamp(m.part * 100, 0, 100).toFixed(1)}%`, '0%')}"></i></div>`;
-  return `<section class="card hero mno${look}" aria-label="${esc(m.name)}"><div class="mnt"><b class="num">${m.state === 'unk' ? '<small class="nonum">Not known</small>' : `${m.guess ? '<small>about </small>' : ''}${fmtAmount(m.x, m.unit)}<small> ${m.unit}</small>`}</b><span>${of}</span></div>${bar}${words ? `<p>${words}</p>` : ''}</section>`;
+  const bar = m.kind === 'info' ? '' : tube(id, m.part, liquidOf(m), { thick: true, over: m.state === 'over' });
+  return `<section class="hero mno${look}" aria-label="${esc(m.name)}"><div class="mnt"><b class="num">${m.state === 'unk' ? '<small class="nonum">Not known</small>' : `${m.guess ? '<small>about </small>' : ''}${fmtAmount(m.x, m.unit)}<small> ${m.unit}</small>`}</b><span>${of}</span></div>${bar}${words ? `<p>${words}</p>` : ''}</section>`;
 }
 /** So many foods stand there before "Show more". */
 const FEW = 5;
@@ -137,7 +139,7 @@ function cameFrom(es: readonly Entry[], m: Micro) {
     blank = all.filter((r) => r.x == null).map((r) => entryName(r.e)),
     top = has[0]?.x ?? 1;
   const shown = allFrom ? has : has.slice(0, FEW);
-  const rows = shown.map(({ e, x }) => `<div class="nsr">${linePic([e])}<button data-act="entry" data-k="${esc(e.id)}"><span class="nsn"><b>${esc(entryName(e))}</b><small>${esc(SLOT_NAME[e.slot])}${e.g ? `, ${withUnits(grams(e.g))}` : ''}</small></span><em class="num">${fmtAmount(x, m.unit)}&nbsp;${m.unit}</em><i aria-hidden="true"><u style="width:${((x / top) * 100).toFixed(1)}%"></u></i></button></div>`);
+  const rows = shown.map(({ e, x }) => `<div class="nsr">${linePic([e])}<button data-act="entry" data-k="${esc(e.id)}"><span class="nsn"><b>${esc(entryName(e))}</b><small>${esc(SLOT_NAME[e.slot])}${e.g ? `, ${withUnits(grams(e.g))}` : ''}</small></span><em class="num">${fmtAmount(x, m.unit)}&nbsp;${m.unit}</em>${tube(`nsf-${e.id}`, x / top, m.kind === 'min' ? 'pro' : 'neu')}</button></div>`);
   const unknown = blank.length ? `<p class="note">Not known for ${blank.length > 3 ? `${blank.length} foods` : listNames([...new Set(blank)].map(esc))}.</p>` : '';
   const more = shown.length < has.length ? '<button class="ghost wide" data-act="nmore">Show more</button>' : '';
   return `${rows.length ? `<div class="res nsl${lined(rows.join(''), rows.length)}">${rows.join('')}</div>${more}` : blank.length ? '' : '<p class="note">None of the food logged has any.</p>'}${unknown}`;

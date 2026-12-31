@@ -394,9 +394,11 @@ describe('the other screens', () => {
     // The nutrients line and what to keep low: orange at or near a limit, red past it, grey otherwise. A jar is lime once it is full.
     expect(at('.ndot')).toContain('background:var(--eaten)');
     expect(at('.nfoot.over .ndot')).toBe('background:var(--over)');
-    expect(at('.ml u')).toContain('background:var(--mute)');
-    expect(css).toContain('.ml.near u{background:var(--eaten)}.ml.over u{background:var(--over)}');
-    expect(at('.mt.ok')).toContain('background:var(--v-lime)');
+    const micro = readFileSync('src/views/micro.ts', 'utf8');
+    expect(micro).toContain("m.kind === 'min' ? 'pro' : m.state === 'near' ? 'eat' : 'neu'");
+    expect(micro).toContain("{ over: m.state === 'over' }");
+    // "lime all over the Micronutrients sheet hurts my eyes": no tile is a lime block, reached or not. Its tube says it, and a tick.
+    expect(css).not.toMatch(/\.mt(\.ok)?( i)?\{[^}]*background:var\(--(v-|pro|jar|okc)/);
     expect(readFileSync('src/views/progress.ts', 'utf8')).not.toMatch(/class="lift"[^\n]*color:var\(--ink\)/);
   });
   it('writes no unit under a meal on Today, where four numbers of one kind stand beside each other, and says it to a screen reader', () => {
@@ -475,15 +477,11 @@ describe('contrast and colour as data (audit, December 2026)', () => {
     expect(views).not.toMatch(/M12 3\.5 13\.6 8/); // the four-pointed star
     expect(views).not.toMatch(/✨|⭐|🤖/u);
   });
-  it("draws each nutrient chart in that nutrient's colour: calories amber, protein sage, carbs tan, fat gold, the rest grey", () => {
-    expect(at('.ntb i')).toContain('background-color:var(--c,var(--pro))');
-    const today = readFileSync('src/views/nutrition.ts', 'utf8');
-    const map = today.match(/const TREND_COLOR[^\n]*/)?.[0] ?? '';
-    expect(map).toContain("kcal: 'var(--eaten)'");
-    expect(map).toContain("protein: 'var(--pro)'");
-    expect(map).toContain("carbs: 'var(--carb)'");
-    expect(map).toContain("fat: 'var(--fat)'");
-    expect(today).toMatch(/class="ntbars[^\n]*style="--c:\$\{TREND_COLOR\[key\] \?\? 'var\(--fib\)'\}/);
+  it("draws each nutrient chart in that nutrient's liquid: calories orange, protein lime, carbs amber, fat blue-violet, the rest white", () => {
+    const sheet = readFileSync('src/views/nutrition.ts', 'utf8');
+    expect(sheet).toContain("{ kcal: 'eat', protein: 'pro', carbs: 'carb', fat: 'fat' }");
+    expect(sheet).toContain("kind: TREND_LIQUID[key] ?? 'neu'");
+    for (const k of ['eat', 'pro', 'carb', 'fat', 'neu']) expect(css, k).toMatch(new RegExp(`\\n\\.pls \\.${k}\\{--la:`));
   });
 });
 

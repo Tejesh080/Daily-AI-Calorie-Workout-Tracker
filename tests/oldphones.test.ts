@@ -67,10 +67,10 @@ describe('what Chrome 80 draws differently without a word', () => {
     expect(src).toContain('ro.observe(fig);');
     expect(src).not.toMatch(/ro\.observe\(s\)/);
   });
-  it('the bars of a nutrient stand in a frame with a height of its own, or their share of it is nothing', () => {
-    expect(value('.ntbars', '--h')).toEqual(['110px']);
-    expect(value('.ntbars', 'height')).toEqual(['var(--h)']);
-    expect(value('.ntb>span', 'height')).toEqual(['var(--h)']);
+  it('the pills of a chart that open a day stand in a frame with a height of its own, or their share of it is nothing', () => {
+    expect(value('.shfig', 'height')).toEqual(['var(--h)']);
+    expect(value('.pls>button', 'height')).toEqual(['var(--h)']);
+    expect(value('.pls>button>span', 'height')).toEqual(['var(--h)']);
   });
   it('a dish to swipe to brings its own space, and the tiles under it leave theirs to old.js: with margin:0 they touched', () => {
     // The large dishes are a row without a gap, each with its own room at the sides.
@@ -107,10 +107,6 @@ describe('what Chrome 80 draws differently without a word', () => {
     }
     expect(at('.wsum .big', 412, 1, '1,470')).toBe(90);
     expect(at('.htop .big', 412, 1, '1,470', '91px')).toBeCloseTo(104.6, 0); // as large as on the drawing the owner said yes to
-  });
-  it('nothing counts on a space that may not be there: the letters of the week slipped under the bars', () => {
-    expect(value('.ntaxis', 'margin-top')).toEqual([]);
-    expect(value('.ntaxis', 'top')).toEqual(['-6px']);
   });
   it('every button that is a grid of several parts has a plain row too: before Chrome 83 a button is no grid', () => {
     // the block asks for selector(), which came with the same version
