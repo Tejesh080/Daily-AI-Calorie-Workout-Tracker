@@ -449,6 +449,9 @@ describe('the shortest and narrowest phones (320 by 568)', () => {
   it('set the reason that no goal can be healthy in close lines, so that three of them leave the button in sight', () => {
     expect(css).toContain('#wlose{min-height:1.4em;margin:6px 0 0;line-height:1.25;text-align:center;');
   });
+  it('never say that reason twice, once under the box after Continue and once in the line that had it already', () => {
+    expect(css).toContain('.wnum .berr~#wlose{display:none}');
+  });
   it('keep the figure beside the question about the week off “6 of 8”, where the question is only two lines', () => {
     expect(css).toContain('@media(max-width:349px){.asks{--fig:clamp(80px,calc(var(--free) - 500px),340px);margin-top:calc(-1 * min(72px,var(--fig) - 6px))}}');
   });
