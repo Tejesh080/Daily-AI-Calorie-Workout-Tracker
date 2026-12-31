@@ -79,6 +79,11 @@ describe('the log sheet', () => {
     expect(mod.foodSheet().body).toContain(`data-k="${y}" aria-pressed="true">Yesterday</button>`);
     mod.openLog('b');
     expect(mod.foodSheet().body).not.toContain('aria-label="Day"');
+    // “Another day” is a switch: a second tap puts the days away again.
+    tap('fwhen');
+    expect(mod.foodSheet().body).toContain('aria-label="Day"');
+    tap('fwhen');
+    expect(mod.foodSheet().body).not.toContain('aria-label="Day"');
   });
   it('says on its button how many calories go into the log, and where to on another day than today', () => {
     S.myFoods = [{ id: 'u-1', name: 'Poha', src: 'u', v: NKEYS.map((k) => (k === 'kcal' ? 125 : 1)), portions: [['1 plate', 200]] }];
