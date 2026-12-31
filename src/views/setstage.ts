@@ -106,6 +106,8 @@ function sayLine(s: Session, k: string, i: number, last: SetRow[] | null, p: Pre
   return `<div class="hint lastt"><span><span class="lastl num">Last time: ${setsLine(last, sec)}</span>${aim ? `<span class="aim">${aim}</span>` : ''}</span>${use}</div>`;
 }
 
+/** “kg, if any” beside the reps took two lines on a phone: only “kg” is seen, and a screen reader is told the rest. */
+const KG_IF_ANY = 'kg<span class="sr">, if any</span>';
 /** A number of a set, to turn or to type: large, with its unit after it. */
 const numBox = (s: Session, k: string, i: number, f: 'kg' | 'r', unit: string, grey: number | string = '') => {
   const v = String(s.ex[k][i][f] ?? '');
@@ -166,7 +168,7 @@ export function setStage(s: Session, del: string): string {
   return `<div class="setw${kg ? '' : ' one'}${man ? '' : ' noman'}${line.startsWith('<div class="rirq"') ? ' rirshown' : ''}" id="${exDomId(k)}" role="group" aria-label="${esc(e.n)}">${tiles(s, plan, k)}
   <div class="exstage">${man}<button class="ghost show" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${say('do', k)}` : `History${say('of', k)}`}</button><div class="srest" id="srest">${restHtml()}</div></div>
   <div class="ssay">${line}</div>
-  ${!x ? '' : kg ? `<div class="snum">${numBox(s, k, i, 'kg', sec || isBodyweight(k) ? 'kg, if any' : 'kg')}${turnRow(key('r'), lessR, moreR, numBox(s, k, i, 'r', unit, grey), ' sreps')}</div>${turnRow(key('kg'), 'Less weight', 'More weight')}${bar ? `<div class="barrow">${lineRow('', plateLine(k, rows), ON_BAR, 'Each side', true)}${barPic(sideOfBar(k, onBar(rows)))}</div>` : ''}` : `<div class="snum">${numBox(s, k, i, 'r', unit, grey)}</div>${turnRow(key('r'), lessR, moreR)}`}
+  ${!x ? '' : kg ? `<div class="snum">${numBox(s, k, i, 'kg', sec || isBodyweight(k) ? KG_IF_ANY : 'kg')}${turnRow(key('r'), lessR, moreR, numBox(s, k, i, 'r', unit, grey), ' sreps')}</div>${turnRow(key('kg'), 'Less weight', 'More weight')}${bar ? `<div class="barrow">${lineRow('', plateLine(k, rows), ON_BAR, 'Each side', true)}${barPic(sideOfBar(k, onBar(rows)))}</div>` : ''}` : `<div class="snum">${numBox(s, k, i, 'r', unit, grey)}</div>${turnRow(key('r'), lessR, moreR)}`}
   ${setTabs(s, k, i, sec)}
   <div class="sgo">${!x ? `<button class="btn wide" data-act="addset" data-k="${ek}">Add a set</button>` : x.ok ? goOn(s, plan, k) : `<button class="btn wide" data-act="tickset" data-k="${ek}|${i}">Set ${i + 1} done</button>`}</div>
   ${bar ? lineRow('warm', warmLine(k, rows), 'Warm up: ', 'Warm up') : ''}${!kg && canLoad(k) ? `<button class="link wload" data-act="addkg" data-k="${ek}">Add a weight${say('to', k)}</button>` : ''}</div>${more(s, plan, k)}${del}`;

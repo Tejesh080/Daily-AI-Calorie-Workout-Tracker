@@ -53,7 +53,7 @@ describe('what to do next time', () => {
     expect(card(plan, 'calf')).not.toMatch(/<span>kg|\|kg"/); // no box for kilos where nothing is weighed
     expect(card(plan, 'calf')).toContain('data-act="addkg" data-k="calf"');
     S.lifts.p = past('p', 7, plan, { calf: sets(3, 10, 20), wallsit: sets(3, '', 45) }, 'Home B');
-    expect(card(plan, 'calf')).toContain('<span>kg, if any</span></label>'); // some was hung on last time
+    expect(card(plan, 'calf')).toContain('<span>kg<span class="sr">, if any</span></span></label>'); // some was hung on last time
     expect(card(plan, 'wallsit')).toContain('Today, try 10 s longer<');
     for (const k of ['pullup', 'bss', 'knee', 'calf']) {
       S.lifts = { p: past('p', 7, [[k, 2, '8-12', 90]], { [k]: sets(2, '', 12) }) };
