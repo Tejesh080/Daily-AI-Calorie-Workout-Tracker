@@ -245,6 +245,9 @@ describe('a group of choices on two rows', () => {
     // 57 px a cell at 320 px: the tick leaves there and at large text, the outline and the bold name stay
     expect(rule('.chips.tdays>.chip')).toContain('white-space:nowrap');
     expect(rule('.tight .chips.tdays>.chip::before')).toBe('display:none');
+    // in Settings the second row of three fills its width too
+    expect(rule('.hab .chips.tdays')).toContain('grid-template-columns:repeat(12,minmax(0,1fr))');
+    expect(rule('.hab .chips.tdays>.chip:nth-child(n+5)')).toBe('grid-column:span 4');
   });
 });
 

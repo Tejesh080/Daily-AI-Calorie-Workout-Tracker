@@ -113,15 +113,20 @@ describe('the glass, the shoe and the scale on the page', () => {
     expect(html).toContain('500<span class="sbu"> ml</span>');
     expect(tumbler('x', 1.23456)).toContain('data-part="1.2346"');
   });
-  it('is a step counter: the ring closes at the goal, with a print for every so many steps', async () => {
-    const { printEvery, stepRing } = await import('../src/views/things');
-    const ring = (count: number, goal = 10000) => stepRing(`t${count}-${goal}`, count / goal, { count, goal });
-    const prints = (h: string) => h.match(/<g transform="rotate/g)?.length ?? 0;
-    expect(prints(ring(7820))).toBe(7); // one for each thousand
-    expect(prints(ring(25000))).toBe(10);
-    expect(ring(0)).not.toContain('class="lq'); // a round end alone looked like a step
-    expect(ring(10000)).toContain('ring big done');
-    for (const goal of [500, 6000, 10000, 20000, 60000, 100000]) expect(goal / printEvery(goal)).toBeLessThanOrEqual(12);
+  it('is a step counter: the shoe, the steps in their box and a tube that is full at the goal, no ring', async () => {
+    start();
+    const { S } = await import('../src/app');
+    const { today } = await import('../src/util');
+    const { stepsSheet } = await import('../src/views/steps');
+    S.days[today()] = { e: [], st: 7820 };
+    const { body, foot } = stepsSheet();
+    expect(body).toMatch(/class="sbox stbox"[^>]*>Steps on your phone or watch<input name="n"[^>]*value="7,820"/);
+    expect(body).toContain('of 10,000 steps');
+    expect(body).toMatch(/<span class="tube thick" aria-hidden="true"><i class="pro"[^>]*width:/);
+    expect(body).toContain('class="th-shoe"');
+    expect(body).not.toContain('class="ring');
+    expect(body).toContain('class="pls"');
+    expect(foot).toContain('class="btn wide" form="stform"');
   });
   it('is a weighing scale: the person’s weight stands on its display, and no letters that large text could blow up', async () => {
     const { digits, scaleOf } = await import('../src/views/things');

@@ -5,8 +5,9 @@ import { flashLater } from '../motion';
 import { haptic, isNative, onIos } from '../native';
 import { STEP_GOAL_HELP, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
 import { DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
-import { NO_BAR } from './statblock';
-import { stepRing } from './things';
+import { letters, pills } from './pills';
+import { shoe, tube } from './things';
+import { numEms } from './todaybits';
 import { refuse } from '../feedback';
 
 // The steps sheet, opened from the Steps tile on Today: the count for the day, the last week and the daily goal.
@@ -22,16 +23,13 @@ export function openSteps(d = today()) {
   void lookForHealth();
 }
 
-/** Seven bars for the week ending on the day, each as tall as its share of the goal. */
-function weekBars(d: string, goal: number) {
-  const week = stepWeek(d, S.days, goal);
-  const top = Math.max(goal, ...week.map((x) => x.n ?? 0));
-  return `<div class="stbars" style="--g:${(goal / top).toFixed(3)}" role="img" aria-label="${week.filter((x) => x.done).length} of these 7 days reached the goal">${week
-    .map((x) => {
-      const h = x.n != null ? Math.max(4, (x.n / top) * 100) : x.done ? (goal / top) * 100 : 0;
-      return `<span><span>${h ? `<i class="${x.done ? 'on' : ''}" style="height:${h.toFixed(1)}%"></i>` : NO_BAR}</span>${x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0]}</span>`;
-    })
-    .join('')}</div>`;
+/** Seven tubes for the week ending on the day, the goal a line of dots. A day ticked without a number reached it. */
+function week(d: string, goal: number) {
+  const days = stepWeek(d, S.days, goal);
+  return `<div class="wkpls" role="img" aria-label="${days.filter((x) => x.done).length} of these 7 days reached the goal">${pills(
+    days.map((x) => x.n ?? (x.done ? goal : null)),
+    { kind: 'pro', target: goal },
+  )}${letters(days.map((x) => (x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0])))}</div>`;
 }
 
 /** Apple lets only apps from its App Store read the steps an iPhone counts, no website. */
@@ -49,13 +47,23 @@ export function stepsSheet() {
   return {
     title: 'Steps',
     sub: d === today() ? '' : esc(dayLabel(d)),
-    body: `<div class="card hero stsum wsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${fmt(stepsShown(L, goal))}</b><small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div>${weekBars(d, goal)}${stepRing('sheet', stepsShown(L, goal) / goal, { count: stepsShown(L, goal), goal })}</div>
-    <form data-form="stepsave" class="form" style="margin-top:14px" novalidate><label class="full">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${hint ? `<p class="note full" style="margin:0">${hint}</p>` : ''}</form>
+    body: `<form id="stform" data-form="stepsave" novalidate><div class="card hero stsum wsum stnow"><label class="sbox stbox" style="--w:${numEms(n == null ? '0' : fmt(n))}">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n == null ? '' : fmt(n)}" placeholder="0"></label>${shoe}<small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div></form>
+    ${tube('stsheet', stepsShown(L, goal) / goal, 'pro', { thick: true })}
+    ${hint ? `<p class="note" style="margin:10px 0 0">${hint}</p>` : ''}
+    ${week(d, goal)}
     <form data-form="stepgoal" class="form stgoal" novalidate><label>Daily goal<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="${goal}"></label><button class="ghost">Set goal</button></form>
     ${healthCard()}`,
+    foot: '<div class="fput"><button class="btn wide" form="stform">Save</button></div>',
   };
 }
 sheetView('steps', stepsSheet);
+
+// The big box is as wide as what stands in it.
+if (typeof document !== 'undefined')
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === 'n') t.closest<HTMLElement>('.stbox')?.style.setProperty('--w', String(numEms(t.value || '0')));
+  });
 
 forms({
   stepsave(f) {

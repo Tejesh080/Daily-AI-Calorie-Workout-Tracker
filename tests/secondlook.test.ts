@@ -141,7 +141,7 @@ describe('Settings', () => {
 
 describe('the small charts of a week', () => {
   it('stand on the page without a pillar behind every day: an empty week looked full', () => {
-    for (const s of ['.stbars>span>span', '.flbars span', '.ntb>span']) expect(said(s), s).not.toMatch(/background/);
+    for (const s of ['.pls>span', '.flbars span', '.ntb>span']) expect(said(s), s).not.toMatch(/background/);
   });
   it('mark a day with nothing logged with a stub on the ground', () => {
     app.S.days[T] = { e: [], st: 4000, w: 500 };
@@ -151,7 +151,7 @@ describe('the small charts of a week', () => {
     expect(stubs(water.waterSheet().body)).toBe(6);
     expect(stubs(foodLogSheet().body)).toBe(6);
     expect(stubs(nutritionSheet('m').body)).toBe(6);
-    for (const s of ['.stbars i.none', '.flbars i.none', '.ntb i.none']) expect(said(s), s).toMatch(/height:4px/);
+    for (const s of ['.flbars i.none', '.ntb i.none']) expect(said(s), s).toMatch(/height:4px/);
   });
 });
 
