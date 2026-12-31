@@ -4,11 +4,14 @@ import { NO_BAR } from './statblock';
 // way to draw amounts over time: Progress, the days of the week, the week. What they say stands in words beside them.
 
 export interface Pills {
-  /** The liquid: `eat`, `pro` or `wat` (`.tube` in src/styles.css). */
+  /** The liquid: `eat`, `pro`, `carb`, `fat`, `wat` or `neu` (`.pls` in src/styles.css). */
   kind: string;
-  /** Where the dots stand. Past `over` times the target a pill is red. */
+  /** Where the dots stand, 0 for none. Past `over` times the target a pill is red, or where `red` says so. */
   target: number;
   over?: number;
+  red?: (i: number) => boolean;
+  /** Makes each pill a button: its `data-act` and the rest. It is called by what `say` says. */
+  tap?: (i: number) => string;
   /** What the tallest pill may reach, as a part of the height: a glass or a number needs room over it. */
   room?: number;
   /** What each is called for a screen reader; without it the chart is silent, and somebody else says it. */
@@ -22,9 +25,13 @@ export function heights(vals: readonly (number | null)[], target: number, room =
 export function pills(vals: readonly (number | null)[], o: Pills): string {
   const h = heights(vals, o.target, o.room),
     many = vals.length > 31 ? ' thin' : vals.length > 13 ? ' slim' : '';
-  const one = (v: number | null, i: number) =>
-    `<span${o.say ? ` role="img" aria-label="${o.say(i)}"` : ''}>${v == null ? NO_BAR : `<i class="${o.over && v > o.target * o.over ? 'over' : o.kind}" style="height:${(h.of[i]! * 100).toFixed(1)}%"></i>`}</span>`;
-  return `<div class="pls${many}" style="--n:${vals.length};--t:${(h.line * 100).toFixed(1)}%"${o.say ? '' : ' aria-hidden="true"'}>${vals.map(one).join('')}</div>`;
+  const liquid = (v: number, i: number) => ((o.red ? o.red(i) : o.over && v > o.target * o.over) ? 'over' : o.kind);
+  const one = (v: number | null, i: number) => {
+    const inner = v == null ? NO_BAR : `<i class="${liquid(v, i)}" style="height:${(h.of[i]! * 100).toFixed(1)}%"></i>`;
+    if (o.tap) return `<button ${o.tap(i)} aria-label="${o.say!(i)}"><span>${inner}</span></button>`;
+    return `<span${o.say ? ` role="img" aria-label="${o.say(i)}"` : ''}>${inner}</span>`;
+  };
+  return `<div class="pls${many}${o.target ? '' : ' free'}" style="--n:${vals.length};--t:${(h.line * 100).toFixed(1)}%"${o.say ? '' : ' aria-hidden="true"'}>${vals.map(one).join('')}</div>`;
 }
 /** The days under seven pills, each by its letter, with a dot for each that had enough of something. */
 export const letters = (days: readonly string[], dots?: readonly boolean[]): string =>

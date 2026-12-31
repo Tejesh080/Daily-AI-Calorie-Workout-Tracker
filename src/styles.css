@@ -332,7 +332,7 @@ box-shadow:calc(var(--h) * .08) calc(var(--h) * .15) calc(var(--h) * .24) rgba(0
 .lqg{stroke:rgba(255,255,255,.26);stroke-width:8}
 .lql{stroke:rgba(255,255,255,.72);stroke-width:2.6}
 /* What lies in a dark channel is lit the same on every ground. */
-.track,.prog,.rest,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
+.prog,.rest,.dial{--pro:#C9F232;--carb:#FFB23F;--fat:#9EA8FF;--water:#3FD6E8;--eaten:#FF5A1F;--over:#FF4D6A}
 /* What a dish gives and the week on Train: protein, carbs and fat as columns, each a small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
 .dial{order:-1;position:relative;text-align:center;display:block;width:calc(78px * min(var(--ts,1),1.15));max-width:100%}
 .dial::before{content:"";display:block;padding-top:100%}
@@ -355,10 +355,6 @@ box-shadow:calc(var(--h) * .08) calc(var(--h) * .15) calc(var(--h) * .24) rgba(0
 .mrow.over small:first-of-type{color:var(--bad)}
 /* Protein past its target is good news: in ink, never the warning colour, and the bar keeps its sage. */
 .mrow.past small:first-of-type{color:var(--ink)}
-/* A bar is the same channel laid flat, and what is in it the same liquid. */
-.track{height:10px;border-radius:var(--rp);background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well);overflow:hidden}
-.track i{display:block;height:100%;border-radius:var(--rp);background:var(--gloss),var(--c);transition:width 300ms var(--gentle)}
-.mrow.over .track i{--c:var(--over)!important}
 
 /* details used as an expanding section */
 details summary{cursor:pointer;font-weight:var(--wm);min-height:48px;display:flex;align-items:center;gap:8px;list-style:none}
@@ -374,57 +370,27 @@ details.card>summary{margin:-4px 0}
    Four in a row for the vitamins; the minerals are wide, with the name beside a sign few people know, and fill from the left. The lit
    one is lime with black on it in both modes. */
 .mts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.mt{position:relative;border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:calc(92px * min(var(--ts,1),1.4));padding:10px 4px 9px 10px;overflow:hidden;isolation:isolate;border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .mt:active,.ml:active{transform:scale(var(--press))}
-.mt i{position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;background:var(--jar);transform-origin:50% 100%;transition:transform 300ms var(--gentle)}
-.mt b{font-size:var(--fs-num);font-weight:var(--wm);line-height:1.1}
-.mt svg{display:block;width:26px;height:26px;margin:-1px 0 0 -2px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.mtw{display:flex;flex-direction:column;align-items:flex-start;margin-top:auto;min-width:0;font-size:calc(var(--fs-label) * min(var(--ts,1),1.4) / var(--ts,1));line-height:1.25;white-space:nowrap}
-.mt em{font-style:normal;font-weight:var(--wm)}
-.mt small{font-size:inherit;color:var(--mute)}
-.mt.ok{border-color:transparent;background:var(--v-lime);color:var(--v-ink)}
-.mt.ok i{background:none}
-.mt.ok small{color:inherit}
-.mt.unk{border-style:dashed;border-color:var(--field);background:none;color:var(--mute)}
-.mts.named{grid-template-columns:repeat(2,minmax(0,1fr))}
-.mts.named .mt{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:calc(74px * min(var(--ts,1),1.4));padding:8px 8px 8px 12px}
-.mts.named .mt i{transform-origin:0 50%}
-.mts.named .mt b{flex:none;min-width:calc(33px * min(var(--ts,1),1.4))}
-.mts.named .mtw{margin:0}
-.mts.named .mtn{font-size:calc(var(--fs-note) * min(var(--ts,1),1.4) / var(--ts,1))}
 .mts+.note,.nsl+.ghost{margin-top:12px}
 @media (max-width:345px){.mts:not(.named){grid-template-columns:repeat(3,minmax(0,1fr))}}
 .bigtext .mts:not(.named){grid-template-columns:repeat(3,minmax(0,1fr))}
 .hugetext .mts:not(.named){grid-template-columns:repeat(2,minmax(0,1fr))}
-.hugetext .mts.named{grid-template-columns:minmax(0,1fr)}
 /* What to keep low: two with a limit and a bar that fills towards it, two without. */
 .mls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ml{display:flex;border:1.5px solid var(--line);flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:13px 14px 12px;border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .ml>span{font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25}
 .ml b{font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.02em;line-height:1.1}
 .ml b small{font-family:var(--ui);font-weight:var(--wt);letter-spacing:0;color:var(--mute);font-size:var(--fs-note)}
 .ml>small{margin-top:auto;font-size:var(--fs-label);line-height:1.25;color:var(--mute)}
-.ml i{display:block;align-self:stretch;height:6px;margin:3px 0 1px;overflow:hidden;border-radius:var(--rp);background:var(--track)}
-.ml u{display:block;height:100%;border-radius:var(--rp);background:var(--mute);transition:width 300ms var(--gentle)}
-.ml.near u{background:var(--eaten)}.ml.over u{background:var(--over)}
 .ml.over b{color:var(--bad)}
 .hugetext .mls{grid-template-columns:minmax(0,1fr)}
 /* The slab over them, and the one of a single nutrient: the number, what it is out of, and the dial. */
-.mnh,.mno{padding:18px}
-.mnh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px}
 .mnt{display:flex;flex-direction:column;gap:4px;min-width:0}
 .mnt b{font-family:var(--disp);font-size:calc(min(var(--fs-hero), 17vw) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1}
 .mno .mnt b{font-size:calc(min(var(--fs-hero), 13.5vw) / var(--ts,1))}
 .mnt b small{font-family:var(--ui);font-size:calc(var(--fs-title) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
 .mnt span{font-weight:var(--wm)}
-.mnh p,.mno p{flex:1 0 100%;margin:0;font-size:var(--fs-note);color:var(--mute)}
-.mno{display:flex;flex-direction:column;gap:14px}
-.mno .track{--c:var(--pro)}
-.mno.lim .track{--c:#BDBCB3}
-.mno.near .track{--c:var(--eaten)}
-.mno.past .track{--c:var(--over)}
 .mno.past .mnt b{color:var(--bad)}
-.mdial{flex:none;width:112px;height:112px}
+.mdial{flex:none}
 .mdial path{fill:none;stroke:var(--track);stroke-width:5.4;stroke-linecap:round}
 .mdial .v{stroke:var(--pro);stroke-opacity:.55;stroke-dasharray:100 200;transition:stroke-dashoffset 300ms var(--gentle)}
 .mdial .ok{stroke-opacity:1}
@@ -442,8 +408,6 @@ details.card>summary{margin:-4px 0}
 .nsn small{font-size:var(--fs-note);color:var(--mute)}
 .nsr em{margin-left:auto;font-style:normal;font-weight:var(--wm);white-space:nowrap}
 .nsr em:not(:last-child){margin-right:0} /* at the end of its row, though the bar comes after it (public/old.js) */
-.nsr i{flex:0 0 100%;display:block;height:4px;overflow:hidden;border-radius:var(--rp);background:var(--track)}
-.nsr u{display:block;height:100%;border-radius:var(--rp);background:rgba(255,255,255,.6)}
 .sheet-h .x+div{margin-left:0}
 /* A star in the header of a sheet: as large and as round as the X beside it. Its word is still spoken. */
 .sheet-h .favb{float:none;flex:none;justify-content:center;width:48px;height:48px;margin:0;padding:0;background:var(--plate)}
@@ -894,9 +858,9 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 .stsum small{color:var(--mute);font-size:var(--fs-note)}
 /* The small charts of a week (steps, water, the food log): seven days on one ground line, the goal dashed across them, and
    a stub where nothing was logged. No pillar behind a day: seven of them made an empty week look full. */
-.stbars,.flbars{position:relative;--dl:calc(4px + 15px * var(--ts,1))}
-.stbars::after,.flbars::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--dl) + (100% - var(--dl)) * var(--g));border-top:1.5px dashed var(--mute);opacity:.55;pointer-events:none}
-.stbars i.none,.flbars i.none,.ntb i.none{height:4px;background:var(--track);opacity:1}
+.stbars{position:relative;--dl:calc(4px + 15px * var(--ts,1))}
+.stbars::after{content:"";position:absolute;left:0;right:0;bottom:calc(var(--dl) + (100% - var(--dl)) * var(--g));border-top:1.5px dashed var(--mute);opacity:.55;pointer-events:none}
+.stbars i.none{height:4px;background:var(--track);opacity:1}
 .stbars{display:flex;gap:6px;align-items:flex-end;height:84px;flex:none}
 .stbars>span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--fs-label);line-height:1.25;color:var(--mute);height:100%}
 .stbars>span>span{flex:1;width:12px;display:flex;align-items:flex-end}
@@ -941,17 +905,6 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 .fldh b{flex:1 0 auto;font-family:var(--ui);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.01em}
 .fldh span{font-size:var(--fs-note);color:var(--mute)}
 .fldh svg{position:absolute;right:2px;top:calc(50% - 7px);width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.flsum{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;padding:14px 16px}
-.flsum>div:first-child{display:flex;flex-direction:column;gap:2px;flex:999 1 0%;min-width:min-content}
-.flsum>div:first-child>b{font-size:calc(var(--fs-hero) / var(--ts,1));font-family:var(--disp);font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1.1;white-space:nowrap}
-.flsum>div:first-child>b small{margin-left:3px;font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}
-/* The week's bars: beside the number, or a row of their own on a narrow phone, as wide as the card. */
-.flbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;height:calc(60px + 18px * var(--ts,1));flex:1 0 150px}
-.flbars button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;font-size:var(--fs-label);font-weight:var(--ws);line-height:1.25;color:var(--mute);min-width:0}
-.flbars button b{color:var(--ink);font-weight:var(--wm)}
-.flbars span{flex:1;width:12px;display:flex;align-items:flex-end}
-.flbars i{display:block;width:100%;min-height:0;border-radius:var(--rp);background:var(--eaten)}
-.flbars i.over{background:var(--over)}
 
 /* ---------- food search: quick add and the "added so far" card ---------- */
 .rq{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--rule)}
@@ -985,7 +938,7 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 .fput{position:relative;isolation:isolate;padding:14px 16px calc(14px + var(--safe-b));transition:transform 240ms var(--out),opacity 200ms,visibility 0s}
 .fput .pickn{-webkit-line-clamp:1}
 .bigtext .sheet-h .bmap{display:none}
-@media (max-width:340px){.hugetext #sheet-t{font-size:var(--fs-title)}}
+@media (max-width:340px){.hugetext #sheet-t{font-size:calc(min(var(--fs-title) * var(--ts,1), 7.5vw) / var(--ts,1))}}
 .fput .btn small{display:block;color:inherit;opacity:.76;font-size:var(--fs-note);font-weight:var(--ws);letter-spacing:0;line-height:1.1}
 .fput.none{transform:translateY(50%);opacity:0;visibility:hidden;transition:transform 240ms var(--out),opacity 200ms,visibility 0s 240ms}
 body.kbd .fput{padding:8px 16px}
@@ -1354,8 +1307,7 @@ a.tslab:active{transform:scale(var(--press-l))}
 .credits dd{margin:0;color:var(--mute);text-wrap-style:pretty}
 /* weekly check-in on Progress */
 /* A bar is brightest at its top, the part that says how much, and goes deeper towards the ground. */
-.ntb i:not(.none){background-image:linear-gradient(180deg,rgba(128,128,128,0) 20%,rgba(0,0,0,.42))}
-.enter .ntb i,.enter .wkfig i{animation:tgrow 260ms var(--out) backwards}
+.enter .shfig i,.enter .wkfig i{animation:tgrow 260ms var(--out) backwards}
 .ckadv{margin-top:6px}
 .ckadv p{margin:0 0 12px;font-size:var(--fs-body);line-height:1.4}
 .ckadv p:last-child{margin-bottom:0}
@@ -1809,7 +1761,7 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 .stb b{font-size:calc(min(var(--fs-big), 9vw) / var(--ts,1));font-family:var(--disp);font-weight:var(--wn);letter-spacing:-.03em;line-height:1.1;font-variant-numeric:proportional-nums;white-space:nowrap}
 /* The unit beside a big number: small, grey, with a clear space before it. The word space in it is as narrow as its
    letters, so "43 g" read "43g". */
-.flsum>div:first-child>b small,.nth b small,.lnum small,.sbu{font-family:var(--ui);font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
+.nth b small,.lnum small,.sbu{font-family:var(--ui);font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
 .sbu,.nth b small{margin-left:2px}
 .sbu{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1));color:var(--mute);white-space:nowrap}
 .sbl{display:block;margin-top:2px;font-size:var(--fs-note);color:var(--mute)}
@@ -2108,9 +2060,6 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .actrow{margin:12px 0}
 button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;min-height:48px;cursor:pointer}
 
-/* The chart on the Macros and Nutrients sheets: period switch, average, bars with a line at the target, nutrient switch. */
-.ntrend{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:12px}
-.nsum{padding:18px;margin-top:4px}
 /* Settings: Back up and sync. Who is signed in and how sync is going, then its buttons. */
 .syncwho{display:flex;flex-direction:column;gap:2px;margin:0 0 12px}
 .syncwho b{font-weight:var(--wm);overflow-wrap:anywhere}
@@ -2144,22 +2093,10 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .nth b{font-family:var(--disp);font-size:calc(var(--fs-big) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1.1}
 .nth b small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}
 .nth b small.nonum{margin-left:0}
-.ntbars{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;--h:110px;height:var(--h)}
-.ntbars.d30{grid-template-columns:repeat(30,minmax(0,1fr));gap:2px}
-.ntbars.wk13{grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}
-.ntbars::after{content:'';display:var(--tl,block);position:absolute;left:0;right:0;bottom:var(--t);border-top:1.5px dashed var(--mute);opacity:.55;pointer-events:none}
-.ntb{display:flex;align-items:stretch;justify-content:center;border:0;background:none;padding:0;min-width:0;height:100%}
-.ntb>span{display:flex;align-items:flex-end;width:100%;max-width:22px;height:var(--h)}
-.ntb i{display:block;width:100%;border-radius:var(--rp);background-color:var(--c,var(--pro));transform-origin:bottom}
-.ntb i.over{background-color:var(--over)}
-/* The letter of each day under its bar; a month or three months say where they begin and end. */
-.ntaxis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;position:relative;top:-6px;margin-bottom:-6px;font-size:var(--fs-label);color:var(--mute);text-align:center}
 .pat>p{margin:4px 0 14px;line-height:1.4}
 .pat .mrow:last-child{padding-bottom:0}
 .hugetext .pat .mrow .of{white-space:normal}
 .pat .note:last-child{margin:12px 0 0}
-.ntaxis b{color:var(--ink);font-weight:var(--wm)}
-.ntaxis.ends{display:flex;justify-content:space-between}
 /* Four words in one row: a little less padding and a smaller cap on large text keeps "Calories" inside its button. */
 .ntrend .seg button{padding:2px;min-width:min-content;font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1))}
 /* Muscles this week: the body stands on the wall of the page with a soft shadow at his feet, and the names on either side of him */
@@ -2544,3 +2481,52 @@ button.wc,.wmine{cursor:pointer;transition:transform 160ms var(--out)}button.wc:
 .hugetext .tdt{flex:1 0 100%;order:1}
 .hugetext .tdone .go{margin-left:auto}
 /* The picture of the next workout stands above its name, which ran over the arm of the coach. A wide screen has room for both. */
+
+/* ---------- What was eaten, Molten Sun ---------- */
+/* The food log, "Protein, carbs and fat", Micronutrients and a nutrient: on the wall of the sheet, one large number and tubes of liquid (31 December 2026). */
+.shfig{--h:118px;height:var(--h);margin-top:14px}
+.shline{margin:10px 0 0;font-size:var(--fs-body);font-weight:var(--ws);line-height:1.4}
+.shline+.shline{margin-top:0}
+.pls>button{display:block;min-width:0;height:var(--h);margin:0;padding:0;border:0;background:none;cursor:pointer}
+.pls>button>span{display:flex;align-items:flex-end;justify-content:center;height:var(--h)}
+.pls>button:active i{opacity:.7}
+.pls.free::after{display:none}
+.pls .carb{--la:#D98A1C;--lm:#F7B047;--lb:#FFD070}
+.pls .fat{--la:#7F86EE;--lm:#A9B0FA;--lb:#D5D9FF}
+.pls .neu{--la:#B9B6AC;--lm:#E4E1D8;--lb:#FFFFFF}
+.tube .neu{--la:#B9B6AC;--lm:#E4E1D8;--lb:#FFFFFF;--lg:rgba(255,255,255,.2)}
+.flsum{margin-top:4px}
+.nsum{margin-top:4px}
+.nsum .mrow{gap:4px;padding:0 0 10px}
+.ntrend{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.ntrend .shfig{margin-top:0}
+.ntrend .plax{margin-top:-6px}
+.ntpick{display:flex;flex-direction:column;gap:8px}
+.ntpick .seg{margin:0}
+.ntrend.lead .nth b{font-size:calc(var(--fs-hero) / var(--ts,1));letter-spacing:-.04em;line-height:1}
+.mnh{margin:4px 0 0}
+.mnh .tube{margin-top:10px}
+.mt{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;min-height:calc(104px * min(var(--ts,1),1.4));padding:10px 8px 9px;border:0;border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.mth{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.mt b{font-size:var(--fs-num);font-weight:var(--wm);line-height:1.1}
+.mt .mth svg{display:block;width:26px;height:26px;margin:-1px 0 0 -2px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mtw{display:flex;flex-direction:column;align-items:flex-start;margin-top:auto;min-width:0;font-size:calc(var(--fs-label) * min(var(--ts,1),1.4) / var(--ts,1));line-height:1.25;white-space:nowrap}
+.mt em{font-style:normal;font-weight:var(--wm)}
+.mt small{font-size:inherit;color:var(--mute)}
+.mt .tube{--h:11px}
+.mtk{position:absolute;top:10px;right:8px;width:18px;height:18px;fill:none;stroke:var(--okc);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.mt.unk{border:1.5px dashed var(--field);background:none;color:var(--mute)}
+.mts.named{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mts.named .mt{min-height:calc(84px * min(var(--ts,1),1.4));padding:10px 12px}
+.mts.named .mth{display:flex;flex-direction:row;align-items:center;gap:10px}
+.mts.named .mt b{flex:none;min-width:calc(33px * min(var(--ts,1),1.4))}
+.mts.named .mtw{margin:0}
+.mts.named .mtn{font-size:calc(var(--fs-note) * min(var(--ts,1),1.4) / var(--ts,1))}
+.hugetext .mts.named{grid-template-columns:minmax(0,1fr)}
+.ml{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;padding:13px 14px 12px;border:0;border-radius:var(--rm);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.ml .tube{--h:11px;margin:3px 0 1px}
+.mno{display:flex;flex-direction:column;gap:14px;padding:4px 0 0}
+.mno p{margin:0;font-size:var(--fs-body);font-weight:var(--ws);line-height:1.4}
+.nsr .tube{--h:10px;flex:0 0 100%}
+/* Meals, Saved with nothing saved: the card stands clear of the tabs over it. */
+.savnone{margin-top:14px}

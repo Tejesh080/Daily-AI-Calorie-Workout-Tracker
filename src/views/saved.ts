@@ -96,7 +96,7 @@ export function savedHtml() {
     mine = shown.filter((f) => !f.recipe!.dish),
     dishes = shown.filter((f) => f.recipe!.dish);
   const add = '<button class="link" data-act="newrecipe">New recipe</button>';
-  const empty = `<div class="card"><h2 class="sr">Nothing saved yet</h2>${emptyState('food', 'Recipes you write and dishes you save show here.', { label: 'See dishes', act: 'msec', k: 'explore' })}<div class="row savadd">${add}</div></div>`;
+  const empty = `<div class="card savnone"><h2 class="sr">Nothing saved yet</h2>${emptyState('food', 'Recipes you write and dishes you save show here.', { label: 'See dishes', act: 'msec', k: 'explore' })}<div class="row savadd">${add}</div></div>`;
   const more = shown.length < all.length ? `<button class="ghost wide" data-act="ownall">Show all (${all.length - shown.length} more)</button>` : '';
   // The one list the person made by hand comes first.
   const favourites = fav.length ? `<section class="xsec"><div class="sec"><h2>Favourites</h2></div><div class="xlist">${fav.map((f) => favRow(f, 'favnow', 'Add', () => `<button class="favx on" data-act="favdrop" data-k="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from favourites">${starSvg}</button>${end('favnow', f.id, f.name, false)}`)).join('')}</div></section>` : '';

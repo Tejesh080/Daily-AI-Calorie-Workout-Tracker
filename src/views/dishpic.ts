@@ -29,7 +29,7 @@ const nameOf = (path: string) => path.split('/').pop()!.replace(/\.\w+$/, '');
 export const picUrl = (title: string, files = FILES): string | undefined => files[Object.keys(files).find((f) => nameOf(f) === picName(title)) ?? ''];
 /** A dish's picture, or nothing. For the eye only: the name beside it says what it is. */
 export function picOf(d: Pick<MenuDish, 'title'>, cls: string, files?: Record<string, string>): string {
-  const url = (cls === 'psm' || cls === 'pxs') && !files ? smallOf.get(picName(d.title)) : picUrl(d.title, files);
+  const url = (cls === 'psm' || cls === 'pxs' || cls === 'xtile') && !files ? smallOf.get(picName(d.title)) : picUrl(d.title, files);
   return url ? img(url, cls) : '';
 }
 const img = (url: string, cls: string) => `<img class="dpic ${cls}" src="${esc(url)}" alt="" loading="lazy" decoding="async">`;
