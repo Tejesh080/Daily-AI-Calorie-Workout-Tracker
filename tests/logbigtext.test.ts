@@ -68,3 +68,32 @@ describe('the log sheet at large text', () => {
     expect(mod.foodSheet().body).toMatch(/<div class="rq has" data-cell="f:u-oats">[\s\S]*data-act="fless"/);
   });
 });
+
+// A food found by search has no place among the nine. It was counted on the button and logged, and stood nowhere once the
+// search was cleared (31 December 2026).
+describe('a food taken that is not among the ones shown', () => {
+  const many = Array.from({ length: 12 }, (_, i): Food => ({ ...oats, id: `u-${i}`, name: `Food ${String.fromCharCode(65 + i)}` }));
+  const take = (f: Food) => {
+    mod.setQuery(f.name);
+    mod.foodSheet();
+    ACT.ftake(`f:${f.id}`, {} as HTMLElement, {} as Event);
+    mod.setQuery('');
+    return mod.foodSheet().body;
+  };
+  const listed = (body: string, f: Food) => body.includes(`data-cell="f:${f.id}"`);
+  it('is listed under the field at large text, where there is no thali', () => {
+    big = true;
+    S.myFoods = many;
+    mod.openLog('b');
+    expect(listed(mod.foodSheet().body, many[11])).toBe(false);
+    expect(listed(take(many[11]), many[11])).toBe(true);
+  });
+  it('is listed at normal text once the thali is full', () => {
+    big = false;
+    S.myFoods = many;
+    mod.openLog('b');
+    for (const f of many.slice(0, 8)) ACT.ftake((mod.foodSheet(), `f:${f.id}`), {} as HTMLElement, {} as Event);
+    expect(listed(take(many[11]), many[11])).toBe(false); // nine: it lies on the thali
+    expect(listed(take(many[10]), many[11])).toBe(true);
+  });
+});

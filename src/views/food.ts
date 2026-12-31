@@ -27,7 +27,7 @@ import { WORDS_ONLY, aiOffered, openAi, openPro } from './pro';
 import { showDay, slotNow, viewDay } from './today';
 import { faceImg, foodUrl, largeOf, lined, rowPic } from './dishpic';
 import { extras } from './quick';
-import { fullName, putHtml, syncPut, syncThali, syncTile, thaliHtml, tile, tileNames, type Thing } from './thali';
+import { MOST_LAID, fullName, putHtml, syncPut, syncThali, syncTile, thaliHtml, tile, tileNames, type Thing } from './thali';
 import { askHtml, openAsking } from './unsaved';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
@@ -281,7 +281,12 @@ function shelf(): { all: Thing[]; stars: number; more: boolean } {
   return { all: [...own, ...rest].slice(0, TILES), stars: stars.length, more };
 }
 function shelfHtml(): string {
-  const { all, stars, more } = shelf();
+  const { all: own, stars, more } = shelf();
+  // A food that was found by search has no place among them. With large text there is no thali, and past nine it is not drawn there
+  // either: then it is listed too, or it would be logged without ever being on the screen.
+  const unseen = isBigText() || F.taken.length > MOST_LAID ? F.taken.filter((l) => !own.some((x) => keyOf(x) === l.k)).map((l) => l.fav ?? l.f) : [];
+  // At large text the foods are long rows, so what was taken stands first; tiles keep their places, and it follows them.
+  const all: Thing[] = isBigText() ? [...unseen, ...own] : [...own, ...unseen];
   shown = all;
   results = all.filter((x): x is Food => !('es' in x));
   const note = !dbReady() && dbError ? `<p class="note">${loadingNote(true)}</p>` : '';

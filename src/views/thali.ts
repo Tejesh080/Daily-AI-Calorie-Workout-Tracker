@@ -60,8 +60,8 @@ export function syncTile(el: Element, x: Thing, l: Laid | undefined) {
 }
 
 // ---------- the thali ----------
-/** More than these are not drawn: they are counted in the button, and stand in the list. */
-const MOST_LAID = 9;
+/** More than these are not drawn: they are counted in the button, and stand among the foods under it. */
+export const MOST_LAID = 9;
 /** How large each of so many foods is, against the width of the thali. */
 const SIZE = [0, 0.52, 0.44, 0.41, 0.37, 0.34, 0.32, 0.3, 0.29, 0.28];
 /** The width of a food as it is drawn, before it is made smaller: the largest of them, so that none is drawn larger than its picture. */
