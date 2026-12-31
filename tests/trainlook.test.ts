@@ -340,7 +340,7 @@ describe('this week', () => {
     // Each week is a tube as high as its sets with the number over it, and a week without any is a stub. No target, so no dots.
     const high = (x: string) => [...x.matchAll(/<i class="pro" style="height:([\d.]+)%"><\/i>/g)].map((m) => +m[1]);
     expect(high(h)).toEqual([80, 40]); // last week, then this one
-    expect(h).toContain('<div class="pls free told" style="--n:8" aria-hidden="true">');
+    expect(h).toContain('<div class="pls free told" style="--n:8;--t:0.0%" aria-hidden="true">');
     const weeks = h.slice(h.indexOf('class="pls free told"'), h.indexOf('class="w8f"'));
     expect(weeks).toContain('<b class="num">1</b><i class="pro"'); // the number stands over its tube
     expect(weeks.match(/<i class="none">/g)).toHaveLength(6);
