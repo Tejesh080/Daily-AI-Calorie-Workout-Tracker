@@ -406,23 +406,28 @@ describe('the shortest and narrowest phones (320 by 568)', () => {
   // The Android app's page reaches under the clock and the phone's row of buttons (24 and 48 px on a common cheap phone). Sizes that went by the
   // whole height counted those 72 px as room: "Continue" lay under the buttons on three questions, and "Continue with Google" half under them.
   it('size the welcome by the room between the phone’s bars, never by the whole height or a media query on it', () => {
-    expect(css).toContain('body[data-tab=welcome]{--room:calc(var(--vh) - var(--safe-t) - var(--safe-b));');
+    expect(css).toContain('body[data-tab=welcome]{--free:calc(var(--vh) - var(--safe-t) - var(--safe-b));');
     const part = css.slice(css.indexOf('/* ---------- The welcome:'), css.indexOf('/* ---------- What was eaten')).replace(/\/\*[\s\S]*?\*\//g, '');
     expect(part.match(/var\(--vh\)/g)).toHaveLength(2); // the room itself, and the height of the whole page
     expect(part).not.toMatch(/@media\([^)]*height/);
     for (const sized of ['.wtable{', '.askt button{', '.askt.four{', '.askw{', '.ws .wscale .th-scale{', '.asks{', '.askc button{'])
-      expect(part.split('\n').find((l) => l.startsWith(sized)), sized).toContain('var(--room)');
+      expect(part.split('\n').find((l) => l.startsWith(sized)), sized).toContain('var(--free)');
   });
   it('keep the roti beside the number and the name of the dal above the words, where the table lost height', () => {
     const rule = css.match(/\n\.wtable\{[^}]*\}/)![0];
-    expect(rule).toContain('--all:min(78vw,300px,calc(var(--room) * .36));--h:min(var(--all),max(106px,calc(var(--room) - 262px - 55vw)));--up:calc((var(--all) - var(--h)) * .6)');
+    expect(rule).toContain('--all:min(78vw,300px,calc(var(--free) * .36));--h:min(var(--all),max(106px,calc(var(--free) - 262px - min(55vw,230px))));--up:calc((var(--all) - var(--h)) * .6)');
     expect(css).toContain('.wtable .khatti-dal{--d:calc(var(--h) * .72 + var(--up) * .2);left:-2%;top:calc(12% - var(--up) * .2)}');
     expect(css).toContain('.wtable .roti{--d:calc((var(--h) + var(--up)) * .66);right:-2%;top:calc(-12% - var(--up))}');
+    const sizes = (w: number, room: number) => {
+      const all = Math.min(0.78 * w, 300, 0.36 * room),
+        h = Math.min(all, Math.max(106, room - 262 - Math.min(0.55 * w, 230)));
+      return { all, h, up: (all - h) * 0.6 };
+    };
+    // The room kept for the number went on growing with the width: on a laptop the foods were 76 px in an empty page.
+    for (const [w, room] of [[1366, 768], [1920, 1080], [1024, 768], [800, 800], [673, 841]]) expect(sizes(w, room).up, `${w} by ${room}`).toBeLessThan(1);
     for (const w of [320, 340, 360, 384, 412])
       for (let room = 540; room < 900; room += 10) {
-        const all = Math.min(0.78 * w, 300, 0.36 * room),
-          h = Math.min(all, Math.max(106, room - 262 - 0.55 * w)),
-          up = (all - h) * 0.6;
+        const { h, up } = sizes(w, room);
         // “254” ends at 188 px on a phone of 320, at 219 px on one of 412. With more room the plate stands lower, under the number's foot.
         if (room < 600) expect(w - 16 + 0.02 * (w - 32) - (h + up) * 0.66 * 0.97, `${w} by ${room}`).toBeGreaterThan(80 + 0.337 * w);
         expect(0.12 * h - 0.2 * up + 0.97 * (0.72 * h + 0.2 * up) + 22, `${w} by ${room}`).toBeLessThan(h + 10 + 14); // the margin under the table, and the air over the words
@@ -445,7 +450,7 @@ describe('the shortest and narrowest phones (320 by 568)', () => {
     expect(css).toContain('#wlose{min-height:1.4em;margin:6px 0 0;line-height:1.25;text-align:center;');
   });
   it('keep the figure beside the question about the week off “6 of 8”, where the question is only two lines', () => {
-    expect(css).toContain('@media(max-width:349px){.asks{--fig:clamp(80px,calc(var(--room) - 500px),340px);margin-top:calc(-1 * min(72px,var(--fig) - 6px))}}');
+    expect(css).toContain('@media(max-width:349px){.asks{--fig:clamp(80px,calc(var(--free) - 500px),340px);margin-top:calc(-1 * min(72px,var(--fig) - 6px))}}');
   });
   it('do not squeeze the question about the week into four lines beside the figure', () => {
     expect(css).toContain('@media(max-width:349px){[data-room=week] body[data-tab=welcome] .top.lead h1{padding-right:27%}}');
