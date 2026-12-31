@@ -68,11 +68,14 @@ function show(k: Part) {
 }
 
 act({
-  msec(k) {
+  msec(k, el) {
     const which = PARTS.find((x) => x === k);
     if (!which) return;
+    const held = typeof document !== 'undefined' && !!el && document.activeElement === el;
     show(which);
     render(true);
+    // The pill that was pressed is gone, and the one in its place goes the other way: a keyboard stays there.
+    if (held) document.querySelector<HTMLElement>('.pill[data-act="msec"]')?.focus({ preventScroll: true });
     if (typeof window !== 'undefined') window.scrollTo(0, 0);
   },
 });

@@ -232,3 +232,18 @@ describe('on a narrow phone with large text', () => {
     expect(css).toContain('.hugetext .xsv .xrow{flex-basis:100%}');
   });
 });
+
+describe('the two buttons at the top that go between Meals and Saved', () => {
+  it('leave a keyboard on the one that stands there now', async () => {
+    await import('../src/views/meals');
+    const focus = vi.fn(),
+      el = {},
+      was = page.doc.querySelector.bind(page.doc),
+      spy = vi.spyOn(page.doc, 'querySelector').mockImplementation((q: string) => (q === '.pill[data-act="msec"]' ? ({ focus } as never) : was(q)));
+    page.doc.activeElement = el;
+    app.ACT.msec('saved', el as never, {} as never);
+    expect(focus).toHaveBeenCalledOnce();
+    spy.mockRestore();
+    page.doc.activeElement = null;
+  });
+});
