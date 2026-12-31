@@ -22,7 +22,7 @@ import { seg } from './statblock';
 import { lcdOf, scaleOf, tube } from './things';
 import { numEms } from './todaybits';
 import { onTurn, turnRow } from './wheel';
-import { MOVE_LABEL, REPORTS, bodyIssue, dayChips, daysTitle, goalIssue, inAccount, nothingPicked, pickBackup, picked, readProfile, trainDays, trains, whose } from './settings';
+import { MOVE_LABEL, REPORTS, bodyIssue, dayChips, daysTitle, fromFeet, goalIssue, inAccount, nothingPicked, pickBackup, picked, readProfile, trainDays, trains, whose } from './settings';
 
 // The way in: the start page, eight questions with one thing on each, and the daily target they come to (Molten Sun, 31 December 2026; the owner on the
 // glass that is laid on an answer: "super cool and nice", and on a summary with a spectrum of colours: "cringe"). It is drawn once: the answers live in the page,
@@ -229,11 +229,7 @@ export function answered(f: HTMLFormElement, at?: HTMLElement) {
   const b = at as HTMLInputElement | undefined,
     name = b?.name || (b?.id === 'hft' || b?.id === 'hin' ? 'height' : '');
   if (name) own.add(name);
-  // "5.9" in the feet box says the inches too: the number that stands in the other box, often our own, is not to be added to it.
-  if (b?.id === 'hft' && /[.,]/.test(b.value)) {
-    $<HTMLInputElement>('#hin', f)!.value = '';
-    put(f, 'height', cmFromBoxes(b.value, ''));
-  }
+  if (b?.id === 'hft') fromFeet(f, b); // "5.3" there is 5 ft 3, as in Settings
   show[step]?.(f);
   f.querySelectorAll<HTMLInputElement>('.ws.on .sbox input').forEach(wide);
   ready(f);

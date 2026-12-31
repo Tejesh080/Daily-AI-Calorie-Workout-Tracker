@@ -674,11 +674,21 @@ act({
 });
 
 // ---------- live target preview ----------
+/**
+ * The ft and in boxes into the cm box, which holds the real height. "5.3" in the feet box says the inches too: the number
+ * that stands in the other box, often our own, is not to be added to it.
+ */
+export function fromFeet(f: HTMLFormElement, at?: HTMLElement) {
+  const ft = $<HTMLInputElement>('#hft', f)!,
+    inch = $<HTMLInputElement>('#hin', f)!;
+  if (at === ft && /[.,]/.test(ft.value)) inch.value = '';
+  f.querySelector<HTMLInputElement>('input[name=height]')!.value = cmFromBoxes(ft.value, inch.value);
+}
 document.addEventListener('input', (e) => {
   const t = e.target as HTMLElement;
   const f = t.closest('form');
   // The ft and in boxes keep the cm box up to date, so reading the profile and saving never change.
-  if (f && (t.id === 'hft' || t.id === 'hin')) f.querySelector<HTMLInputElement>('input[name=height]')!.value = cmFromBoxes($<HTMLInputElement>('#hft', f)!.value, $<HTMLInputElement>('#hin', f)!.value);
+  if (f && (t.id === 'hft' || t.id === 'hin')) fromFeet(f, t);
   if (f?.dataset.form === 'welcome') return answered(f, t);
   const el = f?.dataset.form === 'profile' && $('#tprev');
   if (el) showPreview(el, f!);
