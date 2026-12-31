@@ -2,4 +2,6 @@
 <!-- The app has one look, whatever the phone says about light and dark (src/styles.css, --dark). -->
 <resources>
     <color name="app_background">#15161A</color>
+    <!-- The splash screen: the orange the app opens on (--top of the room of the start page). -->
+    <color name="splash_background">#B23213</color>
 </resources>

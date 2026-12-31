@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SystemBars: { insetsHandling: 'css', style: 'DARK' }, // white signs over a dark room, whatever the phone's own setting is
-    SplashScreen: { launchAutoHide: false, backgroundColor: '#2147b8', showSpinner: false },
+    SplashScreen: { launchAutoHide: false, backgroundColor: '#B23213', showSpinner: false },
     // Google only. The plugin bundles every provider it is not told to leave out, and Facebook's brings its SDK and the
     // advertising ID permission with it (scripts/check-permissions.mjs looks at what was really built).
     SocialLogin: { providers: { google: true, facebook: false, apple: false, twitter: false } },

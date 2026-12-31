@@ -18,8 +18,17 @@ describe('one look for everyone', () => {
     const res = 'android/app/src/main/res/';
     expect(readFileSync(`${res}values/styles.xml`, 'utf8')).toContain('<style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">');
     expect(readFileSync(`${res}values/styles.xml`, 'utf8')).toContain('<item name="android:isLightTheme" tools:targetApi="q">false</item>');
-    expect(existsSync(`${res}values-night/app_theme.xml`)).toBe(false);
+    for (const f of ['app_theme', 'widget_colors']) expect(existsSync(`${res}values-night/${f}.xml`), f).toBe(false);
     expect(readFileSync('capacitor.config.ts', 'utf8')).toContain("style: 'DARK'");
     expect(css).toContain(`--dark:${readFileSync(`${res}values/app_theme.xml`, 'utf8').match(/app_background">(#\w+)</)![1]}`);
+  });
+  it('begins on the same orange everywhere: splash screen, web app and the first page, which the metal runs off', () => {
+    const orange = readFileSync('src/rooms.css', 'utf8').match(/data-room=orange\][^}]*--top:(#\w+)/)![1];
+    expect(readFileSync('index.html', 'utf8')).toContain(`name="theme-color" content="${orange}"`);
+    expect(readFileSync('capacitor.config.ts', 'utf8')).toContain(`backgroundColor: '${orange}'`);
+    expect(readFileSync('android/app/src/main/res/values/app_theme.xml', 'utf8')).toContain(`splash_background">${orange}<`);
+    expect(readFileSync('scripts/make_android_icons.py', 'utf8')).toContain(`OPENING = '${orange}'`);
+    const web = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
+    expect([web.background_color, web.theme_color]).toEqual([orange, orange]);
   });
 });
