@@ -148,8 +148,8 @@ describe('the questions', () => {
   });
 });
 
+const turn = (k: string, dir: string) => ACT.turn!(`welcome:${k}`, { dataset: { f: dir }, parentElement: null } as never, new Event('click'));
 describe('the wheels', () => {
-  const turn = (k: string, dir: string) => ACT.turn!(`welcome:${k}`, { dataset: { f: dir }, parentElement: null } as never, new Event('click'));
   it('start at a height and a weight for the sex, and leave alone what somebody has said', () => {
     const w = at(3);
     expect(w.value('height')).toBe('170');
@@ -220,6 +220,43 @@ describe('the wheels', () => {
     turn('goal', 'more');
     turn('goal', 'more');
     expect(w.value('goal')).toBe('55.5'); // under what they weigh
+  });
+  // 180 cm and 50 kg: 18.5 at that height is 60 kg. The welcome filled in 49, said "1 kg to lose" and then refused it.
+  it('suggest no weight to lose to somebody for whom no goal can be healthy, and say why', () => {
+    const w = at(3),
+      line = { textContent: '' },
+      find = w.form.querySelector;
+    w.form.querySelector = (q: string) => (q === '#wlose' ? (line as never) : find(q));
+    w.type('height', '180');
+    go(4);
+    w.type('start', '50');
+    go(5);
+    expect([w.value('goal'), line.textContent]).toEqual(['', '']);
+    const why = 'For your height there is no healthy goal below 50 kg. Check your height and weight.';
+    for (const goal of ['', '49', '55']) {
+      w.type('goal', goal);
+      toast.innerHTML = '';
+      go(6);
+      expect([w.form.dataset.step, said(), line.textContent], `goal ${goal}`).toEqual(['5', why, '']);
+    }
+    w.type('goal', '');
+    turn('goal', 'less');
+    expect(w.value('goal')).toBe('49.5');
+    w.type('goal', '');
+    turn('goal', 'more');
+    expect(w.value('goal')).toBe('49.5');
+  });
+  it('fill in a goal that is accepted just above that line', () => {
+    for (const [cm, kg, goal] of [['180', '61', '60'], ['170', '53.8', '53.5']]) {
+      const w = at(3);
+      w.type('height', cm);
+      go(4);
+      w.type('start', kg);
+      go(5);
+      expect(w.value('goal'), `${cm} cm ${kg} kg`).toBe(goal);
+      go(6);
+      expect(w.form.dataset.step).toBe('6');
+    }
   });
 });
 

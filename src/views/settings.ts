@@ -129,8 +129,18 @@ export function bodyIssue(d: FormData, weight: string, only = 0): string {
   }
   return '';
 }
+/** The lightest goal, to 0.1 kg, that is a healthy weight at a height in cm. */
+export const lowestGoal = (cm: number) => Math.ceil(18.5 * (cm / 100) ** 2 * 10 - 1e-6) / 10;
+/** For some no goal can be healthy, as no weight below their own is: what is said to them, or ''. */
+export function noGoal(d: FormData): string {
+  const s = num(d.get('start')),
+    h = num(d.get('height'));
+  return s != null && h != null && lowestGoal(h) >= s ? `For your height there is no healthy goal below ${+s.toFixed(1)} kg. Check your height and weight.` : '';
+}
 /** Why a goal weight cannot stand, or ''. */
 export function goalIssue(d: FormData, from: string): string {
+  const none = noGoal(d);
+  if (none) return none; // before anything about the goal, whatever stands in its box
   const g = num(d.get('goal'));
   if (g == null || kgIssue(g)) return kgIssue(g, 'a goal weight') ?? '';
   if (g >= num(d.get('start'))!) return `Set a goal weight below your ${from} weight`;
@@ -153,7 +163,7 @@ export function readProfile(f: HTMLFormElement, preview = false): Profile | stri
     missing = bodyIssue(d, from);
   if (missing || !sexPick) return missing;
   // Before a goal is typed, the live preview invites one instead of showing what reads like an error.
-  if (preview && g == null) return activity == null ? 'Enter a goal weight and choose your normal week to see your daily target' : 'Enter a goal weight to see your daily target';
+  if (preview && g == null && !noGoal(d)) return activity == null ? 'Enter a goal weight and choose your normal week to see your daily target' : 'Enter a goal weight to see your daily target';
   const goal = goalIssue(d, from);
   if (goal || g == null) return goal;
   if (activity == null) return preview ? 'Choose your normal week to see your daily target' : 'Choose your normal week, from mostly sitting to hard workouts';

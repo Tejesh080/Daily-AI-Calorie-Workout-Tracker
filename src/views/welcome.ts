@@ -22,7 +22,7 @@ import { seg } from './statblock';
 import { lcdOf, scaleOf, tube } from './things';
 import { numEms } from './todaybits';
 import { onTurn, turnRow } from './wheel';
-import { MOVE_LABEL, REPORTS, bodyIssue, dayChips, daysTitle, fromFeet, goalIssue, inAccount, nothingPicked, pickBackup, picked, readProfile, trainDays, trains, whose } from './settings';
+import { MOVE_LABEL, REPORTS, bodyIssue, dayChips, daysTitle, fromFeet, goalIssue, inAccount, lowestGoal, noGoal, nothingPicked, pickBackup, picked, readProfile, trainDays, trains, whose } from './settings';
 
 // The way in: the start page, eight questions with one thing on each, and the daily target they come to (Molten Sun, 31 December 2026; the owner on the
 // glass that is laid on an answer: "super cool and nice", and on a summary with a spectrum of colours: "cringe"). It is drawn once: the answers live in the page,
@@ -203,7 +203,7 @@ const show: Record<number, (f: HTMLFormElement) => void> = {
   5(f) {
     scale(f, 'goal');
     const goal = num(input(f, 'goal').value),
-      less = goal == null || kgIssue(goal) ? 0 : (num(input(f, 'start').value) ?? 0) - goal, // an empty box is no 80 kg to lose
+      less = goal == null || kgIssue(goal) || noGoal(new FormData(f)) ? 0 : (num(input(f, 'start').value) ?? 0) - goal, // an empty box is no 80 kg to lose
       line = $('#wlose', f);
     if (line) line.textContent = less > 0 ? `${+less.toFixed(1)} kg to lose` : '';
   },
@@ -247,8 +247,10 @@ function begin(f: HTMLFormElement, n: number) {
   if (n === 4 && !own.has('start')) put(f, 'start', from.start);
   if (n === 5) {
     const kg = num(input(f, 'start').value) ?? from.start,
-      m = (num(input(f, 'height').value) ?? from.height) / 100;
-    if (!own.has('goal') || (num(input(f, 'goal').value) ?? 0) >= kg) put(f, 'goal', Math.min(Math.ceil(kg) - 1, Math.max(Math.ceil(18.5 * m * m), Math.round(kg * 0.9))));
+      cm = num(input(f, 'height').value) ?? from.height,
+      low = lowestGoal(cm);
+    // Never a weight to lose where none is healthy: the box stays empty.
+    if (!own.has('goal') || (num(input(f, 'goal').value) ?? 0) >= kg) put(f, 'goal', low >= kg ? '' : Math.max(low, Math.min(Math.ceil(kg) - 1, Math.max(Math.ceil(18.5 * (cm / 100) ** 2), Math.round(kg * 0.9)))));
   }
   if (n === 1 || n === 3) f.querySelectorAll<HTMLImageElement>('.askh .askm').forEach((i) => i.setAttribute('src', POSES[`../welcome/${sex ?? 'm'}-stand.webp`] ?? ''));
   if (n === 8) f.querySelectorAll<HTMLImageElement>('.askc img').forEach((i) => i.setAttribute('src', coverUrl(MOVED[i.dataset.w as keyof typeof MOVED], sex ?? 'm')));
@@ -264,8 +266,9 @@ onTurn('welcome', (k, dir) => {
     start = num(input(f, 'start').value) ?? MAX_KG,
     [low, high] = inches ? [48, 90] : k === 'age' ? [18, 100] : k === 'height' ? [120, 230] : [MIN_KG, k === 'goal' ? Math.ceil(start / by) * by - by : MAX_KG],
     was = inches ? (num($<HTMLInputElement>('#hft', f)!.value) ?? 0) * 12 + (num(b.value) ?? 0) : (num(b.value) ?? low),
-    now = clamp(dir > 0 ? Math.floor(was / by) * by + by : Math.ceil(was / by) * by - by, low, high);
-  if (now === was || (dir > 0 ? now < was : now > was)) return false;
+    empty = k === 'goal' && num(b.value) == null, // no number to go on from: either way it starts just under the weight of now
+    now = empty ? high : clamp(dir > 0 ? Math.floor(was / by) * by + by : Math.ceil(was / by) * by - by, low, high);
+  if (!empty && (now === was || (dir > 0 ? now < was : now > was))) return false;
   unsay(); // what was wrong with the number is being put right, also where the wheel turns the other box (inches)
   if (inches) tall(f, now);
   else b.value = String(now);

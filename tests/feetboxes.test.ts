@@ -34,3 +34,14 @@ describe('the feet box of the profile', () => {
     expect(p.height()).toBe('185.4');
   });
 });
+
+describe('the goal in the profile, where none can be healthy', () => {
+  it('is answered with that, whatever stands in its box', async () => {
+    const { goalIssue, lowestGoal } = await import('../src/views/settings');
+    const d = (goal: string, start = '50') => ({ get: (k: string) => ({ goal, start, height: '180' })[k] ?? null }) as unknown as FormData;
+    for (const goal of ['', '49', '55', 'abc']) expect(goalIssue(d(goal), 'start'), `goal ${goal}`).toBe('For your height there is no healthy goal below 50 kg. Check your height and weight.');
+    expect(lowestGoal(180)).toBe(60);
+    expect(goalIssue(d('60', '61'), 'start')).toBe('');
+    expect(goalIssue(d('59', '61'), 'start')).toBe('That goal is below a healthy weight for your height. Choose a higher one.');
+  });
+});
