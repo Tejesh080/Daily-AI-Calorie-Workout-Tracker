@@ -7,7 +7,7 @@ import { clamp, plusSvg } from '../util';
 // The shoe, the scale and the plate are pictures of our own models (scripts/objects_3d.py); the ring and the number on the display are drawn here, from
 // what was walked and weighed. All of it is silent for a screen reader: the words beside it say the same.
 
-const PICS: Record<string, string> = import.meta.glob('../objects/{shoe,scale,plate,breakfast,lunch,snacks,dinner}.webp', { eager: true, query: '?url', import: 'default' });
+const PICS: Record<string, string> = import.meta.glob('../objects/{shoe,scale,plate,breakfast,lunch,snacks,dinner,glass-dark-half}.webp', { eager: true, query: '?url', import: 'default' });
 
 // ---------- the four meals ----------
 const MEAL_PIC: Record<Slot, string> = { b: 'breakfast', l: 'lunch', s: 'snacks', d: 'dinner' };
@@ -24,11 +24,11 @@ export const emptyPlate = `<img class="mempty" src="${PICS['../objects/plate.web
 /**
  * A glass tube with a liquid in it, which stands for a part of something (owner, 31 December 2026, on the look with these tubes: "this looks good").
  * `kind` is the liquid: eat, protein, carbs, fat, water. Past the whole all of it is red (`over`), and `mark` is the part of it where the target was.
- * `more`: what else is in it for a moment. The words beside it say the same, so it is silent for a screen reader.
+ * `was`: the part that was in it before what this is about, which is darker. `more`: what else is in it for a moment. The words beside it say the same, so it is silent for a screen reader.
  */
-export function tube(id: string, part: number, kind: string, { thick = false, over = false, mark = 0, more = '' } = {}): string {
+export function tube(id: string, part: number, kind: string, { thick = false, over = false, mark = 0, was = 0, more = '' } = {}): string {
   const p = clamp(part || 0, 0, 1);
-  return `<span class="tube${thick ? ' thick' : ''}" aria-hidden="true">${more}<i class="${over ? 'over' : kind}${p ? '' : ' none'}" ${twAttr(id)} style="${tw(id, 'width', `${(p * 100).toFixed(1)}%`, '0%')}"></i>${mark > 0 && mark < 1 ? `<u style="left:${(mark * 100).toFixed(1)}%"></u>` : ''}</span>`;
+  return `<span class="tube${thick ? ' thick' : ''}" aria-hidden="true">${more}<i class="${over ? 'over' : kind}${p ? '' : ' none'}" ${twAttr(id)} style="${tw(id, 'width', `${(p * 100).toFixed(1)}%`, '0%')}"></i>${was > 0 ? `<b style="width:calc((100% - 2 * var(--in)) * ${was.toFixed(3)})"></b>` : ''}${mark > 0 && mark < 1 ? `<u style="left:${(mark * 100).toFixed(1)}%"></u>` : ''}</span>`;
 }
 
 // ---------- the liquid of a round meter ----------
@@ -110,5 +110,7 @@ export function scaleOf(kg: number): string {
     half = (wideOf(text) * 27) / 2;
   return `<span class="th-scale" aria-hidden="true"><img src="${PICS['../objects/scale.webp']}" alt="" draggable="false"><svg class="lcd" viewBox="0 0 228 75"><g transform="translate(${(100 - half).toFixed(1)} 14) skewX(-4) scale(27 28.5)">${digits(text)}</g><path class="kg" transform="translate(${(106 + half).toFixed(1)} 0)" d="${KG}"/></svg></span>`;
 }
+/** A glass of water as a picture, where nothing is poured into it (the one on Today is drawn by src/tumbler.ts). */
+export const waterPic = `<img class="th-glass" src="${PICS['../objects/glass-dark-half.webp']}" alt="" draggable="false">`;
 /** The shoe that stands for the steps of a day. */
 export const shoe = `<img class="th-shoe" src="${PICS['../objects/shoe.webp']}" alt="" draggable="false">`;

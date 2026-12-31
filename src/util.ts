@@ -70,9 +70,13 @@ export function portionName(label: string) {
   return s.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/[\s,]+$/, '') || label;
 }
 
+/** A camera, wherever a photo can be taken or chosen. */
+export const camSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 /** Joins each number to its unit ("220 g", "1 L", "3 min"), so that a line never ends between the two. */
 export const withUnits = (s: string) => s.replace(/(\d) (g|kg|mg|ml|L|kcal|min|s)(?![\w-])/g, '$1\u00a0$2');
 /** An amount of food: "1,250 g", and "2.5 g" for a small one. */
+/** "145 calories", "1 calorie". */
+export const calories = (n: number, gap = ' ') => `${fmt(n)}${gap}calorie${Math.round(n) === 1 ? '' : 's'}`;
 export const grams = (g: number) => `${(g < 100 ? Math.round(g * 10) / 10 : Math.round(g)).toLocaleString(LOCALE)} g`;
 
 /** Whether an object has this key itself: "constructor" is a name somebody can type. Object.hasOwn came with Chrome 93. */

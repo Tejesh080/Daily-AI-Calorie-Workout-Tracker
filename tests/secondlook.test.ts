@@ -220,12 +220,14 @@ describe('asking what was done', () => {
 });
 
 describe('Estimate calories without a photo', () => {
-  it('is not greyed out: a tap says what is missing', () => {
+  // It stood there greyed out, then as a button that said what was missing. Now it comes with the photo.
+  it('is not there before there is one, and a tap that comes too early says what is missing', () => {
     ai.openAi('photo', 'd');
-    const { body } = ai.aiSheet();
-    expect(body).toMatch(/<button class="btn wide aigo" data-act="aiask" style/);
-    const src = readFileSync('src/views/ai.ts', 'utf8');
-    expect(src).toContain('Take a photo first, or choose one from your phone');
+    const { body, foot } = ai.aiSheet();
+    expect(foot).toMatch(/class="fput none"[^>]*><button class="btn wide" data-act="aiask">Estimate calories</);
+    expect(body).toContain('class="aishot"');
+    expect(body).not.toContain('disabled');
+    expect(readFileSync('src/views/ai.ts', 'utf8')).toContain('Take a photo first, or choose one from your phone');
   });
 });
 
@@ -339,13 +341,10 @@ describe('a past workout', () => {
   });
 });
 
-describe('the + menu with AI logging on', () => {
-  it('has a camera button that looks like the tiles under it and says Photo', async () => {
-    const first = readFileSync('src/views/aifirst.ts', 'utf8');
-    expect(first).toMatch(/<button class="card qcam" data-act="\$\{snap\}">\$\{CAMERA\}<b>Photo<\/b><span class="sr"> of your meal<\/span><\/button>/);
-    expect(said('.qcam')).not.toMatch(/background|border:0/); // the card's own
-    // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two
-    expect(said('.hugetext .qai')).toContain('flex-direction:column');
+describe('the photo of a meal', () => {
+  it('is one tap away beside the field, in a button that says Photo, and stands under it where words are large', () => {
+    expect(readFileSync('src/views/food.ts', 'utf8')).toContain('<button class="fsnap" data-act="logsnap">${camSvg}<b>Photo</b><span class="sr"> of your meal</span></button>');
+    expect(said('.bigtext .fsay')).toContain('flex-wrap:wrap');
   });
 });
 

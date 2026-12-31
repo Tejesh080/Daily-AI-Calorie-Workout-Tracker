@@ -174,10 +174,12 @@ describe('the calorie card', () => {
 });
 
 describe('the ways to sort a search', () => {
-  it('stand on one line each at 360 px: "Most protein" and "Fewest calories" broke in cells of one width', () => {
-    expect(said('.chips.fsort')).toContain('grid-auto-columns:auto');
-    expect(said('.chips.fsort>.chip')).toContain('font-size:var(--fs-label)');
-  });
+  it('have four cells of one width, each word on a line of its own, so that none looks unlike the others', () => {
+      expect(said('.chips.fsort')).toContain('grid-auto-columns:minmax(0,1fr)');
+      expect(said('.chips.fsort>.chip')).toContain('font-size:var(--fs-label)');
+      expect(readFileSync('src/views/food.ts', 'utf8')).toContain("o.label.replace(' ', ' <br>')");
+      expect(css).toContain('.bigtext .fsort br{display:none}'); // there they stand two by two, with room for both words
+    })
 });
 
 describe('a group in a list', () => {

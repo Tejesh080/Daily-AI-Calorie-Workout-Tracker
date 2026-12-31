@@ -39,6 +39,9 @@ export const crowding = (scale: number, width: number) => scale * Math.max(1, US
 /** The root has the bigtext class: Android's text size is at BIG_TEXT or more. */
 export const isBigText = () => typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('bigtext');
 
+/** Little room for the words there are, because the phone is narrow or its text is larger (the tight class). */
+export const isTight = () => typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('tight');
+
 /** Measures the text scale and stores it in --ts on the root element. Cheap enough to call on every resume and resize. */
 export function applyTextScale() {
   if (typeof document === 'undefined' || !document.body) return;

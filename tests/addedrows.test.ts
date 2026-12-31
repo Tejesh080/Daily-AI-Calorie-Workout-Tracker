@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, S, setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { NKEYS } from '../src/nutrients';
-import { today } from '../src/util';
+import { grams, today } from '../src/util';
 import type { Food } from '../src/foods';
 
 // Opening or redrawing a sheet draws into the page, which a test has none of. What a message says is kept.
@@ -28,73 +28,62 @@ beforeEach(() => {
   S.myFoods = [oats, dal];
 });
 const tap = (a: string, k: string) => ACT[a](k, {} as HTMLElement, {} as Event);
-const rowOf = (body: string, name: string) => body.split('<div class="rq">').find((r) => r.includes(`<b>${name}`)) ?? '';
+/** The tile or row of a food, as it stands in the sheet. */
+const cellOf = (name: string) => mod.foodSheet().body.split('data-cell="').slice(1).find((r) => r.includes(name)) ?? '';
+const kOf = (f: Food) => `f:${f.id}`;
+/** The sheet opened at a meal, and drawn: only what stands in it can be tapped. */
+const open = () => (mod.openLog('b'), mod.foodSheet());
 
-describe('the added mark on log sheet rows', () => {
-  it('shows a plain + before anything is added', () => {
-    mod.openLog('b');
-    const row = rowOf(mod.foodSheet().body, 'Oats');
-    expect(row).toContain('aria-label="Add ');
-    expect(row).not.toContain('Added');
+// A tap on a food takes it: it lies on the thali and has its number, and the log is written once, with the button (owner, 31 December 2026,
+// on the look that works this way: "Yes this looks good"). Before, every + logged by itself and the row said "Added 2".
+describe('a food that was taken in the log sheet', () => {
+  it('says what a tap adds as long as nothing is taken', () => {
+    open();
+    expect(cellOf('Oats')).toContain(`aria-label="Oats, ${grams(100)}, 1 calorie. Add"`);
+    expect(mod.foodSheet().body).not.toContain('class="fcell has');
+    expect(mod.foodSheet().foot).toContain('class="fput none"');
   });
-
-  it('shows Added after one tap and Added 2 after two, with a name that holds the words shown', () => {
-    mod.openLog('b');
-    mod.foodSheet();
-    tap('fquick', '0');
-    let body = mod.foodSheet().body;
-    const oatsRow = rowOf(body, 'Oats');
-    expect(oatsRow).toContain('>Added<');
-    expect(oatsRow).toContain('aria-label="Added: add Oats again"');
-    expect(rowOf(body, 'Dal')).not.toContain('Added');
-    tap('fquick', String(0));
-    body = mod.foodSheet().body;
-    expect(rowOf(body, 'Oats')).toContain('>Added 2<');
-    expect(rowOf(body, 'Oats')).toContain('aria-label="Added 2: add Oats again"');
-    expect(S.days[today()].e).toHaveLength(2);
+  it('has its number after a tap and one piece more after the next; the other foods and the log stay as they were', () => {
+    const roti: Food = { ...oats, id: 'u-roti', name: 'Roti', portions: [['1 chapati', 36]] };
+    S.myFoods = [roti, dal];
+    open();
+    tap('ftake', kOf(roti));
+    expect(cellOf('Roti')).toContain('aria-label="Roti, 1 chapati. Add one more"');
+    tap('ftake', kOf(roti));
+    expect(cellOf('Roti')).toContain('aria-label="Roti, 2 chapatis. Add one more"');
+    expect(cellOf('Roti')).toMatch(/class="fnum[^>]*aria-label="2: change how much Roti">2</);
+    expect(cellOf('Dal')).toContain('. Add"');
+    expect(S.days[today()]).toBeUndefined();
+    expect(mod.foodSheet().foot).toContain('data-act="fput"');
+    expect(mod.foodSheet().foot).not.toContain('class="fput none"');
   });
-
-  it('says the amount in the words of the row that was tapped', () => {
-    // The row read "2 chapatis (72 g)" and the message after its + "Added 72 g to breakfast".
+  it('starts at the amount it was had last time', () => {
     const roti: Food = { ...oats, id: 'u-roti', name: 'Roti', portions: [['1 chapati', 36]] };
     S.myFoods = [roti];
-    said.length = 0;
-    mod.openLog('b');
-    expect(mod.foodSheet().body).toContain('>1 chapati, ');
-    tap('fquick', '0');
-    expect(said.pop()).toBe('Added 1 chapati to breakfast');
     S.used = { 'u-roti': [3, 72, 1] };
-    mod.openLog('b');
-    expect(mod.foodSheet().body).toContain('2 chapatis (72\u00a0g), ');
-    tap('fquick', '0');
-    expect(said.pop()).toBe('Added 2 chapatis (72\u00a0g) to breakfast');
+    open();
+    expect(cellOf('Roti')).toContain('aria-label="Roti, 2 chapatis, 1 calorie. Add"');
+    tap('ftake', kOf(roti));
+    expect(cellOf('Roti')).toMatch(/">2<\/button>/);
   });
-
-  it('adds again through the same path when the tick is tapped, and never removes', () => {
-    mod.openLog('b');
-    mod.foodSheet();
-    tap('fquick', '0');
-    expect(rowOf(mod.foodSheet().body, 'Oats')).toContain('data-act="fquick"');
-    tap('fquick', '0');
-    expect(S.days[today()].e).toHaveLength(2);
+  it('gives a piece back with its −, and has no mark any more once the last one went back', () => {
+    open();
+    tap('ftake', kOf(oats));
+    tap('fless', kOf(oats)); // 100 g is no whole piece: a step less
+    expect(cellOf('Oats')).toContain(`aria-label="Oats, ${grams(90)}. Add one more"`);
+    for (let i = 0; i < 30; i++) tap('fless', kOf(oats));
+    expect(cellOf('Oats')).toContain('. Add"');
+    expect(mod.foodSheet().foot).toContain('class="fput none"');
   });
-
-  it('counts down with Undo last', () => {
-    mod.openLog('b');
-    mod.foodSheet();
-    tap('fquick', '0');
-    tap('fquick', '0');
-    tap('fundo', '');
-    expect(rowOf(mod.foodSheet().body, 'Oats')).toContain('>Added<');
-    tap('fundo', '');
-    expect(rowOf(mod.foodSheet().body, 'Oats')).not.toContain('Added');
-  });
-
-  it('clears when the sheet is opened again', () => {
-    mod.openLog('b');
-    mod.foodSheet();
-    tap('fquick', '0');
-    mod.openLog('b');
-    expect(rowOf(mod.foodSheet().body, 'Oats')).not.toContain('Added');
+  it('goes into the log with everything else that was taken, as one thing done with one Undo', () => {
+    open();
+    tap('ftake', kOf(oats));
+    tap('ftake', kOf(dal));
+    said.length = 0;
+    tap('fput', '');
+    expect(S.days[today()].e.map((e) => [e.name, e.slot])).toEqual([['Oats', 'b'], ['Dal', 'b']]);
+    expect(said).toEqual(['Added to breakfast']);
+    open();
+    expect(mod.foodSheet().foot).toContain('class="fput none"'); // nothing is left from the last time
   });
 });

@@ -19,7 +19,7 @@ const meals = await import('../src/views/meals');
 const steps = await import('../src/views/steps');
 const food = await import('../src/views/food');
 const { foodLogSheet } = await import('../src/views/foodlog');
-const { quickSheet } = await import('../src/views/quick');
+const { extras } = await import('../src/views/quick');
 const { microList, microNote } = await import('../src/views/micro');
 const { nutrientSeries } = await import('../src/foodlog');
 const { checkinCard, checkIn } = await import('../src/views/checkin');
@@ -193,8 +193,9 @@ describe('words that explain themselves', () => {
 
 describe('one word for one thing', () => {
   it('logs what was eaten, drunk or walked', () => {
-    const h = read(quickSheet().body);
-    expect(h).toContain('Log weight Log water Log steps');
+    const h = read(extras());
+    expect(h).toBe('Water Steps Weight Start workout Log a walk or sport');
+    expect(extras()).toContain('aria-label="Log something else"');
     expect(today.habits(T)).toContain('Log or change steps');
     expect(food.foodSheet().title).toMatch(/^Log (breakfast|lunch|snacks|dinner)$/);
   });
@@ -203,7 +204,7 @@ describe('one word for one thing', () => {
     expect(h).toContain('Steps on your phone or watch');
     expect(h).not.toContain('Type the count');
   });
-  it('heads the foods to pick from with plain words', () => {
+  it('has the foods to pick from without a word about where they come from', () => {
     const f = (id: string, name: string): Food => ({ id, name, src: 'u', v: vec({ kcal: 100 }), portions: [] }) as unknown as Food;
     app.S.myFoods = [f('u:1', 'Dal'), f('u:2', 'Roti')];
     app.S.used = { 'u:1': [T, 80, 5] } as never;
@@ -211,7 +212,8 @@ describe('one word for one thing', () => {
     const h = read(food.foodSheet().body);
     expect(h).not.toContain('Most used, at your last amount');
     expect(h).not.toContain('Recent and your foods');
-    expect(h).toContain('Your foods');
+    expect(h).toContain('Dal');
+    expect(h).toContain('Roti');
   });
   it('offers the label and calories only under the same names everywhere', () => {
     expect(read(food.scanBody())).toContain('Food label');

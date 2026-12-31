@@ -16,10 +16,10 @@ beforeEach(() => void (clock += 5000));
 
 describe('a tap that bounced', () => {
   it('does not press the different button that came under the finger', () => {
-    const plus = button('fquick', '0', { f: 'poha' });
+    const plus = button('ftake', '0', { f: 'poha' });
     expect(click(plus)).toBe(false);
     plus.isConnected = false; // the list was drawn again
-    const other = button('fquick', '0', { f: 'chai' });
+    const other = button('ftake', '0', { f: 'chai' });
     expect(click(other)).toBe(true);
     expect(click(other, { after: 100 })).toBe(true); // a third bounce of the same finger
     expect(click(other, { after: 500 })).toBe(false); // now it is meant

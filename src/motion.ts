@@ -156,7 +156,7 @@ let tapped: { key: string; at: DOMRect; round: string } | null = null;
 export function noteTap(el: Element | null | undefined) {
   tapped = null;
   if (!el || reduced()) return;
-  const img = el.querySelector?.('img') ?? el.closest('li,.xcard,.fadded')?.querySelector('img');
+  const img = el.querySelector?.('img') ?? el.closest('li,.xcard')?.querySelector('img');
   if (!img?.getAttribute('src')) return;
   tapped = { key: picKey(img.src), at: img.getBoundingClientRect(), round: getComputedStyle(img).borderRadius };
 }

@@ -21,7 +21,7 @@ describe('tap targets', () => {
     expect(how).toMatch(/height:max\(100%,48px\)/);
     const names = on.split(',').map((x) => x.trim());
     expect(after.split(',').map((x) => x.trim())).toEqual(names.map((n) => `${n}::after`));
-    for (const n of ['.ghost', '.btn', '.chip', '.link', '.seclink', '.pill', '.x', '.gear', '.chk', '.seg button', '.stepper button', '.estep button', '.radd', '.rbtn', '.about-link', '.rest button', '.toast-undo']) expect(names, n).toContain(n);
+    for (const n of ['.ghost', '.btn', '.chip', '.link', '.seclink', '.pill', '.x', '.gear', '.chk', '.seg button', '.estep button', '.radd', '.rbtn', '.about-link', '.rest button', '.toast-undo']) expect(names, n).toContain(n);
   });
   it('never takes the arrow of a list that opens for its tap area: that drew a box around "More ways to add"', () => {
     const names = list![1].split(',').map((x) => x.trim()).filter((x) => /^\.[\w-]+$/.test(x)).map((x) => x.slice(1));

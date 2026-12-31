@@ -172,7 +172,7 @@ section.wrap{padding-top:10px}
 section.wrap>.card+.card{margin-top:12px}
 section.wrap>.card+h2.sr+.card{margin-top:12px}
 /* Every box that holds something is made of the same material: a card, an exercise, a list of foods. */
-.card,.ex,.res,.rlist,.ailist,.aklist,.skel{position:relative;background:var(--card);border-radius:var(--r)}
+.card,.ex,.res,.rlist,.ailist,.aklist{position:relative;background:var(--card);border-radius:var(--r)}
 .card{padding:18px}
 /* What can be tapped has a line round it. */
 button.card,a.card{box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -307,6 +307,8 @@ box-shadow:calc(var(--h) * .08) calc(var(--h) * .15) calc(var(--h) * .24) rgba(0
 .tube .wat{--la:#1C9FB4;--lm:#4FD3E6;--lb:#A5F1FA;--lg:rgba(80,220,240,.34)}
 .tube .over{--la:#B3102F;--lm:#FF4766;--lb:#FF7D8F;--lg:rgba(255,60,90,.4)}
 /* Past the target the whole tube is what was eaten, and a line stands where the target was. */
+/* What was in it before is darker than what comes to it. */
+.tube>b{position:absolute;top:var(--in);bottom:calc(var(--in) * 1.15);left:var(--in);min-width:calc(var(--h) - 2.1 * var(--in));border-radius:var(--rp);background:rgba(8,10,16,.46)}
 .tube>u{position:absolute;z-index:1;top:var(--in);bottom:var(--in);width:3px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(80,0,20,.3)}
 
 /* ---------- Today: protein, carbs and fat ---------- */
@@ -443,6 +445,9 @@ details.card>summary{margin:-4px 0}
 .nsr i{flex:0 0 100%;display:block;height:4px;overflow:hidden;border-radius:var(--rp);background:var(--track)}
 .nsr u{display:block;height:100%;border-radius:var(--rp);background:rgba(255,255,255,.6)}
 .sheet-h .x+div{margin-left:0}
+/* A star in the header of a sheet: as large and as round as the X beside it. Its word is still spoken. */
+.sheet-h .favb{float:none;flex:none;justify-content:center;width:48px;height:48px;margin:0;padding:0;background:var(--plate)}
+.sheet-h .favb svg{width:22px;height:22px}
 
 /* ---------- food rows ---------- */
 .mfoods{display:flex;flex-direction:column;margin-top:4px}
@@ -560,8 +565,6 @@ details.card>summary{margin:-4px 0}
 .favs small b{font-size:inherit;font-weight:var(--wm);color:var(--ink)}
 .favx{position:relative;flex:none;margin:0;display:grid;place-items:center;width:40px;height:48px;border:0;background:none;color:var(--ink);cursor:pointer}
 .favx svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
-.favnone{margin:14px 0 0}
-.fromlog{justify-content:center;margin-top:12px}
 .nightc{margin:8px 0 0}
 .mpl{display:block;width:100%;max-height:calc(var(--vh) * .75);object-fit:contain;border-radius:var(--rm)}
 .mpk{margin-top:16px}
@@ -829,11 +832,6 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 .chips::-webkit-scrollbar{display:none}
 /* In a form the gap between its parts is the form's own. */
 .form>.chips,.form>.chips.wrapc[aria-label]{margin-bottom:0}
-/* Large text: the other ways to add fold into one chip above the results (foodSheet() in src/views/food.ts). */
-.tmore{margin:10px 0 8px}
-/* Looks like a chip but is not one: a chip's ::after is its tap area, and here it is the arrow. */
-.tmore>summary{list-style:none;display:inline-flex;min-height:48px;padding:0 16px;border:1.5px solid var(--line);border-radius:var(--rp);background:var(--plate);font-weight:var(--wm);cursor:pointer}.tmore>summary::-webkit-details-marker{display:none}
-.tmore[open]>summary{margin-bottom:8px}
 .chips.wrapc{flex-wrap:wrap;overflow:visible}
 .nomatch{justify-content:center}
 /* All on one row, or two rows of 2: once the four no longer fit (57 px of room around them, 168 px of words at normal text), each
@@ -855,8 +853,6 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 /* A chosen chip is soft, so the one solid button on a screen is the main action. The tick keeps the choice clear without colour. */
 .chip[aria-pressed=true]::before,.chip.on::before{content:"";display:inline-block;flex:none;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);margin:0 9px 0 3px}
 /* The day chips in the log sheet. "Another day" is a label over an invisible date field, so one tap opens the phone's own date picker. */
-/* The day and the meal, opened from the line under the title of the log sheet. */
-.fwhen{animation:rise 220ms var(--out) backwards}
 .fday{margin-bottom:8px;flex-wrap:wrap;overflow:visible} /* three chips: wrap at large text instead of scrolling one out of sight */
 /* Day and meal choices in the log, edit, move and AI sheets: one row of equal cells, like a segmented switch, so
    "Dinner" never sits on a line of its own. Large text lets them wrap onto two rows instead of squeezing. A cell is
@@ -872,25 +868,13 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 .chips.tdays>.chip{justify-content:center;white-space:nowrap;font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}
 .chips.tdays>.chip,.chips.tdays>.chip[aria-pressed=true]{padding:0 2px}
 .tight .chips.tdays>.chip::before{display:none}
-/* The other ways to add: three equal buttons in a row. The sort order is a row of equal cells like day and meal. */
-.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-.way{overflow-wrap:normal;display:block;width:100%;min-height:48px;margin:0;padding:10px 6px;font:inherit;color:var(--ink);text-align:center;cursor:pointer}
-.way b{display:block;font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25}
-.way small{display:block;margin-top:3px;font-size:var(--fs-label);line-height:1.25;color:var(--mute)}
-/* Too narrow for three: a line each, the name and when to use it. */
-.tight .ways{grid-template-columns:minmax(0,1fr)}
-.tight .way{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;justify-content:space-between;gap:2px 10px;padding:8px 14px;text-align:left}
-.tight .way small{margin:0}
-/* The barcode stands in the search box, until something is typed there. */
-.fbox{position:relative}
-.fbox>input{padding-right:56px}
-.fscan{position:absolute;right:6px;top:0;bottom:0;display:grid;place-items:center;width:48px;padding:0;border:0;background:none;color:var(--dark);cursor:pointer}
-.fscan[hidden]{display:none}
-.fscan svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* The sort order is a row of equal cells like day and meal. */
 .swtip{margin:2px 0 14px;font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-/* Four ways to sort of very different length: each is as wide as its words, so all four stand on one line at 360 px. */
-.chips.fsort{grid-auto-columns:auto;margin:10px 0 0}
-.chips.fsort>.chip{font-size:var(--fs-label)}
+/* Four ways to sort in cells of one width, each in two lines. */
+.chips.fsort{grid-auto-columns:minmax(0,1fr);margin:12px 0 0}
+/* Each word has a line of its own, so that all four look alike. */
+.chips.fsort>.chip,.chips.fsort>.chip[aria-pressed=true]{padding:0 5px;font-size:var(--fs-label)}
+.bigtext .fsort br{display:none}
 /* Large text with the keyboard up: the first result needs the room more than the order they come in. */
 .bigtext .kbd .chips.fsort{display:none}
 .datechip{position:relative;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:0;color:var(--ink);cursor:pointer}
@@ -922,8 +906,8 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 
 /* Controls keep their look; a transparent box centred on them reaches 48 px to tap, Android's own minimum. */
 /* tap48 */
-.ghost,.btn,.chip,.link,.seclink,.pill,.favb,.x,.gear,.chk,.seg button,.stepper button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
-.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.favb::after,.x::after,.gear::after,.chk::after,.seg button::after,.stepper button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+.ghost,.btn,.chip,.link,.seclink,.pill,.favb,.x,.gear,.chk,.seg button,.estep button,.radd,.rbtn,.set>.setn,.about-link,.rest button,.toast-undo{position:relative}
+.ghost::after,.btn::after,.chip::after,.link::after,.seclink::after,.pill::after,.favb::after,.x::after,.gear::after,.chk::after,.seg button::after,.estep button::after,.radd::after,.rbtn::after,.set>.setn::after,.about-link::after,.rest button::after,.toast-undo::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
 /* A link right under a main button is only as tall as its word, so its tap area reached over the button's lower edge: the button keeps its own. */
 .btn{z-index:1}
 .tbig small{font-size:calc(var(--fs-note) * min(var(--ts,1),1.5) / var(--ts,1))}
@@ -1002,42 +986,146 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 /* ---------- food search: quick add and the "added so far" card ---------- */
 .rq{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--rule)}
 .rq:last-child{border-bottom:0}
-.rq .ri{flex:1;min-width:0;border-bottom:0}
+.rq .ri{flex:1;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0;border-bottom:0}
+.rq .ri .dots{grid-row:auto;grid-column:1;font-size:var(--fs-note);font-weight:var(--ws);line-height:1.4;text-align:left}
 /* The picture of a food in the search (rowPic() in src/views/dishpic.ts), and room for one where only others have it. */
 .rq>.mpic{width:44px;height:44px;margin-right:6px}
 .pics>.rq>.ri:first-child{padding-left:56px}
 .bigtext .pics>.rq>.ri:first-child{padding-left:0}
 @media (max-width:340px){.rq>.mpic{width:38px;height:38px;margin-right:4px}.pics>.rq>.ri:first-child{padding-left:48px}}
+/* At the largest text of a narrow phone − and + go under the words: beside them "223 calories" lost its last letter. */
+@media (max-width:380px){.hugetext .rq{flex-wrap:wrap;justify-content:flex-end}.hugetext .rq>.ri{flex-basis:calc(100% - 60px)}.hugetext .rq>.ri:first-child{flex-basis:100%}}
 .radd,.rbtn{width:40px;height:40px;flex:none;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform 160ms var(--out)}
 .radd:active,.rbtn:active{transform:scale(var(--press-s))}
-.radd.done{width:auto;min-width:40px;padding:0 12px 0 10px;gap:4px;border-radius:var(--rp);grid-auto-flow:column;color:var(--good);font-size:var(--fs-note);font-weight:var(--wm);white-space:nowrap}
-/* A row that copies a whole meal: the tick takes the +’s place without growing, so the row keeps its height. */
-/* At the largest text the word took so much of a narrow row that "chapati" broke in two: the tick says it, and the word stays for a screen reader. */
-.hugetext .radd.done{width:40px;padding:0}
-.hugetext .radd.done span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .radd.ok{color:var(--good)}
 .radd svg,.rbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-.fadded{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 10px 10px 14px;margin-bottom:10px;border-radius:var(--rm)}
-.fadded>span{flex:1;min-width:120px;display:flex;flex-direction:column;gap:1px}
-.fadded b{font-size:var(--fs-body);font-weight:var(--wm)}
-.fadded small{font-size:var(--fs-note);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.fadded .btn{min-height:40px;padding:0 16px;font-size:var(--fs-body)}
-.fadded .link{min-height:40px;padding:0 2px;font-size:var(--fs-note)}
+
+/* ---------- the log sheet: a thali, one field, and foods to tap (src/views/food.ts, src/views/thali.ts) ---------- */
+/* A sheet that fills the screen, so nothing jumps between the ways to log a food (`page` in src/app.ts). */
+.sheet-p.page{height:100%;max-height:none;border-radius:0}
+.page .sheet-h{padding:calc(10px + var(--safe-t)) 12px 8px}
+.page .sheet-h::before{display:none}
+.page .sheet-h>div{gap:8px}
+.page .sheet-h>div>div:first-child{padding-left:4px}
+@media(min-width:700px){.sheet-p.page{height:86vh;border-radius:var(--rp)}.page .sheet-h{padding:14px 14px 8px}}
+/* The main button stays in sight over what scrolls. */
+.sheet-f{position:absolute;right:0;bottom:0;left:0;z-index:3;pointer-events:none}
+.sheet-f>*{pointer-events:auto}
+.foot .sheet-b{padding-bottom:calc(108px + var(--safe-b))}
+.fput{position:relative;isolation:isolate;padding:14px 16px calc(14px + var(--safe-b));transition:transform 240ms var(--out),opacity 200ms,visibility 0s}
+.fput .btn small{display:block;color:inherit;opacity:.76;font-size:var(--fs-note);font-weight:var(--ws);letter-spacing:0;line-height:1.1}
+.fput.none{transform:translateY(50%);opacity:0;visibility:hidden;transition:transform 240ms var(--out),opacity 200ms,visibility 0s 240ms}
+body.kbd .fput{padding:8px 16px}
+.sheet-f .ediscard{margin:0;background:var(--deep)}
+/* The four meals in place of a title. */
+.fmeals{flex:1;min-width:0}
+.sheet-h .fmeals{flex-wrap:nowrap}
+.sheet-h .fmeals button,.sheet-b .fmeals button{min-height:48px;padding:2px 1px;font-size:calc(min(var(--fs-body) * var(--ts,1), 4.2vw) / var(--ts,1));white-space:nowrap}
+.fmeals.in{margin:12px 0 0}
+#fabove>.fmeals.in{margin:0 0 14px}
+.bigtext .fmeals.in{flex-wrap:wrap}
+.bigtext .sheet-b .fmeals button{flex:1 1 40%;font-size:calc(min(var(--fs-note) * var(--ts,1), 6.8vw) / var(--ts,1))}
+/* The thali: a picture as wide as its height allows. What lies on it is placed by src/views/thali.ts, from the middle. */
+.thali{--thh:min(250px,28vh);position:relative;z-index:1;display:flex;justify-content:center;height:var(--thh);margin:2px 0 16px}
+.thw{position:relative;flex:none;width:calc(var(--thh) * 1.393);height:100%}
+.thp{display:block;width:100%;height:100%}
+.laid{position:absolute;top:50%;left:50%;width:52%;height:0;margin:-26% 0 0 -26%;padding:0 0 52%;border:0;border-radius:50%;background:none;cursor:pointer;transition:transform 300ms var(--out),opacity 200ms var(--out)}
+.laid img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+.laid img.own{top:12%;left:12%;width:76%;height:76%;border-radius:50%;object-fit:cover}
+.laid.off{opacity:0;pointer-events:none}
+/* On its way to the thali it passes over what lies there. */
+.laid.fly{z-index:1}
+/* One field to say it or to look for it, and the camera beside it. */
+.fsay{display:flex;gap:8px}
+.ffield{position:relative;flex:1;min-width:0}
+.ffield label{position:absolute;z-index:1;top:11px;left:24px;font-size:var(--fs-label);line-height:1.1;color:rgba(21,22,26,.74);pointer-events:none}
+.ffield input[type=search]{min-height:calc(36px + 30px * var(--ts,1));padding:calc(11px + 16px * var(--ts,1)) 58px 8px 24px;background:var(--cream);font-size:var(--fs-input);font-weight:var(--wm)}
+.ffield button{position:absolute;top:50%;right:8px;display:grid;place-items:center;width:48px;height:48px;margin-top:-24px;padding:0;border:0;border-radius:50%;background:none;color:var(--dark);cursor:pointer}
+.ffield button svg,.fsnap svg{display:block;width:25px;height:25px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.fsnap{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:calc(48px + 28px * min(var(--ts,1),1.5));padding:0;border:1.5px solid var(--line);border-radius:var(--rp);background:var(--plate);cursor:pointer;transition:transform 160ms var(--out)}
+.fsnap svg{margin:0 auto 3px}
+/* With large text the camera stands under the field, as wide as it. */
+.bigtext .fsay{flex-wrap:wrap}
+.bigtext .ffield{flex:1 0 100%}
+.bigtext .fsnap{display:flex;flex:1 0 100%;flex-direction:row;gap:0 10px;min-height:64px}
+.bigtext .fsnap svg{margin:0}
+.fsnap b{font-size:var(--fs-label);font-weight:var(--wm);line-height:1.1}
+.fsnap:active,.fway:active,.fthing:active,.faskb:active{transform:scale(var(--press))}
+@media(max-width:340px){.ffield label{left:18px}.ffield input[type=search]{padding-left:18px;padding-right:54px}.fsnap{width:66px}}
+/* The typed words, for the AI to read. */
+.faskb{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:10px 10px 10px 20px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--plate);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.faskn{margin:8px 0 0 20px}
+.faskb span{flex:1;min-width:0}
+.faskb b{display:block;font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.02em;line-height:1.25}
+.faskb small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-note)}
+.faskb i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--acc-ink)}
+.faskb i svg{display:block;width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* Foods as tiles. One that is taken turns to glass, with how many of it on the right and one less on the left. */
+.fgrid,.fways,.fextra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.fcell{position:relative;height:clamp(98px,13.6vh,112px);border-radius:var(--r);background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
+.fcell::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:4px solid transparent;border-radius:inherit;background:var(--gl);box-shadow:var(--gl-sh);opacity:0;transition:opacity 220ms}
+.fcell.has::before{opacity:1}
+.fmain{position:absolute;top:0;left:0;display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:9px 6px 11px;border:0;border-radius:inherit;background:none;color:var(--ink);cursor:pointer}
+.fface{position:relative;flex:1 1 0;display:block;width:100%;min-height:0;transition:transform 240ms var(--out)}
+.fface img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;transition:transform 160ms var(--out)}
+.fface img.own{top:50%;left:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;object-fit:cover}
+.fmain:active .fface img{transform:scale(var(--press-s))}
+.has .fface{transform:translateY(11px) scale(.68)}
+.fmain b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;margin-top:4px;font-size:var(--fs-note);font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1;text-align:center}
+.nopic .fmain{justify-content:center}
+.nopic .fmain b{-webkit-line-clamp:3;margin:0;font-size:var(--fs-body)}
+.has.nopic .fmain{padding-top:30px}
+.fless,.fnum{position:absolute;top:0;min-width:48px;height:48px;padding:0;border:0;background:none;color:var(--ink);opacity:0;visibility:hidden;cursor:pointer;transition:opacity 200ms,visibility 0s 200ms}
+.has .fless,.has .fnum{opacity:1;visibility:visible;transition:opacity 200ms}
+.fless{left:0;border-radius:50%}
+.fless svg{display:block;width:26px;height:26px;margin:0 auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.fnum{right:0;padding:0 14px 0 4px;font-size:var(--fs-num);font-weight:var(--wb);letter-spacing:-.02em;line-height:1.1;text-align:right;white-space:nowrap}
+.fnum small{font-size:calc(min(var(--fs-body) * var(--ts,1), 4vw) / var(--ts,1))}
+.fstar{position:absolute;top:10px;right:11px;width:15px;height:15px;pointer-events:none;transition:opacity 200ms}
+.fstar svg{display:block;width:15px;height:15px;fill:currentColor}
+.has .fstar{opacity:0}
+/* Every other way to add a food, by its name, and what else can be logged as the thing it is. */
+.fways{margin-top:16px}
+.fway{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:4px 6px;border:1.5px solid var(--line);border-radius:var(--rm);background:var(--plate);font-size:var(--fs-note);font-weight:var(--wm);letter-spacing:-.01em;line-height:1.25;text-align:center;cursor:pointer;transition:transform 160ms var(--out);overflow-wrap:normal}
+.fextra{margin-top:16px}
+.fextra.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+.fextra .fway:only-child{grid-column:1/-1}
+.fway svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.fway .spi{flex:none;width:24px;height:24px;color:inherit}.fway .spi svg{fill:currentColor;stroke:none}
+.fthing{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:112px;padding:8px 6px 11px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--plate);cursor:pointer;transition:transform 160ms var(--out)}
+.fthing b{flex:none;margin-top:6px;font-size:var(--fs-note);font-weight:var(--wm);line-height:1.1}
+.th-glass{display:block;width:auto;height:68px;margin:auto}
+.fthing .th-shoe{width:76px;margin:auto}
+.fthing .th-scale{width:74px;margin:auto}
+.bigtext .fways,.bigtext .fextra,.bigtext .fextra.two{grid-template-columns:minmax(0,1fr)}
+.bigtext .fthing{display:flex;flex-direction:row;justify-content:flex-start;gap:0 18px;height:auto;min-height:84px;padding:8px 18px}
+.bigtext .fthing b{margin:0}
+.bigtext .fthing>:first-child{flex:none;margin:0}
+/* A food by itself, large, with what its amount gives. */
+.fhero{display:flex;align-items:center;gap:14px;margin:4px 0 16px}
+.fhp{flex:none;width:42%;max-width:180px;height:auto}
+.fhp.own{width:128px;height:128px;border-radius:50%;object-fit:cover}
+.fhero>div{flex:1;min-width:0}
+.fhero .akmacl{margin:6px 0 0}
+.bigtext .fhero{flex-wrap:wrap}
+.bigtext .fhero>div{flex-basis:60%}
 
 /* ---------- edit a logged food ---------- */
 .ef,.akform{display:flex;flex-direction:column;gap:10px}
-.ef .aitot{margin:0}
 .ef .chips{padding-bottom:2px}
 .ef .ailist{margin:0}
+.ef .fhero{margin:0}
+.ef .aisum{margin:0}
 .eh{padding-top:10px;margin-bottom:-2px}
-#fmic{margin-top:10px}
+#fmic{margin-top:10px;padding:8px 16px;border-radius:var(--r);background:var(--plate)}
 .eamt{padding-top:4px;margin-bottom:-5px}
 .estep{display:flex;align-items:center;gap:8px}
 .estep input{flex:1;text-align:center;font-size:var(--fs-head);font-weight:var(--wm);font-variant-numeric:tabular-nums}
-.estep button{width:48px;height:48px;flex:none;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:var(--wt);transition:transform 160ms var(--out)}
+.estep button{width:54px;height:54px;flex:none;display:grid;place-items:center;padding:0;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:var(--wt);transition:transform 160ms var(--out)}
 /* "2 chapatis" beside the word Amount, so it can come and go without moving the sheet. */
 .famt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:14px 0 5px}
-.famt small{font-size:var(--fs-note);color:var(--ink)}
+.famt small{display:flex;flex-wrap:wrap;gap:0 10px;font-size:var(--fs-note);color:var(--ink)}
+.estep button svg{display:block;width:26px;height:26px;margin:auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 .estep button:active{transform:scale(var(--press-s))}.estep button:disabled,.estep [aria-disabled=true]{opacity:.4}
 .evals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .hugetext .evals{grid-template-columns:minmax(0,1fr)}
@@ -1049,8 +1137,7 @@ button.thing:active,.pourb:active{transform:scale(var(--press))}
 /* Date and time side by side, or one under the other when large text would cut the time's am or pm. */
 .ewhen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(130px * var(--ts,1))),1fr));gap:10px;margin-top:2px}
 .ewhen input{font-size:var(--fs-input);padding:10px 12px}
-.esave{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:2;margin:6px -16px 0;padding:12px 16px calc(10px + var(--safe-b));background:none}
-.eacts{justify-content:space-between;margin-top:-2px}
+.eacts{justify-content:space-between;margin-top:14px}
 /* The "Discard changes?" question at the top of the Edit food sheet. */
 .ediscard{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
 .card.ediscard{box-shadow:inset 0 0 0 2px var(--over)}
@@ -1451,76 +1538,37 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .ri small.armed{color:var(--bad);font-weight:var(--wm)}
 .ri .num{font-size:var(--fs-body);line-height:1.25;font-weight:var(--wm);text-align:right;white-space:nowrap;grid-row:1;grid-column:2}
 .ri .num small{font-weight:var(--wt);color:var(--mute)}
-.hugetext .rq .ri{grid-template-columns:minmax(0,1fr)}
-.hugetext .rq .ri .num{grid-row:auto;grid-column:1;text-align:left}
 .tag{display:inline-block;font-size:var(--fs-label);font-weight:var(--wm);padding:1px 8px;border-radius:var(--rs);background:var(--panel2);color:var(--ink);margin-right:5px;vertical-align:1px}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:var(--fs-note);margin:6px 0}
 .kv span:nth-child(even){text-align:right;font-weight:var(--wm);white-space:nowrap}
 video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;object-fit:cover}
 
-/* ---------- Quick add ---------- */
-.qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:4px}
-.bigtext .qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.qt{min-height:104px;padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--ink);animation:tileIn 240ms var(--bouncy) backwards;transition:transform 160ms var(--out)}
-.qt:active{transform:scale(var(--press))}
-.qt:last-child:nth-child(3n+1){grid-column:1/-1;min-height:64px;display:flex;flex-direction:row;justify-content:flex-start;gap:14px;padding:12px 20px;text-align:left}
-.qt:last-child:nth-child(3n+2){grid-column:span 2}
-.bigtext .qt:last-child:nth-child(odd){grid-column:1/-1}
-.qt:nth-child(2){animation-delay:12ms}.qt:nth-child(3){animation-delay:24ms}.qt:nth-child(4){animation-delay:36ms}.qt:nth-child(5){animation-delay:48ms}.qt:nth-child(6){animation-delay:60ms}
-@keyframes tileIn{from{opacity:0;transform:translateY(12px) scale(.97)}}
-.qt{overflow:hidden}
-/* The light of what a tile is for, in its corner: food, water, body, training. */
-.qt .qi{display:flex}
-.qt .qi svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.qt .qi .spi{width:26px;height:26px;color:var(--c)}.qt .qi .spi svg{fill:currentColor;stroke:none}
-.qt b{display:block;font-size:calc(min(var(--fs-note) * var(--ts,1), 8.2vw) / var(--ts,1));font-weight:var(--wm);line-height:1.25}
-.qt small{display:block;font-size:var(--fs-note);line-height:1.25}
-
 /* ---------- AI logging ---------- */
-.aitext{min-height:112px;border-radius:var(--rm);line-height:1.4;resize:none;margin-top:4px}
+.aitext{min-height:148px;border-radius:var(--r);font-size:var(--fs-title);line-height:1.4;resize:none;padding:16px 18px;margin-top:4px}
 /* The examples run to the edge of the sheet, so one cut off there says there are more. */
 .aiex{margin:6px -16px 0;padding:4px 16px 8px;scroll-padding:0 16px}.aiex .chip{font-size:var(--fs-note);min-height:44px;font-weight:var(--ws);color:var(--mute)}
-.aigo{margin-top:10px}
-.aishot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:200px;border-radius:var(--rm);border:1.5px dashed rgba(255,255,255,.2);background:var(--card);color:var(--ink);text-align:center;cursor:pointer;margin-top:4px;position:relative;overflow:hidden}
-.aishot .qi{display:flex;margin-bottom:4px}
-.aishot .qi svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.aishot b{font-size:var(--fs-body);font-weight:var(--wm)}
-.aishot small{padding:0 20px;max-width:34ch;text-wrap:balance}
-.aishot.has{border:0;min-height:0;aspect-ratio:4/3;background:#000}
-.aishot.has img{width:100%;height:100%;object-fit:cover}
-/* "Retake" lies on the photo itself, the same in light and dark. Written with both classes, or the rules every small
-   button shares (.ghost.sm, .ghost) win: it then hung half under the photo, and dark on dark in dark mode. */
-.aishot .ghost.aire{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.92);color:#111214;border:0;cursor:pointer}
+/* A photo to take: the whole of it is the button, and the photo comes in the same place. */
+.aishot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:clamp(210px,36vh,320px);padding:16px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--plate);color:var(--ink);text-align:center;overflow:hidden;cursor:pointer}
+.aishot .qi{display:flex;align-items:center;justify-content:center;width:84px;height:84px;margin-bottom:12px;border-radius:50%;background:var(--acc);color:var(--acc-ink)}
+.aishot .qi svg{display:block;width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.aishot b{font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.02em}
+.aishot small{max-width:30ch;font-size:var(--fs-note);text-wrap:balance}
+.aishot.has{height:clamp(210px,44vh,400px);padding:0;border:0}
+.aishot.has img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+/* "Retake" lies on the photo itself, on a plate of its own that any photo leaves readable. */
+.aishot .ghost.aire{position:absolute;right:10px;bottom:10px;border:0;background:var(--cream);color:var(--dark);box-shadow:0 2px 12px rgba(0,0,0,.35);cursor:pointer}
 /* A photo already on the phone: under the camera box, which on Android opens the camera and nothing else. */
-.aipick{display:flex;justify-content:center;margin-top:4px}
-.aipick .link{position:relative;display:inline-flex;align-items:center;min-height:44px;text-align:center;text-wrap:balance;cursor:pointer}
+.aipick{display:flex;justify-content:center;margin:12px 0 16px}
+.aipick .ghost{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:48px;text-align:center;cursor:pointer}
 .aipick [aria-disabled=true]{opacity:.45;pointer-events:none}
 /* A box that opens the camera or the gallery is hidden from the eye only: its label shows when the keyboard is on it. */
 input[type=file].sr{min-height:0;height:1px;padding:0;border:0}
 label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
-.aithink{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
-.aithumb{position:relative;border-radius:var(--rm);overflow:hidden;aspect-ratio:16/9}
-.aithumb img{width:100%;height:100%;object-fit:cover;filter:saturate(.9)}
-.aithumb i{position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.45) 50%,rgba(255,255,255,0) 70%);background-size:250% 100%;animation:sweep 1.6s linear infinite}
-.aiquote{font-size:var(--fs-body);line-height:1.4;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:var(--rm);padding:12px 14px;margin:0}
-.skel{display:flex;gap:12px;align-items:center;padding:14px 16px}
-.skel>i{height:44px;border-radius:var(--ri);flex:none}
-.skel span{flex:1;display:flex;flex-direction:column;gap:8px}
-.skel i{display:block;height:11px;border-radius:var(--rs);background:linear-gradient(90deg,var(--track) 25%,var(--panel) 50%,var(--track) 75%);background-size:300% 100%;animation:sweep 1.3s linear infinite}
-@keyframes sweep{from{background-position:120% 0}to{background-position:-120% 0}}
-/* The top of Edit food: the same number and line as the meal's total on the AI check screen. */
-.aitot{padding:14px 16px;margin-top:2px}
-.aitot .hnum{margin:2px 0 0}
-.aitot .akmacl{margin-top:12px}
-.ftot{margin:12px 0}
-/* The food's picture beside its calories (withPic() in src/views/dishpic.ts). */
-.ftw{position:relative;--fp:clamp(76px,25vw,104px)}
-.ftp{position:absolute;left:16px;top:16px;width:var(--fp);height:var(--fp);border-radius:var(--rm);object-fit:cover;background:var(--track)}
-.ftw .hnum{min-height:var(--fp);align-content:center;margin:0;padding-left:calc(var(--fp) + 16px)}
-.ftw .aitot>small{padding-left:calc(var(--fp) + 16px)}
-.ftw .aitot>small~.hnum{clear:right;min-height:calc(var(--fp) - 26px)}
-/* The star alone, so that the meal and the day fit beside it. Its word is still spoken. */
-.ftw .favb{width:40px;padding:0;justify-content:center}
+/* The photo of a meal, where the thali lies without one; and the words, while they are read. */
+.aipic{display:block;width:100%;height:min(270px,30vh);margin:2px 0 16px;border-radius:var(--r);object-fit:cover}
+.aiquote{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 18px;font-size:var(--fs-head);font-weight:var(--wb);letter-spacing:-.02em;line-height:1.25}
+.aithink .note{margin-top:18px}
+.aileft{margin:0 0 6px}
 .ailist{list-style:none;margin:10px 0 8px;padding:0 16px}
 .airow{padding:12px 0;border-top:1px solid var(--rule);transition:opacity 220ms}
 .airow:first-child{border-top:0}
@@ -1531,18 +1579,11 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .aih small{font-size:var(--fs-note);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .x.sm{width:36px;height:36px}.x.sm svg{width:15px;height:15px}
 .aiq{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
-.stepper{display:flex;align-items:center;background:var(--panel);border-radius:var(--rp);padding:3px}
-.stepper button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:calc(var(--fs-head) / var(--ts,1));line-height:1;font-weight:var(--wt);transition:transform 160ms var(--out)}
-.stepper button:active{transform:scale(var(--press-s))}.stepper button:disabled{opacity:.4}
-.stepper span{display:flex;flex-direction:column;align-items:center;min-width:84px;padding:0 6px;line-height:1.25}
-.stepper b{font-size:var(--fs-body);font-weight:var(--wm)}.stepper small{font-size:var(--fs-label);white-space:nowrap}
 .aik{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
 .aik b{font-size:var(--fs-title);font-weight:var(--wm)}.aik small{font-size:var(--fs-label);white-space:nowrap}
 .aierr{padding-top:4px}
-/* the check screen: every item can be renamed, given exact grams and exact numbers */
-.ainame{flex:1;min-width:0;min-height:40px;padding:6px 10px;margin:-2px 0 0 -10px;border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25;resize:none;field-sizing:content;overflow:hidden}
-.ainame:focus{border-color:var(--line);background:var(--card)}
-.airow.off .ainame{text-decoration:line-through}
+/* A name that may take more than one line, in a box that grows with it. */
+.ainame{min-height:52px;padding:14px 16px;line-height:1.4;resize:none;field-sizing:content;overflow:hidden}
 .aiq .estep{flex:1;max-width:220px;gap:6px}
 .aiq .estep input{min-height:48px;font-size:var(--fs-title);padding:6px 8px}
 .aiq .estep button{width:44px;height:44px}
@@ -1563,28 +1604,22 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .ailblhint{margin-top:10px;line-height:1.5}
 
 /* ---------- AI: check your meal ---------- */
-/* Read like a bill: the meal's total on top in the calorie card's colours (black on the light page, cream on the dark
-   one; the .hero tokens), then one line per item with its calories on the right, and Add at the bottom, always in reach. */
-.akbill{padding:18px 18px 16px}
-.akt{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.card .akt h3{margin:0}
-.akt small{font-size:var(--fs-note);color:var(--mute)}
-.akmain{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:8px}
-.akmain .hnum{margin:0}
-/* The day with this meal in it: what was eaten before in dim ink, this meal in the eaten colour and what of it is over the target in red, a hairline between. */
-.akday{display:flex;height:6px;margin-top:14px;border-radius:var(--rp);overflow:hidden;background:var(--track)}
-.akday i{display:block;height:100%;flex:none}
-.akday .b{background:rgba(255,255,255,.3)}
-.akday .m{background:var(--eaten)}
-.akday .o{background:var(--over)}
-.akday i+i{border-left:2px solid var(--card)}
-.akafter{display:block;margin-top:8px;font-size:var(--fs-note);color:var(--mute)}
-.akafter.over{color:var(--bad)}
-.akimg{width:64px;height:64px;flex:none;border-radius:var(--rm);object-fit:cover}
-.akmacl{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:var(--fs-note);color:var(--mute)}
+/* The foods on the thali, what they come to and what is left of the day, then a line for each, written as on Today. */
+.aisum{margin:0 0 14px}
+.aisum .hnum{margin:0}
+.aisum .akmacl{margin:2px 0 12px}
+.akafter{display:block;margin-top:8px;font-size:var(--fs-note);color:var(--ink)}
+.akafter.over{color:var(--bad);font-weight:var(--wm)}
+.akmacl{margin:14px 0 0;font-size:var(--fs-note);color:var(--mute)}
 .akmacl b{color:var(--ink);font-weight:var(--wm)}
+.akmore{margin:10px 0 0}
+.akmore:empty{display:none}
+/* What is on the way to the log lands on the thali one after the other. */
+.landed .laid{animation:laid 220ms var(--out) both}
+.landed .laid:nth-child(3){animation-delay:30ms}.landed .laid:nth-child(n+4){animation-delay:60ms}
+@keyframes laid{from{opacity:0;transform:translate(0,-40%) scale(.5)}}
 .aknote{margin:12px 0 0;line-height:1.5}
-.akslot{margin-top:18px}
+.akslot{margin-top:6px}
 .aklist{list-style:none;margin:12px 0 0;padding:0 16px}
 .akrow{border-top:1px solid var(--rule)}
 .akrow:first-child{border-top:0}
@@ -1595,27 +1630,23 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akn{flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:2px}
 .akn b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.25}
 .akn small{font-size:var(--fs-note);color:var(--mute);line-height:1.4}
-.akrow.off .akn b,.akrow.off .akk>b,.akrow.off .akk>small{opacity:.45}
-.akrow.off .akn b{text-decoration:line-through}
-.akk{display:flex;align-items:baseline;gap:4px;flex:none;margin-left:auto}
-.akk b{font-weight:var(--wn);font-size:var(--fs-body);line-height:1.25}
-.akk small{font-size:var(--fs-note);color:var(--mute)}
+.akrow.off .akn b{opacity:.6;text-decoration:line-through}
 .akch{display:grid;place-items:center;align-self:center;width:20px;margin-left:8px;flex:none;color:var(--mute);transition:transform 200ms var(--out)}
 .akch svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .akhd[aria-expanded=true] .akch{transform:rotate(180deg)}
 .akflag{font-weight:var(--wm);color:var(--warm)}
+.akn .akflag{color:var(--warm)}
+.akflag:empty{display:none}
 /* An item opened: what can be changed, in the order people change it. */
 .akpanel{padding:2px 0 16px}
 /* A food by itself: its boxes stand on the sheet, as in Edit food. */
-.akone,.akbill~.akname{margin-top:14px}
-.akname .ainame{margin:0;min-height:48px;padding:13px 14px;border-color:var(--field);background:var(--card);font-weight:var(--wt)}
+.akone,.aisum~.akname{margin-top:14px}
 .akform .famt{margin:4px 0 -5px}
 .akform .eh{padding-top:6px;margin:0 0 -4px}
 .akq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .akq .estep{flex:none}
 .akq .estep input{flex:none;width:calc(min(96px,28vw) * min(var(--ts,1),1.55))}
-.akx{margin-left:auto;min-height:44px;white-space:nowrap;font-size:var(--fs-note);font-weight:var(--wt);color:var(--mute)}
-.akn .akmeta b{font:inherit;color:inherit}
+.akx{margin-left:auto;white-space:nowrap}
 .aksrc{margin:0;font-size:var(--fs-note);color:var(--mute)}
 .aksrc:empty,.akl:empty{display:none}
 .akwhich>small{display:block;margin-bottom:6px;font-size:var(--fs-note);color:var(--mute)}
@@ -1626,27 +1657,17 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .akfix>label{display:block;margin:0 0 6px;font-size:var(--fs-note);color:var(--mute)}
 .akask{position:relative}
 .akask input{min-height:56px;padding:8px 62px 8px 18px;border-radius:var(--rp)}
-.akgo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--acc);color:var(--acc-ink);cursor:pointer;transition:transform 160ms var(--out)}
+.akgo{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--dark);color:var(--cream);cursor:pointer;transition:transform 160ms var(--out)}
 .akgo:active{transform:translateY(-50%) scale(var(--press-s))}
 .akgo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .aklinks{display:flex;justify-content:center;gap:24px;margin-top:8px}
 .aklinks .link{min-height:44px}
-/* The sheet's padding is taken back so Add sits on the sheet's edge, over the list as it scrolls past. */
-/* The number goes under the words when both do not fit, never into two lines itself. */
-.akadd{flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:8px 24px;text-align:left}
-.akadd .num{font-weight:var(--wm);white-space:nowrap;opacity:.78}
-.akadd:disabled{justify-content:center}
-.akfoot{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:1;margin:16px -16px calc(-20px - var(--safe-b));padding:14px 16px calc(14px + var(--safe-b));background:none}
 
 /* ---------- Pro ---------- */
-.prodemo{padding:14px 16px;margin-top:2px}
-.proq{margin:0 0 10px;font-size:var(--fs-body);color:var(--ink)}
-.prorow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--rule);font-size:var(--fs-body)}
-.prorow span:first-child{display:flex;flex-direction:column}
-.prorow small{font-size:var(--fs-note)}
-.prosum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--rule);font-size:var(--fs-note);color:var(--mute)}
-.prosum b{margin-left:auto;color:var(--ink);font-size:var(--fs-body)}
-.prosay{margin:14px 0}
+.prodemo .aiquote{margin:0 0 6px}
+.prodemo .akmacl{margin:2px 0 0}
+.prosay{margin:14px 0 18px;font-weight:var(--ws)}
+.prosay~.note{margin-top:12px}
 
 /* ---------- welcome steps ---------- */
 .wz .ws{display:none}
@@ -1681,7 +1702,7 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 /* The opening screen: an account, none, or a backup. Google asks for its sign on white. */
 .wzhello{margin-top:20px}
 .wzhello .note{margin:-4px 4px 6px;text-align:center}
-.wzhello .tpill{margin:24px auto}
+.wzhello .wait{margin:24px auto;text-align:center}
 .glogo{width:24px;height:24px;padding:4px;flex:none;border-radius:50%;background:#fff}
 /* On an iPhone, over Today and on the first step of the welcome: the way to the Home Screen, in one line. */
 .homec{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-block:6px}
@@ -1827,7 +1848,7 @@ h2.wzt.big{font-family:var(--ui);font-size:var(--fs-big);font-weight:var(--wb);l
 @keyframes tabLift{35%{transform:translateY(-4px) rotate(-14deg)}70%{transform:translateY(0) rotate(5deg)}}
 @keyframes tabLine{from{stroke-dashoffset:24}}
 @keyframes tickPop{40%{transform:scale(1.16)}}
-.fadded.just,.mfood.just,li.just{animation:landed 300ms var(--out)}
+.mfood.just,li.just{animation:landed 300ms var(--out)}
 @keyframes landed{from{opacity:.4;transform:translateY(6px) scale(.98)}}
 @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -1989,11 +2010,11 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .planl .addwk{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
 .addwk svg,.addset svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* The search for an exercise, and the button on the day that looks like it and opens it. */
-.exq{position:relative;display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 16px;border-radius:var(--rm);border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:text}
-.exq svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round}
+.exq{position:relative;display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:58px;padding:0 20px;border-radius:var(--rp);border:0;background:var(--cream);color:var(--dark);cursor:text}
+.exq svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .exq input{flex:1;min-width:0;min-height:50px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0}
 .exq:focus-within{outline:2px solid var(--ink);outline-offset:1px}
-.exqb{font:inherit;font-size:var(--fs-input);color:var(--mute);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.exqb{font:inherit;font-size:var(--fs-input);color:var(--dark);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
 .exqb:active{transform:scale(var(--press-l))}
 .exf .xpicks{margin:10px 0 0}
 .exn{margin:14px 0 0}
@@ -2124,20 +2145,6 @@ button.pastw{width:100%;border:0;background:none;padding:0;font:inherit;color:in
 .wkn span{font-size:var(--fs-body);color:var(--mute)}
 .walkc small{font-size:var(--fs-note);color:var(--mute)}
 .walkc .note{margin:4px 0 0}
-/* The + menu with AI logging on: "What did you eat?" leads, with a camera button beside it. */
-.qai{display:flex;gap:8px;margin:4px 0 12px}
-.qask{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--acc);color:var(--acc-ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
-.qask:active,.qcam:active{transform:scale(var(--press))}
-.qask .qi{display:grid;place-items:center;flex:none}
-.qask svg,.qcam svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.qask>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
-.qask b{font-family:var(--ui);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.01em}
-.qask small{font-size:var(--fs-note);color:inherit;opacity:.85}
-.qcam{flex:none;min-width:84px;min-height:64px;padding:10px 12px;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform 160ms var(--out)}
-.qcam b{font-size:var(--fs-body);font-weight:var(--wm);line-height:1.1}
-/* At the largest text the two are one above the other, or "keyboard’s" breaks in the narrow one. */
-.hugetext .qai{flex-direction:column}
-.hugetext .qcam{display:flex;flex-direction:row;gap:10px}
 .mnote{margin:12px 0 0}
 .mnote>summary{min-height:48px;font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
 .mnote .note{margin:0 0 4px}
@@ -2234,9 +2241,10 @@ body.kbd .tabs{display:none}
 body.kbd .rest{bottom:calc(var(--kb,0px) + 12px)}
 .sheet-bg{padding:0 var(--safe-r) var(--kb,0px) var(--safe-l)}
 body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-t))}
+body.kbd .sheet-p.page{max-height:none}
 
 /* What stays in view at the foot of a sheet (its Save button): the list fades away into the dark of the room before it. */
-.dfoot::before,.esave::before,.akfoot::before{content:'';position:absolute;top:-14px;right:0;bottom:0;left:0;z-index:-1;background:var(--deep);-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px);pointer-events:none}
+.dfoot::before,.fput::before{content:'';position:absolute;top:-14px;right:0;bottom:0;left:0;z-index:-1;background:var(--deep);-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px);pointer-events:none}
 /* ---------- the calories and what plays on them ---------- */
 .hero[data-days]{touch-action:pan-y}
 /* The day beside the one on screen, while it is pulled. What is off the screen makes the page no wider, or the tab bar moves. */
@@ -2279,24 +2287,16 @@ i.fxfood{border-radius:50%;background:var(--eaten)}
 .pill.mini{position:absolute;right:calc(max(4vw,16px) + 54px);top:50%;margin-top:-17px;z-index:1;padding:0 13px 0 8px;font-weight:var(--wm);white-space:nowrap;pointer-events:auto}
 .mini .tube{--h:12px;width:34px;flex:none}
 .bigtext .pill.mini{display:none}
-/* ---------- While the AI reads a meal (after Framer's Auraframe and ThinkingPill) ----------
-   The screen's edges glow in the data colours, turning slowly, and the sheet says what is happening in a pill of
-   dark glass with the same colours flowing through its floor. Both are loading indicators, so they are the only
-   loops besides the shimmers, they stop the moment the answer is in (aura() in src/glass.ts) and Reduce motion
-   holds them still. The pill is dark glass in both modes, like the rest bar, so its words keep their contrast. */
-@property --aura{syntax:'<angle>';inherits:false;initial-value:0deg}
-.aura{position:fixed;inset:0;z-index:70;pointer-events:none;color-scheme:dark;background:conic-gradient(from var(--aura,0deg),var(--eaten),var(--carb),var(--pro),var(--water),var(--fat),var(--over),var(--eaten));animation:aura 5s linear infinite;animation-play-state:paused;opacity:0;visibility:hidden;transition:opacity 260ms var(--out),visibility 0s 260ms;-webkit-mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000);mask:linear-gradient(90deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000),linear-gradient(180deg,#000,rgba(0,0,0,.5) 9px,transparent 38px,transparent calc(100% - 38px),rgba(0,0,0,.5) calc(100% - 9px),#000)}
-.thinking .aura{opacity:1;visibility:visible;transition:opacity 260ms var(--out);animation-play-state:running}
-@keyframes aura{to{--aura:1turn}}
-.tpill{position:relative;isolation:isolate;overflow:hidden;color-scheme:dark;display:flex;align-items:center;justify-content:center;width:fit-content;min-width:min(250px,100%);max-width:100%;min-height:52px;margin:6px auto 14px;padding:8px 28px 10px;border-radius:99px;background:#0B0C0D;color:#F4F4F1;font-weight:var(--wm);font-size:var(--fs-body);line-height:1.25;text-align:center;text-shadow:0 0 .5em rgba(11,12,13,.9),0 1px 2px rgba(11,12,13,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -8px 14px -8px rgba(255,255,255,.45),0 14px 30px -14px rgba(0,0,0,.55)}
-.tpill::before{content:"";position:absolute;z-index:-1;top:-20%;bottom:-20%;left:-100%;width:300%;background:linear-gradient(90deg,var(--eaten),var(--carb),var(--pro),var(--water),var(--fat),var(--over),var(--eaten)) 0 0/33.3333% 100%;filter:blur(9px);-webkit-mask:linear-gradient(180deg,transparent 52%,#000 92%);mask:linear-gradient(180deg,transparent 52%,#000 92%);animation:flow 7s linear infinite}
-.tpill::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 34%,rgba(255,255,255,0) 70%,rgba(236,234,226,.3))}
-.tpill i{display:inline-block;width:4px;height:4px;margin-left:3px;border-radius:50%;background:currentColor;animation:dots 1.2s var(--gentle) infinite}
-.tdots{white-space:nowrap}
-.tpill i:nth-of-type(2){animation-delay:-1000ms}.tpill i:nth-of-type(3){animation-delay:-800ms}
-.tpill.sm{min-height:44px;min-width:0;margin:0;padding:6px 22px 8px;font-size:var(--fs-note)}
-@keyframes flow{to{transform:translateX(33.3333%)}}
-@keyframes dots{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+/* ---------- What is being waited for ----------
+   A glass tube whose liquid runs from one end to the other and back, and the words under it (waiting() in src/feedback.ts). It is the only thing in the
+   app that moves by itself, it goes the moment the answer is there, and with less motion the tube is simply full. */
+.wait{width:100%;max-width:420px}
+.wait p{margin:10px 0 0;font-size:var(--fs-body);font-weight:var(--wm)}
+.wait .tube>i{width:34%;animation:flow 1.4s cubic-bezier(.45,0,.55,1) infinite alternate}
+.wait.sm .tube{--h:14px}
+.wait.sm p{margin-top:6px;font-size:var(--fs-note)}
+@keyframes flow{to{transform:translateX(194.1%)}}
+@media(prefers-reduced-motion:reduce){.wait .tube>i{width:100%;opacity:.6}}
 
 /* Reduce transparency: plates and glass are solid, in the same places. */
 @media (prefers-reduced-transparency:reduce){:root,[data-room]:not([data-room=target]){--plate:var(--deep);--card:var(--deep);--gl:linear-gradient(rgba(255,255,255,.26),rgba(255,255,255,.26)) border-box,linear-gradient(var(--deep),var(--deep)) border-box}}
@@ -2310,13 +2310,14 @@ i.fxfood{border-radius:50%;background:var(--eaten)}
 .ri>b{order:1;flex:1 1 60%;min-width:0}
 .ri>.num,.ri>svg.go,.ri>.exin{order:2;margin-left:12px}
 .ri>small,.ri>.facts{order:3;flex:0 0 100%;margin-top:2px}
+.ri>.dots{margin-left:-.85em}
 .lift .lname{order:1;flex:1 1 40%}
 .lift .lnum{order:2;margin-left:12px}
 .lift svg{order:3;flex:none;margin-left:12px}
 .lift .lchg{order:4;flex:0 0 100%;margin-top:2px}
 details>summary::after{margin-left:12px}
-.hugetext .ri.fle>b,.hugetext .rq .ri>b,.hugetext .lift .lname{flex-basis:100%}
-.hugetext .ri.fle>.num,.hugetext .rq .ri>.num,.hugetext .lift .lnum{margin-left:0;margin-right:auto}
+.hugetext .ri.fle>b,.hugetext .lift .lname{flex-basis:100%}
+.hugetext .ri.fle>.num,.hugetext .lift .lnum{margin-left:0;margin-right:auto}
 }
 /* ---------- Train, made new: pictures of workouts, one's own and ready ones (src/views/trainhome.ts, 29 December 2026) ---------- */
 .tfind{margin:0 0 12px;min-height:54px}

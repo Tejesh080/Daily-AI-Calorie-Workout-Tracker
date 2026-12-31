@@ -280,8 +280,8 @@ await step('gone without a word', async () => {
   ok(/Sign in with Google/.test(await a.text('#view')) || !/gone@example/.test(await a.text('#view')), 'and the account is no longer on the screen', await a.text('#view')); await a.ctx.close();
 });
 await step('back to the meal', async () => {
-  const a = await w.phone('meal', { save: state }); await a.open('#today'); await a.tap('[data-act="logslot"][data-k="d"]'); await a.tap('[data-act="logdescribe"]'); await a.tap('#sheet [data-act="signin"]'); await a.google(P); await wait(3500);
-  ok(await a.tab() === 'today' && /dinner/i.test(await a.text('#sheet')), 'signing in on the way to a meal leads back to that meal', [await a.tab(), await a.text('#sheet')]); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/meal.png` });
+  const a = await w.phone('meal', { save: state }); await a.open('#today'); await a.p.evaluate(() => { const b = document.querySelector('.mealp [data-act="mealopen"][data-k="d"]'); if (b?.getAttribute('aria-expanded') === 'false') b.click(); }); await wait(500); await a.tap('[data-act="logslot"][data-k="d"]'); await a.p.fill('#fq', '2 roti and dal'); await wait(600); await a.tap('[data-act="fask"]'); await a.tap('#sheet [data-act="signin"]'); await a.google(P); await wait(3500);
+  ok(await a.tab() === 'today' && /dinner/i.test(await a.text('#sheet')) && /2 roti and dal/.test(await a.p.evaluate(() => document.querySelector('#sheet')?.innerHTML ?? '')), 'signing in on the way to a meal leads back to that meal, with the words typed for it', [await a.tab(), await a.text('#sheet')]); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/meal.png` });
   ok(!a.errors.length, 'no errors', a.errors); await a.ctx.close();
 });
 await step('emptied elsewhere', async () => {
@@ -296,7 +296,7 @@ await step('full account', async () => {
   const F = 'full@example.com', a = await w.phone('full', { save: state, google: [F] }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(F); await wait(2500);
   const n = (await w.admin("select count(*)::int as n from public.sync_records where user_id = $1 and deleted_at is null", [w.people[F].id])).rows[0].n;
   await w.admin(`create or replace function public.sync_room() returns table (max_records integer, max_bytes bigint) language sql stable set search_path = '' as $$ select ${n}, 25000000::bigint $$`);
-  const log = async (q) => { await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="logslot"][data-k="d"]'); await a.p.fill('#fq', q); await wait(900); await a.tap('#fres .radd'); await wait(300); await a.p.evaluate(() => document.querySelector('#sheet [data-act="closesheet"], #sheet .x')?.click()); };
+  const log = async (q) => { await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('.tabs .add'); await a.p.fill('#fq', q); await wait(900); await a.tap('#fres [data-act="ftake"]'); await wait(300); await a.tap('#sheet [data-act="fput"]'); };
   await log('banana'); await wait(4500);
   ok(/Your account is full/.test(await a.text('#view')), 'Today says that the account is full', (await a.text('#view')).slice(0, 200)); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/full.png` });
   await a.p.evaluate(async () => { document.querySelector('.mealopen, [data-act="mealopen"]'); });

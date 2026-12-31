@@ -327,7 +327,7 @@ describe('searching for a dish', () => {
     expect(read(land())).toContain('No dish with “paratha”');
     tap('exfoods');
     expect(page.html()).toMatch(/id="fq"[^>]*value="paratha"/);
-    expect(page.html()).toContain('Search'); // the log sheet, where paratha is found
+    expect(page.html()).toContain('What did you eat?'); // the log sheet, where paratha is found
     app.closeSheet();
     type('<img src=x onerror=alert(1)>');
     expect(land()).not.toContain('<img src=x');

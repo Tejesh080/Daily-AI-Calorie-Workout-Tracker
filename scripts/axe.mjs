@@ -1,5 +1,5 @@
-// Accessibility audit: drives every tab and the main sheets with Playwright, in light and dark mode, and runs
-// axe-core (WCAG 2.1 A and AA) on each. Also checks that focus goes back to the button that opened a sheet.
+// Accessibility audit: drives every tab and the main sheets with Playwright and runs axe-core (WCAG 2.1 A and AA) on
+// each. The app has one look, whatever the phone is set to; how light a room may be is measured in tests/rooms.test.ts. Also checks that focus goes back to the button that opened a sheet.
 //
 //   npm run build && npx vite preview --port 4173 &
 //   npm i --no-save axe-core          # not a dependency of the app
@@ -28,10 +28,11 @@ const part = (k) => async (p) => { await p.click(`[data-act="msec"][data-k="${k}
 /** Each step opens one screen or sheet; `close` says how to leave it again. */
 const STEPS = [
   { name: 'today', go: '#today' },
-  { name: 'quick add sheet', go: '#today', open: '.tabs .add', close: true },
-  { name: 'food sheet', go: '#today', open: '[data-act="logslot"][data-k="b"]', close: true },
-  { name: 'food sheet with results', go: '#today', open: '[data-act="logslot"][data-k="b"]', then: async (p) => { await p.fill('#fq', 'dal'); await p.waitForTimeout(800); }, close: true },
-  { name: 'today with food', go: '#today', prep: async (p) => { await p.click('[data-act="logslot"][data-k="l"]'); await p.waitForTimeout(400); await p.fill('#fq', 'egg'); await p.waitForTimeout(800); await p.click('#sheet .radd >> nth=0'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(400); } },
+  { name: 'food sheet', go: '#today', open: '.tabs .add', close: true },
+  { name: 'food sheet with results', go: '#today', open: '.tabs .add', then: async (p) => { await p.fill('#fq', 'dal'); await p.waitForTimeout(800); }, close: true },
+  { name: 'the amount of a food', go: '#today', open: '.tabs .add', then: async (p) => { await p.fill('#fq', 'dal'); await p.waitForTimeout(800); await p.click('#fres .ri >> nth=0'); await p.waitForTimeout(500); }, close: true },
+  { name: 'food label', go: '#today', open: '.tabs .add', then: async (p) => { await p.click('#sheet [data-act="fmode"][data-k="custom"] >> nth=0'); await p.waitForTimeout(400); }, close: true },
+  { name: 'today with food', go: '#today', prep: async (p) => { await p.click('.tabs .add'); await p.waitForTimeout(400); await p.fill('#fq', 'egg'); await p.waitForTimeout(800); await p.click('#fres [data-act="ftake"] >> nth=0'); await p.waitForTimeout(300); await p.click('#sheet [data-act="fput"]'); await p.waitForTimeout(400); } },
   { name: 'macros sheet', go: '#today', open: '[data-act="nutri"][data-k="m"]', close: true },
   { name: 'micronutrients sheet', go: '#today', open: '[data-act="nutri"][data-k="n"]', close: true },
   { name: 'a nutrient', go: '#today', open: '[data-act="nutri"][data-k="n"]', then: async (p) => { await p.click('[data-act="nutr"][data-k="calcium"]'); await p.waitForTimeout(500); }, close: true },
@@ -84,15 +85,14 @@ const STEPS = [
 const browser = await chromium.launch();
 let total = 0;
 const focusProblems = [];
-/** Goes through every screen in one theme. Both at the same time, each in a browser of its own: half the wait. */
-async function look(dark) {
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, bypassCSP: true, isMobile: true, hasTouch: true, colorScheme: dark ? 'dark' : 'light' });
+/** Goes through every screen. */
+async function look() {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, bypassCSP: true, isMobile: true, hasTouch: true });
   await ctx.addInitScript(
-    ([s, dark]) => {
+    (s) => {
       if (!localStorage.getItem('cutto90.state')) localStorage.setItem('cutto90.state', s);
-      addEventListener('DOMContentLoaded', () => (document.documentElement.dataset.theme = dark ? 'dark' : 'light'));
     },
-    [JSON.stringify(seed), dark],
+    JSON.stringify(seed),
   );
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000); // a button that is not there is a fault to say, not to wait for
@@ -115,7 +115,7 @@ async function look(dark) {
       if (s.then) await s.then(p);
     } catch (e) {
       total++; // a screen that was not looked at is no screen without faults
-      console.log(`  ${dark ? 'dark' : 'light'} / ${s.name}: could not open (${e.message.split('\n').slice(0, 4).join(' ')})`);
+      console.log(`  ${s.name}: could not open (${e.message.split('\n').slice(0, 4).join(' ')})`);
       await p.keyboard.press('Escape'); // or its sheet lies over every screen after it
       continue;
     }
@@ -130,7 +130,7 @@ async function look(dark) {
       const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } });
       return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 40).map((n) => `${n.target.join(' ')}  ${n.failureSummary.split('\n').slice(1, 2).join('').trim()}`) }));
     });
-    const tag = `${dark ? 'dark' : 'light'} / ${s.name}`;
+    const tag = s.name;
     if (res.length) {
       console.log(`\n${tag}`);
       for (const v of res) {
@@ -148,8 +148,8 @@ async function look(dark) {
         // The Undo on a message stays within reach on purpose, above the sheet; anything else out there is a leak.
         tabOut = await p.evaluate(() => { const a = document.activeElement; return !!a && a !== document.body && !a.closest('#sheet, #toastbox'); });
       }
-      if (!inside) focusProblems.push(`${dark ? 'dark' : 'light'} / ${s.name}: focus did not move into the sheet`);
-      if (tabOut) focusProblems.push(`${dark ? 'dark' : 'light'} / ${s.name}: Tab left the sheet for the screen behind`);
+      if (!inside) focusProblems.push(`${s.name}: focus did not move into the sheet`);
+      if (tabOut) focusProblems.push(`${s.name}: Tab left the sheet for the screen behind`);
     }
     if (s.close) {
       // Close with Escape, as a keyboard or switch user would, and check focus went back to the opener.
@@ -168,7 +168,7 @@ async function look(dark) {
   }
   await ctx.close();
 }
-await Promise.all([look(false), look(true)]);
+await look();
 await browser.close();
 if (focusProblems.length) {
   console.log('\nFocus after a sheet closes');

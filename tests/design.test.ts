@@ -126,10 +126,11 @@ describe('large text', () => {
   it('wraps small chip groups onto a second row instead of scrolling a chip out of sight', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
     // the meal chips hid Dinner, and the chosen meal with it, in the log, AI, edit and move sheets
-    for (const f of ['food', 'ai', 'edit', 'mealmove']) {
-      expect(src(f), f).toMatch(/class="chips wrapc[^"]*" role="group" aria-label="Meal"/);
-      expect(src(f), f).not.toMatch(/class="chips( full)?" role="group" aria-label="Meal"/);
-    }
+    for (const f of ['when', 'mealmove']) expect(src(f), f).toMatch(/class="chips wrapc[^"]*" role="group" aria-label="Meal"/);
+    for (const f of ['food', 'ai', 'edit', 'dish', 'when', 'mealmove']) expect(src(f), f).not.toMatch(/class="chips( full)?" role="group" aria-label="Meal"/);
+    // Where food is logged they are the head of the sheet, or stand in two rows on top of it at large text.
+    expect(src('food')).toContain('class="seg fmeals${cls}" role="group" aria-label="Meal"');
+    expect(css).toMatch(/\.bigtext \.fmeals\.in\{flex-wrap:wrap\}\n\.bigtext \.sheet-b \.fmeals button\{flex:1 1 40%;/);
     // "90 days" was cut to "90 da" on Progress; now both charts have the one row of choices, which wraps
     expect(src('progress')).toContain("rangeSeg('trange', range, far)");
     expect(src('nutrition')).toContain("rangeSeg('nrange', nRange)");
@@ -139,8 +140,7 @@ describe('large text', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
     expect(src('menudish')).toContain('class="chips wrapc dslots" role="group" aria-label="Meal"');
     expect(src('train')).toContain('class="chips wrapc" role="group" aria-labelledby="actq"');
-    expect(src('food')).toContain('class="ways" role="group" aria-label="Other ways to add"');
-    expect(src('food')).toContain('class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions"');
+    expect(src('food')).toMatch(/class="chips wrapc[^"]*" role="group"[^>]* aria-label="Portions"/);
     expect(src('edit')).toContain('class="chips wrapc" role="group" aria-label="Portions"');
     // no other row of plain scrolling chips, except the long example sentences in the AI sheet
     for (const f of ['meals', 'menudish', 'saved', 'explore', 'train', 'food', 'edit', 'mealmove', 'progress', 'settings']) {
@@ -174,8 +174,8 @@ describe('words in a row of narrow buttons', () => {
   // also let a button be narrower than its word: "Toda / y" on Meals on a 360 px phone, "barcod / e" at large text.
   it('are never split: the button is at least as wide as its longest word', () => {
     expect(rule('.chips.fday,.chips.wrapc[aria-label="Meal"],.chips.wrapc[aria-label="Day"],.chips.fsort')).toContain('grid-auto-columns:minmax(min-content,1fr)');
-    for (const s of ['.chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip', '.way', '.seg button']) expect(rule(s), s).toContain('overflow-wrap:normal');
-    expect(rule('.tight .ways')).toContain('grid-template-columns:minmax(0,1fr)');
+    for (const s of ['.chips.fday>.chip,.chips.wrapc[aria-label="Meal"]>.chip,.chips.wrapc[aria-label="Day"]>.chip,.chips.fsort>.chip', '.fway', '.seg button']) expect(rule(s), s).toContain('overflow-wrap:normal');
+    expect(rule('.bigtext .fways,.bigtext .fextra,.bigtext .fextra.two')).toContain('grid-template-columns:minmax(0,1fr)');
   });
   it('gives the third of three choices the whole second row at large text, never half of it', () => {
     // "Today | Yesterday" and then "Another day" on the left with nothing beside it read as a choice gone missing.
@@ -241,7 +241,10 @@ describe('the materials of Molten Sun (31 December 2026)', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(bare).not.toContain('backdrop-filter');
     const glassy = [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /background:var\(--gl\)/.test(m[2])).flatMap((m) => m[1].split(',').map((x) => x.trim()));
-    expect(glassy.filter((x) => !/aria-pressed=true|\.on$|\.wason$|\.cur$|^\.mealp button\[aria-expanded=true\]/.test(x)).sort()).toEqual(['.sgl', '.tabs .ind']);
+    expect(glassy.filter((x) => !/aria-pressed=true|\.on$|\.wason$|\.cur$|^\.mealp button\[aria-expanded=true\]/.test(x)).sort()).toEqual(['.fcell::before', '.sgl', '.tabs .ind']);
+    // on a tile of the log sheet it lies unseen until the food is on the thali
+    expect(rule('.fcell::before')).toContain('opacity:0');
+    expect(bare).toContain('.fcell.has::before{opacity:1}');
     // it needs its clear edge, 3 or 4 px wide, wherever it lies, and the light that goes with it
     for (const m of bare.matchAll(/([^{}]+)\{([^{}]*background:var\(--gl\)[^{}]*)\}/g)) expect(m[2], m[1].trim()).toContain('box-shadow:var(--gl-sh)');
   });
@@ -372,11 +375,10 @@ describe('one solid button per screen (C2, D8)', () => {
 describe('the other screens', () => {
   // Each starts at a newline, so `.x` never matches a longer selector that ends in it.
   const at = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
-  it('makes every box of the one card material: lists, exercises, meal ideas and the tiles of the + menu', () => {
-    const all = ['.card', '.ex', '.res', '.rlist', '.ailist', '.aklist', '.skel'];
+  it('makes every box of the one card material: lists, exercises, meal ideas and the foods the AI found', () => {
+    const all = ['.card', '.ex', '.res', '.rlist', '.ailist', '.aklist'];
     expect(css).toContain(`${all.join(',')}{position:relative;background:var(--card);border-radius:var(--r)}`);
-    for (const sel of [...all.slice(1), '.qt']) expect(at(sel), sel).not.toMatch(/background|border(?!-radius)|box-shadow/);
-    expect(readFileSync('src/views/quick.ts', 'utf8')).toContain('class="card qt"');
+    for (const sel of all.slice(1)) expect(at(sel), sel).not.toMatch(/background|border(?!-radius)|box-shadow/);
     // what can be tapped has a line round it, what only holds something has none
     expect(css).toContain('button.card,a.card{box-shadow:inset 0 0 0 1.5px var(--line)}');
     expect(at('.ghost'), '.ghost').toContain('border:1.5px solid var(--line)');
@@ -422,11 +424,11 @@ describe('the other screens', () => {
   });
   it('keeps shadows to what floats, to glass and metal, and to the lines round what can be tapped', () => {
     const SWITCH = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}`);
-    const FLOATS = ['.tabs', '.tabs .add', '.rest', '.toast', '.sheet-p', '.tpill', '.fxfood', '.btn', '.switch i::after', '.ti'],
-      GLASS = ['.sgl', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
+    const FLOATS = ['.tabs', '.tabs .add', '.rest', '.toast', '.sheet-p', '.aishot .ghost.aire', '.fxfood', '.btn', '.switch i::after', '.ti'],
+      GLASS = ['.sgl', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
         // A meter is a glass tube with a liquid in it (31 December 2026): the shadow of the tube, the light the liquid throws, the line of the target.
         TUBE = ['.tube', '.tube>i', '.tube>u'],
-      LINES = ['button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
+      LINES = ['button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => ![...FLOATS, ...GLASS, ...TUBE, ...LINES].includes(s))).toEqual([]);
@@ -462,7 +464,9 @@ describe('contrast and colour as data (audit, December 2026)', () => {
   });
   // A tinted square behind every icon and a sparkle on anything clever are what every generated app has.
   it('draws icons by themselves: no tinted square behind one, no sparkle', () => {
-    for (const sel of ['.qt .qi', '.aishot .qi', '.qask .qi']) expect(rule(sel), sel).not.toMatch(/background|border-radius/);
+    for (const sel of ['.fway svg', '.fsnap svg', '.ffield button']) expect(rule(sel), sel).not.toMatch(/background:(?!none)/);
+    // The one with something behind it is the button to take a photo: round, in the colour of every main button.
+    expect(rule('.aishot .qi')).toMatch(/border-radius:50%;background:var\(--acc\);color:var\(--acc-ink\)/);
     const views = readdirSync('src/views').map((f) => readFileSync(`src/views/${f}`, 'utf8')).join('\n');
     expect(views).not.toMatch(/M12 3\.5 13\.6 8/); // the four-pointed star
     expect(views).not.toMatch(/✨|⭐|🤖/u);

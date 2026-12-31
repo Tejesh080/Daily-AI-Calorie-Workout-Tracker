@@ -1,7 +1,7 @@
 import { foodPic } from '../foodpic';
 import { type Food, entryName } from '../foods';
 import { type MenuDish, dishOf, splitName } from '../menu';
-import { photoBtn } from '../photos';
+import { photoBtn, photoImg } from '../photos';
 import type { Entry, Fav } from '../state';
 import { shownName } from '../names';
 import { esc } from '../util';
@@ -75,12 +75,24 @@ export function mealFaces(es: readonly Entry[]): string {
 export function foodUrl(f: Food, own?: { dish?: string; items: readonly unknown[] }): string | undefined {
   return own?.dish ? smallFor(splitName(own.dish)[0]) : smallFor(shownName(f), (own?.items.length ?? 0) > 1);
 }
+/** The same picture in full size, where there is one: for a food that lies on the thali. */
+export const largeOf = (url = ''): string => bigOf.get(smallName.get(url) ?? '') ?? url;
+const bigOf = new Map(Object.entries(FILES).map(([path, url]) => [nameOf(path), url])),
+  smallName = new Map([...smallOf].map(([name, url]) => [url, name]));
+/** What a food or a favourite looks like on its tile and on the thali: the person's own photo, else the app's picture, else nothing. */
+export function faceImg(x: Food | Fav, cls: string, own?: { dish?: string; items: readonly unknown[] }): string {
+  const fav = 'es' in x ? x : null,
+    url = fav ? (fav.es.length > 1 ? smallFor(fav.name, true) : lineUrl(fav.es[0] as Entry)) : foodUrl(x as Food, own);
+  const photo = fav && photoImg(fav.es, cls, url);
+  return photo || (url ? `<img class="${cls}" src="${esc(url)}" alt="" decoding="async" draggable="false">` : '');
+}
 /** Before a row of the search. A tap on it is a tap on the row (actOn() in src/app.ts). */
 export const rowPic = (url?: string) => (url ? `<span class="mpic ofrow" aria-hidden="true"><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></span>` : '');
 /** Rows without their pictures. */
 export const noPics = (rows: string) => rows.replace(/<span class="mpic ofrow"[^]*?<\/span>/g, '');
-/** A card with what a food gives, with the food's picture beside the calories. `card` is drawn again as the amount is typed, the picture is not. */
-export const withPic = (card: string, url?: string) => (url ? `<div class="ftw">${card}<img class="ftp" src="${esc(url)}" alt="" decoding="async"></div>` : card);
+/** The top of a sheet about one food: the food, large, and beside it in `id` what its amount comes to, which is drawn again as the amount changes. `own`: the picture is a photo of theirs. */
+export const heroHtml = (url: string | undefined, own: boolean, id: string, said: string) =>
+  `<div class="fhero">${url ? `<img class="fhp${own ? ' own' : ''}" src="${esc(own ? url : largeOf(url))}" alt="" decoding="async">` : ''}<div id="${id}">${said}</div></div>`;
 /**
  * The class of rows that have pictures, some or all of them: the names of the others are lined up with theirs. Not where
  * fewer than half of `all` have one (a search for "aloo"), or an empty column stands before a page of names.

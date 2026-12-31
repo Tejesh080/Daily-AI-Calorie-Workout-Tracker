@@ -1,0 +1,64 @@
+import { logFav } from './favs';
+import { amountShort, forGrams, stepAmount, type Food } from './foods';
+import { logFood, totals } from './logic';
+import { scale, val, type NVec } from './nutrients';
+import type { Entry, Fav, Slot } from './state';
+import { grams } from './util';
+
+// What was taken in the log sheet and is not logged yet. It lies on a thali, foods and favourites alike, and goes into the log
+// together, with one button (owner, 31 December 2026, on the look that works this way: "Yes this looks good").
+
+/** One thing on the thali: a food with its amount, or a favourite and how many times it is had. */
+export type Laid = { k: string; f: Food; g: number; fav?: undefined } | { k: string; fav: Fav; n: number; f?: undefined };
+
+export const keyOf = (x: Pick<Food, 'id'> | Pick<Fav, 'id' | 'es'>) => `${'es' in x ? 'v' : 'f'}:${x.id}`;
+export const laidAs = (on: readonly Laid[], x: Pick<Food, 'id'> | Pick<Fav, 'id' | 'es'>) => on.find((l) => l.k === keyOf(x));
+
+/** Takes a food (`g` of it the first time) or a favourite. What lies there already gets one piece more. */
+export function take(on: Laid[], x: Food | Fav, g = 0): Laid {
+  const was = laidAs(on, x);
+  if (!was) on.push('es' in x ? { k: keyOf(x), fav: x, n: 1 } : { k: keyOf(x), f: x, g });
+  else if (was.fav) was.n++;
+  else was.g = stepAmount(was.f, was.g, 1);
+  return was ?? on[on.length - 1];
+}
+/** One piece less. The last one takes it off the thali, and then this is true. */
+export function less(on: Laid[], k: string): boolean {
+  const l = on.find((x) => x.k === k);
+  if (!l) return false;
+  if (l.fav) {
+    if (l.n > 1) return l.n--, false;
+  } else {
+    const to = stepAmount(l.f, l.g, -1);
+    if (to < l.g) return (l.g = to), false;
+  }
+  return off(on, k);
+}
+export function off(on: Laid[], k: string): boolean {
+  const i = on.findIndex((x) => x.k === k);
+  if (i >= 0) on.splice(i, 1);
+  return i >= 0;
+}
+/** Sets how much of a food lies there, as its amount screen does. */
+export function lay(on: Laid[], f: Food, g: number) {
+  const was = laidAs(on, f);
+  if (was?.f) Object.assign(was, { f, g });
+  else on.push({ k: keyOf(f), f, g });
+}
+
+export const vecOf = (l: Laid): NVec => (l.fav ? scale(totals(l.fav.es as Entry[]), l.n) : forGrams(l.f, l.g));
+/** Whole calories of each, so that what the button says is what the rows under it add up to. */
+export const kcalOf = (on: readonly Laid[]) => on.reduce((a, l) => a + Math.round(val(vecOf(l), 'kcal')), 0);
+
+/** How much of it that is, in words: "2 chapatis", "80 g". Nothing for a favourite that is had once. */
+export const amountOn = (l: Laid) => (l.fav ? (l.n > 1 ? `${l.n} times` : '') : amountShort(l.f, l.g));
+/** The number on a food that was taken: its pieces, or its grams where it is not counted in pieces. */
+export function numberOn(l: Laid): string {
+  const said = l.fav ? String(l.n) : amountOn(l);
+  return !l.fav && said === grams(l.g) ? said : (/^[\d.,½¼¾]+/.exec(said)?.[0] ?? '1');
+}
+
+/** Puts all of it into the log, in the order it was taken. */
+export function logAll(on: readonly Laid[], date: string, slot: Slot): Entry[] {
+  return on.flatMap((l) => (l.fav ? Array.from({ length: l.n }, () => logFav(l.fav, date, slot)).flat() : [logFood(date, slot, l.f, l.g)]));
+}

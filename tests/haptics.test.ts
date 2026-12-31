@@ -121,7 +121,7 @@ describe('vibration', () => {
     for (const h of ['wkday', 'daytoday', 'foodlog', 'mealopen']) expect(handler(today, h), h).not.toContain('haptic(');
     for (const h of ['nutri', 'nutr', 'nutrback', 'nsrc', 'nkey', 'nrange']) expect(handler(srcOf('views/nutrition.ts'), h), h).not.toContain('haptic(');
     expect(handler(srcOf('views/foodlog.ts'), 'flday')).not.toContain('haptic(');
-    expect(handler(srcOf('views/quick.ts'), 'quickadd')).not.toContain('haptic(');
+    expect(srcOf('views/quick.ts')).not.toContain('haptic('); // the + opens a sheet, and so do the things at its end
   });
   it('ticks on a choice, and buzzes when food is logged and before a delete', () => {
     expect(srcOf('feedback.ts')).toContain("haptic('success')");

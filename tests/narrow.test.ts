@@ -4,7 +4,7 @@ import { chipText } from '../src/foods';
 import { applyTextScale } from '../src/textscale';
 import { headDate } from '../src/views/todaybits';
 import { datesFit } from '../src/trend';
-import { withUnits } from '../src/util';
+import { calories, withUnits } from '../src/util';
 
 /* Android's display size setting makes the page of a phone as narrow as 320 px, and its text size makes letters up to twice
    as big. Seen there: the last digit of the calories left cut in half, "9,88 / 9" steps, "Remov / e", "Groceri / es". */
@@ -65,8 +65,9 @@ describe('a name with something beside it', () => {
     expect(rule('.lhd')).toContain('white-space:nowrap');
     expect(rule('.lhe')).toContain('margin-left:auto');
   });
-  it('the arrow of a food the AI found stays beside its calories', () => {
-    expect(src('views/ai.ts')).toMatch(/<small>kcal<\/small><i class="akch">/);
+  it('the arrow of a food the AI found keeps its place at the end of the row', () => {
+    expect(rule('.akch')).toContain('flex:none');
+    expect(rule('.akch')).toContain('align-self:center');
   });
   it('the number of steps, "Remove" and "Ingredients" are never broken either', () => {
     expect(rule('.stsum>div:first-child>b')).toContain('white-space:nowrap');
@@ -109,13 +110,15 @@ describe('a section label with a note beside it', () => {
 });
 
 describe('a food in the search and quick lists', () => {
-  it('has its calories under the name at the two largest text sizes ("Chapati/Roti" broke before its last letters)', () => {
-    expect(rule('.hugetext .rq .ri')).toContain('grid-template-columns:minmax(0,1fr)');
-    for (const d of ['grid-row:auto', 'grid-column:1', 'text-align:left']) expect(rule('.hugetext .rq .ri .num'), d).toContain(d);
-    // the unit stands beside its number, as in the food log: "82" over "kcal" was the only place that drew it so
+  it('has its calories under the name at every text size ("Chapati/Roti" broke before its last letters)', () => {
+    expect(rule('.rq .ri')).toContain('grid-template-columns:minmax(0,1fr)');
+    for (const d of ['grid-row:auto', 'grid-column:1', 'text-align:left']) expect(rule('.rq .ri .dots'), d).toContain(d);
+    // the number and its unit never part, and in the food log they stand beside each other: "82" over "kcal" was the only place that drew it so
+    expect(src('views/food.ts')).toContain("calories(val(v, 'kcal'), '&nbsp;')");
+    expect(calories(145, '&nbsp;')).toBe('145&nbsp;calories');
     expect(rule('.ri .num small')).not.toContain('display:block');
     expect(rule('.ri .num')).toContain('white-space:nowrap');
-    for (const f of ['food', 'foodlog']) expect(src(`views/${f}.ts`)).toContain("'kcal'))}<small>&nbsp;kcal</small></span>");
+    expect(src('views/foodlog.ts')).toContain("'kcal'))}<small>&nbsp;kcal</small></span>");
     expect(src('views/food.ts')).not.toContain('style="display:block');
   });
 });
@@ -161,16 +164,15 @@ describe('two boxes beside each other', () => {
 
 
 describe('the button that adds what the AI found', () => {
-  it('keeps "1,613 kcal" whole, on a line of its own if it must', () => {
-    expect(rule('.akadd')).toContain('flex-wrap:wrap');
-    expect(rule('.akadd .num')).toContain('white-space:nowrap');
+  it('has where it goes on a line of its own, under "Add 1,613 calories"', () => {
+    expect(rule('.fput .btn small')).toContain('display:block');
+    expect(src('views/ai.ts')).toContain('<small>to ${esc(whereLabel(A.slot, dayOf(), today()))}</small></span>`');
   });
 });
 
 describe('the numbers of a food', () => {
   it('are written as in Edit food: "2,52 / 5" stood in a box of its own on a 360 px phone', () => {
-    expect(src('views/food.ts')).toContain('<div class="card aitot ftot">');
-    expect(src('views/food.ts')).toContain('factLine(macroFacts(v))');
+    for (const f of ['food', 'edit', 'dish']) expect(src(`views/${f}.ts`), f).toMatch(/<small> kcal<\/small><\/p>\s*<p class="akmacl num">\$\{(?:noAmount \? '[^']+' : )?factLine\(macroFacts\((?:d\.)?v\)\)\}<\/p>`/);
     expect(css).not.toMatch(/\.nutri\b/);
   });
 });
@@ -336,7 +338,7 @@ describe('a number and its unit', () => {
   });
   it('also in the lines a day is full of', () => {
     // "about 1,470 calories and 92 / g protein left"
-    for (const [file, line] of [['menudish', 'export const dishFacts'], ['saved', 'const facts'], ['settings', 'calories and ${t.protein}'], ['food', 'data-act="fpick" data-k="${i}"']]) {
+    for (const [file, line] of [['menudish', 'export const dishFacts'], ['saved', 'const facts'], ['settings', 'calories and ${t.protein}']]) {
       const l = src(`views/${file}.ts`).split('\n').find((x) => x.includes(line))!;
       expect(l, line).toMatch(/&nbsp;g(?: |&nbsp;)protein/);
       expect(l, line).not.toMatch(/\} g protein/);
@@ -359,7 +361,8 @@ describe('a number and its unit', () => {
     // The buttons of a food's amounts, in both sheets.
     for (const f of ['food', 'edit']) expect(src(`views/${f}.ts`), f).toContain('${chipText(l, g)}</button>');
     expect(chipText('1 large mug (250 ml)', 250)).toBe('1 large mug (250\u00a0ml) <small>250 g</small>');
-    expect(src('views/food.ts')).toMatch(/const plusAmount = \(f: Food\) => withUnits\(/);
+    // "1 glass, 200 / ml", in a row and under a tile
+    expect(src('views/food.ts')).toContain('esc(withUnits(amountShort(f!,');
     expect(src('views/progress.ts').match(/\(\$\{p\.(start|goal)Kg\}&nbsp;kg\)/g)).toHaveLength(2);
   });
   it('and nothing else is joined', () => {

@@ -99,8 +99,8 @@ describe('finding the way', () => {
 
 describe('a walk or a sport', () => {
   it('has one name, whatever opens it', async () => {
-    const { QUICK } = await import('../src/views/quick');
-    expect(QUICK.map((x) => x.name)).toContain('Log a walk or sport');
+    const { extras } = await import('../src/views/quick');
+    expect(extras()).toContain('<b>Log a walk or sport</b>');
     tap('actopen', T);
     expect(page.html()).toContain('Log a walk or sport');
     keep(walk('w', T));

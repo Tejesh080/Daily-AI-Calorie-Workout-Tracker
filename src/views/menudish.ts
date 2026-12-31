@@ -10,7 +10,7 @@ import { flashLater } from '../motion';
 import { haptic } from '../native';
 import { META, val } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { addDays, dayWord, esc, fmt, plusSvg, tickSvg, today } from '../util';
+import { addDays, dayWord, esc, fmt, minusSvg, plusSvg, tickSvg, today } from '../util';
 import { picOf } from './dishpic';
 import { nutriKv, showFood, startLog } from './food';
 import { checkSvg, slotNow } from './today';
@@ -97,7 +97,7 @@ const foodsOf = (d: MenuDish) =>
 /** How much of it, in grams. */
 function howMuch(d: MenuDish) {
   const by = (k: string, label: string, sign: string) => `<button type="button" data-act="dserv" data-k="${k}" aria-label="${label}">${sign}</button>`;
-  return `<div class="damt"><label for="dg">Amount (g)</label><div class="estep">${by('-1', 'Less', '−')}<input id="dg" type="number" inputmode="decimal" min="1" step="any" value="${D.n == null ? '' : dishGrams(d)}">${by('1', 'More', '+')}</div></div>`;
+  return `<div class="damt"><label for="dg">Amount (g)</label><div class="estep">${by('-1', 'Less', minusSvg)}<input id="dg" type="number" inputmode="decimal" min="1" step="any" value="${D.n == null ? '' : dishGrams(d)}">${by('1', 'More', plusSvg)}</div></div>`;
 }
 /** The dish as much of it as is on screen; with the box empty, the amount it is made for. */
 const onScreen = (one: MenuDish) => serve(one, D.n ?? 1);

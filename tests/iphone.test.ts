@@ -11,13 +11,11 @@ let app: typeof import('../src/app');
 let native: typeof import('../src/native');
 let settings: typeof import('../src/views/settings');
 let food: typeof import('../src/views/food');
-let quick: typeof import('../src/views/quick');
 beforeAll(async () => {
   app = await import('../src/app');
   native = await import('../src/native');
   settings = await import('../src/views/settings');
   food = await import('../src/views/food');
-  quick = await import('../src/views/quick');
 });
 
 /** What a browser says about itself. Only browsers on an iPhone or iPad have `standalone`: true from the Home Screen. */
@@ -264,13 +262,13 @@ describe('only what this phone can do', () => {
   });
   it('says "Type barcode" where no camera can read one', () => {
     on(iphone); // without mediaDevices; with a camera it scans with a reader of ours (ownscanner.test.ts)
-    expect(quick.quickSheet().body).toContain('Type barcode');
-    expect(quick.quickSheet().body).not.toContain('Scan barcode');
     food.setQuery('');
+    expect(food.foodSheet().body).toContain('>Type barcode</button>');
+    expect(food.foodSheet().body).not.toContain('Scan barcode');
     expect(food.foodSheet().body).toContain('aria-label="Type barcode"');
     vi.stubGlobal('window', Object.assign(window, { BarcodeDetector: class {} }));
     on({ ...android, mediaDevices: { getUserMedia() {} } });
-    expect(quick.quickSheet().body).toContain('Scan barcode');
+    expect(food.foodSheet().body).toContain('>Scan barcode</button>');
     expect(food.foodSheet().body).toContain('aria-label="Scan barcode"');
   });
 });

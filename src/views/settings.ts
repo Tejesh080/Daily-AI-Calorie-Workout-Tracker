@@ -22,7 +22,7 @@ import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, today, withUnits,
 import { APP_NAME } from '../brand';
 import { statBlock, statGrid } from './statblock';
 import { goSvg } from './menudish';
-import { pill, refuse, wrongBox } from '../feedback';
+import { refuse, waiting, wrongBox } from '../feedback';
 import { cookiesCome } from './homecard';
 import { followMove, inProgress, planForMove } from '../logic';
 import { healthHere, healthLine, healthPage } from './healthconnect';
@@ -373,7 +373,7 @@ const G =
 const helloBox = () =>
   `<div class="stack12 wzhello">${
     hello.wait
-      ? `<div role="status">${pill(hello.wait)}</div>`
+      ? `<div role="status">${waiting(hello.wait)}</div>`
       : `${hello.why ? `<p class="warn" role="alert">${esc(hello.why)}</p>` : ''}<button type="button" class="btn wide gbtn" data-act="signin">${G}Continue with Google</button>
    <p class="note">Your account keeps a copy of what you write down, and turns on AI logging.</p>`
   }</div>`;
@@ -485,7 +485,7 @@ export async function backFromGoogle(note: Parameters<typeof import('../sync/acc
 function carryOn() {
   const t = takeThen();
   if (!t || !S.profile || sheet) return;
-  if (t.slot) void openAi('describe', t.slot, t.date);
+  if (t.slot) void openAi('describe', t.slot, t.date, t.text);
 }
 /** The app on an iPhone's Home Screen opens for the first time, and Safari left it the sign-in (src/sync/handover.ts). */
 export async function fromSafari(code: string) {

@@ -17,14 +17,22 @@ const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 // ---------- food goes into the tube ----------
-/** What was tapped last: the food's picture, or where the finger was. */
-let from: { src: string; at: DOMRect; t: number } | null = null;
+/** Foods that fly one behind the other: more than these, and the last would come after the numbers. */
+const MOST_FLY = 5,
+  APART = 60;
+/** What was tapped last: the food's picture, or where the finger was. For the button under a thali, every food that lies on it. */
+let from: { foods: { src: string; at: DOMRect }[]; t: number } | null = null;
 export function noteFood(el: Element | null | undefined) {
   if (!el || reduced() || typeof el.getBoundingClientRect !== 'function') return;
-  const near = el.querySelector?.('img') ?? el.closest?.('li,.xcard,.fadded,.mfood')?.querySelector('img') ?? el.closest?.('.sheet-p')?.querySelector('.sheet-b img');
-  const seen = near && near.getBoundingClientRect();
-  const pic = seen && seen.width > 0 && seen.bottom > 0 && seen.top < innerHeight ? near : null;
-  from = { src: pic?.currentSrc || pic?.src || '', at: (pic ?? el).getBoundingClientRect(), t: performance.now() };
+  const page = el.closest?.('.sheet-p'),
+    laid = page && el.closest('.sheet-f') ? [...page.querySelectorAll<HTMLImageElement>('.laid:not(.off) img')] : [];
+  const near = el.querySelector?.('img') ?? el.closest?.('li,.xcard,.mfood')?.querySelector('img') ?? page?.querySelector<HTMLImageElement>('.sheet-b img:not(.thp)');
+  const seen = (img: HTMLImageElement) => {
+    const at = img.getBoundingClientRect();
+    return at.width > 0 && at.bottom > 0 && at.top < innerHeight ? [{ src: img.currentSrc || img.src || '', at }] : [];
+  };
+  const foods = (laid.length ? laid : near ? [near] : []).flatMap(seen).slice(-MOST_FLY);
+  from = { foods: foods.length ? foods : [{ src: '', at: el.getBoundingClientRect() }], t: performance.now() };
 }
 /** Something round goes out from where the food landed. */
 function ripple(at: { x: number; y: number }, r: number, color: string) {
@@ -38,54 +46,74 @@ function ripple(at: { x: number; y: number }, r: number, color: string) {
 /** What takes the food gives a little under it. */
 const gulp = (el: HTMLElement, by = 1.09) => void el.animate([{ transform: 'none' }, { transform: `scale(${by})`, offset: 0.3 }, { transform: 'scale(.985)', offset: 0.65 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
 
+/** The way from `a` to `b` in an arc towards `c`, as places seen from `a`. */
+function arc(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }) {
+  return Array.from({ length: 13 }, (_, i) => {
+    const t = i / 12, u = 1 - t; // prettier-ignore
+    return { t, x: u * u * a.x + 2 * u * t * c.x + t * t * b.x - a.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y - a.y };
+  });
+}
+/** One more of a food that lies on the thali already. */
+export const gulpAt = (el: Element | null | undefined) => void (can(el) && gulp(el, 1.12));
+/** A food that was taken goes from the picture it was tapped on, over in an arc, to its place on the thali, which it has already (`el`). */
+export function layDown(el: HTMLElement | null, was: DOMRect | undefined) {
+  if (!can(el) || !was?.width) return;
+  const now = el.getBoundingClientRect(),
+    a = mid(was),
+    b = mid(now);
+  if (!now.width || now.bottom < 0 || now.top > innerHeight) return;
+  const own = el.style.transform,
+    k = was.width / now.width;
+  el.classList.add('fly');
+  const go = el.animate(
+    arc(a, b, { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 60 }).map(({ t, x, y }) => ({ transform: `translate(${(a.x + x - b.x).toFixed(1)}px,${(a.y + y - b.y).toFixed(1)}px) ${own} scale(${(k + (1 - k) * t).toFixed(3)})` })),
+    { duration: FLY, easing: 'cubic-bezier(.45,.05,.35,1)' },
+  );
+  go.onfinish = go.oncancel = () => el.classList.remove('fly');
+}
+
 /**
  * Food was logged: its picture flies in an arc to where its calories are counted, and only then the liquid rises and the
  * numbers run (`body.late`). To the end of the liquid while the tube is in sight, to the small one in the header when it has
- * been scrolled away, to the Today tab from any other screen, and to the running total while the log sheet stays open.
+ * been scrolled away, and to the Today tab from any other screen. The foods of a thali go one behind the other.
  */
 export function land() {
   const f = from;
   from = null;
-  if (!f || reduced() || performance.now() - f.t > 1000 || !f.at.width || !can(document.body)) return;
+  if (!f || reduced() || performance.now() - f.t > 1000 || !f.foods[0].at.width || !can(document.body)) return;
   document.body.classList.add('late');
   setTimeout(() => document.body.classList.remove('late'), FLY);
   requestAnimationFrame(() => {
-    const open = q('#sheet .sheet-bg:not(.out) .sheet-p'),
-      total = open && q('#sheet .fadded'),
-      liquid = document.body.dataset.tab === 'today' ? q('#view .hero .tube.thick>i[data-tw]') : null,
+    const liquid = document.body.dataset.tab === 'today' ? q('#view .hero .tube.thick>i[data-tw]') : null,
       small = q('#tpill .mini');
-    if (open && !total) return;
+    if (q('#sheet .sheet-bg:not(.out) .sheet-p')) return;
     const top = q('.top')?.getBoundingClientRect().bottom ?? 0,
       inSight = (el: HTMLElement | null) => !!el && el.getBoundingClientRect().top > top - 20 && el.getBoundingClientRect().bottom < innerHeight - 60;
-    const to = total ?? (inSight(liquid) ? liquid : small && small.style.visibility === 'visible' ? small : q('.tabs a[data-k="today"] svg'));
+    const to = inSight(liquid) ? liquid : small && small.style.visibility === 'visible' ? small : q('.tabs a[data-k="today"] svg');
     if (!can(to)) return;
     const end = to.getBoundingClientRect(),
-      a = mid(f.at),
-      b = total ? { x: end.left + 30, y: end.top + end.height / 2 } : to === liquid ? { x: Math.max(end.left + end.height / 2, end.right - end.height / 2), y: end.top + end.height / 2 } : mid(end),
-      size = f.src ? Math.min(f.at.width, 220) : 18;
-    const el = document.createElement(f.src ? 'img' : 'i');
-    if (f.src) (el as HTMLImageElement).src = f.src;
-    if (f.src) (el as HTMLImageElement).alt = '';
-    el.className = 'fxfood';
-    el.style.cssText = `left:${a.x - size / 2}px;top:${a.y - size / 2}px;width:${size}px;height:${size}px`;
-    document.body.append(el);
-    // Up and over: the way bends to the side of the screen that is further from the line between the two.
-    const c = { x: (a.x + b.x) / 2 + (a.x < innerWidth / 2 ? -1 : 1) * 40, y: Math.min(a.y, b.y) - 70 },
-      small2 = (f.src ? 26 : 10) / size;
-    const steps = Array.from({ length: 13 }, (_, i) => {
-      const t = i / 12, u = 1 - t; // prettier-ignore
-      const x = u * u * a.x + 2 * u * t * c.x + t * t * b.x - a.x,
-        y = u * u * a.y + 2 * u * t * c.y + t * t * b.y - a.y;
-      return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 + (small2 - 1) * t).toFixed(3)})`, borderRadius: `${Math.round(18 + 32 * t)}%`, opacity: i === 12 ? 0.2 : 1 };
+      b = to === liquid ? { x: Math.max(end.left + end.height / 2, end.right - end.height / 2), y: end.top + end.height / 2 } : mid(end);
+    f.foods.forEach(({ src, at }, i) => {
+      const a = mid(at),
+        size = src ? Math.min(at.width, 220) : 18,
+        el = document.createElement(src ? 'img' : 'i');
+      if (src) Object.assign(el, { src, alt: '' });
+      el.className = 'fxfood';
+      el.style.cssText = `left:${a.x - size / 2}px;top:${a.y - size / 2}px;width:${size}px;height:${size}px`;
+      document.body.append(el);
+      // Up and over: the way bends to the side of the screen that is further from the line between the two.
+      const c = { x: (a.x + b.x) / 2 + (a.x < innerWidth / 2 ? -1 : 1) * 40, y: Math.min(a.y, b.y) - 70 },
+        less = (src ? 26 : 10) / size;
+      const steps = arc(a, b, c).map(({ t, x, y }) => ({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 + (less - 1) * t).toFixed(3)})`, borderRadius: `${Math.round(18 + 32 * t)}%`, opacity: t === 1 ? 0.2 : 1 }));
+      const go = el.animate(steps, { duration: FLY, delay: i * APART, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'backwards' });
+      go.onfinish = go.oncancel = () => {
+        el.remove();
+        // The liquid takes it without a sign of its own: it rises.
+        if (!to.isConnected || to === liquid || i) return;
+        gulp(to, 1.16);
+        ripple(mid(to.getBoundingClientRect()), Math.max(18, end.width / 2), 'var(--eaten)');
+      };
     });
-    const go = el.animate(steps, { duration: FLY, easing: 'cubic-bezier(.45,.05,.35,1)' });
-    go.onfinish = go.oncancel = () => {
-      el.remove();
-      // The liquid takes it without a sign of its own: it rises.
-      if (!to.isConnected || to === liquid) return;
-      gulp(to, 1.16);
-      if (!total) ripple(mid(to.getBoundingClientRect()), Math.max(18, end.width / 2), 'var(--eaten)');
-    };
   });
 }
 

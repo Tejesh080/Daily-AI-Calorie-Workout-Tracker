@@ -27,10 +27,10 @@ const screens: Record<string, () => Room> = {
 };
 /** Everything about food is green, the body is teal, training is plum, and what is about the app itself is quiet. */
 const sheets: Partial<Record<Room, string[]>> = {
-  food: ['quick', 'food', 'ai', 'edit', 'dish', 'mealmove', 'mealphoto', 'menudish', 'nutrient', 'nutrition', 'recipe', 'foodlog', 'eats'],
+  food: ['food', 'ai', 'pro', 'edit', 'dish', 'mealmove', 'mealphoto', 'menudish', 'nutrient', 'nutrition', 'recipe', 'foodlog', 'eats'],
   scale: ['water', 'steps', 'weight', 'tape'],
   train: ['exercise', 'activity', 'done', 'exchange', 'pexchange', 'plans', 'prog', 'sess', 'daydone', 'kind', 'make', 'workout', 'liftpick', 'pastw'],
-  quiet: ['importunit', 'reports', 'restore', 'signin', 'signout', 'whose', 'pro', 'home'],
+  quiet: ['importunit', 'reports', 'restore', 'signin', 'signout', 'whose', 'home'],
 };
 Object.assign(roomOf, screens);
 for (const [room, names] of Object.entries(sheets)) for (const n of names) roomOf[n] = () => room;

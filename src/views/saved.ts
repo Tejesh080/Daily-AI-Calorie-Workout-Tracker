@@ -99,7 +99,7 @@ export function savedHtml() {
   const where = `<p class="note where">Log adds to ${SLOT_NAME[slotNow()].toLowerCase()}</p>`;
   const more = shown.length < all.length ? `<button class="ghost wide" data-act="ownall">Show all (${all.length - shown.length} more)</button>` : '';
   // The one list the person made by hand comes first.
-  const favourites = fav.length ? `<section class="xsec"><div class="sec"><h2>Favourites</h2></div>${favs(fav.map((f) => favRow(f, 'favnow', () => `<button class="ghost sm" data-act="favnow" data-k="${esc(f.id)}">Log<span class="sr">: ${esc(f.name)}</span></button><button class="favx on" data-act="favdrop" data-k="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from favourites">${starSvg}</button>`, 0, true)).join(''))}</section>` : '';
+  const favourites = fav.length ? `<section class="xsec"><div class="sec"><h2>Favourites</h2></div>${favs(fav.map((f) => favRow(f, 'favnow', () => `<button class="ghost sm" data-act="favnow" data-k="${esc(f.id)}">Log<span class="sr">: ${esc(f.name)}</span></button><button class="favx on" data-act="favdrop" data-k="${esc(f.id)}" aria-label="Remove ${esc(f.name)} from favourites">${starSvg}</button>`, true)).join(''))}</section>` : '';
   return `${all.length || fav.length ? where : empty}${favourites}${mine.length ? part('Your recipes and meals', add, mine.map(ownRow).join('')) : ''}${dishes.length ? part('Dishes you saved', mine.length ? '' : add, dishes.map(ownRow).join('')) : ''}${more}${usual.length ? part('Your usual meals', '', usual.map(oftenRow).join('')) : ''}`;
 }
 

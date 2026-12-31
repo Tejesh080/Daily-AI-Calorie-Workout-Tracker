@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CROSS_MS, flash, FLY_MS, makeEntry, MAX_MS, picKey, reduced, resetTweens, ROOM_MS, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
-// MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
+// MAX_MS (delays included), only the wait for the AI loops, and reduced motion turns it all off. One moment may
 // take up to CROSS_MS, as the owner asked on 23 December 2026: today goes over its calorie target (.cross).
 const css = readFileSync('src/styles.css', 'utf8');
 
@@ -51,10 +51,9 @@ describe('motion timing', () => {
     for (const d of decls('animation-duration').filter((x) => x.sel.startsWith('.cross '))) for (const t of times(d.v)) expect(start + t, d.sel).toBeLessThanOrEqual(CROSS_MS);
   });
 
-  it('only loops loading indicators', () => {
+  it('only loops the liquid that shows that the AI is reading', () => {
     const loops = decls('animation').filter((d) => /\binfinite\b/.test(d.v));
-    // the shimmers, and the aura and thinking pill while the AI reads a meal (src/glass.ts)
-    for (const d of loops) expect(d.v, d.sel).toMatch(/^(sweep|aura|flow|dots)\b/);
+    expect(loops.map((d) => [d.sel, d.v.split(' ')[0]])).toEqual([['.wait .tube>i', 'flow']]);
   });
 
   it('turns everything off for reduced motion', () => {

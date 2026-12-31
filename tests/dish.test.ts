@@ -237,8 +237,10 @@ describe('Edit meal', () => {
 
   it('shows the whole meal, and gives it another name', () => {
     open();
-    expect(read(page.html())).toContain('Edit meal Lunch, 2:30 pm');
+    expect(read(page.html())).toContain('Edit meal Lunch, today, 2:30 pm');
     expect(read(page.html())).toContain('1,620 kcal 104 g protein, 150 g carbs, 65 g fat');
+    // its foods lie on the thali over the numbers, which is a picture and nothing to tap
+    expect(page.html()).toContain('<div class="thali" id="fthali" aria-hidden="true">');
     expect(page.html()).toMatch(/<input id="dname"[^>]*value="Mixed kebab with rice"/);
     page.type('dname', 'Kebab platter');
     submit('dishsave');
@@ -253,10 +255,10 @@ describe('Edit meal', () => {
     app.S.days[T] = { e: [...late.slice(3), ...late.slice(0, 3)] };
     const id = lunchRow().match(/data-act="dish" data-k="([^"]+)"/)![1];
     open(id);
-    expect(read(page.html())).toContain('Edit meal Lunch, 2:30 pm');
+    expect(read(page.html())).toContain('Edit meal Lunch, today, 2:30 pm');
     app.S.days[T] = { e: copy(named).map((e, i) => (i === 2 ? { ...e, t: at(13, 45) } : e)) };
     open();
-    expect(read(page.html())).toContain('Edit meal Lunch, 1:45 pm');
+    expect(read(page.html())).toContain('Edit meal Lunch, today, 1:45 pm');
   });
 
   it('names a meal from before, which stays open where it was opened', () => {
@@ -285,7 +287,7 @@ describe('Edit meal', () => {
     expect(page.html()).not.toMatch(/[¼½¾]/);
     all('492.5');
     app.renderSheet();
-    expect(read(page.html())).toContain('7 foods, 493 g, today 812 kcal 52 g protein, 75 g carbs, 33 g fat');
+    expect(read(page.html())).toContain('812 kcal 52 g protein, 75 g carbs, 33 g fat');
     expect(app.S.days[T].e[0].g).toBe(300);
     submit('dishsave');
     expect(app.S.days[T].e.map((e) => e.g)).toEqual([150, 70, 65, 65, 60, 40, 42.5]);

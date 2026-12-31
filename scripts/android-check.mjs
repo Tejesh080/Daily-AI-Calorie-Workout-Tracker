@@ -680,13 +680,7 @@ async function progressParts(name) {
 async function overTheTarget(name) {
   await go('today');
   await page.click('[data-act=quickadd]');
-  await sleep(700);
-  await page.click('[data-act=qsearch]');
   await sleep(1000);
-  await hideKeyboard();
-  // At large text the other ways to add are folded into one button, "More ways to add".
-  const fold = page.locator('#sheet .tmore > summary');
-  if (await fold.count()) await fold.click();
   await page.click('#sheet [data-act=fmode][data-k=quick] >> nth=0');
   await sleep(700);
   await page.fill('form[data-form=quick] input[name=name]', 'Wedding buffet');
@@ -791,13 +785,20 @@ await step('food search', async () => {
   await shot('light-after-back-from-sheet');
 });
 
-// ---------- 3. Quick add and weight sheet ----------
-await step('quick add', async () => {
+// ---------- 3. The + and the weight sheet ----------
+await step('the + opens the log sheet', async () => {
   await go('today');
   await tap('[data-act=quickadd]');
-  await shot('light-quickadd');
+  await shot('light-add');
+  // A food on the thali is not logged yet: Back asks first, and leaves with a second tap.
+  await page.click('#sheet .fcell .fmain >> nth=0');
+  await sleep(900);
+  await shot('light-add-taken');
   await back();
-  await shot('light-quickadd-back');
+  await shot('light-add-leave');
+  await page.click('#sheet [data-act=ediscard]');
+  await sleep(600);
+  if (await page.locator('#sheet .sheet-p').count()) throw new Error('the log sheet is still open after Leave');
 });
 await step('weigh-in on Today', async () => {
   await go('today');
@@ -918,15 +919,10 @@ await step('another day and the food log', async () => {
 await step('log sheet day chips, date picker and calorie card', async () => {
   await go('today');
   await page.click('[data-act=quickadd]');
-  await sleep(700);
-  await page.click('[data-act=qsearch]');
   await sleep(1200);
-  await hideKeyboard();
-  await shot('light-log-sheet-days');
-  // The day and the meal open from the line under the title.
   await tap('#sheet [data-act=fwhen]');
   await sleep(700);
-  await shot('light-log-sheet-day-and-meal');
+  await shot('light-log-sheet-days');
   // "Another day" is a label over an invisible date box: a real tap on it must open Android's own date picker.
   await tap('#sheet .datechip'); // Today has its own Pick a day chip behind the sheet
   await sleep(1500);
@@ -1114,10 +1110,10 @@ await step('the photo of a meal', async () => {
     await sleep(800);
     if ((await lines()) !== had) throw new Error('Undo did not bring the meal back');
     note(`its photo after Undo: ${await seenAs('#view button.mpic img')}`);
-    // The log sheet of a meal begins with the AI, then the favourites.
+    // The log sheet of a meal: the photo for the AI beside the field, and the favourite first among the foods.
     await page.click('.served [data-act=logslot]');
-    await page.waitForSelector('#fai .qask', { timeout: 8000 });
-    if (!(await page.locator('#sheet [data-act=favlog]').count())) throw new Error('The favourite is not in the log sheet');
+    await page.waitForSelector('#sheet [data-act=logsnap]', { timeout: 8000 });
+    if (!(await page.locator('#fres [data-cell^="v:"] [data-act=ftake]').count())) throw new Error('The favourite is not in the log sheet');
     await sleep(700);
     await shot('light-log-sheet-ai');
     await whole('light log sheet with AI');
@@ -1454,7 +1450,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
 await step('narrow sheets', async () => {
   await go('today');
   await openMeal('l');
-  for (const [act, name] of [['quickadd', 'add'], ['logslot', 'search'], ['entry', 'edit-food'], ['nutri', 'nutrients'], ['h2oopen', 'water'], ['stopen', 'steps']]) {
+  for (const [act, name] of [['quickadd', 'add'], ['logslot', 'log-lunch'], ['entry', 'edit-food'], ['nutri', 'nutrients'], ['h2oopen', 'water'], ['stopen', 'steps']]) {
     await page.click(`[data-act=${act}] >> nth=0`);
     await sleep(900);
     await shot(`narrow-${name}`);
@@ -1518,7 +1514,7 @@ await step('bigtext sheets', async () => {
   await openMeal('l');
   await page.click('[data-act=quickadd]');
   await sleep(900);
-  await shot('bigtext-quickadd');
+  await shot('bigtext-add');
   await whole('bigtext add');
   await page.keyboard.press('Escape').catch(() => {});
   await sleep(600);

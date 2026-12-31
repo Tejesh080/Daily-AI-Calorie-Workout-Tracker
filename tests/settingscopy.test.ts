@@ -76,7 +76,7 @@ describe('Pro sheet text', () => {
     // No price, "coming soon" or billing line before Play Billing exists. What turns it on is an account.
     expect(pro).not.toContain('Coming soon');
     expect(pro).not.toContain('Billed through Google Play');
-    expect(pro).toContain('AI logging needs an account, so that everyone gets their share.');
+    expect(pro).toContain('AI logging needs an account, so that everyone gets their share');
     expect(pro).not.toContain('Every item shown for you to edit');
   });
 });

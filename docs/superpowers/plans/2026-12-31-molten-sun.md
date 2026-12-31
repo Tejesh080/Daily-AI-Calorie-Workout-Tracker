@@ -6,7 +6,7 @@ Design: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`. Branch `featur
 
 - [x] **1. The foundation.** `src/fonts/text.woff2` (Mona Sans, `scripts/build_fonts.py`), `src/rooms/*.webp` and `src/rooms.css` (`scripts/rooms.mjs`), `src/room.ts` (`toRoom(name)`: which room is shown, one melts into the next), tokens and materials in `src/styles.css` (glass, titanium, plate, liquid), header, bar, buttons, switches, sheets, messages. Tests: `rooms`, `theme`, `type`, `glass`, `oldphones`, `design`.
 - [x] **2. Today.** What is left as the largest thing, the thick meter, three meters, the meals as plates, water, steps and weight as things. The week, the food log, vitamins and minerals, swiping and favourites stay.
-- [ ] **3. Add food.** The thali, the field to type or say it, foods as tiles; search, photo, barcode, label, home recipe; Edit food; the check screen of the AI.
+- [x] **3. Add food.** The thali, the field to type or say it, foods as tiles; search, photo, barcode, label, home recipe; Edit food; the check screen of the AI. Food is taken first and logged with one button (`src/thali.ts`, `src/views/thali.ts`); a person who has logged nothing yet sees everyday foods of the meal (`src/everyday.ts`). Tests: `thali`, `everyday`, `loglayout`, `aisheet`, `glass`.
 - [ ] **4. Meals.** The large dish to look through, its neighbours below, lists, saved meals, an opened dish. Dishes without the marble table.
 - [ ] **5. Train.** The athlete in the room with a shadow, the list of the workout, the wheel for the weight, sets, rest, the page of an exercise, plans, history.
 - [ ] **6. Progress.** One large number and one line of liquid for each part, the week, body size.

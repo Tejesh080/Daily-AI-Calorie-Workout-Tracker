@@ -144,7 +144,7 @@ describe('a drawing for every sport', () => {
     expect(sportIcon('Walk')).toMatch(/^<span class="spi" aria-hidden="true"/);
     // A workout logged in minutes has the dumbbell and the green of a workout, as it is counted; the walk of the + menu is the one of Train.
     for (const n of ['Home workout', 'Strength workout', 'Morning gym']) expect(sportIcon(n), n).toMatch(/^<span class="spi wk" aria-hidden="true" data-i="(home|sets)"/);
-    expect(quick.QUICK.find((x) => x.act === 'qactivity')).toMatchObject({ icon: sportIcon('Walk'), c: 'water' });
+    expect(quick.extras()).toContain(`data-act="qactivity">${sportIcon('Walk')}<b>`);
     expect(facts({ sets: '4 sets' })).toMatch(/<svg[^>]*aria-hidden="true"/);
     const licence = readFileSync('public/licences.html', 'utf8');
     expect(licence).toContain('Phosphor Icons');

@@ -56,13 +56,15 @@ async function correct(words: string) {
 const all = (re: RegExp, html = page.html()) => [...html.matchAll(re)].map((m) => m[1]);
 /** The names on the check screen: in the list, or in the box of a food by itself. */
 const names = () => [...all(/id="akb\d+">([^<]*)</g), ...(openRows().length ? [] : all(/data-ai="name"[^>]*>([^<]*)<\/textarea>/g))];
-const amounts = () => all(/id="aic\d+">(.*?)<\/small>/g).map((t) => t.replace(/&nbsp;/g, ' '));
+const amounts = () => all(/id="aic\d+">(.*?)<\/span>/g).map((t) => t.replace(/&nbsp;/g, ' '));
+/** What is said about a food beside its amount: that its numbers are being looked up, or that the AI was not sure. */
+const doubts = () => all(/id="aiu\d+">(.*?)<\/(?:span|small)>/g);
 const kcals = () => all(/id="aik\d+">([\d,]+)</g);
 /** The name of the whole meal as it stands in its box. */
 const mealTitle = () => page.html().match(/id="aititle"[^>]*>([^<]*)<\/textarea>/)?.[1];
 /** What the foods of the day were logged as part of. */
 const dishes = () => Object.values(app.S.days).flatMap((d) => d.e.map((e) => e.dish?.n));
-const title = () => page.html().match(/id="sheet-t">([^<]*)</)?.[1];
+const title = () => page.html().match(/id="sheet-t"[^>]*>([^<]*)</)?.[1];
 const openRows = () => all(/data-act="aiopen" data-k="(\d+)" aria-expanded="true"/g);
 const logged = () => Object.values(app.S.days).flatMap((d) => d.e.map((e) => e.name));
 const OFFLINE = "You're offline. Search works without a connection.";
@@ -119,7 +121,6 @@ describe('with the food database read', () => {
       expect(amounts()).toEqual(['3 rotis, 120 g', '250 g']);
       expect(page.byId('aifix')!.value).toBe('It was 2 rotis, not 3');
       expect(page.message()).toContain('offline');
-      expect(document.documentElement.classList.contains('thinking')).toBe(false);
       act('aisave');
       expect(logged()).toEqual(['Roti', 'Dal tadka']);
     });
@@ -310,7 +311,6 @@ describe('with the food database read', () => {
       photo.open();
       await settle();
       expect(sent).toEqual([]);
-      expect(document.documentElement.classList.contains('thinking')).toBe(false);
     });
 
     it('does not close the food opened meanwhile, or what is typed for it', async () => {
@@ -410,16 +410,19 @@ describe('with the food database read', () => {
       expect(names()[1]).toBe('Birthday tiramisu');
     });
 
-    it('stops glowing when the person goes to the food search instead', async () => {
-      await two(() => new Promise(() => {}));
+    it('is left behind when the person goes to the food search instead', async () => {
+      const reply = gate<AiResult>();
+      await two(() => reply.p);
       act('aiopen', '1');
       pick({ dataset: { ailbl: '1' } });
       await settle();
-      const glow = () => document.documentElement.classList.contains('thinking');
-      expect(glow()).toBe(true);
+      expect(page.html()).toContain('Reading the label');
       act('aisearch');
       expect(app.sheet).toBe('food');
-      expect(glow()).toBe(false);
+      const before = page.draws();
+      reply.open(answer([label()]));
+      await settle();
+      expect([app.sheet, page.draws()]).toEqual(['food', before]);
     });
   });
 
@@ -653,8 +656,8 @@ describe('a packaged food looked up online while the meal is checked', () => {
     await start();
     expect(title()).toBe('Check your meal');
     expect(kcals()[1]).toBe('540');
-    expect(amounts()[1]).toContain('Looking up its numbers online…');
-    expect(amounts()[0]).not.toContain('online');
+    expect(doubts()[1]).toBe('Looking up its numbers online…');
+    expect(doubts()[0]).toBe('');
   });
   it('then shows the numbers of the page, with a link to it', async () => {
     await start();

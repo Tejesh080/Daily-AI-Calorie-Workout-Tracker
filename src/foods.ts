@@ -48,15 +48,17 @@ let byId = new Map<number | string, Food>();
 let loading: Promise<Food[]> | null = null;
 
 export const dbReady = () => foods !== null;
-let byName: { of: Food[]; by: Map<string, Food> } | null = null;
-/** The database foods of these names. The table is gone through once: the same list is asked for each time (src/sources.ts). */
+let byName: { of: Food[]; lists: Map<readonly string[], Map<string, Food>> } | null = null;
+/** The database foods of these names. The table is gone through once for each list, and whoever asks brings the same one every time (src/sources.ts, src/everyday.ts). */
 export function namedFoods(names: readonly string[]): Map<string, Food> {
   if (!foods) return new Map();
-  if (byName?.of !== foods) {
+  if (byName?.of !== foods) byName = { of: foods, lists: new Map() };
+  let by = byName.lists.get(names);
+  if (!by) {
     const want = new Set(names);
-    byName = { of: foods, by: new Map(foods.filter((f) => want.has(f.name)).map((f) => [f.name, f])) };
+    byName.lists.set(names, (by = new Map(foods.filter((f) => want.has(f.name)).map((f) => [f.name, f]))));
   }
-  return byName.by;
+  return by;
 }
 
 export function loadDB(url = 'foods.json'): Promise<Food[]> {

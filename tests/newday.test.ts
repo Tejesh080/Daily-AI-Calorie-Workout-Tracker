@@ -68,7 +68,8 @@ describe('a sheet left open overnight', () => {
     food.openLog('b');
     at(22, 7);
     app.dayChanged(MON);
-    expect(page.html()).toMatch(/<p>Today\. <button class="link" data-act="fwhen"/);
+    expect(food.logSheetDay()).toBe(TUE);
+    expect(page.html()).not.toContain('aria-label="Day"'); // the days are in sight only where the food goes to another one
     expect(food.foodSheet().title).toBe('Log breakfast');
   });
   it('keeps a day picked on purpose', () => {
@@ -87,7 +88,8 @@ describe('a sheet in use as midnight passes', () => {
     food.openLog('d');
     at(22, 0, 1);
     app.dayChanged(MON);
-    expect(page.html()).toMatch(/<p>Yesterday\. <button class="link" data-act="fwhen"/);
+    expect(food.logSheetDay()).toBe(MON);
+    expect(page.html()).toContain(`data-k="${MON}" aria-pressed="true">Yesterday</button>`);
     app.closeSheet();
     weight.openWeight(MON);
     form('wsheet', { kg: '84.2' });

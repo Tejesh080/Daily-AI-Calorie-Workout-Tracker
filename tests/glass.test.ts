@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aura, dropStretch } from '../src/glass';
+import { describe, expect, it } from 'vitest';
+import { waiting } from '../src/feedback';
+import { dropStretch } from '../src/glass';
 
-// The glass that glides over to the tab that is chosen, and the glow round the screen while the AI reads a meal.
+// The glass that glides over to the tab that is chosen, and the tube of liquid while the AI reads a meal.
 
 const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -23,70 +24,14 @@ describe('the drop over the chosen tab', () => {
   });
 });
 
+// Approved on 31 December 2026 in place of the colours of a rainbow round the screen and a dark pill: a tube of glass whose liquid runs to and fro.
 describe('while the AI reads a meal', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  function fakeRoot() {
-    const cls = new Set<string>();
-    vi.stubGlobal('document', { documentElement: { classList: { toggle: (c: string, on: boolean) => (on ? cls.add(c) : cls.delete(c)) } }, addEventListener: () => {} });
-    return cls;
-  }
-  it('lights the edges of the screen, and puts them out again', () => {
-    const cls = fakeRoot();
-    aura(true);
-    expect(cls.has('thinking')).toBe(true);
-    aura(false);
-    expect(cls.has('thinking')).toBe(false);
+  it('says what is being read over a tube whose liquid runs to and fro, and the tube is silent', () => {
+    expect(waiting('Reading your meal')).toMatch(/^<div class="wait"><span class="tube" aria-hidden="true"><i class="eat"><\/i><\/span><p>Reading your meal<\/p><\/div>$/);
+    expect(css).toContain('@keyframes flow{');
+    expect(css.match(/[^{}]*\{[^{}]*animation:flow [^{}]*infinite[^{}]*\}/g)).toHaveLength(1);
   });
-  it('puts the glow out as soon as the answer is on screen', async () => {
-    const cls = fakeRoot();
-    cls.add('thinking');
-    const { setState } = await import('../src/app');
-    const { defaultState } = await import('../src/state');
-    setState(defaultState());
-    const v = await import('../src/views/ai');
-    const { aiRow } = await import('../src/ai');
-    v.showReview([aiRow({ name: 'Roti', search: 'roti', portion: '2 rotis', grams: 80, kcal: 240, protein: 7, carbs: 40, fat: 6, confidence: 'high' }, [])]);
-    v.aiSheet();
-    expect(cls.has('thinking')).toBe(false);
-  });
-  it('glows while a meal or a label is being read, and goes out when the sheet closes', () => {
-    const src = readFileSync('src/views/ai.ts', 'utf8');
-    expect(src).toContain("aura(A.mode === 'thinking' || A.reading >= 0);");
-    expect(src).toMatch(/sheetClosers\.push\(\(\) => \{\s*run\+\+;\s*aura\(false\);/);
-    // the words are in the pill, the moving dots are not read out
-    expect(src).toContain("${pill('Reading your meal')}");
-    expect(src).toContain("pill('Reading the label', 'sm')");
-    expect(readFileSync('src/feedback.ts', 'utf8')).toContain('<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>');
-  });
-  it('draws the glow over everything but messages, never takes a tap, and turns only while it shows', () => {
-    const html = readFileSync('index.html', 'utf8');
-    expect(html).toContain('<div class="aura" aria-hidden="true"></div>');
-    const rule = css.match(/\n\.aura\{([^}]*)\}/)![1];
-    expect(rule).toContain('pointer-events:none');
-    expect(rule).toContain('z-index:70'); // over the sheet (60), under messages (80)
-    expect(rule).toContain('visibility:hidden');
-    // one layer the size of the screen whose colours turn in place, not a large square spinning behind a mask, so a
-    // cheap phone does not hold a huge texture while it waits
-    // With an angle to fall back on: a browser without @property (before Chrome 85) has none half of the time, and the light blinked.
-    expect(rule).toMatch(/background:conic-gradient\(from var\(--aura,0deg\),/);
-    expect(rule).toMatch(/animation:aura [^;]*infinite;animation-play-state:paused/);
-    expect(css).toContain("@property --aura{syntax:'<angle>';inherits:false;initial-value:0deg}");
-    expect(css).toMatch(/\.thinking \.aura\{[^}]*animation-play-state:running\}/);
-    expect(css).not.toMatch(/\.aura::before/);
-  });
-  it('has its three dots on the line of the words, right after the last one: they hung 8 px under it', () => {
-    expect(readFileSync('src/feedback.ts', 'utf8')).toMatch(/<span class="tdots">\$\{words\.slice\(at\)\}<i aria-hidden="true"><\/i>/);
-    const dot = css.match(/\n\.tpill i\{([^}]*)\}/)![1];
-    expect(dot).toContain('display:inline-block');
-    expect(dot).not.toMatch(/align-self|margin-bottom/);
-    expect(css).toContain('.tdots{white-space:nowrap}');
-  });
-  it('keeps the pill dark glass in both modes, so its words keep their contrast over the colours', () => {
-    const rule = css.match(/\n\.tpill\{([^}]*)\}/)![1];
-    expect(rule).toContain('color-scheme:dark');
-    expect(rule).toContain('background:#0B0C0D');
-    expect(rule).toContain('color:#F4F4F1');
-    // the colours flow only through the lower part, under the words
-    expect(css).toMatch(/\.tpill::before\{[^}]*mask:linear-gradient\(180deg,transparent 52%,#000 92%\)/);
+  it('has no light round the screen, no pill and no colours of a rainbow any more', () => {
+    for (const f of ['index.html', 'src/styles.css', 'src/glass.ts', 'src/feedback.ts', 'src/views/ai.ts']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/aura|class="tpill|\.tpill|\.thinking|conic-gradient/);
   });
 });
