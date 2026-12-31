@@ -269,7 +269,8 @@ p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
    em lengths: Android's text size setting scales glyphs but not em, which made digits spill out of em-sized windows.
    A flex box, because an inline-block that hides something stands on its bottom edge: in Safari, and in Chrome 104, the
    point of "82.3" and the kg hung below the digits. */
-.dcol{position:relative;display:inline-flex;overflow:hidden;overflow:clip;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%)}
+.dcol{position:relative;display:inline-flex;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%)}
+@supports (overflow:clip){.dcol{overflow:clip}}
 .dcol::before{content:attr(data-d);visibility:hidden}
 .dstack{position:absolute;inset:0 0 auto;display:flex;flex-direction:column;transition:transform 280ms var(--roll)}
 .dstack span{display:block;text-align:center}

@@ -43,6 +43,11 @@ describe('a phone whose browser part was never updated', () => {
     expect(all.filter((r) => r.decls.some(([p, v]) => p === 'inset' && v.includes('var('))).map((r) => r.sel)).toEqual([]);
   });
 
+  it('hides the other digits of a number before Chrome 90 and Safari 16, which brought overflow:clip: of two values in one rule the build keeps the newer only', () => {
+    expect(value('.dcol', 'overflow')).toEqual(['hidden']);
+    expect(value('.dcol', 'overflow', '@supports (overflow:clip)')).toEqual(['clip']);
+  });
+
   it('puts a size those browsers do not know behind a question whether they do', () => {
     const bare = all.filter((r) => !r.at.some((a) => a.startsWith('@supports ('))).flatMap((r) => r.decls.filter(([, v]) => /\d(?:[dsl]v[hwib]|[dsl]vmin|[dsl]vmax|cq[hwib]|cqmin|cqmax)\b/.test(v)).map(([p, v]) => `${r.sel} {${p}:${v}}`));
     expect(bare).toEqual([]);
