@@ -213,10 +213,15 @@ describe('the words on the log sheet', () => {
 // "Cooked bean sprouts" read "Cooked bean…" at 320 px (31 December 2026): a tile is 91 px wide there, and the name had 79 of them.
 describe('the name on a tile', () => {
   const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
-  it('has all but 3 px of the tile on each side, in the smallest type, on two lines', () => {
-    expect(css.match(/\n\.fmain\{[^}]*\}/)![0]).toContain('padding:9px 3px 11px');
-    const name = css.match(/\n\.fmain b\{[^}]*\}/)![0];
-    expect(name).toContain('font-size:var(--fs-label)');
-    expect(name).toContain('-webkit-line-clamp:2');
+  it('is a little smaller when it is long, and keeps off the rim, 4 px wide, of a food that was taken', async () => {
+    const { tile } = await import('../src/views/thali'),
+      names = (n: string) => tile({ id: 'u-x', name: n, src: 'u', v: NKEYS.map(() => 1), portions: [] } as never, n, undefined).match(/<b(?: [^>]*)?>/)![0];
+    expect(['Roti', 'Dal tadka', 'Paneer bhurji'].map(names)).toEqual(['<b>', '<b>', '<b>']);
+    expect(['Cooked bean sprouts', 'Strawberries', 'Cauliflower'].map(names)).toEqual(Array(3).fill('<b class="longn">'));
+    expect(css).toContain('.fmain .longn{font-size:var(--fs-label);letter-spacing:-.03em}');
+    expect(+css.match(/\n\.fmain\{[^}]*padding:9px (\d+)px 11px/)![1]).toBeGreaterThan(4);
+  });
+  it('has wider tiles on a narrow phone', () => {
+    expect(css).toContain('@media(max-width:359px){.fgrid{gap:5px}}');
   });
 });

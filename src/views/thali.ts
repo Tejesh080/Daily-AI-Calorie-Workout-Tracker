@@ -44,10 +44,13 @@ const numberLabel = (x: Thing, l: Laid) => (l.fav ? `${numberOn(l)}: ${fullName(
 /** How many of it, large; an amount in grams is longer and smaller. */
 const numberHtml = (l: Laid) => (/^\d+$/.test(numberOn(l)) ? numberOn(l) : `<small>${numberOn(l)}</small>`);
 
+/** Too long for a tile in the size the others have: many letters, or one long word. */
+const isLong = (name: string) => name.length > 16 || /\S{10}/.test(name);
+
 export function tile(x: Thing, name: string, l: Laid | undefined, star = false): string {
   const k = esc(keyOf(x)),
     pic = face(x);
-  return `<div class="fcell${l ? ' has' : ''}${pic ? '' : ' nopic'}" data-cell="${k}"><button class="fmain" data-act="ftake" data-k="${k}" data-f="${k}" aria-label="${esc(tileLabel(x, l))}">${pic ? `<span class="fface">${pic}</span>` : ''}<b>${esc(name)}</b></button>${star ? `<i class="fstar" aria-hidden="true">${starSvg}</i>` : ''}<button class="fless" data-act="fless" data-k="${k}" aria-label="Less ${esc(fullName(x))}">${minusSvg}</button><button class="fnum num" data-act="famount" data-k="${k}"${l ? ` aria-label="${esc(numberLabel(x, l))}"` : ''}>${l ? numberHtml(l) : ''}</button></div>`;
+  return `<div class="fcell${l ? ' has' : ''}${pic ? '' : ' nopic'}" data-cell="${k}"><button class="fmain" data-act="ftake" data-k="${k}" data-f="${k}" aria-label="${esc(tileLabel(x, l))}">${pic ? `<span class="fface">${pic}</span>` : ''}<b${isLong(name) ? ' class="longn"' : ''}>${esc(name)}</b></button>${star ? `<i class="fstar" aria-hidden="true">${starSvg}</i>` : ''}<button class="fless" data-act="fless" data-k="${k}" aria-label="Less ${esc(fullName(x))}">${minusSvg}</button><button class="fnum num" data-act="famount" data-k="${k}"${l ? ` aria-label="${esc(numberLabel(x, l))}"` : ''}>${l ? numberHtml(l) : ''}</button></div>`;
 }
 /** Brings a tile up to date where it stands. */
 export function syncTile(el: Element, x: Thing, l: Laid | undefined) {
