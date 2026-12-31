@@ -74,7 +74,7 @@ describe('one slab for each part', () => {
     expect(src('train').match(/class="card hero (?:nextup|sprog|fslab|walkc)"/g)).toHaveLength(4); // someone who walks has the days walked, and an open workout that was put aside its way back
     // The week and the charts stand on the wall itself (Molten Sun, 31 December 2026).
     for (const f of ['checkin', 'progress']) expect(src(f)).toContain('<section class="pgs');
-    for (const f of ['water', 'steps']) expect(src(f)).toMatch(/class="card hero stsum(?: wsum)?"/);
+    for (const f of ['water', 'steps']) expect(src(f)).toMatch(/class="card hero stsum(?: wsum)?(?: stnow)?"/);
     expect(src('settings')).toContain('class="hero tslab"');
   });
   it('holds the water in a glass, full at the goal, in place of a tint behind the words (27 December 2026)', async () => {

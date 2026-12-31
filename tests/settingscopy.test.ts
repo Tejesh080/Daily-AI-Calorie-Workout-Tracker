@@ -86,7 +86,7 @@ describe('welcome and the privacy pages', () => {
     // settings.ts needs a page to load, so this reads its source like the tests above.
     expect(read('src/views/welcome.ts').match(/Your calorie target depends on it/g)).toHaveLength(1);
     expect(settings).not.toContain('Your calorie target depends on it');
-    expect(settings).toContain('return sexSeg() + bodyFields(p, ');
+    expect(settings).toContain('return group(sexSeg() + bodyFields(p, ');
   });
   it('names the export button as it reads in the app', () => {
     for (const f of ['docs/PRIVACY.md', 'public/privacy.html', 'docs/RELEASE_CHECKLIST.md']) {

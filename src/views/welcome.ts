@@ -79,12 +79,12 @@ export function drawBack() {
 /** A bowl of dal, a roti and a cup of chai, with the calories the app has for them (tests/welcome.test.ts looks them up). */
 export const TABLE = [['khatti-dal', 'Dal', 126], ['roti', 'Roti', 73], ['chai', 'Chai', 55]] as const; // prettier-ignore
 const LAID = sum(TABLE, (x) => x[2]);
-const table = () => `<p class="hnum num wsum"><span class="big" style="--w:${numEms(String(LAID))}">${LAID}</span><small>calories</small></p>
+const table = () => `<p class="hnum num wkcal"><span class="big" style="--w:${numEms(String(LAID))}">${LAID}</span><small>calories</small></p>
   <div class="wtable">${TABLE.map(([pic, name, kcal]) => `<span class="${pic}"><img src="${esc(smallUrl(pic))}" alt="" draggable="false"><i>${name} <b>${kcal}</b></i></span>`).join('')}</div>`;
 /** The three are laid on the table one after the other, and the calories go up with each. */
 function lay() {
   const all = [...document.querySelectorAll<HTMLElement>('.wtable>span')],
-    big = $('.wsum .big');
+    big = $('.wkcal .big');
   if (!big || reduced() || !all.length || typeof all[0].animate !== 'function') return;
   let so = 0;
   big.textContent = '0';
@@ -289,7 +289,7 @@ const PARTS = [['protein', 'Protein', 'pro', 'dal, curd, paneer', 0.3 / 4], ['ca
 export function targetPage(t: Pick<Targets, 'kcal' | 'protein' | 'carbs' | 'fat'>, diet: Diet): string {
   const day = dayOf(diet, t.kcal),
     kcal = (m: PlanMeal) => Math.round(val(m.v, 'kcal'));
-  return `<p class="hnum num wsum"><span class="big" style="--w:${numEms(fmt(t.kcal))}" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small>calories a day</small></p>
+  return `<p class="hnum num wkcal"><span class="big" style="--w:${numEms(fmt(t.kcal))}" aria-hidden="true">${rollDigits('wk', fmt(t.kcal))}</span><span class="sr">${fmt(t.kcal)}</span><small>calories a day</small></p>
   ${day.length ? `<p class="wpl">A day could be</p><div class="wday" role="img" aria-label="${esc(day.map((m) => `${m.name}, ${kcal(m)} calories`).join('; '))}">${day.map((m) => `<span><img src="${esc(picUrl(splitName(m.name)[0]) ?? '')}" alt="" draggable="false"><b>${kcal(m)}</b></span>`).join('')}</div>` : ''}
   <div class="wparts">${PARTS.map(([k, name, c, from, most]) => `<div>${tube(`wp${c}`, clamp(t[k] / (t.kcal * most), 0.1, 0.94), c)}<span>${name}</span><b>${t[k]}&nbsp;<small>g</small></b><small>${from}</small></div>`).join('')}</div>`;
 }

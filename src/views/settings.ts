@@ -20,6 +20,7 @@ import { WATER_GOAL_HELP, mlText, waterGoal } from '../water';
 import { stepGoal } from '../steps';
 import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, today, withUnits, tickSvg } from '../util';
 import { statBlock, statGrid } from './statblock';
+import { shoe, waterPic } from './things';
 import { goSvg } from './menudish';
 import { refuse, wrongBox } from '../feedback';
 import { cookiesCome } from './homecard';
@@ -81,20 +82,24 @@ const goalField = (p: Partial<Profile>) =>
  * Activity as one tappable row per level (the labels are long) and pace as a button group; hidden inputs carry the values.
  * At the welcome no level is chosen: the answer moves the target by hundreds of calories, so it must be the person's own.
  */
-export const planFields = (p: Partial<Profile>) => {
-  const a = p.activity ?? '',
-    pc = p.pace ?? 0.5;
+const weekField = (p: Partial<Profile>) => {
+  const a = p.activity ?? '';
   return `<div class="full"><small id="actl">Your normal week</small><input type="hidden" name="activity" value="${a}">
-  <div class="picks" role="group" aria-labelledby="actl" style="margin-top:4px">${ACTIVITY.map((x) => `<button type="button" class="chip" data-act="pactivity" data-k="${x.v}" aria-pressed="${x.v === a}">${x.label}</button>`).join('')}</div></div>
-  <div class="full"><small id="pacel">Weight to lose a week</small><input type="hidden" name="pace" value="${pc}">
+  <div class="picks" role="group" aria-labelledby="actl" style="margin-top:4px">${ACTIVITY.map((x) => `<button type="button" class="chip" data-act="pactivity" data-k="${x.v}" aria-pressed="${x.v === a}">${x.label}</button>`).join('')}</div></div>`;
+};
+const paceField = (p: Partial<Profile>) => {
+  const pc = p.pace ?? 0.5;
+  return `<div class="full"><small id="pacel">Weight to lose a week</small><input type="hidden" name="pace" value="${pc}">
   <div class="seg" id="pacegrp" role="group" aria-labelledby="pacel" aria-describedby="pacenote" style="margin-top:4px">${PACES.map((x) => `<button type="button" data-act="ppace" data-k="${x}" aria-pressed="${x === pc}">${x} kg</button>`).join('')}</div></div>
   <p class="note full" id="pacenote">0.5&nbsp;kg a week is a good pace. 1&nbsp;kg a week is hard to keep up.</p>`;
 };
+export const planFields = (p: Partial<Profile>) => weekField(p) + paceField(p);
 
-/** The profile form in Settings. Diet is not in it: it is saved on tap, apart from the targets (`pdiet`). */
+/** The profile form in Settings, in calm groups: who you are, your goal, your normal week. Diet is not in it: it is saved on tap, apart from the targets (`pdiet`). */
 function profileFields(p: Profile) {
   sexPick = p.sex ?? sexPick;
-  return sexSeg() + bodyFields(p, 'Start weight') + goalField(p) + planFields(p);
+  const group = (inside: string) => `<div class="card form">${inside}</div>`;
+  return group(sexSeg() + bodyFields(p, 'Start weight')) + group(`<div class="full">${goalField(p)}</div>${paceField(p)}`) + group(weekField(p));
 }
 /** The profile at the weight of now, which the targets go by: the average of the latest week with a weigh-in, or the start weight before the first. */
 function atNow(p: Profile): Profile {
@@ -456,7 +461,7 @@ const tall = (cm: number) => {
 /** Who shows the exercises. It follows Female or Male from the start, until somebody chooses here (owner, 29 December 2026). */
 function coachCard() {
   const now = coach();
-  return `<div class="card coachc"><h2>Coach</h2><p class="note">Shows you the exercises. Your calories stay as they are.</p><div class="coachs" role="group" aria-label="Coach">${(['f', 'm'] as const).map((w) => `<button class="wc wtile" style="--g:var(--g-lower)" data-act="coachset" data-k="${w}" aria-pressed="${now === w}"><img src="${esc(coverUrl('t-lower', w))}" alt="" decoding="async"><span class="wtx"><b>${w === 'f' ? 'Woman' : 'Man'}</b></span><i class="coachk" aria-hidden="true">${tickSvg}</i></button>`).join('')}</div></div>`;
+  return `<div class="card coachc"><h2>Coach</h2><p class="note">Shows you the exercises. Your calories stay as they are.</p><div class="coachs" role="group" aria-label="Coach">${(['f', 'm'] as const).map((w) => `<button class="wc wtile" style="--g:var(--g-lower)" data-act="coachset" data-k="${w}" aria-pressed="${now === w}"><img src="${esc(coverUrl('t-lower', w))}" alt="" decoding="async"><span class="wtx"><b>${w === 'f' ? 'Woman' : 'Man'}</b></span><i class="coachk ti" aria-hidden="true">${tickSvg}</i></button>`).join('')}</div></div>`;
 }
 const onOff = (on: boolean) => (on ? 'on' : 'off');
 /** What the app itself is set to: "2 reminders, vibration on"; on the website, which has no reminders, "Vibration on, error reports off". */
@@ -474,25 +479,25 @@ function parts(): Part[] {
   return [
     {
       k: 'profile', title: 'Profile and targets', form: 'profile', line: `${p.age} years, ${tall(p.heightCm)}, goal ${p.goalKg} kg`,
-      html: () => `<form data-form="profile" class="card form" novalidate>${profileFields(p)}
-  <div class="full" id="tprev">${targetPreview(p, T)}</div><button class="ghost savebtn full">Save profile</button></form>`,
+      html: () => `<form data-form="profile" class="setform" novalidate>${profileFields(p)}
+  <div id="tprev">${targetPreview(p, T)}</div><button class="btn wide savebtn">Save profile</button></form>`,
     },
     {
       k: 'targets', title: 'Your own targets', form: 'targets', line: T.custom ? 'In use' : 'Not in use',
-      html: () => `<form data-form="targets" class="card form" novalidate><p class="note full">Type your own numbers, for example from your dietitian.</p>
+      html: () => `<form data-form="targets" class="card form tgrid" novalidate><p class="note full">Type your own numbers, for example from your dietitian.</p>
   ${targetBox('kcal', 'Calories (kcal)')}${targetBox('protein', 'Protein (g)')}${targetBox('carbs', 'Carbs (g)')}${targetBox('fat', 'Fat (g)')}${targetBox('fibre', 'Fibre (g)')}
-  <button class="ghost savebtn full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>`,
+  <button class="btn wide savebtn full">Save targets</button>${T.custom ? '<p class="note full">Using your own targets.</p>' : ''}</form>`,
     },
     {
       k: 'goals', title: 'Daily goals', form: 'goals', line: `${mlText(waterGoal(S.prefs))} of water, ${fmt(stepGoal(S.prefs))} steps`,
       html: () => `<form data-form="goals" class="card form" novalidate>
-  <label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${waterBox(S.prefs)}"></label>
-  <label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label>
-  <button class="ghost savebtn full">Save goals</button></form>`,
+  <div class="full gthing">${waterPic}<label>Water (L)<input name="water" type="number" inputmode="decimal" step="0.25" value="${waterBox(S.prefs)}"></label></div>
+  <div class="full gthing">${shoe}<label>Steps<input name="steps" type="number" inputmode="numeric" step="500" value="${stepGoal(S.prefs)}"></label></div>
+  <button class="btn wide savebtn full">Save goals</button></form>`,
     },
     {
       k: 'habits', title: 'Meals and training', line: `${DIETS.find((d) => d.v === dietOf(p))!.label}, ${MOVE_LABEL[move].toLowerCase()}${move === 'walk' ? '' : `, ${days} day${days === 1 ? '' : 's'} a week`}`,
-      html: () => `<div class="card"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
+      html: () => `<div class="card hab"><div style="margin-bottom:10px">${dietSeg(dietOf(p))}</div><div style="margin-bottom:10px">${moveSeg(moveOf(S.prefs))}</div>
   ${moveOf(S.prefs) === 'walk' ? '' : `<p class="note" style="margin:12px 0 4px">${daysTitle(moveOf(S.prefs))}</p>${dayChips(S.prefs.gymDays)}`}</div>${coachCard()}`,
     },
     ...(offered() && inAccount() ? [accountPart()] : []),
@@ -510,7 +515,7 @@ function parts(): Part[] {
       k: 'data', title: 'Your data', line: inAccount() ? 'On this phone and in your account' : iosTab() ? 'In this browser only. How to keep it safe' : 'On this phone. Back up, restore, import',
       html: () => `<div class="card dset"><h2>Backup</h2>${dataNote()}${anyPhoto() ? '<p class="note">Your meal photos are kept on this phone only. They aren’t in the backup file.</p>' : ''}
   ${iosTab() ? homeMove() : ''}
-  <button class="ghost wide" data-act="export">${saveWord()}</button>${pickBackup('ghost wide', 'Restore backup')}</div>
+  <button class="btn wide" data-act="export">${saveWord()}</button>${pickBackup('ghost wide', 'Restore backup')}</div>
   <div class="card dset"><h2>Export and import</h2>
   <button class="ghost wide" data-act="exportcsv">Export food log</button><p class="note">A file for Excel or Google Sheets.</p>
   <button class="ghost wide" data-act="pickfile" data-k="importcsv">Import from another app</button><p class="note">Strong, Hevy or MyFitnessPal exports.</p><input id="importcsv" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden></div>
@@ -606,7 +611,7 @@ sheetView('restore', () => {
   return {
     title: 'Restore this backup?',
     body: `<p>${esc(backupLine(b))}${fresh ? '' : ` Restoring it replaces everything on this phone${b.lastDay ? ', including anything logged since then' : ''}.`}</p>${signedInHere() ? '<p class="warn">You’re signed in, so it also replaces everything in your account and on your other phones.</p>' : ''}
-    <div class="row" style="margin-top:16px"><button class="btn" data-act="restoreok">Restore backup</button><button class="ghost" data-act="closesheet">${fresh ? 'Not now' : 'Keep what I have'}</button></div>`,
+    <div class="stack12" style="margin-top:16px"><button class="btn wide" data-act="restoreok">Restore backup</button><button class="ghost wide" data-act="closesheet">${fresh ? 'Not now' : 'Keep what I have'}</button></div>`,
   };
 });
 
@@ -669,14 +674,9 @@ act({
 });
 
 // ---------- live target preview ----------
-/** The save button of a Settings form turns solid once something in the form has changed. */
-function markDirty(f: HTMLFormElement | null) {
-  if (f && ['profile', 'targets', 'goals'].includes(f.dataset.form ?? '')) f.querySelector('.savebtn')?.classList.add('dirty');
-}
 document.addEventListener('input', (e) => {
   const t = e.target as HTMLElement;
   const f = t.closest('form');
-  markDirty(f);
   // The ft and in boxes keep the cm box up to date, so reading the profile and saving never change.
   if (f && (t.id === 'hft' || t.id === 'hin')) f.querySelector<HTMLInputElement>('input[name=height]')!.value = cmFromBoxes($<HTMLInputElement>('#hft', f)!.value, $<HTMLInputElement>('#hin', f)!.value);
   if (f?.dataset.form === 'welcome') return answered(f, t);

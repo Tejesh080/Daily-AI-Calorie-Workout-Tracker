@@ -34,7 +34,7 @@ describe('the calories left', () => {
     expect(src('views/today.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2);
     expect(src('views/today.ts').match(/class="big"/g)).toHaveLength(2);
     // The daily target of the welcome has the page to itself, and the one in use its slab in Settings.
-    expect(rule('.wsum .big')).toContain('font-size:calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1))');
+    expect(rule('.wkcal .big')).toContain('font-size:calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1))');
     expect(src('views/welcome.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(2);
     expect(src('views/settings.ts').match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(1);
   });
@@ -245,6 +245,9 @@ describe('a group of choices on two rows', () => {
     // 57 px a cell at 320 px: the tick leaves there and at large text, the outline and the bold name stay
     expect(rule('.chips.tdays>.chip')).toContain('white-space:nowrap');
     expect(rule('.tight .chips.tdays>.chip::before')).toBe('display:none');
+    // in Settings the second row of three fills its width too
+    expect(rule('.hab .chips.tdays')).toContain('grid-template-columns:repeat(12,minmax(0,1fr))');
+    expect(rule('.hab .chips.tdays>.chip:nth-child(n+5)')).toBe('grid-column:span 4');
   });
 });
 

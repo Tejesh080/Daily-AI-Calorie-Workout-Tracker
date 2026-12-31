@@ -47,35 +47,10 @@ export function liquid(id: string, off: string, c: number, at: { x: number; r: n
   };
   return Number(off) >= c ? '' : one('lqb', 1) + one('lqs', 0.915) + one('lqg', 1.045) + one('lql', 1.085);
 }
+const R = 80, WIDE = 27; // prettier-ignore
 /** A small round meter in the finish of the step counter: a dark channel that fills with `c`, and a number in its middle. */
 export function dial(id: string, part: number, c: string, inside: string) {
   return `<span class="dial" style="--c:${c}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="well" cx="100" cy="100" r="${R}"/>${liquid(id, (100 - clamp(part, 0, 1) * 100).toFixed(2), 100, { x: 100, r: R })}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/></svg>${inside}</span>`;
-}
-
-/** One sole print for this many steps, so that a day's goal is at most twelve of them. */
-export const printEvery = (goal: number) => [500, 1000, 2000, 2500, 5000, 10000].find((n) => goal / n <= 12) ?? Math.ceil(goal / 12);
-
-const R = 80, WIDE = 27; // prettier-ignore
-/** A sole on its way along the ring, left and right in turn. */
-function print(turn: number, i: number) {
-  const side = i % 2 ? 1 : -1;
-  return `<g transform="rotate(${turn.toFixed(1)} 100 100) translate(100 ${100 - R + side * 4.5}) rotate(90) scale(${side * 1.5} 1.5)"><path d="M-3.2-1.2C-4-6-2.6-9.6.2-9.6S4-6.4 3.1-1.6Z"/><path d="M-2.4 1.6H2.4C3 5.4 1.9 7.6 0 7.6S-3 5.4-2.4 1.6Z"/></g>`;
-}
-
-/**
- * The step counter: a ring that closes at the goal, with a runner's shoe in it. `id` names it for the movement from where it was. The big one, in the
- * steps sheet, has the prints of the steps walked in it.
- */
-export function stepRing(id: string, part: number, big?: { count: number; goal: number }): string {
-  const p = clamp(part, 0, 1);
-  let prints = '';
-  if (big) {
-    const each = printEvery(big.goal),
-      n = Math.floor(Math.min(big.count, big.goal) / each);
-    for (let i = 0; i < n; i++) prints += print(((i + 0.5) * each * 360) / big.goal, i);
-  }
-  const marks = Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${i * 45} 100 100)" d="M100 ${100 - R - WIDE / 2}v${WIDE}"/>`).join('');
-  return `<span class="ring${big ? ' big' : ''}${p >= 1 ? ' done' : ''}" aria-hidden="true"><svg viewBox="0 0 200 200"><circle class="well" cx="100" cy="100" r="${R}"/><g class="rmark">${marks}</g>${liquid(id, (100 - p * 100).toFixed(2), 100, { x: 100, r: R })}<circle class="redge" cx="100" cy="100" r="${R + WIDE / 2}"/><circle class="redge" cx="100" cy="100" r="${R - WIDE / 2}"/><g class="rprint">${prints}</g></svg><img class="th-shoe" src="${PICS['../objects/shoe.webp']}" alt="" draggable="false"></span>`;
 }
 
 // ---------- the scale ----------

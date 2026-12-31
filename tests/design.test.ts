@@ -363,13 +363,12 @@ describe('one solid button per screen (C2, D8)', () => {
     for (const g of ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]']) expect(glass, g).toContain(`${g}:not(.wasoff)`);
     for (const g of ['.seg', '.wk', '.mealp']) expect(glass, g).toContain(`${g} button.wason`); // for the moment before it glides
   });
-  it('keeps the Settings save buttons outline until the form changes, then solid', () => {
+  it('has each Settings save button as the cream main button, and the long profile keeps it in reach', () => {
     const settings = readFileSync('src/views/settings.ts', 'utf8');
-    for (const t of ['Save profile', 'Save targets', 'Save goals']) expect(settings).toContain(`class="ghost savebtn full">${t}`);
-    expect(settings).not.toMatch(/class="btn blue full">Save/);
-    expect(rule('.savebtn.dirty')).toContain('background:var(--acc)');
-    expect(rule('.savebtn.dirty')).toContain('color:var(--acc-ink)');
-    expect(rule('.savebtn')).not.toContain('background:var(--ink)');
+    expect(settings).toContain('class="btn wide savebtn">Save profile');
+    for (const t of ['Save targets', 'Save goals']) expect(settings).toContain(`class="btn wide savebtn full">${t}`);
+    expect(css).toContain('.setform>.savebtn{position:-webkit-sticky;position:sticky;bottom:calc(var(--tab-h)');
+    expect(css).toContain('body.kbd .setform>.savebtn{position:relative;bottom:0}');
   });
 });
 
@@ -390,7 +389,7 @@ describe('the other screens', () => {
     expect(progress).toContain("{ w: 'pro', k: 'eat', p: 'pro', s: 'pro', h: 'wat' }");
     const tube = (k: string) => css.match(new RegExp(`\\n\\.pls \\.${k}\\{([^}]*)\\}`))![1];
     expect(['eat', 'pro', 'wat', 'over'].map((k) => tube(k).match(/--lm:(#\w+)/)![1])).toEqual(['#FF6A28', '#CDEF3A', '#4FD3E6', '#FF4766']);
-    expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
+    for (const [f, k] of [['water', 'wat'], ['steps', 'pro']]) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toContain(`kind: '${k}', target: goal`);
     // The nutrients line and what to keep low: orange at or near a limit, red past it, grey otherwise. A jar is lime once it is full.
     expect(at('.ndot')).toContain('background:var(--eaten)');
     expect(at('.nfoot.over .ndot')).toBe('background:var(--over)');
@@ -428,7 +427,7 @@ describe('the other screens', () => {
   it('keeps shadows to what floats, to glass and metal, and to the lines round what can be tapped', () => {
     const SWITCH = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}`);
     const FLOATS = ['.tabs', '.tabs .add', '.rest', '.toast', '.sheet-p', '.aishot .ghost.aire', '.fxfood', '.btn', '.switch i::after', '.ti'],
-      GLASS = ['.sgl', '.askg', '.askc button[aria-pressed=true]', '.mtag[aria-pressed=true]', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]', '.xpick button[aria-pressed=true]', '.askt button[aria-pressed=true]', '.askr button[aria-pressed=true]', '.tnl button[aria-pressed=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
+      GLASS = ['.sgl', '.askg', '.askc button[aria-pressed=true]', '.coachs [aria-pressed=true]::after', '.mtag[aria-pressed=true]', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]', '.xpick button[aria-pressed=true]', '.askt button[aria-pressed=true]', '.askr button[aria-pressed=true]', '.tnl button[aria-pressed=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
         // A meter is a glass tube with a liquid in it (31 December 2026): the shadow of the tube, the light the liquid throws, the line of the target.
         TUBE = ['.tube', '.tube>i', '.tube>u', '.pls i', '.pls.slim i,.pls.thin i', '.tbead', '.tbead.cap'],
       // .xpick and .xall: the plates of the tiles under the large dish (31 December 2026).
