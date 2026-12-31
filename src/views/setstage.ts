@@ -89,11 +89,13 @@ function sayLine(s: Session, k: string, i: number, last: SetRow[] | null, p: Pre
     x = rows[i],
     sec = isTimed(range),
     q = asked(s);
+  // A set ticked by mistake goes back with one tap, from its question as well as afterwards.
+  const undo = (j: number) => `<button class="chip" data-act="tickset" data-k="${ek}|${j}">Not done</button>`;
   // Not under another set that is done: it read as a question about that one, and the answer went to the set just ticked.
-  if (q?.ex === k && rows[q.i] && (q.i === i || !x?.ok)) return rirAsk(ek, q.i, rows[q.i]);
+  if (q?.ex === k && rows[q.i] && (q.i === i || !x?.ok)) return rirAsk(ek, q.i, rows[q.i], undo(q.i));
   if (x?.ok) {
     const r = sec ? null : rirOf(x);
-    return `<div class="hint sdid"><span>Set ${i + 1} is done.${r == null ? '' : ` You could do ${r === 3 ? '3 or more' : r || 'no'} more.`}</span><span class="row">${sec ? '' : `<button class="chip" data-act="rirask" data-k="${ek}|${i}">${r == null ? 'How many more?' : 'Change'}</button>`}<button class="chip" data-act="tickset" data-k="${ek}|${i}">Not done</button></span></div>`;
+    return `<div class="hint sdid"><span>Set ${i + 1} is done.${r == null ? '' : ` You could do ${r === 3 ? '3 or more' : r || 'no'} more.`}</span><span class="row">${sec ? '' : `<button class="chip" data-act="rirask" data-k="${ek}|${i}">${r == null ? 'How many more?' : 'Change'}</button>`}${undo(i)}</span></div>`;
   }
   if (!last) return `<div class="hint">${firstTime(range, sec, isBodyweight(k))}</div>`;
   const top = topOfRange(range),
@@ -156,13 +158,14 @@ export function setStage(s: Session, del: string): string {
     unit = sec ? 'seconds' : 'reps',
     bar = kg && !sec && isBarbell(k, e.n),
     man = manStage(k, e.n),
+    line = sayLine(s, k, i, last, p),
     grey = x ? (greyReps(rows, i, last, p[2]) ?? '') : '',
     key = (f: string) => `set:${k}|${i}|${f}`,
     lessR = sec ? '5 seconds less' : 'One rep less',
     moreR = sec ? '5 seconds more' : 'One rep more';
-  return `<div class="setw${kg ? '' : ' one'}${man ? '' : ' noman'}" id="${exDomId(k)}" role="group" aria-label="${esc(e.n)}">${tiles(s, plan, k)}
+  return `<div class="setw${kg ? '' : ' one'}${man ? '' : ' noman'}${line.startsWith('<div class="rirq"') ? ' rirshown' : ''}" id="${exDomId(k)}" role="group" aria-label="${esc(e.n)}">${tiles(s, plan, k)}
   <div class="exstage">${man}<button class="ghost show" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${say('do', k)}` : `History${say('of', k)}`}</button><div class="srest" id="srest">${restHtml()}</div></div>
-  <div class="ssay">${sayLine(s, k, i, last, p)}</div>
+  <div class="ssay">${line}</div>
   ${!x ? '' : kg ? `<div class="snum">${numBox(s, k, i, 'kg', sec || isBodyweight(k) ? 'kg, if any' : 'kg')}${turnRow(key('r'), lessR, moreR, numBox(s, k, i, 'r', unit, grey), ' sreps')}</div>${turnRow(key('kg'), 'Less weight', 'More weight')}${bar ? `<div class="barrow">${lineRow('', plateLine(k, rows), ON_BAR, 'Each side', true)}${barPic(sideOfBar(k, onBar(rows)))}</div>` : ''}` : `<div class="snum">${numBox(s, k, i, 'r', unit, grey)}</div>${turnRow(key('r'), lessR, moreR)}`}
   ${setTabs(s, k, i, sec)}
   <div class="sgo">${!x ? `<button class="btn wide" data-act="addset" data-k="${ek}">Add a set</button>` : x.ok ? goOn(s, plan, k) : `<button class="btn wide" data-act="tickset" data-k="${ek}|${i}">Set ${i + 1} done</button>`}</div>

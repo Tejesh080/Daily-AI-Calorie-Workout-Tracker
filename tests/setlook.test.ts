@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import { defaultState, type Session, type SetRow } from '../src/state';
 import { addDays, today } from '../src/util';
@@ -138,5 +138,21 @@ describe('the answers under a set', () => {
   it('stay on one line each, and grow with the text', () => {
     expect(css).toContain('.ssay .rirq .chip{flex:none;min-width:50px;font-weight:var(--wb);white-space:nowrap}');
     expect(css).toContain('.ssay .rirq .chip{min-width:48px}}');
+  });
+});
+
+// A set ticked by mistake could not be taken back while its question stood there, as it could in the old look (31 December 2026).
+describe('a set that was just ticked', () => {
+  it('goes back with one tap on “Not done”, which stands with the question about it', () => {
+    tap('tickset', 'bench|0');
+    const html = train.vSession(now());
+    expect(html).toMatch(/<div class="rirq"[^>]*>(?:(?!<\/div>).)*data-act="tickset" data-k="bench\|0">Not done<\/button><\/div>/);
+    expect(html).toMatch(/class="setw[^"]* rirshown"/);
+    const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000); // not the second of two fast taps
+    tap('tickset', 'bench|0');
+    later.mockRestore();
+    expect(now().ex.bench[0].ok).toBe(0);
+    expect(train.vSession(now())).not.toContain('class="rirq"');
+    expect(css).toContain('.setw.rirshown{--ask:17px}');
   });
 });

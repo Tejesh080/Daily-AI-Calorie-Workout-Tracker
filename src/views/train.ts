@@ -397,9 +397,9 @@ const RIR_OPTS: [number, string][] = [
   [3, '3+'],
 ];
 /** The question under set `i` (`x`), with the answer it already has pressed when it is asked again. */
-export function rirAsk(ek: string, i: number, x: SetRow) {
+export function rirAsk(ek: string, i: number, x: SetRow, after = '') {
   const r = rirOf(x);
-  return `<div class="rirq" role="group" aria-label="Set ${i + 1}: how many more reps could you have done?"><span>How many more could you do?</span>${RIR_OPTS.map(([n, t]) => `<button class="chip" data-act="setrir" data-k="${ek}|${i}|${n}" aria-pressed="${r === n}">${t}</button>`).join('')}</div>`;
+  return `<div class="rirq" role="group" aria-label="Set ${i + 1}: how many more reps could you have done?"><span>How many more could you do?</span>${RIR_OPTS.map(([n, t]) => `<button class="chip" data-act="setrir" data-k="${ek}|${i}|${n}" aria-pressed="${r === n}">${t}</button>`).join('')}${after}</div>`;
 }
 
 /**
