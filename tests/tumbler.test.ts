@@ -101,7 +101,7 @@ describe('the glass, the shoe and the scale on the page', () => {
     const html = habits(today());
     expect(html).toContain('<canvas class="tumbler" data-id="today" data-part="0.2500" aria-hidden="true">');
     expect(html).toMatch(/<img class="th-shoe" src="[^"]*shoe\.webp" alt=""/);
-    expect(html).toMatch(/<span class="th-scale" aria-hidden="true"><img src="[^"]*scale\.webp" alt=""/);
+    expect(html).toMatch(/<span class="th-scale" aria-hidden="true"><img src="[^"]*scale\.webp" width="396" height="330" alt=""/);
     // The glass is a button of its own, so it says what a tap does (31 December 2026).
     expect(html).toContain('<button class="hob pourb" data-act="h2oadd" data-k="250" aria-label="Add a glass of water, 250 ml">');
   });
