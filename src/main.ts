@@ -15,7 +15,7 @@ import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, s
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
 import { lookAtNumbers } from './datacheck';
-import { applyTextScale } from './textscale';
+import { applyTextScale, followBars } from './textscale';
 import { initKeyboard } from './keyboard';
 import { glideFrom, noteTap } from './motion';
 import { follow, noteFood } from './effects';
@@ -155,6 +155,7 @@ window.addEventListener('hashchange', hashMoved);
 window.addEventListener('popstate', stepMoved);
 
 applyTextScale();
+followBars();
 /** Work the first screen does not need waits until the phone is idle. */
 const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
 (async () => {

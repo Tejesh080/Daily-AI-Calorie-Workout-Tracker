@@ -8,7 +8,7 @@ import { addDays, today } from '../src/util';
 const page = standIn();
 const app = await import('../src/app');
 const train = await import('../src/views/train');
-const { fitTabs, lookAt } = await import('../src/views/setstage');
+const { coachHeight, fitRoom, fitTabs, lookAt } = await import('../src/views/setstage');
 const css = readFileSync('src/styles.css', 'utf8');
 
 const tap = (a: string, k = '') => app.ACT[a](k, { closest: () => null, dataset: { k }, querySelectorAll: () => [] } as never, {} as Event);
@@ -81,9 +81,23 @@ describe('the look of a set', () => {
 });
 
 describe('the workout on a narrow phone', () => {
-  it('keeps the two still pictures beside “How to”, not under it', () => {
-    expect(css).toContain('.setw:not(.rests) .manbox.still:not(.hold) .manpics{left:calc(100px * min(var(--ts,1), 1.3))}');
-    expect(css).toContain('.bigtext .setw:not(.rests) .manbox.still:not(.hold) .manpics{left:0}');
+  // On the stage it lay over the hands of a coach who lies down (31 December 2026).
+  it('has “How to” at the end of the row of small pictures, which leaves it the room, so nothing lies on the coach', () => {
+    expect(css).toContain('.exstage .show{position:absolute;right:0;bottom:calc(100% + 9px);z-index:1}');
+    expect(css).toContain('.setw:not(.send)>.tlstrip{margin-right:calc(43px + 53px * var(--ts,1))}');
+    expect(css).not.toMatch(/\.setw[^{}]*\.manpics\{[^}]*left:/);
+  });
+  it('leaves “rest 2.5 min” out of the line under the name, where it took a second one, and only there', () => {
+    const sub = () => train.trainHead().sub.replace(/\u00a0/g, ' ');
+    now().plan = [['bench', 3, '5-8', 150]];
+    expect(sub()).toBe('3 sets of 5–8 reps, rest 2.5 min');
+    document.documentElement.classList.add('tight');
+    expect(sub()).toBe('3 sets of 5–8 reps');
+    document.documentElement.classList.remove('tight');
+  });
+  it('gives a hidden word of a box no width, or the page is wider than the phone', () => {
+    expect(css).toMatch(/\.sbox span:not\(\.sr\)\{min-width:min-content;/);
+    expect(css).not.toMatch(/\.sbox span\{min-width/);
   });
   it('has room for four done sets, so none is cut at the edge', () => {
     expect(css).toContain('.stabs .seg button{flex:1 0 var(--tw,56px);min-height:56px;padding:2px 0;scroll-snap-align:start}');
@@ -147,34 +161,88 @@ describe('a set that was just ticked', () => {
     tap('tickset', 'bench|0');
     const html = train.vSession(now());
     expect(html).toMatch(/<div class="rirq"[^>]*>(?:(?!<\/div>).)*data-act="tickset" data-k="bench\|0">Not done<\/button><\/div>/);
-    expect(html).toMatch(/class="setw[^"]* rirshown"/);
     const later = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000); // not the second of two fast taps
     tap('tickset', 'bench|0');
     later.mockRestore();
     expect(now().ex.bench[0].ok).toBe(0);
     expect(train.vSession(now())).not.toContain('class="rirq"');
-    expect(css).toContain('.setw.rirshown{--ask:17px}');
   });
 });
 
-// On a phone 568 px high “Set 1 done” lay over the wheel and hid the tabs of the sets as the workout opened (31 December 2026).
-/** What stands in the media block that begins so, among the rules for a workout. */
-const block = (start: string) => {
-  const at = css.indexOf(`${start}\nhtml:not(.bigtext) .setw`);
-  return at < 0 ? '' : css.slice(at, css.indexOf('\n}', at));
-};
-describe('a workout on a short phone', () => {
-  it('leaves the coach out and keeps “How to” in the row of small pictures', () => {
-    expect(block('@media(max-height:620px){')).toContain('html:not(.bigtext) .setw .manbox{display:none}');
-    expect(block('@media(max-width:359px),(max-height:620px){')).toContain('.setw .exstage .show{position:absolute;left:auto;right:0;bottom:calc(100% + 5px);visibility:visible}');
-    expect(block('@media(max-width:359px),(max-height:620px){')).toContain('.setw:not(.send)>.tlstrip{margin-right:calc(96px * var(--ts,1))}');
+// “Set 1 done” lay over the wheel and the tabs of the sets as a workout opened: on a phone 568 px high, and on one of 720 px whose own bars take 72 of
+// them, which a media query counted as room (31 December 2026). So the page measures.
+describe('a workout on every phone', () => {
+  type Row = { screen: number; bars?: [number, number]; said?: number; name?: number; man?: boolean; plates?: boolean };
+  /** A page of a set as tall as the styles make it, on a screen so high, whose own bars lie over it. Gives how it fits, and where things then stand. */
+  const page = ({ screen, bars = [0, 0], said = 52, name = 1, man = true, plates = true }: Row, was = new Set<string>()) => {
+    const box = () => {
+        const style = new Map<string, string>(),
+          cls = new Set<string>();
+        return { style: { setProperty: (k: string, v: string) => void style.set(k, v) }, classList: { toggle: (c: string, on: boolean) => void (on ? cls.add(c) : cls.delete(c)) }, get: (k: string) => parseFloat(style.get(k) ?? ''), cls };
+      },
+      [el, stage, say] = [box(), box(), box()];
+    for (const c of was) el.cls.add(c);
+    const low = () => el.cls.has('lower'),
+      none = () => el.cls.has('lowest'),
+      top = () => bars[0] + 66 + 16 * (name - 1) + (low() ? 64 : 72),
+      high = () => (none() ? 0 : man ? stage.get('--mh') || 156 : 66),
+      words = () => Math.max(said, low() ? 46 : 52, none() || !man ? say.get('--say') || 46 : 0),
+      sets = () => top() + high() + words() + (low() ? 177 : plates ? 237 : 201);
+    const parts: Record<string, unknown> = {
+      '.exstage': Object.assign(stage, { get offsetHeight() { return high(); } }),
+      '.ssay': Object.assign(say, { get offsetHeight() { return words(); } }),
+      '.stabs': { offsetHeight: 56, getBoundingClientRect: () => ({ bottom: sets() }) },
+      '.sgo': { offsetHeight: 62 },
+      '.barrow': plates && {},
+    }; // prettier-ignore
+    Object.assign(globalThis, { getComputedStyle: () => ({ bottom: `${94 + bars[1]}px` }), innerWidth: 360, scrollY: 0 });
+    Object.assign(document.documentElement, { clientHeight: screen });
+    fitRoom({ ...el, id: `ex-${JSON.stringify([name, man, plates])}`, querySelector: (q: string) => parts[q] || null } as never);
+    return { way: none() ? 'lowest' : low() ? 'lower' : '', coach: none() ? 0 : high(), numbers: top() + high() + words(), sets: sets(), free: screen - 94 - bars[1] - 62 - sets(), small: stage.cls.has('low'), cls: el.cls };
+  };
+  const PHONES: Row[] = [{ screen: 568 }, { screen: 640 }, { screen: 640, bars: [24, 48] }, { screen: 720 }, { screen: 720, bars: [24, 48] }, { screen: 780 }, { screen: 800, bars: [30, 24] }, { screen: 915, bars: [30, 24] }];
+  it('has the sets free of the button that logs one, with the phone’s own bars too, a name on two lines, or no coach', () => {
+    for (const phone of PHONES.slice(1)) for (const more of [{}, { name: 2 }, { man: false }, { plates: false }]) expect(page({ ...phone, ...more }).free, JSON.stringify({ ...phone, ...more })).toBeGreaterThanOrEqual(4);
   });
-});
-
-// At 320 px “How to” lay over the coach in a plank, and the two still pictures stood against the right edge to keep clear of it (31 December 2026).
-describe('the coach of a narrow phone', () => {
-  it('has the stage to himself: the still pictures stand in the middle again', () => {
-    expect(block('@media(max-width:359px),(max-height:620px){')).toContain('html:not(.bigtext) .setw .manbox.still:not(.hold) .manpics{left:0}');
-    expect(css).toContain('@media(max-width:359px) and (min-height:701px){html:not(.bigtext) .setw .exstage .show{bottom:calc(100% + 9px)}}');
+  it('gives the coach what is left: more on a higher phone, smaller rows where it is tight, and no coach where he would be a speck', () => {
+    expect(PHONES.map((p) => page(p).way).join()).toBe('lowest,lowest,lowest,,lower,,,');
+    expect(page({ screen: 915, bars: [30, 24] }).coach).toBeGreaterThan(page({ screen: 800, bars: [30, 24] }).coach);
+    for (const p of PHONES) expect(page(p).coach || 106).toBeGreaterThanOrEqual(106);
+    // The same page after the phone was turned, or no longer shares its screen.
+    expect([page({ screen: 568 }).way, page({ screen: 915 }).way]).toEqual(['lowest', '']);
+  });
+  it('keeps the numbers and the sets where they are when the question after a set comes and when it goes', () => {
+    for (const phone of PHONES) for (const man of [true, false]) {
+      const before = page({ ...phone, man }), asked = page({ ...phone, man, said: 69 }, before.cls), after = page({ ...phone, man }, asked.cls);
+      expect([asked.numbers, asked.way], JSON.stringify(phone)).toEqual([before.numbers, before.way]);
+      expect(after).toEqual(before);
+    } // prettier-ignore
+    for (let room = 60; room < 700; room += 7) for (const lower of [true, false]) {
+      const [said, asked] = [lower ? 46 : 52, 69], a = coachHeight(room, said, lower), b = coachHeight(room - (asked - said), asked, lower);
+      expect(a === null ? null : a + said).toBe(b === null ? null : b + asked);
+    } // prettier-ignore
+  });
+  it('makes the clock of a rest smaller where the coach is', () => {
+    expect(page({ screen: 780 }).small).toBe(false);
+    expect(page({ screen: 760 }).small).toBe(true);
+    expect(css).toContain('.low .srin>b,.noman .srin>b,.lowest .srin>b{');
+  });
+  it('stays as it is while the keyboard is up, which some phones take off the height of the page', () => {
+    const open = page({ screen: 800, bars: [30, 24] });
+    Object.assign(document, { activeElement: { tagName: 'INPUT' } });
+    const typing = page({ screen: 500, bars: [30, 24] });
+    Object.assign(document, { activeElement: null });
+    expect([typing.way, typing.coach]).toEqual(['', open.coach]);
+    expect(page({ screen: 500, bars: [30, 24] }).way).toBe('lowest'); // a window that is as low without a keyboard
+  });
+  it('puts the rest where the small pictures are when there is no coach to stand beside', () => {
+    expect(css).toContain('.lowest .manbox{display:none}');
+    expect(css).toContain('.lowest.rests>.tlstrip,.lowest.rests .show{visibility:hidden}');
+    expect(css).toContain('.lowest.rests .srest{top:auto;bottom:calc(100% + 9px);width:100%}');
+  });
+  it('asks no media query how high the phone is', () => {
+    const blocks = [...css.matchAll(/@media\([^{]*(?:min|max)-height[^{]*\)\{((?:[^{}]*\{[^{}]*\})*)/g)].map((m) => m[1]).join('');
+    expect(blocks).toContain('body.kbd .sgo');
+    expect(blocks).not.toMatch(/\.setw|\.exstage|\.snum|\.stabs|\.ssay|\.manbox/);
   });
 });

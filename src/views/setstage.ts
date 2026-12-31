@@ -12,6 +12,7 @@ import { isBarbell } from '../plates';
 import { afterTick, canLoad, exOf, exCount, greyReps, isBodyweight, nextStep, nextWeight, ownWeight, pairedNext, pairedPrev, planOf, restText, rirOf, sessionProgress, setText, showsKg, MAX_MIN } from '../session';
 import { isTimed, topOfRange, type Prescription } from '../data/workouts';
 import type { Session, SetRow } from '../state';
+import { isTight } from '../textscale';
 import { $, backSvg, esc, nice, num, plusSvg, tickSvg, today, withUnits } from '../util';
 import { barPic, sideOfBar } from './barpic';
 import { bodyMap, doneSets, litBy } from './bodymap';
@@ -49,7 +50,8 @@ export function stageHead(s: Session) {
     [k, n, range, rest] = plan.find((x) => x[0] === on[0])!,
     nx = pairedNext(plan, k),
     pv = pairedPrev(plan, k),
-    then = nx ? `, then straight to ${exOf(nx).n}` : `${rest > 0 ? `, rest ${restText(rest)}` : ''}${pv ? `, then back to ${exOf(pv).n}` : ''}`;
+    // How long the rest is takes a second line where there is little room, and the clock says it anyway.
+    then = nx ? `, then straight to ${exOf(nx).n}` : `${rest > 0 && !isTight() ? `, rest ${restText(rest)}` : ''}${pv ? `, then back to ${exOf(pv).n}` : ''}`;
   return { title: exOf(k).n, sub: from + plain(setsReps(n, range, true)) + then, extra, lead: true };
 }
 const plain = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '\u00a0').replace(/&amp;/g, '&');
@@ -165,7 +167,7 @@ export function setStage(s: Session, del: string): string {
     key = (f: string) => `set:${k}|${i}|${f}`,
     lessR = sec ? '5 seconds less' : 'One rep less',
     moreR = sec ? '5 seconds more' : 'One rep more';
-  return `<div class="setw${kg ? '' : ' one'}${man ? '' : ' noman'}${line.startsWith('<div class="rirq"') ? ' rirshown' : ''}" id="${exDomId(k)}" role="group" aria-label="${esc(e.n)}">${tiles(s, plan, k)}
+  return `<div class="setw${kg ? '' : ' one'}${man ? '' : ' noman'}${fits.ex === fitsNow(exDomId(k)) ? wayOf(fits.way) : ''}" id="${exDomId(k)}" role="group" aria-label="${esc(e.n)}">${tiles(s, plan, k)}
   <div class="exstage">${man}<button class="ghost show" data-act="exshow" data-k="${ek}">${e.c.length ? `How to${say('do', k)}` : `History${say('of', k)}`}</button><div class="srest" id="srest">${restHtml()}</div></div>
   <div class="ssay">${line}</div>
   ${!x ? '' : kg ? `<div class="snum">${numBox(s, k, i, 'kg', sec || isBodyweight(k) ? KG_IF_ANY : 'kg')}${turnRow(key('r'), lessR, moreR, numBox(s, k, i, 'r', unit, grey), ' sreps')}</div>${turnRow(key('kg'), 'Less weight', 'More weight')}${bar ? `<div class="barrow">${lineRow('', plateLine(k, rows), ON_BAR, 'Each side', true)}${barPic(sideOfBar(k, onBar(rows)))}</div>` : ''}` : `<div class="snum">${numBox(s, k, i, 'r', unit, grey)}</div>${turnRow(key('r'), lessR, moreR)}`}
@@ -206,6 +208,80 @@ export function fitTabs(seg = $('#view .stabs .seg')) {
   const least = Math.max(...[...seg.querySelectorAll<HTMLElement>('button')].map((b) => b.offsetWidth));
   seg.style.setProperty('--tw', `${seg.clientWidth / Math.max(1, Math.floor(seg.clientWidth / least))}px`);
 }
+/** The least the coach is shown with (px): the clock of a rest, its bar and its two buttons stand beside him. */
+const LEAST = 106;
+const MOST = 440;
+/** Less than this beside the coach, and the clock is smaller (px). */
+const CLOCK = 139;
+/** The line of words: as high as it is without need of more, in the smaller rows, and as high as the question after a set (px). */
+const LINE = 52;
+const LINE_LOWER = 46;
+const ASKED = 69;
+/** At least so much between the sets and the button (px), and so much that the first line under the button is seen over the tab bar. */
+const NEAR = 4;
+const PEEK = 37;
+/** The plates of a bar (px). They count for every exercise, or the small pictures would change their size from one to the next. */
+const PLATES = 36;
+
+/** How much higher than usual the line of words is (px). */
+const over = (said: number, lower: boolean) => Math.max(0, said - (lower ? LINE_LOWER : LINE));
+/**
+ * How high the coach stands where `room` px are left for him beside a line of words `said` px high, or null where that is too little. The question that
+ * comes after a set takes its room from him, so he only stands where there is enough for both.
+ */
+export function coachHeight(room: number, said: number, lower: boolean): number | null {
+  const least = LEAST + Math.max(0, ASKED - said);
+  return room < least ? null : Math.min(MOST - over(said, lower), Math.max(least, room - PEEK));
+}
+
+/** How the page of an exercise fits: as it is, with smaller rows, or without the coach. A page drawn again starts from what fitted the same exercise on
+    the same screen, or a slow phone would lay it out three times for every tap. */
+const WAYS = ['', 'lower', 'lowest'];
+let fits = { ex: '', screen: '', way: '' };
+const wayOf = (way: string) => ({ lower: ' lower', lowest: ' lower lowest' })[way] ?? '';
+const fitsNow = (id: string) => `${id} ${typeof document === 'undefined' ? '' : document.documentElement?.style?.getPropertyValue?.('--ts')}`;
+/** Where the button that logs a set ends on the screen. The keyboard lies over the page only for a while, so it moves nothing. */
+let foot = { wide: 0, y: 0 };
+
+/**
+ * The page of a set fits on the phone: the button that logs it covers none of the sets, and stands in the same place whatever was asked or answered. The
+ * coach gets what is left. Measured, for much takes room: a long name, larger text, and the phone's own bars, which lie over the page. A media
+ * query counted those as room, and on a phone 720 px high the button lay on the sets (31 December 2026).
+ */
+export function fitRoom(el = $('#view .setw:not(.send)')) {
+  const part = (s: string) => el?.querySelector<HTMLElement>(s),
+    [stage, say, tabs, go] = ['.exstage', '.ssay', '.stabs', '.sgo'].map(part);
+  if (!el || !stage || !say || !tabs?.offsetHeight || !go) return;
+  const typing = document.body.classList.contains('kbd') || document.activeElement?.tagName === 'INPUT';
+  if (!typing || foot.wide !== innerWidth) foot = { wide: innerWidth, y: document.documentElement.clientHeight - (parseFloat(getComputedStyle(go).bottom) || 0) };
+  const set = (at: HTMLElement, k: string, px: number) => at.style.setProperty(k, `${Math.round(px)}px`),
+    left = () => foot.y - go.offsetHeight - NEAR - tabs.getBoundingClientRect().bottom - scrollY + stage.offsetHeight,
+    ex = fitsNow(el.id),
+    screen = `${foot.wide} ${foot.y}`,
+    from = fits.ex === ex && fits.screen === screen ? WAYS.indexOf(fits.way) : 0;
+  for (const way of WAYS.slice(from)) {
+    for (const x of WAYS.slice(1)) el.classList.toggle(x, wayOf(way).includes(` ${x}`));
+    fits = { ex, screen, way };
+    const room = left(),
+      said = say.offsetHeight,
+      lower = !!way;
+    // Without him the line of words is as high as the question after a set, where there is that much: so that one moves nothing either.
+    if (way === 'lowest') return set(say, '--say', Math.max(LINE_LOWER, Math.min(ASKED, said + room)));
+    if (coachHeight(room - (lower || part('.barrow') ? 0 : PLATES), said, lower) == null) continue;
+    const high = coachHeight(room, said, lower)!;
+    set(stage, '--mh', high);
+    set(stage, '--ask', over(said, lower));
+    set(say, '--say', ASKED);
+    stage.classList.toggle('low', high - Math.max(0, ASKED - said) < CLOCK);
+    return;
+  }
+}
+/** The tabs and the page fit, and the set on show is in sight. */
+export function fitStage() {
+  fitTabs();
+  fitRoom();
+}
+
 /** The set on show is in sight, and the row stops at the edge of a tab. */
 function showTab() {
   const seg = $('#view .stabs .seg');
@@ -286,5 +362,7 @@ if (typeof document !== 'undefined') {
     showTab();
   });
   // A phone that was turned, or a window made narrower.
-  if (typeof addEventListener === 'function') addEventListener('resize', () => (fitTabs(), showTab()));
+  if (typeof addEventListener === 'function') addEventListener('resize', () => (fitStage(), showTab()));
+  // The words are as wide as they are only once their font is there.
+  void document.fonts?.ready?.then(() => (fitStage(), showTab()));
 }

@@ -85,7 +85,7 @@ import './exercise';
 import { mine } from '../kinds';
 import { IDEAS } from '../data/ideas';
 import { manStage } from './moveman';
-import { fitTabs, lookAt, onShow, paintTabs, setStage, stageHead, tickTab } from './setstage';
+import { fitStage, lookAt, onShow, paintTabs, setStage, stageHead, tickTab } from './setstage';
 import { doneToday, kindTiles, lineCard, myRow, trainHome, workoutsFor } from './trainhome';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, uid, upSvg, withUnits } from '../util';
@@ -502,7 +502,7 @@ export function trainHead() {
   return { title: sessionName(s), sub: loggedBack(s) ? forDay(s.date) : known ? when : dayLabel(s.date), extra: back('traway', 'Train') };
 }
 // The tabs of the sets are fitted before the glass slides to the one that was tapped (render()).
-view('train', vTrain, () => (showBody(), fitTabs()), trainHead);
+view('train', vTrain, () => (showBody(), fitStage()), trainHead);
 
 // ---------- rest timer ----------
 // Drawn once, then only the clock and the draining bar change, so a tap on +30 s or Skip is never lost to a

@@ -42,6 +42,22 @@ export const isBigText = () => typeof document !== 'undefined' && !!document.doc
 /** Little room for the words there are, because the phone is narrow or its text is larger (the tight class). */
 export const isTight = () => typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('tight');
 
+/**
+ * Android says how much its bars take (the clock at the top, the row of buttons at the bottom) by writing it on the root: a moment after the start, and
+ * again when the phone is turned. Nothing tells the page, so this does, as if the window had another size.
+ */
+export function followBars() {
+  if (typeof MutationObserver !== 'function') return;
+  const root = document.documentElement,
+    bars = () => ['top', 'bottom'].map((side) => root.style.getPropertyValue(`--safe-area-inset-${side}`)).join();
+  let was = bars();
+  new MutationObserver(() => {
+    if (bars() === was) return;
+    was = bars();
+    dispatchEvent(new Event('resize'));
+  }).observe(root, { attributes: true, attributeFilter: ['style'] });
+}
+
 /** Measures the text scale and stores it in --ts on the root element. Cheap enough to call on every resume and resize. */
 export function applyTextScale() {
   if (typeof document === 'undefined' || !document.body) return;

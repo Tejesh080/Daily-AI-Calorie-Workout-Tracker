@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyTextScale, textScaleFrom } from '../src/textscale';
+import { applyTextScale, followBars, textScaleFrom } from '../src/textscale';
 
 describe('text scale from the phone setting', () => {
   it('is 1 at the normal size', () => {
@@ -125,5 +125,32 @@ describe('big numbers in a row of three', () => {
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
     // and so does the word under it: "minute / s" at 320 px and the largest text
     expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 25cqi\) \/ var\(--ts,1\)\)\}\}/);
+  });
+});
+
+// The page reaches under the phone's clock and its row of buttons. What measures the room has to hear when Android says how high they are (31 December 2026).
+describe('the bars of the phone', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('count as another size of the window when they come or change, and nothing else on the root does', () => {
+    const props: Record<string, string> = {},
+      sent: string[] = [];
+    let changed = () => {};
+    vi.stubGlobal('document', { documentElement: { style: { getPropertyValue: (k: string) => props[k] ?? '' } } });
+    vi.stubGlobal('dispatchEvent', (e: Event) => sent.push(e.type));
+    vi.stubGlobal('MutationObserver', class {
+      constructor(f: () => void) { changed = f; }
+      observe() {}
+    }); // prettier-ignore
+    followBars();
+    const write = (k: string, v: string) => ((props[k] = v), changed());
+    write('--ts', '1.3');
+    write('--kb', '280px');
+    expect(sent).toEqual([]);
+    write('--safe-area-inset-top', '24px');
+    write('--safe-area-inset-bottom', '48px');
+    expect(sent).toEqual(['resize', 'resize']);
+    write('--safe-area-inset-bottom', '48px');
+    expect(sent).toHaveLength(2);
+    expect(readFileSync('src/main.ts', 'utf8')).toContain('\nfollowBars();');
   });
 });

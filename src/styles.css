@@ -2198,36 +2198,35 @@ details>summary::after{margin-left:12px}
 .tnend{display:block;height:1px;margin-top:-1px}
 .bigtext .tnl button{flex-wrap:wrap}
 /* ---------- Train: a workout in progress, one set at a time (src/views/setstage.ts) ---------- */
-/* --mh is how high the coach stands: what the screen has left with the header, the exercises, two numbers, the sets, the button and the bar. */
-.setw{--mh:clamp(116px,calc(var(--vh) - 624px - var(--safe-t) - var(--safe-b) - var(--ask,0px)),440px);display:flex;flex-direction:column}
-.setw.one{--mh:clamp(116px,calc(var(--vh) - 578px - var(--safe-t) - var(--safe-b) - var(--ask,0px)),440px)}
-/* The question after a set is that much taller than the line it takes the place of: the coach gives the room, so the button does not move. */
-.setw.rirshown{--ask:17px}
-.setw.rirshown .manbox.still:not(.hold){height:min(var(--h),56vw - var(--ask))}
+/* fitRoom() in src/views/setstage.ts measures how much room there is and says how high the coach stands (--mh), so that the button that logs a set covers
+   nothing. low: the clock of a rest is smaller. lower: smaller rows, and the plates of a bar come after the button. lowest: no coach.
+   --ask is how much higher than usual the line of words is, as with the question after a set: the coach gives that room, so the numbers stay where they are. */
+.setw{--mh:156px;display:flex;flex-direction:column}
+.setw .manbox.still:not(.hold){height:min(var(--h),56vw - var(--ask,0px))}
 .top.lead #tpill{order:-1}
 .top.lead .back svg{margin-left:-2px}
 .top.lead .ttl h1{font-size:calc(min(var(--fs-head) * min(var(--ts,1), 1.3), 5.8vw) / var(--ts,1))}
 .tlstrip{margin:-12px -4px -8px}
+/* “How to” stands at the end of their row on every phone. On the stage it lay over the hands of a coach who lies down. */
+.setw:not(.send)>.tlstrip{margin-right:calc(43px + 53px * var(--ts,1))}
+.exstage .show{position:absolute;right:0;bottom:calc(100% + 9px);z-index:1}
 .tls button{flex:0 0 58px;height:58px;display:grid;place-items:center;border-radius:var(--rm)}
 .tls .exthumb{width:50px;height:50px}
 .tls .fin .exthumb{opacity:.4}
 .tldone{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px}
 .tldone svg,.tladd svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .exstage{position:relative;margin:0}
-.exstage .show{position:absolute;left:0;bottom:4px;z-index:1}
 .setw .manbox.still:not(.hold) .mp small{display:none}
-/* The two pictures of a phone that does not move him stand beside “How to”, not under it. */
-.setw:not(.rests) .manbox.still:not(.hold) .manpics{left:calc(100px * min(var(--ts,1), 1.3))}
-.bigtext .setw:not(.rests) .manbox.still:not(.hold) .manpics{left:0}
-.noman .show{position:relative;bottom:auto}
-.noman .exstage{margin:14px 0 4px}
-.exstage .manbox canvas,.exstage .manpics{transition:transform 280ms var(--out)}
-/* The rest stands beside the coach, who makes room for it. */
+/* An exercise of one's own has no coach: a rest takes one row, whose place is kept. */
+.noman .exstage{height:66px}
+.exstage .manpics{transition:transform 280ms var(--out)}
+/* The rest stands beside the coach, who has the other half meanwhile: a push-up is that much smaller, or the buttons lay over his hands. */
 .srest{display:none}
 .rests .srest{display:flex;align-items:center;position:absolute;top:0;bottom:0;left:0;z-index:2;width:52%}
-.rests .manbox canvas,.rests .manpics{transform:translateX(24%)}
+.rests .manbox:not(.still){width:46%;margin-left:54%}
+.rests .manbox.still .manpics{transform:translateX(24%)}
 .rests .manbox.still .mp.mb,.rests .manbox.still:not(.hold) .mp small{display:none}
-.rests .show,.rests .manzoom,.rests .managain{visibility:hidden}
+.rests .manzoom,.rests .managain{visibility:hidden}
 .srin{width:100%;animation:fadeIn 200ms var(--out)}
 .srin>b{display:block;font-family:var(--disp);font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 18vw) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1}
 .srin .rl{display:block;margin-top:4px;font-size:var(--fs-note);line-height:1.25}
@@ -2236,7 +2235,10 @@ details>summary::after{margin-left:12px}
 .srin.soon .srbar i{background:var(--pro)}
 .srin .row{display:flex;gap:8px;margin-top:10px}
 .srin .ghost{padding:0 16px}
-.noman .rests .srest,.noman.rests .srest{position:relative;width:100%}
+html:not(.bigtext) .noman .srest{align-items:flex-start;width:100%}
+.noman .srin,.lowest .srin{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
+.noman .srbar,.lowest .srbar{order:1;flex-basis:100%;height:4px;margin-top:2px}
+.noman .srin>.row,.lowest .srin>.row,.noman .srin>.ghost,.lowest .srin>.ghost{margin:0 0 0 auto}
 /* What to try, what was done, or the question after a set: one of them, always here, so the numbers under it never move. */
 .ssay{display:flex;align-items:center;min-height:52px}
 .ssay>*{flex:1;min-width:0;margin:0}
@@ -2262,7 +2264,7 @@ label.sbox{display:inline-flex;flex-direction:row;align-items:baseline;gap:8px;m
 .sbox input:focus{box-shadow:none;border-bottom-color:var(--ink)}
 /* What the app proposes is quieter than what was typed or turned to. */
 .sbox input.sug,.sbox input::placeholder{color:var(--mute);opacity:1}
-.sbox span{min-width:min-content;overflow-wrap:normal;font-size:var(--fs-head);font-weight:var(--wm);letter-spacing:-.02em}
+.sbox span:not(.sr){min-width:min-content;overflow-wrap:normal;font-size:var(--fs-head);font-weight:var(--wm);letter-spacing:-.02em}
 .snum{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;min-height:66px}
 .one .snum{justify-content:center}
 /* As large as the room beside the reps lets it be: 142.5 is smaller than 60. */
@@ -2316,39 +2318,40 @@ body.resting .sgo{bottom:calc(var(--tab-h) + 28px + var(--rest-h) + var(--dock))
 body.kbd .sgo,body.kbd .tngo{position:static}
 /* A number typed for a set is logged without closing the keyboard first, as with the tick beside the box. Not where the button would lie on the box. */
 @media(min-height:320px){body.kbd .sgo{position:sticky;bottom:calc(var(--kb,0px) + 8px)}}
-@media(max-height:770px){.srin>b{font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 11.5vw) / var(--ts,1))}.srbar{height:6px;margin-top:5px}.srin .row{margin-top:6px}}
-/* A short screen: the plates of a bar come after the button. */
-@media(max-height:700px){.setw{--mh:clamp(106px,calc(var(--vh) - 556px - var(--ask,0px)),440px)}.setw.rirshown .stabs{margin-top:4px}.ssay{min-height:46px}.stabs{margin-top:8px}.stabs .seg button{min-height:52px}.tls button{flex-basis:50px;height:50px}.tls .exthumb{width:42px;height:42px}.setw .barrow{order:1;margin-top:12px}.setw>.warm,.setw>.wload{order:2}.snum>.sbox input{height:52px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 14vw, var(--roomy)) / var(--ts,1))}.snum{min-height:56px}}
-@media(max-width:340px){.tstep{width:54px;height:54px}.sreps .tstep{width:48px;height:48px}.turn{gap:8px}.snum>.sbox input{font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 13.5vw, var(--roomy)) / var(--ts,1))}}
+/* Less room (fitRoom()). */
+.low .srin>b,.noman .srin>b,.lowest .srin>b{font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 11.5vw) / var(--ts,1))}
+.low .srbar{height:6px;margin-top:5px}
+.low .srin .row{margin-top:6px}
+.lower .barrow{order:1;margin-top:12px}
+.lower>.warm,.lower>.wload{order:2}
+.lower .tls button{flex-basis:50px;height:50px}
+.lower .tls .exthumb{width:42px;height:42px}
+.lower .exstage .show{bottom:calc(100% + 5px)}
+.lower .ssay{min-height:46px}
+.lower .snum{min-height:56px}
+.lower .snum>.sbox input{height:52px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 14vw, var(--roomy)) / var(--ts,1))}
+.lower .stabs{margin-top:4px}
+.lower .stabs .seg button{min-height:52px}
+@media(min-width:360px){.lower .stabs .x{width:52px;height:52px}}
+/* The small pictures show the exercise. A rest takes their place, so nothing under them moves. */
+.lowest .manbox{display:none}
+.lowest .exstage{height:0}
+.lowest.rests>.tlstrip,.lowest.rests .show{visibility:hidden}
+.lowest.rests .srest{top:auto;bottom:calc(100% + 9px);width:100%}
+.lowest .turn{margin-top:4px}
+/* As high as the question after a set where there is room for it (--say), for the same reason. */
+.lowest .ssay,.noman .ssay{min-height:var(--say,46px)}
+@media(max-width:340px){.tstep{width:54px;height:54px}.sreps .tstep{width:48px;height:48px}.turn{gap:8px}.snum>.sbox input,.lower .snum>.sbox input{font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 13.5vw, var(--roomy)) / var(--ts,1))}}
 @media(max-width:380px){.ssay .rirq,.ssay .hint{font-size:var(--fs-label);gap:4px}.ssay .rirq .chip{min-width:48px}}
 .bigtext .ssay .hint,.bigtext .ssay .rirq{flex-wrap:wrap}
 .bigtext .ssay .rirq>span,.bigtext .ssay .hint>span:first-child{flex-basis:100%}
 .bigtext .snum{flex-wrap:wrap;justify-content:center}
 .bigtext .setw .barrow{height:auto;margin:10px 0 0}
-/* With large text the clock needs the whole width: the coach leaves the stage to it until the next set. */
-.bigtext .exstage .show{position:relative;bottom:auto;margin:4px 0}
-.bigtext .rests .srest{position:relative;width:100%;padding:8px 0 4px}
-.bigtext .rests .exstage .manbox,.bigtext .rests .exstage .show{display:none}
-/* A narrow phone or a short one: “How to” stands at the end of the row of small pictures. Under the coach it lay over him on a lying exercise at 320 px,
-   and the two still pictures stood off the middle to make way for it. With large text it has a row of its own, as before. */
-@media(max-width:359px),(max-height:620px){
-html:not(.bigtext) .setw:not(.send)>.tlstrip{margin-right:calc(96px * var(--ts,1))}
-html:not(.bigtext) .setw .exstage .show{position:absolute;left:auto;right:0;bottom:calc(100% + 5px);visibility:visible}
-html:not(.bigtext) .setw.noman .exstage{margin:0}
-html:not(.bigtext) .setw .manbox.still:not(.hold) .manpics{left:0}
-}
-/* The small pictures are larger on a high screen. */
-@media(max-width:359px) and (min-height:701px){html:not(.bigtext) .setw .exstage .show{bottom:calc(100% + 9px)}}
-/* A phone 620 px high or less: the button lay over the wheel and the sets. The coach is left out (the small pictures show the exercise) and a rest
-   takes one row. With large text the page scrolls as before. */
-@media(max-height:620px){
-html:not(.bigtext) .setw .manbox{display:none}
-html:not(.bigtext) .setw.rests .srest{position:relative;width:100%}
-html:not(.bigtext) .setw .srin{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
-html:not(.bigtext) .setw .srin>.srbar{order:1;flex-basis:100%;height:4px;margin-top:2px}
-html:not(.bigtext) .setw .srin>.row,html:not(.bigtext) .setw .srin>.ghost{margin:0 0 0 auto}
-html:not(.bigtext) .setw .turn,html:not(.bigtext) .setw .stabs{margin-top:4px}
-}
+/* With large text the clock needs the whole width: the coach leaves the stage to it until the next set, and on a low screen the small pictures too. */
+.bigtext .noman .exstage,.bigtext .setw.rests .exstage{height:auto}
+.bigtext .setw.rests .srest{position:relative;bottom:auto;width:100%;padding:8px 0 4px}
+.bigtext .rests .manbox{display:none}
+.bigtext .setw.lowest.rests>.tlstrip{position:absolute;right:0;left:0}
 
 /* ---------- Train, made new: pictures of workouts, one's own and ready ones (src/views/trainhome.ts, 29 December 2026) ---------- */
 /* A picture with words on it: the ground colour of its kind comes up behind them. */

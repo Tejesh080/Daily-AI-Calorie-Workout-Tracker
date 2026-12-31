@@ -87,6 +87,7 @@ let man: Man | null = null,
   last = 0,
   px = 1, // pixels of the picture for each px of the page
   seen: number[] = [],
+  aside = false, // a rest runs, and he has half of the stage
   sizes: ResizeObserver | null = null,
   length = 0; // of all his reps, ms
 
@@ -96,7 +97,17 @@ const again = (on: boolean) => {
 };
 function fit() {
   const [w, h] = [stage?.clientWidth ?? 0, stage?.clientHeight ?? 0];
-  if (man && w && h) man.size(Math.round(w * px), Math.round(h * px), w > h ? Math.round(BUTTONS * px) : 0);
+  if (man && w && h) man.size(Math.round(w * px), Math.round(h * px), w > h && !resting() ? Math.round(BUTTONS * px) : 0);
+}
+const resting = () => !!stage?.closest('.rests');
+/** A rest began or is over: he walks to the half of the stage beside its clock, or back to the middle. Looked at once the page is drawn, or he would
+    walk again with every answer. */
+function walk() {
+  if (!man || resting() === aside) return;
+  aside = !aside;
+  // On his way aside the whole of his place moves, or its edge would cut him.
+  const [who, from]: [HTMLElement | null, number] = aside ? [stage, -58] : [man.canvas, 27];
+  if (!reduced()) who?.animate?.([{ transform: `translateX(${from}%)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.23,1,.32,1)' });
 }
 /** Puts him to so much of the stage. */
 const grow = (u: number) => man?.spread(ease((grown = u)));
@@ -230,7 +241,7 @@ export async function showMan(at: HTMLElement): Promise<boolean> {
   turns(at);
   sizes?.disconnect();
   if (typeof ResizeObserver === 'function') {
-    sizes = new ResizeObserver(() => (fit(), draw()));
+    sizes = new ResizeObserver(() => (fit(), draw(), walk()));
     sizes.observe(at);
   }
   fit();
@@ -248,7 +259,7 @@ export function leaveMan() {
   sizes?.disconnect();
   man?.end();
   man = stage = sizes = null;
-  coming = false;
+  coming = aside = false;
   shows = '';
 }
 

@@ -103,11 +103,11 @@ describe('the page of an exercise', () => {
     // 290 px of him pushed the first set off a phone of 360 by 760 (owner, 30 December 2026).
     const css = readFileSync('src/styles.css', 'utf8'),
       code = readFileSync('src/views/moveman.ts', 'utf8');
-    // The workout says how high with --mh on .exstage; the stage itself is as wide as what it stands in, and on no ground of its own.
+    // The workout says how high with --mh on .exstage (fitRoom()); the stage itself is as wide as what it stands in, and on no ground of its own.
     expect(css).toContain('.manbox{position:relative;overflow:hidden;--h:var(--mh,min(92vw,400px));width:100%;height:var(--h);');
     expect(css).not.toMatch(/\.(?:manbox|exstage|mstage)[^{}]*\{[^}]*#1[78]/);
     expect(css).toContain('.mp i{display:block;flex:none;position:relative;overflow:hidden;width:min(100%,var(--h))}'); // the still picture stands where he will, as large
-    expect(code).toContain('man.size(Math.round(w * px), Math.round(h * px), w > h ? Math.round(BUTTONS * px) : 0)'); // as many pixels as the stage has, or he is blurred or squeezed
+    expect(code).toContain('man.size(Math.round(w * px), Math.round(h * px), w > h && !resting() ? Math.round(BUTTONS * px) : 0)'); // as many pixels as the stage has, or he is blurred or squeezed
     // What says “Show it again” in words on the page of the exercise would lie over him here: a sign, and the words for a screen reader.
     expect(body('squat')).toMatch(/data-act="managain" hidden><svg[^>]*>.*?<\/svg><span>Show it again<\/span><\/button>/);
     expect(css).toMatch(/\.manbox \.managain,\.manbox \.manzoom\{[^}]*width:48px;min-height:48px/);

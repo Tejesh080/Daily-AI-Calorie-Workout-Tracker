@@ -324,8 +324,8 @@ describe('Train at a large text size', () => {
     expect(css).toContain('.bigtext .tnl button{flex-wrap:wrap}');
   });
   it('gives the rest clock of a workout the whole width: beside the coach it ran into the question under it', () => {
-    expect(css).toContain('.bigtext .rests .srest{position:relative;width:100%;');
-    expect(css).toContain('.bigtext .rests .exstage .manbox,.bigtext .rests .exstage .show{display:none}');
+    expect(css).toContain('.bigtext .setw.rests .srest{position:relative;bottom:auto;width:100%;');
+    expect(css).toContain('.bigtext .rests .manbox{display:none}');
   });
 });
 
