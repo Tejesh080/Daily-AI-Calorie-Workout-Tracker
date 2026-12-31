@@ -57,6 +57,19 @@ describe('a food that was taken in the log sheet', () => {
     expect(mod.foodSheet().foot).toContain('data-act="fput"');
     expect(mod.foodSheet().foot).not.toContain('class="fput none"');
   });
+  // A row's + said "One more Roti" after every tap: the amount was in the row's small text only, and the focus is on the +.
+  it('says on the + of a list row how much is taken, as a tile does', () => {
+    const roti: Food = { ...oats, id: 'u-roti', name: 'Roti', portions: [['1 chapati', 36]] };
+    S.myFoods = [roti];
+    open();
+    mod.setQuery('roti');
+    const plus = () => /data-act="ftake"[^>]*aria-label="([^"]*)">/.exec(cellOf('Roti'))?.[1];
+    tap('ftake', kOf(roti));
+    expect(plus()).toBe('Roti, 1 chapati. Add one more');
+    tap('ftake', kOf(roti));
+    expect(plus()).toBe('Roti, 2 chapatis. Add one more');
+    mod.setQuery('');
+  });
   it('starts at the amount it was had last time', () => {
     const roti: Food = { ...oats, id: 'u-roti', name: 'Roti', portions: [['1 chapati', 36]] };
     S.myFoods = [roti];
