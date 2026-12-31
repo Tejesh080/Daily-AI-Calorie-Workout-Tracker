@@ -607,6 +607,9 @@ button.xrow:active{opacity:.6}
 .bigtext .xrt{display:block}
 .bigtext .xrn{width:auto}
 .bigtext .xrk{display:flex;flex-flow:row wrap;align-items:baseline;gap:0 8px;margin-top:4px;text-align:left}
+/* The longest words of a dish (pomegranate, chickpeas) stay whole beside the picture: the number goes under them on a narrow phone too. */
+.hugetext .xrn small{font-size:calc(min(var(--fs-note) * var(--ts,1), 6.4vw) / var(--ts,1))}
+@media(max-width:349px){.xrt{display:block}.xrn{width:auto}.xrk{display:flex;flex-flow:row wrap;align-items:baseline;gap:0 8px;margin-top:4px;text-align:left}}
 .dmore{margin-top:14px}
 .xthen{margin:24px 0 10px}
 .xsaid{margin:-6px 0 12px;font-size:var(--fs-note)}
@@ -1378,6 +1381,7 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .sheet-h::before{content:"";display:block;width:44px;height:5px;border-radius:var(--rp);background:var(--field);margin:0 auto 8px}
 .sheet-h>div{display:flex;align-items:center;gap:12px}
 .sheet-h h2{flex:1;font-size:var(--fs-head);letter-spacing:-.03em;line-height:1.1}
+.bigtext .sheet-h h2:not(.long){font-size:calc(min(var(--fs-head) * var(--ts,1), 8.8vw) / var(--ts,1))}
 /* A food's full name can be long: from about two lines of it (LONG_TITLE in src/app.ts) it goes by a card's size. */
 .sheet-h h2.long{font-size:var(--fs-title);letter-spacing:-.02em}
 .sheet-h p{margin:2px 0 0;font-size:var(--fs-note);color:var(--ink)}
@@ -1406,6 +1410,7 @@ footer{padding:30px 0 10px;font-size:var(--fs-note);color:var(--mute)}
 .tag{display:inline-block;font-size:var(--fs-label);font-weight:var(--wm);padding:1px 8px;border-radius:var(--rs);background:var(--panel2);color:var(--ink);margin-right:5px;vertical-align:1px}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:var(--fs-note);margin:6px 0}
 .kv span:nth-child(even){text-align:right;font-weight:var(--wm);white-space:nowrap}
+.hugetext .kv{font-size:calc(min(var(--fs-note) * var(--ts,1), 7.4vw) / var(--ts,1))}
 video.scan{width:100%;border-radius:var(--rm);background:#000;aspect-ratio:4/3;object-fit:cover}
 
 /* ---------- AI logging ---------- */
@@ -1814,6 +1819,7 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .wfacts .sets{--c:var(--pro)}.wfacts .time{--c:var(--fat)}.wfacts .fire{--c:var(--eaten)}
 .dcard .wfacts{margin-top:8px;font-size:var(--fs-body);gap:6px}
 @media (max-width:350px){.wfacts{font-size:var(--fs-note)}.wfacts li{gap:8px}}
+.hugetext .wfacts,.hugetext .dcard .wfacts{font-size:calc(min(var(--fs-body) * var(--ts,1), 7.2vw) / var(--ts,1))}
 .dcard .nxt{margin-bottom:12px}
 /* A walk or a sport by its drawing. */
 .spi{flex:none;display:grid;place-items:center;width:44px;height:44px;color:var(--water)}

@@ -412,4 +412,10 @@ describe('four short choices', () => {
   it('and the two people of the first question are cut off at the edge of the screen: a page wider than the phone slides sideways', () => {
     expect(css).toMatch(/\n\.askt\{[^}]*overflow:hidden/);
   });
+  it('and the longest words stay whole: a dish’s number goes under its words, and a large heading is held to the width', () => {
+    // The device check of 31 December 2026 found “pomegranate” broken in two at 320 px; the same look at 200% text found six more.
+    expect(css).toMatch(/@media\(max-width:349px\)\{\.xrt\{display:block\}/);
+    for (const at of ['.hugetext .xrn small', '.hugetext .kv', '.hugetext .wfacts,.hugetext .dcard .wfacts', '.bigtext .sheet-h h2:not(.long)'])
+      expect(css.split('\n').find((l) => l.startsWith(`${at}{`)), at).toMatch(/font-size:calc\(min\([^)]*\) \* var\(--ts,1\), [\d.]+vw\) \/ var\(--ts,1\)\)/);
+  });
 });

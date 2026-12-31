@@ -484,7 +484,17 @@ async function metrics(label) {
   });
   note(`metrics ${label}: ${JSON.stringify(m)}`);
 }
+/** Closes whatever is open, as a person does: Back goes one step at a time (from a food to the list it was found in), and what was not saved asks once. */
+const closeAll = async () => {
+  for (let i = 0; i < 6 && (await page.locator('#sheet .sheet-p').count()); i++) {
+    const leave = page.locator('#sheet [data-act=ediscard]');
+    if (await leave.count()) await leave.first().click();
+    else await back();
+    await sleep(500);
+  }
+};
 const go = async (hash) => {
+  await closeAll();
   await page.evaluate((h) => {
     location.hash = h;
     scrollTo(0, 0);
@@ -682,7 +692,7 @@ async function progressParts(name) {
   await shot(`${name}-measurements`);
   await whole(`${name} measurements`);
   await page.fill('form[data-form=tape] input[name=waist]', '92.5');
-  await page.click('form[data-form=tape] button.btn');
+  await page.click('button[form=tform]');
   await page.waitForSelector('.tprows .lift', { timeout: 8000 });
   await whole(`${name} progress body, measured`);
 }
@@ -1519,7 +1529,7 @@ await step('bigtext sheets', async () => {
   await sleep(900);
   await shot('bigtext-food-detail');
   await whole('bigtext food detail');
-  await back();
+  await closeAll(); // Back leads from a food to the list it was found in
   await page.click('[data-act=entry] >> nth=0');
   await sleep(900);
   await shot('bigtext-edit-food');
