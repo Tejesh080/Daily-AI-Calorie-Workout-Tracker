@@ -699,7 +699,8 @@ describe('with the food database read', () => {
       vi.stubGlobal('FormData', Real);
       expect([app.sheet, logged().length]).toEqual([null, 1]);
     });
-    it('still brings it back over the words that were handed to the AI, which stay in the field', async () => {
+    // The thali came back with the words still in the field and "Estimate with AI" under them: one more tap logged the meal again.
+    it('uses up the words that were read once the meal is added, and Undo still brings it back over the thali', async () => {
       app.S.myFoods = [{ id: 'u-oats', name: 'Oats', src: 'u', v: NKEYS.map(() => 1), portions: [] }];
       openLog('l');
       act('ftake', 'f:u-oats');
@@ -709,9 +710,15 @@ describe('with the food database read', () => {
       await settle();
       act('aisave');
       await settle();
-      expect(foodSheet().body).toContain('value="3 rotis"');
+      expect(foodSheet().body).toContain('value=""');
+      expect(foodSheet().body).not.toContain('Estimate with AI');
       undo();
       expect(title()).toBe('Check your meal');
+      app.closeSheet(); // not added after all: the words are in the field again
+      await settle();
+      expect(foodSheet().body).toContain('value="3 rotis"');
+      act('fask');
+      await settle();
       act('aisave');
       await settle();
       leave();

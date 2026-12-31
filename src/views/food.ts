@@ -119,6 +119,16 @@ const filling = () => F.mode !== 'search' || (!!F.q.trim() && F.q.trim() !== F.a
  * would only ask "Leave without adding?", and the thali comes back when the other sheet closes. Not over something being filled in.
  */
 export const thaliWaits = () => sheet === 'food' && F.taken.length > 0 && !filling();
+/**
+ * The meal the AI read from these words went into the log: they are used up, or one more tap would read and log it again. Anything else
+ * that stands in the field stays. Gives back what puts them there again, for an Undo, unless something was typed since.
+ */
+export function useUpWords(): () => void {
+  const words = F.asked;
+  if (!words || F.q.trim() !== words) return () => {};
+  F.q = F.asked = '';
+  return () => void (F.q || (F.q = F.asked = words));
+}
 /** Closes the open sheet for something else that wants its place. What is being filled in here asks first, also with an empty thali. */
 export function giveWay() {
   if (sheet === 'food' && filling()) askToClose();

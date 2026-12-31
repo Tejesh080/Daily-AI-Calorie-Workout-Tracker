@@ -15,7 +15,7 @@ import { flashLater, scrollBehavior, settle } from '../motion';
 import { saysGrams, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { isBigText, isTight } from '../textscale';
 import type { Laid } from '../thali';
-import { barcodeWay, landOnDay, mealTabs, nightChip, openLog, openScan, searchFoods, giveWay, thaliWaits } from './food';
+import { barcodeWay, landOnDay, mealTabs, nightChip, openLog, openScan, searchFoods, giveWay, thaliWaits, useUpWords } from './food';
 import { WORDS_ONLY } from './pro';
 import { thaliHtml } from './thali';
 import { tube } from './things';
@@ -680,7 +680,9 @@ act({
     const d = A.date || today(),
       slot = A.slot,
       title = keep.length > 1 ? A.title.trim() || madeTitle() : '',
-      was = { ...A };
+      was = { ...A },
+      // Words of the log sheet's field that were read for this meal. A photo of its own leaves them.
+      wordsBack = A.from === 'describe' ? useUpWords() : undefined;
     landOnDay(d);
     logged(
       d,
@@ -703,6 +705,7 @@ act({
         // The meal is back on the check screen, as before Add: reading it took a while, and one of today's AI logs.
         onUndo() {
           if (sheet && !thaliWaits()) return; // something else was opened meanwhile
+          wordsBack?.();
           Object.assign(A, was, { left: A.left, leftOn: A.leftOn, reading: -1, opening: false, web: new Set() });
           openSheet('ai');
         },
