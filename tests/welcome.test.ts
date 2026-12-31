@@ -150,6 +150,24 @@ describe('the questions', () => {
 
 const turn = (k: string, dir: string) => ACT.turn!(`welcome:${k}`, { dataset: { f: dir }, parentElement: null } as never, new Event('click'));
 describe('the wheels', () => {
+  it('take the reason under the box away, which the cm and ft switch does too: it stood on under a number that was right by then', async () => {
+    const { refuse } = await import('../src/feedback'),
+      w = at(5),
+      row = { classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, width: 100 }) };
+    let line: { textContent: string } | null = null;
+    const cell = { parentElement: row, nextElementSibling: null, getBoundingClientRect: () => ({ left: 0, bottom: 10 }), after: (x: typeof line) => void (line = x) },
+      box = { type: 'text', closest: () => cell, getAttribute: () => null, setAttribute() {}, removeAttribute() {}, focus() {} };
+    (document as { createElement: unknown }).createElement = () => ({ classList: row.classList, parentElement: row, setAttribute() {}, scrollIntoView() {}, remove: () => void (line = null) });
+    box.closest = ((q: string) => (q === 'details' ? null : cell)) as never;
+    const parts = { ...w.form, querySelector: (q: string) => ({ ...(w.form.querySelector(q) ?? {}), setAttribute() {}, removeAttribute() {} }) },
+      ftin = () => ACT.hunit!('ftin', { ...w.el, closest: () => parts } as never, new Event('click'));
+    for (const mend of [() => turn('goal', 'more'), ftin]) {
+      refuse('Enter a number', box as never);
+      expect(line).toMatchObject({ textContent: 'Enter a number' });
+      mend();
+      expect(line).toBeNull();
+    }
+  });
   it('start at a height and a weight for the sex, and leave alone what somebody has said', () => {
     const w = at(3);
     expect(w.value('height')).toBe('170');

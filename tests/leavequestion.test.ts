@@ -51,6 +51,26 @@ function happens(type: string, o: { act?: string; tag?: string; key?: string } =
 }
 
 describe('the question before a sheet closes', () => {
+  it('leaves the sheet where it was scrolled to, with the boxes and what is typed in them', () => {
+    type Body = { scrollTop: number; replaceWith: (b: Body) => void };
+    let body: Body | null = null;
+    const make = (scrollTop: number): Body => ({ scrollTop, replaceWith: (b) => ((body = b), void (b.scrollTop = 0)) }); // taken out of the page it forgets the place
+    const q = document.querySelector,
+      mine = make(140);
+    unsaved.openAsking('q1', () => true, () => {});
+    body = mine;
+    foot = newFoot();
+    // Drawing the sheet makes a new body.
+    document.querySelector = ((s: string) => (s === '#sheet .sheet-b' ? body : q(s))) as never;
+    let html = '';
+    Object.defineProperty(sheetEl, 'innerHTML', { configurable: true, get: () => html, set: (v: string) => ((html = v), (body = make(0))) });
+    app.closeSheet();
+    expect(html).toContain('Leave without adding?');
+    expect(body).toBe(mine);
+    expect(mine.scrollTop).toBe(140);
+    Object.defineProperty(sheetEl, 'innerHTML', { configurable: true, writable: true, value: html });
+    document.querySelector = q;
+  });
   it('is gone once the sheet is drawn again', () => {
     ask('q1');
     app.renderSheet();

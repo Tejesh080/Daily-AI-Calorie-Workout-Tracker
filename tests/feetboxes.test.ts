@@ -26,6 +26,18 @@ describe('the feet box of the profile', () => {
     p.type('#hft', '5,11');
     expect(p.height()).toBe('180.3');
   });
+  it('has both boxes of the welcome as wide as what is in them once "5.3" is two numbers', () => {
+    const wide: Record<string, string> = {},
+      boxes = Object.fromEntries(['hft', 'hin'].map((id) => [id, { ...box(id, id === 'hft' ? '5.3' : ''), closest: () => ({ style: { setProperty: (_: string, v: string) => (wide[id] = v) } }) }])),
+      form = { dataset: { form: 'welcome' }, querySelector: () => null, querySelectorAll: () => Object.values(boxes) };
+    const q = page.doc.querySelector;
+    page.doc.querySelector = ((s: string) => (s === '#hin' ? boxes.hin : q(s))) as never;
+    page.fire('change', { target: Object.assign(boxes.hft, { form }) });
+    page.doc.querySelector = q;
+    expect([boxes.hft.value, boxes.hin.value]).toEqual(['5', '3']);
+    expect(+wide.hft).toBeCloseTo(+wide.hin, 1); // one figure each
+    expect(+wide.hft).toBeGreaterThan(0.5);
+  });
   it('still adds the inches to whole feet', () => {
     const p = profile('5', '7');
     p.type('#hft', '6');
