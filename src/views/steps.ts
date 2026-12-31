@@ -59,10 +59,11 @@ export function stepsSheet() {
 sheetView('steps', stepsSheet);
 
 // The big box is as wide as what stands in it.
+const wide = (t: HTMLInputElement) => t.closest<HTMLElement>('.stbox')?.style.setProperty('--w', String(numEms(t.value || '0')));
 if (typeof document !== 'undefined')
   document.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.name === 'n') t.closest<HTMLElement>('.stbox')?.style.setProperty('--w', String(numEms(t.value || '0')));
+    if (t.name === 'n') wide(t);
   });
 
 forms({
@@ -109,8 +110,16 @@ forms({
     if (n == null) return refuse(STEP_GOAL_HELP);
     S.prefs.stepGoal = n;
     save();
+    // A count typed above and not saved yet goes into its box in the sheet drawn again.
+    const box = $<HTMLInputElement>('#sheet [name="n"]'),
+      typed = box && box.value !== box.defaultValue ? box.value : null;
     render(true);
     openSheet('steps');
+    const now = typed == null ? null : $<HTMLInputElement>('#sheet [name="n"]');
+    if (now) {
+      now.value = typed!;
+      wide(now);
+    }
     haptic('success');
     toast(`Goal set to ${fmt(n)} steps a day`);
   },
