@@ -96,4 +96,7 @@ describe('the workout on a narrow phone', () => {
     expect(css).toContain('.ssay .hint{flex-wrap:wrap}');
     expect(css).toContain('.ssay .hint>span:first-child{flex-basis:5em}');
   });
+  it('keeps the button that logs a set above the keyboard, where there is room over it for the boxes', () => {
+    expect(css).toContain('@media(min-height:320px){body.kbd .sgo{position:sticky;bottom:calc(var(--kb,0px) + 8px)}}');
+  });
 });

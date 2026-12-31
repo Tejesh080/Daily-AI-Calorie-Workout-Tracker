@@ -2303,6 +2303,8 @@ label.sbox{display:inline-flex;flex-direction:row;align-items:baseline;gap:8px;m
 body.resting .sgo{bottom:calc(var(--tab-h) + 28px + var(--rest-h) + var(--dock))}
 .tight body.resting .sgo{bottom:calc(var(--tab-h) + 28px + var(--rest-h-big) + var(--dock))}
 body.kbd .sgo,body.kbd .tngo{position:static}
+/* A number typed for a set is logged without closing the keyboard first, as with the tick beside the box. Not where the button would lie on the box. */
+@media(min-height:320px){body.kbd .sgo{position:sticky;bottom:calc(var(--kb,0px) + 8px)}}
 @media(max-height:770px){.srin>b{font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 11.5vw) / var(--ts,1))}.srbar{height:6px;margin-top:5px}.srin .row{margin-top:6px}}
 /* A short screen: the plates of a bar come after the button. */
 @media(max-height:700px){.setw{--mh:clamp(106px,calc(var(--vh) - 556px),440px)}.ssay{min-height:46px}.stabs{margin-top:8px}.stabs .seg button{min-height:52px}.tls button{flex-basis:50px;height:50px}.tls .exthumb{width:42px;height:42px}.setw .barrow{order:1;margin-top:12px}.setw>.warm,.setw>.wload{order:2}.snum>.sbox input{height:52px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 14vw, var(--roomy)) / var(--ts,1))}.snum{min-height:56px}}
