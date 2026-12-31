@@ -14,7 +14,7 @@ import { joinNames, shortName, shownName } from '../names';
 import { vegMark } from '../vegmark';
 import { favList, favs } from '../favs';
 import { forgetFood, lateNight, logFood, logQuick, night, pickNight, totals } from '../logic';
-import { keyOf, laidAs, lay, less, logAll, off, take, vecOf, type Laid } from '../thali';
+import { amountOn, keyOf, laidAs, lay, less, logAll, off, take, vecOf, type Laid } from '../thali';
 import { lastGrams, frozenQuickList, slotCounts } from '../usage';
 import { dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
@@ -230,7 +230,7 @@ function row(x: Thing): string {
     f = fav ? null : (x as Food),
     v = l ? vecOf(l) : fav ? totals(fav.es as Entry[]) : forGrams(f!, lastGrams(S.used, f!)),
     n = l?.fav ? l.n : 1,
-    much = fav ? [n > 1 ? `${n} times` : '', fav.es.length > 1 ? `${fav.es.length}&nbsp;foods` : ''] : [esc(withUnits(amountShort(f!, l?.f ? l.g : lastGrams(S.used, f!))))],
+    much = fav ? [n > 1 ? `${n} times` : '', fav.es.length > 1 ? `${fav.es.length}&nbsp;foods` : ''] : [l ? esc(withUnits(amountOn(l))) : esc(withUnits(amountShort(f!, lastGrams(S.used, f!))))],
     // What the list is sorted by stands in every row of it.
     by = sortBy === 'protein' ? `${sig(val(v, 'protein'))}&nbsp;g protein` : sortBy === 'fibre' ? `${sig(val(v, 'fibre'))}&nbsp;g fibre` : '',
     facts = [...much, calories(val(v, 'kcal'), '&nbsp;'), f && F.q.trim() ? by : ''].filter(Boolean).map((t) => `<span><span class="sr">, </span>${t}</span>`);

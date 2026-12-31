@@ -55,8 +55,11 @@ export const vecOf = (l: Laid): NVec => (l.fav ? scale(totals(l.fav.es as Entry[
 /** Whole calories of each, so that what the button says is what the rows under it add up to. */
 export const kcalOf = (on: readonly Laid[]) => on.reduce((a, l) => a + Math.round(val(vecOf(l), 'kcal')), 0);
 
-/** How much of it that is, in words: "2 chapatis", "80 g". Nothing for a favourite that is had once. */
-export const amountOn = (l: Laid) => (l.fav ? (l.n > 1 ? `${l.n} times` : '') : amountShort(l.f, l.g));
+/**
+ * How much of it that is, in words: "2 chapatis", "80 g". Nothing for a favourite that is had once. A food taken by helpings that are
+ * no pieces stays in grams also where the total happens to be pieces: "200 g", then "2" for its two plates, then "400 g" looked like less.
+ */
+export const amountOn = (l: Laid) => (l.fav ? (l.n > 1 ? `${l.n} times` : '') : byPiece(l.f, l.one) ? amountShort(l.f, l.g) : grams(l.g));
 /** The number on a food that was taken: its pieces, or its grams where it is not counted in pieces. */
 export function numberOn(l: Laid): string {
   const said = l.fav ? String(l.n) : amountOn(l);

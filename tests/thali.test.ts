@@ -59,6 +59,17 @@ describe('what is taken', () => {
     expect(less(on, keyOf(rice))).toBe(false);
     expect(less(on, keyOf(rice))).toBe(true);
   });
+  // Four taps on a bhurji with a 150 g plate read 100 g, 200 g, "2" and 400 g: to the eye the count dropped (31 December 2026).
+  it('says a food taken by helpings in grams at every tap, also where they come to whole plates', () => {
+    const bhurji = food('b', 'Paneer bhurji', 223, [['1 plate', 150]]);
+    for (const g of [100, 200, 300, 400]) {
+      take(on, bhurji, 100);
+      expect([amountOn(on[0]), numberOn(on[0])]).toEqual([grams(g), grams(g)]);
+    }
+    lay(on, bhurji, 150); // a helping set on the amount screen that is a plate is counted in plates again
+    take(on, bhurji, 150);
+    expect([amountOn(on[0]), numberOn(on[0])]).toEqual(['2 plates', '2']);
+  });
   it('takes the amount set on its screen as the helping from then on', () => {
     take(on, rice, 100);
     lay(on, rice, 180);
