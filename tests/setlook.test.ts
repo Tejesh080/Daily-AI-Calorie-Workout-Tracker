@@ -79,3 +79,10 @@ describe('the look of a set', () => {
     expect(css).toMatch(/\.chk\{[^}]*transition:background-color 220ms,border-color 220ms/);
   });
 });
+
+describe('the workout on a narrow phone', () => {
+  it('keeps the two still pictures beside “How to”, not under it', () => {
+    expect(css).toContain('.setw:not(.rests) .manbox.still:not(.hold) .manpics{left:calc(100px * min(var(--ts,1), 1.3))}');
+    expect(css).toContain('.bigtext .setw:not(.rests) .manbox.still:not(.hold) .manpics{left:0}');
+  });
+});

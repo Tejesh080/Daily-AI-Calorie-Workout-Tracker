@@ -2211,6 +2211,9 @@ details>summary::after{margin-left:12px}
 .exstage{position:relative;margin:0}
 .exstage .show{position:absolute;left:0;bottom:4px;z-index:1}
 .setw .manbox.still:not(.hold) .mp small{display:none}
+/* The two pictures of a phone that does not move him stand beside “How to”, not under it. */
+.setw:not(.rests) .manbox.still:not(.hold) .manpics{left:calc(100px * min(var(--ts,1), 1.3))}
+.bigtext .setw:not(.rests) .manbox.still:not(.hold) .manpics{left:0}
 .noman .show{position:relative;bottom:auto}
 .noman .exstage{margin:14px 0 4px}
 .exstage .manbox canvas,.exstage .manpics{transition:transform 280ms var(--out)}
