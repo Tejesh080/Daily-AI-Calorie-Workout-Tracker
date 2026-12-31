@@ -855,6 +855,9 @@ function wholePortion(f: Pick<Food, 'portions'>, g: number, min: number): { n: n
   return null;
 }
 
+/** Whether an amount is counted in pieces, one of them or more: then a tap more or less is a piece. */
+export const byPiece = (f: Pick<Food, 'portions'>, g: number) => !!wholePortion(f, g, 1);
+
 /** How many chapatis 72 g are, of a food with a 36 g chapati: only for two or more, a single portion stays a chip. */
 export function portionCount(f: Pick<Food, 'portions'>, g: number): { n: number; label: string } | null {
   const m = wholePortion(f, g, 2);

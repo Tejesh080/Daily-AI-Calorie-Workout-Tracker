@@ -40,6 +40,34 @@ describe('what is taken', () => {
     expect(on).toEqual([]);
     expect(less(on, 'f:nothing')).toBe(false);
   });
+  // A second tap on 100 g of paneer bhurji added 10 g (31 December 2026).
+  it('is one more helping of a food that is not counted in pieces, and the − takes a helping off', () => {
+    const bhurji = food('b', 'Paneer bhurji', 223, [['1 plate', 150]]);
+    take(on, bhurji, 100);
+    take(on, bhurji, 100);
+    expect(amountOn(on[0])).toBe(grams(200));
+    take(on, bhurji, 100);
+    expect(on[0]).toMatchObject({ g: 300 }); // two plates by weight, and still counted by its helping
+    take(on, bhurji, 100);
+    expect(on[0]).toMatchObject({ g: 400 });
+    for (let i = 0; i < 3; i++) expect(less(on, keyOf(bhurji))).toBe(false);
+    expect(on[0]).toMatchObject({ g: 100 });
+    expect(less(on, keyOf(bhurji))).toBe(true); // a food tapped by mistake is off again with one −
+    expect(on).toEqual([]);
+    take(on, rice, 12.25);
+    take(on, rice, 12.25);
+    expect(less(on, keyOf(rice))).toBe(false);
+    expect(less(on, keyOf(rice))).toBe(true);
+  });
+  it('takes the amount set on its screen as the helping from then on', () => {
+    take(on, rice, 100);
+    lay(on, rice, 180);
+    take(on, rice, 100);
+    expect(on[0]).toMatchObject({ g: 360 });
+    less(on, keyOf(rice));
+    expect(on[0]).toMatchObject({ g: 180 });
+    expect(less(on, keyOf(rice))).toBe(true);
+  });
   it('counts a favourite by how many times it is had', () => {
     take(on, usual);
     expect(numberOn(on[0])).toBe('1');

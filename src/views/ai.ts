@@ -153,7 +153,7 @@ const thinkingBody = () => `<div class="aithink" role="status">${plate()}${quote
 
 const kept = () => A.rows.filter((r) => r.keep);
 /** The foods found, as they lie on the thali. */
-const onPlate = (): Laid[] => A.rows.flatMap((r, i) => (r.keep ? [{ k: String(i), f: rowFood(r, `ai-${i}`), g: r.g }] : []));
+const onPlate = (): Laid[] => A.rows.flatMap((r, i) => (r.keep ? [{ k: String(i), f: rowFood(r, `ai-${i}`), g: r.g, one: r.g }] : []));
 /** What a food will be saved with for its amount on screen: its own numbers, and estimates where it has none. */
 const savedVec = (r: AiRow) => scale(rowFood(r, '').v, r.g / 100);
 /** Everything in the items still kept, for the card at the top. What no food has a number for stays unknown. */

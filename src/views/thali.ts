@@ -34,7 +34,7 @@ export function tileNames(xs: readonly Thing[]): string[] {
 }
 /** What one tap takes, in words: "1 chapati, 73 calories". */
 function oneOf(x: Thing) {
-  const l: Laid = 'es' in x ? { k: '', fav: x, n: 1 } : { k: '', f: x, g: lastGrams(S.used, x) };
+  const l: Laid = 'es' in x ? { k: '', fav: x, n: 1 } : { k: '', f: x, g: lastGrams(S.used, x), one: lastGrams(S.used, x) };
   const much = 'es' in x ? (x.es.length > 1 ? `${x.es.length} foods` : '') : amountShort(x, lastGrams(S.used, x));
   return [much, calories(kcalOf([l]))].filter(Boolean).join(', ');
 }

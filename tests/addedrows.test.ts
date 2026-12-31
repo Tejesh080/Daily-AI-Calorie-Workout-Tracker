@@ -66,12 +66,15 @@ describe('a food that was taken in the log sheet', () => {
     tap('ftake', kOf(roti));
     expect(cellOf('Roti')).toMatch(/">2<\/button>/);
   });
-  it('gives a piece back with its −, and has no mark any more once the last one went back', () => {
+  // It added 10 g: the rule is “a second tap one more” (docs/rules/today.md).
+  it('has one more helping after a second tap where it is not counted in pieces, and one − takes a tap back', () => {
     open();
     tap('ftake', kOf(oats));
-    tap('fless', kOf(oats)); // 100 g is no whole piece: a step less
-    expect(cellOf('Oats')).toContain(`aria-label="Oats, ${grams(90)}. Add one more"`);
-    for (let i = 0; i < 30; i++) tap('fless', kOf(oats));
+    tap('ftake', kOf(oats));
+    expect(cellOf('Oats')).toContain(`aria-label="Oats, ${grams(200)}. Add one more"`);
+    tap('fless', kOf(oats));
+    expect(cellOf('Oats')).toContain(`aria-label="Oats, ${grams(100)}. Add one more"`);
+    tap('fless', kOf(oats));
     expect(cellOf('Oats')).toContain('. Add"');
     expect(mod.foodSheet().foot).toContain('class="fput none"');
   });
