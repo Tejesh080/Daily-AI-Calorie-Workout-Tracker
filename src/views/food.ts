@@ -225,10 +225,12 @@ function done() {
   }
 }
 
+/** What the foods under the thali held when they were last worked out. A screen reader, or a tap, may still be on a row or tile that was drawn before. */
+const onPage = new Map<string, Thing>();
 /** The food or favourite a button names. */
 const thingOf = (k: string): Thing | undefined => {
   const l = F.taken.find((x) => x.k === k);
-  return l ? (l.fav ?? l.f) : [...results, ...shown].find((x) => keyOf(x) === k);
+  return l ? (l.fav ?? l.f) : ([...results, ...shown].find((x) => keyOf(x) === k) ?? onPage.get(k));
 };
 const recipeOf = (f: Food) => S.myFoods.find((m) => m.id === f.id)?.recipe;
 
@@ -309,6 +311,7 @@ function shelfHtml(): string {
   // At large text the foods are long rows, so what was taken stands first; tiles keep their places, and it follows them.
   const all: Thing[] = isBigText() ? [...unseen, ...own] : [...own, ...unseen];
   shown = all;
+  all.forEach((x) => onPage.set(keyOf(x), x));
   results = all.filter((x): x is Food => !('es' in x));
   const note = !dbReady() && dbError ? `<p class="note">${loadingNote(true)}</p>` : '';
   if (isBigText()) {
@@ -716,8 +719,11 @@ act({
     haptic('tap');
     toFoods();
   },
-  fpick(k) {
-    const f = results[+k];
+  fpick(k, el) {
+    // By the row itself first: the foot of the sheet can be drawn again with the rows left as they stand, and then their places are not those of `results`.
+    const key = el?.closest?.<HTMLElement>('[data-cell]')?.dataset.cell,
+      x = key ? thingOf(key) : undefined,
+      f = x && !('es' in x) ? x : results[+k];
     if (f) pick(f);
   },
   fforget() {

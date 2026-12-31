@@ -169,3 +169,26 @@ describe('what stands on the screen after another tap', () => {
     expect(drawn).toContain('data-act="fpick" data-k="0"');
   });
 });
+
+// With large text a food found by search stands first among the rows. Taken back off the thali, its row stays until the rows are drawn again,
+// and the question before leaving draws the sheet again but leaves the rows: a tap on “Paneer bhurji” opened the food after it (31 December 2026).
+describe('a row that was drawn before the sheet was worked out again', () => {
+  it('opens its own food, and its + still takes it', () => {
+    const seen: Food = { ...oats, id: 'u-seen', name: 'Seen' };
+    S.myFoods = [oats, dal];
+    open();
+    const onRow = (f: Food) => ({ closest: () => ({ dataset: { cell: kOf(f) } }) }) as unknown as HTMLElement;
+    // Every place says another food than the row does.
+    ACT.fpick('1', onRow(oats), {} as Event);
+    expect(mod.selectedFood()?.name).toBe('Oats');
+    ACT.fpick('0', onRow(dal), {} as Event);
+    expect(mod.selectedFood()?.name).toBe('Dal');
+    // A row whose food the list no longer holds.
+    S.myFoods = [seen, oats, dal];
+    open();
+    S.myFoods = [oats, dal];
+    open();
+    tap('ftake', kOf(seen));
+    expect(mod.foodSheet().foot).not.toContain('class="fput none"');
+  });
+});
